@@ -24,7 +24,8 @@
 // writes it back — mastery/chalBook.ts), chalTrace (which module asked: tests/challengeEverywhere.test.ts) and the sweep's
 // switch chalOff.
 
-import { MAELZEL, stepCap, typicalUpNps } from './drills/tempoRule';
+import { MAELZEL, STEP_MAX, stepCap, stepVerdict, typicalUpNps, type Ease, type MissGrade, type MissGradeName } from './drills/tempoRule';
+import type { TakeMetrics } from './drills/types';
 import { tempoMark } from './drills/isoLatin';
 import { matItemId } from './practice/materialAlias';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, type InstrumentId } from './registry';
@@ -913,3 +914,146 @@ export const ownAfterLine = (clean: boolean, bpm: number, back: number, lang: 'h
     : lang === 'he'
       ? `מהיר מדי בינתיים — שום דבר לא ירד. המאמן נשאר ב־${tempoMark(back, lang)}.`
       : `Too fast for now — nothing lost. The coach stays at ${tempoMark(back, lang)}.`;
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// SPEC-VARIATION-STEPS §2–§3 (owner 2026-12-14, all 4 defaults approved): ONE practice run per unit — clean in a row for
+// the challenge (chalDue reads runClean), missed in a row for its mirror, the step-down (stepDue) — and the step-down's
+// easier takes and their required return (stepEasy), with the owed carry when the session ends first. Every module asks
+// these: the key session, By topic, the daily workout, the lists, the piece coach and the improvisation stages.
+
+/** T1: not-clean takes in a row AT the unit's floor (owner Q1: 2 everywhere). */
+export const STEP_FLOOR_MISSES = 2;
+/** T2: counted misses in a row on the unit [A]. */
+export const STEP_RUN_MISSES = 3;
+/** Easier takes at most per step-down before the unit is left with the return owed (guess, §2.6). */
+export const STEP_MAX_EASY = 3;
+export { STEP_MAX };
+
+/** The take's verdict as the run reads it (§2.1): 'neutral' (excused, the own slower take, not counted by the grade)
+ *  neither adds nor clears. */
+export type RunVerdict = 'clean' | 'almost' | 'miss' | 'neutral';
+/** Per unit: clean (> 0) or missed (< 0) takes in a row; not-clean in a row; not-clean in a row at the floor. */
+export type PracticeRun = Record<string, { n: number; notClean: number; floor: number }>;
+
+/** The run after a graded take on `unit` (pure). 'almost' clears n and adds to notClean; only clean clears notClean;
+ *  `floor` counts notClean over takes at the floor (a take above the floor resets it). */
+export function runNext(run: PracticeRun | undefined, unit: string, v: RunVerdict, atFloor: boolean): PracticeRun {
+  const r0 = run?.[unit] ?? { n: 0, notClean: 0, floor: 0 };
+  if (v === 'neutral') return { ...(run ?? {}), [unit]: r0 };
+  const n = v === 'clean' ? Math.max(0, r0.n) + 1 : v === 'miss' ? Math.min(0, r0.n) - 1 : 0;
+  const notClean = v === 'clean' ? 0 : r0.notClean + 1;
+  const floor = v === 'clean' || !atFloor ? 0 : r0.floor + 1;
+  return { ...(run ?? {}), [unit]: { n, notClean, floor } };
+}
+/** Clean takes in a row on the unit (the challenge's streak: today's `tidy`). */
+export const runClean = (run: PracticeRun | undefined, unit: string): number => Math.max(0, run?.[unit]?.n ?? 0);
+/** Counted misses in a row on the unit. */
+export const runMiss = (run: PracticeRun | undefined, unit: string): number => Math.max(0, -(run?.[unit]?.n ?? 0));
+/** Not-clean takes in a row on the unit ('almost' included). */
+export const runNotClean = (run: PracticeRun | undefined, unit: string): number => run?.[unit]?.notClean ?? 0;
+/** A clean run cut short (the challenge's own slump guard: a missed easier take clears the clean run, §2.4). */
+/** The run's verdict of a graded take (§2.1): clean only past the module's quality gate (`gate` false: a clean take
+ *  that is not tidy clears the clean run like "almost"); a miss the grade does not count (octave, one hand, drift,
+ *  warm) is neutral; else the one stepVerdict. */
+export function runVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'oneHand'>>, g: Pick<MissGrade, 'grade' | 'counts'> | null | undefined, gate = true): Exclude<RunVerdict, 'neutral'> | 'neutral' {
+  if (m.verdict === 'clean') return gate ? 'clean' : 'almost';
+  if (m.verdict !== 'almost' && g && !g.counts) return 'neutral';
+  return stepVerdict(m, g);
+}
+export const runCut = (run: PracticeRun | undefined, unit: string): PracticeRun => ({ ...(run ?? {}), [unit]: { ...(run?.[unit] ?? { notClean: 0, floor: 0 }), n: Math.min(0, run?.[unit]?.n ?? 0) } });
+
+/** The practice verdict of a take (§2.1, owner Q2): on an improvisation constraint take whose stage verdict is clean, a
+ *  scored constraint not kept makes it a miss — for the run only (the stage verdict, its history and marks stay). An
+ *  unscored constraint (`kept` null) is ignored. */
+export function practiceVerdict(stage: Exclude<RunVerdict, 'neutral'>, cons?: readonly { kept: boolean | null }[]): Exclude<RunVerdict, 'neutral'> {
+  if (stage !== 'clean' || !cons?.length) return stage;
+  return cons.some((c) => c.kept === false) ? 'miss' : 'clean';
+}
+
+export type StepModule = ChalModule | 'improv';
+/** Where a step-down never fires (§2.7): it measures, it is not practice of a combination, or a teacher fixed it. */
+export type StepNever = 'test' | 'placement' | 'round' | 'cold' | 'review' | 'challenge' | 'warm' | 'closing' | 'teacher' | 'baseline' | 'closerLast';
+export interface StepDueIn {
+  module: StepModule;
+  /** The take was at the unit's floor (the module's own floor: musicalFloor, MIN_BPM). */
+  atFloor: boolean;
+  /** A step-down is already open on this unit (never nested). */
+  open?: boolean;
+  /** The take's context, when it is one of §2.7's. */
+  never?: StepNever | null;
+  /** The grade suggested a break (FATIGUE: the break comes first, the run starts again). */
+  rest?: boolean;
+  mat?: string;
+}
+/** Why stepDue said no (the sweeps read it). */
+export let stepWhyNot = '';
+/** Which module asked and how many step-downs it was given (the principle sweep's proof of the shared path). */
+export const stepTrace: Record<string, { asked: number; given: number }> = {};
+/** The sweep's counterfactual: no step-down anywhere (never set by the app). */
+export const stepOff = { on: false };
+
+/** The mirror of chalDue (§2.2): is a step-down due after this take? 'floor' (T1: STEP_FLOOR_MISSES not clean in a row
+ *  at the floor), 'run' (T2: STEP_RUN_MISSES misses in a row), else null. Pure apart from the trace. */
+export function stepDue(run: PracticeRun | undefined, unit: string, o: StepDueIn): 'floor' | 'run' | null {
+  const tr = (stepTrace[o.module] ??= { asked: 0, given: 0 });
+  tr.asked++;
+  const no = (w: string) => ((stepWhyNot = w), null);
+  if (stepOff.on) return no('off');
+  if (o.never) return no(o.never);
+  if (o.open) return no('open');
+  if (o.rest) return no('rest');
+  const r = run?.[unit];
+  const why = o.atFloor && (r?.floor ?? 0) >= STEP_FLOOR_MISSES ? 'floor' : runMiss(run, unit) >= STEP_RUN_MISSES ? 'run' : null;
+  if (!why) return no('count');
+  tr.given++;
+  stepWhyNot = '';
+  return why;
+}
+
+/** RETURN_CLEAN (§2.5): 1 clean easier take when the trigger graded hold / one (≥ 75 % right), else 2. */
+export const returnClean = (g: MissGradeName | undefined): 1 | 2 => (g === 'hold' || g === 'one' ? 1 : 2);
+
+/** An open step-down on a unit: what came off, how many clean easier takes bring it back, and the easier takes so far. */
+export interface StepOpen {
+  unit: string;
+  /** The hard combination (its item id or mark) owed back. */
+  combo: string;
+  ease: Ease;
+  trigger: 'floor' | 'run';
+  need: 1 | 2;
+  clean: number;
+  easy: number;
+  /** The tempo the hard combination left at (the return comes back there). */
+  bpm?: number;
+}
+export function stepOpen(unit: string, combo: string, ease: Ease, trigger: 'floor' | 'run', grade: MissGradeName | undefined, bpm?: number): StepOpen {
+  return { unit, combo, ease, trigger, need: returnClean(grade), clean: 0, easy: 0, ...(bpm !== undefined ? { bpm } : {}) };
+}
+/** One easier take's outcome (§2.5–§2.6, pure): 'return' after `need` clean in a row (the hard combination is next,
+ *  exempt from "never twice in a row"); 'again' another easier take; 'leave' after STEP_MAX_EASY without the return —
+ *  the unit is left by its ladder's own leave and the return is owed (stepOwe). A neutral take changes nothing. */
+export function stepEasy(s: StepOpen, v: RunVerdict): { step: 'return' | 'again' | 'leave'; s: StepOpen } {
+  if (v === 'neutral') return { step: 'again', s };
+  const easy = s.easy + 1;
+  const clean = v === 'clean' ? s.clean + 1 : 0;
+  const nx = { ...s, easy, clean };
+  if (clean >= s.need) return { step: 'return', s: nx };
+  return { step: easy >= STEP_MAX_EASY ? 'leave' : 'again', s: nx };
+}
+
+/** The owed returns (§2.6): per unit, the hard combination still owed — paid once at the unit's first visit of the next
+ *  session (after its cold take), dropped when it can no longer be played (`stepWhyNot = 'owedGone'`). */
+export type StepOwed = Record<string, { combo: string; ease: Ease['kind']; at: number }>;
+export const stepOwe = (owed: StepOwed | undefined, s: StepOpen, at: number): StepOwed => ({ ...(owed ?? {}), [s.unit]: { combo: s.combo, ease: s.ease.kind, at } });
+/** The owed return of `unit` to pay now, or null; `playable` false drops it (logged for the sweeps). Returns the rest. */
+export function stepPay(owed: StepOwed | undefined, unit: string, playable: boolean): { pay: string | null; owed: StepOwed } {
+  const o = owed?.[unit];
+  if (!o) return { pay: null, owed: owed ?? {} };
+  const rest = { ...owed };
+  delete rest[unit];
+  if (!playable) {
+    stepWhyNot = 'owedGone';
+    return { pay: null, owed: rest };
+  }
+  return { pay: o.combo, owed: rest };
+}

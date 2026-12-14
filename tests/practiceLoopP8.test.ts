@@ -5,9 +5,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
-import { floorRescue, FRUSTRATION, frustration, gridLadder, HOLDS_BACK, MOVE_ON, retryStep, type MissGrade } from '../src/engine/drills/tempoRule';
+import { FRUSTRATION, frustration, STEP_MAX, gridLadder, HOLDS_BACK, MOVE_ON, retryStep, type MissGrade } from '../src/engine/drills/tempoRule';
 import { MISSES_TO_PARK, PLATEAU_TAKES } from '../src/engine/drills/coach';
-import { FLOOR_MISSES, STEP_TAKES } from '../src/engine/drills/keyCoach';
+import { STEP_TAKES } from '../src/engine/drills/keyCoach';
+import { stepEasy, stepOpen, STEP_FLOOR_MISSES, STEP_MAX_EASY } from '../src/engine/challenge';
 import { applyDrillTake, applyListTake, listChalStart, listOpen } from '../src/engine/drills/exerciseGroup';
 import { newItem } from '../src/engine/drills/ladder';
 import { measureBpm } from '../src/engine/drills/warmUp';
@@ -20,39 +21,44 @@ const scale = specDrills(families('piano').find((f) => f.id === 'scales')!.level
 
 describe('one frustration ladder', () => {
   it('the modules read their counts from it (none re-declared)', () => {
-    expect([MOVE_ON, HOLDS_BACK, MISSES_TO_PARK, STEP_TAKES, FLOOR_MISSES, PLATEAU_TAKES]).toEqual([FRUSTRATION.list.moveOn, FRUSTRATION.list.holdsBack, FRUSTRATION.key.park, FRUSTRATION.item.stepTakes, FRUSTRATION.item.floorMisses, FRUSTRATION.plateau]);
+    expect([MOVE_ON, HOLDS_BACK, MISSES_TO_PARK, STEP_TAKES, PLATEAU_TAKES]).toEqual([FRUSTRATION.list.moveOn, FRUSTRATION.list.holdsBack, FRUSTRATION.key.park, FRUSTRATION.item.stepTakes, FRUSTRATION.plateau]);
+    // (SPEC-VARIATION-STEPS: one floor count for every module, owner Q1)
+    expect(STEP_FLOOR_MISSES).toBe(2);
     const src = (f: string) => readFileSync(f, 'utf8');
     expect(src('src/engine/piece/bps.ts')).toMatch(/frustration\('segment'/);
     expect(src('src/engine/drills/coach.ts')).toMatch(/frustration\('key'/);
     expect(src('src/engine/drills/keyCoach.ts')).toMatch(/frustration\('item'/);
     expect(src('src/engine/drills/tempoRule.ts')).toMatch(/frustration\('list'/);
   });
-  it('a piece visit: untimed first when far under or at the floor (once), narrow at 2, then stall → narrow next → park', () => {
-    expect(frustration('segment', { misses: 1, far: true })).toEqual({ untimed: true });
-    expect(frustration('segment', { misses: 1, atFloor: true, helped: true })).toEqual({});
+  it('a piece visit: untimed first when far under (once), narrow at 2, then stall → narrow next → park', () => {
+    expect(frustration('segment', { misses: 1, far: true })).toEqual({ ease: { kind: 'untimed' } });
+    expect(frustration('segment', { misses: 1, far: true, helped: true })).toEqual({});
     expect(frustration('segment', { misses: 2, canNarrow: true })).toEqual({ narrow: true });
     expect(frustration('segment', { misses: 2, canNarrow: false })).toEqual({});
     expect(frustration('segment', { misses: 3, stalls: 1 }).leave).toBe('stall');
     expect(frustration('segment', { misses: 3, stalls: 2 }).leave).toBe('narrowNext');
     expect(frustration('segment', { misses: 3, stalls: 3 }).leave).toBe('park');
   });
-  it('the floor rule (owner 2026-12-11): 2 misses at the floor → untimed, never a leave; after the rescue → left (parked); its untimed passes: clean → timed, 2 misses → leave', () => {
-    // (helped: an untimed pass was already given — the floor's double-miss still gets its own)
-    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: false })).toEqual({ untimed: true, rescue: true });
-    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: true })).toEqual({ untimed: true, rescue: true, narrow: true });
-    expect(frustration('segment', { misses: 3, atFloor: true, helped: true, stalls: 3 })).toEqual({ untimed: true, rescue: true });
-    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: false, rescued: true, stalls: 1 })).toEqual({ leave: 'park' });
-    expect(floorRescue(0, true)).toEqual({ step: 'timed', fails: 0 });
-    expect(floorRescue(0, false)).toEqual({ step: 'again', fails: 1 });
-    expect(floorRescue(FRUSTRATION.floor.untimedFails - 1, false)).toEqual({ step: 'leave', fails: FRUSTRATION.floor.untimedFails });
+  it('the step-down at the floor (SPEC-VARIATION-STEPS, was the floor rescue): untimed, never a leave; after STEP_MAX → left (parked); its easier takes: clean → return, STEP_MAX_EASY misses → leave', () => {
+    // (helped: an untimed pass was already given — the step-down still gets its own)
+    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: false, step: 'floor' })).toEqual({ ease: { kind: 'untimed' }, step: 'floor' });
+    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: true, step: 'floor' })).toEqual({ ease: { kind: 'untimed' }, step: 'floor', narrow: true });
+    expect(frustration('segment', { misses: 3, atFloor: true, helped: true, stalls: 3, step: 'floor' })).toEqual({ ease: { kind: 'untimed' }, step: 'floor' });
+    expect(frustration('segment', { misses: 2, atFloor: true, helped: true, canNarrow: false, step: 'floor', steps: STEP_MAX, stalls: 1 })).toEqual({ leave: 'park' });
+    const o = stepOpen('u', 'x', { kind: 'untimed' }, 'floor', 'one');
+    expect(stepEasy(o, 'clean').step).toBe('return');
+    expect(stepEasy(o, 'miss').step).toBe('again');
+    expect(stepEasy({ ...o, easy: STEP_MAX_EASY - 1 }, 'miss').step).toBe('leave');
   });
-  it('the key session: today’s limit after STEP_TAKES or a failed step back; at the floor 4 misses, then once untimed, then the limit', () => {
+  it('the key session: today’s limit after STEP_TAKES or a failed step back; a step-down: hands separately or free time, after STEP_MAX the limit', () => {
     expect(frustration('item', { misses: 1, stepTakes: STEP_TAKES - 1 }).leave).toBeUndefined();
     expect(frustration('item', { misses: 1, stepTakes: STEP_TAKES }).leave).toBe('limit');
     expect(frustration('item', { misses: 1, backFailed: true }).leave).toBe('limit');
-    expect(frustration('item', { misses: FLOOR_MISSES - 1, atFloor: true })).toEqual({});
-    expect(frustration('item', { misses: FLOOR_MISSES, atFloor: true })).toEqual({ untimed: true });
-    expect(frustration('item', { misses: FLOOR_MISSES, atFloor: true, helped: true })).toEqual({ leave: 'limit' });
+    expect(frustration('item', { misses: 1, atFloor: true, step: null })).toEqual({});
+    expect(frustration('item', { misses: 2, atFloor: true, step: 'floor' })).toEqual({ ease: { kind: 'untimed' }, step: 'floor' });
+    expect(frustration('item', { misses: 2, atFloor: true, step: 'floor', hands: true })).toEqual({ ease: { kind: 'hands' }, step: 'floor' });
+    expect(frustration('item', { misses: 3, step: 'run', axis: { axis: 'dynamics', mark: 'lens:even-p' } })).toEqual({ ease: { kind: 'axis', axis: 'dynamics', mark: 'lens:even-p' }, step: 'run' });
+    expect(frustration('item', { misses: 2, atFloor: true, step: 'floor', steps: STEP_MAX })).toEqual({ leave: 'limit' });
   });
   it('lists: HOLDS_BACK holds one mark back, MOVE_ON misses move on (unless the item stays) — retryStep reads it', () => {
     expect(frustration('list', { misses: MOVE_ON })).toEqual({ leave: 'next' });

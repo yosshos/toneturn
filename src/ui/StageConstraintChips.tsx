@@ -3,25 +3,38 @@
 // result after the legend (trial, not graded): kept with its count, or what was measured and the target, never a zero.
 // Shown until the 2027-01-08 review; they never change the take's result.
 import { CONSTRAINT_ENTRY, CONSTRAINT_LEGEND, constraintName, constraintShown, type StageGoal, type StageMeasure } from '../engine/improv/stageMeasure';
+import { STEP_OFF_LEGEND } from '../engine/stepLine';
 
 export function StageConstraintEntry({ g, lang }: { g: StageGoal; lang: 'en' | 'he' }) {
-  if (!g.constraints?.length) return null;
+  const off = g.stepOff ?? [];
+  if (!g.constraints?.length && !off.length) return null;
   return (
-    <div className="round-rules" data-round-rules={g.constraints.length}>
+    <div className="round-rules" data-round-rules={g.constraints?.length ?? 0}>
       <small className="round-rules-label">{CONSTRAINT_ENTRY[lang]}</small>
       <ul className="rule-chips round" aria-label={CONSTRAINT_ENTRY[lang]}>
-        {g.constraints.map((c) => (
+        {(g.constraints ?? []).map((c) => (
           <li key={c.id} data-round-rule={c.id}>
             {constraintName(c)[lang]}
           </li>
         ))}
+        {/* SPEC-VARIATION-STEPS §6: a rule the step-down took off for now, struck through, with its legend */}
+        {off.map((c) => (
+          <li key={`off-${c.id}`} className="off" data-round-off={c.id}>
+            <s>{constraintName(c)[lang]}</s>
+          </li>
+        ))}
       </ul>
+      {off.length ? (
+        <small className="round-rules-legend" data-round-off-legend="1">
+          <s aria-hidden="true">{lang === 'he' ? 'אבג' : 'abc'}</s> {STEP_OFF_LEGEND[lang]}
+        </small>
+      ) : null}
     </div>
   );
 }
 
-export function StageConstraintChips({ m, g, lang }: { m: StageMeasure; g: StageGoal; lang: 'en' | 'he' }) {
-  const lines = constraintShown(m, g);
+export function StageConstraintChips({ m, g, bpm, lang }: { m: StageMeasure; g: StageGoal; bpm?: number; lang: 'en' | 'he' }) {
+  const lines = constraintShown(m, g, bpm);
   if (!lines.length) return null;
   return (
     <p className="drill-rh stage-chips stage-shadow stage-cons" data-stage-cons={lines.filter((l) => l.kept).length}>

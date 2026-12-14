@@ -25,7 +25,8 @@ import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
-import { measureStage, stageFactors } from '../improv/stageMeasure';
+import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { tfMean } from '../improv/timeFeel';
 import { countNoun } from '../plural';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -706,7 +707,7 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
+export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -715,6 +716,17 @@ export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boole
  * the timing input changes, never the pass rule — and carries `steadyOffset`. A growing offset (rushing) is untouched.
  */
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: AnalyzeOpts = {}): TakeMetrics {
+  // SPEC-VARIATION-STEPS §10.5: a time-feel take (or the session's baseline take) — the cards read the raw onsets (guard
+  // 1); the take's own verdict is graded with the line's own placement removed, so an intended lay-back is never marked
+  // late (guard 2); and it carries `feelRule`, so it never nudges the route's stored delay (guard 3)
+  const g = drill.goal.stage;
+  if (g && isFeelTake(g) && !opts.offsetDone && !opts.rubato && !opts.voice && !drill.untimed) {
+    const lat = cal?.latencyMs ?? 0;
+    const raw = opts.rawPlayed ?? played0.map((p) => ({ ...p, on: p.on + lat, off: p.off === null || p.off === undefined ? p.off : p.off + lat }));
+    const sh = tfMean(stageLine(g, bpm, played0).map((n) => n.raw), bpm);
+    const shifted = Math.abs(sh) >= 1 ? played0.map((p) => ({ ...p, on: p.on - sh, off: p.off === null || p.off === undefined ? p.off : p.off - sh })) : played0;
+    return { ...analyzeTakeCore(drill, bpm, shifted, cal, { ...opts, offsetDone: true, rawPlayed: raw }), feelRule: true };
+  }
   const m = analyzeTakeCore(drill, bpm, played0, cal, opts);
   if (opts.octaveRegrade || opts.offsetDone || opts.rubato || opts.voice || drill.untimed || !m.perNote?.length) return m;
   const so = steadyOffset(onsetPts(m.perNote), 60000 / bpm);
@@ -1350,7 +1362,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     });
   }
   // SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target
-  const stageM = goal.stage ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks) : null;
+  const stageM = goal.stage
+    ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}) })
+    : null;
   if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).
   const sections = goal.sections?.map((sec) => {
@@ -1656,3 +1670,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(swm ? { switch: swm } : {}),
   };
 }
+
+/** A take whose stage goal asks a time feel (behind / ahead / on the beat), or the session's on-the-beat baseline take
+ *  (SPEC-VARIATION-STEPS §10). */
+export const isFeelTake = (g: StageGoal): boolean => !!g.tfBaseline || !!g.constraints?.some((c) => c.card === 'behind' || c.card === 'ahead' || c.card === 'on-beat');

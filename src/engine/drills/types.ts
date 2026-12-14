@@ -1102,6 +1102,9 @@ export interface TakeMetrics {
    *  rushing) and was judged with it removed: `timingMean`, `perNote[].dev` and the marks are the corrected ones; the raw
    *  mean is timingMean + ms. */
   steadyOffset?: { ms: number; sd: number };
+  /** SPEC-VARIATION-STEPS §10.5: a time-feel take or the session's baseline take — graded with its own placement removed,
+   *  its time-feel cards on the raw onsets; it never moves the route's stored delay (latency.ts steadyTakeOf). */
+  feelRule?: true;
   /** Owner 2026-12-13 (latency.ts latencyNudge): this take and the one before agreed on a steady offset, so the route's
    *  stored latency was moved by `ms` (from → to); shown once. Set by the take screen, never by the grader. */
   latNudge?: { ms: number; from: number; to: number };

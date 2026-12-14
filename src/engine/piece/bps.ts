@@ -40,13 +40,13 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
-import { floorRescue, frustration, FRUSTRATION, missBpm, typicalUpNps } from '../drills/tempoRule';
+import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../drills/tempoRule';
 import { warmUnder } from '../drills/warmUp';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
 import type { LoopBranch } from '../practice/loop';
-import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, type ChalCount, type ChalEpisode, type ChalInst } from '../challenge';
+import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, runClean, runNext, stepDue, stepEasy, stepOpen, type ChalCount, type ChalEpisode, type ChalInst, type PracticeRun } from '../challenge';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
 const SETTLED_SD = 0.09;
@@ -348,11 +348,11 @@ export interface BpsVisit {
   free: number;
   freeTakes: number;
   freeLeft: boolean;
-  /** The floor rescue (owner 2026-12-11, tempoRule frustration): 'owed' — 2 misses in a row at the musical floor, the
-   *  untimed pass is next; 'done' — given (once a session per segment: BpsSession.rescued; the next floor double-miss
-   *  leaves). `rescueFails`: its untimed misses. */
-  rescue?: 'owed' | 'done';
-  rescueFails?: number;
+  /** The step-down (owner 2026-12-11, tempoRule frustration): 'owed' — 2 misses in a row at the musical floor, the
+   *  untimed pass is next; 'done' — given (once a session per segment: BpsSession.stepped; the next floor double-miss
+   *  leaves). `easeMiss`: its untimed misses. */
+  stepDown?: 'owed' | 'done';
+  easeMiss?: number;
   why: BpsWhy;
   /** The tempo of the visit's last miss (♩), until a clean take: the next ask is never above it (a take's clean bars rise
    *  while its broken one falls, so the passage's weakest estimate — the ask — could rise after a miss). */
@@ -394,16 +394,16 @@ interface BpsSession {
   afterZoomSeg: string;
   /** Per segment visited this session: the day it was last played before this session (prevSessionLast). */
   prevLast?: Record<string, number>;
-  /** The segments whose floor rescue was given this session (owner 2026-12-11: once a session — after it, a floor
+  /** The segments whose step-down was given this session (owner 2026-12-11: once a session — after it, a floor
    *  double-miss leaves the segment). */
-  rescued?: string[];
+  stepped?: string[];
   /** The run ladder per zoom block (`from-to`): the last run's tempo and the clean runs in a row this session. The whole
    *  open part's is `W` (BpsConfig.wholeLadder, SPEC-PRACTICE-LOOP §3.5), carried across openings: `earn` its clean
    *  whole runs in a row since the last opening (the earned part's count), `to` the open end it was last played to. */
   ladder?: Record<string, RunLadder>;
   /** The challenge takes this session (../challenge.ts): the shared counters, clean timed takes in a row, missed
    *  challenges per passage (`from-to`). */
-  chal?: ChalCount & { tidy: number; fails: Record<string, number> };
+  chal?: ChalCount & { /** The one practice run per span (`from-to`; ../challenge.ts runNext, the challenge reads runClean). */ run?: PracticeRun; fails: Record<string, number> };
   /** SPEC-PRACTICE-LOOP §5.3: the canonical spans (`from-to`, the originals) whose copy the reason line has named this
    *  session — "(same as bars 17–18)" is said the first time a copy is played in a session only. */
   copyNoted?: string[];
@@ -438,16 +438,25 @@ export interface RunLadder {
   earn?: number;
   /** The whole run's (`W`): the open end it was last played to. */
   to?: number;
-  /** The floor rescue of this block today (owner 2026-12-11): 'owed' — missed twice in a row at its musical floor, an
+  /** The step-down of this block today (owner 2026-12-11): 'owed' — missed twice in a row at its musical floor, an
    *  untimed run is next; 'done' — given (a clean untimed run: timed again at the floor); 'failed' — its untimed runs
-   *  missed FRUSTRATION.floor.untimedFails times, or a floor double-miss after the rescue: left for the session. */
-  rescue?: 'owed' | 'done' | 'failed';
-  rescueFails?: number;
+   *  missed STEP_MAX_EASY times (challenge.ts stepEasy), or a floor double-miss after the rescue: left for the session. */
+  stepDown?: 'owed' | 'done' | 'failed';
+  easeMiss?: number;
 }
 /** The whole open part's run ladder key (BpsSession.ladder). */
 export const WHOLE = 'W';
-/** A run ladder's floor rescue, carried when the ladder is rebuilt after a take (owner 2026-12-11). */
-const rescueOf = (lad: RunLadder | undefined): Pick<RunLadder, 'rescue' | 'rescueFails'> => (lad?.rescue ? { rescue: lad.rescue, ...(lad.rescueFails ? { rescueFails: lad.rescueFails } : {}) } : {});
+/** The piece's clean run for the challenge is the session's (any span: a challenge needs the piece's own streak, I10). */
+const PIECE_RUN = 'piece';
+/** The step-down's easier take on a span (SPEC-VARIATION-STEPS §2.5–§2.6, the shared challenge.ts stepEasy): clean →
+ *  'return' (in time again at the floor); a miss → 'again', the STEP_MAX_EASY-th → 'leave'. `fails`: the misses so far. */
+function easeTake(fails: number, clean: boolean): { step: 'return' | 'again' | 'leave'; fails: number } {
+  const e = stepEasy({ ...stepOpen('span', 'span', { kind: 'untimed' }, 'floor', 'one'), easy: fails }, clean ? 'clean' : 'miss');
+  return { step: e.step, fails: clean ? fails : fails + 1 };
+}
+
+/** A run ladder's step-down, carried when the ladder is rebuilt after a take (owner 2026-12-11). */
+const stepDownOf = (lad: RunLadder | undefined): Pick<RunLadder, 'stepDown' | 'easeMiss'> => (lad?.stepDown ? { stepDown: lad.stepDown, ...(lad.easeMiss ? { easeMiss: lad.easeMiss } : {}) } : {});
 export interface BpsStats {
   zooms: number;
   visits: number;
@@ -924,8 +933,9 @@ export class Bps {
       const atFloor = bpm <= this.floorOf(v.from, v.to);
       // the one frustration ladder: untimed when far or at the floor, never narrowed (the span is the ornaments' bars);
       // 2 misses in a row a step down; the stall leaves the visit (no park: the bars' own practice goes on)
-      const fr = frustration('segment', { misses: v.misses, atFloor, far: o.acc < FRUSTRATION.segment.farAcc, helped: v.freeTakes > 0, canNarrow: false, stalls: 1, rescued: true });
-      if (fr.untimed) {
+      // (the piece's own rule, owner 2026-12-08: an untimed pass first when far or at the floor)
+      const fr = frustration('segment', { misses: v.misses, atFloor, far: o.acc < FRUSTRATION.segment.farAcc || atFloor, helped: v.freeTakes > 0, canNarrow: false, stalls: 1, steps: STEP_MAX });
+      if (fr.ease?.kind === 'untimed') {
         v.freeLeft = true;
         v.free = 0;
       } else if (v.misses >= FRUSTRATION.segment.narrow) orn.bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm - 1, Math.round(bpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))));
@@ -1414,13 +1424,13 @@ export class Bps {
     if (this.runStuck(blk[0], blk[1])) return null;
     return { from: blk[0], to: blk[1], bpm: this.runBpm(blk[0], blk[1]), ctx: true, zoom: true, seg, why, around: [from, to] };
   }
-  /** The run of lo..hi left for the session by the floor rule (P9; owner 2026-12-11): its floor rescue failed. */
+  /** The run of lo..hi left for the session by the floor rule (P9; owner 2026-12-11): its step-down failed. */
   private runStuck(lo: number, hi: number): boolean {
     const lad = this.s.ladder?.[this.ladKey(lo, hi)];
-    return !!lad && lad.rescue === 'failed' && (lad.to === undefined || lad.to === hi);
+    return !!lad && lad.stepDown === 'failed' && (lad.to === undefined || lad.to === hi);
   }
-  /** The floor rescue's untimed run of bars from..to (owner 2026-12-11): the next take. */
-  private rescueRun(t: BpsTake): void {
+  /** The step-down's untimed run of bars from..to (owner 2026-12-11): the next take. */
+  private easeRun(t: BpsTake): void {
     this.s.queue.unshift({ from: t.from, to: t.to, bpm: null, ctx: true, zoom: true, seg: t.seg, why: 'untimed', ...(t.around ? { around: t.around } : {}) });
   }
   /** A zoom-out's tempo over bars lo..hi (the run ladder included): what the next run of that block is asked at. */
@@ -1803,16 +1813,16 @@ export class Bps {
       // the floor rule's untimed run skipped: the run in time at its floor at once (the rescue counts as given)
       const lk = this.ladKey(q.from, q.to);
       const lad = s.ladder?.[lk];
-      if (lad?.rescue === 'owed') s.ladder = { ...s.ladder, [lk]: { ...lad, rescue: 'done', miss: 1 } };
+      if (lad?.stepDown === 'owed') s.ladder = { ...s.ladder, [lk]: { ...lad, stepDown: 'done', miss: 1 } };
       s.queue[0] = { ...q, bpm: this.runBpm(q.from, q.to), why: 'zoom' };
       return;
     }
     const v = s.visit;
     if (v) {
       v.freeLeft = false;
-      // (a skipped floor rescue counts as given: in time at the floor, the next floor miss leaves)
-      if (v.rescue === 'owed') {
-        v.rescue = 'done';
+      // (a skipped step-down counts as given: in time at the floor, the next floor miss leaves)
+      if (v.stepDown === 'owed') {
+        v.stepDown = 'done';
         v.misses = 1;
       }
     }
@@ -2006,8 +2016,8 @@ export class Bps {
   private maybeChallenge(t: BpsTake, o: BpsOutcome): void {
     if (!this.cfg.challenge || t.bpm === null) return;
     const s = this.s;
-    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
-    ch.tidy = o.clean ? ch.tidy + 1 : 0;
+    const ch = (s.chal ??= { ...chalCountStart(), run: {}, fails: {} });
+    ch.run = runNext(ch.run, PIECE_RUN, o.clean ? 'clean' : 'miss', false);
     if (!o.clean || s.queue.some((q) => q.chal)) return;
     // (never in place of "New bars: now": the line promised the next take opens them)
     if (this.gate().k === 'openNow') return;
@@ -2049,7 +2059,7 @@ export class Bps {
       runLag = p70 - Math.log(t.bpm / T);
     }
     const stuck = (s.stallsToday[t.seg] ?? 0) > 0;
-    const go = chalDue(ch, { module: 'piece', tidy: ch.tidy, takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60, recent: s.recent, pace: this.st.pace, lag: runLag, runStep: this.cfg.runStep || 0.04, stuck, mat: `${this.st.rateItem}:${this.writtenIn(from, to).join(',')}`, coldPending: !s.firstVisitDone, teacherOff: !!this.st.noChal });
+    const go = chalDue(ch, { module: 'piece', tidy: runClean(ch.run, PIECE_RUN), takes: this.st.takeNo, fails: ch.fails[key] ?? 0, seed: this.st.day * 86_400_000, startedAt: 0, now: s.elapsed * 1000, minutes: s.budget / 60, recent: s.recent, pace: this.st.pace, lag: runLag, runStep: this.cfg.runStep || 0.04, stuck, mat: `${this.st.rateItem}:${this.writtenIn(from, to).join(',')}`, coldPending: !s.firstVisitDone, teacherOff: !!this.st.noChal });
     if (!go) return;
     const ep = chalOpen(sz, { module: 'piece', mat: `${this.st.rateItem}:${from}-${to}`, area: this.chalArea, base: t.bpm, target: T, lam: mat.lam, st: CHAL_STEP });
     s.queue.unshift({ from, to, bpm: sz.bpm, ctx, zoom: t.zoom, seg: t.seg, why: 'challenge', ...(t.around ? { around: [t.around[0], t.around[1]] as [number, number] } : {}), chal: { base: t.bpm, ep } });
@@ -2087,7 +2097,7 @@ export class Bps {
     const ep0 = t.chal?.ep ?? chalOpen({ bpm: t.bpm ?? T, u: Math.log((t.bpm ?? T) / T), dE: 0, dM: 0, d: 0, pc: 0.45, nuEff: 3 }, { module: 'piece', mat: `${st.rateItem}:${key}`, area: this.chalArea, base: t.chal?.base ?? t.bpm ?? T, target: T, lam: 0 });
     const ep1 = { ...ep0, uc: Math.log((t.bpm ?? T) / T) };
     const g = chalGrade(ep1, { clean: o.clean, acc: o.acc, timingOk: o.timingOk, stopped: o.stopped, unitErrors: o.barErrors, unitNotes: o.barNotes, mic: o.mic, notesOnly: o.notesOnly });
-    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
+    const ch = (s.chal ??= { ...chalCountStart(), run: {}, fails: {} });
     const end = () => {
       chalEnd(ch, st.takeNo, s.elapsed * 1000);
       chalClose(g.ep, g, st.day * 86_400_000 + s.elapsed * 1000);
@@ -2131,7 +2141,7 @@ export class Bps {
       const lk = this.ladKey(t.from, t.to);
       const lad = s.ladder?.[lk];
       const whole = lk === WHOLE ? { earn: (lad?.earn ?? 0) + 1, to: t.to } : {};
-      s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: Math.max(t.bpm, lad?.bpm ?? 0), streak: (lad?.streak ?? 0) + 1, miss: 0, ...whole, ...rescueOf(lad) } };
+      s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: Math.max(t.bpm, lad?.bpm ?? 0), streak: (lad?.streak ?? 0) + 1, miss: 0, ...whole, ...stepDownOf(lad) } };
       if (st.runMiss?.[key]) {
         const rm = { ...st.runMiss };
         delete rm[key];
@@ -2156,7 +2166,7 @@ export class Bps {
     const ask = t.own!.ask;
     const ep0 = t.own!.ep ?? this.ownEp({ ...t, bpm: ask }, t.bpm ?? T);
     const g = chalGrade({ ...ep0, uc: Math.log((t.bpm ?? T) / T) }, { clean: o.clean, acc: o.acc, timingOk: o.timingOk, stopped: o.stopped, unitErrors: o.barErrors, unitNotes: o.barNotes, mic: o.mic, notesOnly: o.notesOnly });
-    const ch = (s.chal ??= { ...chalCountStart(), tidy: 0, fails: {} });
+    const ch = (s.chal ??= { ...chalCountStart(), run: {}, fails: {} });
     const wall = st.day * 86_400_000 + s.elapsed * 1000;
     chalOwnEnd(ch, st.takeNo, `${st.rateItem}:${this.writtenIn(t.from, t.to).join(',')}`, 'piece', wall);
     chalClose(g.ep, g, wall);
@@ -2243,16 +2253,17 @@ export class Bps {
         const lad = s.ladder?.[lk];
         const miss = o.clean ? 0 : (lad?.miss ?? 0) + 1;
         const whole = lk === WHOLE ? { earn: o.clean ? (lad?.earn ?? 0) + 1 : 0, to: t.to } : {};
-        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...whole, ...rescueOf(lad) } };
+        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...whole, ...stepDownOf(lad) } };
         // the floor rule (owner 2026-12-11; the one ladder, tempoRule frustration): 2 misses in a row at the block's
         // musical floor → an untimed run of it next (once a session); after it, the next floor double-miss leaves the block
         if (!o.clean) {
           const atFloor = t.bpm <= this.floorOf(t.from, t.to);
-          const fr = frustration('segment', { misses: miss, atFloor, helped: true, canNarrow: false, rescued: !!lad?.rescue });
-          if (fr.rescue) {
-            s.ladder[lk] = { ...s.ladder[lk], rescue: 'owed', rescueFails: 0 };
-            this.rescueRun(t);
-          } else if (fr.leave && atFloor && lad?.rescue) s.ladder[lk] = { ...s.ladder[lk], rescue: 'failed' };
+          const due = stepDue({ [lk]: { n: -miss, notClean: miss, floor: atFloor ? miss : 0 } }, lk, { module: 'piece', atFloor, open: lad?.stepDown === 'owed', mat: `${st.rateItem}:${lk}` });
+          const fr = frustration('segment', { misses: miss, atFloor, helped: true, canNarrow: false, step: due === 'floor' ? due : null, steps: lad?.stepDown ? STEP_MAX : 0 });
+          if (fr.step) {
+            s.ladder[lk] = { ...s.ladder[lk], stepDown: 'owed', easeMiss: 0 };
+            this.easeRun(t);
+          } else if (fr.leave && atFloor && lad?.stepDown) s.ladder[lk] = { ...s.ladder[lk], stepDown: 'failed' };
         }
         // the step-down kept across sessions (owner 2026-12-10, approved): the missed runs and the tempo the block was last
         // clean at before them; a clean run clears it
@@ -2273,17 +2284,17 @@ export class Bps {
         const inRun = this.writtenIn(t.from, t.to);
         if (lag.length && lag.every((b) => inRun.includes(b))) st.lagRuns = o.clean ? (st.lagRuns ?? 0) + 1 : 0;
       } else if (t.bpm === null) {
-        // the floor rescue's untimed run (owner 2026-12-11): clean → the block in time again at its floor (next); its
+        // the step-down's untimed run (owner 2026-12-11): clean → the block in time again at its floor (next); its
         // untimed misses → another untimed run, then the block is left for the session
         const lk = this.ladKey(t.from, t.to);
         const lad = s.ladder?.[lk];
-        if (lad?.rescue === 'owed') {
-          const r = floorRescue(lad.rescueFails ?? 0, o.clean);
+        if (lad?.stepDown === 'owed') {
+          const r = easeTake(lad.easeMiss ?? 0, o.clean);
           // (timed again: the ladder holds the floor run's tempo and one miss in a row — the next floor miss leaves it)
-          const nx: RunLadder = r.step === 'timed' ? { ...lad, rescue: 'done', rescueFails: r.fails, miss: 1 } : r.step === 'leave' ? { ...lad, rescue: 'failed', rescueFails: r.fails } : { ...lad, rescueFails: r.fails };
+          const nx: RunLadder = r.step === 'return' ? { ...lad, stepDown: 'done', easeMiss: r.fails, miss: 1 } : r.step === 'leave' ? { ...lad, stepDown: 'failed', easeMiss: r.fails } : { ...lad, easeMiss: r.fails };
           s.ladder = { ...s.ladder, [lk]: nx };
-          if (r.step === 'again') this.rescueRun(t);
-          else if (r.step === 'timed') s.queue.unshift({ from: t.from, to: t.to, bpm: this.runBpm(t.from, t.to), ctx: true, zoom: true, seg: t.seg, why: 'zoom', ...(t.around ? { around: t.around } : {}) });
+          if (r.step === 'again') this.easeRun(t);
+          else if (r.step === 'return') s.queue.unshift({ from: t.from, to: t.to, bpm: this.runBpm(t.from, t.to), ctx: true, zoom: true, seg: t.seg, why: 'zoom', ...(t.around ? { around: t.around } : {}) });
         }
       }
       if (s.lastSpotClean !== null) s.afterZoomSeg = t.seg;
@@ -2301,16 +2312,16 @@ export class Bps {
       v.freeTakes++;
       st.stats.untimed++;
       if (v.orn && this.ornLeftOut(v, o)) return;
-      if (v.rescue === 'owed') {
-        // the floor rescue's untimed pass (owner 2026-12-11): clean → in time again at the floor (the visit's missBpm holds
+      if (v.stepDown === 'owed') {
+        // the step-down's untimed pass (owner 2026-12-11): clean → in time again at the floor (the visit's missBpm holds
         // the ask there; one miss in a row kept, so the next floor miss leaves); its untimed misses → another pass, then
         // the span is left for the session (parked) and a run around it follows, as for the ladder's other leaves
-        const r = floorRescue(v.rescueFails ?? 0, o.clean);
-        v.rescueFails = r.fails;
+        const r = easeTake(v.easeMiss ?? 0, o.clean);
+        v.easeMiss = r.fails;
         if (r.step === 'again') return;
-        v.rescue = 'done';
+        v.stepDown = 'done';
         v.freeLeft = false;
-        if (r.step === 'timed') {
+        if (r.step === 'return') {
           v.misses = 1;
           return;
         }
@@ -2397,17 +2408,21 @@ export class Bps {
       let wb0 = v.from;
       for (let b = v.from; b <= v.to; b++) if ((o.barErrors[b] ?? 0) > (o.barErrors[wb0] ?? 0)) wb0 = b;
       const narrower = Math.max(v.from, wb0 - 1) !== v.from || Math.max(Math.max(v.from, wb0 - 1), wb0) !== v.to;
-      const fr = frustration('segment', { misses: v.misses, far: short && spotAcc < FRUSTRATION.segment.farAcc, atFloor, helped: v.freeTakes > 0, canNarrow: !v.narrowed && v.to > v.from && narrower, stalls: (s.stallsToday[v.seg] ?? 0) + 1, rescued: v.rescue !== undefined || !!s.rescued?.includes(v.seg) });
+      const eased = v.stepDown !== undefined || !!s.stepped?.includes(v.seg);
+      const due = stepDue({ [v.seg]: { n: -v.misses, notClean: v.misses, floor: atFloor ? v.misses : 0 } }, v.seg, { module: 'piece', atFloor, open: v.stepDown === 'owed', mat: `${st.rateItem}:${v.seg}` });
+      // (the piece's own rule, owner 2026-12-08: an untimed pass first when far or at the floor; one step-down a session
+      // per segment, its owner rule of 2026-12-11; 3 misses in a row keep the piece's stall meaning — only T1 fires here)
+      const fr = frustration('segment', { misses: v.misses, far: (short && spotAcc < FRUSTRATION.segment.farAcc) || atFloor, atFloor, helped: v.freeTakes > 0, canNarrow: !v.narrowed && v.to > v.from && narrower, stalls: (s.stallsToday[v.seg] ?? 0) + 1, step: due === 'floor' ? due : null, steps: eased ? STEP_MAX : 0 });
       // the floor rule (owner 2026-12-11): 2 misses in a row at the floor → the untimed pass next, never a drop (once a
       // session per segment)
-      if (fr.rescue) {
-        v.rescue = 'owed';
-        v.rescueFails = 0;
-        s.rescued = [...(s.rescued ?? []), v.seg];
+      if (fr.step) {
+        v.stepDown = 'owed';
+        v.easeMiss = 0;
+        s.stepped = [...(s.stepped ?? []), v.seg];
       }
       // (already the failing bar and its entry: nothing narrower exists — the span counts as narrowed, the ask steps down)
       if (v.misses >= FRUSTRATION.segment.narrow && !narrower) v.narrowed = true;
-      if (fr.untimed) {
+      if (fr.ease?.kind === 'untimed') {
         v.freeLeft = true;
         v.free = 0;
       }
@@ -2431,9 +2446,9 @@ export class Bps {
       }
     }
     // the visit cap: k takes or T_visit seconds; +1 when the next clean take would finish the streak
-    // (never over an owed floor rescue: its untimed pass is the next take — the floor rule, owner 2026-12-11)
+    // (never over an owed step-down: its untimed pass is the next take — the floor rule, owner 2026-12-11)
     const finishing = v.streak === this.cfg.spotExit - 1;
-    if (v.rescue !== 'owed' && (v.takes >= this.knobs.visitTakes + (finishing ? 1 : 0) || v.secs >= this.cfg.tVisit)) end = true;
+    if (v.stepDown !== 'owed' && (v.takes >= this.knobs.visitTakes + (finishing ? 1 : 0) || v.secs >= this.cfg.tVisit)) end = true;
     if (!end) return;
     this.endVisit(v, zoomNow);
     // F2: a checked passage is ready — the whole piece is what is left to play: its run next (in place of a run around the
