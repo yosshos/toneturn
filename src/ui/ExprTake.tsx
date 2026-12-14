@@ -2,7 +2,7 @@
 // subtitle, accent colour, each Latin term in its own <bdi>, never a list in one isolate) and its feedback — one line per
 // missed axis, worst first (at most 2), measured vs target, then one green line for the met axes. One component for every
 // module that shows a variation take (DrillTake, TakeResult).
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { exprLabelParts, type ExprCombo } from '../engine/drills/expr';
 import { axisFeedback, type AxisVerdict } from '../engine/drills/axisGrade';
 
@@ -32,9 +32,7 @@ export function AxisLines({ axes, lang }: { axes: readonly AxisVerdict[]; lang: 
   return (
     <div className="axis-lines" data-axis-lines={fb.lines.length}>
       {fb.lines.map((v) => (
-        <p key={`${v.axis}:${v.value}`} className="axis-miss" dir="auto" data-axis={v.axis}>
-          {v.line[lang]}
-        </p>
+        <MissLine key={`${v.axis}:${v.value}`} v={v} lang={lang} />
       ))}
       {fb.more.length ? <p className="axis-more">{lang === 'he' ? `ועוד ${fb.more.length}` : `and ${fb.more.length} more`}</p> : null}
       {metLine ? (
@@ -44,5 +42,31 @@ export function AxisLines({ axes, lang }: { axes: readonly AxisVerdict[]; lang: 
       ) : null}
       {fb.notMeasured.length ? <p className="axis-nm">{fb.notMeasured[0].line[lang]}</p> : null}
     </div>
+  );
+}
+
+/** The "Why?" behind a missed axis: what the axis asks of the hands, in one line (owner: compact feedback, a Why? expander). */
+const WHY: Record<AxisVerdict['axis'], { en: string; he: string }> = {
+  loud: { en: 'One level all the way: every note in the same band, the accents aside.', he: 'עוצמה אחת לאורך כל הדרך: כל צליל באותו טווח, מלבד ההטעמות.' },
+  'loud-shape': { en: 'Each note a little louder (or softer) than the one before, from the start level to the peak.', he: 'כל צליל קצת חזק (או חלש) יותר מהקודם, מעוצמת ההתחלה עד השיא.' },
+  accent: { en: 'The accented notes stand out over their neighbours; the rest stay level.', he: 'הצלילים המוטעמים בולטים מעל שכניהם; השאר נשארים שווים.' },
+  balance: { en: 'One hand sings over the other in every bar.', he: 'יד אחת שרה מעל השנייה בכל תיבה.' },
+  artic: { en: 'Short notes leave a gap before the next one; joined notes leave none.', he: 'צלילים קצרים משאירים רווח לפני הבא; צלילים מחוברים לא משאירים.' },
+  'artic-shape': { en: 'The note lengths change gradually along the line.', he: 'אורכי הצלילים משתנים בהדרגה לאורך הקו.' },
+  pedal: { en: 'The pedal changes with each harmony, never blurring two.', he: 'הפדל מתחלף עם כל הרמוניה, ולא מערבב שתיים.' },
+  swing: { en: 'The long-short 8ths at the asked ratio, every beat.', he: 'שמיניות ארוכה־קצרה ביחס שהתבקש, בכל פעמה.' },
+  click: { en: 'The beat keeps its place where the click is silent.', he: 'הפעמה נשארת במקומה גם כשהקליק שותק.' },
+  slow: { en: 'At a slow tempo, each note still lands on its beat.', he: 'גם בטמפו איטי, כל צליל נוחת על הפעמה שלו.' },
+};
+function MissLine({ v, lang }: { v: AxisVerdict; lang: Lang }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <p className="axis-miss" dir="auto" data-axis={v.axis}>
+      <span>{v.line[lang]}</span>
+      <button type="button" className="axis-why-btn" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+        {lang === 'he' ? 'למה?' : 'Why?'}
+      </button>
+      {open ? <span className="axis-why">{WHY[v.axis][lang]}</span> : null}
+    </p>
   );
 }

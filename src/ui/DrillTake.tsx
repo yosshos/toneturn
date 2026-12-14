@@ -1085,7 +1085,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
       {result?.vel && result.src !== 'mic' ? <VelGraph vel={result.vel} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     </div>
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
-    {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} /> : null}
+    {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
     </>
   );
 }

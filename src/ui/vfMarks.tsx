@@ -250,10 +250,24 @@ function PerfIcon({ k }: { k: PerfKind }) {
 }
 
 /** The marks' key: a small "Marks" chip by the score opens the list of the marks this score shows (en / he). */
-export function PerfLegend({ kinds, lang, open: open0 = false }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean }) {
+export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean; /** A variation take (SPEC-VARIATIONS v2 mockup): the legend open under the staff with its title line, no chip. */ titled?: boolean }) {
   const [open, setOpen] = useState(open0);
   if (!kinds.length) return null;
   const he = lang === 'he';
+  if (titled)
+    return (
+      <div className="perf-legend titled" data-perf-legend={kinds.join(' ')}>
+        <ul className="perf-legend-row" role="list">
+          <li className="perf-legend-title">{he ? 'סימנים' : 'Marks'}</li>
+          {kinds.map((k) => (
+            <li key={k} className="perf-legend-item" data-perf-kind={k}>
+              <PerfIcon k={k} />
+              <span>{he ? LABEL[k].he : LABEL[k].en}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <div className={`perf-legend${open ? ' open' : ''}`} data-perf-legend={kinds.join(' ')}>
       <button type="button" className="perf-legend-chip" aria-expanded={open} onClick={() => setOpen((x) => !x)}>

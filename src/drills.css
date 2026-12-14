@@ -945,3 +945,11 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .axis-miss { border-radius: 14px; padding: 10px 12px; background: var(--bad-soft, #ffe1ee); color: var(--ink); font-size: 15px; }
 .axis-met { font-size: 14px; color: var(--ok); padding: 0 4px; }
 .axis-more, .axis-nm { font-size: 13px; color: var(--ink-soft); padding: 0 4px; }
+/* a variation take's marks legend: open under the staff with its title line (mockup docs/mock-variation-axes.html) */
+.perf-legend.titled { justify-content: flex-start; }
+.perf-legend-row { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-soft); }
+.perf-legend-row .perf-legend-item { gap: 6px; }
+.perf-legend-title { font-weight: 600; color: var(--ink); }
+.axis-miss { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.axis-why-btn { all: unset; margin-inline-start: auto; flex: none; font-size: 13px; color: var(--ink-soft); text-decoration: underline; cursor: pointer; }
+.axis-why { flex-basis: 100%; font-size: 13px; color: var(--ink-soft); }

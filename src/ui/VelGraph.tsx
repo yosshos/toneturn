@@ -84,7 +84,13 @@ export function VelGraph({ vel, lang }: { vel: VelDiag; lang: 'he' | 'en' }) {
             <span className="vg-key band" aria-hidden="true" /> {he ? `טווח ${level}: ${vel.band[0]}–${vel.band[1]}` : `${level} band: ${vel.band[0]}–${vel.band[1]}`}
           </span>
         ) : (
-          <span>{he ? 'עוצמה לכל צליל' : 'Velocity per note'}</span>
+          // a shaped goal (the mockup's legend): the title, then what a bar is
+          <>
+            <span className="vg-title">{he ? 'עוצמה לכל צליל' : 'Loudness per note'}</span>
+            <span>
+              <span className="vg-key bar" aria-hidden="true" /> {he ? 'עמודה: כמה חזק ניגנתם' : 'Bar: how loud you played'}
+            </span>
+          </>
         )}
         {(over > 0 || under > 0) && <span>{he ? '▲ חזק מדי ▼ חלש מדי' : '▲ too loud ▼ too soft'}</span>}
         {named > 0 && (

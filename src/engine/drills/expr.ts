@@ -616,7 +616,6 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
         break;
     }
   }
-  const name = exprLabel(c);
   return {
     ...d,
     ...extra,
@@ -624,7 +623,8 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
     notes,
     spec,
     goal: { ...d.goal, expr: c },
-    title: { en: `${d.title.en} · ${name.en}`, he: `${d.title.he} · ${name.he}` },
+    // the title stays the item's: the combination is said once, by its label line (ExprLabel, mockup)
+    title: d.title,
   };
 }
 
