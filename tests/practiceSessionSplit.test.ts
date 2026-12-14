@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { buildPath, type PathInput } from '../src/engine/path';
 import { blockRange, earSharesByNeed, focusIdOf, parseFocus, reasonLine, reviewMinutes, sessionReason, SHAPE, suggestWorkout, targetFocusBlocks, techShareByNeed, total, warmMinutes, DAY_SHARES, SHARES, type Block, type FocusTarget, type SuggestInput } from '../src/engine/workout2';
-import { closeness, slippingItems, weekAreaMinutes } from '../src/engine/sessionNeed';
+import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../src/engine/sessionNeed';
 import { emptyLedger, bookTime, bookItem } from '../src/engine/practiceTime';
 import { newItem } from '../src/engine/drills/ladder';
 import { families, specDrills } from '../src/engine/drills/plan';
@@ -167,7 +167,11 @@ describe('§3.2 the coach moves the shares by need', () => {
     expect(slippingItems(items, l, DAY)).toEqual([]);
     l = bookItem(l, `d:${d.itemId}`, '2026-11-23', { n: 3, c: 1, of: 3 });
     expect(slippingItems(items, l, DAY)).toEqual([d.itemId]);
-    expect(closeness(items, DAY, { levels: [{ id: 'a' }, { id: 'b' }], best: { a: 0.95, b: 0.4 } })).toEqual({ tech: 1, improv: 0.4 });
+    // owner Q2 2026-12-13: improvisation closeness comes from the area measure (improvCloseOf), never best scores
+    expect(closeness(items, DAY, 0.4)).toEqual({ tech: 1, improv: 0.4 });
+    expect(improvCloseOf({ status: 'started', level: 1, top: 8, bar: { have: 1, need: 4 } })).toBe(0.25);
+    expect(improvCloseOf({ status: 'started', level: 1, top: 8, bar: { have: 1, need: 4 }, round: { tier: 2 } })).toBe(1);
+    expect(improvCloseOf({ status: 'not-started', level: null, top: 8, bar: null })).toBeUndefined();
     expect(closeness({}, DAY)).toEqual({});
   });
 });

@@ -35,11 +35,13 @@ import { KeepButton } from './encore/bits';
 import { keepPhrase } from '../engine/encore/takeSource';
 import { Icon } from './icons';
 import { ImprovLevelPage } from './ImprovLevelPage';
+import { ImprovCheck } from './ImprovCheck';
+import { chartHead, levelForm, type BlockItem, type ImprovLogEntry } from '../engine/improvEvidence';
 import { TodayMark } from './ItemHead';
 import type { WayIn } from './practiceRoutes';
 import { focusOf } from '../engine/styleFocus';
 import { STYLE_CHART, STYLE_TEXT, type StyleId } from '../engine/styles';
-import type { CourseId } from '../engine/courses';
+import { courseOf, type CourseId } from '../engine/courses';
 import type { ChartStyle } from '../engine/charts';
 import { ScaleRotation, ScaleStrip } from './ScaleRotation';
 import { HarrisWay } from './HarrisWay';
@@ -169,7 +171,8 @@ export function TodayLickCard({ lick, dayKey, lang, onOpen, workout = true }: { 
   );
 }
 
-export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, initialChart, title, vocab, tier = 1, dayKey = 0, onTier, onHarrisTier, onTake, workout = false, styleToday, onStyleMinutes, openLevel = null, todayLevel = null }: { /** Opened on a level's page (an assignment: "The assignment" as its main button). */ openLevel?: { n: number; wayIn: WayIn } | null; /** §3.4: the level that is part of today's workout (marked in the list, "why today" on its page). */ todayLevel?: number | null; /** Phase 8: the Barry Harris way's tier (H-1…H-5), chosen by the player. */ onHarrisTier?: (t: HarrisTier) => void; /** SPEC-STYLE-FOCUS §4: the style the band plays first (today's workout share; default the main style). */ styleToday?: StyleId; /** Minutes improvised over a style's band (§9.4's time per style). */ onStyleMinutes?: (style: StyleId, minutes: number) => void; /** The scale-rotation tier (T1–5, rotationSheet.rbiTier). */ tier?: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey?: number; onTier?: (t: RbiTier) => void; /** Every take as one rated result (XP, league, rating, the mode × function stats). */ onTake?: (t: ImprovTake & { /** SPEC-PROGRESS-CHARTS §1: the take's in-scale share (the snapshot's in-scale rate). */ inSet?: number }, /** How it was played (trading by ear: ear-fresh; else the lead sheet in view). */ channel?: Channel) => void; /** Opened from the workout's improvisation block: the scales first, with today's lick on top. */ workout?: boolean; /** The lick pool and today's lick (phase 4: the Lick mode is "today's lick"). */ vocab?: VocabCtx; settings: Settings; onBack: () => void; onOpenChart?: (c: MyChart) => void; /** "Use it" with one of my licks (SPEC-LICKS-TRANSCRIPTION): its rated event and XP. */ onLickUsed?: (evs: RatingEvent[], xp: number) => void; /** Opened from a piece (Repertoire's "Improvise on it"): the rules start on this chart. */ initialChart?: MyChart | null; /** Beside the title (the place's sparkline). */ title?: React.ReactNode }) {
+export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, initialChart, title, vocab, tier = 1, dayKey = 0, onTier, onHarrisTier, onTake, workout = false, styleToday, onStyleMinutes, openLevel = null, todayLevel = null, check = null, onCheckTake, improvLog = [] }: { /** SPEC-SKILLS-FIX §3.3: the studio's block takes (a level page's current form, SM §4.6). */ improvLog?: readonly ImprovLogEntry[]; /** SPEC-SKILLS-FIX §3.4: the announced improvisation round — the studio opens in its check mode (fixed charts and keys,
+  no mode tabs). */ check?: { t: number; items: BlockItem[]; rid: string } | null; /** A check take through the one block writer: its log entry, or null when it did not count. */ onCheckTake?: (t: ImprovTake) => Promise<ImprovLogEntry | null>; /** Opened on a level's page (an assignment: "The assignment" as its main button). */ openLevel?: { n: number; wayIn: WayIn } | null; /** §3.4: the level that is part of today's workout (marked in the list, "why today" on its page). */ todayLevel?: number | null; /** Phase 8: the Barry Harris way's tier (H-1…H-5), chosen by the player. */ onHarrisTier?: (t: HarrisTier) => void; /** SPEC-STYLE-FOCUS §4: the style the band plays first (today's workout share; default the main style). */ styleToday?: StyleId; /** Minutes improvised over a style's band (§9.4's time per style). */ onStyleMinutes?: (style: StyleId, minutes: number) => void; /** The scale-rotation tier (T1–5, rotationSheet.rbiTier). */ tier?: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey?: number; onTier?: (t: RbiTier) => void; /** Every take as one rated result (XP, league, rating, the mode × function stats). */ onTake?: (t: ImprovTake & { /** SPEC-PROGRESS-CHARTS §1: the take's in-scale share (the snapshot's in-scale rate). */ inSet?: number }, /** How it was played (trading by ear: ear-fresh; else the lead sheet in view). */ channel?: Channel) => void; /** Opened from the workout's improvisation block: the scales first, with today's lick on top. */ workout?: boolean; /** The lick pool and today's lick (phase 4: the Lick mode is "today's lick"). */ vocab?: VocabCtx; settings: Settings; onBack: () => void; onOpenChart?: (c: MyChart) => void; /** "Use it" with one of my licks (SPEC-LICKS-TRANSCRIPTION): its rated event and XP. */ onLickUsed?: (evs: RatingEvent[], xp: number) => void; /** Opened from a piece (Repertoire's "Improvise on it"): the rules start on this chart. */ initialChart?: MyChart | null; /** Beside the title (the place's sparkline). */ title?: React.ReactNode }) {
   const lang: Lang = settings.uiLang;
   const tx = TX[lang];
   const [mode, setMode] = useState<Mode>(workout || !initialChart ? 'scales' : onOpenChart ? 'rules' : 'phrasing');
@@ -311,7 +314,9 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const sh = buildRotationSheet(p, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 2 });
     const g = sh ? gradeRotation(sh, played, stats, new Date().toISOString()) : null;
     const phraseScore = (chk.ok ? 0.5 : 0.2) + 0.25 * developmentScore(mot.returns) + 0.25 * (g?.score ?? 0);
-    onTake?.({ ...improvTake('phrasing', { score: phraseScore, notes: played.length, tier, bpm, stats: g?.stats }), ...(g && played.length ? { inSet: g.m.inSet } : {}) });
+    // SPEC-SKILLS-FIX §3.1: over a level's chart (as written) the take is a block take candidate
+    const block = { mode: 'phrasing' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: played.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars * 2, score: phraseScore, midi: midi.devices.length > 0 };
+    onTake?.({ ...improvTake('phrasing', { score: phraseScore, notes: played.length, tier, bpm, stats: g?.stats }), block, ...(g && played.length ? { inSet: g.m.inSet } : {}) });
     const licksFound = bookLicks(played, p, p.bars * 2, bpm, `phrase-${Date.now().toString(36)}`);
     setResult(
       <div className="is-result" data-is-result="phrasing">
@@ -375,7 +380,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const startTrade = async () => {
     setRunning(true);
     setResult(null);
-    const { p, bandStyle } = chartOf();
+    const { L, p, bandStyle } = chartOf();
     const four = { ...p, bars: Math.min(4, p.bars) };
     const scores: number[] = [];
     let tStats = stats;
@@ -436,7 +441,10 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const pooled: RotationGrade | null = grades.length ? { ...grades[grades.length - 1], m: { ...grades[grades.length - 1].m, colour: cov.n ? cov.hit / cov.n : 0, colourSpans: cov.n, inSet: cov.inSet / grades.length }, stats: tStats } : null;
     if (scores.length) {
       const dev = scores.reduce((a, b) => a + b, 0) / scores.length;
-      onTake?.({ ...improvTake('trade', { score: 0.5 * dev + 0.5 * (pooled ? 0.5 * pooled.m.colour + 0.5 * pooled.m.inSet : 0), notes: played, tier, bpm, stats: grades.length ? tStats : undefined }), ...(pooled ? { inSet: pooled.m.inSet } : {}) }, lead === 'band' ? 'ear-fresh' : undefined);
+      const tScore = 0.5 * dev + 0.5 * (pooled ? 0.5 * pooled.m.colour + 0.5 * pooled.m.inSet : 0);
+      // SPEC-SKILLS-FIX §3.1: the whole trade (3 rounds) over the level's first four bars is a block take candidate
+      const block = { mode: 'trade' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: allMine.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: four.bars * scores.length, rounds: scores.length, score: tScore, midi: midi.devices.length > 0, chart: chartHead(L.text, four.bars) };
+      onTake?.({ ...improvTake('trade', { score: tScore, notes: played, tier, bpm, stats: grades.length ? tStats : undefined }), block, ...(pooled ? { inSet: pooled.m.inSet } : {}) }, lead === 'band' ? 'ear-fresh' : undefined);
       setResult(
         <div className="is-result" data-is-result="trade">
           {lead === 'band' ? (
@@ -460,6 +468,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     setRunning(false);
   };
 
+  // SPEC-SKILLS-FIX §3.4: the check mode — the round's fixed charts and keys, no mode tabs, a take button only
+  if (check && onCheckTake) return <ImprovCheck lang={lang} course={courseOf(settings.activeCourse).id} t={check.t} items={check.items} rid={check.rid} tier={tier} stats={stats} onTake={onCheckTake} onBack={onBack} />;
   // SPEC-PATH-TODAY-PRACTICE §2: an improvisation level's item page (the ladder, the teacher's part, assign); its main
   // button comes back here with the level chosen
   const lvOpen = lvPage !== null ? IMPROV_LEVELS.find((x) => x.n === lvPage) : undefined;
@@ -468,7 +478,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
       <ImprovLevelPage
         lang={lang}
         level={lvOpen}
-        best={settings.improvBest?.[lvOpen.id]}
+        form={levelForm(improvLog, lvOpen.n, Date.now())}
         wayIn={openLevel && openLevel.n === lvOpen.n ? openLevel.wayIn : workout && lvOpen.n === todayLevel ? 'today' : 'practice'}
         why={lvOpen.n === todayLevel ? { en: "Part of today's workout", he: 'חלק מהאימון של היום' } : null}
         onBack={() => setLvPage(null)}
@@ -591,7 +601,6 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                 {IMPROV_LEVELS.map((l) => (
                   <option key={l.id} value={`lv:${l.n}`} data-today={l.n === todayLevel ? '1' : undefined}>
                     {l.n}. {l.title[lang]}
-                    {settings.improvBest?.[l.id] !== undefined ? ` · ${Math.round(settings.improvBest[l.id] * 100)}%` : ''}
                     {l.n === todayLevel ? ` · ${lang === 'he' ? 'היום' : 'Today'}` : ''}
                   </option>
                 ))}
@@ -616,7 +625,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           </label>
           {src.startsWith('std:') && <ListenOriginal id={src.slice(4)} lang={lang} />}
           {/* Phase 3: Charts' improvisation levels live here — over the chart with its own suggested rules, no challenge
-              (the level's best score is kept as before, improvBest). */}
+              (owner Q2 2026-12-13: the per-level best scores are retired; the level's block takes feed the area). */}
           <button
             className="btn ghost is-free"
             data-is-free="1"

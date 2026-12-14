@@ -94,7 +94,7 @@ const TX = {
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, onComp }: { /** SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its "chords on time" rate and channel. */ onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided') => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
+export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, onComp }: { /** SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its "chords on time" rate and channel. */ onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const mine = settings.myCharts ?? [];
@@ -172,7 +172,6 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         <p className="field-hint">{lang === 'he' ? 'מהלכים שהולכים ונהיים קשים: מאקורד אחד ועד תחליפי טריטון, אלטרד וקולטריין. לכל שלב כללים מומלצים.' : 'Progressions that get harder: from one chord to tritone subs, altered dominants and Coltrane changes. Each stage suggests rules.'}</p>
         <ol className="ch-list ch-levels">
           {IMPROV_LEVELS.map((l) => {
-            const best = settings.improvBest?.[l.id];
             return (
               <li key={l.id}>
                 <button
@@ -187,9 +186,6 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
                     <b>{l.title[lang]}</b>
                     <small>{l.focus[lang]}</small>
                   </span>
-                  <small className={`lv-best ${best !== undefined && best >= 0.8 ? 'good' : ''}`} dir="ltr">
-                    {best !== undefined ? `${Math.round(best * 100)}%` : ''}
-                  </small>
                 </button>
               </li>
             );
@@ -254,7 +250,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onComp }: { onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided') => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onComp }: { onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
@@ -527,7 +523,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const score = rr && rr.notes >= 4 ? rr.score : rep.score;
     // My recordings: the take's notes (and sound) with the chart, so the player can play it back with the band.
     keepChartTake({ kind: 'chart', title: title || chart.title, notes: sung, bpm, meter, chart: text, style, loops, source: useMidi ? 'midi' : 'mic', audio: takeAudio, score, ...(chart.std ? { itemId: `chart:${chart.std}` } : {}) });
-    if ((rr?.notes ?? rep.notes) >= 3) onImprov?.(score, bpm, new Set(parsed.chords.map((x) => x.sym)).size, chart.level, rr && rr.notes >= 4 ? challengeOf(rules)?.id : undefined, hideSheet ? 'unaided' : 'page-known');
+    // SPEC-SKILLS-FIX §3.1: an improvisation level's take carries its notes, so the block writer can read it
+    const take = chart.level ? { notes: judged.map((n) => ({ beat: n.start / beatS, midi: Math.round(n.midi), dur: Math.max(0.1, (n.end - n.start) / beatS) })), text, bars: parsed.bars * loops, midi: useMidi } : undefined;
+    if ((rr?.notes ?? rep.notes) >= 3) onImprov?.(score, bpm, new Set(parsed.chords.map((x) => x.sym)).size, chart.level, rr && rr.notes >= 4 ? challengeOf(rules)?.id : undefined, hideSheet ? 'unaided' : 'page-known', take);
   };
   const goComp = async () => {
     stop();

@@ -15,6 +15,7 @@ import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleR
 import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
 import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
+import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
 import { conceptStepOf, skippedSteps, warmMinutes } from '../engine/workout2';
@@ -132,6 +133,8 @@ export interface Ctx {
   /** SPEC-REPERTOIRE-READING §2.9 (c): the drill links of the learner's pieces in progress (ui/pieceLinks.ts): the matrix
    *  picks give their family in the passage's key extra need, and a block holding one says "Used in your piece". */
   pieceLinks?: readonly PieceLinkLike[];
+  /** SPEC-SKILLS-FIX §3.2: the course sessions since the last studio part (improvEvidence `studioSessionsOf`); absent = 0. */
+  studioSessions?: number;
   /** SPEC-VOICE-2 §4.4: the voice course's inputs (the vocal progress, the synced rows) and whether a microphone is on. */
   voice?: { vocal?: Progress['vocal']; axisRows?: Progress['axisRows']; mic: boolean };
 }
@@ -310,7 +313,7 @@ export interface DaSource {
    * cfe0936b), so the source gets the minutes and the generic picker and returns the picked cell keys (claimed by the
    * plan). null = nothing homed here is allowed today: the minutes go on to the next lagging area.
    */
-  segmentTarget(axis: string, minutes: number, pick: (axis: string, minutes: number) => string[]): { target: BlockTarget; picked: string[] } | null;
+  segmentTarget(axis: string, minutes: number, pick: (axis: string, minutes: number) => string[]): { target: BlockTarget; picked: string[]; /** SPEC-SKILLS-FIX §3.2: a second block in the same segment (the studio after the improvisation cells). */ then?: { target: BlockTarget; minutes: number } } | null;
   warmTarget(picked: string[]): BlockTarget;
   /** Any input that measures this course (the plan says so when there is none). */
   input(): boolean;
@@ -392,15 +395,20 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
         const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
         return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
       }
-      if (host === 'improv' && (m >= 4 || !cands.some((x) => x.axis === 'improv' && x.offered))) return { target: { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) }, picked: [] };
-      const ks = pick(axis, m);
+      const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) };
+      const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
+      // SPEC-SKILLS-FIX §3.2: improvisation cells first, the studio after (improvSplit); the repertoire mode as before
+      const split = host === 'improv' && improvMode === 'improv' ? improvSplit(m, c.studioSessions ?? 0) : null;
+      if (host === 'improv' && (noCells || (split ? split.cells === 0 : m >= 4))) return { target: studio, picked: [] };
+      const ks = pick(axis, split?.cells ?? m);
+      if (split && !ks.length) return { target: studio, picked: [] };
       const first = ks.length ? cellsByKey.get(ks[0]) : undefined;
       if (!first) return null;
       // §2.9 (c): a block holding a drill of a piece in progress says so ("Used in your piece")
       // (the same stage choice as the pick's bonus: the closest stage of each link in the area's pool)
       const bonus = c.pieceLinks?.length ? cellPieceBonuses(cellPool(cands, axis, c.day), c.pieceLinks) : null;
       const piece = !!bonus && ks.some((k) => (bonus.get(k) ?? 0) > 0);
-      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks };
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
     },
     warmTarget: (ks) => ({ kind: 'rubato', cells: ks }),
     input: () => c.input,
@@ -664,6 +672,9 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
         gameDone = true;
         plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m - g, axis: ax.id });
         plan.push({ id: 'da-game', target: { kind: 'game', game }, minutes: g });
+      } else if (seg.then) {
+        plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m - seg.then.minutes, axis: ax.id });
+        plan.push({ id: `da-${ax.id}-studio`, target: seg.then.target, minutes: seg.then.minutes, axis: ax.id });
       } else plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m, axis: ax.id });
     }
   }

@@ -197,9 +197,10 @@ describe('11. "part of today" for pieces and improvisation levels', () => {
     expect(pieceWhyToday('rep:keys:y', null, bs)).toBeNull();
     expect(pieceWhyToday('p', 'p', [])?.en).toBe('New from the path');
     const imp = blocks([{ id: 'i', minutes: 5, target: { kind: 'improv' } }]);
-    expect(improvLevelToday(IMPROV_LEVELS, {}, imp)).toBe(IMPROV_LEVELS[0].n);
-    expect(improvLevelToday(IMPROV_LEVELS, { [IMPROV_LEVELS[0].id]: 0.95 }, imp)).toBe(IMPROV_LEVELS[1].n);
-    expect(improvLevelToday(IMPROV_LEVELS, {}, [])).toBeNull();
+    // owner Q2 2026-12-13: the studio level follows the improvisation AREA level (block tier above it), never best scores
+    expect(improvLevelToday(IMPROV_LEVELS, null, imp)).toBe(IMPROV_LEVELS[0].n);
+    expect(improvLevelToday(IMPROV_LEVELS, 1, imp)).toBe(3);
+    expect(improvLevelToday(IMPROV_LEVELS, null, [])).toBeNull();
     expect(src('src/ui/ImprovStudio.tsx')).toMatch(/lv === todayLevel && <TodayMark/);
   });
 });

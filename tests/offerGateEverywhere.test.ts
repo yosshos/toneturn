@@ -141,7 +141,7 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
   if (ed) out.push({ sel: 'dose.ear', id: levelOfDrillId(ed), ...(subDrill(ed) ? { sub: true } : {}) });
   for (const p of drumStyleBlock(families('drums'), items, { main: 'rock', also: [] } as never, 1, 10, DAY)) out.push({ sel: 'dose.drumStyle', id: p.level.id });
   out.push({ sel: 'workout.game', id: `game:${workoutGame(L.inst === 'piano' ? 'keys' : L.inst, DAY)}` });
-  const lv = improvLevelToday(IMPROV_LEVELS, {}, [{ id: 'i', minutes: 5, target: { kind: 'improv' } }], (id) => improvOffered(id, L.inst, items));
+  const lv = improvLevelToday(IMPROV_LEVELS, null, [{ id: 'i', minutes: 5, target: { kind: 'improv' } }], (id) => improvOffered(id, L.inst, items));
   const lvId = IMPROV_LEVELS.find((l) => l.n === lv)?.id;
   if (lvId) out.push({ sel: 'improv.level', id: `improv:${lvId}`, ...(SUB_NODES.has(`improv:${lvId}`) ? { sub: true } : {}) });
   // every improvisation level the gate lets through (ImprovStudio's preselect reads the same verdict)
