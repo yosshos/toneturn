@@ -128,7 +128,7 @@ export function ctxItem(kind: string, key: number, op: number): Item {
     case 'cx-bro-all':
       return op % 2 ? { chords: P(ALL_BRO), what: 'comp', name: t('All four brothers in turn: comping', 'ארבעת האחים בתורם: ליווי') } : { chords: P(ALL_BRO), what: 'line', name: t('All four brothers in turn: line', 'ארבעת האחים בתורם: קו') };
     case 'cx-bro-forms':
-      return op % 2 ? { chords: P(BLUES_BRO), what: 'line', name: t('A blues with brothers: line', 'בלוז עם אחים: קו') } : { chords: P(TURN_BRO), what: 'line', name: t('Turnaround with brothers (I–♭III7–ii–♭II7): line', 'טרנאראונד עם אחים (I–♭III7–ii–♭II7): קו') };
+      return op % 2 ? { chords: P(BLUES_BRO), what: 'line', name: t('A jazz blues with substitutions: line', 'בלוז ג׳אז עם תחליפים: קו') } : { chords: P(TURN_BRO), what: 'line', name: t('Turnaround with brothers (I–♭III7–ii–♭II7): line', 'טרנאראונד עם אחים (I–♭III7–ii–♭II7): קו') };
     case 'cx-backdoor':
       if (op % 3 === 0) return { chords: P(BACKDOOR), what: 'comp', name: t('Backdoor iv7–♭VII7–I: rootless comping', 'דלת אחורית iv7–♭VII7–I: ליווי בלי שורש') };
       if (op % 3 === 1) return { chords: P(BACKDOOR), what: 'guide', name: t('Backdoor iv7–♭VII7–I: guide-tone line', 'דלת אחורית iv7–♭VII7–I: קו צלילים מנחים') };
@@ -167,7 +167,7 @@ export function ctxItem(kind: string, key: number, op: number): Item {
         case 4:
           return { chords: P(ALL_BRO), what: 'walk', name: t('Walking through all four brothers', 'הליכה דרך ארבעת האחים') };
         case 5:
-          return { chords: P(BLUES_BRO), what: 'walk', name: t('Walking a blues with brothers', 'הליכה בבלוז עם אחים') };
+          return { chords: P(BLUES_BRO), what: 'walk', name: t('Walking a jazz blues with substitutions', 'הליכה בבלוז ג׳אז עם תחליפים') };
         case 6:
           return { chords: P(BACKDOOR), what: 'walk', name: t('Walking the backdoor iv7–♭VII7–I', 'הליכה בדלת האחורית iv7–♭VII7–I') };
         case 7:

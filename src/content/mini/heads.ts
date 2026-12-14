@@ -1,9 +1,9 @@
 // Heads (docs/AUDIT-DEPTH-3.md C1, #4, C3): the quick lessons before the k-harm, g-cmel and k-tune / g-tune / b-tune
 // families (and the melody-fit ear topic). Every example is played from the same music the drills use
-// (src/engine/heads.ts, reharm.ts) on the original head "Corner Bench" (src/content/heads.ts), in F.
+// (src/engine/heads.ts, reharm.ts) on the first folk tune with a melody (src/content/folkHeads.ts), in F.
 import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
-import { HEADS } from '../heads';
+import { servedHeads } from '../heads';
 import { chordAt, harmEvents, headIn, HARM_STYLES } from '../../engine/heads';
 import { optimalPath, type VLGoal } from '../../engine/drills/voiceLead';
 import { voice, type Voiced } from '../../engine/drills/chartDrills';
@@ -12,7 +12,7 @@ import { applyPlan, autoPlan, type Device } from '../../engine/reharm';
 
 type Ev = { midi: number; start: number; duration: number; velocity: number };
 const ev = (evs: Ev[], length: number): Stimulus[] => (evs.length ? [{ kind: 'events', events: evs, length }] : []);
-const HI = () => headIn(HEADS[0], 5);
+const HI = () => headIn(servedHeads()[0], 5);
 const pc = (n: number) => ((n % 12) + 12) % 12;
 const mel = (from: number, sec: number): Ev[] => HI().notes.filter((n) => n.beat >= from * 4 && n.beat < from * 4 + 16).map((n) => ({ midi: n.pitch, start: (n.beat - from * 4) * sec, duration: n.dur * sec * 0.95, velocity: 0.75 }));
 
