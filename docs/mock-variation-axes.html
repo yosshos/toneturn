@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: a two-axis variation take (SPEC-VARIATIONS v2)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.stage { padding: 18px; }
+.cap { font-size: 12.5px; color: #4b3d66; margin: 0 0 6px; }
+.row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+.note { font-size: 13px; color: #4b3d66; margin: 0 0 14px; max-width: 1200px; line-height: 1.45; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --acc: #6d28d9; --soft: #efe7ff; --miss: #b42318; --miss-bg: #fdecea; --ok: #1b7a43;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); margin-bottom: 22px; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; }
+bdi { unicode-bidi: isolate; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.combo { display: block; margin-top: 2px; font-size: 14px; color: var(--acc); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tempo { flex: none; font-size: 13px; color: var(--ink-dim); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; background: var(--card); }
+.body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.staff > svg { display: block; width: 100%; height: auto; direction: ltr; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+.lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.fb { border-radius: 14px; padding: 10px 12px; background: var(--miss-bg); color: var(--miss); font-size: 15px; display: flex; gap: 8px; align-items: baseline; }
+.fb b { font-weight: 600; }
+.fb .why { margin-inline-start: auto; flex: none; font-size: 13px; color: var(--ink-soft); text-decoration: underline; }
+.okline { font-size: 14px; color: var(--ok); padding: 0 4px; }
+.vel .lg-title { margin-bottom: 4px; }
+.cta { margin-top: auto; display: flex; gap: 10px; }
+.btn { flex: 1; height: 52px; border-radius: 14px; border: 0; background: var(--acc); color: #fff; font: inherit; font-size: 17px; font-weight: 500; }
+.btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); flex: 0 0 auto; padding: 0 18px; }
+.desk .body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.desk .col-main { flex: 1.6; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .col-side { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .cta { margin-top: auto; }
+.desk .top { padding: 18px 28px 12px; }
+.desk .ttl h2 { font-size: 22px; }
+.desk .combo { font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-VARIATIONS v2 · mockup</b><span class="sp"></span>
+  <button data-l="both" class="on">he + en</button><button data-l="he">he</button><button data-l="en">en</button></div>
+<div class="stage">
+  <p class="note">One take with a two-axis combination drawn by the engine: <b>staccato · crescendo from p</b> (artic = staccato, loud-shape = cresc, start level p). There are no chips. The label is one line in the header; the marks on the staff are the variation's own note fields (dots, hairpin, p), and each set has a legend. The feedback is one line per axis that missed (here the crescendo; the staccato was met), naming measured vs target. Built from the app's take screen (DrillTake) and studio tokens; the differences from the current take screen are listed at the bottom.</p>
+  <div id="out"></div>
+  <p class="note"><b>Differences from today's take screen:</b> (1) the lens chip row under the header is gone; (2) the header subtitle carries the combination label in the accent colour; (3) the "Marks" legend gets a title line and a "Loudness per note" legend under the bars; (4) the feedback strip shows one line per missed axis plus one green line for the met ones (today: one combined touch line).</p>
+</div>
+<script>
+const T = {
+  en: { dir: 'ltr', title: 'C major scale', combo: 'Staccato · crescendo from <bdi>p</bdi>', tempo: '<bdi>♩ 96</bdi>',
+    marks: 'Marks', mDot: 'Dot: staccato (short)', mHair: 'Hairpin: crescendo (getting louder)', mP: 'start soft',
+    vel: 'Loudness per note', vBar: 'Bar: how loud you played', vLine: 'Dashed line: the target rise',
+    fb: '<b>Crescendo:</b> rose by 6, aim 15 or more.', why: 'Why?', ok: 'Staccato: met (notes held 48% of the gap, aim 60% or less).',
+    again: 'Again', next: 'Next', back: '‹' },
+  he: { dir: 'rtl', title: 'סולם <bdi>C</bdi> מז׳ור', combo: 'סטקטו · קרשנדו מ־<bdi>p</bdi>', tempo: '<bdi>♩ 96</bdi>',
+    marks: 'סימנים', mDot: 'נקודה: סטקטו (קצר)', mHair: 'מזלג: קרשנדו (מתחזק)', mP: 'מתחילים חלש',
+    vel: 'עוצמה לכל צליל', vBar: 'עמודה: כמה חזק ניגנתם', vLine: 'קו מקווקו: העלייה הנדרשת',
+    fb: '<b>קרשנדו:</b> עלה ב־6, היעד 15 לפחות.', why: 'למה?', ok: 'סטקטו: הושג (הצלילים נמשכו 48% מהמרווח, היעד 60% או פחות).',
+    again: 'שוב', next: 'הבא', back: '›' },
+};
+// C major scale, one octave up then down (16 eighths): pitch steps from C4 (0) .. C5 (7)
+const steps = [0,1,2,3,4,5,6,7,7,6,5,4,3,2,1,0];
+const vels = [44,46,47,49,50,50,52,51,50,49,50,48,47,46,47,46]; // measured: rose by ~6
+function staff(w) {
+  const n = steps.length, x0 = 70, dx = (w - x0 - 20) / n, top = 30, gap = 10;
+  const y = (s) => top + 4 * gap + gap - s * gap / 2 + 0; // C4 = one ledger below
+  let g = '';
+  for (let i = 0; i < 5; i++) g += `<line x1="8" x2="${w - 8}" y1="${top + i * gap}" y2="${top + i * gap}" stroke="#3b2a5c" stroke-width="1"/>`;
+  g += `<text x="14" y="${top + 34}" font-size="44" font-family="'Noto Music','Segoe UI Symbol',serif" fill="#1e1033">𝄞</text>`;
+  g += `<text x="46" y="${top + 18}" font-size="19" font-weight="700" font-family="serif" fill="#1e1033">4</text><text x="46" y="${top + 38}" font-size="19" font-weight="700" font-family="serif" fill="#1e1033">4</text>`;
+  const xs = steps.map((_, i) => x0 + dx * i + dx / 2);
+  // bar lines every 8 eighths
+  [8, 16].forEach((k) => { const bx = x0 + dx * k; g += `<line x1="${bx}" x2="${bx}" y1="${top}" y2="${top + 4 * gap}" stroke="#3b2a5c" stroke-width="${k === 16 ? 2 : 1}"/>`; });
+  // stems up, beams per 4
+  for (let b = 0; b < n; b += 4) {
+    const grp = [b, b + 1, b + 2, b + 3];
+    const tipY = Math.min(...grp.map((i) => y(steps[i]))) - 30;
+    grp.forEach((i) => { g += `<line x1="${xs[i] + 5}" x2="${xs[i] + 5}" y1="${y(steps[i]) - 2}" y2="${tipY}" stroke="#1e1033" stroke-width="1.3"/>`; });
+    g += `<line x1="${xs[grp[0]] + 5}" x2="${xs[grp[3]] + 5}" y1="${tipY}" y2="${tipY}" stroke="#1e1033" stroke-width="4"/>`;
+  }
+  steps.forEach((s, i) => {
+    const yy = y(s);
+    if (s === 0) g += `<line x1="${xs[i] - 10}" x2="${xs[i] + 10}" y1="${yy}" y2="${yy}" stroke="#3b2a5c"/>`;
+    g += `<ellipse cx="${xs[i]}" cy="${yy}" rx="6" ry="4.4" transform="rotate(-20 ${xs[i]} ${yy})" fill="#1e1033"/>`;
+    g += `<circle cx="${xs[i]}" cy="${yy + 10}" r="2" fill="#1e1033"/>`; // staccato dot below the head (stem up)
+  });
+  // p and the hairpin (crescendo over the whole line) under the staff
+  const hy = top + 4 * gap + 34;
+  g += `<text x="${xs[0] - 8}" y="${hy + 6}" font-size="19" font-style="italic" font-weight="700" font-family="serif" fill="#1e1033">p</text>`;
+  g += `<path d="M${xs[0] + 14} ${hy} L${xs[n - 1]} ${hy - 7} M${xs[0] + 14} ${hy} L${xs[n - 1]} ${hy + 7}" stroke="#1e1033" stroke-width="1.4" fill="none"/>`;
+  return { svg: `<svg viewBox="0 0 ${w} ${top + 4 * gap + 52}" role="img">${g}</svg>`, xs };
+}
+function velChart(w, xs) {
+  const h = 70, base = h - 6, k = 0.9;
+  let g = '';
+  vels.forEach((v, i) => { const bh = (v - 20) * k; g += `<rect x="${xs[i] - 6}" y="${base - bh}" width="12" height="${bh}" rx="2" fill="#a78bfa"/>`; });
+  const y0 = base - (44 - 20) * k, y1 = base - (44 + 15 - 20) * k;
+  g += `<line x1="${xs[0]}" x2="${xs[xs.length - 1]}" y1="${y0}" y2="${y1}" stroke="#6d28d9" stroke-width="2" stroke-dasharray="5 4"/>`;
+  return `<svg viewBox="0 0 ${w} ${h}" role="img">${g}</svg>`;
+}
+const dotI = '<svg width="14" height="14"><circle cx="7" cy="7" r="2.4" fill="#1e1033"/></svg>';
+const hairI = '<svg width="30" height="14"><path d="M2 7 L28 2 M2 7 L28 12" stroke="#1e1033" stroke-width="1.4" fill="none"/></svg>';
+const pI = '<svg width="18" height="18" style="direction:ltr"><text x="5" y="14" font-size="16" font-style="italic" font-weight="700" font-family="serif" fill="#1e1033">p</text></svg>';
+const barI = '<svg width="12" height="14"><rect x="2" y="2" width="8" height="12" rx="2" fill="#a78bfa"/></svg>';
+const lineI = '<svg width="26" height="10"><line x1="1" x2="25" y1="8" y2="2" stroke="#6d28d9" stroke-width="2" stroke-dasharray="5 4"/></svg>';
+function frame(l, desk) {
+  const t = T[l], W = desk ? 700 : 340, st = staff(W);
+  const marks = `<div class="legend"><span class="lg-title">${t.marks}</span><span>${dotI}${t.mDot}</span><span>${hairI}${t.mHair}</span><span>${pI}${t.mP}</span></div>`;
+  const vel = `<div class="card vel staff"><div class="lg-title">${t.vel}</div>${velChart(W, st.xs)}<div class="legend"><span>${barI}${t.vBar}</span><span>${lineI}${t.vLine}</span></div></div>`;
+  const fb = `<div class="fb"><span>${t.fb}</span><span class="why">${t.why}</span></div><div class="okline">${t.ok}</div>`;
+  const cta = `<div class="cta"><button class="btn sec">${t.next}</button><button class="btn">${t.again}</button></div>`;
+  const head = `<div class="top"><div class="ib">${t.back}</div><div class="ttl"><h2>${t.title}</h2><span class="combo">${t.combo}</span></div><span class="tempo">${t.tempo}</span></div>`;
+  const staffCard = `<div class="card staff">${st.svg}${marks}</div>`;
+  const body = desk
+    ? `<div class="body"><div class="col-main">${staffCard}</div><div class="col-side">${fb}${vel}${cta}</div></div>`
+    : `<div class="body">${staffCard}${fb}${vel}${cta}</div>`;
+  return `<div class="scr" dir="${t.dir}" lang="${l}">${head}${body}</div>`;
+}
+function render(which) {
+  const ls = which === 'both' ? ['he', 'en'] : [which];
+  let h = '<p class="cap">390 px</p><div class="row">';
+  ls.forEach((l) => (h += `<div><p class="cap">${l}</p><div class="phone">${frame(l, false)}</div></div>`));
+  h += '</div><p class="cap" style="margin-top:22px">1280 px</p>';
+  ls.forEach((l) => (h += `<p class="cap">${l}</p><div class="desk">${frame(l, true)}</div>`));
+  document.getElementById('out').innerHTML = h;
+}
+document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.bar button').forEach((x) => x.classList.toggle('on', x === b)); render(b.dataset.l); }));
+render('both');
+</script>
+</body>
+</html>
