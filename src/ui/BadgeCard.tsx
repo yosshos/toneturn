@@ -35,7 +35,7 @@ export function BadgeCard({ badge, also = [], lang, onDone }: { badge: EarnedBad
     <div className="bdg-card-backdrop" data-badge-card={badge.key}>
       <div className="bdg-card" role="dialog" aria-modal="true" aria-labelledby="bdg-card-title">
         <p className="sr-only" aria-live="polite">{`${kicker}. ${name}. ${factText(badge.def, badge.fact, lang)}`}</p>
-        <BadgeDisc family={badge.def.family} size={120} tier={badge.tier} of={badge.of} course={course} className="bdg-card-disc" label={aria ? `${name} · ${aria}` : name} />
+        <BadgeDisc family={badge.def.family} badge={badge.def.id} size={120} tier={badge.tier} of={badge.of} course={course} className="bdg-card-disc" label={aria ? `${name} · ${aria}` : name} />
         <span className="bdg-card-kicker">{kicker}</span>
         <h2 className="bdg-card-title" id="bdg-card-title">
           {name}

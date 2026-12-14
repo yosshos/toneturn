@@ -116,6 +116,13 @@ export function badgeName(b: { def: Pick<BadgeDef, 'id' | 'name'>; inst?: string
   }
 }
 
+/** A per-instance badge whose name is shared by its instances (F22 New Expression, one per axis): the instance's own
+ *  name, shown under the name on a tile and after it in the sheet, so the tiles can be told apart. Null otherwise. */
+export function badgeSub(b: { def: Pick<BadgeDef, 'id'>; inst?: string }, lang: Lang): string | null {
+  if (b.def.id === 'F22' && b.inst) return axisLabel(b.inst, lang);
+  return null;
+}
+
 /** The kicker of the card and share: "Badge · Piano" / "תג · פסנתר". */
 export function badgeKicker(course: string | null | undefined, lang: Lang): string {
   const word = lang === 'he' ? 'תג' : 'Badge';
