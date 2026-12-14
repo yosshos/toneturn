@@ -164,6 +164,8 @@ function takes(plan: DayPlan, b: PlanBlock, f: FactKeep): boolean {
   switch (t.kind) {
     case 'warmup':
     case 'practice':
+    // SKILLS-FIX §1.4 (K7): the round block's takes come from its host with the block id (above), never from outside
+    case 'round':
       return false;
     case 'keys':
     case 'strengthen':
