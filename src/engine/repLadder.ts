@@ -10,6 +10,7 @@ import { readyAtOf } from './promotion';
 import { localDayOf } from './localDay';
 import { COLD_GAP_H, type CharClass, type RepState } from './piece/repState';
 import type { AreaRow } from './progressView';
+import { syllabusFirst } from './library/syllabus';
 
 /** What a piece fills: a piece at the level (one of the 3), a second key, a missing character class, a second period. */
 export type Fill = 'level' | 'key' | CharClass | 'period';
@@ -98,7 +99,10 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
   // §6.1 ranking: fills the most, then near the target level, then the caller's order (essential first), then the id
   // finishing beats starting (2026-12-10): a piece already being learned (`lead`) that fills anything leads the picks
   picks.sort((a, b) => Number(!lead?.has(a.exId)) - Number(!lead?.has(b.exId)) || b.fills.length - a.fills.length || Math.abs(a.tier - target) - Math.abs(b.tier - target) || (order ? order(a.exId) - order(b.exId) : 0) || (a.exId < b.exId ? -1 : 1));
-  return { target, done, need: gaps.need, missing: gaps.missing, picks: picks.slice(0, 3), fills };
+  // owner 2026-12-14: among picks that tie on level and key (and on the ranks above them: the piece under way, how much it
+  // fills), a syllabus piece first (library/syllabus.ts, the one rule)
+  const ranked = syllabusFirst(picks, (p) => `${lead?.has(p.exId) ? 0 : 1}|${p.fills.length}|${p.tier}|${p.key ?? '-'}`, (p) => p.exId);
+  return { target, done, need: gaps.need, missing: gaps.missing, picks: ranked.slice(0, 3), fills };
 }
 
 /** §4.2 the Repertoire round's offer, when a ready tier waits for it. */

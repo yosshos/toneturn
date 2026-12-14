@@ -15,6 +15,7 @@ import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addOrnaments, ornamentsOpen, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
 import { whatNextPieces } from '../engine/piece/whatNext';
+import { SyllabusSource } from './SyllabusTag';
 import { pieceStageSummary as coachStageSummary } from '../engine/piece/stageSummary';
 const LRI = '\u2066';
 const PDI = '\u2069';
@@ -1891,6 +1892,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         {head}
         {strip}
         {repLine}
+        {/* owner 2026-12-14: a piece an exam board lists — the tag opens to the source as given */}
+        {lib && <SyllabusSource id={lib.id} own={lib.levelSource} lang={lang} />}
         {levelNote.teacher && (
           <p className="pc-rep-teacher" data-piece-teacher="1" dir="auto">
             {levelNote.teacher}
