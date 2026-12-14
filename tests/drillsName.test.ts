@@ -21,7 +21,7 @@ const WORD = /Technique|טכניק/;
  */
 const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/dailyAllocation.ts': { n: 3, why: 'the coach tilt lines name the Technique and Improvisation areas (the narrow area)' },
-  'src/engine/axes.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes)' },
+  'src/engine/areaMap.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes, the one area map)' },
   'src/engine/courseSections.ts': { n: 6, why: 'the narrow skill-map area name (keys, guitar, bass; drums call it Rudiments)' },
   'src/ui/ProgressOverTime.tsx': { n: 2, why: 'the Technique area series of the over-time chart' },
   'src/ui/ClassicalLibrary.tsx': { n: 4, why: 'the library\'s technique tag filter (what a piece trains), not the container' },

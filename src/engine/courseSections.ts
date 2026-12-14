@@ -4,6 +4,9 @@
 // Owner 2026-11-21: on piano, time is its own section (it was folded into comping), and scales / arpeggios / fingers
 // are not separate axes — they are technique. Pure.
 
+// TODO(K2, docs/SPEC-SKILLS-FIX.md §2.3): superseded by areaMap.ts (the one family→area map); K2 moves every reader there
+// and deletes this file. Until then its families must keep the same union (tests/areaMap.test.ts am2-same-union).
+
 import type { CourseId } from './courses';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from './drills/types';
 import { familyById } from './drills/plan';

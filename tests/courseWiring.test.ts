@@ -408,6 +408,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'content/openers.ts', name: 'TOP_UNIT_FAMILIES', keys: staticKeys('content/openers.ts', 'TOP_UNIT_FAMILIES'), decl: { ear: na('no technique families'), voice: na('voice tops are vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no top units yet') } },
   { file: 'engine/badgeCatalog.ts', name: 'LICK_INST', keys: staticKeys('engine/badgeCatalog.ts', 'LICK_INST'), decl: { ear: na('no licks'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no pitched licks') } },
   { file: 'engine/courses.ts', name: 'THEORY_SHARED_LESSONS', keys: runtimeKeys(THEORY_SHARED_LESSONS), decl: { ear: na('owns these lessons'), voice: na('VOICE_SHARED_LESSONS instead'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no shared harmony lessons') } },
+  { file: 'engine/areaMap.ts', name: 'LEGACY', keys: staticKeys('engine/areaMap.ts', 'LEGACY'), decl: { ear: na('no retired DA section ids'), voice: na('no retired DA section ids'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSections.ts', name: 'COURSE_SECTIONS', keys: runtimeKeys(COURSE_SECTIONS), decl: { ear: na('Ear areas are its skills, not sections'), voice: na('voice areas come from axes.ts (SPEC-VOICE-2 §4.1)'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SUB', keys: runtimeKeys(COURSE_SUB), decl: { ear: na('no technique sub-skill'), voice: na('voice ranks by vocal tier'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SETS', keys: staticKeys('engine/courseSocial.ts', 'COURSE_SETS'), decl: { ear: ALL, voice: ALL, keys: na('an instrument course keeps every set'), guitar: na('an instrument course keeps every set'), bass: na('an instrument course keeps every set'), drums: ALL } },
@@ -678,6 +679,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'partialRecord', file: 'engine/areaMap.ts', to: 1, why: 'SKILLS-FIX §2.4 K1: legacyAreaId reads retired DA section ids per course (keys tone, guitar rhythm, bass groove, drums groove / styles / reading); K2 deletes daHome FAMILY_HOME and COURSE_SECTIONS' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */

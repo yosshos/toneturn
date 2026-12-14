@@ -102,6 +102,7 @@
   },
   "partialRecord": {
    "content/openers.ts": 1,
+   "engine/areaMap.ts": 1,
    "engine/badgeCatalog.ts": 1,
    "engine/badgeCtx.ts": 5,
    "engine/badgeTypes.ts": 1,

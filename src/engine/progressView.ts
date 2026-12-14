@@ -19,6 +19,7 @@
 // Technique sub-areas, high-water null).
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
+import { keepStoredPass, primaryArea } from './areaMap';
 import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
@@ -271,7 +272,8 @@ export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExerci
   const out: AxisExercise[] = [];
   for (const f of fams)
     for (const e of familyExercises(f))
-      if (axisOfFamily(course, f, e.ex.id) === axis.id) {
+      // SKILLS-FIX §2.2 rule 10: a level of identical material is one exercise, in its alias set's primary area
+      if (axisOfFamily(course, f, e.ex.id) === axis.id && primaryArea(course, e.ex.id) === axis.id) {
         out.push(e.ex);
         if (axis.id === 'technique') for (const t of rungTiersOf(course, e.ex.id, e.ex.tier)) out.push({ ...e.ex, id: rungId(e.ex.id, t), tier: t });
       }
@@ -373,7 +375,10 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
           ),
         );
     }
-    const storedRaw = stored?.passes(course, axis.id) ?? [];
+    // SKILLS-FIX §2.2 rules 10–11 (M8): a pass record counts only in the area its level counts in NOW — a level that moved
+    // area stops counting in its old one at once, identical material counts once (its primary area), unknown ids stay
+    for (let i = passes.length - 1; i >= 0; i--) if (!keepStoredPass(course, axis.id, passes[i].exerciseId)) passes.splice(i, 1);
+    const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId));
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
     const exs = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];

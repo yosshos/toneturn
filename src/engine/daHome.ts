@@ -5,6 +5,9 @@
 // courseSections.ts (Solo piano joins Comping, guitar Time and Comping are Rhythm & groove, Chord-melody joins
 // Harmony), or null: not a planned area (Repertoire, coverage-only, derivable hear-and-continue). Pure.
 
+// TODO(K2, docs/SPEC-SKILLS-FIX.md §2.3): superseded by areaMap.ts (`areaOf`, LEVEL_HOME with the every-spec 3rds rows);
+// K2 switches `cellAxis` / `areaOfFam` / drillAreas to it and deletes this file and its second LEVEL_HOME.
+
 import type { CourseId } from './courses';
 
 const W = (s: string) => s.split(/\s+/).filter(Boolean);
@@ -54,6 +57,9 @@ const LEVEL_HOME: Record<string, string> = {
   'harris-10': 'harmony',
   'harris-13': 'harmony',
   'jazz-8': 'comping',
+  // SKILLS-FIX K1 (2026-12-14): the rank's B10 move (staccato double notes are Touch), so plan and rank agree
+  'advanced-12': 'tone',
+  'advanced-13': 'tone',
 };
 /** Spec kinds that drill the scale itself, note by note or in diatonic 3rds (the harmonised spine's first steps; the
  *  key ladder's area table already calls `hl-line` scales): scale technique. */
