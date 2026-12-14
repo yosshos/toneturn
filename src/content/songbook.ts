@@ -39,6 +39,8 @@ export interface SongDef {
   feel?: 'swing' | 'ballad';
   /** Our own melody, written for the app (no rights to clear anywhere). Absent: public domain. */
   own?: boolean;
+  /** A generated chord-tone pattern (src/engine/songPattern.ts), not a tune: no author, no rights. */
+  pattern?: boolean;
 }
 
 /**

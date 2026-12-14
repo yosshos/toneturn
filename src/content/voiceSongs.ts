@@ -15,8 +15,8 @@ export interface VoiceSong {
   id: string;
   title: { en: string; he: string };
   credit: { en: string; he: string };
-  /** 'own' = composed for the app; 'pd' = public domain worldwide (traditional melody, our chart). */
-  tier: 'own' | 'pd';
+  /** 'own' = composed for the app (none left, 2026-12-14); 'pd' = public domain (our chart); 'pattern' = a generated chord-tone pattern (songPattern.ts). */
+  tier: 'own' | 'pd' | 'pattern';
   meter: number;
   minor?: boolean;
   melody: string;
