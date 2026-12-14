@@ -60,6 +60,7 @@ export const BEYOND_L8 = 9;
 /** The level counts toward Level 0–8 (anything above the course's top level is beyond it). */
 export const countsTowardLevels = (tier: number): boolean => tier <= 8;
 const calib = (xs: [string, number, string][]): [string, Ov][] => xs.map(([id, t, why]) => [id, ov(t, 'CALIBRATION-PIANO-GRADES §5.2', why)]);
+const depth = (xs: [string, number, string, string][]): [string, Ov][] => xs.map(([id, t, ref, why]) => [id, ov(t, ref, why)]);
 
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
@@ -140,6 +141,23 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'SPEC-PRACTICE-BY-SUBAREA §10 B10', why)]),
   ...calib([['control-1', 5, 'staccato on a 2-octave scale: ABRSM staccato scales G5 (a five-finger L0 form is new content, a follow-up)'], ['control-4', 5, 'cresc / dim across a scale: Trinity G7, one level before'], ['control-13', 6, 'dim up / cresc down across a scale: Trinity G7']]),
   ...calib([['jazz-9', BEYOND_L8, 'Coltrane changes: diploma'], ['k-bebop-10', BEYOND_L8, 'Coltrane changes: diploma'], ['k-harrisline-30', BEYOND_L8, 'Coltrane changes: diploma (was the SM §4.1 anchor at T8)']]),
+  // SPEC-PIANO-DEPTH (owner 2026-12-14, Q2 / Q9 and the §12 tier anomalies of piano-depth/A-technique-harmony.md): one
+  // step moves where it counts, never what it asks. The item ids stay; stored passes keep their tier (levels never fall).
+  ...depth([
+    ['k-rhythm-1:2', 3, 'SPEC-TIME-DEPTH §3.6 M1 (Q9)', 'four 16ths over the beat: ABRSM G3 sight-reading asks for semiquavers first'],
+    ['scales-16:0', 1, 'SPEC-PIANO-DEPTH Q2 (G-S1a)', 'C major, 1 octave, hands together: ABRSM G1 (A1-T p.24); the key set of Level 1 limits the keys'],
+    ['scales-16:1', 1, 'SPEC-PIANO-DEPTH Q2 (G-S1b)', 'contrary motion, 1 octave: ABRSM G1 (A1-T p.24, T1-T p.100)'],
+    ['scales-19', 3, 'piano-depth A §12 A1', 'Dorian each hand before Dorian hands together (scales-20, L3): scope is monotone'],
+    ['k-modes-1', 3, 'piano-depth A §12 A2', 'Aeolian each hand = natural minor, taught at L2 (scales-6 / -15)'],
+    ['k-modes-2', 3, 'piano-depth A §12 A2', 'Aeolian hands together = natural minor'],
+    ['scales-23', 5, 'piano-depth A §12 A3', 'Lydian hands together, one level after each hand (scales-22, L4)'],
+    ['scales-25', 6, 'piano-depth A §12 A3', 'Phrygian hands together, one level after each hand (scales-24, L5)'],
+    ['scales-27', 6, 'piano-depth A §12 A3', 'Locrian hands together, one level after each hand (scales-26, L5)'],
+    ['scales-30', 5, 'piano-depth A §12 A4', '6th-diminished 1 octave, with harris-1 (L5) and before the minor scales-31 (L6)'],
+    ['harris-25', 6, 'piano-depth A §12 A4', 'the minor 6th-diminished scale after the major, with scales-31 (L6)'],
+    ['k-modes-4', 6, 'piano-depth A §12 A6', 'bebop dominant hands together, one level after each hand (k-modes-3, L5)'],
+    ['scales-34', 6, 'piano-depth A §12 A6', 'bebop scales hands together, one level after each hand'],
+  ]),
 ]);
 
 /**
@@ -181,6 +199,16 @@ export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
   'arpeggios-9': 'Appendix B r2 (a proposal); as arpeggios-2, the minor inversions in each hand before the hands-together inversions (T6): rung T4.',
   // canon wave 2 (coordinator 2026-12-07): oblique motion beside the first borrowing rungs (k-sharm-19 / -20, T6)
   'k-sixdim-3': 'Appendix B r7 (a proposal); oblique motion over a held bass sits with the first borrowing rungs (k-sharm-19 / -20) at T6: rung T6.',
+  'harris-25': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'k-modes-1': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'k-modes-2': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'k-modes-4': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-19': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-23': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-25': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-27': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-30': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'scales-34': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
 };
 
 // ------------------------------------------------------------------------------------------------ 3. Appendix B
