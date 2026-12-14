@@ -17,6 +17,7 @@ import type { ChalEpisode } from '../challenge';
 import { adoptBalanced, balancedDay, balancedFree, balancedRep, balancedReview, balancedSkipFree, balancedTask } from './balanced';
 import { isCold } from '../measure/sessionsAdapter';
 import { COLD_GAP_H, isCold as coldSince } from '../measureSession';
+import { allOrnamentsClean, type OrnGrade } from './ornTake';
 
 /** SPEC-REPERTOIRE-READING §2.5 (b), owner 2026-12-09: a take is cold ≥ COLD_GAP_H (measureSession.ts, the one
  *  constant: 2 h — was 8 h and another local day) after the piece's previous take. */
@@ -77,6 +78,9 @@ export interface RepResult {
   /** §3.6.4: graded on notes only (an uncalibrated output route, a flexible piece): a challenge's timing-only failure sets
    *  no ceiling. */
   notesOnly?: boolean;
+  /** Owner 2026-12-13 (ornaments: two marks): every ornament sign in the take's bars, graded (ornTake.ts: left out,
+   *  clean, or rough). Never part of the take's own verdict; absent when the bars hold no sign. */
+  orn?: OrnGrade[];
 }
 
 export interface RepLog {
@@ -115,6 +119,10 @@ export interface RepLog {
   /** SPEC-PRACTICE-LOOP P5: the whole-run check held — a clean run of the whole piece at the target (no challenge, no own
    *  tempo, no part under WEAK_PART_ACC, the music gate passed): the plan's day it counted for (fullRunsOf). */
   full?: string;
+  /** Owner 2026-12-13: an add-ornaments step take (practice for the ornaments; `clean` is still the notes' verdict). */
+  orn?: boolean;
+  /** Owner 2026-12-13: every ornament of the take's bars was played clean. */
+  ornOk?: boolean;
 }
 
 /** One first-contact read of a passage (§3.1, §3.4): clean = notes ≥ 85 % with no stop; `tier` = the passage's reading
@@ -173,6 +181,9 @@ export interface PlanState {
   reads?: PieceRead[];
   /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts). */
   prior?: import('../takes/piecePrior').PiecePrior;
+  /** Owner 2026-12-13 (ornaments: two marks): fully learned — the first clean whole run at the target with every
+   *  ornament played clean (the full score, exam-ready). "Learned" (`done`) never waits for it. */
+  full?: { at: string; tempo: number };
 }
 
 /**
@@ -221,6 +232,10 @@ export type CoachEvent =
   /** The piece learned (the one-performance rule): ♩`tempo` the run played, ♩`target` the piece's target (absent on an
    *  event made before 2026-12-13). */
   | { k: 'pieceDone'; tempo?: number; target?: number }
+  /** Owner 2026-12-13: fully learned (PlanState.full) — ♩`tempo` the run played; `both`: the same run learned the piece. */
+  | { k: 'pieceFull'; tempo: number; target: number; both?: boolean }
+  /** Owner 2026-12-13: the next take opens the add-ornaments step on bars `from`–`to` (untimed first). */
+  | { k: 'ornStep'; from: number; to: number }
   /** A review run: clean → the next review in `days`; not clean → tomorrow. */
   | { k: 'reviewRun'; clean: boolean; days: number }
   /** The next take is untimed (bars `from`–`to`): a timed take there was far under "almost" (`acc`). */
@@ -246,7 +261,7 @@ export interface Task {
   /** An untimed pass (no click). */
   spot?: SpotStage;
   /** The loop's take — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number; /** Owner 2026-12-13: the add-ornaments step (bps.ts BpsTake.orn). */ orn?: true };
 }
 
 // ---------------------------------------------------------------- the verdict
@@ -552,13 +567,34 @@ export function fullRunsOf(s: Pick<PlanState, 'log' | 'target'>): string[] {
  * evidence did not. Returns the learned plan and the `pieceDone` event (the screen's one-time celebration), or the plan
  * as it is with no event. A learned plan, a plan with no such run and a plan off the loop are left alone. Pure.
  */
-export function promoteLearned(st: PlanState): { state: PlanState; events: CoachEvent[] } {
-  if (st.done || !st.bps || fullRunsOf(st).length < LEARN_RUNS) return { state: st, events: [] };
+export function promoteLearned(st0: PlanState): { state: PlanState; events: CoachEvent[] } {
+  const pf = promoteFull(st0);
+  const st = pf.state;
+  if (st.done || !st.bps || fullRunsOf(st).length < LEARN_RUNS) return pf;
   const run = [...st.log].reverse().find((x) => x.full && x.tempo >= st.target);
   const s = clone(st);
   s.done = true;
   s.maint = { step: 0, due: addDay(run?.full ?? s.day, MAINT_DAYS[0]), runs: 0, off: true };
-  return { state: s, events: [{ k: 'pieceDone', tempo: run?.tempo ?? s.target, target: s.target }] };
+  return { state: s, events: [...pf.events.map((e) => (e.k === 'pieceFull' ? { ...e, both: true } : e)), { k: 'pieceDone', tempo: run?.tempo ?? s.target, target: s.target }] };
+}
+
+/**
+ * Owner 2026-12-13 (ornaments: two marks): the log is the source of truth — a plan whose log holds a clean whole run at the
+ * target with every ornament clean (RepLog.ornOk, no wrong bar) but no "fully learned" mark (a copy saved before it, a
+ * merge) gets the mark from that run, with its `pieceFull` event (the screen's one-time celebration). Pure.
+ */
+export function promoteFull(st: PlanState): { state: PlanState; events: CoachEvent[] } {
+  if (st.full || !st.bps?.orn?.bars.length || !st.chunks.length) return { state: st, events: [] };
+  const end = lastBar(st);
+  const run = st.log.find((x) => x.ornOk && x.clean && x.from === 0 && x.to === end && x.tempo >= st.target && !(x.be && Object.keys(x.be).length));
+  if (!run) return { state: st, events: [] };
+  const s = clone(st);
+  s.full = { at: run.at, tempo: run.tempo };
+  if (s.bps?.orn?.only) {
+    const { only: _off, ...o } = s.bps.orn;
+    s.bps = { ...s.bps, orn: o };
+  }
+  return { state: s, events: [{ k: 'pieceFull', tempo: run.tempo, target: s.target }] };
 }
 
 // ---------------------------------------------------------------- the entry points (the one loop)
@@ -601,6 +637,8 @@ const lastBar = (s: PlanState) => Math.max(...s.chunks.filter((c) => c.kind === 
 export function nextTask(s: PlanState): Task | null {
   if (!s.bps) return null;
   if (s.done) {
+    // owner 2026-12-13: a learned piece whose learner asked to add the ornaments — the step, then the whole run with them
+    if (s.bps.orn?.only && !s.full) return balancedTask(s);
     if (!reviewDue(s, s.day)) return null;
     const end = lastBar(s);
     const whole = s.chunks.find((x) => x.kind === 'join' && x.from === 0 && x.to === end) ?? s.chunks[0];
@@ -662,7 +700,12 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
   const runsBefore = fullRunsOf(s);
   const full = atTarget && !runsBefore.includes(s.day);
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}) }].slice(-2000);
+  // owner 2026-12-13 (ornaments: two marks): the add-ornaments step's take is clean only with every ornament of its bars
+  // clean; fully learned is the first clean whole run at the target with every ornament clean (learned or not yet)
+  const ornTask = !!task.bps?.orn;
+  const ornOk = allOrnamentsClean(res.orn);
+  const fullNow = !s.full && !!res.orn?.length && ornOk && !!s.bps && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
   if (task.kind === 'review') {
     // the review state's run (SPEC-PRACTICE-LOOP §1.2): the schedule moves; its evidence lands in the one scheduler state
@@ -672,10 +715,19 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     s.maint = { step, due: addDay(s.day, days), runs: m.runs + 1 };
     balancedReview(s, task, res, clean);
     ev.push({ k: 'reviewRun', clean, days });
+    // (a review run with every ornament clean is the full score too)
+    if (fullNow) fullOf(s, task, now, ev, false);
     return { state: s, events: ev };
   }
-  if (s.done) return { state: s, events: ev };
-  balancedRep(s, task, res, clean, ev);
+  if (s.done) {
+    // a learned piece adding its ornaments: the step's visits, then the whole run with them (fully learned)
+    if (ornTask && s.bps.orn?.only) {
+      balancedRep(s, task, res, clean && ornOk, ev);
+      if (fullNow) fullOf(s, task, now, ev, false);
+    }
+    return { state: s, events: ev };
+  }
+  balancedRep(s, task, res, ornTask ? clean && ornOk : clean, ev);
   // owner 2026-12-13 (the one-performance rule, as music exams judge a piece): ONE clean whole-piece run at or above the
   // target learns the piece — one continuous take of bars 0..last (never sections stitched together), whoever set the
   // tempo. It replaces "two clean runs at the target in two sessions" and the 120 % first-take exception. From here the
@@ -689,6 +741,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
       ev.push({ k: 'pieceDone', tempo: task.tempo, target: s.target });
     }
   }
+  if (fullNow) fullOf(s, task, now, ev, s.done && ev.some((e) => e.k === 'pieceDone'));
   // fatigue: the last 9 takes in 3 blocks, each block worse than the one before → suggest a break
   const last9 = s.log.filter((x) => !x.chal).slice(-9);
   if (last9.length === 9) {
@@ -698,15 +751,41 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   return { state: s, events: ev };
 }
 
+/** Fully learned (owner 2026-12-13): the mark, its event, and the ornament step off (mutates `s`, a clone). */
+function fullOf(s: PlanState, task: Task, now: Date, ev: CoachEvent[], both: boolean): void {
+  s.full = { at: now.toISOString(), tempo: task.tempo };
+  if (s.bps?.orn?.only) {
+    const { only: _off, ...o } = s.bps.orn;
+    s.bps = { ...s.bps, orn: o };
+  }
+  ev.push({ k: 'pieceFull', tempo: task.tempo, target: s.target, ...(both ? { both: true } : {}) });
+}
+
+/**
+ * Owner 2026-12-13 ("add the ornaments" on a learned piece): the learned plan serves the add-ornaments step on every
+ * ornament span still to add, then the whole run with the ornaments at the target, until fully learned. A plan not
+ * learned, already fully learned or without signs is returned as it is. Pure.
+ */
+export function addOrnaments(st: PlanState): PlanState {
+  if (!st.done || st.full || !st.bps?.orn?.bars.length || st.bps.orn.only) return st;
+  return { ...st, bps: { ...st.bps, orn: { ...st.bps.orn, only: true }, sess: { ...st.bps.sess, visit: null, queue: [] } } };
+}
+/** The piece has ornament signs and is not fully learned yet (the second mark is still open). */
+export const ornamentsOpen = (st: PlanState): boolean => !!st.bps?.orn?.bars.length && !st.full;
+
 /** One untimed pass of the open visit, or the floor rule's untimed run (queued; owner 2026-12-11) — stages.ts recordPre
  *  routes it here: practice, never toward the tempo. Pure. */
-export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boolean }): { state: PlanState; events: CoachEvent[] } {
-  const owed = !!st.bps && (st.bps.sess.queue.length ? st.bps.sess.queue[0].bpm === null : !!st.bps.sess.visit?.freeLeft);
-  return st.bps && !st.done && owed ? balancedFree(st, r0.acc, r0.stopped) : { state: st, events: [] };
+export function recordSpotFree(st: PlanState, r0: { acc: number; stopped?: boolean; orn?: OrnGrade[] }): { state: PlanState; events: CoachEvent[] } {
+  // (an add-ornaments visit's untimed pass is clean only with its ornaments clean; a learned plan adding them too — the
+  // visit starts with that pass, so it may not be stored yet: the scheduler's next take says)
+  const nt = st.bps && (!st.done || st.bps.orn?.only) ? balancedTask(st) : null;
+  const ornV = !!nt?.bps?.orn && nt.spot === 'free';
+  const owed = !!st.bps && (ornV || (st.bps.sess.queue.length ? st.bps.sess.queue[0].bpm === null : !!st.bps.sess.visit?.freeLeft));
+  return st.bps && (!st.done || (ornV && !!st.bps.orn?.only)) && owed ? balancedFree(st, r0.acc, r0.stopped, ornV ? allOrnamentsClean(r0.orn) : true, ornV ? (r0.orn ?? []) : undefined) : { state: st, events: [] };
 }
 /** The untimed offer skipped (one tap): the timed visit at once. Pure. */
 export function skipSpotFree(st: PlanState): { state: PlanState; events: CoachEvent[] } {
-  return st.bps && !st.done ? balancedSkipFree(st) : { state: st, events: [] };
+  return st.bps && (!st.done || !!st.bps.orn?.only) ? balancedSkipFree(st) : { state: st, events: [] };
 }
 
 

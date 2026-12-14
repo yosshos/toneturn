@@ -12,7 +12,8 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addOrnaments, ornamentsOpen, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
 import { whatNextPieces } from '../engine/piece/whatNext';
 import { pieceStageSummary as coachStageSummary } from '../engine/piece/stageSummary';
 const LRI = '\u2066';
@@ -128,9 +129,9 @@ export function openShelfPiece(libId: string | null, key: string | null, lang: '
   return it ? openLibraryPiece(it, lang) : Promise.resolve(key);
 }
 /** The stage each library piece has reached on this device, and its memory mark. */
-export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId | null; memory: boolean; done: boolean; excerpt?: boolean }> {
-  const out = new Map<string, { stage: StageId | null; memory: boolean; done: boolean; excerpt?: boolean }>();
-  for (const sp of ps) if (sp.libId) out.set(sp.libId, { stage: stageOf(sp.plan, sp.flow), memory: !!sp.flow?.memory.earned, done: sp.plan.done });
+export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId | null; memory: boolean; done: boolean; full?: boolean; excerpt?: boolean }> {
+  const out = new Map<string, { stage: StageId | null; memory: boolean; done: boolean; full?: boolean; excerpt?: boolean }>();
+  for (const sp of ps) if (sp.libId) out.set(sp.libId, { stage: stageOf(sp.plan, sp.flow), memory: !!sp.flow?.memory.earned, done: sp.plan.done, ...(sp.plan.full ? { full: true } : {}) });
   // the library lists a full piece in place of its excerpt: until the full piece is started, its row shows how far the
   // excerpt (its opening bars) came — never 'learned', the full piece is longer
   for (const sp of ps) {
@@ -268,7 +269,7 @@ const TX = {
     setup: 'Set up', target: 'Target tempo', chunk: 'Bars per chunk', backward: 'Start from the end', start: 'Start practicing', back: 'Back', del: 'Delete', progress: 'learned',
     bars: 'bars', tempo: '♩ =', loop: 'Fix this bar', seam: 'The join', join: 'Put it together', warm: 'Warm-up', burst: 'One burst at full tempo', spot: 'The hard spot', chunk1: 'Next part', trouble: 'The bar that keeps tripping you',
     done: 'You can play the whole piece at the target tempo.', again: 'Again', minutes: 'min today',
-    review: 'Review run', chosen: 'Your choice', reviewDue: 'Review due', nextReview: 'Next review',
+    review: 'Review run', chosen: 'Your choice', reviewDue: 'Review due', nextReview: 'Next review', orn: 'Add the ornaments', ornGo: 'Add the ornaments',
     library: 'Library', libraryHint: 'Public-domain pieces in our own engraving, learned stage by stage.', grade: 'Level',
     guitarLibrary: 'Guitar library', guitarHint: 'Public-domain guitar pieces, learned stage by stage; the microphone listens to the notes and the time.', libraryEmpty: 'The pieces arrive once their scores are checked and imported.',
   },
@@ -277,7 +278,7 @@ const TX = {
     setup: 'הגדרה', target: 'טמפו יעד', chunk: 'תיבות בכל קטע', backward: 'להתחיל מהסוף', start: 'להתחיל להתאמן', back: 'חזרה', del: 'מחיקה', progress: 'נלמד',
     bars: 'תיבות', tempo: '♩ =', loop: 'לתקן את התיבה הזו', seam: 'החיבור', join: 'לחבר הכול', warm: 'חימום', burst: 'פרץ אחד בטמפו המלא', spot: 'המקום הקשה', chunk1: 'החלק הבא', trouble: 'התיבה שחוזרת להכשיל',
     done: 'אתם מנגנים את כל היצירה בטמפו היעד.', again: 'שוב', minutes: 'דק׳ היום',
-    review: 'ניגון חזרה', chosen: 'הבחירה שלכם', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה',
+    review: 'ניגון חזרה', chosen: 'הבחירה שלכם', reviewDue: 'חזרה היום', nextReview: 'החזרה הבאה', orn: 'מוסיפים קישוטים', ornGo: 'להוסיף את הקישוטים',
     library: 'ספרייה', libraryHint: 'יצירות בנחלת הכלל, בתווים שכתבנו בעצמנו, שלב אחרי שלב.', grade: 'רמה',
     guitarLibrary: 'ספרייה לגיטרה', guitarHint: 'יצירות לגיטרה בנחלת הכלל, שלב אחרי שלב; המיקרופון מקשיב לצלילים ולזמן.', libraryEmpty: 'היצירות יגיעו אחרי שהתווים שלהן ייבדקו וייובאו.',
   },
@@ -355,7 +356,7 @@ const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, la
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
 // (owner 2026-12-13: the learner's own tempo is answered — 'own' was missing here, so its line was never said)
-const COACH_PICK = ['allOpen', 'pieceDone', 'fullRun', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -387,10 +388,21 @@ export function fullRunLine(e: { tempo: number; target: number; again?: boolean 
   const at = he ? (over ? `ב־${tempoMark(e.tempo, 'he')}, מעל היעד ${tempoMark(e.target, 'he')}` : `ביעד, ${tempoMark(e.target, 'he')}`) : over ? `at ♩${e.tempo}, above the ♩${e.target} target` : `at the ♩${e.target} target`;
   return he ? `כל היצירה נקייה ${at}. היצירה נלמדה.` : `The whole piece clean ${at}. The piece is learned.`;
 }
+/** Owner 2026-12-13: fully learned, in one line — the run with every ornament clean, at the tempo against the target. */
+export function fullLine(e: { tempo: number; target: number; both?: boolean }, lang: 'en' | 'he'): string {
+  const he = lang === 'he';
+  const at = he ? (e.tempo > e.target ? `ב־${tempoMark(e.tempo, 'he')}` : `ביעד, ${tempoMark(e.target, 'he')}`) : e.tempo > e.target ? `at ♩${e.tempo}` : `at the ♩${e.target} target`;
+  if (e.both) return he ? `כל היצירה נקייה ${at}, עם כל הקישוטים. נלמדה, ובמלואה.` : `The whole piece clean ${at}, every ornament in. Learned, and fully learned.`;
+  return he ? `כל היצירה נקייה ${at}, עם כל הקישוטים. היצירה נלמדה במלואה.` : `The whole piece clean ${at}, every ornament in. Fully learned.`;
+}
 /** The one-time celebration of the piece learned (owner 2026-12-13, the one-performance rule: the run that learns it is
  *  the piece's first clean whole run at or above the target): the tempo it played and the target, or null. */
-export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'learned'; title: string; line: string; tempo: number; target: number } | null {
+export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'learned' | 'full'; both?: boolean; title: string; line: string; tempo: number; target: number } | null {
   const he = lang === 'he';
+  // owner 2026-12-13 (ornaments: two marks): fully learned — the first clean whole run at the target with every ornament
+  // clean; its own one-time celebration (both marks at once when that run also learned the piece)
+  const f2 = evs.find((e): e is Extract<CoachEvent, { k: 'pieceFull' }> => e.k === 'pieceFull');
+  if (f2) return { k: 'full', ...(f2.both ? { both: true } : {}), title: he ? 'היצירה נלמדה במלואה' : 'Fully learned', line: fullLine(f2, lang), tempo: f2.tempo, target: f2.target };
   const d = evs.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
   if (!d) return null;
   const f = evs.find((e): e is Extract<CoachEvent, { k: 'fullRun' }> => e.k === 'fullRun');
@@ -413,6 +425,9 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
       case 'pieceDone': return e.tempo ? fullRunLine({ tempo: e.tempo, target: e.target ?? e.tempo }, lang) : he ? 'היצירה נלמדה: ריצה נקייה אחת של כל היצירה בטמפו.' : 'Piece learned: one clean run of the whole piece at tempo.';
       case 'fullRun': return fullRunLine(e, lang);
+      case 'pieceFull': return fullLine(e, lang);
+      // owner 2026-12-13: the add-ornaments step opens (its bars, untimed first)
+      case 'ornStep': return he ? ltrRuns(`מוסיפים את הקישוטים: ${barLabel(p, e.from, e.to, 'he')}. קודם בלי קליק.`) : `Adding the ornaments: ${barLabel(p, e.from, e.to, 'en')}. Without the click first.`;
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
@@ -493,6 +508,12 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     const whole = task.from === 0 && task.to === p.bars.length - 1;
     const what = whole ? (he ? 'כל היצירה' : 'the whole piece') : label;
     return he ? `ריצת חימום: ${what}. אחריה חוזרים ל־${tempoMark(b.warmTo, 'he')}.` : `Warm-up run: ${what}. Then back to ♩${b.warmTo}.`;
+  }
+  // owner 2026-12-13 (ornaments: two marks): the add-ornaments step — only the bars with ornaments, untimed first
+  if (b.orn) {
+    const whole = task.from === 0 && task.to === p.bars.length - 1;
+    if (whole) return he ? 'כל היצירה עם כל הקישוטים, בטמפו.' : 'The whole piece with every ornament, at tempo.';
+    return task.spot === 'free' ? (he ? `${bars} עם הקישוטים, קודם בלי קליק.` : `${cap(bars)} with the ornaments, without the click first.`) : he ? `${bars} עם הקישוטים, ועולים בטמפו.` : `${cap(bars)} with the ornaments, climbing in tempo.`;
   }
   switch (b.why) {
     // SPEC-PRACTICE-LOOP P5: the bars the learner chose ("Practise these bars"), a visit of the one scheduler
@@ -778,7 +799,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                     </small>
                   ) : (
                     <small dir="auto" data-piece-mark={sp.id}>
-                      {pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
+                      {markOf(sp.plan) ? <PieceMark k={markOf(sp.plan)!} lang={lang} /> : pieceMark(pr, sp.plan.log.length > 0 || Object.keys(sp.flow?.chunks ?? {}).length > 0, lang)}
                     </small>
                   )}
                 </button>
@@ -791,6 +812,8 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
           );
         })}
       </ul>
+      {/* owner 2026-12-13 (ornaments: two marks): the marks' legend, once a piece here carries one */}
+      {(pieces ?? []).some((sp) => !isImport(sp) && pieceInstOf(sp) === instId && markOf(sp.plan)) && <MarksLegend lang={lang} className="pc-marks-legend" />}
       {/* The classical library (content/classicalLibrary.ts): its pieces open in the same coach, staged (piece/stages.ts). */}
       <h2 className="pc-lib-head">
         {inst.id === 'guitar' ? tx.guitarLibrary : tx.library}
@@ -813,7 +836,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
                       {it.composer[lang]} · <bdi>{catalogueText(it, lang)}</bdi>
                     </small>
                   </span>
-                  <small>{pr?.stage ? STAGE_NAME[pr.stage][lang] : `${tx.grade} ${it.level}`}</small>
+                  <small>{pr?.done ? <PieceMark k={pr.full ? 'full' : 'learned'} lang={lang} /> : pr?.stage ? STAGE_NAME[pr.stage][lang] : `${tx.grade} ${it.level}`}</small>
                 </button>
               </li>
             );
@@ -983,7 +1006,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const rateArea = `piece:${inst.id}`;
   /** Owner 2026-12-13: a plan stored with a clean whole run at the target, learned now by the one-performance rule — its
    *  celebration (set by the plan's initializer, read by `doneNow`'s). */
-  const promoted = useRef<{ tempo: number; target: number } | null>(null);
+  const promoted = useRef<{ tempo: number; target: number; mark?: 'learned' | 'full'; both?: boolean } | null>(null);
   const [plan, setPlan] = useState<PlanState>(() => {
     const now = new Date();
     const day = localDay(now);
@@ -993,12 +1016,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
     const pr = promoteLearned(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`));
     const d = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
-    if (d) promoted.current = { tempo: d.tempo ?? pr.state.target, target: d.target ?? pr.state.target };
+    const f = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceFull' }> => e.k === 'pieceFull');
+    if (f) promoted.current = { tempo: f.tempo, target: f.target, mark: 'full', ...(f.both || d ? { both: true } : {}) };
+    else if (d) promoted.current = { tempo: d.tempo ?? pr.state.target, target: d.target ?? pr.state.target };
     return seedRepeatTempo(withPace(startDay(pr.state, day, { pace, now }), pace), sp.piece);
   });
   /** Owner 2026-12-13: the piece was learned in this visit (the run's tempo and the target): the one-time celebration and
    *  the what-next panel, until the learner leaves or opens the summary. */
-  const [doneNow, setDoneNow] = useState<{ tempo: number; target: number } | null>(() => promoted.current);
+  const [doneNow, setDoneNow] = useState<{ tempo: number; target: number; mark?: 'learned' | 'full'; both?: boolean } | null>(() => promoted.current);
   // a promoted plan is stored learned at once (the rule changed, the evidence did not)
   useEffect(() => {
     if (promoted.current) onSave({ ...sp, plan });
@@ -1396,6 +1421,20 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     apply(pl, fl, true);
     void say([briefOf(flowTask(pl, fl, p), p, lang, inst)]);
   };
+  /** Owner 2026-12-13 (ornaments: two marks): "Add the ornaments" on a learned piece — the add-ornaments step on the
+   *  ornament bars, then the whole run with them (coach.ts addOrnaments), toward "Fully learned". */
+  const addOrn = () => {
+    const base = pending.current?.pl ?? plan;
+    const fl = pending.current?.fl ?? flow;
+    const ap = addOrnaments(base);
+    if (ap === base) return;
+    setDoneNow(null);
+    setSummary(null);
+    setRest('closed');
+    save(ap, fl);
+    apply(ap, fl, true);
+    void say([briefOf(flowTask(ap, fl, p), p, lang, inst)]);
+  };
   /** Owner 2026-12-13: "Keep it in my repertoire" — the learned piece joins the light maintenance list (coach.ts keepPiece). */
   const keep = () => {
     const base = pending.current?.pl ?? plan;
@@ -1727,7 +1766,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
     const c = pieceCele(coachEvs, lang);
-    if (c) setDoneNow({ tempo: c.tempo, target: c.target });
+    if (c) setDoneNow({ tempo: c.tempo, target: c.target, mark: c.k, ...(c.both ? { both: true } : {}) });
     if (round && roundGo) {
       // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
       const L = out.plan.log;
@@ -1742,10 +1781,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     }
     // §6 "After a run": the take that made the piece learned (or raised its level) says so, in place of the coach's line
     const learnedLn = afterRunLine(repStateOf(plan, repCtx), repStateOf(out.plan, repCtx), plan.target, lang);
-    after(out.plan, out.flow, learnedLn ?? fl0 ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
+    // owner 2026-12-13 (ornaments: two marks): a played ornament is checked from the first take — on a clean take, the
+    // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
+    const topK = coachPick(coachEvs)[0]?.k;
+    const ornNote = out.clean && out.ornWhy && !(topK && ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone'].includes(topK)) ? out.ornWhy : null;
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
-  const kindLabel = (t: Task) => (t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
+  const kindLabel = (t: Task) => (t.bps?.orn ? tx.orn : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
@@ -1956,6 +1999,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       composer={lib ? lib.composer[lang] : p.composer}
       tempo={doneNow.tempo}
       target={doneNow.target}
+      mark={doneNow.mark ?? 'learned'}
+      both={!!doneNow.both}
+      marks={(pending.current?.pl ?? plan).bps?.orn?.bars.length ? (pending.current?.pl ?? plan) : null}
+      onOrnaments={ornamentsOpen(pending.current?.pl ?? plan) ? addOrn : undefined}
       next={nextPicks}
       kept={keptInRepertoire(pending.current?.pl ?? plan)}
       onOpen={(libId) => {
@@ -2022,6 +2069,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}
           <p>{tx.done}</p>
+          {/* owner 2026-12-13 (ornaments: two marks): both marks of a piece with ornaments, their legend, and the way on */}
+          {plan.done && !!plan.bps?.orn?.bars.length && (
+            <>
+              <MarksStatus plan={plan} lang={lang} />
+              <MarksLegend lang={lang} />
+              {ornamentsOpen(plan) && (
+                <Button size="sm" variant="tonal" onClick={addOrn} data-piece-add-orn="1">
+                  {tx.ornGo}
+                </Button>
+              )}
+            </>
+          )}
           {flow.memory.earned && (
             <p className="field-hint" data-memory-earned={flow.memory.earned}>
               {he ? 'סימון זיכרון' : 'Memory mark'}: <span dir="ltr">{flow.memory.earned}</span>

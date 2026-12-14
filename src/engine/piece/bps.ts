@@ -245,7 +245,7 @@ export const BPS_TUNED: BpsConfig = {
 };
 
 /** Why this take (the one reason line on the piece screen). */
-export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge' | 'spot' | 'chosen' | 'review';
+export type BpsWhy = 'weakest' | 'new' | 'carried' | 'tomorrow' | 'cold' | 'untimed' | 'zoom' | 'safeRun' | 'end' | 'deferred' | 'stall' | 'narrow' | 'challenge' | 'spot' | 'chosen' | 'review' | 'orn';
 /** What the scheduler asks the learner to play. `bpm` null: an untimed pass. */
 export interface BpsTake {
   from: number;
@@ -267,6 +267,9 @@ export interface BpsTake {
   warmTo?: number;
   /** Owner 2026-12-13: the ask starts from the learner's own clean tempo on this span this session (BpsSession.ownAt, ♩). */
   ownFrom?: number;
+  /** Owner 2026-12-13 (ornaments: two marks): the add-ornaments step — the take is clean only with every ornament of its
+   *  bars played clean; practice for the ornaments, never evidence for the bars' tempo (BpsState.orn). */
+  orn?: true;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -282,6 +285,8 @@ export interface BpsOutcome {
   notesOnly?: boolean;
   /** Stopped before the end. */
   stopped?: boolean;
+  /** Owner 2026-12-13: an add-ornaments take — false when no ornament was played at all (left out, not tried). */
+  ornTried?: boolean;
   /** Not clean, "almost" (the one verdict): a hold — the same tempo again until FRUSTRATION.list.holdsBack in a row. */
   almost?: boolean;
 }
@@ -352,6 +357,9 @@ export interface BpsVisit {
   /** The tempo of the visit's last miss (♩), until a clean take: the next ask is never above it (a take's clean bars rise
    *  while its broken one falls, so the passage's weakest estimate — the ask — could rise after a miss). */
   missBpm?: number;
+  /** The add-ornaments step (owner 2026-12-13): this visit's ask (♩) and the tempo it climbs to (the bars' own steady
+   *  tempo); `key` the ornament span (`from-to`, BpsState.orn.at). */
+  orn?: { bpm: number; top: number; key: string };
 }
 interface BpsSession {
   budget: number;
@@ -416,6 +424,10 @@ interface BpsSession {
    *  take is asked inside the cap already, and holding every clean take's tempo as a floor lifted the cold estimates — and
    *  so the learner rate — of a slow learner (pieceBalanceSim "no false fast") */
   cleanAt?: Record<string, number>;
+  /** Owner 2026-12-13: the ornament spans whose add-ornaments visit started this session (once a session each). */
+  ornToday?: string[];
+  /** The last take was a challenge or the learner's own tempo: no add-ornaments visit opens with the next take. */
+  ornHold?: true;
 }
 /** One block's run ladder this session (BpsSession.ladder). */
 export interface RunLadder {
@@ -520,7 +532,26 @@ export interface BpsState {
   rateItem: string;
   /** F3 (owner 2026-12-12): the one-time "every bar is in" line was given (balanced.ts: once a piece, kept with the plan). */
   allOpenSaid?: boolean;
+  /**
+   * Owner 2026-12-13 (ornaments: two marks). `bars`: the scheduler's bars holding an ornament sign (balanced.ts, from the
+   * piece). `at`: per ornament span (`from-to`, see ornSpans), the best tempo (♩) its ornaments were all played clean at
+   * in a timed take — any take, so a learner who plays them from the start needs no step. `only`: a learned plan whose
+   * learner asked to add the ornaments: the scheduler serves the ornament step and then the whole run with them, nothing
+   * else. Absent on a piece without signs.
+   */
+  orn?: { bars: number[]; at: Record<string, number>; only?: true; /** Per span: sessions to wait before the step is
+   *  offered again — the learner played no ornament at all in its take (ORN_WAIT; a learned plan adding them ignores it). */ wait?: Record<string, number> };
 }
+/** Owner 2026-12-13: the ornament step opens on bars steady at this share of the target (and learned, Bps.learned). */
+export const ORN_STEADY = 0.9;
+/** The ornament step's first timed ask: this share of the bars' steady tempo (never under their floor). */
+export const ORN_START = 0.75;
+/** The longest ornament span (bars). */
+export const ORN_SPAN = 4;
+/** Add-ornaments visits a session on a plan still learning (a learned plan adding them: as many as it takes). */
+export const ORN_PER_SESSION = 2;
+/** Sessions the step waits on a span after a take of it with no ornament played at all (the learner left them out). */
+export const ORN_WAIT = 3;
 
 const median = (xs: number[]) => {
   if (!xs.length) return 0;
@@ -625,8 +656,10 @@ export function cloneBps(s: BpsState): BpsState {
     ...(s.barNeed ? { barNeed: { ...s.barNeed } } : {}),
     ...(s.chalCeil ? { chalCeil: Object.fromEntries(Object.entries(s.chalCeil).map(([k, v]) => [k, { ...v }])) } : {}),
     ...(s.chalWin ? { chalWin: s.chalWin.map((w) => [...w] as [number, number, number, number]) } : {}),
+    ...(s.orn ? { orn: { ...s.orn, bars: [...s.orn.bars], at: { ...s.orn.at }, ...(s.orn.wait ? { wait: { ...s.orn.wait } } : {}) } } : {}),
     sess: {
       ...s.sess,
+      ...(s.sess.ornToday ? { ornToday: [...s.sess.ornToday] } : {}),
       lastVisitTake: { ...s.sess.lastVisitTake },
       visitsToday: { ...s.sess.visitsToday },
       secsToday: { ...s.sess.secsToday },
@@ -793,6 +826,117 @@ export class Bps {
   }
   /** The bars' own recorded clean tempo (♩): the slowest bar's best clean take in the last week (in context or alone),
    *  or null when a bar has none. */
+  /** Owner 2026-12-13 (ornaments: two marks): the ornament spans — the written bars holding a sign (a copy's sign is its
+   *  original's), neighbours joined inside one unit, ORN_SPAN bars at most; `key` is `from-to`. */
+  ornSpans(): { from: number; to: number; key: string }[] {
+    const bars = [...new Set((this.st.orn?.bars ?? []).map((b) => this.c(b)))].sort((a, b) => a - b);
+    const unitOf = (b: number) => this.st.units.findIndex((u) => b >= u.from && b <= u.to);
+    const out: { from: number; to: number; key: string }[] = [];
+    for (const b of bars) {
+      const last = out[out.length - 1];
+      if (last && b === last.to + 1 && unitOf(b) === unitOf(last.from) && b - last.from < ORN_SPAN) last.to = b;
+      else out.push({ from: b, to: b, key: '' });
+    }
+    return out.map((x) => ({ ...x, key: `${x.from}-${x.to}` }));
+  }
+  /** The tempo an ornament span's step climbs to: its bars' own recorded clean tempo (never over the target), or null when
+   *  the bars are not steady at tempo yet (learned and at ORN_STEADY of the target). */
+  ornTop(from: number, to: number): number | null {
+    const rec = this.recordedBpm(from, to);
+    if (rec === null || rec < ORN_STEADY * this.st.target - 1e-9) return null;
+    if (!this.st.orn?.only && !this.learned(from, to)) return null;
+    return Math.min(this.st.target, rec);
+  }
+  /** The ornament spans still to add (their ornaments not yet clean at the bars' steady tempo), steady ones only. */
+  ornDue(): { from: number; to: number; key: string; top: number }[] {
+    const at = this.st.orn?.at ?? {};
+    const out: { from: number; to: number; key: string; top: number }[] = [];
+    for (const sp of this.ornSpans()) {
+      if (sp.to > this.openEnd) continue;
+      if (!this.st.orn?.only && (this.st.orn?.wait?.[sp.key] ?? 0) > 0) continue;
+      const top = this.ornTop(sp.from, sp.to);
+      if (top !== null && (at[sp.key] ?? 0) < top) out.push({ ...sp, top });
+    }
+    return out;
+  }
+  /** Every ornament span's ornaments clean at its bars' steady tempo (true for a piece without signs). */
+  ornAllAdded(): boolean {
+    const at = this.st.orn?.at ?? {};
+    return this.ornSpans().every((sp) => (at[sp.key] ?? 0) >= Math.min(this.st.target, this.recordedBpm(sp.from, sp.to) ?? this.st.target));
+  }
+  /** The add-ornaments visit of a span: untimed first, then timed from ORN_START of its steady tempo (or the tempo its
+   *  ornaments were clean at before), climbing to it. No scheduler bookkeeping: a visit for the ornaments only. */
+  private ornVisit(sp: { from: number; to: number; key: string; top: number }): BpsVisit {
+    const s = this.s;
+    s.ornToday = [...(s.ornToday ?? []), sp.key];
+    const prev = this.st.orn?.at[sp.key] ?? 0;
+    const bpm = Math.min(sp.top, Math.max(this.floorOf(sp.from, sp.to), Math.round(sp.top * ORN_START), prev));
+    return { seg: this.segOver(sp.from, sp.to).id, from: sp.from, to: sp.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: true, free: 0, freeTakes: 0, freeLeft: true, why: 'orn', orn: { bpm, top: sp.top, key: sp.key } };
+  }
+  /** The take of an open add-ornaments visit. */
+  private ornTakeOf(v: BpsVisit): BpsTake {
+    if (v.freeLeft) return { from: v.from, to: v.to, bpm: null, ctx: false, zoom: false, seg: v.seg, why: 'untimed', orn: true };
+    return { from: v.from, to: v.to, bpm: v.orn!.bpm, ctx: false, zoom: false, seg: v.seg, why: 'orn', orn: true };
+  }
+  /** A learned plan adding its ornaments (`orn.only`): the step on each span still to add, then the whole piece with them
+   *  at the target; nothing else. */
+  private ornOnlyTake(): BpsTake {
+    const s = this.s;
+    if (s.visit?.orn) return this.ornTakeOf(s.visit);
+    s.visit = null;
+    s.queue = [];
+    const due = this.ornDue();
+    // (spans not visited this session first; all of them visited: round again)
+    const pick = due.find((d) => !s.ornToday?.includes(d.key)) ?? due[0];
+    if (pick) {
+      s.visit = this.ornVisit(pick);
+      return this.ornTakeOf(s.visit);
+    }
+    const end = this.st.nBars - 1;
+    return { from: 0, to: end, bpm: this.st.target, ctx: true, zoom: true, seg: this.segOver(0, end).id, why: 'orn', orn: true };
+  }
+  /** The learner played no ornament in the step's take: the visit ends, the span waits ORN_WAIT sessions (never on a
+   *  learned plan adding them: it asked for them). True when it ended. */
+  private ornLeftOut(v: BpsVisit, o: BpsOutcome): boolean {
+    if (o.ornTried !== false || this.st.orn?.only || !this.st.orn) return false;
+    this.st.orn.wait = { ...(this.st.orn.wait ?? {}), [v.orn!.key]: ORN_WAIT };
+    this.s.visit = null;
+    this.s.prevSeg = v.seg;
+    return true;
+  }
+  /** An add-ornaments take recorded (the visit's own climb; never evidence for the bars' tempo). */
+  private recordOrn(v: BpsVisit, t: BpsTake, o: BpsOutcome): void {
+    const s = this.s;
+    if (this.ornLeftOut(v, o)) return;
+    const orn = v.orn!;
+    const at = this.st.orn ? this.st.orn.at : {};
+    const bpm = t.bpm ?? orn.bpm;
+    let end = false;
+    if (o.clean) {
+      v.misses = 0;
+      v.streak++;
+      at[orn.key] = Math.max(at[orn.key] ?? 0, bpm);
+      if (bpm >= orn.top) end = true;
+      else orn.bpm = Math.min(orn.top, Math.max(bpm + 1, this.ownStep(bpm, v.from, v.to)));
+    } else {
+      v.streak = 0;
+      v.misses++;
+      const atFloor = bpm <= this.floorOf(v.from, v.to);
+      // the one frustration ladder: untimed when far or at the floor, never narrowed (the span is the ornaments' bars);
+      // 2 misses in a row a step down; the stall leaves the visit (no park: the bars' own practice goes on)
+      const fr = frustration('segment', { misses: v.misses, atFloor, far: o.acc < FRUSTRATION.segment.farAcc, helped: v.freeTakes > 0, canNarrow: false, stalls: 1, rescued: true });
+      if (fr.untimed) {
+        v.freeLeft = true;
+        v.free = 0;
+      } else if (v.misses >= FRUSTRATION.segment.narrow) orn.bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm - 1, Math.round(bpm * Math.exp(-Math.max(0.04, this.cfg.runStep)))));
+      if (fr.leave) end = true;
+    }
+    if (v.takes >= this.knobs.visitTakes + 2 || v.secs >= this.cfg.tVisit) end = true;
+    if (end) {
+      s.visit = null;
+      s.prevSeg = v.seg;
+    }
+  }
   recordedBpm(from: number, to: number): number | null {
     let m = Infinity;
     for (let b = from; b <= to; b++) {
@@ -1097,6 +1241,12 @@ export class Bps {
   // ------------------------------------------------------------ sessions
   startSession(day: number, budgetSec: number): void {
     const st = this.st;
+    // (the add-ornaments step's waits count sessions)
+    if (st.orn?.wait) {
+      const w = Object.fromEntries(Object.entries(st.orn.wait).map(([k, n]) => [k, n - 1] as const).filter(([, n]) => n > 0));
+      st.orn = { ...st.orn, ...(Object.keys(w).length ? { wait: w } : { wait: undefined }) };
+      if (!st.orn.wait) delete st.orn.wait;
+    }
     if (day !== st.day || st.takeNo === 0) for (const e of st.est) decayEst(e, day, this.estCfg);
     st.day = day;
     // F6 (owner 2026-12-12): the last session's last whole run, when clean, is where this session's runs go back to after
@@ -1459,18 +1609,22 @@ export class Bps {
     const t1 = this.nextTake(remaining);
     // owner 2026-12-13: a span cleared at the learner's own faster tempo this session is asked from there — one tempo step
     // up (tempoRule's typical clean step at that speed and density), never over the target
-    const own = t1.bpm !== null && !t1.chal ? s.ownAt?.[`${t1.from}-${t1.to}`] : undefined;
+    const own = t1.bpm !== null && !t1.chal && !t1.orn ? s.ownAt?.[`${t1.from}-${t1.to}`] : undefined;
     const t0 = own !== undefined && t1.bpm !== null ? { ...t1, bpm: Math.max(t1.bpm, this.ownStep(own, t1.from, t1.to)), ownFrom: own } : t1;
     // F6: the session's first whole run is the declared warm-up — the take names the tempo the next run goes back to
     // (never after an own clean run of it: that run is the warm-up, played)
-    const w = t0.zoom && t0.bpm !== null && !t0.chal && own === undefined ? this.warmOf(t0.from, t0.to) : null;
+    const w = t0.zoom && t0.bpm !== null && !t0.chal && !t0.orn && own === undefined ? this.warmOf(t0.from, t0.to) : null;
     const t = w !== null ? { ...t0, warmTo: w } : t0;
     this.branch = queued ? 'N1' : chosen ? 'N0' : !open && t.why === 'end' ? 'N2' : !open ? 'N3' : t.bpm === null ? 'N4' : 'N5';
     return t;
   }
   private nextTake(remaining: number): BpsTake {
     const s = this.s;
+    // owner 2026-12-13: a learned plan adding its ornaments plays nothing else
+    if (this.st.orn?.only) return this.ornOnlyTake();
     if (s.queue.length) return s.queue[0];
+    // the add-ornaments step's open visit plays on
+    if (s.visit?.orn) return this.ornTakeOf(s.visit);
     // "New bars: now" is true on the next take even inside an open visit (P9, I5: the one sweep's beginner was shown it
     // after a clean take mid-visit, missed the next take of the visit, and nothing opened)
     if (s.visit && this.gate().k === 'openNow') this.maybeOpen();
@@ -1496,6 +1650,18 @@ export class Bps {
       }
     }
     const first0 = s.firstVisitDone;
+    // owner 2026-12-13 (ornaments: two marks): bars steady at tempo whose ornaments the learner has not played clean there
+    // get the add-ornaments step — once every part is open (the new bars and their openings come first: the ornaments are
+    // the last layer, and the step never takes an opening's or a challenge's place), never the session's first visit (the
+    // cold take), ORN_PER_SESSION visits a session
+    // (and never right after a challenge or the learner's own tempo: its line names the take that follows it)
+    if (!s.visit && first0 && !s.ornHold && this.st.opened >= this.st.units.length && (s.ornToday?.length ?? 0) < ORN_PER_SESSION) {
+      const due = this.ornDue().filter((d) => !s.ornToday?.includes(d.key));
+      if (due.length) {
+        s.visit = this.ornVisit(due[0]);
+        return this.ornTakeOf(s.visit);
+      }
+    }
     if (!s.visit) {
       this.maybeOpen();
       const prev = s.prevSeg;
@@ -1669,6 +1835,9 @@ export class Bps {
   fired: LoopBranch[] = [];
   private recordTake0(t: BpsTake, o: BpsOutcome): void {
     const st = this.st;
+    // (the add-ornaments step never follows a challenge or an own-tempo take at once: their line names the next take)
+    if (t.own || t.chal) this.s.ornHold = true;
+    else delete this.s.ornHold;
     if (!st.sess.vMin) st.sess.vMin = Object.fromEntries(st.est.map((e, b) => [b, e.v]));
     if (t.own?.kind === 'fast') {
       // §3.7 the learner's own faster tempo: a self-announced challenge — a missed one costs nothing
@@ -1679,10 +1848,10 @@ export class Bps {
       this.noteClean(t, true);
     } else {
       this.recordTake(t, o);
-      if (!o.clean) this.noteClean(t, false);
+      if (!o.clean && !t.orn) this.noteClean(t, false);
     }
     this.afterTake();
-    if (!t.chal && !t.own) this.maybeChallenge(t, o);
+    if (!t.chal && !t.own && !t.orn) this.maybeChallenge(t, o);
   }
   /** BpsSession.cleanAt: a clean challenge's tempo is its passage's last clean tempo (`clean` true); a missed ordinary take
    *  over any of its bars clears the passages it touches (`clean` false). */
@@ -2052,8 +2221,9 @@ export class Bps {
     }
     // F2: the check tempo as the take was asked (before its evidence moves the run's ask)
     const chk = !t.zoom && s.visit && s.visit.why !== 'chosen' ? this.checkFor(s.visit.from, s.visit.to) : null;
-    if (!ownSlow) this.observe(t, o);
-    if (t.bpm !== null && !ownSlow) {
+    // (an add-ornaments take is practice for the ornaments: no evidence for the bars' tempo)
+    if (!ownSlow && !t.orn) this.observe(t, o);
+    if (t.bpm !== null && !ownSlow && !t.orn) {
       s.recent = [...s.recent, o.clean].slice(-10);
       const rate = s.recent.filter(Boolean).length / s.recent.length;
       if (s.recent.length >= 10 && rate < 0.6) s.slump = true;
@@ -2130,6 +2300,7 @@ export class Bps {
     if (t.bpm === null) {
       v.freeTakes++;
       st.stats.untimed++;
+      if (v.orn && this.ornLeftOut(v, o)) return;
       if (v.rescue === 'owed') {
         // the floor rescue's untimed pass (owner 2026-12-11): clean → in time again at the floor (the visit's missBpm holds
         // the ask there; one miss in a row kept, so the next floor miss leaves); its untimed misses → another pass, then
@@ -2152,6 +2323,10 @@ export class Bps {
       // an untimed pass (rule 2): 2 clean or 4 takes, then the timed loop
       if (o.clean) v.free++;
       if (v.free >= 2 || v.freeTakes >= 4) v.freeLeft = false;
+      return;
+    }
+    if (v.orn) {
+      this.recordOrn(v, t, o);
       return;
     }
     const short = v.to - v.from + 1 <= 4;

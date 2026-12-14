@@ -18,6 +18,7 @@ import { recordFlowRep, recordMemory, recordPre, recordSpotPre, withNextUp, type
 import { barLabel } from './toDrill';
 import type { Piece } from './score';
 import type { PieceInstrument, TakeSrc } from './instrument';
+import { allOrnamentsClean, gradeOrnaments, ornLine, type OrnGrade } from './ornTake';
 
 type Lang = 'en' | 'he';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -126,6 +127,10 @@ export interface PieceTakeOut {
   issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
   /** Owner 2026-12-07: slips recovered at once ("Two slips, back on the beat both times."), MIDI timed takes; or null. */
   recovery?: { en: string; he: string } | null;
+  /** Owner 2026-12-13 (ornaments: two marks): every ornament sign in the take's bars, graded (ornTake.ts). */
+  orn?: OrnGrade[];
+  /** The first ornament played but not clean, in one line (UI language), or null. */
+  ornWhy?: string | null;
 }
 
 /** One take: graded by the instrument, judged and recorded by the one coach. */
@@ -137,13 +142,20 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   // §2.8 what a teacher accepts is never an error: ornament realisations, edition variants, wide chords spread
   const m = acceptWritten(p, task.from, g.m, { handSpan: x.handSpan, variants: x.variants }).m;
   const played = g.played;
-  const base = { m, played, src };
+  // owner 2026-12-13 (ornaments: two marks): each sign in the take's bars, graded on the notes as played (before the
+  // acceptance above dropped the ornament's notes): left out, clean, or rough — never the take's own verdict
+  const ornRaw = gradeOrnaments(p, task.from, g.m, ft.pre ? null : task.tempo);
+  const orn = x.noRep ? ornRaw.map((o) => ({ ...o, bar: x.noRep!.map[o.bar] ?? o.bar })) : ornRaw;
+  const ornTask = !!task.bps?.orn;
+  const ornAll = allOrnamentsClean(orn);
+  const ornWhy = ornLine(ornRaw, (b) => cap(barLabel(p, b, b, lang)), lang) ?? (ornTask && !ornAll ? (lang === 'he' ? 'הפעם עם הקישוטים.' : 'This time with the ornaments.') : null);
+  const base = { m, played, src, ...(orn.length ? { orn, ornWhy } : {}) };
   if (!ft.pre && notPlayed(m)) return { ...base, kind: 'void', plan, flow, events: [], res: { acc: m.accuracy, timingOk: false, errorBar: null }, clean: false, why: null, whyEn: null };
   if (ft.pre && task.spot === 'free') {
     // the trouble spot's untimed pass (coach.ts): practice, never toward the tempo
     const stopped = m.hesitations > 1;
-    const r = recordSpotPre(plan, flow, { acc: m.accuracy, stopped });
-    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
+    const r = recordSpotPre(plan, flow, { acc: m.accuracy, stopped, ...(orn.length ? { orn } : {}) });
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null, ...(orn.length ? { orn } : {}) }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }) && (!ornTask || ornAll), why: null, whyEn: m.why?.en ?? null };
   }
   if (ft.pre) {
     const stopped = m.hesitations > 1;
@@ -189,6 +201,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     res = { ...res, ...(res.barErrors ? { barErrors: back(res.barErrors) } : {}), ...(res.barNotes ? { barNotes: back(res.barNotes) } : {}), ...(typeof res.errorBar === 'number' ? { errorBar: nr.map[res.errorBar] ?? res.errorBar } : {}) };
     runTask = { ...task, from: 0, to: nr.to };
   }
+  if (orn.length) res = { ...res, orn };
   const ok = repClean(res);
   if (ft.memory) {
     const r = recordMemory(flow, ft.memory, ok, x.day);
@@ -204,5 +217,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
   const repPlan = x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan;
   // owner 2026-12-13: announced = marked = graded (stages.ts withNextUp)
-  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask), res, clean: logged, why, whyEn, issue, recovery };
+  // (an add-ornaments take is clean with its ornaments only: the screen's verdict says so, and why)
+  const ornMiss = ornTask && logged && !ornAll;
+  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask), res, clean: logged && !ornMiss, why: ornMiss ? ornWhy : why, whyEn: ornMiss ? ornLine(ornRaw, (b) => cap(barLabel(p, b, b, 'en')), 'en') ?? 'This time with the ornaments.' : whyEn, issue, recovery };
 }

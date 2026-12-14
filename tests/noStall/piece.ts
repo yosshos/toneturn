@@ -59,6 +59,7 @@ import { gateLine } from '../../src/ui/Pieces';
 import { mulberry32, type Rng } from '../../src/engine/measure/sim/prng';
 import { chalMemSet, ownMarks } from '../../src/engine/challenge';
 import { barKeys, canonOf } from '../../src/engine/practice/material';
+import { signsOf } from '../../src/engine/piece/ornTake';
 
 /** 'expert' (I25, owner 2026-12-10 "never hold back an advanced player"): plays every take clean up to 5 % over the
  *  target from the very first take; above it the two hardest bars break. */
@@ -155,6 +156,8 @@ export interface Violation {
 }
 export interface RunOut {
   violations: Violation[];
+  /** I27: the add-ornaments step's takes (the learner left the ornaments out each time). */
+  ornTakes?: number;
   sessions: number;
   reachedAt: number | null;
   /** The session minute the whole piece was first played clean at the target (I25). */
@@ -309,6 +312,34 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         const rp = recordPre(plan, flow, pt.chunk, fp.pre, { acc: accP, stopped: false, bpm: freeBpm(c) });
         plan = rp.plan;
         flow = rp.flow;
+        continue;
+      }
+      // I27 (owner 2026-12-13, ornaments: two marks): the add-ornaments step is a track of its own, outside the tempo ladder
+      // (never evidence for the bars' tempo; its checks: tests/pieceOrnamentMarks.test.ts). The sweep's learners never play
+      // an ornament: the step offers itself, the learner leaves them out, and the piece must still be learned (I3, I25).
+      const tO = nextTask(plan);
+      if (tO?.bps?.orn) {
+        out.ornTakes = (out.ornTakes ?? 0) + 1;
+        if (TRACE === `${id}:${profile}:${si}:${seed}`) console.log(`ORN t${take} ${tO.from}-${tO.to} ${tO.spot === 'free' ? 'free' : `♩${tO.tempo}`}`);
+        let beatsO = 0;
+        for (let b = tO.from; b <= tO.to; b++) beatsO += beats[b];
+        const durO = (beatsO * 60) / (tO.spot === 'free' ? 45 : tO.tempo) + 8;
+        clock += durO * 1000;
+        secs += durO;
+        totalSecs += durO;
+        const signs = signsOf(piece).filter((o) => o.bar >= tO.from && o.bar <= tO.to).map((o) => ({ key: o.key, bar: o.bar, kind: o.kind, mark: 'skip' as const }));
+        const before = JSON.stringify(plan.bps!.est.slice(tO.from, tO.to + 1));
+        if (tO.spot === 'free') plan = recordSpotFree(plan, { acc: 1, orn: signs }).state;
+        else {
+          const barNotes: Record<number, number> = {};
+          for (let b = tO.from; b <= tO.to; b++) barNotes[b] = notes[b];
+          plan = recordRep(plan, tO, { acc: 1, timingOk: true, barErrors: {}, barNotes, orn: signs }, new Date(clock)).state;
+        }
+        if (JSON.stringify(plan.bps!.est.slice(tO.from, tO.to + 1)) !== before) bad('I27', take, `an add-ornaments take on bars ${tO.from + 1}–${tO.to + 1} moved the bars' estimates`);
+        const again = nextTask(plan);
+        if (again?.bps?.orn && again.from === tO.from && again.to === tO.to) bad('I27', take, `bars ${tO.from + 1}–${tO.to + 1}: the ornaments were left out, and the step asked again`);
+        take++;
+        out.takes++;
         continue;
       }
       const g0 = balancedGate(plan)!;
@@ -784,6 +815,8 @@ SUITES.push(() =>
   let ladderHolds = 0;
   const rescues = { visit: 0, run: 0, left: 0 };
   const noChal: string[] = [];
+  // I27: per piece with ornament signs, the clean learner (who never plays an ornament): reached, and the step's takes
+  const ornReach: { id: string; at: number | null; takes: number }[] = [];
   for (const { it: item, p } of pieces) {
     const target = libraryTarget(item, p);
     for (const prof of PROFILES) for (let k = 0; k < SEEDS; k++) {
@@ -819,12 +852,24 @@ SUITES.push(() =>
     const bound = Math.ceil((U - 1) / BPS_TUNED.newMax) + 4;
     const r = runLearner(item.id, p, target, 'clean', 7 + item.id.length, { sessions: bound + 6, stopAtReach: true });
     reach.push({ id: item.id, units: U, bound, at: r.reachedAt });
+    if (signsOf(p).length) ornReach.push({ id: item.id, at: r.reachedAt, takes: r.ornTakes ?? 0 });
+    all.push(...r.violations.filter((v) => v.inv === 'I27'));
     earned += r.earned;
     if (PRINT) console.log(`I3 ${item.id}: bars ${p.bars.length} units ${U}, bound ${bound}, reached at ${r.reachedAt} (sessions ${r.sessions}, opened ${r.opened}/${r.units}, top run ♩${r.topRun}/${target}, takes ${r.takes})`);
   }
   if (PRINT) for (const v of all) console.log(`${v.inv} ${v.piece} ${v.profile} s${v.session} t${v.take}: ${v.msg}`);
   const of = (inv: string) => all.filter((v) => v.inv === inv).map((v) => `${v.piece} ${v.profile} session ${v.session + 1} take ${v.take}: ${v.msg}`);
   it('I1: a clean take never moves a goal away', () => expect(of('I1')).toEqual([]));
+  // I27 (owner 2026-12-13, ornaments: two marks): a learner who never plays the ornaments still reaches "learned" — the
+  // add-ornaments step offers itself on steady bars, is never evidence for their tempo, and is not asked again on the same
+  // bars once the learner left the ornaments out
+  it('I27: a learner who never plays ornaments still reaches the whole piece at the target; the step stays out of the way', () => {
+    expect(of('I27')).toEqual([]);
+    expect(ornReach.length).toBeGreaterThan(0);
+    expect(ornReach.filter((r) => r.at === null).map((r) => `${r.id}: never reached`)).toEqual([]);
+    if (PRINT) console.log(`I27: ${ornReach.map((r) => `${r.id} reached ${r.at}, step takes ${r.takes}`).join('; ')}`);
+    expect(ornReach.some((r) => r.takes > 0)).toBe(true);
+  });
   it('I2: something moves within K clean takes; never the same take at one tempo more than 4 times in a row', () => expect(of('I2')).toEqual([]));
   it('I3: a clean player reaches the whole piece at the target within ⌈(U−1)/2⌉ + 4 sessions', () =>
     expect(reach.filter((r) => r.at === null || r.at > r.bound).map((r) => `${r.id}: ${r.units} units, bound ${r.bound}, reached ${r.at ?? 'never'}`)).toEqual([]));

@@ -20,6 +20,7 @@ import { LineIcon } from './LineIcon';
 import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import { StepLegend, StepMark } from './StepMark';
+import { MARK_WORD, MarkGlyph, MarksLegend } from './PieceMarks';
 import { stepOf } from '../engine/library/levelStep';
 import { courseLevelsOf } from './courseProgress';
 import { store } from './services';
@@ -244,10 +245,19 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const stagePill = (it: LibraryItem): ReactNode => {
     // §2.7 a learned piece shows its repertoire state (learned / kept / refresh) and credited level
     const rp = repPill(lpOf(it.id), lang);
-    if (rp) return rp;
     const pr = prog.get(it.id);
+    // owner 2026-12-13 (ornaments: two marks): a learned piece carries its mark — learned, or fully learned (with every
+    // ornament) — before its pill; the legend under the list names both
+    const mk = pr?.done ? (pr.full ? 'full' : 'learned') : null;
+    const glyph = mk && (
+      <span className="lb-mark" role="img" aria-label={MARK_WORD[mk][lang]} title={MARK_WORD[mk][lang]} data-library-mark={mk}>
+        <MarkGlyph k={mk} />
+      </span>
+    );
+    const withMark = (x: ReactNode) => (glyph ? <span className="lb-end">{glyph}{x}</span> : x);
+    if (rp) return withMark(rp);
     if (!pr?.stage) return null;
-    return <Pill data-stage={pr.done ? 'done' : pr.stage}>{pr.done ? (pr.memory ? (he ? 'נלמדה, מהזיכרון' : 'By heart') : he ? 'נלמדה' : 'Learned') : stageName(pr.stage, lang, inst)}</Pill>;
+    return withMark(<Pill data-stage={pr.done ? 'done' : pr.stage}>{pr.done ? (pr.full ? MARK_WORD.full[lang] : pr.memory ? (he ? 'נלמדה, מהזיכרון' : 'By heart') : MARK_WORD.learned[lang]) : stageName(pr.stage, lang, inst)}</Pill>);
   };
 
   // ── one piece row (§8.2.7): portrait 40, title with the essential dot (2 lines), "Composer · catalogue", the stage
@@ -675,6 +685,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {stripEl}
       {!composerEntry && !empty && <StepLegend lang={lang} />}
       {body}
+      {/* the two marks' legend, once any piece carries one */}
+      {[...prog.values()].some((x) => x.done) && <MarksLegend lang={lang} className="lb-marks-legend" />}
     </>
   );
   return (
