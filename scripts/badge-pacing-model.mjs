@@ -3,6 +3,9 @@
 // multi-tier rise = 1 event; cards = practice days with ≥ 1 event (≤ 1 card a session); fresh / at-sight counts are
 // bounded by the catalogue's real supply per course (supply.ts / supply2.ts on HEAD); First steps per area included;
 // Level badges included; a placed persona; triggers follow the spec's course lists.
+// v14 (SPEC-BADGES §12.5, owner 2026-12-14): D09 Combinations, D10 Rule Plus, D11 Expression Range, F22 New Expression
+// (per axis), F23–F25, D22 (an F22 and the D11 tier its take crosses = one event; NO_D22=1 counts them apart) and the
+// device-local card queue (one card a session; leftovers beyond the card and its "Also" wait, cap 3, 14 days).
 // Run: node scripts/badge-pacing-model.mjs [--unreached] [--t3]
 const WEEKS = 104;
 const COURSES = { keys: 9, guitar: 9, bass: 8, drums: 8, voice: 7, ear: 8 };
@@ -27,7 +30,11 @@ const PERSONAS = {
 const ALL = Object.keys(COURSES);
 const INST = ['keys', 'guitar', 'bass', 'drums'];
 const LINE = ['keys', 'guitar', 'bass'];
-const OPTIONAL = ['F10', 'F11', 'F12', 'F13', 'R0', 'D03', 'D04', 'D08', 'E03', 'E04', 'E06', 'G01', 'S0', 'T04', 'T05', 'P05', 'K'];
+const OPTIONAL = ['F10', 'F11', 'F12', 'F13', 'R0', 'D03', 'D04', 'D08', 'E03', 'E04', 'E06', 'G01', 'S0', 'T04', 'T05', 'P05', 'K', 'F24', 'F25', 'D10'];
+// v14: the axes open at the Touch / Time proxy level (keys 3 at L0, 7 at L1, 9 at L4, 10 at L5; drums 6; guitar 3; bass 2)
+const AX_CAP = { keys: (L) => (L >= 5 ? 10 : L >= 4 ? 9 : L >= 1 ? 7 : 3), drums: () => 6, guitar: () => 3, bass: () => 2 };
+const D22 = !process.env.NO_D22;
+const QUEUE_CAP = 3, QUEUE_DAYS = 14;
 function engaged(id, seed) { if (!OPTIONAL.some((p) => id.startsWith(p))) return true; let h = seed * 7919; for (const c of id.slice(0, 3)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 2 === 0; }
 // ---- Firsts (hidden, single): hours of course practice at which a typical engaged learner meets the trigger
 const FIRSTS = [
@@ -120,6 +127,7 @@ function simulate(course, persona, seed) {
   const s = { c: course, N, top, h: 0, days: 0, sessions: 0, run: 0, bestStreak: 0, steadyWeeks: 0, full: 0, challenges: 0, areaLv: Array(N).fill(-1), areaH: Array(N).fill(P.placed ? H_LEVEL(P.placed) * 1.05 : 0), fullWeeks: 0, pmDays: 0, puzzles: 0, league: 1, friendly: seed % 2 === 0, week: 0, backAtIt: false, courseLv: -1, fresh: 0, sight: 0, freshF: 0, sightF: 0 };
   const got = new Set();
   const ev = [], cards = [], lvEv = [], nl = [], nlNoF = []; let firstUp = 99;
+  s.axes = 0; const q = []; const qs = { shown: 0, expired: 0, overCap: 0, queued: 0, maxWait: 0 };
   let lastDay = -99, gapSeen = false, daysAfterGap = 0, freezes = 1, streak = 0;
   for (let w = 0; w < WEEKS; w++) {
     s.week = w;
@@ -173,6 +181,45 @@ function simulate(course, persona, seed) {
         t.tiers(s).forEach((th, i) => { if (v >= th && award(`${t.id}#${i + 1}`)) rose = true; });
         if (rose) today++;
       }
+      // ---- v14 (§12.5): read off the Touch / Time proxy area (index 1)
+      if (INST.includes(course)) {
+        const Wp = s.areaLv[1] ?? -1, pH = s.areaH[1] ?? 0;
+        const past = (L, extra) => Wp >= L && pH >= H_LEVEL(L) + extra;
+        const axes = Math.min(AX_CAP[course](Math.max(0, Wp)), Math.floor(s.h / 3));
+        for (let a = s.axes; a < axes; a++) {
+          const f = award(`F22:${a}`);
+          const ti = [3, 5, 8, 10].indexOf(a + 1);
+          const d = ti >= 0 && award(`D11#${ti + 1}`);
+          if (D22 ? f || d : f) { today++; fToday++; }
+          if (!D22 && d) today++;
+        }
+        s.axes = Math.max(s.axes, axes);
+        const big = course === 'keys' || course === 'drums';
+        let rose = false;
+        if (past(3, 0.4)) rose = award('D09#1') || rose;
+        if (past(4, 0.4)) rose = award('D09#2') || rose;
+        if (big && past(8, 0.4)) rose = award('D09#3') || rose;
+        if (big && got.has('D09#3') && past(8, 4.4)) rose = award('D09#4') || rose;
+        if (rose) today++;
+        if (course !== 'drums' && engaged('D10', seed)) {
+          let r = false;
+          if (past(3, 0.4)) r = award('D10#1') || r;
+          if (past(6, 0.4)) r = award('D10#2') || r;
+          if (r) today++;
+        }
+        if (past(6, 0) && award('F23')) { today++; fToday++; }
+        if (course === 'keys' && engaged('F24', seed) && s.h >= 25 && award('F24')) { today++; fToday++; }
+        if (course === 'keys' && engaged('F25', seed) && s.h >= 30 && award('F25')) { today++; fToday++; }
+      }
+      // ---- the card queue (§12.6): expiry, then the session's one card; leftovers wait; a quiet session shows the queue
+      for (let i = q.length - 1; i >= 0; i--) if (day - q[i] >= QUEUE_DAYS) { q.splice(i, 1); qs.expired++; }
+      if (today > 0) {
+        for (let k = 0; k < Math.max(0, today - 3); k++) { qs.queued++; if (q.length >= QUEUE_CAP) qs.overCap++; else q.push(day); }
+      } else if (q.length) {
+        const shown = q.splice(0, 3);
+        qs.shown += shown.length;
+        for (const d0 of shown) qs.maxWait = Math.max(qs.maxWait, day - d0);
+      }
       events += today; nlW += today - lvToday; fW += fToday;
       if (today > 0) cardsW++;
     }
@@ -183,7 +230,7 @@ function simulate(course, persona, seed) {
     if (practised >= 3 && (w + seed) % 3 === 0) s.puzzles++;
     ev.push(events); cards.push(cardsW); lvEv.push(lvW); nl.push(nlW); nlNoF.push(nlW - fW); if (firstUp === 99 && lvW > 0 && s.areaLv.some((l) => l >= 1)) firstUp = w;
   }
-  return { ev, cards, lvEv, got, nl, nlNoF, firstUp };
+  return { ev, cards, lvEv, got, nl, nlNoF, firstUp, qs };
 }
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const rows = [], fails = [], soft = [];
@@ -196,7 +243,7 @@ for (const course of Object.keys(COURSES))
       const P = PERSONAS[persona];
       const pd = P.days.length;
       const w = r.ev;
-      const row = { course, persona, seed, wk1: +(w[0] / pd).toFixed(2), wk2_4: +(sum(w.slice(1, 4)) / 3).toFixed(1), m2_3: +(sum(w.slice(4, 13)) / 9).toFixed(1), m4_12: +(sum(w.slice(13, 52)) / 9).toFixed(1), y2: +(sum(w.slice(52)) / 12).toFixed(1), maxWk: Math.max(...w), lvY1: sum(r.lvEv.slice(0, 52)), cardWk1: r.cards[0], n1: +(r.nl[0] / pd).toFixed(2), n2_4: +(sum(r.nl.slice(1, 4)) / 3).toFixed(1), n2_3: +(sum(r.nl.slice(4, 13)) / 9).toFixed(1), n4_12: +(sum(r.nl.slice(13, 52)) / 9).toFixed(1), ny2: +(sum(r.nl.slice(52)) / 12).toFixed(1), nMax: Math.max(...r.nl), nMax2: Math.max(...r.nlNoF), empty4: r.ev.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0]) && !(P.placed && i < r.firstUp)).length, nEmpty: r.nl.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0])).length, cardMaxPerWk: Math.max(...r.cards), emptyEarly: w.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0])).length };
+      const row = { course, persona, seed, wk1: +(w[0] / pd).toFixed(2), wk2_4: +(sum(w.slice(1, 4)) / 3).toFixed(1), m2_3: +(sum(w.slice(4, 13)) / 9).toFixed(1), m4_12: +(sum(w.slice(13, 52)) / 9).toFixed(1), y2: +(sum(w.slice(52)) / 12).toFixed(1), maxWk: Math.max(...w), lvY1: sum(r.lvEv.slice(0, 52)), cardWk1: r.cards[0], n1: +(r.nl[0] / pd).toFixed(2), n2_4: +(sum(r.nl.slice(1, 4)) / 3).toFixed(1), n2_3: +(sum(r.nl.slice(4, 13)) / 9).toFixed(1), n4_12: +(sum(r.nl.slice(13, 52)) / 9).toFixed(1), ny2: +(sum(r.nl.slice(52)) / 12).toFixed(1), nMax: Math.max(...r.nl), nMax2: Math.max(...r.nlNoF), empty4: r.ev.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0]) && !(P.placed && i < r.firstUp)).length, nEmpty: r.nl.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0])).length, cardMaxPerWk: Math.max(...r.cards), qShown: r.qs.shown, qExpired: r.qs.expired, qOver: r.qs.overCap, qQueued: r.qs.queued, qWait: r.qs.maxWait, emptyEarly: w.slice(0, 6).filter((x, i) => x === 0 && !(P.gap && i >= P.gap[0])).length };
       rows.push(row);
       if (pd >= 3 && row.emptyEarly) soft.push(`${course}/${persona}/${seed}: ${row.emptyEarly} empty week(s) in 1–6`);
       if (row.maxWk > 6) soft.push(`${course}/${persona}/${seed}: ${row.maxWk} events in one week`);
@@ -211,12 +258,16 @@ for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; conso
 console.log('\nper course (regular):');
 console.log('T3 (non-Level, non-F events, every week) max a week; T4 runs with an empty early week (placed: weeks before the first measured level-up exempt):');
 for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; console.log(`  ${p.padEnd(10)} T3 max ${mx('nMax2', f)} | T4 ${rows.filter((r) => f(r) && r.empty4).length}/24`); }
+console.log('queue (§12.6; T6): shown / expired / over cap, summed over 6 courses × 4 seeds (max wait in days):');
+for (const p of Object.keys(PERSONAS)) { const f = (r) => r.persona === p; const t = (k) => sum(rows.filter(f).map((r) => r[k])); console.log(`  ${p.padEnd(10)} ${t('qShown')} / ${t('qExpired')} / ${t('qOver')} (${mx('qWait', f)} d) of ${t('qQueued')} queued`); }
 for (const c of Object.keys(COURSES)) { const f = (r) => r.course === c && r.persona === 'regular'; console.log(`  ${c.padEnd(7)} ${med('wk1', f)} | ${med('wk2_4', f)} | ${med('m2_3', f)} | ${med('m4_12', f)} | ${med('y2', f)} | lv ${med('lvY1', f)} | max ${mx('maxWk', f)}`); }
 console.log('\nsoft-rule misses:', soft.length ? '\n  ' + soft.slice(0, 40).join('\n  ') + (soft.length > 40 ? `\n  … ${soft.length - 40} more` : '') : 'none');
 if (process.argv.includes('--unreached')) {
   for (const c of Object.keys(COURSES)) {
     const miss = [];
     for (const t of TIERED) { if (!t.courses.includes(c)) continue; t.tiers({ c }).forEach((_, i) => { if (!reached[c]?.has(`${t.id}#${i + 1}`)) miss.push(`${t.id}#${i + 1}`); }); }
+    const v14 = { keys: ['D09#1', 'D09#2', 'D09#3', 'D09#4', 'D10#1', 'D10#2', 'D11#1', 'D11#2', 'D11#3', 'D11#4'], drums: ['D09#1', 'D09#2', 'D09#3', 'D09#4', 'D11#1', 'D11#2'], guitar: ['D09#1', 'D09#2', 'D10#1', 'D10#2', 'D11#1'], bass: ['D09#1', 'D09#2', 'D10#1', 'D10#2'] }[c] ?? [];
+    for (const k of v14) if (!reached[c]?.has(k)) miss.push(k);
     console.log(`not reached in 2 years by any persona, ${c}:`, miss.join(' ') || 'none');
   }
 }

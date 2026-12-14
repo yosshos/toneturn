@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { BadgeDef, BadgeEval, EarnedBadge, FactArgs, Lang, NextUp, SourceLink } from '../engine/badgeTypes';
-import { badgeCount, badgeKicker, badgeName, courseName, dateText, FAMILY_HEADER, FAMILY_ORDER, factParts, factText, instCourse, P_ORDER, remainsText, shelfFamily, tierAria, tierRoman } from '../engine/badgeText';
+import { badgeCount, badgeKicker, badgeName, badgeSub, courseName, dateText, FAMILY_HEADER, FAMILY_ORDER, factParts, factText, instCourse, P_ORDER, remainsText, shelfFamily, tierAria, tierRoman } from '../engine/badgeText';
 import type { CourseId } from '../engine/courses';
 import { badgeSeen, markBadgesSeen } from '../storage/badgeEvidence';
 import { BadgeDisc, FAMILY_HUE, glyphInk } from './BadgeDisc';
@@ -127,6 +127,17 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
   return (
     <div className="bdg-shelf" data-badge-shelf>
       {filter}
+      {/* §6.10: every mark on the shelf has its legend, above the marks — the corner dot (new) and the pips (tier) */}
+      <p className="k-note bdg-legend" data-badge-legend="1">
+        <span className="bdg-key-dot" aria-hidden="true" /> {LEGEND.dot[lang]}
+        <span className="bdg-key-gap" aria-hidden="true" />
+        <span className="bdg-key-pips" aria-hidden="true">
+          <span className="bdg-pip on" />
+          <span className="bdg-pip on" />
+          <span className="bdg-pip" />
+        </span>{' '}
+        {LEGEND.pips[lang][0]} <bdi dir="ltr">I–IV</bdi>, {LEGEND.pips[lang][1]}
+      </p>
       {recent.length > 0 && (
         <section className="k-card bdg-recent">
           <h2 className="bdg-h">{S.recent[lang]}</h2>
@@ -134,7 +145,7 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
             {recent.map((e) => (
               <li key={e.key}>
                 <button type="button" className="bdg-recent-row" onClick={() => setOpen(tilesOf(all).find((t) => t.all.some((x) => x.key === e.key)) ?? null)}>
-                  <BadgeDisc family={e.def.family} size={72} tier={e.tier} of={e.of} course={instCourse(e.def, e.inst)} label={discLabel(e, lang)} />
+                  <BadgeDisc family={e.def.family} badge={e.def.id} size={72} tier={e.tier} of={e.of} course={instCourse(e.def, e.inst)} label={discLabel(e, lang)} />
                   <span className="bdg-recent-text">
                     <b>{badgeName(e, lang)}</b>
                     <small>
@@ -158,8 +169,13 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
             {ts.map((t) => (
               <li key={t.top.key}>
                 <button type="button" className="bdg-tile" onClick={() => setOpen(t)}>
-                  <BadgeDisc family={t.top.def.family} size={64} tier={t.top.tier} of={t.top.of} course={instCourse(t.top.def, t.top.inst)} label={discLabel(t.top, lang)} />
+                  <BadgeDisc family={t.top.def.family} badge={t.top.def.id} size={64} tier={t.top.tier} of={t.top.of} course={instCourse(t.top.def, t.top.inst)} label={discLabel(t.top, lang)} />
                   <span className="bdg-tile-name">{badgeName(t.top, lang)}</span>
+                  {badgeSub(t.top, lang) && (
+                    <small className="bdg-tile-sub">
+                      <bdi>{badgeSub(t.top, lang)}</bdi>
+                    </small>
+                  )}
                   {t.all.some((x) => !seen[x.key]) && <span className="bdg-dot" aria-label={S.newDot[lang]} />}
                 </button>
               </li>
@@ -167,17 +183,22 @@ export function BadgeShelf({ lang, log, ev, course, courses, onStart, onOpenSour
           </ul>
         </section>
       ))}
-      {/* §6.10: the tier dots get a one-line legend */}
-      {fams.length > 0 && <p className="k-note bdg-legend" data-badge-legend="1">{lang === 'he' ? 'נקודות: שלב I–IV' : 'Dots: tier I–IV'}</p>}
       <RecordsStrip records={ev?.records} lang={lang} />
       {open && <BadgeSheet tile={open} next={ev?.next ?? []} lang={lang} onClose={() => setOpen(null)} onOpenSource={onOpenSource} />}
     </div>
   );
 }
 
+const LEGEND = {
+  dot: { en: 'New', he: 'חדש' },
+  pips: { en: ['Tier', 'the open one is next'], he: ['שלב', 'הריק הוא הבא'] },
+};
+
 const discLabel = (e: EarnedBadge, lang: Lang): string => {
   const a = tierAria(e.tier, e.of, lang);
-  return a ? `${badgeName(e, lang)} · ${a}` : badgeName(e, lang);
+  const sub = badgeSub(e, lang);
+  const n = sub ? `${badgeName(e, lang)} · ${sub}` : badgeName(e, lang);
+  return a ? `${n} · ${a}` : n;
 };
 
 function NextUpCard({ next, lang }: { next: NextUp[]; lang: Lang }) {
@@ -187,7 +208,7 @@ function NextUpCard({ next, lang }: { next: NextUp[]; lang: Lang }) {
       <ul className="bdg-next-list">
         {next.map((n) => (
           <li key={`${n.def.id}:${n.inst ?? ''}#${n.tier}`} className="bdg-next-row">
-            <BadgeDisc family={n.def.family} size={40} outline tier={n.tier} of={tiersOf(n.def, instCourse(n.def, n.inst))} noPips />
+            <BadgeDisc family={n.def.family} badge={n.def.id} size={40} outline tier={n.tier} of={tiersOf(n.def, instCourse(n.def, n.inst))} noPips />
             <span className="bdg-next-text">
               <b>{badgeName(n, lang)}</b>
               <small>{remainsText(n.remains, lang)}</small>
@@ -213,8 +234,16 @@ function BadgeSheet({ tile, next, lang, onClose, onOpenSource }: { tile: Tile; n
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet bdg-sheet" role="dialog" aria-modal="true" aria-labelledby="bdg-sheet-title" onClick={(x) => x.stopPropagation()} data-badge-sheet={e.key}>
-        <BadgeDisc family={e.def.family} size={96} tier={e.tier} of={e.of} course={instCourse(e.def, e.inst)} label={discLabel(e, lang)} />
-        <h2 id="bdg-sheet-title">{badgeName(e, lang)}</h2>
+        <BadgeDisc family={e.def.family} badge={e.def.id} size={96} tier={e.tier} of={e.of} course={instCourse(e.def, e.inst)} label={discLabel(e, lang)} />
+        <h2 id="bdg-sheet-title">
+          {badgeName(e, lang)}
+          {badgeSub(e, lang) && (
+            <>
+              {' · '}
+              <bdi>{badgeSub(e, lang)}</bdi>
+            </>
+          )}
+        </h2>
         <ul className="bdg-sheet-tiers">
           {tile.all.map((x) => (
             <li key={x.key}>

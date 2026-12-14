@@ -436,6 +436,11 @@ export function lineAim(l: T2): { got: T2; aim?: T2 } {
   return e && h ? { got: { en: e[1], he: h[1] }, aim: { en: e[2], he: h[2] } } : { got: l };
 }
 export const axesMet = (vs: readonly AxisVerdict[]): boolean => vs.every((v) => v.n === 0 || v.ok);
+/** The axes `gradeAxes` measures (the rest are read elsewhere or not yet: they never block a take). */
+export const GRADED_AXES: ReadonlySet<AxisVerdict['axis']> = new Set<AxisVerdict['axis']>(['loud', 'loud-shape', 'accent', 'balance', 'artic', 'swing', 'click', 'place']);
+/** SPEC-VARIATIONS §5.1 A-VAR-B-2 (SPEC-BADGES §12.1): a take is fully measured when every graded axis of its combination
+ *  was measured (n = 1). A mic take that leaves a Touch axis unmeasured writes the per-axis credit and no set-once date. */
+export const fullyMeasured = (vs: readonly AxisVerdict[] | undefined): boolean => (vs ?? []).every((v) => v.n === 1 || !GRADED_AXES.has(v.axis));
 
 /**
  * §6A.3: the feedback lines — one per missed, measured axis, worst first (severity; ties by the larger load cost), at
