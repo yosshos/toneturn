@@ -62,11 +62,12 @@ for (const lang of ['en', 'he'] as const)
     await page.addInitScript(() => ((window as unknown as { __fakeTake?: string }).__fakeTake = 'clean'));
     await seed(page, lang);
     await open(page, lang, 'k-read-5');
-    const marked = await page.evaluate(() => document.querySelectorAll('.drill-staff [data-stac], .drill-staff .stac, .drill-staff [class*="stacc"]').length);
     const r4 = await take(page);
     await noSideScroll(page);
     await shot(page, `lbc-r5-read-L4-${lang}-390`);
-    console.log(`L4 (${lang}, marks drawn ${marked}):`, r4);
+    console.log(`L4 (${lang}):`, r4);
+    // the synthesized take holds every note: the written staccato is named, the take is not clean (R5)
+    expect(r4).toMatch(lang === 'en' ? /Staccato too long/ : /סטקטו ארוך מדי/);
     // Why?: the graded mark lines of the take (slurs, staccato) beside notes and time
     await page.locator('.take-review [data-why]').first().click();
     await expect(page.locator('[data-why-sheet]')).toBeVisible();
