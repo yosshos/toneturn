@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Level 8 · beyond (SPEC-BEYOND-L8, 2026-12-14)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI): as mock-level-progress.html */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar .grp { display: flex; gap: 4px; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.stage { padding: 18px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 12px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+
+/* viewer (artifact-slideshow) */
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #cbbfe6; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+
+/* ── app tokens: src/studio.css + src/studio-chrome.css (c2), copied from mock-level-progress.html */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+.en { direction: ltr; unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.body { padding: 4px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.c2-title { font-size: 24px; font-weight: 500; line-height: 1.15; margin: 6px 4px 10px; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 14px 4px 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 10px; }
+.rows { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0 12px; margin: 0 0 10px; }
+.r { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 44px; box-sizing: border-box; }
+.r:last-child { border-bottom: 0; }
+.r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.r .t b { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.r .t small { color: var(--ink-dim); font-size: 12.5px; }
+.r .min { font-size: 12.5px; color: var(--ink-dim); flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 7px; white-space: nowrap; border: 1px solid currentColor; color: var(--c2-acc); margin-inline-start: 6px; vertical-align: 1px; }
+.tag.soft { background: var(--c2-soft); border-color: var(--c2-soft); }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 16px; font-weight: 500; padding: 12px; min-height: 48px; box-sizing: border-box; white-space: nowrap; }
+.btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btns { display: flex; gap: 8px; margin-top: auto; }
+.btns .btn { flex: 1; }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--card); flex: none; }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 700; }
+.stats { display: flex; gap: 8px; margin: 0 0 10px; }
+.stats div { flex: 1; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 10px; min-width: 0; }
+.stats b { display: block; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats small { display: block; font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); margin: 2px 4px 10px; }
+.lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lg .c { display: inline-block; width: 7px; height: 12px; flex: none; border-radius: 2.5px; box-sizing: border-box; }
+.c.s-r { background: var(--c2-acc); }
+.c.s-l { background: var(--card); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.cells { display: flex; gap: 1.5px; height: 10px; }
+.cells .c { flex: 1 1 0; min-width: 3px; }
+
+/* desktop */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side .it svg { color: var(--ink-dim); }
+.side .it.on svg { color: var(--c2-acc); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 26px; box-sizing: border-box; overflow: hidden; }
+.main .c2-title { margin-top: 0; }
+.cols2 { display: grid; gap: 20px; flex: 1; min-height: 0; }
+.cols2 > div { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+
+/* ── new in this spec: the beyond line and the record rows (SPEC-BEYOND-L8 §5) */
+.kick { font-size: 12.5px; color: var(--ink-dim); margin: 0 0 2px; }
+.kick .an { direction: ltr; unicode-bidi: isolate; font-weight: 600; color: var(--ink-soft); }
+.lvb { font-size: 22px; font-weight: 600; line-height: 1.2; margin: 0 0 4px; }
+.lvb .dot { color: var(--ink-dim); font-weight: 400; margin: 0 4px; }
+.lvb .bey { color: var(--c2-acc); }
+.sub { font-size: 13px; color: var(--ink-soft); margin: 0; line-height: 1.4; }
+.rec { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); min-height: 40px; box-sizing: border-box; }
+.rec:last-child { border-bottom: 0; }
+.rec .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rec .t b { font-weight: 500; font-size: 14px; line-height: 1.3; }
+.rec .t small { color: var(--ink-dim); font-size: 12px; line-height: 1.35; }
+.rec .v { flex: none; text-align: end; display: flex; flex-direction: column; align-items: flex-end; }
+.rec .v b { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rec .v small { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
+.rec.since .t b { color: var(--ink-soft); font-weight: 400; }
+.new { font-size: 10.5px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 99px; padding: 0 6px; margin-inline-start: 6px; vertical-align: 1px; white-space: nowrap; }
+.plus { font-size: 11px; font-weight: 700; color: var(--c2-acc); border: 1px solid var(--c2-acc); border-radius: 6px; padding: 0 5px; white-space: nowrap; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.lnk { color: var(--c2-acc); font-size: 13.5px; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; display: inline-block; margin: 6px 0 0; }
+.ar { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.ar:last-child { border-bottom: 0; }
+.ar .nm { width: 132px; flex: none; display: flex; flex-direction: column; line-height: 1.2; }
+.ar .nm b { font-size: 13px; font-weight: 600; direction: ltr; unicode-bidi: isolate; white-space: normal; overflow-wrap: normal; }
+.scr[dir='rtl'] .ar .nm b { text-align: right; }
+.ar .nm small { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
+.ar .nm small.bey { color: var(--c2-acc); font-weight: 600; }
+.ar .rt { flex: 1; min-width: 0; font-size: 12px; color: var(--ink-soft); line-height: 1.3; }
+.ar .rt .cells { margin: 2px 0 3px; }
+.shelf .r .t b { font-size: 14px; }
+.fold { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 8px; font-size: 14px; color: var(--ink-soft); }
+.fold .chv { margin-inline-start: auto; color: var(--ink-dim); display: grid; }
+.line1 { font-size: 15px; font-weight: 500; margin: 2px 2px 6px; line-height: 1.4; }
+.line1 small { display: block; font-size: 12.5px; color: var(--ink-dim); font-weight: 400; margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>Level 8 · beyond: mockup</b><span>SPEC-BEYOND-L8 · sample piano learner, jazz focus, 7 of 10 areas at Level 8</span><span class="sp"></span>
+  <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
+  <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
+  <button class="go" id="present">Present</button></div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── language (level = רמה, never דרגה)
+let he = false;
+const T = (en, h) => (he ? h : en);
+const N = (x) => `<bdi dir="ltr">${x}</bdi>`;
+const LV = (n) => (he ? `רמה ${N(n)}` : `Level ${n}`);
+const A = (name) => `<bdi class="en" dir="ltr">${name}</bdi>`;
+const BPM = (n) => `<bdi dir="ltr" class="nw">♩${n}</bdi>`;
+const BEY = (n = 8) => `${LV(n)}<span class="dot">·</span><span class="bey">${T('beyond', 'והלאה')}</span>`;
+const PLUS = () => `<span class="plus">8+</span>`;
+const NEW = () => `<span class="new">${T('new', 'חדש')}</span>`;
+const D = (en, h) => T(en, N(h));
+
+// ───────────────────────────────── icons (from mock-level-progress.html)
+const ICON = {
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+};
+const svg = (k, s = 24, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const backI = () => `<span class="ib flip">${svg('back', 18)}</span>`;
+const nav = (on) => `<div class="nav">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']].map(([k, e, h]) => `<div class="${k === on ? 'on' : ''}">${svg(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+function side(on) {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['drills', 'Drills', 'תרגילים'], ['rep', 'Repertoire', 'רפרטואר'], ['games', 'Games', 'משחקים'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand"><bdi class="en">The 7th Sense</bdi></div>${it.map(([k, e, h]) => `<div class="it${k === on ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}<div class="c2-gt" style="margin-top:16px">${T('Tools', 'כלים')}</div><div class="it">${svg('encore', 20)}<span>${T('Encore', 'הדרן')}</span></div><div class="it">${svg('metronome', 20)}<span>${T('Metronome', 'מטרונום')}</span></div></div>`;
+}
+
+// ───────────────────────────────── sample data (long, real-like names)
+// one record row: [title en, title he, value html (fn), sub en, sub he, date en, date he, new?]
+const TECH = () => [
+  { t: T('Major scales, 4 octaves, hands together', `סולמות מז׳ור, ${N(4)} אוקטבות, שתי ידיים`), s: T('best key · D♭ major', 'הסולם הטוב ביותר · ') + (he ? N('D♭ major') : ''), v: BPM(116), d: D('11 Dec', '11.12'), n: true },
+  { t: T('Major scales, 4 octaves, hands together', `סולמות מז׳ור, ${N(4)} אוקטבות, שתי ידיים`), s: T('in all 12 keys', `בכל ${N(12)} הסולמות`), v: BPM(104), d: D('9 Dec', '9.12') },
+  { t: T('Minor scales, harmonic and melodic, 4 octaves', `סולמות מינור, הרמוני ומלודי, ${N(4)} אוקטבות`), s: T('best key · E♭ minor', 'הסולם הטוב ביותר · ') + (he ? N('E♭ minor') : ''), v: BPM(108), d: D('6 Dec', '6.12') },
+  { t: T('Dominant 7th arpeggios, 4 octaves', `ארפג׳יו של ספטאקורד דומיננטי, ${N(4)} אוקטבות`), s: T('in all 12 keys', `בכל ${N(12)} הסולמות`), v: BPM(92), d: D('2 Dec', '2.12') },
+  { t: T('Evenness at ', 'אחידות ב־') + BPM(88) + T(' or faster', ' ויותר'), s: T('lower is more even', 'נמוך יותר = אחיד יותר'), v: N('6%'), d: D('5 Dec', '5.12') },
+  { t: T('8+ exercises passed', `תרגילי ${N('8+')} שעברתם`), s: T('Double 6ths staccato · Scales a 10th apart · Chromatic in minor 3rds', 'סקסטות כפולות סטקטו · סולמות במרחק דצימה · כרומטי בטרצות קטנות'), v: N('3'), d: D('10 Dec', '10.12') },
+];
+const recRow = (r) => `<div class="rec"><div class="t"><b>${r.t}${r.n ? NEW() : ''}</b><small>${r.s}</small></div><div class="v"><b>${r.v}</b><small>${r.d}</small></div></div>`;
+const sinceRow = (en, h) => `<div class="rec since"><div class="t"><b>${T(`Level 8 since ${en}`, `ברמה ${N(8)} מאז ${N(h)}`)}</b></div></div>`;
+const legend = (withCells, withNew = true) => `<div class="lg">${withCells ? `<span><i class="c s-r"></i>${T('ready', 'מוכן')}</span><span><i class="c s-l"></i>${T('left', 'נשאר')}</span>` : ''}<span>${PLUS()} ${T('= beyond Level 8', '= מעבר לרמה 8')}</span>${withNew ? `<span><span class="new" style="margin:0">${T('new', 'חדש')}</span> ${T('= set in the last 7 days', `= נקבע ב־${N(7)} הימים האחרונים`)}</span>` : ''}</div>`;
+
+// areas: 7 of 10 at 8
+const AREAS = () => [
+  { n: 'Technique', l: 8, r: T('Major scales ', 'סולמות מז׳ור ') + BPM(116) + T(' in D♭ major', ' ב־') + (he ? N('D♭ major') : '') },
+  { n: 'Touch', l: 8, r: T('8+ exercises passed: 1', `תרגילי ${N('8+')} שעברתם: ${N(1)}`) },
+  { n: 'Time', l: 7, cells: [1, 1, 1, 1, 0], r: T('Next: odd meters in 7/8 · 1 exercise to Level 8', 'הבא: משקלים אי־זוגיים ב־') + (he ? `${N('7/8')} · תרגיל אחד לרמה ${N(8)}` : '') },
+  { n: 'Harmony & voicings', l: 8, r: T('8+ exercises passed: 2', `תרגילי ${N('8+')} שעברתם: ${N(2)}`) },
+  { n: 'Comping', l: 8, r: T('Swing comping ', 'ליווי סווינג ') + BPM(208) },
+  { n: 'Solo piano', l: 7, cells: [1, 1, 1, 0, 0], r: T('Stride with tenths · 2 exercises to Level 8', 'סטרייד עם דצימות · ') + (he ? `${N(2)} תרגילים לרמה ${N(8)}` : '') },
+  { n: 'Improvisation', l: 8, r: T('Trading fours passed', 'חילופי ארבע · עברתם') },
+  { n: 'By ear', l: 6, cells: [1, 1, 0, 0, 0, 0], r: T('A progression by ear · 4 exercises to Level 7', 'מהלך הרמוני מהשמיעה · ') + (he ? `${N(4)} תרגילים לרמה ${N(7)}` : '') },
+  { n: 'Sight-reading', l: 8, r: T('Reading tempo ', 'טמפו קריאה ') + BPM(76) + T(' on new music', ' במוזיקה חדשה') },
+  { n: 'Repertoire', l: 8, r: T('Chopin, Étude op. 10 no. 12', 'שופן, אטיד אופ׳ 10 מס׳ 12') + ' ' + PLUS() },
+];
+const cellsHTML = (cs) => `<div class="cells">${cs.map((x) => `<i class="c ${x ? 's-r' : 's-l'}"></i>`).join('')}</div>`;
+const areaRow = (a) => `<div class="ar"><div class="nm"><b>${a.n}</b>${a.l === 8 ? `<small class="bey">${BEY()}</small>` : `<small>${LV(a.l)}</small>`}</div><div class="rt">${a.cells ? cellsHTML(a.cells) : ''}${a.r}</div></div>`;
+
+// ───────────────────────────────── 1 · Technique area page in its zone
+const areaHead = () => `<div class="card"><p class="kick"><span class="an">Technique</span> · ${T('Keys', 'פסנתר')}</p><p class="lvb">${BEY()}</p><p class="sub">${T('No more levels to finish here. Your records keep growing.', 'כאן אין עוד רמות לסיים. השיאים שלכם ממשיכים לגדול.')}</p></div>`;
+function p_area() {
+  return `<div class="top">${backI()}<div class="ttl"><h2>${A('Technique')}</h2><small>${T('Records', 'שיאים')}</small></div></div><div class="body">${areaHead()}${legend(false)}<div class="rows">${sinceRow('28 Nov', '28.11')}${TECH().map(recRow).join('')}</div><div class="btns"><div class="btn">${T('Practise technique', 'לתרגל טכניקה')}</div></div></div>${nav('progress')}`;
+}
+function d_area() {
+  const rs = TECH();
+  return `${side('progress')}<div class="main"><div class="c2-title">${A('Technique')}</div><div class="cols2" style="grid-template-columns:360px 1fr"><div>${areaHead()}${legend(false)}<div class="btns" style="margin-top:6px"><div class="btn">${T('Practise technique', 'לתרגל טכניקה')}</div></div></div><div><div class="c2-gt" style="margin-top:0">${T('Records', 'שיאים')}</div><div class="rows">${sinceRow('28 Nov', '28.11')}${rs.map(recRow).join('')}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── 2 · Progress: the course in its zone
+const NEWEST = () => [TECH()[0], { t: T('Bebop at tempo · blues', 'ביבופ בטמפו · בלוז'), s: A('Improvisation'), v: BPM(232), d: D('10 Dec', '10.12') }, { t: T('Chopin, Étude op. 10 no. 12', 'שופן, אטיד אופ׳ 10 מס׳ 12') + ' ' + PLUS(), s: `${A('Repertoire')} · <bdi dir="ltr">RCM ARCT</bdi> · ${T('learned', 'נלמד')}`, v: '', d: D('3 Dec', '3.12') }];
+const courseHero = () => `<div class="card"><p class="kick">${T('Keys · course level', 'פסנתר · רמת הקורס')}</p><p class="lvb">${BEY()}</p><p class="sub">${T('Records keep growing in every area at Level 8.', 'השיאים ממשיכים לגדול בכל תחום שברמה 8.')}</p></div>`;
+function p_course() {
+  return `<div class="body"><div class="c2-title">${T('Progress', 'התקדמות')}</div>${courseHero()}${legend(true)}<div class="c2-gt" style="margin-top:4px">${T('Newest records', 'השיאים החדשים')}</div><div class="rows">${NEWEST().map(recRow).join('')}</div><div class="c2-gt" style="margin-top:4px">${T('By area', 'לפי תחום')}</div><div class="rows" style="padding-top:2px;padding-bottom:2px">${AREAS().slice(0, 4).map(areaRow).join('')}</div></div>${nav('progress')}`;
+}
+function p_course2() {
+  return `<div class="body" style="padding-top:12px"><div class="rows" style="padding-top:2px;padding-bottom:2px">${AREAS().slice(4).map(areaRow).join('')}</div><span class="lnk">${T('All records', 'כל השיאים')}</span></div>${nav('progress')}`;
+}
+function d_course() {
+  return `${side('progress')}<div class="main"><div class="c2-title">${T('Progress', 'התקדמות')}</div><div class="cols2" style="grid-template-columns:380px 1fr"><div>${courseHero()}<div class="c2-gt" style="margin-top:4px">${T('Newest records', 'השיאים החדשים')}</div><div class="rows">${NEWEST().map(recRow).join('')}</div><span class="lnk">${T('All records', 'כל השיאים')}</span></div><div><div class="c2-gt" style="margin-top:0">${T('By area', 'לפי תחום')}</div><div class="rows" style="padding-top:2px;padding-bottom:2px">${AREAS().map(areaRow).join('')}</div>${legend(true)}</div></div></div>`;
+}
+
+// ───────────────────────────────── 3 · Repertoire library: the Beyond Level 8 shelf
+const SHELF = () => [
+  [T('Chopin, Étude in C minor op. 10 no. 12', 'שופן, אטיד בדו מינור אופ׳ 10 מס׳ 12'), 'RCM ARCT', T('learned 3 Dec', `נלמד ${N('3.12')}`)],
+  [T('Chopin, Fantaisie-Impromptu op. 66', 'שופן, פנטזיה־אימפרומפטו אופ׳ 66'), 'RCM ARCT', T('in progress · bars 1–24', `בעבודה · תיבות ${N('1–24')}`)],
+  [T('Brahms, Intermezzo in A major op. 118 no. 2', 'ברהמס, אינטרמצו בלה מז׳ור אופ׳ 118 מס׳ 2'), 'RCM ARCT', ''],
+  [T('Bach, Toccata in F♯ minor BWV 910', 'באך, טוקטה בפה דיאז מינור BWV 910'), 'RCM ARCT', ''],
+  [T('Chopin, Étude in F minor op. 25 no. 2', 'שופן, אטיד בפה מינור אופ׳ 25 מס׳ 2'), 'Henle 7', ''],
+];
+const shelfRow = ([t, src, st]) => `<div class="r"><div class="t"><b>${t}</b><small>${PLUS()} · <bdi dir="ltr">${src}</bdi>${st ? ` · ${st}` : ''}</small></div></div>`;
+const shelfTop = () => `<div class="fold">${T('Level 8 · 14 pieces', `רמה ${N(8)} · ${N(14)} יצירות`)}<span class="chv">${svg('down', 18)}</span></div><div class="c2-gt" style="margin-top:6px">${T('Beyond Level 8', 'מעבר לרמה 8')}</div><p class="sub" style="margin:0 4px 8px">${T('Diploma pieces. They do not finish anything: each one you learn joins your records.', 'יצירות ברמת דיפלומה. הן לא מסיימות שום דבר: כל יצירה שתלמדו מצטרפת לשיאים שלכם.')}</p>`;
+function p_shelf() {
+  return `<div class="top">${backI()}<div class="ttl"><h2>${T('Library', 'ספרייה')}</h2><small>${A('Repertoire')} · ${BEY()}</small></div></div><div class="body shelf">${shelfTop()}<div class="rows">${SHELF().map(shelfRow).join('')}</div>${legend(false, false)}</div>${nav('practice')}`;
+}
+function d_shelf() {
+  return `${side('rep')}<div class="main"><div class="c2-title">${T('Library', 'ספרייה')}</div><div class="sheet shelf" style="max-width:720px">${shelfTop()}<div class="rows">${SHELF().map(shelfRow).join('')}</div>${legend(false, false)}</div></div>`;
+}
+
+// ───────────────────────────────── 4 · Session end with a new record
+const exitBody = () => `<div class="stats"><div><b>${T('24 min', `${N(24)} דק׳`)}</b><small>${T('practised', 'תרגול')}</small></div><div><b>${N(31)}</b><small>${T('clean takes', 'נגינות נקיות')}</small></div><div><b>${N(4)}</b><small>${T('keys', 'סולמות')}</small></div></div>
+  <p class="line1">${T('New record: Major scales ', 'שיא חדש: סולמות מז׳ור ')}${BPM(116)}${T(' in D♭ major', ' ב־')}${he ? N('D♭ major') : ''}<small>${T('was ', 'היה ')}${BPM(112)} · ${A('Technique')} · ${BEY()}</small></p>`;
+function p_exit() {
+  return `<div class="top"><div class="ttl"><h2>${T('Session done', 'הסשן הסתיים')}</h2><small>${A('Technique')} · ${T('By topic', 'לפי נושא')}</small></div></div><div class="body">${exitBody()}<div class="btns"><div class="btn alt">${T('Records', 'שיאים')}</div><div class="btn">${T('Done', 'סיום')}</div></div></div>${nav('practice')}`;
+}
+function d_exit() {
+  return `${side('drills')}<div class="main"><div class="sheet" style="max-width:620px;margin:40px auto 0"><div class="c2-title">${T('Session done', 'הסשן הסתיים')}</div>${exitBody()}<div class="btns" style="margin-top:16px"><div class="btn alt">${T('Records', 'שיאים')}</div><div class="btn">${T('Done', 'סיום')}</div></div></div></div>`;
+}
+
+// ───────────────────────────────── frames
+const CTX = [
+  { id: 'area', t: ['Area at Level 8 · beyond', 'תחום ברמה 8 · והלאה'], why: ['Technique at its top: no bar and no next level. The first row is the date the area reached Level 8, so the list is never empty. Then the records, newest first: best key tempo, the 12-key tempo, evenness, 8+ exercises passed. Each is confirmed in 2 sessions with a cold take.', 'טכניקה בראש הסולם: אין פס ואין רמה הבאה. השורה הראשונה היא התאריך שבו התחום הגיע לרמה 8, כך שהרשימה אף פעם לא ריקה. אחריה השיאים, החדש ראשון: הטמפו בסולם הטוב ביותר, הטמפו בכל 12 הסולמות, אחידות, ותרגילי 8+ שעברתם. כל שיא מאושר ב־2 סשנים עם נגינה קרה.'], phone: p_area, desk: d_area },
+  { id: 'course', t: ['Progress: course level 8 · beyond', 'התקדמות: רמת קורס 8 · והלאה'], why: ['7 of 10 areas are at Level 8, so the course level is 8 (majority rule, unchanged). The hero has no bar. Areas at 8 show their newest record instead of a bar; the other areas keep their bar to the next level. On the phone the page scrolls (2 frames).', '7 מתוך 10 תחומים ברמה 8, ולכן רמת הקורס היא 8 (כלל הרוב, בלי שינוי). בכותרת אין פס. תחום ברמה 8 מראה את השיא החדש שלו במקום פס; שאר התחומים שומרים על הפס לרמה הבאה. בטלפון הדף נגלל (2 מסכים).'], phone: [p_course, p_course2], desk: d_course },
+  { id: 'shelf', t: ['Library: the Beyond Level 8 shelf', 'ספרייה: המדף מעבר לרמה 8'], why: ['8+ is a content label only. The diploma pieces sit in their own last section, each with its source (RCM ARCT, Henle 7). A learned one joins the records; it never completes anything.', '8+ הוא תווית של תוכן בלבד. יצירות הדיפלומה יושבות במדור אחרון משלהן, כל אחת עם המקור שלה (RCM ARCT, Henle 7). יצירה שנלמדה מצטרפת לשיאים; היא אף פעם לא משלימה דבר.'], phone: p_shelf, desk: d_shelf },
+  { id: 'exit', t: ['Session end with a new record', 'סוף סשן עם שיא חדש'], why: ['The session numbers, then one line: the new record and the old value. No card, no sound, no XP for the record (records are not badges). A take that missed a record shows nothing extra.', 'מספרי הסשן, ואחריהם שורה אחת: השיא החדש והערך הקודם. בלי כרטיס, בלי צליל ובלי XP על השיא (שיאים אינם תגים). נגינה שלא שברה שיא לא מראה שום דבר נוסף.'], phone: p_exit, desk: d_exit },
+];
+const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .+-]*[A-Za-z0-9♯♭+]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
+const FR = [];
+for (const c of CTX) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
+  const fns = Array.isArray(c[dev]) ? c[dev] : [c[dev]];
+  fns.forEach((fn, j) => FR.push({ c, dev, lang, fn, part: fns.length > 1 ? j + 1 : 0, n: fns.length }));
+}
+FR.forEach((f, i) => (f.i = i));
+function frameHTML(f) {
+  he = f.lang === 'he';
+  const inner = f.fn();
+  return `<div class="${f.dev === 'phone' ? 'phone' : 'desk'}"><div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${f.lang}">${inner}</div></div>`;
+}
+const W = (f) => (f.dev === 'phone' ? 406 : 1292), H = (f) => (f.dev === 'phone' ? 860 : 812);
+const label = (f) => `${f.dev === 'phone' ? 'Phone 390' : 'Desktop 1280'} · ${f.lang === 'he' ? 'עברית' : 'English'}${f.part ? ` · ${f.part}/${f.n}` : ''}`;
+
+const q = new URLSearchParams(location.search);
+const stage = document.getElementById('stage');
+if (q.has('shot')) {
+  document.querySelector('.bar').remove();
+  stage.style.padding = '10px';
+  stage.innerHTML = `<div id="shot" style="width:max-content">${frameHTML(FR[+q.get('shot')])}</div>`;
+} else {
+  let fl = q.get('lang') || 'both', fd = q.get('dev') || 'both';
+  const sel = () => FR.filter((f) => (fl === 'both' || f.lang === fl) && (fd === 'both' || f.dev === fd));
+  const mark = () => { document.querySelectorAll('#fLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === fl)); document.querySelectorAll('#fDev button').forEach((b) => b.classList.toggle('on', b.dataset.v === fd)); };
+  function draw() {
+    mark();
+    const list = sel();
+    stage.innerHTML = CTX.map((c) => {
+      const fs = list.filter((f) => f.c === c);
+      if (!fs.length) return '';
+      return `<div class="ctx"><h2>${c.t[0]} · <span dir="rtl">${c.t[1]}</span></h2><p class="why">${c.why[0]}</p><p class="why" dir="rtl" style="text-align:right">${heCap(c.why[1])}</p><div class="thumbs">${fs.map((f) => { const s = f.dev === 'phone' ? 0.5 : 0.36; return `<div class="thumb" data-i="${f.i}"><p class="lab">${label(f)}</p><div class="box" style="width:${W(f) * s}px;height:${H(f) * s}px"><div class="sc" style="transform:scale(${s})">${frameHTML(f)}</div></div></div>`; }).join('')}</div></div>`;
+    }).join('');
+    stage.querySelectorAll('.thumb').forEach((t) => (t.onclick = () => open(+t.dataset.i)));
+  }
+  document.querySelectorAll('#fLang button').forEach((b) => (b.onclick = () => { fl = b.dataset.v; draw(); }));
+  document.querySelectorAll('#fDev button').forEach((b) => (b.onclick = () => { fd = b.dataset.v; draw(); }));
+  const V = document.getElementById('viewer'), vf = document.getElementById('vf');
+  let cur = 0;
+  function show() {
+    const list = sel();
+    const f = list[cur];
+    document.getElementById('vc').textContent = `${cur + 1} / ${list.length}`;
+    document.getElementById('vt').textContent = `${f.lang === 'he' ? f.c.t[1] : f.c.t[0]} · ${label(f)}`;
+    const vn = document.getElementById('vn');
+    vn.innerHTML = f.lang === 'he' ? heCap(f.c.why[1]) : f.c.why[0];
+    vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+    const r = vf.getBoundingClientRect();
+    const s = Math.min(r.width / W(f), r.height / H(f), 1.4);
+    vf.innerHTML = `<div class="sc" style="width:${W(f)}px;height:${H(f)}px;transform:scale(${s})">${frameHTML(f)}</div>`;
+  }
+  function open(i) {
+    const list = sel();
+    cur = Math.max(0, list.findIndex((f) => f.i === i));
+    V.classList.add('open');
+    if (document.documentElement.requestFullscreen && !q.has('nofs')) document.documentElement.requestFullscreen().catch(() => {});
+    requestAnimationFrame(show);
+  }
+  const step = (d) => { const n = sel().length; cur = (cur + d + n) % n; show(); };
+  function close() { V.classList.remove('open'); if (document.fullscreenElement) document.exitFullscreen(); }
+  document.getElementById('vp').onclick = () => step(-1);
+  document.getElementById('vnx').onclick = () => step(1);
+  document.getElementById('vx').onclick = close;
+  document.getElementById('present').onclick = () => open(sel()[0].i);
+  addEventListener('keydown', (e) => { if (!V.classList.contains('open')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') close(); });
+  addEventListener('resize', () => V.classList.contains('open') && show());
+  draw();
+  if (q.has('view')) open(+q.get('view'));
+}
+</script>
+</body>
+</html>
