@@ -528,7 +528,7 @@
     "VAR§3.3",
     "B§B5.1"
    ],
-   "only": "shape fit skips accents; cross-accents from L4",
+   "only": "shape fit skips accents; cross-accents from L7",
    "load": "prior"
   },
   {
@@ -1542,7 +1542,7 @@
     "B§B5.3"
    ],
    "from": 0,
-   "only": "beat-1 at L0; cross-accents from L4",
+   "only": "beat-1 at L0; cross-accents from L7",
    "load": "prior"
   },
   {
