@@ -15,6 +15,8 @@ import { inputSource } from '../speech/inputSource';
 import { DrillSummaryBlock } from './DrillSummary';
 import { DrillExitBar } from './LevelBarContexts';
 import { drillTakeMs } from './takeClock';
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -63,12 +65,15 @@ export function SessionExit({ lang, log, course, items, sub, onDone, doneLabel, 
   module: 'lick' | 'encore';
 }) {
   const he = lang === 'he';
+  // SPEC-CROSS-MODULE-CREDIT §4: the session's off-plan note is shown once; the next run is a new sitting
+  const done = () => (endSitting('licks'), onDone());
   return (
     <section className="drill-result v-clean coach-end session-exit" data-session-exit={module} data-coach-end="1">
       <h2>{he ? 'סוף הסשן' : 'Session done'}</h2>
       <DrillSummaryBlock takes={log.takes} lang={lang} xp={log.xp} />
       {course && <DrillExitBar course={course} items={items} stamp={log.takes.length} lang={lang} sub={sub ?? null} since={log.since} />}
-      <button className="btn primary" onClick={onDone} data-session-exit-done="1">
+      <SessionOffNote module="licks" lang={lang} show={noteAudience()} />
+      <button className="btn primary" onClick={done} data-session-exit-done="1">
         {doneLabel ?? (he ? 'סיום' : 'Done')}
       </button>
     </section>

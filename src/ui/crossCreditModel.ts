@@ -4,6 +4,7 @@
 // "under 1 min".
 
 import { keyName } from '../engine/drills/generate';
+import { domainTopic } from './labels';
 import { itemKey, type DayPlan, type DayProgress, type OffLine, type PlanTarget, type TakeModule } from '../engine/dayCredit';
 
 export type Lang = 'en' | 'he';
@@ -50,7 +51,8 @@ const FAMILY: Record<string, { en: string; he: string }> = {
 /** What was played, as parts ("C major scales" / "סולמות C מז׳ור"). */
 export function whatParts(o: OffLine, lang: Lang, pieceName: (id: string) => string): Part[] {
   const f = o.f;
-  if (f.item) {
+  // an Ear lesson's item is a lesson id (the review session), never a drill with a key
+  if (f.item && f.module !== 'ear' && f.module !== 'path' && f.module !== 'reading') {
     const k = itemKey(f.item);
     const fam = FAMILY[f.item.split(':')[0]]?.[lang] ?? f.item.split(':')[0];
     if (k) return lang === 'he' ? [`${fam} `, ...keyParts(k.root, k.group, lang)] : [...keyParts(k.root, k.group, lang), ` ${fam}`];
@@ -58,7 +60,8 @@ export function whatParts(o: OffLine, lang: Lang, pieceName: (id: string) => str
   }
   if (f.piece) return [{ n: pieceName(f.piece) }];
   if (f.key) return keyParts(f.key.root, f.key.group, lang);
-  if (f.area) return [{ n: f.area }];
+  // areas read as practice topics in the page's language (labels.ts DOMAIN_TOPIC: never a raw id)
+  if (f.area) return [domainTopic(f.area, lang)];
   if (f.family) return [f.family, ...(f.level ? [` ${f.level}`] : [])];
   return [];
 }
@@ -67,7 +70,8 @@ export function targetParts(t: PlanTarget, lang: Lang, pieceName: (id: string) =
   if (t.kind === 'key') return keyParts(t.root, t.group, lang);
   if (t.kind === 'piece') return [{ n: pieceName(t.piece) }];
   if (t.kind === 'level') return [t.level];
-  if (t.kind === 'areas') return t.areas.flatMap((a, i): Part[] => [...(i ? [i === t.areas.length - 1 ? CC[lang].and : CC[lang].comma] : []), { n: a }]);
+  // a topic name may hold "and" itself ("Rhythm and tempo"), so the names are joined by commas only
+  if (t.kind === 'areas') return t.areas.flatMap((a, i): Part[] => [...(i ? [CC[lang].comma] : []), domainTopic(a, lang)]);
   return [];
 }
 

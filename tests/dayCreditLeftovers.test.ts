@@ -1,0 +1,146 @@
+// SPEC-CROSS-MODULE-CREDIT leftovers: the module blocks (the piece coach, Licks, Encore), the strengthen and mistakes
+// blocks' frozen content (§2.5), each piece-coach take through the one credit function (§2.3), the ONE off-plan note at
+// every module's session end with its "Go to …" action (§4).
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createElement } from 'react';
+import type { Progress } from '../src/storage/progress';
+import { matchTake, SKILL_ITEM, type DayPlan, type PlanBlock, type TakeFact } from '../src/engine/dayCredit';
+
+let P: Progress = { axisRows: {} } as unknown as Progress;
+vi.mock('../src/ui/services', () => ({
+  store: {
+    loadProgress: async () => P,
+    updateProgress: async (f: (p: Progress) => Progress) => (P = await f(P)),
+  },
+}));
+vi.mock('../src/ui/axisWriters', () => ({ axisDeviceId: () => 'devA' }));
+vi.mock('../src/ui/activity', () => ({ activeSince: () => 30000 }));
+
+const store = await import('../src/ui/dayCreditStore');
+const { SessionOffNote, OffPlanNote } = await import('../src/ui/CrossCredit');
+const src = (p: string) => readFileSync(join(__dirname, '..', p), 'utf8');
+
+const NOW = new Date(2026, 11, 14, 19, 0, 0).getTime();
+const plan = (blocks: PlanBlock[], over: Partial<DayPlan> = {}): DayPlan => ({ course: 'keys', created: '2026-12-14T08:00:00Z', device: 'A', rev: 0, total: blocks.reduce((a, b) => a + b.minutes, 0), blocks, cells: [], week: { root: 1, group: 'major' }, at: 0, ...over });
+const fact = (f: Partial<TakeFact>): TakeFact => ({ course: 'keys', module: 'drills-key', sitting: 's1', activeMs: 20000, soundingMs: 10000, ...f });
+
+beforeEach(() => {
+  P = { axisRows: {} } as unknown as Progress;
+});
+
+describe('module blocks: the piece coach, Licks and Encore are modules, not games', () => {
+  it('a piece-coach take fills the piece block; a game take never does', () => {
+    const p = plan([{ id: 'pc', target: { kind: 'game', game: 'pieces' }, minutes: 3 }]);
+    expect(matchTake(p, fact({ module: 'piece', piece: 'sp-1' }))).toEqual({ kind: 'block', blockKey: 'pc' });
+    expect(matchTake(p, fact({ module: 'game', game: 'pieces' })).kind).toBe('off');
+    expect(matchTake(p, fact({ module: 'drills-key', item: 'scales:scale:1:RL:o2' })).kind).toBe('off');
+  });
+  it('a licks take fills the Licks or Encore block; a drill or a game take does not', () => {
+    for (const game of ['licks', 'encore']) {
+      const p = plan([{ id: 'lk', target: { kind: 'game', game }, minutes: 3 }]);
+      expect(matchTake(p, fact({ module: 'licks', item: 'lick:bebop-1:5' }))).toEqual({ kind: 'block', blockKey: 'lk' });
+      expect(matchTake(p, fact({ module: 'drills-key', item: 'scales:scale:1:RL:o2' })).kind).toBe('off');
+      expect(matchTake(p, fact({ module: 'game', game })).kind).toBe('off');
+    }
+  });
+  it('a real game still fills only its own game block', () => {
+    const p = plan([{ id: 'g', target: { kind: 'game', game: 'rush' }, minutes: 3 }]);
+    expect(matchTake(p, fact({ module: 'game', game: 'rush' }))).toEqual({ kind: 'block', blockKey: 'g' });
+    expect(matchTake(p, fact({ module: 'piece', piece: 'sp-1' })).kind).toBe('off');
+  });
+});
+
+describe('strengthen and mistakes: their frozen content (§2.5)', () => {
+  it('drill items (an instrument course\'s strengthen block)', () => {
+    const p = plan([{ id: 'st', target: { kind: 'strengthen' }, minutes: 5, items: ['scales:scale:4:RL:o2'] }]);
+    expect(matchTake(p, fact({ item: 'scales:scale:4:RL:o2' }))).toEqual({ kind: 'block', blockKey: 'st' });
+    expect(matchTake(p, fact({ item: 'scales:scale:6:RL:o2' })).kind).toBe('off');
+  });
+  it('the review session fills the mistakes block; a skill fills a block frozen on that skill', () => {
+    const m = plan([{ id: 'mi', target: { kind: 'mistakes' }, minutes: 6, items: ['review'] }], { course: 'ear' });
+    expect(matchTake(m, fact({ course: 'ear', module: 'ear', item: 'review', skill: 'intervals', area: 'pitch' }))).toEqual({ kind: 'block', blockKey: 'mi' });
+    expect(matchTake(m, fact({ course: 'ear', module: 'ear', skill: 'intervals', area: 'pitch' })).kind).toBe('off');
+    const s = plan([{ id: 'st', target: { kind: 'strengthen' }, minutes: 5, items: [`${SKILL_ITEM}chords`] }], { course: 'ear' });
+    expect(matchTake(s, fact({ course: 'ear', module: 'ear', skill: 'chords', area: 'pitch' }))).toEqual({ kind: 'block', blockKey: 'st' });
+    expect(matchTake(s, fact({ course: 'ear', module: 'ear', skill: 'intervals', area: 'pitch' })).kind).toBe('off');
+  });
+  it('an Ear lesson id is never read as a drill key (no false "key" note)', () => {
+    const p = plan([{ id: 'k', target: { kind: 'key', root: 3, group: 'major' }, minutes: 5 }, { id: 'st', target: { kind: 'strengthen' }, minutes: 5, items: ['topic:intervals:3'] }]);
+    const m = matchTake(p, fact({ module: 'ear', item: 'topic:intervals:4', skill: 'intervals', area: 'pitch' }));
+    expect(m).toEqual({ kind: 'off', reason: 'none', planTarget: { kind: 'none' } });
+  });
+  it('the day plan builder freezes strengthen and mistakes (App dayPlanOf → frozenItemsOf)', () => {
+    const app = src('src/ui/App.tsx');
+    expect(app).toMatch(/t\.kind === 'strengthen' \|\| t\.kind === 'mistakes'\) \{\s*const items = frozenItemsOf\(t\.kind\)/);
+    expect(app).toMatch(/const frozenItemsOf = [^]*?strengthenDrills\(mview, mctx\)[^]*?strengthenStep\(mview, mctx\.facts\)[^]*?\['review'\]/);
+  });
+});
+
+describe('the piece coach credits each take', () => {
+  it('pieceTakeFact: the run clock, the sounding time and the passage\'s own expected length', () => {
+    const f = store.pieceTakeFact({ course: 'keys', piece: 'sp-1', activeMs: 9000, durMs: 6000, expectedMs: 8000 });
+    expect(f).toMatchObject({ course: 'keys', module: 'piece', piece: 'sp-1', activeMs: 9000, soundingMs: 6000, expectedMs: 8000 });
+    expect(store.pieceTakeFact({ course: 'keys', piece: 'sp-1', activeMs: 0, durMs: 4000 }).expectedMs).toBeUndefined();
+  });
+  it('Pieces.tsx records every take and shows the one note on its EXIT; the booked minutes are not a second fact', () => {
+    const pc = src('src/ui/Pieces.tsx');
+    expect(pc).toMatch(/recordTake\(pieceTakeFact\(/);
+    expect(pc).toMatch(/offPlan=\{summary\.stale \? null : <SessionOffNote module="piece"/);
+    expect(src('src/ui/dayCreditStore.ts')).not.toMatch(/lessonId === 'log:piece'/);
+  });
+  it('a take on another piece than today\'s shows the note with "Go to" today\'s piece', async () => {
+    store.setDayCreditHost({ buildPlan: () => plan([{ id: 'rep', target: { kind: 'improv', mode: 'repertoire', piece: 'sp-minuet' }, minutes: 10 }]), course: () => 'keys', goalSet: () => true, goTo: () => {} });
+    const m = await store.recordTake(store.pieceTakeFact({ course: 'keys', piece: 'sp-elise', activeMs: 30000, durMs: 20000, expectedMs: 22000 }), NOW);
+    expect(m).toEqual({ kind: 'off', reason: 'piece', planTarget: { kind: 'piece', piece: 'sp-minuet' } });
+    const names: Record<string, string> = { 'sp-minuet': 'Minuet in G', 'sp-elise': 'Für Elise' };
+    const html = renderToStaticMarkup(createElement(SessionOffNote, { module: 'piece', lang: 'en', show: true, pieceName: (id: string) => names[id] ?? id }));
+    expect(html).toContain('data-cc-note="piece"');
+    expect(html).toContain('<bdi dir="ltr">Für Elise</bdi>');
+    expect(html).toContain("Today&#x27;s piece is ");
+    expect(html).toMatch(/data-cc-go="1"><span>Go to <\/span><bdi dir="ltr">Minuet in G<\/bdi>/);
+    store.endSitting('piece');
+    expect(renderToStaticMarkup(createElement(SessionOffNote, { module: 'piece', lang: 'en', show: true }))).toBe('');
+  });
+});
+
+describe('the ONE off-plan note at every module\'s session end', () => {
+  it('drills, the piece coach, Licks and Encore, Ear and path lessons render the shared SessionOffNote (no per-module copy)', () => {
+    expect(src('src/ui/Drills.tsx')).toMatch(/<SessionOffNote module="drills"/);
+    expect(src('src/ui/Pieces.tsx')).toMatch(/<SessionOffNote module="piece"/);
+    expect(src('src/ui/SessionExit.tsx')).toMatch(/<SessionOffNote module="licks"/);
+    expect(src('src/ui/Recap.tsx')).toMatch(/<SessionOffNote module="ear"/);
+    // every sitting the note reads is one a take writes
+    const all = src('src/ui/App.tsx') + src('src/ui/dayCreditStore.ts');
+    for (const m of ['drills', 'licks', 'piece', 'ear']) expect(all, m).toMatch(new RegExp(`sittingOf\\(([^)]*'${m}'|'${m}')`));
+    // no second note component
+    expect(src('src/ui/CrossCredit.tsx').match(/export function \w*Note\b/g)).toEqual(['export function OffPlanNote', 'export function SessionOffNote']);
+  });
+  it('licks and Encore takes are their own sitting (their SessionExit shows their note)', () => {
+    expect(src('src/ui/App.tsx')).toMatch(/const lick = !inRun && \(dayHost\.current\.route === 'licks' \|\| dayHost\.current\.route === 'encore'\)/);
+  });
+  it('"Go to D♭ major": the action calls the app\'s go-to with the line, and the note is closed first', async () => {
+    const seen: unknown[] = [];
+    store.setDayCreditHost({ buildPlan: () => plan([{ id: 'keys-1', target: { kind: 'keys' }, minutes: 10, items: ['scales:scale:1:RL:o2'] }]), course: () => 'keys', goalSet: () => true, goTo: (l) => seen.push(l.planTarget) });
+    const m = await store.recordTake(fact({ sitting: store.sittingOf('drills', 'keys'), item: 'scales:scale:0:RL:o2', activeMs: 90000, soundingMs: 60000 }), NOW);
+    expect(m).toEqual({ kind: 'off', reason: 'key', planTarget: { kind: 'key', root: 1, group: 'major' } });
+    const go = store.goToOf();
+    expect(go).toBeDefined();
+    go!(store.sessionOffLines('drills')[0]);
+    expect(seen).toEqual([{ kind: 'key', root: 1, group: 'major' }]);
+    const html = renderToStaticMarkup(createElement(SessionOffNote, { module: 'drills', lang: 'he', show: true }));
+    expect(html).toMatch(/data-cc-go="1"><span>ל־<\/span><bdi dir="ltr">D♭<\/bdi><span> מז׳ור<\/span>/);
+    store.endSitting('drills');
+  });
+  it('no go-to in the app: the note has no action (never a dead link)', () => {
+    const html = renderToStaticMarkup(createElement(OffPlanNote, { lines: [{ reason: 'key', planTarget: { kind: 'key', root: 1, group: 'major' }, ms: 90000, f: { course: 'keys', module: 'drills-key', item: 'scales:scale:0:RL:o2' } }], lang: 'en', pieceName: (id: string) => id }));
+    expect(html).not.toContain('data-cc-go');
+  });
+  it('the app\'s go-to opens the exercise in the plan\'s key, today\'s piece, or the studio', () => {
+    const app = src('src/ui/App.tsx');
+    expect(app).toMatch(/goTo: \(l\) => dayHost\.current\.goTo\(l\)/);
+    expect(app).toMatch(/const goToPlan = [^]*?openLibraryInCoach\(tg\.piece\)[^]*?levelDrills\(\{ \.\.\.lv, keys: \[tg\.root\] \}[^]*?openDrillItem\(d\.itemId, 'keys'\)/);
+  });
+});

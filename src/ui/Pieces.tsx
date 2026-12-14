@@ -47,6 +47,8 @@ import { activityStore } from '../storage/activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
+import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCreditStore';
+import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
 import { TouchLines } from './TouchLines';
@@ -691,7 +693,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   };
   const cur = pieces?.find((p) => p.id === open);
   // (keyed by the piece: the what-next panel opens another piece straight from this one, with its own fresh state)
-  if (cur) return <PiecePractice key={cur.id} settings={settings} sp={cur} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} onOpenLib={(libId) => void openShelfPiece(libId, null, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))} />;
+  if (cur) return <PiecePractice key={cur.id} settings={settings} sp={cur} pieceName={(id) => { const x = pieces?.find((q) => q.id === id); return (x?.libId ? libraryItem(x.libId)?.title[lang] : undefined) ?? x?.piece.title ?? id; }} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} onOpenLib={(libId) => void openShelfPiece(libId, null, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))} />;
 
   if (setup)
     return (
@@ -1003,7 +1005,7 @@ function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib }: { settings: Settings; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib, pieceName }: { settings: Settings; /** A stored piece's title by its id (the off-plan note names today's piece). */ pieceName?: (id: string) => string; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -1330,6 +1332,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const x = extra.current;
     const { session, inc } = addTake(x.session, take, () => sessionStartOf(opened.current, p.bars.length, pieceGoalSpecs(opened.current, openedFlow.current, pFull)), pausedMs.current);
     pausedMs.current = 0;
+    // SPEC-CROSS-MODULE-CREDIT §2.3: each take reaches the one credit function (today's Repertoire block, or the off-plan
+    // note at the session's end); a timed take is judged against its own passage at its tempo
+    void recordTake(pieceTakeFact({ course: normCourse(settings.activeCourse) ?? 'keys', piece: sp.id, activeMs: inc, durMs: take.durMs, ...(take.tempo > 0 ? { expectedMs: takeMs(take.from, take.to, take.tempo) } : {}) }), now.getTime()).catch(() => {});
     const today = localDay(now);
     const days = creditDay(x.days, today, inc, cleanTake(take));
     const st = pieceStreak(days, today);
@@ -1421,6 +1426,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     }
     extra.current = { ...extra.current, session: undefined };
     tookHere.current = false;
+    // the off-plan note was shown once; the next session is a new sitting (§4)
+    endSitting('piece');
     onSave({ ...sp, plan: cur.pl, flow: cur.fl, ...extra.current, minutes: dayMinutes(sp.minutes, extra.current.days) });
     if (min >= 1) onMinutes(min, cleanN, lastAt, s?.startedAt);
   };
@@ -2060,6 +2067,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         onBack={summary.stale ? carryOn : leave}
         onDone={summary.stale ? carryOn : leave}
         practise={pb.length ? { label: { en: `Practise bar ${b0}`, he: `לתרגל את תיבה ${b0}` }, go: practise } : null}
+        offPlan={summary.stale ? null : <SessionOffNote module="piece" lang={lang} show={noteAudience()} pieceName={(id) => (id === sp.id ? frameTitle[lang] : pieceName?.(id) ?? id)} />}
       />
     );
   }

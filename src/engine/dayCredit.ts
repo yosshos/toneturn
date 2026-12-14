@@ -146,7 +146,14 @@ const keepOf = (f: TakeFact): FactKeep => {
 // ---------------------------------------------------------------- matching (§2.2)
 
 const blockB = (b: PlanBlock): number => b.minutes * 60000;
-const isGameTarget = (t: BlockTarget): boolean => t.kind === 'game' && !(t.game === 'rep-review' && t.piece);
+/** Workout blocks kept as `game` targets that are modules, not games: the piece coach, Licks and Encore (their takes fill
+ *  them; a game take never does). */
+export const MODULE_BLOCKS: Readonly<Record<string, TakeModule>> = { pieces: 'piece', licks: 'licks', encore: 'licks' };
+const isGameTarget = (t: BlockTarget): boolean => t.kind === 'game' && !(t.game === 'rep-review' && t.piece) && !MODULE_BLOCKS[t.game];
+/** A drill-like take: its item id carries a key (an Ear lesson's item is a lesson id, never read as a key). */
+/** A frozen strengthen / mistakes item that names a skill, not an item (§2.5). */
+export const SKILL_ITEM = 'skill:';
+const drillLike = (f: FactKeep): boolean => f.module !== 'ear' && f.module !== 'path' && f.module !== 'reading';
 const factIsGame = (f: FactKeep): boolean => f.module === 'game' && !!f.game;
 const sameKey = (a: { root: number; group: KeyGroup } | null | undefined, b: { root: number; group: KeyGroup } | null | undefined) => !!a && !!b && a.root === b.root && a.group === b.group;
 const cellKeyParts = (c: string): { group: KeyGroup; root: number; rung: string } | null => {
@@ -168,10 +175,13 @@ function takes(plan: DayPlan, b: PlanBlock, f: FactKeep): boolean {
     case 'round':
       return false;
     case 'keys':
-    case 'strengthen':
-    case 'mistakes':
     case 'rubato':
       return !!holds;
+    case 'strengthen':
+    case 'mistakes':
+      // frozen at build time (§2.5): drill items / cells, the review session (`review`), or a skill (`skill:<id>`, an Ear
+      // course's weakest step or skill: any take on that skill fills it)
+      return !!holds || (!!f.skill && !!b.items?.includes(`${SKILL_ITEM}${f.skill}`));
     case 'rung': {
       if (b.cells?.length || b.items?.length) return !!holds;
       const c = f.cell ? cellKeyParts(f.cell) : null;
@@ -179,16 +189,18 @@ function takes(plan: DayPlan, b: PlanBlock, f: FactKeep): boolean {
     }
     case 'key': {
       if (holds) return true;
-      const k = f.cell ? cellKeyParts(f.cell) : f.item ? itemKey(f.item) : null;
+      const k = f.cell ? cellKeyParts(f.cell) : f.item && drillLike(f) ? itemKey(f.item) : null;
       return !!k && k.root === t.root && k.group === t.group && !b.cells?.length && !b.items?.length;
     }
     case 'item':
-      return !!f.item && (f.item === t.id || itemShape(f.item) === itemShape(t.id));
+      return !!f.item && drillLike(f) && (f.item === t.id || itemShape(f.item) === itemShape(t.id));
     case 'family':
       if (f.family !== t.family) return false;
       if (t.sight) return !!f.sight;
       return !t.levels?.length || (!!f.level && t.levels.includes(f.level));
     case 'game':
+      // the module blocks: the piece coach's block takes any piece-coach take; Licks and Encore, a licks take
+      if (MODULE_BLOCKS[t.game]) return f.module === MODULE_BLOCKS[t.game] && (t.game !== 'pieces' || !!f.piece);
       // the Repertoire review block (rep-review with a piece): a piece take on that piece
       return !!f.piece && f.piece === t.piece;
     case 'improv': {
@@ -221,7 +233,7 @@ function offOf(plan: DayPlan, f: FactKeep): PlanMatch {
   const off = (reason: OffReason, planTarget: PlanTarget = { kind: 'none' }): PlanMatch => ({ kind: 'off', reason, planTarget });
   if (factIsGame(f)) return off('game-only');
   const bs = plan.blocks;
-  if (f.item || f.cell) {
+  if ((f.item || f.cell) && drillLike(f)) {
     // same exercise, a key no block holds today → `key`
     const shape = f.item ? itemShape(f.item) : null;
     const rung = f.cell ? cellKeyParts(f.cell)?.rung : null;

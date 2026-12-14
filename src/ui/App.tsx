@@ -170,7 +170,7 @@ import { axisDeviceId, openImprovRound, registerFromProgress, useAxisSessionWrit
 import { dayProgressOf, goalIsSet, recordTake, setDayCreditHost, sittingOf, writeDayPlan } from './dayCreditStore';
 import { CrossCreditSummary } from './CrossCredit';
 import { summaryOf } from './crossCreditModel';
-import { atOf, SITTING_GAP_MS, usedOf, type DayPlan, type PlanBlock, type TakeFact } from '../engine/dayCredit';
+import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
@@ -4359,7 +4359,10 @@ export function App() {
     const ms = lastPlanTake.current && now - lastPlanTake.current < SITTING_GAP_MS ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
     lastPlanTake.current = now;
     const inRun = drillFrom.current === 'workout';
-    const fact: TakeFact = { course: wCourse, module: inRun ? 'workout' : 'drills-key', sitting: sittingOf(inRun ? 'workout' : 'drills', wCourse), item: st.itemId, ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
+    // Licks and Encore run through the same take path; their own session end (SessionExit) shows their note
+    const lick = !inRun && (dayHost.current.route === 'licks' || dayHost.current.route === 'encore');
+    const mod = inRun ? 'workout' : lick ? 'licks' : 'drills-key';
+    const fact: TakeFact = { course: wCourse, module: mod, sitting: sittingOf(inRun ? 'workout' : lick ? 'licks' : 'drills', wCourse), item: st.itemId, ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
     void recordTake(fact, now).catch(() => {});
   };
   /** The matrix cell (cellKey) an item belongs to today, when the course runs the matrix (cached per day). */
@@ -4403,11 +4406,66 @@ export function App() {
       if ((t.kind === 'rung' || t.kind === 'rubato') && t.cells?.length) return { ...out, cells: t.cells };
       if (t.kind === 'rubato' && t.items?.length) return { ...out, items: t.items };
       if (t.kind === 'teacher' && t.ids?.length) return { ...out, items: t.ids };
+      if (t.kind === 'strengthen' || t.kind === 'mistakes') {
+        const items = frozenItemsOf(t.kind);
+        return items.length ? { ...out, items } : out;
+      }
       return out;
     });
     const wkInst = matrixInst(drillSettingsOf(s).instrument);
     const wk = wkInst ? dayKeyIfKept(wkInst) : null;
     return { course, total: blocks.reduce((a, b) => a + b.minutes, 0), blocks, cells: kept?.cells ?? [], week: wk ? { root: wk.root, group: wk.group } : null, ...(kept ? { view: kept.view, ...(kept.inst ? { inst: kept.inst } : {}) } : {}), at: wrunRef.current?.day === today ? wrunRef.current.at : 0 };
+  };
+  /**
+   * §2.5 "computed blocks freeze their content": what the workout would open for a strengthen or mistakes block today (the
+   * same choices as workoutNext / openBlock), written into the day plan so takes outside the workout can fill it. An
+   * instrument course's strengthen block: its drills (the opened levels' weak keys, the plateau item first). Otherwise
+   * the weakest opened step's skill, or the due mistakes (the review session) and else the weakest skill.
+   */
+  const frozenItemsOf = (kind: 'strengthen' | 'mistakes'): string[] => {
+    try {
+      if (kind === 'strengthen' && instrumentCourse) {
+        const pf = plateausOf(progress, loadLedger(), today, 4).find((f) => f.scope === 'item' && f.kind === 'plateau');
+        return [...new Set([...(pf ? [pf.id] : []), ...strengthenDrills(mview, mctx).map((d) => d.itemId)])];
+      }
+      const weakest = `${SKILL_ITEM}${weakestSkill(ratingsOf(progress))}`;
+      if (kind === 'strengthen') {
+        const st = strengthenStep(mview, mctx.facts);
+        const sk = st?.x.step.topic ? TOPIC_GEN[st.x.step.topic]?.skill : undefined;
+        return [sk ? `${SKILL_ITEM}${sk}` : weakest];
+      }
+      return dueReviews(progress.review, new Date()).length > 0 && canReview() ? ['review'] : [weakest];
+    } catch {
+      return [];
+    }
+  };
+  /** §4 "Go to D♭ major": the off-plan line's exercise in the plan's key (its page, as a level-bar gap opens it), today's
+   *  piece in the coach, the improvisation studio. */
+  const goToPlan = (l: OffLine) => {
+    const tg = l.planTarget;
+    if (tg.kind === 'piece') return openLibraryInCoach(tg.piece);
+    if (tg.kind !== 'key') return;
+    if (l.f.module === 'improv') return go('improv');
+    const item = l.f.item;
+    const f = item ? familyById((progress.drillItems?.[item]?.family ?? item.split(':')[0]) as FamilyId) : undefined;
+    const keyOrder = drillSettingsOf(s).keyOrder;
+    for (const lv of f?.levels ?? []) {
+      try {
+        if (!levelDrills(lv, keyOrder).some((d) => d.itemId === item)) continue;
+        const q = levelDrills({ ...lv, keys: [tg.root] }, keyOrder).filter((d) => drillMinorOf(d) === (tg.group === 'minor'));
+        const d = q.find((x) => itemShape(x.itemId) === itemShape(item!)) ?? q[0];
+        if (!d) break;
+        if (route === 'drills') {
+          setDrillsFamily(null);
+          setDrillsKey(null);
+          setDrillsNonce((n) => n + 1);
+        }
+        return openDrillItem(d.itemId, 'keys');
+      } catch {
+        /* a level that can't build here */
+      }
+    }
+    go('drills');
   };
   /** §2.5: the run as a cache of the log — each block's used is at least its credit, and the block in progress moves on
    *  when its time is used (a finished run keeps its own numbers; the summary reads the log). */
@@ -4441,8 +4499,8 @@ export function App() {
     const byId = new Map(dp.plan.blocks.map((b) => [b.id, b]));
     return summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', { name: (id) => (byId.get(id) ? blockLabel(t, byId.get(id)!.target, s.uiLang, id) : id), goalSet: goalIsSet(s), pieceName: (id) => pieceTitle(id, s.uiLang) ?? id.replace(/^lib:/, '') });
   }, [progress.axisRows, wCourse, today, s.uiLang, s.dailyMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) });
-  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) };
+  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s), goTo: goToPlan });
+  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s), goTo: goToPlan };
   useEffect(() => {
     setDayCreditHost({
       buildPlan: (course, day) => {
@@ -4456,7 +4514,7 @@ export function App() {
       course: () => dayHost.current.course,
       isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
       goalSet: () => dayHost.current.goal,
-      openPiece: () => (dayHost.current.route === 'pieces' ? engineArg(location.hash) ?? null : null),
+      goTo: (l) => dayHost.current.goTo(l),
     });
     return () => setDayCreditHost(null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

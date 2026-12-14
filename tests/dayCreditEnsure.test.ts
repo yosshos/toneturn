@@ -51,15 +51,16 @@ describe('ensureDayPlan / recordTake', () => {
     expect(dayCreditOf(P, DAY)?.plan).toBeUndefined();
     expect(Object.keys(dayCreditOf(P, DAY)!.log)).toHaveLength(1);
   });
-  it('store take ends become facts: games, voice, lessons, path steps, piece minutes; the off-app log and tools do not', () => {
-    const h = { course: () => 'keys' as const, isPathStep: (id: string) => id === 'u1-s2', openPiece: () => 'lib:minuet' };
+  it('store take ends become facts: games, voice, lessons, path steps, the review session; piece minutes (the coach credits each take), the off-app log and tools do not', () => {
+    const h = { course: () => 'keys' as const, isPathStep: (id: string) => id === 'u1-s2' };
     const res = (lessonId: string) => ({ lessonId, lessonVersion: 1, sessionId: 'x', completedAt: new Date(NOW).toISOString(), firstTry: 1, total: 1, xp: 0, missed: [], course: 'ear' as const, durationMs: 60000, items: [{ id: 'q', skill: 'intervals' as const, difficulty: 1, correct: true, tag: '' }] });
     expect(factOfTakeEnd({ kind: 'game', game: 'rush', detail: {}, tool: false }, h, NOW)).toMatchObject({ module: 'game', game: 'rush', course: 'keys' });
     expect(factOfTakeEnd({ kind: 'game', game: 'cadence-builder', detail: {}, tool: true }, h, NOW)).toBeNull();
     expect(factOfTakeEnd({ kind: 'vocal', r: { ...res('vocal-3'), course: 'voice' }, takes: 3 }, h, NOW)).toMatchObject({ module: 'voice', course: 'voice' });
     expect(factOfTakeEnd({ kind: 'result', r: res('ear-intervals-1') }, h, NOW)).toMatchObject({ module: 'ear', skill: 'intervals', area: 'pitch', activeMs: 60000 });
     expect(factOfTakeEnd({ kind: 'result', r: res('u1-s2') }, h, NOW)).toMatchObject({ module: 'path', path: 'u1-s2' });
-    expect(factOfTakeEnd({ kind: 'result', r: { ...res('log:piece'), course: 'keys' } }, h, NOW)).toMatchObject({ module: 'piece', piece: 'lib:minuet' });
+    expect(factOfTakeEnd({ kind: 'result', r: { ...res('log:piece'), course: 'keys' } }, h, NOW)).toBeNull();
+    expect(factOfTakeEnd({ kind: 'result', r: res('review') }, h, NOW)).toMatchObject({ module: 'ear', item: 'review', skill: 'intervals' });
     expect(factOfTakeEnd({ kind: 'result', r: res('log:practice') }, h, NOW)).toBeNull();
   });
 });
