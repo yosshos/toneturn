@@ -104,6 +104,8 @@ const lastSteady = new Map<string, SteadyTake>();
 export function adaptRouteCalibration(source: LatencySource, midiName: string | null | undefined, m: Parameters<typeof adaptStep>[1], latencyMs: number): { ms: number; from: number; to: number } | null {
   const p = liveRoute(source, midiName);
   if (!p || !env) return null;
+  // SPEC-VARIATION-STEPS §10.5 guard 3: a time-feel or baseline take is skipped (the last steady take stays the record)
+  if (m.feelRule) return null;
   const k = routeKey(p);
   const st = adaptStep(lastSteady.get(k) ?? null, m, latencyMs);
   if (st.keep) lastSteady.set(k, st.keep);

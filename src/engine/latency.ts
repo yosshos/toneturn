@@ -176,8 +176,9 @@ export function adaptStep(prev: SteadyTake | null, m: Parameters<typeof steadyTa
 }
 
 /** The take's steady offset as the adaptive calibration reads it (null: none, or a take with wrong notes / stops). */
-export function steadyTakeOf(m: { steadyOffset?: SteadyOffset; wrong: number; missing: number; hesitations: number; latUncal?: boolean; unmeasured?: unknown[] }): SteadyTake | null {
-  if (!m.steadyOffset || m.latUncal) return null;
+export function steadyTakeOf(m: { steadyOffset?: SteadyOffset; wrong: number; missing: number; hesitations: number; latUncal?: boolean; unmeasured?: unknown[]; feelRule?: true }): SteadyTake | null {
+  // (SPEC-VARIATION-STEPS §10.5 guard 3: a time-feel or baseline take is played off the beat on purpose: never a nudge)
+  if (!m.steadyOffset || m.latUncal || m.feelRule) return null;
   return { ms: m.steadyOffset.ms, sd: m.steadyOffset.sd, clean: m.wrong === 0 && m.missing === 0 && m.hesitations === 0 };
 }
 

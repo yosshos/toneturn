@@ -8,7 +8,7 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
-import { CONSTRAINTS, CON_SESSION_SLOTS, axesFor, axisDrill, axisOfVar, conById, conFits, constraintsFor, sessionSlotOf, type AxisId, type AxisVar, type ConId } from '../src/engine/drills/variationAxes';
+import { CONSTRAINTS, CON_SESSION_SLOTS, axesFor, axisDrill, axisOfVar, conById, conFits, constraintsFor, sessionSlotOf, type AxisId, type AxisVar, type ConId, type ConInputs } from '../src/engine/drills/variationAxes';
 import { comboKey, pickVariation, variationDrill, varyMark, type Variation, type VaryCtx } from '../src/engine/drills/variation';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import { CONSTRAINT_LEGEND, constraintName, constraintShown, stageFactors, stageShadowRecord } from '../src/engine/improv/stageMeasure';
@@ -35,7 +35,7 @@ interface Sim {
  * constraint take when the selector draws one), with the learner's use and success fed back after every round.
  * `succ`: the share of constraint takes kept per axis (the learner's profile).
  */
-function session(level: number, o: { harris?: boolean; use?: Partial<Record<AxisId, number>>; succ?: Partial<Record<AxisId, number>>; seed?: number } = {}): Sim {
+function session(level: number, o: { harris?: boolean; use?: Partial<Record<AxisId, number>>; succ?: Partial<Record<AxisId, number>>; seed?: number; inputs?: ConInputs } = {}): Sim {
   const idx = STAGES.map((_, i) => i).filter((i) => STAGES[i].level === level && STAGES[i].sub === 'lines' && (o.harris === undefined || isHarris(i) === o.harris));
   const use: Partial<Record<AxisId, number>> = { ...(o.use ?? {}) };
   const kept: Partial<Record<AxisId, [number, number]>> = {};
@@ -55,7 +55,7 @@ function session(level: number, o: { harris?: boolean; use?: Partial<Record<Axis
     sim.visits++;
     const weak: Partial<Record<AxisId, number>> = {};
     for (const [a, [x, n]] of Object.entries(kept) as [AxisId, [number, number]][]) weak[a] = x / n;
-    const v = pickVariation({ itemId: d.itemId, hist: h.slice(0, -1), had: { lens: 0, lick: 0 }, seed: o.seed ?? 7, lenses: [], lick: null, axes: axesFor(d, undefined, { acquired: true }), use, weak, tier: d.goal.stage!.level, take: mainTake, acquired: true, share: 'improv', level: d.goal.stage!.level, prevCombo, hadSlots });
+    const v = pickVariation({ itemId: d.itemId, hist: h.slice(0, -1), had: { lens: 0, lick: 0 }, seed: o.seed ?? 7, lenses: [], lick: null, axes: axesFor(d, undefined, { acquired: true, ...(o.inputs ?? {}) }), use, weak, tier: d.goal.stage!.level, take: mainTake, acquired: true, share: 'improv', level: d.goal.stage!.level, prevCombo, hadSlots, ...(o.inputs ? { inputs: o.inputs } : {}) });
     if (!v) continue;
     const built = variationDrill(d, v, { id: 'x', level: 1, title: d.title, specs: [] } as never, 0, h.length);
     expect(built, d.itemId).not.toBeNull();
@@ -145,9 +145,12 @@ describe('B11e: the per-session sweep', () => {
   });
   it('the weakest axis is favoured', () => {
     // equal use; the learner keeps the duty least: it leads the first round (density and shape met later)
-    const a = session(3, { harris: false, use: { approach: 5, 'interval-set': 5, 'skip-step': 5, 'density-contrast': 5, texture: 5 }, succ: {} });
+    // (every axis open at L3 equally used, SPEC-VARIATION-STEPS §9's axes included)
+    const axes = [...new Set(CONSTRAINTS.map((c) => c.axis))];
+    const use = Object.fromEntries(axes.map((x) => [x, 5])) as Partial<Record<AxisId, number>>;
+    const a = session(3, { harris: false, use, succ: {} });
     const weakDuty = (s: Sim) => s.rounds.filter((r) => r.includes('duty')).length;
-    const b = session(3, { harris: false, use: { approach: 5, 'interval-set': 5, 'skip-step': 5, 'density-contrast': 5, texture: 5 }, succ: { approach: 0.05, 'interval-set': 0.95, 'skip-step': 0.95, 'density-contrast': 0.95, texture: 0.95 } });
+    const b = session(3, { harris: false, use, succ: { ...(Object.fromEntries(axes.map((x) => [x, 0.95])) as Partial<Record<AxisId, number>>), approach: 0.05 } });
     expect(weakDuty(b)).toBeGreaterThan(weakDuty(a));
   });
   it('a Harris stage never stacks a mode constraint', () => {
@@ -218,5 +221,73 @@ describe('B11f: the names and the debrief', () => {
     }
     // the shadow log keeps the round's results beside the stage measures
     expect(stageShadowRecord({ shadow: [], constraints: (m as { constraints: unknown[] }).constraints } as never, { code: '6u', level: 6, feel: 'swing' } as never, 110, 'miss', 'x')?.con).toHaveLength(3);
+  });
+});
+
+// SPEC-VARIATION-STEPS S6 (§8, §9, §13, owner 2026-12-14): the next improvisation axes through the same selector.
+describe('S6: the next pack through the one selector', () => {
+  const NEW: AxisId[] = ['register', 'note-pool', 'target', 'rhythm', 'space', 'sequence', 'dynamics', 'time-feel'];
+  const ALL_IN: ConInputs = { midi: true, velCal: true, tf: 'ok', tfHad: true };
+  const drawn = (rounds: string[]) => new Set(rounds.flatMap((r) => r.split('+')).map((m) => conById(m.replace('con:', '') as ConId).axis));
+  it('velocity and time-feel constraints are never offered or drawn without MIDI (and a velocity calibration, a baseline)', () => {
+    for (let L = 1; L <= 8; L++) {
+      const i = firstStage(L);
+      if (i < 0) continue;
+      const d = stageDrill(i);
+      const off = axesFor(d, undefined, { acquired: true }).map((a) => (a.kind === 'con' ? conById(a.id).axis : null));
+      expect(off.includes('dynamics') || off.includes('time-feel'), `L${L}`).toBe(false);
+      const midiOnly = axesFor(d, undefined, { acquired: true, midi: true }).map((a) => (a.kind === 'con' ? conById(a.id).axis : null));
+      expect(midiOnly.includes('dynamics') || midiOnly.includes('time-feel'), `L${L} midi, no calibration, no baseline`).toBe(false);
+      const on = axesFor(d, undefined, { acquired: true, ...ALL_IN }).map((a) => (a.kind === 'con' ? conById(a.id).axis : null));
+      expect(on.includes('dynamics'), `L${L} dynamics`).toBe(L >= 2);
+      expect(on.includes('time-feel'), `L${L} time feel`).toBe(L >= 4);
+      // a mic session: axes built for MIDI are still never drawn without the inputs (the selector's own gate)
+      for (const r of session(L, { seed: 3 }).rounds) expect(/con:(dyn-|tf-)/.test(r), `L${L} ${r}`).toBe(false);
+    }
+  });
+  it('with MIDI, calibration and a valid baseline the new axes are drawn; rounds differ, never twice in a row; stacks fit', () => {
+    const seen = new Set<AxisId>();
+    for (let L = 1; L <= 8; L++) {
+      const s = session(L, { harris: false, inputs: ALL_IN });
+      for (let k = 1; k < s.rounds.length; k++) expect(comboKey(s.rounds[k]), `L${L}`).not.toBe(comboKey(s.rounds[k - 1]));
+      for (const r of s.rounds) {
+        const ids = r.split('+').map((m) => m.replace('con:', '') as ConId);
+        for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) expect(conFits(conById(ids[a]), conById(ids[b])), r).toBe(true);
+        expect(ids.length, `L${L} ${r}`).toBeLessThanOrEqual(L >= 6 ? 3 : L >= 4 ? 2 : 1);
+      }
+      for (const a of drawn(s.rounds)) seen.add(a);
+    }
+    for (const a of NEW) expect(seen.has(a), a).toBe(true);
+  });
+  it('the least practised new axis leads a fresh learner’s first round', () => {
+    const s = session(4, { harris: false, inputs: ALL_IN, use: Object.fromEntries(CONSTRAINTS.map((c) => [c.axis, c.axis === 'sequence' ? 0 : 6])) as Partial<Record<AxisId, number>> });
+    expect(s.firsts.map((id) => conById(id).axis)).toContain('sequence');
+  });
+  it('§8 fit rules: a pool is a line rule; the 3rd on 1 never inside three notes; time feel never with space; touch never on block chords', () => {
+    const f = (a: ConId, b: ConId) => conFits(conById(a), conById(b));
+    expect(f('pool-ct', 'steps')).toBe(false);
+    expect(f('pool-ct', 'block-triads')).toBe(false);
+    expect(f('pool-three', 'target-3')).toBe(false);
+    expect(f('pool-ct', 'target-3')).toBe(true);
+    expect(f('tf-behind', 'space-rest')).toBe(false);
+    expect(f('tf-behind', 'dyn-p')).toBe(true);
+    expect(f('dyn-p', 'block-triads')).toBe(false);
+    expect(f('dyn-p', 'dyad-3rds')).toBe(true);
+    expect(f('reg-top', 'reg-wide')).toBe(false);
+  });
+  it('a space take lets the line rest a bar more: its own goal only (the plain stage keeps the frozen rule)', () => {
+    const d = stageDrill(firstStage(3));
+    const c = axisDrill(d, { kind: 'con', id: 'space-rest' })!;
+    expect(c.goal.stage).toMatchObject({ restBars: true, restGap: true });
+    expect(d.goal.stage!.restGap).toBeUndefined();
+    const g = c.goal.stage!;
+    const m = { notes: 20, strong: { ok: 8, of: 8 }, targets: null, inScale: 1, worstChord: null, thinBars: 0, longestGap: 13, tempoRatio: 1, steadiness: 0.02, swing: null } as never;
+    const gapF = (x: typeof g) => stageFactors(m, x, d.startBpm).some((f) => /stopped/.test(f.en));
+    expect(gapF(g)).toBe(false);
+    expect(gapF({ ...g, restGap: undefined })).toBe(true);
+  });
+  it('the reg-low rule is not offered when the left hand reaches above middle C', () => {
+    expect(constraintsFor({ level: 3, split: 62 }, { harris: false }).some((c) => c.id === 'reg-low')).toBe(false);
+    expect(constraintsFor({ level: 3, split: 55 }, { harris: false }).some((c) => c.id === 'reg-low')).toBe(true);
   });
 });

@@ -14,6 +14,7 @@ import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDri
 import type { T2 } from './coachPhrases';
 import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
+import { tfOffered, type TfState } from '../improv/timeFeel';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -28,7 +29,9 @@ export type AxisId =
   // memory takes
   | 'hidden-notes' | 'start-degree' | 'silent-bar' | 'vanishing-click'
   // improvisation constraints (B11, REVIEW-IMPROV-LADDER §5.3): the rules a stage take is played under
-  | 'interval-set' | 'skip-step' | 'density-contrast';
+  | 'interval-set' | 'skip-step' | 'density-contrast'
+  // SPEC-VARIATION-STEPS §9–§10 (owner 2026-12-14): the next improvisation axes
+  | 'note-pool' | 'target' | 'space' | 'sequence' | 'time-feel';
 
 export interface Axis {
   id: AxisId;
@@ -48,12 +51,12 @@ const NO_SOURCE = 'not built: no source fetched for it yet (only verified theory
 
 /** THE table. */
 export const VARIATION_AXES: Axis[] = [
-  A('dynamics', 'parameter', 'Dynamics (cresc., accents, p, f)', 'דינמיקה (קרשנדו, הטעמות, p, f)', true, { stacks: true }),
+  A('dynamics', 'parameter', 'Dynamics (cresc., accents, p, f)', 'דינמיקה (קרשנדו, הטעמות, p, f)', true, { stacks: true, improv: true }),
   A('touch', 'parameter', 'Touch (staccato)', 'מגע (סטקטו)', true, { stacks: true }),
   A('feel', 'parameter', 'Feel (swung 8ths)', 'פיל (שמיניות בסווינג)', true, { stacks: true }),
-  A('register', 'parameter', 'Register (an octave away)', 'רגיסטר (אוקטבה אחרת)', true, { stacks: true }),
+  A('register', 'parameter', 'Register (an octave away; in improvisation top, low, a switch per phrase, one or two octaves)', 'רגיסטר (אוקטבה אחרת; באלתור גבוה, נמוך, החלפה בכל משפט, אוקטבה אחת או שתיים)', true, { stacks: true, improv: true }),
   A('order', 'organisation', 'Order (down first)', 'סדר (קודם למטה)', false, { held: NO_TRANSFORM }),
-  A('rhythm', 'organisation', 'Rhythm (dotted, reverse dotted)', 'ריתמוס (מנוקד, מנוקד הפוך)', true),
+  A('rhythm', 'organisation', 'Rhythm (dotted, reverse dotted; in improvisation rhythm on one note)', 'ריתמוס (מנוקד, מנוקד הפוך; באלתור ריתמוס על צליל אחד)', true, { improv: true }),
   A('hands', 'organisation', 'Hands (the other hand)', 'ידיים (היד השנייה)', false, { held: 'hands apart is the floor help of the ladder, not a variation' }),
   // owner 2026-12-08 (memory hand-split-axis): the same voicing with another LH / RH split, for hand independence
   A('hand-split', 'organisation', 'Hand split (1+3, 2+2, 3+1)', 'חלוקת הידיים (1+3, 2+2, 3+1)', true),
@@ -82,6 +85,12 @@ export const VARIATION_AXES: Axis[] = [
   A('interval-set', 'constraint', 'Interval set (steps, thirds, fourths only)', 'סט מרווחים (רק צעדים, טרצות, קוורטות)', true, { improv: true }),
   A('skip-step', 'constraint', 'Skip up, step down (or the reverse)', 'קפיצה למעלה, צעד למטה (או הפוך)', true, { improv: true }),
   A('density-contrast', 'constraint', 'Dense bars and sparse bars', 'תיבות צפופות ותיבות דלילות', true, { improv: true }),
+  // SPEC-VARIATION-STEPS §9–§10 (owner 2026-12-14): improvisation only; every one a lines axis (stageLadder StageSub)
+  A('note-pool', 'constraint', 'A limited note pool (chord tones, 3rds and 7ths, three notes)', 'מאגר צלילים מוגבל (צלילי אקורד, טרצות וספטימות, שלושה צלילים)', true, { improv: true }),
+  A('target', 'constraint', 'A target note (the 3rd on beat 1)', 'צליל יעד (הטרצה בפעמה 1)', true, { improv: true }),
+  A('space', 'constraint', 'Space, and call and response', 'מרחב, ושאלה ותשובה', true, { improv: true }),
+  A('sequence', 'constraint', 'A sequence through the chords', 'סקוונצה דרך האקורדים', true, { improv: true }),
+  A('time-feel', 'constraint', 'Time feel (behind, ahead, on the beat)', 'תחושת זמן (מאחורי הפעמה, לפניה, עליה)', true, { improv: true }),
 ];
 export const axisById = (id: AxisId): Axis => VARIATION_AXES.find((a) => a.id === id)!;
 export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id);
@@ -106,8 +115,12 @@ export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-$
 export type ConId =
   | 'steps' | 'thirds' | 'fourths' | 'skip-step' | 'skip-step-rev' | 'arpeggio'
   | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions'
-  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour';
-export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode';
+  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour'
+  // SPEC-VARIATION-STEPS §9–§10
+  | 'reg-top' | 'reg-low' | 'reg-switch' | 'reg-octave' | 'reg-wide'
+  | 'pool-ct' | 'pool-37' | 'pool-three' | 'target-3' | 'one-note' | 'space-rest' | 'space-call' | 'seq-chords'
+  | 'dyn-p' | 'dyn-f' | 'dyn-cresc' | 'dyn-accent-off' | 'tf-behind' | 'tf-ahead' | 'tf-centre';
+export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode' | 'range' | 'pool' | 'target' | 'touch' | 'feel';
 export interface Constraint {
   id: ConId;
   /** The rule card that measures it (ruleCards.ts). */
@@ -117,8 +130,11 @@ export interface Constraint {
   /** The stage levels it is drawn at (REVIEW §5.4 plus the owner's additions). */
   from: number;
   to?: number;
+  /** SPEC-VARIATION-STEPS §9: the card's items needed to score it at all (fewer: unscored, never a zero; neutral for the
+   *  step-down). Absent: any item (the B11 rows). */
+  min?: number;
 }
-const C = (id: ConId, card: string, axis: AxisId, slot: ConSlot, from: number, to?: number): Constraint => ({ id, card, axis, slot, from, ...(to !== undefined ? { to } : {}) });
+const C = (id: ConId, card: string, axis: AxisId, slot: ConSlot, from: number, to?: number, min?: number): Constraint => ({ id, card, axis, slot, from, ...(to !== undefined ? { to } : {}), ...(min !== undefined ? { min } : {}) });
 /** THE constraint table (one row per constraint; the axis it varies along is a row of VARIATION_AXES). */
 export const CONSTRAINTS: readonly Constraint[] = [
   C('steps', 'steps', 'interval-set', 'line', 1),
@@ -140,7 +156,35 @@ export const CONSTRAINTS: readonly Constraint[] = [
   C('duty-lick', 'lick-every-4', 'approach', 'duty', 5),
   // a mode constraint: the colour notes of the scale shown over each dominant / tonic span (never on a Harris stage)
   C('colour', 'colour-notes', 'colour', 'mode', 4),
+  // SPEC-VARIATION-STEPS §9 (owner 2026-12-14): the next pack. The min counts are guesses calibrated in shadow (§15.17).
+  C('reg-top', 'reg-top', 'register', 'range', 2, undefined, 8),
+  C('reg-low', 'reg-low', 'register', 'range', 2, undefined, 8),
+  C('reg-switch', 'reg-switch', 'register', 'range', 3, undefined, 3),
+  C('reg-octave', 'reg-octave', 'register', 'range', 3, undefined, 1),
+  C('reg-wide', 'full-range', 'register', 'range', 4, undefined, 1),
+  C('pool-ct', 'pool-ct', 'note-pool', 'pool', 1, undefined, 8),
+  C('pool-37', 'pool-37', 'note-pool', 'pool', 2, undefined, 8),
+  C('pool-three', 'pool-three', 'note-pool', 'pool', 1, undefined, 1),
+  C('target-3', 'three-on-one', 'target', 'target', 2, undefined, 4),
+  C('one-note', 'one-note-rhythm', 'rhythm', 'line', 1, undefined, 3),
+  C('space-rest', 'rest-bar', 'space', 'density', 1, undefined, 2),
+  C('space-call', 'call-response', 'space', 'density', 3, undefined, 2),
+  C('seq-chords', 'seq-chords', 'sequence', 'line', 4, undefined, 3),
+  // MIDI with a velocity calibration only (conInputOk)
+  C('dyn-p', 'dyn-p', 'dynamics', 'touch', 2, undefined, 8),
+  C('dyn-f', 'dyn-f', 'dynamics', 'touch', 2, undefined, 8),
+  C('dyn-cresc', 'dyn-cresc', 'dynamics', 'touch', 3, undefined, 2),
+  C('dyn-accent-off', 'accent-off', 'dynamics', 'touch', 4, undefined, 1),
+  // §10 time feel: MIDI only, after a valid baseline this session (owner Q3: L4; Q4: improvisation only)
+  C('tf-behind', 'behind', 'time-feel', 'feel', 4, undefined, 1),
+  C('tf-ahead', 'ahead', 'time-feel', 'feel', 4, undefined, 1),
+  C('tf-centre', 'on-beat', 'time-feel', 'feel', 4, undefined, 1),
 ];
+/** The space constraints: their take's goal lifts the stage's thin-bar and longest-gap measures for the rest they ask
+ *  (stageMeasure restBars / restGap: the constraint item's goal only, never the plain stage's frozen pass rule). */
+export const SPACE_CONS: readonly ConId[] = ['space-rest', 'space-call'];
+/** The time-feel constraints (§10). */
+export const TF_CONS: readonly ConId[] = ['tf-behind', 'tf-ahead', 'tf-centre'];
 export const conById = (id: ConId): Constraint => CONSTRAINTS.find((c) => c.id === id)!;
 /** The slots the per-session sweep must meet (one each where the level opens it): density, a duty, a texture or interval rule. */
 export const CON_SESSION_SLOTS: readonly ('density' | 'duty' | 'shape')[] = ['density', 'duty', 'shape'];
@@ -162,18 +206,47 @@ export function conFits(a: Constraint, b: Constraint): boolean {
   if (has('texture') && (has('line') || has('duty') || has('mode'))) return false;
   if (has('duty') && has('line') && other('duty').id !== 'steps') return false;
   if (has('mode') && has('line') && other('mode').id === 'arpeggio') return false;
+  // SPEC-VARIATION-STEPS §8: a pool is a line rule (no interval or texture rule with it); a chord-tone pool leaves no room
+  // for a duty's approach notes or the colour notes
+  if (has('pool') && (has('line') || has('texture') || has('duty') || has('mode'))) return false;
+  // the 3rd on beat 1 cannot be kept inside three notes of one's own, nor on a texture
+  if (has('target') && (has('texture') || (has('pool') && other('target').id === 'pool-three'))) return false;
+  // space distorts the on-beat sample; a block chord has one velocity per hand
+  if (has('feel') && has('density')) return false;
+  if (has('touch') && has('texture') && /^block-/.test(other('touch').id)) return false;
+  return true;
+}
+/** What the take's input and the session allow (§8, §13): velocity rules need MIDI and a velocity calibration; time-feel
+ *  rules need MIDI, a baseline this session (`tf` 'due' or 'ok'), a tempo up to ♩220; on the beat only after a behind or
+ *  ahead take this session (`tfHad`). Absent inputs: not offered (never shown as "not measured"). */
+export interface ConInputs {
+  midi?: boolean;
+  velCal?: boolean;
+  tf?: TfState;
+  tfHad?: boolean;
+  bpm?: number;
+}
+export function conInputOk(c: Constraint, o: ConInputs): boolean {
+  if (c.axis === 'dynamics') return !!o.midi && !!o.velCal;
+  if (c.axis === 'time-feel') {
+    if (!o.midi || !(o.tf === 'ok' || o.tf === 'due')) return false;
+    if (o.bpm !== undefined && !tfOffered(o.bpm)) return false;
+    return c.id !== 'tf-centre' || !!o.tfHad;
+  }
   return true;
 }
 /** The constraints open on a stage take: by the stage's level; never a mode constraint on a Harris stage (owner: Harris
  *  takes no modes); the colour notes only where the take has colour spans; the lick duty only with a lick pool; a
  *  texture only once the plain stage is acquired (REVIEW §5.4 rule of thumb: never block reading the chart first). */
-export function constraintsFor(g: { level: number; colour?: unknown[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean }): Constraint[] {
+export function constraintsFor(g: { level: number; colour?: unknown[]; split?: number }, o: { harris: boolean; licks?: boolean; acquired?: boolean } & ConInputs): Constraint[] {
   return CONSTRAINTS.filter((c) => {
     if (g.level < c.from || (c.to !== undefined && g.level > c.to)) return false;
     if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
     if (c.id === 'duty-lick' && !o.licks) return false;
     if (c.slot === 'texture' && !o.acquired) return false;
-    return true;
+    // the bottom register needs room above the left hand
+    if (c.id === 'reg-low' && g.split !== undefined && g.split > 60) return false;
+    return conInputOk(c, o);
   });
 }
 /** What a constraint take adds to the stage goal (stageMeasure measures each on the improvised line). */
@@ -182,11 +255,15 @@ export interface StageConstraint {
   card: string;
   every?: number | 'chord';
   density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+  /** §9: the items needed to score it (absent: any). */
+  min?: number;
+  /** §10: the session baseline's mean on-beat offset (ms, the stored delay added back), set when the take is built. */
+  tfBase?: number;
 }
 export function stageConstraint(id: ConId, level: number): StageConstraint {
   const c = conById(id);
   const p = conParams(level);
-  return { id, card: c.card, ...(c.slot === 'duty' ? { every: p.every } : {}), ...(c.slot === 'density' ? { density: p.density } : {}) };
+  return { id, card: c.card, ...(c.slot === 'duty' ? { every: p.every } : {}), ...(c.slot === 'density' && c.card === 'density-contrast' ? { density: p.density } : {}), ...(c.min !== undefined ? { min: c.min } : {}) };
 }
 /** A constraint's name as the take shows it ("Steps only"; a duty with its N: "Enclose a chord tone, every 8 bars"). */
 export const conName = (sc: StageConstraint): T2 => constraintName(sc);
@@ -289,14 +366,14 @@ export function splitsFor(d: Drill): AxisVar[] {
 
 /** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the item's content
  *  tier — the hand split rotates from SPLIT_FROM_TIER (unknown: the natural split only). */
-export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } = {}): AxisVar[] {
+export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } & ConInputs = {}): AxisVar[] {
   const out: AxisVar[] = [];
   // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)
   const g = d.goal.stage;
   if (g) {
     if (g.constraints?.length) return [];
     const harris = d.goal.improv?.cards.includes('harris') ?? false;
-    return constraintsFor(g, { harris, licks: !!d.goal.improv?.licks?.length, acquired: o.acquired }).map((c) => ({ kind: 'con', id: c.id }));
+    return constraintsFor(g, { harris, licks: !!d.goal.improv?.licks?.length, acquired: o.acquired, midi: o.midi, velCal: o.velCal, tf: o.tf, tfHad: o.tfHad, bpm: o.bpm ?? d.startBpm }).map((c) => ({ kind: 'con', id: c.id }));
   }
   if (tier !== undefined && tier >= SPLIT_FROM_TIER) out.push(...splitsFor(d));
   if (feelOk(d)) out.push({ kind: 'feel' });
@@ -358,7 +435,9 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       if (!g || g.constraints?.some((c) => c.id === v.id)) return null;
       // (the title stays the stage's: the entry names the round's rules as chips under it, B11f)
       const sc = stageConstraint(v.id, g.level);
-      return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, constraints: [...(g.constraints ?? []), sc] } } };
+      // §9.5: a space rule's take lets the line rest a bar more (this item's goal only, never the plain stage's)
+      const space = SPACE_CONS.includes(v.id) ? { restBars: true as const, restGap: true as const } : {};
+      return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, ...space, constraints: [...(g.constraints ?? []), sc] } } };
     }
     case 'feel':
       return feelOk(d) ? titled({ ...d, spec: { ...d.spec, swing: true } }) : null;

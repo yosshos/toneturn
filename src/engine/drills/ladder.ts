@@ -561,7 +561,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   if (metrics.stage?.constraints?.length) {
     const con = { ...(s.con ?? {}) };
     for (const c of metrics.stage.constraints) {
-      if (c.total <= 0) continue;
+      // (unscored: under the constraint's min items — SPEC-VARIATION-STEPS §9 — no mark either way)
+      if (c.total <= 0 || c.unscored) continue;
       const [k, n] = con[c.id] ?? [0, 0];
       con[c.id] = [k + (c.kept ? 1 : 0), n + 1];
     }
