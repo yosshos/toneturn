@@ -161,6 +161,8 @@ interface Row {
   v: V;
   nps: number;
   before: number;
+  /** What the coach said after the take (the line that announces the next one). */
+  after: string;
 }
 /** One day's cell blocks of the workout, each run by the coach as the screen runs it (walk + spiral, the block's minutes). */
 function replayDay(items: Record<string, ItemState>, d: number, skill: number): Row[] {
@@ -186,9 +188,11 @@ function replayDay(items: Record<string, ItemState>, d: number, skill: number): 
       const s0 = items[dr.itemId] ?? newItem(dr);
       const before = reachedBpm(achieved(items, dr));
       items[dr.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(dr), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
-      rows.push({ day: d, t, v, nps, before });
+      const row: Row = { day: d, t, v, nps, before, after: '' };
+      rows.push(row);
       now += 45_000;
       const nx = coachAfter(fam, c, t, m, items, order, now);
+      row.after = nx.line?.en ?? '';
       for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
       c = nx.state;
       if (nx.end) break;
@@ -242,6 +246,16 @@ describe('a replay of four owner-like mornings of the daily workout', () => {
         if (a.v !== 'clean') expect(b.nps, `day ${b.day} take ${i}: ${a.v} at ${a.nps.toFixed(2)} → ${b.nps.toFixed(2)}`).toBeLessThanOrEqual(a.nps + 1e-6);
         else if (b.t.stage === null && !b.t.held && !b.t.thin && !a.t.warm && !b.t.warm) expect(b.nps, `day ${b.day} take ${i}: clean at ${a.nps.toFixed(2)}, then the same tempo`).not.toBeCloseTo(a.nps, 6);
       }
+  });
+
+  it('a drill with a click mode of its own is never thinned: no "now the click only on ..." for a take that comes back identical', () => {
+    let own = 0;
+    for (const r of all) {
+      if (!r.t.drill.click || r.t.drill.click === 'all' || r.t.thin) continue;
+      own++;
+      expect(r.after, `day ${r.day} ${r.t.drill.itemId}`).not.toMatch(/click only|click on|full click|no click/i);
+    }
+    expect(own).toBeGreaterThan(0);
   });
 
   it('the challenge rises from day to day (a faster clean take, or new material)', () => {
