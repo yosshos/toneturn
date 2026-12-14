@@ -256,7 +256,10 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
   const names = (xs: readonly string[]) => {
     const shown = xs.slice(0, 2);
     const more = xs.length - shown.length;
-    return joinList([...shown.map((s) => subBdi(s)), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang);
+    // (Hebrew: the sub-areas' Hebrew names, plain text in the line; English: each name its own isolate — the commas and
+    // "and" outside, never a list inside one isolate)
+    const one = (sub: string) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub));
+    return joinList([...shown.map(one), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang);
   };
   const parts: ReactNode[] = [];
   if (st.passed.length) parts.push(<>{names(st.passed)} {T(lang, 'passed', 'עבר')}</>);
