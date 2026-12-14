@@ -3444,11 +3444,15 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       if (cs.ks) {
         const rows = ksPlan(coach, cs, all).filter((r) => r.kind !== 'closing');
         const lead = rows.find((r) => r.kind !== 'warm') ?? rows[0];
-        const more = rows.filter((r) => r !== lead && r.kind !== 'warm').length;
+        // build item 6 (mockup p4 lead: "…, then improvise"): the improvisation closer is named apart, last
+        const closer = rows.some((r) => r.kind === 'closer' && r !== lead);
+        const more = rows.filter((r) => r !== lead && r.kind !== 'warm' && r.kind !== 'closer').length;
         const min = Math.round(cs.minutes ?? KS_MINUTES);
         const t = lead ? lead.title : cTake.drill.title;
+        const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;
+        const heT = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he;
         return {
-          text: { en: more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en, he: more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he },
+          text: { en: closer ? `${en}${more ? ',' : ' ·'} then improvise` : en, he: closer ? `${heT}${more ? ',' : ' ·'} ואז אלתור` : heT },
           brief: { en: `Key session · ${min} min`, he: `סשן סולם · ${min} דק׳` },
         };
       }

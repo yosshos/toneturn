@@ -216,9 +216,11 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
           if (k) expect(lad.indexOf(thin[k].click)).toBe(lad.indexOf(thin[k - 1].click) + 1);
         }
         expect(ph[0].line).toMatch(new RegExp(`^\\S+\\. ${clickLine(thin[0].click).en.replace(/[.&]/g, (x) => `\\${x}`)} ♩`));
-        // the ladder done or THIN_TAKES used: the next take is the next form, with the full click
-        expect(thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1]).toBe(true);
+        // the ladder done or THIN_TAKES used: the next take is the next form, with the full click (or the session's time
+        // is up: the closer, last before the closing, hands over to the closing return to the scale — build item 6)
         const next = rows[thin[thin.length - 1].n];
+        const timeUp = !!thin[0].take.stageInfo?.closer && !!next?.take.stageInfo?.closing;
+        expect(timeUp || thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1], `${item} ${thin.map((x) => x.click).join(',')}`).toBe(true);
         expect(next.click).toBe('all');
         expect(next.item === item && Math.abs(next.nps - thin[0].nps) < 1e-6).toBe(false);
       }
