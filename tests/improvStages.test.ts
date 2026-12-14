@@ -16,6 +16,12 @@ import { families } from '../src/engine/drills/plan';
 import { openKeyRungs, STAGE_KEY_RUNGS } from '../src/engine/drills/keyIndex';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import type { SubGates } from '../src/engine/practice/subGate';
+import { STAGE_PLACEMENT } from '../src/engine/improv/stageLadder';
+import { stageScaleLine } from '../src/engine/improv/stageGen';
+import { improvChecks } from '../src/engine/drills/analyze';
+import { cardKept } from '../src/engine/ruleCards';
+import { techDifficulty } from '../src/engine/ladderFacts';
+import { testedLevelIds } from '../src/engine/drills/levelTest';
 
 const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -420,5 +426,112 @@ describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13
     const played = [...goodLine(d, bpm, { skipBars: restBarsOf(d) }), ...lhOf(d, bpm)];
     const m = analyzeTake(d, bpm, played);
     expect(m.why.en).not.toMatch(/Gaps/);
+  });
+});
+
+describe('B9: trading fours (6c) at Level 8, its id kept (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §6)', () => {
+  it('6c keeps index 34 (step k-istage-35) and is an L8 stage with the L8 left-hand rhythm; L6 has 5 lines stages, L8 7', () => {
+    expect(idx('6c')).toBe(34);
+    expect(stageStepId(idx('6c'))).toBe('k-istage-35');
+    expect(STAGES[idx('6c')].level).toBe(8);
+    expect(STAGES[idx('6c')].lhRhythm).toBe('pool');
+    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u']);
+    expect(ladderOf(8).map((x) => x.stage.code)).toEqual(['6c', '8a', '8b', '8c', '8d', '8e', '8u']);
+    expect(stepInfo('k-istage-35')?.tier).toBe(8);
+  });
+  it('the path rates 6c first of L8 (after 7u, before 8a)', () => {
+    const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
+    expect(STAGE_PLACEMENT['k-istage-35']).toBe(d('6c'));
+    expect(d('6c')).toBeGreaterThan(d('7u'));
+    expect(d('6c')).toBeLessThan(d('8a'));
+  });
+});
+
+describe('B12: the light Barry Harris intro at Level 5 (5e, appended)', () => {
+  const i5e = idx('5e');
+  it('is appended (the last index, step k-istage-59), an L5 lines stage over the major ii–V–I with the Harris card only', () => {
+    expect(i5e).toBe(STAGES.length - 1);
+    expect(i5e).toBe(58);
+    expect(stageStepId(i5e)).toBe('k-istage-59');
+    const st = STAGES[i5e];
+    expect(st.level).toBe(5);
+    expect(st.sub).toBe('lines');
+    expect(st.cards).toEqual(['harris']);
+    expect(st.form).toEqual({ kind: 'chart', text: 'Dm7 | G7 | Cmaj7 | Cmaj7 | Dm7 | G7 | Cmaj7 | Cmaj7' });
+    expect(st.name.en && st.name.he).toBeTruthy();
+    expect(ladderOf(5).map((x) => x.stage.code)).toEqual(['5a', '5b', '5c', '5d', '5q', '5u', '5e']);
+    expect(stepInfo('k-istage-59')?.sub).toBe('lines');
+    expect(stepInfo('k-istage-59')?.tier).toBe(5);
+  });
+  it('asks a lighter Harris share than the card\'s own 85 % from L6 (an app choice, 75 %)', () => {
+    expect(RULE_CARDS.harris.pass).toBe(0.85);
+    expect(STAGES[i5e].cardPass).toEqual({ harris: 0.75 });
+    for (const code of ['6a', '6e', '7a', '7d', '7f', '8a', 'v8']) expect(STAGES[idx(code)].cardPass, code).toBeUndefined();
+    expect(cardKept('harris', { ok: 8, total: 10 }, { harris: 0.75 })).toBe(true);
+    expect(cardKept('harris', { ok: 8, total: 10 })).toBe(false);
+    expect(cardKept('harris', { ok: 7, total: 10 }, { harris: 0.75 })).toBe(false);
+  });
+  it('no modes, no scale names, no blue notes, no subs in any key: the chord tones and the steps between them', () => {
+    for (let key = 0; key < 12; key++)
+      for (const salt of ['a', 'b', 'c']) {
+        const d = genImprovStage(spec(i5e, key, false, salt));
+        const g = d.goal.stage!;
+        expect(g.level).toBe(5);
+        expect(g.scales.every((x) => x.mode === ''), `key ${key}`).toBe(true);
+        expect(stageScaleLine(g, 'en')).toEqual([]);
+        expect(stageScaleLine(g, 'he')).toEqual([]);
+        // the chart is the plain ii–V–I in the key (no substitution; the held I is one span a bar), two choruses of 8 bars
+        const roots = d.goal.improv!.spans.map((x) => ((x.root - key) % 12 + 12) % 12);
+        expect(roots).toEqual([2, 7, 0, 0, 2, 7, 0, 0, 2, 7, 0, 0, 2, 7, 0, 0]);
+        // no blue note: the shown notes are the chord's own scale (a major ii–V–I has no ♭3 / ♭5 of the key)
+        for (const x of g.scales) expect(x.pcs.includes(((key + 3) % 12)) && x.root === key, `key ${key} ${x.sym}`).toBe(false);
+        expect(d.goal.improv!.pass).toEqual({ harris: 0.75 });
+        expect(d.goal.improv!.cards).toEqual(['harris']);
+      }
+  });
+  it('a take that keeps the Harris rules 75–85 % of the time passes the card on 5e, and the same take fails it at the card\'s own share', () => {
+    const bpm = 100;
+    const d = genImprovStage(spec(i5e, 0, false, 'share'));
+    const base = goodLine(d, bpm, { swing: true });
+    // break offbeats one by one (a tritone leap off the beat: not a chord tone, not a step into the next) until the share
+    // of kept notes sits between 75 % and 85 %
+    let found = false;
+    for (let k = 1; k < base.length && !found; k++) {
+      let n = 0;
+      const played = base.map((p, j) => (j % 2 === 1 && n++ < k ? { ...p, pitch: p.pitch + 6 } : p));
+      const c = improvChecks(d, bpm, played).find((x) => x.card === 'harris')!;
+      const share = c.ok / c.total;
+      if (share >= 0.75 && share < 0.85) {
+        found = true;
+        expect(c.pass).toBe(true);
+        const plain = { ...d, goal: { ...d.goal, improv: { ...d.goal.improv!, pass: undefined } } };
+        expect(improvChecks(plain, bpm, played).find((x) => x.card === 'harris')!.pass).toBe(false);
+      }
+    }
+    expect(found).toBe(true);
+  });
+  it('the path rates 5e last of L5 (after 5u, before 6a)', () => {
+    const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
+    expect(STAGE_PLACEMENT['k-istage-59']).toBe(d('5e'));
+    expect(d('5e')).toBeGreaterThan(d('5u'));
+    expect(d('5e')).toBeLessThan(d('6a'));
+  });
+});
+
+describe('B9 / B12: the level test places the stages one level below the lines step', () => {
+  const fam = improvStageFamily();
+  const proven = (start: number) => new Set([...testedLevelIds(fam.levels, start, techDifficulty)].map((id) => STAGES[stageOfStep(id)!.i].code));
+  it('a T7–T8 lines step (35) proves every L0–L5 lines stage, 5e included, and 6a, 6b; never 6c or a stage above L6', () => {
+    const p = proven(35);
+    for (const s of STAGES) if (s.sub === 'lines' && s.level <= 5) expect(p.has(s.code), s.code).toBe(true);
+    expect(p.has('6a') && p.has('6b')).toBe(true);
+    expect(p.has('6c')).toBe(false);
+    for (const s of STAGES) if (s.level >= 7 || s.sub === 'vocabulary') expect(p.has(s.code), s.code).toBe(false);
+  });
+  it('a T6 step (27) leaves all of L5 open, 5e too; a T5 step (21) leaves L4 open', () => {
+    const p6 = proven(27);
+    for (const s of STAGES) if (s.sub === 'lines') expect(p6.has(s.code), s.code).toBe(s.level <= 4);
+    const p5 = proven(21);
+    for (const s of STAGES) if (s.sub === 'lines') expect(p5.has(s.code), s.code).toBe(s.level <= 3);
   });
 });

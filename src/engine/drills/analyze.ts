@@ -12,7 +12,7 @@ import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
 import { analyzeFreeCompTake } from './freeCompAnalyze';
 import { analyzePhraseTake } from './phraseGrade';
 import { RULE_NAME, ruleCheck } from '../improvRules';
-import { RULE_CARDS, TARGET_CARDS, cardKept, changeLandings, targetPcs, type CNote } from '../ruleCards';
+import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
 import { analyzeTouch, measureSwing, pianoTouch, swingBand } from './touch';
 import { micTouchGoal, type EnvFrame } from './micTouch';
@@ -451,7 +451,7 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
       out.push({ card, ok: 0, total: 1, pass: false });
       continue;
     }
-    const pass = RULE_CARDS[card] ? cardKept(card, c) : c.ok / c.total >= 0.8 - 1e-9;
+    const pass = RULE_CARDS[card] ? cardKept(card, c, g.pass) : c.ok / c.total >= 0.8 - 1e-9;
     // Slice 8: where the card broke, by bar (the chart's corner tabs).
     const bars = c.miss?.length ? [...new Set(c.miss.map((b) => Math.floor(b / ctx.meter + 1e-6)))].sort((a, b) => a - b) : undefined;
     out.push({ card, ok: c.ok, total: c.total, pass, ...(bars ? { bars } : {}) });
@@ -1338,7 +1338,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const improv = improvChecks(drill, bpm, played0);
   for (const c of improv) {
     if (c.pass) continue;
-    const need = RULE_CARDS[c.card]?.pass ?? 0.8;
+    const need = cardNeed(c.card, drill.goal.improv?.pass);
     const share = c.total ? c.ok / c.total : 0;
     const nm = (RULE_NAME as Record<string, { en: string; he: string }>)[c.card] ?? { en: c.card, he: c.card };
     F.push({

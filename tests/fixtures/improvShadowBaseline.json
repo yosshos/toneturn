@@ -3144,6 +3144,8 @@
   "v": "not",
   "why": "9 wrong",
   "f": [
+   "In the scales: 75% of your line (most over F7), aim 85%. Stay in the scale shown over each chord",
+   "Strong beats: 6 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩128, the click ♩120. Lock to the click"
   ]
@@ -3174,7 +3176,7 @@
   "v": "not",
   "why": "9 wrong",
   "f": [
-   "Strong beats: 4 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
+   "Strong beats: 1 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩128, the click ♩120. Lock to the click"
   ]
@@ -4967,6 +4969,70 @@
    "Strong beats: 21 of 43 chord tones, aim 22. Land a chord tone on each strong beat",
    "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩171, the click ♩160. Lock to the click"
+  ]
+ },
+ "5e@0|good": {
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
+  "f": []
+ },
+ "5e@0|sparse": {
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
+  "f": []
+ },
+ "5e@0|wrong": {
+  "v": "not",
+  "why": "Strong beats: 0 of 32 chord tones, aim 16. Land a chord tone on each strong beat",
+  "f": [
+   "Strong beats: 0 of 32 chord tones, aim 16. Land a chord tone on each strong beat"
+  ]
+ },
+ "5e@0|skip": {
+  "v": "not",
+  "why": "Gaps: 2 bars under 2 notes. Keep the line going in every bar",
+  "f": [
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar"
+  ]
+ },
+ "5e@0|rush": {
+  "v": "not",
+  "why": "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
+  "f": [
+   "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩107, the click ♩100. Lock to the click"
+  ]
+ },
+ "5e@7|good": {
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
+  "f": []
+ },
+ "5e@7|sparse": {
+  "v": "clean",
+  "why": "Clean at ♩ = 100",
+  "f": []
+ },
+ "5e@7|wrong": {
+  "v": "not",
+  "why": "Strong beats: 0 of 32 chord tones, aim 16. Land a chord tone on each strong beat",
+  "f": [
+   "Strong beats: 0 of 32 chord tones, aim 16. Land a chord tone on each strong beat"
+  ]
+ },
+ "5e@7|skip": {
+  "v": "not",
+  "why": "Gaps: 2 bars under 2 notes. Keep the line going in every bar",
+  "f": [
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar"
+  ]
+ },
+ "5e@7|rush": {
+  "v": "not",
+  "why": "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
+  "f": [
+   "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩107, the click ♩100. Lock to the click"
   ]
  }
 }

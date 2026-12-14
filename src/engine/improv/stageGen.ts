@@ -642,7 +642,7 @@ export function genImprovStage(s: DrillSpec): Drill {
       hands: false,
       ...(lhPart.sets.length ? { chordSets: lhPart.sets } : {}),
       ...(free ? { free: { windows, scale: scales.map((x) => ({ from: x.at, to: x.at + x.beats, pcs: x.pcs })), minPerBar: st.minPerBar, model: [] } } : {}),
-      improv: { cards, spans },
+      improv: { cards, spans, ...(st.cardPass ? { pass: { ...st.cardPass } } : {}) },
       ...(st.playRest ? { playRest: { play: st.playRest[0], rest: st.playRest[1] } } : {}),
       ...phrase,
       stage,
