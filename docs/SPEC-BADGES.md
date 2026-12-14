@@ -1,8 +1,8 @@
-# Badges: 70 measured definitions, one shelf, one quiet moment (v13.9, 2026-12-01)
+# Badges: 78 measured definitions, one shelf, one quiet moment (v14, 2026-12-14)
 
-Doc status: canonical — badges (70 definitions), the records strip (the only personal-records surface) and the unlock moment; v13.3 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32; v13.4–v13.7 fix its review rounds (v13.7 CLEAN, round 14) and add SOCIAL A-SOC-B-1; v13.8 is a minor pass; v13.9 applies the owner's 2026-12-01 streak rule (2026-12-01)
+Doc status: canonical — badges (70 definitions), the records strip (the only personal-records surface) and the unlock moment; v13.3 applied the pending amendments of PM v12, SPEC-LEVEL-TEST, SPEC-SOCIAL and TV v32; v13.4–v13.7 fix its review rounds (v13.7 CLEAN, round 14) and add SOCIAL A-SOC-B-1; v13.8 is a minor pass; v13.9 applies the owner's 2026-12-01 streak rule; v14 adds the owner's 2026-12-14 badges (D09–D11, F22–F25), one evidence id = one event and the device-local card queue (§12) (2026-12-14)
 
-**Status.** v13.9: **owner decision 2026-12-01** (no review round needed): a level test and a practice-log entry keep the streak, so `streakDays` (P01, P02, P04's day set, F20, F21, Longest streak) counts every row but `reward`; the log pays no XP; §0.23. v13.8 was a minor pass on v13.7, which review round 14 found **CLEAN** (docs/REVIEW-BADGES-round14.md, minors 1–3: A-PM-3 step 4 and B12 key on `extra?.test`, line references, the header); nothing structural changed; §0.22. v13.7 was v13.6 plus review round 4's fixes (docs/REVIEW-DA-BADGES-round4.md finding 6 and minors 7–9: D08 stays on the 39 static licks, the test skip reads the take's flag, three wording slips); §0.21. v13.6 was v13.5 plus review round 3's fixes (docs/REVIEW-DA-BADGES-round3.md finding 5 and minors 4, 6, 7: the `lickClosedAt` stamp survives the lick screen's own copy, test takes skip it, the item→lick index); §0.20. v13.5 was v13.4 plus review round 2's fixes (docs/REVIEW-DA-BADGES-round2.md finding 3 and minor 10: `lickClosedAt` written in `recordDrillNow` and re-checked after `mergeItems`; the backfill caveat) and re-pins; §0.19. v13.4 was v13.3 plus the review fixes of docs/REVIEW-DA-BADGES-2026-11-30.md (finding 3 and minor 9–11: the closed-lick rule in §1.1 with a set-once `lickClosedAt`) and SOCIAL v2.2's A-SOC-B-1 (pinned firsts are effort class); §0.18. v13.3 was v13.2 plus the amendments other specs addressed to it (§0.17): SPEC-LEVEL-TEST v2.5 A-LT-B-1 / A-LT-B-2, SPEC-SOCIAL v2.1 §9.3, the owner's zoom-out decisions P3 and M3 (docs/ZOOMOUT-PLAN-2026-11-30.md) and TV's P04-per-course relay; nothing structural changed. v13.2 was v13.1 plus one owner decision (2026-11-30, D18: a finished level test pays a fixed 20 XP through an XP-only row, at most once per course in 30 days; §0.16). v13.1 was a minor-note pass on v13 (`e4f321ad`), which review round 13 found **CLEAN** (docs/REVIEW-BADGES-round13.md, minor notes 1–8; m3 is TV's and is relayed). Nothing structural changed. v13 answered review round 12 (docs/REVIEW-BADGES-round12.md: NOT CLEAN, blockers R1 (S02 credited the rating placement) and R2 (the `bound` retry could not land), minor notes 1–9), taking the reviewer's fixes, and adopts SPEC-TEACHER-VIEW v22's streak and session-tally rules by pointer. **SPEC-TEACHER-VIEW §4.2 / §4.2.1 (v22, `bb881841`) stays the canonical home of the shared data-layer mechanisms**; this spec gives one-line pointers plus what badges add, and A-PM-3 holds only its badge-specific steps, to which PM points. Changelogs §0.3 (v1 → v2) to §0.15 (v13 → v13.1), in order. Spec only. The coordinator committed v2 `62eb9477`, v3 `ce6091ba`, v4 `273d3a15`, v5 `0a20bc12`, v6 `dc23656c`, v7 `605a3f6a`, v8 `fffaf990`, v9 `3d162874`, v10 `af1d0ba8`, v11 `7c5af77e` and v12 `f05ed7ab`; v13 is `e4f321ad`; v13.1 to v13.7 are committed, v13.7 in `c0618d37`; v13.8 is in the working tree.
+**Status.** v14: **owner decision 2026-12-14** (O6): seven badges join existing families, D09 Combinations, D10 Rule Plus, D11 Expression Range, F22 New Expression (per axis), F23 Slow and Steady, F24 First Variant, F25 Swing Feel Study, read from the one combination record engine (VAR, VL, LBC), with a single clean take for I–III and firsts and VL mastery for Combinations IV, one event per evidence id (D22) and a device-local card queue (D21); the pacing model rerun keeps T1–T5 (§12.5); 2 owner questions with defaults (§12.10); §12, §0.24. v13.9: **owner decision 2026-12-01** (no review round needed): a level test and a practice-log entry keep the streak, so `streakDays` (P01, P02, P04's day set, F20, F21, Longest streak) counts every row but `reward`; the log pays no XP; §0.23. v13.8 was a minor pass on v13.7, which review round 14 found **CLEAN** (docs/REVIEW-BADGES-round14.md, minors 1–3: A-PM-3 step 4 and B12 key on `extra?.test`, line references, the header); nothing structural changed; §0.22. v13.7 was v13.6 plus review round 4's fixes (docs/REVIEW-DA-BADGES-round4.md finding 6 and minors 7–9: D08 stays on the 39 static licks, the test skip reads the take's flag, three wording slips); §0.21. v13.6 was v13.5 plus review round 3's fixes (docs/REVIEW-DA-BADGES-round3.md finding 5 and minors 4, 6, 7: the `lickClosedAt` stamp survives the lick screen's own copy, test takes skip it, the item→lick index); §0.20. v13.5 was v13.4 plus review round 2's fixes (docs/REVIEW-DA-BADGES-round2.md finding 3 and minor 10: `lickClosedAt` written in `recordDrillNow` and re-checked after `mergeItems`; the backfill caveat) and re-pins; §0.19. v13.4 was v13.3 plus the review fixes of docs/REVIEW-DA-BADGES-2026-11-30.md (finding 3 and minor 9–11: the closed-lick rule in §1.1 with a set-once `lickClosedAt`) and SOCIAL v2.2's A-SOC-B-1 (pinned firsts are effort class); §0.18. v13.3 was v13.2 plus the amendments other specs addressed to it (§0.17): SPEC-LEVEL-TEST v2.5 A-LT-B-1 / A-LT-B-2, SPEC-SOCIAL v2.1 §9.3, the owner's zoom-out decisions P3 and M3 (docs/ZOOMOUT-PLAN-2026-11-30.md) and TV's P04-per-course relay; nothing structural changed. v13.2 was v13.1 plus one owner decision (2026-11-30, D18: a finished level test pays a fixed 20 XP through an XP-only row, at most once per course in 30 days; §0.16). v13.1 was a minor-note pass on v13 (`e4f321ad`), which review round 13 found **CLEAN** (docs/REVIEW-BADGES-round13.md, minor notes 1–8; m3 is TV's and is relayed). Nothing structural changed. v13 answered review round 12 (docs/REVIEW-BADGES-round12.md: NOT CLEAN, blockers R1 (S02 credited the rating placement) and R2 (the `bound` retry could not land), minor notes 1–9), taking the reviewer's fixes, and adopts SPEC-TEACHER-VIEW v22's streak and session-tally rules by pointer. **SPEC-TEACHER-VIEW §4.2 / §4.2.1 (v22, `bb881841`) stays the canonical home of the shared data-layer mechanisms**; this spec gives one-line pointers plus what badges add, and A-PM-3 holds only its badge-specific steps, to which PM points. Changelogs §0.3 (v1 → v2) to §0.15 (v13 → v13.1), in order. Spec only. The coordinator committed v2 `62eb9477`, v3 `ce6091ba`, v4 `273d3a15`, v5 `0a20bc12`, v6 `dc23656c`, v7 `605a3f6a`, v8 `fffaf990`, v9 `3d162874`, v10 `af1d0ba8`, v11 `7c5af77e` and v12 `f05ed7ab`; v13 is `e4f321ad`; v13.1 to v13.7 are committed, v13.7 in `c0618d37`; v13.8 is in the working tree.
 
 **Verified against HEAD `c2484f1f`** (branch `redesign-v2`, v13.8; v13 is `e4f321ad`). Since `1c82cbd4`, `src/` and `supabase/` changed only in two league-name migrations: `715edc74` (`20261221000000_toneturn_league_names`, with tests/boardNames.test.ts) and `d0590c4a` (`20261230000000_toneturn_league_unknown_age`). **Both change display names only** (the name expressions in `toneturn_league` and the friends boards); no tier, cohort or other value S02 or any badge reads moves.
 - Since `bbe70eec`, `src/` and `supabase/` changed only in `1c82cbd4` (0.150.3: the paged results download and `DRILL_PREFIX.keys = !/^(g|b|d|v)-/`, both now committed) and the live `lesson_id` migration `20261220000000_toneturn_lesson_id_prefixes.sql` (the CHECK accepts `tech:` / `log:` prefixes). After `1c82cbd4`, only the two league-name migrations above touch `supabase/`; the rest is docs.
@@ -84,6 +84,7 @@ Doc status: canonical — badges (70 definitions), the records strip (the only p
 | O2 | Badges pay no XP | §2.1 |
 | O3 | Firsts hidden until earned; a milestone appears in "Next up" once started; Levels are previewed in the area rows | §1, §5 |
 | O4 | Persistence: steady weeks and hours first; streak 7 · 30 · 100 · 365; a hidden "Back at it" | §1.3 P, F21 |
+| O6 | **Badges of 2026-12-14** (owner): Combinations I–IV, Rule plus I–III, Expression range (3 · 5 · 8 · 10 axes, set by the owner over B11's 0.6 rule) with a quiet first per axis, and the firsts ♩40 steady, first variant, swing feel on a classical piece; no XP, I–IV pips, no zeros, firsts hidden, one quiet moment a session | §12 |
 | O5 | **"New skills" badges** (owner's request, AB §0; AB §4 L family row 1, "an area's First steps (the 'new skill' moment)") | §1.3 L01 |
 
 ### 0.2 Decisions this spec makes (UI and measurement; memory: ui-judgment)
@@ -102,7 +103,7 @@ Doc status: canonical — badges (70 definitions), the records strip (the only p
 | D10 | No metals, no "Master". A tier is shown as I · II · III · IV pips, never by colour alone | PM D4 |
 | D11 | **The pacing unit is an event.** All badges earned in one evaluation from one `LevelUp` (a jump), or several tiers of one definition at once, count as 1. **AB's bands are applied to non-Level events.** Level events (L01–L03) are reported beside them, not inside them (§7.1) | Levels are 1:1 with measured progress (PM §2). Each level and each First steps is an owner-requested badge. The learner-visible cadence is held by D2's one card per session |
 | D12 | **S02 League is accepted as an effort badge**, like the P family. B3 allows its XP-derived source by name | R8 |
-| D13 | **Every tier is reachable.** Every tiered definition declares a **value type** and a `supply()`.<br>• A **`count`** def has every tier ≤ 0.6 × supply on each course it is offered on; tiers above that are dropped there.<br>• An **`ordinal`** def (a level, stage, ratio or measured quantity) has its top tier ≤ the maximum reachable value.<br>**The one `'unbounded'` list** (stated here, in §1.3 and in B11, identically) holds `count` defs only: P01–P05 (days and time), S01, S03, S04, S05 (social), E06 (weekly), D04 (own phrases), R03 (own pieces), E01 on Ear (cold trials), B01 on Ear (cold trials), E02 on keys (the daily seeded piano dose). B11 fails on anything else | R4 (round 1), R2 (rounds 2–3) |
+| D13 | **Every tier is reachable.** Every tiered definition declares a **value type** and a `supply()`.<br>• A **`count`** def has every tier ≤ 0.6 × supply on each course it is offered on; tiers above that are dropped there.<br>• An **`ordinal`** def (a level, stage, ratio or measured quantity) has its top tier ≤ the maximum reachable value.<br>**The one `'unbounded'` list** (stated here, in §1.3 and in B11, identically) holds `count` defs only: P01–P05 (days and time), S01, S03, S04, S05 (social), E06 (weekly), D04 (own phrases), R03 (own pieces), E01 on Ear (cold trials), B01 on Ear (cold trials), E02 on keys (the daily seeded piano dose). B11 fails on anything else. **v14:** D11 Expression Range is the one owner-set exception, checked by strict reachability (§12.7) | R4 (round 1), R2 (rounds 2–3) |
 | D14 | **"By heart" is measured.** R03 counts a whole piece played clean from memory in a measured run. The hand-ticked memo checklist (practiceMethod.ts:259–272, device-local `tt.tuneMemo.v1`) never counts; it stays a study aid. D02 drops its piece rung. The count stays 70 | R3 (round 2) |
 | D15 | **The card names up to two more of the session's badges** ("Also: …"). F04 and F05 (the owner's examples) rank with L01, ahead of the rest of F | R5 (round 2) |
 | D19 | **Accepted losses, no recovery** (main session, round 6; no users): a drill run ended by a crash, close or reload writes no row (its XP stays in `openTakeXp`), and an instrument level test interrupted by a reload or close writes no row (the course keeps offering it). **Normative in SPEC-TEACHER-VIEW §4.2**: the session run (TV §4.2.1: `endRun()` and `detachRun()`, keyed on the route left, with `onHashRoute`'s hash resolution and `TOOL_ROUTES` detours; `detachRun()` is the own-exit primitive) writes and clears every in-app practice exit, and the unmount `onTestEnd` (step 5) every in-app test exit. Badges add: the streak and the P badges still agree after a lost run, because both read `streakDays`, whose `stats.days` marks the takes set | Simplicity. v5–v6's recovery machinery (tally, Web Locks, `pagehide`, bfcache) cost more than it bought once `streakDays` made the two streaks one |
@@ -110,6 +111,9 @@ Doc status: canonical — badges (70 definitions), the records strip (the only p
 | D17 | **Badges read only data that syncs.** The badge context reads:<br>• **result rows**: all of them, through the **paged download** (`syncProgress`, cloud.ts, `RESULT_PAGE` 500), so the rebuild sees every server row;<br>• fields `applyResult` derives from rows (`resultDays`, `resultAreas`, `firstRow`, `finePitch`, `lessons`), complete over every row the server holds or the device still keeps (rows are kept until confirmed: SPEC-TEACHER-VIEW §4.2, TV v20; §1.1);<br>• **streak days** from `streakDays` (normative in SPEC-TEACHER-VIEW §4.2), which the visible streak also calls, so the two never disagree. Its device-dependent inputs are stated in §1.1, not hidden;<br>• drill items (drillSync, drillMerge.ts; at most 5,000 rows per player);<br>• synced settings (`courseStart`, `improvBest`, `lickBook`, `pathFacts`, `purchases`, `dailyMinutes`, `assignDone`, `classLessons`);<br>• the friends list with each friendship's date (`toneturn_friends()` `since`, §2.3 migration);<br>• **`badgeFacts`**, a new table of its own (`toneturn_badge_facts`, merged per key on the server, §2.3), for the measured facts that today live only on one device; select-only for its owner, written only through its RPC.<br>`statsDays`, `counts`, `sessions`, `vocal`, `gameTiers`, `pitchMemory` and a row's local `course` are never read directly (§2.3) | R4 (round 3), R1 / R2 / R5 (round 4) |
 | D18 | **A finished level test pays a fixed 20 XP, at most once per course in any 30 days** (owner, 2026-11-30, replacing "a level test pays no XP"). The amount never depends on the number of answers or takes.<br>• **The award is its own XP-only row**, never the test row: lesson **`test-xp`** (added to `XP_ONLY_IDS`, engine/xpOnly.ts:7, so TV's `reward` kind matches it, as `xp-carry`), session **`testxp-<course>-<yyyymmdd>`** (the local day the test finished; it never matches `testOf` or `techOf`), `xp` 20, `total` 1 (inside the server's `xp ≤ 20 × total`), no `items`, no `durationMs`.<br>• **Only a complete test with ≥ 1 take pays** (Ear: ≥ 1 non-skipped answer; A-LT-B-2): an instrument test whose `onTestEnd` has `complete` (A-PM-3 step 5), a finished Find my level, and a VoiceLevelTest that reached its `onDone`. An abandoned (`a`) test, a test with 0 takes and an Ear test with every answer skipped pay nothing.<br>• **The 30-day window is read from `lastTestXpAt[course]`** (an ISO `completedAt` that `applyResult` derives from the synced `test-xp` rows, class `'rebuilt'`, beside `testsAt[course]` for `test` rows; SPEC-LEVEL-TEST §5.3, TV A-LT-TV-2): the writer pays only when it is absent or ≥ 30 days old. It survives the 100-row `history` trim. The deterministic id still makes a same-day retry or a second device on the same day idempotent (the server's unique `(user_id, session_id)`); two devices finishing tests on different days inside one window before either syncs can both pay, an accepted edge (no users).<br>• **Still not practice:** the test row stays `xp` 0 and kind `test`; the award row is kind `reward`, so neither gives a practice day, measured minutes, a session or a non-streak badge (`practiceResults`, `resultDays`, `resultAreas` and `firstRow` exclude both; `streakDays` excludes `reward`, D20). **Owner 2026-12-01:** the `test` row itself makes a streak day (TV §4.2); the award row never does. League `week_xp` counts the 20 XP | A test places; a small fixed reward for finishing one, capped so it cannot be farmed. Recorded as an owner decision |
 | D20 | **The companion reward row is not practice.** Normative in SPEC-TEACHER-VIEW §0.5 and §4.2 3c: XP over a row's cap goes into companion rows with lesson id **`xp-carry`** (in `XP_ONLY_IDS`, so TV's `reward` kind matches it) and session ids **`xpc-<main sessionId>-<i>`**; an excess over 1,000 XP is **split into several `xp-carry` rows** (`i` = 0, 1, …), each within the row cap, with **no `items` and no `durationMs`**. Badges add: `reward` is excluded from `practiceResults`, `resultDays`, `streakDays`, `resultAreas` and `firstRow` (§1.1), so P03, P04, P05 and F01 never count it. **B10's** fixture list holds a companion row | Keeps XP totals equal on every device without inventing practice |
+| D21 | **A device-local card queue** (§12.6): the session's leftover local candidates wait (cap 3, 14 days) for a later session with no card of its own; the shelf never waits | Owner 2026-12-14: one quiet unlock a session, nothing lost; fresh evidence still wins |
+| D22 | **One evidence id, one event** (§12.5): badges crossed by the same take, row or fact are one pacing event and one card | Extends D11; without it T3 reached 8 (§12.5) |
+| D23 | **A single clean (conjunctive) take for Combinations I–III, Rule Plus and every first; VL §5.4 mastery for Combinations IV** (§12.2) | Mastery already means ratio ≈ 1, which is IV; one record, no new counter |
 
 ### 0.3 Changelog v1 → v2 (review round 1)
 
@@ -459,6 +463,16 @@ Doc status: canonical — badges (70 definitions), the records strip (the only p
 |---|---|---|
 | Owner 2026-12-01 | **The streak row rule is "every row but `reward`"** (TV v32.5 §4.2, `countsForStreak`): a level test (`test`) and a practice-log entry (`self`) make streak days, so they feed P01, P02, F20, F21, P04's day set and the Longest-streak record. A test still gives no practice XP per take, no measured minutes, no session stats, no review and no other badge counter (`resultDays`, `resultAreas`, `firstRow`, `finePitch` stay skipped); its 20 XP stays D18's `test-xp` row. A practice-log entry pays **no XP** (was up to 20 a day) and its minutes stay off-app | D8, D18, §1.1, §2.4, §3.5 B6, §10 A-PM-3 0b |
 
+### 0.24 Changelog v13.9 → v14 (owner decision 2026-12-14)
+
+| Item | Fix | Where |
+|---|---|---|
+| O6 | D09 Combinations, D10 Rule Plus, D11 Expression Range (family D) and F22–F25 (family F) defined on the combination records of SPEC-VARIATIONS v2, SPEC-VARIATION-LOAD and SPEC-LEVELS-BY-COMBINATION; the catalogue is 78 (it was 71 in code: P06 Steady Piece, badgeCatalog.ts:500, still has no §1.3 row) | §12.1–§12.3 |
+| D21–D23 | the card queue, one evidence id = one event, single take vs mastery | §0.2, §12.2, §12.5, §12.6 |
+| Pacing | the §7.3 model rerun with the 7 definitions: T3 within tolerance only with D22; new harness rows T6 (queue) and T7 (D22) | §12.5 |
+| B11 | D11 is the one owner-set exception to the 0.6 rule, checked by strict reachability per input | §12.7 |
+| Amendments | A-VL-B-1 (`masteredAt`), A-VAR-B-1 (`con` suffix), A-VAR-B-2 (fully measured takes only), A-LBC-B-1 (`pv:` is a drill item), A-B8-B-1 ("70 stay 70") | §12.9 |
+
 ---
 
 ## 1. The catalogue as data
@@ -589,6 +603,8 @@ export interface BadgeDef {
 
 #### F · Firsts (21; hidden; single; `feed: 'never'`)
 
+v14: F22–F25 are defined in §12.3.
+
 | id | en / he | Courses | Trigger | Fact (en) |
 |---|---|---|---|---|
 | F01 | First Session / אימון ראשון | instance per course | `firstWinCourses(settings.courseStart)` includes c (courseStart.ts:565), or **`progress.firstRow[c]`** exists (§1.1: the earliest non-`test`, non-`self`, non-`reward` row per `rowCourse`, rebuilt from every row, so it never depends on the 100-row window; never the local `course` field). The date is the **earlier** of `firstRow[c].at` and `courseStart[c].tasteDoneAt` (written by `markTasteDone`, courseStart.ts:112), so every device picks the same one. The card evidence is `row:<id>` when `firstRow` gives the date; **an F01 dated by `tasteDoneAt` never cards** (it has no evidence id, and `set:` does not list `courseStart`), and gets the dot only. **A level test alone gives no F01** | "{course} · {date}" |
@@ -645,6 +661,8 @@ export interface BadgeDef {
 | T05 | Rudiment Speed / מהירות רודימנטים | drums | `badgeFacts.rushBpm` (max), mirrored from `counts.rushBpm` (progress.ts:1206). `ordinal`; Rush rounds step up without a cap (rudimentRush.ts:170) | ♩100 · 120 · 140 | "♩{bpm} · {date}" |
 
 #### D · Depth (8)
+
+v14: D09–D11 are defined in §12.3.
 
 | id | en / he | Courses | Trigger | Tiers | Fact |
 |---|---|---|---|---|---|
@@ -1311,7 +1329,7 @@ The detail sheet shows the earned tiers with their dates, and the next tier's `r
 | **Priority** (D15) | **F04, F05** (the owner's named firsts, once each) > **L01** (recurs per area) > the rest of F > D / T > C / R / E / B / V / K > **P02, P03, P01, P04, P05** (O4 order) > S. Ties: earlier evidence first. G02 never gets a card |
 | A level-up moment is due (PM §6.11) | It leads. **One combined "Also" line** for the level-up card: first PM §6.11's extra level-ups, then the session's badges by priority, **at most 2 names in all**, on one line at 320 px. E.g. "Also: Time · Level 2 · Hands together" / "וגם: Time · רמה 2 · ידיים יחד". Level badges are already the card's content |
 | Otherwise | One `BadgeCard` for the highest candidate (§2.2). Its "Also" line names **up to two more** candidates by priority, e.g. card "Technique · First steps", line "Also: Hands together · Time · First steps". An "Also" name is plain text, one line at 320 px; a third name never squeezes in |
-| The rest | The SessionEnd line "+2 badges on the shelf" / "‏2 תגים חדשים על המדף", plus the "new" dot. No toast. Beyond the card and its "Also" line, firsts go only to the shelf. That is the week-1 lever T3 relies on (§7.1) |
+| The rest | The SessionEnd line "+2 badges on the shelf" / "‏2 תגים חדשים על המדף", plus the "new" dot. No toast. Beyond the card and its "Also" line, firsts go only to the shelf. That is the week-1 lever T3 relies on (§7.1). **v14:** this device's leftover candidates also wait in the card queue (§12.6, D21) |
 | `settings.cleanView` (App.tsx:1806) | Suppresses the card and the SessionEnd badge line. The shelf still updates |
 
 ### 6.3 The card (`BadgeCard` in `UnlockHost`)
@@ -1376,7 +1394,7 @@ The host and the budget are shared. A jump gives one moment and all its level ba
 | T4 | no week in weeks 1–6 without an event (any family) for **non-placed** learners practising ≥ 3 days, in ≥ 90 % of runs. **The placed persona runs in report mode with the narrow rule** (only weeks before its first measured level-up are exempt), and is never in fail mode. **Stated honestly:** in the model, placed learners on **voice, Ear, bass and drums** have an empty week in weeks 2–6 in every run (keys and guitar in none). Their measured jumps land in week 1, and the next level and the next firsts are weeks away. No source is added to fill those weeks: a badge made to fill an empty week would be the engagement-contingent reward R2 removed |
 | T5 | every tier reachable (B11), hard |
 
-The old H3 / H4 (queue waits) are retired with the queue.
+The old H3 / H4 (queue waits) are retired with the queue. v14's card queue (§12.6, D21) holds no badge back from the shelf; it is checked by T6 and D22 by T7 (§12.5).
 
 **Cards the learner sees in week 1:** at most one per session (T1). In the model that is about 1 a practice day for every persona, which is AB's "about 1 per practice day" as experienced.
 
@@ -1653,3 +1671,195 @@ The v2 lever "raise F08 / T02" is deleted: F08 is a single first, and T02 cannot
 - **R1:** the owner asked for "new skills" (AB §0) and approved AB's L family, which had it, so L01 is restored without a question.
 - **R3:** R03 keeps its place in the 70 through a measured run (D14), so O1's count holds and nothing has to be put to the owner.
 - **The rest:** UI and measurement details (D1–D16), thresholds from supply (B11) and the harness (§7).
+
+---
+
+## 12. Badges approved 2026-12-14 (v14)
+
+**Owner decision 2026-12-14 (O6).** Seven definitions join, all inside existing families:
+- **tiered, family D:** D09 Combinations, D10 Rule Plus and D11 Expression Range;
+- **hidden firsts, family F:** F22 New Expression (one instance per axis), F23 Slow and Steady, F24 First Variant and F25 Swing Feel Study.
+
+The catalogue goes from 71 to **78** (70 + P06 Steady Piece, built 2026-12-05 at badgeCatalog.ts:500 with no row in §1.3 yet, + 7).
+
+Every existing rule applies unchanged:
+- no XP (O2, B8);
+- tiers I–IV as pips, with no metal word (D10, B1);
+- no "x / y" text (B2);
+- firsts are hidden until earned (O3, B7);
+- one card per session (§6.2), now with the queue of §12.6;
+- names are plain, at most 3 words and 22 characters (D9, B5).
+
+**Ids.** Badge ids D09–D11 are definition ids (two digits). D1–D23 are decisions. To keep them apart, this section always writes a badge with its name ("D10 Rule Plus").
+
+### 12.1 One record engine: what the triggers read
+
+No new counter. Every trigger reads a record that an approved spec already defines, through the badge item views (§1.1, B3).
+
+| Record | Defined in | Fields read |
+|---|---|---|
+| **Combination item:** a drill item whose id carries `:x-<axis>-<value>` suffixes (VAR §8.1), with its own tempo record (VL §5) | SPEC-VARIATIONS v2 §8.1, §5.1; SPEC-VARIATION-LOAD §5 | `firstClean.at` (set-once, §1.1); **`masteredAt`**, the date of VL §5.4's mastered flag (set-once, A-VL-B-1); the suffixes (its axes) |
+| **Improvisation constraint item:** a stage take's rule plus axes, with its own tempo record (VL §11.1, "Improvisation stages") | SPEC-VARIATION-LOAD §4.1, §11.1 | the same fields; the main rule is the suffix `:x-con-<ruleId>` (A-VAR-B-1) |
+| **Piece variant record** `pv:<piece>#<section>:x-…` | SPEC-LEVELS-BY-COMBINATION §6.7 | the same fields (A-LBC-B-1: a `pv:` record is a drill item of the one engine, synced by drillSync, merged by `mergeItem`) |
+| **Slow item** `…:x-slow-<bpm>` | SPEC-VARIATION-LOAD §9.2, §9.6 | `firstClean.at`; the bpm in the suffix |
+| **Beyond-zone combination record** `combo: { axes, tempoRatio }` | SPEC-LEVELS-BY-COMBINATION §13a; SPEC-BEYOND-L8 §2.0 | read by the records strip only (§4); no badge reads it, so the badge and the record never disagree on the date. Both come from the same item records |
+
+**What "clean" means: the conjunctive multi-axis pass** (LBC §6A.2 R7; VAR §5.1). A take is clean for its combination only when **the notes ∧ the tempo and timing ∧ every active axis** are met.
+- The notes use the material's own rule: a drill's slip allowance, or ≥ 95 % on a piece variant.
+- The tempo and timing are the served tempo, on the AM §3.2 row of the material's tier.
+- Every active axis passes its own threshold (LBC §6A.1). For `slow`, that is VL §9.4: onset error scaled by IBI, reaction taps under 30 %, `STEADY`, `driftOk`.
+
+Two rules make the item's dates carry exactly this meaning:
+- **Fully measured only (A-VAR-B-2).** A variation item's `firstClean`, `cleanBpm` and `masteredAt` are written only by a take in which **every suffix axis was measured** (`ax[axis]` has `n = 1`). An axis that the input cannot measure (mic Touch) is not active, so it neither blocks nor counts (LBC §6A.2). A take that leaves one unmeasured therefore writes the item's per-axis credit and nothing else. Without this rule, a MIDI-born combination replayed on the mic would date a clean take that never met all its axes.
+- **Never from a test, a warm-up, "Slower" or a challenge miss:** B12 and the BEYOND-L8 §2.0 gate apply as for every item date.
+
+**Counting axes.** `axesOf(id)` is one parser in the badge views. It returns the sorted `:x-` suffixes of an id.
+- **Expression axes:** the 10 VAR v2 axes `loud`, `loud-shape`, `accent`, `artic`, `artic-shape`, `balance`, `pedal`, `swing`, `click` and `place`, plus `slow` (VL §9.2: it stacks under K like any axis).
+- **Rule suffixes** (`con`) are counted apart.
+- The notes, the key, the hands and the base tempo are never axes (LBC §2.2).
+
+### 12.2 Single take or mastery (recommendation)
+
+**Recommended: a single clean take for Combinations I–III, Rule Plus I–III and every first. VL §5.4 mastery (2 sessions) for Combinations IV only.**
+
+Why:
+1. **Mastery is IV.** VL §5.4 defines mastered as clean at ≥ 0.95 × the ceiling in 2 sessions ≥ `COLD_GAP_H` apart. The ceiling is the base's own clean tempo over its last 2 sessions (VL §5.3). So a mastered combination *is* "the full plain tempo, tempo ratio ≈ 1". If I–III also required mastery, they would already sit at ratio ≈ 1, and IV would add nothing beyond an axis count. The owner's four tiers only differ if I–III mark the first clean take.
+2. **A conjunctive take is no cheap event.** It needs the notes, the tempo and k measured axes at once, at a tempo the learner has climbed to. A lucky pass of every verdict is a product of k + 2 probabilities.
+3. **One record, no new counter.** I–III read the existing set-once `firstClean.at`, and IV reads VL's flag, dated `masteredAt`. A "clean in 2 sessions at any tempo" rule would need a third set-once field that nothing else uses.
+4. **Firsts are single moments by definition** (owner).
+
+### 12.3 The definitions
+
+#### D · Depth (8 → 11)
+
+| id | en / he | Courses | Trigger | Tiers | Fact |
+|---|---|---|---|---|---|
+| D09 | Combinations / שילובים | keys; drums; guitar, bass (tiers by axis supply) | `ordinal`, **cumulative** (as V01: tier k needs tiers 1 … k − 1 held). Over combination items and piece variant records with **no `con` suffix**:<br>**I:** a clean take (§12.1) of a combination with ≥ 2 expression axes;<br>**II:** with ≥ 3;<br>**III:** with ≥ 4 (VL §4.1: K = 4 only at W_min 8, the beyond-Level-8 zone, LBC §13a);<br>**IV:** a combination with ≥ 3 expression axes that is **mastered** (VL §5.4: ≥ 0.95 × its ceiling, the base's plain clean tempo, in 2 sessions), with III held.<br>Dates: tier I–III by the earliest `firstClean.at` among qualifying items; IV by the earliest qualifying `masteredAt`, never earlier than III's date (the cumulative rule) | keys, drums: I · II · III · IV; guitar: I · II (time axes plus mic `artic`, VAR §11: at most 3 measurable at once); bass: I · II (MIDI bass with `place`, else I only) | "{n} together · {item} · ♩{bpm} · {date}" / "‏{n} יחד · {item} · ♩{bpm} · {date}" |
+| D10 | Rule Plus / כלל ועוד | keys, guitar, bass | `ordinal`, cumulative, over improvisation constraint items (§12.1): n = the number of suffixes **besides the main rule** (a second rule counts, VL §4.1). **I:** a clean take with the rule + 1; **II:** rule + 2; **III:** rule + 3, **off the shelf** (no tile, no "Next up", not in B11) until the owner opens it (Q-B14-1). VL §4.1 caps the improvisation column at rule + 2 even at W 8, and VL §8.3 adds a challenge axis only inside K, so no take can reach it today. Dated by the earliest qualifying `firstClean.at` | I · II (III held back) | "{rule} + {n} · {item} · {date}" / "{rule} + {n} · {item} · {date}" |
+| D11 | Expression Range / מנעד הבעה | **global** (one key, as F11; shown in keys, guitar, bass and drums) | `count` of distinct VAR v2 axes (the 10 of §12.1, **not** `slow`, which is F23's) that are **passed**. An axis is passed when some combination item, piece variant record or constraint item holding it has a `firstClean.at`, i.e. it was met in a clean take. The axis's date is the earliest such `firstClean.at`; tier k is dated by the k-th axis date | **3 · 5 · 8 · 10** (owner-set; O6 exception to B11's 0.6 rule, §12.7) | "{n} kinds of expression · {date}" / "‏{n} סוגי הבעה · {date}" |
+
+#### F · Firsts (21 → 25; hidden; single; `feed: 'never'`)
+
+| id | en / he | Courses | Trigger | Fact (en / he) |
+|---|---|---|---|---|
+| F22 | New Expression / הבעה חדשה | instance per axis (`F22:<axis>`, 10 instances); global | the axis's first pass (D11's rule, same date). **The same evidence as the D11 tier it may complete: one event, one moment** (D22) | "{axis} · {item} · {date}" / same |
+| F23 | Slow and Steady / לאט ויציב | keys, guitar, bass, drums (where VL §9.2 offers `slow`) | the earliest `firstClean.at` of a slow item with bpm ≤ 40 (`:x-slow-40`, or `:x-slow-36` on ballad material). Clean per VL §9.4. VL §9.3 offers ♩40 only from Time · pulse W 6, so the first is a real milestone, never a drill default | "♩{bpm} · {item} · {date}" / same |
+| F24 | First Variant / גרסה ראשונה | keys (the piece coach is the piano's) | the earliest `firstClean.at` of any `pv:` record. LBC §6.1 rule 1 offers variants only on a piece with `rep.learned`, so "on a learned piece" holds by construction | "{piece} · {variant} · {date}" / same |
+| F25 | Swing Feel Study / תרגיל בתחושת סווינג | keys | the earliest `firstClean.at` of a `pv:` record whose suffixes hold `swing-light`, `swing-triplet` or `swing-heavy`, on a library piece with **`style: 'classical'`** (e.g. src/content/classicalLibrary.ts:47, library/chorales.ts). Uploaded pieces (no style) and `swing-straight` on a swing tune never count. The copy follows LBC §6.1 rule 5: a feel exercise, never "Baroque swing" or "jazz version" | "{piece} · swing feel exercise · {date}" / "{piece} · תרגיל בתחושת סווינג · {date}" |
+
+**New placeholders** (§1.1 fact templates):
+- `{axis}`, `{rule}` and `{variant}` are dynamic names in `<span data-name>`. They render from the one axis-name table that the take screen uses (VAR §6.2–6.3), the improvisation rule names and the LBC §6.2 "What" column.
+- **`<bdi>` rules:**
+  - an English axis, rule or area name gets its own isolate;
+  - ♩ tempos and counts are in `<bdi dir="ltr">`;
+  - **no isolate holds a list.** D09's fact names a count ("3 together"), never the axis list; a card that names axes renders one span per axis.
+- Hebrew uses רמה for a level and never דרגה (§5.3).
+
+**Family, glyph, hue:**
+- D09–D11 sit on the D card (Depth / עומק, lilac).
+- F22–F25 sit on the F card (Firsts, lemon with an ink glyph, §5.7).
+- **Glyph need: none.** §5.7 draws one glyph per family. The axis appears in words in the fact, so no unlegended mark is added.
+- The piece screen's variant glyphs (LBC §6.6) stay on the piece screen with their own legend.
+
+### 12.4 "Next up" (§2.5 rules; never F22–F25, never D10 III)
+
+| Def | Shown when | Wording (en / he) | Bar `into` (≤ 0.92) |
+|---|---|---|---|
+| D09 I–III | **started:** a combination of the next tier's size has been **played** (any take, clean or not), **and** VL's `comboRoom` admits that size now (K(W_min) ≥ n). It never promises a combination the selector cannot serve | "A clean take with {n} together" / "ביצוע נקי עם {n} יחד" | the best clean axis count ÷ the next tier's count (a bar only; no number is rendered) |
+| D09 IV | III held and a ≥ 3-axis combination clean at least once | "{n} together at full tempo" / "‏{n} יחד במלוא הטמפו" | best clean tempo ratio (`cleanBpm` ÷ ceiling) on such an item ÷ 0.95 |
+| D10 I–II | as D09, over constraint items, with K's improvisation column | "The rule + {n}, clean" / "הכלל ועוד {n}, נקי" | as D09 |
+| D11 | value ≥ 1, and the next tier ≤ the axes the learner's courses and input can still pass (§12.7 supply per input). A mic-only keyboard player never sees "10" | "{k} more kinds of expression" / "עוד {k} סוגי הבעה" | value ÷ next tier |
+
+Family priority inside "Next up" and the card: D09–D11 rank with D (§6.2). F22–F25 rank with "the rest of F".
+
+### 12.5 Pacing (D11 extended by D22)
+
+**D22: one evidence id, one event.** Badges whose `value` returns the **same evidence id** (§2.2) form one pacing event, and they share one card line. In practice this is F22 plus the D11 tier it completes, or F24 / F25 plus the F22 of the same take. The card shows the highest by priority and names the others in "Also". This extends D11's "one evaluation from one LevelUp = 1". The learner meets one moment, not two.
+
+**The model run (assumptions, §7.3; v14 extension, run 2026-12-14).** The extension is a copy of `scripts/badge-pacing-model.mjs` with the 7 definitions added. Its assumptions:
+- D09 needs the Touch / Time proxy area at W 3 / 4 / 8 (+ 0.3–0.5 area-h after opening), and IV 4 area-h past III;
+- D10 needs Improvisation and the proxy at W 3 / 6;
+- D11 / F22: one new axis every 3 h, capped by the axes open at the proxy level (keys 3 at L0, 7 at L1, 9 at L4, 10 at L5; drums 6; guitar 3; bass 2);
+- F23 needs W 6; F24 needs 25 h and F25 30 h on keys; F24, F25 and D10 are optional branches;
+- D22 is applied.
+
+The change goes into the committed model and B2's `badgeLearners.ts` at build (§12.8). Medians over 6 courses × 4 seeds:
+
+| Persona | Non-Level: week 1 per practice day (v13.9 → v14) | Weeks 2–4 a week | Months 2–3 a week | T3 max | T4 empty-week runs | Queue: shown / expired / over cap (max wait) |
+|---|---|---|---|---|---|---|
+| casual | 1.0 → 1.0 | 1.0 → 1.3 | 0.9 → 1.0 | 4 → 4 | 4 → 4 / 24 | 37 / 0 / 0 (5 d) |
+| regular | 1.0 → 1.2 | 2.7 → 3.0 | 1.8 → 1.9 | 4 → 4 | 0 → 0 | 45 / 0 / 0 (4 d) |
+| dedicated | 1.67 → 2.0 | 3.7 → 3.7 | 2.4 → 2.4 | 7 → 7 | 0 → 0 | 116 / 0 / 10 (9 d) |
+| returner | 1.0 → 1.0 | 2.0 → 2.3 | 0.9 → 0.9 | 5 → 5 | 0 → 0 | 49 / 0 / 0 (5 d) |
+| daily | 0.86 → 0.86 | 2.3 → 3.0 | 1.9 → 2.0 | 7 → 7 | 0 → 0 | 56 / 0 / 0 (2 d) |
+| placed | 1.0 → 1.6 | 3.0 → 3.3 | 1.7 → 1.8 | 5 → 5 | 16 → 16 (report mode) | 52 / 0 / 0 (11 d) |
+
+**Against T1–T5:**
+- **T1** (≤ 1 card a session) holds by construction, and it holds with the queue (§12.6).
+- **T3** stays within its tolerances: ≤ 6, or ≤ 7 for dedicated and daily, in the same runs as v13.9.
+  - Without D22, guitar-dedicated reached **8**. D11 I lands in week 3 beside five tier I's, and the take that crosses it also earns a first. **D22 is required, not optional.**
+- **T4** is unchanged.
+- **T5:** no new tier stays unreached in 2 years except as designed. Keys-regular reaches D09 I in week 43 and II in week 70. Keys-dedicated reaches III in week 89 and IV in week 94 (the beyond zone). D11 IV comes at week 101 for regular.
+- **T2** (report) moves up a little in weeks 2–4 (regular 2.7 → 3.0 against AB's about 2). That band was already over before this change. The per-axis firsts carry most of the rise, and they are F, the week-1 lever by design (§7.1 T3 note).
+
+**New harness rows** (`tests/badgePacing.test.ts`, B2; report mode from B2, fail mode from B4):
+
+| # | Target |
+|---|---|
+| T6 | **The queue converges.** Over every persona × course × seed run: no queued moment waits more than 14 days. Expired entries ≤ 5 % of queued; over-cap drops ≤ 10 % (dedicated) or 0 % (the rest). The model gives 0 % expired, and over cap 8 % for dedicated and 0 for the rest |
+| T7 | **D22 holds.** No week's T3 count includes a D11 tier whose evidence id also earned an F22 instance. A fixture asserts that one take crossing D11 I yields one card with "Also: …" |
+| T3 (re-run) | with D09–D11 counted as non-F: ≤ 6; ≤ 7 for dedicated and daily (unchanged tolerances) |
+
+### 12.6 The guard: one unlock per session, with a queue (D21)
+
+**§6.2 stays the budget:** at most one `BadgeCard` per practice session (`SessionRecord.id`), and outside a session at most one per local day. Its "Also" line names up to two more. What changes is the **rest**. Today they go only to the SessionEnd line and the dot. Now **this device's own** leftover candidates also wait for a later quiet session.
+
+| Rule | Value |
+|---|---|
+| Store | `localStorage` `toneturn.badgeQueue:<userId>`: entries `{ key, evidence, at, queuedAt }`. **Device-local, never synced**, keyed by user. Cleared on sign-out and by the client fresh start (as `friendsSince`, S01) |
+| Entry | at a card decision, every candidate (§2.2: `origin: 'local'`, evidence in `badgeEvidence`) that is neither the card nor named in its "Also" line. Merged evidence never enters (every merge evaluation is `'sync'`) |
+| Show | **Only at the end of a session (or day) with no candidate of its own.** Fresh evidence always wins, so the queue never delays a new moment. The queued card takes the highest priority (§6.2), and its "Also" line takes the next two **from the queue** |
+| Cap | 3 entries; over the cap, the lowest priority leaves the queue (it stays on the shelf with its dot) |
+| Expiry | 14 days after `queuedAt`: the entry leaves the queue silently |
+| Honesty (D2 amended) | The badge is **on the shelf at once** with its true date. Only the *moment* waits, and the card's fact shows the true date, never "today". The R2 queue that withheld the shelf stays removed. This one holds no badge back, so H3 / H4 stay retired, and T6 is its own check |
+| Suppressed | `settings.cleanView` empties the queue and shows nothing. A level-up moment (§6.4) leads and the queue waits. Never during a take, a count-in or a coach run (§6.1) |
+| Quiet | the card of §6.3: no sound, no particles, no auto-advance; reduced motion as §6.3 |
+
+**`badgeMoment.ts`** (src/engine/badgeMoment.ts, the card choice) gains `queueAfter(queue, decision, now)` and `pickCard(own, queue)`, both pure.
+
+### 12.7 Supply and B11 (O6 exception)
+
+- **D09, D10:** `ordinal`. The top tier ≤ the largest combination VL's K serves on the course and input: keys and drums 4 (W 8), guitar 3 (mic), bass 2–3. Guitar's and bass's tiers above that are dropped there (D13's per-course rule). **D10 III is held back** (Q-B14-1), so B11 never sees it.
+- **D11:** a `count` over a closed set of 10. B11's 0.6 rule would cap it at 6 and drop the owner's 8 and 10. **O6 overrides it by name.** D11 is checked by **strict reachability** instead: every tier ≤ the axes reachable on the learner's input. MIDI keys reach 10; mic keys reach 4 (`loud-shape`, `artic`, `swing`, `click`; VAR §11 Inputs).
+  - D11 is listed beside the `'unbounded'` list in D13 and B11 as the **one owner-set exception**. B11 fails on any other.
+- **F22–F25:** single.
+
+### 12.8 Tests to write
+
+| File | Cases |
+|---|---|
+| `tests/badgeCombos.test.ts` (new) | **D09:**<br>• I–III on 2 / 3 / 4-axis clean takes;<br>• a 3-axis take with one axis missed gives nothing (conjunctive);<br>• a mic take with an unmeasured suffix writes no `firstClean` (A-VAR-B-2);<br>• IV needs `masteredAt` on a ≥ 3-axis item **and** III held (cumulative);<br>• IV's date is never earlier than III's;<br>• a combination's `firstClean` from a test take, warm-up or "Slower" take gives nothing (B12).<br>**D10:**<br>• rule + 1 / + 2 counted besides the main rule;<br>• a second rule counts;<br>• D10 III is absent from shelf, "Next up" and B11.<br>**Tier dates:** two devices with the same items give the same dates (B10) |
+| `tests/badgeExpression.test.ts` (new) | **D11:**<br>• distinct axes only (the same axis on 5 bases = 1);<br>• `slow` never counts;<br>• tier k dated by the k-th axis date.<br>**F22:** one instance per axis, hidden until earned.<br>**D22:** a take that passes the 3rd axis yields one event and one card naming D11 I in "Also"; a merged item never cards.<br>**"Next up":** a mic-only learner never gets a D11 row above 4 (no 5, 8 or 10) |
+| `tests/badgeFirstsV14.test.ts` (new) | **F23:**<br>• `:x-slow-40` clean → earned;<br>• `:x-slow-46` never;<br>• reaction taps ≥ 30 % (not clean) never.<br>**F24:** the first `pv:` clean take; a `rep:` take never.<br>**F25:**<br>• `pv:` with `swing-triplet` on a `style: 'classical'` piece → earned;<br>• on an uploaded piece, or `swing-straight` on a standard, never.<br>**All four:** a single take suffices; hidden until earned |
+| `tests/badgeMoment.test.ts` (extend) | **The queue:**<br>• one card per session;<br>• the leftovers queue, with a cap of 3 and a 14-day expiry;<br>• a session with its own candidate never shows the queue;<br>• a queued card shows its true date;<br>• `cleanView` empties it;<br>• sign-out clears it;<br>• a `'sync'` evaluation never adds to it |
+| `tests/badgeEngine.test.ts` (update) | `DEF_COUNT` 71 → 78; family counts F 25 and D 11; F22–F25 hidden |
+| `tests/badgesGuard.test.ts` (update) | B4 (unique ids), B5 (names ≤ 3 words / 22 chars, he ≤ 26), B1 / B2 / B9 renders of the new facts (`[data-name]` removed: no "x / y"); B11 with D11 as the named O6 exception; no `<bdi>` holding a list in the new facts (axis names one span each) |
+| `tests/badgePacing.test.ts` (B2, extend) | T6, T7 and T3 re-run (§12.5); `badgeLearners.ts` gains combination, constraint, `pv:` and slow items drawn from VAR / VL / LBC catalogues |
+| `scripts/badge-pacing-model.mjs` (extend) | the v14 additions of §12.5, so `--t3` and `--unreached` cover them |
+
+Run them in UTC and local time, related files only (CLAUDE.md).
+
+### 12.9 Amendments to other specs (to apply there; not edited here)
+
+| Id | Spec | Amendment |
+|---|---|---|
+| A-VL-B-1 | SPEC-VARIATION-LOAD §5.4 | The mastered flag carries a set-once date **`masteredAt`**: the second qualifying session's take, merged at the earliest in `mergeItem` (as `closedAt`, §1.1). The flag is unchanged as a selector input |
+| A-VAR-B-1 | SPEC-VARIATIONS §8.1 | The suffix short-id list gains `con` (`:x-con-<ruleId>`) for improvisation rules, so constraint items share the one id grammar and record |
+| A-VAR-B-2 | SPEC-VARIATIONS §5.1 | A variation item's `firstClean`, `cleanBpm` and `masteredAt` are written only by a take in which every suffix axis was measured |
+| A-LBC-B-1 | SPEC-LEVELS-BY-COMBINATION §6.7 | A `pv:` record is a drill item of the one engine (synced by drillSync, merged by `mergeItem`, B12's test-take rule) |
+| A-B8-B-1 | SPEC-BEYOND-L8 §6 | "The 70 badges stay 70" becomes "the catalogue grows only by owner decision (O6, 2026-12-14: D09–D11, F22–F25)". D09 III–IV are reached in the zone and are read from the same item records as the `combo` record |
+
+### 12.10 Owner questions (2, each with a default)
+
+- **Q-B14-1. Rule Plus III (rule + 3) can never be played today.** VL §4.1 caps the improvisation column at rule + 2 at every level (the research ceiling), and the challenge adds an axis only inside that cap. **Default: III stays off the shelf.** Recommended alternative: in the beyond zone (every credited area at 8), allow one rule + 3 **challenge** take (VL §8.3 step 3, never a working take). Then III goes on the shelf.
+- **Q-B14-2. How large is Combinations IV's "large combination"?** **Default: ≥ 3 axes mastered at full plain tempo, after III.** The model reaches it about 5 weeks after III for a dedicated player. Alternative: 4 axes at full tempo, the research ceiling. That may be out of reach for most players, because the load budget allows a 4-axis start at 45 % of the plain tempo.
