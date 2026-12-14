@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.206.1',
+    date: '2026-12-14',
+    en: ['A piece is learned after one clean whole run at the target tempo (95% of notes), and a run that falls short says by how much', 'In syllabus tag for exam-board pieces in the library', 'Small fixes'],
+    he: ['יצירה נלמדת אחרי ריצה נקייה אחת של כולה בטמפו היעד (95% מהתווים), וריצה שלא עברה אומרת בכמה', 'תג בסילבוס ליצירות מתוכניות הבחינות בספרייה', 'תיקונים קטנים'],
+  },
+  {
     version: '0.206.0',
     date: '2026-12-14',
     en: ['Pieces: learn without ornaments first; a second mark, Fully learned, when you play them all', 'Improvisation: the left hand grows by level, from whole notes to Charleston, anticipations and rootless voicings', 'Improvisation: a Barry Harris intro stage at Level 5; trading fours moves to Level 8', 'By key: the left hand alone now gets its share in arpeggios, reading and vocabulary', 'Clearer miss lines, and the improvisation studio fits a phone screen'],
