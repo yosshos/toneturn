@@ -5223,5 +5223,149 @@
    "Strong beats: 4 of 9 chord tones, aim 5. Land a chord tone on each strong beat",
    "Rushing: your line ran at ♩60, the click ♩56. Lock to the click"
   ]
+ },
+ "6g@0|good": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/1)",
+  "f": []
+ },
+ "6g@0|sparse": {
+  "v": "clean",
+  "why": "Clean at ♩ = 120",
+  "f": []
+ },
+ "6g@0|wrong": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (0/51)",
+  "f": [
+   "Strong beats: 0 of 64 chord tones, aim 32. Land a chord tone on each strong beat"
+  ]
+ },
+ "6g@0|skip": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/2)",
+  "f": [
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar"
+  ]
+ },
+ "6g@0|rush": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/1)",
+  "f": [
+   "Strong beats: 13 of 37 chord tones, aim 19. Land a chord tone on each strong beat",
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click"
+  ]
+ },
+ "6g@7|good": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/1)",
+  "f": []
+ },
+ "6g@7|sparse": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/1)",
+  "f": []
+ },
+ "6g@7|wrong": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (0/51)",
+  "f": [
+   "Strong beats: 0 of 64 chord tones, aim 32. Land a chord tone on each strong beat"
+  ]
+ },
+ "6g@7|skip": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/2)",
+  "f": [
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar"
+  ]
+ },
+ "6g@7|rush": {
+  "v": "not",
+  "why": "Rule broken: End on a guide tone (0/1)",
+  "f": [
+   "Strong beats: 13 of 37 chord tones, aim 19. Land a chord tone on each strong beat",
+   "Gaps: 2 bars under 2 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click"
+  ]
+ },
+ "8f@0|good": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (88% the same shapes). Develop new ideas",
+  "f": [
+   "Chorus 2 repeats chorus 1 (88% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@0|sparse": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (80% the same shapes). Develop new ideas",
+  "f": [
+   "Chorus 2 repeats chorus 1 (80% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@0|wrong": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (0/52)",
+  "f": [
+   "Strong beats: 0 of 64 chord tones, aim 32. Land a chord tone on each strong beat",
+   "Chorus 2 repeats chorus 1 (94% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@0|skip": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (91% the same shapes). Develop new ideas",
+  "f": [
+   "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
+   "Chorus 2 repeats chorus 1 (91% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@0|rush": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (17/49)",
+  "f": [
+   "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click",
+   "Chorus 2 repeats chorus 1 (91% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@7|good": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (92% the same shapes). Develop new ideas",
+  "f": [
+   "Chorus 2 repeats chorus 1 (92% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@7|sparse": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (82% the same shapes). Develop new ideas",
+  "f": [
+   "Chorus 2 repeats chorus 1 (82% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@7|wrong": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (0/52)",
+  "f": [
+   "Strong beats: 0 of 64 chord tones, aim 32. Land a chord tone on each strong beat",
+   "Chorus 2 repeats chorus 1 (84% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@7|skip": {
+  "v": "not",
+  "why": "Chorus 2 repeats chorus 1 (92% the same shapes). Develop new ideas",
+  "f": [
+   "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
+   "Chorus 2 repeats chorus 1 (92% the same shapes). Develop new ideas"
+  ]
+ },
+ "8f@7|rush": {
+  "v": "not",
+  "why": "Rule broken: Guide tone on each change (16/49)",
+  "f": [
+   "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
+   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click",
+   "Chorus 2 repeats chorus 1 (93% the same shapes). Develop new ideas"
+  ]
  }
 }

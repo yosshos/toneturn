@@ -222,9 +222,11 @@ const EAR: Rung[] = [
 // B5 improvisation ladder (k-istage, Improvisation · lines): placed by the lines steps one Level below the step's own
 // (level-test decisions 2026-11-30: start one step below what is measured): a T5 lines step opens the stages from 4a
 // (21), a T6 step from 5a (27), a T7–T8 step from 6c's number (35); the vocabulary stages (52–58) stay on their own takes.
-// 35, not 39 (7a), since B9 moved 6c (step 35) to L8: a start proves every step numbered below it, so 39 would prove an
-// L8 stage. 35 proves L0–L5 and 6a, 6b by number, and 5e (step 59, appended at L5, B12) by its rating (STAGE_PLACEMENT);
-// it leaves 6d, 6e and 6u (L6) open: one stage-level low, the cautious side of the placement rule.
+// 35, not 39 (7a), since 6c (step 35) sits Beyond L8 (B9 moved it to L8, owner Q18 2026-12-14 Beyond L8): a start proves
+// every step numbered below it, so 39 would prove trading fours, a stage the test never measures. 35 proves L0–L5 and
+// 6a, 6b by number, and 4e, 5e (steps 60, 59, appended) by their rating (STAGE_PLACEMENT); it leaves 6d, 6e, 6u, 6f and
+// 6g (L6) open: one stage-level low, the cautious side of the placement rule. 6c is rated above every stage, so no start
+// proves it by number or by rating.
 const LINES: Rung[] = [
   r('harris-1', 0, { 'k-first': 11, harris: 2, jazz: 1, 'k-vocab': 2, 'k-harrisline': 3 , 'k-istage': 21}),
   r('harris-7', 5, { 'k-first': 11, harris: 8, jazz: 2, 'k-vocab': 4, 'k-harrisline': 6 , 'k-istage': 21}),

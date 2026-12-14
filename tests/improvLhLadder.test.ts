@@ -6,10 +6,14 @@
 //   - the role never drops back as the level rises (§2.1 I2), shells on every stage from L3;
 //   - the bass line (4q, 5q): roots on 1 and 3's partner, a 5th or an approach note on 3, never one root a bar;
 //   - 7f / 8d rootless: A and B alternate on 4th motion, voice-led (owner 2026-12-07, voice-leading-default);
-//   - the preview plays the new rhythms where the grader expects them (swung offbeats on a swing stage).
+//   - the preview plays the new rhythms where the grader expects them (swung offbeats on a swing stage);
+//   - Q20 (owner 2026-12-14), the ballad exception: a take over a standard of the group `ballad` plays long notes (whole
+//     up to L6, half from L7) instead of the level's Charleston, keyed by the standard's group (LH_RHYTHM_BY_GROUP);
+//   - a Beyond-L8 stage (6c, Q18) carries L8's rhythm (it plays as L8 material).
 import { describe, expect, it } from 'vitest';
-import { STAGES, LH_RHYTHM_BY_LEVEL, LH_ROLE_RANK, stageRunsIn, type ImprovStage } from '../src/engine/improv/stageLadder';
-import { genImprovStage, lhHits, lhPatternOf, LH_POOL } from '../src/engine/improv/stageGen';
+import { STAGES, LH_RHYTHM_BY_GROUP, LH_RHYTHM_BY_LEVEL, LH_ROLE_RANK, STAGE_BEYOND_L8, stagePlayLevel, stageRunsIn, type ImprovStage } from '../src/engine/improv/stageLadder';
+import { genImprovStage, lhHits, lhPatternOf, LH_POOL, stageForm, takeLhRhythm } from '../src/engine/improv/stageGen';
+import { STANDARD_CHANGES } from '../src/engine/standards';
 import { COMP_HITS } from '../src/engine/drills/chartDrills';
 import { expTimeMs, analyzeTake } from '../src/engine/drills/analyze';
 import { demoTimeline } from '../src/engine/demoTimeline';
@@ -42,7 +46,9 @@ const voicedAt = (d: Drill, b: number) => {
 describe('the ladder: every stage carries its level’s LH rhythm', () => {
   it('whole L0–2, half L3–4, Charleston L5, Charleston + anticipation L6–7, pool L8; the bass line keeps half notes', () => {
     expect(LH_RHYTHM_BY_LEVEL).toEqual(['whole', 'whole', 'whole', 'half', 'half', 'charleston', 'charleston-push', 'charleston-push', 'pool']);
-    for (const st of STAGES) expect(st.lhRhythm, st.code).toBe(st.lh === 'bassline' ? 'half' : LH_RHYTHM_BY_LEVEL[st.level]);
+    // the field is the level's row; a Beyond-L8 stage (6c) carries L8's (stagePlayLevel)
+    for (const st of STAGES) expect(st.lhRhythm, st.code).toBe(st.lh === 'bassline' ? 'half' : LH_RHYTHM_BY_LEVEL[stagePlayLevel(st)]);
+    expect(STAGES.filter((s) => s.level === STAGE_BEYOND_L8).map((s) => [s.code, s.lhRhythm])).toEqual([['6c', 'pool']]);
   });
   it('the role never drops back as the level rises (I2): each level’s lowest role is at least the level below’s; shells from L3', () => {
     const rank = (st: ImprovStage) => LH_ROLE_RANK[st.lh as keyof typeof LH_ROLE_RANK];
@@ -107,11 +113,14 @@ describe('the generated stages play their rhythm (all 12 keys, both modes)', () 
   const pos = (b: number, meter: number) => Math.round((b % meter) * 1000) / 1000;
   it('L0–2 whole notes, L3–4 half notes on 1 and 3, L5 Charleston, L6–7 Charleston + anticipation: onsets only where the rhythm puts them', () => {
     let n = 0;
-    STAGES.forEach((st, i) => {
-      if (!hasLh(st) || st.lh === 'bassline' || st.lhRhythm === 'pool') return;
+    STAGES.forEach((i0, i) => {
+      if (!hasLh(i0) || i0.lh === 'bassline') return;
       for (const minor of [false, true]) {
-        if (!stageRunsIn(st, minor)) continue;
+        if (!stageRunsIn(i0, minor)) continue;
         for (const key of [0, 3, 7, 10]) {
+          // the take's rhythm: the level's, or the ballad exception's long notes (Q20)
+          const st = { ...i0, lhRhythm: takeLhRhythm(i0, stageForm(i0, key, minor, 'lh').std) };
+          if (st.lhRhythm === 'pool') continue;
           const d = genImprovStage(spec(i, key, minor, 'lh'));
           const meter = d.meter || 4;
           const starts = new Set(chordStarts(d).map((x) => Math.round(x * 1000) / 1000));
@@ -173,6 +182,60 @@ describe('the generated stages play their rhythm (all 12 keys, both modes)', () 
       expect(m.wrong, code).toBe(0);
       const none = analyzeTake(d, bpm, written.filter((_, k) => d.notes[k].hand !== 'L'));
       expect(none.missing, code).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('Q20: the ballad exception to the LH ladder (owner 2026-12-14), keyed by the standards group', () => {
+  const isBallad = (id: string) => STANDARD_CHANGES.find((x) => x.id === id)?.group === 'ballad';
+  it('the exception is data: only the group `ballad` has its own row, whole notes up to L6 and half notes from L7', () => {
+    expect(Object.keys(LH_RHYTHM_BY_GROUP)).toEqual(['ballad']);
+    expect(LH_RHYTHM_BY_GROUP.ballad).toEqual(['whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'half', 'half']);
+    // never a Charleston, a push or the pool: a ballad's comp sustains
+    expect(LH_RHYTHM_BY_GROUP.ballad!.every((r) => r === 'whole' || r === 'half')).toBe(true);
+  });
+  it('it follows the chart, not the stage id: a ballad over 6a plays long notes, a swing tune over 6f the level’s Charleston', () => {
+    const at = (code: string) => STAGES[idx(code)];
+    expect(takeLhRhythm(at('6f'), 'misty')).toBe('whole');
+    expect(takeLhRhythm(at('6f'), 'valentine')).toBe('whole');
+    expect(takeLhRhythm(at('8c'), 'ballad-backcycle')).toBe('half');
+    expect(takeLhRhythm(at('6a'), 'misty')).toBe('whole');
+    expect(takeLhRhythm(at('6f'), 'tune-up')).toBe('charleston-push');
+    expect(takeLhRhythm(at('6a'), 'tune-up')).toBe('charleston-push');
+    expect(takeLhRhythm(at('6a'))).toBe('charleston-push');
+    // the bass line keeps its two-feel half notes over any chart
+    expect(takeLhRhythm(at('4q'), 'misty')).toBe('half');
+  });
+  it('the ballad stages today are 6f and 8c; their fields keep the level’s rhythm, their takes play the long notes', () => {
+    const ballads = STAGES.filter((s) => s.form.kind === 'std' && s.form.ids.some(isBallad));
+    expect(ballads.map((s) => s.code)).toEqual(['8c', '6f']);
+    for (const st of ballads) {
+      expect(st.lhRhythm, st.code).toBe(LH_RHYTHM_BY_LEVEL[stagePlayLevel(st)]);
+      expect(['charleston', 'charleston-push', 'pool']).toContain(st.lhRhythm);
+    }
+  });
+  it('6f in every key and mode: whole notes, one hit a chord at its start, nothing on an offbeat; 8c: half notes on 1 and 3', () => {
+    for (const minor of [false, true])
+      for (let key = 0; key < 12; key++) {
+        const d = gen('6f', key, minor, `bal${key}`);
+        const starts = new Set(chordStarts(d).map((x) => Math.round(x * 1000) / 1000));
+        const hs = hitsOf(d);
+        expect(hs.length, `6f key ${key}`).toBeGreaterThan(0);
+        for (const h of hs) {
+          expect(starts.has(Math.round(h.beat * 1000) / 1000), `6f ${key} hit at ${h.beat} on a chord start`).toBe(true);
+          expect(h.beat % 1, `6f ${key} no offbeat`).toBe(0);
+          // held to the next chord: a whole bar on a one-chord bar, two beats in a two-chord bar (a substitution's beat: one)
+          const c = chordAt(d, h.beat);
+          expect(h.dur, `6f ${key} long at ${h.beat}`).toBeCloseTo(Math.min(8, c.beats), 6);
+        }
+        expect(hs.length, '6f one hit a chord').toBe(d.goal.stage!.scales.length);
+      }
+    for (let key = 0; key < 12; key++) {
+      const d = gen('8c', key, false, `bal${key}`);
+      for (const h of hitsOf(d)) {
+        expect([0, 2], `8c ${key} hit at ${h.beat}`).toContain(h.beat % 4);
+        expect(h.dur).toBeLessThanOrEqual(2);
+      }
     }
   });
 });
