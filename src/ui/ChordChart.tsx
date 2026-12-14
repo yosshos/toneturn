@@ -12,7 +12,8 @@ import { prettyChord } from '../engine/drills/chartCells';
 
 type Lang = 'he' | 'en';
 
-/** A chord symbol as a lead sheet sets it: the root large, the quality smaller beside it (Cmaj7 fits a 60 px cell). */
+/** A chord symbol as a lead sheet sets it: the root large, the quality smaller beside it (Cmaj7 fits a 60 px cell). A
+ *  <wbr> between them: in a cell too narrow even alone, the name wraps there (root, then quality), never an ellipsis. */
 export function ChordSymbol({ c }: { c: string }) {
   const p = prettyChord(c);
   const m = /^([A-G][♭♯]?)(.*)$/.exec(p);
@@ -20,6 +21,7 @@ export function ChordSymbol({ c }: { c: string }) {
   return (
     <>
       {m[1]}
+      <wbr />
       <span className="cc-q">{m[2]}</span>
     </>
   );
@@ -83,7 +85,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                 }
               : {};
             return (
-              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${c.role ?? ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
+              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${chords.length > 2 ? 'multi3' : ''} ${c.role ?? ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
                 {c.tab && (
                   <span className={`cc-tab ${c.tab.kind}`} aria-hidden="true" data-tab={c.tab.kind}>
                     {c.tab.kind === 'ok' ? '✓' : c.tab.kind === 'changed' ? '' : c.tab.rules.join('·') || '✕'}
