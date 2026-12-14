@@ -698,3 +698,19 @@ Minor findings also applied:
 - returner cases, 320 px, and the step-0 numbers.
 
 **Round 2** is not run, to stay within the brief's time box. The owner reads this as a v1 draft; a builder brief should start with one short round-2 pass over §1, §3 and §6.
+
+---
+
+## 12. Build log
+
+**B1 (2026-12-14), built.** `src/content/standards/` (schema, records by level band, `studyForms.ts`, `canon.ts` with the 80 rows, generated `feeds.ts`), `src/engine/standardsLib/` (`standardById`, `chartText`, `tuneLevelOf`, `tuneKeyTarget`, `tuneKeyOrder`), `scripts/standards-check.ts`, `tests/standardsLibrary.test.ts`. `standards.ts` and `STANDARD_HOME` are deleted; `references.ts` derives `appKey` from the record. All 45 ids are kept, in the old order. 30 records are `legacy` (27 tunes and forms, `blues-bb` among them as a retired view of `blues-f` with its own B-flat text, and 3 views); 15 are study forms.
+Differences from the spec text, all small:
+- Two fields added to the record: `group` (the picker group the old library had; `STANDARD_GROUPS` stays the view) and `part` (which part of the form the chart holds). `year` is optional (a generic form has none). `home` may carry a `mode` label (dorian, sus).
+- `tempo` holds the legacy default (`lo = hi = bpm`) with a basis saying so; the real range is set at verification. `yearBasis` says "from memory, not yet checked".
+- `listen` is null for the generic forms and study forms that have no reference recording.
+- Keys follow section 3.0: `tuneKeyTarget` is the level's open key set of the tune's mode; a minor tune is not required where that set is empty. No key is preferred as home. Test T12's "bass and guitar give {home}" is dropped (no home rule).
+- Not in B1: T6 bass range and guitar fret range (the parse and spelling half is in), T8's variant skeleton table (it checks the variant is named and the form is 12 bars), the audit file (B8), T13 and T14 (B4).
+- The library list line shows stars as the 0-8 level kept inside 1-5. A few library entries therefore show a different star count or sit in another tier tab (for example Ipanema, Tune Up and All the Things You Are move up a tier). This is a display change that needs the usual screenshots before release.
+- `tests/offerSubSpecs.test.ts` fails on the unchanged base commit too (stale generated `subSpecData.ts`); the regenerated output is identical with and without B1, so B1 leaves it alone.
+
+**B2 (2026-12-14), none completed.** The six partial charts stay `legacy`: Misty, My Funny Valentine, Have You Met Miss Jones?, There Will Never Be Another You, Song for My Father, Fly Me to the Moon. Reasons: all six are post-1929 and in copyright, so there is no public-domain period sheet (family 1); the composer and fake-book sheets are copyrighted lead sheets, which are not downloaded or stored; and the one family that is freely readable, the jazzstandards.com analysis page, gives fragments, not a full bar-by-bar chart (checked for Misty: the B section and one ending only). Two complete sources of two families were not reached for any of the six, so no base was written. Community charts do not count. Open for the owner: his own fake book as a source family.
