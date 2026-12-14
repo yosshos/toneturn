@@ -16,6 +16,7 @@ import type { T2 } from './coachPhrases';
 import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
+import { subAxisFrom } from './pairMatrix';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -297,8 +298,11 @@ const COLOUR_REF = /^set:w4-(v|iiv)-(iii|vi)$/;
 // hand played a key, so the split itself is never graded (and nothing claims it is). Offered where every chord fits
 // each hand's reach in the asked split; T0–T2 keep the natural split only.
 
-/** The tier from which the hand split rotates (below it the natural split only). */
-export const SPLIT_FROM_TIER = 3;
+/** The level from which the hand split rotates on a base of sub-area `sub` (below it the natural split only): the pair
+ *  table's sub-area × hand-split cell (SPEC-VARIATION-LOAD §18.3: build / connect △3, comping △7 on two-hand voicings,
+ *  arpeggios △8 the blocked form only; scales, fingers, hands, the left hand, melody with chords ✗). null = never. An
+ *  unknown sub-area (a test drill, another instrument) reads the axis's home row, build. */
+export const splitFrom = (sub?: string): number | null => subAxisFrom(sub ?? 'build', 'hand-split');
 /** One hand's part of a chord spans at most an octave. */
 const SPLIT_REACH = 12;
 
@@ -360,8 +364,8 @@ export function splitsFor(d: Drill): AxisVar[] {
 }
 
 /** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the item's content
- *  tier — the hand split rotates from SPLIT_FROM_TIER (unknown: the natural split only). */
-export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } & ConInputs = {}): AxisVar[] {
+ *  tier, `sub` its sub-area — the hand split rotates from splitFrom(sub) (unknown tier: the natural split only). */
+export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string } & ConInputs = {}): AxisVar[] {
   const out: AxisVar[] = [];
   // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)
   const g = d.goal.stage;
@@ -370,7 +374,8 @@ export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } & Con
     const harris = d.goal.improv?.cards.includes('harris') ?? false;
     return constraintsFor(g, { harris, licks: !!d.goal.improv?.licks?.length, acquired: o.acquired, midi: o.midi, velCal: o.velCal, tf: o.tf, tfHad: o.tfHad, bpm: o.bpm ?? d.startBpm }).map((c) => ({ kind: 'con', id: c.id }));
   }
-  if (tier !== undefined && tier >= SPLIT_FROM_TIER) out.push(...splitsFor(d));
+  const sf = splitFrom(o.sub);
+  if (tier !== undefined && sf !== null && tier >= sf) out.push(...splitsFor(d));
   const r = regDir(d);
   if (r) out.push({ kind: 'reg', dir: r });
   if (d.spec.kind === 'scale' && !d.spec.variant && !d.spec.perBeat && (d.spec.motion ?? 'parallel') === 'parallel' && singleLine(d)) out.push({ kind: 'rhy', variant: 'dotted' });

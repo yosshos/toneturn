@@ -1,5 +1,5 @@
 {
- "version": "1.1",
+ "version": "1.2",
  "spec": "docs/SPEC-VARIATION-LOAD.md §18",
  "generated": "2026-12-14",
  "note": "Reconciled piano compatibility matrix (25 sub-areas + 15 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a).",
@@ -1619,14 +1619,16 @@
   {
    "a": "sub:scales",
    "b": "axis:place",
-   "v": "no",
+   "v": "from",
    "src": [
     "VS (canonical, owner 2026-12-14)",
     "A§8.2",
-    "T§4.4"
+    "T§4.4",
+    "owner 2026-12-14"
    ],
-   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
-   "load": "none"
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:scales",
@@ -1790,10 +1792,13 @@
   {
    "a": "sub:arpeggios",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:arpeggios",
@@ -1953,10 +1958,13 @@
   {
    "a": "sub:fingers",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:fingers",
@@ -2273,10 +2281,13 @@
   {
    "a": "sub:build",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:build",
@@ -2437,10 +2448,13 @@
   {
    "a": "sub:connect",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:connect",
@@ -3652,13 +3666,15 @@
   {
    "a": "sub:comping",
    "b": "axis:place",
-   "v": "no",
+   "v": "from",
    "src": [
     "D§D6.2",
-    "VS (owner)"
+    "VS (owner)",
+    "owner 2026-12-14"
    ],
-   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
-   "load": "none"
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:comping",
@@ -3819,10 +3835,13 @@
   {
    "a": "sub:lefthand",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:lefthand",
@@ -3978,10 +3997,13 @@
   {
    "a": "sub:melodychords",
    "b": "axis:place",
-   "v": "no",
-   "src": [],
-   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
-   "load": "none"
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
    "a": "sub:melodychords",

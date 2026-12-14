@@ -56,6 +56,7 @@ const WHY: Record<AxisVerdict['axis'], { en: string; he: string }> = {
   pedal: { en: 'The pedal changes with each harmony, never blurring two.', he: 'הפדל מתחלף עם כל הרמוניה, ולא מערבב שתיים.' },
   swing: { en: 'The long-short 8ths at the asked ratio, every beat.', he: 'שמיניות ארוכה־קצרה ביחס שהתבקש, בכל פעמה.' },
   click: { en: 'The beat keeps its place where the click is silent.', he: 'הפעמה נשארת במקומה גם כשהקליק שותק.' },
+  place: { en: 'Every beat note sits the same small step off your own beat, the click steady.', he: 'כל צליל על הפעמה יושב באותו הפרש קטן מהפעמה שלכם, והקליק יציב.' },
   slow: { en: 'At a slow tempo, each note still lands on its beat.', he: 'גם בטמפו איטי, כל צליל נוחת על הפעמה שלו.' },
 };
 function MissLine({ v, lang }: { v: AxisVerdict; lang: Lang }) {

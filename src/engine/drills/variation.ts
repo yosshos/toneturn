@@ -16,7 +16,9 @@ import { generate } from './generate';
 import { weakestAxis, type AxisVerdict } from './axisGrade';
 import { keyFacet } from './keyFacet';
 import { keyLickFamily, type Lick, type Shape } from './keyLicks';
-import { exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
+import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
+import { GAMMA_PRIOR, kCap, RHO_FLOOR, RHO_PRIOR } from './load';
+import type { PianoSubId } from '../subAreas';
 import { achieved, reachedBpm, startBpm, touched } from './achievement';
 import { itemTargetBpm } from './plan';
 import { notesPerBeat } from './analyze';
@@ -127,8 +129,9 @@ export interface VaryCtx {
   /** The room for one more value in a combination (load.ts comboRoom: the count cap by the weakest credited area, the
    *  budget, one new value per take). Absent: one value per take. */
   exprRoom?: (S: ExprCombo, next: ExprValue) => boolean;
-  /** The learner's level of the weakest credited area (the pair matrix's ≥ T5 / T6 cells) and the item's material. */
-  exprW?: number;
+  /** The learner's working level per sub-area (the pair table's △ cells read the weaker of a pair's two credited
+   *  sub-areas, VL §2) and the item's material. */
+  exprWOf?: (sub: PianoSubId) => number;
   exprM?: ExprMaterial;
   /** The other built axes the item takes (variationAxes axesFor). */
   axes?: AxisVar[];
@@ -143,8 +146,11 @@ export interface VaryCtx {
    * variety). Absent: the Drills rule (straight at least every 3rd visit, a random third straight, VARY_GAP).
    */
   share?: 'improv';
-  /** The stage's level (improvisation): the constraints' parameters and the stack (2 from L4, 3 from L6). */
+  /** The stage's level (improvisation): the constraints' parameters and the share rule (from L3 two in three). */
   level?: number;
+  /** The learner's working level in Improvisation · lines (VL §4.1): the count cap of a round's constraints (the rule
+   *  alone at L0–2, +1 from L3, +2 from L6) and their load. Absent: the stage's level stands in. */
+  linesW?: number;
   /** The session's last constraint combination (any item): never the same combination twice in a row. */
   prevCombo?: string;
   /** The session's constraint slots met so far (density, duty, a texture or interval rule): the first chances go to
@@ -215,13 +221,18 @@ function pickConstraints(ctx: VaryCtx, cons: Extract<AxisVar, { kind: 'con' }>[]
   // the order: an unmet session slot first, then the score, ties by the draw (stable per item, visit and session)
   const tie = (v: AxisVar) => varyHash(`${axisVarMark(v)}|${h}`);
   const ordered = [...cons].sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || score(axisOfVar(a)) - score(axisOfVar(b)) || tie(a) - tie(b));
-  const room = (ctx.level ?? 0) >= 6 ? 2 : (ctx.level ?? 0) >= 4 ? 1 : 0;
+  // VL §4.1 / §18.7 C8: the stack by the learner's Improvisation · lines level (K's improvisation column), within the
+  // load budget (each rule's gap prior from its opening level, plus the interaction cost) — never the stage's level
+  const wl = ctx.linesW ?? ctx.level ?? 0;
+  const room = kCap(wl, true) - 1;
+  const fitsBudget = (cs: Extract<AxisVar, { kind: 'con' }>[]) => cs.reduce((a, c) => a - Math.log(RHO_PRIOR[Math.max(0, Math.min(3, wl - conById(c.id).from))]), 0) + (cs.length - 1) * -Math.log(GAMMA_PRIOR) <= -Math.log(RHO_FLOOR) + 1e-9;
   const avoid = new Set([ctx.prevCombo, prevMark].filter((x): x is string => !!x && x !== 'straight').map(comboKey));
   for (const main of ordered) {
     const chosen = [main];
     for (const c of ordered) {
       if (chosen.length > room) break;
       if (chosen.some((x) => x.id === c.id || !conFits(conById(x.id), conById(c.id)))) continue;
+      if (!fitsBudget([...chosen, c])) continue;
       chosen.push(c);
     }
     // a stack already used: drop the last added until the combination is new (the main alone at the least)
@@ -295,7 +306,8 @@ function stack(ctx: VaryCtx, pick: Extract<Variation, { kind: 'expr' }>, xs: Exp
   const order = xs.filter((v) => !pick.c.some((p) => p.axis === v.axis)).sort((a, b) => sc(exprAxisId(a)) - sc(exprAxisId(b)) || varyHash(`${exprMark(a)}|${h}`) - varyHash(`${exprMark(b)}|${h}`));
   const c = [...pick.c];
   for (const v of order) {
-    if (c.some((x) => x.axis === v.axis || !fits(x, v, ctx.exprW ?? 0, ctx.exprM))) continue;
+    const W = (x: ExprValue) => ctx.exprWOf?.(AXIS_INFO[x.axis].sub) ?? 0;
+    if (c.some((x) => x.axis === v.axis || !fits(x, v, Math.min(W(x), W(v)), ctx.exprM))) continue;
     if (ctx.exprM && !gradientsOk([...c, v], ctx.exprM)) continue;
     if (!ctx.exprRoom(c, v)) continue;
     c.push(v);

@@ -23,9 +23,9 @@ import { axesFor, axisUse, axisWeak, conById, sessionSlotOf } from './variationA
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
-import { comboRoom, comboStart, kCap, loadIn, masteredValues, slowFloor } from './load';
+import { comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
 import { keyFacet } from './keyFacet';
-import type { PianoSubId } from '../subAreas';
+import { subOf, type PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
 import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
@@ -1989,9 +1989,12 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const subW = (sub: PianoSubId) => c0.subW?.[sub] ?? tierW;
   const W: Partial<Record<PianoSubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
   const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
-  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm });
-  const wMin = Math.min(...Object.values(W).map((x) => x ?? 0));
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => kCap(wMin) > S.length && comboRoom(S, x, li), exprW: wMin, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx });
+  // the base's sub-area: the pair table's sub-area × axis cells (VL §18.3) and the hand split's row
+  const baseSub = subOf(take.level.id);
+  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}) });
+  // the count cap, the budget and the one-new rule are comboRoom's (K by the weakest credited area OF THE TAKE, VL §4.1)
+  const linesW = c0.subW?.lines;
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}) }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
