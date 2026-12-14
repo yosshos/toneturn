@@ -144,6 +144,7 @@ import { DEFAULT_CAL, drillSettingsOf } from './drillSettings';
 export { DEFAULT_CAL, drillSettingsOf };
 import { keyName } from '../engine/drills/generate';
 import { isoLatin } from '../engine/drills/isoLatin';
+import { countNoun } from '../engine/plural';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
@@ -1343,13 +1344,13 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
       </p>
       {gained > 0 && (
         <p className="field-hint today-gained" dir="auto" data-gained={gained}>
-          {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
+          {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
         </p>
       )}
       {matrix && plan && plan.length > 0 && (
         <>
           <small className="field-hint" dir="auto">
-            {he ? `${plan.length} תרגילים: ${parts.join(' · ')}` : `${plan.length} exercises: ${parts.join(' · ')}`}
+            {he ? `${countNoun(plan.length, 'תרגילים', 'he')}: ${parts.join(' · ')}` : `${countNoun(plan.length, 'exercises', 'en')}: ${parts.join(' · ')}`}
           </small>
           <ol className="drill-levels today-cells">
             {plan.slice(0, 4).map((p) => {

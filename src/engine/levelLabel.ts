@@ -15,6 +15,7 @@
 
 import { gradeHint } from './progressModel';
 import type { CourseId } from './courses';
+import { oneCount } from './plural';
 
 export type Lang = 'he' | 'en';
 export type TermLocale = 'en' | 'he' | 'es' | 'pt' | 'fr' | 'de' | 'it' | 'ja' | 'ko' | 'zh';
@@ -166,7 +167,8 @@ export type LevelWordKey = keyof typeof LEVEL_WORDS;
 
 /** Fill one phrase. Numbers go in as they are; the caller wraps the result in LevelName / LevelText. */
 export function lw(key: LevelWordKey, lang: Lang, vars: Record<string, string | number> = {}): string {
-  return Object.entries(vars).reduce<string>((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), LEVEL_WORDS[key][lang]);
+  // a count of one reads in the singular ("תרגיל אחד" / "1 exercise"), whatever the template: engine/plural.ts
+  return oneCount(Object.entries(vars).reduce<string>((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), LEVEL_WORDS[key][lang]), lang === 'he' ? 'he' : 'en');
 }
 
 /** "First steps" (0) or "Level n". */

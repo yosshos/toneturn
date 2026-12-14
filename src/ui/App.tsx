@@ -1,4 +1,5 @@
 import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
+import { countNoun } from '../engine/plural';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
@@ -4180,7 +4181,7 @@ export function App() {
       const minor = wk.group === 'minor';
       const name = keyNameOf(wk.root, minor);
       const mode = minor ? (he ? 'מינור' : 'minor') : he ? 'מז׳ור' : 'major';
-      out.keys = he ? `סולם השבוע: ${name} ${mode}${n ? ` · ${n} תרגילים` : ''}` : `Key of the week: ${name} ${mode}${n ? ` · ${n} exercises` : ''}`;
+      out.keys = he ? `סולם השבוע: ${name} ${mode}${n ? ` · ${countNoun(n, 'תרגילים', 'he')}` : ''}` : `Key of the week: ${name} ${mode}${n ? ` · ${countNoun(n, 'exercises', 'en')}` : ''}`;
       const rel = keyNameOf(improvRootOf(wk));
       out.improv = minor ? (he ? `בסולם השבוע: ${name} מינור (על הסימנים של ${rel} מז׳ור)` : `In the key of the week: ${name} minor (on ${rel} major's signature)`) : he ? `בסולם השבוע: ${name} מז׳ור` : `In the key of the week: ${name} major`;
     }
