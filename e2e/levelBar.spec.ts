@@ -153,9 +153,14 @@ for (const lang of ['en', 'he'] as const) {
         // exit: "By area" open, the area this session advanced marked
         await page.locator('[data-coach-start]').click();
         await oneTakeThenStop(page);
+        // owner Q6 2026-12-14: the advance line on the face; the course bar and "By area" behind Details
+        const line = page.locator('[data-lb-ctx="key-exit-line"]');
+        await expect(line).toBeVisible({ timeout: 30_000 });
+        await expect(line.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');
         const exit = page.locator('[data-lb-ctx="key-exit"]');
-        await expect(exit).toBeVisible({ timeout: 30_000 });
-        await expect(exit.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');
+        await expect(exit).toHaveCount(0);
+        await page.locator('[data-sf-details-toggle]').click();
+        await expect(exit).toBeVisible();
         await expect(exit.locator('[data-lb-by]')).toHaveAttribute('data-lb-by', 'open');
         await expect(exit.locator('[data-lb-row="improv"]')).toHaveAttribute('data-lb-moved', /\d/);
         await shot(page, `4-key-exit-${tag}`, '[data-lb-ctx="key-exit"]');

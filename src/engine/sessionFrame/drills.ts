@@ -193,7 +193,7 @@ export interface DrillFrameInput {
  * exercises by name, one per line, the improvisation closer last. The warm-up and the closing return to the scale are not
  * counted in the line, so they are not steps either. A plan of one exercise has no list (it would repeat the line).
  */
-export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], first: Bi, minutes: number): { text: Bi; brief: Bi; steps: Bi[] } {
+export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], first: Bi): { text: Bi; brief: Bi; steps: Bi[] } {
   const play = rows.filter((r) => r.kind !== 'closing');
   const lead = play.find((r) => r.kind !== 'warm') ?? play[0];
   const closers = play.filter((r) => r.kind === 'closer' && r !== lead);
@@ -206,10 +206,14 @@ export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], 
   const steps = [t, ...others.map((r) => r.title), ...closers.map((r) => r.title)].map((x) => ({ en: x.en, he: x.he }));
   return {
     text: { en: closer ? `${en}${more ? ',' : ' ·'} then improvise` : en, he: closer ? `${he}${more ? ',' : ' ·'} ואז אלתור` : he },
-    brief: { en: `Key session · ${minutes} min`, he: `סשן סולם · ${minutes} דק׳` },
+    // no small line: the session's length is the header's subtitle (keySessionSub), as mockup p4 has it
+    brief: { en: '', he: '' },
     steps: steps.length > 1 ? steps : [],
   };
 }
+
+/** By key's header subtitle (mockup p4: the session's length under the key): "Session 3 · 30 min". */
+export const keySessionSub = (session: number, minutes: number): Bi => ({ en: `Session ${session} · ${minutes} min`, he: `סשן ${session} · ${minutes} דק׳` });
 
 /** An item title's head ("A major scale · 1 oct · RH" → "A major scale"): one headline segment, never split. */
 const head = (t: { en: string; he: string }): Bi => ({ en: t.en.split(' · ')[0], he: t.he.split(' · ')[0] });

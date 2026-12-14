@@ -90,8 +90,9 @@ export function UnitMap({ frame, lang }: { frame: Frame; lang: Lang }) {
     // §4.1 grid sizes (18 / 13 px, gaps 8 / 4); a tall ladder (> 6 rows) packs tighter so the frame keeps to one screen
     const many = rows.length > 6;
     const kh = ltr ? (wide ? 22 : 14) : many ? (wide ? 11 : 9) : wide ? 18 : 13;
-    const gapY = ltr ? (wide ? 10 : 6) : many ? 3 : wide ? 8 : 4;
-    const tpl = ltr ? `34px repeat(${cols.length}, minmax(0,1fr))` : `minmax(0,1.5fr) repeat(${cols.length}, minmax(0,1fr))`;
+    const gapY = ltr ? (wide ? 10 : 6) : many ? 2 : wide ? 8 : 4;
+    // a tall ladder's row names get the wider column ("Melody with chords", "מנגינה עם אקורדים" whole at 390)
+    const tpl = ltr ? `34px repeat(${cols.length}, minmax(0,1fr))` : `minmax(0,${many ? 2.4 : 1.5}fr) repeat(${cols.length}, minmax(0,1fr))`;
     return (
       <div ref={box} className="sf-card" data-sf-map="grid">
         <Legend frame={frame} lang={lang} />

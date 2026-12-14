@@ -10,7 +10,7 @@ import { families } from '../src/engine/drills/plan';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import type { ItemState } from '../src/engine/drills/types';
 import type { DrillSumTake } from '../src/engine/drills/sessionEnd';
-import { cellReadiness, drillFrame, keyCells, keyPlanLead, keyTitle, replayDrillSessions, topicCells } from '../src/engine/sessionFrame/drills';
+import { cellReadiness, drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, replayDrillSessions, topicCells } from '../src/engine/sessionFrame/drills';
 import { isPianoSub } from '../src/engine/subAreas';
 import { frameHeadline } from '../src/engine/sessionFrame/model';
 import { SessionFrame } from '../src/ui/session/SessionFrame';
@@ -150,24 +150,26 @@ describe('the plan list under the plan line (Q5)', () => {
   const first = { en: 'First', he: 'ראשון' };
 
   it('one step per exercise the line counts: the lead first, the closer last; no warm-up, no closing', () => {
-    const p = keyPlanLead(rows, first, 26);
+    const p = keyPlanLead(rows, first);
     expect(p.text.en).toBe('A major scale · then 2 more exercises, then improvise');
     expect(p.text.he).toBe('סולם A מז׳ור · ועוד 2 תרגילים, ואז אלתור');
-    expect(p.brief.en).toBe('Key session · 26 min');
+    // the session's length is the header's subtitle, not a small line under the list
+    expect(p.brief.en).toBe('');
+    expect(keySessionSub(3, 26)).toEqual({ en: 'Session 3 · 26 min', he: 'סשן 3 · 26 דק׳' });
     expect(p.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Read 8 new bars', 'Improvise: modal vamp']);
     expect(p.steps.map((s) => s.he).at(-1)).toBe('לאלתר: ואמפ מודאלי');
     // the closer is last even when the plan lists it before another exercise
-    const shuffled = keyPlanLead([rows[1], rows[4], rows[2]], first, 20);
+    const shuffled = keyPlanLead([rows[1], rows[4], rows[2]], first);
     expect(shuffled.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Improvise: modal vamp']);
   });
 
   it('a plan of one exercise has no list (it would repeat the line); no plan: the first take names it', () => {
-    expect(keyPlanLead([rows[1], rows[5]], first, 10).steps).toEqual([]);
-    expect(keyPlanLead([], first, 10)).toMatchObject({ text: first, steps: [] });
+    expect(keyPlanLead([rows[1], rows[5]], first).steps).toEqual([]);
+    expect(keyPlanLead([], first)).toMatchObject({ text: first, steps: [] });
   });
 
   it('ENTRY renders the steps numbered under the plan line, each name its own text (he + en), no duration', () => {
-    const p = keyPlanLead(rows, first, 26);
+    const p = keyPlanLead(rows, first);
     const f = drillFrame({ module: 'key', mode: 'entry', title, scope, grid, items: {}, now: NOW, plan: p });
     for (const lang of ['en', 'he'] as const) {
       const html = renderToStaticMarkup(h(SessionFrame, { mode: 'entry', frame: f, lang, onBack: () => {}, onStart: () => {} })).replace(/<svg[\s\S]*?<\/svg>/g, ' ');

@@ -327,7 +327,7 @@ export function KeyPageLine({ course, items, keyRef, lang }: { /** The course wh
 
 /** The round's chips with their legend: done / today / waiting at the entry; `filled` (the exit) marks this session's.
  *  `fold`: one line ("Key round in A major · 4 of 9 today"), the chips, legend and lines open on a tap (owner Q6). */
-export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = false, credit, fold = false }: { chips: ReturnType<typeof roundChips>; keyRef: KeyRef; lang: Lang; minutes: number; filled?: readonly string[]; exit?: boolean; /** EXIT: "counts for Level N+1" (§3.8). */ credit?: { sub: string; level: number }[]; fold?: boolean }) {
+export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = false, credit, fold = false, head }: { chips: ReturnType<typeof roundChips>; keyRef: KeyRef; lang: Lang; minutes: number; filled?: readonly string[]; exit?: boolean; /** EXIT: "counts for Level N+1" (§3.8). */ credit?: { sub: string; level: number }[]; fold?: boolean; /** The first line of the opened block (the entry's status line for this key). */ head?: ReactNode }) {
   const [open, setOpen] = useState(!fold);
   const about = Math.max(roundWindow(minutes), chips.session);
   const now = new Set(filled ?? []);
@@ -377,6 +377,7 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
       ) : (
         <h3>{title}</h3>
       )}
+      {open && head}
       {open && <p className="bk-round-s">{sub}</p>}
       {open && (
         <div className="bk-chips">
@@ -424,10 +425,11 @@ export function KeyEntryBlocks({ course, fam, c, items, lang, keyRef, minutes }:
   const st = m && round ? keyEntryStatus(keyRef, subsWithLevel(round, m.levelOf), m.learner) : null;
   const chips = round ? roundChips(round, plan.map((r) => r.area ?? '').filter(Boolean)) : null;
   if (!st && !(chips && chips.total > 0)) return null;
+  const status = st ? <EntryStatusLine st={st} lang={lang} /> : null;
+  // owner Q6 2026-12-14 (one screen at 390 × 844): the status line opens with the folded round, its first line
   return (
     <div className="bk-entry-blocks" data-bk-entry={keyLabel(keyRef)}>
-      {st && <EntryStatusLine st={st} lang={lang} />}
-      {chips && chips.total > 0 && <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} fold />}
+      {chips && chips.total > 0 ? <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} fold head={status} /> : status}
     </div>
   );
 }

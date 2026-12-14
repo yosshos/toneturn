@@ -725,6 +725,8 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-round-s { font-size: 12.5px; color: var(--ink-dim); margin: 0 0 8px; }
 /* owner Q6 2026-12-14: in the session frame the round folds to one line (the title and today's count); a tap opens it */
 .bk-round.fold { padding: 0; }
+.sf .bk-status { font-size: 12.5px; padding: 6px 10px; }
+.bk-round.fold .bk-status { margin-bottom: 8px; }
 .bk-round.fold h3 { margin: 0; }
 .bk-round-tg { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px; background: none; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; box-sizing: border-box; }
 .bk-round-t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }

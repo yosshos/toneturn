@@ -270,7 +270,7 @@ import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
-import { drillFrame, keyCells, keyPlanLead, keyTitle, topicCells } from '../engine/sessionFrame/drills';
+import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -3442,7 +3442,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
      *  session's length, with the numbered steps under it (owner Q5 2026-12-14); By topic = the first item and its level
      *  tempo, and where the session stands. */
     const entryPlan = (all: Record<string, ItemState>): { text: { en: string; he: string }; brief: { en: string; he: string }; steps?: { en: string; he: string }[] } => {
-      if (cs.ks) return keyPlanLead(ksPlan(coach, cs, all), cTake.drill.title, Math.round(cs.minutes ?? KS_MINUTES));
+      if (cs.ks) return keyPlanLead(ksPlan(coach, cs, all), cTake.drill.title);
       const head = (x: string) => x.split(' · ')[0];
       const tgt = itemTargetBpm(cTake.drill);
       const warm = cTake.kind === 'warmup';
@@ -3584,6 +3584,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // B8 (SPEC-PRACTICE-BY-SUBAREA §3.8, mockups p4 / d3): a key session's entry lists its plan, the key round and
       // what the key means for the learner's level; Start under it
       const kEntry = !!cs.ks && !!coach.keyRound;
+      const entryF = frameOf('entry');
       const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
       // the dynamics lens applies to the session's takes from the first, so it is picked here (on the key entry: one
       // compact row above Start, mockup p4 has nothing else between the round and Start)
@@ -3608,7 +3609,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       return (
         <SessionFrame
           mode="entry"
-          frame={frameOf('entry')}
+          frame={entryF}
+          sub={cs.ks ? keySessionSub(entryF.session, Math.round(cs.minutes ?? KS_MINUTES)) : undefined}
           lang={lang}
           onBack={() => (backTo ? leaveFor(backTo.go) : onLeave ? onLeave() : onEnd(0, 0))}
           onStart={startSession}

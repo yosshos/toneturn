@@ -29,12 +29,14 @@ const PL = 44;
 const PR = 12;
 const PT = 8;
 const PB = 30;
-export const chartHeight = (w: number) => (w > 300 ? 140 : 86);
+/** §4.3: 140 px at 390, 86 at 320; `tall` (a grid map of more than 6 rows, By key's ladder) the compact 86 at every width,
+ *  so the frame keeps to one screen at 390 × 844 (owner Q6 2026-12-14). */
+export const chartHeight = (w: number, tall = false) => (w > 300 && !tall ? 140 : 86);
 
 export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang; stale?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const w = useWidth(box);
-  const h = chartHeight(w);
+  const h = chartHeight(w, frame.layout.kind === 'grid' && frame.layout.rows.length > 6);
   const he = lang === 'he';
   const pts = frame.sessions;
   const entry = frame.mode === 'entry';

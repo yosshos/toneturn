@@ -156,6 +156,23 @@ describe('the plan and the key round (p4) are the coach\'s own', () => {
     expect(html.replace(/<[^>]+>/g, '')).toContain(`Session 1 of about 4 · ${ch.total} sub-areas, ${ch.today} today`);
     expect((html.match(/data-bk-chip=/g) ?? []).length).toBe(ch.total);
   });
+
+  it('owner Q6 2026-12-14: folded = one line (the title and today\'s count), no chips until opened; Hebrew chips read Hebrew names', () => {
+    const round = fam.keyRound!;
+    const ch = roundChips(round, plan.map((r) => r.area ?? ''));
+    const folded = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'en', minutes: 26, fold: true }));
+    expect(folded).toContain('data-bk-round-fold="closed"');
+    expect(folded).toContain('aria-expanded="false"');
+    expect(folded).not.toContain('data-bk-chip=');
+    expect(folded.replace(/<[^>]+>/g, '')).toBe(`Key round in A♭ major · ${ch.today} of ${ch.total} today`);
+    const heFolded = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'he', minutes: 26, fold: true }));
+    expect(heFolded.replace(/<[^>]+>/g, '')).toBe(`סבב סולם ב־A♭ מז׳ור · ${ch.today} מתוך ${ch.total} היום`);
+    // opened (the unfolded block): every chip in Hebrew is a Hebrew name, no English sub-area name
+    const he = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'he', minutes: 26 }));
+    const chipText = [...he.matchAll(/data-bk-chip="[^"]+"[^>]*>(.*?)<\/span><\/span>|data-bk-chip="[^"]+"[^>]*>(.*?)<\/span>/g)].map((m) => (m[1] ?? m[2]).replace(/<[^>]+>/g, ''));
+    expect(chipText.length).toBe(ch.total);
+    for (const t of chipText) expect(t).toMatch(/^[\u0590-\u05ff][\u0590-\u05ff׳״ '־-]*$/);
+  });
 });
 
 describe('the exit (B8)', () => {

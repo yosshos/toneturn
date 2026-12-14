@@ -70,7 +70,7 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
   const he = lang === 'he';
   const out: { n: string; words: string }[] = [];
   if (f.layout.kind === 'grid') {
-    if (f.left.belowTarget) out.push({ n: String(f.left.belowTarget), words: he ? 'תרגילים מתחת ליעד' : 'items below target' });
+    if (f.left.belowTarget) out.push({ n: String(f.left.belowTarget), words: he ? 'תרגילים מתחת ליעד' : f.left.belowTarget === 1 ? 'item below target' : 'items below target' });
     if (f.left.toLearn) out.push({ n: String(f.left.toLearn), words: he ? 'שלא התחילו' : 'not started' });
     return out;
   }
