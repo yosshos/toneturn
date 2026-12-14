@@ -1,6 +1,6 @@
 // Heads (docs/AUDIT-DEPTH-3.md C1, #4, C3): the quick lessons before the k-harm, g-cmel and k-tune / g-tune / b-tune
 // families (and the melody-fit ear topic). Every example is played from the same music the drills use
-// (src/engine/heads.ts, reharm.ts) on the original head "Corner Bench" (src/content/heads.ts), in F.
+// (src/engine/heads.ts, reharm.ts) on the head "Changes in F" (corner-bench) (src/content/heads.ts), in F.
 import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
 import { HEADS } from '../heads';

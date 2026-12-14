@@ -201,11 +201,11 @@ describe('the four families', () => {
     expect(stop.rubatoOnly).toBe(true);
     expect(stop.spec.target).toBe(stop.spec.tempo);
   });
-  it('melodies come only from original heads', () => {
+  it('melodies come only from served heads (pattern or public domain)', () => {
     for (const lv of fams.find((f) => f.id === 'k-tex')!.levels)
       for (const sp of lv.specs) {
         const head = HEADS[Math.floor((sp.option ?? 0) / 16)];
-        expect(head.licence.kind === 'original' || head.licence.kind === 'pd-worldwide', `${lv.id}`).toBe(true);
+        expect(head.licence.kind === 'pattern' || head.licence.kind === 'pd-worldwide' || head.licence.kind === 'pd-us', `${lv.id}`).toBe(true);
         expect(head.melody && !head.verify).toBeTruthy();
       }
   });

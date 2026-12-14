@@ -170,7 +170,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Why a road map? On the bandstand nobody stops to ask where we are. Knowing the form by heart frees your ears for the music.', he: 'למה מפת דרכים? על הבמה אף אחד לא עוצר לשאול איפה אנחנו. כשיודעים את הצורה בעל פה, האוזניים פנויות למוזיקה.' },
       },
       {
-        say: { en: 'Back Porch Blues and Night Ferry are chord charts: a 12-bar blues in F and a 16-bar minor tune. There is no melody to read, only the changes, and you can play them in any key.', he: 'בלוז המרפסת ומעבורת לילה הם דפי אקורדים: בלוז של 12 תיבות בפה ושיר מינורי של 16 תיבות. אין מנגינה לקרוא, רק את המהלך, ואפשר לנגן אותו בכל טונליות.' },
+        say: { en: 'The Blues Changes in F and the Minor Changes in C are chord charts: a 12-bar blues in F and a 16-bar minor tune. There is no melody to read, only the changes, and you can play them in any key.', he: 'אקורדי בלוז בפה ואקורדים בדו מינור הם דפי אקורדים: בלוז של 12 תיבות בפה ושיר מינורי של 16 תיבות. אין מנגינה לקרוא, רק את המהלך, ואפשר לנגן אותו בכל טונליות.' },
       },
       {
         say: { en: 'In a minor tune the ending is a tag: D half-diminished, G7 flat 9, three times, then C minor.', he: 'בשיר מינורי הסיום הוא תג: Dø7, ‏G7♭9, שלוש פעמים, ואז דו מינור.' },

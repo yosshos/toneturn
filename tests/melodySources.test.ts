@@ -11,7 +11,7 @@ import { catalog } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 
 const LEDGER = {
-  heads: ['corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours'],
+  heads: [] as string[],
   songbook: [] as string[],
   voice: [] as string[],
 };
@@ -20,10 +20,11 @@ LEDGER.voice = VOICE_SONGS.filter((s) => s.tier === 'own').map((s) => s.id);
 
 describe('melody sources', () => {
   it('every head with a melody is public domain with composers, a publication year and a source, or is on the ledger', () => {
-    const own = HEADS.filter((h) => h.melody && h.licence.kind === 'original').map((h) => h.id);
+    // 2026-12-14: the five heads written for the app are now generated chord-tone patterns (licence kind 'pattern').
+    const own = HEADS.filter((h) => h.melody && !['pd-worldwide', 'pd-us', 'pattern'].includes(h.licence.kind)).map((h) => h.id);
     expect(own).toEqual(LEDGER.heads);
     for (const h of HEADS) {
-      if (h.licence.kind !== 'pd-worldwide') continue;
+      if (h.licence.kind !== 'pd-worldwide' && h.licence.kind !== 'pd-us') continue;
       expect(h.licence.composers.length, h.id).toBeGreaterThan(0);
       expect(h.licence.published, h.id).toBeLessThanOrEqual(1930);
       expect(h.licence.source.length, h.id).toBeGreaterThan(5);

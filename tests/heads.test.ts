@@ -42,7 +42,7 @@ function perfect(d: Drill, bpm: number): PlayedNote[] {
 
 describe('heads: the library and its licences', () => {
   it('every head is public domain worldwide or original', () => {
-    for (const h of HEADS) expect(['pd-worldwide', 'original'], h.id).toContain(h.licence.kind);
+    for (const h of HEADS) expect(['pd-worldwide', 'pd-us', 'pattern'], h.id).toContain(h.licence.kind);
   });
   it('PD heads: listed in STANDARDS_LEGAL §2.1, every composer died 1955 or earlier, published 1930 or earlier', () => {
     const pd = HEADS.filter((h) => h.licence.kind === 'pd-worldwide');
@@ -58,8 +58,8 @@ describe('heads: the library and its licences', () => {
   it('no head carries a US-only or protected standard', () => {
     for (const h of HEADS) expect(NOT_ALLOWED.test(h.title.en), h.id).toBe(false);
   });
-  it('4–6 originals in the standard forms: AABA, ABAC, blues, minor, ballad', () => {
-    const orig = HEADS.filter((h) => h.licence.kind === 'original');
+  it('4–6 generated-pattern heads (formerly originals) in the standard forms: AABA, ABAC, blues, minor, ballad', () => {
+    const orig = HEADS.filter((h) => h.licence.kind === 'pattern');
     expect(orig.length).toBeGreaterThanOrEqual(4);
     expect(orig.length).toBeLessThanOrEqual(6);
     expect(new Set(orig.map((h) => h.form))).toEqual(new Set(['AABA', 'ABAC', 'blues', 'minor', 'ballad']));

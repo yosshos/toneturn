@@ -194,12 +194,12 @@ function heldVoicings(cs: TChord[], v: (c: TChord, i: number, prev: number[] | n
     return out;
   });
 }
-/** The first 8 bars of the original head "Corner Bench" (in the drill's key) as a chart. */
+/** The first 8 bars of the head "Changes in F" (corner-bench) (in the drill's key) as a chart. */
 function cornerBench(key: number): { cs: TChord[]; chart: string[]; tonic: { key: number } } {
   const hi = headIn(HEADS[0], key, 'piano');
   return { cs: headChords(hi, 0, 8), chart: hi.bars.slice(0, 8).map(pretty), tonic: hi.tonic };
 }
-/** A k-lh chart by option: 0 the loop (or ii–V–I), 1 the blues, 2 Corner Bench (A). */
+/** A k-lh chart by option: 0 the loop (or ii–V–I), 1 the blues, 2 Changes in F (A). */
 function lhChart(op: number, key: number, iivi = false): { cs: TChord[]; chart: string[]; name: T2; tonic: { key: number } } {
   if (op === 2) {
     const cb = cornerBench(key);
@@ -1061,7 +1061,7 @@ export const LH_ROWS: Row[] = [
   { kind: 'lh-scomp', ops: [0, 1, 2, 3, 4], rating: 1580, tempo: [80, 150] },
   { kind: 'lh-shuttle', ops: [0, 1], rating: 1620, tempo: [60, 120] },
 ];
-/** Heads by feel: the swing originals and the ballad (Quiet Hours). */
+/** Heads by feel: the swing heads and the ballad (quiet-hours). */
 const SWING = SERVED.filter((i) => HEADS[i].feel === 'swing');
 const BALLAD = SERVED.filter((i) => HEADS[i].feel === 'ballad');
 /** One original head carries each step, then a second (C2): head A phrase 1, head B phrase 1. */

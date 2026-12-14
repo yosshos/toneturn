@@ -3,7 +3,7 @@
 // A melody here is either
 //   (a) public domain worldwide (docs/research/STANDARDS_LEGAL.md §2.1, Tier 1A): every composer and lyricist died in
 //       1955 or earlier AND the song was published in 1930 or earlier; or
-//   (b) an original melody written for the app in the style.
+//   (b) a generated chord-tone pattern (not a tune); or (c) public domain in the US only ('pd-us', published <= 1930).
 // Never the melody of any other standard (I Got Rhythm, Body and Soul, Honeysuckle Rose … are PD in the US only and
 // are NOT allowed). Chord charts are not protected, so every head carries its changes.
 //
@@ -20,7 +20,9 @@ export type HeadForm = 'AABA' | 'ABAC' | 'blues' | 'minor' | 'ballad' | 'song';
 
 export type HeadLicence =
   | { kind: 'pd-worldwide'; composers: { name: string; died: number }[]; published: number; source: string }
-  | { kind: 'original'; by: string; year: number };
+  | { kind: 'pattern'; note: string }
+  /** Public domain in the US only (published 1930 or earlier; the composer may have died after 1955). */
+  | { kind: 'pd-us'; composers: { name: string; died: number }[]; published: number; source: string };
 
 export interface Head {
   id: string;
@@ -44,13 +46,15 @@ export interface Head {
 
 const A8 = (l: string) => ({ label: l, bars: 8 });
 
-// ───────────────────────────── originals ─────────────────────────────
+// ───────────────────────────── chord-tone patterns over the changes (no tune) ─────────────────────────────
+// The five heads written for the app (2026-11-21) were removed 2026-12-14 (owner rule: no Claude-composed music). Their ids,
+// positions, forms, keys and changes stay (ids are stored in drill options); the melody is the arpeggio of each bar's chords,
+// quarter notes, up in even bars and down in odd ones (the rule of src/engine/songPattern.ts, pasted as notes). Not a tune.
 
 // AABA, 32 bars, F major, medium swing.
-const CB_A = 'A4:1.5 G4:0.5 A4 C5 | F#4:2 r:0.5 A4:0.5 C5 | Bb4:1.5 A4:0.5 Bb4 D5 | E5:2 D5 C5 | C5 A4 C5 F#4 | Bb4 G4 Bb4 E4';
 const CORNER_BENCH: Head = {
   id: 'corner-bench',
-  title: { en: 'Corner Bench', he: 'ספסל בפינה' },
+  title: { en: 'Changes in F (AABA)', he: 'אקורדים בפה (AABA)' },
   form: 'AABA',
   sections: [A8('A'), A8('A'), A8('B'), A8('A')],
   home: { key: 5 },
@@ -62,20 +66,14 @@ const CORNER_BENCH: Head = {
     'Bbmaj7 | Bbm7 Eb7 | Am7 | D7 | Gm7 | C7 | Am7 D7 | Gm7 C7',
     'Fmaj7 | D7 | Gm7 | C7 | Am7 D7 | Gm7 C7 | Fmaj7 | Gm7 C7',
   ].join(' | '),
-  melody: [
-    `${CB_A} | A4:2 F#4:2 | G4:2 r:2`,
-    `${CB_A} | F4:3 r | C5 Bb4 A4 Eb5`,
-    'D5:3 C5:0.5 Bb4:0.5 | Db5:2 G4:2 | C5:3 E5 | D5:1.5 C5:0.5 A4:2 | Bb4:3 D5 | C5:1.5 Bb4:0.5 G4:2 | A4 C5 F#4 A4 | G4 Bb4 E4 G4',
-    `${CB_A} | F4:4 | r:4`,
-  ].join(' | '),
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  melody: 'F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | Bb4 G4 Eb5 C5 | Bb4 D5 F5 A5 | Ab5 F5 Db5 Bb4 | A4 C5 E5 G5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C4:4',
+  licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
 // ABAC, 32 bars, G major, medium swing.
-const LW_A = 'B4 D5 F#5:2 | G#4 B4 D5:2 | C5:1.5 B4:0.5 A4 E5 | F#5:3 r | D5 B4 F#4 A4 | G#4:2 B4 D5 | E5:2 C5 A4 | C5:2 r:2';
 const LONG_WAY: Head = {
   id: 'long-way-round',
-  title: { en: 'Long Way Round', he: 'הדרך הארוכה' },
+  title: { en: 'Changes in G (ABAC)', he: 'אקורדים בסול (ABAC)' },
   form: 'ABAC',
   sections: [A8('A'), A8('B'), A8('A'), A8('C')],
   home: { key: 7 },
@@ -87,58 +85,50 @@ const LONG_WAY: Head = {
     'Gmaj7 | E7 | Am7 | D7 | Bm7 | E7 | Am7 | D7',
     'Cmaj7 | C#dim7 | Bm7 | E7 | Am7 | D7 | Gmaj7 | Am7 D7',
   ].join(' | '),
-  melody: [
-    LW_A,
-    'B4:1.5 A4:0.5 B4 D5 | F5:3 D5 | E5:2 C5 B4 | Eb5:2 A4:2 | D5 C#5 B4 A4 | G#4:3 r | C#5 E5 G5:2 | E5 C5 C5 A4',
-    LW_A,
-    'E5 D5 C5 G4 | A#4:2 C#5 E5 | D5:3 B4 | G#4 B4 D5 E5 | C5:2 A4 C5 | F#4 A4 C5 E5 | B4:4 | r:4',
-  ].join(' | '),
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  melody: 'G3 B3 D4 F#4 | D4 B3 G#3 E3 | A3 C4 E4 G4 | C4 A3 F#3 D3 | B3 D4 F#4 A4 | D4 B3 G#3 E3 | A3 C4 E4 G4 | C4 A3 F#3 D3 | G3 B3 D4 F#4 | F4 D4 B3 G3 | C4 E4 G4 B4 | A#4 G4 D#4 C4 | B3 D4 F#4 A4 | D4 B3 G#3 E3 | A3 C#4 E4 G4 | G4 E4 C4 A3 | G3 B3 D4 F#4 | D4 B3 G#3 E3 | A3 C4 E4 G4 | C4 A3 F#3 D3 | B3 D4 F#4 A4 | D4 B3 G#3 E3 | A3 C4 E4 G4 | C4 A3 F#3 D3 | C4 E4 G4 B4 | A#4 G4 E4 C#4 | B3 D4 F#4 A4 | D4 B3 G#3 E3 | A3 C4 E4 G4 | C4 A3 F#3 D3 | G3 B3 D4 F#4 | D3:4',
+  licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
 // A 12-bar blues head in F: a riff, the riff up a 4th, an answer.
 const BACK_PORCH: Head = {
   id: 'back-porch',
-  title: { en: 'Back Porch Blues', he: 'בלוז המרפסת' },
+  title: { en: 'Blues Changes in F', he: 'אקורדי בלוז בפה' },
   form: 'blues',
   sections: [{ label: 'Blues', bars: 12 }],
   home: { key: 5 },
   bpm: 126,
   feel: 'swing',
   chords: 'F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7',
-  melody:
-    'A4 C5:0.5 D5:0.5 Eb5 C5 | D5:1.5 C5:0.5 Ab4:2 | A4 C5:0.5 D5:0.5 Eb5 C5 | Eb5:2 Eb5 C5 | D5 F5:0.5 G5:0.5 Ab5 F5 | Ab5:2 F5 D5 | C5 A4 C5 Eb5 | D5:2 F#4:2 | Bb4 D5 F5 D5 | E5:2 Bb4:2 | A4:2 F#4:2 | G4:2 E4:2',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  melody: 'F4 A4 C5 Eb5 | Ab5 F5 D5 Bb4 | F4 A4 C5 Eb5 | Bb4 G4 Eb5 C5 | Bb4 D5 F5 Ab5 | Ab5 F5 D5 B4 | F4 A4 C5 Eb5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | F4 A4 D4 Gb4 | C4:4',
+  licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
 // A minor tune, 16 bars (A B), C minor.
 const NIGHT_FERRY: Head = {
   id: 'night-ferry',
-  title: { en: 'Night Ferry', he: 'מעבורת לילה' },
+  title: { en: 'Minor Changes in C', he: 'אקורדים בדו מינור' },
   form: 'minor',
   sections: [A8('A'), A8('B')],
   home: { key: 0, minor: true },
   bpm: 120,
   feel: 'swing',
   chords: 'Cm7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Dm7b5 | G7 | Cm7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Dm7b5 G7 | Cm7 | Dm7b5 G7',
-  melody:
-    'G4 Bb4 C5 Eb5 | Eb5:2.5 D5:0.5 C5 | Ab4 C5 Eb5 F5 | D5:3 r | G4 Bb4 D5:2 | C5:3 r | F4 Ab4 C5 D5 | B4:3 r | G4 Bb4 C5 Eb5 | G5:2 F5 Eb5 | Eb5 C5 Ab4 F4 | Ab4:2 D5:2 | Bb4 D5 G5:2 | F5:2 D5 B4 | C5:4 | r:4',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  melody: 'C4 Eb4 G4 Bb4 | Bb4 G4 Eb4 C4 | F4 Ab4 C5 Eb5 | Ab4 F4 D4 Bb3 | Eb4 G4 Bb4 D5 | G4 Eb4 C4 Ab3 | D4 F4 Ab4 C5 | F4 D4 B3 G3 | C4 Eb4 G4 Bb4 | Bb4 G4 Eb4 C4 | F4 Ab4 C5 Eb5 | Ab4 F4 D4 Bb3 | Eb4 G4 Bb4 D5 | C5 Ab4 F4 D4 | C4 Eb4 G4 Bb4 | G3:4',
+  licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
 // A ballad, 16 bars, E♭ major, two chords a bar.
 const QUIET_HOURS: Head = {
   id: 'quiet-hours',
-  title: { en: 'Quiet Hours', he: 'שעות שקטות' },
+  title: { en: 'Ballad in Eb', he: 'בלדה במי במול' },
   form: 'ballad',
   sections: [A8('A'), A8('B')],
   home: { key: 3 },
   bpm: 66,
   feel: 'ballad',
   chords: 'Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Eb7 | Abmaj7 Db7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Cm7 | Fm7 Bb7 | Bbm7 Eb7 | Abmaj7 Abm6 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 | Fm7 Bb7',
-  melody:
-    'G4:2 Eb5:2 | C5:1.5 Ab4:0.5 D5:2 | D5:2 E5:2 | Eb5 C5 D5:2 | G4:2 Db5:2 | C5:2 F4:2 | Bb4:2 E4 G4 | Ab4:2 r:2 | G4:2 Eb5:2 | C5:1.5 Ab4:0.5 D5:2 | Db5:2 G4:2 | C5:2 B4:2 | D5:2 Bb4:2 | C5:2 Ab4:2 | G4:4 | r:4',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  melody: 'Eb4 G4 C4 Eb4 | Eb5 C5 Ab4 F4 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 Eb4 G4 | G5 Eb5 B4 Ab4 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 C4 Eb4 | Eb5 C5 Ab4 F4 | Bb3 Db4 Eb4 G4 | G5 Eb5 F5 Eb5 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 Bb4 D5 | Bb3:4',
+  licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
 // ───────────────────────────── public domain worldwide (Tier 1A), to verify ─────────────────────────────

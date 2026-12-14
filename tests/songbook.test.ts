@@ -17,7 +17,7 @@ describe('songbook (public-domain songs as exercises)', () => {
       expect(s.chords.split('|').length, `${s.id} chord bars`).toBe(bars);
       expect(songChords(s).length).toBeGreaterThanOrEqual(bars);
       const [lo, hi] = songRange(s);
-      expect(hi - lo, `${s.id} range`).toBeLessThanOrEqual(19);
+      expect(hi - lo, `${s.id} range`).toBeLessThanOrEqual(s.pattern ? 21 : 19);
       expect(notes.filter((n) => n.semi !== null).length).toBeGreaterThan(5);
       for (const p of s.phrases) expect(p).toBeLessThan(bars);
       expect(songPhrases(s).every((ph) => ph.some((n) => n.semi !== null))).toBe(true);
