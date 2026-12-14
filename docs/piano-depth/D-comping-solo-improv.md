@@ -1,6 +1,6 @@
 # SPEC-PIANO-DEPTH · Group D — Comping; Solo piano (left-hand patterns, melody with chords); Improvisation (lines, vocabulary) (v1, 2026-12-14)
 
-Doc status: draft — v1, group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
+Doc status: approved draft — v1, the owner approved all defaults of §D8 on 2026-12-14; group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
 
 Docs only. This spec changes no app code and no other spec. The amendments it needs are listed in §9.
 
@@ -672,7 +672,7 @@ Logged per take, never read by a verdict: `vl-leap`, `ab-same`, `doubled`, `rhyt
 
 ---
 
-## D8. Owner questions (each with a default)
+## D8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **Improvisation constraints at Levels 1–2.** The research cap says "the rule only" up to Level 2, but the built rotation already offers one constraint from Level 1 (steps only, chord tones only, rhythm on one note). Default: at Levels 1–2 the constraint **is** the take's one rule (the stage's other cards are logged, not asked), so both hold; two rules together from Level 3.
    - עברית: ברמות 1–2 האילוץ הוא הכלל היחיד של הטייק (ברירת מחדל), ושני כללים יחד רק מרמה 3?

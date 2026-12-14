@@ -1,6 +1,6 @@
-# SPEC — The variation layer: orthogonal expression and time axes over any material (v2, 2026-12-14)
+# SPEC — The variation layer: orthogonal expression and time axes over any material (v2.1, 2026-12-14)
 
-Doc status: draft — v2, the expression axes split into orthogonal dimensions (loudness level and shape, accent pattern, articulation level and shape, balance, pedal) plus the time axes (swing ratio, click density, beat placement by reference), each with a MIDI measure, a mic statement, an opening tier and a source; one opening-by-level table anchored on the ABRSM, Trinity and RCM syllabi; the skill-map impact (no new sub-area); a bounded combination rule through the one selector; the chips go; migration of the lens ids; spec-check round 1 applied; docs only, 4 owner questions open (2026-12-14)
+Doc status: draft — v2.1 adds the piano-depth amendments (last section); v2, the expression axes split into orthogonal dimensions (loudness level and shape, accent pattern, articulation level and shape, balance, pedal) plus the time axes (swing ratio, click density, beat placement by reference), each with a MIDI measure, a mic statement, an opening tier and a source; one opening-by-level table anchored on the ABRSM, Trinity and RCM syllabi; the skill-map impact (no new sub-area); a bounded combination rule through the one selector; the chips go; migration of the lens ids; spec-check round 1 applied; docs only, 4 owner questions open (2026-12-14)
 
 Docs only. This spec changes no app code. It replaces v1 (2026-12-11) in full. v1's material validity, identity, coldness and supply rules are carried here (§7–§9), updated for the new axes.
 
@@ -775,3 +775,54 @@ One fresh-context reviewer, given only the spec, the checklist and the code path
 10. **minor:** sourcing. The syllabus page anchors come from fetched PDFs, one of them (ABRSM) a retailer-hosted copy. The ABRSM Jazz G1 swing anchor is a retailer snippet only, so `swing` `triplet` at L1 stays a **guess** until ABRSM's own page is fetched. The pedal-presence state is now named (a device flag, §2.7).
 
 Round 2 not run (the time box); no blocker remains open by the reviewer's list.
+---
+
+## Amendments from the piano-depth sections (v2.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+**§3.3 (the pair matrix): rows added and changed.**
+- From A §11.2:
+  - `hand-split` × `pedal` ✗ (the bass hand defines the change) and × `place` ✗;
+  - on hands items (`k-indep`, `k-keyx`): `accent` ✗ on canon and polyrhythm, `swing` only on 8th ostinato items, `place` ✗ (two rhythms give no single placement mean);
+  - on trills (fingers): `accent`, `artic` and `swing` ✗.
+- From T §13: `slow` × `pedal` ✓; `place` × hands ✗; `slow` × the improvisation constraints and × `licks` ✗ in v1.
+- From SPEC-PEDAL §13:
+  - `half` × `accent` ✗;
+  - `harmonic` × click `one` / `gap` ✗ below L7;
+  - `dry` × `artic` ✓ (the natural pair);
+  - pedal × `licks` and × the improvisation constraints ✗ in v1.
+- From D §9:
+  - comping: a beat-tied `accent` ✗; `artic` from L4; `balance top` from L3; `swing` only with 8th pairs on ≥ 3 beats;
+  - `lefthand`: `pedal` ✗ on stride, boogie and walking;
+  - `melodychords` × `accent` ✗.
+- Matrix reconciliation (VL §18.5):
+  - `loud-shape` × `artic-shape` opens at **L7**, not T6 (B's first step; the stricter value);
+  - `artic-shape` × `balance` opens at **L6**, not ✓.
+
+**§2.2 / §7 (B §B9).** The hairpin span table (B §B1.1a) is the material rule of every `loud-shape` value. The one renderer draws a hairpin up to 3 bars and words beyond that.
+
+**§2.5 / §2.10 (B §B9).** `artic-shape` gains scopes: hands together L6, the two-way `swell` L7, contrary hands L8.
+
+**§2.6 / §2.10 (B §B9).** `balance` scopes, with `layers` beyond L8:
+- a held bass L1;
+- a moving bass L2;
+- the chorale soprano L5;
+- a one-hand melody L6;
+- a shaped melody over a soft inner note L7.
+
+**§2.7 / §2.10 (SPEC-PEDAL §6.1).** The pedal values:
+- `legato` L4;
+- `dry` L4, graded only when the pedal is live this session;
+- `harmonic` L6;
+- `half` L7, continuous pedal only;
+- `direct` is content only;
+- `flutter` is held beyond L8.
+
+Half pedal leaves §2.9's held list (it is measured per device, SPEC-PEDAL §3.5). Una corda stays a mark only.
+
+**§2.8 (T §13).** Click values `bar2` and `bar4`. Swing ✗ on triplet and tuplet grids (restated). **The swing floor stays ♩90.** T's amendment to ♩60 (from LBC §6.3, [I]) is held by the matrix's stricter value until the owner answers SPEC-PIANO-DEPTH Q21.
+
+**§4 (B §B9; VL §4.3).** The in-level gate: the new value of a track is its first unmastered value.
+
+**Open check (B §B9).** Resolve the Trinity exercise-group page (p.79 vs p.27–30) against the syllabus PDF before §2.10's Trinity rows are built.

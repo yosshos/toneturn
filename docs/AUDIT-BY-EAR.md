@@ -1103,3 +1103,11 @@ Short lines (compact-questions-feedback). In the Hebrew, plural address follows 
    - The measuring item: a normal take (By ear sub-area and key).
    - Every mimic call: practice (`ear-fresh`, span only), never a pass.
    - Cross-course credit comes **only from the one measuring item or pair per block**, with hearings within the allowance (§4.8, §7.5). Mimic calls and pairs write span only.
+---
+
+## Amendments from the piano-depth sections (2026-12-14)
+
+Applied from SPEC-PIANO-DEPTH v1's sections (A, B, D, E, SPEC-TIME-DEPTH, SPEC-PEDAL).
+
+- **§4.4, harmonic L0–L4 (E §12).** LCME Keyboard Harmony is the source. The sub-steps run in the order H.i → H.ii → H.iii (E §3.3).
+- **§4.4, transposition (E §12).** The source line of E §4.2, the order T.i → T.ii, and key distance as the in-level order (E §4.4).

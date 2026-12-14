@@ -1,6 +1,6 @@
 # SPEC-PIANO-DEPTH · Group B — Touch: dynamics, articulation, balance (v0, 2026-12-14)
 
-Doc status: draft — v0, group B of SPEC-PIANO-DEPTH: the three Touch sub-areas on the 10-point template; in-level ladders for every level (closes the audit's gaps: the unordered L2 values, balance at 6 of 8 levels, `artic-shape` after L5); the sourced hairpin span table; the full pairwise compatibility tables (Touch × Touch, Touch × every other piano axis and sub-area) with load notes; pass rules untouched (new numbers are logged only); docs only, 3 owner questions open (2026-12-14)
+Doc status: approved draft — v0, the owner approved all defaults of §B8 on 2026-12-14; group B of SPEC-PIANO-DEPTH: the three Touch sub-areas on the 10-point template; in-level ladders for every level (closes the audit's gaps: the unordered L2 values, balance at 6 of 8 levels, `artic-shape` after L5); the sourced hairpin span table; the full pairwise compatibility tables (Touch × Touch, Touch × every other piano axis and sub-area) with load notes; pass rules untouched (new numbers are logged only); docs only, 3 owner questions open (2026-12-14)
 
 Docs only. This file changes no app code, and it edits no other spec: the amendments it wants are listed in §B9.
 
@@ -713,7 +713,7 @@ Item pass, RECORD_MIN, RECORD_SHARE, the 3-records ladder, the per-axis met rule
 | 5 | library check §B3.8a + section sets for balance / arch + B-B1, B-B3 | 4 |
 | 6 | lines (en / he) for every value + B-D6; sims | 2 |
 
-## B8. Owner questions (each with a default; defaults apply until answered)
+## B8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **Is the in-level order a hard gate or a preference?** Default: a hard gate for the **new** value only (one clean take at the start tempo opens the next in its track); mastered values are free, and tracks interleave by score.
    - עברית: האם הסדר בתוך הרמה מחייב? ברירת מחדל: כן, רק לערך החדש.

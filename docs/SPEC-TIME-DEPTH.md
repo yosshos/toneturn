@@ -1,6 +1,6 @@
 # SPEC — Time in depth: Pulse, Subdivision and Odd meters, and the time axes swing, click, place and slow (v1, 2026-12-14)
 
-Doc status: draft — v1, group C of SPEC-PIANO-DEPTH: the three keys Time sub-areas and the four time axes, written to the 10-point template. Skills are sourced and tagged (ABRSM / Trinity / RCM sight-reading and aural, Dalcroze, Gordon, Repp, van Vugt et al., Repp-London-Keller). It fills every empty level cell with verified, non-composed drill steps, gives an in-level ladder per level, keeps today's frozen windows (new measures are logged in shadow and named in feedback only), and has a full pairwise table against every piano axis and sub-area. Spec-check round 1 and the red team are applied; docs only; 4 owner questions (2026-12-14)
+Doc status: canonical — v1, owner-approved 2026-12-14 with all 4 defaults of §14 (spec-check run, §12–§12a); group C of SPEC-PIANO-DEPTH: the three keys Time sub-areas and the four time axes, written to the 10-point template. Skills are sourced and tagged (ABRSM / Trinity / RCM sight-reading and aural, Dalcroze, Gordon, Repp, van Vugt et al., Repp-London-Keller). It fills every empty level cell with verified, non-composed drill steps, gives an in-level ladder per level, keeps today's frozen windows (new measures are logged in shadow and named in feedback only), and has a full pairwise table against every piano axis and sub-area. Spec-check round 1 and the red team are applied; docs only; 4 owner questions (2026-12-14)
 
 Docs only. This spec changes no app code.
 
@@ -791,7 +791,7 @@ Blockers left: **0**.
 
 ---
 
-## 14. Owner questions (each with a default)
+## 14. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **Pulse Level 4 while "ahead / behind the beat" is still being tested in the background.** Default: Level 4 is met by "a pause, then back in tempo" plus the ♩50 slow record; "ahead / behind" joins once its background test ends.
    - עברית: ברמה 4 של <bdi>Pulse</bdi>: לעבור עם "עצירה וחזרה לטמפו" ועם הטמפו האיטי <bdi>♩50</bdi>, עד שבדיקת "לפני/אחרי הפעמה" תסתיים (ברירת מחדל)?

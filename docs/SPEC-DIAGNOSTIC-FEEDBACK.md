@@ -1,4 +1,4 @@
-# Diagnostic feedback: say what was played, point to what was asked (v12.4, 2026-11-29)
+# Diagnostic feedback: say what was played, point to what was asked (v12.5, 2026-12-14)
 Doc status: canonical — owns diagnostic feedback (what was played vs what was asked) (2026-11-30)
 
 **Status.** **v12.4 (2026-11-29).** It adds the owner's exact-match fast path (§5.5, Phase 1b′). Review round 15 was **CLEAN** (docs/REVIEW-DIAGNOSTIC-round15.md), and its 6 minor notes are folded in. **HEAD: `redesign-v2` 061d9acc.** §5.5 and every v12.x row cite that HEAD. Older file:line citations elsewhere date from the reviews that checked them (§1 is pre-Phase 0, the rest f8ea1770). They name their symbol, and `src/ui/Drills.tsx` has since moved by about 150–280 lines with Phase 1a, so a builder locates them by name. The body through v11.1 was CLEAN in review round 11. No code is written.
@@ -1075,3 +1075,10 @@ The migration has no table change. It is dry-run on a branch (the function bodie
 - V12 clarification entered.
 
 **v3, v2, v1 (2026-11-29):** rounds 2 and 1, owner decisions, first draft.
+---
+
+## Amendments from the piano-depth sections (v12.5, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **Technique and Harmony (A §11.9).** Beside the redirects, each miss gets one line that names the measured value, the target and the next step. The lines are in A §2.4, §3.4, §4.4, §5.4 and §7.5: scales, arpeggios, fingers, hands, build and connect. At most 2 lines show, worst first. The pass rules do not change.

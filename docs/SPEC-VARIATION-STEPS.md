@@ -1,6 +1,6 @@
-# SPEC-VARIATION-STEPS v1 (2026-12-14): the step down after misses, and the next improvisation axes
+# SPEC-VARIATION-STEPS v1.1 (2026-12-14): the step down after misses, and the next improvisation axes
 
-Doc status: canonical — v1, owner-approved 2026-12-14 with all 4 defaults (§18): the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module; floor trigger 2 misses everywhere; a broken improvisation rule counts as a step-down miss only) and the next pack of improvisation axes, incl. time feel from L4 with a ±30 ms steadiness limit, improvisation only until the 2027-01-08 review (2026-12-14)
+Doc status: canonical — v1.1 adds two improvisation amendments from piano-depth D (last section; D Q1 default); v1, owner-approved 2026-12-14 with all 4 defaults (§18): the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module; floor trigger 2 misses everywhere; a broken improvisation rule counts as a step-down miss only) and the next pack of improvisation axes, incl. time feel from L4 with a ±30 ms steadiness limit, improvisation only until the 2027-01-08 review (2026-12-14)
 
 It records two owner decisions of 2026-12-14 (memory `step-down-after-misses`), the owner's addition of the same day on the time-feel baseline, and how both fit the code as it is on `redesign-v2` at 980f33dae.
 
@@ -670,3 +670,11 @@ The questions as asked:
 2. **Constraints in shadow count as misses for the step-down.** On an improvisation round, a rule not kept counts toward the 3 in a row on that stage. It changes only the next take, never a verdict. Constraint results on takes that follow a step-down are tagged in the shadow record, so the 2027-01-08 review can tell them apart. **Default: yes.**
 3. **Time feel opens at L4,** where the existing ahead / behind rule cards sit, with a steadiness limit of ±25 ms for the baseline and the take. **Default: L4 and ±25 ms.**
 4. **Time feel in Drills too?** For example, a scale or a Harris line played laid back, using the same baseline. **Default: improvisation only for now; Drills after the 2027-01-08 shadow review.**
+---
+
+## Amendments from the piano-depth sections (v1.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§8 and `CONSTRAINTS` (D §9; D Q1's default).** At Levels 1–2 the constraint **is** the take's one rule: the stage's other cards are logged, not asked. Two rules together come from Level 3. This keeps the research cap ("the rule only" up to Level 2) and the built rotation in agreement. The owner-approved decisions of §18 are unchanged.
+- **A subdivision constraint (D §9).** The triplet and double-time constraint (memory 2026-12-13) needs its own entry before it is offered: measure, levels and feedback line. Until then the matrix keeps `lines` × `subdivision` ✗ (VL §18). The `swing` axis still rides on swing stages.

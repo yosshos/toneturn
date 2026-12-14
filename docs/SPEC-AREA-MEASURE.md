@@ -1,6 +1,6 @@
-# SPEC — One measure for every skill-map area (v1.3, 2026-12-09)
+# SPEC — One measure for every skill-map area (v1.4, 2026-12-14)
 Doc status: canonical — draft 1 accepted by the owner 2026-12-09 with the session rule; v1.1 freshness decay (§1.2), v1.2 per-learner memory (§1.3), v1.3 red-team round 2 fixes (§0.3), 2 owner questions open (2026-12-09)
-Version: v1.3 (v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
+Version: v1.4 (v1.4, 2026-12-14: the piano-depth amendments to §3.6–§3.8, last section. v1 = draft 1, accepted with the session rule: measurement counts sessions ≥ 2 h apart, never calendar days; days matter only for the streak. v1.1, owner request 2026-12-09: a re-read, re-heard or re-played item counts partly by freshness w = 1 − R(elapsed gap), §1.2; owner answered Q-F1–Q-F3 the same day. v1.2: Q-F1 yes (count from the release); Q-F2 and Q-F3 replaced by a learned per-learner memory model, §1.3; owner questions Q-M1, Q-M2 in §8. v1.3: red-team round 2, the coordinator's decisions applied, §0.3). Model: docs/SPEC-REPERTOIRE-READING.md v1 (REP), whose engine this spec extends to every area.
 
 **Scope.** Every skill-map area in every course that is not yet specified to REP's standard: Technique and the
 drill-content areas (Harmony & voicings, Comping, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves,
@@ -1212,3 +1212,15 @@ calibration can start on the owner's existing logs right after M1.
 | A-AM-13 (v1.2) | RESEARCH-LEARNING-RATE §3 (the learnerRate design); storage/progress.ts settings sync | a second synced book, `learnerMemory`, beside `learnerRates`, with the same merge and reset; "Reset my pace" clears both (Q-M1) |
 | A-AM-14 (v1.2) | PM §3.2a `EarTrial`; SPEC-TEACHER-VIEW take detail; SPEC-DAILY-ALLOCATION reading / ear segments | `EarTrial` gains `fp?`, `tag?`, `probe?`; the teacher take detail shows "met N days ago: counted X %" on a re-attempt; probes come out of the mode's own served items (no extra minutes, never in DA's round blocks) |
 | A-AM-8 | PM §3.2 R-game; AUDIT-UNIFY §2 | per Q9: registered games may write evidence through `creditOf`; the per-module verdict copies listed in AUDIT-UNIFY §2 are removed by `am-module-clean` |
+---
+
+## Amendments from the piano-depth sections (v1.4, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§3.6 (T §13).** `takeLog` gains the shadow fields `t1…t7` (SPEC-TIME-DEPTH §5.3), beside VL's `{k, load, rho, combo}`.
+- **§3.7, Touch (B §B9).** The code's velocity needs (B M1) are the rule. The percentile numbers become logged review targets.
+- **§3.7, Pedal (SPEC-PEDAL §13).**
+  - "Within ½ beat … no blur over ¼ beat" becomes the code's rule: drill windows in ms, and ±½ beat on pieces and reading.
+  - "CC64 40–90" becomes the device's half zone (SPEC-PEDAL §3.5).
+- **§3.8, Comping (D §9).** The comping feedback measures are logged in shadow, with the ms line derived from `COMP_WIN`. The verdict does not change.

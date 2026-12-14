@@ -1,6 +1,6 @@
 # SPEC-PIANO-DEPTH · Group E — By ear, Sight-reading, Repertoire (v1, 2026-12-14)
 
-Doc status: draft — v1. Seven sub-areas on the 10-point template of SPEC-PIANO-DEPTH: melodic, harmonic, transposition, sing, sight-reading, pieces, memory. It closes the four audit gaps (pieces' in-level ladder and `pieces@8`; memory; `harmonic@3–4`; a source for transposition), adds the full pairwise compatibility table against every other piano sub-area, and lists amendments. Docs only; no pass rule moves; 3 owner questions (2026-12-14).
+Doc status: approved draft — v1, the owner approved all defaults of §11 on 2026-12-14. Seven sub-areas on the 10-point template of SPEC-PIANO-DEPTH: melodic, harmonic, transposition, sing, sight-reading, pieces, memory. It closes the four audit gaps (pieces' in-level ladder and `pieces@8`; memory; `harmonic@3–4`; a source for transposition), adds the full pairwise compatibility table against every other piano sub-area, and lists amendments. Docs only; no pass rule moves; 3 owner questions (2026-12-14).
 
 Docs only. This section changes no app code.
 
@@ -743,7 +743,7 @@ Display changes (the shelf rung order, the memory steps, the reading mark lines)
 
 ---
 
-## 11. Owner questions (each with a default)
+## 11. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **When printed marks count in sight-reading.** Two approved specs differ:
    - SRL Q9 counts articulation (staccato, slurs) from Level 3;
