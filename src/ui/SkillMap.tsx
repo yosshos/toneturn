@@ -46,7 +46,7 @@ import { LevelText } from './LevelText';
 import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords, SubName } from './AreaProgress';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
-import { barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
+import { AheadRows, barHasAhead, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores } from './courseProgress';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
@@ -197,7 +197,7 @@ export function SkillMap({
               {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
             </p>
           )}
-          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
+          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} ahead={areas.some((a) => barHasAhead(a.levelBar))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
         </div>
       )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
@@ -333,6 +333,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaR
         <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
         <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
         <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap } : undefined} />
+        <AheadRows bar={a.levelBar} lang={lang} />
       </span>
     );
   const drawn = drawnOf(a.bar, a.level !== null && a.level >= a.top);

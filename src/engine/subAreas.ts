@@ -213,6 +213,24 @@ export function firstLevelOf(sub: PianoSubId, focus?: FocusLike): number | null 
   return isClassical(focus) && d.firstClassical !== undefined ? d.firstClassical : d.first;
 }
 
+/** Owner 2026-12-14, the one "not required yet" rule: a sub-area whose first required level is above `next` (the level
+ *  the learner is heading for: the area level + 1, or the waiting round's tier) is AHEAD. Its steps stay open and their
+ *  credit counts, but it is never a gap or a missing item, and every list of sub-areas marks it "from Level N" (ui/AheadTag).
+ *  Returns that first level, or null (required already, or never required: `sing`). */
+export function aheadOf(sub: PianoSubId, next: number, focus?: FocusLike): number | null {
+  const f = firstLevelOf(sub, focus);
+  return f !== null && f > next ? f : null;
+}
+
+/** An area's ahead sub-areas for the level `next`, in SUB_AREAS order, each with the level it starts to be required. */
+export function aheadSubs(area: PianoAreaId | string, next: number, focus?: FocusLike): { sub: PianoSubId; first: number }[] {
+  return SUB_AREAS.flatMap((s) => {
+    if (s.area !== area) return [];
+    const first = aheadOf(s.id, next, focus);
+    return first === null ? [] : [{ sub: s.id, first }];
+  });
+}
+
 /** The sub-areas a promotion to `level` needs (gating, first level ≤ level), in SUB_AREAS order. Comping from L2 (L5 in a
  *  classical focus), odd meters from L6, transposition from L1, harmonic by ear from L3, memory at L8; `sing` never.
  *  SPEC Q15 (an empty sub-area × level cell is not required until content exists) is the promotion chunk's filter: it

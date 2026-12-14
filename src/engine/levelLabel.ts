@@ -160,6 +160,9 @@ export const LEVEL_WORDS = {
   paceTo1: { en: 'about 1 session to Level {n} in', he: 'בערך עוד סשן אחד לרמה {n} ב־' },
   towardIn: { en: 'Toward Level {n} in', he: 'לקראת רמה {n} ב־' },
   pieceLevel: { en: 'one cell per Level {n} piece', he: 'משבצת לכל יצירה של רמה {n}' },
+  // owner 2026-12-14: a sub-area not required yet (subAreas.ts aheadOf); the number sits in its own <bdi> (ui/AheadTag)
+  fromLevel: { en: 'from Level {n}', he: 'מרמה {n}' },
+  aheadLegend: { en: 'not required at your level yet; practice still counts', he: 'עוד לא נדרש ברמה שלך; התרגול נספר' },
   addPiece: { en: 'Add a Level {n} piece', he: 'להוסיף יצירה של רמה {n}' },
 } as const satisfies Record<string, { en: string; he: string }>;
 
