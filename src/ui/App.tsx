@@ -159,7 +159,11 @@ import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './lazyScreens';
 import { EarRoundScreen } from './lazyScreens';
 import { EarRoundEntry } from './EarRoundEntry';
-import { openImprovRound, registerFromProgress, useAxisSessionWriter, writeBlockTake } from './axisWriters';
+import { axisDeviceId, openImprovRound, registerFromProgress, useAxisSessionWriter, writeBlockTake } from './axisWriters';
+import { dayProgressOf, goalIsSet, recordTake, setDayCreditHost, sittingOf, writeDayPlan } from './dayCreditStore';
+import { CrossCreditSummary } from './CrossCredit';
+import { summaryOf } from './crossCreditModel';
+import { atOf, SITTING_GAP_MS, usedOf, type DayPlan, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores } from './courseProgress';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
@@ -214,7 +218,7 @@ import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
-import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -3908,10 +3912,36 @@ export function App() {
   wrunRef.current = wrunNow;
   /** A new run of today's session in the active course (its id, course and focus go into the session record). */
   const newRun = (blocks: Block[]) => startRun(today, blocks, { id: `${today}:${wCourse}:${Date.now().toString(36)}`, course: wCourse, focus: wFocus });
-  const saveRun = (r: WorkoutRun | null) => {
+  /** SPEC-CROSS-MODULE-CREDIT §2.5: in-workout time not yet in the day credit log, per block (flushed every 20 s, at a
+   *  block change and at the end, so the log is not rewritten every few seconds). */
+  const runDelta = useRef<Record<string, number>>({});
+  const saveRun = (r: WorkoutRun | null, o?: { fromLog?: boolean }) => {
     const prev = wrunRef.current;
     setWrun(r);
     wrunRef.current = r;
+    // the run's own bookings go into the one log (a refresh from the log is not booked again)
+    if (r && prev && !o?.fromLog && prev.day === r.day && (prev.id ?? '') === (r.id ?? '')) {
+      const d = runDelta.current;
+      for (const b of r.blocks) {
+        const inc = (r.used[b.id] ?? 0) - (prev.used[b.id] ?? 0);
+        if (inc > 0) d[b.id] = (d[b.id] ?? 0) + inc;
+      }
+      const course = (r.course ?? wCourse) as CourseId;
+      for (const [id, ms] of Object.entries(d))
+        if (ms >= 20000 || r.finished || prev.at !== r.at) {
+          delete d[id];
+          void recordTake({ course, module: 'workout', sitting: r.id ?? `run:${r.day}`, block: id, activeMs: ms, soundingMs: ms }).catch(() => {});
+        }
+    }
+    if (r && !r.focus?.startsWith('key:') && !r.focus?.startsWith('rung:') && !r.focus?.startsWith('item:') && !r.focus?.startsWith('family:')) {
+      // §2.5: the day's plan record follows the run's blocks (an edit, +5 min or a goal change writes rev + 1)
+      const sig = JSON.stringify(r.blocks.map((b) => [b.id, b.minutes, b.target]));
+      if (sig !== planSig.current) {
+        planSig.current = sig;
+        const plan = dayPlanOf((r.course ?? wCourse) as CourseId, r.day, r.blocks);
+        if (plan) void writeDayPlan(plan, r.day).catch(() => {});
+      }
+    }
     if (r) {
       const course = r.course ?? wCourse;
       saveSlot(runSlotKey(r.day, course), { title: s.uiLang === 'en' ? "Today's workout" : 'האימון של היום', route: 'home', done: r.at, total: r.blocks.length, data: { ...r, course } });
@@ -4154,20 +4184,118 @@ export function App() {
    * is played (Practice, the key page, the workout itself) — its active time goes to the technique block.
    */
   const lastPlanTake = useRef(0);
+  /** SPEC-CROSS-MODULE-CREDIT §2.3: the drill take's adapter (Drills by key, By topic, licks, Encore and the workout's
+   *  drill blocks) — it only builds the fact; `recordTake` decides where it counts. */
   const creditTodayTake = (st: ItemState, prevMs: number) => {
-    // a live block (the warm-up, a key / exercise / item focus) is credited by its active time already
+    // a live block (the warm-up, a key / exercise / item focus) books its own active time inside the run
     if (liveBlock.current) return;
-    if (!techMin || !keptPlan(today)?.items.includes(st.itemId)) return;
-    // W3: the active time since the previous take on the plan (playing, listening, the coach's line — gaps over 15 s
-    // count as 15 s), at least the take itself; the first take of a sitting counts its own length (or 15 s)
+    // W3: the active time since the previous take (gaps over 15 s count as 15 s), at least the take itself
     const now = Date.now();
-    const own = Math.max(0, (st.activeMs ?? 0) - prevMs) || 15000;
-    const ms = lastPlanTake.current && now - lastPlanTake.current < 5 * 60000 ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
+    const own = Math.max(0, (st.activeMs ?? 0) - prevMs);
+    const ms = lastPlanTake.current && now - lastPlanTake.current < SITTING_GAP_MS ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
     lastPlanTake.current = now;
-    const r0 = wrunRef.current && wrunRef.current.day === today ? wrunRef.current : newRun(withContext(todayBlocks));
-    const tb = techBlockOf(r0);
-    if (tb) saveRun(creditBlock(r0, tb.id, ms));
+    const inRun = drillFrom.current === 'workout';
+    const fact: TakeFact = { course: wCourse, module: inRun ? 'workout' : 'drills-key', sitting: sittingOf(inRun ? 'workout' : 'drills', wCourse), item: st.itemId, ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
+    void recordTake(fact, now).catch(() => {});
   };
+  /** The matrix cell (cellKey) an item belongs to today, when the course runs the matrix (cached per day). */
+  const cellMap = useRef<{ day: string; m: Map<string, string> } | null>(null);
+  const cellOfItem = (itemId: string): string | undefined => {
+    if (cellMap.current?.day !== today || !cellMap.current.m.has(itemId)) {
+      const m = new Map<string, string>();
+      try {
+        const ds = drillSettingsOf(s);
+        const cells = matrixInst(ds.instrument) ? projectionInput(s, ds, progress.drillItems ?? {}, startsNow())?.cells ?? [] : [];
+        for (const c of cells) for (const id of cellItemIds(c)) m.set(id, cellKey(c));
+      } catch {
+        /* no matrix: the item id is the fact */
+      }
+      cellMap.current = { day: today, m };
+    }
+    return cellMap.current.m.get(itemId);
+  };
+  const planSig = useRef('');
+  /**
+   * §2.6 `ensureDayPlan`'s builder: today's plan as Today shows it (the run's blocks when a run is open, else today's
+   * blocks), with the content outside takes can fill frozen in — the technique share's cells and items (keptPlan, built
+   * now by the same builder the technique screen uses when missing), a segment's picked cells, the teacher's items.
+   */
+  const dayPlanOf = (course: CourseId, day: string, bs?: Block[]): Omit<DayPlan, 'created' | 'device' | 'rev'> | null => {
+    if (course !== wCourse || day !== today) return null;
+    const blocks0 = bs ?? (wrunRef.current?.day === today ? wrunRef.current.blocks : withContext(todayBlocks));
+    if (!blocks0.length) return null;
+    let kept = keptPlan(today);
+    if (!kept && blocks0.some((b) => b.target.kind === 'keys')) {
+      const ds = drillSettingsOf(s);
+      if (matrixInst(ds.instrument) && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix') {
+        todayTech({ settings: s, starts: startsNow(), ds, items: progress.drillItems ?? {}, minutes: techMin || 10, day: today });
+        kept = keptPlan(today);
+      }
+    }
+    const blocks: PlanBlock[] = blocks0.map((b) => {
+      const t = b.target;
+      const out: PlanBlock = { id: b.id, target: t, minutes: b.minutes };
+      if (t.kind === 'keys' && kept) return { ...out, cells: kept.cells, items: kept.items };
+      if ((t.kind === 'rung' || t.kind === 'rubato') && t.cells?.length) return { ...out, cells: t.cells };
+      if (t.kind === 'rubato' && t.items?.length) return { ...out, items: t.items };
+      if (t.kind === 'teacher' && t.ids?.length) return { ...out, items: t.ids };
+      return out;
+    });
+    const wkInst = matrixInst(drillSettingsOf(s).instrument);
+    const wk = wkInst ? dayKeyIfKept(wkInst) : null;
+    return { course, total: blocks.reduce((a, b) => a + b.minutes, 0), blocks, cells: kept?.cells ?? [], week: wk ? { root: wk.root, group: wk.group } : null, ...(kept ? { view: kept.view, ...(kept.inst ? { inst: kept.inst } : {}) } : {}), at: wrunRef.current?.day === today ? wrunRef.current.at : 0 };
+  };
+  /** §2.5: the run as a cache of the log — each block's used is at least its credit, and the block in progress moves on
+   *  when its time is used (a finished run keeps its own numbers; the summary reads the log). */
+  const refreshRunFromLog = (p: Progress) => {
+    const dp = dayProgressOf(p, wCourse, today);
+    if (!dp || !(dp.progress.credited > 0)) return;
+    const cur = wrunRef.current && wrunRef.current.day === today ? wrunRef.current : null;
+    if (cur?.finished) return;
+    const r0 = cur ?? newRun(dp.plan.blocks.map((b) => ({ id: b.id, target: b.target, minutes: b.minutes })));
+    const credit = usedOf(dp.progress);
+    const used = { ...r0.used };
+    let changed = !cur;
+    for (const b of r0.blocks)
+      if ((credit[b.id] ?? 0) > (used[b.id] ?? 0)) {
+        used[b.id] = credit[b.id];
+        changed = true;
+      }
+    if (!changed) return;
+    let next: WorkoutRun = { ...r0, used };
+    // the block in progress moves on when its time is used (as creditBlock does); never back
+    while (!next.finished && next.at < next.blocks.length && blockLeftMs(next) <= 0) next = { ...nextBlock(next), between: next.blocks[next.at].id };
+    if (!cur) next = { ...next, at: Math.max(next.at, Math.min(atOf(dp.progress), next.blocks.length - 1)), between: undefined };
+    saveRun(next, { fromLog: true });
+  };
+  /** SPEC-CROSS-MODULE-CREDIT §3: the entry summary — credit from outside the workout on today's plan, before Start
+   *  (no time booked inside the run yet). */
+  const creditSum = useMemo(() => {
+    const dp = dayProgressOf(progress, wCourse, today);
+    if (!dp || dp.progress.outside < 60000 || dp.progress.blocks.some((b) => b.from.includes('workout'))) return null;
+    const he = s.uiLang === 'he';
+    const byId = new Map(dp.plan.blocks.map((b) => [b.id, b]));
+    return summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', { name: (id) => (byId.get(id) ? blockLabel(t, byId.get(id)!.target, s.uiLang, id) : id), goalSet: goalIsSet(s), pieceName: (id) => pieceTitle(id, s.uiLang) ?? id.replace(/^lib:/, '') });
+  }, [progress.axisRows, wCourse, today, s.uiLang, s.dailyMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) });
+  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) };
+  useEffect(() => {
+    setDayCreditHost({
+      buildPlan: (course, day) => {
+        const p = dayHost.current.plan(course, day);
+        return p ? { ...p, created: new Date().toISOString(), device: axisDeviceId(), rev: 0 } : null;
+      },
+      onRecorded: (p) => {
+        setProgress(p);
+        dayHost.current.refresh(p);
+      },
+      course: () => dayHost.current.course,
+      isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
+      goalSet: () => dayHost.current.goal,
+      openPiece: () => (dayHost.current.route === 'pieces' ? engineArg(location.hash) ?? null : null),
+    });
+    return () => setDayCreditHost(null);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   /** Today's lines under some blocks: the key of the week on the technique block, the teacher's class and due date. */
   const workoutSubs = useMemo((): Partial<Record<string, string>> => {
     const he = s.uiLang === 'he';
@@ -5238,6 +5366,21 @@ export function App() {
             )}
             {/* §3.3: the Ear course's Today offers a ready area's short check (hidden when none is on offer) */}
             {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
+            {creditSum ? (
+              <CrossCreditSummary
+                sum={creditSum}
+                lang={s.uiLang}
+                title={s.uiLang === 'he' ? 'האימון של היום' : "Today's workout"}
+                sub={workoutSubs.keys ? `${blocksTotal(todayBlocks)} ${s.uiLang === 'he' ? 'דק׳' : 'min'} · ${workoutSubs.keys}` : null}
+                onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
+                onMore={() => go('workout')}
+                onPlus5={() => go('workout')}
+                onLength={() => go('workout')}
+                onEdit={() => go('workout')}
+                lengthLabel={s.uiLang === 'he' ? `אורך ${blocksTotal(todayBlocks)}` : `Length ${blocksTotal(todayBlocks)}`}
+                editLabel={s.uiLang === 'he' ? 'עריכה' : 'Edit'}
+              />
+            ) : (
             <WorkoutCard
               t={t}
               lang={s.uiLang}
@@ -5266,6 +5409,7 @@ export function App() {
               da={daInfo}
               focusLabel={focusLabelOf(wFocus)}
             />
+            )}
             {/* Polish 2026-12-08 (owner: Today too busy): the week strip lives on Progress › Overview now */}
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}
             {/* only while the plan above can still change: the plan view, not edited for today, no saved default (it is used as it is), technique in the workout, no run started today */}

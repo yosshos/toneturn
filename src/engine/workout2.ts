@@ -1142,8 +1142,9 @@ export function addSession(r: WorkoutRun, ms: number, items: number, right: numb
   return blockLeftMs(next) <= 0 ? { ...nextBlock(next), between: b.id } : next;
 }
 /**
- * SPEC-PATH-TODAY-PRACTICE §3.4 (counting from anywhere): active time on today's plan done outside the run (from
- * Practice) goes to its block — the block in progress moves on when its time is used.
+ * The run's writer inside the workout: active time booked on a block (the block in progress moves on when its time is
+ * used). Practice outside the run reaches the run only through the day credit log (SPEC-CROSS-MODULE-CREDIT:
+ * engine/dayCredit.ts, ui/dayCreditStore.ts `recordTake`); the run's `used` is then refreshed as a cache of it.
  */
 export function creditBlock(r: WorkoutRun, blockId: string, ms: number): WorkoutRun {
   const i = r.blocks.findIndex((b) => b.id === blockId);
@@ -1159,12 +1160,6 @@ export function creditBlock(r: WorkoutRun, blockId: string, ms: number): Workout
 export function creditLive(r: WorkoutRun, blockId: string, activeTotal: number, credited: number): { run: WorkoutRun; credited: number } {
   const ms = activeTotal - credited;
   return { run: ms > 0 ? creditBlock(r, blockId, ms) : r, credited: Math.max(credited, activeTotal) };
-}
-/** The technique block today's matrix cells count toward: the first one not run out (from the block in progress on). */
-export function techBlockOf(r: { blocks: Block[]; at: number; used: Record<string, number> }): Block | null {
-  const ks = r.blocks.map((b, i) => ({ b, i })).filter((x) => x.b.target.kind === 'keys');
-  const left = (x: { b: Block }) => x.b.minutes * 60000 - (r.used[x.b.id] ?? 0) > 0;
-  return (ks.find((x) => x.i >= r.at && left(x)) ?? ks.find(left) ?? null)?.b ?? null;
 }
 export const nextBlock = (r: WorkoutRun): WorkoutRun => (r.at + 1 >= r.blocks.length ? { ...r, at: r.blocks.length, finished: true } : { ...r, at: r.at + 1 });
 export const extendBlock = (r: WorkoutRun, min = 2): WorkoutRun => ({ ...r, blocks: r.blocks.map((b, i) => (i === r.at ? { ...b, minutes: b.minutes + min } : b)) });

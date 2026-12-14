@@ -675,6 +675,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'caseLabel', file: 'engine/dayCredit.ts', to: 1, why: "SPEC-CROSS-MODULE-CREDIT §2.2: `case 'keys'` is the block target kind (the technique share), not a course" },
   { ratchet: 'courseCompare', file: 'engine/areaMap.ts', to: 1, why: "SKILLS-FIX §2.2 rule 9 (K2): Ear's rank area is per topic level (EAR_TIER), not per family; rankAreaOf names the course once" },
 ];
 

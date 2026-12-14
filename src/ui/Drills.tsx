@@ -1,6 +1,8 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
@@ -3507,7 +3509,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // the tendency and the debrief behind "Details" (§5 item 3); the key round's filled chips and the level bar under it
     if (cLine?.end) {
       const st = sessionTendency(cTraces.current);
-      const done = () => onEnd(count.current.takes, count.current.clean);
+      // SPEC-CROSS-MODULE-CREDIT §4: the session's off-plan note is shown once; the next session is a new sitting
+      const done = () => (endSitting('drills'), onEnd(count.current.takes, count.current.clean));
       return (
         <SessionFrame
           mode="exit"
@@ -3515,6 +3518,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           lang={lang}
           onBack={done}
           onDone={done}
+          offPlan={<SessionOffNote module="drills" lang={lang} show={noteAudience()} />}
           data={{ 'data-coach-end': '1', 'data-coach-xp': String(cXp.current) }}
           doneData={{ 'data-coach-back': '1' }}
           extra={

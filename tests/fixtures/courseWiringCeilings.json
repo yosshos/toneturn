@@ -298,7 +298,8 @@
    "engine/courses.ts": 6,
    "engine/courseStart.ts": 6,
    "engine/dailyAllocation.ts": 4,
-   "engine/fingering/reportInput.ts": 1,
+   "engine/dayCredit.ts": 1,
+    "engine/fingering/reportInput.ts": 1,
    "engine/offer/gate.ts": 1,
    "engine/progressTime.ts": 1,
    "engine/workout2.ts": 3

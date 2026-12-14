@@ -13,7 +13,9 @@
 //   • `ax:<course>:log:improv` — the studio's block takes (SPEC-SKILLS-FIX §3.1; union by takeId, newest 200);
 //   • `ax:<course>:log:round:improv` — the announced improvisation rounds (§3.4; union by id, furthest status);
 //   • `ax:<inst>:starts:4:<k>` — the level test's start outcomes per family (SPEC-LEVEL-TEST §5.2; testRows.ts);
-//   • `ax:all:ticked:8:<k>` / `ax:all:marks:8:<k>` — the durable ✓ and the Placed mark days (§6.1, §6.3; testRows.ts).
+//   • `ax:all:ticked:8:<k>` / `ax:all:marks:8:<k>` — the durable ✓ and the Placed mark days (§6.1, §6.3; testRows.ts);
+//   • `ax:all:dayc:<day>` — the day plan record and the day credit log (SPEC-CROSS-MODULE-CREDIT §2.5; engine/dayCredit.ts
+//     `mergeDayCredit`: the plan by rev / created, the log by union with the whole row of larger ms).
 // Sync (SM §4.8 phase 2b): these rows travel in `toneturn_drill_items` beside the drill items (cloud/drillSync.ts
 // `pushAxisRows` / the `ax:` branch of `pullDrillItems`); no server change. Every store write and every pulled merge runs
 // `normalizeAxisRows`: the Ear trials of one (area, t) are unioned over all their shards, kept by `retainTrials`, `cold`
@@ -30,6 +32,7 @@ import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
 import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 import { mergeBlockRounds, mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
 import type { RoundRecord } from '../engine/promotion';
+import { mergeDayCredit, type DayCreditDay } from '../engine/dayCredit';
 
 /** A placed start record (LT `placedTier[area]`, SPEC-LEVEL-TEST §4.5): engine/placedRec.ts. */
 export { isGone, isMeasured, isPrior, mergePlaced, placedT, type GoneRec, type LiveRec, type PlacedRec } from '../engine/placedRec';
@@ -51,7 +54,11 @@ export type AxisRow =
   | { kind: 'ilog'; log: ImprovLogEntry[] }
   | { kind: 'irounds'; rounds: RoundRecord[] }
   | { kind: 'starts'; fams: StartsRow }
-  | { kind: 'days'; days: DaysRow };
+  | { kind: 'days'; days: DaysRow }
+  | { kind: 'dayc'; day: DayCreditDay };
+
+/** SPEC-CROSS-MODULE-CREDIT §2.5: the day's plan record and credit log. */
+export const dayCreditRowId = (day: string): string => `ax:all:dayc:${day}`;
 
 export const axisStoreRowId = (course: CourseId): string => `ax:${course}:store`;
 export const levelLogRowId = (course: CourseId): string => `ax:${course}:log:level`;
@@ -116,6 +123,7 @@ export function mergeAxisRow(a: AxisRow | undefined, b: AxisRow | undefined): Ax
   if (a.kind === 'days' && b.kind === 'days') return { kind: 'days', days: mergeDaysRow(a.days, b.days) };
   if (a.kind === 'ilog' && b.kind === 'ilog') return { kind: 'ilog', log: mergeImprovLog(a.log, b.log) };
   if (a.kind === 'irounds' && b.kind === 'irounds') return { kind: 'irounds', rounds: mergeBlockRounds(a.rounds, b.rounds) };
+  if (a.kind === 'dayc' && b.kind === 'dayc') return { kind: 'dayc', day: mergeDayCredit(a.day, b.day)! };
   return a;
 }
 
@@ -291,6 +299,15 @@ export function cleanAxisRow(x: unknown): AxisRow | null {
     case 'irounds':
       r = { kind: 'irounds', rounds: Array.isArray(x.rounds) ? (x.rounds.filter((e) => isObj(e) && typeof e.id === 'string' && typeof e.startedAt === 'number' && STATUSES.has(e.status as string) && Array.isArray(e.takes)) as unknown as RoundRecord[]) : [] };
       break;
+    case 'dayc': {
+      const d = isObj(x.day) ? x.day : null;
+      if (!d) return null;
+      const okPlan = (e: unknown): boolean => isObj(e) && typeof e.course === 'string' && typeof e.rev === 'number' && typeof e.created === 'string' && Array.isArray(e.blocks);
+      const okRow = (e: unknown): boolean => isObj(e) && typeof e.ms === 'number' && typeof e.at === 'string' && isObj(e.f) && isObj(e.match);
+      const plan = Array.isArray(d.plan) ? d.plan.filter(okPlan) : [];
+      r = { kind: 'dayc', day: { ...(plan.length ? { plan: plan as unknown as DayCreditDay['plan'] } : {}), log: (objOf(d.log, okRow) ?? {}) as unknown as DayCreditDay['log'] } };
+      break;
+    }
     default:
       return null;
   }
