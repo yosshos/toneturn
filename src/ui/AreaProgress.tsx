@@ -7,7 +7,7 @@ import { useMemo, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
 import { barView, BAR_DRAW_MAX } from '../engine/progressModel';
-import { levelHint, lw, HINT_TIP, type Lang } from '../engine/levelLabel';
+import { levelHint, lw, roundBackOf, HINT_TIP, type Lang } from '../engine/levelLabel';
 import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA } from '../engine/subAreas';
@@ -51,7 +51,7 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
     if (r.level === null && r.placed !== null) return <LevelText k="placedEar" lang={lang} vars={{ n: r.placed }} />;
   } else if (r.level === null && r.placed !== null) return <LevelText k="placedPlay" lang={lang} vars={{ n: r.placed }} />;
   // SPEC-AREA-MEASURE §2.4: a ready tier waiting for its round names the check, never "1 exercise"
-  if (r.round) return r.round.retryIn ? <LevelText k="roundRetry" lang={lang} /> : <LevelText k="roundReady" lang={lang} vars={{ n: r.round.tier }} />;
+  if (r.round) return r.round.retryIn ? <LevelText k={roundBackOf(r.round.tier, r.round.retryIn).key} lang={lang} vars={roundBackOf(r.round.tier, r.round.retryIn).vars} /> : <LevelText k="roundReady" lang={lang} vars={{ n: r.round.tier }} />;
   if (r.status === 'material-top' && r.level !== null) return <LevelText k="materialTop" lang={lang} vars={{ n: r.level }} />;
   if (r.status === 'opens-later' && r.bar) return <LevelText k="opensLater" lang={lang} vars={{ n: r.bar.next }} />;
   if (r.status === 'band-ready' && r.bar) return <LevelText k="bandReady" lang={lang} vars={{ n: r.bar.next }} />;

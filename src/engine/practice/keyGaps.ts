@@ -10,6 +10,7 @@
 // missing — "Left-hand arpeggios in D" / "ארפג׳יו ביד שמאל ב־D".
 
 import { SUB_AREA, SUB_AREAS, type PianoSubId } from '../subAreas';
+import { levelLabel } from '../levelLabel';
 import { keyId, keyLabel, type KeyRef } from './keySets';
 import { contentAt } from './keyState';
 import type { KeysLeft } from './keyState';
@@ -107,8 +108,8 @@ export function gapsText(gaps: readonly KeyGap[], lang: 'en' | 'he'): string {
   };
   const shown = gaps.slice(0, GAPS_SHOWN);
   const lv = shown[0].level;
-  const head = he ? `רמה ${lv}: ` : `Level ${lv}: `;
-  const body = shown.map((g) => (g.level === lv ? item(g) : `${item(g)} (${he ? 'רמה' : 'Level'} ${g.level})`)).join(' · ');
+  const head = `${levelLabel(lv, lang)}: `;
+  const body = shown.map((g) => (g.level === lv ? item(g) : `${item(g)} (${levelLabel(g.level, lang)})`)).join(' · ');
   const rest = gaps.length - shown.length;
   return head + body + (rest > 0 ? (he ? ` · ועוד ${rest}` : ` · +${rest} more`) : '');
 }

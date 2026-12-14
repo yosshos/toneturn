@@ -273,7 +273,8 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
     const r0 = repRow(withFail);
     expect(r0.level).toBe(0);
     expect(r0.round?.retryIn).toBe(3);
-    expect(toLevelHint(r0, 'en')).toMatch(/Not this time/);
+    // owner rule "never a bare not-yet": the row says when the check comes back, not "Not this time"
+    expect(toLevelHint(r0, 'en')).toMatch(/Level 3 check comes back after 3 practice sessions/);
     // too soon (day 5) for Level 3: the failed check counts only at the tier it tried (P8 finding B, promotion.ts
     // triedTier), so the clean run is the round of the lower ready tiers (Level 2) while Level 3 still waits its 3
     // sessions; after practice on days 5, 6, 7 a clean run on day 8 promotes to 3

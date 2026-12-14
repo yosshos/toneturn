@@ -7,8 +7,9 @@
 //     or when a resumed round is left again), and the outcome is shown and marked `shown`: a pass writes the level
 //     (the session-end write: shownHW, the level-up record and +100 XP) and shows the moment; a fail shows one line.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { abandonRound, localDay, MAX_ITEMS, newRound, resumeRound, type EarArea, type EarRound, type RoundOffer } from '../engine/earLevel';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { abandonRound, cooldownDays, localDay, MAX_ITEMS, newRound, resumeRound, roundView, type EarArea, type EarRound, type RoundOffer } from '../engine/earLevel';
+import { earRoundMiss, roundMissText, type RoundMiss } from '../engine/roundMiss';
 import { earRoundLesson, roundAfter, ROUND_SESSION_PREFIX } from '../engine/earWriters';
 import { EAR_TABLE } from '../engine/progressView';
 import { axisReaders, earRoundRow } from '../storage/axisRows';
@@ -20,11 +21,45 @@ import type { Lang } from '../engine/levelLabel';
 import { axisDeviceId, writeAxisSession } from './axisWriters';
 import { LevelUpMoment, markLevelUpsSeen } from './LevelUp';
 import { LessonScreen } from './Lesson';
-import { AxisName } from './AxisName';
+import { AxisName, axisNameText } from './AxisName';
+import { MissText } from './MissText';
 import { LevelText } from './LevelText';
 import { store } from './services';
 
-type Outcome = { kind: 'passed'; ups: LevelUp[]; t: number } | { kind: 'failed' };
+export type Outcome = { kind: 'passed'; ups: LevelUp[]; t: number } | { kind: 'failed'; t: number; miss: RoundMiss };
+
+/** The round's end card: a pass names the level reached; a fail says what the round measured against its target, when
+ *  the check comes back and what to practise meanwhile (never a bare not-yet; engine/roundMiss.ts). */
+export function EarRoundEnd({ area, outcome, lang, onExit, children }: { area: EarArea; outcome: Outcome; lang: Lang; onExit: () => void; children?: ReactNode }) {
+  const he = lang === 'he';
+  return (
+    <main className="panel-screen ear-round-end" data-ear-round-end={outcome.kind}>
+      <section className="ov-card">
+        <p>
+          <AxisName course="ear" axis={area} />
+        </p>
+        {outcome.kind === 'passed' ? (
+          <h2>{outcome.t >= 1 ? <LevelText k="reached" lang={lang} vars={{ n: outcome.t }} /> : <LevelText k="first" lang={lang} />}</h2>
+        ) : (
+          <>
+            <h2>
+              <LevelText k="roundBrief" lang={lang} vars={{ n: outcome.t }} />
+            </h2>
+            <p className="round-miss" data-round-miss={area}>
+              <MissText text={roundMissText(outcome.miss, lang, axisNameText('ear', area))} lang={lang} />
+            </p>
+          </>
+        )}
+        <div className="sheet-actions">
+          <button type="button" className="btn primary" onClick={onExit}>
+            {he ? 'המשך' : 'Continue'}
+          </button>
+        </div>
+      </section>
+      {children}
+    </main>
+  );
+}
 
 /** §3.3 the round itself. */
 export function EarRoundScreen({ t, settings, area, offer, playerName, onMode, onExit, onProgress }: { t: Strings; settings: Settings; area: EarArea; offer: RoundOffer; playerName?: string | null; onMode: (m: InputMode) => void; onExit: () => void; onProgress: (p: Progress) => void }) {
@@ -77,12 +112,16 @@ export function EarRoundScreen({ t, settings, area, offer, playerName, onMode, o
       await persist(r);
       return onExit();
     }
-    await persist({ ...r, shown: true });
+    const saved = await persist({ ...r, shown: true });
     if (r.status === 'passed') {
       const { progress, result } = await writeAxisSession('ear');
       onProgress(progress);
       setOutcome({ kind: 'passed', ups: result.ups, t: r.t });
-    } else setOutcome({ kind: 'failed' });
+    } else {
+      // never a bare not-yet: the answers right of those given against the round's target, and the cooldown (earLevel.ts)
+      const k = roundView(axisReaders(saved.axisRows).rounds(area), area, r.t, me).k;
+      setOutcome({ kind: 'failed', t: r.t, miss: earRoundMiss(r, cooldownDays(k)) });
+    }
   };
   const leave = async () => {
     if (done.current || !round0) return onExit();
@@ -94,27 +133,11 @@ export function EarRoundScreen({ t, settings, area, offer, playerName, onMode, o
   };
 
   if (outcome) {
-    const he = lang === 'he';
     const moments = outcome.kind === 'passed' ? outcome.ups.filter((u) => u.area !== '*' && u.to >= 1) : [];
     return (
-      <main className="panel-screen ear-round-end" data-ear-round-end={outcome.kind}>
-        <section className="ov-card">
-          <p>
-            <AxisName course="ear" axis={area} />
-          </p>
-          {outcome.kind === 'passed' ? (
-            <h2>{outcome.t >= 1 ? <LevelText k="reached" lang={lang} vars={{ n: outcome.t }} /> : <LevelText k="first" lang={lang} />}</h2>
-          ) : (
-            <p>{he ? 'לא הפעם. ממשיכים לתרגל, והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.'}</p>
-          )}
-          <div className="sheet-actions">
-            <button type="button" className="btn primary" onClick={onExit}>
-              {he ? 'המשך' : 'Continue'}
-            </button>
-          </div>
-        </section>
+      <EarRoundEnd area={area} outcome={outcome} lang={lang} onExit={onExit}>
         {outcome.kind === 'passed' && moments.length > 0 && <LevelUpMoment records={outcome.ups} lang={lang} onContinue={() => (markLevelUpsSeen(outcome.ups.map((u) => u.id)), setOutcome({ ...outcome, ups: [] }))} />}
-      </main>
+      </EarRoundEnd>
     );
   }
   if (!round0 || !lesson) return null;

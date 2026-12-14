@@ -71,6 +71,7 @@ import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, repStateOf } from '../engine/piece/repState';
+import { perfMissOf, roundMissText } from '../engine/roundMiss';
 import { RepertoireBar } from './LevelBarContexts';
 import { pieceNameOf } from './LevelBar';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
@@ -1789,7 +1790,18 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       const lastAt = pl.log[pl.log.length - 1]?.at;
       const pass = !!performanceRuns(pl, round.u).find((x) => x.at === lastAt)?.pass;
       // §6 "Performed: start to end, no stops"
-      const ln = pass ? (he ? `נוגנה מההתחלה עד הסוף, בלי עצירות · עליתם ל${levelWord(round.tier, lang)}` : `Performed start to end, no stops · promoted to ${levelWord(round.tier, lang)}`) : he ? 'לא הפעם — אפשר לנסות שוב אחרי עוד 3 ימי תרגול' : 'Not this time — try again after 3 more practice days';
+      // owner rule "never a bare not-yet": a miss says which rule the take broke against what it asks, and when the round comes back
+      const missLine = (): string => {
+        const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
+        let retryIn: number | null = null;
+        try {
+          if (course) retryIn = ladderOf(course, [...(progressStores().pieces ?? []).filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan: pl }])?.round?.retryIn ?? null;
+        } catch {
+          retryIn = null;
+        }
+        return roundMissText(perfMissOf(pl.log[pl.log.length - 1] ?? null, pl.target, round.u, retryIn, p.title), lang, he ? 'הביצוע' : 'the performance');
+      };
+      const ln = pass ? (he ? `נוגנה מההתחלה עד הסוף, בלי עצירות · עליתם ל${levelWord(round.tier, lang)}` : `Performed start to end, no stops · promoted to ${levelWord(round.tier, lang)}`) : pl.log.length ? missLine() : he ? 'הבדיקה חוזרת אחרי עוד תרגול' : 'The check comes back after more practice';
       setRound(null);
       setRoundGo(false);
       return after(pl, out.flow, ln, { ...said, issue: pass ? null : out.why });

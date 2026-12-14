@@ -104,7 +104,11 @@ export const LEVEL_WORDS = {
   // SPEC-AREA-MEASURE §2.4: a ready tier waits for its short promotion round; after a failed one, no count, no "failed"
   // SKILLS-FIX §1.4: one protocol (a light warm-up before each known item), about 3 minutes
   roundReady: { en: 'Level {n} ready · a 3-minute check confirms it', he: 'רמה {n} מוכנה · בדיקה של 3 דקות מאשרת אותה' },
-  roundRetry: { en: 'Not this time · the check comes back', he: 'לא הפעם · הבדיקה תחזור' },
+  // owner rule "never a bare not-yet": a row waiting for a retry says when the check comes back (the failed round's own
+  // end screen says what it measured, engine/roundMiss.ts); `roundBackLabel` picks the one of the three
+  roundBack: { en: 'Level {n} check comes back after {k} practice sessions', he: 'בדיקת רמה {n} חוזרת אחרי {k} סשני תרגול' },
+  roundBack1: { en: 'Level {n} check comes back after 1 practice session', he: 'בדיקת רמה {n} חוזרת אחרי סשן תרגול אחד' },
+  roundBackMore: { en: 'Level {n} check comes back after more practice', he: 'בדיקת רמה {n} חוזרת אחרי עוד תרגול' },
   // ---- SKILLS-FIX §1.9 the round in every module (K7): the brief, its takes, the end row, Check now. The area name is
   //      never inside these strings: it renders beside them through AxisName (English in every locale, SM D10).
   roundBrief: { en: 'Level {n} check', he: 'בדיקת רמה {n}' },
@@ -192,11 +196,28 @@ export const LEVEL_WORDS = {
 
 export type LevelWordKey = keyof typeof LEVEL_WORDS;
 
-/** Fill one phrase. Numbers go in as they are; the caller wraps the result in LevelName / LevelText. */
+/** Owner rule "no discouraging zeros": Level 0 is "First steps" wherever a phrase names a level by its number ("toward
+ *  Level 0" is "toward First steps", "לקראת רמה 0" is "לקראת צעדים ראשונים"). The Hebrew prefix letter (ל ב מ) stays on. */
+const LEVEL_N = { en: /Level \{n\}/g, he: /([לבמ]?)רמה \{n\}/g } as const;
+const FIRST_NAME = { en: 'First steps', he: '$1צעדים ראשונים' } as const;
+
+/** Fill one phrase. Numbers go in as they are; the caller wraps the result in LevelName / LevelText. A phrase's level
+ *  number 0 reads as "First steps" (never "Level 0"). */
 export function lw(key: LevelWordKey, lang: Lang, vars: Record<string, string | number> = {}): string {
+  let tpl: string = LEVEL_WORDS[key][lang];
+  if (String(vars.n) === '0') tpl = tpl.replace(LEVEL_N[lang], FIRST_NAME[lang]);
   // a count of one reads in the singular ("תרגיל אחד" / "1 exercise"), whatever the template: engine/plural.ts
-  return oneCount(Object.entries(vars).reduce<string>((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), LEVEL_WORDS[key][lang]), lang === 'he' ? 'he' : 'en');
+  return oneCount(Object.entries(vars).reduce<string>((s, [k, v]) => s.replaceAll(`{${k}}`, String(v)), tpl), lang === 'he' ? 'he' : 'en');
 }
+
+/** The retry line of a ready tier whose round failed: when the check comes back (never a bare "not this time"). */
+export function roundBackOf(n: number, retryIn: number | null | undefined): { key: 'roundBack' | 'roundBack1' | 'roundBackMore'; vars: Record<string, number> } {
+  return retryIn && retryIn > 1 ? { key: 'roundBack', vars: { n, k: retryIn } } : retryIn === 1 ? { key: 'roundBack1', vars: { n } } : { key: 'roundBackMore', vars: { n } };
+}
+export const roundBackLabel = (n: number, retryIn: number | null | undefined, lang: Lang): string => {
+  const r = roundBackOf(n, retryIn);
+  return lw(r.key, lang, r.vars);
+};
 
 /** "First steps" (0) or "Level n". */
 export const levelLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.first[lang] : lw('level', lang, { n }));

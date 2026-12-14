@@ -9,8 +9,10 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
+import { perfMissOf, roundMissText, type RoundMiss } from '../engine/roundMiss';
+import { MissText } from './MissText';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
-import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
+import { creditedTier, DELTA, performanceRuns, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
@@ -25,6 +27,7 @@ import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { Period } from '../engine/library/schema';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 import { countNoun } from '../engine/plural';
+import { levelLabel } from '../engine/levelLabel';
 
 type Lang = 'en' | 'he';
 
@@ -66,7 +69,7 @@ export const clsName = (c: CharClass | undefined, lang: Lang, period?: string): 
   c === 'C' && period && period in PERIOD ? PERIOD[period as Period][lang] : c ? CLS[c][lang] : lang === 'he' ? 'ללא תיוג' : 'Untagged';
 
 /** Level N in words; Level 0 reads "First steps" (never a zero). */
-export const levelWord = (n: number, lang: Lang): string => (n <= 0 ? (lang === 'he' ? 'צעדים ראשונים' : 'First steps') : lang === 'he' ? `רמה ${n}` : `Level ${n}`);
+export const levelWord = levelLabel;
 
 /** One thing a piece fills. On a piece's own line class C names the piece's period ("Fills: Romantic"), as its card
  *  label does (clsName): never "other style" for a piece whose record has a period. */
@@ -99,6 +102,8 @@ export interface Ladder {
   level: number | null;
   shelf: Shelf | null;
   round: RoundOffer | null;
+  /** The last performance take that missed, against its rule (the retry card's measure; null when none is on record). */
+  roundMiss: RoundMiss | null;
   refresh: LadderPiece[];
   pieces: LadderPiece[];
   present: Set<CharClass>;
@@ -110,6 +115,20 @@ const placeOrder = (exId: string): number => {
   const it = libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '');
   return it ? posInLevel(it) : 0.5;
 };
+
+/** The newest whole-piece take that was taken as a performance round and missed, as the measure of its failed rule. */
+function lastPerfMiss(pieces: readonly RepPieceLike[], states: readonly { key: string; state: RepState }[], retryIn: number | null): RoundMiss | null {
+  let best: { sp: RepPieceLike; at: string; u: number | null } | null = null;
+  for (const sp of pieces) {
+    const st = states.find((x) => x.key === pieceKeyOf(sp))?.state;
+    const u = st ? st.u ?? (st.sections.length ? Math.min(...st.sections.map((x) => x.u)) : null) : null;
+    for (const r of performanceRuns(sp.plan, u)) if (!r.pass && (!best || r.at > best.at)) best = { sp, at: r.at, u };
+  }
+  const e = best?.sp.plan.log.find((x) => x.at === best!.at);
+  if (!best || !e) return null;
+  const lib = best.sp.libId ? libraryItem(best.sp.libId) : undefined;
+  return perfMissOf(e, best.sp.plan.target, best.u, retryIn, lib ? lib.title : null);
+}
 
 /** The ladder of a course from the stored pieces (the one engine; the synced records from the axis store). */
 export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now = Date.now()): Ladder | null {
@@ -123,7 +142,8 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
   const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
   const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
-  return { course, level: a.row.level, shelf, round: roundOfferOf(a.row, a.passes, lp, now), refresh: refreshList(lp), pieces: lp, present };
+  const round = roundOfferOf(a.row, a.passes, lp, now);
+  return { course, level: a.row.level, shelf, round, roundMiss: round?.wait === 'retry' ? lastPerfMiss(pieces, a.inp.pieces, round.retryIn) : null, refresh: refreshList(lp), pieces: lp, present };
 }
 
 /** The stored pieces, loaded and kept current after every save. */
@@ -175,9 +195,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
         ? 'נגינה אחת של יצירה שאתם יודעים מאשרת אותה · 2 דק׳'
         : 'One performance of a piece you know confirms it · 2 min'
       : r.wait === 'retry'
-        ? he
-          ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.'
-          : 'Not this time. Keep practising and the check comes back.'
+        ? <MissText text={roundMissText(ladder.roundMiss ?? perfMissOf(null, 0, null, r.retryIn), lang, he ? 'הרפרטואר' : 'Repertoire')} lang={lang} />
         : r.wait === 'session'
           ? he
             ? 'הסבב נפתח באימון הבא'

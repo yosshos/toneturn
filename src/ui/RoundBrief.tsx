@@ -13,7 +13,7 @@ import type { RoundRecord, RoundStatus } from '../engine/promotion';
 import type { RoundCand } from '../engine/roundPlan';
 import { runStep, type RoundBriefKey, type RoundRun, type RunStep } from '../engine/roundRun';
 import { roundMiss, roundMissText } from '../engine/roundMiss';
-import { BidiText } from './BidiText';
+import { MissText } from './MissText';
 import type { RoundTakeStep } from './Drills';
 import { AxisName, axisNameText } from './AxisName';
 import { LevelText } from './LevelText';
@@ -69,12 +69,12 @@ export function RoundMissLine({ cand, record, retryIn, lang }: { cand: RoundCand
   const text = roundMissText(roundMiss(record, cand, retryIn), lang, axisNameText(cand.course, cand.area));
   return (
     <p className="tb-how round-miss" data-round-miss={cand.area}>
-      {lang === 'he' ? <BidiText text={text} /> : text.split(/(♩\d+)/).map((s, i) => (i % 2 ? <bdi key={i} dir="ltr" style={{ whiteSpace: 'nowrap' }}>{s}</bdi> : s))}
+      <MissText text={text} lang={lang} />
     </p>
   );
 }
 
-/** The round's end (§1.4 step 5): the confirmed level, `roundRetry`, or stopped; one Continue. */
+/** The round's end (§1.4 step 5): the confirmed level, the failed round's one line, or stopped; one Continue. */
 export function RoundEndCard({ cand, status, lang, onContinue, line, record, retryIn }: { cand: RoundCand; status: RoundStatus | null; lang: Lang; onContinue: () => void; /** What the round measured against the target (Sight-reading / By ear: FreshRound's result line). */ line?: ReactNode; /** The round's record (its takes carry what each missed measured) and the retry wait: the failed round's one line. */ record?: Pick<RoundRecord, 'takes'> | null; retryIn?: number | null }) {
   const passed = status === 'passed';
   return (

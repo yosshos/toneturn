@@ -12,7 +12,7 @@ import { BidiText } from './BidiText';
 import { LineIcon } from './LineIcon';
 import { subKeyLine } from './subKeyLine';
 import { AheadTag } from './AheadTag';
-import { LEVEL_WORDS } from '../engine/levelLabel';
+import { LEVEL_WORDS, levelLabel } from '../engine/levelLabel';
 import { aheadOf, type PianoSubId } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
 
@@ -48,7 +48,7 @@ export function levelRange(lo: number | null, hi: number | null, lang: Lang): Re
 export function stepLevel(level: number | null, lang: Lang): ReactNode {
   if (level === null) return null;
   if (level >= BEYOND) return <bdi dir="ltr">L8+</bdi>;
-  return lang === 'he' ? `רמה ${level}` : `Level ${level}`;
+  return levelLabel(level, lang);
 }
 
 export function keysLabel(keys: number | 'free', lang: Lang): string {
