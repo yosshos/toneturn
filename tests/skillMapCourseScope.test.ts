@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { COURSE_SECTIONS, courseFamilies, sectionAxes } from '../src/engine/courseSections';
+import { courseFamilies } from '../src/engine/areaMap';
 import { channelCounts, channelProfile } from '../src/engine/drills/channel';
 import { daySnapshot, type Snapshot } from '../src/engine/snapshot';
 import { channelSeries, insights } from '../src/engine/progressSeries';
@@ -27,7 +27,7 @@ const piano: Record<string, ItemState> = {
 };
 
 describe('F7: channel takes count only in their own course', () => {
-  it('courseFamilies is the union of the course sections; the courses share no family', () => {
+  it('courseFamilies is the union of the course areas; the courses share no family', () => {
     const keys = courseFamilies('keys')!;
     expect(keys.has('k-read')).toBe(true);
     expect(keys.has('g-reading')).toBe(false);
@@ -41,14 +41,6 @@ describe('F7: channel takes count only in their own course', () => {
     expect(channelCounts(piano, courseFamilies('guitar'))).toEqual({ ear: 0, reading: 0 });
     expect(channelProfile(piano, {}, courseFamilies('bass'))).toEqual({ ear: null, reading: null });
     expect(channelProfile(piano, {}, courseFamilies('keys')).reading).toBeCloseTo(0.75, 5);
-  });
-  it('sectionAxes: piano sight-reading moves piano Reading, never guitar / bass / drums', () => {
-    expect(sectionAxes(COURSE_SECTIONS.keys!, piano, 'en').find((a) => a.id === 'reading')!.v).toBeCloseTo(0.75, 5);
-    for (const c of ['guitar', 'bass', 'drums'] as const) {
-      const ax = sectionAxes(COURSE_SECTIONS[c]!, piano, 'en');
-      expect(ax.find((a) => a.id === 'reading')!.v, c).toBeNull();
-      expect(ax.find((a) => a.id === 'byear')?.v ?? null, c).toBeNull();
-    }
   });
   it('Progress charts: the snapshot keeps a profile per course and a course page reads its own', () => {
     const snap = daySnapshot('2026-11-29', piano);

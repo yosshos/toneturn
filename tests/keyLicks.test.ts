@@ -5,7 +5,7 @@ import { H_SCALES } from '../src/engine/drills/harmLadder';
 import { lickRun, LICKS, SHAPES, spellNeighbour, type Dir, type Lick, type Shape } from '../src/engine/drills/keyLicks';
 import { keyFacet } from '../src/engine/drills/keyFacet';
 import { TWELVE_KEY_FAMILIES } from '../src/engine/drills/keys12';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { areaOf } from '../src/engine/areaMap';
 import type { DrillSpec } from '../src/engine/drills/types';
 
 const MAJ = H_SCALES[0];
@@ -127,7 +127,9 @@ describe('k-keylick: the family, all 12 keys', () => {
       for (const s of l.specs) expect(s.option === 7 ? s.minor : !s.minor, s.kind).toBe(true);
     }
     expect(TWELVE_KEY_FAMILIES).toContain('k-keylick');
-    expect(COURSE_SECTIONS.keys!.find((s) => s.id === 'technique')!.families).toEqual(expect.arrayContaining(['k-keylick', 'k-keyx']));
+    // SKILLS-FIX §2.2 rule 2: the key licks are Repertoire (as AXES), the key exercises Technique
+    expect(areaOf('keys', 'k-keyx')).toBe('technique');
+    expect(areaOf('keys', 'k-keylick')).toBe('repertoire');
   });
   it('every item in every key: every scale note in the scale, every lick note where the rules put it', () => {
     for (let key = 0; key < 12; key++)

@@ -11,7 +11,7 @@ import type { RatingEvent } from '../engine/rating';
 import { lickDrill, lickSound, type Lick, type LickInstrument } from '../engine/licks';
 import { channelProfile } from '../engine/drills/channel';
 import { courseOfInstrument } from '../engine/channelPlan';
-import { courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
 import { combinedSentence, findEvents, gradeFind, learnedChannel, learnedLicks, passage, pickPair, sentenceChannel, sentenceDebrief, transposePlan, type FindResult, type Joined } from '../engine/earVocab';
 import { piano } from './services';
 import { Icon } from './icons';

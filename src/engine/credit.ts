@@ -15,7 +15,7 @@
 // writer) still write their own logs; the rank side reads every entry through this file. Routing each writer through
 // `creditOf` is filled per phase (M2–M5), as SPEC-AREA-MEASURE §9 MC says. Pure.
 
-import { axesOf, axisOfFamily } from './axes';
+import { areasOf, rankAreaOf } from './areaMap';
 import type { CourseId } from './courses';
 
 /** §3A.2 the modules (rows of the table), games one row. */
@@ -81,7 +81,7 @@ export const FRESH_AREAS: ReadonlySet<string> = new Set(['reading', 'byear']);
 export const BYEAR_FRESH_LIVE = true;
 
 /** The item's primary area (SM §3.0, after LEVEL_HOME). */
-export const primaryArea = (t: Pick<TakeRecord, 'course' | 'family' | 'levelId'>): string | undefined => axisOfFamily(t.course, t.family, t.levelId);
+export const primaryArea = (t: Pick<TakeRecord, 'course' | 'family' | 'levelId'>): string | undefined => rankAreaOf(t.course, t.family, t.levelId);
 
 /** Full click, no lens, not a band take, and comparable input for the area (Touch: MIDI only, §3.7). */
 export function entryCounts(e: { click?: ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: boolean }, area: string | undefined): boolean {
@@ -105,7 +105,7 @@ export function creditOf(t: TakeRecord): Credit[] {
   } else if (t.role === 'prepared' && area && t.timed && t.clean && entryCounts(t, area) && !(area === 'reading' || (area === 'byear' && BYEAR_FRESH_LIVE))) out.push({ kind: 'drill-pass', area });
   // 2. secondary measures (no exercise, no breadth)
   if (t.timed && (t.notes ?? 8) >= 8) out.push({ kind: 'time-cell', area: 'time' });
-  if (t.lens && t.src !== 'mic' && axesOf(t.course).some((a) => a.id === 'touch')) out.push({ kind: 'lens-cell', area: 'touch' });
+  if (t.lens && t.src !== 'mic' && areasOf(t.course).some((a) => a.id === 'touch')) out.push({ kind: 'lens-cell', area: 'touch' });
   return out;
 }
 

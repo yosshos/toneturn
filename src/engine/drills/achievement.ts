@@ -17,6 +17,7 @@
 //    practised last anywhere, then the rest in the player's order, closed keys last.
 // Pure.
 
+import { COURSE_DEFS, COURSE_IDS } from '../registry';
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
@@ -24,7 +25,7 @@ import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
 import { cleanAt, reachedOf } from './reached';
-import { COURSE_SECTIONS } from '../courseSections';
+import { areasOf } from '../areaMap';
 import { localDayOf } from '../localDay';
 
 type Order = DrillSettings['keyOrder'];
@@ -57,7 +58,7 @@ export const touched = (s: ItemState | undefined): boolean => !!s && (s.takes > 
 const lastAt = (s: ItemState): string => (s.last || s.test?.at || '');
 /**
  * Only items drilled through the keys steer where a run starts (review N4, round 2 N-a): every family of a course's
- * sections (courseSections.ts, the catalog's one area table) — key licks and phrases by ear are 12-key work too — but not
+ * areas (areaMap.ts, the catalog's one area table) — key licks and phrases by ear are 12-key work too — but not
  * Reading (sight-reading pages) nor the graded classical pieces (a piece's key is the piece's, not the learner's), and
  * not the shared lick book (no course's family).
  */
@@ -65,7 +66,7 @@ let techFams: Set<string> | null = null;
 function isTechId(id: string): boolean {
   if (!techFams) {
     techFams = new Set();
-    for (const secs of Object.values(COURSE_SECTIONS)) for (const s of secs ?? []) if (s.id !== 'reading') for (const f of s.families) if (f !== 'k-classic') techFams.add(f);
+    for (const c of COURSE_IDS) if (COURSE_DEFS[c].drills) for (const a of areasOf(c)) if (a.id !== 'reading') for (const f of a.families) if (f !== 'k-classic') techFams.add(f);
   }
   return techFams.has(id.split(':')[0] ?? '');
 }

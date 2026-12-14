@@ -1,17 +1,23 @@
 // docs/SPEC-SKILLS-FIX.md §2 (chunk K1): the one family→area map (src/engine/areaMap.ts). Its generated blocks — the 3rds
 // LEVEL_HOME rows (rule 7, m18) and the identical-material level sets (rule 10) — are the census of the catalogue and fail
 // here when stale (GEN_AREA_MAP=1 rewrites them). Acceptance: am2-every-family, -same-union, -rank-plan-agree (stored
-// records included, M8), -thirds-mixed, -alias-once, -no-fall.
+// records included, M8), -thirds-mixed, -alias-once, -no-fall; K2: am2-one-map, -legacy-ids.
 import { describe, expect, it } from 'vitest';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { families, familyById, levelDrills, levelKeys } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../src/engine/drills/types';
 import type { LevelDef } from '../src/engine/drills/generate';
 import { passTwins } from '../src/engine/practice/passUnion';
 import { AREA_MAP, FAMILIES, LEVEL_HOME, familyDesc, LEVEL_TWINS, areaOf, courseFamilies, keepStoredPass, legacyAreaId, primaryArea, rankAreaOf, storedPassArea, thirdsHome } from '../src/engine/areaMap';
 import { AXES, axisOfFamily } from '../src/engine/axes';
-import { courseFamilies as sectionFamilies } from '../src/engine/courseSections';
-import { homeAxisOf } from '../src/engine/daHome';
+import { COURSE_FAMILIES_K1 } from './fixtures/courseFamiliesK1';
+import { cellAxis, loadCover, saveCover } from '../src/ui/dailyPlan';
+import type { MatrixCell } from '../src/engine/drills/keyMatrix';
+import { coverInAreaIds, weekCover } from '../src/engine/dailyAllocation';
+import { pickRun } from '../src/engine/practiceSession';
+import type { WorkoutRun } from '../src/engine/workout2';
+import { snapshotInAreaIds, type Snapshot } from '../src/engine/snapshot';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { courseAreas, instrumentExercises } from '../src/engine/progressView';
 import { sourcesFromRows } from '../src/engine/axisWrite';
@@ -164,12 +170,10 @@ describe('family-registry-complete (owner 2026-12-11: a new family is a one-plac
 });
 
 describe('am2-same-union', () => {
-  it('courseFamilies after = before (courseSections.ts) for every course', () => {
-    for (const course of [...INSTRUMENT_COURSES, 'ear', 'voice'] as CourseId[]) {
-      const before = sectionFamilies(course);
-      const after = courseFamilies(course);
-      expect(after ? [...after].sort() : after, course).toEqual(before ? [...before].sort() : before);
-    }
+  it('courseFamilies after = before (courseSections.ts at K1, frozen) for every course', () => {
+    for (const course of INSTRUMENT_COURSES) expect([...courseFamilies(course)!].sort(), course).toEqual([...COURSE_FAMILIES_K1[course as keyof typeof COURSE_FAMILIES_K1]].sort());
+    expect(courseFamilies('ear')).toBeUndefined();
+    expect(courseFamilies('voice')).toBeUndefined();
   });
 });
 
@@ -188,27 +192,31 @@ describe('am2-thirds-mixed (rule 7, m18)', () => {
   });
 });
 
-// K1 bridge, test only — TODO(K2): drop it when the plan's `cellAxis` reads `areaOf` (then plan area = rank area).
-// The plan still speaks DA section ids (daHome.ts), which fold areas the map keeps apart (§2.2 rules 3–5).
-const DA_SECTION: Partial<Record<CourseId, Record<string, string>>> = {
-  keys: { touch: 'tone', solo: 'comping' },
-  guitar: { time: 'rhythm', comping: 'rhythm', chordmelody: 'harmony' },
-  bass: { time: 'groove' },
-};
+const cellOf = (lv: LevelDef, block = 'A') => ({ block, rung: lv.id, level: lv, root: 0, group: 'major' }) as unknown as MatrixCell;
 
 describe('am2-rank-plan-agree', () => {
   it('for every level id: the rank area = the plan cell area (3rds rows included)', () => {
     const bad: string[] = [];
+    let n = 0;
     for (const course of ['keys', 'guitar', 'bass'] as CourseId[])
       for (const f of catalogue(course))
         for (const lv of f.levels) {
+          const sp = lv.specs[0] as { ear?: string } | undefined;
+          if (sp?.ear && !/-(ear|phrase)$/.test(f.id)) continue; // rule 8: a hear-and-continue cell is not planned
           const rank = rankAreaOf(course, f.id, lv.id);
-          const kind = String((lv.specs[0] as { kind?: string } | undefined)?.kind ?? '');
-          const plan = homeAxisOf(course, f.id, lv.id, kind);
-          const want = rank === undefined || AREA_MAP[course].find((a) => a.id === rank)?.repertoire ? null : (DA_SECTION[course]?.[rank] ?? rank);
+          const plan = cellAxis(course, cellOf(lv));
+          const want = rank === undefined || AREA_MAP[course].find((a) => a.id === rank)?.repertoire ? null : rank;
+          n++;
           if (plan !== want) bad.push(`${course} ${lv.id}: rank ${rank} plan ${plan}`);
         }
+    expect(n).toBeGreaterThan(500);
     expect(bad).toEqual([]);
+  });
+  it('rule 8: a hear-and-continue cell of a family that is not by-ear work is not planned; a by-ear family is', () => {
+    const lv = catalogue('keys').find((f) => f.id === 'scales')!.levels[0];
+    expect(cellAxis('keys', cellOf(lv, 'R'))).toBeNull();
+    const ear = catalogue('keys').find((f) => f.id === 'k-ear')!.levels[0];
+    expect(cellAxis('keys', cellOf(ear, 'R'))).toBe('byear');
   });
 
   it('stored records (M8): every moved level counts in exactly its current primary area', () => {
@@ -275,6 +283,103 @@ describe('am2-alias-once (rule 10, H12)', () => {
       const course = INSTRUMENT_COURSES.find((c) => catalogue(c).some((f) => f.levels.some((l) => l.id === g[0])))!;
       expect(new Set(g.map((id) => primaryArea(course, id))).size, g.join(',')).toBe(1);
     }
+  });
+});
+
+describe('am2-one-map', () => {
+  const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : /\.tsx?$/.test(f) ? [join(dir, f)] : []));
+  const SRC = files('src');
+  it('no src/ import of courseSections or daHome (both deleted in K2); no reader of the retired section table', () => {
+    const bad = SRC.filter((f) => /from '[^']*\/(courseSections|daHome)'|COURSE_SECTIONS|homeAxisOf|sectionOfFamily/.test(readFileSync(f, 'utf8')));
+    expect(bad).toEqual([]);
+  });
+  it('am2-no-old-maps: no src/ import of axes.ts (its re-exports are for older tests, one release)', () => {
+    expect(SRC.filter((f) => /from '[^']*\/axes'/.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+  it('no second table of old area ids (labels and readers use legacyAreaId)', () => {
+    const bad = SRC.filter((f) => !f.endsWith('areaMap.ts') && /'keys:tone'|SECTION_AXIS|DA_AREAS\b|DA_SECTION/.test(readFileSync(f, 'utf8')));
+    expect(bad).toEqual([]);
+  });
+  // Ratchet (§2.5 "no family literal list outside areaMap.ts"): the remaining literal lists of >= 5 family ids are other
+  // per-family facets (channels, tonality, tiers, badges, tops) that join FamilyDesc in later chunks; none may be added.
+  it('family literal lists outside areaMap.ts: no new one (ratchet)', () => {
+    const fams = new Set(Object.values(FAMILIES).flatMap((r) => Object.keys(r)));
+    const hits: string[] = [];
+    for (const f of SRC) {
+      if (f.endsWith('areaMap.ts')) continue;
+      const t = readFileSync(f, 'utf8');
+      for (const m of t.matchAll(/\[((?:\s*'[a-z][a-z0-9-]*'\s*,){4,}\s*'[a-z][a-z0-9-]*'\s*,?\s*)\]/g)) {
+        const ids = [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+        if (ids.every((i) => fams.has(i))) hits.push(f.replace(/\\/g, '/'));
+      }
+    }
+    // 17 since the 2026-12-14 re-apply: drills/gradeSpeeds.ts SPEED_CAP_FAMILIES (the grade speed caps, a facet, not an area)
+    expect(hits.length, hits.join('\n')).toBeLessThanOrEqual(17);
+  });
+});
+
+describe('am2-legacy-ids (§2.4)', () => {
+  it('an old cover log reads back in area ids (guitar rhythm -> both; marks pass through) and is written back once', () => {
+    const old = { keys: { '2026-12-08': ['dose-touch', 'tone', 'harmony'] }, guitar: { '2026-12-08': ['rhythm', 'warm'] }, bass: { '2026-12-09': ['groove'] } };
+    const log = coverInAreaIds(old);
+    expect(log.keys!['2026-12-08']).toEqual(['dose-touch', 'harmony', 'touch']);
+    expect(log.guitar!['2026-12-08']).toEqual(['comping', 'time', 'warm']);
+    expect(log.bass!['2026-12-09']).toEqual(['time']);
+    // one legacy day counts once in each of the two areas (at most one extra count)
+    const wk = weekCover(log, 'guitar', '2026-12-10');
+    expect(wk.done.time).toBe(1);
+    expect(wk.done.comping).toBe(1);
+    // the stored log: read once, written back in area ids, never split again (drums' current `reading`)
+    const store = new Map<string, string>();
+    const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    const g = globalThis as { localStorage?: unknown };
+    const prev = g.localStorage;
+    g.localStorage = ls;
+    try {
+      store.set('toneturn.daCover', JSON.stringify(old));
+      expect(loadCover().guitar!['2026-12-08']).toEqual(['comping', 'time', 'warm']);
+      expect(JSON.parse(store.get('toneturn.daCover')!).keys['2026-12-08']).toEqual(['dose-touch', 'harmony', 'touch']);
+      saveCover({ drums: { '2026-12-10': ['reading'] } });
+      expect(loadCover().drums!['2026-12-10']).toEqual(['reading']);
+    } finally {
+      g.localStorage = prev;
+    }
+  });
+  it('a saved WorkoutRun reads back in area ids (focus and target.axis)', () => {
+    const run = {
+      day: '2026-12-10', at: 0, used: {}, steps: [], items: {}, course: 'keys', focus: 'tone',
+      blocks: [
+        { id: 'da-touch', minutes: 3, target: { kind: 'family', family: 'control', levels: [], axis: 'tone' } },
+        { id: 'da-harmony', minutes: 5, target: { kind: 'rung', rung: 'voicings-2', group: 'major', axis: 'harmony', cells: [] } },
+      ],
+    } as unknown as WorkoutRun;
+    const r = pickRun(run, null, 'keys')!;
+    expect(r.focus).toBe('touch');
+    expect((r.blocks[0].target as { axis?: string }).axis).toBe('touch');
+    expect((r.blocks[1].target as { axis?: string }).axis).toBe('harmony');
+    const gr = pickRun({ ...run, course: 'guitar', focus: 'key:0:major', blocks: [{ id: 'da-rhythm', minutes: 5, target: { kind: 'rung', rung: 'g-rhythm-2', group: 'major', axis: 'rhythm', cells: [] } }] } as unknown as WorkoutRun, null, 'guitar')!;
+    expect(gr.focus).toBe('key:0:major');
+    expect((gr.blocks[0].target as { axis?: string }).axis).toBe('time');
+    // a run in area ids passes unchanged (the same object)
+    expect(pickRun(r, null, 'keys')).toBe(r);
+  });
+  it('an old snapshot reads in area ids; guitar rhythm is copied to time and comping, marked legacy (m23)', () => {
+    const old = { day: '2026-12-01', status: { 'keys:tone': { learning: 2 }, 'guitar:rhythm': { closed: 3, learning: 1 }, 'bass:groove': { almost: 1 }, 'drums:groove': { closed: 1 }, 'drums:styles': { closed: 2 }, 'ear:pitch': { closed: 1 }, lick: { learning: 1 } }, tempo: { 'guitar:rhythm': 0.8, 'drums:groove': 0.5, 'drums:styles': 0.7 }, minutes: {}, channels: { ear: null, reading: null }, keys: {}, vocab: { played: 0, closed: 0 }, practised: true } as Snapshot;
+    const s = snapshotInAreaIds(old);
+    expect(s.status['keys:touch']).toEqual({ learning: 2 });
+    expect(s.status['guitar:time']).toEqual({ closed: 3, learning: 1 });
+    expect(s.status['guitar:comping']).toEqual({ closed: 3, learning: 1 });
+    expect(s.status['bass:time']).toEqual({ almost: 1 });
+    expect(s.status['drums:grooves']).toEqual({ closed: 3 });
+    expect(s.status['ear:pitch']).toEqual({ closed: 1 }); // the Ear course's own keys (labels map them)
+    expect(s.status.lick).toEqual({ learning: 1 });
+    expect(Object.keys(s.status)).not.toContain('guitar:rhythm');
+    expect(s.tempo['guitar:comping']).toBe(0.8);
+    expect(s.tempo['drums:grooves']).toBe(0.6);
+    expect(s.legacy).toEqual(['guitar:comping', 'guitar:time']);
+    // a snapshot written after K2 passes unchanged (drums' current `reading` is not split)
+    const now = { ...old, status: { 'drums:reading': { closed: 1 } }, tempo: {}, areas: 2 } as Snapshot;
+    expect(snapshotInAreaIds(now)).toBe(now);
   });
 });
 

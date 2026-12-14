@@ -8,7 +8,7 @@ import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
 import { EtudesCard } from './EtudesCard';
-import { courseFamilies } from '../engine/courseSections';
+import { courseFamilies, rankAreaOf } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
@@ -258,7 +258,6 @@ import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
 import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
-import { axisOfFamily } from '../engine/axes';
 import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
 import { countLabel } from '../engine/levelLabel';
@@ -1295,7 +1294,7 @@ const TOPIC_NAME: Record<'all' | 'songs' | 'mine', { en: string; he: string }> =
 };
 const topicName = (k: DrillTopic, inst: DrillInst | undefined): { en: string; he: string } => TOPIC_NAME[k as keyof typeof TOPIC_NAME] ?? drillAreaName(inst, k);
 /** A topic chip / group label: a skill-map area name stays English in every language (owner 2026-11-29), in <bdi>; the
- *  other topics (All, Songs, My drills, Repertoire, More) are translated. */
+ *  other topics (All, Songs, My drills, More) are translated. Repertoire is an area: English too (SKILLS-FIX K2). */
 function TopicLabel({ k, inst, lang }: { k: DrillTopic; inst: DrillInst | undefined; lang: Lang }) {
   const n = topicName(k, inst);
   return n.en === n.he ? (
@@ -4779,7 +4778,7 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
 function testAreaName(strand: { title: { en: string; he: string }; rungs: readonly { level: string; drill: { spec: { family: string } } }[] }, inst: DrillInst | undefined, lang: 'he' | 'en'): ReactNode {
   const r = strand.rungs[0];
   const course = drillCourseOf(inst) as CourseId;
-  const ax = r ? axisOfFamily(course, r.drill.spec.family, r.level) : undefined;
+  const ax = r ? rankAreaOf(course, r.drill.spec.family, r.level) : undefined;
   return ax ? (
     <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
       {axisNameText(course, ax)}

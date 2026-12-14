@@ -1,6 +1,7 @@
 // 0.151.1 (coordinator): every block of the new daily workout picks only items homed in its own area (SM §3 family
 // axis, §3.6 LEVEL_HOME, the 3rds refinement), an area with nothing allowed is dropped, and no exercise or family
-// appears in two blocks of one session — for generated piano, guitar and bass learners.
+// appears in two blocks of one session — for generated piano, guitar and bass learners. SKILLS-FIX K2: daHome.ts is
+// deleted; a cell's home is the area map's (`cellAxis` → areaMap.areaOf), so these were daHome.test.ts.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
@@ -10,14 +11,13 @@ import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
-import { homeAxisOf } from '../src/engine/daHome';
 import { cellAxis, cellFam, daPlan } from '../src/ui/dailyPlan';
 import { matrixTierOf, pianoGatesOf } from '../src/ui/todayTech';
 import { drillStartOf } from '../src/storage/drillStarts';
 
 const DAY = '2026-11-30';
 const view: PathView = { units: [], history: [], current: null, progress: { done: 0, checked: 0, total: 0 }, sections: {} as PathView['sections'], freeze: null };
-const WARM: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'] };
+const WARM: Record<string, string[]> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'comping'], bass: ['lines', 'time'] };
 const rng = (seed: number) => () => {
   seed |= 0;
   seed = (seed + 0x6d2b79f5) | 0;
@@ -31,24 +31,29 @@ const closeLevel = (l: LevelDef, items: Record<string, ItemState>) => {
   });
 };
 
-describe('homing (daHome.ts)', () => {
+const lv = (inst: 'piano' | 'guitar' | 'bass', id: string): LevelDef => families(inst).flatMap((f) => f.levels).find((l) => l.id === id)!;
+const home = (course: 'keys' | 'guitar' | 'bass', inst: 'piano' | 'guitar' | 'bass', id: string, block = 'A') => cellAxis(course, { block, rung: id, level: lv(inst, id), root: 0, group: 'major' } as unknown as MatrixCell);
+
+describe('homing (the area map through cellAxis)', () => {
   it('SM §3 families, LEVEL_HOME moves, and scales in 3rds as technique', () => {
-    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-4', 'hl-3b')).toBe('technique');
-    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-7', 'hl-ta')).toBe('harmony');
-    expect(homeAxisOf('keys', 'k-cadlib', 'k-cadlib-27', 'set:iivi-triads~x')).toBe('harmony');
-    expect(homeAxisOf('keys', 'voicings', 'voicings-11')).toBe('comping');
-    expect(homeAxisOf('keys', 'harris', 'harris-9')).toBe('harmony');
-    expect(homeAxisOf('keys', 'k-keylick', 'k-keylick-3')).toBeNull(); // SM: Repertoire, not a planned area
-    expect(homeAxisOf('keys', 'k-sharm', 'k-sharm-8', 'hl-ta', true)).toBeNull(); // hear-and-continue: derivable
-    expect(homeAxisOf('guitar', 'g-scales', 'g-scales-3')).toBe('technique');
-    expect(homeAxisOf('bass', 'b-scale', 'b-scale-2')).toBe('technique');
-    expect(homeAxisOf('bass', 'b-walk', 'b-walk-2')).toBe('lines');
+    expect(home('keys', 'piano', 'k-sharm-4')).toBe('technique');
+    expect(home('keys', 'piano', 'k-sharm-7')).toBe('harmony');
+    expect(home('keys', 'piano', 'k-cadlib-27')).toBe('harmony');
+    expect(home('keys', 'piano', 'voicings-11')).toBe('comping');
+    expect(home('keys', 'piano', 'harris-9')).toBe('harmony');
+    expect(home('keys', 'piano', 'k-reharm-7')).toBe('solo'); // SM §3.6 → k-tex: Solo piano (DA §3.3's own area now)
+    expect(home('keys', 'piano', 'k-keylick-3')).toBeNull(); // SM: Repertoire, not a planned area
+    expect(home('keys', 'piano', 'k-sharm-8', 'R')).toBeNull(); // hear-and-continue: derivable (rule 8)
+    expect(home('keys', 'piano', 'control-3')).toBe('touch');
+    expect(home('guitar', 'guitar', 'g-scales-3')).toBe('technique');
+    expect(home('guitar', 'guitar', 'g-meter-2')).toBe('time'); // guitar Rhythm & groove split (rule 4)
+    expect(home('guitar', 'guitar', 'g-rhythm-3')).toBe('comping');
+    expect(home('guitar', 'guitar', 'g-cmel-2')).toBe('chordmelody');
+    expect(home('bass', 'bass', 'b-scale-2')).toBe('technique');
+    expect(home('bass', 'bass', 'b-walk-2')).toBe('lines');
+    expect(home('bass', 'bass', 'b-pocket-2')).toBe('time');
     // the 0.151.0 screenshot: "C♯ harmonic minor: in 3rds, broken" (k-sharm-3 / -4) was a Harmony pick
-    const ks = families('piano').find((f) => f.id === 'k-sharm')!;
-    for (const id of ['k-sharm-3', 'k-sharm-4']) {
-      const l = ks.levels.find((x) => x.id === id)!;
-      expect(homeAxisOf('keys', 'k-sharm', id, String((l.specs[0] as { kind: string }).kind)), id).toBe('technique');
-    }
+    for (const id of ['k-sharm-3', 'k-sharm-4']) expect(home('keys', 'piano', id), id).toBe('technique');
   });
 });
 

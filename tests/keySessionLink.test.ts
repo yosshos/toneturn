@@ -20,7 +20,7 @@ import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { UNIT_LESSON } from '../src/content/units';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { areaOf as familyArea } from '../src/engine/areaMap';
 import { pianoStrands } from '../src/engine/drills/levelTest';
 import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 
@@ -45,7 +45,7 @@ describe('the k-switch family (§2.1)', () => {
     }
   });
   it('registries: Technique section, glyph (own Paper drawing), mini-lesson, ladder areas, tonality decided', () => {
-    expect(COURSE_SECTIONS.keys!.find((s) => s.id === 'technique')!.families).toContain('k-switch');
+    expect(familyArea('keys', 'k-switch')).toBe('technique');
     expect(FAMILY_GLYPH['k-switch']).toBe('switch');
     expect(GLYPHS).toHaveProperty('switch');
     expect(MINI_LESSONS[UNIT_LESSON['tech:k-switch']]).toBeDefined();

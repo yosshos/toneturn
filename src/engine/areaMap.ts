@@ -15,12 +15,17 @@
 //   • `legacyAreaId(course, id)`: a retired DA section id → the area ids it reads as (§2.4).
 //   • `courseFamilies(course)`: every family of an instrument course (the channel numbers' filter, AUDIT-SKILL-MAP F7).
 //   • `EAR_AXIS_SKILLS`: the Ear areas' rating skills (SM §2.6; internal, for practice routing only, never a level).
+//   • `AreaDef.da` (chunk K2): the daily allocation's row of the area — DA §3.3's base shares per style group, its floor,
+//     its host, its dose (piano Time / Touch). dailyAllocation.ts reads it; Drums and Ear have rows that DA_COURSES does
+//     not wire yet (K11).
+//   • Ear (rule 9): `areaOf('ear', topic, 'topic:level')` reads EAR_TIER (content/earTier.ts), its one table.
 //
-// TODO(K2): `da` rows (DA §3.3 shares, floor, host, weekly) join AreaDef; every reader moves here; courseSections.ts and
-// daHome.ts are deleted; `areaOf('ear', …)` reads EAR_TIER (rule 9). TODO(K15): `areaGlyph`.
+// TODO(K15): `areaGlyph`.
 
 import type { CourseId } from './courses';
+import type { AxisHost, StyleGroup } from './dailyAllocation';
 import { COURSE_DEFS } from './registry';
+import { EAR_TIER } from '../content/earTier';
 
 export interface AreaDef {
   id: string;
@@ -35,6 +40,15 @@ export interface AreaDef {
   repertoire?: true;
   /** Improvisation's display gate applies (SM §2.6: Voice, Ear and classical-focus instruments). */
   gated?: true;
+  /** The daily allocation's row (DA §3.3; SPEC-VOICE-2 §4.4 for voice): shares per style group (%, 0 = not planned in that
+   *  group), the floor (DA §1), the host, and on piano the dose this area is fed by (DA §3.4: a dose line, never a segment). */
+  da: AreaDa;
+}
+export interface AreaDa {
+  share: Record<StyleGroup, number>;
+  floor: number;
+  host: AxisHost;
+  dose?: 'time' | 'touch';
 }
 
 /**
@@ -50,8 +64,8 @@ export interface FamilyDesc {
   coverage?: true;
 }
 
-/** An area as authored: everything but its family lists (those come from FAMILIES). */
-type AreaRow = Omit<AreaDef, 'families' | 'coverage'>;
+/** An area as authored: everything but its family lists (those come from FAMILIES) and its DA row (DA_ROWS). */
+type AreaRow = Omit<AreaDef, 'families' | 'coverage' | 'da'>;
 const A = (id: string, name: string, en: string, he: string, extra: Partial<AreaRow> = {}): AreaRow => ({ id, name, def: { en, he }, ...extra });
 const REP_EN = 'Tunes, pieces and licks you learned and keep up';
 const REP_HE = 'שירים, יצירות וליקים שלמדתם ושומרים עליהם';
@@ -352,12 +366,42 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
   ear: {},
 };
 
-/** An area row with its family lists, derived from FAMILIES (registry order). */
+/**
+ * DA §3.3's base shares, % of the content minutes, as [jazz, classical, pop] (the style groups; drums "Other" = classical
+ * and pop; Ear's default row in every group — exam prep is K11's). Voice: SPEC-VOICE-2 §4.4 (amends DA §3.3). An area
+ * left out has no share (Repertoire outside a classical focus, bass Repertoire).
+ */
+type Shares = Record<string, [number, number, number]>;
+const DA_SHARES: Record<CourseId, Shares> = {
+  keys: { technique: [18, 22, 18], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 2, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 25, 0] },
+  guitar: { technique: [18, 28, 22], time: [8, 8, 12], harmony: [15, 10, 12], comping: [15, 2, 22], chordmelody: [8, 10, 2], improv: [20, 0, 16], byear: [10, 10, 10], reading: [6, 17, 4], repertoire: [0, 15, 0] },
+  bass: { technique: [15, 18, 18], time: [20, 35, 35], lines: [30, 20, 20], improv: [15, 10, 10], byear: [12, 12, 12], reading: [8, 5, 5] },
+  drums: { technique: [15, 18, 18], coord: [20, 18, 18], grooves: [30, 34, 34], form: [17, 14, 14], byear: [10, 8, 8], reading: [8, 8, 8] },
+  voice: { pitch: [24, 28, 30], time: [8, 6, 12], range: [14, 18, 18], expression: [8, 10, 8], harmony: [12, 12, 12], reading: [14, 20, 12], improv: [20, 0, 8], repertoire: [0, 6, 0] },
+  ear: { melody: [25, 25, 25], harmony: [25, 25, 25], rhythm: [18, 18, 18], reading: [12, 12, 12], theory: [12, 12, 12], improv: [8, 8, 8] },
+};
+/** Piano's Time and Touch are fed by doses (DA §3.4), hosted by their family; every other area by its id's host. */
+const DA_DOSE: Record<CourseId, Record<string, 'time' | 'touch'>> = {
+  keys: { time: 'time', touch: 'touch' },
+  guitar: {},
+  bass: {},
+  drums: {},
+  voice: {},
+  ear: {},
+};
+function daRow(course: CourseId, id: string): AreaDa {
+  const [jazz, classical, pop] = DA_SHARES[course][id] ?? [0, 0, 0];
+  const dose = DA_DOSE[course][id];
+  const host: AxisHost = dose ? 'family' : id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : 'matrix';
+  return { share: { jazz, classical, pop }, floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host, ...(dose ? { dose } : {}) };
+}
+
+/** An area row with its family lists, derived from FAMILIES (registry order), and its DA row. */
 function withFamilies(course: CourseId): AreaDef[] {
   const fams = Object.entries(FAMILIES[course]);
   return AREA_ROWS[course].map((r): AreaDef => {
     const cov = fams.filter(([, d]) => d.area === r.id && d.coverage).map(([f]) => f);
-    return { ...r, families: fams.filter(([, d]) => d.area === r.id && !d.coverage).map(([f]) => f), ...(cov.length ? { coverage: cov } : {}) };
+    return { ...r, families: fams.filter(([, d]) => d.area === r.id && !d.coverage).map(([f]) => f), ...(cov.length ? { coverage: cov } : {}), da: daRow(course, r.id) };
   });
 }
 /** The areas of every course (the AXES ids), each with its families from the registry. */
@@ -508,8 +552,10 @@ export function familyOfLevelId(levelId: string): string {
   return levelId.replace(/-\d+$/, '');
 }
 
-/** The area a family's content ranks on, after the level's LEVEL_HOME move; undefined = coverage only / unknown. */
+/** The area a family's content ranks on, after the level's LEVEL_HOME move; undefined = coverage only / unknown. Ear
+ *  (rule 9): the topic level `topic:level` in EAR_TIER (an unplaced level ranks nowhere yet). */
 export function rankAreaOf(course: CourseId, family: string, levelId?: string): string | undefined {
+  if (course === 'ear') return levelId ? EAR_TIER[levelId]?.area : undefined;
   const home = levelId ? LEVEL_HOME[levelId] : undefined;
   return FAMILY_AREA.get(`${course}|${home ?? family}`);
 }
@@ -547,16 +593,25 @@ export function keepStoredPass(course: CourseId, area: string, exerciseId: strin
   return a === undefined || a === area;
 }
 
-/** §2.4: a retired DA section id (`toneturn.daCover`, a saved WorkoutRun, a snapshot) → the area ids it reads as. */
-const LEGACY: Partial<Record<CourseId, Record<string, string[]>>> = {
+/**
+ * §2.4: a retired DA section id (`toneturn.daCover`, a saved WorkoutRun, a snapshot) → the area ids it reads as; the
+ * one table of old area ids (the labels' old Ear area ids too). Drums `reading` is also a current id: callers apply it
+ * only to data written before K2 (the cover log's version mark, a snapshot without `areas: 2`).
+ */
+const LEGACY: Record<CourseId, Record<string, string[]>> = {
   keys: { tone: ['touch'] },
   guitar: { rhythm: ['time', 'comping'] },
   bass: { groove: ['time'] },
   drums: { groove: ['grooves'], styles: ['grooves'], reading: ['reading', 'byear'] },
+  ear: { pitch: ['melody'], memory: ['melody'], expression: ['melody'] },
+  voice: {},
 };
 export function legacyAreaId(course: CourseId, id: string): string[] {
-  return LEGACY[course]?.[id] ?? [id];
+  return LEGACY[course]?.[id] ?? [id]; // `?.`: a course id read from stored data may be unknown
 }
+
+/** The host of an area's daily-plan segment (DA §3.3 row; 'matrix' for an id the course does not have). */
+export const daHostOf = (course: CourseId, id: string): AxisHost => areaDef(course, id)?.da.host ?? 'matrix';
 
 const FAMILY_SETS = new Map<CourseId, ReadonlySet<string>>();
 /**

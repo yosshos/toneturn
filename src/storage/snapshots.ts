@@ -2,7 +2,7 @@
 // day (about 1 KB a day; a year daily, weekly before that). The past is back-filled once from the items and the
 // practice ledger; today's snapshot is rewritten after every change of progress (idempotent).
 
-import { backfillSnapshots, daySnapshot, minuteArea, pruneSnapshots, type SnapExtra, type Snapshot } from '../engine/snapshot';
+import { backfillSnapshots, daySnapshot, minuteArea, pruneSnapshots, snapshotInAreaIds, type SnapExtra, type Snapshot } from '../engine/snapshot';
 import { withResultMinutes } from '../engine/resultMinutes';
 import type { ItemState } from '../engine/drills/types';
 import { indexedKV, memoryKV, type KV } from './kv';
@@ -46,7 +46,9 @@ export const resetSnapshotStore = (k?: KV) => {
 
 export async function loadSnapshots(): Promise<Record<string, Snapshot>> {
   try {
-    return ((await store().get<Stored>('all')) ?? { v: 1, days: {} }).days;
+    // SKILLS-FIX §2.4: days written before K2 read in area ids (the stored record is not rewritten)
+    const days = ((await store().get<Stored>('all')) ?? { v: 1, days: {} }).days;
+    return Object.fromEntries(Object.entries(days).map(([d, snap]) => [d, snapshotInAreaIds(snap)]));
   } catch {
     return {};
   }

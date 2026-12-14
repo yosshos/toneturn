@@ -8,7 +8,7 @@
 //   • `voiceAxisOf(ref)`: `axisOfFamily('voice', family, 'vocal:<ref>')` (LEVEL_HOME moves first, §4.1).
 //   • `VOICE_STEP_AXIS` / `VOICE_GAME_AXIS`: the topics, measured steps and games (§4.1; amends DA §4.2 rule 8).
 
-import { axisOfFamily } from './axes';
+import { rankAreaOf } from './areaMap';
 import { tierOfRating } from './drills/tiers';
 import { LEVEL_PLACEMENT } from './levelPlacement';
 import { GAME_STEPS, stepCatalogue } from './path';
@@ -95,7 +95,7 @@ const COVERAGE_AXIS: Record<string, VoiceAxisId> = { 'v-top': 'range' };
 export function voiceAxisOf(ref: number): string | undefined {
   const f = familyOfRef(ref);
   if (!f) return undefined;
-  return axisOfFamily('voice', f.id, `vocal:${ref}`) ?? COVERAGE_AXIS[f.id];
+  return rankAreaOf('voice', f.id, `vocal:${ref}`) ?? COVERAGE_AXIS[f.id];
 }
 
 /** §4.1: topics and measured steps (prefix match on the step id). */

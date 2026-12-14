@@ -1,6 +1,6 @@
 // The v7 skill-map axes, now the one family→area map in areaMap.ts (docs/SPEC-SKILLS-FIX.md §2.2, chunk K1). This file
-// keeps thin re-exports under the old names for one release (§2.3; the guard `am2-no-old-maps`): no data lives here.
-// TODO(K2): every reader imports areaMap.ts; then this file is deleted.
+// keeps thin re-exports under the old names for one release (§2.3): no data lives here. Since K2 no src/ file imports it
+// (the guard `am2-no-old-maps`, tests/areaMap.test.ts); only older tests do. Delete it one release after K2.
 
 import type { CourseId } from './courses';
 import { AREA_MAP, areaDef, areaName, areasOf, rankAreaOf, type AreaDef } from './areaMap';

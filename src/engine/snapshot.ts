@@ -7,11 +7,11 @@ import type { ItemState } from './drills/types';
 import { itemStatus, type ItemStatus } from './drills/itemStatus';
 import { channelProfile } from './drills/channel';
 import { itemPass, PASS_SHARE } from './drills/ladder';
-import { courseFamilies, sectionOfFamily } from './courseSections';
+import { areaOf as familyArea, courseFamilies, legacyAreaId } from './areaMap';
 import type { CourseId } from './courses';
 import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
-import type { CourseWith } from './registry';
+import { COURSE_DEFS, COURSE_IDS, type CourseWith } from './registry';
 import { localDayOf } from './localDay';
 import type { RepSnap } from './piece/teacherMarks';
 
@@ -60,6 +60,12 @@ export interface Snapshot {
   /** SPEC-REPERTOIRE-READING §6.1: what the teacher sees per student — per piece course, the repertoire list, the Reading
    *  level with its fresh attempts, the transfer feeds (ui/repSnap.ts). Only the latest day's is read. */
   rep?: Partial<Record<CourseId, RepSnap>>;
+  /** SKILLS-FIX §2.4: 2 = the instrument area keys are area ids (areaMap.ts); absent = written before K2 in DA section
+   *  ids, which `snapshotInAreaIds` maps on read (the stored snapshot is never rewritten). */
+  areas?: 2;
+  /** m23: area keys whose values were copied from one retired id into two areas (guitar `rhythm` → time and comping;
+   *  drums `reading` → reading and by ear): shown values, not measured per area. */
+  legacy?: string[];
 }
 
 /** The instrument courses whose takes carry channels (fresh ear, sight). */
@@ -191,12 +197,55 @@ export function courseOfFamily(f: string): CourseId {
   return familyOwner({ family: f }, { legacy: 'courseOfFamily' });
 }
 
-/** The area an item counts in: the course section of its family, or "lick" for the lick book. */
+/** The area an item counts in: its family's area in the area map (`course:area`), or "lick" for the lick book. */
 export function areaOf(st: Pick<ItemState, 'family' | 'itemId'>): string {
   const f = String(st.family ?? '');
   if (st.itemId?.startsWith('lick:') || f === 'licks' || f === 'lick') return 'lick';
   const c = courseOfFamily(f);
-  return `${c}:${sectionOfFamily(c, f)?.id ?? 'other'}`;
+  return `${c}:${familyArea(c, f) ?? 'other'}`;
+}
+
+/** The drill courses (registry flag): the ones whose DA section ids were retired; Ear / Voice keys are their own. */
+const SNAP_LEGACY_COURSES: readonly string[] = COURSE_IDS.filter((c) => COURSE_DEFS[c].drills);
+/**
+ * SKILLS-FIX §2.4: a snapshot written before K2 read in area ids — every instrument `course:section` key of `status`,
+ * `tempo` and `ladder` through `legacyAreaId` (keys `tone` → touch, bass `groove` → time, drums `groove` / `styles` →
+ * grooves). A split id (guitar `rhythm`, drums `reading`) is copied to both areas and listed in `legacy` (m23). Counts
+ * that land on one key add up; tempo shares average. Ear keys are its own (labels map them). A snapshot with `areas: 2`
+ * passes unchanged.
+ */
+export function snapshotInAreaIds(s: Snapshot): Snapshot {
+  if (s.areas === 2) return s;
+  const legacy = new Set(s.legacy ?? []);
+  let changed = false;
+  const keysOf = (k: string): string[] => {
+    const i = k.indexOf(':');
+    if (i < 0 || !SNAP_LEGACY_COURSES.includes(k.slice(0, i))) return [k];
+    const ids = legacyAreaId(k.slice(0, i) as CourseId, k.slice(i + 1));
+    if (ids.length === 1 && ids[0] === k.slice(i + 1)) return [k];
+    changed = true;
+    const out = ids.map((a) => `${k.slice(0, i)}:${a}`);
+    if (out.length > 1) for (const x of out) legacy.add(x);
+    return out;
+  };
+  const counts = <T extends Record<string, number | undefined>>(rec: Record<string, T> | undefined): Record<string, T> | undefined => {
+    if (!rec) return rec;
+    const out: Record<string, T> = {};
+    for (const [k, v] of Object.entries(rec))
+      for (const to of keysOf(k)) {
+        const cur = (out[to] ?? {}) as Record<string, number | undefined>;
+        for (const [st, n] of Object.entries(v)) cur[st] = (cur[st] ?? 0) + (n ?? 0);
+        out[to] = cur as T;
+      }
+    return out;
+  };
+  const tempoN: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(s.tempo ?? {})) for (const to of keysOf(k)) (tempoN[to] ??= []).push(v);
+  const status = counts(s.status)!;
+  const ladder = counts(s.ladder);
+  if (!changed) return s;
+  const tempo = Object.fromEntries(Object.entries(tempoN).map(([k, xs]) => [k, Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 1000) / 1000]));
+  return { ...s, status, tempo, ...(ladder ? { ladder } : {}), ...(legacy.size ? { legacy: [...legacy].sort() } : {}) };
 }
 
 /** A ledger bucket's kind of practice, as the daily plan names it (the minutes chart's few categories). */
@@ -306,6 +355,7 @@ export function daySnapshot(day: string, items: Record<string, ItemState>, minut
     ...(Object.keys(chBy).length ? { channelsBy: chBy } : {}),
     keys: Object.fromEntries(Object.entries(keyN).map(([k, v]) => [k, Math.round((v.c / v.n) * 1000) / 1000])),
     ...(Object.keys(keyN).length ? { keyStatus: Object.fromEntries(Object.entries(keyN).map(([k, v]) => [k, { n: v.n, near: v.a, closed: v.c }])) } : {}),
+    areas: 2,
     vocab: { played: lp, closed: lc, learned: lickClosed.size, practice: [...lickPlayed].filter((x) => !lickClosed.has(x)).length, language: [...lickPlayed].filter((x) => lang.has(x)).length, ...(ownN !== undefined ? { encore: ownN } : {}) },
     practised: total > 0,
     ...stuckField(items),
@@ -426,6 +476,7 @@ export function backfillSnapshots(items: Record<string, ItemState>, ledgerDays: 
       keys: {},
       vocab: { played: lp, closed: lc },
       practised: total > 0,
+      areas: 2,
     };
   }
   return out;

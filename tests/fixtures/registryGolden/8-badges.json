@@ -25,6 +25,7 @@
    "reading": null
   },
   "keys": {},
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,
@@ -79,8 +80,8 @@
   "arpeggios:arp-triad:0:R:op1": "keys:technique",
   "g-first:gf-tune:0:R": "guitar:technique",
   "g-first:gf-hold:0:R:op0": "guitar:technique",
-  "g-riff:riff-1:4:R:op0": "guitar:rhythm",
-  "g-riff:riff-2:4:R:op0": "guitar:rhythm",
+  "g-riff:riff-1:4:R:op0": "guitar:time",
+  "g-riff:riff-2:4:R:op0": "guitar:time",
   "g-fretting:spider:9:R:op0": "guitar:technique",
   "g-fretting:spider:9:R:op1": "guitar:technique",
   "g-bass:spider:9:R:op0": "guitar:other",
@@ -116,7 +117,7 @@
    "guitar:technique": {
     "almost": 4
    },
-   "guitar:rhythm": {
+   "guitar:time": {
     "almost": 2
    },
    "guitar:other": {
@@ -136,7 +137,7 @@
    "keys:other": 1,
    "keys:technique": 1,
    "guitar:technique": 1,
-   "guitar:rhythm": 1,
+   "guitar:time": 1,
    "guitar:other": 1,
    "bass:technique": 1,
    "drums:technique": 1,
@@ -175,6 +176,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 1,
    "closed": 0,
@@ -229,6 +231,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,
@@ -319,6 +322,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,
@@ -379,8 +383,8 @@
  "areas|guitar|started": {
   "g-first:gf-tune:0:R": "guitar:technique",
   "g-first:gf-hold:0:R:op0": "guitar:technique",
-  "g-riff:riff-1:4:R:op0": "guitar:rhythm",
-  "g-riff:riff-2:4:R:op0": "guitar:rhythm",
+  "g-riff:riff-1:4:R:op0": "guitar:time",
+  "g-riff:riff-2:4:R:op0": "guitar:time",
   "g-fretting:spider:9:R:op0": "guitar:technique",
   "g-fretting:spider:9:R:op1": "guitar:technique"
  },
@@ -390,13 +394,13 @@
    "guitar:technique": {
     "almost": 4
    },
-   "guitar:rhythm": {
+   "guitar:time": {
     "almost": 2
    }
   },
   "tempo": {
    "guitar:technique": 1,
-   "guitar:rhythm": 1
+   "guitar:time": 1
   },
   "minutes": {},
   "channels": {
@@ -425,6 +429,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,
@@ -537,6 +542,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,
@@ -627,6 +633,7 @@
     "closed": 0
    }
   },
+  "areas": 2,
   "vocab": {
    "played": 0,
    "closed": 0,

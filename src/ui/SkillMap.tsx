@@ -25,7 +25,7 @@ import { TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { weakestLine } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
-import { EAR_AXIS_SKILLS } from '../engine/axes';
+import { EAR_AXIS_SKILLS } from '../engine/areaMap';
 import { BAR_DRAW_MAX } from '../engine/progressModel';
 import { lw, type Lang } from '../engine/levelLabel';
 import { freshRoundDrills, type AreaRow, type CourseViewModel } from '../engine/progressView';
