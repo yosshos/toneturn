@@ -39,6 +39,10 @@ export interface SongDef {
   feel?: 'swing' | 'ballad';
   /** Our own melody, written for the app (no rights to clear anywhere). Absent: public domain. */
   own?: boolean;
+  /** Why an app-written tune is allowed: the owner's decision of 2026-11-27 (the songbook's 7 originals). */
+  source?: 'owner-allowed-2026-11-27';
+  /** A generated chord-tone pattern (src/engine/songPattern.ts), not a tune: no author, no rights. */
+  pattern?: boolean;
 }
 
 /**
@@ -673,6 +677,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'blues',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'homeward',
@@ -688,6 +693,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'jazz',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'last-light',
@@ -703,6 +709,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'jazz',
     feel: 'ballad',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'shade-tree',
@@ -719,6 +726,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'blues',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'cellar-steps',
@@ -735,6 +743,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'blues',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'rooftop-riff',
@@ -752,6 +761,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'jazz',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
   {
     id: 'ninth-street',
@@ -768,6 +778,7 @@ export const SONGBOOK: SongDef[] = [
     style: 'jazz',
     feel: 'swing',
     own: true,
+    source: 'owner-allowed-2026-11-27',
   },
 ];
 

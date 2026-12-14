@@ -31,7 +31,7 @@ export function fromSongbook(s: SongDef): VoiceSong {
     id: s.id,
     title: s.title,
     credit: { en: s.credit, he: s.credit },
-    tier: s.own ? 'own' : 'pd',
+    tier: s.own ? 'own' : s.pattern ? 'pattern' : 'pd',
     meter: s.meter === 1.5 ? 3 : s.meter,
     minor: s.minor,
     melody: s.melody,

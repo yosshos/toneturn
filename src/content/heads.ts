@@ -20,7 +20,7 @@ export type HeadForm = 'AABA' | 'ABAC' | 'blues' | 'minor' | 'ballad' | 'song';
 
 export type HeadLicence =
   | { kind: 'pd-worldwide'; composers: { name: string; died: number }[]; published: number; source: string }
-  | { kind: 'original'; by: string; year: number };
+  | { kind: 'original'; by: string; year: number; /** pending an owner decision (closed ledger of 5, never grows) */ tag: 'pending-owner' };
 
 export interface Head {
   id: string;
@@ -68,7 +68,7 @@ const CORNER_BENCH: Head = {
     'D5:3 C5:0.5 Bb4:0.5 | Db5:2 G4:2 | C5:3 E5 | D5:1.5 C5:0.5 A4:2 | Bb4:3 D5 | C5:1.5 Bb4:0.5 G4:2 | A4 C5 F#4 A4 | G4 Bb4 E4 G4',
     `${CB_A} | F4:4 | r:4`,
   ].join(' | '),
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  licence: { kind: 'original', by: 'The 7th Sense', year: 2026, tag: 'pending-owner' },
 };
 
 // ABAC, 32 bars, G major, medium swing.
@@ -93,7 +93,7 @@ const LONG_WAY: Head = {
     LW_A,
     'E5 D5 C5 G4 | A#4:2 C#5 E5 | D5:3 B4 | G#4 B4 D5 E5 | C5:2 A4 C5 | F#4 A4 C5 E5 | B4:4 | r:4',
   ].join(' | '),
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  licence: { kind: 'original', by: 'The 7th Sense', year: 2026, tag: 'pending-owner' },
 };
 
 // A 12-bar blues head in F: a riff, the riff up a 4th, an answer.
@@ -108,7 +108,7 @@ const BACK_PORCH: Head = {
   chords: 'F7 | Bb7 | F7 | Cm7 F7 | Bb7 | Bdim7 | F7 | D7 | Gm7 | C7 | F7 D7 | Gm7 C7',
   melody:
     'A4 C5:0.5 D5:0.5 Eb5 C5 | D5:1.5 C5:0.5 Ab4:2 | A4 C5:0.5 D5:0.5 Eb5 C5 | Eb5:2 Eb5 C5 | D5 F5:0.5 G5:0.5 Ab5 F5 | Ab5:2 F5 D5 | C5 A4 C5 Eb5 | D5:2 F#4:2 | Bb4 D5 F5 D5 | E5:2 Bb4:2 | A4:2 F#4:2 | G4:2 E4:2',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  licence: { kind: 'original', by: 'The 7th Sense', year: 2026, tag: 'pending-owner' },
 };
 
 // A minor tune, 16 bars (A B), C minor.
@@ -123,7 +123,7 @@ const NIGHT_FERRY: Head = {
   chords: 'Cm7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Abmaj7 | Dm7b5 | G7 | Cm7 | Cm7 | Fm7 | Bb7 | Ebmaj7 | Dm7b5 G7 | Cm7 | Dm7b5 G7',
   melody:
     'G4 Bb4 C5 Eb5 | Eb5:2.5 D5:0.5 C5 | Ab4 C5 Eb5 F5 | D5:3 r | G4 Bb4 D5:2 | C5:3 r | F4 Ab4 C5 D5 | B4:3 r | G4 Bb4 C5 Eb5 | G5:2 F5 Eb5 | Eb5 C5 Ab4 F4 | Ab4:2 D5:2 | Bb4 D5 G5:2 | F5:2 D5 B4 | C5:4 | r:4',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  licence: { kind: 'original', by: 'The 7th Sense', year: 2026, tag: 'pending-owner' },
 };
 
 // A ballad, 16 bars, E♭ major, two chords a bar.
@@ -138,7 +138,7 @@ const QUIET_HOURS: Head = {
   chords: 'Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Eb7 | Abmaj7 Db7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Cm7 | Fm7 Bb7 | Bbm7 Eb7 | Abmaj7 Abm6 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 | Fm7 Bb7',
   melody:
     'G4:2 Eb5:2 | C5:1.5 Ab4:0.5 D5:2 | D5:2 E5:2 | Eb5 C5 D5:2 | G4:2 Db5:2 | C5:2 F4:2 | Bb4:2 E4 G4 | Ab4:2 r:2 | G4:2 Eb5:2 | C5:1.5 Ab4:0.5 D5:2 | Db5:2 G4:2 | C5:2 B4:2 | D5:2 Bb4:2 | C5:2 Ab4:2 | G4:4 | r:4',
-  licence: { kind: 'original', by: 'The 7th Sense', year: 2026 },
+  licence: { kind: 'original', by: 'The 7th Sense', year: 2026, tag: 'pending-owner' },
 };
 
 // ───────────────────────────── public domain worldwide (Tier 1A), to verify ─────────────────────────────

@@ -15,8 +15,10 @@ export interface VoiceSong {
   id: string;
   title: { en: string; he: string };
   credit: { en: string; he: string };
-  /** 'own' = composed for the app; 'pd' = public domain worldwide (traditional melody, our chart). */
-  tier: 'own' | 'pd';
+  /** 'own' = composed for the app (none left, 2026-12-14); 'pd' = public domain (our chart); 'pattern' = a generated chord-tone pattern (songPattern.ts). */
+  tier: 'own' | 'pd' | 'pattern';
+  /** Why an app-written practice melody is allowed: the owner's decision of 2026-11-27 (voice-course practice melodies, one vocal element each). */
+  source?: 'owner-allowed-2026-11-27';
   meter: number;
   minor?: boolean;
   melody: string;
@@ -44,6 +46,7 @@ export const POP_SONGS: VoiceSong[] = [
     title: { en: 'Morning Line', he: 'קו של בוקר' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '3 3 2 1 | 2h 5,h | 1 1 6, 1 | 1w | 3 3 2 1 | 2h 5h | 4 3 2 1 | 1w | 6 6 5 4 | 5h 2h | 3 3 2 1 | 1h 6,h | 6 6 5 4 | 5h 7,h | 1w | rw',
     chart: 'C | G | Am | F | C | G | Am | F | F | G | C | Am | F | G | C | C',
@@ -59,6 +62,7 @@ export const POP_SONGS: VoiceSong[] = [
     title: { en: 'Paper Boats', he: 'סירות נייר' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "5 5 3 1 | 3h 1h | 4 4 6 4 | 2w | 5 5 3 1 | 3h 6h | 6 4 5 2 | 1w | 1' 1' 6 4 | 5h 3h | 6 6 1' 6 | 5w | 6 6 5 3 | 4h 6h | 5 4 3 2 | 1w",
     chart: 'C | Am | F | G | C | Am | F G | C | F | C | F | G | Am | F | G | C',
@@ -74,6 +78,7 @@ export const POP_SONGS: VoiceSong[] = [
     title: { en: 'City Rain', he: 'גשם בעיר' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "3 5 7 6 | 5h. 3 | 4 6 1' 7 | 6w | 3 5 7 6 | 5h 3h | 2 4 6 5 | 1w | 6 6 5 3 | 5h. 2 | 4 4 3 2 | 2w | 6 6 1' 6 | 5h 3h | 4 3 2 5, | 1w",
     chart: 'Cmaj7 | Am7 | Dm7 | G7 | Cmaj7 | Am7 | Dm7 G7 | Cmaj7 | Fmaj7 | Em7 | Dm7 | G7 | Fmaj7 | Em7 | Dm7 G7 | C6',
@@ -89,6 +94,7 @@ export const POP_SONGS: VoiceSong[] = [
     title: { en: 'Northern Lights', he: 'זוהר צפוני' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     minor: true,
     melody: "1 1 3 5 | 6h 3h | 3 3 2 3 | 4w | 1 1 3 5 | 6h 1'h | 7 6 5 4 | 5w | 5 5 6 5 | 3h 1h | 4 4 5 4 | 2w | 5 5 6 5 | 3h 1'h | 7 6 5 4 | 1w",
@@ -109,6 +115,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Blue Window', he: 'חלון כחול' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "r 5 7b 5 | 4 3b 1h | rh 3b 3 | 1w | r 4 6 1' | 3b 1 4h | rh 3b 3 | 1h 1#h | 2 4 6 1' | 7 6 5 4 | 3 1h 1# | 2h 7,h",
     chart: 'C7 | F7 | C7 | C7 | F7 | F7 | C7 | A7 | Dm7 | G7 | C7 A7 | Dm7 G7',
@@ -151,6 +158,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Corner Light', he: 'אור בפינה' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "1 2 4 6 | 7h. 5 | 3 5 7 2' | 1'h 6h | 2 4 6 4 | 5#h. 4 | 3 1 6, 1 | 6,w",
     chart: 'Dm7 | G7 | Cmaj7 | Fmaj7 | Bm7b5 | E7 | Am6 | Am6',
@@ -165,6 +173,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Slow Harbor', he: 'נמל איטי' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '3w | 3h 1#h | 4h. 6 | 5w | 7h 5h | 1#h. 3 | 2h 4h | 3w',
     chart: 'Cmaj7 | A7 | Dm7 | G7 | Em7 | A7 | Dm7 G7 | Cmaj7',
@@ -179,6 +188,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Rio Gray', he: 'ריו אפור' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '5q. 3e 3h | re 1e 3 5h | 6q. 4e 4h | re 2e 4 5h | 5q. 7e 7h | re 1#e 3 5h | 4q. 2e 2h | 7,w',
     chart: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7b9 | Dm7 | G7',
@@ -193,6 +203,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Fast Tracks', he: 'מסילות מהירות' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "5 3 5 1# | 2 4 7, 2 | 3 5 1# 3 | 4 2 5h | 7b 5 3 7b | 6 4 6 1' | 7 5 1#h | 2h 5,h",
     chart: 'C A7 | Dm7 G7 | Em7 A7 | Dm7 G7 | Gm7 C7 | F F#dim7 | Em7 A7 | Dm7 G7',
@@ -207,6 +218,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Minor Street', he: 'רחוב מינורי' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     minor: true,
     melody: "1 3 5 7 | 1'h 6h | r 5 3 1 | 5w | 4 6 1' 6 | 3h 4h | r 5 3 1 | 1w | 6 1' 3 6 | 5 7# 2 4 | 3h 1h | 7#,w",
@@ -222,6 +234,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Bebop line on ii–V–I', he: 'קו ביבופ על ii–V–I' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "2e 1#e 2e 4e 6e 5#e 6e 1'e | 7e 7be 6e 5#e 5e 4e 2e 7,e | 1h 3h | 3w",
     chart: 'Dm7 | G7 | Cmaj7 | Cmaj7',
@@ -236,6 +249,7 @@ export const JAZZ_HEADS: VoiceSong[] = [
     title: { en: 'Bebop line on iii–VI–ii–V', he: 'קו ביבופ על iii–VI–ii–V' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '3e 2#e 3e 5e 1#e 3e 5e 7e | 6e 5#e 6e 4e 7,e 2e 4e 5be | 5h 3h | 1w',
     chart: 'Em7 A7 | Dm7 G7 | Cmaj7 | Cmaj7',
@@ -258,6 +272,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'First Light', he: 'אור ראשון' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '1 2 3h | 5h 3h | 4 3 2 1 | 2w | 3 4 5h | 6h 5h | 4 2 7, 2 | 1w',
     chart: 'C | C | F | G | C | F | Dm G | C',
@@ -272,6 +287,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Quiet Road', he: 'דרך שקטה' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "5 3 1 3 | 4h 2h | 3 1 6, 1 | 7,w | 1 3 5 1' | 7h 5h | 6 4 2 7, | 1w",
     chart: 'C | Dm | Am | G | C | Em | F G | C',
@@ -286,6 +302,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Grey Morning', he: 'בוקר אפור' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     minor: true,
     melody: '1 3 5h | 4 3 2h | 3 4 5 6 | 5w | 6 5 4 3 | 2 3 4h | 3 2 7#, 2 | 1w',
@@ -301,6 +318,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Three Steps', he: 'שלושה צעדים' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '1q. 2e 3h | 5q. 4e 3h | 2 3 4 2 | 5,w | 1q. 2e 3 5 | 6h 5h | 4 2 3 2 | 1w',
     chart: 'C | C | Dm | G | C | F | G7 | C',
@@ -315,6 +333,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Night Walk', he: 'הליכת לילה' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "r 3 5 6~ | 6h r 5 | 3e 5e 6e 1'e~ 1'h | rw | r 3 5 6~ | 6h r 1' | 7e 6e 5e 3e~ 3h | rw",
     chart: 'C6 | A7 | Dm7 | G7 | C6 | A7 | Dm7 G7 | C6',
@@ -329,6 +348,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Corner Swing', he: 'סווינג בפינה' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "1 3 5 6e 1'e~ | 1'h. r | 7 6 5 3e 2e~ | 2w | 3 5 6 1'e 2'e~ | 2'h 1' 6 | 5e 3e 5e 6e~ 6 5 | 1w",
     chart: 'Cmaj7 | Am7 | Dm7 | G7 | Cmaj7 | Dm7 | G7 | C6',
@@ -343,6 +363,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Late Train', he: 'רכבת מאוחרת' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "5 3b 1 r | 3b 1 7b,h | r 5 7b 5 | 3b 1h. | 4 6 1' r | 7b 6 4h | 3e 1e 3be 1e~ 1h | rw",
     chart: 'C7 | C7 | F7 | C7 | F7 | F7 | C7 G7 | C7',
@@ -357,6 +378,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Lantern Street', he: 'רחוב הפנסים' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody:
       "1 2 3 5 | 6h 5h | 4 3 2 4 | 7,w | 3 5 7 2' | 6h 1#h | 2 4 6 5 | 3w | " +
@@ -379,6 +401,7 @@ export const P2_SONGS: VoiceSong[] = [
     title: { en: 'Call and Answer', he: 'שאלה ותשובה' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: "5 3b 3 5 | 7b 5h. | rw | rw | 1' 7b 6 4 | 3b 1h. | rw | rw | 2 4 6 1' | 7b 5h. | rw | rw",
     answer: "rw | rw | r 1' 7b 5 | 3b 1h. | rw | rw | r 6 5 3b | 1w | rw | rw | r 5 3b 1 | 1w",

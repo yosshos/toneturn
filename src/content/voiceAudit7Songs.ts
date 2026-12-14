@@ -13,6 +13,7 @@ export const AUDIT7_SONGS: VoiceSong[] = [
     title: { en: 'Riff Blues', he: 'בלוז ריף' },
     credit: OWN,
     tier: 'own',
+    source: 'owner-allowed-2026-11-27',
     meter: 4,
     melody: '5 5 3b 1 | 4h 3b 1 | rh 5 3b | 1w | 5 5 3b 1 | 4h 3b 1 | rh 5 3b | 1w | 2 2 7, 5, | 4 4 3b 1 | rh 5 3b | 1w',
     chart: 'C7 | F7 | C7 | C7 | F7 | F7 | C7 | C7 | G7 | F7 | C7 | C7',
