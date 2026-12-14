@@ -14,6 +14,8 @@ import { keyName } from '../drills/generate';
 import type { Drill, ItemState } from '../drills/types';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { subShortName } from '../practice/keyGridView';
+import { isPianoSub, SUB_AREA } from '../subAreas';
+import type { KsPlanRow } from '../drills/keyCoach';
 import { sessionsOf } from '../measureSession';
 import { isNewSession, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
 
@@ -67,10 +69,11 @@ export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; 
   }
   const hs = HANDS.filter((x) => cols.has(x.k));
   const name = (a: string): Bi => {
-    // the sub-area's short English name (owner rule: area names stay English, in an isolate in Hebrew)
+    // the sub-area's short name; Hebrew reads the sub-area's Hebrew name (owner 2026-12-14: no English sub-area names on
+    // the Hebrew entry)
     const short = a === 'other' ? 'other' : a === 'touchtime' ? 'touch and time' : subShortName(a);
     const n = short.charAt(0).toUpperCase() + short.slice(1);
-    return { en: n, he: n };
+    return { en: n, he: isPianoSub(a) ? SUB_AREA[a].name.he : a === 'touchtime' ? 'מגע וזמן' : a === 'other' ? 'אחר' : n };
   };
   return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf };
 }
@@ -183,6 +186,34 @@ export interface DrillFrameInput {
   /** No goal rows (By key: the key round's chips are the session's plan in that band). */
   noGoals?: boolean;
 }
+
+/**
+ * By key's ENTRY lead (owner Q5 2026-12-14, the numbered plan approved 12-13, mockup p4): the main line names the session's
+ * lead exercise and how many follow ("A major scale · then 2 more exercises, then improvise"); `steps` lists the same
+ * exercises by name, one per line, the improvisation closer last. The warm-up and the closing return to the scale are not
+ * counted in the line, so they are not steps either. A plan of one exercise has no list (it would repeat the line).
+ */
+export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], first: Bi): { text: Bi; brief: Bi; steps: Bi[] } {
+  const play = rows.filter((r) => r.kind !== 'closing');
+  const lead = play.find((r) => r.kind !== 'warm') ?? play[0];
+  const closers = play.filter((r) => r.kind === 'closer' && r !== lead);
+  const others = play.filter((r) => r !== lead && r.kind !== 'warm' && r.kind !== 'closer');
+  const more = others.length;
+  const t = lead ? lead.title : first;
+  const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;
+  const he = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he;
+  const closer = closers.length > 0;
+  const steps = [t, ...others.map((r) => r.title), ...closers.map((r) => r.title)].map((x) => ({ en: x.en, he: x.he }));
+  return {
+    text: { en: closer ? `${en}${more ? ',' : ' ·'} then improvise` : en, he: closer ? `${he}${more ? ',' : ' ·'} ואז אלתור` : he },
+    // no small line: the session's length is the header's subtitle (keySessionSub), as mockup p4 has it
+    brief: { en: '', he: '' },
+    steps: steps.length > 1 ? steps : [],
+  };
+}
+
+/** By key's header subtitle (mockup p4: the session's length under the key): "Session 3 · 30 min". */
+export const keySessionSub = (session: number, minutes: number): Bi => ({ en: `Session ${session} · ${minutes} min`, he: `סשן ${session} · ${minutes} דק׳` });
 
 /** An item title's head ("A major scale · 1 oct · RH" → "A major scale"): one headline segment, never split. */
 const head = (t: { en: string; he: string }): Bi => ({ en: t.en.split(' · ')[0], he: t.he.split(' · ')[0] });

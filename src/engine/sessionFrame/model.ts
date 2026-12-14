@@ -91,7 +91,13 @@ export interface Frame {
   session: number;
   left: { toLearn: number; belowTarget: number } | null;
   /** ENTRY: the plan (the lead's main line) and its brief (the small line). */
-  plan: { text: Bi; brief: Bi } | null;
+  plan: {
+    text: Bi;
+    brief: Bi;
+    /** Owner Q5 2026-12-14: the plan's steps as a short numbered list under the main line (names only, one per line;
+     *  the closer, when there is one, last). Absent or empty: the main line alone. */
+    steps?: Bi[];
+  } | null;
   goals: FrameGoal[];
   today: FrameToday | null;
   next: Bi | null;

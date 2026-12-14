@@ -5,7 +5,8 @@
 //   • DrillEntryBar: By topic (the area of the sub-area being practised, that sub-area outlined, the course line) or
 //     By key (the course bar, "By area ▾" closed).
 //   • DrillExitBar: one line on what the session advanced, then the area bar (By topic) or the course bar with
-//     "By area" open (By key); cells closed this session carry the triangle.
+//     "By area" open (By key); cells closed this session carry the triangle. By key's exit shows the line on the face
+//     and the course bar with "By area" behind the frame's "Details" (`part`, owner Q6 2026-12-14: no scroll at 390).
 //   • RepertoireBar: the piece coach's entry ("2 more pieces for Level 4", the pieces nearly passed first).
 
 import { useMemo, type ReactNode } from 'react';
@@ -47,17 +48,25 @@ export function DrillEntryBar({ course, items, lang, sub, byKey }: { course: Cou
   );
 }
 
-/** After a drills session (`since`: the session's start, ms). `stamp` changes when the items should be read again. */
-export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp }: { course: CourseId; items: Record<string, ItemState>; lang: Lang; sub?: PianoSubId | null; inKey?: KeyRef | null; since: number; stamp: unknown }) {
+/** After a drills session (`since`: the session's start, ms). `stamp` changes when the items should be read again.
+ *  `part` (By key): 'line' = the one line of what the session advanced, 'cards' = the course bar and "By area"; both by
+ *  default. */
+export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, part = 'all' }: { course: CourseId; items: Record<string, ItemState>; lang: Lang; sub?: PianoSubId | null; inKey?: KeyRef | null; since: number; stamp: unknown; part?: 'all' | 'line' | 'cards' }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const snap = useMemo(() => items, [stamp]);
   const view = useCourseView(course, { drillItems: snap, vocal: undefined });
   if (inKey) {
     const rows = keyAreas(view.areas);
     if (!rows.length) return null;
+    if (part === 'line')
+      return (
+        <div className="lb-ctx" data-lb-ctx="key-exit-line">
+          <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={OPEN} />
+        </div>
+      );
     return (
       <div className="lb-ctx" data-lb-ctx="key-exit">
-        <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={OPEN} />
+        {part === 'all' && <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={OPEN} />}
         <CourseBarCard view={view} lang={lang} legend={false} gap={false} />
         <ByAreaRows rows={rows} lang={lang} since={since} defaultOpen />
       </div>

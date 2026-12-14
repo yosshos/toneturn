@@ -23,10 +23,19 @@ describe('drills ENTRY / EXIT: the session frame only', () => {
     expect(drills).not.toContain("he ? 'סוף הסשן' : 'Session done'");
     expect(drills).not.toContain("'Starting where you are'");
   });
-  it('the key entry\'s numbered plan list is gone (the frame\'s lead names the plan)', () => {
+  it('the numbered plan list lives in the frame\'s lead only (owner Q5 2026-12-14), never a second list in ByKey', () => {
     expect(byKey).not.toMatch(/export function (KeyEntry|KeyPlan)\b/);
     expect(byKey).not.toContain('bk-plan');
     expect(byKey).toContain('export function KeyEntryBlocks');
+    expect(readFileSync('src/ui/session/Lead.tsx', 'utf8')).toContain('className="sf-steps"');
+    expect(drills).toContain('keyPlanLead(');
+    // the line is composed once, in the engine (keyPlanLead), not again in the screen
+    expect(drills).not.toMatch(/then \$\{more === 1|ועוד \$\{more\} תרגילים/);
+  });
+  it('By key exit: the course bar and By area only behind Details (owner Q6), the round folded at both ends', () => {
+    expect(drills).toContain("part={cs.ks ? 'line' : 'all'}");
+    expect(drills).toMatch(/details=\{[\s\S]*?part="cards"/);
+    expect(byKey.match(/<KeyRoundBlock [^>]*\bfold\b/g)?.length).toBe(2);
   });
   it('their styles are gone', () => {
     expect(css).not.toMatch(/\.coach-intro\b|\.bk-intro\b|\.bk-entry[\s,{]|\.bk-plan\b|\.coach-end \.coach-xp/);
