@@ -301,6 +301,56 @@ function superPents(iv: number[]): number[][] {
   return [];
 }
 
+/** The right hand's onset groups (notes within 40 ms, at least 0.05 beat, sound together), low to high, with the chord under them. */
+function chordGroups(ctx: CardCtx): { beat: number; ns: CNote[]; s: CSpan | null }[] {
+  const split = ctx.opt?.split;
+  const tol = Math.max(0.05, (0.04 * ctx.bpm) / 60);
+  const out: { beat: number; ns: CNote[]; s: CSpan | null }[] = [];
+  for (const n of sorted(ctx)) {
+    if (split !== undefined && n.midi < split) continue;
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.beat - n.beat) <= tol + EPS) last.ns.push(n);
+    else out.push({ beat: n.beat, ns: [n], s: null });
+  }
+  for (const g of out) {
+    g.ns.sort((a, b) => a.midi - b.midi);
+    g.s = spanOfNote(ctx, g.ns[0]);
+  }
+  return out;
+}
+/** Block chords: every onset ≥ 3 notes, all chord tones (`sevenths`: the 3rd and the 7th among them). */
+const blockCard = (id: string, name: Bi, how: Bi, level: number, diff: number, sevenths: boolean): CardDef => ({
+  id, fam: 'inst', name, how, level, diff, pass: 0.85,
+  check: (ctx) =>
+    tally(
+      chordGroups(ctx).map((g) => {
+        if (g.ns.length < 3 || !g.s || !g.ns.every((n) => isChordTone(ctx, n))) return { ok: false, beat: g.beat };
+        if (!sevenths) return { ok: true, beat: g.beat };
+        const t = tonesOf(g.s.iv);
+        const rs = new Set(g.ns.map((n) => relOf(n, g.s!)));
+        return { ok: t.third !== undefined && t.seventh !== undefined && rs.has(t.third) && rs.has(t.seventh), beat: g.beat };
+      }),
+    ),
+});
+/** Dyads: every onset exactly two notes, their interval (semitones) in `set`, both in the chord's scale (or chord tones). */
+const dyadCard = (id: string, name: Bi, how: Bi, level: number, diff: number, set: number[]): CardDef => ({
+  id, fam: 'inst', name, how, level, diff, pass: 0.85,
+  check: (ctx) => {
+    const kinds = new Set<number>();
+    const items = chordGroups(ctx).map((g) => {
+      if (g.ns.length !== 2 || !g.s) return { ok: false, beat: g.beat };
+      const d = Math.round(g.ns[1].midi) - Math.round(g.ns[0].midi);
+      const sc = new Set([...scaleOf(g.s.iv), ...g.s.iv.map((x) => x % 12)]);
+      const ok = set.includes(d) && g.ns.every((n) => sc.has(relOf(n, g.s!)));
+      if (ok) kinds.add(d === 3 || d === 4 ? 3 : d === 8 || d === 9 ? 6 : d);
+      return { ok, beat: g.beat };
+    });
+    const c = tally(items);
+    // mixed dyads: at least two interval kinds
+    return set.length > 3 && kinds.size < 2 && items.length ? { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), items[0].beat] } : c;
+  },
+});
+
 /** The linked moves of the line (semitones, signed), each with the move before it in the same phrase (0 after a rest). */
 function moves(ctx: CardCtx): { mv: number; prev: number; beat: number }[] {
   const ns = line(ctx);
@@ -1248,6 +1298,47 @@ const CARDS: CardDef[] = [
       return tally(items);
     },
   },
+
+  // ---- B11b: the right hand's texture (owner-named constraints [A], REVIEW-IMPROV-LADDER §5.4). The notes are the
+  // right hand's (above the split when one is set); notes within 40 ms sound together (a chord or a dyad).
+  {
+    id: 'arpeggio',
+    fam: 'inst',
+    name: { en: 'Arpeggios only', he: 'רק ארפג׳יו' },
+    how: { en: 'Only the notes of the chord you are on, one at a time.', he: 'רק צלילי האקורד הנוכחי, אחד אחרי השני.' },
+    level: 2,
+    diff: 1300,
+    pass: 0.9,
+    check: (ctx) => tally(line(ctx).map((n) => ({ ok: isChordTone(ctx, n), beat: n.beat }))),
+  },
+  blockCard('block-triads', { en: 'Block chords only', he: 'רק אקורדים בבת אחת' }, { en: 'Right hand: every onset a chord of 3 notes or more, all chord tones.', he: 'יד ימין: כל הקשה אקורד של 3 צלילים ומעלה, כולם צלילי אקורד.' }, 3, 1450, false),
+  blockCard('block-7ths', { en: 'Seventh chords only', he: 'רק אקורדי ספטימה' }, { en: 'Right hand: every onset a chord with its 3rd and 7th, all chord tones.', he: 'יד ימין: כל הקשה אקורד עם הטרצה והספטימה, כולם צלילי אקורד.' }, 4, 1600, true),
+  dyadCard('dyad-3rds', { en: 'Right hand in 3rds', he: 'יד ימין בטרצות' }, { en: 'Every onset two notes a 3rd apart, both in the scale.', he: 'כל הקשה שני צלילים בטרצה, שניהם בסולם.' }, 3, 1450, [3, 4]),
+  dyadCard('dyad-6ths', { en: 'Right hand in 6ths', he: 'יד ימין בסקסטות' }, { en: 'Every onset two notes a 6th apart, both in the scale.', he: 'כל הקשה שני צלילים בסקסטה, שניהם בסולם.' }, 3, 1500, [8, 9]),
+  dyadCard('dyad-4ths', { en: 'Right hand in 4ths', he: 'יד ימין בקוורטות' }, { en: 'Every onset two notes a perfect 4th apart, both in the scale.', he: 'כל הקשה שני צלילים בקוורטה זכה, שניהם בסולם.' }, 4, 1600, [5]),
+  dyadCard('dyad-mixed', { en: 'Right hand in mixed dyads', he: 'יד ימין בצמדים מעורבים' }, { en: 'Every onset two notes, a 3rd, 4th or 6th apart, both in the scale; at least two of them.', he: 'כל הקשה שני צלילים, בטרצה, קוורטה או סקסטה, שניהם בסולם; לפחות שניים מהם.' }, 4, 1650, [3, 4, 5, 8, 9]),
+  {
+    id: 'inversions',
+    fam: 'inst',
+    name: { en: 'Inversions only', he: 'רק היפוכים' },
+    how: { en: 'Right-hand chords: each starts on another chord tone than the last, and every position comes in.', he: 'אקורדים ביד ימין: כל אחד מתחיל מצליל אקורד אחר מהקודם, וכל המצבים מופיעים.' },
+    level: 4,
+    diff: 1600,
+    pass: 0.8,
+    check: (ctx) => {
+      const gs = chordGroups(ctx).filter((g) => g.ns.length >= 3 && g.s && g.ns.every((n) => isChordTone(ctx, n)));
+      const pos = (g: (typeof gs)[number]) => {
+        const t = tonesOf(g.s!.iv);
+        const r = relOf(g.ns[0], g.s!);
+        return r === 0 ? 0 : r === t.third ? 1 : r === t.fifth ? 2 : 3;
+      };
+      const items = gs.slice(1).map((g, i) => ({ ok: pos(g) !== pos(gs[i]) || !sameChord(g.s!, gs[i].s!), beat: g.beat }));
+      const c = tally(items);
+      // every position (root, 1st and 2nd inversion) at least once
+      return new Set(gs.map(pos)).size >= 3 || !gs.length ? c : { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), gs[0].beat] };
+    },
+  },
+
 ];
 
 /** Onset groups (notes within 0.08 beat sound together). */

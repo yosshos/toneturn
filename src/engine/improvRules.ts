@@ -36,7 +36,9 @@ export type ShapeRule = 'octave' | 'fifth' | 'short-phrases' | 'long-lines' | 'r
 /** The drilled vocabulary (rule cards). */
 export type VocabRule = 'harris' | 'pivot' | 'enc-ab' | 'enc-ba' | 'enc-step' | 'enc-bebop' | 'enc-delayed' | 'approach' | 'triad-pair' | 'pent-super' | 'use-lick' | 'lick-every-4' | 'todays-lick' | 'lick-new-key' | 'lick-varied' | 'lick-three' | 'guide-target' | 'quote-head' | 'target-ct' | 'inside' | 'active';
 /** Touch (MIDI velocity) and instrument rules (rule cards). */
-export type ExtraRule = 'ghost' | 'accent-off' | 'one-string' | 'double-stops' | 'octaves' | 'imply-roots' | 'lh-shells';
+export type ExtraRule = 'ghost' | 'accent-off' | 'one-string' | 'double-stops' | 'octaves' | 'imply-roots' | 'lh-shells'
+  // B11b: the right hand's texture (arpeggios, block chords, dyads, inversions)
+  | 'arpeggio' | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions';
 export type AnyRule = NoteRule | IntervalRule | RhythmRule | ShapeRule | VocabRule | ExtraRule;
 export interface RuleSet {
   note: NoteRule | null;
@@ -55,7 +57,7 @@ export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', '
 export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke'];
 export const SHAPE_RULES: ShapeRule[] = ['fifth', 'octave', 'full-range', 'short-phrases', 'long-lines', 'rise', 'fall', 'fall-chord', 'arch', 'motif', 'motif-dev', 'repeat-vary', 'end-chord-tone', 'end-guide', 'chrom-up', 'peak-once', 'clave-even', 'clave-ponche'];
 export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head'];
-export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves'];
+export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves', 'arpeggio', 'block-triads', 'block-7ths', 'dyad-3rds', 'dyad-6ths', 'dyad-4ths', 'dyad-mixed', 'inversions'];
 /** Rule ids checked by a rule card (ruleCards.ts) rather than by checkRules' own code. */
 export const isCardRule = (r: string): boolean => r in RULE_CARDS;
 

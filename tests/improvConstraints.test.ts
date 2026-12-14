@@ -55,3 +55,42 @@ describe('B11a: the interval rules are cards', () => {
   });
 });
 
+
+type G = [beat: number, midis: number[], dur?: number];
+const groups = (gs: G[], spans: CSpan[], opt?: CardOpt): CardCtx => ctx(gs.flatMap(([b, ms, d = 1]) => ms.map((m) => [b, m, d] as N)), spans, opt);
+
+describe('B11b: texture and dyads', () => {
+  it('arpeggios only: every onset a chord tone', () => {
+    expect(kept('arpeggio', ctx(seq(0, [60, 64, 67, 71, 72, 71, 67, 64]), C4()))).toBe(true);
+    expect(kept('arpeggio', ctx(seq(0, [60, 62, 64, 65, 67, 69, 71, 72]), C4()))).toBe(false);
+  });
+  it('block chords: 3+ chord tones together; sevenths need the 3rd and the 7th', () => {
+    const triads = groups([[0, [60, 64, 67]], [1, [64, 67, 72]], [2, [67, 72, 76]], [3, [60, 64, 67]]], C4());
+    const sevenths = groups([[0, [64, 67, 71]], [1, [59, 64, 67]], [2, [64, 71, 72]], [3, [52, 59, 64]]], C4());
+    expect(kept('block-triads', triads)).toBe(true);
+    expect(kept('block-triads', ctx(seq(0, [60, 64, 67, 71]), C4()))).toBe(false);
+    expect(kept('block-7ths', sevenths)).toBe(true);
+    expect(kept('block-7ths', triads)).toBe(false);
+  });
+  it('dyads at a set interval, both notes in the scale', () => {
+    const thirds = groups([[0, [64, 67]], [1, [65, 69]], [2, [67, 71]], [3, [69, 72]]], C4());
+    const sixths = groups([[0, [64, 72]], [1, [65, 74]], [2, [67, 76]], [3, [69, 77]]], C4());
+    expect(kept('dyad-3rds', thirds)).toBe(true);
+    expect(kept('dyad-3rds', sixths)).toBe(false);
+    expect(kept('dyad-6ths', sixths)).toBe(true);
+    // mixed: at least two kinds
+    expect(kept('dyad-mixed', thirds)).toBe(false);
+    expect(kept('dyad-mixed', groups([[0, [64, 67]], [1, [64, 72]], [2, [67, 71]], [3, [65, 74]]], C4()))).toBe(true);
+  });
+  it('inversions: each chord on another chord tone, every position used', () => {
+    const inv = groups([[0, [60, 64, 67]], [1, [64, 67, 72]], [2, [67, 72, 76]], [3, [64, 67, 72]]], C4());
+    const root = groups([[0, [60, 64, 67]], [1, [60, 64, 67]], [2, [60, 64, 67]], [3, [60, 64, 67]]], C4());
+    expect(kept('inversions', inv)).toBe(true);
+    expect(kept('inversions', root)).toBe(false);
+  });
+  it('the split keeps the left hand out of the texture', () => {
+    const withLh = groups([[0, [36, 64, 67]], [1, [43, 65, 69]], [2, [36, 67, 71]], [3, [43, 69, 72]]], C4(), { split: 60 });
+    expect(kept('dyad-3rds', withLh)).toBe(true);
+  });
+});
+
