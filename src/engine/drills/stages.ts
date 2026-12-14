@@ -14,8 +14,10 @@ import { notesPerBeat } from './analyze';
 import { hasQuarters } from './rubato';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { newItem } from './ladder';
-import { keyLadderPicks, type KeyLadderOpts } from './keyIndex';
-import { gateOf, isKeyBasedSub } from '../practice/subGate';
+import { keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
+import { closerStage, type CloserKind } from '../improv/closer';
+import { STAGES } from '../improv/stageLadder';
+import { gateOf, isKeyBasedSub, subWindow } from '../practice/subGate';
 import { keyRoundState, roundKeyOf } from '../practice/keyRound';
 import { freshPick, type FreshKind } from '../practice/freshSlot';
 import type { FacetGroup } from './keyFacet';
@@ -78,6 +80,10 @@ export interface StageInfo {
   /** B3b (§3.5): the session's fresh item — reading, play back or transposition in the key; the coach plays it once,
    *  after the set and before the closing, in sessions of FRESH_MIN_MINUTES or more. */
   fresh?: FreshKind;
+  /** Build item 6 (AUDIT-IMPROV-FINAL §5, SPEC-PRACTICE-BY-SUBAREA §3.6): the session's improvisation closer — its kind
+   *  (improv/closer.ts closerStage). The coach plays one closer, last before the closing, in sessions of
+   *  CLOSER_MIN_MINUTES or more: the `lick` one when the set has a vocabulary slot, else the given / unseen one. */
+  closer?: CloserKind;
 }
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
@@ -610,6 +616,12 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   // key — the coach plays a staged rung only while a stage is open — so the round never waits on it; §10.2)
   const reach = new Set<string>([scaleArea, ...others.map((x) => x.sub)]);
   for (const y of staged) if (y.r.stages.some((d) => !stageKnown(levelOf(root, y.r, d, 0, st, 0), items))) reach.add(y.x.sub);
+  // build item 6: the closer's items fill its sub-area's visit (the closer is the session's lines visit, §3.4); an
+  // instrument with no Improvisation · lines rungs or no improvisation stage family has no closer (closerLevels: none)
+  const cl = p.all.some((x) => x.sub === 'lines') ? closerLevels(fams, root, minor, t, items, opts, others) : null;
+  const closers = cl?.levels ?? [];
+  if (cl) addIds('lines', cl.ids);
+  if (closers.length) reach.add('lines');
   for (const k of [...ids.keys()]) if (!reach.has(k)) ids.delete(k);
   const round = keyRoundState(opts.keyRound, roundKeyOf(inst, root, group), [...ids].map(([sub, s]) => ({ sub, itemIds: [...s] })), items, typeof now === 'number' ? now : Date.parse(now));
   // the round's slot (it folds in the day rotation and its stamps, SPEC-SCALE-SWITCHING §6.1): right after the next
@@ -649,6 +661,10 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
     const fl = runLevel(fresh.level, visit++, t, SHARE.other, minor, fresh.sub);
     levels.push({ ...fl, stage: { ...fl.stage!, fresh: fresh.kind } });
   }
+  // build item 6 (AUDIT-IMPROV-FINAL §5, §3.6): the improvisation closer — the plain one (the lowest given stage of the
+  // Lines level not passed in this key; every third the level's unseen stage) and, when the session may have a
+  // vocabulary slot, the lick bridge; the coach plays one of them last before the closing (sessions of 20 minutes or more)
+  for (const c of closers) levels.push({ ...c, stage: { ...c.stage!, visit: visit++ } });
   // last: the closing visit (U1) — the scale's speed stage (resumed where it stopped, or a short review at the target),
   // or 3–4 octaves once the speed stage has passed
   if (scale) {
@@ -663,6 +679,54 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels, keyRound: round, ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
 }
 
+/** English stage names start lower-case after "Improvise:" (not a name: Barry Harris, Bird, Latin, a numeral). */
+const lowerFirst = (s: string): string => (/^(Barry|Bird|Latin)\b/.test(s) || !/^[A-Z][a-z]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+
+/**
+ * Build item 6 (AUDIT-IMPROV-FINAL §5, SPEC-PRACTICE-BY-SUBAREA §3.6): the closer's levels in the key — the plain closer
+ * (improv/closer.ts closerStage: the lowest given stage of the Lines level not passed in this key, the unseen stage every
+ * third closer) and, when the session has a vocabulary candidate, the lick bridge (the same stage, its brief naming the
+ * session's lick). Each a one-climb visit (runLevel) in Improvisation · lines. `ids`: every lines stage of the gate
+ * window in this key — the round's lines visit counts on any of them (the frontier rotates, the closer moves on).
+ */
+function closerLevels(fams: FamilyDef[], root: number, minor: boolean, t: number, items: Record<string, ItemState>, opts: KeyLadderOpts, others: { sub: string; lvl: LevelDef }[]): { levels: LevelDef[]; ids: string[] } {
+  const linesLevel = gateOf(opts.gates, 'lines', t);
+  const passed = (i: number): boolean => {
+    const l = stageKeyLevel(fams, i, root, minor);
+    return !!l && rungNeed(l, items).s === 2;
+  };
+  const n = opts.closerN ?? 0;
+  const out: LevelDef[] = [];
+  const mk = (i: number, kind: CloserKind, lick?: T2): LevelDef | null => {
+    const l = stageKeyLevel(fams, i, root, minor);
+    if (!l) return null;
+    const name = STAGES[i].name;
+    const title: T2 = lick ? { en: `Improvise: ${lowerFirst(name.en)}, use today's lick`, he: `לאלתר: ${name.he}, עם הליק של היום` } : { en: `Improvise: ${lowerFirst(name.en)}`, he: `לאלתר: ${name.he}` };
+    const fresh: T2 = kind === 'unseen' ? T(' A new chart each take.', ' מהלך חדש בכל ניסיון.') : T('', '');
+    const use: T2 = lick ? T(` Use the lick you played today: ${lick.en}.`, ` להשתמש בליק שניגנתם היום: ${lick.he}.`) : T('', '');
+    const r = runLevel({ ...l, title }, 0, t, SHARE.other, minor, 'lines');
+    return { ...r, stage: { ...r.stage!, brief: { en: `To close, improvise: ${lowerFirst(name.en)}.${fresh.en}${use.en}`, he: `לסיום, לאלתר: ${name.he}.${fresh.he}${use.he}` }, closer: kind } };
+  };
+  const plain = closerStage({ linesLevel, minor, passed, n });
+  const pl = plain ? mk(plain.i, plain.kind) : null;
+  if (pl) out.push(pl);
+  const vocab = others.find((x) => x.sub === 'vocabulary');
+  if (vocab && plain && plain.kind === 'given') {
+    const ll = mk(plain.i, 'lick', vocab.lvl.title);
+    if (ll) out.push(ll);
+  }
+  const w = subWindow('lines', linesLevel, opts.focus);
+  const ids: string[] = [];
+  if (w)
+    STAGES.forEach((st, i) => {
+      if (st.sub !== 'lines' || st.level < w.lo || st.level > w.hi) return;
+      const l = stageKeyLevel(fams, i, root, minor);
+      if (l) ids.push(...itemIdsOf(l));
+    });
+  for (const l of out) ids.push(...itemIdsOf(l));
+  return { levels: out, ids };
+}
+
 /** The family is a key session of stages (the coach walks it with keyCoach.ts). */
 export const isStaged = (fam: Pick<FamilyDef, 'levels'>): boolean => fam.levels.length > 0 && fam.levels.every((l) => !!l.stage);
 

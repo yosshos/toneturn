@@ -15,6 +15,7 @@ import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from
 import { reachedOf } from './reached';
 import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 import { creditedReadingTier, type ReadFacts } from '../measure/readingTier';
+import { STAGE_FAMILY } from '../improv/stageLadder';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -474,6 +475,13 @@ export function ladderUp(base: number, m: TakeMetrics, bpm: number, target?: num
   return Math.max(base + ladderStep(base), Math.round((st.nps * 60) / npb));
 }
 
+/**
+ * Owner 2026-12-13 (memory improv-constraint-variety, AUDIT-IMPROV-FINAL §7 item 6): improvisation uses the same tempo
+ * engine with NO target-tempo ceiling — a clean run past an improvisation stage's listed target keeps raising the goal
+ * (the stage's pass at its target is unchanged: frozen pass rule). Every other item stops at its target as before.
+ */
+export const noCeiling = (itemId: string): boolean => itemId.startsWith(`${STAGE_FAMILY}:`);
+
 const worstCv = (m: TakeMetrics): number | null => {
   const xs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
   return xs.length ? Math.max(...xs) : null;
@@ -706,12 +714,13 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     if (atGoal) {
       s.streak += 1;
       const need = Math.max(1, opts.raiseAfter ?? CLEAN_IN_A_ROW);
-      if (s.streak >= need && target && goal0 >= target) {
+      if (s.streak >= need && target && goal0 >= target && !noCeiling(s.itemId)) {
         // The level's tempo: stay here (3 clean on 2 days pass the item).
         s.streak = 0;
         message = LADDER_LINES.levelTempo(goal0);
       } else if (s.streak >= need) {
-        s.goalBpm = capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined, state, at));
+        // (improvisation: no target ceiling — the climb goes on past the stage's listed target, owner 2026-12-13)
+        s.goalBpm = noCeiling(s.itemId) ? ladderUp(Math.max(goal0, B), metrics, bpm, undefined, state, at) : capped(ladderUp(Math.max(goal0, B), metrics, bpm, target || undefined, state, at));
         s.streak = 0;
         action = 'raise';
         message = LADDER_LINES.raised(B, s.goalBpm, need);

@@ -817,10 +817,11 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .task-brief .tb-how { font-size: 14px; color: var(--ink-soft); }
 .task-brief .tb-why { font-size: 13px; color: var(--ink-soft); margin: 2px 0 0; }
 .task-brief .tb-when { font-size: 12.5px; color: var(--ink-dim); }
-.task-brief-line { width: 100%; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink-soft); text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the brief line wraps, never cut (coordinator 2026-12-14: the closer's brief ended in "…" at 390 px) */
+.task-brief-line { width: 100%; margin: 0; font-size: 13px; line-height: 1.35; color: var(--ink-soft); text-align: start; white-space: normal; overflow-wrap: break-word; }
 .task-brief-line b { font-weight: 600; color: var(--ink); }
 /* SPEC-DIAGNOSTIC-FEEDBACK B8: back to a variant briefed earlier: the compact line is marked, two lines allowed (no page) */
-.task-brief-line.tb-back { padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); color: var(--ink); white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.task-brief-line.tb-back { padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); color: var(--ink); white-space: normal; }
 /* SPEC-DIAGNOSTIC-FEEDBACK §7.3: the variant glyph (Paper: tonal strips, no outlines); the changed axis in the accent */
 .variant-glyph { flex: none; vertical-align: middle; margin-inline-end: 6px; }
 .task-brief .tb-how { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; min-height: 24px; }

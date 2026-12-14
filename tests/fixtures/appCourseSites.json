@@ -781,7 +781,7 @@
    "why": "block / target kind 'keys' (the key session), not the course"
   },
   {
-   "text": "if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead });",
+   "text": "if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: ds.emphasis === 'jazz', instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), focus: focusOf(s, inst === 'piano' ? 'keys' : inst), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 });",
    "n": 1,
    "hits": 2,
    "check": "verbatim",

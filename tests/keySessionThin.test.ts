@@ -16,7 +16,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, STRETCH_RUN, subDrill } from '../src/engine/drills/stages';
+import { keySessionLadder, MAELZEL, STRETCH_RUN, subDrill } from '../src/engine/drills/stages';
 import { CLICK_PHRASE, clickLine, isRaise, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { coachPhraseList, PHRASES } from '../src/engine/drills/coachPhrases';
 import { voiceKey } from '../src/speech/voice/manifest';
@@ -199,7 +199,10 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
         const own = rows.slice(0, i0).filter((r) => r.item === item);
         const climb = own.slice(-STRETCH_RUN);
         expect(climb.every((r) => r.take.stretch), `#${thin[0].n}`).toBe(true);
-        for (let k = 1; k < climb.length; k++) expect(climb[k].nps).toBeGreaterThan(climb[k - 1].nps);
+        // (each a step faster — up to the metronome's top mark: an improvisation stage, which has no target ceiling, can
+        // reach ♩208 in its stretch, build item 6's closer)
+        const top = MAELZEL[MAELZEL.length - 1];
+        for (let k = 1; k < climb.length; k++) if ((climb[k - 1].take.play?.bpm ?? climb[k - 1].take.bpm) < top) expect(climb[k].nps).toBeGreaterThan(climb[k - 1].nps);
         const goal = own[own.length - STRETCH_RUN - 1];
         expect(goal.take.stretch).toBeFalsy();
         expect(goal.nps).toBeCloseTo(thin[0].nps, 6);
@@ -213,9 +216,11 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
           if (k) expect(lad.indexOf(thin[k].click)).toBe(lad.indexOf(thin[k - 1].click) + 1);
         }
         expect(ph[0].line).toMatch(new RegExp(`^\\S+\\. ${clickLine(thin[0].click).en.replace(/[.&]/g, (x) => `\\${x}`)} ♩`));
-        // the ladder done or THIN_TAKES used: the next take is the next form, with the full click
-        expect(thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1]).toBe(true);
+        // the ladder done or THIN_TAKES used: the next take is the next form, with the full click (or the session's time
+        // is up: the closer, last before the closing, hands over to the closing return to the scale — build item 6)
         const next = rows[thin[thin.length - 1].n];
+        const timeUp = !!thin[0].take.stageInfo?.closer && !!next?.take.stageInfo?.closing;
+        expect(timeUp || thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1], `${item} ${thin.map((x) => x.click).join(',')}`).toBe(true);
         expect(next.click).toBe('all');
         expect(next.item === item && Math.abs(next.nps - thin[0].nps) < 1e-6).toBe(false);
       }

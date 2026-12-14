@@ -33,6 +33,8 @@ import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../pra
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { PIANO_SUB_RUNGS } from './subRungs';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
+import { stageFrontier, type FrontierCand } from '../improv/closer';
+import { COLD_GAP_MS } from '../measureSession';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -626,13 +628,6 @@ function phraseEarRungs(minor: boolean, ctOpt: (sp: Spec) => boolean, title: { e
   });
 }
 
-/**
- * B5: the improvisation ladder's lines stages as key-session rungs. OFF until the key round's capacity work lands
- * (another chunk): with them on, Improvisation · lines joins the key round's open sub-areas (stages.ts counts every open
- * rung's sub-area), and at Level 1 / Level 3 a 30-minute session no longer visits all ten sub-areas within the round's
- * 4–6 sessions (keySessionSubArea). The stages are fully playable from By topic meanwhile. Mutable for tests only.
- */
-export const STAGE_KEY_RUNGS = { on: false };
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
   const area = topRungs(inst).filter((r) => !r.mode && !r.credit && onRow(r, group)).map(asRung);
   if (inst !== 'piano') return area;
@@ -647,10 +642,23 @@ function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[]
   const sub = PIANO_SUB_RUNGS.map(([id, min, block]): LadderRung => ({ fam: id.replace(/-\d+$/, ''), id, min, block, rows: 'b', keyOnly: true }));
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5): the improvisation ladder's lines stages in the key — block F, opened by the
   // Improvisation · lines gate (pianoRungGate: the stage's content tier against the sub-area's window); the row picks the
-  // stage's mode (an "either" stage plays its minor twin in a minor row). The vocabulary "use it" stages stay in By topic
-  // (they need the learner's own lick pool, which the key rungs do not see).
+  // stage's mode (an "either" stage plays its minor twin in a minor row). The vocabulary "use it" stages enter By key as
+  // the closer's lick bridge only (improv/closer.ts; stages.ts keySessionLadder). Build item 6 (AUDIT-IMPROV-FINAL §5):
+  // the key round owes Improvisation · lines; a session of 20 minutes or more serves it as the closer.
   const stages = STAGES.flatMap((st, i): LadderRung[] => (st.sub === 'lines' && stageRunsIn(st, minor) ? [{ fam: STAGE_FAMILY, id: stageStepId(i), min: st.level, pick: minor ? isMinor : notMinor, block: 'F' }] : []));
-  return STAGE_KEY_RUNGS.on ? [...area, ...licks, ...sub, ...stages] : [...area, ...licks, ...sub];
+  return [...area, ...licks, ...sub, ...stages];
+}
+
+/** A key-session level for one improvisation stage in a key (the row's mode: an "either" stage's minor twin in a minor
+ *  key), as openKeyRungs builds its rungs — the closer's level (stages.ts). Null when the stage does not run in the mode. */
+export function stageKeyLevel(fams: FamilyDef[], i: number, root: number, minor: boolean): LevelDef | null {
+  const st = STAGES[i];
+  if (!st || !stageRunsIn(st, minor)) return null;
+  const l = fams.find((f) => f.id === STAGE_FAMILY)?.levels.find((x) => x.id === stageStepId(i));
+  if (!l) return null;
+  const specs = l.specs.filter((sp) => !!(sp as { minor?: boolean }).minor === minor);
+  if (!specs.length) return null;
+  return { ...l, id: `key-${((root % 12) + 12) % 12}-${l.id}`, title: st.name, level: 0, specs, keys: [((root % 12) + 12) % 12] };
 }
 
 /** A rung's takes in this key by hand (the By key map's R / L / Both columns): the hands its items offer, 0 when unplayed. */
@@ -737,6 +745,8 @@ export type OpenKeyOpts = {
   /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3), piano: the gate level per sub-area (practice/subGate.ts); absent sub-areas
    *  gate at `tier`. The piano always gates by sub-area; guitar and bass keep the rung's own tier. */
   gates?: SubGates;
+  /** The time now (the improvisation frontier's lead rotation: a stage played this same session is no last lead). */
+  now?: number | string;
 };
 
 /**
@@ -858,9 +868,19 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.5): the improvisation ladder offers its frontier only — the first open stage not yet
   // at its target in this key (a, b, c … then the next level's), else the last; the stages are one climb, not a rung each
   // (each would owe its own week visits and crowd the other sub-areas out of the session)
+  // Build item 6 (AUDIT-IMPROV-FINAL §5 point 3, owner lead-rotation-rule): the frontier prefers a stage that did not lead
+  // the last session in this key, except a tempo build mid-climb and the hierarchy gate (improv/closer.ts stageFrontier)
   const stageAt = built.map((b, k) => (b.rung.fam === STAGE_FAMILY ? k : -1)).filter((k) => k >= 0);
   if (stageAt.length > 1) {
-    const front = stageAt.find((k) => rungNeed(built[k].lvl, opts.items ?? {}).s !== 2) ?? stageAt[stageAt.length - 1];
+    const its = opts.items ?? {};
+    const cands = stageAt.map((k): FrontierCand => {
+      const n = rungNeed(built[k].lvl, its);
+      const ds = built[k].lvl.specs.flatMap((_, j) => specDrills(built[k].lvl, j, 'fifths-up'));
+      const last = ds.map((d) => its[d.itemId]?.last ?? '').sort().pop() ?? '';
+      return { k, s: n.s, gap: n.s === 0 ? 1 : Math.max(0, 1 - n.share), started: ds.some((d) => (its[d.itemId]?.cleanBpm ?? 0) > 0), last };
+    });
+    const now = typeof opts.now === 'number' ? opts.now : opts.now ? Date.parse(opts.now) : Date.now();
+    const front = stageFrontier(cands, now, COLD_GAP_MS)?.k ?? stageAt[stageAt.length - 1];
     for (const k of [...stageAt].reverse()) if (k !== front) built.splice(k, 1);
   }
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
@@ -1245,6 +1265,9 @@ export type KeyLadderOpts = {
   keyRound?: KeyRoundMap;
   /** Lead rotation (owner 2026-12-12): the last session's lead per key (DrillSettings.keyLead). */
   keyLead?: KeyLeadMap;
+  /** Build item 6: the improvisation closers played before this session (DrillSettings.keyCloser.n): every third is
+   *  the unseen stage (improv/closer.ts). */
+  closerN?: number;
 };
 
 export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): FamilyDef | null {

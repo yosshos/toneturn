@@ -96,10 +96,11 @@ describe('B3b: the fresh slot in By key', () => {
       const d = stageDrill(fresh[0], 0);
       // in K: the item's key is the session's
       expect(((d.spec.key % 12) + 12) % 12).toBe(7);
-      // the last visit before the closing
+      // the last visit before the closing but the improvisation closers (build item 6: the closer is the last slot)
       const visits = fam.levels.map((l) => l.stage!);
       const closingV = visits.find((s) => s.closing)!.visit;
-      expect(fresh[0].stage!.visit).toBe(closingV - 1);
+      const closers = new Set(visits.filter((s) => s.closer).map((s) => s.visit)).size;
+      expect(fresh[0].stage!.visit).toBe(closingV - 1 - closers);
       // the by-ear call is the fresh slot's alone (no block R call rung left in the ladder)
       expect(fam.levels.some((l) => !l.stage?.fresh && /k-phrase-/.test(l.id))).toBe(false);
     }
@@ -107,10 +108,12 @@ describe('B3b: the fresh slot in By key', () => {
     const a = session({}, { root: 7, tier: 3, gates: gatesAll(3), minutes: 30, now: T0 });
     const fr = a.order.filter((r) => r.startsWith('fresh-'));
     expect(fr.length).toBe(1);
-    // after the slots, right before the closing, once (outside the spiral: the slots' rotation is unchanged)
+    // after the slots, right before the improvisation closer (then the closing), once (outside the spiral: the slots'
+    // rotation is unchanged)
     const at = a.order.indexOf(fr[0]);
     expect(at).toBeGreaterThan(a.order.indexOf('k-sharm-3'));
-    expect(at).toBe(a.order.indexOf('closing') - 1);
+    expect(a.order[at + 1]).toMatch(/^k-istage-/);
+    expect(a.order.slice(at + 1, a.order.indexOf('closing')).every((r) => r.startsWith('k-istage-'))).toBe(true);
     expect(a.freshTakes.length).toBeGreaterThan(0);
     const b = session({}, { root: 7, tier: 3, gates: gatesAll(3), minutes: FRESH_MIN_MINUTES - 5, now: T0 + DAY });
     expect(b.order.some((r) => r.startsWith('fresh-'))).toBe(false);
