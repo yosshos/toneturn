@@ -806,7 +806,9 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .fs-mode { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; }
 .fs-mode b { font-size: 0.95rem; color: var(--ink); }
 .fs-mode span { color: var(--ink-dim); font-size: 0.9rem; }
-.fs-mode .fs-name { color: var(--ink); font-weight: 600; }
+/* owner 2026-12-14: the faded view's one-line task (FadeInstr) */
+.fs-mode .fs-instr { color: var(--ink); font-size: 0.92rem; }
+.fs-mode .fs-instr b { font-size: inherit; }
 .fs-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fs-show { display: inline-flex; align-items: center; gap: 6px; }
 .fs-rhythm { display: grid; gap: 6px; }

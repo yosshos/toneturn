@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NoteEvent } from '../engine/lesson';
 import { glidePos } from '../engine/playhead';
+import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
 
 /** The grid of one timed response: when each note is due (s from the first beat) and the click spacing. */
 export interface Pulse {
@@ -89,10 +90,14 @@ export function usePulseNow(clock: PulseClock | null): { countLeft: number; now:
  * The notes of a timed response in a row; the due one lights up, the next one is outlined.
  * `labels` null = the notes are part of the task (sung from memory or by ear): dots instead of names.
  */
-export function PulseNotes({ clock, labels, count, beatOnly = false }: { clock: PulseClock | null; labels: string[] | null; count: number; beatOnly?: boolean }) {
+export function PulseNotes({ clock, labels, count, beatOnly = false, meter = 4, lang = docLangOf() }: { clock: PulseClock | null; labels: string[] | null; count: number; beatOnly?: boolean; /** Counted beats a bar (the count-in tag's bars). */ meter?: number; lang?: 'he' | 'en' }) {
   const { countLeft, now, beatOn } = usePulseNow(clock);
+  // owner 2026-12-14: the count-in said in words while it runs (CountInTag); a demo's pulse (countIn 0) has none
+  const ci = clock?.pulse.countIn ?? 0;
+  const ciBars = countInBarsOf(ci, meter);
   return (
     <div className="pulse-notes" dir="ltr" data-running={clock ? '1' : undefined}>
+      {ci > 0 && countLeft > 0 && <CountInTag bars={ciBars} lang={lang} at={countInBarAt(ci - countLeft, meter, ciBars)} />}
       <span className={`pn-beat${beatOn ? ' on' : ''}${countLeft ? ' count' : ''}`} aria-hidden="true">
         {countLeft || ''}
       </span>

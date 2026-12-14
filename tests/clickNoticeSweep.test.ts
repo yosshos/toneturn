@@ -9,12 +9,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
-import { activityInnerClock, clickIsFull, clickNotice, clickPlan, countInAt, countInBarsFor, countInBeats, hasTimeline, inSilence, innerClockHeld, NO_COUNT_IN, type ClickMode } from '../src/engine/drills/timeline';
+import { activityInnerClock, clickIsFull, clickNotice, clickPlan, countInAt, countInBarsFor, countInBeats, hasTimeline, inSilence, innerClockHeld, NO_COUNT_IN, setCountInPref, type ClickMode } from '../src/engine/drills/timeline';
 import { rhythmReadQuestion, type Question, type RhythmReadQuestion } from '../src/engine/lesson';
 import type { RhythmLevel } from '../src/engine/rhythm';
 import { countInPulses, echoTimeline, meterOf, pulseBeats, readCountIn, readTimeline } from '../src/engine/rhythm';
 import { applyClicks, readClick, tempoTimeline } from '../src/engine/clicks';
 import { rhythmTimeline } from '../src/engine/memory';
+import { makeRiff, riffClicks } from '../src/engine/riffEcho';
 import { keepBeatQuestion } from '../src/engine/basics';
 import { seqPulse, sungCountIn } from '../src/engine/singPulse';
 import { bCountIn, lapClicks } from '../src/engine/beginnerRun';
@@ -158,6 +159,63 @@ describe('one time engine: the click plan', () => {
     expect(bad.slice(0, 20)).toEqual([]);
     expect(countInBarsFor(1)).toBe(1);
     expect(countInBarsFor(60 / 59)).toBe(2);
+  });
+
+  // Owner 2026-12-14: ONE device setting (Settings.countInBars: 'auto' | 1 | 2), read only by countInBarsFor — every take
+  // follows it; 'auto' is the tempo rule above. The plan's `bars` says it (the take's count-in tag).
+  for (const pref of ['auto', 1, 2] as const)
+    it(`every take follows the count-in setting: ${pref}`, () => {
+      setCountInPref(pref);
+      try {
+        const bad: string[] = [];
+        for (const { site, d } of takes) {
+          if (d.untimed) continue;
+          // ('auto' on a timeline drill: its counted beat is the first group at the tempo map's tempo — progEngine / piece tests)
+          if (pref === 'auto' && hasTimeline(d)) continue;
+          for (const bpm of [40, 59, 60, 61, 100, 160]) {
+            const beatS = (60 / bpm) * (d.groups?.[0] ?? 1);
+            const want = pref === 'auto' ? (beatS > 1 + 1e-9 ? 2 : 1) : pref;
+            const p = clickPlan(d, bpm);
+            if (p.bars !== want) bad.push(`${site} ♩${bpm}: bars ${p.bars} ≠ ${want}`);
+            // a constant-grid drill counts exactly those bars; a timeline drill keeps its pickup on top (never fewer)
+            if (!hasTimeline(d) && p.countIn !== d.meter * want) bad.push(`${site} ♩${bpm}: ${p.countIn} ≠ ${d.meter * want}`);
+            if (hasTimeline(d) && p.countIn < want) bad.push(`${site} ♩${bpm}: timeline count-in ${p.countIn} < ${want} bars`);
+            // the take starts where the count-in ends
+            if (Math.abs(p.responseAt - p.at(0)) > 1e-9) bad.push(`${site} ♩${bpm}: responseAt off`);
+          }
+        }
+        expect(bad.slice(0, 20)).toEqual([]);
+        // the helpers outside the drill model follow the same setting
+        expect(countInAt(120)).toBe(4 * (pref === 'auto' ? 1 : pref));
+        expect(countInAt(40)).toBe(4 * (pref === 'auto' ? 2 : pref));
+      } finally {
+        setCountInPref('auto');
+      }
+    });
+
+  it('the click-offset users at 2 bars: the riff echo, the rhythm memory and the rhythm echo start the answer after the count-in', () => {
+    setCountInPref(2);
+    try {
+      const r = makeRiff(7, 3, 'keys');
+      const rc = riffClicks(r, 100);
+      const counted = rc.clicks.filter((c) => c.count);
+      expect(counted.length).toBe(2 * r.bars[0].groups.length);
+      expect(rc.startAt).toBeGreaterThan(counted[counted.length - 1].t);
+      const echo = echoTimeline({ cells: ['q', 'q', 'q', 'q'] } as never, 100);
+      expect(echo.countIn).toBe(2 * echo.perBar);
+      const answerIn = echo.clicks.filter((c) => (c as { count?: boolean }).count);
+      expect(answerIn.length).toBe(echo.countIn);
+      expect(echo.responseAt).toBeCloseTo((echo.countFrom + echo.countIn) * (echo.clicks[1].t - echo.clicks[0].t), 6);
+      // the rhythm memory's grouped count-in (7/8 as 2+2+3): twice the 1-bar count, and the answer after its second count-in
+      const g = rhythmTimeline({ bpm: 120, beats: 7, onsets: [0, 2, 4], groups: [2, 2, 3] } as unknown as Parameters<typeof rhythmTimeline>[0]);
+      setCountInPref(1);
+      const g1 = rhythmTimeline({ bpm: 120, beats: 7, onsets: [0, 2, 4], groups: [2, 2, 3] } as unknown as Parameters<typeof rhythmTimeline>[0]);
+      // two count-ins (before the demo and before the answer), each one 7-eighth bar longer at 2 bars: 2 × 7 × 0.5 s
+      expect(g.responseAt - g1.responseAt).toBeCloseTo(7, 6);
+      expect(g.clicks.length - g1.clicks.length).toBe(14);
+    } finally {
+      setCountInPref('auto');
+    }
   });
 
   it('lessons: a tap item whose click thins or stops says so in its prompt (shown before the take)', () => {
@@ -444,7 +502,10 @@ describe('one time engine: source guard', () => {
       if (f === ENGINE) continue;
       const s = fs.readFileSync(f, 'utf8');
       s.split('\n').forEach((line, i) => {
-        if (/\bcountInBars\b|\bwithCountIn\b|\bSLOW_COUNT_BPM\b/.test(line)) bad.push(`${f}:${i + 1}: ${line.trim()}`);
+        // (owner 2026-12-14: `countInBars` is the player's device setting — stored, shown in Settings, applied to the engine —
+        // never a length a screen computes; only those uses of the name pass)
+        const setting = /\bs\.countInBars\b|countInBars\?:|'countInBars'|\{ countInBars(:| \})|\(countInBars\) =>/.test(line);
+        if (!setting && /\bcountInBars\b|\bwithCountIn\b|\bSLOW_COUNT_BPM\b/.test(line)) bad.push(`${f}:${i + 1}: ${line.trim()}`);
       });
     }
     expect(bad).toEqual([]);

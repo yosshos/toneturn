@@ -466,6 +466,9 @@ export interface Settings {
   headphones?: boolean;
   /** SPEC-PRACTICE-CAPTURE: record the microphone beside MIDI takes, on this device only (DEVICE_SETTINGS; default off). */
   practiceCapture?: boolean;
+  /** Owner 2026-12-14: the count-in before every timed take — 'auto' (two bars when a counted beat is slower than 1 s,
+   *  else one; the default), or always 1 / 2 bars. Read only by timeline.ts countInBarsFor. This device only (DEVICE_SETTINGS). */
+  countInBars?: 'auto' | 1 | 2;
   /** Tuner preset last used. */
   tunerPreset?: string;
   // ---- the learning path (spec AF): choices and facts; synced with the settings (P9) ----
@@ -670,7 +673,7 @@ export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
   'voiceConsent', 'keepAwake', 'voices', 'haptics', 'textScale', 'volume',
   'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'latencyRoutes', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
   'midiInput', 'midiPref', 'midiDevice', 'midiOctave', 'midiPedalInvert', 'midiGuitarChannels', 'midiBendRange', 'midiSound', 'midiSoundAsked', 'midiVolume', 'midiCurve',
-  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice', 'practiceCapture',
+  'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice', 'practiceCapture', 'countInBars',
 ];
 
 /** The cloud copy over this device's settings: the person's keys from the cloud, every device key stays as it is here. */

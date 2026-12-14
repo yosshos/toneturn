@@ -398,6 +398,8 @@ import { registerLangSetter } from './langSwitch';
 import { rememberSplashPrefs } from './brand/splashDecision';
 import { localDayOf } from '../engine/localDay';
 import { applyNotationPrefs, notationPrefsOf, pianoReadingLevel } from './notationPrefs';
+import { setCountInPref } from '../engine/drills/timeline';
+import { bindCountInWriter } from './CountInTag';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
 
@@ -1224,6 +1226,8 @@ export function App() {
     midi.setOptions({ only: s.midiDevice ?? null, octave: s.midiOctave ?? 0, pedalInvert: !!s.midiPedalInvert, guitarChannels: s.midiGuitarChannels ?? 'auto', bendRange: s.midiBendRange ?? 2, drums: s.activeCourse === 'drums', ...(s.drumKit ? { kit: s.drumKit } : {}) });
     document.documentElement.style.fontSize = s.textScale && s.textScale !== 1 ? `${Math.round(s.textScale * 100)}%` : '';
   }, [s.mixer, s.textScale, s.volume, s.cues, s.ttsRate, s.haptics, s.micDeviceId, s.midiDevice, s.midiOctave, s.midiPedalInvert, s.midiGuitarChannels, s.midiBendRange, s.activeCourse, s.drumKit]);
+  // Owner 2026-12-14: the count-in setting, applied to the one time engine (timeline.ts countInBarsFor reads it)
+  useEffect(() => setCountInPref(s.countInBars ?? 'auto'), [s.countInBars]);
   // L-092 / S-072–S-078: the notation engine's cursor on/off and bar-highlight opacity, once on the document root (every
   // notation view reads them from there — notationPrefs.ts)
   useEffect(() => applyNotationPrefs(notationPrefsOf(s)), [s.notationCursor, s.notationBarAlpha]);
@@ -1342,6 +1346,8 @@ export function App() {
     },
     [user],
   );
+  // owner 2026-12-14: the take's count-in toggle writes the same device setting as Settings → Sound
+  useEffect(() => bindCountInWriter((countInBars) => updateSettings({ countInBars })), [updateSettings]);
   // 2026-12-08 (never-lose-progress): the learner-rate records moved from this device's storage into the synced
   // settings — the old device records join the book once, then the device store goes.
   useEffect(() => {

@@ -761,6 +761,20 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               <span>{lang === 'he' ? 'צלילי משוב (נכון / לא נכון)' : 'Feedback sounds (right / wrong)'}</span>
             </label>
           </section>
+          {/* owner 2026-12-14: the count-in, one device setting (the take's quick toggle writes the same one) */}
+          <section className="k-card set-k" data-count-in-setting={s.countInBars ?? 'auto'}>
+            <Seg
+              label={lang === 'he' ? 'ספירה לפני נגינה' : 'Count-in before a take'}
+              value={String(s.countInBars ?? 'auto') as 'auto' | '1' | '2'}
+              options={[
+                ['auto', lang === 'he' ? 'לפי הטמפו' : 'By tempo'],
+                ['1', lang === 'he' ? 'תיבה אחת' : '1 bar'],
+                ['2', lang === 'he' ? <><bdi>2</bdi> תיבות</> : '2 bars'],
+              ]}
+              onChange={(v) => onChange({ countInBars: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) })}
+              hint={lang === 'he' ? 'לפי הטמפו: שתי תיבות בטמפו איטי, אחת בשאר.' : 'By tempo: two bars at a slow tempo, one otherwise.'}
+            />
+          </section>
           <SoundSetting t={t} s={s} onChange={onChange} />
           <section className="k-card set-k"><DroneSoundSetting t={t} value={s.droneSound ?? 'soft'} onChange={(droneSound) => onChange({ droneSound })} /></section>
           <SoundQualitySetting lang={s.uiLang} s={s} onChange={onChange} />

@@ -231,6 +231,18 @@
 .pocket .pm-count-wrap { display: inline-flex; align-items: baseline; gap: 6px; }
 .pocket .pm-count-lab { font: 600 13px/1 var(--font); color: var(--pm-soft-ink); }
 html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
+/* Owner 2026-12-14: the count-in always said — one tag for every timed take (CountInTag), and the take's quick toggle
+   1 | 2 beside it before Play (the same device setting as Settings → Sound). Small app chrome, never a mega button. */
+.ci-tag { flex: none; font: 600 12px/1.2 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); white-space: nowrap; }
+.pocket .pm-count-lab .ci-tag { font-size: 13px; line-height: 1; }
+.pocket .pm-idle { display: inline-flex; align-items: center; gap: 8px; }
+.pocket .pm-idle-tempo { font-family: var(--display); font-size: 14px; color: var(--ink); }
+.ci-toggle { display: inline-flex; flex: none; border-radius: 8px; background: var(--pm-track, var(--card-2)); padding: 2px; gap: 2px; }
+.ci-toggle button { min-width: 28px; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; font: 650 13px/1 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); cursor: pointer; }
+.ci-toggle button.on { background: var(--pm-now, var(--accent)); color: #fff; }
+.ci-toggle button.on.auto { background: var(--pm-on, var(--accent)); color: var(--ink); }
+.ng-beats .ci-tag { margin-inline-end: 6px; font-size: 11px; }
+.pulse-notes .ci-tag { font-size: 12px; }
 .mk-live { pointer-events: none; }
 
 /* ---------------------------------------------------------------- the chord chart, דף אקורדים (slice 8) */
