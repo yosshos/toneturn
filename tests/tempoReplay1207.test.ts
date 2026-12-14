@@ -6,6 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
+import { isExprId } from '../src/engine/drills/expr';
 import { coachAfter, coachStart, coachTake, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
@@ -34,6 +35,8 @@ const graded = (t: CoachTake): { d: Drill; bpm: number } => ({ d: t.play ? subDr
 const cleanFree = (t: CoachTake): TakeMetrics => ({ verdict: 'clean', bpm: t.bpm, nps: t.nps ?? 0, accuracy: 1, wrong: 0, missing: 0, timingMean: 0, timingSD: null, hesitations: 0, why: { en: '', he: '' } }) as unknown as TakeMetrics;
 
 const precise = (k: number) => [2, -1, 3, -2, 1, -3, 2, 0][k % 8];
+/** Below this speed the looser player's fixed scatter is still under the grader's 5 % unevenness line. */
+const LOOSER_OK_NPS = 2.8;
 const looser = (k: number) => [9, -7, 11, -10, 6, -9, 10, -8][k % 8];
 
 type Row = { n: number; code: string; kind: string; item: string; bpm: number; nps: number; v: string; q: number; line: string; thin: string; oneHand: boolean };
@@ -68,11 +71,15 @@ beforeEach(() => setGradeTier(-1));
 
 describe('L-150: sixteen clean takes in a key session climb', () => {
   it('both players are clean on the real grader (hands together, a looser and a tight scatter)', () => {
-    const rows = replaySession(player);
-    // (a dynamics lens asks for another touch: this player keeps one velocity, so a lens take is not its business here)
+    // 24 takes: the expression takes (not judged here) and the fast looser takes take up part of the run, so more takes keep >8 judged
+    const rows = replaySession(player, 24);
+    // (an expression combination (`:x-` id, which replaced the old dynamics lens `:lens-`) asks for another touch: this player
+    //  keeps one velocity, so such a take is not its business here)
     // (since owner Q12 a precise take rounds up to the next mark, so 16 takes reach 3+ notes a second, where the looser
     //  player's fixed millisecond scatter is honestly not clean any more: judge the grader below that speed)
-    const timed = rows.filter((r) => r.bpm > 0 && !r.item.includes(':lens-') && r.nps < 3);
+    // (the looser player's RH unevenness grows with speed, 5.2 % at 2.93 notes a second and 5.4 % at 3.07 (aim under 5 %), so
+    //  its scatter alone crosses the line at about 2.84: the cut is 2.8, not 3. The grader's 5 % line is unchanged.)
+    const timed = rows.filter((r) => r.bpm > 0 && !isExprId(r.item) && r.nps < LOOSER_OK_NPS);
     expect(timed.length).toBeGreaterThan(8);
     expect(timed.filter((r) => r.v !== 'clean').map((r) => `#${r.n} ${r.item}@${r.bpm} ${r.v}`), traceOf(rows)).toEqual([]);
   });
