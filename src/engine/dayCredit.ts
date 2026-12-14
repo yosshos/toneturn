@@ -254,7 +254,7 @@ function offOf(plan: DayPlan, f: FactKeep): PlanMatch {
 
 /**
  * §2.2: where a take belongs. Course first; the first block that takes it and has room, from the block in progress on
- * (the old techBlockOf order); with every taking block full, the last one (surplus there, never another block).
+ * (the order the technique block used before); with every taking block full, the last one (surplus there, never another block).
  */
 export function matchTake(plan: DayPlan, f: TakeFact | FactKeep, used: Readonly<Record<string, number>> = {}): PlanMatch {
   if (f.course !== plan.course) return { kind: 'off', reason: 'other-course', planTarget: { kind: 'none' } };

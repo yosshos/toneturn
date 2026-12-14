@@ -9,7 +9,10 @@
 import { localDayOf } from '../engine/localDay';
 import { addTake, creditDay, matchTake, planOf, usedOf, withPlan, type DayCreditDay, type DayPlan, type DayProgress, type PlanMatch, type TakeFact } from '../engine/dayCredit';
 import { dayCreditRowId } from '../storage/axisRows';
-import type { Progress } from '../storage/progress';
+import { onTakeEnd, type Progress, type TakeEnd } from '../storage/progress';
+import { domainOf } from '../engine/rating';
+import type { SkillId } from '../engine/lesson';
+import { activeSince } from './activity';
 import type { CourseId } from '../engine/courses';
 import { axisDeviceId } from './axisWriters';
 import { store } from './services';
@@ -19,6 +22,12 @@ export interface DayCreditHost {
   buildPlan(course: CourseId, day: string): DayPlan | null;
   /** After a take was logged: the progress after it (the run cache refreshes from it), the fact and its match. */
   onRecorded?(p: Progress, f: TakeFact, m: PlanMatch): void;
+  /** The active course (a game result carries none). */
+  course(): CourseId;
+  /** Whether a lesson id is a step of the current path unit (it fills the path block). */
+  isPathStep?(lessonId: string): boolean;
+  /** The piece open in the piece coach (its session minutes carry no id). */
+  openPiece?(): string | null;
 }
 let host: DayCreditHost | null = null;
 export const setDayCreditHost = (h: DayCreditHost | null): void => {
@@ -93,3 +102,42 @@ export const sittingOf = (module: string, key = ''): string => {
 export const endSitting = (module: string, key = ''): void => {
   SITTINGS.delete(`${module}|${key}`);
 };
+
+// ---------------------------------------------------------------- the shared take ends (§2.3)
+
+/** Active time of a take end with no clock of its own: since the module's last take end (at most 10 min back). */
+const lastEnd = new Map<string, number>();
+const activeFor = (module: string, now: number): number => {
+  const t0 = Math.max(lastEnd.get(module) ?? 0, now - 10 * 60000);
+  lastEnd.set(module, now);
+  try {
+    return activeSince(t0, now);
+  } catch {
+    return 0;
+  }
+};
+
+/** §2.3: a store writer's take end as a fact (null: not practice toward a plan — the off-app log, a tool). */
+export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isPathStep' | 'openPiece'>, now = Date.now()): TakeFact | null {
+  if (e.kind === 'game') {
+    if (e.tool) return null;
+    const ms = typeof e.detail.ms === 'number' ? e.detail.ms : activeFor('game', now);
+    return { course: h.course(), module: 'game', sitting: sittingOf('game', e.game), game: e.game, activeMs: ms, soundingMs: ms };
+  }
+  const r = e.r;
+  const course = (r.course ?? h.course()) as CourseId;
+  const ms = r.durationMs ?? activeFor(e.kind, now);
+  if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: {}, activeMs: ms, soundingMs: ms };
+  if (r.lessonId === 'log:piece') {
+    const piece = h.openPiece?.() ?? undefined;
+    return { course, module: 'piece', sitting: sittingOf('piece', piece ?? ''), ...(piece ? { piece } : {}), activeMs: ms, soundingMs: ms };
+  }
+  if (r.lessonId.startsWith('log:')) return null;
+  const skill = r.items?.find((x) => x.skill)?.skill as SkillId | undefined;
+  const path = h.isPathStep?.(r.lessonId) ? { path: r.lessonId } : {};
+  return { course, module: path.path ? 'path' : 'ear', sitting: sittingOf('ear', course), ...(skill ? { skill, area: domainOf(skill) } : {}), ...path, activeMs: ms, soundingMs: ms };
+}
+onTakeEnd((e) => {
+  const f = host ? factOfTakeEnd(e, host) : null;
+  if (f) void recordTake(f).catch(() => {});
+});

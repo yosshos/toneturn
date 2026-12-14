@@ -4193,7 +4193,7 @@ export function App() {
     const ms = lastPlanTake.current && now - lastPlanTake.current < SITTING_GAP_MS ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
     lastPlanTake.current = now;
     const inRun = drillFrom.current === 'workout';
-    const fact: TakeFact = { course: wCourse, module: inRun ? 'workout' : 'drills-key', sitting: sittingOf(inRun ? 'workout' : 'drills', wCourse), item: st.itemId, ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
+    const fact: TakeFact = { course: wCourse, module: inRun ? 'workout' : 'drills-key', sitting: sittingOf(inRun ? 'workout' : 'drills', wCourse), item: st.itemId, ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
     void recordTake(fact, now).catch(() => {});
   };
   /** The matrix cell (cellKey) an item belongs to today, when the course runs the matrix (cached per day). */
@@ -4265,8 +4265,8 @@ export function App() {
     if (!cur) next = { ...next, at: Math.max(next.at, Math.min(atOf(dp.progress), next.blocks.length - 1)), between: undefined };
     saveRun(next, { fromLog: true });
   };
-  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog });
-  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog };
+  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string });
+  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string };
   useEffect(() => {
     setDayCreditHost({
       buildPlan: (course, day) => {
@@ -4277,6 +4277,9 @@ export function App() {
         setProgress(p);
         dayHost.current.refresh(p);
       },
+      course: () => dayHost.current.course,
+      isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
+      openPiece: () => (dayHost.current.route === 'pieces' ? engineArg(location.hash) ?? null : null),
     });
     return () => setDayCreditHost(null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

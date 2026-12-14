@@ -70,6 +70,21 @@ const xpOnly = isXpOnly;
 // AUDIT-5 #4's MEASURED_STREAK_FROM gate (2026-11-15) is dropped (SPEC-TEACHER-VIEW §4.2): it predates PROGRESS_CUTOFF
 // (2026-11-24), so it is moot. The streak's row rule is `countsForStreak` below.
 /** Practice bookkeeping must never stop a result from being saved. */
+/**
+ * SPEC-CROSS-MODULE-CREDIT §2.3: the shared take ends of the modules whose takes are written here (lessons — Ear,
+ * reading, path steps, the piece coach's session minutes —, the voice trainer, every game). One listener
+ * (ui/dayCreditStore.ts) turns each into a TakeFact for the one credit function; a writer never credits a block itself.
+ */
+export type TakeEnd = { kind: 'result'; r: LessonResult } | { kind: 'vocal'; r: LessonResult; takes: number } | { kind: 'game'; game: string; detail: Record<string, unknown>; tool: boolean };
+const TAKE_END: ((e: TakeEnd) => void)[] = [];
+export const onTakeEnd = (f: (e: TakeEnd) => void): (() => void) => {
+  TAKE_END.push(f);
+  return () => void TAKE_END.splice(TAKE_END.indexOf(f) >>> 0, 1);
+};
+const takeEnded = (e: TakeEnd): void => {
+  for (const f of TAKE_END) safe(() => f(e), undefined);
+};
+
 const safe = <T,>(f: () => T, fallback: T): T => {
   try {
     return f();
@@ -1785,6 +1800,7 @@ export class ProgressStore {
   async recordGame2(game: string, score: number, memory?: { day: string; cents: number; note: number }, detail?: Record<string, unknown>, opts: { src?: 'tool' | 'game' } = {}): Promise<Progress> {
     const d = detail ?? {};
     const tool = opts.src === 'tool';
+    takeEnded({ kind: 'game', game, detail: d, tool });
     const course = isTier(d.tier) && !tool ? await this.course() : undefined;
     let p0: Progress | null = null;
     const next = await this.updateBadged({ chal: !tool, device: installId() }, (p) => {
@@ -1934,6 +1950,7 @@ export class ProgressStore {
    */
   async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number> } = {}, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
+    takeEnded({ kind: 'vocal', r: r1, takes: takes.length });
     let wrote = false;
     const next = await this.updateBadged({ device: installId(), now }, (p) => {
       if (p.applied.includes(`complete:${r.sessionId}`)) return p;
@@ -2015,6 +2032,7 @@ export class ProgressStore {
   /** Read-modify-write inside the one section; safe to call repeatedly for the same session. */
   async recordCompletion(r: LessonResult, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
+    takeEnded({ kind: 'result', r: r1 });
     let wrote = false;
     let booked: LessonResult = r1;
     const next = await this.updateBadged({ device: installId(), now }, (p) => {
