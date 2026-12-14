@@ -5,13 +5,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, familyById } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, type CoachState, type CoachTake } from '../src/engine/drills/coach';
+import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, takeKindOf, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import type { FamilyDef } from '../src/engine/drills/generate';
+import { measureDue } from '../src/engine/drills/warmUp';
+import { freshSessionBook } from '../src/engine/drills/sessionEnd';
+import { sessionStartOf } from '../src/engine/drills/coach';
 import { assignRunKey, clearCoachRun, clearOpenRun, clearQueueAt, coachRunPlayable, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, loadQueueIds, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt } from '../src/storage/coachRun';
 
 const mem = new Map<string, string>();
@@ -36,7 +39,7 @@ function step(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, n
   const m = metrics(t, clean);
   const d = t.drill;
   const st0 = items[d.itemId] ?? newItem(d);
-  items[d.itemId] = t.stage === 'free' ? withStageTake(st0, 'free', m) : applyTake(st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
+  items[d.itemId] = t.stage === 'free' ? withStageTake(st0, 'free', m) : applyTake(st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
   const nx = coachAfter(fam, c, t, m, items, order, now + 20_000, () => true);
   for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
   return { t, nx };
@@ -89,6 +92,70 @@ describe('coach runs resume the same day', () => {
       cb = sb.nx.state;
     }
     expect(b).toEqual(a);
+  });
+
+  it('20+ takes after yesterday: a resume after 3 h asks for exactly the takes the uninterrupted run does (finishing tempos and measuring takes read the real session start)', () => {
+    // yesterday's session leaves each item with a finishing tempo (endBpm); this session's measuring takes are written
+    // (measAt) before the save. resumedState moves startedAt on by the time away: read as "now" for the item-time
+    // comparisons it made those takes look like an older session's, and the resumed run measured the items again.
+    const YESTERDAY = T0 - 26 * 3600_000;
+    const prev = keySessionLadder(families('piano'), 0, 'major', 0, {}, { instrument: 'piano', now: YESTERDAY }) as FamilyDef;
+    const items: Record<string, ItemState> = {};
+    let cy = coachStart(prev, items, order, YESTERDAY, { noProbe: true, minutes: 30 });
+    for (let k = 0; k < 30; k++) cy = step(prev, cy, items, YESTERDAY + k * 40_000).nx.state;
+    expect(Object.values(items).some((s) => (s.endBpm?.bpm ?? 0) > 0)).toBe(true);
+    const fam = keySessionLadder(families('piano'), 0, 'major', 0, items, { instrument: 'piano', now: T0 }) as FamilyDef;
+    let c = coachStart(fam, items, order, T0, { noProbe: true, minutes: 40 });
+    let now = T0;
+    const before: string[] = [];
+    for (let k = 0; k < 22; k++) {
+      const s = step(fam, c, items, now, k % 7 !== 3);
+      before.push(sig(s.t));
+      c = s.nx.state;
+      now += 40_000;
+      expect(s.nx.end).toBe(false);
+    }
+    // the session measured at least one item: its measAt is inside this session
+    const measured = Object.values(items).filter((s) => s.measAt && Date.parse(s.measAt) >= T0);
+    expect(measured.length).toBeGreaterThan(0);
+    const away = 3 * 3600_000;
+    saveCoachRun({ key: 'key:piano:major:0', day: DAY, fam, state: c, xp: 1, takes: 22, clean: 19, bests: [] }, now);
+    const v = loadCoachRun('key:piano:major:0', DAY)!;
+    const r = resumedState(v, now + away);
+    expect(r.startedAt).toBe(c.startedAt + away);
+    expect(sessionStartOf(r)).toBe(T0);
+    // twice away: the real start still does not move
+    expect(sessionStartOf(resumedState({ ...v, state: r, savedAt: now }, now + away))).toBe(T0);
+    // an item measured in this session (before the save) is not due again, whatever the moved clock says
+    for (const st of measured) {
+      expect(measureDue(st, sessionStartOf(r))).toBe(false);
+      expect(measureDue(st, r.startedAt)).toBe(true);
+    }
+    const a: string[] = [];
+    const b: string[] = [];
+    const itemsA = JSON.parse(JSON.stringify(items)) as Record<string, ItemState>;
+    const itemsB = JSON.parse(JSON.stringify(items)) as Record<string, ItemState>;
+    let ca = c;
+    let cb = r;
+    for (let k = 0; k < 14; k++) {
+      const sa = step(fam, ca, itemsA, now + k * 40_000);
+      const sb = step(v.fam, cb, itemsB, now + away + k * 40_000);
+      a.push(sig(sa.t));
+      b.push(sig(sb.t));
+      ca = sa.nx.state;
+      cb = sb.nx.state;
+    }
+    expect(b).toEqual(a);
+    expect(before.length + a.length).toBeGreaterThanOrEqual(36);
+  });
+
+  it('start over opens an empty session book: nothing of the saved run (takes, traces, first-met states, focus) is carried or shared', () => {
+    const a = freshSessionBook();
+    a.sum.push({} as never);
+    a.traces.push({} as never);
+    a.startSt.x = {} as ItemState;
+    a.focus = ['x'];
+    expect(freshSessionBook()).toEqual({ traces: [], sum: [], startSt: {}, focus: null });
   });
 
   it('a family coach (scales) keeps its step, key, hand and tempo climb', () => {

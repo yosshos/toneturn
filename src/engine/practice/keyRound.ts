@@ -151,7 +151,7 @@ export function keyRoundState(map: KeyRoundMap | undefined, key: string, subs: r
 export interface KeyLead {
   /** The rung id of the exercise that led (the first exercise after the scale). */
   r: string;
-  /** The start of the session it led (ms). */
+  /** When its lead take was played (ms): a session that starts a cold gap (2 h) after it is a new one and rotates the lead. */
   at: number;
 }
 export type KeyLeadMap = Record<string, KeyLead>;

@@ -22,7 +22,7 @@ import { itemTargetBpm } from './plan';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
-import { easyTake, missLine, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { easyTake, missLine, sessionStartOf, thinLadder, thinnable, thinSay, withThin } from './coach';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
@@ -620,7 +620,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // By topic's parallel scale left at ♩70 was opened at ♩80 after contrary motion clean at ♩72
   const fk0 = flowKey(fam, s, d);
   const flowSrc = !at && s.code !== 'run' ? ks.flowFrom?.[fk0] : undefined;
-  if (flowSrc !== undefined && ownR > 0 && !!st?.last && Date.parse(st.last) < (c.seed ?? c.startedAt ?? Infinity) && (ks.flow?.[fk0] ?? 0) > ownR + 1e-9 && comfort > ownStart + 1e-9) {
+  if (flowSrc !== undefined && ownR > 0 && !!st?.last && Date.parse(st.last) < sessionStartOf(c) && (ks.flow?.[fk0] ?? 0) > ownR + 1e-9 && comfort > ownStart + 1e-9) {
     const top = Math.max(ownR, flowSrc * (1 + FLOW_JUMP));
     while (ks.nps > top + 1e-9 && gridBelow(ks.bpm) >= MIN_BPM) {
       ks.bpm = gridBelow(ks.bpm);
@@ -897,8 +897,9 @@ const localDayOf = (now: number) => {
  * open, else a candidate like the rest — not chosen, it is a short warm-up (`warm`) and leaves.
  */
 function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null; short: string[] } {
-  const today = localDayOf(c.startedAt);
-  const weekAgo = c.startedAt - 7 * 86_400_000;
+  const start = sessionStartOf(c);
+  const today = localDayOf(start);
+  const weekAgo = start - 7 * 86_400_000;
   const drillsOf = (v: number) => visitSteps(fam, v).flatMap((i) => fam.levels[i].specs.map((_, k) => stageDrill(fam.levels[i], k)));
   const speedOf = (v: number) => {
     const idx = visitSteps(fam, v);
@@ -951,7 +952,7 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return l.specs.some((_, k) => {
       const d = stageDrill(l, k);
       const st = items[d.itemId];
-      return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && measureDue(st, c.startedAt) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
+      return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && measureDue(st, sessionStartOf(c)) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
     });
   };
   // a rung with no open stage or finished today is not offered (slotOk); one waiting for the scale's A-3 is (S10: it joins
@@ -1061,7 +1062,7 @@ function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string
   };
   if (!rest.length) return set0;
   // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
-  if (!last || last.at > c.startedAt - COLD_GAP_MS) return done(rest[0], 'first');
+  if (!last || last.at > sessionStartOf(c) - COLD_GAP_MS) return done(rest[0], 'first');
   if (rungOf(rest[0]) !== last.r) return done(rest[0], 'other');
   const v = Number(rest[0]);
   const gap = gapOf(v);
@@ -1951,7 +1952,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const ckey = comfortKey(d);
     ks.dayStart = { ...(ks.dayStart ?? {}) };
     if (ks.dayStart[s.rung] === undefined) ks.dayStart[s.rung] = at;
-    const chal = (ks.chal ??= { seed: c.startedAt, lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} });
+    const chal = (ks.chal ??= { seed: sessionStartOf(c), lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} });
     const pend = chal.pending;
     chal.pending = null;
     const follow0 = chal.follow ?? 0;

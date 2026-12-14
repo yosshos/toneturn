@@ -91,7 +91,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
-import { SESSION_MIN, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, sessionStartOf, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
@@ -146,7 +146,7 @@ import { keyName } from '../engine/drills/generate';
 import { isoLatin } from '../engine/drills/isoLatin';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
-import { shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
+import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
@@ -3044,9 +3044,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const nx = !ks && dl?.gradedLine && !dl.voidLine ? { ...nx0, line: diagHead(nx0.line, dl.gradedLine) } : nx0;
     // lead rotation (owner 2026-12-12): the session's planned lead, once played, is the key's last lead (synced)
     const ksNow = coachRef.current.ks;
-    if (ksNow?.lead && cTake.stageInfo?.rung === ksNow.lead && !cTake.stageInfo.closing) onKeyLead?.(ksNow.lead, coachRef.current.startedAt);
+    if (ksNow?.lead && cTake.stageInfo?.rung === ksNow.lead && !cTake.stageInfo.closing) onKeyLead?.(ksNow.lead, Date.now());
     // build item 6: the session's improvisation closer, once played, counts (every third closer is the unseen stage)
-    if (ksNow && cTake.stageInfo?.closer) onCloser?.(coachRef.current.startedAt);
+    if (ksNow && cTake.stageInfo?.closer) onCloser?.(sessionStartOf(coachRef.current));
     coachRef.current = nx.state;
     onCoachStep?.(nx.state.step);
     // The limit rule fired (BUILD-PLAN §0.2): "a ceiling for now" on the item — the matrix rests it for a few days.
@@ -3442,7 +3442,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const title = cs.ks ? keyTitle(kr.pc, kr.minor) : coach.title;
       const scope = { en: `${title.en} at level target`, he: `${title.he} ביעד הרמה` };
       const focus = cFocus.current ?? (cSum.current[0] ? [cSum.current[0].unit] : [cTake.drill.itemId]);
-      return drillFrame({ module: cs.ks ? 'key' : 'topic', mode, title, scope, grid, items: all, now: Date.now(), takes: cSum.current, since: cs.seed ?? cs.startedAt, plan: mode === 'entry' ? entryPlan(all) : null, focus, noGoals: !!cs.ks && !!coach.keyRound });
+      return drillFrame({ module: cs.ks ? 'key' : 'topic', mode, title, scope, grid, items: all, now: Date.now(), takes: cSum.current, since: sessionStartOf(cs), plan: mode === 'entry' ? entryPlan(all) : null, focus, noGoals: !!cs.ks && !!coach.keyRound });
     };
     /** ENTRY's lead: By key = the session's lead exercise (it rotates, owner 2026-12-12), how many follow and the
      *  session's length, with the numbered steps under it (owner Q5 2026-12-14); By topic = the first item and its level
@@ -3476,10 +3476,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           extra={
             <>
               {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
-              {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
+              {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={sessionStartOf(cs)} />}
               {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level; By
                   key: the line here, the course bar and "By area" behind Details (owner Q6 2026-12-14) */}
-              {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} part={cs.ks ? 'line' : 'all'} />}
+              {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={sessionStartOf(cs)} part={cs.ks ? 'line' : 'all'} />}
               {revEl}
               {autoEnd && !cStopped.current && (
                 <p className="muted sf-note" data-coach-auto="1">
@@ -3491,7 +3491,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           details={
             cs.takes > 0 ? (
               <>
-                {!autoEnd && cs.ks && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} inKey={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} since={cs.seed ?? cs.startedAt} part="cards" />}
+                {!autoEnd && cs.ks && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} inKey={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} since={sessionStartOf(cs)} part="cards" />}
                 <p className="coach-end-line" data-coach-end-line="1">
                   <BidiText text={cLine.line[lang].trim()} />
                 </p>
@@ -3578,6 +3578,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             coachRef.current = c0;
             cXp.current = 0;
             cBests.current = [];
+            // the new session's summary starts empty: the saved run's takes, traces and first-met item states are the old session's
+            const book = freshSessionBook();
+            cTraces.current = book.traces;
+            cSum.current = book.sum;
+            cStartSt.current = book.startSt;
+            cFocus.current = book.focus;
             count.current = { takes: 0, clean: 0, voids: 0 };
             setSaved0(null);
             setCTake(coachTake(fam, c0, { ...items, ...local.current }, ds.keyOrder, freeOk));
