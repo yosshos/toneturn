@@ -342,7 +342,7 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
     ? done >= chips.total
       ? T(lang, 'Round complete: every sub-area had its visit in this key', 'הסבב הושלם: כל תת־תחום קיבל ביקור בסולם הזה')
       : now.size
-        ? T(lang, `${now.size} filled this session · ${done} of ${chips.total} sub-areas done`, `${now.size} נוספו בסשן הזה · ${done} מתוך ${chips.total} תתי־תחומים`)
+        ? T(lang, `${now.size} filled this session · ${done} of ${chips.total} sub-areas done`, `${now.size === 1 ? 'תת־תחום אחד נוסף' : `${now.size} נוספו`} בסשן הזה · ${done} מתוך ${chips.total} תתי־תחומים`)
         : T(lang, `${done} of ${chips.total} sub-areas done`, `${done} מתוך ${chips.total} תתי־תחומים`)
     : done
       ? T(lang, `Session ${chips.session} of about ${about} · ${done} of ${chips.total} sub-areas done, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${done} מתוך ${chips.total} תתי־תחומים, ${chips.today} היום`)

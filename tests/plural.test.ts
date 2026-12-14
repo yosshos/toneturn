@@ -62,6 +62,10 @@ describe('the key round: one sub-area is "תת־תחום אחד"', () => {
       expect(h, String(exit)).not.toMatch(/1 תתי־תחומים/);
     }
     expect(html('he', false)).toContain('תת־תחום אחד');
+    // the exit: one filled this session is "תת־תחום אחד נוסף", never "1 נוספו"
+    const filled = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: { chips: [{ sub: 'scales', state: 'waiting' }, { sub: 'arpeggios', state: 'waiting' }], total: 2, done: 0, today: 2, session: 1 } as never, keyRef: { pc: 0, minor: false } as never, lang: 'he', minutes: 30, exit: true, filled: ['scales'] }));
+    expect(filled).toContain('תת־תחום אחד נוסף');
+    expect(filled).not.toContain('1 נוספו');
   });
   it('English entry and exit', () => {
     for (const exit of [false, true]) expect(html('en', exit)).not.toMatch(/1 sub-areas/);
