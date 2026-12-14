@@ -44,7 +44,6 @@ const GAP = 'content gap, PIANO-SUBAREAS §5';
  *  (transpose@1–3, @5–8: k-ear-17…23, AUDIT-BY-EAR §4.4);
  *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
-  'hands@1': GAP,
   'dynamics@8': GAP,
   'balance@1': GAP,
   'balance@2': GAP,
@@ -68,7 +67,6 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'subdivision@5': `${CALIB}: k-rhythm-6 (5:4, 7:4) → beyond Level 8`,
   'subdivision@7': GAP,
   'subdivision@8': GAP,
-  'connect@1': GAP,
   'melodic@3': `${GAP} (melodic L3 row, AUDIT-BY-EAR §4.4)`,
   'harmonic@3': `${CALIB}: k-ear-7 (harmonise by ear) → L8; the L3 bass-line row is new (AUDIT-BY-EAR §4.4)`,
   'harmonic@4': `${GAP} (k-ear-5 sits at L5; the L4 row is new, AUDIT-BY-EAR §4.4)`,

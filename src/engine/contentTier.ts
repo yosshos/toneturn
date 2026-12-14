@@ -155,6 +155,8 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['scales-27', 6, 'piano-depth A §12 A3', 'Locrian hands together, one level after each hand (scales-26, L5)'],
     ['scales-30', 5, 'piano-depth A §12 A4', '6th-diminished 1 octave, with harris-1 (L5) and before the minor scales-31 (L6)'],
     ['harris-25', 6, 'piano-depth A §12 A4', 'the minor 6th-diminished scale after the major, with scales-31 (L6)'],
+    ['k-indep-14', 1, 'SPEC-PIANO-DEPTH Q1 (hands@1)', 'contrary five fingers, one hand holds, the hands take turns by the bar: the Level 1 hands steps (ABRSM G1 hands together; patterns, no melody)'],
+    ['k-vl-1', 1, 'SPEC-PIANO-DEPTH Q3 (connect@1)', 'triads to the nearest inversion in the Level 1 keys (C, G, F; RCM L1 tonic triads and inversions): its first level; Level 2 keeps the rest'],
     ['k-modes-4', 6, 'piano-depth A §12 A6', 'bebop dominant hands together, one level after each hand (k-modes-3, L5)'],
     ['scales-34', 6, 'piano-depth A §12 A6', 'bebop scales hands together, one level after each hand'],
   ]),
@@ -200,6 +202,7 @@ export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
   // canon wave 2 (coordinator 2026-12-07): oblique motion beside the first borrowing rungs (k-sharm-19 / -20, T6)
   'k-sixdim-3': 'Appendix B r7 (a proposal); oblique motion over a held bass sits with the first borrowing rungs (k-sharm-19 / -20) at T6: rung T6.',
   'harris-25': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
+  'k-vl-1': 'Appendix B r2 (a proposal); SPEC-PIANO-DEPTH Q3 (owner 2026-12-14) gives connect its Level 1 step: the override wins (§4.1).',
   'k-modes-1': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
   'k-modes-2': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',
   'k-modes-4': 'Appendix B / the rung gives another level; SPEC-PIANO-DEPTH §12 (owner 2026-12-14) moves it so the scope is monotone inside its family: the override wins (§4.1: overrides first).',

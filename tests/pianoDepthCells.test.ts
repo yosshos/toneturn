@@ -1,0 +1,58 @@
+// SPEC-PIANO-DEPTH (owner 2026-12-14): the cells it fills. Each cell has its step(s) at its level, every spec of every step
+// generates in all 12 keys (sorted onsets, notes in range, no hand sounding one pitch twice at once), and the cell has left
+// KNOWN_EMPTY. Pattern-generated material only (no composed music); item ids of existing steps never change.
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { families } from '../src/engine/drills/plan';
+import { generate } from '../src/engine/drills/generate';
+import type { DrillSpec } from '../src/engine/drills/types';
+import { contentTier } from '../src/engine/contentTier';
+import { STEP_SUB, type PianoSubId } from '../src/engine/subAreas';
+import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
+
+/** cell → its steps (the new ones, and the old step a re-tier moved there). */
+export const DEPTH_FILLED: Record<string, string[]> = {
+  'hands@1': ['k-indep-14'],
+  'connect@1': ['k-vl-1'],
+};
+const ALL12 = Array.from({ length: 12 }, (_, k) => k);
+const levelOf = (id: string) => families('piano').flatMap((f) => f.levels).find((l) => l.id === id)!;
+
+describe('SPEC-PIANO-DEPTH filled cells', () => {
+  for (const [cell, ids] of Object.entries(DEPTH_FILLED))
+    it(`${cell}: ${ids.join(', ')}`, () => {
+      const [sub, lv] = cell.split('@');
+      expect(KNOWN_EMPTY[cell], `${cell} left KNOWN_EMPTY`).toBeUndefined();
+      for (const id of ids) {
+        expect(STEP_SUB[id], id).toBe(sub);
+        expect(contentTier(id), id).toBe(Number(lv));
+        expect(stepsOfSub(sub as PianoSubId, Number(lv))).toContain(id);
+        for (const sp of levelOf(id).specs)
+          for (const key of ALL12) {
+            const d = generate({ ...sp, key } as DrillSpec);
+            const tag = `${id} ${sp.kind} opt ${(sp as { option?: number }).option} key ${key}`;
+            expect(d.notes.length, tag).toBeGreaterThan(1);
+            for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat, tag).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
+            for (const n of d.notes) {
+              expect(n.pitch, tag).toBeGreaterThanOrEqual(36);
+              expect(n.pitch, tag).toBeLessThanOrEqual(96);
+            }
+            for (const h of ['R', 'L'] as const) {
+              const on = new Set<string>();
+              for (const n of d.notes.filter((x) => x.hand === h)) {
+                const k = `${n.beat}:${n.pitch}`;
+                expect(on.has(k), `${tag} duplicate ${k}`).toBe(false);
+                on.add(k);
+              }
+            }
+          }
+      }
+    });
+  it('the Level 1 hands step has the three ladder shapes: contrary, one holds, turns by the bar', () => {
+    expect(new Set(levelOf('k-indep-14').specs.map((s) => s.kind))).toEqual(new Set(['ind-contrary', 'ind-holdmove', 'ind-alt']));
+  });
+  it('k-vl-1 is the first connect step; Level 2 keeps its own steps', () => {
+    expect(stepsOfSub('connect', 1)).toEqual(['k-vl-1']);
+    expect(stepsOfSub('connect', 2).length).toBeGreaterThan(0);
+  });
+});

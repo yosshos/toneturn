@@ -77,7 +77,7 @@ const TABLE: Record<string, Row> = {
   // 10 independence
   fingers: m('independence', W('arp-dim7 arp-dom7 arp-triad five hanon hanon-1 hanon-style held ornament rep-chords repeated rotation scale thumb-under trill velocity')),
   advanced: m('independence', W('double-notes leaps octaves polyrhythm')),
-  'k-indep': m('independence', W('ind-all ind-dyn ind-hold ind-ostinato ind-poly ind-touch ind-voices ind-walk')),
+  'k-indep': m('independence', W('ind-all ind-alt ind-contrary ind-dyn ind-hold ind-holdmove ind-ostinato ind-poly ind-touch ind-voices ind-walk')),
   'k-keyx': m('independence', W('kx-boct kx-canon kx-leap kx-leaphold kx-ost kx-ost3 kx-stride kx-waltz')),
   'g-fretting': m('independence', W('cross spider stretch walk')),
   'g-legato': { ...m('independence', W('3nps-legato hammer legato-shift penta-legato pull tap tap8 trill seq-legato')), 'tap-arp': 'arpeggios' },

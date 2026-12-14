@@ -68,9 +68,7 @@ describe('required keys follow the level content (Q15)', () => {
     expect(requiredKeys('connect', 0)).toEqual([maj(C), maj(G), maj(F)]);
   });
   it('a cell with no content requires nothing', () => {
-    // B10 filled transpose@1 (k-ear-17), so the sample is now connect@1 (a key-based sub-area still KNOWN_EMPTY), plus
-    // every cell KNOWN_EMPTY lists today
-    expect(requiredKeys('connect', 1)).toEqual([]);
+    // every cell KNOWN_EMPTY lists today (connect@1 left the list with k-vl-1: SPEC-PIANO-DEPTH Q3)
     for (const tag of Object.keys(KNOWN_EMPTY)) {
       const [sub, level] = tag.split('@');
       expect(requiredKeys(sub as PianoSubId, Number(level)), tag).toEqual([]);
