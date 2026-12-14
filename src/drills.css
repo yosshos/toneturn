@@ -928,3 +928,22 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .perf-legend-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .perf-legend-item > span { overflow-wrap: anywhere; }
 .perf-legend .perf-icon { flex: none; color: var(--ink); }
+/* SKILLS-FIX §1.4 / §1.5 (K7): the promotion round — its brief (the TaskBrief round variant), its end, the module end
+   row and Check now's note. One phone screen, the take card for Start, app-chrome buttons elsewhere (no mega). */
+.round-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: var(--bg); overflow: hidden; }
+.round-screen-in { width: 100%; max-width: 440px; min-width: 0; }
+.round-brief { gap: 6px; padding: 14px 16px; }
+.round-brief .tb-what { font-size: 17px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.round-brief .round-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.round-brief .round-act .take-btn { flex: 1 1 160px; min-width: 0; }
+.round-brief .round-later { flex: none; min-height: 44px; }
+.round-end.is-pass { border-inline-start-color: var(--mint); }
+.round-end .tb-what svg { color: var(--mint); }
+.round-end .round-end-line .sm-def { margin: 0; }
+.round-end-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); }
+.round-end-row-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.round-end-row-min { font-size: 13px; color: var(--ink-soft); }
+.round-end-row .btn { flex: none; min-height: 40px; }
+.round-next-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
+/* the round's takes: the normal take screen over the app (one take per step; the module waits underneath) */
+.round-run { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; }

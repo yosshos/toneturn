@@ -15,8 +15,6 @@ import { midi } from '../speech/midi';
 import { piano } from './services';
 import { Icon } from './icons';
 import { AxisName } from './AxisName';
-import { Button, Card } from './kit';
-import { levelWord } from './RepShelf';
 
 type Lang = 'he' | 'en';
 
@@ -151,30 +149,3 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
   );
 }
 
-/** The brief before the improvisation round (the announcement, SPEC-SKILLS-FIX §1.9 `roundBriefBlock`; the same card as
- *  the Sight-reading round's brief, FreshRound.tsx): what it asks, what passes, how long; Start or Not now. */
-export function ImprovRoundBrief({ tier, lang, onStart, onSkip }: { tier: number; lang: Lang; onStart: () => void; onSkip: () => void }) {
-  const he = lang === 'he';
-  return (
-    <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={
-        <>
-          <bdi dir="ltr">Improvisation</bdi> · {levelWord(tier, lang)}
-        </>
-      } className="rs-gate" data-improv-round-brief={tier}>
-      <ul>
-        <li>{he ? '3 סולואים קצרים בסולמות חדשים, כורוס אחד כל אחד.' : '3 short solos in new keys, one chorus each.'}</li>
-        <li>{he ? 'עם ספירה, קליק ולהקה. מנגנים במקלדת MIDI.' : 'With count-in, click and the band. Play on your MIDI keyboard.'}</li>
-        <li>{he ? 'עוברים עם 2 נקיים מתוך 3, בלי כלל שנשבר. כל אחד פעם אחת.' : 'Pass: 2 of 3 clean, no rule broken. Each once.'}</li>
-        <li>{he ? 'כ־3 דקות.' : 'About 3 min.'}</li>
-      </ul>
-      <div className="rs-gate-act">
-        <Button size="lg" variant="primary" block onClick={onStart} data-improv-round-start="1">
-          {he ? 'להתחיל' : 'Start'}
-        </Button>
-        <Button size="md" variant="ghost" block onClick={onSkip} data-improv-round-skip="1">
-          {he ? 'לא עכשיו' : 'Not now'}
-        </Button>
-      </div>
-    </Card>
-  );
-}

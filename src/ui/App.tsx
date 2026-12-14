@@ -5,14 +5,20 @@ import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
-import { freshRoundDrills } from '../engine/progressView';
-import type { FreshRoundArea } from '../engine/practice/freshRound';
-import type { KeyRef } from '../engine/practice/keySets';
+import { courseView } from '../engine/progressView';
+import { RoundResultLine } from './FreshRound';
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
-import { peekAnyReadRound, setReadRound } from './repRound';
+import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
+import { addLater, checkNow, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
+import { countableDrill, runLater, runLeave, runPlayed, runStart, runStep, startRun as startRoundRun, type RoundRun } from '../engine/roundRun';
+import type { RoundCand } from '../engine/roundPlan';
+import { roundRecordRow } from '../storage/axisRows';
+import { areasOf } from '../engine/areaMap';
+import type { Verdict } from '../engine/drills/types';
+import type { RoundTakeStep } from './Drills';
 import { GrooveEchoModes } from './lazyScreens';
 import { qualityOf } from '../audio/quality';
 import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts';
@@ -164,7 +170,7 @@ import { dayProgressOf, goalIsSet, recordTake, setDayCreditHost, sittingOf, writ
 import { CrossCreditSummary } from './CrossCredit';
 import { summaryOf } from './crossCreditModel';
 import { atOf, SITTING_GAP_MS, usedOf, type DayPlan, type PlanBlock, type TakeFact } from '../engine/dayCredit';
-import { progressStores, registerProgressStores } from './courseProgress';
+import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
@@ -1663,7 +1669,7 @@ export function App() {
   // `pendingResult` (pendingRef) holds results read on non-take routes and never ends by a route change. The old field
   // names below are views onto these two objects (reads and the consumers' clears); every start goes through
   // `beginRun`, every own exit through `detach`, every abandon through `endRun`.
-  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste' | 'readround';
+  type DrillFrom = 'path' | 'workout' | 'test' | 'chart' | 'assign' | 'taste' | 'repertoire' | 'keys' | 'check' | 'depth' | 'diary' | 'improv' | 'styletaste';
   type PStep = { id: string; kind: PathStep['kind']; after: string | null; testOut?: string[]; /** A game step's tier (GAMES_TIERS_PLAN §5.2). */ tier?: DynName };
   type CheckTechT = { id: string; drills: Drill[]; steps: string[]; t0: string; qStars: number | null; clean: Set<string> };
   /** A piece's session or chart way (a drill way lives in the run as `rep`); `way` names what may score it. */
@@ -2448,13 +2454,9 @@ export function App() {
   const midWorkoutRef = useRef(false);
   // §6.1: the session end screen hosts the session's badge moment (shared with the level-up card there)
   const [sessionBadges, setSessionBadges] = useState<SessionBadges | null>(null);
-  /** A promotion round's result line is on screen: a badge card waits until it has been read (owner review 2026-12-09). */
-  const [badgeHold, setBadgeHold] = useState(false);
-  useEffect(() => {
-    if (!badgeHold) return;
-    const id = window.setTimeout(() => setBadgeHold(false), 4000);
-    return () => window.clearTimeout(id);
-  }, [badgeHold]);
+  /** A promotion round's host is on screen, its end card (the result line) included (mirrored from `roundHost`, declared
+   *  further down): a badge card waits until the round has ended and its result been read (owner review 2026-12-09). */
+  const [roundOn, setRoundOn] = useState(false);
   // §6.1 "after a lesson's result": the lesson whose result screen is up (LessonScreen onDone)
   const [lessonResultKey, setLessonResultKey] = useState<unknown>(null);
   // the workout run's end screen is up (mirrored from `wrun`, declared further down)
@@ -2537,7 +2539,7 @@ export function App() {
   const sessionEnded = route === 'workoutrun' && runEnded;
   const lessonResult = route === 'lesson' && lessonResultKey !== null && lessonResultKey === lessonKey;
   useEffect(() => {
-    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval || badgeHold) return;
+    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval || roundOn) return;
     const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
     if (!host) return;
     // (a workout under way: the card waits — it is kept for the end screen or a later calm screen)
@@ -2565,7 +2567,7 @@ export function App() {
     // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge)
     feedPost({ badges: [pick.badge, ...pick.also].map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult, badgeHold]);
+  }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult, roundOn]);
   // SPEC-PRACTICE-SESSION §11.4: the weekly goal (+100) and four full weeks (+200) also when reached outside a session
   useEffect(() => {
     if (route !== 'home' || !settings) return;
@@ -2650,7 +2652,8 @@ export function App() {
   /** The path step opened last (the recap's "Next step" skips it even before its stars are saved). */
   const lastStepId = useRef<string | null>(null);
   /** A step opened from the path screen (or its recap's "Next step") — not from the workout. */
-  const openFromPath = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => {
+  const openFromPath = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => roundFirst('path', () => openFromPathNow(x, unit, mode));
+  const openFromPathNow = (x: UnitStep, unit: PathUnit, mode: 'step' | 'practice') => {
     // The unit opener (owner 2026-11-18): the first entry into a unit plays it in place of the first screen.
     const c: CourseId = s.activeCourse ?? 'ear';
     if (mode === 'step' && openersOn && unitOpenerDue(s.openers, c, unit)) {
@@ -2800,6 +2803,8 @@ export function App() {
   const improvKeyNext = useRef<number | null>(null);
   /** Drill item writes in order (a take, then the coach's ceiling on it — never one overwriting the other). */
   const drillWrites = useRef<Promise<unknown>>(Promise.resolve());
+  /** The daily length (minutes): the round planner's session length (a second round only from ROUND2_MIN). */
+  const baseMinutesRef = useRef(20);
   /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: a void (the intended item's marks), a sounding without a take, the looked mark —
    *  in order with the drill writes; never a result, XP or a take count (V15). */
   const diagOp = (op: import('./diagFast').DiagOp) =>
@@ -3353,10 +3358,7 @@ export function App() {
     beginRun({ origin: 'drills', label: 'technique', drillFrom: 'depth', chartQueue: levelDrills(lv, drillSettingsOf(settings).keyOrder) });
     go('drills');
   };
-  /** SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round (its brief is on the Skill map): one fresh
-   *  stage-c passage (call) in each sampled key, at the target with count-in and click, each titled as the round;
-   *  nothing to play = nothing opens. */
-  /** SPEC-SKILLS-FIX §3.4 the improvisation round (its brief is on the Skill map): the record is written now (the
+  /** SPEC-SKILLS-FIX §3.4 the improvisation round (its brief is the round host's, below): the record is written now (the
    *  announcement), then the studio opens in its check mode on the 3 served solos; nothing to serve = nothing opens. */
   const openImprovCheck = (course: CourseId, t: number) => {
     const r = axisReaders(progress?.axisRows);
@@ -3368,16 +3370,168 @@ export function App() {
       go('improv');
     });
   };
-  const openReadingRound = (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => {
-    if (!settings || !progress) return;
-    const queue = freshRoundDrills(course, area, tier, keys, localDay(new Date()));
-    if (!queue.length) return;
-    setReadRound({ course, tier, area });
-    beginRun({ origin: 'drills', label: 'technique', drillFrom: 'readround', chartQueue: queue });
-    go('drills');
+  // ---- SKILLS-FIX §1.4 / §1.5 (K7): the promotion round in every module, through ONE host (sessionRound.ts + roundRun.ts).
+  // A module start asks `roundFirst(module, then)`: a served round shows its brief over the module's entry (Start / Later);
+  // its takes run in the normal take screen (a Drills instance in round mode, one take per step); its end (or Later) goes
+  // on into the module (`then`). The workout's round is its `da-round` block; Check now and the end row use the same gate.
+  // Sight-reading and By ear play their fresh passages here too: their salted takes are the round (no record, K6); the
+  // improvisation round's Start hands over to the studio's check mode (its own announced record, K10).
+  type RoundHostState = { run: RoundRun; module: RoundModule; then: () => void; back: () => void; note: RoundNote; step: number; items: Record<string, ItemState>; block?: string };
+  const [roundHost, setRoundHost] = useState<RoundHostState | null>(null);
+  useEffect(() => setRoundOn(!!roundHost), [roundHost]);
+  const roundHostRef = useRef<RoundHostState | null>(null);
+  roundHostRef.current = roundHost;
+  /** What the planner reads now: the course's rows, round records, items, Later marks, the device and its route. */
+  const roundWorld = (course: CourseId = courseCtx.active, items: Record<string, ItemState> = progress.drillItems ?? {}): RoundWorld => {
+    const now = Date.now();
+    const rd = axisReaders(progress.axisRows);
+    return {
+      course,
+      rows: courseView(course, { ...sourcesOf({ ...progress, drillItems: items }), now }).areas,
+      records: areasOf(course).flatMap((a) => rd.roundRecords(course, a.id)),
+      items,
+      later: loadLater(now),
+      now,
+      deviceId: axisDeviceId(),
+      route: { midi: !!s.midiInput, mic: !s.noMic, blockRoute: !!progressStores().blockRoute },
+      minutes: baseMinutesRef.current,
+      day: localDay(new Date(now)),
+    };
+  };
+  const writeRound = (course: CourseId, area: string, rec: Parameters<typeof roundRecordRow>[2][number]) => {
+    void store.recordAxisRows(roundRecordRow(course, area, [rec])).then(setProgress).catch(() => {});
+  };
+  const openRoundHost = (cand: RoundCand, module: RoundModule, then: () => void, note: RoundNote = null, back: () => void = then, block?: string) => {
+    const items = progress.drillItems ?? {};
+    setRoundHost({ run: startRoundRun(cand, { deviceId: axisDeviceId(), items, now: Date.now() }), module, then, back, note, step: 0, items, ...(block ? { block } : {}) });
+  };
+  /** §1.5 rule 1: a coach-picked module opens with the served round; otherwise (or under an assignment, a level test, a
+   *  game, a piece run or a live Encore performance: the planner serves nothing there) the module starts as before. */
+  const roundFirst = (module: RoundModule, then: () => void, o: { family?: string; keyName?: string } = {}): void => {
+    if (roundHostRef.current) return then();
+    let cand: RoundCand | null = null;
+    try {
+      cand = planRound(roundWorld(), module);
+    } catch (e) {
+      console.warn('round planner', e);
+    }
+    if (!cand) return then();
+    // rule 4: the learner's pick is itself a round item → "This counts toward your Level n check"; rule 6: By key leaves
+    // its key for the round ("First a 3-minute check in other keys, then E♭")
+    const note: RoundNote = o.family && cand.items.some((it) => (it.kind === 'drill' || it.kind === 'fresh') && String(it.drill.spec.family) === o.family) ? { k: 'counts' } : module === 'by-key' && o.keyName ? { k: 'otherKeys', key: o.keyName } : null;
+    openRoundHost(cand, module, then, note);
+  };
+  const roundStartTap = () => {
+    const h = roundHostRef.current;
+    if (!h || h.run.phase !== 'brief') return;
+    const c = h.run.cand;
+    if (c.kind === 'unseen-blocks') {
+      // the improvisation round plays in the studio's check mode, which announces its own record (improvEvidence)
+      setRoundHost(null);
+      return openImprovCheck(c.course, c.t);
+    }
+    setRoundHost({ ...h, run: runStart(h.run, Date.now()) });
+  };
+  const roundLaterTap = () => {
+    const h = roundHostRef.current;
+    if (!h) return;
+    // §1.5 rule 2: Later writes nothing; the area is that session's offer and opens the next session
+    addLater({ course: h.run.cand.course, area: h.run.cand.area, at: Date.now() });
+    runLater(h.run);
+    setRoundHost(null);
+    h.then();
+  };
+  /** A round take credits the day plan as any take does (SPEC-CROSS-MODULE-CREDIT: one `recordTake`): inside the workout
+   *  on its round block, elsewhere matched like the module's other takes. */
+  const roundCredit = (st: ItemState) => {
+    const h = roundHostRef.current;
+    if (!h) return;
+    const prevMs = ({ ...(progress.drillItems ?? {}), ...h.items })[st.itemId]?.activeMs ?? 0;
+    const wr = wrunRef.current;
+    if (h.block && wr) {
+      const ms = Math.max(0, (st.activeMs ?? 0) - prevMs);
+      void recordTake({ course: h.run.cand.course, module: 'workout', sitting: wr.id ?? `run:${wr.day}`, block: h.block, item: st.itemId, ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: ms }).catch(() => {});
+    } else creditTodayTake(st, prevMs);
+  };
+  /** A round step's take as the writer wrote it: the countable check (§1.4 step 4), the record written at once. */
+  const roundTook = (verdict: Verdict, st: ItemState, at: number) => {
+    const h = roundHostRef.current;
+    if (!h) return;
+    const step = runStep(h.run);
+    const countable = step.kind === 'take' && step.item.kind === 'drill' ? countableDrill(st, h.run.rid!) : undefined;
+    const out = runPlayed(h.run, { at, verdict, ...(countable !== undefined ? { countable } : {}) });
+    if (out.write) writeRound(h.run.cand.course, h.run.cand.area, out.write);
+    const next = { ...h, run: out.run, items: { ...h.items, [st.itemId]: st } };
+    roundHostRef.current = next;
+    setRoundHost(next);
+  };
+  const roundNext = () => {
+    const h = roundHostRef.current;
+    if (h) setRoundHost({ ...h, step: h.step + 1 });
+  };
+  /** The learner leaves mid-round (§1.6, m19): after a non-clean counted take → failed; before any take → Later. */
+  const roundLeave = () => {
+    const h = roundHostRef.current;
+    if (!h) return;
+    const out = runLeave(h.run);
+    if (out.write) writeRound(h.run.cand.course, h.run.cand.area, out.write);
+    if (out.deferred) addLater({ course: h.run.cand.course, area: h.run.cand.area, at: Date.now() });
+    setRoundHost(null);
+    h.back();
+  };
+  const roundDone = () => {
+    const h = roundHostRef.current;
+    setRoundHost(null);
+    h?.then();
+  };
+  /** §1.5 rule 7: Check now (the Skill map) through the same gate; false = "Ready next session" (nothing starts). */
+  const checkNowArea = (area: string): boolean => {
+    const r = checkNow(roundWorld(), area);
+    if (r.kind !== 'round') return false;
+    openRoundHost(r.cand, 'check-now', () => undefined);
+    return true;
+  };
+  // §1.5 rule 1: Licks and Encore open with the round (its brief over the screen just entered); an assignment's lick is the
+  // teacher's (rule 5: never before it), the challenges gallery and transcription are games; a section switch inside
+  // Licks is no new start
+  const roundPrevRoute = useRef(route);
+  useEffect(() => {
+    const prev = roundPrevRoute.current;
+    roundPrevRoute.current = route;
+    if (route !== 'licks' || prev === 'licks') return;
+    const sec = licksSectionOf(location.hash);
+    const m: RoundModule = lickOpen.current?.wayIn === 'teacher' ? 'assignment' : sec === 'challenges' ? 'game' : sec === 'transcribe' ? 'game' : sec === 'mine' ? 'encore' : 'licks';
+    roundFirst(m, () => undefined);
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** §1.5 rule 3: the module end screens' row (only when the deferred area had no take this session). */
+  const roundEndRowApi = {
+    row: () => {
+      try {
+        return roundHost ? null : endRowOf(roundWorld());
+      } catch {
+        return null;
+      }
+    },
+    start: (area: string) => {
+      const cand = endRowRound(roundWorld(), area);
+      if (cand) openRoundHost(cand, 'end-row', () => undefined);
+    },
+  };
+  /** The round's end line for Sight-reading / By ear: what each key measured against the target and what next (the
+   *  row's last fresh round, FreshRound.tsx); other kinds keep the end card's own line. */
+  const roundEndLine = (): ReactNode => {
+    const h = roundHost;
+    if (!h || h.run.phase !== 'done' || h.run.cand.kind !== 'fresh-items') return undefined;
+    const c = h.run.cand;
+    try {
+      const row = courseView(c.course, { ...sourcesOf(progress), now: Date.now() }).areas.find((a) => a.area === c.area);
+      return <RoundResultLine last={row?.roundLast} tier={c.t} promoted={h.run.status === 'passed'} retryIn={row?.round?.retryIn ?? null} lang={s.uiLang} />;
+    } catch {
+      return undefined;
+    }
   };
   const drillQueue = useMemo(
-    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || drillFrom.current === 'readround' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
+    () => (route === 'drills' && (drillFrom.current === 'chart' || drillFrom.current === 'keys' || drillFrom.current === 'diary' || drillFrom.current === 'depth' || drillFrom.current === 'assign' || drillFrom.current === 'taste' || drillFrom.current === 'repertoire' || drillFrom.current === 'improv' || drillFrom.current === 'styletaste' || (drillFrom.current === 'path' && chartQueue.current) || drillFrom.current === 'check' || (drillFrom.current === 'workout' && chartQueue.current)) ? chartQueue.current ?? undefined : route === 'drills' && (drillFrom.current === 'path' || drillFrom.current === 'workout') && settings && progress ? hubTodayDrills({ ...drillSettingsOf(settings), bassTuning: bassTuningOf(settings), drumMic: drumMicOf(settings.drumKit) }, progress.drillItems ?? {}, drillStartOf(progress, settings), settings.customDrills ?? []).map((x) => x.drill) : undefined),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, drillsNonce],
   );
@@ -3427,14 +3581,6 @@ export function App() {
           if (r2 && !r2.finished && r2.blocks[r2.at]?.id === lb.id) saveRun({ ...nextBlock(r2), between: lb.id });
         }
       }
-    }
-    if (from === 'readround') {
-      // SPEC-SIGHT-READING-LADDER §3.4 the promotion round: its takes are salted round takes (practice/freshRound.ts); the
-      // row is written, then the Skill map's row says what the round measured against the target, and what next
-      const done = run ? writeRunRow(run, takes, clean) : null;
-      if (done) void done.then(setProgress);
-      setBadgeHold(true);
-      return openSkillArea(peekAnyReadRound()?.area ?? 'reading');
     }
     if (from === 'repertoire') {
       // A repertoire item practiced as drills: one result for the item (score = clean takes / takes), with the course;
@@ -3791,6 +3937,7 @@ export function App() {
   // BUILD-PLAN phase 2: a window up to 180 minutes (SPEC-DAILY-WORKOUT §4).
   // SPEC-PRACTICE-SESSION §7: the daily practice setting (30 by default) replaced the intake's 5 / 10 / 20.
   const baseMinutes = Math.max(5, Math.min(180, dailyMinutesOf(s) + nudge));
+  baseMinutesRef.current = baseMinutes;
   // SPEC-PATH-TODAY-PRACTICE §5.1: the open class assignments, today's share (spread until the due date by default).
   // 0.151.2: the teacher block serves only what is still open — the class list marks lessons alone done, so a passed
   // drill / topic / chart assignment (the student's own list) drops out, and with none left the block goes and its
@@ -3871,7 +4018,11 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
+          // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
+          const c = planBlockRound({ ...roundWorld(course.id), claimed });
+          return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
+        } });
         // owner 2026-12-11: an accepted coach tilt is this week's one reason line (the change and its measured fact)
         if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: da.tilt ? daTiltLine(da.tilt) : null, da };
       } catch (e) {
@@ -4823,6 +4974,24 @@ export function App() {
   /** Open the block in progress (the run screen's Go, Next now, +2 min). */
   const openBlock = (wrun: WorkoutRun) => {
     const b = wrun.blocks[wrun.at];
+    // SKILLS-FIX §1.4 (K7): the round block — composed now through the same gate; nothing to serve hands over to the next
+    if (b && b.target.kind === 'round') {
+      const area = b.target.area;
+      const onward = () => {
+        const nr = nextBlock(wrunRef.current ?? wrun);
+        saveRun(nr);
+        if (nr.finished) go('workoutrun');
+        else openBlock(nr);
+      };
+      let cand: RoundCand | null = null;
+      try {
+        cand = planBlockRound(roundWorld((wrun.course ?? wCourse) as CourseId), area);
+      } catch (e) {
+        console.warn('round block', e);
+      }
+      if (!cand) return onward();
+      return openRoundHost(cand, 'workout', onward, null, () => go('workoutrun'), b.id);
+    }
     // SPEC-PRACTICE-SESSION §3.3 / §12: the warm-up and the target blocks — each a coach run as long as the block,
     // credited with the active time played (startLive)
     if (b && (b.target.kind === 'rubato' || b.target.kind === 'key' || b.target.kind === 'rung' || b.target.kind === 'item' || b.target.kind === 'family') && runTargetBlock(b)) return;
@@ -5288,6 +5457,7 @@ export function App() {
     <MiniGateContext.Provider value={gate}>
     <RefresherContext.Provider value={openRefresher}>
     <TheoryHelpContext.Provider value={theoryApi}>
+    <RoundEndRowContext.Provider value={roundEndRowApi}>
     <div className={`app ${isTab ? 'has-tabs' : ''} ${withSide ? 'with-side' : ''}`}>
       {withSide && <CommandPalette lang={s.uiLang} onPick={onPalette} />}
       {SIMULATED && <div className="sim-banner">{t.simulated}</div>}
@@ -5295,6 +5465,34 @@ export function App() {
             <WhatsNewButton t={t} lang={s.uiLang} unseen={news.length > 0} onSeen={() => updateSettings({ seenVersion: APP_VERSION })} />
             <MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />
           </>} />}
+      {roundHost && (
+        <RoundHostView
+          host={roundHost}
+          lang={s.uiLang}
+          drills={(step: RoundTakeStep, d: Drill) => (
+            <Drills
+              key={`round-${roundHost.run.rid ?? ''}-${roundHost.step}`}
+              starts={startsNow()}
+              lang={s.uiLang}
+              settings={s}
+              onSettings={updateSettings}
+              items={{ ...(progress.drillItems ?? {}), ...roundHost.items }}
+              onDiag={diagOp}
+              onTake={(st, evs, xp, m) => (roundCredit(st), take(st, evs, xp, m, true))}
+              onBack={roundLeave}
+              queue={[d]}
+              onQueueDone={() => undefined}
+              round={step}
+            />
+          )}
+          onStart={roundStartTap}
+          onLater={roundLaterTap}
+          onTook={roundTook}
+          onNext={roundNext}
+          onDone={roundDone}
+          endLine={roundEndLine()}
+        />
+      )}
       {opener && (
         <Opener
           key={opener.spec.kind === 'course' ? `c:${opener.spec.course}` : `u:${opener.spec.unitId}`}
@@ -5688,7 +5886,7 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} onImprovRound={openImprovCheck} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onCheckNow={checkNowArea} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
@@ -6396,7 +6594,7 @@ export function App() {
         <ChordBuilder lang={s.uiLang} settings={s} course={s.activeCourse === 'guitar' ? 'guitar' : 'keys'} onBack={() => go(toolFrom.current)} onResult={(r) => void store.recordGame2('cadence-builder', r.score, undefined, r.detail, { src: 'tool' }).then(setProgress)} />
       )}
       {route === 'metronome' && <Metronome lang={s.uiLang} settings={s} onChange={updateSettings} onBack={() => go(toolFrom.current)} />}
-      {badgeCard && !coachQuiet && badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: badgeHold }) && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
+      {badgeCard && !coachQuiet && badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: roundOn }) && <BadgeCard badge={badgeCard.badge} also={badgeCard.also} lang={s.uiLang} onDone={() => setBadgeCard(null)} />}
       {route === 'drills' && (
         <Drills
           starts={startsNow()}
@@ -6487,13 +6685,14 @@ export function App() {
             go('arcade');
           }}
           onVoice={s.noSing ? undefined : () => (setVocalWarmup(false), go('vocal'))}
+          roundGate={(m, start, o) => roundFirst(m, start, o)}
           queue={drillQueue}
           queueKey={drillFrom.current === 'workout' ? blockQueueKey.current : null}
           onQueueDone={(takes, clean) => {
             const { run, step } = detach();
             drillQueueDone(run, step, takes, clean);
           }}
-          atTarget={drillFrom.current === 'check' || drillFrom.current === 'readround'}
+          atTarget={drillFrom.current === 'check'}
           startTest={drillFrom.current === 'test'}
           onTestDone={() => {
             // TV §4.2 step 5: the test's row is written by onTestEnd (its unmount); practice takes after it (none here:
@@ -6970,6 +7169,7 @@ export function App() {
       </p>
     )}
     {courseSheet && <CourseSheet mine={courseCtx.mine} active={courseCtx.active} lang={s.uiLang} onPick={pickCourse} onClose={() => setCourseSheet(false)} />}
+    </RoundEndRowContext.Provider>
     </TheoryHelpContext.Provider>
     </RefresherContext.Provider>
     </MiniGateContext.Provider>
