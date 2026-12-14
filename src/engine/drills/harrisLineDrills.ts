@@ -518,7 +518,7 @@ export function genHarrisLine(s0: DrillSpec): Drill {
   return { ...d, ...(it.chart ? { chart: it.chart } : {}), ...(s.kind === 'hl-feel6' ? { drums: { groove: 'swing' } } : {}) };
 }
 
-/** The progression the comping items run over: the jazz blues (12 bars). */
+/** The progression the comping items run over: the jazz blues, slow change (no quick change, no ii–V in bar 4; 12 bars). */
 /** The comping loop (one screen): ii–V–I–VI7. */
 const COMP_LOOP: [number, '6' | '7' | 'm7' | '°7'][] = [[2, 'm7'], [7, '7'], [0, '6'], [9, '7']];
 const COMP_BLUES: [number, '6' | '7' | 'm7' | '°7'][] = [[0, '7'], [5, '7'], [0, '7'], [0, '7'], [5, '7'], [6, '°7'], [0, '7'], [9, '7'], [2, 'm7'], [7, '7'], [0, '7'], [7, '7']];
@@ -554,7 +554,7 @@ function pianoComp(s: DrillSpec, op: number): Drill {
   const sp: DrillSpec = { ...s, hands: s.kind === 'hl-ands' ? 'R' : 'RL', swing: true };
   const ttl =
     s.kind === 'hl-ands'
-      ? t(`Hit only the "ands": the 3rd of each chord, blues in ${kn}`, `רק על ה"וְ": הטרצה של כל אקורד, בלוז ב־${kn}`)
+      ? t(`Hit only the "ands": the 3rd of each chord, jazz blues (slow change) in ${kn}`, `רק על ה"וְ": הטרצה של כל אקורד, בלוז ג׳אז (חילוף איטי) ב־${kn}`)
       : op === 1
         ? t(`Upbeat comping, ii–V–I–VI in ${kn}: a shell on the "and" of 1 and of 4`, `ליווי על הקצב החלש, ii–V–I–VI ב־${kn}: מעטפת על ה"וְ" של 1 ושל 4`)
         : t(`Upbeat comping, ii–V–I–VI in ${kn}: a shell on the "and" of 2 and of 4`, `ליווי על הקצב החלש, ii–V–I–VI ב־${kn}: מעטפת על ה"וְ" של 2 ושל 4`);

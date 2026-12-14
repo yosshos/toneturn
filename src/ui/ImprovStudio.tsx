@@ -15,7 +15,6 @@ import { midi } from '../speech/midi';
 import { piano } from './services';
 import { holdTake } from './activity';
 import { ChallengeList } from './ImprovRules';
-import { STANDARD_CHANGES } from '../engine/standards';
 import { ListenOriginal } from './ListenOriginal';
 import { keepChartTake } from './recKeep';
 import type { MyChart, VocabCtx } from './Charts';
@@ -50,6 +49,7 @@ import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type Rb
 import type { ModeStats } from '../engine/rotation';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN } from '../engine/drills/timeline';
+import { STANDARDS, standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
 type Mode = 'scales' | 'rules' | 'phrasing' | 'vary' | 'trade' | 'useit';
@@ -606,9 +606,9 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                 ))}
               </optgroup>
               <optgroup label={tx.standards}>
-                {STANDARD_CHANGES.map((s) => (
+                {STANDARDS.map((s) => (
                   <option key={s.id} value={`std:${s.id}`}>
-                    {s.name} — {s.part[lang]}
+                    {s.title.en} — {s.part[lang]}
                   </option>
                 ))}
               </optgroup>
@@ -638,8 +638,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                 if (c) return onOpenChart(c);
               }
               if (kind === 'std') {
-                const s = STANDARD_CHANGES.find((x) => x.id === key) ?? STANDARD_CHANGES[0];
-                return onOpenChart({ id, title: `${s.name} — ${s.part[lang]}`, text: s.text, style: s.style, bpm: s.bpm, std: s.id });
+                const s = standardById(key) ?? STANDARDS[0];
+                return onOpenChart({ id, title: `${s.title.en} — ${s.part[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id });
               }
               const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
               onOpenChart({ id, title: L.title[lang], text: L.text, style: L.style, bpm: L.bpm, rules: L.rules, level: L.id });
@@ -660,8 +660,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
                 if (c) return onOpenChart({ ...c, rules: ch.rules });
               }
               if (kind === 'std') {
-                const s = STANDARD_CHANGES.find((x) => x.id === key) ?? STANDARD_CHANGES[0];
-                return onOpenChart({ id, title: `${s.name} — ${ch.title[lang]}`, text: s.text, style: s.style, bpm: s.bpm, rules: ch.rules, std: s.id });
+                const s = standardById(key) ?? STANDARDS[0];
+                return onOpenChart({ id, title: `${s.title.en} — ${ch.title[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, rules: ch.rules, std: s.id });
               }
               const L = IMPROV_LEVELS.find((x) => String(x.n) === key) ?? IMPROV_LEVELS[0];
               onOpenChart({ id, title: `${L.title[lang]} — ${ch.title[lang]}`, text: L.text, style: L.style, bpm: L.bpm, rules: ch.rules, level: L.id });

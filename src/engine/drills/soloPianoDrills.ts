@@ -17,14 +17,15 @@
 //  k-impro Improvisation habits (C5 #1, #2; top-10 #9): drone improvisation, play one / rest one, play two / rest two,
 //          call and response between the hands — graded on phrase organisation (phraseOrg.ts, the MTNA rubric).
 //
-// Melodies: only the original heads of src/content/heads.ts (servedHeads). Chord charts of standards are not used here.
+// Melodies: only the source-tagged folk and PD tunes of src/content/heads.ts (servedHeads). A standard is a chord chart and
+// carries no melody; none is used here as a tune.
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { genHeadPiano, SERVED, decodeHead } from './headDrills';
 import { candidates, type VLChord } from './voiceLead';
-import { HEADS } from '../../content/heads';
+import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';
 import {
   bassNote,
@@ -177,7 +178,7 @@ const ttl = (what: T2, key: number, more?: T2): T2 => t(`${what.en}${more ? ` ·
 const PROG_T: Record<string, T2> = {
   loop: t('ii–V–I–VI', 'ii–V–I–VI'),
   iivi: t('ii–V–I', 'ii–V–I'),
-  blues: t('blues', 'בלוז'),
+  blues: t('jazz blues', 'בלוז ג׳אז'),
 };
 
 // ───────────────────────────── k-lh: the left hand for solo piano ─────────────────────────────
@@ -194,16 +195,17 @@ function heldVoicings(cs: TChord[], v: (c: TChord, i: number, prev: number[] | n
     return out;
   });
 }
-/** The first 8 bars of the original head "Corner Bench" (in the drill's key) as a chart. */
+/** The first 8 bars of the first served swing tune (in the drill's key) as a chart. */
+const firstTune = (): Head => HEADS[SERVED.find((i) => HEADS[i].feel === 'swing') ?? SERVED[0]];
 function cornerBench(key: number): { cs: TChord[]; chart: string[]; tonic: { key: number } } {
-  const hi = headIn(HEADS[0], key, 'piano');
+  const hi = headIn(firstTune(), key, 'piano');
   return { cs: headChords(hi, 0, 8), chart: hi.bars.slice(0, 8).map(pretty), tonic: hi.tonic };
 }
-/** A k-lh chart by option: 0 the loop (or ii–V–I), 1 the blues, 2 Corner Bench (A). */
+/** A k-lh chart by option: 0 the loop (or ii–V–I), 1 the blues, 2 the first tune's A (the folk tune that opens the head list). */
 function lhChart(op: number, key: number, iivi = false): { cs: TChord[]; chart: string[]; name: T2; tonic: { key: number } } {
   if (op === 2) {
     const cb = cornerBench(key);
-    return { ...cb, name: t(HEADS[0].title.en, HEADS[0].title.he) };
+    return { ...cb, name: t(firstTune().title.en, firstTune().title.he) };
   }
   const p = op === 1 ? BLUES : iivi ? IIVI : LOOP;
   const cs = tchords(p, key);
@@ -916,7 +918,7 @@ function genComp(s: DrillSpec): Drill {
   } else if (s.kind === 'cp-leadin') {
     const id: CompRhythmId = op === 0 ? 'leadin3' : 'leadin4';
     for (const h of compHits(cs, bars, id)) n.add(h.beat, h.dur, 'L', V.get(h.chord)!);
-    more = op === 0 ? t('on the "and" of 3', 'על ה"וְ" של 3') : op === 1 ? t('on 4', 'על 4') : t('on 4, blues', 'על 4, בלוז');
+    more = op === 0 ? t('on the "and" of 3', 'על ה"וְ" של 3') : op === 1 ? t('on 4', 'על 4') : t('on 4, jazz blues', 'על 4, בלוז ג׳אז');
   } else if (free) {
     // the model (one way that keeps the rules): a different pattern each bar, an anticipation into each new chord
     const pats = [[0, 1.5], [0.5, 2], [1, 3], [2, 3.5], [0, 2.5], [1.5, 3]];
@@ -1061,10 +1063,12 @@ export const LH_ROWS: Row[] = [
   { kind: 'lh-scomp', ops: [0, 1, 2, 3, 4], rating: 1580, tempo: [80, 150] },
   { kind: 'lh-shuttle', ops: [0, 1], rating: 1620, tempo: [60, 120] },
 ];
-/** Heads by feel: the swing originals and the ballad (Quiet Hours). */
+/** Heads by feel: the swing tunes and the ballad (Hard Times). */
 const SWING = SERVED.filter((i) => HEADS[i].feel === 'swing');
 const BALLAD = SERVED.filter((i) => HEADS[i].feel === 'ballad');
-/** One original head carries each step, then a second (C2): head A phrase 1, head B phrase 1. */
+/** The minor tune of the So What row; with none served (a library without a minor tune) the first swing tune stands in. */
+const MINOR = SERVED.find((i) => HEADS[i].home.minor) ?? SWING[0];
+/** One tune carries each step, then a second (C2): head A phrase 1, head B phrase 1. */
 const two = (heads: number[], k = 0): number[] => [heads[k % heads.length] * 16, heads[(k + 1) % heads.length] * 16];
 const ballads = (): number[] => [BALLAD[0] * 16, BALLAD[0] * 16 + 1];
 export const TEX_ROWS: Row[] = [
@@ -1079,7 +1083,7 @@ export const TEX_ROWS: Row[] = [
   { kind: 'tx-drape', ops: [SWING[0] * 16], rating: 1500, tempo: [60, 120], items: [['tx-melodic', SWING[1] * 16]] },
   { kind: 'tx-closed', ops: two(SWING, 1), rating: 1510, tempo: [60, 112] },
   { kind: 'tx-drop2', ops: two(SWING, 0), rating: 1560, tempo: [60, 112] },
-  { kind: 'tx-sowhat', ops: [SERVED.find((i) => HEADS[i].home.minor)! * 16, SERVED.find((i) => HEADS[i].home.minor)! * 16 + 1], rating: 1600, tempo: [60, 112] },
+  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1600, tempo: [60, 112] },
   { kind: 'tx-stride', ops: two(SWING, 1), rating: 1620, tempo: [66, 132] },
   { kind: 'tx-shared', ops: [BALLAD[0] * 16, SWING[0] * 16], rating: 1650, tempo: [48, 72] },
   { kind: 'tx-stop', ops: ballads(), rating: 1680, tempo: [56, 56] },

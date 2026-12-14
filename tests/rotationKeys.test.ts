@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseChart, parseChord } from '../src/engine/charts';
 import { spansOfChart } from '../src/engine/ruleCards';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { classifyNotes, harmonyOf, menuFor, MENUS, type HarmonySpan } from '../src/engine/rotation';
 import { buildRotationSheet, keyOfChart, rotationMeter, tonicOfChart } from '../src/engine/rotationSheet';
 import { markSameNoteSeen, rotationCharts, sameNoteSeen } from '../src/ui/ScaleRotation';
+import { standardById, chartText } from '../src/engine/standardsLib';
 
-const std = (id: string) => STANDARD_CHANGES.find((s) => s.id === id)!.text;
+const std = (id: string) => chartText(standardById(id)!);
 const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 const harm = (text: string) => {
   const p = parseChart(text);

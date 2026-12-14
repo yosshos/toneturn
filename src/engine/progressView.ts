@@ -19,7 +19,7 @@
 // Technique sub-areas, high-water null).
 
 import { areasOf, keepStoredPass, LEVEL_HOME, primaryArea, rankAreaOf, type AreaDef } from './areaMap';
-import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
+import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
@@ -57,11 +57,15 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, joinChecks, slowChecks, slowItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
+import { AXIS_INFO, materialOf, plainOfExpr, withExpr } from './drills/expr';
+import { notesPerBeat } from './drills/analyze';
+import { SUB_AREA } from './subAreas';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
-export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean }): AxisRankCore {
-  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null });
+export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean; conditions?: AxisCondition[]; tierChecks?: TierChecks }): AxisRankCore {
+  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null, ...(o.conditions ? { conditions: o.conditions } : {}), ...(o.tierChecks ? { tierChecks: o.tierChecks } : {}) });
 }
 
 /** What subCore reads: the area's exercises and pass records (as courseAreas builds them), plus placement. */
@@ -71,12 +75,14 @@ export interface SubLearnerData {
   placedTier?: number | null;
   courseTop?: number;
   started?: boolean;
+  /** SPEC-LEVELS-BY-COMBINATION R3 / R4: the sub-area's `combo` / `slow` conditions (levelReq.ts comboChecks). */
+  checksOf?: (sub: PianoSubId) => { conditions?: AxisCondition[]; tierChecks?: TierChecks };
 }
 
 /** A piano sub-area's Stage A core (PIANO-SUBAREAS §6, SPEC-PRACTICE-BY-SUBAREA B0). */
 export function subCore(d: SubLearnerData, sub: PianoSubId): AxisRankCore {
   const inSub = (id: string) => pianoSubOf(id) === sub;
-  return subAreaCore(d.exercises, d.passes, inSub, { placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? d.passes.some((p) => inSub(p.exerciseId)) });
+  return subAreaCore(d.exercises, d.passes, inSub, { placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? d.passes.some((p) => inSub(p.exerciseId)), ...(d.checksOf?.(sub) ?? {}) });
 }
 
 /** The learner's level in a piano sub-area (null = none yet). */
@@ -298,6 +304,18 @@ function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
   return ITEM_HOME.get(st.itemId) ?? null;
 }
 
+/** SPEC-LEVELS-BY-COMBINATION R1: the base a combination item (`:x-` id) varies — the plain drill's level, its content
+ *  tier, its notes per beat, target and material (memoised by the plain id: catalogue content never changes). */
+const COMBO_BASE = new Map<string, ReturnType<BaseResolver>>();
+export const comboBaseOf: BaseResolver = (plainId, st) => {
+  if (COMBO_BASE.has(plainId)) return COMBO_BASE.get(plainId)!;
+  const home = itemHome({ ...st, itemId: plainId });
+  const tier = home ? contentTier(home.levelId) : null;
+  const b = home && tier !== null && countsTowardLevels(tier) ? { levelId: home.levelId, family: String(st.family), tier, npb: notesPerBeat(home.drill), targetBpm: itemTargetBpm(home.drill), mat: materialOf(home.drill), ...(pianoSubOf(home.levelId) ? { sub: pianoSubOf(home.levelId)! } : {}) } : null;
+  COMBO_BASE.set(plainId, b);
+  return b;
+};
+
 /** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6); on Technique also every
  *  nps rung above a scale / arpeggio row's home tier, its own exercise `<levelId>#r<t>` at tier t (§3.3). */
 export function instrumentExercises(course: CourseId, axis: AreaDef): AxisExercise[] {
@@ -372,6 +390,23 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const drillAxes = areasOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
+  // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8)
+  let cells: CellRecord[] | null = null;
+  const cellsOf = (area: string): AxisPass[] =>
+    (cells ??= comboCells(items, comboBaseOf, { skipSub: (s) => SUB_AREA[s].area === 'touch' && !!src.micOnly }))
+      .filter((c) => SUB_AREA[c.sub].area === area)
+      .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
+  // R3: the learner's combination items, read once. Only a course with the Touch area (the expression axes' home) serves
+  // combinations in v1; elsewhere none is offerable, so the condition is waived there (the spec's waiver rule)
+  let combos: ComboItem[] | null = null;
+  const comboEv = { combos: () => (combos ??= comboItemsOf(items, comboBaseOf, src.now ?? Date.now())), mic: !!src.micOnly };
+  const lbc = areasOf(course).some((a) => a.id === 'touch');
+  // R4: the slow records (Time: Pulse from Level 3, Subdivision from Level 4), waived while no slow take is served
+  let slows: SlowItem[] | null = null;
+  const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
+  const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
+  const techChecks = (sub: string) => (lbc && TECH_SUB_SCOPE[sub] ? comboChecks({ kind: 'material', subs: new Set(TECH_SUB_SCOPE[sub]) }, comboEv) : {});
+  const subChecks = (sub: PianoSubId) => (lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {});
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
@@ -379,7 +414,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (subLv) return subLv;
     const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs);
     const passes = coursePassesOf();
-    subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes }, s.id).rank : null]));
+    subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
@@ -413,6 +448,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // SPEC-SKILLS-FIX §3.1 rule 4–5: the studio's block takes, through the fresh pass test, as transfer-weighted `blk:`
     // records in the same pass list the stage passes are in (one rank function; never alone a tier)
     if (axis.id === 'improv') passes.push(...blockPasses(course, src.improv?.improvLog(course) ?? []));
+    // SPEC-LEVELS-BY-COMBINATION R1: a met Touch or Time value of a clean combination take, as a cell record at its tier
+    passes.push(...cellsOf(axis.id));
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
     if (isTech) {
       const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));
@@ -435,9 +472,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId));
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
-    const exs = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
+    const exs0 = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
     // stored records written under the tempo tier are re-tiered by their exercise's content tier (ids never change)
-    const exTier = new Map(exs.map((e) => [e.id, e.tier]));
+    const exTier = new Map(exs0.map((e) => [e.id, e.tier]));
     const retiered = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
     // owner 2026-12-12 per-hand tracking: a stored record written before the hand field takes the hand of the item that
     // passed it (practice/passHand.ts tagPassHands); the session write then stores it tagged
@@ -450,6 +487,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }
     const storedPasses = tagPassHands(retiered, passes, playedHands);
     const all = mergePassRecords(storedPasses, passes);
+    // R1 / M20: in Touch and Time the variant supply is content — each cell unit is an exercise at its record's tier
+    const cellEx = all.filter((p) => p.exerciseId.startsWith(CELL_PREFIX)).map((p): AxisExercise => ({ id: p.exerciseId, available: true, tier: p.tier, keys: 0 }));
+    const exs = cellEx.length ? [...exs0, ...cellEx] : exs0;
     // what the session write stores: the derived records and the old ones tagged now (at their stored tier)
     const retagged = storedPasses === retiered ? [] : storedRaw.flatMap((p, i) => (storedPasses[i] !== retiered[i] && storedPasses[i].hand ? [{ ...p, hand: storedPasses[i].hand }] : []));
     const persistPasses = retagged.length ? mergePassRecords(retagged, passes) : passes;
@@ -473,7 +513,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       // §3.3 each sub-area ranked on its own; Technique = the 2nd-best sub-area (techniqueRank)
       const subCores = subs.map((sub) => {
         const inSub = (id: string) => subOf(id) === sub;
-        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started }), sp: all.filter((p) => inSub(p.exerciseId)) };
+        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started, ...techChecks(sub) }), sp: all.filter((p) => inSub(p.exerciseId)) };
       });
       ready = techniqueCore(subCores, hw, top, started);
       // §3.3 the round takes ≥ 1 from each of the two highest sub-areas (the second is the one holding the rank)
@@ -482,7 +522,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         const ats = subCores.map((c) => readyAtOf(c.sp, t)).filter((x): x is number => x !== null).sort((a, b) => a - b);
         return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
       };
-    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW });
+    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based sub-area that takes part (practice/keyState.ts, the one gate; courses without key sets pass through)
     const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf() }) : null;
@@ -523,11 +563,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         const served = g.countsNow || g.serveTier !== undefined;
         const kind = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute });
         const exIds = new Set(exs.map((e) => e.id));
-        const keyOk = gated ? (c: RoundPoolCand) => roundKeyOk(c.exerciseId, t, c.key) : () => true;
+        const keyOk = gated ? (c: RoundPoolCand) => c.exerciseId.startsWith(CELL_PREFIX) || roundKeyOk(c.exerciseId, t, c.key) : () => true;
+        // R6: a Touch or Time round also draws the learner's mastered combination items whose cell holds the tier
+        const scope = lbc && (axis.id === 'touch' || axis.id === 'time') ? AREA_COMBO_SCOPE[axis.id] : null;
+        const comboCands = scope && served && kind === 'cold-takes' ? roundComboCands(comboEv.combos(), items, all, t, scope.subs) : [];
         roundOf = {
           ...g,
           readyAt: readyAt(t),
-          ...(served && kind === 'cold-takes' ? { pool: { cands: roundPoolCands(played, all, t, (id) => exIds.has(id)).filter(keyOk), keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
+          ...(served && kind === 'cold-takes' ? { pool: { cands: [...roundPoolCands(played, all, t, (id) => exIds.has(id) && !id.startsWith(CELL_PREFIX)), ...comboCands].filter(keyOk), keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
           ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
         };
       }
@@ -762,6 +805,32 @@ const BAND_FROM = 2;
  * key, else the level's first drill in that key — and its round tempo (`itemTargetBpm`; a rung's `rungBpm`). `last` = that
  * key's last take, `exLast` = the exercise's last take in any key. Transfer and pool records are no exercise to serve.
  */
+/**
+ * SPEC-LEVELS-BY-COMBINATION R6: the combination candidates of a Touch or Time round at t — each mastered combination item
+ * (VL §5.4) holding a value of the area whose cell record (R1: comboTier) is at ≥ t, served as its combination drill
+ * (withExpr, its own item id; its clean is conjunctive, R7) with the cell as the round's exercise. One candidate an item.
+ */
+export function roundComboCands(combos: readonly ComboItem[], items: Record<string, ItemState | undefined>, passes: readonly AxisPass[], t: number, subs: ReadonlySet<PianoSubId>): RoundPoolCand[] {
+  const cell = new Map<string, number>();
+  for (const p of passes) if (p.exerciseId.startsWith(CELL_PREFIX)) cell.set(p.exerciseId, Math.max(cell.get(p.exerciseId) ?? -1, p.tier));
+  const out: RoundPoolCand[] = [];
+  for (const ci of combos) {
+    if (!comboMastered(ci)) continue;
+    // the base's own drill (an item of another area: a scale under a Touch value)
+    const plain = plainOfExpr(ci.id);
+    const st0 = items[plain] ?? items[ci.id];
+    const base = st0 ? itemHome({ ...st0, itemId: plain }) : null;
+    if (!base) continue;
+    const v = ci.combo.find((x) => subs.has(AXIS_INFO[x.axis].sub) && (cell.get(cellId(x, ci.base.family)) ?? -1) >= t);
+    if (!v) continue;
+    const drill = withExpr(base.drill, ci.combo);
+    if (!drill) continue;
+    const st = items[ci.id];
+    const k = base.drill.tonic ? base.drill.tonic.key : base.drill.spec.key;
+    out.push({ exerciseId: cellId(v, ci.base.family), tier: cell.get(cellId(v, ci.base.family))!, key: ((k % 12) + 12) % 12, last: st?.last ? Date.parse(st.last) : null, levelId: base.levelId, family: base.drill.spec.family, drill, bpm: itemTargetBpm(base.drill), exLast: null, bandCapable: false });
+  }
+  return out;
+}
 function roundPoolCands(played: readonly { st: ItemState; levelId: string; drill: Drill; tier: number }[], passes: readonly AxisPass[], t: number, isExercise: (id: string) => boolean): RoundPoolCand[] {
   const mod = (k: number) => ((k % 12) + 12) % 12;
   const keyOfD = (d: Drill) => mod(d.tonic ? d.tonic.key : d.spec.key);

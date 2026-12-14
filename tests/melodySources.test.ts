@@ -1,30 +1,60 @@
-// Every content item that carries a melody has a source tag: pd (public domain, publication year <= 1930 and a source),
-// owner-allowed-2026-11-27 (the songbook's 7 originals and the voice course's practice melodies, one vocal element each),
-// pending-owner (the 5 heads, a CLOSED ledger awaiting an owner question), pattern (generated from the chords, not a
-// tune) or user-upload. No other app-written melody may appear. Owner rules: no Claude-composed demos, backing tracks
-// or AI band; public domain under US law.
+// One uniform tune schema (owner decision 2026-12-14, memory standards-chords-only). A STANDARD is form + changes + style +
+// tempo and NEVER carries a melody. A melody field is allowed only with a source: pd (US publication 1930 or earlier, with
+// a source), owner-allowed-2026-11-27 (the songbook's 7 originals and the voice course's practice melodies, one vocal
+// element each) or user-upload (never stored in the repo). pattern = generated from the chords, not a tune. No other
+// app-written melody may appear: no Claude-composed demos, backing tracks or AI band; public domain under US law.
 import { describe, expect, it } from 'vitest';
-import { HEADS } from '../src/content/heads';
+import { HEADS, headById, isStandard, servedHeads } from '../src/content/heads';
 import { SONGBOOK } from '../src/content/songbook';
+import { REAL_TUNES } from '../src/content/realMusic';
 import { VOICE_SONGS } from '../src/content/voiceSongs';
 import { levelDrills } from '../src/engine/drills/plan';
 import { catalog } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 
-const PENDING_OWNER = ['corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours'];
 const ALLOWED = 'owner-allowed-2026-11-27';
 
 describe('melody sources', () => {
-  it('every head with a melody is pd (<= 1930, a source), a pattern, or on the closed pending-owner ledger', () => {
-    const pending = HEADS.filter((h) => h.melody && h.licence.kind === 'original');
-    expect(pending.map((h) => h.id)).toEqual(PENDING_OWNER);
-    for (const h of pending) expect(h.licence.kind === 'original' && h.licence.tag, h.id).toBe('pending-owner');
+  it('a standard (chord chart) never carries a melody; a head with a melody carries a pd source published 1930 or earlier', () => {
     for (const h of HEADS) {
-      if (h.licence.kind !== 'pd-worldwide') continue;
-      expect(h.licence.composers.length, h.id).toBeGreaterThan(0);
-      expect(h.licence.published, h.id).toBeLessThanOrEqual(1930);
-      expect(h.licence.source.length, h.id).toBeGreaterThan(5);
+      const l = h.licence;
+      expect(['pd-worldwide', 'pd-folk', 'chart-only'], h.id).toContain(l.kind);
+      if (l.kind === 'chart-only') {
+        expect(h.melody, `${h.id}: a standard never carries a melody`).toBeUndefined();
+        expect(isStandard(h), h.id).toBe(true);
+        expect(l.basis.length, h.id).toBeGreaterThan(5);
+        if (l.pd) expect(l.pd.published, h.id).toBeLessThanOrEqual(1930);
+        continue;
+      }
+      expect(h.melody, `${h.id}: a melody-less tune is a standard`).toBeTruthy();
+      expect(l.published, h.id).toBeLessThanOrEqual(1930);
+      expect(l.source.length, h.id).toBeGreaterThan(5);
+      if (l.kind === 'pd-worldwide') expect(l.composers.length, h.id).toBeGreaterThan(0);
+      else expect(l.credit.length, h.id).toBeGreaterThan(0);
     }
+    expect(HEADS.map((h) => h.id).filter((x) => /pending-owner/.test(JSON.stringify(HEADS.find((h) => h.id === x)))), 'no pending-owner ledger').toEqual([]);
+  });
+  it('every standard looks the same: a form whose sections add up to its chart, a style, a tempo, changes', () => {
+    const standards = HEADS.filter(isStandard);
+    expect(standards.length).toBeGreaterThanOrEqual(9);
+    for (const h of standards) {
+      expect(Object.keys(h).sort(), h.id).toEqual(['bpm', 'chords', 'feel', 'form', 'home', 'id', 'licence', 'sections', 'title']);
+      expect(h.sections.reduce((a, x) => a + x.bars, 0), h.id).toBe(h.chords.split('|').length);
+    }
+  });
+  it('the library: a tune carries a melody only from a source-tagged head or a songbook tune; a standard is chords only', () => {
+    for (const t of REAL_TUNES) {
+      const h = headById(t.id);
+      if (h && isStandard(h)) expect(t.melody, `${t.id}: a standard never carries a melody`).toBeUndefined();
+      if (!t.melody) continue;
+      expect(t.rights.kind, t.id).toBe('pd-composition');
+      if (t.melody.from === 'head') expect(headById(t.melody.id)?.melody, t.id).toBeTruthy();
+      else expect(SONGBOOK.find((s) => s.id === t.melody!.id && !s.pattern), t.id).toBeTruthy();
+    }
+  });
+  it('the exercises serve a melody only from a tune with a source', () => {
+    for (const h of servedHeads()) expect(isStandard(h), h.id).toBe(false);
+    expect(servedHeads().length).toBeGreaterThanOrEqual(7);
   });
   it('songbook and voice songs: pd ones carry a credit, app-written ones carry the owner-allowed tag, nothing else', () => {
     for (const s of SONGBOOK) {

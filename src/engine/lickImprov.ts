@@ -6,8 +6,8 @@ import { parseChart, type ChartStyle } from './charts';
 import { lickBandStyle, lickChart, lickTempos, type Lick } from './licks';
 import { spansOfChart } from './ruleCards';
 import { lickFits } from './vocab';
-import { STANDARD_CHANGES } from './standards';
 import type { RuleSet } from './improvRules';
+import { STANDARDS, chartText } from './standardsLib';
 
 /** The rules of a chart opened for today's lick. */
 export const TODAYS_LICK_RULES: RuleSet = { note: null, interval: null, rhythm: null, shape: null, vocab: 'todays-lick', extra: null };
@@ -24,13 +24,13 @@ export function lickImprovChart(l: Lick, key: number): { text: string; style: Ch
 /** Standards whose changes carry the lick's progression: the bars where it fits (1-based) and the key it is in there. */
 export function lickInRepertoire(l: Lick, max = 4): { id: string; name: string; part: { en: string; he: string }; bars: number[]; key: number }[] {
   const out: { id: string; name: string; part: { en: string; he: string }; bars: number[]; key: number }[] = [];
-  for (const s of STANDARD_CHANGES) {
+  for (const s of STANDARDS) {
     if (s.style === 'waltz') continue;
-    const p = parseChart(s.text, 4);
+    const p = parseChart(chartText(s), 4);
     if (p.errors.length || !p.chords.length) continue;
     const fits = lickFits(l, spansOfChart(p, 4, p.bars));
     if (!fits.length) continue;
-    out.push({ id: s.id, name: s.name, part: s.part, bars: [...new Set(fits.map((f) => Math.floor(f.at / 4 + 1e-6) + 1))], key: fits[0].key });
+    out.push({ id: s.id, name: s.title.en, part: s.part, bars: [...new Set(fits.map((f) => Math.floor(f.at / 4 + 1e-6) + 1))], key: fits[0].key });
     if (out.length >= max) break;
   }
   return out;

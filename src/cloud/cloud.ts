@@ -6,6 +6,7 @@ import { withoutDeviceSettings, type LessonResult, type Progress, type Settings 
 import { mergeResults, pendingUploads, rebuildProgress, serverItems, serverSessionId, uploadableBy, withLocalIds } from '../storage/sync';
 import { deviceOwner } from '../storage/resultsDirty';
 import { currentResults, PROGRESS_CUTOFF } from '../storage/freshStart';
+import { clearBadgeQueues } from '../storage/badgeEvidence';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -93,6 +94,8 @@ export async function verifyEmailCode(email: string, code: string) {
 export const SIGN_OUT_SCOPE = 'local' as const;
 export async function signOut() {
   await supabase()?.auth.signOut({ scope: SIGN_OUT_SCOPE });
+  // SPEC-BADGES §12.6: the device's card queue is the signed-in learner's; it goes with the session
+  clearBadgeQueues();
 }
 
 /** AUDIT-5: the result's measured time and note have columns once migration 20261202000000_toneturn_practice_time

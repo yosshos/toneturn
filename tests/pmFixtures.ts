@@ -34,7 +34,18 @@ export function passItems(fam: string, lvN: number, keys: number, played = false
 /** Every drill of the level (every key, every hand). */
 const ALL = 999;
 const COLD = (i: number, m: number) => ({ i, at: `2026-11-22T10:0${m}:00Z` });
+/** SPEC-LEVELS-BY-COMBINATION R3: from Level 4 a sub-area needs one mastered combination — the first drill of a level
+ *  with one value (`:x-<short>-<value>`), clean at the base's target in 2 sessions. */
+export function comboItem(fam: string, lvN: number, suffix = ':x-artic-staccato'): Record<string, ItemState> {
+  const d = levelDrills(familyById(fam as FamilyId)!.levels[lvN], DEFAULT_DRILL_SETTINGS.keyOrder)[0];
+  const t = itemTargetBpm(d);
+  const id = `${d.itemId}${suffix}`;
+  const h = ['2026-11-19T10:00:00Z', '2026-11-20T10:00:00Z'].map((at) => ({ at, bpm: t, cv: 0 }));
+  return { [id]: { itemId: id, family: d.spec.family, key: d.spec.key, hands: d.spec.hands, takes: 4, cleanBpm: t, goalBpm: t, targetBpm: t, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, last: h[1].at, history: h, passLog: h.map(({ at, bpm }) => ({ at, bpm })) } as unknown as ItemState };
+}
 export const PIANO_ITEMS: Record<string, ItemState> = {
+  // the arpeggio passes sit at Levels 4–6: R3's mastered combination keeps Arpeggios at Level 4
+  ...comboItem('arpeggios', 6),
   ...passItems('scales', 3, ALL, false, COLD(0, 0)),
   ...passItems('scales', 4, ALL),
   ...passItems('scales', 5, ALL),

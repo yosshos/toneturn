@@ -10,10 +10,13 @@ import { NO_SOCIAL } from '../src/engine/badgeTypes';
 import { DEFAULT_SETTINGS, emptyProgress, type Progress } from '../src/storage/progress';
 import type { ItemState } from '../src/engine/drills/types';
 import type { CourseId } from '../src/engine/courses';
+import { factParts, remainsText } from '../src/engine/badgeText';
+import { setPieceStyles } from '../src/engine/badgeCatalog';
+import { STAGE_FAMILY } from '../src/engine/improv/stageLadder';
 
 const root = join(__dirname, '..');
 const src = (p: string) => readFileSync(join(root, p), 'utf8');
-const BADGE_FILES = ['src/engine/badgeCatalog.ts', 'src/engine/badgeEngine.ts', 'src/engine/badgeCtx.ts', 'src/engine/badgeTypes.ts', 'src/engine/badgeText.ts', 'src/engine/badgeFacts.ts', 'src/engine/badgeMigrate.ts', 'src/ui/BadgeShelf.tsx', 'src/ui/BadgeShelfBits.tsx', 'src/ui/BadgeDisc.tsx', 'src/ui/BadgeCard.tsx', 'src/ui/BadgeRecords.tsx'];
+const BADGE_FILES = ['src/engine/badgeCatalog.ts', 'src/engine/badgeEngine.ts', 'src/engine/badgeCtx.ts', 'src/engine/badgeTypes.ts', 'src/engine/badgeText.ts', 'src/engine/badgeFacts.ts', 'src/engine/badgeMigrate.ts', 'src/ui/BadgeShelf.tsx', 'src/ui/BadgeShelfBits.tsx', 'src/ui/BadgeDisc.tsx', 'src/ui/BadgeCard.tsx', 'src/ui/BadgeRecords.tsx', 'src/engine/badgeMoment.ts', 'src/engine/drills/axisNames.ts'];
 const COURSES: CourseId[] = ['ear', 'keys', 'guitar', 'bass', 'drums', 'voice'];
 const texts = () => [...BADGE_DEFS.flatMap((d) => [d.name === 'composed' ? '' : d.name.en, d.name === 'composed' ? '' : d.name.he, d.fact.en, d.fact.he])].filter(Boolean);
 
@@ -102,6 +105,8 @@ describe('B7 hidden, B8 no XP', () => {
 });
 
 describe('B11 every tier reachable', () => {
+  /** The one owner-set exception (O6, 2026-12-14): D11 Expression Range keeps 3 · 5 · 8 · 10 over 10 axes. */
+  const O6_EXCEPTION = 'D11';
   const UNBOUNDED = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'S01', 'S03', 'S04', 'S05', 'E06', 'D04', 'R03', 'E01:ear', 'B01:ear', 'E02:keys']);
   it('every tiered def declares type and supply; count tiers ≤ 0.6 × supply; ordinals within the maximum', () => {
     for (const d of BADGE_DEFS_70) {
@@ -116,7 +121,10 @@ describe('B11 every tier reachable', () => {
           expect(UNBOUNDED.has(d.id) || UNBOUNDED.has(`${d.id}:${c}`), `${d.id}:${c} unbounded`).toBe(true);
           continue;
         }
-        if (d.type === 'count') {
+        if (d.id === O6_EXCEPTION) {
+          // §12.7: D11 is checked by strict reachability (every tier within the 10 axes), not by the 0.6 rule
+          for (const t of tiers) expect(t, `${d.id}:${c}`).toBeLessThanOrEqual(sup);
+        } else if (d.type === 'count') {
           expect(sup, `${d.id}:${c}`).toBeLessThanOrEqual(DRILL_ROW_CAP + 39);
           for (const t of tiers) expect(t, `${d.id}:${c}`).toBeLessThanOrEqual(0.6 * sup);
         } else if (d.lowerBetter) expect(Math.min(...tiers), d.id).toBeGreaterThanOrEqual(sup);
@@ -148,5 +156,37 @@ describe('budget', () => {
     const t0 = performance.now();
     for (let k = 0; k < 5; k++) evaluateBadges({ ...p }, DEFAULT_SETTINGS, NO_SOCIAL, new Date());
     expect((performance.now() - t0) / 5).toBeLessThan(60); // CI-tolerant bound; the spec's 15 ms is the device target
+  });
+});
+
+describe('v14 renders (§12.3): B1 / B2 / B9 on the new facts, no isolate holds a list', () => {
+  const at = (d: number) => new Date(Date.UTC(2026, 11, d, 10)).toISOString();
+  const rec = (id: string, d: number, bpm = 60): ItemState => ({ itemId: id, family: id.split(':')[0], key: 0, hands: 'RL', cleanBpm: bpm, goalBpm: bpm, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0 }, takes: 1, last: at(d), history: [{ at: at(d), bpm, cv: 0 }], firstClean: { at: at(d), bpm } }) as ItemState;
+  it('every v14 badge renders in both languages without "x / y", emoji or a list inside one isolate', () => {
+    setPieceStyles(() => 'classical');
+    const items = [
+      rec('scales:scale:0:RL:o2:x-artic-staccato:x-lshape-cresc-p', 2),
+      rec('scales:scale:0:RL:o2:x-artic-staccato:x-lshape-cresc-p:x-swing-triplet', 3),
+      rec('scales:scale:0:RL:o2:x-artic-staccato:x-lshape-cresc-p:x-ped-legato:x-swing-triplet', 4),
+      rec(`${STAGE_FAMILY}:blues:0:RL:con-steps:con-density:x-click-24`, 5),
+      rec('scales:scale:0:RL:o2:x-slow-40', 6, 40),
+      rec('pv:bach-minuet#A:x-acc-every-4:x-swing-triplet', 7),
+    ];
+    const p = { ...emptyProgress(), drillItems: Object.fromEntries(items.map((i) => [i.itemId, i])) };
+    const ev = evaluateBadges(p, { ...DEFAULT_SETTINGS, activeCourse: 'keys' }, NO_SOCIAL, new Date('2026-12-20T12:00:00Z'));
+    const v14 = ev.earned.filter((e) => ['D09', 'D10', 'D11', 'F22', 'F23', 'F24', 'F25'].includes(e.def.id));
+    expect(new Set(v14.map((e) => e.def.id))).toEqual(new Set(['D09', 'D10', 'D11', 'F22', 'F23', 'F24', 'F25']));
+    for (const e of v14)
+      for (const lang of ['en', 'he'] as const) {
+        const parts = factParts(e.def, e.fact, lang);
+        const text = parts.map((x) => x.s).join('');
+        expect(text, e.key).not.toMatch(/\d+\s*\/\s*\d+/);
+        expect(/\p{Extended_Pictographic}/u.test(text), e.key).toBe(false);
+        expect(text, e.key).not.toMatch(/\b(bronze|silver|gold)\b/i);
+        if (lang === 'he') expect(text, e.key).not.toContain('דרגה');
+        for (const x of parts) if (x.t !== 'text') expect(x.s, `${e.key} ${x.s}`).not.toMatch(/,| \+ | · /);
+      }
+    for (const n of ev.next) for (const lang of ['en', 'he'] as const) expect(remainsText(n.remains, lang)).not.toMatch(/\d+\s*\/\s*\d+/);
+    setPieceStyles(() => undefined);
   });
 });

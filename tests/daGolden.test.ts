@@ -24,6 +24,9 @@
 // Re-recorded 2026-12-12 with the B3 regression fixes (later rungs and the spine open at the sub-area gate, mode views at
 // their own min, the style block keeps a level free of the ii–V–I wait, the week-shortage cut): only the keys block's
 // .target.cells moved (351 cells, 115 lengths), 100 of 1,270 cases, all `gen` on keys; no guitar / bass case moved.
+// Re-recorded 2026-12-14 for SPEC-LEVELS-BY-COMBINATION R3 (from Level 4 an area needs one mastered combination): the
+// advanced keys learner holds no combination item, so its Level 4+ areas wait and its target rungs move: 27 of 1,270
+// cases, all `adv` on keys (jazz, classical); no other learner or course moved.
 // Re-recorded 2026-12-14 for improvisation in By key (267f7179e: the improvisation stage rungs left the key matrix's OFF switch,
 // so the improv axis now has offered cells): 239 of the non-advanced keys cases (new / tested / gen) moved. 172 of them: the
 // improv block is now the stage rung's cell first (kind 'rung', k-istage-1, axis improv), the studio after it with fewer

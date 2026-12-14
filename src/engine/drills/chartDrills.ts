@@ -11,13 +11,13 @@
 //        "set:<id>" a built-in practice chart that is not a cadence (CHART_SETS, with its own home key)
 
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type ChartStyle } from '../charts';
-import { STANDARD_CHANGES } from '../standards';
 import { autoScale } from '../improvRules';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
 import { motion as planMotion, planAll } from './voicePlan';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
+import { standardById, chartText } from '../standardsLib';
 
 export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
@@ -183,11 +183,11 @@ export function chartRef(ref: string): ChartRef | null {
     return l ? { text: l.text, title: l.title, bpm: l.bpm, style: l.style } : null;
   }
   if (k === 'std') {
-    const s = STANDARD_CHANGES.find((x) => x.id === id);
+    const s = standardById(id);
     // a technique drill on a long form takes its first section (the whole tune is for improvising)
-    const bars = s ? s.text.split('|') : [];
-    const text = bars.length > 16 ? bars.slice(0, 8).join('|') : s?.text;
-    return s && text ? { text, title: { en: `${s.name} (${s.part.en})`, he: `${s.name} (${s.part.he})` }, bpm: s.bpm, style: s.style } : null;
+    const bars = s ? chartText(s).split('|') : [];
+    const text = bars.length > 16 ? bars.slice(0, 8).join('|') : (s ? chartText(s) : undefined);
+    return s && text ? { text, title: { en: `${s.title.en} (${s.part.en})`, he: `${s.title.en} (${s.part.he})` }, bpm: s.bpm, style: s.style } : null;
   }
   if (k === 'tpl') {
     const t = CHART_TEMPLATES.find((x) => x.id === id);

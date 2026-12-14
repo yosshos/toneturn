@@ -4,13 +4,13 @@
 //   lines (uptempo / bebop odd options, rhythm-solo: moved to the spec key) · guitar comping "comp-std" and chord-scale
 //   lines "chord-scale" (written key + spec key).
 import { referenceOf, type RecKey, type StandardRef } from '../../content/references';
-import { STANDARD_CHANGES } from '../standards';
 import { BASS_STD } from './bass';
 import { STD_SOLO } from './bassNiche';
 import { JAZZ_STANDARDS, decodeGuitarStd } from './guitarJazz';
 import { CORE2_STANDARDS } from './guitarCore2';
 import type { DrillSpec } from './types';
 import { familyPrefixIs } from '../registry/owner';
+import { standardById } from '../standardsLib';
 
 type SpecLike = Pick<DrillSpec, 'family' | 'kind' | 'option'>;
 const at = <T,>(xs: T[], i: number): T | undefined => (xs.length ? xs[((i % xs.length) + xs.length) % xs.length] : undefined);
@@ -31,7 +31,7 @@ function resolve(s: SpecLike): { id: string; mode: KeyMode } | null {
     if (s.kind === 'rhythm-solo' || ((s.kind === 'uptempo' || s.kind === 'bebop') && op % 2)) return { id: 'rhythm-a', mode: 'abs' };
   }
   if (fam === 'g-jazz' && s.kind === 'comp-std') {
-    const ids = JAZZ_STANDARDS.filter((id) => STANDARD_CHANGES.some((x) => x.id === id));
+    const ids = JAZZ_STANDARDS.filter((id) => (standardById(id) !== undefined));
     const id = at(ids, Math.floor(op / 2));
     return id ? { id, mode: 'shift' } : null;
   }

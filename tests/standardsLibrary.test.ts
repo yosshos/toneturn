@@ -1,0 +1,211 @@
+// SPEC-STANDARDS-LIBRARY v1.1 section 6.1: the standards library's guards. Each test reads the module's constants; the
+// only frozen lists are the 45 first-library ids (T1) and the legacy ratchet (T10), which may only shrink.
+import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseChart } from '../src/engine/charts';
+import { moved, standardHome, transposeTextIn } from '../src/engine/stdKey';
+import { STANDARDS, STANDARD_RECORDS, chartText, isStudyForm, standardById } from '../src/engine/standardsLib';
+import { tuneLevelOf } from '../src/engine/standardsLib/level';
+import { tuneIsRequired, tuneKeyOrder, tuneKeyTarget } from '../src/engine/standardsLib/keys';
+import { keySet } from '../src/engine/practice/keySets';
+import { CANON } from '../src/content/standards/canon';
+import { FEEDS } from '../src/content/standards/feeds';
+import { REFERENCES, NO_REFERENCE } from '../src/content/references';
+import { STAGES } from '../src/engine/improv/stageLadder';
+import { scanFeeds } from '../scripts/standardsFeeds';
+
+/** The 45 ids of the first library (the old STANDARD_CHANGES). They sit inside stored item ids and never change. */
+const FIRST_LIBRARY = [
+  'blues-f', 'blues-bb', 'blues-basic', 'minor-blues', 'bird-blues', 'blues-waltz', 'rhythm-full', 'rhythm-a', 'rhythm-bridge', 'autumn', 'fly', 'a-train',
+  'satin', 'attya', 'tune-up', 'never-another', 'miss-jones', 'stella', 'misty', 'valentine', 'ballad-ii-v', 'blue-bossa', 'ipanema', 'song-father', 'minor-bossa',
+  'so-what', 'cantaloupe', 'maiden', 'chameleon', 'dorian-vamp', 'solar', 'ladybird', 'two-five-keys', 'minor-two-five-keys', 'giant', 'turnarounds-f', 'backdoor-g',
+  'sec-dominants-c', 'modal-a', 'giant-slow', 'fast-aaba-cycle', 'bebop-form', 'coltrane-subs', 'ballad-cliche', 'ballad-backcycle',
+];
+/** The records still `legacy` (T10): this list may only shrink; a new record is never legacy. B3 empties it. */
+const LEGACY_IDS = new Set(FIRST_LIBRARY.filter((id) => !isStudyId(id)));
+function isStudyId(id: string): boolean {
+  return ['chameleon', 'dorian-vamp', 'minor-bossa', 'modal-a', 'ballad-ii-v', 'ballad-cliche', 'ballad-backcycle', 'turnarounds-f', 'backdoor-g', 'sec-dominants-c', 'two-five-keys', 'minor-two-five-keys', 'fast-aaba-cycle', 'bebop-form', 'coltrane-subs'].includes(id);
+}
+const walk = (dir: string, out: string[] = []): string[] => {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (/\.tsx?$/.test(n)) out.push(p);
+  }
+  return out;
+};
+
+describe('standards library: ids and parsing (T1-T3)', () => {
+  it('T1 the first library has 45 entries and every id still resolves, in the old order first', () => {
+    expect(FIRST_LIBRARY.length).toBe(45);
+    for (const id of FIRST_LIBRARY) expect(standardById(id), id).toBeDefined();
+    expect(STANDARDS.slice(0, 45).map((e) => e.id)).toEqual(FIRST_LIBRARY);
+    expect(new Set(STANDARDS.map((e) => e.id)).size).toBe(STANDARDS.length);
+  });
+  it('T1 every std:<id> named in src resolves (stored item ids keep working)', () => {
+    const bad: string[] = [];
+    for (const f of walk('src')) {
+      if (f.replace(/\\/g, '/').startsWith('src/content/standards/')) continue;
+      for (const m of readFileSync(f, 'utf8').matchAll(/(?:chart~|b-std:|b-walk:|[\s'"`(])std:([a-z][a-z0-9-]*)/g)) {
+        const id = m[1];
+        if (!standardById(id) && !/^(lv|tpl)/.test(id) && id !== 'id') bad.push(`${f}: std:${id}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+  it('T2 every chart parses with no error, in its meter', () => {
+    for (const e of STANDARDS) expect(parseChart(chartText(e), e.meter).errors, e.id).toEqual([]);
+  });
+  it('T3 the sections in `order` add up to form.bars; labels exist and are used; waltz <=> meter 3', () => {
+    for (const e of STANDARDS) {
+      const text = chartText(e);
+      expect(parseChart(text, e.meter).bars, e.id).toBe(e.form.bars);
+      const own = 'viewOf' in e && e.viewOf && !e.sections.length ? standardById(e.viewOf)! : e;
+      const labels = new Set(own.sections.map((s) => s.label));
+      for (const l of e.order) expect(labels.has(l), `${e.id} order ${l}`).toBe(true);
+      if (own === e) for (const l of labels) expect(e.order.includes(l), `${e.id} section ${l} used`).toBe(true);
+      expect(e.style === 'waltz', e.id).toBe(e.meter === 3);
+    }
+  });
+});
+
+describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
+  it('T4 a verified record has 2 sources from 2 families, neither a community chart; every source is dated and cited', () => {
+    for (const r of STANDARD_RECORDS) {
+      for (const s of r.sources) {
+        expect(s.checked, r.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(s.cite.length, r.id).toBeGreaterThan(3);
+      }
+      if (r.status === 'verified') {
+        expect(r.sources.length, r.id).toBeGreaterThanOrEqual(2);
+        expect(new Set(r.sources.map((s) => s.family)).size, r.id).toBeGreaterThanOrEqual(2);
+        expect(r.sources.some((s) => s.family === 'community-chart'), `${r.id} community`).toBe(false);
+        expect(r.verifiedBy && r.verifiedOn, r.id).toBeTruthy();
+      }
+    }
+  });
+  it('T5 no melody: no melody-like key at any depth, none declared in schema.ts, and no bar holds a run of melody-like chords', () => {
+    const KEYS = ['melody', 'notes', 'head', 'lyrics', 'pitches'];
+    const hits: string[] = [];
+    const scan = (o: unknown, path: string) => {
+      if (Array.isArray(o)) o.forEach((x, i) => scan(x, `${path}[${i}]`));
+      else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (KEYS.includes(k)) hits.push(`${path}.${k}`); scan(v, `${path}.${k}`); }
+    };
+    for (const e of STANDARDS) scan(e, e.id);
+    expect(hits).toEqual([]);
+    const schema = readFileSync('src/content/standards/schema.ts', 'utf8');
+    for (const k of KEYS) expect(new RegExp(`^\\s*${k}\\??\\s*:`, 'm').test(schema), `schema declares ${k}`).toBe(false);
+    for (const e of STANDARDS) {
+      const p = parseChart(chartText(e), e.meter);
+      const per = new Map<number, number>();
+      for (const c of p.chords) per.set(c.bar, (per.get(c.bar) ?? 0) + 1);
+      const busy = new Set('busyBars' in e ? e.busyBars ?? [] : []);
+      for (const [bar, n] of per) if (n > 2) expect(busy.has(bar), `${e.id} bar ${bar + 1} holds ${n} chords`).toBe(true);
+      // a run of 4+ chord events that are all plain triads a step apart is a tune, not changes
+      let run = 0;
+      p.chords.forEach((c, i) => {
+        const triad = c.iv.length === 3 && c.iv.join() === '0,4,7';
+        const step = i > 0 && Math.abs(((c.root - p.chords[i - 1].root + 18) % 12) - 6) === 4 || (i > 0 && [1, 2, 10, 11].includes(((c.root - p.chords[i - 1].root) % 12 + 12) % 12));
+        run = triad && (i === 0 || step) ? run + 1 : triad ? 1 : 0;
+        expect(run, `${e.id} a run of plain triads a step apart at chord ${i + 1}`).toBeLessThan(4);
+      });
+    }
+  });
+  it('T10 the legacy ratchet: only the first library may be legacy, and the list only shrinks', () => {
+    const legacy = STANDARD_RECORDS.filter((r) => r.status === 'legacy').map((r) => r.id);
+    for (const id of legacy) expect(LEGACY_IDS.has(id), `${id} is a new legacy record`).toBe(true);
+    for (const r of STANDARD_RECORDS) if (!LEGACY_IDS.has(r.id)) expect(r.status, r.id).not.toBe('legacy');
+    expect(legacy.length).toBeLessThanOrEqual(LEGACY_IDS.size);
+  });
+});
+
+describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)', () => {
+  it('T6 every entry moves into all 12 keys: it parses and no key spells a double accidental', () => {
+    for (const e of STANDARDS) {
+      const text = chartText(e);
+      for (let k = 0; k < 12; k++) {
+        const t = transposeTextIn(text, k, moved(standardHome(e.id), k));
+        expect(parseChart(t, e.meter).errors, `${e.id} +${k}`).toEqual([]);
+        expect(/[A-G](##|bb)/.test(t), `${e.id} +${k} double accidental`).toBe(false);
+      }
+    }
+  });
+  const PARTIAL = new Set(CANON.filter((c) => c.status === 'partial').map((c) => c.id));
+  it('T7 level: the rule agrees within 1, a view reads its parent, nothing is above 8 or above a stage that names it', () => {
+    for (const e of STANDARDS) {
+      expect(e.level, e.id).toBeGreaterThanOrEqual(0);
+      expect(e.level, e.id).toBeLessThanOrEqual(8);
+      if (isStudyForm(e) || PARTIAL.has(e.id)) continue;
+      if (e.viewOf) expect(e.level, e.id).toBe(standardById(e.viewOf)!.level);
+      if (e.levelBasis === 'rule') expect(Math.abs(tuneLevelOf(e) - e.level), `${e.id} rule ${tuneLevelOf(e)} vs ${e.level}`).toBeLessThanOrEqual(1);
+    }
+    for (const st of STAGES) {
+      if (st.form.kind !== 'std') continue;
+      for (const id of st.form.ids) expect(standardById(id)!.level, `${id} at rung ${st.code} (level ${st.level})`).toBeLessThanOrEqual(st.level);
+    }
+  });
+  it('T8 blues: a blues record names its variant and is 12 bars', () => {
+    for (const r of STANDARD_RECORDS) if (r.form.name === 'blues') {
+      expect(r.form.blues, r.id).toBeDefined();
+      expect(r.form.bars, r.id).toBe(12);
+    }
+  });
+  it('T9 feeds equals the files that name each record (the same scan the generator runs)', () => {
+    const scan = scanFeeds(process.cwd(), STANDARDS.map((e) => e.id));
+    for (const e of STANDARDS) {
+      expect(e.feeds, `${e.id} (run npm run standards-check -- --feeds)`).toEqual(FEEDS[e.id]);
+      expect(FEEDS[e.id], `${e.id} (run npm run standards-check -- --feeds)`).toEqual(scan[e.id]);
+    }
+  });
+  it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
+    expect(CANON.length).toBe(80);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(20);
+    expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(54);
+    for (const c of CANON) {
+      const r = standardById(c.id);
+      if (c.status === 'missing') expect(r, c.id).toBeUndefined();
+      else {
+        expect(r, c.id).toBeDefined();
+        expect(r!.level, c.id).toBe(c.level);
+      }
+    }
+  });
+  it('references: every tune and form with a reference names its key from its record; every entry has a reference or is a practice form', () => {
+    for (const e of STANDARDS) {
+      const has = !!REFERENCES[e.id];
+      expect(has !== (e.id in NO_REFERENCE), e.id).toBe(true);
+      if (has) {
+        expect(REFERENCES[e.id].appKey.pc, e.id).toBe(e.home.key);
+        expect(!!REFERENCES[e.id].appKey.minor, e.id).toBe(e.home.minor);
+      }
+      if (!isStudyForm(e)) expect(e.listen === null, e.id).toBe(!has);
+    }
+  });
+});
+
+describe('standards library: keys come from the shared engine (spec 3.0)', () => {
+  it('no key is the original by privilege: the keys of a tune are the open keys of its mode at the level, whatever its home', () => {
+    const major = standardById('satin')!; // home C
+    const major2 = standardById('tune-up')!; // home D
+    for (let L = 0; L <= 8; L++) for (const sub of ['comping', 'lines', 'lefthand'] as const) {
+      expect(tuneKeyOrder(major, sub, L), `${sub} L${L}`).toEqual(tuneKeyOrder(major2, sub, L));
+      expect(tuneKeyOrder(major, sub, L).map((k) => k.pc)).toEqual(keySet(sub, L, 'major'));
+      expect(tuneKeyTarget(major, sub, L).map((k) => k.pc)).toEqual(keySet(sub, L, 'major'));
+    }
+  });
+  it('a minor tune is not required where the level opens no minor key (comping L0-L3), and is required once it does', () => {
+    const minor = standardById('autumn')!;
+    for (let L = 0; L <= 8; L++) {
+      const open = keySet('comping', L, 'minor').length > 0;
+      expect(tuneIsRequired(minor, 'comping', L), `L${L}`).toBe(open);
+      expect(tuneKeyOrder(minor, 'comping', L).every((k) => k.minor)).toBe(true);
+    }
+    expect(tuneIsRequired(minor, 'comping', 0)).toBe(false);
+  });
+  it('the library adds no required key: requiredKeys reads the key tables only', () => {
+    const src = readFileSync('src/engine/practice/keyState.ts', 'utf8');
+    expect(/standardsLib|content\/standards/.test(src)).toBe(false);
+  });
+});

@@ -34,6 +34,13 @@
 .bdg-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .bdg-tile { flex-direction: column; text-align: center; gap: 6px; padding: 6px 2px; }
 .bdg-tile-name { font-size: 0.8125rem; line-height: 1.25; overflow-wrap: break-word; }
+.bdg-tile-sub { margin-block-start: -4px; font-size: 0.75rem; line-height: 1.2; color: var(--ink-dim); overflow-wrap: break-word; }
+.bdg-legend { margin: 0; line-height: 1.6; }
+.bdg-legend > span { vertical-align: middle; }
+.bdg-key-dot { display: inline-block; margin-inline-end: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--st-tonal-ink); }
+.bdg-key-gap { display: inline-block; width: 10px; }
+.bdg-key-pips { display: inline-flex; gap: 3px; margin-inline-end: 2px; }
+.bdg-key-pips .bdg-pip { width: 7px; height: 7px; }
 
 .bdg-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .bdg-empty p { margin: 0; color: var(--ink-dim); }

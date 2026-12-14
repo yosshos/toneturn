@@ -20,6 +20,7 @@
 import type { StyleFocus } from './styleFocus';
 import type { StyleId } from './styles';
 import { stageNumsOf } from './improv/stageLadder';
+import { AXIS_INFO, type ExprAxis } from './drills/expr';
 
 /** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
 export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
@@ -192,6 +193,8 @@ export const familySubs = (family: string): PianoSubId[] => Object.keys(ROWS.fin
 /** A step's sub-area. Accepts a level id, a rung exercise `<levelId>#r<t>` or a transfer record `xfer:<family>:<tier>`
  *  (its family's sub-area when the family sits in one; else undefined, never a guess). */
 export function subOf(id: string): PianoSubId | undefined {
+  // SPEC-LEVELS-BY-COMBINATION R1: a Touch or Time cell record (`cell:<axis>:<value>:<family>`) counts in its axis's sub-area
+  if (id.startsWith('cell:')) return AXIS_INFO[id.slice(5).split(':')[0] as ExprAxis]?.sub;
   if (id.startsWith('xfer:')) {
     const subs = familySubs(id.slice(5).split(':')[0]);
     return subs.length === 1 ? subs[0] : undefined;

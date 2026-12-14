@@ -34,6 +34,8 @@ scripts/.measure-piece-balance.mjs
 scripts/.measure-piece-balance.log
 scripts/.library-check.mjs
 scripts/.library-check.log
+scripts/.standards-check.mjs
+scripts/.standards-check.log
 scripts/voice/.inventory.mjs
 scripts/voice/.inventory.log
 scripts/voice/.lines.json

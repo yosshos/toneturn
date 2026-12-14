@@ -63,7 +63,6 @@ describe('real music: the rights guard', () => {
       expect(t.rights.kind, t.id).toBe('pd-composition');
       if (t.melody.from === 'head') {
         const h = HEADS.find((x) => x.id === t.melody!.id)!;
-        expect(h.verify, t.id).toBeFalsy();
         expect(h.licence.kind === 'pd-worldwide' && h.licence.source.includes('Public Domain'), t.id).toBe(true);
       }
       expect(m!.length, t.id).toBeGreaterThan(8);

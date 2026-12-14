@@ -429,6 +429,8 @@ export const plainOfExpr = (id: string): string => {
   return i < 0 ? id : id.slice(0, i);
 };
 export const isExprId = (id: string): boolean => id.includes(':x-');
+/** The one axis-name table (axisNames.ts) and the 10 counted expression axes (SPEC-BADGES §12.1). */
+export { AXIS_NAME, EXPRESSION_AXES } from './axisNames';
 
 /** The ids of the old layers (the dynamics lens `:lens-<lens>`, the swing feel `:feel-swing`), one map to their values
  *  in this table: a stored item keeps its takes under the new id (drillMerge.mergeItems renames on the way in). */

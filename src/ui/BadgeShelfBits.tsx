@@ -6,15 +6,16 @@ import type { BadgeDef, BadgeEval, EarnedBadge } from '../engine/badgeTypes';
 import { instCourse, type FactSeg } from '../engine/badgeText';
 import type { CourseId } from '../engine/courses';
 
-/** The fact line's segments: names in `data-name` spans, numbers in LTR islands. */
+/** The fact line's segments: names in `data-name` isolates, numbers in LTR islands. */
 export function FactLine({ parts }: { parts: FactSeg[] }) {
   return (
     <>
       {parts.map((p, i) =>
         p.t === 'name' ? (
-          <span key={i} data-name="">
+          // each name its own isolate (an English name inside a Hebrew line keeps the line's order; never a list)
+          <bdi key={i} data-name="">
             {p.s}
-          </span>
+          </bdi>
         ) : p.t === 'num' ? (
           <bdi key={i} dir="ltr">
             {p.s}

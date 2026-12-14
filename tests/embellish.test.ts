@@ -5,7 +5,7 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import { embellish, keyScale, pivotOf } from '../src/engine/embellish';
 import { headIn } from '../src/engine/heads';
-import { decodeHead, embPlan, SERVED } from '../src/engine/drills/headDrills';
+import { decodeHead, embPlan, embellishable, SERVED } from '../src/engine/drills/headDrills';
 import { HEADS } from '../src/content/heads';
 import { parseChart } from '../src/engine/charts';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
@@ -24,11 +24,16 @@ describe('embellish.ts', () => {
     expect(pc(p[0])).toBe(7);
     expect(p.slice(1).every((x, i) => x < p[0] && (i === 0 || x > p[i]))).toBe(true);
   });
+  it('every kind has at least four tunes to embellish', () => {
+    for (const k of ['em-appr', 'em-encl', 'em-pivot']) expect(SERVED.filter((i) => embellishable(i, k)).length, k).toBeGreaterThanOrEqual(4);
+  });
   it('every served head in 12 keys: the melody notes keep pitch and onset; approaches a half step below; enclosures above then below', () => {
     for (const i of SERVED)
       for (let k = 0; k < 12; k++) {
         const hi = headIn(HEADS[i], k, 'piano');
         for (const kind of ['approach', 'enclose', 'pivot'] as const) {
+          // a dense tune of running eighths has no room for an enclosure: the drills leave it out of that level (embellishable)
+          if (!embellishable(i, { approach: 'em-appr', enclose: 'em-encl', pivot: 'em-pivot' }[kind])) continue;
           const e = embellish(hi.notes, hi.chords, kind, keyScale(hi.tonic.key, hi.tonic.minor));
           const mel = e.notes.filter((n) => n.role === 'melody');
           expect(mel.map((n) => `${n.pitch}@${n.beat}`)).toEqual(hi.notes.map((n) => `${n.pitch}@${n.beat}`));

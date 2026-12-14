@@ -55,7 +55,6 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   // Touch · dynamics / balance / articulation / pedal and Time · pulse / subdivision: the native steps, by level
   ['control-17', 0, 'D'],
   ['control-19', 0, 'D'],
-  ['control-2', 1, 'D'],
   ['control-20', 1, 'D'],
   ['control-3', 2, 'D'],
   ['control-5', 2, 'D'],
@@ -73,6 +72,8 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   ['k-rhythm-2', 4, 'D'],
   ['k-rhythm-5', 4, 'D'],
   ['control-1', 5, 'D'],
+  // SPEC-LEVELS-BY-COMBINATION R2: portato's grade is L5
+  ['control-2', 5, 'D'],
   ['control-4', 5, 'D'],
   ['control-16', 5, 'D'],
   ['control-9', 6, 'D'],

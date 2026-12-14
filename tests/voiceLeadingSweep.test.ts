@@ -214,7 +214,6 @@ const TAGS: Record<string, Tag> = {
   'k-harm:hm-close': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-shell': { outer: SHELL_OUTER },
   'k-harm:hm-shared': { leap: SHARED },
-  'k-tex:tx-shared': { leap: SHARED },
   'k-vl:vl-spread': { forms: 'the spread voicing (LH 1–7, RH from the 3rd up: 3–5–9 / 3–13–9): the 3rd at the bottom of the RH is the shape, so over roots by 5ths the new 3rd comes from a tritone away and one voice moves a 4th; the register stays continuous (checked)' },
   'k-harm:hm-peaks': { outer: BLOCK_OUTER },
   'k-harm:hm-drop2': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
@@ -313,6 +312,9 @@ const IIV_EXEMPT: Record<string, string> = {
 
 // ───────────────────────── what the sweep still finds ─────────────────────────
 const PENDING_LEAP: Record<string, string> = {
+  'k-tex:tx-repq': 'soloPianoDrills.ts — 1 take; e.g. k-tex-16#1 key 7: L 0:[43,57] -> 4:[36,47] (moves 10, could 2)',
+  'k-tex:tx-stop': 'soloPianoDrills.ts — 1 take; e.g. k-tex-15#1 key 7: L 0:[43,57] -> 4:[36,47] (moves 10, could 2)',
+  'k-tex:tx-shared': 'soloPianoDrills.ts — 1 take; e.g. k-tex-14#0 key 2: L 2:[38,45,52] -> 8:[38,52,54] (moves 7, could 3)',
   'b-ext:shell37': 'bass chord shells — 24 takes; e.g. b-ext-9#0 key 0: R 1.5:[38,48,53] -> 4:[31,41,47] (moves 7, could 2)',
   'g-bebop:v-time': 'guitar bebop — 36 takes; e.g. g-bebop-12#3 key 0: R 1.5:[50,60,65] -> 4:[43,53,59] (moves 7, could 2)',
   'g-brazil:gb-ant': 'latinStyles.ts (guitar) — 5 takes; e.g. g-brazil-6#0 key 5: R 6.5:[52,56,60] -> 7.5:[60,64,69] (moves 9, could 4)',
@@ -370,18 +372,11 @@ const PENDING_LEAP: Record<string, string> = {
   'g-theory:tp-pairs': 'guitar theory play — 59 takes; e.g. g-theory-5#0 key 0: R 0:[48,51,58] -> 4:[58,63,67] (moves 12, could 3)',
   'g-theory:tp-quartal': 'guitar theory play — 6 takes; e.g. g-theory-2#0 key 8: R 5.5:[56,61,66,71,75] -> 8:[46,51,56,61,65] (moves 10, could 2)',
   'g-tpair:gtp-shapes': 'tpairDrills.ts — 21 takes; e.g. g-tpair-1#0 key 2: R 3:[50,59,67] -> 4:[60,65,69] (moves 6, could 2)',
-  'g-tune:tn-rh3': 'headDrills.ts genTuneGuitar — 1 take; e.g. g-tune-9#1 key 0: R 38:[50,55,59,65] -> 40:[53,60,61,68] (moves 5, could 4)',
-  'g-tune:tn-rootless': 'headDrills.ts genTuneGuitar — 9 takes; e.g. g-tune-4#1 key 9: R 96:[54,61,64,69] -> 104:[51,56,59,64] (moves 5, could 2)',
   'g-tune:tn-shell': 'headDrills.ts genTuneGuitar — 57 takes; e.g. g-tune-3#0 key 0: R 70:[46,50,56] -> 72:[52,55,62] (moves 6, could 2)',
   'k-gig:gg-tune': 'gigDrills.ts — 22 takes; e.g. k-gig-10#0 key 2: L 62:[45,49,55] -> 112:[44,54,60] (moves 5, could 2) — each section is now led on its own (the head as k-tune’s); what is left is the LH coming back for the head out after the free chorus (50+ beats without a LH chord) and k-tune’s own head leaps',
   'k-sharm:hl-rl': "harmLadder.ts 'rl' — 71 takes; e.g. k-sharm-62#0 key 1: L 1:[48,51,53,56] -> 2:[54,58,61,65] (moves 9, could 6)",
   'k-sixdim:sd-form': "generate.ts genSixDim — 2 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH adds the root under the drop-2’s dropped voice, 8–16 beats apart: between them the LH plays the dropped voice as a stepwise line, so the measured jump is from one root dyad to the next, not a voice; to tag as the form, or to measure the LH line (sweep work)",
   'k-tex:tx-juggle': "soloPianoDrills.ts — 15 takes; e.g. k-tex-20#1 key 1: L 44:[39,46,49] -> 46:[44,48,54] (moves 5, could 4) — the shared-hands sections (Siskind’s candidates, the fewest hand leaps taken) and the melody-with-a-note-under section, where the melody leaps a 5th and the note under it follows; the shells alternate 7th / 10th (owner 2026-12-08)",
-  'k-tex:tx-repq': 'soloPianoDrills.ts — 1 take; e.g. k-tex-16#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
-  'k-tex:tx-stop': 'soloPianoDrills.ts — 1 take; e.g. k-tex-15#1 key 1: L 12:[39,46,49] -> 14:[44,48,54] (moves 5, could 4)',
-  'k-tune:tn-drop2': 'headDrills.ts genTunePiano — 1 take; e.g. k-tune-5#0 key 11: R 56:[51,54,59] -> 60:[54,57,64] (moves 5, could 2)',
-  'k-tune:tn-melcomp': 'headDrills.ts genTunePiano — 8 takes; e.g. k-tune-6#1 key 3: L 20:[48,52,58] -> 24:[41,56,63] (moves 5, could 2)',
-  'k-tune:tn-rhmel': 'headDrills.ts genTunePiano — 8 takes; e.g. k-tune-9#5 key 3: L 20:[42,52,58] -> 24:[41,56,63] (moves 5, could 2)',
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 8 takes; e.g. k-vl-7#1 key 0: L 4:[43,53] -> 8:[36,45] (moves 8, could 5)',
   'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 take; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
 };

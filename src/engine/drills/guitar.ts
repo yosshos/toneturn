@@ -25,7 +25,6 @@ import { bassFeelFamily, bassRiffFamily, generateBassRiffFeel } from './bassRiff
 import { generateGuitarEar } from './guitarEar';
 import { generateGuitarJazzStart } from './guitarJazzStart'; // AUDIT-7 #2: the guitarist's jazz entry over the blues
 import { compStdId, generateHarris, generateJazz2, generateTheoryGuitar, GUITAR_STD, guitarStdOption, guitarStdTempo } from './guitarJazz';
-import { isStraightStd } from '../standards';
 import { genGuitarHarrisLine, guitarHarrisLineFamily } from './harrisLineDrills'; // Barry Harris lines
 import { genGuitarColor, guitarColorFamily, guitarCtoneFamily } from './colorDrills'; // HARMONY-REHARM
 import { genTpairGuitar, guitarTpairFamily } from './tpairDrills'; // triad pairs, deep (2026-11-16)
@@ -47,6 +46,7 @@ import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZ
 import { realStrum } from './realChartDrills';
 import { familyPrefixIs, familyStoredAs } from '../registry/owner';
 import { MAJOR_KEY_NAMES } from '../keyNames';
+import { isStraightStd } from '../standardsLib';
 
 export type GuitarStyle = NonNullable<DrillSettings['guitarStyle']>;
 export type GuitarTechnique = NonNullable<ExpNote['technique']>;

@@ -8,7 +8,6 @@ import { generate, keysInOrder } from './drills/generate';
 import { itemPassIn } from './practice/passUnion';
 import { itemTargetBpm } from './drills/plan';
 import { offsetsInOrder, standardHome, type Home } from './stdKey';
-import { isStraightStd } from './standards';
 import { songDrill } from './drills/songDrills';
 import { BASS_STD, bassStandardSpec } from './drills/bass';
 import { STD_LADDER } from './drills/bassNiche2';
@@ -16,6 +15,7 @@ import { decodeGuitarStd, guitarStdOption, guitarStdTempo } from './drills/guita
 import { techQueue } from './ladderFacts';
 import { SONGBOOK } from '../content/songbook';
 import { BOUNDARY_DEFAULTS, courseStored, neckStored } from './registry/owner';
+import { isStraightStd } from './standardsLib';
 
 /** Does this way run on the Drills screen? */
 export const isDrillWay = (w: RepWay): boolean => w.k === 'song' || w.k === 'chartDrill' || w.k === 'bassStd' || w.k === 'level' || w.k === 'guitarStd';

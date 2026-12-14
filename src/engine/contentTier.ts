@@ -139,6 +139,22 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ...[1, 2, 3, 5, 6, 7, 8].map((L, i): [string, number, string] => [`k-ear-${17 + i}`, L, `transposition L${L}: AUDIT-BY-EAR §4.4`]),
   ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'SPEC-PRACTICE-BY-SUBAREA §10 B10', why)]),
   ...calib([['control-1', 5, 'staccato on a 2-octave scale: ABRSM staccato scales G5 (a five-finger L0 form is new content, a follow-up)'], ['control-4', 5, 'cresc / dim across a scale: Trinity G7, one level before'], ['control-13', 6, 'dim up / cresc down across a scale: Trinity G7']]),
+  // SPEC-LEVELS-BY-COMBINATION R2 (§8 M3, v1.1 amendment from piano-depth B §B9; owner-approved 2026-12-14): a Touch step's
+  // tier is its demand's grade × tempo (levelReq.ts), never its scale's tier — portato's grade is L5 (VAR §2.10), ff's L5,
+  // a one-hand crescendo L2, a one-hand dim up / cresc down L3, the terraced p / f L2, one hand louder than the other L1.
+  // Options: control-3:4 even-ff; control-4 and control-13 options 0–1 one hand (option 2 hands together keeps the level);
+  // control-15 options 2–3 terraced.
+  ...([
+    ['control-2', 5, 'portato: its grade is L5 (VAR §2.10; ABRSM G5 first staccato item)'],
+    ['control-3:4', 5, 'even ff: ff opens at L5 (A5-S ff)'],
+    ['control-4:0', 2, 'cresc across a scale, one hand: L2 (A2-S, VAR Q2 one hand)'],
+    ['control-4:1', 2, 'cresc across a scale, one hand: L2 (A2-S, VAR Q2 one hand)'],
+    ['control-13:0', 3, 'dim up / cresc down, one hand: L3 (against the contour, B §D3.4)'],
+    ['control-13:1', 3, 'dim up / cresc down, one hand: L3 (against the contour, B §D3.4)'],
+    ['control-15:2', 2, 'terraced p / f, one hand: L2 (VAR §2.2 terraced)'],
+    ['control-15:3', 2, 'terraced p / f, one hand: L2 (VAR §2.2 terraced)'],
+    ['k-indep-7', 1, 'one hand louder than the other on one scale: balance L1 (Trinity group 1)'],
+  ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'SPEC-LEVELS-BY-COMBINATION R2', why)]),
   ...calib([['jazz-9', BEYOND_L8, 'Coltrane changes: diploma'], ['k-bebop-10', BEYOND_L8, 'Coltrane changes: diploma'], ['k-harrisline-30', BEYOND_L8, 'Coltrane changes: diploma (was the SM §4.1 anchor at T8)']]),
 ]);
 
@@ -164,6 +180,8 @@ export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set(STAGES.flatMap((
  * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
  */
 export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
+  'control-2': 'Appendix B lists r1; SPEC-LEVELS-BY-COMBINATION R2 (owner-approved 2026-12-14) tiers a Touch step by its demand: portato opens at L5 (VAR §2.10). The override wins.',
+  'k-indep-7': 'the independence rung home is T3; SPEC-LEVELS-BY-COMBINATION R2 tiers it by its demand (one hand louder than the other, balance L1). The override wins.',
   'voicings-13': 'Appendix B lists r8 (a path-rating proposal); SM §4.2 and Appendix B’s own Harmony note set T4 by the rootless anchor. §4.2 wins (§4.1: overrides first).',
   'voicings-14': 'Appendix B lists r8 (a proposal); SM §4.2 sets T4 (rootless T4 + rhythm set T3). §4.2 wins.',
   'd-chapin-2': 'Appendix B lists r8 (a proposal) but notes "RESEARCH-TOP-TIERS §6.3: 2–3 → T7"; SM §4.2 sets T7. §4.2 wins.',

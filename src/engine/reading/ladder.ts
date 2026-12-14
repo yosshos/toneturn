@@ -14,7 +14,7 @@ import type { Piece } from '../piece/score';
 import type { LibraryItem } from '../library/schema';
 import { chunkDrill } from '../piece/toDrill';
 import { windowsOf } from '../library/excerpts';
-import { LEVEL_TARGET, phraseMarks, stageBars, stripMarks, type Stage } from './phraseMarks';
+import { LEVEL_TARGET, phraseMarks, readMarksGoal, stageBars, stripMarks, type Stage } from './phraseMarks';
 import { familyOwner } from '../registry/owner';
 
 /** The instrument whose library pieces the reading ladder excerpts: the owner of the k-read family, from the registry
@@ -145,8 +145,9 @@ function itemOf(d: Drill, o: Pick<LadderIn, 'level' | 'stage' | 'key'>): Drill {
     spec: { ...d.spec, family: 'k-read', kind: 'ladder', key: k },
     itemId: `read:L${o.level}${o.stage}@${k}`,
     startBpm: Math.round(target * (o.stage === 'c' ? 0.75 : 0.6)),
-    // reading "clean" is notes and continuity (Q1); the written marks are drawn, not graded yet (Q9)
-    goal: { ...d.goal, marks: false, pedal: undefined },
+    // reading "clean" is notes and continuity (Q1), and from Level 3 the written marks (SPEC-LEVELS-BY-COMBINATION R5);
+    // the pedal mark is drawn, not graded (no device pedal flag yet)
+    goal: { ...d.goal, marks: readMarksGoal(o.level), pedal: undefined },
   };
 }
 

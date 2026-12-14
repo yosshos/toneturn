@@ -1001,7 +1001,21 @@ const reharmable = (idx: number, kind: string): boolean => {
   }
   return REHARMABLE.get(k)!;
 };
-const headsFor = (kind: string): number[] => (RH_SETS[kind] ? SERVED.filter((i) => reharmable(i, kind)) : SERVED);
+/** Does a kind of embellishment have anywhere to go in this head (a downbeat with room before it, a long note)? A dense tune
+ *  of running eighths has none: its embellish level would be the bare melody, so the head stays out of that level. */
+const EMBELLISHABLE = new Map<string, boolean>();
+export const embellishable = (idx: number, kind: string): boolean => {
+  const k = `${idx}|${kind}`;
+  if (!EMBELLISHABLE.has(k)) {
+    const hi = headIn(HEADS[idx], HEADS[idx].home.key, 'piano');
+    const e = embellish(hi.notes, hi.chords, EMB_KIND[kind] ?? 'approach', keyScale(hi.tonic.key, hi.tonic.minor));
+    EMBELLISHABLE.set(k, e.notes.some((n) => n.role !== 'melody'));
+  }
+  return EMBELLISHABLE.get(k)!;
+};
+/** A solo chorus lands on the first chord, the start of each 8-bar section after it and the last: it needs a form of two sections. */
+const longEnough = (idx: number, kind: string): boolean => kind !== 'tn-rhsolo' || HEADS[idx].chords.split('|').length >= 16;
+const headsFor = (kind: string): number[] => (RH_SETS[kind] ? SERVED.filter((i) => reharmable(i, kind) && longEnough(i, kind)) : kind in EMB_KIND ? SERVED.filter((i) => embellishable(i, kind)) : SERVED);
 
 /** Can a style harmonise this phrase of a head in all 12 keys (two chords at least)? A head with a phrase the style
  *  cannot set (a melody with no note its voicings fit) is left out of that level. */

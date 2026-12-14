@@ -25,7 +25,7 @@ export function tuneMelody(t: RealTune): { b: number; d: number; m: number }[] |
   if (!t.melody) return null;
   if (t.melody.from === 'head') {
     const h = headById(t.melody.id);
-    if (!h?.melody || h.verify) return null;
+    if (!h?.melody) return null;
     const p = parseMelody(h.melody);
     return p.errors.length ? null : p.notes.map((n) => ({ b: n.beat, d: n.dur, m: n.pitch }));
   }

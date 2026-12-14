@@ -6,7 +6,6 @@ import { guitarCatalog, MAX_FRET } from '../src/engine/drills/guitar';
 import { decodeGuitarStd, GUITAR_STD, guitarStdOption, guitarStdTempo } from '../src/engine/drills/guitarJazz';
 import { standardIdOfSpec } from '../src/engine/drills/standardRef';
 import { parseChart } from '../src/engine/charts';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { repertoireFor } from '../src/engine/repertoire';
 import { isDrillWay, repDrills } from '../src/engine/repertoireDrills';
 import { ladderOf, newRush, currentItem, rushAnswer, rushResult, strumTarget, PLAY_LEVELS } from '../src/engine/rush';
@@ -16,6 +15,7 @@ import { genTopic } from '../src/engine/topicKit';
 import '../src/engine/topics';
 import { dailyQuests } from '../src/engine/quests';
 import type { DrillSpec } from '../src/engine/drills/types';
+import { standardById, chartText } from '../src/engine/standardsLib';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
 
@@ -76,8 +76,8 @@ describe('comp a whole standard (g-jazz 13)', () => {
       for (const voicing of ['shell', 'drop2'] as const)
         for (const key of [0, 5]) {
           const d = generate({ family: 'g-jazz', kind: 'comp-chart', key, hands: 'R', instrument: 'guitar', option: guitarStdOption(x.id, voicing)! } as DrillSpec);
-          const std = STANDARD_CHANGES.find((s) => s.id === x.id)!;
-          const p = parseChart(std.text);
+          const std = standardById(x.id)!;
+          const p = parseChart(chartText(std));
           const bars = Math.max(...p.chords.map((c) => c.bar + 1));
           expect(d.chart?.length, x.id).toBe(bars);
           expect(d.band?.bass).toBe(true);
