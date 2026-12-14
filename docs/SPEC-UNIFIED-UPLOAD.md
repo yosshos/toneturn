@@ -1,4 +1,5 @@
 # SPEC: One shared upload flow (v1, 2026-12-14)
+Doc status: canonical — v1 approved by the owner 2026-12-14 with all 5 defaults (standard has no level until played; keep "Classical piece"; a lead sheet may be both; one-time offer for old pieces with chords; kind change keeps the old item). Build blocked on owner-only score storage (SPEC-MYSONG-IMPORT) (2026-12-14)
 
 Owner direction approved 2026-12-14 (memory `unified-upload`). Queued before the jazz repertoire build, which depends on it.
 Mockup: `docs/mock-unified-upload.html`. Related: SPEC-CONTENT-REGISTRY (§2.7 runtime describers), SPEC-REPERTOIRE-READING
