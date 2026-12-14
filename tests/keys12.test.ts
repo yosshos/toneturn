@@ -7,10 +7,10 @@ import { levelDrills, specDrills } from '../src/engine/drills/plan';
 import { all12 } from '../src/engine/drills/keys12';
 import { chartDrillData } from '../src/engine/drills/chartDrills';
 import { keyLabel, moved, nameInKey, restateKey, standardHome, transposeTextIn } from '../src/engine/stdKey';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { repDrills } from '../src/engine/repertoireDrills';
 import { newItem } from '../src/engine/drills/ladder';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { standardById, chartText } from '../src/engine/standardsLib';
 
 /** Jazz, harmony, bebop, voicing / comping, theory-you-play and played-ear families: key-relative material. */
 const SCOPE: Record<'piano' | 'guitar' | 'bass', string[]> = {
@@ -83,17 +83,17 @@ describe('every jazz / theory level runs in all 12 keys (piano, guitar, bass)', 
 });
 
 describe('a standard in any key spells correctly', () => {
-  const fly = STANDARD_CHANGES.find((s) => s.id === 'fly')!;
-  const at = (n: number) => transposeTextIn(fly.text, n, moved(standardHome('fly'), n));
+  const fly = standardById('fly')!;
+  const at = (n: number) => transposeTextIn(chartText(fly), n, moved(standardHome('fly'), n));
   it('Fly Me to the Moon (C) in B♭, D♭ and G♭', () => {
     expect(at(10)).toBe('Gm7 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm7 G7');
     expect(at(1)).toBe('Bbm7 | Ebm7 | Ab7 | Dbmaj7 | Gbmaj7 | Cm7b5 | F7b9 | Bbm7 Bb7');
     expect(at(6)).toBe('Ebm7 | Abm7 | Db7 | Gbmaj7 | Bmaj7 | Fm7b5 | Bb7b9 | Ebm7 Eb7'); // the six-flat key is G♭ (owner 2026-12-14)
     // The lead sheet is left as written.
-    expect(at(0)).toBe(fly.text);
+    expect(at(0)).toBe(chartText(fly));
   });
   it('Autumn Leaves (G minor) in B♭ minor: flats, never a double flat', () => {
-    const t = transposeTextIn(STANDARD_CHANGES.find((s) => s.id === 'autumn')!.text, 3, moved(standardHome('autumn'), 3));
+    const t = transposeTextIn(chartText(standardById('autumn')!), 3, moved(standardHome('autumn'), 3));
     expect(t.startsWith('Ebm7 | Ab7 | Dbmaj7 | Gbmaj7 | Cm7b5 | F7b9 | Bbm6 | Bbm6')).toBe(true);
     expect(t).not.toMatch(/bb|##|#/);
     expect(t).toContain('Bbm7 A7'); // the G♭7 tritone step lands on A, not B♭♭

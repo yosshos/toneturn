@@ -14,12 +14,12 @@ import type { CourseId } from './courses';
 export type RepCourse = CourseId | 'jazz';
 export const REP_COURSES: RepCourse[] = ['ear', 'jazz', 'voice', 'keys', 'guitar', 'bass', 'drums'];
 import { SONGBOOK } from '../content/songbook';
-import { STANDARD_CHANGES } from './standards';
 import { voiceSong } from './voiceSongs';
 import type { ChartVoicing, CompRhythm } from './drills/chartDrills';
 import type { GuitarStdRhythm, GuitarStdVoicing } from './drills/guitarJazz';
 import { LEGACY_JAZZ } from './courses';
 import { courseIdAlternation } from './registry/owner';
+import { standardById } from './standardsLib';
 /** rep-<course>-<piece>: every course, and the legacy jazz course (§2.2.2). */
 const REP_LESSON_RE = new RegExp(`^rep-(${courseIdAlternation(LEGACY_JAZZ)})-(.+)$`);
 
@@ -74,7 +74,7 @@ export interface RepItem {
 // ------------------------------------------------------------------ helpers
 
 const song = (id: string) => SONGBOOK.find((s) => s.id === id);
-const std = (id: string) => STANDARD_CHANGES.find((s) => s.id === id);
+const std = (id: string) => standardById(id);
 const songTitle = (id: string): Bi => song(id)?.title ?? { en: id, he: id };
 /** Hebrew names of the standards (titles stay in Latin letters, as players say them). */
 const STD_HE: Record<string, string> = {
@@ -99,7 +99,7 @@ const stdTitle = (id: string): Bi => {
   const s = std(id);
   if (!s) return { en: id, he: id };
   const part = s.part.en.startsWith('Whole') ? null : s.part;
-  return { en: part ? `${s.name} (${part.en})` : s.name, he: (STD_HE[id] ?? s.name) + (part && !STD_HE[id] ? ` (${part.he})` : '') };
+  return { en: part ? `${s.title.en} (${part.en})` : s.title.en, he: (STD_HE[id] ?? s.title.en) + (part && !STD_HE[id] ? ` (${part.he})` : '') };
 };
 /** Hebrew text: chord sequences (I–vi–IV–V, ii–V–I) are isolated left-to-right (and kept unbroken) so the right-to-left line keeps their order. */
 const isolateChords = (he: string) => he.replace(/[A-Za-z0-9♭♯#°ø+]+(?:[–-][A-Za-z0-9♭♯#°ø+]+)+/g, (m) => '⁦' + m.replace(/[–-]/g, (d) => d + '⁠') + '⁩');

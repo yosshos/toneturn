@@ -12,7 +12,6 @@ import { EXTRA_ASSIGNABLE } from '../cloud/classes';
 import { putTeacherScore, wasUpdated, assignState, assignItem, setAssignOpts, type AssignChannel, commentOn, createDigestLink, inboxOf, parseTopicRef, passed, readDigest, revokeDigestLink, type AssignItem, type AssignKind, type ClassDetail, type Digest, type Mark, type Strictness } from '../cloud/teacher';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { CHALLENGES, CHALLENGE_GROUPS, type Challenge } from '../engine/improvRules';
-import { STANDARD_CHANGES } from '../engine/standards';
 import { rulesRef, rulesRefTitle } from './ImprovRules';
 import { chartKind, parseChartKind, RHYTHMS, RHYTHM_NAME, VOICINGS, VOICING_NAME } from '../engine/drills/chartDrills';
 import { catalog } from '../engine/drills/generate';
@@ -52,6 +51,7 @@ import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { intlTag } from '../i18n/translate';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
+import { STANDARDS } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -317,9 +317,9 @@ export function AssignForm({ classId, lang, t, busy, onAssigned, onError, preset
                   ))}
                 </optgroup>
                 <optgroup label={lang === 'he' ? 'סטנדרטים' : 'Standards'}>
-                  {STANDARD_CHANGES.map((s) => (
+                  {STANDARDS.map((s) => (
                     <option key={s.id} value={`std:${s.id}`}>
-                      {s.name} — {s.part[lang]}
+                      {s.title.en} — {s.part[lang]}
                     </option>
                   ))}
                 </optgroup>

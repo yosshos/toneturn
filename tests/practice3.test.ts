@@ -7,11 +7,11 @@ import { placeOfRoute, placeTitle } from '../src/ui/continuePlace';
 import { chartOfPiece, libraryFor, mineEntries, mineMatches, parsePieceKey, pieceActions, pieceKey, pieceStatus, searchLib, stdTier, whereInPath, type LibEntry } from '../src/engine/repLibrary';
 import { placeSeries, sparkLabel } from '../src/engine/placeSpark';
 import { REPERTOIRE, repLessonId, type RepCourse } from '../src/engine/repertoire';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { repSteps } from '../src/engine/pathBonus';
 import type { Snapshot } from '../src/engine/snapshot';
 import type { PathView } from '../src/engine/path';
 import type { CourseId } from '../src/engine/courses';
+import { STANDARDS } from '../src/engine/standardsLib';
 
 // BUILD-PLAN-2026-11 phase 3 (SPEC-PRACTICE-IA-3, SPEC-PATH-TODAY-PRACTICE): Practice reorganised.
 
@@ -119,7 +119,7 @@ describe('Repertoire: one place for every piece, every id kept', () => {
       const lib = libraryFor(c, 'on');
       // a standard is reachable as its own piece or through a road item's ways (its chart, comping or walking)
       const stds = new Set([...lib.map((e) => e.std), ...lib.flatMap((e) => (e.item?.ways ?? []).map((w) => ('std' in w ? w.std : undefined)))].filter(Boolean));
-      for (const s of STANDARD_CHANGES) expect(stds.has(s.id), `${c} ${s.id}`).toBe(true);
+      for (const s of STANDARDS) expect(stds.has(s.id), `${c} ${s.id}`).toBe(true);
       expect(new Set(lib.map((e) => e.key)).size).toBe(lib.length);
     }
     expect(stdTier({ group: 'blues', level: 1 })).toBe(2);

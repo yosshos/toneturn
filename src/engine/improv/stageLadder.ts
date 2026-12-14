@@ -1,3 +1,4 @@
+import { type StandardGroup } from '../standardsLib';
 // The improvisation ladder (docs/SPEC-PRACTICE-BY-SUBAREA.md v2 §5.3–§5.6, chunk B5): every stage of Improvisation ·
 // lines from Level 0 to Level 8, and the "use it" stages of Improvisation · vocabulary (§5.4), as data. Pure: no engine
 // imports (contentTier, subAreas and the generator read it).
@@ -12,7 +13,6 @@
 //
 // IDS: a stage's index in STAGES is its item option and its step id (`k-istage-<index + 1>`): APPEND ONLY.
 
-import type { StandardGroup } from '../standards';
 
 export type StageSub = 'lines' | 'vocabulary';
 export type StageMode = 'major' | 'minor' | 'either';

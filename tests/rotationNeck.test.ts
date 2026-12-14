@@ -6,13 +6,13 @@ import { IMPROV_LEVELS, transposeChart } from '../src/engine/charts';
 import { noteAt, TUNINGS, tuningById } from '../src/engine/fretboard';
 import { BOX_FRETS, boxPositions, cellBox, cellChord, homeLo, maxFretOf, neckPath, neckShapesFor, neckView, nextLo, npsPositions } from '../src/engine/rotationNeck';
 import { buildRotationSheet, cellNotes, nextChange } from '../src/engine/rotationSheet';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { rotationNeckTuning } from '../src/ui/ScaleRotation';
+import { standardById, chartText } from '../src/engine/standardsLib';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const NECKS = TUNINGS.filter((t) => t.instrument === 'guitar' || t.instrument === 'bass');
 const level = (n: number) => IMPROV_LEVELS.find((x) => x.n === n)!.text;
-const charts = [level(4), level(5), level(6), ...['autumn', 'blues-f', 'attya', 'rhythm-a'].map((id) => STANDARD_CHANGES.find((s) => s.id === id)!.text)];
+const charts = [level(4), level(5), level(6), ...['autumn', 'blues-f', 'attya', 'rhythm-a'].map((id) => chartText(standardById(id)!))];
 
 describe('a box: five frets that hold the whole scale', () => {
   it('every 5-fret box on every guitar and bass tuning holds all 12 notes (so any scale is complete in place)', () => {

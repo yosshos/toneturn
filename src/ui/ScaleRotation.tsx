@@ -4,7 +4,6 @@
 // button. The Barry Harris track is a separate thing (phase 8) and is not mixed in here.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chartBacking, IMPROV_LEVELS, parseChart, transposeChart, type ChartStyle } from '../engine/charts';
-import { STANDARD_CHANGES } from '../engine/standards';
 import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_SHORT, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type ScaleFam, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
 import type { NoteEvent } from '../engine/lesson';
@@ -24,6 +23,7 @@ import { courseOf } from '../engine/courses';
 import '../newgames.css';
 import '../rotation.css';
 import { countNoun } from '../engine/plural';
+import { STANDARDS, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
 /** The charts the rotation runs on (the improvisation levels in one key, moved to the key of the day). */
@@ -252,7 +252,7 @@ export function rotationCharts(lang: Lang, dayKey: number, piece?: MyChart | nul
     const k = practiceKey(n, dayKey);
     if (L) out.push({ group: 'levels', c: { id: `lv:${n}`, title: `${L.title[lang].replace(/ (in C|בדו)$/, '')} · ${kName(k)}`, text: k ? transposeChart(L.text, k) : L.text, style: L.style, bpm: L.bpm } });
   }
-  for (const s of STANDARD_CHANGES) out.push({ group: 'standards', c: { id: `std:${s.id}`, title: `${s.name} — ${s.part[lang]}`, text: s.text, style: s.style, bpm: s.bpm } });
+  for (const s of STANDARDS) out.push({ group: 'standards', c: { id: `std:${s.id}`, title: `${s.title.en} — ${s.part[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm } });
   return out;
 }
 

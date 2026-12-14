@@ -19,8 +19,8 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { drillEvents } from '../src/engine/drills/events';
 import { lessonForUnit } from '../src/content/minilessons';
 import { STD_LADDER } from '../src/engine/drills/bassNiche2';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { referenceOf, NO_REFERENCE } from '../src/content/references';
+import { standardById } from '../src/engine/standardsLib';
 
 const all = () => families('bass').flatMap((f) => f.levels);
 const lv = (id: string) => all().find((l) => l.id === id)!;
@@ -93,7 +93,7 @@ describe('BASS_NICHE_PLAN P2: wiring', () => {
   it('the ladder covers every walking standard once, plus the new practice forms (charts only, no reference needed)', () => {
     const ids = STD_LADDER.map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(STANDARD_CHANGES.some((s) => s.id === id), id).toBe(true);
+    for (const id of ids) expect((standardById(id) !== undefined), id).toBe(true);
     for (const id of ['fast-aaba-cycle', 'bebop-form', 'coltrane-subs', 'ballad-cliche', 'ballad-backcycle']) {
       expect(ids, id).toContain(id);
       expect(id in NO_REFERENCE && !referenceOf(id), id).toBe(true);
