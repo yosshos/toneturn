@@ -3,6 +3,7 @@
 // moment; a ceiling (the lowest missed challenge) takes the lower of two recent ones and goes once the clean tempo
 // passed it. Merging is idempotent: an item merged with itself, or with a copy it already holds, comes out the same.
 
+import { migrateExprId } from '../engine/drills/expr';
 import type { ItemState } from '../engine/drills/types';
 import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
 import { localDayOf } from '../engine/localDay';
@@ -114,6 +115,17 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     }
     out.con = con;
   }
+  // SPEC-VARIATIONS v2 §5.1: the per-axis marks of a combination item, max per value and field (like `con`)
+  if (a.ax || b.ax) {
+    const ax: NonNullable<ItemState['ax']> = {};
+    for (const k of new Set([...Object.keys(a.ax ?? {}), ...Object.keys(b.ax ?? {})])) {
+      const x = a.ax?.[k] ?? [0, 0];
+      const y = b.ax?.[k] ?? [0, 0];
+      ax[k] = x[1] >= y[1] ? x : y;
+    }
+    out.ax = ax;
+  }
+  if (a.axRes !== undefined || b.axRes !== undefined) out.axRes = Math.max(a.axRes ?? 0, b.axRes ?? 0);
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §6.1 / R6: the sounding and looked marks take the later moment; the side log the union
   const later = (x?: string, y?: string) => (!x ? y : !y ? x : x >= y ? x : y);
   const sound = later(a.lastSoundAt, b.lastSoundAt);
@@ -211,10 +223,18 @@ function sorted(x: unknown): unknown {
 
 /** Remote rows merged into the local items: the new map and the ids that changed here. */
 export function mergeItems(local: Record<string, ItemState>, remote: ItemState[]): { items: Record<string, ItemState>; changed: string[] } {
-  const items = { ...local };
+  const items: Record<string, ItemState> = {};
   const changed: string[] = [];
-  for (const r of remote) {
-    if (!r || typeof r.itemId !== 'string') continue;
+  // the old lens / feel ids move to their expression-axis ids (expr.ts OLD_EXPR_IDS), local and remote alike
+  for (const [id0, x] of Object.entries(local)) {
+    const id = migrateExprId(id0);
+    const y = id === id0 ? x : { ...x, itemId: id };
+    items[id] = items[id] ? mergeItem(items[id], y) : y;
+    if (id !== id0) changed.push(id);
+  }
+  for (const r0 of remote) {
+    if (!r0 || typeof r0.itemId !== 'string') continue;
+    const r = migrateExprId(r0.itemId) === r0.itemId ? r0 : { ...r0, itemId: migrateExprId(r0.itemId) };
     const cur = items[r.itemId];
     const next = cur ? mergeItem(cur, r) : r;
     if (!cur || !sameItem(cur, next)) {

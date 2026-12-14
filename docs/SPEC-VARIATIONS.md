@@ -153,11 +153,11 @@ An accent is a note louder than its unaccented neighbours. It is not the take's 
 | `slur-first` | the first note of each slur (written, or the `artic` transform's slur pairs) | L2 | owner list; needs slurs |
 | `turn-top` / `turn-bottom` | the turning notes: the highest (lowest) note of each figure | L2 | owner list; needs ≥ 3 figures |
 | `offbeats` | the off-beat 8ths ("and"s) | L3 | owner list |
-| `every-3` | every 3rd note when the figure or the meter groups in 2s or 4s: a cross-accent | L4 | owner example |
+| `every-3` | every 3rd note when the figure or the meter groups in 2s or 4s: a cross-accent | L7 [I] (amended 2026-12-14) | owner example |
 | `332`, `every-5` | mixed groupings against a group of 4 (3+3+2, every 5th) | L6 | |
 | `sfz` | one strong accent (sforzando) per phrase, on the phrase's last downbeat; need doubled | L4 | the `sub: 'sf'` mark, `subitoOf` (touch.ts:872) |
 
-- **Cross-accents are now a deliberate value, not a refusal.** `withLens` refuses `accent4` on 3-grouped figures (keyIndex.ts:361). In v2 that combination is the value `every-4` *against* a group of 3. It is a cross-accent with the label "accent every 4th (against the group)", and it opens at L4 like `every-3`.
+- **Cross-accents are now a deliberate value, not a refusal.** `withLens` refuses `accent4` on 3-grouped figures (keyIndex.ts:361). In v2 that combination is the value `every-4` *against* a group of 3. It is a cross-accent with the label "accent every 4th (against the group)", and it opens at L7 like `every-3` (amended 2026-12-14, see the amendment note).
 - **An accent never lands on a note the figure already stresses by itself** (the first note of a 4-note group in `every-4` on a 4-group). On such material the value is plain `group-first`, not a cross-accent (dedupe).
 - **Mic:** not measured. The previous note's ring hides a +3 dB step at speed (micTouch.ts header). The take runs as practice with "Not measured with the microphone".
 - **Sources:**
@@ -278,7 +278,7 @@ This is the only table of openings. Every "Opens" cell above repeats it, and `ex
 | `accent` | `every-2`, `every-4`, `beats-13` | L1 | ABRSM sight-reading: accents at G1 |
 | `accent` | `beats-24`, `beat-4`, `group-first`, `slur-first`, `turn-top` / `turn-bottom` | L2 | [I] **guess** |
 | `accent` | `offbeats` | L3 | [I] **guess** |
-| `accent` | `every-3` against a grouping of 2 or 4, and `every-4` against a group of 3 (cross-accents) | L4 | [I] **guess**; Trinity sight-reading: staccato and accents at G4 |
+| `accent` | `every-3` against a grouping of 2 or 4, and `every-4` against a group of 3 (cross-accents) | ~~L4~~ **L7** (amended 2026-12-14) | [I] **unverified**; the earlier audit (AUDIT-KEY-SESSION-FLOW #4: no cross-rhythm below T7) stands until a verified source says otherwise |
 | `accent` | `sfz` | L4 | [I] **guess** |
 | `accent` | `332`, `every-5` against 4 | L6 | [I] **guess**; grouping dissonance as a concept: Krebs 1999 |
 | `artic` | `legato` | L0 (the default touch: a variation value only where the material's own default is detached, e.g. a staccato-written figure, and as an end of `artic-shape` / `split`) | all three boards: scales legato unless stated |
@@ -826,3 +826,7 @@ Half pedal leaves §2.9's held list (it is measured per device, SPEC-PEDAL §3.5
 **§4 (B §B9; VL §4.3).** The in-level gate: the new value of a track is its first unmastered value.
 
 **Open check (B §B9).** Resolve the Trinity exercise-group page (p.79 vs p.27–30) against the syllabus PDF before §2.10's Trinity rows are built.
+
+## Amendment 2026-12-14 (owner decision)
+
+- **Cross-accents and cross-rhythms open at L7, not L4** (§2.3, §2.10). The L4 opening was an inference [I] with no verified source; the earlier audit (AUDIT-KEY-SESSION-FLOW #4: no cross-rhythm below T7) stands until a verified source says otherwise. One constant in the build: `expr.ts CROSS_ACCENT_FROM`.

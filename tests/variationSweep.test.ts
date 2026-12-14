@@ -163,7 +163,7 @@ describe('the variation layer in a 30-minute key session (tier 4)', () => {
       }
       const rows = all;
       const vars = rows.filter((r) => r.t.variation);
-      expect(vars.filter((r) => r.t.variation!.kind === 'lens').length, trace).toBeGreaterThanOrEqual(1);
+      expect(vars.filter((r) => r.t.variation!.kind === 'expr').length, trace).toBeGreaterThanOrEqual(1);
       expect(vars.filter((r) => r.t.variation!.kind === 'lick').length, trace).toBeGreaterThanOrEqual(1);
       // a lick leads into the shape it varies, in the same key (k-keylick, lick 1 first)
       for (const r of vars.filter((x) => x.t.variation!.kind === 'lick')) {
@@ -196,7 +196,7 @@ describe('the variation layer in a 30-minute topic session (By topic, the keys r
     const f = { ...famOf('scales'), levels: famOf('scales').levels.filter((l) => l.id === 'scales-3') } as FamilyDef;
     const { rows } = session(f, items, HUB);
     const trace = traceOf(rows);
-    expect(rows.filter((r) => r.t.variation?.kind === 'lens').length, trace).toBeGreaterThanOrEqual(1);
+    expect(rows.filter((r) => r.t.variation?.kind === 'expr').length, trace).toBeGreaterThanOrEqual(1);
     invariants(rows, trace);
   });
 
@@ -206,7 +206,7 @@ describe('the variation layer in a 30-minute topic session (By topic, the keys r
     const { rows } = session(f, items, HUB);
     const trace = traceOf(rows);
     const vars = rows.filter((r) => r.t.variation);
-    expect(vars.some((r) => r.t.variation!.kind === 'lens'), trace).toBe(true);
+    expect(vars.some((r) => r.t.variation!.kind === 'expr'), trace).toBe(true);
     expect(vars.some((r) => r.t.variation!.kind === 'lick'), trace).toBe(true);
     for (const r of vars.filter((x) => x.t.variation!.kind === 'lick')) expect(r.t.drill.spec.kind).toMatch(/^kl-(1|2ba|2ab|3)-t-(up|down)$/);
     invariants(rows, trace);

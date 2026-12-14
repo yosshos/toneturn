@@ -10,7 +10,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, thinLadder, type CoachState, type CoachTake, type ThinClick } from '../src/engine/drills/coach';
+import { clickLadder } from '../src/engine/drills/expr';
+import { coachAfter, coachStart, coachTake, type CoachState, type CoachTake, type ThinClick } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
@@ -115,7 +116,7 @@ function phases(rows: Row[]): Row[][] {
 }
 
 describe('the key session thins the click at the target (owner 2026-11-29)', () => {
-  it('the phrases are coach.ts thinSay, sentence-cased (he / en)', () => {
+  it('the phrases are expr.ts clickSay, sentence-cased (he / en)', () => {
     for (const k of ['all', '13', '24', 'one', 'gap'] as ThinClick[]) {
       expect(PHRASES[CLICK_PHRASE[k]].en).toBe(clickLine(k).en);
       expect(PHRASES[CLICK_PHRASE[k]].he).toBe(clickLine(k).he);
@@ -171,7 +172,7 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
   it('another item enters one level below the level reached on the item before', () => {
     // (the stretch climb is on: the thinning runs after it, so a perfect run thins on every stage it reaches)
     for (const jazz of [true, false]) {
-      const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+      const lad = clickLadder({ jazz });
       const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
       const ph = phases(rows);
       expect(ph.length).toBeGreaterThan(1);
@@ -185,7 +186,7 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
 
   it('owner 2026-12-09: a perfect run on a non-rotating stage — stretch climb, then the thinned click at the goal tempo, then the next form', () => {
     for (const jazz of [true, false]) {
-      const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+      const lad = clickLadder({ jazz });
       const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
       // the thin phases that follow a stretch climb (the row before the first thinned take is a stretch take)
       const after = phases(rows).filter((ph) => ph[0].take.stretch);
@@ -274,7 +275,7 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const { rows } = run({ tier: 5, root: 4, player: p });
     const i = rows.findIndex((r) => r.grade === 'miss');
     expect(i).toBeGreaterThan(0);
-    const lad = thinLadder(undefined);
+    const lad = clickLadder(undefined);
     const back = lad[lad.indexOf(rows[i].click) - 1];
     // (the harness's miss — 2 wrong, 85 % — is a small one: at the Level 5 goal tempo since CALIBRATION-PIANO-GRADES (♩116,
     // was over ♩144) the miss-by-severity rule holds the click instead of stepping it back; either way the goal tempo)

@@ -17,6 +17,9 @@
 
 import { areasOf, rankAreaOf } from './areaMap';
 import type { CourseId } from './courses';
+import { AXIS_INFO, type ExprAxis } from './drills/expr';
+import { verdictWeight } from './drills/load';
+import { SUB_AREA } from './subAreas';
 
 /** §3A.2 the modules (rows of the table), games one row. */
 export type ModuleKind =
@@ -65,6 +68,9 @@ export interface TakeRecord {
   band?: boolean;
   /** Notes in the take (a Time cell needs ≥ 8). */
   notes?: number;
+  /** SPEC-VARIATIONS v2 §5.2 / SPEC-LEVELS-BY-COMBINATION §6A.4: a variation take's axis verdicts (axisGrade.ts): met,
+   *  measured, the other axes in the take (k) and the load they added (ρ₋ₐ, load.ts rhoOthers; absent = alone). */
+  ax?: { axis: ExprAxis; value: string; ok: boolean; n: 0 | 1; k: number; rho?: number }[];
 }
 
 export type Credit =
@@ -73,6 +79,8 @@ export type Credit =
   | { kind: 'piece'; area: 'repertoire'; role: 'prepared' | 'memory' | 'performance' }
   | { kind: 'time-cell'; area: 'time' }
   | { kind: 'lens-cell'; area: 'touch' }
+  /** One met axis of a variation take, in its own sub-area's area; `weight` = 1 alone, 2 − ρ₋ₐ under load (§6A.4). */
+  | { kind: 'axis-cell'; area: string; sub: string; axis: ExprAxis; value: string; k: number; weight: number }
   | { kind: 'round-take'; area: string };
 
 /** The areas fed only by first-contact attempts (§3.4, §3.11): a prepared take there is practice. */
@@ -105,7 +113,19 @@ export function creditOf(t: TakeRecord): Credit[] {
   } else if (t.role === 'prepared' && area && t.timed && t.clean && entryCounts(t, area) && !(area === 'reading' || (area === 'byear' && BYEAR_FRESH_LIVE))) out.push({ kind: 'drill-pass', area });
   // 2. secondary measures (no exercise, no breadth)
   if (t.timed && (t.notes ?? 8) >= 8) out.push({ kind: 'time-cell', area: 'time' });
-  if (t.lens && t.src !== 'mic' && areasOf(t.course).some((a) => a.id === 'touch')) out.push({ kind: 'lens-cell', area: 'touch' });
+  // a variation take: one entry per MET, measured axis, routed by the axis's sub-area (Touch, Time); nothing for a missed
+  // or unmeasured axis, nothing for an axis it did not ask for (VAR §5.2). A stored take from before the axes (a `lens` tag
+  // with no verdicts) keeps its one Touch lens cell.
+  if (t.ax) {
+    for (const v of t.ax) {
+      if (!v.ok || v.n !== 1) continue;
+      const sub = AXIS_INFO[v.axis].sub;
+      const ar = SUB_AREA[sub].area;
+      if (ar === 'touch' && t.src === 'mic') continue;
+      if (!areasOf(t.course).some((a) => a.id === ar)) continue;
+      out.push({ kind: 'axis-cell', area: ar, sub, axis: v.axis, value: v.value, k: v.k, weight: verdictWeight(true, v.k, v.rho ?? 1).ok });
+    }
+  } else if (t.lens && t.src !== 'mic' && areasOf(t.course).some((a) => a.id === 'touch')) out.push({ kind: 'lens-cell', area: 'touch' });
   return out;
 }
 

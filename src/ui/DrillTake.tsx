@@ -10,6 +10,7 @@ import { scoreInformedNotes } from '../engine/drills/pianoMic';
 import { drawnBarColumns, inferVoices, itemGroup, lineItems as staffLineItems, longerThan8Bars, type StaffItem } from '../engine/staffItems';
 import { drillPerfKinds, itemPerf, pedalAt, shownDynamics, type Clef2, type ItemPerf, type PerfKind } from '../engine/perfMarks';
 import { PerfLegend } from './vfMarks';
+import { AxisLines, ExprLabel } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf } from '../engine/drills/analyze';
 import type { Dyn, ExpNote, NoteResult, TouchMark } from '../engine/drills/types';
@@ -64,6 +65,7 @@ import { CountInToggle, useCountInPref } from './CountInTag';
 import { VelocityBars } from './VelocityBars';
 import { VelGraph } from './VelGraph';
 import { missWhy } from '../engine/diagnose/missWhy';
+import { lineAim } from '../engine/drills/axisGrade';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
 import { chartCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
@@ -848,7 +850,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
   const perfKindsAll = drillPerfKinds(perfShown, pedShown);
   const perfOn = perfKindsAll.length > 0;
   const dynOf = new Map<ExpNote[], Map<ExpNote, Dyn>>();
-  const linePerf = (items: StaffItem[], ns: ExpNote[], staffClef: string, lineStart: number, lineEnd: number): { perf: ItemPerf[]; open: { hair: boolean; ped: boolean } } => {
+  const linePerf = (items: StaffItem[], ns: ExpNote[], staffClef: string, lineStart: number, lineEnd: number): { perf: ItemPerf[]; open: { hair: boolean; ped: boolean; hairIn: boolean } } => {
     let dm = dynOf.get(ns);
     if (!dm) dynOf.set(ns, (dm = shownDynamics(ns)));
     const def: Clef2 | undefined = staffClef === 'bass' ? 'bass' : staffClef === 'treble' ? 'treble' : undefined;
@@ -878,7 +880,10 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
     const lastP = perf[perf.length - 1];
     const nextNote = sorted.find((m) => bq(m) >= lineEnd - 1e-6);
     const pk = pedalAt(drill.pedalMarks, lineEnd / qk - 1e-3);
-    return { perf, open: { hair: !!(lastP?.hair && nextNote?.hair === lastP.hair), ped: !upper && pk !== undefined && drill.pedalMarks![pk].end > lineEnd / qk + 1e-6 } };
+    const firstP = perf.find((p) => p && !p.rest);
+    const prevNote = [...sorted].reverse().find((m) => bq(m) < lineStart - 1e-6);
+    const hairIn = !!(firstP?.hair && prevNote?.hair === firstP.hair && (prevNote.hairSeg ?? 0) === (firstP.hairSeg ?? 0));
+    return { perf, open: { hairIn, hair: !!(lastP?.hair && nextNote?.hair === lastP.hair && (nextNote.hairSeg ?? 0) === (lastP.hairSeg ?? 0)), ped: !upper && pk !== undefined && drill.pedalMarks![pk].end > lineEnd / qk + 1e-6 } };
   };
   const draw = (ns: typeof rh, clef: 'treble' | 'bass' | 'tenor', windowed: boolean, sysWidth?: (li: number) => number | undefined) => {
     const all = shown(ns);
@@ -1048,6 +1053,8 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
   });
   return (
     <>
+    {/* SPEC-VARIATIONS v2 §6.2: a combination take's one-line label over its staff */}
+    {drill.goal.expr?.length ? <ExprLabel c={drill.goal.expr} lang={lang === 'he' ? 'he' : 'en'} className="dt-combo" /> : null}
     <div ref={boxRef} className={`drill-staff ${ht ? 'ht' : ''} ${!ht && phone() && drill.notes.some((n) => n.graces?.length) ? 'graced' : ''} ${playing ? 'following' : ''} ${wideFit ? 'fitted' : ''}`} data-bars-per-line={wideFit ? (sl ? sl.map((l) => l.bars.length).join(',') : wideFit.bars) : undefined} data-staff-ss={wideFit ? wideFit.ss.toFixed(1) : undefined} data-staff-room={room ? `${room.w}x${room.h}` : undefined} style={wideFit && room ? { maxHeight: `${Math.max(140, room.h + 20)}px` } : phoneFit ? ({ maxHeight: `${phoneFit.h}px`, '--ht-svg': `${phoneFit.svg}px` } as React.CSSProperties) : undefined} data-ht-fit={phoneFit ? phoneFit.svg : undefined} data-fit-tight={phoneFit?.tight || room?.tight ? 1 : undefined} data-now-beat={playing ? beat.toFixed(3) : undefined} data-last-onset={drill.notes.length ? Math.max(...drill.notes.map((n) => n.beat)) : 0} data-clef={rhClef} data-hands-together={ht ? 1 : undefined} data-song-chart={drill.chart?.length || undefined}>
       <PlayProgress itemId={drill.itemId} />
       {/* The chords over the staff: each line's symbols are drawn by its top staff, over the onsets they name (lineChords). */}
@@ -1082,7 +1089,7 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
       {result?.vel && result.src !== 'mic' ? <VelGraph vel={result.vel} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     </div>
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
-    {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} /> : null}
+    {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
     </>
   );
 }
@@ -2172,11 +2179,16 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
   const ms = (x: number | null) => (x === null ? '—' : `${Math.round(x)} ms`);
   const verdictText = m.verdict === 'clean' ? `✓ ${tx.clean}` : m.verdict === 'almost' ? tx.almost : tx.not;
   const hands = useMemo(() => m.handsAbs, [m]);
+  const why = m.verdict === 'clean' ? null : missWhy(m);
+  // a combination take whose diagnosis is one of its axes: the axis line says it (once, with its Why?), not the headline too
+  const axisSays = !!why && !!m.axes?.some((v) => v.n === 1 && !v.ok && lineAim(v.line).got.en === why.got.en);
   return (
     <section className={`drill-result v-${m.verdict}`} aria-live="polite">
       <h2>{verdictText}</h2>
       {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
-      <p className="drill-why" data-miss-why={m.verdict !== 'clean' ? '1' : undefined}>{m.verdict === 'clean' ? m.why[lang] : missWhy(m)[lang]}</p>
+      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined}>{why ? why[lang] : m.why[lang]}</p>}
+      {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
+      {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
       {m.drum && (
         <p className="drum-limbs" dir="auto" data-drum-limbs="1">
           {drumLimbLine(m.drum, m.wrong, lang)}

@@ -22,7 +22,8 @@ import { itemTargetBpm } from './plan';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
-import { easyTake, missLine, sessionStartOf, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { easyTake, missLine, sessionStartOf } from './coach';
+import { clickLadder, clickSay, clickThinnable, withClick } from './expr';
 import { stepLine } from '../stepLine';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
@@ -282,9 +283,9 @@ export { chalDraw, chalTarget } from '../challenge';
  */
 export const CLICK_PHRASE: Record<ThinClick, PhraseId> = { all: 'clickAll', '13': 'click13', '24': 'click24', one: 'clickOne', gap: 'clickGap' };
 const CLICK_PHRASES: ReadonlySet<string> = new Set<string>(Object.values(CLICK_PHRASE));
-/** The spoken click line, as coach.ts says it (thinSay), sentence-cased: the recorded phrase's text. */
+/** The spoken click line, as the click axis says it (expr.ts clickSay), sentence-cased: the recorded phrase's text. */
 export const clickLine = (k: ThinClick): T2 => {
-  const s = thinSay(k);
+  const s = clickSay(k);
   const cap = (x: string) => `${x[0].toUpperCase()}${x.slice(1)}.`;
   return { en: cap(s.en), he: `${s.he}.` };
 };
@@ -294,7 +295,7 @@ export const clickLine = (k: ThinClick): T2 => {
  */
 export function isRaise(a: { nps: number; thin?: ThinClick }, b: { nps: number; thin?: ThinClick }, jazz = false): boolean {
   if (b.nps > a.nps + 1e-9) return true;
-  const lad = thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined);
+  const lad = clickLadder({ jazz });
   return Math.abs(b.nps - a.nps) <= 1e-6 && lad.indexOf(b.thin ?? 'all') > lad.indexOf(a.thin ?? 'all');
 }
 
@@ -458,8 +459,8 @@ function takeDrill(fam: FamilyDef, c: CoachState): Drill {
 function thinAt(c: CoachState, d: Drill): number {
   const ks = c.ks!;
   const t = c.thin;
-  if (!t?.hold || t.id !== d.itemId || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.closing || !thinnable(d)) return 0;
-  return Math.max(0, Math.min(thinLadder(t).length - 1, t.lv));
+  if (!t?.hold || t.id !== d.itemId || ks.probe || ks.free || ks.sep.length || ks.warmLeft > 0 || ks.closing || !clickThinnable(d)) return 0;
+  return Math.max(0, Math.min(clickLadder(t).length - 1, t.lv));
 }
 
 /**
@@ -1325,8 +1326,8 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   const drill0 = takeDrill(fam, c);
   // owner 2026-11-29: at the target, the click level reached on this item (none on the probe, free time, hands apart)
   const tl = thinAt(c, drill0);
-  const k = tl > 0 ? thinLadder(c.thin)[tl] : null;
-  const drill = k ? withThin(drill0, k) : drill0;
+  const k = tl > 0 ? clickLadder(c.thin)[tl] : null;
+  const drill = k ? withClick(drill0, k) : drill0;
   // review round 2 S-a: a known rung's warm-up and a review (warmLeft, under the best) are saved as warm takes (takeKindOf):
   // no evidence of the tempo reached, never in the pass log
   const base = { drill, level, demo: c.demo && c.spec === 0, kind: 'main' as const, spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), ...(ks.probe ? { probe: true } : {}), ...(ks.chal?.pending ? { challenge: true, ...(ks.chal.follow ? { follow: ks.chal.follow } : {}) } : {}), ...(ks.stretchRun ? { stretch: true } : {}), ...(k ? { thin: k, held: true } : {}), ...(ks.coldCheck ? (ks.coldCheck.plain ? {} : { coldCheck: true }) : ks.warmLeft > 0 ? { warm: true, ...(ks.warmTo ? { declared: true } : {}) } : {}) };
@@ -1698,8 +1699,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
    */
   const thinStart = (goal?: Pulse): boolean => {
     const t = c.thin;
-    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !thinnable(stageDrill(level, c.spec)) || !thinnable(d)) return false;
-    const lad = thinLadder(t);
+    if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !clickThinnable(stageDrill(level, c.spec)) || !clickThinnable(d)) return false;
+    const lad = clickLadder(t);
     const ent = Math.max(1, Math.min(lad.length - 1, t.id === d.itemId ? t.lv : t.lv - 1));
     c.thin = { ...t, id: d.itemId, lv: ent, run: 0, n: 0, hold: true };
     // the stage is reached: saved on the item now (the thin takes are extra; a visit that ends meanwhile keeps the pass)
@@ -1723,7 +1724,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const t0 = c.thin!;
     const t = { ...t0, n: (t0.n ?? 0) + 1 };
     c.thin = t;
-    const lad = thinLadder(t);
+    const lad = clickLadder(t);
     const out = ks.stepTakes >= STEP_TAKES || t.n >= THIN_TAKES;
     const done = () => {
       c.thin = { ...t, hold: false };

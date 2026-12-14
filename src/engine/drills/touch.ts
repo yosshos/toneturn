@@ -413,8 +413,11 @@ export function afterCrossing(prev: ExpNote, n: ExpNote): boolean {
   return (n.finger === 1 && (prev.finger === 3 || prev.finger === 4) && goingOut) || (prev.finger === 1 && (n.finger === 3 || n.finger === 4) && !goingOut);
 }
 function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): TouchReport['fingers'] {
-  const shaped = SHAPED.has(drill.goal.dynamics ?? '') || drill.notes.some((n) => n.dynMark || n.hair);
-  const even = !!drill.goal.dynamics?.startsWith('even-');
+  // an expression combination (expr.ts): a level asked is an even take; a shape, an accent or a balance is shaped
+  const xs = drill.goal.expr;
+  const xShaped = !!xs?.some((v) => v.axis === 'loud-shape' || v.axis === 'accent' || v.axis === 'balance');
+  const shaped = SHAPED.has(drill.goal.dynamics ?? '') || (xs?.length ? xShaped : drill.notes.some((n) => n.dynMark || n.hair));
+  const even = !!drill.goal.dynamics?.startsWith('even-') || (!!xs?.some((v) => v.axis === 'loud') && !xShaped);
   const hs = handsOf(drill);
   const both = hs.length === 2;
   const key = drill.tonic?.key ?? drill.spec.key;
@@ -1085,7 +1088,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     if (g.dynamics?.startsWith('even-')) levelOf(drill, per, cal, span, add);
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
-    if (g.dynamics !== 'voicing') {
+    // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
+    if (g.dynamics !== 'voicing' && !g.expr?.length) {
       const a = accentsOf(drill, perM, spanM, add);
       if (a) report.accents = a;
     }
@@ -1143,7 +1147,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
       else add({ id: 'drift', ok: true, text: MT.driftOk }, sev, null, []);
     }
   }
-  if (swing && !opts.rubato) {
+  // (a variation take's swing is its `swing` axis with its own band, graded once by axisGrade.ts)
+  if (swing && !opts.rubato && !g.expr?.some((v) => v.axis === 'swing')) {
     const { ratio, sd, band } = swing;
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
@@ -1163,7 +1168,10 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
  * that bumps every time, a bump after a crossing, a jump in a shape). Loudness goals only (not the voicing goal). Pure.
  */
 export function velDiagOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, marks: TouchReport['marks']): { vel?: VelDiag } {
-  const g = drill.goal.dynamics;
+  // an expression combination (expr.ts): a level asked reads as the even level; a shape has no band
+  const xs = drill.goal.expr;
+  const xl = xs?.find((v) => v.axis === 'loud');
+  const g = drill.goal.dynamics ?? (xl && !xs!.some((v) => v.axis === 'loud-shape') ? `even-${xl.value}` : xs?.some((v) => v.axis === 'loud-shape' || v.axis === 'accent' || v.axis === 'balance') ? 'expr' : undefined);
   if (!g || g === 'voicing') return {};
   const lvl = g.startsWith('even-') ? (g.slice(5) as Dyn) : null;
   const band = lvl ? dynBand(lvl, cal) : null;

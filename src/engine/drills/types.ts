@@ -346,6 +346,10 @@ export interface ExpNote {
   dynMark?: Dyn;
   /** Under a written hairpin: getting louder (cresc) or softer (dim) through the hairpin's notes. */
   hair?: 'cresc' | 'dim';
+  /** Which hairpin of the line (a variation's hairpin span, expr.ts hairSegments): two in a row of one kind stay two. */
+  hairSeg?: number;
+  /** The notation of a long change (perfMarks hairNotation): the words "cresc. - - -", or "cresc. poco a poco". */
+  hairText?: 'words' | 'poco';
   /** A staccato dot: released well before the next note (≤ 60 % of the gap). */
   stac?: boolean;
   /** Under a slur (its id, per hand): joined legato to the next note of the same slur. */
@@ -694,6 +698,8 @@ export interface DrillGoal {
   /** Target dynamics (velocity band / shape), if any. */
   dynamics?: DynamicsGoal;
   articulation?: Articulation;
+  /** SPEC-VARIATIONS v2 §5.1: a variation take's combination of axis values (expr.ts), each graded on its own (axisGrade.ts). */
+  expr?: import('./expr').ExprCombo;
   /** Chord tones must land on the beats (Barry Harris family). */
   chordTonesOnBeats?: boolean;
   /** Hand independence: notes marked `hold` must be kept down ≥ this share of their written length (0.8). MIDI only. */
@@ -1187,6 +1193,8 @@ export interface TakeMetrics {
   pedal?: { ok: number; total: number; pass: boolean; perChange?: { beat: number; ok: boolean; why?: string }[] };
   /** MEASUREMENT-AUDIT: the touch report (dynamics shape, fingers, lengths, drift, swing, chords, pedal). */
   touch?: TouchReport;
+  /** SPEC-VARIATIONS v2 §5.1: one verdict per axis of a variation take's combination (axisGrade.ts). */
+  axes?: import('./axisGrade').AxisVerdict[];
   /** MEASUREMENT-AUDIT B3: the velocity spread was graded (a dynamics goal, a MIDI take) — only then it feeds the item. */
   vsdGraded?: boolean;
   /** Free-choice drills (goal.bass.rules, A5): per-slot labels and the worst bar for the "Why?" line. */
@@ -1351,6 +1359,11 @@ export interface ItemState {
   /** B11 (improvisation constraints, variationAxes.ts): a constraint item's marks per constraint, [kept takes, measured
    *  takes] — the selector's "weakest" evidence; never a pass rule. */
   con?: Record<string, [number, number]>;
+  /** SPEC-VARIATIONS v2 §5.1 / SPEC-LEVELS-BY-COMBINATION §6A.4 (a combination item, `:x-` id): per axis value (expr.ts
+   *  exprMark) the load-weighted [met, measured] of its takes — the selector's pooled share; never a pass rule. */
+  ax?: Record<string, [number, number]>;
+  /** §6A.4: the interaction residual the combination's misses under load left (the load model's learned cost). */
+  axRes?: number;
   channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number; /** SPEC-REPERTOIRE-READING §3.3 (P5): the excerpt's reading tier and the credited R of that first take (measure/readingTier.ts); absent on older takes (the level's tier stands in). */ tr?: number; r0?: number }>>;
   /** Active milliseconds played on this item (the take lengths), for time per cell. */
   activeMs?: number;

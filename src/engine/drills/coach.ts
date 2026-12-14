@@ -21,8 +21,13 @@ import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
+import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
+export type { ThinClick } from './expr';
+import { comboRoom, comboStart, kCap, loadIn, masteredValues, slowFloor } from './load';
+import { keyFacet } from './keyFacet';
+import type { PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
-import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
+import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
@@ -66,6 +71,10 @@ const missOf = (t: { stage: string | null; bpm: number; drill: { itemId: string 
   t.stage === null ? { miss: { id: t.drill.itemId, bpm: t.bpm } } : t.stage === 'quarters' ? { miss: { id: t.drill.itemId, bpm: QUARTERS_BPM, quarters: true } } : {};
 
 export interface CoachState {
+  /** The learner's working level per piano sub-area (SPEC-VARIATION-LOAD: the expression axes open, and the count cap
+   *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
+   *  for every sub-area (the seam until the level rules R3/R4 land). */
+  subW?: Partial<Record<PianoSubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
@@ -232,42 +241,13 @@ export const coldOkOf = (t: Pick<CoachTake, 'kind' | 'stage' | 'warm' | 'challen
 /** The ladder a state runs on: its own (`via`) when it left the screen's family or narrowed a level, else the screen's. */
 export const coachFamOf = (fam: FamilyDef, c: Pick<CoachState, 'family' | 'via'>): FamilyDef => (c.via && c.via.id === c.family ? c.via : fam);
 
-export type ThinClick = 'all' | '13' | '24' | 'one' | 'gap';
-const THIN_LADDER: ThinClick[] = ['all', '13', '24', 'one', 'gap'];
-const THIN_LADDER_JAZZ: ThinClick[] = ['all', '24', '13', 'one', 'gap'];
-/** Clean takes at a click level before it thins. */
+/** Clean takes at a click level before it thins (the click axis's climb, expr.ts CLICK_LADDER). */
 export const THIN_EVERY = 3;
-export const thinLadder = (t: CoachState['thin']): ThinClick[] => (t?.jazz ? THIN_LADDER_JAZZ : THIN_LADDER);
-/** A drill the click can thin on: 4/4 on a constant grid, with no click mode of its own. */
-// (a free-time drill, rubatoOnly / untimed: no click to thin — a reading stage a, 2026-12-13)
-export const thinnable = (d: Drill): boolean => !d.rubatoOnly && !d.untimed && (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups;
-/** The click level on this drill now (another item than the one it reached starts one lower). */
 export function thinLv(c: CoachState, d: Drill): number {
-  if (!c.thin || !thinnable(d)) return 0;
+  if (!c.thin || !clickThinnable(d)) return 0;
   const lv = c.thin.id === d.itemId ? c.thin.lv : Math.max(0, c.thin.lv - 1);
-  return Math.max(0, Math.min(thinLadder(c.thin).length - 1, lv));
+  return Math.max(0, Math.min(clickLadder(c.thin).length - 1, lv));
 }
-export function withThin(d: Drill, k: ThinClick): Drill {
-  if (k === 'all') return d;
-  return { ...d, click: k, ...(k === 'gap' ? { gap: [1, 1] as [number, number] } : {}) };
-}
-const THIN_SAY: Record<ThinClick, T2> = {
-  all: { he: 'הקליק על כל פעמה', en: 'the click on every beat' },
-  '13': { he: 'הקליק רק על 1 ו־3', en: 'the click only on 1 and 3' },
-  '24': { he: 'הקליק רק על 2 ו־4', en: 'the click only on 2 and 4' },
-  one: { he: 'הקליק רק על 1', en: 'the click only on 1' },
-  gap: { he: 'תיבה עם קליק ותיבה בלי', en: 'a bar with the click, a bar without' },
-};
-export const thinSay = (k: ThinClick): T2 => THIN_SAY[k];
-/** The click as a tempo line's tail says it (WK-03, one short line): "♩83, click on 1 and 3." */
-const THIN_SHORT: Record<ThinClick, T2> = {
-  all: { he: 'קליק מלא', en: 'full click' },
-  '13': { he: 'קליק על 1 ו־3', en: 'click on 1 and 3' },
-  '24': { he: 'קליק על 2 ו־4', en: 'click on 2 and 4' },
-  one: { he: 'קליק על 1', en: 'click on 1' },
-  gap: { he: 'תיבה עם קליק, תיבה בלי', en: 'a bar with click, a bar without' },
-};
-
 /** Above its target, how far the climb may go (a ceiling for the arithmetic, never a goal). */
 const OVER_MAX = 1.6;
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
@@ -330,7 +310,7 @@ export interface CoachTake {
   afterVoid?: boolean;
   /** Owner 2026-12-06 (variation.ts): a variation take — the plain item (`item`) through a dynamics lens or with an approach
    *  lick, on its own item; never a pass, cold or ceiling take of the plain item. */
-  variation?: { kind: 'lens' | 'lick' | 'axis'; name: T2; mark: string; item: string };
+  variation?: { kind: 'expr' | 'lick' | 'axis'; name: T2; mark: string; item: string };
 }
 
 const levelOf = (fam: FamilyDef, id: string): LevelDef => fam.levels.find((l) => l.id === id) ?? fam.levels[0];
@@ -440,7 +420,7 @@ export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
   const c = coachStartCore(fam0, items, order, now, bg);
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
-  return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { lens: 0, lick: 0 } } } : c;
+  return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
 }
 
 function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now: number, bg: CoachBackground): CoachState {
@@ -1145,8 +1125,8 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   const bpm = warm ? warmUnder(reachedBpm(achieved(items, drill)), after) : work;
   if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true, declared: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
-  const k = thinLadder(c.thin)[lv];
-  if (lv > 0) return { drill: withThin(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
+  const k = clickLadder(c.thin)[lv];
+  if (lv > 0) return { drill: withClick(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
   return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec };
 }
 
@@ -1327,22 +1307,22 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // comp played with the click on 2 and 4 — is not thinnable, exactly as coachTake judges it, so the ladder never steps
   // and announces "now the click only on 1 and 3" for a take that comes back identical)
   const plain = take.thin ? { ...take.drill, click: undefined, gap: undefined } : take.drill;
-  if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !take.challenge && !c0.probe && thinnable(plain)) {
-    const lad = thinLadder(c.thin);
+  if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !take.challenge && !c0.probe && clickThinnable(plain)) {
+    const lad = clickLadder(c.thin);
     const lv = thinLv(c0, plain);
     const run = (c0.thin?.id === take.drill.itemId && c0.thin.lv === lv ? c0.thin.run : 0) + (clean ? 1 : 0);
     c.thin = { ...c.thin, id: take.drill.itemId, lv, run };
     if (clean && run >= THIN_EVERY && lv + 1 < lad.length) c.thin = { ...c.thin, lv: lv + 1, run: 0, hold: true };
     else if (!clean && m.verdict !== 'almost' && lv > 0) {
       c.thin = { ...c.thin, lv: lv - 1, run: 0 };
-      const s = thinSay(lad[lv - 1]);
+      const s = clickSay(lad[lv - 1]);
       thinBack = lv - 1 === 0 ? { he: 'קליק מלא.', en: 'Full click.' } : { he: `חוזרים: ${s.he}.`, en: `Back to ${s.en}.` };
     }
   }
   const holdLine = (line: T2): T2 => {
-    const k = thinLadder(c.thin)[c.thin?.lv ?? 0];
+    const k = clickLadder(c.thin)[c.thin?.lv ?? 0];
     // (one short line, WK-03: the next take's announcement then says nothing more — announce)
-    return { he: `${line.he} עכשיו ${thinSay(k).he}.`, en: `${line.en} Now ${thinSay(k).en}.` };
+    return { he: `${line.he} עכשיו ${clickSay(k).he}.`, en: `${line.en} Now ${clickSay(k).en}.` };
   };
   // (quiet: the line already names what comes next — a new step's title — so no announcement is added: one short line)
   const next = (line0: T2, quiet = false): CoachNext => {
@@ -1894,7 +1874,7 @@ export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): str
         ? 'בלי קצב'
         : 'in free time'
       : `♩${t.bpm}`;
-  const clk = t.thin && t.thin !== 'all' ? `, ${THIN_SHORT[t.thin][lang]}` : '';
+  const clk = t.thin && t.thin !== 'all' ? `, ${CLICK_SHORT[t.thin][lang]}` : '';
   // owner 2026-11-27: the same exercise at another tempo needs no title again — WK-03 (one short line): only its tempo
   // (from its free-time or quarters stage on to the tempo too)
   // the same free-time take again (a retry after a miss): the take's line already said "again"
@@ -2001,13 +1981,37 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
   const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
   const stageCtx = stageG ? { share: 'improv' as const, level: stageG.level, prevCombo: mem.lastCon, hadSlots: mem.slots } : {};
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, lenses: stageG ? [] : lensesFor(pd), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), tier: stageG ? stageG.level : itemTier(pd), take: info, acquired, off, ...stageCtx });
+  // the expression combination (SPEC-VARIATIONS v2, SPEC-VARIATION-LOAD): the values open at the learner's level of each
+  // sub-area, stacked while the load model has room; its first tempo from the load model (never above the plain take)
+  const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
+  const role = keyFacet(pd)?.role;
+  const tierW = itemTier(pd);
+  const subW = (sub: PianoSubId) => c0.subW?.[sub] ?? tierW;
+  const W: Partial<Record<PianoSubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
+  const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
+  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm });
+  const wMin = Math.min(...Object.values(W).map((x) => x ?? 0));
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => kCap(wMin) > S.length && comboRoom(S, x, li), exprW: wMin, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
-  const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
   const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
-  const tp = varyTempo(built.drill, varyFirst(built.drill, v, straight, items), per);
+  let nps0: number;
+  if (v.kind === 'expr') {
+    // the combination's own start: ρ̂ × COMBO_START × the plain tempo, inside the start band, never above it; under the
+    // musical floor the combination is not offered on this base (the plain take goes on)
+    const npb = Math.max(0.25, notesPerBeat(built.drill));
+    const own = items[built.drill.itemId];
+    if (touched(own)) {
+      // the combination's own tempo record (SPEC-VARIATION-LOAD §5.4): its own re-entry (LOAD Q4's band is for a new one)
+      nps0 = (startBpm(items, built.drill, itemTargetBpm(built.drill)) * npb) / 60;
+    } else {
+      const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
+      if (!st) return done;
+      nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
+    }
+  } else nps0 = varyFirst(built.drill, v, straight, items);
+  const tp = varyTempo(built.drill, nps0, per);
   const mark = varyMark(v);
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;

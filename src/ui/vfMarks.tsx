@@ -80,6 +80,21 @@ export function drawPerf(svg: SVGSVGElement | null, L: PerfLayout, sp: number, k
     const open = h.kind === 'cresc' ? h.x1 : h.x0;
     const shut = h.kind === 'cresc' ? h.x0 : h.x1;
     const grp = el('g', { 'data-perf': h.kind });
+    if (h.cont) {
+      // "cresc. - - -" going on from the line before: its dashes only
+      grp.append(el('line', { x1: n2(h.x0), y1: n2(h.y), x2: n2(h.x1), y2: n2(h.y), stroke: INK, 'stroke-width': n2(0.1 * sp), 'stroke-dasharray': `${n2(0.6 * sp)} ${n2(0.6 * sp)}` }));
+      g.append(box(grp, h.box));
+      continue;
+    }
+    if (h.text) {
+      // the words of a long change (hairNotation): "cresc." then a dashed line to the span's end
+      const size = h.size ?? 1.3 * sp;
+      grp.append(text(h.x0, h.y + 0.35 * size, h.text, size, { italic: true, perf: h.kind }));
+      const tx = h.x0 + 0.5 * size * h.text.length + 0.6 * sp;
+      if (h.x1 > tx + sp) grp.append(el('line', { x1: n2(tx), y1: n2(h.y), x2: n2(h.x1), y2: n2(h.y), stroke: INK, 'stroke-width': n2(0.1 * sp), 'stroke-dasharray': `${n2(0.6 * sp)} ${n2(0.6 * sp)}` }));
+      g.append(box(grp, h.box));
+      continue;
+    }
     grp.append(line(shut, h.y, open, h.y - h.h / 2, 0.12 * sp, h.kind));
     grp.append(line(shut, h.y, open, h.y + h.h / 2, 0.12 * sp, h.kind));
     g.append(box(grp, h.box));
@@ -241,10 +256,24 @@ function PerfIcon({ k }: { k: PerfKind }) {
 }
 
 /** The marks' key: a small "Marks" chip by the score opens the list of the marks this score shows (en / he). */
-export function PerfLegend({ kinds, lang, open: open0 = false }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean }) {
+export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean; /** A variation take (SPEC-VARIATIONS v2 mockup): the legend open under the staff with its title line, no chip. */ titled?: boolean }) {
   const [open, setOpen] = useState(open0);
   if (!kinds.length) return null;
   const he = lang === 'he';
+  if (titled)
+    return (
+      <div className="perf-legend titled" data-perf-legend={kinds.join(' ')}>
+        <ul className="perf-legend-row" role="list">
+          <li className="perf-legend-title">{he ? 'סימנים' : 'Marks'}</li>
+          {kinds.map((k) => (
+            <li key={k} className="perf-legend-item" data-perf-kind={k}>
+              <PerfIcon k={k} />
+              <span>{he ? LABEL[k].he : LABEL[k].en}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   return (
     <div className={`perf-legend${open ? ' open' : ''}`} data-perf-legend={kinds.join(' ')}>
       <button type="button" className="perf-legend-chip" aria-expanded={open} onClick={() => setOpen((x) => !x)}>

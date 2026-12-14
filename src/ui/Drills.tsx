@@ -293,7 +293,7 @@ import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCo
 import { nextTail, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
-import { keySession, LENS_NAME, LENS_SHORT, LENSES, pickWeekKey, withLens, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { keySession, pickWeekKey, type KeyIndex } from '../engine/drills/keyIndex';
 import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from './keyIndexStore';
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
@@ -2180,8 +2180,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // fix list 2026-12-02 item 9: the voice gets ready while the intro is read (the session's first lines were silent)
   useEffect(() => void (coach && tts.warm(lang)), [coach, lang]);
   // the dynamics lens (owner 2026-11-21) on the coach's takes too: the same exercise with a shape or touch, picked on the intro
-  const [cLens, setCLensState] = useState<Lens>(() => (lsGet('toneturn.lens') as Lens | null) ?? 'none');
-  const setCLens = (l: Lens) => (setCLensState(l), lsSet('toneturn.lens', l));
   const [take, setTake] = useState(0);
   // SPEC-SCALE-SWITCHING §4.2: an item with a draw table plays the line drawn at the take's start (drawVary over its
   // vyN), frozen with its `vary` until the next take starts: the result screen, "Why?", replay and the diagnosis show the
@@ -2250,7 +2248,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     freshFreeze.current = { k, base, d };
     return d;
   };
-  const drill = withPool(coach ? withLens(withFresh(withDraw(cTake!.drill)), cLens, true) : (edited[i] ?? withFresh(staged(withDraw(queue[i])))));
+  const drill = withPool(coach ? withFresh(withDraw(cTake!.drill)) : (edited[i] ?? withFresh(staged(withDraw(queue[i])))));
   // L-142 (AUDIT-THEORY-HELP): the concept's "About" on the coach's result screen too (the take screen has its own) — on a
   // wide screen the result stays up while Toni speaks, and the help was missing there. Opening it pauses the run.
   const resHelp = useTheoryHelp(useMemo(() => (coach && drill ? theoryForDrill(drill) : null), [coach, drill?.itemId]), lang, () => {
@@ -2717,7 +2715,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         aheadDraw.current = { id: base.itemId, vyN, d };
       }
     }
-    return withLens(d, cLens, true);
+    return d;
   })();
   const aheadTakeDrill = cAhead && aheadDrill ? (cAhead.play && !cAhead.stage ? subDrill(aheadDrill, cAhead.play.per) : cAhead.stage === 'quarters' ? quartersDrill(aheadDrill) : aheadDrill) : null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3683,17 +3681,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const kEntry = !!cs.ks && !!coach.keyRound;
       const entryF = frameOf('entry');
       const kRef = { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) };
-      // the dynamics lens applies to the session's takes from the first, so it is picked here (on the key entry: one
-      // compact row above Start, mockup p4 has nothing else between the round and Start)
-      const lensRow = (
-        <div className={`chips coach-order${kEntry ? ' bk-lens' : ''}`} role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
-          {LENSES.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={cLens === l} className={`chip ${cLens === l ? 'on' : ''}`} onClick={() => setCLens(l)} data-coach-lens={l} title={LENS_NAME[l][lang]}>
-              {LENS_SHORT[l][lang]}
-            </button>
-          ))}
-        </div>
-      );
       const probeRow =
         !saved0 && (coachRef.current?.probe || noProbe) ? (
           <label className="check coach-probe" data-coach-probe={noProbe ? 'off' : 'on'}>
@@ -3753,7 +3740,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
                 </div>
               )}
               {probeRow}
-              {lensRow}
             </div>
           }
         />

@@ -121,9 +121,10 @@ describe('itemPass: 2 clean measuring takes on 2 days (Q44/Q46)', () => {
   });
 
   it('a variation\'s own item (lens or axis: dotted, swing, register, split, colour) is never due a measuring take', () => {
-    const vars: AxisVar[] = [{ kind: 'feel' }, { kind: 'reg', dir: 'up' }, { kind: 'rhy', variant: 'dotted' }, { kind: 'rhy', variant: 'rev-dotted' }, { kind: 'split', lh: 1 }, { kind: 'colour', colour: 'b9' as never }];
+    const vars: AxisVar[] = [{ kind: 'reg', dir: 'up' }, { kind: 'rhy', variant: 'dotted' }, { kind: 'rhy', variant: 'rev-dotted' }, { kind: 'split', lh: 1 }, { kind: 'colour', colour: 'b9' as never }];
     for (const v of vars) expect(isVariationItemId(`${X.itemId}${axisVarSuffix(v)}`), axisVarSuffix(v)).toBe(true);
-    expect(isVariationItemId(`${X.itemId}:lens-staccato`)).toBe(true);
+    expect(isVariationItemId(`${X.itemId}:x-artic-staccato`)).toBe(true);
+    expect(isVariationItemId(`${X.itemId}:lens-staccato`)).toBe(true); // a stored id of the old lens, read through the migration
     expect(isVariationItemId(X.itemId)).toBe(false);
     const one = (id: string) => ({ ...newItem({ ...X, itemId: id }), cleanBpm: T, takes: 1, last: at(-1), history: [{ at: at(-1), bpm: T, cv: 0 }] });
     expect(measureDue(one(`${X.itemId}:rhy-dotted`), at(0))).toBe(false);

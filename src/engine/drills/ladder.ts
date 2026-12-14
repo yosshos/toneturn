@@ -1,5 +1,6 @@
 // Technique drills: the tempo ladder per item, "what to work on today" and the family level (spec AI §7–§9). Pure.
 
+import { applyAxes } from './axisGrade';
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import { DEFAULT_DRILL_SETTINGS } from './types';
 import { median, tempoBand, npsOf } from './analyze';
@@ -568,6 +569,9 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     }
     s.con = con;
   }
+  // SPEC-VARIATIONS v2 §5.1 / §6A.4: a combination take's per-axis marks (load-weighted), on its own item only — never a pass
+  // rule, and never the single-axis record of an axis missed under load (that is another item)
+  if (metrics.axes?.length) applyAxes(s, metrics.axes, metrics.axes.map((v) => ({ axis: v.axis, value: v.value, ...(v.from ? { from: v.from } : {}) })));
   s.last = at;
   {
     const ch = opts.channel ?? 'page-known';

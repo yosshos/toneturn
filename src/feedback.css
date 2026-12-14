@@ -339,6 +339,8 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .vel-graph .vg-key { display: inline-block; width: 10px; height: 8px; vertical-align: baseline; border-radius: 2px; }
 .vel-graph .vg-key.band { background: color-mix(in srgb, var(--vg-band) 22%, transparent); border-top: 1px dashed var(--vg-band); border-bottom: 1px dashed var(--vg-band); }
 .vel-graph .vg-key.ring { width: 8px; border-radius: 50%; border: 1.5px solid var(--vg-ring); }
+.vel-graph .vg-key.bar { width: 5px; height: 10px; background: var(--vg-ink); opacity: 0.5; border-radius: 1px; }
+.vel-graph .vg-title { font-weight: 600; color: var(--vg-ink); }
 /* the last take: its ticks faded under this take's marks */
 .mk-prior { pointer-events: none; opacity: 0.35; }
 .dn-prior { opacity: 0.35; }

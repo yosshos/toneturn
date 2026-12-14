@@ -17,6 +17,7 @@
 //    practised last anywhere, then the rest in the player's order, closed keys last.
 // Pure.
 
+import { exprSuffix, isExprId, parseExpr } from './expr';
 import { COURSE_DEFS, COURSE_IDS } from '../registry';
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
@@ -101,6 +102,9 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   // (the record's key is the item id: a record without its own itemId field still counts)
   for (const [id, s] of Object.entries(items)) {
     if (!s || s === own || id === d.itemId || comfortOfId(id) !== kind) continue;
+    // an expression combination keeps its own tempo record (SPEC-VARIATION-LOAD §5.4): never the plain item's evidence,
+    // and a combination reads only the same combination (in other keys, octaves), never the plain item's climb
+    if (isExprId(id) !== isExprId(d.itemId) || (isExprId(id) && exprSuffix(parseExpr(id)) !== exprSuffix(parseExpr(d.itemId)))) continue;
     const same = keyOfId(id) === key;
     const last = toOwn(id, lastCleanBpm(s, now));
     const best = toOwn(id, bestCleanBpm(s));

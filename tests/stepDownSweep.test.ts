@@ -91,25 +91,36 @@ describe('the trigger (stepDue, the mirror of chalDue)', () => {
 });
 
 describe('the action: ONE axis off (variation.ts pickStepDown), else the unit’s own easier step', () => {
-  const v: Variation = { kind: 'axis', v: { kind: 'feel' }, plus: [{ kind: 'reg', dir: 'up' }, { kind: 'rhy', variant: 'dotted' }] } as Variation;
+  const v: Variation = { kind: 'axis', v: { kind: 'reg', dir: 'up' }, plus: [{ kind: 'rhy', variant: 'dotted' }, { kind: 'split', lh: 1 }] } as Variation;
   it('the lowest measured success comes off; the rest of the combination stays', () => {
-    const p = pickStepDown({ v, seed: 's', sources: [(a) => (a.axis === 'register' ? 0.2 : a.axis === 'feel' ? 0.6 : null)] });
-    expect(p.off.axis).toBe('register');
+    const p = pickStepDown({ v, seed: 's', sources: [(a) => (a.axis === 'rhythm' ? 0.2 : a.axis === 'register' ? 0.6 : null)] });
+    expect(p.off.axis).toBe('rhythm');
     expect(p.measured).toBeCloseTo(0.2);
-    expect(varyMark(p.rest)).toBe('feel:swing+rhy:dotted');
+    expect(varyMark(p.rest)).toBe('reg:up+split:1');
   });
   it('the first source with data wins (this session, then the marks, then axisWeak)', () => {
-    const p = pickStepDown({ v, seed: 's', sources: [() => null, (a) => (a.axis === 'feel' ? 0.1 : 0.9)] });
-    expect(p.off.axis).toBe('feel');
+    const p = pickStepDown({ v, seed: 's', sources: [() => null, (a) => (a.axis === 'register' ? 0.1 : 0.9)] });
+    expect(p.off.axis).toBe('register');
     // the main axis off: the first stacked one leads
-    expect(varyMark(p.rest)).toBe('reg:up+rhy:dotted');
+    expect(varyMark(p.rest)).toBe('rhy:dotted+split:1');
   });
   it('no measure: the axis added last comes off (fading undoes the last scaffold first)', () => {
     const p = pickStepDown({ v, seed: 's' });
-    expect(p.off.mark).toBe('rhy:dotted');
+    expect(p.off.mark).toBe('split:1');
     expect(p.measured).toBeNull();
     // a one-axis combination steps down to the plain item
-    expect(pickStepDown({ v: { kind: 'lens', lens: 'even-p' }, seed: 's' }).rest).toBeNull();
+    expect(pickStepDown({ v: { kind: 'expr', c: [{ axis: 'loud', value: 'p' }] }, seed: 's' }).rest).toBeNull();
+  });
+  it('an expression combination: the axis off is weakestAxis of its take (the crescendo that missed, the staccato stays)', () => {
+    const c: Variation = { kind: 'expr', c: [{ axis: 'artic', value: 'staccato' }, { axis: 'loud-shape', value: 'cresc', from: 'p' }] };
+    const axes = [
+      { axis: 'artic' as const, value: 'staccato', ok: true, n: 1 as const, sev: 0, line: { en: '', he: '' } },
+      { axis: 'loud-shape' as const, value: 'cresc', from: 'p' as const, ok: false, n: 1 as const, sev: 0.7, line: { en: '', he: '' } },
+    ];
+    const p = pickStepDown({ v: c, seed: 's', take: { axes } });
+    expect(p.off.mark).toBe('x:lshape-cresc-p');
+    expect(p.measured).toBeCloseTo(0.3);
+    expect(varyMark(p.rest)).toBe('x:artic-staccato');
   });
   it('frustration gives exactly one easier step: the axis, else hands separately, else free time (none when it has none)', () => {
     expect(frustration('item', { misses: 3, step: 'run', axis: { axis: 'feel', mark: 'feel:swing' }, hands: true }).ease).toEqual({ kind: 'axis', axis: 'feel', mark: 'feel:swing' });
