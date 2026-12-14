@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: Cross-module credit (SPEC-CROSS-MODULE-CREDIT v1)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; flex-wrap: wrap; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.stage { padding: 18px; }
+.cap { font-size: 12.5px; color: #4b3d66; margin: 0 0 6px; max-width: 390px; }
+.row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); margin-bottom: 22px; width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+
+.top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.body { padding: 2px 14px 14px; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 14px 4px 8px; }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--card); }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 700; }
+
+/* the workout card (Today) */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.card h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.card .sub { color: var(--ink-dim); font-size: 13px; margin-top: 2px; }
+.ring { display: flex; align-items: center; gap: 12px; }
+.ring svg { flex: none; }
+.ring .rt b { display: block; font-size: 15px; font-weight: 600; }
+.ring .rt small { color: var(--ink-dim); font-size: 12.5px; }
+
+/* the entry summary (SPEC §3) */
+.cc-head { display: flex; align-items: baseline; gap: 8px; margin: 12px 0 8px; }
+.cc-head b { font-size: 16px; font-weight: 600; }
+.cc-head .n { font-variant-numeric: tabular-nums; }
+.cc-bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--c2-soft); margin-bottom: 10px; gap: 2px; }
+.cc-bar i { display: block; height: 100%; }
+.cc-bar .d { background: var(--c2-acc); }
+.cc-bar .p { background: repeating-linear-gradient(135deg, var(--c2-acc) 0 3px, color-mix(in srgb, var(--c2-acc) 45%, #fff) 3px 6px); }
+.cc-rows { border-top: 1px solid var(--line); }
+.cc-r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); min-height: 48px; box-sizing: border-box; }
+.cc-r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cc-r .t b { font-weight: 500; font-size: 14.5px; line-height: 1.3; }
+.cc-r .t small { color: var(--ink-dim); font-size: 12.5px; }
+.cc-r .m { flex: none; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+.cc-r .m small { display: block; font-weight: 500; color: var(--ink-dim); font-size: 12px; }
+.mk { width: 14px; height: 14px; border-radius: 50%; flex: none; box-sizing: border-box; display: inline-block; }
+.mk.done { background: var(--c2-acc); }
+.mk.part { background: linear-gradient(90deg, var(--c2-acc) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.scr[dir='rtl'] .mk.part { background: linear-gradient(270deg, var(--c2-acc) 50%, transparent 50%); }
+.mk.todo { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.mk.off { border: 1.5px dashed var(--ink-dim); }
+.cc-left { font-size: 14px; color: var(--ink-soft); margin: 10px 2px 0; display: flex; gap: 10px; align-items: baseline; }
+.cc-left b { color: var(--ink); font-weight: 600; }
+.cc-left .mk { position: relative; top: 2px; }
+.cc-off { display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--ink-soft); margin: 10px 2px 0; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
+.cc-off .mk { position: relative; top: 2px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-soft); margin: 12px 2px 0; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend .mk { width: 11px; height: 11px; }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 17px; font-weight: 500; padding: 13px; margin-top: 14px; }
+.btn.sec { background: var(--card); color: var(--c2-acc); border: 1px solid var(--line-strong); }
+.lnk { color: var(--c2-acc); font-size: 13.5px; font-weight: 500; }
+.ctl { display: flex; gap: 8px; margin-top: 10px; }
+.ctl span { font-size: 13px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--ink-soft); background: var(--card); }
+
+/* the EXIT debrief (SESSION-FRAME §4.4, simplified here: only the end lines this spec adds to) */
+.ex-lead { font-size: 21px; font-weight: 600; margin: 6px 2px 4px; }
+.ex-sub { font-size: 13.5px; color: var(--ink-dim); margin: 0 2px 12px; }
+.ex-chart { height: 170px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-dim); font-size: 12.5px; text-align: center; padding: 0 20px; }
+.ex-lines { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px; margin-top: 10px; }
+.ex-l { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ex-l:last-child { border-bottom: 0; }
+.ex-l .k { color: var(--ink-dim); font-size: 12px; width: 62px; flex: none; }
+.ex-l.note { background: var(--c2-soft); margin: 4px -8px; padding: 10px 8px; border-radius: 12px; border-bottom: 0; flex-direction: column; gap: 4px; }
+.ex-l.note .ln { display: flex; gap: 10px; align-items: baseline; }
+.ex-l.note .ln .mk { position: relative; top: 2px; }
+.ex-l.note .why { font-size: 13px; color: var(--ink-soft); margin-inline-start: 24px; }
+.ex-l.note .acts { display: flex; gap: 16px; margin-inline-start: 24px; }
+.chip { display: inline-block; font-size: 12.5px; padding: 4px 10px; border-radius: 99px; background: var(--c2-soft); color: var(--ink-soft); }
+
+/* desktop */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 22px 30px; box-sizing: border-box; overflow: hidden; }
+.main h1 { margin: 0 0 14px; font-size: 24px; font-weight: 500; }
+.cols { display: grid; grid-template-columns: 520px 1fr; gap: 24px; align-items: start; }
+.mini { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; font-size: 14px; color: var(--ink-soft); }
+.mini b { color: var(--ink); font-weight: 500; }
+.mini + .mini { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>Cross-module credit: mockup</b><span>SPEC-CROSS-MODULE-CREDIT v1 · sample day: goal 30 min; 10 min in the piece coach and 10 min of D♭ major scales in Drills before opening the workout; 6 min of C major scales off the plan</span><span class="sp"></span>
+<button data-k="lang" data-v="en">English</button><button data-k="lang" data-v="he">עברית</button>
+<button data-k="view" data-v="phone">Phone 390</button><button data-k="view" data-v="desktop">Desktop 1280</button></div>
+<div class="stage" id="stage"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const LANG = q.get('lang') === 'he' ? 'he' : 'en';
+const VIEW = q.get('view') === 'desktop' ? 'desktop' : 'phone';
+document.querySelectorAll('.bar button').forEach((b) => { if ((b.dataset.k === 'lang' ? LANG : VIEW) === b.dataset.v) b.classList.add('on'); b.onclick = () => { q.set(b.dataset.k, b.dataset.v); location.search = q.toString(); }; });
+const he = LANG === 'he';
+const T = (en, h) => (he ? h : en);
+const ICON = {
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  edit: '<path d="M4 20h4l10-10-4-4L4 16z"/>',
+};
+const svg = (k, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const backI = () => `<span class="ib"${he ? ' style="transform:scaleX(-1)"' : ''}>${svg('back', 18)}</span>`;
+const mk = (c) => `<i class="mk ${c}" aria-hidden="true"></i>`;
+const MIN = T('min', 'דק׳');
+const Db = T('<bdi>D♭</bdi> major', '<bdi>D♭</bdi> מז׳ור');
+const C = T('<bdi>C</bdi> major', '<bdi>C</bdi> מז׳ור');
+const MINUET = '<bdi dir="ltr">Minuet in G</bdi>';
+
+// a ring: the day's goal (all minutes today, on or off the plan)
+const ring = (now, goal) => { const r = 20, L = 2 * Math.PI * r, f = Math.min(1, now / goal); return `<svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" fill="none" stroke="#efe7ff" stroke-width="6"/><circle cx="26" cy="26" r="${r}" fill="none" stroke="#6d28d9" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(L * f).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 26 26)"/></svg>`; };
+const ringRow = (now, goal) => `<div class="ring">${ring(now, goal)}<div class="rt"><b>${T(`${now} of ${goal} min today`, `${now} מתוך ${goal} דק׳ היום`)}</b><small>${T('Your daily goal · every module counts', 'היעד היומי · כל תרגול נספר')}</small></div></div>`;
+
+const legend = (off = true) => `<div class="legend"><span>${mk('done')}${T('done', 'הושלם')}</span><span>${mk('part')}${T('partly done', 'הושלם בחלקו')}</span><span>${mk('todo')}${T('still to do', 'עוד לא')}</span>${off ? `<span>${mk('off')}${T('off the plan', 'מחוץ לתוכנית')}</span>` : ''}</div>`;
+
+// SPEC §3: the entry summary
+function summary() {
+  const rows = [
+    ['done', T(`Repertoire · ${MINUET}`, `רפרטואר · ${MINUET}`), T('from the piece coach', 'ממאמן היצירות'), `10 ${MIN}`, T('done', 'הושלם')],
+    ['part', T(`Scales in ${Db}`, `סולמות ב־${Db}`), T('from Drills · by key', 'מתרגילים · לפי סולם'), T(`10 of 15 ${MIN}`, `10 מתוך 15 ${MIN}`), ''],
+  ];
+  return `
+  <div class="cc-head"><b>${T('Already done today:', 'כבר נעשה היום:')} <span class="n">${T('20 of 30 min', '20 מתוך 30 דק׳')}</span></b></div>
+  <div class="cc-bar" aria-hidden="true"><i class="d" style="flex:10"></i><i class="p" style="flex:10"></i><i style="flex:10"></i></div>
+  <div class="cc-rows">${rows.map(([c, b, s, m, st]) => `<div class="cc-r">${mk(c)}<div class="t"><b>${b}</b><small>${s}</small></div><div class="m">${m}${st ? `<small>${st}</small>` : ''}</div></div>`).join('')}</div>
+  <div class="cc-left">${mk('todo')}<span><b>${T('Left:', 'נשאר:')}</b> ${T(`5 min scales, then 5 min improvisation in ${Db}`, `5 דק׳ סולמות, ואחר כך 5 דק׳ אלתור ב־${Db}`)}</span></div>
+  <div class="cc-off">${mk('off')}<span>${T(`Also played: ${C} scales, 6 min · not counted in today's plan (today is ${Db})`, `נוגן גם: סולמות ${C}, 6 דק׳ · לא נספר בתוכנית של היום (היום: ${Db})`)}</span></div>
+  ${legend()}`;
+}
+function todayCard(btn = true) {
+  return `<div class="card">
+    <h3>${T("Today's workout", 'האימון של היום')}</h3>
+    <div class="sub">${T(`30 min · key of the week: ${Db}`, `30 דק׳ · סולם השבוע: ${Db}`)}</div>
+    ${summary()}
+    ${btn ? `<div class="btn">${T('Continue · 10 min', 'להמשיך · 10 דק׳')}</div><div class="ctl"><span>${T('Length 30', 'אורך 30')}</span><span>${T('Edit', 'עריכה')}</span></div>` : ''}
+  </div>`;
+}
+function doneCard() {
+  const rows = [
+    ['done', T(`Repertoire · ${MINUET}`, `רפרטואר · ${MINUET}`), T('from the piece coach', 'ממאמן היצירות'), `10 ${MIN}`],
+    ['done', T(`Scales in ${Db}`, `סולמות ב־${Db}`), T('from Drills · by key', 'מתרגילים · לפי סולם'), `22 ${MIN}`],
+    ['done', T(`Improvisation in ${Db}`, `אלתור ב־${Db}`), T('from the improvisation studio', 'מסטודיו האלתור'), `5 ${MIN}`],
+  ];
+  return `<div class="card">
+    <h3>${T("Today's workout", 'האימון של היום')}</h3>
+    <div class="cc-head"><b>${T("Today's plan is done: 30 min", 'התוכנית של היום הושלמה: 30 דק׳')}</b></div>
+    <div class="sub" style="margin:-4px 0 10px">${T('from the piece coach, Drills and the improvisation studio', 'ממאמן היצירות, מתרגילים ומסטודיו האלתור')}</div>
+    <div class="cc-bar" aria-hidden="true"><i class="d" style="flex:1"></i></div>
+    <div class="cc-rows">${rows.map(([c, b, s, m]) => `<div class="cc-r">${mk(c)}<div class="t"><b>${b}</b><small>${s}</small></div><div class="m">${m}<small>${T('done', 'הושלם')}</small></div></div>`).join('')}</div>
+    <div class="sub" style="margin-top:8px">${T('Scales: 22 min, 7 beyond the plan. The extra counts toward your minutes.', 'סולמות: 22 דק׳, 7 מעבר לתוכנית. התוספת נספרת בדקות.')}</div>
+    ${legend(false)}
+    <div class="btn sec">${T('Keep going? +5 min', 'להמשיך? עוד 5 דק׳')}</div>
+  </div>`;
+}
+function phoneToday(inner, sub) {
+  return `<div class="top"><div class="ttl"><h2>${T('Today', 'היום')}</h2><small>${sub}</small></div></div>
+  <div class="body">${inner}</div>
+  <div class="nav"><div class="on">${svg('today', 20)}${T('Today', 'היום')}</div><div>${svg('practice', 20)}${T('Practice', 'תרגול')}</div><div>${svg('progress', 20)}${T('Progress', 'התקדמות')}</div><div>${svg('me', 20)}${T('Me', 'אני')}</div></div>`;
+}
+// SPEC §4: the off-plan note in the EXIT debrief (SESSION-FRAME), opened "Why?"
+function exitInner(open) {
+  return `<div class="ex-lead">${T(`${C} scales: 96 ♩ clean`, `סולמות ${C}: <bdi>96 ♩</bdi> נקי`)}</div>
+  <div class="ex-sub">${T('By key · 12 takes · 6 min', 'לפי סולם · 12 ניסיונות · 6 דק׳')}</div>
+  <div class="ex-chart">${T('Readiness per session chart and unit map (SESSION-FRAME §2, §4; unchanged)', 'תרשים המוכנות לפי מפגש ומפת היחידות (SESSION-FRAME §2, §4; ללא שינוי)')}</div>
+  <div class="ex-lines">
+    <div class="ex-l"><span class="k">${T('Item', 'פריט')}</span><span>${T('Scales in C major: almost (2 of 3 sessions)', 'סולמות ב־<bdi>C</bdi> מז׳ור: כמעט (2 מתוך 3 מפגשים)')}</span></div>
+    <div class="ex-l"><span class="k">${T('Goal', 'יעד')}</span><span>${T('26 of 30 min today', '26 מתוך 30 דק׳ היום')}</span></div>
+    <div class="ex-l note"><div class="ln">${mk('off')}<span>${T(`${C} scales saved to your progress. Today's plan is in ${Db}.`, `סולמות ${C} נשמרו בהתקדמות. התוכנית של היום ב־${Db}.`)}</span></div>
+      ${open ? `<div class="why">${T(`Today's plan rotates keys so every key gets its turn. Your ${C} time still counts toward your minutes, your streak and ${C} itself.`, `התוכנית של היום מחליפה סולמות כדי שכל סולם יקבל תור. הזמן ב־${C} עדיין נספר בדקות, ברצף וב־${C} עצמו.`)}</div>` : ''}
+      <div class="acts"><span class="lnk">${T(`Go to ${Db}`, `ל־${Db}`)}</span>${open ? '' : `<span class="lnk">${T('Why?', 'למה?')}</span>`}</div></div>
+    <div class="ex-l"><span class="k">${T('Volume', 'נפח')}</span><span class="chip">${T('6 min · 12 takes', '6 דק׳ · 12 ניסיונות')}</span></div>
+  </div>
+  <div class="legend">${T('Marks:', 'סימנים:')} <span>${mk('off')}${T('off the plan: saved, not counted in today\'s plan', 'מחוץ לתוכנית: נשמר, לא נספר בתוכנית של היום')}</span></div>
+  <div class="btn" style="margin-top:auto">${T('Done', 'סיום')}</div>`;
+}
+function phoneExit(open) {
+  return `<div class="top">${backI()}<div class="ttl"><h2>${T('Session summary', 'סיכום המפגש')}</h2><small>${T('Drills · by key', 'תרגילים · לפי סולם')}</small></div></div><div class="body">${exitInner(open)}</div>`;
+}
+function side(on) {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['drills', 'Drills', 'תרגילים'], ['rep', 'Repertoire', 'רפרטואר'], ['games', 'Games', 'משחקים'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand">The 7th Sense</div>${it.map(([k, e, h]) => `<div class="it${k === on ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+}
+const scr = (inner) => `<div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${LANG}">${inner}</div>`;
+const st = document.getElementById('stage');
+if (VIEW === 'phone') {
+  const caps = [
+    T('1 · Today, opened in the evening: what is done, what is left, the off-plan line', '1 · היום, נפתח בערב: מה נעשה, מה נשאר, שורת מחוץ לתוכנית'),
+    T('2 · Every block filled from other modules: the plan is done', '2 · כל הבלוקים התמלאו ממודולים אחרים: התוכנית הושלמה'),
+    T('3 · Drills session end: the off-plan note (one line)', '3 · סוף מפגש בתרגילים: ההערה מחוץ לתוכנית (שורה אחת)'),
+    T('4 · The same, "Why?" opened', '4 · אותו מסך, "למה?" פתוח'),
+  ];
+  const screens = [phoneToday(ringRow(26, 30) + '<div style="height:12px"></div>' + todayCard(), T('Sunday', 'יום ראשון')), phoneToday(ringRow(37, 30) + '<div style="height:12px"></div>' + doneCard(), T('Sunday', 'יום ראשון')), phoneExit(false), phoneExit(true)];
+  st.innerHTML = `<div class="row">${screens.map((s, i) => `<div><p class="cap" dir="${he ? 'rtl' : 'ltr'}">${caps[i]}</p><div class="phone" id="p${i + 1}">${scr(s)}</div></div>`).join('')}</div>`;
+} else {
+  const today = `<h1>${T('Today', 'היום')}</h1><div class="cols"><div>${todayCard()}</div><div><div class="mini">${ringRow(26, 30)}</div><div class="mini"><b>${T('Streak', 'רצף')}</b> · ${T('12 days', '12 ימים')}</div><div class="mini"><b>${T('From your teacher', 'מהמורה')}</b> · ${T('nothing due today', 'אין משימה להיום')}</div></div></div>`;
+  const exit = `<h1>${T('Session summary', 'סיכום המפגש')}</h1><div class="cols"><div style="display:flex;flex-direction:column;height:690px">${exitInner(true)}</div><div><div class="mini">${T('Second column: the unit map and the take list (SESSION-FRAME §4.4; unchanged)', 'העמודה השנייה: מפת היחידות ורשימת הניסיונות (SESSION-FRAME §4.4; ללא שינוי)')}</div></div></div>`;
+  st.innerHTML = [['today', today], ['drills', exit]].map(([on, inner], i) => `<p class="cap" dir="${he ? 'rtl' : 'ltr'}">${i === 0 ? T('5 · Today on desktop: the summary in the workout card', '5 · היום במחשב: הסיכום בכרטיס האימון') : T('6 · Drills session end on desktop: the off-plan note', '6 · סוף מפגש בתרגילים במחשב: ההערה מחוץ לתוכנית')}</p><div class="desk" id="d${i + 1}">${scr(side(on) + `<div class="main">${inner}</div>`)}</div>`).join('');
+}
+</script>
+</body>
+</html>
