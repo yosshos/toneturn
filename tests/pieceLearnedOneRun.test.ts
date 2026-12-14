@@ -5,9 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { initPlan, keepPiece, keptInRepertoire, nextTask, promoteLearned, recordRep, reviewDue, startDay, LEARN_RUNS, type PlanState, type Task } from '../src/engine/piece/coach';
 import { adoptBalanced, pieceOwnTask } from '../src/engine/piece/balanced';
-import { repStateOf } from '../src/engine/piece/repState';
+import { repStateOf, withRep } from '../src/engine/piece/repState';
 import { whatNextPieces } from '../src/engine/piece/whatNext';
-import { pieceCele } from '../src/ui/Pieces';
+import { coachLine, fullMissLine, pieceCele } from '../src/ui/Pieces';
 import { LIBRARY } from '../src/content/classicalLibrary';
 import type { Piece } from '../src/engine/piece/score';
 
@@ -21,6 +21,8 @@ function piece(bars = 8): Piece {
 }
 const P = piece();
 const fresh = (): PlanState => startDay(adoptBalanced(initPlan(P, { target: 100 }, '2026-12-13'), P, 'piece:t'), '2026-12-13', { now: new Date('2026-12-13T08:00:00Z') });
+// (the "every bar is in" line is said once a piece; it is said already when a whole run is tried)
+const said = (): PlanState => { const f = fresh(); return { ...f, bps: { ...f.bps!, allOpenSaid: true } }; };
 const barNotes = Object.fromEntries(Array.from({ length: 8 }, (_, b) => [b, 4]));
 const whole = (s: PlanState, tempo: number, o: Partial<Task> = {}): Task => ({ chunk: 'j0-7', kind: 'join', from: 0, to: 7, tempo, bps: nextTask(s)?.bps, ...o }) as Task;
 const clean = { acc: 1, timingOk: true, barNotes, barErrors: {} };
@@ -55,13 +57,58 @@ describe('the one-performance rule', () => {
     expect(recordRep(s, whole(s, 99), clean, at()).state.done).toBe(false);
   });
 
-  it('a run with one wrong bar does not count', () => {
+  it('owner 2026-12-14: a run clean at 95 % with a slip in one bar learns the piece (no wrong-bar guard)', () => {
     const s = fresh();
     const r = recordRep(s, whole(s, 100), { acc: 0.97, timingOk: true, barNotes, barErrors: { 5: 1 }, errorBar: 5 }, at());
+    expect(r.state.done).toBe(true);
+    expect(r.events.some((e) => e.k === 'pieceDone')).toBe(true);
+  });
+
+  it('94 % at the target is not learned, and the line names 94 against 95 (he + en)', () => {
+    const s = said();
+    const r = recordRep(s, whole(s, 100), { acc: 0.94, timingOk: true, barNotes, barErrors: { 5: 2 }, errorBar: 5 }, at());
     expect(r.state.done).toBe(false);
-    expect(r.events.some((e) => e.k === 'pieceDone')).toBe(false);
-    // nor a run whose notes were right but its timing broke in a bar
-    expect(recordRep(s, whole(s, 100), { acc: 1, timingOk: false, barNotes, barErrors: {}, errorBar: 5 }, at()).state.done).toBe(false);
+    const miss = r.events.find((e) => e.k === 'fullMiss');
+    expect(miss).toMatchObject({ tempo: 100, target: 100, why: 'notes', acc: 94, need: 95 });
+    expect(coachLine(r.events, 'en', P, r.state)).toBe('Whole run at ♩100: 94% of notes, 95% needed.');
+    expect(coachLine(r.events, 'he', P, r.state)).toMatch(/94%.*95%/);
+    expect(fullMissLine({ tempo: 100, why: 'notes', acc: 91, need: 95 }, 'en')).toBe('Whole run at ♩100: 91% of notes, 95% needed.');
+    // 94.9 % shows as 94, never "95 against 95"
+    const edge = recordRep(s, whole(s, 100), { acc: 0.949, timingOk: true, barNotes, barErrors: {}, errorBar: 5 }, at());
+    expect(edge.events.find((e) => e.k === 'fullMiss')).toMatchObject({ acc: 94, need: 95 });
+  });
+
+  it('a stopped whole run is not learned, and says it stopped; under the target says nothing of the kind', () => {
+    const s = said();
+    const r = recordRep(s, whole(s, 100), { acc: 1, timingOk: true, stopped: true, barNotes, barErrors: {} }, at());
+    expect(r.state.done).toBe(false);
+    expect(r.events.find((e) => e.k === 'fullMiss')).toMatchObject({ why: 'stop' });
+    expect(coachLine(r.events, 'en', P, r.state)).toMatch(/stopped/);
+    // a gap in the run (a continuity stop) breaks it too
+    const gap = recordRep(s, whole(s, 100), { ...clean, continuity: { stops: 1, restarts: 0, rec: null } } as never, at());
+    expect(gap.state.done).toBe(false);
+    expect(recordRep(s, whole(s, 90), { acc: 0.9, timingOk: true, barNotes, barErrors: {} }, at()).events.some((e) => e.k === 'fullMiss')).toBe(false);
+  });
+
+  it('rep.learned and plan.done are one definition: a run at 95 %+ sets both, 94 % neither, a stop neither', () => {
+    const ctx = { level: 2, verified: true };
+    const cases: [string, Parameters<typeof recordRep>[2], boolean][] = [
+      ['clean', clean, true],
+      ['97 % with a slip', { acc: 0.97, timingOk: true, barNotes, barErrors: { 5: 1 }, errorBar: 5 }, true],
+      ['94 %', { acc: 0.94, timingOk: true, barNotes, barErrors: { 5: 2 }, errorBar: 5 }, false],
+      ['stopped', { acc: 1, timingOk: true, stopped: true, barNotes, barErrors: {} }, false],
+    ];
+    for (const [name, res, want] of cases) {
+      const r = recordRep(said(), whole(said(), 100), res, at());
+      const plan = withRep(r.state, ctx);
+      expect([name, r.state.done, !!plan.rep?.learned]).toEqual([name, want, want]);
+    }
+    // a higher level reads the same 95 % (no 96 / 97 % bands any more)
+    const r = recordRep(said(), whole(said(), 100), { acc: 0.955, timingOk: true, barNotes, barErrors: { 5: 1 }, errorBar: 5 }, at());
+    expect([r.state.done, !!withRep(r.state, { level: 7, verified: true }).rep?.learned]).toEqual([true, true]);
+    // notes right but the time broke: neither
+    const late = recordRep(said(), whole(said(), 100), { acc: 1, timingOk: false, barNotes, barErrors: {}, errorBar: 5 }, at());
+    expect([late.state.done, !!withRep(late.state, { level: 2, verified: true }).rep?.learned]).toEqual([false, false]);
   });
 
   it('a stitched set of sections does not count (each section clean at the target, never one continuous run)', () => {
@@ -95,6 +142,45 @@ describe('records stored before the rule', () => {
     expect(pr.state.done).toBe(true);
     expect(pr.events).toEqual([{ k: 'pieceDone', tempo: 100, target: 100 }]);
     expect(promoteLearned(pr.state).events).toEqual([]);
+  });
+});
+
+describe('retroactive credit (owner 2026-12-14)', () => {
+  const day = '2026-12-13';
+  const slipRun = { at: `${day}T16:30:00.000Z`, chunk: 'j0-7', tempo: 100, acc: 0.97, clean: true, from: 0, to: 7, be: { 5: 1 }, cold: true, stops: 0, u: 1 };
+  const stored = (log: object[]): PlanState => adoptBalanced({ ...initPlan(P, { target: 100 }, day), log: log as never }, P, 'piece:t');
+
+  it('a stored plan holding a whole, continuous, clean run at the target with a slip is learned on open, once', () => {
+    const plan = stored([slipRun]);
+    expect(plan.done).toBe(false);
+    const pr = promoteLearned(plan);
+    expect(pr.state.done).toBe(true);
+    expect(pr.events).toEqual([{ k: 'pieceDone', tempo: 100, target: 100 }]);
+    expect(pr.state.log[0].full).toBe('2026-12-13');
+    // the next open: nothing again
+    expect(promoteLearned(pr.state).events).toEqual([]);
+    // and the repertoire agrees
+    expect(!!withRep(pr.state, { level: 2, verified: true }).rep?.learned).toBe(true);
+  });
+
+  it('a run that was stopped, below the target, not the whole piece, or not clean is not credited', () => {
+    for (const bad of [{ stops: 1 }, { tempo: 99 }, { to: 3 }, { clean: false, acc: 0.9 }]) {
+      const pr = promoteLearned(stored([{ ...slipRun, ...bad }]));
+      expect([JSON.stringify(bad), pr.state.done, pr.events.length]).toEqual([JSON.stringify(bad), false, 0]);
+    }
+  });
+
+  it('ornaments stay two marks: the plain run learns it; the full mark needs a run with every ornament clean', () => {
+    const base = stored([slipRun]);
+    const withOrn: PlanState = { ...base, bps: { ...base.bps!, orn: { bars: [2], only: false } as never } };
+    const pr = promoteLearned(withOrn);
+    expect(pr.state.done).toBe(true);
+    expect(pr.state.full).toBeUndefined();
+    expect(pr.events.map((e) => e.k)).toEqual(['pieceDone']);
+    const both = promoteLearned({ ...withOrn, log: [{ ...slipRun, ornOk: true }] as never });
+    expect(both.state.done).toBe(true);
+    expect(both.state.full).toBeDefined();
+    expect(both.events.map((e) => e.k).sort()).toEqual(['pieceDone', 'pieceFull']);
   });
 });
 

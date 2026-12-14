@@ -15,7 +15,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { initPlan, nextTask, startDay, type CoachEvent, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { initPlan, nextTask, promoteLearned, startDay, type CoachEvent, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { pieceOwnTask } from '../src/engine/piece/balanced';
 import { cloneBps } from '../src/engine/piece/bps';
 import { flowTask, initFlow, meet, preStageOf, recordFlowRep, recordPre, withNextUp, type FlowEvent, type FlowState } from '../src/engine/piece/stages';
@@ -192,5 +192,20 @@ describe('Melody in F 12-13: a hand-set clean tempo above the ask is his level t
     expect(ln.startsWith('Clean at ♩144, above the ♩120 target — a bonus. Your level here is the target: on at ♩120.')).toBe(true);
     expect(r.plan.bps!.sess.ownAt?.[`${ask.from}-${ask.to}`]).toBe(FIX.target);
     expect(nextTask(r.plan)!.tempo).toBeLessThanOrEqual(FIX.target);
+  });
+});
+
+describe('Melody in F 12-13: the whole run at the target with a slip in bar 29 (owner 2026-12-14: learned, credited on open)', () => {
+  it('the stored plan with that take (♩120 against 120, clean by the share, bar 29 slips) is learned on the next load, once', () => {
+    const { plan } = fresh();
+    const end = Math.max(...plan.chunks.map((c) => c.to));
+    // the take as stored under the old no-wrong-bar guard: whole, clean, no stop, a slip in bar 29 (index 28), no `full` mark
+    const run = { at: '2026-12-13T16:30:00.000Z', chunk: `j0-${end}`, tempo: 120, acc: 0.975, clean: true, from: 0, to: end, be: { 28: 1 }, cold: true, stops: 0, u: 1 };
+    const stored: PlanState = { ...plan, log: [...plan.log, run] };
+    expect(stored.done).toBe(false);
+    const pr = promoteLearned(stored);
+    expect(pr.state.done).toBe(true);
+    expect(pr.events).toEqual([{ k: 'pieceDone', tempo: 120, target: 120 }]);
+    expect(promoteLearned(pr.state).events).toEqual([]);
   });
 });

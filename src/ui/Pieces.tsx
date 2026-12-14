@@ -356,7 +356,7 @@ const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, la
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
 // (owner 2026-12-13: the learner's own tempo is answered — 'own' was missing here, so its line was never said)
-const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
@@ -387,6 +387,18 @@ export function fullRunLine(e: { tempo: number; target: number; again?: boolean 
   // owner 2026-12-13, the one-performance rule: this run learns the piece (no "one more in another session")
   const at = he ? (over ? `ב־${tempoMark(e.tempo, 'he')}, מעל היעד ${tempoMark(e.target, 'he')}` : `ביעד, ${tempoMark(e.target, 'he')}`) : over ? `at ♩${e.tempo}, above the ♩${e.target} target` : `at the ♩${e.target} target`;
   return he ? `כל היצירה נקייה ${at}. היצירה נלמדה.` : `The whole piece clean ${at}. The piece is learned.`;
+}
+/**
+ * Owner 2026-12-14 (never a bare not-yet): a whole-piece run at or above the target that did not learn the piece, in one
+ * line — what was measured against what a learned run needs (notes right, steady time, no stop).
+ */
+export function fullMissLine(e: { tempo: number; why: 'notes' | 'timing' | 'stop'; acc: number; need: number }, lang: 'en' | 'he'): string {
+  if (lang === 'he') {
+    const head = `כל היצירה ב־${tempoMark(e.tempo, 'he')}`;
+    return e.why === 'notes' ? `${head}: ${e.acc}% מהתווים, נדרשים ${e.need}%.` : e.why === 'timing' ? `${head}: ${e.acc}% מהתווים, אבל הקצב לא נשמר. נדרש קצב יציב.` : `${head}: הייתה עצירה. נדרשת ריצה אחת בלי עצירה.`;
+  }
+  const head = `Whole run at ♩${e.tempo}`;
+  return e.why === 'notes' ? `${head}: ${e.acc}% of notes, ${e.need}% needed.` : e.why === 'timing' ? `${head}: ${e.acc}% of notes, but the time slipped. Steady time needed.` : `${head}: it stopped. One run without a stop is needed.`;
 }
 /** Owner 2026-12-13: fully learned, in one line — the run with every ornament clean, at the tempo against the target. */
 export function fullLine(e: { tempo: number; target: number; both?: boolean }, lang: 'en' | 'he'): string {
@@ -425,6 +437,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
         return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
       case 'pieceDone': return e.tempo ? fullRunLine({ tempo: e.tempo, target: e.target ?? e.tempo }, lang) : he ? 'היצירה נלמדה: ריצה נקייה אחת של כל היצירה בטמפו.' : 'Piece learned: one clean run of the whole piece at tempo.';
       case 'fullRun': return fullRunLine(e, lang);
+      case 'fullMiss': return fullMissLine(e, lang);
       case 'pieceFull': return fullLine(e, lang);
       // owner 2026-12-13: the add-ornaments step opens (its bars, untimed first)
       case 'ornStep': return he ? ltrRuns(`מוסיפים את הקישוטים: ${barLabel(p, e.from, e.to, 'he')}. קודם בלי קליק.`) : `Adding the ornaments: ${barLabel(p, e.from, e.to, 'en')}. Without the click first.`;
@@ -1772,7 +1785,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       const L = out.plan.log;
       const pl = L.length ? { ...out.plan, log: [...L.slice(0, -1), { ...L[L.length - 1], perf: true }] } : out.plan;
       const lastAt = pl.log[pl.log.length - 1]?.at;
-      const pass = !!performanceRuns(pl, repCtx, round.u).find((x) => x.at === lastAt)?.pass;
+      const pass = !!performanceRuns(pl, round.u).find((x) => x.at === lastAt)?.pass;
       // §6 "Performed: start to end, no stops"
       const ln = pass ? (he ? `נוגנה מההתחלה עד הסוף, בלי עצירות · עליתם ל${levelWord(round.tier, lang)}` : `Performed start to end, no stops · promoted to ${levelWord(round.tier, lang)}`) : he ? 'לא הפעם — אפשר לנסות שוב אחרי עוד 3 ימי תרגול' : 'Not this time — try again after 3 more practice days';
       setRound(null);

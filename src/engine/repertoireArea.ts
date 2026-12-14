@@ -71,8 +71,7 @@ export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls?: CharC
   if (it) {
     const l = labelOf(it);
     const facts = PIECE_FACTS[it.id];
-    const barNotes = sp.piece ? barNotesOf(sp.piece) : undefined;
-    return { level: l.level, verified: l.verified, model: facts ? modelOfTable(facts.d) : null, ...(barNotes ? { barNotes } : {}), ...(now ? { now } : {}), cls: charClassOf(it), period: it.period, tonic: facts?.t ?? (sp.piece ? tonicOf(sp.piece) : null) };
+    return { level: l.level, verified: l.verified, model: facts ? modelOfTable(facts.d) : null, ...(now ? { now } : {}), cls: charClassOf(it), period: it.period, tonic: facts?.t ?? (sp.piece ? tonicOf(sp.piece) : null) };
   }
   // an upload (or a teacher's score without a level): the model's estimate, discounted by δ until a teacher confirms
   const target = sp.plan.target || sp.piece?.tempo || 100;
@@ -82,18 +81,11 @@ export function repCtxOf(sp: RepPieceLike, now?: string): RepCtx & { cls?: CharC
     level: teacher?.tier ?? (full ? estimateLevel(full, target) : null),
     verified: teacher?.tier !== undefined,
     model: full ? modelOf(full, target) : null,
-    ...(full ? { barNotes: barNotesOf(full) } : {}),
     ...(now ? { now } : {}),
     // §3.12: an upload has no class until the learner or a teacher tags it (plan.rep.cls)
     ...(sp.plan.rep?.cls ? { cls: sp.plan.rep.cls.c } : {}),
     tonic: full ? tonicOf(full) : null,
   };
-}
-
-function barNotesOf(p: Pick<Piece, 'notes'>): Record<number, number> {
-  const out: Record<number, number> = {};
-  for (const n of p.notes) out[n.bar] = (out[n.bar] ?? 0) + 1;
-  return out;
 }
 
 // ---------------------------------------------------------------- technique inside pieces (§2.9, P4)
@@ -146,7 +138,7 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
       if (e.fc) continue;
       const span = spanOf(sp.plan, e);
       if (!span) continue;
-      takes.push({ at: e.at, from: span[0], to: span[1], u: e.u ?? e.tempo / target, clean: runOk(e, ctx.level, ctx.barNotes), ...(e.be ? { be: e.be } : {}) });
+      takes.push({ at: e.at, from: span[0], to: span[1], u: e.u ?? e.tempo / target, clean: runOk(e), ...(e.be ? { be: e.be } : {}) });
     }
     out.push(...passageTransfers(figs, takes, { inst: inst === 'guitar' ? 'guitar' : 'piano', dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
   }
@@ -192,7 +184,7 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     const ctx = repCtxOf(sp, now);
     const state = repStateOf(sp.plan, ctx);
     const key = pieceKeyOf(sp);
-    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state, perf: performanceRuns(sp.plan, ctx, state.u ?? (state.sections.length ? Math.min(...state.sections.map((x) => x.u)) : null)) });
+    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state, perf: performanceRuns(sp.plan, state.u ?? (state.sections.length ? Math.min(...state.sections.map((x) => x.u)) : null)) });
     // an own piece is an exercise at its credited estimate (a library excerpt kept under its own id: its record only)
     if (!libIds.has(REP_PREFIX + key) && !sp.libId && ctx.level !== null) own.push({ id: REP_PREFIX + key, tier: clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), available: true, keys: ctx.tonic === null ? 0 : 1, ...(ctx.tonic === null ? {} : { keySet: [ctx.tonic] }), cls: ctx.cls });
     // owner 2026-12-12 per-hand tracking: a piece's run plays its written parts, so its record is credited to them

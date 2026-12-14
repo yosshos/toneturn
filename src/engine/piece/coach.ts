@@ -18,6 +18,7 @@ import { adoptBalanced, balancedDay, balancedFree, balancedRep, balancedReview, 
 import { isCold } from '../measure/sessionsAdapter';
 import { COLD_GAP_H, isCold as coldSince } from '../measureSession';
 import { allOrnamentsClean, type OrnGrade } from './ornTake';
+import { localDayOf } from '../localDay';
 
 /** SPEC-REPERTOIRE-READING §2.5 (b), owner 2026-12-09: a take is cold ≥ COLD_GAP_H (measureSession.ts, the one
  *  constant: 2 h — was 8 h and another local day) after the piece's previous take. */
@@ -229,6 +230,10 @@ export type CoachEvent =
    *  2026-12-13, In May). Since the one-performance rule (owner 2026-12-13, LEARN_RUNS = 1) it always learns the piece:
    *  `first` is true and a `pieceDone` follows it. `again` is kept for the type only (no event carries it any more). */
   | { k: 'fullRun'; tempo: number; target: number; first: boolean; again?: boolean }
+  /** Owner 2026-12-14 (never a bare not-yet): a whole continuous-run attempt at or above the target that was not clean —
+   *  what was measured against what the run needs: `notes` the share of notes right (`acc`, floored, against `need`), `timing`
+   *  (the notes held, the beat did not), `stop` (the run stopped or broke off; a learned run has none). */
+  | { k: 'fullMiss'; tempo: number; target: number; why: 'notes' | 'timing' | 'stop'; acc: number; need: number }
   /** The piece learned (the one-performance rule): ♩`tempo` the run played, ♩`target` the piece's target (absent on an
    *  event made before 2026-12-13). */
   | { k: 'pieceDone'; tempo?: number; target?: number }
@@ -277,6 +282,17 @@ export function repVerdict(res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' |
   return verdictOf({ right: res.acc, worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped, profile: 'piece' });
 }
 export const repClean = (res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): boolean => repVerdict(res) === 'clean';
+
+/**
+ * THE learned run (owner 2026-12-14: one continuous run, clean at the piece profile's 95 %, whatever the level; the extra
+ * "no wrong bar" guard is gone). A logged take is a learned run when it is clean by the one verdict (repVerdict) and
+ * continuous: no stop, at most one restart. Both the coach (`plan.done`, learnedRun) and the repertoire (`rep.learned`,
+ * repState.repStateOf) read this one predicate; a run at a tempo below the target credits a lower tier there, never `done`.
+ */
+export const runOk = (e: Pick<RepLog, 'clean' | 'stops' | 'restarts'>): boolean => e.clean && (e.stops ?? 0) === 0 && (e.restarts ?? 0) <= 1;
+/** The run that learns the piece (`plan.done`): a learned run over bars 0..`end` in one take, at or above the target. */
+export const learnedRun = (e: Pick<RepLog, 'clean' | 'stops' | 'restarts' | 'tempo'>, from: number, to: number, end: number, target: number): boolean =>
+  runOk(e) && from <= 0 && to >= end && e.tempo >= target;
 /** A clean multi-unit run with one base chunk under this accuracy is clean by the share, but not a performance run. */
 export const WEAK_PART_ACC = 0.9;
 const r = (x: number) => Math.round(x);
@@ -562,13 +578,35 @@ export function fullRunsOf(s: Pick<PlanState, 'log' | 'target'>): string[] {
 }
 
 /**
+ * Owner 2026-12-14 (one definition of a learned run): the log is the evidence. A not-yet-learned plan whose log holds a whole,
+ * continuous, clean take at or above the target that carries no whole-run mark (the take was logged under the stricter
+ * "no wrong bar" guard) gets the mark (RepLog.full, its local day) now. A learned plan, a plan off the loop and a plan with
+ * no such take are returned as they are. Pure.
+ */
+export function withWholeRuns(st: PlanState): PlanState {
+  if (st.done || !st.bps || !st.chunks.length) return st;
+  const end = lastBar(st);
+  let changed = false;
+  const log = st.log.map((x) => {
+    if (x.full) return x;
+    const c = x.from === undefined || x.to === undefined ? st.chunks.find((k) => k.id === x.chunk) : null;
+    const from = x.from ?? c?.from;
+    const to = x.to ?? c?.to;
+    if (from === undefined || to === undefined || !learnedRun(x, from, to, end, st.target)) return x;
+    changed = true;
+    return { ...x, full: localDayOf(x.at) };
+  });
+  return changed ? { ...st, log } : st;
+}
+
+/**
  * Owner 2026-12-13 (the one-performance rule) for a plan stored before it: a plan that already holds a clean whole run
  * at the target (RepLog.full, the old rule's first of two) but is not learned is learned now — the rule changed, the
  * evidence did not. Returns the learned plan and the `pieceDone` event (the screen's one-time celebration), or the plan
  * as it is with no event. A learned plan, a plan with no such run and a plan off the loop are left alone. Pure.
  */
 export function promoteLearned(st0: PlanState): { state: PlanState; events: CoachEvent[] } {
-  const pf = promoteFull(st0);
+  const pf = promoteFull(withWholeRuns(st0));
   const st = pf.state;
   if (st.done || !st.bps || fullRunsOf(st).length < LEARN_RUNS) return pf;
   const run = [...st.log].reverse().find((x) => x.full && x.tempo >= st.target);
@@ -580,13 +618,13 @@ export function promoteLearned(st0: PlanState): { state: PlanState; events: Coac
 
 /**
  * Owner 2026-12-13 (ornaments: two marks): the log is the source of truth — a plan whose log holds a clean whole run at the
- * target with every ornament clean (RepLog.ornOk, no wrong bar) but no "fully learned" mark (a copy saved before it, a
+ * target with every ornament clean (RepLog.ornOk) but no "fully learned" mark (a copy saved before it, a
  * merge) gets the mark from that run, with its `pieceFull` event (the screen's one-time celebration). Pure.
  */
 export function promoteFull(st: PlanState): { state: PlanState; events: CoachEvent[] } {
   if (st.full || !st.bps?.orn?.bars.length || !st.chunks.length) return { state: st, events: [] };
   const end = lastBar(st);
-  const run = st.log.find((x) => x.ornOk && x.clean && x.from === 0 && x.to === end && x.tempo >= st.target && !(x.be && Object.keys(x.be).length));
+  const run = st.log.find((x) => x.ornOk && x.from === 0 && x.to !== undefined && learnedRun(x, 0, x.to, end, st.target));
   if (!run) return { state: st, events: [] };
   const s = clone(st);
   s.full = { at: run.at, tempo: run.tempo };
@@ -694,17 +732,16 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // the whole-run check (logged on the take: fullRunsOf derives the full runs from it)
   // (owner 2026-12-13, In May: a clean challenge at ♩96 and a clean own run at ♩112, target ♩96, counted for nothing —
   //  a clean take is evidence at the tempo played, whoever chose the tempo)
-  // (owner 2026-12-13, the one-performance rule: the one run that learns the piece has no wrong bar — a take clean by the
-  //  share with a wrong note in a bar is practice, never the performance)
-  const wrongBar = !!res.barErrors && Object.values(res.barErrors).some((n) => n > 0);
-  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  // (owner 2026-12-14: no wrong-bar guard — one continuous run clean at 95 % learns it; learnedRun is the one predicate)
+  const wholeRun = learnedRun({ clean, stops, restarts: cont?.restarts, tempo: task.tempo }, task.from, task.to, end, s.target);
+  const atTarget = task.kind !== 'review' && !!s.bps && !s.done && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
   const runsBefore = fullRunsOf(s);
   const full = atTarget && !runsBefore.includes(s.day);
   // owner 2026-12-13 (ornaments: two marks): the add-ornaments step's take is clean only with every ornament of its bars
   // clean; fully learned is the first clean whole run at the target with every ornament clean (learned or not yet)
   const ornTask = !!task.bps?.orn;
   const ornOk = allOrnamentsClean(res.orn);
-  const fullNow = !s.full && !!res.orn?.length && ornOk && !!s.bps && task.from === 0 && task.to === end && clean && !wrongBar && task.tempo >= s.target && gate?.fullRun !== false && !weakPart(s, task, res);
+  const fullNow = !s.full && !!res.orn?.length && ornOk && !!s.bps && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
   s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
   if (task.kind === 'review') {
@@ -727,6 +764,11 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     return { state: s, events: ev };
   }
   balancedRep(s, task, res, ornTask ? clean && ornOk : clean, ev);
+  // owner 2026-12-14: a whole run at or above the target that does not learn the piece says why, measured against needed
+  if (!wholeRun && !chal && task.from === 0 && task.to === end && task.tempo >= s.target) {
+    const why = stops > 0 || res.stopped ? 'stop' : res.acc < CLEAN_ACC - 1e-9 ? 'notes' : 'timing';
+    ev.push({ k: 'fullMiss', tempo: task.tempo, target: s.target, why, acc: why === 'notes' ? Math.min(Math.floor(res.acc * 100 + 1e-9), Math.round(CLEAN_ACC * 100) - 1) : Math.floor(res.acc * 100 + 1e-9), need: Math.round(CLEAN_ACC * 100) });
+  }
   // owner 2026-12-13 (the one-performance rule, as music exams judge a piece): ONE clean whole-piece run at or above the
   // target learns the piece — one continuous take of bars 0..last (never sections stitched together), whoever set the
   // tempo. It replaces "two clean runs at the target in two sessions" and the 120 % first-take exception. From here the

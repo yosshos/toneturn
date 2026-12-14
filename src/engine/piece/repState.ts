@@ -5,8 +5,8 @@
 //   • `takeRole(t)`: the one take classifier — first-contact (Reading), prepared (Repertoire), memory, performance. A
 //     take has exactly one role; the judge runs once and the role decides where the result goes (§1).
 //   • `isColdAt(log, i)`: §2.5 (b) cold = the first take of the piece that local day, ≥ 8 h after its last take.
-//   • `runOk(e, level)`: §2.5.1 clean for a learned run, by the piece's level (notes right ≥ 95 / 96 / 97 %, no bar under
-//     85 / 90 % from Level 4 when the bar counts are known, 0 stops; wait mode is never in the log).
+//   • `runOk(e)`: §2.5.1 clean for a learned run — coach.ts's one predicate (clean at 95 %, no stop; owner 2026-12-14; wait mode is
+//     never in the log).
 //   • `learnedU(runs)`: §2.5 the credited u: ONE clean continuous run of the span at u (owner 2026-12-13, the
 //     one-performance rule, as music exams pass a piece on one performance; it replaced "2 runs on 2 local days, one of
 //     them cold" and D11's 120 % one-cold-run margin). A run is one take covering the span: sections played as separate
@@ -20,7 +20,7 @@
 
 import { localDayOf } from '../localDay';
 import { dayNumber } from '../mastery/tempoEstimate';
-import { COLD_GAP_H, fullRunsOf, MAINT_DAYS, type PlanState, type RepLog } from './coach';
+import { COLD_GAP_H, fullRunsOf, MAINT_DAYS, runOk, type PlanState, type RepLog } from './coach';
 import type { AxisPass } from '../axisRank';
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -49,10 +49,9 @@ export function takeRole(t: TakeFacts): TakeRole {
 // §2.5 the run rule
 
 export { COLD_GAP_H };
-/** §2.5.1 notes right for a learned run, by the piece's level (0–3 / 4–5 / 6–8). */
-export const RUN_ACC = [0.95, 0.96, 0.97] as const;
-/** §2.5.1 the weakest bar's accuracy from Level 4 / Level 6 (when the bar counts are known). */
-export const RUN_BAR_ACC = [0, 0.85, 0.9] as const;
+// (§2.5.1 owner 2026-12-14: a learned run is the coach's one predicate — coach.ts `runOk`: clean at the piece profile's 95 %
+//  whatever the level, no stop, at most one restart. The level bands 96 / 97 % and the weakest-bar floors are gone.)
+export { runOk };
 /** §2.5 D11 (retired 2026-12-13 with the one-performance rule: one clean run counts at its own u; no reader left). */
 export const COLD_MARGIN = 1.2;
 /** §2.7 refresh: no clean cold run for this many days (or the maintenance gap, whichever is longer). */
@@ -85,8 +84,6 @@ export const LOWEST_FLOOR = 0.3;
 /** §2.5 partial: a piece counts as one exercise from this learned share of its bars. */
 export const PARTIAL_MIN = 0.5;
 
-const band = (level: number | null | undefined): 0 | 1 | 2 => (level === null || level === undefined || level < 4 ? 0 : level < 6 ? 1 : 2);
-
 const DAY_MS = 86_400_000;
 const t = (iso: string) => Date.parse(iso);
 
@@ -104,18 +101,6 @@ export function spanOf(plan: Pick<PlanState, 'chunks'>, e: RepLog): [number, num
   if (e.from !== undefined && e.to !== undefined) return [e.from, e.to];
   const c = plan.chunks.find((x) => x.id === e.chunk);
   return c ? [c.from, c.to] : null;
-}
-
-/** §2.5.1: a logged take is clean for a learned run at this piece level. `barNotes`: written notes per bar (optional). */
-export function runOk(e: RepLog, level: number | null | undefined, barNotes?: Record<number, number>): boolean {
-  if (!e.clean || (e.stops ?? 0) > 0 || (e.restarts ?? 0) > 1) return false;
-  const b = band(level);
-  if (e.acc < RUN_ACC[b]) return false;
-  if (b > 0 && barNotes && e.be) for (const [bar, n] of Object.entries(e.be)) {
-    const w = barNotes[Number(bar)] ?? 0;
-    if (w > 0 && 1 - n / w < RUN_BAR_ACC[b]) return false;
-  }
-  return true;
 }
 
 export interface Run {
@@ -151,8 +136,6 @@ export interface RepCtx {
   /** The label is verified (Henle / board / owner) or a teacher confirmed it: no δ. */
   verified?: boolean;
   model?: PieceModelLike | null;
-  /** Written notes per bar (for the "no bar under X %" columns). */
-  barNotes?: Record<number, number>;
   /** Today's local day and time (refresh). */
   now?: string;
 }
@@ -246,7 +229,7 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
       const e = log[i];
       const sp = spanOf(plan, e);
       if (!sp || sp[0] > from || sp[1] < to) continue;
-      if (!runOk(e, ctx.level, ctx.barNotes)) continue;
+      if (!runOk(e)) continue;
       out.push({ day: localDayOf(e.at), at: e.at, u: e.u ?? e.tempo / target, cold: isColdAt(log, i) });
     }
     return out;
@@ -308,7 +291,7 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
   if (tier === null && cached !== null) at = plan.rep?.learned?.at ?? at;
   // §2.7 the state
   let lastCold: string | null = null;
-  for (let i = 0; i < log.length; i++) if (isColdAt(log, i) && runOk(log[i], ctx.level, ctx.barNotes) && (spanOf(plan, log[i])?.[0] ?? 1) <= 0 && (spanOf(plan, log[i])?.[1] ?? -1) >= end) lastCold = log[i].at;
+  for (let i = 0; i < log.length; i++) if (isColdAt(log, i) && runOk(log[i]) && (spanOf(plan, log[i])?.[0] ?? 1) <= 0 && (spanOf(plan, log[i])?.[1] ?? -1) >= end) lastCold = log[i].at;
   const bestU = bestU0;
   const learnedEver = !!full || !!plan.rep?.learned;
   let state: RepStateKind = 'learning';
@@ -336,7 +319,7 @@ export function repStateOf(plan: PlanState, ctx: RepCtx): RepState {
  * piece. It passes when it is the performance-run rule: no stop, no restart, clean at the level's bar, at ≥ the piece's
  * credited u (`u`, 1 when unknown). A failing take counts as a failed round only when it was taken AS one (`perf`).
  */
-export function performanceRuns(plan: PlanState, ctx: Pick<RepCtx, 'level' | 'barNotes'>, u: number | null): { at: string; pass: boolean }[] {
+export function performanceRuns(plan: PlanState, u: number | null): { at: string; pass: boolean }[] {
   const log = plan.log ?? [];
   const end = lastBarOf(plan);
   const target = plan.target || 1;
@@ -345,7 +328,7 @@ export function performanceRuns(plan: PlanState, ctx: Pick<RepCtx, 'level' | 'ba
     const e = log[i];
     const sp = spanOf(plan, e);
     if (!sp || sp[0] > 0 || sp[1] < end || !isColdAt(log, i)) continue;
-    const pass = runOk(e, ctx.level, ctx.barNotes) && (e.restarts ?? 0) === 0 && (e.u ?? e.tempo / target) >= (u ?? 1) - 1e-9;
+    const pass = runOk(e) && (e.restarts ?? 0) === 0 && (e.u ?? e.tempo / target) >= (u ?? 1) - 1e-9;
     if (pass || e.perf) out.push({ at: e.at, pass });
   }
   return out;
