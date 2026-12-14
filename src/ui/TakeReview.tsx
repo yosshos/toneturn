@@ -92,6 +92,7 @@ export function TakeReview({
   nextLabel,
   lastTake,
   children,
+  foldMore = false,
   onKeep,
   share,
   fingering,
@@ -134,6 +135,8 @@ export function TakeReview({
   next?: string;
   /** Extra one-line results (rule cards, phrasing): shown compactly under the chips. */
   children?: ReactNode;
+  /** Fold the children behind one "Details" line (the shared fold of a long debrief; a stage take uses it). */
+  foldMore?: boolean;
 }) {
   const tx = TX[lang];
   const r = reviewOf(m, { free, canFree: !!onFree });
@@ -252,7 +255,10 @@ export function TakeReview({
           ))}
         </ul>
       )}
-      {!r.soft && children}
+      {/* `foldMore` (an improvisation stage's debrief): the secondary lines (rules kept, the stage's measures, the trial
+          measures, phrasing) sit behind one "Details" fold, so the review fits one phone screen; the verdict, the reason and
+          the actions stay in view. */}
+      {!r.soft && (foldMore && children ? <details className="tr-more" data-tr-more="1"><summary>{lang === 'he' ? 'פרטים' : 'Details'}</summary>{children}</details> : children)}
       {m.latUncal && !voided && (
         // ZOOMOUT-B: the route's timing calibration was skipped — said on the review, where the time chip would mislead
         <p className="field-hint tr-uncal" data-lat-uncal="1">

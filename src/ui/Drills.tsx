@@ -93,6 +93,44 @@ import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { SESSION_MIN, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
+/** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
+function RuleChips({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const cards = drill.goal.improv?.cards;
+  if (!cards?.length) return null;
+  return (
+    <ul className="rule-chips" aria-label={lang === 'he' ? 'כללים' : 'rules'} data-rule-chips={cards.length}>
+      {cards.map((c, k) => (
+        <li key={c} data-rule-n={k + 1}>
+          {cards.length > 1 && (
+            <i className="rc-n" aria-hidden="true">
+              {k + 1}
+            </i>
+          )}
+          {(RULE_NAME as Record<string, { en: string; he: string }>)[c]?.[lang] ?? c}
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take, one line (wraps between chords, a chord with its scale stays whole). */
+function StageScales({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
+  if (!line.length) return null;
+  return (
+    <p className="stage-scales" data-stage-scales={line.length}>
+      {line.map((x, k) => (
+        <Fragment key={x.sym + x.name}>
+          {k > 0 ? ' ' : ''}
+          <span>
+            <bdi dir="ltr">{x.sym}</bdi> {x.name}
+            {k < line.length - 1 ? ' ·' : ''}
+          </span>
+        </Fragment>
+      ))}
+    </p>
+  );
+}
+
 /**
  * SPEC-COACH-2 §7 (AI decisions 2026-11-14: Haiku cards): after a coach session, one or two sentences from the
  * session's measured numbers — what went well, the next step. Signed-in players only; without a session, offline or over
@@ -3919,38 +3957,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           })}
         </ol>
       </div>
-      {drill.goal.improv?.cards.length ? (
-        // Rule-card items: the rules on screen (they were only in the truncated title).
-        <ul className="rule-chips" aria-label={he ? 'כללים' : 'rules'} data-rule-chips={drill.goal.improv.cards.length}>
-          {drill.goal.improv.cards.map((c, k) => (
-            <li key={c} data-rule-n={k + 1}>
-              {/* Slice 8: the rule's number — the same number marks a bar that broke it on the chart. */}
-              {drill.goal.improv!.cards.length > 1 && <i className="rc-n" aria-hidden="true">{k + 1}</i>}
-              {(RULE_NAME as Record<string, { en: string; he: string }>)[c]?.[lang] ?? c}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Rule-card items: the rules on screen (they were only in the truncated title). A stage's debrief keeps them behind its
+          "Details" fold (with the scales), so the review fits one screen. */}
+      {!(res && drill.goal.stage) && <RuleChips drill={drill} lang={lang} />}
       {/* B11: an improvisation round's constraints, named under the stage's own rules */}
       {drill.goal.stage?.constraints?.length ? <StageConstraintEntry g={drill.goal.stage} lang={lang} /> : null}
       {/* B5 §5.3 (RBI, memory rbi-rotation): the scale over each chord this take — the rotation's choice, named; never on a
           Barry Harris stage (no mode names). One line, the first chorus's distinct chords. */}
-      {(() => {
-        const line = drill.goal.stage ? stageScaleLine(drill.goal.stage, lang) : [];
-        return line.length ? (
-          <p className="stage-scales" data-stage-scales={line.length}>
-            {line.map((x, k) => (
-              <Fragment key={x.sym + x.name}>
-                {k > 0 ? ' ' : ''}
-                <span>
-                  <bdi dir="ltr">{x.sym}</bdi> {x.name}
-                  {k < line.length - 1 ? ' ·' : ''}
-                </span>
-              </Fragment>
-            ))}
-          </p>
-        ) : null;
-      })()}
+      {!(res && drill.goal.stage) && <StageScales drill={drill} lang={lang} />}
       {std && <ListenOriginal id={std.ref.id} lang={lang} practiceKey={std.key} compact />}
       {/* BASS_NICHE_PLAN J4: a drill with a form shows its road map (sections, the bar being played, a cue a bar ahead). */}
       {drill.form && <RoadMapStrip drill={drill} beat={res ? -1 : beat} bpm={bpm} lang={lang} />}
@@ -4009,6 +4023,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {!res.voided && <ErrorMap marks={bm} sel={loopSel} onPick={pickBar} lang={lang} />}
           {bandEl}
           <TakeReview drill={drill} cal={cal}
+            foldMore={!!res.m.stage && !!drill.goal.stage}
             diagLine={diagLineEl}
             voided={!!res.voided}
             m={res.shown?.mistake ? { ...res.m, mistake: res.shown.mistake } : res.m}
@@ -4026,6 +4041,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             // S-100: a badly missed take, or a miss at the item's start tempo (nothing slower exists): one take in free time
             onFree={hasRubato(drill) && !noRubato && (res.m.accuracy < BACK_TO_RUBATO || (res.m.verdict !== 'clean' && slowerOffer(res.m.bpm || bpm, npbOf(drill), drill.startBpm) === null)) ? () => (setRes(null), setOneFree(true), setAgain(false), setTake((t) => t + 1)) : undefined}
           >
+          {res.m.stage && drill.goal.stage && (
+            <>
+              <RuleChips drill={drill} lang={lang} />
+              <StageScales drill={drill} lang={lang} />
+            </>
+          )}
           {/* AUDIT-DEPTH-3 C5 + slice 8: the rule cards of an improvised take, one compact line. With the chart on screen:
               "Rules kept in 6/8 bars" (its corner tabs counted), then each rule by its number (the chips name them). */}
           {res.m.improv &&

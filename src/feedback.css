@@ -508,3 +508,8 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 
 /* Owner 2026-12-09 (one time engine): a click that isn't full, said in one line before the take (DrillTake). */
 .click-notice { margin: 2px 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }
+/* the debrief's fold of secondary lines (TakeReview foldMore): a small "Details" line, the lines under it once opened */
+.take-review .tr-more > summary { cursor: pointer; font-size: 0.85rem; color: var(--ink-soft); min-height: 28px; display: flex; align-items: center; list-style: none; }
+.take-review .tr-more > summary::-webkit-details-marker { display: none; }
+.take-review .tr-more > summary::after { content: '\25BE'; margin-inline-start: 6px; }
+.take-review .tr-more[open] > summary::after { content: '\25B4'; }
