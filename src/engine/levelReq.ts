@@ -349,11 +349,14 @@ export const AREA_COMBO_SCOPE: Readonly<Record<string, ComboScope>> = {
   harmony: { kind: 'material', subs: new Set<PianoSubId>(['connect']) },
   comping: { kind: 'material', subs: new Set<PianoSubId>(['comping']) },
   solo: { kind: 'material', subs: new Set<PianoSubId>(['lefthand', 'melodychords']) },
-  improv: { kind: 'material', subs: new Set<PianoSubId>(['lines', 'vocabulary']) },
 };
+/** Improvisation's concurrency is its constraint stack (variation.ts pickConstraints, K's improvisation column), not a
+ *  `:x-` combination: the stage takes carry no expression value (coach.ts: no candidates on a stage take), so R3 is
+ *  waived there until the constraint stacks write a record R3 can read (else Improvisation would stall at Level 3). */
+export const COMBO_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['lines', 'vocabulary']);
 /** The R3 scope of one piano sub-area (null: n/a). */
 export function subComboScope(sub: PianoSubId): ComboScope | null {
-  if (COMBO_NA.has(sub)) return null;
+  if (COMBO_NA.has(sub) || COMBO_WAIVED.has(sub)) return null;
   const area = SUB_AREA[sub].area;
   return { kind: area === 'touch' || area === 'time' ? 'credited' : 'material', subs: new Set([sub]) };
 }

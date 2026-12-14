@@ -246,3 +246,12 @@ describe('R6 a Touch or Time round at t draws mastered combination items whose c
     expect(roundComboCands(comboItemsOf(one, comboBaseOf, now), one, [cell], 4, AREA_COMBO_SCOPE.touch.subs)).toEqual([]);
   });
 });
+
+describe('R3 waiver: Improvisation (its concurrency is the constraint stack, no `:x-` item)', async () => {
+  const { subComboScope, AREA_COMBO_SCOPE } = await import('../src/engine/levelReq');
+  it('no combo condition on Improvisation or its sub-areas', () => {
+    expect(AREA_COMBO_SCOPE.improv).toBeUndefined();
+    expect(subComboScope('lines')).toBeNull();
+    expect(subComboScope('vocabulary')).toBeNull();
+  });
+});
