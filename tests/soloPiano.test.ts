@@ -201,12 +201,12 @@ describe('the four families', () => {
     expect(stop.rubatoOnly).toBe(true);
     expect(stop.spec.target).toBe(stop.spec.tempo);
   });
-  it('melodies come only from original heads', () => {
+  it('melodies come only from public-domain heads', () => {
     for (const lv of fams.find((f) => f.id === 'k-tex')!.levels)
       for (const sp of lv.specs) {
         const head = HEADS[Math.floor((sp.option ?? 0) / 16)];
-        expect(head.licence.kind === 'original' || head.licence.kind === 'pd-worldwide', `${lv.id}`).toBe(true);
-        expect(head.melody && !head.verify).toBeTruthy();
+        expect(['pd-worldwide', 'pd-folk'], `${lv.id}`).toContain(head.licence.kind);
+        expect(head.melody, `${lv.id}`).toBeTruthy();
       }
   });
   it('the improvisation habits carry the phrase goals (drone: organized / varied; play one / rest one)', () => {

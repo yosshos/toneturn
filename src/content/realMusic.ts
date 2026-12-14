@@ -101,7 +101,8 @@ const HEAD_SRC = 'heads.ts licence (publication year from docs/research/STANDARD
 /** A PD tune whose chart (and melody, when served) is a head of heads.ts. */
 function fromHead(id: string, tab: RealTune['tab'], formEn: string, formHe: string): RealTune {
   const h = HEADS.find((x) => x.id === id) as Head;
-  if (h.licence.kind !== 'pd-worldwide') throw new Error(`realMusic: ${id} is not a PD head`);
+  const pd = h.licence.kind === 'pd-worldwide' ? h.licence : h.licence.kind === 'chart-only' ? h.licence.pd : undefined;
+  if (!pd) throw new Error(`realMusic: ${id} is not a PD head`);
   const bars = h.chords.split('|').map((x) => x.trim());
   let at = 0;
   const sections = h.sections.map((s) => {
@@ -118,8 +119,8 @@ function fromHead(id: string, tab: RealTune['tab'], formEn: string, formHe: stri
     style: h.feel === 'ballad' ? 'ballad' : 'swing',
     form: B(formEn, formHe),
     sections,
-    rights: { kind: 'pd-composition', published: h.licence.published, authors: h.licence.composers.map((c) => ({ name: c.name, died: c.died })), basis: h.licence.source.startsWith('https://') ? `${h.licence.published} print (${h.licence.source.split(' ')[0]})` : HEAD_SRC },
-    ...(h.melody && !h.verify ? { melody: { from: 'head' as const, id: h.id } } : {}),
+    rights: { kind: 'pd-composition', published: pd.published, authors: pd.composers.map((c) => ({ name: c.name, died: c.died })), basis: pd.source.startsWith('https://') ? `${pd.published} print (${pd.source.split(' ')[0]})` : HEAD_SRC },
+    ...(h.melody ? { melody: { from: 'head' as const, id: h.id } } : {}),
     tab,
     chartChecked: false,
   };

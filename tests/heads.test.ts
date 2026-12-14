@@ -22,6 +22,8 @@ const pc = (n: number) => ((n % 12) + 12) % 12;
 const PD_ALLOWED = ['Back Home Again in Indiana', 'Avalon', 'Rose Room', 'My Blue Heaven', 'Love Me or Leave Me', 'Mean to Me', "I'll Get By", 'If I Could Be with You',
   // 19th-century songs checked note for note against Mutopia "Public Domain" LilyPond files (AUDIT-DEPTH-3 §3, 2026-11-16)
   'Hard Times Come Again No More', "There's Music in the Air"];
+/** The four standards of that list: chord charts only (the owner's decision of 2026-12-14), their rights record kept. */
+const PD_STANDARDS = ['Back Home Again in Indiana', 'Love Me or Leave Me', 'Mean to Me', 'My Blue Heaven'];
 const NOT_ALLOWED = /rhythm|body and soul|honeysuckle|misbehavin|st\.? louis|georgia|what is this thing/i;
 const FAMS = ['k-harm', 'k-tune'];
 const GFAMS = ['g-cmel', 'g-tune', 'b-tune'];
@@ -41,12 +43,12 @@ function perfect(d: Drill, bpm: number): PlayedNote[] {
 }
 
 describe('heads: the library and its licences', () => {
-  it('every head is public domain worldwide or original', () => {
-    for (const h of HEADS) expect(['pd-worldwide', 'original'], h.id).toContain(h.licence.kind);
+  it('every head is a source-tagged public-domain tune (melody) or a chord chart only (a standard)', () => {
+    for (const h of HEADS) expect(['pd-worldwide', 'pd-folk', 'chart-only'], h.id).toContain(h.licence.kind);
   });
   it('PD heads: listed in STANDARDS_LEGAL §2.1, every composer died 1955 or earlier, published 1930 or earlier', () => {
     const pd = HEADS.filter((h) => h.licence.kind === 'pd-worldwide');
-    expect(pd.length).toBeGreaterThanOrEqual(4);
+    expect(pd.length).toBeGreaterThanOrEqual(2);
     for (const h of pd) {
       if (h.licence.kind !== 'pd-worldwide') continue;
       expect(PD_ALLOWED, h.id).toContain(h.title.en);
@@ -58,11 +60,14 @@ describe('heads: the library and its licences', () => {
   it('no head carries a US-only or protected standard', () => {
     for (const h of HEADS) expect(NOT_ALLOWED.test(h.title.en), h.id).toBe(false);
   });
-  it('4–6 originals in the standard forms: AABA, ABAC, blues, minor, ballad', () => {
-    const orig = HEADS.filter((h) => h.licence.kind === 'original');
-    expect(orig.length).toBeGreaterThanOrEqual(4);
-    expect(orig.length).toBeLessThanOrEqual(6);
+  it('the chord-only charts cover the standard forms: AABA, ABAC, blues, minor, ballad; none carries a melody', () => {
+    const orig = HEADS.filter((h) => h.licence.kind === 'chart-only' && !h.licence.pd);
+    expect(orig.length).toBe(5);
+    for (const h of HEADS.filter((x) => x.licence.kind === 'chart-only')) expect(h.melody, h.id).toBeUndefined();
     expect(new Set(orig.map((h) => h.form))).toEqual(new Set(['AABA', 'ABAC', 'blues', 'minor', 'ballad']));
+    for (const h of HEADS.filter((x) => PD_STANDARDS.includes(x.title.en))) expect(h.licence.kind, h.id).toBe('chart-only');
+    // the jazz blues is labelled for what it is (docs/RESEARCH-BLUES-FORMS-2026-12-14.md, row 3)
+    expect(HEADS.find((h) => h.id === 'back-porch')!.title.en).toMatch(/jazz blues/i);
   });
   it('melodies: every bar 4 beats, as many bars as the chart, sections add up', () => {
     for (const h of HEADS) {
@@ -75,12 +80,9 @@ describe('heads: the library and its licences', () => {
       p.barBeats.forEach((b, i) => expect(b, `${h.id} bar ${i + 1}`).toBeCloseTo(4, 6));
     }
   });
-  it('a head waiting for the owner’s check (verify) is never served; served heads have a melody', () => {
-    for (const h of servedHeads()) {
-      expect(h.verify, h.id).toBeFalsy();
-      expect(h.melody, h.id).toBeTruthy();
-    }
-    const unverified = HEADS.map((h, i) => (h.verify || !h.melody ? i : -1)).filter((i) => i >= 0);
+  it('a chord chart (no melody) is never served in a melody exercise; served heads have a melody', () => {
+    for (const h of servedHeads()) expect(h.melody, h.id).toBeTruthy();
+    const unverified = HEADS.map((h, i) => (!h.melody ? i : -1)).filter((i) => i >= 0);
     const options = [...pianoFams(), ...guitarFams()].flatMap((f) => f.levels.flatMap((l) => l.specs.map((s) => decodeHead(s.option).idx)));
     for (const i of unverified) expect(options, HEADS[i].id).not.toContain(i);
     expect(SERVED.length).toBeGreaterThanOrEqual(4);
