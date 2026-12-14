@@ -11,6 +11,9 @@ import { BEYOND, type Tree, type TreeExercise, type TreeExtra, type TreeStep, ty
 import { BidiText } from './BidiText';
 import { LineIcon } from './LineIcon';
 import { subKeyLine } from './subKeyLine';
+import { AheadTag } from './AheadTag';
+import { LEVEL_WORDS } from '../engine/levelLabel';
+import { aheadOf, type PianoSubId } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
 
 type Lang = 'en' | 'he';
@@ -61,7 +64,7 @@ const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ?
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
 export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
 
-export type TreeMark = 'range' | 'above' | 'beyond';
+export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead';
 
 export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
   return (
@@ -101,6 +104,14 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
             <Tag k="beyond" lang={lang} />
           </dt>
           <dd>{he ? 'מעבר לרמה 8: העמקה. אף פעם לא נדרש לעלייה ברמה.' : 'Beyond Level 8: extra depth. Never needed to move up a level.'}</dd>
+        </div>
+      )}
+      {marks.has('ahead') && (
+        <div>
+          <dt>
+            <AheadTag first={6} lang={lang} />
+          </dt>
+          <dd>{LEVEL_WORDS.aheadLegend[lang]}</dd>
         </div>
       )}
       </dl>
@@ -218,9 +229,13 @@ export function TopicTree(p: TopicTreeProps) {
     const learner = p.areaLevel(s.area);
     const folded = all && !p.openSubs.includes(s.id) && s.exercises.length > TREE_ROWS_SHOWN + 1;
     const shown = folded ? s.exercises.slice(0, TREE_ROWS_SHOWN) : s.exercises;
+    // owner 2026-12-14: a sub-area the next level does not need yet is faint, "from Level 6" (aheadOf); its rows stay open;
+    // an unknown level makes no claim (as isAbove)
+    const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1);
+    if (ahead !== null) marks.add('ahead');
     const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: learner, items: p.items, lang }) : null;
     return (
-      <section key={s.id} className="tt-sub" data-tree-sub={s.id} aria-labelledby={`tt-sub-${s.id}`}>
+      <section key={s.id} className={`tt-sub${ahead !== null ? ' tt-sub-ahead' : ''}`} data-tree-sub={s.id} data-tree-ahead={ahead ?? undefined} aria-labelledby={`tt-sub-${s.id}`}>
         <h3 className="tt-sub-h" id={`tt-sub-${s.id}`}>
           {/* an area with one sub-area (Comping, Sight-reading, Pieces) does not repeat its name */}
           {!only && (
@@ -228,6 +243,7 @@ export function TopicTree(p: TopicTreeProps) {
               <BidiText text={treeText(s.name, lang)} />
             </span>
           )}
+          {ahead !== null && <AheadTag first={ahead} lang={lang} />}
           {s.exercises.length > 0 && <small>{rowsLabel(s.exercises.length, lang)}</small>}
         </h3>
         {keyLine && (

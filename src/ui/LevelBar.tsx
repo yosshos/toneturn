@@ -17,7 +17,7 @@ import { practiceTakesOf, type AreaRow, type CourseViewModel } from '../engine/p
 import { sessionsOf } from '../engine/measure/sessionsAdapter';
 import type { ItemState } from '../engine/drills/types';
 import type { RepPieceLike } from '../engine/repertoireArea';
-import { barGaps, closedSince, courseBar, levelSteps, sessionsPerLevel, sessionsToNext, type AreaBar, type BarCell, type BarGap, type BarSeg } from '../engine/practice/levelBar';
+import { aheadOfRow, barGaps, closedSince, courseBar, levelSteps, sessionsPerLevel, sessionsToNext, type AreaBar, type BarCell, type BarGap, type BarSeg } from '../engine/practice/levelBar';
 import { HAND_WORDS, subWithHand, type GapTarget } from '../engine/practice/keyGaps';
 import { keyLabel, sameKey, type KeyRef } from '../engine/practice/keySets';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
@@ -26,6 +26,7 @@ import { AxisName } from './AxisName';
 import { Icon } from './icons';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
+import { AheadLegend, AheadTag } from './AheadTag';
 import { courseBarOf } from './AreaProgress';
 import { libraryIdOf, libraryItem } from '../content/classicalLibrary';
 import { progressStores } from './courseProgress';
@@ -102,7 +103,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
 }
 
 /** The legend: the three marks (and the session's triangle), and what a block and a cell are. */
-export function BarLegend({ lang, now = false, unit, hand = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean }) {
+export function BarLegend({ lang, now = false, unit, hand = false, ahead = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean; /** Some sub-area is not required yet (AheadRows). */ ahead?: boolean }) {
   const he = lang === 'he';
   return (
     <div className="lb-lg" data-lb-legend="1">
@@ -130,6 +131,7 @@ export function BarLegend({ lang, now = false, unit, hand = false }: { lang: Lan
           {he ? 'נסגר בסשן הזה' : 'closed this session'}
         </span>
       )}
+      {ahead && <AheadLegend lang={lang} />}
       {unit !== null && <span className="lb-u">{unit ?? (he ? 'בלוק = תת־תחום, משבצת = סולם' : 'block = sub-area, cell = key')}</span>}
     </div>
   );
@@ -292,6 +294,24 @@ export function BarHead({ course, bar, lang, end }: { course: CourseId; bar: Are
   );
 }
 
+/** The sub-areas the next level does not need yet, each its own faint row: "Odd meters · from Level 6" (owner 2026-12-14,
+ *  engine/subAreas.ts aheadOf). Never a block, a cell or a gap: practice there still counts, nothing is missing. */
+export function AheadRows({ ahead, lang }: { ahead: readonly { sub: PianoSubId; first: number }[]; lang: Lang }) {
+  if (!ahead.length) return null;
+  return (
+    <ul className="lb-ahead" data-lb-ahead={ahead.length}>
+      {ahead.map((a) => (
+        <li key={a.sub} data-lb-ahead-sub={a.sub}>
+          {subName(a.sub, lang)}
+          <AheadTag first={a.first} lang={lang} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+/** Does any bar hold an ahead row (the legend then shows that mark)? */
+export const barHasAhead = (row: AreaRow): boolean => aheadOfRow(row).length > 0;
+
 /** Does a bar hold a cell that misses one hand only (the legend then shows that mark)? */
 export const barHasHand = (bar: AreaBar | undefined): boolean => !!bar && bar.segs.some((s) => s.cells.some((c) => !!c.hand));
 
@@ -309,7 +329,8 @@ export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true
       {big}
       <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} />
       {gap && <GapLine bar={bar} cur={cur} lang={lang} open={open} pieceName={pieceName} />}
-      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} />}
+      <AheadRows ahead={bar.ahead} lang={lang} />
+      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} ahead={barHasAhead(row)} />}
       {below}
     </section>
   );

@@ -28,7 +28,7 @@ import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practi
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
-import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../engine/subAreas';
+import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, type PianoSubId } from '../engine/subAreas';
 import { useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
@@ -306,7 +306,7 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
 
 /** The key-based sub-areas that gate at the level their area works towards (the key page's header reads them all). */
 const gatingSubs = (levelOf: (s: PianoSubId) => number) =>
-  SUB_AREAS.filter((s) => s.keyKind === 'key' && s.first !== null && s.first <= levelOf(s.id)).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
+  SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id) !== null && aheadOf(s.id, levelOf(s.id)) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
 
 /** §4.5 the key page's header: what the key's state (its weakest required sub-area) means, in one short line. */
 export function KeyPageLine({ course, items, keyRef, lang }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; items: Record<string, ItemState>; keyRef: KeyRef; lang: Lang }) {
