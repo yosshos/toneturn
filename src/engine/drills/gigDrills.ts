@@ -9,7 +9,7 @@
 //   · #11 A ballad ladder (~1350–1500) on "Evening Lamp", our own 16-bar ballad changes in the idiom (two chords a bar;
 //     a chart only, no melody): LH 10ths → RH four-note rootless voicings over the root → both hands → the whole chart,
 //     straight 8ths, slow. Guitar: drop 2 on strings 5-4-3-2; bass: the two-feel.
-//   · C8 The whole tune: intro (the tune's last four bars) → the head (melody + shells, k-tune's material) → one solo
+//   · C8 The whole tune: intro (the tune's last four bars) → the head (the chart comped, no melody) → one solo
 //     chorus (free bars graded by rule cards, analyze.ts goal.free / goal.improv) → the head out → an ending (the Basie
 //     ending in major, the iiø–V tag ×3 in minor). Each section is graded by its own checker; goal.sections names the
 //     section that slipped. Built on the app's original heads (src/content/heads.ts): Back Porch Blues and Night Ferry.
@@ -33,7 +33,7 @@ import type { ChartChordEv } from '../charts';
 import { VQ_DEF, chartOf, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
 import { HEADS, type Head } from '../../content/heads';
 import { headIn, type HeadIn } from '../heads';
-import { chartFor, chordMelodyEvs, genHeadPiano } from './headDrills';
+import { chartFor } from './headDrills';
 import { parseChart } from '../charts';
 import { modelLine } from './soloDrills';
 import { generateGuitarEar } from './guitarEar';
@@ -339,15 +339,15 @@ export function genKeysGig(s: DrillSpec): Drill {
 
 // ───────────────────────────── the whole tune (C8) ─────────────────────────────
 
-/** The tunes of the whole-tune levels: original heads (heads.ts), by id. */
+/** The charts of the whole-tune levels (heads.ts, by id): only their chords are played, never a melody (owner rule: no Claude-composed music). */
 export const GIG_TUNES = ['back-porch', 'night-ferry'];
 export const GIG_SECTIONS = 6; // 0 whole, 1 intro, 2 head, 3 solo chorus, 4 ending, 5 head out
 /**
  * The head out is a different harmonisation from the head in (owner 2026-11-16: variety on the second time through):
  * the head's chart reharmonised (reharm.ts autoPlan with tritone subs, extra ii–Vs, backdoor, passing dim, line cliché —
  * every new chord checked against the melody), played as
- *   keys:   the melody over the reharm (k-tune's tn-rhmel: melody on top, the comp under it);
- *   guitar: chord-melody in drop 2 under the melody notes, on the reharmonised chords (the head in has bass + melody);
+ *   keys:   the reharmonised changes comped (no melody);
+ *   guitar: drop 2 on the reharmonised chords (the head in is drop 2 on the written chart);
  *   bass:   walking the reharm in four (the head in is in two).
  */
 export const OUT_KIND = 'tn-rhmel';
@@ -412,8 +412,8 @@ export function tunePlan(tune: number, key: number, inst: 'piano' | 'guitar' = B
     { id: 'out', from: iB + 2 * headBeats, to: iB + 3 * headBeats },
     { id: 'ending', from: iB + 3 * headBeats, to: iB + 3 * headBeats + eB },
   ];
-  // Major blues: a chord tone on each change, inside. Minor tune: inside, and quote four notes of the head.
-  const cards = minor ? ['inside', 'quote-head'] : ['target-ct', 'inside'];
+  // The gig plays the changes only (no melody is written for it, owner rule 2026-11-21): a chord tone on each change, inside.
+  const cards = minor ? ['inside', 'target-ct'] : ['target-ct', 'inside'];
   return { hi, minor, tonic, headBeats, intro, ending, spans, cards };
 }
 
@@ -422,14 +422,13 @@ function soloGoal(plan: TunePlan, b0: number, lo: number, hi: number, seed: stri
   const vcs = vchordsOf(plan.hi.chords);
   const scale = plan.hi.chords.map((c, i) => ({ from: r6(b0 + c.bar * 4 + c.at), to: r6(b0 + c.bar * 4 + c.at + c.beats), pcs: scalePcs(vcs[i]) }));
   const spans = plan.hi.chords.map((c) => ({ at: r6(b0 + c.bar * 4 + c.at), beats: c.beats, root: mod12(c.root), iv: c.iv }));
-  // The model keeps the cards: the head's first phrase (a quote) then a bebop line in minor; a bebop line in major.
+  // The model keeps the cards: a bebop line over the chart (a generated scale/arpeggio pattern, not a tune; no melody is quoted).
   const bebop = modelLine('bebop', vcs, lo, hi, seed);
-  const quote = plan.hi.notes.filter((n) => n.beat < 16 - 1e-6).map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.pitch }));
-  const model = plan.minor ? [...quote, ...bebop.filter((n) => n.beat >= 16 - 1e-6).map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.p }))] : bebop.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.p }));
+  const model = bebop.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.p }));
   const fold = (p: number) => (p < lo ? p + 12 * Math.ceil((lo - p) / 12) : p > hi ? p - 12 * Math.ceil((p - hi) / 12) : p);
   return {
     free: { windows: [[b0, b0 + plan.headBeats]], scale, minPerBar: 2, model: model.map((n) => ({ beat: r6(b0 + n.beat), dur: n.dur, pitch: fold(n.pitch) })) },
-    improv: { cards: plan.cards, spans, ...(plan.cards.includes('quote-head') ? { melody: plan.hi.notes.map((n) => ({ beat: n.beat, midi: n.pitch })) } : {}) },
+    improv: { cards: plan.cards, spans },
   };
 }
 /** A written landing of a free chorus: the first or the last chord's tones, any octave (a model note shown after the take). */
@@ -461,7 +460,7 @@ const SWING_BAND = (bass: boolean): Pick<Drill, 'band' | 'drums'> => ({ band: { 
 export function keysTuneLeadSpans(s: DrillSpec): { from: number; to: number; kind: string }[] {
   const op = s.option ?? 0;
   const section = op % 8;
-  const KIND: Record<string, string> = { intro: 'comp', head: 'tn-melcomp', out: OUT_KIND, ending: 'comp' };
+  const KIND: Record<string, string> = { intro: 'comp', head: 'comp', out: 'comp', ending: 'comp' };
   const ID = ['', 'intro', 'head', 'solo', 'ending', 'out'];
   if (section !== 0) return KIND[ID[section]] ? [{ from: 0, to: Infinity, kind: KIND[ID[section]] }] : [];
   const plan = tunePlan(Math.floor(op / 8) % GIG_TUNES.length, mod12(s.key));
@@ -474,8 +473,6 @@ function genKeysTune(s: DrillSpec): Drill {
   const tune = Math.floor(op / 8) % GIG_TUNES.length;
   const section = op % 8;
   const plan = tunePlan(tune, key);
-  const head = plan.hi.head;
-  const headIdx = HEADS.indexOf(head);
   const notes: ExpNote[] = [];
   const sets: Built['sets'] = [];
   let cid = 0;
@@ -483,14 +480,6 @@ function genKeysTune(s: DrillSpec): Drill {
     notes.push(...b.notes);
     sets.push(...b.sets);
     cid = Math.max(cid, ...b.notes.map((n) => n.chordId ?? 0));
-  };
-  // The head: k-tune's melody + shells (graded note for note), moved to the section's start.
-  const headNotes = (b0: number, kind = 'tn-melcomp'): ExpNote[] => {
-    const d = genHeadPiano({ family: 'k-tune', kind, key: plan.hi.tonic.key, hands: 'RL', option: headIdx * 16 });
-    const base = cid;
-    const out = d.notes.map((n) => ({ ...n, beat: r6(n.beat + b0), ...(n.chordId !== undefined ? { chordId: n.chordId + base } : {}) }));
-    cid = Math.max(cid, ...out.map((n) => n.chordId ?? 0));
-    return out;
   };
   const span = (id: string) => plan.spans.find((x) => x.id === id)!;
   const whole = section === 0;
@@ -506,7 +495,8 @@ function genKeysTune(s: DrillSpec): Drill {
     chart.push(...introChart);
   }
   if (whole || section === 2) {
-    notes.push(...headNotes(at('head')));
+    // The head is the chart: the changes comped (no melody; the owner's rule is public-domain music only).
+    add(hitsToNotes(pianoHits({ chords: vchordsOf(plan.hi.chords), what: 'comp', name: SEC_NAME.head }), at('head'), cid));
     chart.push(...headChart);
   }
   let solo: Pick<DrillGoal, 'free' | 'improv'> | null = null;
@@ -517,8 +507,8 @@ function genKeysTune(s: DrillSpec): Drill {
     chart.push(...headChart);
   }
   if (whole || section === 5) {
-    // The head out: the melody over the reharmonised changes.
-    notes.push(...headNotes(at('out'), OUT_KIND));
+    // The head out: the reharmonised changes comped.
+    add(hitsToNotes(pianoHits({ chords: vchordsOf(outChart(plan).chords), what: 'comp', name: SEC_NAME.out }), at('out'), cid));
     chart.push(...outBars);
   }
   if (whole || section === 4) {
@@ -676,9 +666,9 @@ function genGuitarTune(s: DrillSpec, tu: Tuning): Drill {
     evs.push(...guitarComp(tu, hitsOf(plan.intro, at('intro')), [4, 3, 2, 1]));
     chart.push(...chartOf(plan.intro, home));
   }
-  // The head as chord-melody: the melody on the top strings, the bass note under it on each downbeat (g-cmel's material).
+  // The head is the chart: the changes comped in drop 2 (no melody; the owner's rule is public-domain music only).
   if (whole || section === 2) {
-    evs.push(...chordMelodyEvs(tu, plan.hi.notes, plan.hi.chords, 'bass', -at('head')));
+    evs.push(...guitarComp(tu, hitsOf(vchordsOf(plan.hi.chords), at('head')), [4, 3, 2, 1]));
     chart.push(...headChart);
   }
   let solo: Pick<DrillGoal, 'free' | 'improv'> | null = null;
@@ -693,9 +683,9 @@ function genGuitarTune(s: DrillSpec, tu: Tuning): Drill {
     chart.push(...headChart);
   }
   if (whole || section === 5) {
-    // The head out: drop 2 under the melody notes on the reharmonised chords (the head in: bass + melody).
+    // The head out: drop 2 on the reharmonised chords.
     const out = outChart(plan);
-    evs.push(...chordMelodyEvs(tu, plan.hi.notes, out.chords, 'drop2', -at('out')));
+    evs.push(...guitarComp(tu, hitsOf(vchordsOf(out.chords), at('out')), [4, 3, 2, 1]));
     chart.push(...out.bars.map((b) => b.replace(/([A-G])b/g, '$1♭').replace(/7b5/g, '7♭5').replace(/#/g, '♯')));
   }
   if (whole || section === 4) {
