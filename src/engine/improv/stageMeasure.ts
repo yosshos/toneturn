@@ -25,7 +25,7 @@ import type { ModeId } from '../modes';
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
 
-export type StageCheckId = 'playRest' | 'phrase' | 'endsCt' | 'contGap' | 'variety' | 'feel' | 'answerCall' | 'motif' | 'given' | 'strongCt';
+export type StageCheckId = 'playRest' | 'phrase' | 'endsCt' | 'contGap' | 'variety' | 'feel' | 'answerCall' | 'motif' | 'given' | 'strongCt' | 'form';
 
 /** What the generator writes into drill.goal.stage. */
 export interface StageGoal {
@@ -71,6 +71,12 @@ export interface StageGoal {
    * a verdict until the 2027-01-08 review, and they never enter stageFactors.
    */
   constraints?: StageConstraintGoal[];
+  /**
+   * Q18, SHADOW (6g, the `form` check): the AABA's sections, every chorus (beats), the bridge marked. The form check reads
+   * whether each section was played inside its own changes and whether the bridge entry landed on the bridge's first
+   * chord. Never a factor or a pass until the 2027-01-08 review.
+   */
+  sections?: { at: number; beats: number; bridge: boolean }[];
 }
 /** One constraint of a round (the same shape as variationAxes StageConstraint; kept here so the measure needs no Drills import). */
 export interface StageConstraintGoal {
@@ -146,7 +152,7 @@ export interface LevelRow {
 }
 /** What a shadow measure checks: id, the value played, the target and whether it was met. */
 export interface ShadowItem {
-  id: 'npb' | 'eighth' | 'gap' | 'bars' | 'swing' | 'colour';
+  id: 'npb' | 'eighth' | 'gap' | 'bars' | 'swing' | 'colour' | 'form' | 'bridge';
   value: number;
   target: number;
   ok: boolean;
@@ -156,6 +162,8 @@ export interface ShadowItem {
   kind?: 'dom' | 'tonic' | 'mix';
   /** npb only: the target was eased for a tempo above ♩180. */
   eased?: true;
+  /** bridge only: the bar the (first) bridge starts on, 1-based (bar 17 of a 32-bar AABA). */
+  bar?: number;
 }
 const BY_LEVEL: readonly LevelRow[] = [
   { npb: 0.25, eighth: null, gap: 8, minPerBar: 1 },
@@ -188,6 +196,8 @@ export const STAGE_LIMITS = {
   swingLo: 1.3,
   /** B6 (shadow): the share of dominant / I spans that need a colour note. */
   colour: 0.75,
+  /** Q18 (shadow, guess): a section of the form is kept when this share of its line's time is inside its own changes. */
+  formSection: 0.75,
   swingHi: 3.2,
   straightHi: 1.25,
   repeatShare: 0.6,
@@ -301,6 +311,23 @@ export function measureConstraints(g: StageGoal, bpm: number, ns: readonly { bea
     const r = checkCard(c.card, ctx);
     return { id: c.id, card: c.card, ok: r.ok, total: r.total, kept: cardKept(c.card, r) };
   });
+}
+
+/** The share of a line's time inside the scale over each chord (a half step into the next note counts as inside). */
+function inScaleTime(g: StageGoal, ns: readonly N[]): { ok: number; dur: number } {
+  let dur = 0, ok = 0;
+  ns.forEach((n, k) => {
+    const c = chordOfNote(g, n);
+    const d = Math.min(n.dur, 2);
+    dur += d;
+    if (c && c.pcs.includes(mod12(n.midi))) return void (ok += d);
+    const nx = ns[k + 1];
+    if (nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1) {
+      const c2 = chordOfNote(g, nx);
+      if (c2 && c2.pcs.includes(mod12(nx.midi))) ok += d;
+    }
+  });
+  return { ok, dur };
 }
 
 /** Measure one take of a stage. `played` = the take's notes (ms from beat 0); `licks`: the learner's lick pool (the lick duty). */
@@ -429,6 +456,46 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
       const dom = g.colour.filter((c) => c.span.fn !== 'I').length;
       shadow.push({ id: 'colour', value: Math.round(rm.colour * 100) / 100, target: STAGE_LIMITS.colour, ok: rm.colour >= STAGE_LIMITS.colour - EPS, of: rm.colourSpans, kind: dom === g.colour.length ? 'dom' : dom === 0 ? 'tonic' : 'mix' });
     }
+  }
+  // Q18 (6g, the `form` check): the form kept, section by section: a section counts when the line has notes in it, their
+  // time is inside the section's own changes (formSection) and its strong beats land on the section's chord tones (the
+  // strongCt share: a rich dominant scale holds much of another key, its chord tones do not). Playing the A's material
+  // over the bridge is lost in the form. The bridge entry: the first note on or after the bridge's downbeat, inside its
+  // first 2 beats, is a guide tone (the 3rd or the 7th) of the bridge's first chord, the notes that say the bridge has come
+  // (rhythm changes: the I chord's 3rd is the bridge chord's root, so a chord tone alone would pass a line still in A);
+  // an anticipation (from half a beat early, held over the bar line) counts as that note.
+  if (g.sections?.length && ns.length) {
+    const strongIn = meter === 4 ? [0, 2] : meter === 5 ? [0, 3] : [0];
+    let kept = 0;
+    for (const s of g.sections) {
+      const inSec = ns.filter((n) => n.beat >= s.at - 0.25 && n.beat < s.at + s.beats - 0.25);
+      const t = inScaleTime(g, inSec);
+      let ctOk = 0, ctOf = 0;
+      for (const n of line) {
+        if (n.beat < s.at - 0.15 || n.beat >= s.at + s.beats - 0.15) continue;
+        const inBar = ((n.beat % meter) + meter) % meter;
+        if (!strongIn.some((x) => Math.abs(inBar - x) < 0.15 || Math.abs(inBar - meter - x) < 0.15)) continue;
+        const c = chordOfNote(g, n);
+        if (!c) continue;
+        ctOf++;
+        if (c.cts.includes(mod12(n.midi))) ctOk++;
+      }
+      const ctFine = ctOf < 2 || ctOk / ctOf >= STAGE_LIMITS.strongCt - EPS;
+      if (inSec.length && t.dur > EPS && t.ok / t.dur >= STAGE_LIMITS.formSection - EPS && ctFine) kept++;
+    }
+    shadow.push({ id: 'form', value: kept, target: g.sections.length, ok: kept === g.sections.length, of: g.sections.length });
+    const bridges = g.sections.filter((s) => s.bridge);
+    let landed = 0;
+    for (const s of bridges) {
+      const c = scaleAt(g, s.at);
+      const ant = line.find((n) => n.beat >= s.at - 0.65 && n.beat < s.at - 0.15 && n.beat + n.dur >= s.at - 0.05);
+      const on = line.find((n) => n.beat >= s.at - 0.15 && n.beat < s.at + 2 - EPS);
+      const first = ant && (!on || ant.beat + ant.dur > on.beat - 0.05) ? ant : on;
+      const guide = c ? c.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - c.root))) : [];
+      const want = guide.length ? guide : c?.cts ?? [];
+      if (first && want.includes(mod12(first.midi))) landed++;
+    }
+    if (bridges.length) shadow.push({ id: 'bridge', value: landed, target: bridges.length, ok: landed === bridges.length, of: bridges.length, bar: Math.round(bridges[0].at / meter) + 1 });
   }
   // chorus variety
   let repeatShare: number | null = null;
@@ -665,6 +732,23 @@ function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero:
         zero: hit === 0,
       };
     }
+    case 'form': {
+      const of = s.of ?? s.target;
+      return {
+        measured: { en: `Form: ${s.value} of ${of} sections kept · target all ${of}`, he: `צורה: ${bdi(s.value)} מתוך ${bdi(of)} חלקים נשמרו, יעד כל ${bdi(of)}` },
+        target: { en: `Target: keep all ${of} sections of the form`, he: `יעד: לשמור על כל ${bdi(of)} החלקים של הצורה` },
+        zero: s.value === 0,
+      };
+    }
+    case 'bridge': {
+      const of = s.of ?? s.target;
+      const bar = s.bar ?? 17;
+      return {
+        measured: { en: `Bridge entries ${s.value} of ${of} on a guide tone · target all ${of}`, he: `כניסות לגשר על צליל מנחה: ${bdi(s.value)} מתוך ${bdi(of)}, יעד כל ${bdi(of)}` },
+        target: { en: `Target: enter the bridge (bar ${bar}) on a guide tone`, he: `יעד: להיכנס לגשר (תיבה ${bdi(bar)}) על צליל מנחה` },
+        zero: s.value === 0,
+      };
+    }
   }
 }
 
@@ -676,6 +760,8 @@ const FIX: Record<ShadowItem['id'], T2> = {
   bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
   swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
   colour: { en: 'Reach for the colour notes of the scale', he: 'נגנו את צלילי הצבע של הסולם' },
+  form: { en: 'Count the sections: eight bars each', he: 'ספרו את החלקים: שמונה תיבות כל אחד' },
+  bridge: { en: 'Count the sections and hear the new key coming', he: 'ספרו את החלקים ושמעו את הסולם החדש מגיע' },
 };
 /** How far a missed item is from its target, as a share (to name the worst first). */
 const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? s.value / Math.max(1, s.of ?? s.value) : (s.target - s.value) / Math.max(0.01, s.target));

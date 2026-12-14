@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COURSE_IDS } from '../src/engine/courses';
 import { families } from '../src/engine/drills/plan';
-import { appendixB, BEYOND_L8, CALIBRATED_LEVELS, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
+import { appendixB, BEYOND_L8, CALIBRATED_LEVELS, OWNER_BEYOND_LEVELS, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
 import type { CourseId } from '../src/engine/courses';
 
@@ -23,13 +23,18 @@ const ALL_FAMS = [...new Set(INSTS.flatMap((i) => families(i).map((f) => f.id as
 const LEVEL_IDS = new Set(INSTS.flatMap((i) => families(i).flatMap((f) => f.levels.map((l) => l.id))));
 
 describe('coverage (SM-MAP-3)', () => {
+  it('the owner\'s Beyond-L8 levels are exactly 6c trading fours (k-istage-35, Q18 2026-12-14)', () => {
+    expect([...OWNER_BEYOND_LEVELS]).toEqual(['k-istage-35']);
+    expect(contentTier('k-istage-35')).toBe(BEYOND_L8);
+  });
   for (const c of COURSE_IDS)
     it(`every ${c} exercise has a tier in range`, () => {
       const xs = courseContentTiers(c);
       expect(xs.length).toBeGreaterThan(0);
       const top = c === 'voice' ? 7 : 8;
-      // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 (BEYOND_L8) only where the calibration places a level there
-      const bad = xs.filter((x) => !x.entry || !Number.isInteger(x.entry.tier) || x.entry.tier < 0 || (x.entry.tier > top && !(x.entry.tier === BEYOND_L8 && CALIBRATED_LEVELS.has(x.id))));
+      // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 (BEYOND_L8) only where the calibration places a level there, or an
+      // owner decision does (6c trading fours, Q18 2026-12-14)
+      const bad = xs.filter((x) => !x.entry || !Number.isInteger(x.entry.tier) || x.entry.tier < 0 || (x.entry.tier > top && !(x.entry.tier === BEYOND_L8 && (CALIBRATED_LEVELS.has(x.id) || OWNER_BEYOND_LEVELS.has(x.id)))));
       expect(bad.map((x) => x.id)).toEqual([]);
       // a range always holds its tier; a derived entry always says why
       for (const x of xs) {

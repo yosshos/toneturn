@@ -26,6 +26,10 @@ import { classifyForm } from '../src/engine/rotation';
 import { constraintsFor } from '../src/engine/drills/variationAxes';
 import { STANDARD_CHANGES } from '../src/engine/standards';
 import { stageHarmony } from '../src/engine/improv/stageGen';
+import { STAGE_BEYOND_L8 } from '../src/engine/improv/stageLadder';
+import { shadowShown } from '../src/engine/improv/stageMeasure';
+import { pianoStrands } from '../src/engine/drills/levelTest';
+import { BEYOND_L8 } from '../src/engine/contentTier';
 
 const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -427,21 +431,24 @@ describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13
   });
 });
 
-describe('B9: trading fours (6c) at Level 8, its id kept (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §6)', () => {
-  it('6c keeps index 34 (step k-istage-35) and is an L8 stage with the L8 left-hand rhythm; L6 has 6 lines stages (6f, B10), L8 7', () => {
+describe('B9 / Q18: trading fours (6c) Beyond Level 8, its id kept (owner 2026-12-14, option B)', () => {
+  it('6c keeps index 34 (step k-istage-35) and sits Beyond L8 (content tier 9), playing as L8 material (the pool LH)', () => {
     expect(idx('6c')).toBe(34);
     expect(stageStepId(idx('6c'))).toBe('k-istage-35');
-    expect(STAGES[idx('6c')].level).toBe(8);
+    expect(STAGE_BEYOND_L8).toBe(BEYOND_L8);
+    expect(STAGES[idx('6c')].level).toBe(STAGE_BEYOND_L8);
     expect(STAGES[idx('6c')].lhRhythm).toBe('pool');
-    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f']);
-    expect(ladderOf(8).map((x) => x.stage.code)).toEqual(['6c', '8a', '8b', '8c', '8d', '8e', '8u']);
-    expect(stepInfo('k-istage-35')?.tier).toBe(8);
+    expect(ladderOf(STAGE_BEYOND_L8).map((x) => x.stage.code)).toEqual(['6c']);
+    expect(ladderOf(8).map((x) => x.stage.code)).not.toContain('6c');
+    expect(stepInfo('k-istage-35')?.tier).toBe(BEYOND_L8);
+    const d = genImprovStage(spec(idx('6c'), 0));
+    expect(d.goal.stage!.level).toBe(8);
   });
-  it('the path rates 6c first of L8 (after 7u, before 8a)', () => {
+  it('the path rates 6c above every other stage (diploma content: the vocabulary stages too)', () => {
     const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
     expect(STAGE_PLACEMENT['k-istage-35']).toBe(d('6c'));
-    expect(d('6c')).toBeGreaterThan(d('7u'));
-    expect(d('6c')).toBeLessThan(d('8a'));
+    for (const s of STAGES) if (s.code !== '6c') expect(d('6c'), s.code).toBeGreaterThan(d(s.code));
+    expect(d('6c')).toBeLessThanOrEqual(1900);
   });
 });
 
@@ -539,10 +546,9 @@ describe('B10: the new stages, appended (4e a modal tune at L4, 6f a ballad in t
   const stdOf = (d: Drill) => d.goal.improv!.spans;
   it('are appended after 5e (index 59 = k-istage-60, index 60 = k-istage-61), lines stages at L4 and L6; L5 and L8 keep 7', () => {
     expect([i4e, i6f]).toEqual([59, 60]);
-    expect(STAGES.length).toBe(61);
     expect([stageStepId(i4e), stageStepId(i6f)]).toEqual(['k-istage-60', 'k-istage-61']);
     expect(ladderOf(4).map((x) => x.stage.code)).toEqual(['4a', '4b', '4c', '4d', '4q', '4u', '4e']);
-    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f']);
+    expect(ladderOf(6).map((x) => x.stage.code).slice(0, 6)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f']);
     expect(ladderOf(5).length).toBe(7);
     expect(ladderOf(8).length).toBe(7);
     expect(stepInfo('k-istage-60')).toMatchObject({ sub: 'lines', tier: 4 });
@@ -633,5 +639,189 @@ describe('B10: the new stages, appended (4e a modal tune at L4, 6f a ballad in t
     expect(proven(21).has('4e')).toBe(false);
     expect(proven(35).has('4e')).toBe(true);
     expect(proven(35).has('6f')).toBe(false);
+  });
+});
+
+describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f distant keys at L8, 7 stages a level', () => {
+  const i6g = idx('6g');
+  const i8f = idx('8f');
+  it('are appended after 6f (index 61 = k-istage-62, index 62 = k-istage-63); no id moved; L6 and L8 hold 7 each', () => {
+    expect([i6g, i8f]).toEqual([61, 62]);
+    expect(STAGES.length).toBe(63);
+    expect([stageStepId(i6g), stageStepId(i8f)]).toEqual(['k-istage-62', 'k-istage-63']);
+    // the ids of the earlier appends stay where they were
+    expect(['5e', '4e', '6f'].map(idx)).toEqual([58, 59, 60]);
+    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f', '6g']);
+    expect(ladderOf(8).map((x) => x.stage.code)).toEqual(['8a', '8b', '8c', '8d', '8e', '8u', '8f']);
+    for (let L = 0; L <= 8; L++) expect(ladderOf(L).length, `L${L}`).toBeLessThanOrEqual(7);
+    expect(stepInfo('k-istage-62')).toMatchObject({ sub: 'lines', tier: 6 });
+    expect(stepInfo('k-istage-63')).toMatchObject({ sub: 'lines', tier: 8 });
+    for (const i of [i6g, i8f]) {
+      const st = STAGES[i];
+      expect(st.name.en && st.name.he, st.code).toBeTruthy();
+      // the approved Hebrew terms: רמה for level, never דרגה; סולם for key; the name starts in Hebrew (a Latin first letter
+      // turns a dir="auto" line left to right)
+      expect(st.name.he).not.toMatch(/דרגה/);
+      expect(st.name.he).toMatch(/^[\u0590-\u05FF]/);
+      // changes only, from standards.ts (no melody)
+      expect(st.form.kind).toBe('std');
+      if (st.form.kind === 'std') for (const id of st.form.ids) expect(STANDARD_CHANGES.some((x) => x.id === id), id).toBe(true);
+    }
+    expect(STAGES[i8f].name).toEqual({ en: 'Distant keys', he: 'סולמות רחוקים' });
+  });
+  it('6g: rhythm changes, the whole 32-bar AABA (public domain, 1930) in every major key, the bridge at bar 17', () => {
+    const st = STAGES[i6g];
+    expect(st.form).toEqual({ kind: 'std', ids: ['rhythm-full'] });
+    expect(st.checks).toEqual(['form']);
+    expect(STANDARD_CHANGES.find((x) => x.id === 'rhythm-full')!.part.en).toBe('Whole form (AABA)');
+    for (let key = 0; key < 12; key++) {
+      const d = genImprovStage(spec(i6g, key, false, `f${key}`));
+      expect(d.beats).toBe(32 * 4);
+      const g = d.goal.stage!;
+      expect(g.level).toBe(6);
+      expect(g.sections).toEqual([
+        { at: 0, beats: 32, bridge: false },
+        { at: 32, beats: 32, bridge: false },
+        { at: 64, beats: 32, bridge: true },
+        { at: 96, beats: 32, bridge: false },
+      ]);
+      // the bridge starts on III7 of the key (rhythm changes: D7 in B♭)
+      expect(d.goal.improv!.spans.find((x) => Math.abs(x.at - 64) < 1e-6)!.root % 12).toBe((key + 4) % 12);
+    }
+  });
+  describe('the form check (shadow): sections kept, the bridge entry at bar 17', () => {
+    const bpm = 120;
+    const d = genImprovStage(spec(i6g, 0, false, 'form'));
+    const g = d.goal.stage!;
+    const shadowOf = (played: PlayedNote[]) => measureStage(g, bpm, played, 4).shadow;
+    const item = (played: PlayedNote[], id: string) => shadowOf(played).find((s) => s.id === id)!;
+    it('a line that follows the changes keeps all 4 sections and lands the bridge', () => {
+      const good = goodLine(d, bpm, { swing: true });
+      expect(item(good, 'form')).toMatchObject({ value: 4, target: 4, ok: true, of: 4 });
+      expect(item(good, 'bridge')).toMatchObject({ value: 1, target: 1, ok: true, bar: 17 });
+    });
+    /** Lost in the form: the line of the first A (bars 1–8) played again over the bridge (bars 17–24), as if still in A. */
+    const lostLine = (): PlayedNote[] => {
+      const beatMs = 60000 / bpm;
+      const good = goodLine(d, bpm, { swing: true });
+      const inBars = (n: PlayedNote, a: number, z: number) => n.on >= a * 4 * beatMs - 1 && n.on < z * 4 * beatMs - 1;
+      const shift = 64 * beatMs;
+      return [...good.filter((n) => !inBars(n, 16, 24)), ...good.filter((n) => inBars(n, 0, 8)).map((n) => ({ ...n, on: n.on + shift, off: n.off === null ? null : n.off + shift }))].sort((a, b) => a.on - b.on);
+    };
+    it('lost in the form (the A’s line again over the bridge): 3 of 4 sections, the entry missed', () => {
+      const lost = lostLine();
+      expect(item(lost, 'form')).toMatchObject({ value: 3, ok: false });
+      expect(item(lost, 'bridge')).toMatchObject({ value: 0, ok: false });
+      const m = measureStage(g, bpm, lost, 4);
+      expect(shadowShown(m, bpm)!.met).toBe(false);
+      // never a discouraging zero: the missed entry reads as its target, the bar named (in its own isolate in Hebrew)
+      const only = (id: string) => shadowShown({ ...m, shadow: m.shadow.filter((s) => s.id === id) }, bpm)!.lines[0];
+      const br = only('bridge');
+      expect(br.en).toBe('Target: enter the bridge (bar 17) on a guide tone: count the sections and hear the new key coming');
+      expect(br.he).toContain('גשר');
+      expect(br.he).toContain('⁨17⁩');
+      const fm = only('form');
+      expect(fm.en).toBe('Form: 3 of 4 sections kept · target all 4 — Count the sections: eight bars each');
+      expect(fm.he).toBe('צורה: ⁨3⁩ מתוך ⁨4⁩ חלקים נשמרו, יעד כל ⁨4⁩ — ספרו את החלקים: שמונה תיבות כל אחד');
+    });
+    it('a silent bridge is a lost section; an anticipation of the bridge chord, held over, lands the entry', () => {
+      const silent = goodLine(d, bpm, { swing: true, skipBars: [16, 17, 18, 19, 20, 21, 22, 23] });
+      expect(item(silent, 'form').value).toBe(3);
+      expect(item(silent, 'bridge').value).toBe(0);
+      // the bridge's chord (III7) tone half a beat early, held over the bar line, then silence until beat 2
+      const beatMs = 60000 / bpm;
+      const cts = g.scales.find((s) => Math.abs(s.at - 64) < 1e-6)!.cts;
+      const root = g.scales.find((s) => Math.abs(s.at - 64) < 1e-6)!.root;
+      const third = cts.find((pc) => [3, 4].includes(((pc - root) % 12 + 12) % 12))!;
+      const p = 72 + third;
+      // (a swung "and" of 4: two thirds into the beat)
+      const ant: PlayedNote = { pitch: p, on: (63 + 2 / 3) * beatMs, off: 65 * beatMs, vel: 70 };
+      const before = goodLine(d, bpm, { swing: true }).filter((n) => n.on < 63.4 * beatMs || n.on >= 66 * beatMs);
+      expect(item([...before, ant].sort((a, b) => a.on - b.on), 'bridge').value).toBe(1);
+    });
+    it('shadow only: the form items never change a factor or the verdict', () => {
+      const lost = [...lostLine(), ...lhOf(d, bpm)];
+      const plain = { ...d, goal: { ...d.goal, stage: { ...g, sections: undefined } } };
+      const a = analyzeTake(d, bpm, lost);
+      const b = analyzeTake(plain, bpm, lost);
+      expect(a.verdict).toBe(b.verdict);
+      expect(a.why).toEqual(b.why);
+      const m = measureStage(g, bpm, lost, 4);
+      expect(stageFactors(m, g, bpm)).toEqual(stageFactors({ ...m, shadow: [] }, g, bpm));
+      expect(STAGE_LIMITS.formSection).toBe(0.75);
+    });
+    it('only a stage with the form check carries sections (6g today)', () => {
+      const withForm = STAGES.filter((s) => s.checks.includes('form')).map((s) => s.code);
+      expect(withForm).toEqual(['6g']);
+      expect(genImprovStage(spec(idx('7a'), 0)).goal.stage!.sections).toBeUndefined();
+    });
+  });
+  it('8f: Coltrane changes and the half-step-up bridge alternate take by take, all 12 major keys, tonic = key', () => {
+    const st = STAGES[i8f];
+    expect(st.mode).toBe('major');
+    const group = (id: string) => STANDARD_CHANGES.find((x) => x.id === id)!.group;
+    for (let key = 0; key < 12; key++) {
+      const seq: string[] = [];
+      for (let t = 0; t < 4; t++) {
+        // turnOf(salt): try salts until each turn is seen (the turn is the salt's hash mod a big number)
+        const f = stageForm(st, key, false, `t${key}-${t}`);
+        seq.push(f.std!);
+        // the chart's tonic is the key (Giant Steps' B, the subs' C, the AABA's B♭ moved there)
+        expect(f.spans.some((x) => x.root % 12 === key && x.iv.join() === '0,4,7,11'), `${key} ${f.std}`).toBe(true);
+        if (f.std !== 'coltrane-subs') expect(f.spans[0].root % 12, `${key} ${f.std}`).toBe(key);
+        if (f.std === 'fast-aaba-cycle') {
+          // bar 9: the A section's tonic a half step up (B♭ → B), then the cycle down and home
+          const at = (bar: number) => f.spans.find((x) => bar * 4 >= x.at - 1e-6 && bar * 4 < x.at + x.beats - 1e-6)!.root % 12;
+          expect(at(10), `${key} half step up`).toBe((key + 1) % 12);
+          expect(at(24), `${key} home`).toBe(key);
+        }
+      }
+      for (const id of seq) expect(['coltrane', 'bebop']).toContain(group(id));
+    }
+    // the two kinds alternate in the id list (turn % 4)
+    if (st.form.kind === 'std') expect(st.form.ids.map(group)).toEqual(['coltrane', 'bebop', 'coltrane', 'bebop']);
+  });
+  it('8f: no substitution over Coltrane changes (they are the reharmonisation); the half-step form takes L8 subs', () => {
+    let subsAaba = 0;
+    for (let key = 0; key < 12; key++)
+      for (const id of ['giant-slow', 'coltrane-subs', 'fast-aaba-cycle']) {
+        const st = STAGES[i8f];
+        let form;
+        let k = 0;
+        do form = stageForm(st, key, false, `s${key}-${k++}`);
+        while (form.std !== id && k < 200);
+        expect(form.std).toBe(id);
+        const n = stageHarmony(st, form, key, false).h.filter((x) => x.sub).length;
+        if (id === 'fast-aaba-cycle') subsAaba += n;
+        else expect(n, `${id} ${key}`).toBe(0);
+      }
+    expect(subsAaba).toBeGreaterThan(0);
+  });
+  it('the path rates 6g after 6f, last of L6 (before 7a), and 8f last of L8 (after 8u)', () => {
+    const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
+    expect(STAGE_PLACEMENT['k-istage-62']).toBe(d('6g'));
+    expect(STAGE_PLACEMENT['k-istage-63']).toBe(d('8f'));
+    expect(d('6g')).toBeGreaterThan(d('6f'));
+    expect(d('6f')).toBeGreaterThan(d('6u'));
+    expect(d('6g')).toBeLessThan(d('7a'));
+    for (const s of STAGES) if (s.sub === 'lines' && s.level === 8 && s.code !== '8f') expect(d('8f'), s.code).toBeGreaterThan(d(s.code));
+    expect(d('8f')).toBeLessThan(d('6c'));
+  });
+  it('the level test never marks 6c done: no piano strand’s lines start proves it (by number or by rating), nor 6f, 6g, 8f', () => {
+    const fam = improvStageFamily();
+    const starts = new Set<number>();
+    for (const emphasis of ['jazz', 'both', 'classical'] as const)
+      for (const mic of [false, true])
+        for (const s of pianoStrands(emphasis, { mic }))
+          for (const r of s.rungs) {
+            const n = r.places['k-istage'];
+            if (n !== undefined) starts.add(n);
+            expect(r.own ?? [], `${s.id} ${r.level}`).not.toContain('k-istage-35');
+          }
+    expect(Math.max(...starts)).toBe(35);
+    for (const n of starts) {
+      const p = new Set([...testedLevelIds(fam.levels, n, techDifficulty)].map((id) => STAGES[stageOfStep(id)!.i].code));
+      for (const code of ['6c', '6f', '6g', '8f']) expect(p.has(code), `start ${n} ${code}`).toBe(false);
+    }
   });
 });

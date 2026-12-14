@@ -404,6 +404,7 @@ export const SUB_SPEC_ROWS: readonly SubSpecRow[] = [
   ["k-istage-56", "is-stage", 55, 'm', "chromatic-dominant tritone-pair tritone-resolution", 'chart'],
   ["k-istage-57", "is-stage", 56, 'M', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-istage-61", "is-stage", 60, 'M', "backdoor chromatic-dominant", 'chart'],
+  ["k-istage-62", "is-stage", 61, 'M', "backdoor chromatic-dominant tritone-pair tritone-resolution", 'chart'],
   ["k-keys-2", "km-turn", 2, 'M', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-keys-2", "km-turn", 3, 'M', "chromatic-dominant tritone-resolution", 'chart'],
   ["k-keys-11", "km-tritone", 0, 'M', "chromatic-dominant tritone-resolution", 'chart'],

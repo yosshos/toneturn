@@ -25,7 +25,7 @@ import { STANDARD_CHANGES } from '../standards';
 import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
-import { cardsFor, STAGES, STAGE_FAMILY, STD_TONIC, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
+import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
 import { COMP_HITS, voiceAll } from '../drills/chartDrills';
 import type { StageGoal } from './stageMeasure';
 import { isoLatin } from '../drills/isoLatin';
@@ -460,12 +460,30 @@ export function turnStats(tier: number, turn: number): ModeStats {
   return out;
 }
 
-/** One chorus's harmony for a take: the form's class, the functions, and the substitutions where they are allowed. */
-export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: number }, key: number, harris: boolean): { formClass: ReturnType<typeof classifyForm>; h: HarmonySpan[] } {
+/** The standards group of a take's chart (undefined off a standard). */
+const groupOf = (std: string | undefined) => (std ? STANDARD_CHANGES.find((x) => x.id === std)?.group : undefined);
+
+/** One chorus's harmony for a take: the form's class, the functions, and the substitutions where they are allowed (never
+ *  over a standard whose changes already are a substitution system: NO_SUBS_GROUPS, the Coltrane takes of 8f). */
+export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: number; std?: string }, key: number, harris: boolean): { formClass: ReturnType<typeof classifyForm>; h: HarmonySpan[] } {
   const formClass = classifyForm(form.spans, form.meter);
   let h: HarmonySpan[] = harmonyOf(form.spans, key, form.meter);
-  if (subsAllowed({ level: st.level, given: st.given, harris, part: 'solo' })) h = insertSubs(h, rotTierOf(st.level), key, form.meter);
+  const grp = groupOf(form.std);
+  const level = stagePlayLevel(st);
+  if (subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = insertSubs(h, rotTierOf(level), key, form.meter);
   return { formClass, h };
+}
+
+/**
+ * The LH rhythm of one take: the stage's (its level's row of the LH ladder), except over a standard whose group has its
+ * own row (Q20, owner 2026-12-14: a ballad plays long notes, LH_RHYTHM_BY_GROUP). The quick studies' bass line keeps its
+ * two-feel half notes.
+ */
+export function takeLhRhythm(st: Pick<ImprovStage, 'lh' | 'lhRhythm' | 'level'>, std?: string): StageLhRhythm {
+  if (st.lh === 'bassline') return st.lhRhythm;
+  const grp = groupOf(std);
+  const row = grp ? LH_RHYTHM_BY_GROUP[grp] : undefined;
+  return row ? row[stagePlayLevel(st)] : st.lhRhythm;
 }
 
 /** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
@@ -482,8 +500,10 @@ export function genImprovStage(s: DrillSpec): Drill {
   const chorusBeats = form.bars * meter;
   const cards = cardsFor(st, turn);
   const harris = cards.includes('harris');
-  // logical substitutions (given stages from Level 5, never on a Harris stage), then the scale per chord
-  const tier = rotTierOf(st.level);
+  // logical substitutions (given stages from Level 5, never on a Harris stage), then the scale per chord (a Beyond-L8
+  // stage plays as L8: stagePlayLevel)
+  const level = stagePlayLevel(st);
+  const tier = rotTierOf(level);
   const { formClass, h } = stageHarmony(st, form, key, harris);
   const sounding = h.map((x) => ({ at: x.at, beats: x.beats, root: x.sub ? x.sub.root : x.root, iv: x.sub ? x.sub.iv : x.iv, name: subName(x.sub, home) }));
   const plan = assignScales(h, harris ? 0 : tier, meter, form.bars, st.choruses, turnStats(harris ? 0 : tier, turn), (turn % 997) + 1);
@@ -515,7 +535,8 @@ export function genImprovStage(s: DrillSpec): Drill {
   // free-window forms (calls, motif, quick study, trading) grade every note in time, both hands: the left hand is written
   // out exactly there (chord sets would accept a right-hand chord tone as the left hand's chord)
   const freeForm = f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
-  const lh0 = leftHand(st, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)));
+  // the take's LH rhythm: the level's, or a ballad's long notes (Q20, by the standard's group)
+  const lh0 = leftHand({ ...st, lhRhythm: takeLhRhythm(st, form.std) }, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)));
   const lhPart = freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
   const notes: ExpNote[] = [...lhPart.notes];
   let windows: [number, number][] = [[0, beats]];
@@ -607,9 +628,12 @@ export function genImprovStage(s: DrillSpec): Drill {
         .filter((p) => p.span.beats >= 2 && (p.span.fn === 'I' || /^V/.test(p.span.fn) || p.span.fn === 'I7' || p.span.fn === 'IV7'))
         .map((p) => ({ pcs: spanColours(p), mode: p.mode, span: { at: r6(p.span.at), beats: r6(p.span.beats), root: p.span.root, iv: p.span.iv, q: p.span.q, fn: p.span.fn, ...(p.span.sub ? { sub: p.span.sub } : {}) } }))
         .filter((c) => c.pcs.length);
+  // Q18 6g (SHADOW): the AABA's sections for the form check, every chorus: four sections of a quarter of the form (A, A,
+  // the bridge, A), the bridge the third
+  const sections = st.checks.includes('form') && form.bars % 4 === 0 ? Array.from({ length: st.choruses * 4 }, (_, k) => ({ at: r6((k * chorusBeats) / 4), beats: r6(chorusBeats / 4), bridge: k % 4 === 2 })) : [];
   const stage: StageGoal = {
     code: st.code,
-    level: st.level,
+    level,
     checks: st.checks,
     feel,
     minPerBar: st.minPerBar,
@@ -623,8 +647,9 @@ export function genImprovStage(s: DrillSpec): Drill {
     ...(motif ? { motif } : {}),
     ...(targets.length ? { targets } : {}),
     ...(colour.length ? { colour } : {}),
+    ...(sections.length ? { sections } : {}),
   };
-  const phrase = st.checks.includes('phrase') ? { phrase: { pass: st.level >= 8 ? (['varied'] as const).slice() : st.level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
+  const phrase = st.checks.includes('phrase') ? { phrase: { pass: level >= 8 ? (['varied'] as const).slice() : level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
   // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash
   const nb = (x: string) => x.replace(/–/g, '⁠–⁠');
   const title: T2 = { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };

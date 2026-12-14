@@ -153,6 +153,12 @@ export const CALIBRATED_LEVELS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * Levels an owner decision puts Beyond Level 8 outside the calibration: the improvisation stages at STAGE_BEYOND_L8
+ * (6c trading fours, owner Q18 2026-12-14: as stride, Beyond L8). The coverage tests accept BEYOND_L8 for these too.
+ */
+export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set(STAGES.flatMap((st, i) => (st.level === BEYOND_L8 ? [stageStepId(i)] : [])));
+
+/**
  * Levels where two spec sources give different tiers, each with how the specs themselves resolve it (the coverage test
  * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
  */

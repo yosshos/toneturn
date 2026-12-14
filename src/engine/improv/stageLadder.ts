@@ -12,6 +12,8 @@
 //
 // IDS: a stage's index in STAGES is its item option and its step id (`k-istage-<index + 1>`): APPEND ONLY.
 
+import type { StandardGroup } from '../standards';
+
 export type StageSub = 'lines' | 'vocabulary';
 export type StageMode = 'major' | 'minor' | 'either';
 export type StageFeel = 'swing' | 'straight' | 'rock' | 'latin' | 'waltz';
@@ -36,10 +38,31 @@ export type StageLh = 'fifth' | 'root' | 'root5' | 'root7' | 'shell' | 'rootless
 export type StageLhRhythm = 'whole' | 'half' | 'charleston' | 'charleston-push' | 'pool';
 /** The rhythm each level's stages carry (bassline quick studies keep their two-feel `half`). */
 export const LH_RHYTHM_BY_LEVEL: readonly StageLhRhythm[] = ['whole', 'whole', 'whole', 'half', 'half', 'charleston', 'charleston-push', 'charleston-push', 'pool'];
+/**
+ * Q20 (owner 2026-12-14): the ballad exception to the LH ladder. A take over a standard of the group `ballad`
+ * (standards.ts) plays long notes, whole notes up to L6 and half notes on 1 and 3 from L7, instead of the level's
+ * Charleston: a ballad's comp sustains. Keyed by the standard's group, never by a stage id (6f, 8c and any later ballad
+ * get it from their chart); the stage's own `lhRhythm` field keeps the level's rhythm. [A/I] an app choice.
+ */
+export const LH_RHYTHM_BY_GROUP: Partial<Record<StandardGroup, readonly StageLhRhythm[]>> = {
+  ballad: ['whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'half', 'half'],
+};
+/**
+ * Standards whose changes are already a substitution system take no further substitutions on top (B8's subs from L5):
+ * Coltrane changes (8f, Q18) ARE the reharmonisation; a tritone sub over them would blur the distant keys the stage drills.
+ */
+export const NO_SUBS_GROUPS: readonly StandardGroup[] = ['coltrane'];
+/**
+ * Beyond Level 8 (contentTier BEYOND_L8, CALIBRATION-PIANO-GRADES §5.1: diploma content, playable, never counted toward
+ * Level 0–8; the step list shows "L8+"). A Beyond-L8 stage plays as L8 material: L8's LH rhythm, tier and measures.
+ */
+export const STAGE_BEYOND_L8 = 9;
+/** The level a stage plays at (its measures, rotation tier and LH ladder row): Beyond L8 plays as L8. */
+export const stagePlayLevel = (s: Pick<ImprovStage, 'level'>): number => Math.min(8, s.level);
 /** The roles in rising order (the monotone check): a held 5th sounds root and 5th. */
 export const LH_ROLE_RANK: Record<Exclude<StageLh, 'none' | 'bassline'>, number> = { root: 0, fifth: 1, root5: 1, root7: 2, shell: 3, rootless: 4, quartal: 4 };
 /** A check beyond the measures every take gets (§5.2 "Extra"). */
-export type StageCheck = 'playRest' | 'phrase' | 'endsCt' | 'contGap' | 'variety' | 'feel' | 'answerCall' | 'motif' | 'given' | 'strongCt';
+export type StageCheck = 'playRest' | 'phrase' | 'endsCt' | 'contGap' | 'variety' | 'feel' | 'answerCall' | 'motif' | 'given' | 'strongCt' | 'form';
 
 export type StageForm =
   /** A chart (bars split by "|"), written in C major or C minor (`minor`), transposed to the key. */
@@ -63,7 +86,7 @@ export interface ImprovStage {
   /** §5.3 code ("0a", "3d", "5u"; vocabulary "v2"…). */
   code: string;
   sub: StageSub;
-  /** The stage's level (0–8). */
+  /** The stage's level (0–8; STAGE_BEYOND_L8 = 9, beyond Level 8). */
   level: number;
   name: { en: string; he: string };
   /** Rule cards in force (ruleCards.ts ids); `|` rotates alternatives take by take ("enc-ab|enc-ba"). */
@@ -143,9 +166,10 @@ export const STAGES: readonly ImprovStage[] = [
   // ───────── L6 (Grade 6 · ABRSM Jazz Performance G6, Trinity G6)
   { code: '6a', sub: 'lines', level: 6, name: T('A standard’s changes', 'המהלך של סטנדרט'), cards: ['harris', 'guide-target', 'end-guide'], form: { kind: 'std', ids: ['tune-up', 'autumn'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 2, given: true, mode: 'either', feel: 'swing', minPerBar: 2, checks: ['variety'], from: ['k-solo-4', 'k-solo-5'] },
   { code: '6b', sub: 'lines', level: 6, name: T('Bebop blues', 'בלוז ביבופ'), cards: ['enc-step|enc-bebop', 'lick-every-4'], form: { kind: 'std', ids: ['blues-f'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [], from: ['k-bebop-4'] },
-  // 6c sits at Level 8 (B9, owner 2026-12-13: trading fours at a high level or Beyond L8). Its code and index stay (the
-  // index is its step id, k-istage-35); only the level (and its level's LH rhythm, the pool) moved.
-  { code: '6c', sub: 'lines', level: 8, name: T('Trading fours', 'חילופי ארבע'), cards: ['inside'], form: { kind: 'trade', text: `${BLUES_JAZZ} | ${IV_I}` }, lh: 'shell', lhRhythm: 'pool', tempo: [120, 160], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['strongCt'], from: ['k-bebop-8'] },
+  // 6c sits Beyond Level 8 (B9 moved it to L8; owner Q18 option B 2026-12-14: Beyond L8, as stride, so L8 keeps 7 stages
+  // with 8f). Its code and index stay (the index is its step id, k-istage-35); only the level moved. It plays as L8
+  // material (stagePlayLevel: L8's pool LH, tier and measures); its content tier is BEYOND_L8 (never counted).
+  { code: '6c', sub: 'lines', level: STAGE_BEYOND_L8, name: T('Trading fours', 'חילופי ארבע'), cards: ['inside'], form: { kind: 'trade', text: `${BLUES_JAZZ} | ${IV_I}` }, lh: 'shell', lhRhythm: 'pool', tempo: [120, 160], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['strongCt'], from: ['k-bebop-8'] },
   { code: '6d', sub: 'lines', level: 6, name: T('Develop a one-bar motif', 'לפתח מוטיב של תיבה אחת'), cards: ['motif-dev'], form: { kind: 'motif', motifBars: 1, text: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 | G7 | Cmaj7 | C7 | Fmaj7 | Fm6 | Em7 | A7 | Dm7 G7 | Cmaj7' }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [100, 140], choruses: 1, given: false, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['motif'] },
   { code: '6e', sub: 'lines', level: 6, name: T('Comp and solo: shells', 'ליווי וסולו: שלדים'), cards: ['harris', 'guide-target', 'end-guide'], form: { kind: 'chart', text: IIVI_8 }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [100, 150], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [], from: ['k-solo-11'] },
   { code: '6u', sub: 'lines', level: 6, name: T('Unseen chart: sixteen bars with 7ths', 'מהלך לא מוכר: שש עשרה תיבות עם ספטאקורדים'), cards: ['guide-target', 'inside'], form: { kind: 'unseen', bars: 16, pool: ['Imaj7', 'ii7', 'IVmaj7', 'V7'], minorPool: ['i7', 'iiø7', 'iv7', 'V7'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [110, 140], choruses: 1, given: false, mode: 'either', feel: 'swing', minPerBar: 2, checks: ['endsCt'] },
@@ -197,6 +221,24 @@ export const STAGES: readonly ImprovStage[] = [
   // (♩56 → 72; a ballad's band sits under the level's swing band, as 8c's does); one chorus of the chart (the research's
   // "one chorus"); the guide-tone cards of 6a; L6's shells on Charleston + anticipation (the LH ladder, B4).
   { code: '6f', sub: 'lines', level: 6, name: T('Ballad in tempo', 'בלדה בטמפו'), cards: ['guide-target', 'end-guide'], form: { kind: 'std', ids: ['misty', 'valentine'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [56, 72], choruses: 1, given: true, mode: 'either', feel: 'swing', minPerBar: 2, checks: [] },
+  // Q18 option B (owner 2026-12-14; B10 rest): 7 stages a level at most, so AABA goes to L6 and Coltrane and distant
+  // modulation share one L8 stage; 6c moved Beyond L8 to make room.
+  // 6g: the 32-bar AABA, the whole form (RESEARCH-JAZZ-STANDARD-LEVELS §1.3: re-entering on the bridge and finding the top
+  // after it). The `form` check (stageMeasure): every 8-bar section kept, and the bridge entry at bar 17 landed on the
+  // bridge's first chord. A new measure, so SHADOW until the 2027-01-08 review (B2 / B3 / B6): it never changes a pass.
+  // The chart: rhythm changes, the whole form (I Got Rhythm, 1930: public domain in the US since 2026; changes only). The
+  // other AABA forms in standards.ts are later tunes (Satin Doll, A Train, Ipanema, So What, Maiden Voyage) or another
+  // stage's (modal-a: 4e; fast-aaba-cycle: 8f). [I] app choices: L6's band (120 → 180) and LH; 6a's guide-tone cards
+  // (a guide tone on every change makes the bridge's new key audible); 1 chorus (the form is the point; 7a takes 2).
+  // The Hebrew name starts in Hebrew (a name starting with "AABA" turns its dir="auto" line left to right).
+  { code: '6g', sub: 'lines', level: 6, name: T('AABA: the whole form', 'כל הצורה (AABA)'), cards: ['guide-target', 'end-guide'], form: { kind: 'std', ids: ['rhythm-full'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['form'] },
+  // 8f: Distant keys (RESEARCH §1.3 rungs 8 and 15; AUDIT-IMPROV-FINAL §7 item 8). The form rotates take by take between
+  // Coltrane changes (giant-slow, coltrane-subs: key centres a major 3rd apart) and an AABA whose bridge moves a half
+  // step up (fast-aaba-cycle: B♭ → B). Changes only, generic forms: never a Coltrane melody. The ids alternate the two
+  // kinds (Coltrane, half step, Coltrane, half step). No substitutions on the Coltrane takes (NO_SUBS_GROUPS). [I] app
+  // choices: 8u's cards (a guide tone at every change, inside the changes); L8's lower band (120 → 180, as 8d / 8u, far
+  // under the written bpm); 2 choruses with the variety check.
+  { code: '8f', sub: 'lines', level: 8, name: T('Distant keys', 'סולמות רחוקים'), cards: ['guide-target', 'inside'], form: { kind: 'std', ids: ['giant-slow', 'fast-aaba-cycle', 'coltrane-subs', 'fast-aaba-cycle'] }, lh: 'shell', lhRhythm: 'pool', tempo: [120, 180], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 3, checks: ['variety'] },
 ];
 
 /**
@@ -205,11 +247,14 @@ export const STAGES: readonly ImprovStage[] = [
  * L8 (B9): first of L8, between 7u (1627) and 8a (1647). 5e was appended at L5 (B12): last of L5, between 5u (1374) and
  * 6a (1393). B10 appended 4e at L4 and 6f at L6: 4e between 4q (1222) and 4u (1241), so a T6 start (27, which proves
  * 4u by number) proves it as it proves all of L4; 6f last of L6, between 6u (1467) and 7a (1486). The appends re-spread
- * the family: 6c between 7u (1599) and 8a (1618), 5e between 5u (1354) and 6a (1373). tests/improvStages.test.ts checks
- * every place. The level test reads these ratings too (testedLevelIds: a start proves every level rated at or below the
- * hardest one it proves by number).
+ * the family: 6c between 7u (1599) and 8a (1618), 5e between 5u (1354) and 6a (1373). Q18 appended 6g at L6 and 8f at
+ * L8 (63 stages, about 18.2 points a stage) and moved 6c Beyond L8: 4e between 4q (1207) and 4u (1226); 5e between 5u
+ * (1335) and 6a (1353); 6f then 6g last of L6, between 6u (1444) and 7a (1463); 8f last of L8, after 8u (1681); 6c last
+ * of the family (above every stage, the vocabulary stages' 1700–1809 included: diploma content). tests/improvStages.test.ts
+ * checks every place. The level test reads these ratings too (testedLevelIds: a start proves every level rated at or below
+ * the hardest one it proves by number).
  */
-export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1608, 'k-istage-59': 1364, 'k-istage-60': 1232, 'k-istage-61': 1476 };
+export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1890, 'k-istage-59': 1344, 'k-istage-60': 1216, 'k-istage-61': 1450, 'k-istage-62': 1456, 'k-istage-63': 1690 };
 
 /** The family of the stages (one step per stage). */
 export const STAGE_FAMILY = 'k-istage';
@@ -245,6 +290,10 @@ export const STD_TONIC: Readonly<Record<string, { pc: number; minor?: boolean }>
   // B10: 4e, 6f
   'modal-a': { pc: 9, minor: true },
   valentine: { pc: 0, minor: true },
+  // Q18: 8f (Coltrane changes; the half-step-up bridge form)
+  'giant-slow': { pc: 11 },
+  'coltrane-subs': { pc: 0 },
+  'fast-aaba-cycle': { pc: 10 },
 };
 
 /** The ladder of one level of a sub-area, in stage order (§5.3 rows). */
