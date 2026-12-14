@@ -376,7 +376,6 @@ import { chartKind } from '../engine/drills/chartDrills';
 import { licksThatFit, lickImprovChart, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import { channelGroup, channelXp, courseOfInstrument, MEMORY_XP, noteChannelWeek, profileOf, strongOf, takeChannelOf } from '../engine/channelPlan';
 import type { Channel } from '../engine/drills/channel';
-import { STANDARD_CHANGES } from '../engine/standards';
 import { setPreferredMic } from '../speech/mic';
 import { PracticeDiaryScreen, DiaryEntryCard, plateausOf } from './PracticeDiary';
 import { AllToolsScreen } from './AllTools';
@@ -412,6 +411,7 @@ import { localDayOf } from '../engine/localDay';
 import { applyNotationPrefs, notationPrefsOf, pianoReadingLevel } from './notationPrefs';
 import { setCountInPref } from '../engine/drills/timeline';
 import { bindCountInWriter } from './CountInTag';
+import { standardById, chartText } from '../engine/standardsLib';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
 
@@ -3130,10 +3130,10 @@ export function App() {
       return go('drills');
     }
     if (way.k === 'chart') {
-      const st = STANDARD_CHANGES.find((x) => x.id === way.std);
+      const st = standardById(way.std);
       if (!st) return;
       repOpen.current = { course, id: item.id, after, kind: 'chart', at: Date.now() };
-      chartInit.current = { id: `rep-${st.id}`, title: `${item.title[settings.uiLang]} — ${st.part[settings.uiLang]}`, text: st.text, style: st.style, bpm: st.bpm, std: st.id };
+      chartInit.current = { id: `rep-${st.id}`, title: `${item.title[settings.uiLang]} — ${st.part[settings.uiLang]}`, text: chartText(st), style: st.style, bpm: st.bpm, std: st.id };
       toolFrom.current = 'repertoire';
       engineArgNext.current = pieceKey({ kind: 'rep', course, id: item.id });
       return go('charts');

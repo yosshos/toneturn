@@ -1,6 +1,6 @@
 // Jazz guitar for the niche (GUITAR_DEEPENING §4.2): g-jazz levels 8–12 (comping on standards, voice leading by ear
 // and by hand, chord melody, rhythm changes and tritone substitutions, solo-guitar texture) and the new g-harris family
-// (Barry Harris on the neck, built on src/engine/barry.ts). Chord charts are chords only (STANDARD_CHANGES, legal);
+// (Barry Harris on the neck, built on src/engine/barry.ts). Chord charts are chords only (STANDARDS, legal);
 // melodies are our own, generated over the changes. Pure and deterministic.
 //
 // Imports guitar.ts helpers only inside functions (guitar.ts ↔ guitarJazz.ts load order).
@@ -10,13 +10,13 @@ import type { Drill, DrillSpec } from './types';
 import { noteAt, type Tuning } from '../fretboard';
 import { keyLabel, moved, nameInKey, noteNameIn, rootNameIn, standardHome, type Home } from '../stdKey';
 import { bassWalk, drop2Voicings, finish, mod, nearestVoicing, place, rng, t, upDown, NAMES, type Ev, type GN, type T2 } from './guitar';
-import { isStraightStd, STANDARD_CHANGES } from '../standards';
 import { parseChart, type ChartChordEv } from '../charts';
 import { barryLine, DIM7, moveDim, pivot, ruleFor } from '../barry';
 import { ARP_SYM, pivotArp, pivotEnclosureLine, scalePivotLine, type ArpQuality, type LineNote } from '../pivotArp'; // BH-G: the pivot
 // THEORY_PLAY (TP-1…TP-5): the music of the g-theory family.
 import { GIANT_STEPS, LINE_CLICHE, ROOTLESS, SO_WHAT, pairById, pairLineUp, pairName, pairTriads, pentById, pentGroups, pentName, pentNotes, triadOf, ustById, type PairId, type UstId } from '../theoryPlay';
 import { countNoun } from '../plural';
+import { STANDARDS, isStraightStd, standardById, chartText } from '../standardsLib';
 
 type P = { s: number; f: number };
 const strum = (ps: P[]): GN[] => ps.map((x) => ({ ...x, tech: 'strum-down' as const, stroke: 'D' as const }));
@@ -55,17 +55,17 @@ function shellAt(tu: Tuning, root: number, third: number, seventh: number, near:
 
 /** A standard's first `bars` bars, moved by `key` semitones (chords only). */
 function chartOf(id: string, key: number, bars = 8): { chords: ChartChordEv[]; name: string; syms: string[]; tonic: Home } {
-  const std = STANDARD_CHANGES.find((x) => x.id === id) ?? STANDARD_CHANGES[0];
+  const std = standardById(id) ?? STANDARDS[0];
   // Spelled for the key it is moved to (B♭ in flat keys, F♯ in sharp keys), the lead sheet as written.
   const tonic = moved(standardHome(std.id), key);
-  const p = parseChart(std.text);
+  const p = parseChart(chartText(std));
   const chords = p.chords.filter((c) => c.bar < bars).map((c) => ({ ...c, root: mod(c.root + key, 12), bass: mod(c.bass + key, 12) }));
   const syms: string[] = [];
   for (let b = 0; b < bars; b++) {
     const inBar = chords.filter((c) => c.bar === b);
     syms.push(inBar.map((c) => (c.sym ? rootNameIn(c.sym, key, tonic) : noteNameIn(c.root, tonic)) + symOf(c)).join(' ') || '%');
   }
-  return { chords, name: std.name, syms, tonic };
+  return { chords, name: std.title.en, syms, tonic };
 }
 function symOf(c: Pick<ChartChordEv, 'iv'>): string {
   const g = guideOf(c);
@@ -131,7 +131,7 @@ export function decodeGuitarStd(op: number): { id: string; voicing: GuitarStdVoi
 }
 /** Practice tempo (start, target) of a standard's chart: about 60 % of its chart tempo up to the tempo (cap 180). */
 export function guitarStdTempo(id: string): [number, number] {
-  const bpm = STANDARD_CHANGES.find((x) => x.id === id)?.bpm ?? 120;
+  const bpm = standardById(id)?.bpm ?? 120;
   const target = Math.min(180, bpm);
   return [Math.max(60, Math.round((target * 0.6) / 5) * 5), target];
 }
@@ -139,8 +139,8 @@ export function guitarStdTempo(id: string): [number, number] {
 function compChart(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);
   const { id, voicing, rhythm } = decodeGuitarStd(s.option ?? 0);
-  const std = STANDARD_CHANGES.find((x) => x.id === id) ?? STANDARD_CHANGES[0];
-  const p = parseChart(std.text);
+  const std = standardById(id) ?? STANDARDS[0];
+  const p = parseChart(chartText(std));
   const bars = Math.max(1, ...p.chords.map((c) => c.bar + 1));
   const ch = chartOf(id, key, bars);
   const rh = STD_HITS[rhythm];
@@ -170,7 +170,7 @@ function compChart(s: DrillSpec, tu: Tuning): Drill {
   }
   const vEn = voicing === 'drop2' ? 'drop-2, voice-led' : 'shells';
   const vHe = voicing === 'drop2' ? 'דרופ 2, הובלת קולות' : 'שלדים';
-  const nm = nameInKey({ en: std.name, he: STD_NAME_HE[id] ?? std.name }, ch.tonic);
+  const nm = nameInKey({ en: std.title.en, he: STD_NAME_HE[id] ?? std.title.en }, ch.tonic);
   const d = finish(s, tu, evs, { title: t(`${nm.en}: the whole chart (${countNoun(bars, 'bars', 'en')}), ${vEn}, ${rh.en}`, `${nm.he}: כל דף האקורדים (${countNoun(bars, 'תיבות', 'he')}), ${vHe}, ${rh.he}`), bpm: guitarStdTempo(id)[0], evenness: false, keySig: 'C' });
   const band = rhythm === 'bossa' || std.style === 'bossa' ? 'bossa' : rhythm === 'shuffle' ? 'shuffle' : 'swing';
   return { ...d, tonic: ch.tonic, chart: ch.syms, drums: { groove: band }, band: { style: band, bass: true } };
@@ -178,7 +178,7 @@ function compChart(s: DrillSpec, tu: Tuning): Drill {
 
 /** Standards for the comping levels (ids in standards.ts; chords only). */
 export const JAZZ_STANDARDS = ['autumn', 'blue-bossa', 'tune-up', 'satin', 'fly', 'stella'];
-const exists = (id: string) => STANDARD_CHANGES.some((x) => x.id === id);
+const exists = (id: string) => (standardById(id) !== undefined);
 /** The standard of a comp-std option (two options a tune: shells, drop-2). */
 export const compStdId = (op: number): string => {
   const ids = JAZZ_STANDARDS.filter(exists);

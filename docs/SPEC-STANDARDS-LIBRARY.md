@@ -698,3 +698,24 @@ Minor findings also applied:
 - returner cases, 320 px, and the step-0 numbers.
 
 **Round 2** is not run, to stay within the brief's time box. The owner reads this as a v1 draft; a builder brief should start with one short round-2 pass over §1, §3 and §6.
+
+---
+
+## 12. Build log
+
+**B1 (2026-12-14), built.** `src/content/standards/` (schema, records by level band, `studyForms.ts`, `canon.ts` with the 80 rows, generated `feeds.ts`), `src/engine/standardsLib/` (`standardById`, `chartText`, `tuneLevelOf`, `tuneKeyTarget`, `tuneKeyOrder`), `scripts/standards-check.ts`, `tests/standardsLibrary.test.ts`. `standards.ts` and `STANDARD_HOME` are deleted; `references.ts` derives `appKey` from the record. All 45 ids are kept, in the old order. 30 records are `legacy` (27 tunes and forms, `blues-bb` among them as a retired view of `blues-f` with its own B-flat text, and 3 views); 15 are study forms.
+Differences from the spec text, all small:
+- Two fields added to the record: `group` (the picker group the old library had; `STANDARD_GROUPS` stays the view) and `part` (which part of the form the chart holds). `year` is optional (a generic form has none). `home` may carry a `mode` label (dorian, sus).
+- `tempo` holds the legacy default (`lo = hi = bpm`) with a basis saying so; the real range is set at verification. `yearBasis` says "from memory, not yet checked".
+- `listen` is null for the generic forms and study forms that have no reference recording.
+- Keys follow section 3.0: `tuneKeyTarget` is the level's open key set of the tune's mode; a minor tune is not required where that set is empty. No key is preferred as home. Test T12's "bass and guitar give {home}" is dropped (no home rule).
+- Not in B1: T6 bass range and guitar fret range (the parse and spelling half is in), T8's variant skeleton table (it checks the variant is named and the form is 12 bars), the audit file (B8), T13 and T14 (B4).
+- The library list line shows stars as the 0-8 level kept inside 1-5. A few library entries therefore show a different star count or sit in another tier tab (for example Ipanema, Tune Up and All the Things You Are move up a tier). This is a display change that needs the usual screenshots before release.
+- `tests/offerSubSpecs.test.ts` fails on the unchanged base commit too (stale generated `subSpecData.ts`); the regenerated output is identical with and without B1, so B1 leaves it alone.
+
+**B2 (2026-12-14), none completed, after a full probe of every tune.** The six partial charts stay `legacy`; each record's `checkLog` holds what was read. The source families now include `published-analysis` (a book, academic or editorial harmonic analysis) beside `recording-analysis` (the Weimar Jazz Database transcriptions of named recordings).
+- **There Will Never Be Another You** is the closest. Two Weimar recordings (Chet Baker 1954, David Liebman 1996) give all 32 bars and agree with each other and with the jazzstandards.com analysis on bars 1-16, except bar 10 (Db7 against Fm7b5 Bb7, recorded in `variants`; the sources are on the record). In bars 25-32 they agree on bars 25, 27, 31, 32 and disagree on 26 and 28-30; jazzstandards.com sides with Liebman on bars 29-30 only. Bar 28 is a core conflict, and the third source tried (a Joe Pass transcription page) answered 403. Left legacy rather than guessed.
+- **My Funny Valentine:** the Weimar solos (Getz, J.J. Johnson) are one 1957 recording and use their own bridge; jazzstandards.com's bridge is in E-flat with other chords. The A section agrees, nothing after it.
+- **Have You Met Miss Jones?:** the bridge centres (B-flat, G-flat, D, then F) agree across pianogroove, Wikipedia and jazzstandards.com's "by major thirds", but no source gives either section bar by bar.
+- **Misty, Fly Me to the Moon, Song for My Father:** only fragments in text (Wikipedia gives Song for My Father's four ostinato chords and form); full charts are images, paywalled, 403 or 404, or community sources. No recording analysis found.
+Nothing was downloaded. One PDF fetch (a thesis) saved a binary into the tool-results folder and was not opened. Pages that answered 403 (jazzguitar.be, Medium) were not retried. An owner's own fake book remains the open option for a second family.

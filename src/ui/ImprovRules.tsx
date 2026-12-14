@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from 'react';
 import { CHALLENGES, CHALLENGE_GROUPS, EXTRA_RULES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, VOCAB_RULES, activeRules, challengeOf, randomChallenge, type Challenge, type RuleSet } from '../engine/improvRules';
 import { readLeadSheet, type LeadSheet } from '../engine/leadsheet';
 import { Icon } from './icons';
-import { STANDARD_CHANGES } from '../engine/standards';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { isTypingTarget } from './typingTarget';
+import { standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
 const T = {
@@ -276,8 +276,8 @@ export function chartOfRulesRef(ref: string, lang: Lang): { id: string; title: s
   if (!ch) return null;
   const id = `assign-${Date.now()}`;
   if (m[2] === 'std') {
-    const s = STANDARD_CHANGES.find((x) => x.id === m[3]);
-    return s ? { id, title: `${s.name} — ${ch.title[lang]}`, text: s.text, style: s.style, bpm: s.bpm, rules: ch.rules, std: s.id } : null;
+    const s = standardById(m[3]);
+    return s ? { id, title: `${s.title.en} — ${ch.title[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, rules: ch.rules, std: s.id } : null;
   }
   const L = IMPROV_LEVELS.find((x) => String(x.n) === m[3]);
   return L ? { id, title: `${L.title[lang]} — ${ch.title[lang]}`, text: L.text, style: L.style, bpm: L.bpm, rules: ch.rules, level: L.id } : null;

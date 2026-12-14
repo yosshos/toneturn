@@ -5,6 +5,7 @@
 // accidental) and names the key in a drill's title. Pure.
 
 import { MAJOR_KEY_NAMES } from './keyNames';
+import { standardById } from './standardsLib';
 
 type T2 = { en: string; he: string };
 export interface Home {
@@ -17,18 +18,6 @@ const pc = (x: number) => ((x % 12) + 12) % 12;
 const M = (key: number): Home => ({ key });
 const m = (key: number): Home => ({ key, minor: true });
 
-/** The lead-sheet key of every standard in standards.ts (the tune's tonic; minor tunes by their minor tonic). */
-export const STANDARD_HOME: Record<string, Home> = {
-  'blues-f': M(5), 'blues-bb': M(10), 'blues-basic': M(7), 'minor-blues': m(0), 'bird-blues': M(5), 'blues-waltz': M(5),
-  'rhythm-full': M(10), 'rhythm-a': M(10), 'rhythm-bridge': M(10),
-  autumn: m(7), fly: M(0), 'a-train': M(0), satin: M(0), attya: M(8), 'tune-up': M(2), 'never-another': M(3), 'miss-jones': M(5), stella: M(10),
-  misty: M(3), valentine: m(0), 'ballad-ii-v': M(3), 'ballad-cliche': m(2), 'ballad-backcycle': M(3),
-  'blue-bossa': m(0), ipanema: M(5), 'song-father': m(5), 'minor-bossa': m(9),
-  'so-what': m(2), cantaloupe: m(5), maiden: M(2), chameleon: m(10), 'dorian-vamp': m(2), 'modal-a': m(9),
-  solar: m(0), ladybird: M(0), 'two-five-keys': M(0), 'minor-two-five-keys': m(0), 'fast-aaba-cycle': M(10), 'bebop-form': M(5),
-  giant: M(11), 'giant-slow': M(11), 'coltrane-subs': M(0),
-  'turnarounds-f': M(5), 'backdoor-g': M(7), 'sec-dominants-c': M(0),
-};
 /** The improvisation levels (charts.ts IMPROV_LEVELS) and chart templates (CHART_TEMPLATES) by their reference. */
 const REF_HOME: Record<string, Home> = {
   'lv:vamp-dorian': m(2), 'lv:two-chords': m(2), 'lv:blues': M(5), 'lv:two-five-one': M(0), 'lv:minor-two-five': m(0), 'lv:turnaround': M(0),
@@ -50,11 +39,14 @@ export function chartHome(text: string): Home {
   const minor = /^[A-G][#♯b♭]?(m(?!aj)|-|min)/.test(first);
   return { key: symRoot(first) ?? 0, ...(minor ? { minor: true } : {}) };
 }
-/** The home key of a standard id. */
-export const standardHome = (id: string): Home => STANDARD_HOME[id] ?? M(0);
+/** The home key of a standard id (the key its chart is written in; a catalogue fact the record carries). */
+export const standardHome = (id: string): Home => {
+  const r = standardById(id);
+  return r ? (r.home.minor ? { key: r.home.key, minor: true } : { key: r.home.key }) : M(0);
+};
 /** The home key of a chart reference ("std:<id>", "lv:<id>", "tpl:<id>"); `text` is the fallback for others. */
 export function refHome(ref: string, text = ''): Home {
-  if (ref.startsWith('std:')) return STANDARD_HOME[ref.slice(4)] ?? chartHome(text);
+  if (ref.startsWith('std:')) return standardById(ref.slice(4)) ? standardHome(ref.slice(4)) : chartHome(text);
   return REF_HOME[ref] ?? chartHome(text);
 }
 /** The home moved by `offset` semitones. */

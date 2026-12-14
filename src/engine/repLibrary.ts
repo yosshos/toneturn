@@ -4,7 +4,6 @@
 // page; what the page offers depends on what the piece has (a chart, a melody, a score, a recording). Pure.
 
 import { REP_TIERS, repertoireFor, repLessonId, REP_LEARNED, REP_TOTAL, type RepCourse, type RepItem, type RepTier, type RepWay } from './repertoire';
-import { STANDARD_CHANGES, type StandardChanges } from './standards';
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartStyle } from './charts';
 import { PASS_DAYS, PASS_TAKES } from './drills/ladder';
 import { sessionCount } from './measureSession';
@@ -16,6 +15,7 @@ import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
 import { LEGACY_JAZZ } from './courses';
 import { courseIdAlternation, NON_KIT_COURSES } from './registry/owner';
+import { STANDARDS, standardById, type StandardEntry, chartText } from './standardsLib';
 /** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
 const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
 
@@ -70,11 +70,14 @@ export interface LibEntry {
 const STD_COURSES: readonly CourseId[] = NON_KIT_COURSES;
 
 /** The tier a standard's changes sit in: blues forms with the progressions, the hardest (4–5 stars) as advanced. */
-export const stdTier = (s: Pick<StandardChanges, 'group' | 'level'>): RepTier => (s.group === 'blues' && s.level <= 2 ? 2 : s.level >= 4 || s.group === 'coltrane' ? 4 : 3);
+export const stdTier = (s: Pick<StandardEntry, 'group' | 'level'>): RepTier => (s.group === 'blues' && s.level <= 2 ? 2 : s.level >= 4 || s.group === 'coltrane' ? 4 : 3);
 
-const stdTitle = (s: StandardChanges): Bi => {
+/** The 1-5 stars of the list line: a standard's 0-8 level, kept inside the five-star scale. */
+const stars = (level: number): string => '★'.repeat(Math.max(1, Math.min(5, level)));
+
+const stdTitle = (s: StandardEntry): Bi => {
   const whole = s.part.en.startsWith('Whole');
-  return { en: whole ? s.name : `${s.name} (${s.part.en})`, he: whole ? s.name : `${s.name} (${s.part.he})` };
+  return { en: whole ? s.title.en : `${s.title.en} (${s.part.en})`, he: whole ? s.title.en : `${s.title.en} (${s.part.he})` };
 };
 
 /** The standards a course's road already covers (its items' changes). */
@@ -116,12 +119,12 @@ export function libraryFor(course: CourseId, jazz: 'off' | 'on' | 'focus' = 'off
   const real = REAL_TUNES.map(tuneEntry);
   if (!jazzOn || !STD_COURSES.includes(course)) return [...own, ...jz, ...real];
   const covered = coveredStandards([...repertoireFor(course), ...(jz.length ? repertoireFor('jazz') : [])]);
-  const extra: LibEntry[] = STANDARD_CHANGES.filter((s) => !covered.has(s.id)).map((s) => ({
+  const extra: LibEntry[] = STANDARDS.filter((s) => !covered.has(s.id)).map((s) => ({
     key: pieceKey({ kind: 'std', id: s.id }),
     ref: { kind: 'std', id: s.id },
     tab: stdTier(s),
     title: stdTitle(s),
-    teaches: { en: `Changes · ${'★'.repeat(s.level)}`, he: `מהלך · ${'★'.repeat(s.level)}` },
+    teaches: { en: `Changes · ${stars(s.level)}`, he: `מהלך · ${stars(s.level)}` },
     std: s.id,
   }));
   return [...own, ...jz, ...extra, ...real];
@@ -181,8 +184,8 @@ export function searchLib(entries: LibEntry[], q: string): LibEntry[] {
 /** The chart (chords, style, tempo) a piece plays with the band, when it has one. */
 export function chartOfPiece(ref: PieceRef, lang: 'en' | 'he', myCharts: MyChartLike[] | undefined): MyChartLike | null {
   const fromStd = (id: string, title?: string): MyChartLike | null => {
-    const s = STANDARD_CHANGES.find((x) => x.id === id);
-    return s ? { id: `std-${s.id}`, title: title ?? `${s.name} — ${s.part[lang]}`, text: s.text, style: s.style, bpm: s.bpm, std: s.id } : null;
+    const s = standardById(id);
+    return s ? { id: `std-${s.id}`, title: title ?? `${s.title.en} — ${s.part[lang]}`, text: chartText(s), style: s.style, bpm: s.bpm, std: s.id } : null;
   };
   if (ref.kind === 'chart') return (myCharts ?? []).find((c) => c.id === ref.id) ?? null;
   if (ref.kind === 'std') return fromStd(ref.id);
@@ -358,7 +361,7 @@ export function entryStyle(e: Pick<LibEntry, 'item' | 'std' | 'style'>): StyleId
     if (st) return st;
   }
   const stdId = e.std ?? (e.item?.ref?.kind === 'standard' ? e.item.ref.id : undefined) ?? e.item?.ways.map((w) => ('std' in w ? w.std : undefined)).find(Boolean);
-  if (stdId) return STANDARD_CHANGES.find((x) => x.id === stdId)?.style === 'bossa' ? 'brazil' : 'jazz';
+  if (stdId) return standardById(stdId)?.style === 'bossa' ? 'brazil' : 'jazz';
   return null;
 }
 

@@ -4,11 +4,11 @@ import { techLevel } from '../src/engine/ladderFacts';
 import { vocalLevelByRef } from '../src/engine/voiceFamilies';
 import { voiceSong } from '../src/engine/voiceSongs';
 import { SONGBOOK } from '../src/content/songbook';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { bassStandardSpec } from '../src/engine/drills/bass';
 import { REPERTOIRE, REP_TIERS, hasFirstStandard, parseRepLesson, repGoal, repLessonId, repRefs, repResult, repResults, repertoireFor, repLeadsFrom, type RepBest } from '../src/engine/repertoire';
 import { isDrillWay, repDrills } from '../src/engine/repertoireDrills';
 import type { CourseId } from '../src/engine/courses';
+import { standardById } from '../src/engine/standardsLib';
 
 const COURSES = Object.keys(REPERTOIRE) as CourseId[];
 // The drill sweeps build whole tunes in 12 keys: each way is built once and shared by the tests that check it, the
@@ -55,7 +55,7 @@ describe('repertoire catalogue', () => {
       for (const it of repertoireFor(c)) {
         const r = repRefs(it);
         for (const s of r.songs) expect(SONGBOOK.some((x) => x.id === s), `${c}:${it.id} song ${s}`).toBe(true);
-        for (const s of r.standards) expect(STANDARD_CHANGES.some((x) => x.id === s), `${c}:${it.id} std ${s}`).toBe(true);
+        for (const s of r.standards) expect((standardById(s) !== undefined), `${c}:${it.id} std ${s}`).toBe(true);
         for (const n of r.vocal) expect(vocalLevelByRef(n), `${c}:${it.id} vocal ${n}`).toBeDefined();
         if (c === 'voice' && it.ref) expect(voiceSong(it.ref.id), `${c}:${it.id}`).toBeDefined();
         for (const l of r.levels) expect(techLevel(l), `${c}:${it.id} level ${l}`).toBeDefined();

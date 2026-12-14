@@ -21,7 +21,6 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
-import { STANDARD_CHANGES } from '../standards';
 import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
@@ -30,6 +29,7 @@ import { COMP_HITS, voiceAll } from '../drills/chartDrills';
 import type { StageGoal } from './stageMeasure';
 import { isoLatin } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
+import { standardById, chartText } from '../standardsLib';
 
 type T2 = { en: string; he: string };
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
@@ -175,8 +175,8 @@ export function stageForm(st: ImprovStage, key: number, minor: boolean, salt?: s
     const fit = f.ids.filter((id) => !!STD_TONIC[id]?.minor === minor);
     const ids = fit.length ? fit : f.ids;
     std = ids[turn % ids.length];
-    const s = STANDARD_CHANGES.find((x) => x.id === std)!;
-    text = s.text;
+    const s = standardById(std)!;
+    text = chartText(s);
     if (s.style === 'waltz') meter = 3;
     shift = key - (STD_TONIC[std]?.pc ?? 0);
   } else if (f.kind === 'quick') {
@@ -461,7 +461,7 @@ export function turnStats(tier: number, turn: number): ModeStats {
 }
 
 /** The standards group of a take's chart (undefined off a standard). */
-const groupOf = (std: string | undefined) => (std ? STANDARD_CHANGES.find((x) => x.id === std)?.group : undefined);
+const groupOf = (std: string | undefined) => (std ? standardById(std)?.group : undefined);
 
 /** One chorus's harmony for a take: the form's class, the functions, and the substitutions where they are allowed (never
  *  over a standard whose changes already are a substitution system: NO_SUBS_GROUPS, the Coltrane takes of 8f). */

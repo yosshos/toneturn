@@ -78,12 +78,12 @@ const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
   teacher: { en: 'The assignment', he: 'המשימה' },
 };
 import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/lickImprov';
-import { STANDARD_CHANGES } from '../engine/standards';
 import type { MyChart, VocabCtx } from './Charts';
 import { ReportButton } from './ReportProblem';
 import { SessionExit, exitLog, sumTakeOf, type ExitLog } from './SessionExit';
 import type { DrillSumTake } from '../engine/drills/sessionEnd';
 import { localDayOf } from '../engine/localDay';
+import { standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'he' | 'en';
 export type TakeFn = (state: ItemState, evs: RatingEvent[], xp: number, m?: { verdict: string; hands: string; cv: number | null }) => void;
@@ -819,8 +819,8 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
                   <button
                     className="link"
                     onClick={() => {
-                      const sc = STANDARD_CHANGES.find((x) => x.id === f.id)!;
-                      onImprovise?.({ id: `lick-${l.id}-${f.id}-${Date.now()}`, title: `${f.name} · ${l.name[lang]}`, text: sc.text, style: sc.style, bpm: sc.bpm, std: sc.id, rules: TODAYS_LICK_RULES, lick: l.id });
+                      const sc = standardById(f.id)!;
+                      onImprovise?.({ id: `lick-${l.id}-${f.id}-${Date.now()}`, title: `${f.name} · ${l.name[lang]}`, text: chartText(sc), style: sc.style, bpm: sc.bpm, std: sc.id, rules: TODAYS_LICK_RULES, lick: l.id });
                     }}
                     data-lick-fit={f.id}
                   >

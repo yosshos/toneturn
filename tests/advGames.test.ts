@@ -6,7 +6,6 @@ import { currentItem, isRounds, isStreak, newRush, rushAnswer, rushHears, rushRe
 import { clearsRun, GAME_TIERS, lockReason, tierAllowed, tierDef, tierInfo, TIERS, type DynName } from '../src/engine/gameTiers';
 import { gameEvents } from '../src/engine/gameRating';
 import { voiceAs, ntsStart, chartBars, NTS_TUNES } from '../src/engine/topicsAdvGames';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { backingTrack, highwaySong, hitWindows, ODD_LEVEL, POLY_LEVEL } from '../src/engine/highway';
 import { melodyGame, PAD_SETS, padLabel, padSemis } from '../src/engine/memory';
 import { minorMutation, PD_TUNES, tuneById, tuneCatalogue } from '../src/engine/pdTunes';
@@ -16,6 +15,7 @@ import { grooveTierPlan, grooveTierScore } from '../src/engine/grooveTier';
 import { boardGames, boardRows, boardTiers } from '../src/engine/gameBoard';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import type { ChoiceQuestion } from '../src/engine/lesson';
+import { standardById } from '../src/engine/standardsLib';
 
 const ADV = ['rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock'];
 const rnd = (seed: number) => {
@@ -120,7 +120,7 @@ describe('top-tier content', () => {
     expect(voiceAs('upper', 0, 'dom7')).toHaveLength(6);
   });
   it('Name That Standard: real tunes, bar 1 early, the middle and another key at ff', () => {
-    for (const t of NTS_TUNES) expect(STANDARD_CHANGES.some((s) => s.id === t.id), t.id).toBe(true);
+    for (const t of NTS_TUNES) expect((standardById(t.id) !== undefined), t.id).toBe(true);
     expect(ntsStart(32, 1, rnd(1))).toBe(0);
     expect(ntsStart(32, 3, rnd(1))).toBe(16);
     expect(ntsStart(12, 3, rnd(1))).toBe(8);

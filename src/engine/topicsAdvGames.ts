@@ -10,9 +10,9 @@ import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm, pcName, pcNameHe } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { jazzProgStim, type JQId } from './topicsJazzEar';
-import { STANDARD_CHANGES, type StandardChanges } from './standards';
 import { chartBacking, parseChart, transposeChart } from './charts';
 import { NO_COUNT_IN } from './drills/timeline';
+import { standardById, type StandardEntry, chartText } from './standardsLib';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -334,8 +334,8 @@ export const NTS_TUNES: { id: string; name?: string; he?: string; level: number;
   { id: 'ladybird', level: 3, like: ['tune-up', 'satin'] },
   { id: 'giant', level: 3, like: ['ladybird', 'tune-up'] },
 ];
-const tuneOf = (id: string): StandardChanges | undefined => STANDARD_CHANGES.find((s) => s.id === id);
-export const ntsName = (t: (typeof NTS_TUNES)[number]) => t.name ?? tuneOf(t.id)?.name ?? t.id;
+const tuneOf = (id: string): StandardEntry | undefined => standardById(id);
+export const ntsName = (t: (typeof NTS_TUNES)[number]) => t.name ?? tuneOf(t.id)?.title.en ?? t.id;
 /** The bars of a chart text, "%" written out. */
 export function chartBars(text: string): string[] {
   const out: string[] = [];
@@ -353,8 +353,8 @@ export function ntsStart(bars: number, level: number, rnd: () => number): number
   return Math.min(bars - 4, 4 + Math.floor(rnd() * Math.max(1, bars - 8)));
 }
 /** The excerpt (4 bars) as our comping: walking bass, piano, light drums — no melody. */
-export function ntsStim(t: StandardChanges, from: number, transpose: number): Stimulus {
-  const bars = chartBars(t.text);
+export function ntsStim(t: StandardEntry, from: number, transpose: number): Stimulus {
+  const bars = chartBars(chartText(t));
   const ex = bars.slice(from, from + 4);
   const text = transpose ? transposeChart(ex.join(' | '), transpose) : ex.join(' | ');
   const style = t.style === 'waltz' ? 'waltz' : t.style === 'bossa' ? 'bossa' : t.style === 'ballad' ? 'ballad' : 'swing';
@@ -383,7 +383,7 @@ TOPIC_GEN['name-standard'] = {
     const rest3 = shuffleR(rnd, pool.filter((p) => p.id !== ans.id && !like.includes(p.id)).map((p) => p.id));
     const choices = shuffleR(rnd, [ans.id, ...[...like, ...rest3].slice(0, 3)]);
     const t = tuneOf(ans.id)!;
-    const from = ntsStart(chartBars(t.text).length, lv, rnd);
+    const from = ntsStart(chartBars(chartText(t)).length, lv, rnd);
     const transpose = lv >= 4 ? pickR(rnd, [-5, -3, -2, 2, 3, 5]) : 0;
     const names: Names = {};
     for (const k of choices) {

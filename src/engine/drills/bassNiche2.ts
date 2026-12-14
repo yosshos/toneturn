@@ -16,9 +16,9 @@ import { alt, chartOf, chordName, drillOf, feelLine, fold, keyNameOf, overProg, 
 import { chartLc, ctLine, generateBassNiche, guideOf, lcOf, pitchesIn, repeatLc, rulesFor, SC, type LC } from './bassNiche';
 import { parseChart } from '../charts';
 import { hashOf, walkingBass } from '../band';
-import { STANDARD_CHANGES } from '../standards';
 import { moved, restateKey, transposeTextIn } from '../stdKey';
 import { ruleSafe } from './bassRuleSafe';
+import { STANDARDS, standardById, chartText } from '../standardsLib';
 
 type T2 = { en: string; he: string };
 const tt = (en: string, he: string): T2 => ({ en, he });
@@ -57,9 +57,9 @@ function genWaltz(s: DrillSpec, tu: Tuning): Drill {
     name = op % 2 ? tt('Jazz waltz in minor: walking in 3', 'ואלס ג׳אז במינור: בס מהלך בשלוש') : tt('Jazz waltz: walking in 3', 'ואלס ג׳אז: בס מהלך בשלוש');
   } else {
     // A chorus of the blues waltz (standards.ts, in F), moved to the level's key.
-    const st = STANDARD_CHANGES.find((x) => x.id === 'blues-waltz')!;
+    const st = standardById('blues-waltz')!;
     // Spelled for the key it lands in (A♯ in B, not B♭), shown with ♭ / ♯.
-    bars = transposeTextIn(st.text, key - 5, { key }).split('|').map((b) => b.trim().replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯'));
+    bars = transposeTextIn(chartText(st), key - 5, { key }).split('|').map((b) => b.trim().replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯'));
     name = tt('Blues waltz: a chorus walking in 3', 'בלוז ואלס: סבב בס מהלך בשלוש');
   }
   const text = bars.map(ascii).join(' | ');
@@ -126,12 +126,12 @@ const tierOps = (t: number): number[] => STD_LADDER.map((x, i) => (x.tier === t 
  */
 function genTier(s: DrillSpec, tu: Tuning, idx?: number): Drill {
   const std = STD_LADDER[(idx ?? s.option ?? 0) % STD_LADDER.length];
-  const st = STANDARD_CHANGES.find((x) => x.id === std.id) ?? STANDARD_CHANGES[0];
+  const st = standardById(std.id) ?? STANDARDS[0];
   const walk = std.feel === 'walk';
   // The key is an offset from the lead sheet (0 = the tune's own key, the first take); the chart moves and is spelled for it.
   const key = mod(s.key, 12);
   const tonic = moved({ key: std.key, ...(std.minor ? { minor: true } : {}) }, key);
-  const text = transposeTextIn(st.text, key, tonic);
+  const text = transposeTextIn(chartText(st), key, tonic);
   const sk = key ? `:${key}` : '';
   const rules = rulesFromText(text, walk ? 'walk' : 'chordTones');
   // The same line as the walking family's chorus of this tune (its seed), unless that breaks the rules.
@@ -143,7 +143,7 @@ function genTier(s: DrillSpec, tu: Tuning, idx?: number): Drill {
   const partHe = part ? ` (${st.part.he})` : '';
   const feel = FEEL_T[std.feel];
   const sw = walk && bars.length >= 16 ? { swingWalk: { long: 0.85, drift: 0.02, chorusBeats: total / 2 } } : {};
-  const nm = restateKey({ en: st.name, he: STD_NAME_HE[st.name] ?? st.name }, tonic);
+  const nm = restateKey({ en: st.title.en, he: STD_NAME_HE[st.title.en] ?? st.title.en }, tonic);
   const d = drillOf(s, tu, alt(line), {
     en: `${nm.en}${part}, ${feel.en}`,
     he: `${nm.he}${partHe}, ${feel.he}`,

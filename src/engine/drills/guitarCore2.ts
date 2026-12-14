@@ -40,8 +40,8 @@ import {
   type GuitarTechnique,
   type Stroke,
 } from './guitar';
-import { isStraightStd, STANDARD_CHANGES } from '../standards';
 import { parseChart } from '../charts';
+import { STANDARDS, isStraightStd, standardById, chartText } from '../standardsLib';
 
 /** The new kinds per family (the dispatcher sends these here). */
 export const CORE2_KINDS: Record<string, string[]> = {
@@ -677,8 +677,8 @@ function genImpro2(s: DrillSpec, tu: Tuning): Drill {
     case 'chord-scale': {
       // Over the first 8 bars of a standard's changes (moved by `key`): every chord starts on its nearest chord tone, then
       // walks its chord scale in 8ths, turning at the range edges.
-      const std = STANDARD_CHANGES.find((x) => x.id === CORE2_STANDARDS[op % CORE2_STANDARDS.length]) ?? STANDARD_CHANGES[0];
-      const ch = parseChart(std.text).chords.filter((c) => c.bar < 8);
+      const std = standardById(CORE2_STANDARDS[op % CORE2_STANDARDS.length]) ?? STANDARDS[0];
+      const ch = parseChart(chartText(std)).chords.filter((c) => c.bar < 8);
       let prev = 64;
       let dir = 1;
       for (const c of ch) {
@@ -709,7 +709,7 @@ function genImpro2(s: DrillSpec, tu: Tuning): Drill {
       // The key is an offset from the lead sheet (0 = as written): the title names the key it lands in.
       const tonic = moved(standardHome(std.id), key);
       const kl = keyLabel(tonic);
-      return { ...finish(s, tu, evs, { title: t(`Chord-scale lines over ${std.name} (first 8 bars), a chord tone on every change · ${kl}`, `קווי סולם-אקורד על ${std.name} (8 התיבות הראשונות), צליל אקורד בכל החלפה · ${kl}`), bpm: 80, evenness: false, goal: { chordTonesOnBeats: true }, keySig: 'C' }), tonic };
+      return { ...finish(s, tu, evs, { title: t(`Chord-scale lines over ${std.title.en} (first 8 bars), a chord tone on every change · ${kl}`, `קווי סולם-אקורד על ${std.title.en} (8 התיבות הראשונות), צליל אקורד בכל החלפה · ${kl}`), bpm: 80, evenness: false, goal: { chordTonesOnBeats: true }, keySig: 'C' }), tonic };
     }
     case 'motif': {
       // A 2-beat motif (3rd – 4th – 5th – 3rd of each chord) moved through the form, displaced by a beat (op odd: an 8th) each bar.

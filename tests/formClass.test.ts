@@ -4,11 +4,11 @@
 import { describe, expect, it } from 'vitest';
 import { classifyForm, harmonyOf, menuFor, type FormClass } from '../src/engine/rotation';
 import { parseChart, transposeChart, CHART_TEMPLATES, IMPROV_LEVELS } from '../src/engine/charts';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { blueNotesAllowed, genImprovStage } from '../src/engine/improv/stageGen';
 import { spansOfChart } from '../src/engine/ruleCards';
 import type { DrillSpec } from '../src/engine/drills/types';
+import { STANDARDS, standardById, chartText } from '../src/engine/standardsLib';
 
 const spansOf = (text: string, meter = 4) => {
   const p = parseChart(text, meter);
@@ -18,7 +18,7 @@ const spansOf = (text: string, meter = 4) => {
 /** Every chart in the app with its meter (standards, chart templates, the studio levels, the ladder's own charts). */
 function allCharts(): { id: string; text: string; meter: number }[] {
   const out: { id: string; text: string; meter: number }[] = [];
-  for (const s of STANDARD_CHANGES) out.push({ id: `std:${s.id}`, text: s.text, meter: s.style === 'waltz' ? 3 : 4 });
+  for (const s of STANDARDS) out.push({ id: `std:${s.id}`, text: chartText(s), meter: s.style === 'waltz' ? 3 : 4 });
   for (const s of CHART_TEMPLATES) out.push({ id: `tpl:${s.id}`, text: s.text, meter: s.style === 'waltz' ? 3 : 4 });
   for (const s of IMPROV_LEVELS) out.push({ id: `lvl:${s.id}`, text: s.text, meter: 4 });
   for (const st of STAGES) {
@@ -102,7 +102,7 @@ describe('harmonyOf: the blues I7 and IV7 are tonic and subdominant colour', () 
     expect(h.map((x) => x.fn)).toEqual(['I7', 'IV7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'V7', 'IV7', 'I7', 'V7']);
   });
   it('a jazz blues keeps its ii–Vs and secondary dominants functional: | Cm7 F7 | → B♭7 is V of IV, Gm7 C7 → F7 is V → I', () => {
-    const h = harmonyOf(spansOf(STANDARD_CHANGES.find((s) => s.id === 'blues-f')!.text), 5);
+    const h = harmonyOf(spansOf(chartText(standardById('blues-f')!)), 5);
     expect(h.map((x) => x.fn)).toEqual(['I7', 'IV7', 'I7', 'ii', 'V-sec', 'IV7', 'dim', 'I7', 'V-min', 'ii', 'V-maj', 'I7', 'V-min', 'ii', 'V-maj']);
   });
   it('a minor blues: i and iv Dorian, its own tonic as the key whatever the caller passes', () => {
@@ -124,7 +124,7 @@ describe('modal vamps: Dorian or Mixolydian, each held chord its own centre', ()
     expect(harmonyOf(spansOf('Dm7 | G7 | Dm7 | G7'), 0).map((x) => x.fn)).toEqual(['i7', 'IV7', 'i7', 'IV7']);
   });
   it('So What: both sections Dorian on their own root', () => {
-    const h = harmonyOf(spansOf(STANDARD_CHANGES.find((s) => s.id === 'so-what')!.text), 2);
+    const h = harmonyOf(spansOf(chartText(standardById('so-what')!)), 2);
     expect(h.every((x) => x.fn === 'i7' && x.key?.tonic === x.root)).toBe(true);
   });
 });
