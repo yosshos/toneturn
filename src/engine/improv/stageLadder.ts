@@ -141,7 +141,9 @@ export const STAGES: readonly ImprovStage[] = [
   // ───────── L6 (Grade 6 · ABRSM Jazz Performance G6, Trinity G6)
   { code: '6a', sub: 'lines', level: 6, name: T('A standard’s changes', 'המהלך של סטנדרט'), cards: ['harris', 'guide-target', 'end-guide'], form: { kind: 'std', ids: ['tune-up', 'autumn'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 2, given: true, mode: 'either', feel: 'swing', minPerBar: 2, checks: ['variety'], from: ['k-solo-4', 'k-solo-5'] },
   { code: '6b', sub: 'lines', level: 6, name: T('Bebop blues', 'בלוז ביבופ'), cards: ['enc-step|enc-bebop', 'lick-every-4'], form: { kind: 'std', ids: ['blues-f'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [], from: ['k-bebop-4'] },
-  { code: '6c', sub: 'lines', level: 6, name: T('Trading fours', 'חילופי ארבע'), cards: ['inside'], form: { kind: 'trade', text: `${BLUES_JAZZ} | ${IV_I}` }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 160], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['strongCt'], from: ['k-bebop-8'] },
+  // 6c sits at Level 8 (B9, owner 2026-12-13: trading fours at a high level or Beyond L8). Its code and index stay (the
+  // index is its step id, k-istage-35); only the level (and its level's LH rhythm, the pool) moved.
+  { code: '6c', sub: 'lines', level: 8, name: T('Trading fours', 'חילופי ארבע'), cards: ['inside'], form: { kind: 'trade', text: `${BLUES_JAZZ} | ${IV_I}` }, lh: 'shell', lhRhythm: 'pool', tempo: [120, 160], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['strongCt'], from: ['k-bebop-8'] },
   { code: '6d', sub: 'lines', level: 6, name: T('Develop a one-bar motif', 'לפתח מוטיב של תיבה אחת'), cards: ['motif-dev'], form: { kind: 'motif', motifBars: 1, text: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 | G7 | Cmaj7 | C7 | Fmaj7 | Fm6 | Em7 | A7 | Dm7 G7 | Cmaj7' }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [100, 140], choruses: 1, given: false, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['motif'] },
   { code: '6e', sub: 'lines', level: 6, name: T('Comp and solo: shells', 'ליווי וסולו: שלדים'), cards: ['harris', 'guide-target', 'end-guide'], form: { kind: 'chart', text: IIVI_8 }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [100, 150], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [], from: ['k-solo-11'] },
   { code: '6u', sub: 'lines', level: 6, name: T('Unseen chart: sixteen bars with 7ths', 'מהלך לא מוכר: שש עשרה תיבות עם ספטאקורדים'), cards: ['guide-target', 'inside'], form: { kind: 'unseen', bars: 16, pool: ['Imaj7', 'ii7', 'IVmaj7', 'V7'], minorPool: ['i7', 'iiø7', 'iv7', 'V7'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [110, 140], choruses: 1, given: false, mode: 'either', feel: 'swing', minPerBar: 2, checks: ['endsCt'] },
@@ -169,6 +171,14 @@ export const STAGES: readonly ImprovStage[] = [
   { code: 'v7', sub: 'vocabulary', level: 7, name: T('A lick, varied', 'ליק, בווריאציה'), cards: ['lick-varied', 'guide-target'], form: { kind: 'std', ids: ['rhythm-a'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [132, 200], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [] },
   { code: 'v8', sub: 'vocabulary', level: 8, name: T('Three licks a chorus', 'שלושה ליקים בסבב'), cards: ['lick-three', 'harris'], form: { kind: 'std', ids: ['blues-f'] }, lh: 'shell', lhRhythm: 'pool', tempo: [160, 220], choruses: 3, given: true, mode: 'major', feel: 'swing', minPerBar: 3, checks: [] },
 ];
+
+/**
+ * Path ratings for the stages whose index is not their place (levelPlacement PLACEMENT_TABLES; the rest keep the index
+ * placement, about 19 points a stage, spread over the family: an appended stage shifts them all a little). 6c moved to
+ * L8 (B9): first of L8, between 7u and 8a. tests/improvStages.test.ts checks the place. The level test reads these ratings too (testedLevelIds: a
+ * start proves every level rated at or below the hardest one it proves by number).
+ */
+export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1652 };
 
 /** The family of the stages (one step per stage). */
 export const STAGE_FAMILY = 'k-istage';

@@ -16,6 +16,9 @@ import { families } from '../src/engine/drills/plan';
 import { openKeyRungs, STAGE_KEY_RUNGS } from '../src/engine/drills/keyIndex';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import type { SubGates } from '../src/engine/practice/subGate';
+import { STAGE_PLACEMENT } from '../src/engine/improv/stageLadder';
+import { techDifficulty } from '../src/engine/ladderFacts';
+import { testedLevelIds } from '../src/engine/drills/levelTest';
 
 const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -420,5 +423,41 @@ describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13
     const played = [...goodLine(d, bpm, { skipBars: restBarsOf(d) }), ...lhOf(d, bpm)];
     const m = analyzeTake(d, bpm, played);
     expect(m.why.en).not.toMatch(/Gaps/);
+  });
+});
+
+describe('B9: trading fours (6c) at Level 8, its id kept (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §6)', () => {
+  it('6c keeps index 34 (step k-istage-35) and is an L8 stage with the L8 left-hand rhythm; L6 has 5 lines stages, L8 7', () => {
+    expect(idx('6c')).toBe(34);
+    expect(stageStepId(idx('6c'))).toBe('k-istage-35');
+    expect(STAGES[idx('6c')].level).toBe(8);
+    expect(STAGES[idx('6c')].lhRhythm).toBe('pool');
+    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u']);
+    expect(ladderOf(8).map((x) => x.stage.code)).toEqual(['6c', '8a', '8b', '8c', '8d', '8e', '8u']);
+    expect(stepInfo('k-istage-35')?.tier).toBe(8);
+  });
+  it('the path rates 6c first of L8 (after 7u, before 8a)', () => {
+    const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
+    expect(STAGE_PLACEMENT['k-istage-35']).toBe(d('6c'));
+    expect(d('6c')).toBeGreaterThan(d('7u'));
+    expect(d('6c')).toBeLessThan(d('8a'));
+  });
+});
+
+describe('B9: the level test places the stages one level below the lines step', () => {
+  const fam = improvStageFamily();
+  const proven = (start: number) => new Set([...testedLevelIds(fam.levels, start, techDifficulty)].map((id) => STAGES[stageOfStep(id)!.i].code));
+  it('a T7–T8 lines step (35) proves every L0–L5 lines stage and 6a, 6b; never 6c or a stage above L6', () => {
+    const p = proven(35);
+    for (const s of STAGES) if (s.sub === 'lines' && s.level <= 5) expect(p.has(s.code), s.code).toBe(true);
+    expect(p.has('6a') && p.has('6b')).toBe(true);
+    expect(p.has('6c')).toBe(false);
+    for (const s of STAGES) if (s.level >= 7 || s.sub === 'vocabulary') expect(p.has(s.code), s.code).toBe(false);
+  });
+  it('a T6 step (27) leaves all of L5 open; a T5 step (21) leaves L4 open', () => {
+    const p6 = proven(27);
+    for (const s of STAGES) if (s.sub === 'lines') expect(p6.has(s.code), s.code).toBe(s.level <= 4);
+    const p5 = proven(21);
+    for (const s of STAGES) if (s.sub === 'lines') expect(p5.has(s.code), s.code).toBe(s.level <= 3);
   });
 });
