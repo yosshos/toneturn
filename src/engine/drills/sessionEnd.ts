@@ -6,9 +6,24 @@
 
 import { activeInc, activeMinutes, closest, sparkOf, type CoreTake, type SparkPoint } from '../sessionSummary';
 import { FSI, LRI, PDI, isoTitle } from './isoLatin';
+import type { TakeTrace } from './tendency';
+import type { ItemState } from './types';
 
 type T2 = { en: string; he: string };
 type Lang = 'en' | 'he';
+
+/**
+ * What the screen keeps of one session for its end line and summary: the take traces, the takes, each item's state when
+ * the session first met it, and the item the plan started on. "Start over" opens a new session, so every part of it
+ * starts empty again (the saved run's parts are the old session's). Always new arrays and objects: nothing is shared.
+ */
+export interface DrillSessionBook {
+  traces: TakeTrace[];
+  sum: DrillSumTake[];
+  startSt: Record<string, ItemState>;
+  focus: string[] | null;
+}
+export const freshSessionBook = (): DrillSessionBook => ({ traces: [], sum: [], startSt: {}, focus: null });
 
 /** One take of a drill session, as the summary keeps it (saved with the run, so a reload keeps it). */
 export interface DrillSumTake extends CoreTake {

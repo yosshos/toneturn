@@ -91,7 +91,12 @@ export interface CoachState {
   clean: number;
   promoted: number;
   sinceReview: number;
+  /** The session's clock for elapsed-time budgets (its length, a visit's budget, the closing, a challenge's tail): a saved
+   *  run that resumes moves it forward by the time away (resumedState), so only the time played counts. NEVER compare an
+   *  item's take times against it: use `sessionStartOf(c)`. */
   startedAt: number;
+  /** The total time away (ms) that resumedState added to `startedAt` (absent: never resumed; older saves: seed tells). */
+  clockShift?: number;
   /** The session's draw seed (its first start time). Unlike startedAt it never moves when a saved run resumes
    *  (resumedState shifts startedAt by the time away): a resumed run draws exactly the same takes (owner 2026-11-25).
    *  Older saves have none: startedAt stands in. */
@@ -414,6 +419,14 @@ function firstTogether(fam: FamilyDef): number {
   return l ? l.level : 1;
 }
 
+/**
+ * The real start of the session: item-time comparisons (is an item's finishing tempo from an earlier session, was it
+ * measured in this one, the day and week windows, the draw seed) read it. `startedAt` is moved on by the time away when a
+ * saved run resumes, so against it a take played earlier in this same session would look like a take from an older one.
+ */
+export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 'seed'>): number =>
+  c.clockShift !== undefined ? c.startedAt - c.clockShift : c.seed ?? c.startedAt;
+
 /** The family's first level the player is not yet solid in, from their background (no background → the first level). */
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
   const c = coachStartCore(fam0, items, order, now, bg);
@@ -495,7 +508,7 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // the one selection function (select.ts, owner 2026-12-07): the keys least practised / least mastered first, the
   // session's minutes set how many rotate; the set plays in the caller's order (the key in progress first: a run starts
   // where it left off), at most one key never played, the rest join by need
-  const now = c.startedAt ?? Date.now();
+  const now = sessionStartOf(c);
   const cands: SelectCand[] = keys.map((k, i) => slotCand(String(k), i, level.specs.map((_, sp) => drillOf(level, sp, k, order)), items, now));
   const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   // a key in the set due for its measuring take is not passed yet (clean at its tempo is not the pass rule): the rotation
@@ -549,7 +562,7 @@ export function slotCand(id: string, i: number, drills: readonly Drill[], items:
 function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
   const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step);
   if (ids.length < 2) return;
-  const now = c.startedAt ?? Date.now();
+  const now = sessionStartOf(c);
   const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
   const cands = ids.map((i) => {
     const l = levelOf(fam, c.steps[i]);
@@ -668,14 +681,14 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const target = targetBpmOf(take.level, d) || itemTargetBpm(d) || base;
   // the size first (§3.6.3): nothing harder than the normal climb to try → no challenge (and no draw spent)
   const it = items[id];
-  const cn = ceilNps(it, c.startedAt);
+  const cn = ceilNps(it, sessionStartOf(c));
   const ceil = cn > 0 ? { m: Math.round((cn * 60) / npb), e: it?.ceil?.e ? Math.round((it.ceil.e * 60) / npb) : base } : null;
   const sz = drillChalSize(d, { base, target, st: it, now, ceil, pace: c.pace });
   if (!sz.bpm) return null;
   // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode; never before the item's
   // measuring take of the day (a challenge is warm evidence)
-  const coldPending = measureDue(it, c.startedAt) && !(c.coldDone ?? []).includes(id);
-  if (!chalDue(ch, { module, tidy: ch.tidy, takes: c.takes, fails: ch.fails[id] ?? 0, seed: c.seed ?? c.startedAt, startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
+  const coldPending = measureDue(it, sessionStartOf(c)) && !(c.coldDone ?? []).includes(id);
+  if (!chalDue(ch, { module, tidy: ch.tidy, takes: c.takes, fails: ch.fails[id] ?? 0, seed: sessionStartOf(c), startedAt: c.startedAt, now, minutes: c.minutes ?? SESSION_MIN, recent: ch.recent, pace: c.pace, stuck: (c.stall ?? 0) >= PLATEAU_TAKES, mat: id, coldPending })) return null;
   const ep = chalOpen(sz, { module, mat: id, area: chalAreaOf(chalInstOf(d)), base, target, lam: drillLambda(d), ...(m.src ? { src: m.src } : {}) });
   return { bpm: sz.bpm, ep };
 }
@@ -1033,7 +1046,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     const r0 = reachedOf(s0);
     const comfy = r0 > 0 ? Math.max(drill.startBpm, Math.round(r0 * LEAD_EASE)) : drill.startBpm;
     // (a miss never raises the tempo: the item's miss today in another module caps it too — achievement.ts missCap)
-    const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, c.seed ?? c.startedAt ?? Date.now()))));
+    const bpm = Math.max(30, Math.round(Math.min(L.at ?? Math.min(targetBpmOf(L.level, drill), comfy), missCap(s0, sessionStartOf(c)))));
     return { drill, level: L.level, stage: null, bpm, demo: false, kind: 'lead', spec: L.spec, ...(L.first ? { leadLine: leadLineOf(L, drill) } : {}) };
   }
   if (c.side) {
@@ -1050,7 +1063,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     if (c.side.kind === 'warmup') {
       // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached (its one repeat after a miss lower)
       const r = reachedBpm(achieved(items, drill));
-      const after = measureDue(items[drill.itemId], c.startedAt) ? measureBpm(items[drill.itemId], c.startedAt) || start : start;
+      const after = measureDue(items[drill.itemId], sessionStartOf(c)) ? measureBpm(items[drill.itemId], sessionStartOf(c)) || start : start;
       const bpm = c.side.redo ?? (r > 0 ? warmUnder(r, after) : warmOf(start));
       return { drill, level, stage, bpm, demo: false, kind: 'warmup', spec: c.side.spec, declared: true };
     }
@@ -1080,14 +1093,14 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   // Owner Q44/Q46 (2026-12-06): the cold check is the measuring take — due (warmUp.ts measureDue: a finishing tempo from an
   // earlier day, none measured today) and played at last time's finishing tempo, whatever the warm-up did (a measurement
   // never moves with the warm-up); one per item and session.
-  if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], c.startedAt)) {
-    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], c.startedAt) || work);
+  if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], sessionStartOf(c))) {
+    const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c)) || work);
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
   }
   const warm = first;
   // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached — at least one mark under the take after it
   // (the measuring take at last time's finishing tempo when due, else the working tempo)
-  const after = warm && measureDue(items[drill.itemId], c.startedAt) && !c.coldDone?.includes(drill.itemId) ? measureBpm(items[drill.itemId], c.startedAt) || work : work;
+  const after = warm && measureDue(items[drill.itemId], sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(items[drill.itemId], sessionStartOf(c)) || work : work;
   const bpm = warm ? warmUnder(reachedBpm(achieved(items, drill)), after) : work;
   if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true, declared: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
@@ -1122,7 +1135,7 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;
   // (a miss never raises the tempo: the item's miss today, in this module or another, caps its first take here — missCap)
-  let b = Math.min(cap, Math.max(start, carry), missCap(items[drill.itemId], c.seed ?? c.startedAt ?? Date.now()));
+  let b = Math.min(cap, Math.max(start, carry), missCap(items[drill.itemId], sessionStartOf(c)));
   // each "a little slower" (after a few "almost"s) is the one rule's single drop (§9.2b, tempoRule missBpm "one")
   for (let k = 0; k < c.slower; k++) b = missBpm(b, npb, { grade: 'one' });
   return Math.max(30, Math.min(cap, Math.round(b)));
@@ -1938,7 +1951,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
   const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
   const stageCtx = stageG ? { share: 'improv' as const, level: stageG.level, prevCombo: mem.lastCon, hadSlots: mem.slots } : {};
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.seed ?? c0.startedAt, since: mem.since, lenses: stageG ? [] : lensesFor(pd), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), tier: stageG ? stageG.level : itemTier(pd), take: info, acquired, off, ...stageCtx });
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, lenses: stageG ? [] : lensesFor(pd), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), tier: stageG ? stageG.level : itemTier(pd), take: info, acquired, off, ...stageCtx });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
@@ -2051,7 +2064,7 @@ export function coachOwnTake(c: CoachState, t: CoachTake, steps: number, items: 
 function ownGap(c0: CoachState, id: string, now: number): CoachState {
   const mod = chalModOf(c0);
   if (c0.ks) {
-    const ch = { ...(c0.ks.chal ?? { seed: c0.startedAt, lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} }) };
+    const ch = { ...(c0.ks.chal ?? { seed: sessionStartOf(c0), lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, tidy: {}, pending: null, ceil: {} }) };
     chalOwnEnd(ch, c0.takes, id, mod, now);
     return { ...c0, ks: { ...c0.ks, chal: ch } };
   }

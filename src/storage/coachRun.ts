@@ -90,11 +90,15 @@ export function clearCoachRun(key: string, day = localDayOf()): void {
 
 /**
  * The coach state to continue with: the session's clocks moved on by the time away (its length, the visit's budget and
- * the closing count the time played, not the pause). A copy — the saved one is left as it is.
+ * the closing count the time played, not the pause). Only `startedAt` and the visit's start move: item-time comparisons
+ * (is a finishing tempo from an earlier session) read `sessionStartOf`, the real start, never the moved clock. A copy —
+ * the saved one is left as it is.
  */
 export function resumedState(v: CoachSave, now = Date.now()): CoachState {
   const away = Math.max(0, now - v.savedAt);
   const s = JSON.parse(JSON.stringify(v.state)) as CoachState;
+  // the clock moves on (budgets count the time played) but the session's real start stays knowable: sessionStartOf
+  s.clockShift = (s.clockShift ?? (s.seed !== undefined ? s.startedAt - s.seed : 0)) + away;
   s.startedAt += away;
   if (s.ks) s.ks.visitAt += away;
   return s;
