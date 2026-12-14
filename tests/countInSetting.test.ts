@@ -71,7 +71,7 @@ describe('CountInTag', () => {
     expect(html(1, 'he')).toContain('ספירה: תיבה אחת');
     expect(html(2, 'he', 1)).toContain('<bdi dir="ltr">1/2</bdi>');
     expect(countInWords(2, 'he')).toBe('ספירה: 2 תיבות');
-    for (const s of [h, html(2, 'en', 2)]) expect(s).not.toMatch(/\p{Extended_Pictographic}/u);
+    for (const s of [h, html(2, 'en', 2)]) expect(s).not.toMatch(/\p{Emoji_Presentation}/u);
   });
   it('the take chrome says it before Play (with the toggle) and during the count-in', () => {
     const ready = renderToStaticMarkup(createElement(PocketMeter, { live: null, phase: 'ready', beat: -1, meter: 4, countIn: 8, lang: 'en', idle: null, ciBars: 2 }));

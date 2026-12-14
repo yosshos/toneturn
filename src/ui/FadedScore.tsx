@@ -7,18 +7,24 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import type { Fade } from '../engine/presentation';
+import { MEMORY_PLAY, MEMORY_SHOWN, type MemoryFade } from '../engine/drills/taskBrief';
 import { hearable, playDrill } from './HearDrill';
 import { piano } from './services';
 import { Icon } from './icons';
 
 type Lang = 'he' | 'en';
 
-const FADE_WORD: Record<Fade, { en: string; he: string }> = {
-  full: { en: 'Notation', he: 'תווים' },
-  rhythm: { en: 'Rhythm only', he: 'רק המקצב' },
-  name: { en: 'By name', he: 'לפי השם' },
-  none: { en: 'From memory', he: 'מהזיכרון' },
-};
+/**
+ * Owner 2026-12-14: every faded view says the task in one line — "Play from memory: C major scale · rhythm shown" (the
+ * same words as the take's brief, taskBrief memoryWhat). Hebrew: the item's name in its own isolate.
+ */
+export function FadeInstr({ fade, title, lang }: { fade: MemoryFade; title: { en: string; he: string }; lang: Lang }) {
+  return (
+    <span className="fs-instr" data-fade-instr={fade}>
+      <b>{MEMORY_PLAY[lang]}</b> {lang === 'he' ? <bdi>{title.he}</bdi> : title.en} · {MEMORY_SHOWN[fade][lang]}
+    </span>
+  );
+}
 
 /**
  * L-086 (owner x3, 2026-12-03/06/09): the passage heard without notation, drawn as its real length. One strip of the
@@ -141,8 +147,7 @@ export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm,
     return (
       <div className="fs-rhythm" data-fade="rhythm">
         <p className="fs-mode">
-          <b>{FADE_WORD.rhythm[lang]}</b>
-          <span className="fs-name">{drill.title[lang]}</span>
+          <FadeInstr fade="rhythm" title={drill.title} lang={lang} />
           <ShowNotesButton lang={lang} onShow={onShow} />
         </p>
         {rhythm}
@@ -151,8 +156,7 @@ export function FadedScore({ drill, fade, byEar, shown, onShow, beat, lang, bpm,
   return (
     <div className="ear-card fs-card" data-fade={fade}>
       <p className="fs-mode">
-        <b>{FADE_WORD[fade][lang]}</b>
-        <span className="fs-name">{drill.title[lang]}</span>
+        <FadeInstr fade={fade === 'full' ? 'none' : fade} title={drill.title} lang={lang} />
       </p>
       <div className="fs-actions">
         <ShowNotesButton lang={lang} onShow={onShow} />

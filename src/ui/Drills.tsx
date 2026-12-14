@@ -359,9 +359,10 @@ const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH',
  * drills force notation (B10); free-choice drills show only the chord chart, with an opt-in model line (B3); ear drills
  * show what to do until the result (B11). `beat` = the running take's beat, for the moving window (B2).
  */
-export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard }: { drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
+export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false }: { /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
+  if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Ear drills (bass B11, the drummer's ear): what to do and which bars are yours, until the result.
   // The pianist's ear (PIANO_AUDIT §3) too: the answer stays hidden until the result.
   if (drill.show === 'none' && !result) return <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />;
@@ -2511,13 +2512,17 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [shownIds, setShownIds] = useState<Set<string>>(() => new Set());
   const revealed = useRef<Set<string>>(new Set());
   const missedIds = useRef<Record<string, boolean>>({});
-  const presOf = (d: Drill | undefined): RunPresentation | null => {
+  // owner 2026-12-14 (the fade gate): `takeBpm` = the take's tempo in the item's own note value (a coach take's `bpm`;
+  // a key session's played tempo is another note value) — above the item's target it shows the full notation
+  const presOf = (d: Drill | undefined, takeBpm?: number): RunPresentation | null => {
     if (!d || !chan || atTarget) return null;
-    const p = runPresentation({ drill: d, items: { ...items, ...local.current }, targetBpm: itemTargetBpm(d), strong: chan.strong, mix: chan.mix, day: chan.day, missedLast: missedIds.current[d.itemId], force: chan.force });
+    const p = runPresentation({ drill: d, items: { ...items, ...local.current }, targetBpm: itemTargetBpm(d), takeBpm, strong: chan.strong, mix: chan.mix, day: chan.day, missedLast: missedIds.current[d.itemId], force: chan.force });
     return revealed.current.has(d.itemId) ? { ...p, byEar: false } : p;
   };
+  /** The take brief's mode from the presentation: by ear, or from memory with what the faded view shows (owner 2026-12-14). */
+  const briefModeOf = (p: RunPresentation | null): { mode?: 'ear' | 'memory'; fade?: 'rhythm' | 'name' | 'none' } => (p?.byEar ? { mode: 'ear' } : p && p.fade !== 'full' ? { mode: 'memory', fade: p.fade } : {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pres = useMemo(() => presOf(drill), [drill?.itemId, take, chan?.day, chan?.strong]);
+  const pres = useMemo(() => presOf(drill, bpm), [drill?.itemId, take, chan?.day, chan?.strong, bpm]);
   const shownNow = !!drill && shownIds.has(drill.itemId);
   const showNotes = () => drill && setShownIds((s) => new Set(s).add(drill.itemId));
   /** The take's channel (phase 6): as presented, or the family default without a presentation. */
@@ -3127,7 +3132,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setCLine(null);
     setLive(null);
     // phase 6: a by-ear item is played first (its notation hidden) even when the coach planned no demo
-    const demo = ((t.demo && !demoHeardRecently(t.drill.itemId)) || !!presOf(t.drill)?.byEar) && hearable(t.drill);
+    const demo = ((t.demo && !demoHeardRecently(t.drill.itemId)) || !!presOf(t.drill, t.bpm)?.byEar) && hearable(t.drill);
     setCDemo(demo);
     setAgain(!demo);
     setTake((k) => k + 1);
@@ -3140,7 +3145,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // The take's brief: the coach's step (its level), or the run's item; by ear while its notation is hidden.
   if (briefPrev.current.id !== drill.itemId) briefPrev.current = { id: drill.itemId, prev: playedSpec.current };
   if (diagPrev.current.id !== drill.itemId) diagPrev.current = { id: drill.itemId, prev: playedFull.current };
-  const briefFor = (): BriefProp => gate.prop(taskBriefOf(drill, { prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), bpm: playBpm, free: stage === 'free', ...(pres?.byEar && !shownIds.has(drill.itemId) ? { mode: 'ear' as const } : {}) }));
+  const briefFor = (): BriefProp => gate.prop(taskBriefOf(drill, { prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), bpm: playBpm, free: stage === 'free', ...(shownIds.has(drill.itemId) ? {} : briefModeOf(pres)) }));
   /** Review 28a65dab B1/S3: while Toni says the session's brief, its text stays on screen (also when the line is read,
    *  not heard), and Ready/Play stops the speech cleanly — the take started by hand is the only count-in. */
   const coachBriefFor = (): BriefProp => {
@@ -3156,7 +3161,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const noHear = fadedOn || READ_FAMILIES.has(String(drill.spec.family)) || defaultChannel(drill, stateOf(drill).takes ? stateOf(drill) : undefined) === 'page-sight';
   const faded = (full: React.ReactNode, o: { result?: boolean; clean?: boolean; autoListen?: boolean } = {}) =>
     pres && (pres.fade !== 'full' || pres.byEar) ? (
-      <FadedScore drill={drill} fade={pres.fade} byEar={pres.byEar} shown={shownNow} onShow={showNotes} beat={beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : bpm} full={full} rhythm={<DrillScore drill={rhythmDrill(takeDrill)} ds={ds} beat={beat} lang={lang} bpm={bpm} cue={counting} />} result={o.result} clean={o.clean} counting={counting} autoListen={o.autoListen} />
+      <FadedScore drill={drill} fade={pres.fade} byEar={pres.byEar} shown={shownNow} onShow={showNotes} beat={beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : bpm} full={full} rhythm={<DrillScore drill={rhythmDrill(takeDrill)} ds={ds} beat={beat} lang={lang} bpm={bpm} cue={counting} rhythmOnly />} result={o.result} clean={o.clean} counting={counting} autoListen={o.autoListen} />
     ) : (
       full
     );
@@ -3515,7 +3520,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           // the frame's ENTRY: the item the plan starts on (EXIT's goal row answers it)
           cFocus.current = [cTake.drill.itemId];
           // the intro named the first take: it counts as its brief
-          const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(presOf(cTake.drill)?.byEar ? { mode: 'ear' as const } : {}) });
+          const kind0 = taskKindOf(cTake.drill, { level: cTake.level.id, ...(cTake.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...briefModeOf(presOf(cTake.drill, cTake.bpm)) });
           // FIXES-FROM-PRACTICE 18: briefed minutes ago (a run the daily session opened again for the same exercise):
           // not read out again. A run the player opened (a key, a family, a level) is a session start: its brief is
           // always said (owner 2026-12-05, "brief before task": Toni gave no instructions and the click started)
@@ -3761,13 +3766,13 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // Owner 2026-12-10: the line names the next take (another hand, key or stage) — the screen shows that take, as its
     // count-in will (no marks: they belong to the take just played; its notation hidden if the next take is by ear)
     if (shownRes && cAhead && aheadTakeDrill && aheadDrill) {
-      const aPres = presOf(aheadDrill);
+      const aPres = presOf(aheadDrill, cAhead.bpm);
       const aStaff = <DrillScore drill={shownDrill(aheadTakeDrill, own)} ds={ds} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} />;
       return (
         <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="result" data-coach-shown={aheadDrill.itemId} data-coach-ahead="1">
           {bar}
           {strip}
-          {aPres && !shownIds.has(aheadDrill.itemId) && (aPres.fade !== 'full' || aPres.byEar) ? <FadedScore drill={aheadDrill} fade={aPres.fade} byEar={aPres.byEar} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} />} autoListen={false} /> : aStaff}
+          {aPres && !shownIds.has(aheadDrill.itemId) && (aPres.fade !== 'full' || aPres.byEar) ? <FadedScore drill={aheadDrill} fade={aPres.fade} byEar={aPres.byEar} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} rhythmOnly />} autoListen={false} /> : aStaff}
           {fingerKeysOn && cAhead.stage !== 'free' && aheadDrill.show !== 'none' && <FingerKeys drill={shownDrill(aheadTakeDrill, own)} beat={-1} lang={lang} preview />}
           {bestPop}
           {resHelp.sheet}

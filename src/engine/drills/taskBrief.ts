@@ -17,8 +17,20 @@ import type { Drill, DrillSpec } from './types';
 
 type T2 = { en: string; he: string };
 
-/** How the task is answered: from the score, at sight, by ear, or in free time (no click). */
-export type TaskMode = 'play' | 'read' | 'ear';
+/** How the task is answered: from the score, at sight, by ear, or from memory (the notation faded). */
+export type TaskMode = 'play' | 'read' | 'ear' | 'memory';
+
+/** A faded view (SPEC-EAR-AND-READING §8a): the rhythm only, the name only, or nothing. */
+export type MemoryFade = 'rhythm' | 'name' | 'none';
+/** Owner 2026-12-14: what each faded view shows, said with the task (the take's brief and the faded card alike). */
+export const MEMORY_SHOWN: Record<MemoryFade, T2> = {
+  rhythm: { en: 'rhythm shown', he: 'המקצב מוצג' },
+  name: { en: 'name only', he: 'רק השם' },
+  none: { en: 'no notation', he: 'בלי תווים' },
+};
+export const MEMORY_PLAY: T2 = { en: 'Play from memory:', he: 'לנגן מהזיכרון:' };
+/** The instruction of a faded view: "Play from memory: C major scale · rhythm shown". */
+export const memoryWhat = (fade: MemoryFade, title: T2): T2 => ({ en: `${MEMORY_PLAY.en} ${title.en} · ${MEMORY_SHOWN[fade].en}`, he: `${MEMORY_PLAY.he} ${title.he} · ${MEMORY_SHOWN[fade].he}` });
 
 export interface TaskCtx {
   /** The section / block the task belongs to (the level test's section, a workout block). */
@@ -27,6 +39,8 @@ export interface TaskCtx {
   level?: string;
   /** The mode when the caller knows it (the level test's reading / ear sections, its channel checks). */
   mode?: TaskMode;
+  /** Mode 'memory': what the faded view shows (default: nothing). */
+  fade?: MemoryFade;
   /** The take's tempo (♩, or ♪ on eighth-pulse items); absent = the item's start tempo. */
   bpm?: number;
   /** A free-time take (rubato first): no count-in, no click. */
@@ -290,7 +304,9 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
       ? { en: `Sight-read: ${title.en.replace(READ_PREFIX_EN, '')}`, he: `קריאה מהדף: ${title.he.replace(READ_PREFIX_HE, '')}` }
       : mode === 'ear'
         ? { en: `By ear: listen, then play it back · ${title.en}`, he: `משמיעה: מקשיבים ומנגנים בחזרה · ${title.he}` }
-        : ctx.stage
+        : mode === 'memory' && !ctx.stage
+          ? memoryWhat(ctx.fade ?? 'none', title)
+          : ctx.stage
           ? ctx.stage.what
           : { en: `Play: ${title.en}`, he: `לנגן: ${title.he}` };
   const parts: T2[] = [];
@@ -315,6 +331,8 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
     }
   }
   if (mode === 'read') parts.push({ en: 'you see it once', he: 'רואים פעם אחת' });
+  // a coach stage keeps its own line 1: the faded view is said on line 2
+  if (mode === 'memory' && ctx.stage) parts.unshift({ en: `from memory, ${MEMORY_SHOWN[ctx.fade ?? 'none'].en}`, he: `מהזיכרון, ${MEMORY_SHOWN[ctx.fade ?? 'none'].he}` });
   // 2026-12-11 screenshot review: a coach stage's line 1 already names the hand and octaves ("Left hand, one octave.");
   // line 2 keeps only what line 1 doesn't say (one message, never the same words twice)
   const said = (l: 'en' | 'he') => what[l].toLowerCase();
