@@ -290,7 +290,7 @@ export function lhHits(st: Pick<ImprovStage, 'lh' | 'lhRhythm'>, spans: Pick<Spa
 }
 
 /** The LH notes and chord sets of a stage over its spans: the role's voicing (lhVoicing) on the rhythm's hits (lhHits). */
-function leftHand(st: ImprovStage, spans: Span[], meter: number, chorusBeats: number, turn: number): { notes: ExpNote[]; sets: NonNullable<Drill['goal']['chordSets']> } {
+function leftHand(st: ImprovStage, spans: Span[], meter: number, chorusBeats: number, turn: number, keyPcs: number[]): { notes: ExpNote[]; sets: NonNullable<Drill['goal']['chordSets']> } {
   const notes: ExpNote[] = [];
   const sets: NonNullable<Drill['goal']['chordSets']> = [];
   if (st.lh === 'none') return { notes, sets };
@@ -322,14 +322,15 @@ function leftHand(st: ImprovStage, spans: Span[], meter: number, chorusBeats: nu
         break;
       case 'bassline': {
         // a two-feel line (REVIEW-IMPROV-LADDER §3.3 / B4): the root where the chord starts; a later hit in the chord is an
-        // approach note (a half step from the next root, the side nearer this root) when the next hit brings a new root,
-        // else the chord's 5th
+        // approach note (a half step from the next root: the side in the key first, E to F in C, written without an
+        // accidental; else the side nearer this root) when the next hit brings a new root, else the chord's 5th
         const first = !hits[i - 1] || hits[i - 1].k !== h.k;
         const nx = hits[i + 1] ? spans[hits[i + 1].k] : undefined;
         if (first) ps = [r];
         else if (nx && mod12(nx.root) !== mod12(s.root)) {
           const nr = lowRoot(nx.root);
-          ps = [[nr - 1, nr + 1].sort((a, z) => Math.abs(a - r) - Math.abs(z - r) || a - z)[0]];
+          const inKey = (p: number) => (keyPcs.includes(mod12(p)) ? 0 : 1);
+          ps = [[nr - 1, nr + 1].sort((a, z) => inKey(a) - inKey(z) || Math.abs(a - r) - Math.abs(z - r) || a - z)[0]];
         } else ps = [r + (t.fifth ?? 7) <= 52 ? r + (t.fifth ?? 7) : r + (t.fifth ?? 7) - 12];
         break;
       }
@@ -514,7 +515,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // free-window forms (calls, motif, quick study, trading) grade every note in time, both hands: the left hand is written
   // out exactly there (chord sets would accept a right-hand chord tone as the left hand's chord)
   const freeForm = f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
-  const lh0 = leftHand(st, all, meter, chorusBeats, turn);
+  const lh0 = leftHand(st, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)));
   const lhPart = freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
   const notes: ExpNote[] = [...lhPart.notes];
   let windows: [number, number][] = [[0, beats]];

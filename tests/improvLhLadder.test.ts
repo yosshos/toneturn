@@ -210,6 +210,11 @@ describe('the bass line (4q, 5q): roots on 1, a 5th or an approach note on 3', (
     expect(approach).toBeGreaterThan(50);
     expect(fifth).toBeGreaterThan(10);
   });
+  it('C major, 4q (C | F | G | C): C E | F F♯ | G B | C G, the approach in the key first (E to F, B to C), the 5th before the same chord', () => {
+    const N = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const d = gen('4q', 0, false);
+    expect(hitsOf(d).slice(0, 8).map((h) => N[mod(h.ps[0])]).join(' ')).toBe('C E F F# G B C G');
+  });
 });
 
 describe('rootless A / B (7f, 8d): alternating on 4th motion, voice-led (owner 2026-12-07)', () => {
