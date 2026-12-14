@@ -61,10 +61,12 @@ const subBdi = (sub: string, full = false) => (
 const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => joinList(ks.map((k) => <bdi dir="ltr" key={keyLabel(k)}>{keyLabel(k)}</bdi>), lang);
 /** A list read in the line's own language (owner review 2026-12-13, bidi): every English name or key is its own
  *  isolate; the commas and the Hebrew "ו־" sit between the isolates, never inside one. */
-function joinList(items: readonly ReactNode[], lang: Lang): ReactNode {
+/** (`hebrew`: every item a Hebrew word — the "ו" joins it directly, as Hebrew spells it; the maqaf only before a
+ *  name or key in Latin letters) */
+function joinList(items: readonly ReactNode[], lang: Lang, hebrew = false): ReactNode {
   return items.map((x, i) => (
     <Fragment key={i}>
-      {i > 0 && (i === items.length - 1 ? (lang === 'he' ? ' ו־' : items.length > 2 ? ', and ' : ' and ') : ', ')}
+      {i > 0 && (i === items.length - 1 ? (lang === 'he' ? (hebrew ? ' ו' : ' ו־') : items.length > 2 ? ', and ' : ' and ') : ', ')}
       {x}
     </Fragment>
   ));
@@ -259,7 +261,7 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
     // (Hebrew: the sub-areas' Hebrew names, plain text in the line; English: each name its own isolate — the commas and
     // "and" outside, never a list inside one isolate)
     const one = (sub: string) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub));
-    return joinList([...shown.map(one), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang);
+    return joinList([...shown.map(one), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang, shown.every((x) => isPianoSub(x)));
   };
   const parts: ReactNode[] = [];
   if (st.passed.length) parts.push(<>{names(st.passed)} {T(lang, 'passed', 'עבר')}</>);
