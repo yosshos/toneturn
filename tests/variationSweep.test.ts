@@ -109,9 +109,11 @@ function invariants(rows: Row[], trace: string): void {
     // the coach hands back no stage mark and no ceiling for it; the plain item's state is untouched by it
     expect(r.nxItems + (r.ceiling ? 1 : 0), at).toBe(0);
     expect(r.plainAfter, at).toBe(r.plainBefore);
-    // the straight ladder's bookkeeping (key session) is the same after it: no plateau, limit, visit take, pass
+    // the straight ladder's bookkeeping (key session) is the same after it: no plateau, limit, visit take, pass — only the
+    // rung's one practice run reads it (SPEC-VARIATION-STEPS: a variation take feeds the run its step-down reads)
     const nextC = rows[i + 1]?.c;
-    if (nextC?.ks && r.c.ks) expect(JSON.stringify(nextC.ks), at).toBe(JSON.stringify(r.c.ks));
+    const noRun = (k: NonNullable<CoachState['ks']>) => JSON.stringify({ ...k, chal: k.chal ? { ...k.chal, run: undefined } : undefined });
+    if (nextC?.ks && r.c.ks) expect(noRun(nextC.ks), at).toBe(noRun(r.c.ks));
     // the take a variation follows was an eligible plain take: main, pulsed, clean, on its speed stage, not the closing
     if (!rows[i - 1]?.t.variation) {
       const src = rows[i - 1].t;

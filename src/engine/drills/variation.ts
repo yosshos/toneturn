@@ -25,6 +25,7 @@ import { notesPerBeat } from './analyze';
 import { varyNps } from './tempoRule';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
+import type { StepOpen } from '../challenge';
 import { axisDrill, axisOfVar, exprAxisId, axisVarLong, axisVarMark, axisVarName, conById, conFits, conInputOk, sessionSlotOf, type AxisId, type AxisVar, type ConInputs } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
@@ -466,6 +467,10 @@ export interface VaryMemory {
   /** (key session, SPEC-PRACTICE-LOOP I18) variation takes since the last plain take - the challenge's streak and slump
    *  read them; folded into the session's challenge memory by the next plain take (the straight ladder stays untouched). */
   chal?: { clean: boolean; rung?: string }[];
+  /** Step-downs given per combination (its mark) this session: at most STEP_MAX (SPEC-VARIATION-STEPS §2.6). */
+  steps?: Record<string, number>;
+  /** The one practice run of a unit whose module keeps none of its own (no challenge memory). */
+  run?: import('../challenge').PracticeRun;
 }
 
 export interface VaryPending {
@@ -483,8 +488,14 @@ export interface VaryPending {
   nps: number;
   demo: boolean;
   stageInfo?: unknown;
-  /** Takes of it played (a miss gets one retry, a notch slower). */
+  /** Takes of it played (a miss is played again a notch slower until the step-down is due). */
   tries: number;
+  /** The combination, the plain drill it varies and the visit (SPEC-VARIATION-STEPS: the step-down drops one axis). */
+  v?: Variation;
+  plain?: Drill;
+  visit?: number;
+  /** A step-down's easier take: the open step-down, the full combination owed back (the take it left) and the axis off. */
+  step?: { s: StepOpen; full: VaryPending; off: T2 };
 }
 
 export const varyMemory = (m: VaryMemory | undefined): VaryMemory => {

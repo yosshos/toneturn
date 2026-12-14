@@ -12,7 +12,7 @@
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
-import { CHAL_CAP, CHAL_GAP, chalClose, chalDue, chalEnd, chalGrade, chalOpen, runClean, runCut, runNext, runNotClean, runVerdict, stepDue, stepEasy, stepOpen, stepOwe, type ChalEpisode, type PracticeRun, type StepOpen } from '../challenge';
+import { CHAL_CAP, CHAL_GAP, chalClose, chalDue, chalEnd, chalGrade, chalOpen, runClean, runCut, runMiss, runNext, runNotClean, runVerdict, stepDue, STEP_RUN_MISSES, stepEasy, stepOpen, stepOwe, type ChalEpisode, type PracticeRun, type StepOpen } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from './chalDrill';
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
@@ -1566,11 +1566,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const clean = verdict === 'clean';
   const ks0 = c0.ks!;
   const ks: KsState = { ...ks0, comfort: { ...ks0.comfort }, rungMin: { ...ks0.rungMin }, lastBy: { ...ks0.lastBy }, bestBy: { ...ks0.bestBy }, lastGood: { ...ks0.lastGood }, itemPulse: { ...ks0.itemPulse }, itemDone: [...ks0.itemDone], eighths: [...ks0.eighths], tripSaid: [...ks0.tripSaid], limitSaid: [...ks0.limitSaid], cleanRungs: [...ks0.cleanRungs], passed: [...ks0.passed], limited: [...ks0.limited], visitPassed: [...ks0.visitPassed], visitBests: { ...ks0.visitBests }, visited: [...ks0.visited], finished: [...ks0.finished], left: { ...(ks0.left ?? {}) }, sep: [...ks0.sep], ...(ks0.dayStart ? { dayStart: { ...ks0.dayStart } } : {}), ...(ks0.chal ? { chal: { ...ks0.chal, fails: { ...ks0.chal.fails }, run: { ...(ks0.chal.run ?? {}) }, ceil: { ...ks0.chal.ceil }, edge: { ...(ks0.chal.edge ?? {}) }, recent: [...(ks0.chal.recent ?? [])] } } : {}) };
-  // (SPEC-PRACTICE-LOOP I18: the variation takes since the last plain take count in the challenge's streak and slump)
-  for (const v of c0.vary?.chal ?? []) if (ks.chal) {
-    ks.chal.recent = [...(ks.chal.recent ?? []), v.clean].slice(-10);
-    if (!v.clean && v.rung) ks.chal.run = runCut(ks.chal.run, v.rung);
-  }
+  // (SPEC-PRACTICE-LOOP I18: the variation takes since the last plain take count in the challenge's slump; their run is
+  // the rung's one run already — coach.ts varyAfter feeds it take by take, the step-down included)
+  for (const v of c0.vary?.chal ?? []) if (ks.chal) ks.chal.recent = [...(ks.chal.recent ?? []), v.clean].slice(-10);
   const c: CoachState = { ...c0, ks, takes: c0.takes + 1, ...(c0.vary?.chal ? { vary: { ...c0.vary, chal: undefined } } : {}), clean: c0.clean + (clean ? 1 : 0), demo: false, ...(gTimed && !take.challenge ? { miss: nextMissRun(c0.miss, gid, m.verdict, mg, gBars, take.nps ?? m.nps) } : {}) };
   // the item's miss memory (KsState.missAt): a timed take not clean holds every later ask of the item at or under it; a
   // clean take clears it (the raw verdict: a held "almost" or a held miss is not clean either)
@@ -1828,13 +1826,15 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   /** At the lowest tempo (#5), the step-down (SPEC-VARIATION-STEPS §2, owner Q1): after STEP_FLOOR_MISSES not-clean takes
    *  in a row at the floor (the shared run, challenge.ts stepDue), one easier take — hands separately on a piano RL item,
    *  else free time — then the return; after STEP_MAX step-downs on the rung, the coach lets it be for today. */
-  const floorMiss = (): boolean => {
-    if (ks.bpm > MIN_BPM) return false;
+  const floorMiss = (t2 = false): boolean => {
+    if (ks.bpm > MIN_BPM && !t2) return false;
     const run = ks.chal?.run;
-    const due = stepDue(run, s.rung, { module: 'keySession', atFloor: true, open: !!ks.step, never: take.coldCheck ? 'cold' : take.warm ? 'warm' : null, rest: !!mg?.rest, mat: d.itemId });
+    const due = stepDue(run, s.rung, { module: 'keySession', atFloor: ks.bpm <= MIN_BPM, open: !!ks.step, never: take.coldCheck ? 'cold' : take.warm ? 'warm' : null, rest: !!mg?.rest, mat: d.itemId });
     const hands = d.spec.hands === 'RL' && (d.spec.instrument ?? 'piano') === 'piano';
     const fr = frustration('item', { misses: runNotClean(run, s.rung), atFloor: true, step: due, steps: ks.steps?.[s.rung] ?? 0, hands });
     if (!fr.ease && !fr.leave) {
+      // (T2 above the floor, not due: the tempo rule's own drop goes on)
+      if (t2) return false;
       dir = [runNotClean(run, s.rung) % 2 ? 'noRush' : 'again'];
       return true;
     }
@@ -1853,10 +1853,14 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       }
       return true;
     }
+    if (t2) return false;
     extra = 'leaveIt';
     limit(ks.bpm);
     return true;
   };
+  /** T2 (SPEC-VARIATION-STEPS §2.2): STEP_RUN_MISSES counted misses in a row on the rung, above the floor too — the same
+   *  step-down as at the floor (one easier take, then the return), never a further tempo drop. */
+  const runStep = (): boolean => ks.bpm > MIN_BPM && runMiss(ks.chal?.run, s.rung) >= STEP_RUN_MISSES && floorMiss(true);
 
   // (I18: a hands-separately or probe take is a timed take of the session too — the challenge's streak and slump read it)
   if ((sepTake || ks.probe) && take.stage !== 'free' && ks.chal && !ks.chal.pending) {
@@ -2183,6 +2187,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         ks.almost++;
         if (ks.almost >= ALMOSTS_BACK && stepBack(npsOf(gridBelow(ks.bpm), ks.per), ks.per)) setComfort(c, s.rung, comfortKey(d), ks.nps, true);
         else if (!(ks.bpm <= MIN_BPM && floorMiss())) dir = ['again'];
+      } else if (runStep()) {
+        ks.bad = 0;
       } else {
         ks.bad++;
         ks.almost = 0;
@@ -2277,6 +2283,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         if (ks.almost >= ALMOSTS_BACK) {
           if (!stepBack(npsOf(gridBelow(ks.bpm), ks.per), ks.per) && !floorMiss()) dir = ['hold'];
         } else dir = ['hold'];
+      } else if (runStep()) {
+        ks.bad = 0;
       } else {
         ks.bad++;
         ks.almost = 0;

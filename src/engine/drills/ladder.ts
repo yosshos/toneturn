@@ -37,6 +37,9 @@ export interface TakeOpts {
    *  channel count (never as clean), nothing else moves (no clean tempo, history, streak, goal, pass log, cold or
    *  measuring record). A faster own tempo is a self-announced challenge (exerciseGroup applyDrillTake `challenge`). */
   own?: 'slow';
+  /** SPEC-VARIATION-STEPS §2.4: a step-down's easier take (TAKE_KIND.remedy) — writes nothing that can pass: no history,
+   *  no staircase, no pass log, no per-axis marks. */
+  remedy?: true;
   /** BUILD-PLAN phase 1: how the take was played (itemStatus.ts Channel; default page-known) and its active length. */
   channel?: Channel;
   activeMs?: number;
@@ -571,7 +574,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   }
   // SPEC-VARIATIONS v2 §5.1 / §6A.4: a combination take's per-axis marks (load-weighted), on its own item only — never a pass
   // rule, and never the single-axis record of an axis missed under load (that is another item)
-  if (metrics.axes?.length) applyAxes(s, metrics.axes, metrics.axes.map((v) => ({ axis: v.axis, value: v.value, ...(v.from ? { from: v.from } : {}) })));
+  if (metrics.axes?.length && !opts.remedy) applyAxes(s, metrics.axes, metrics.axes.map((v) => ({ axis: v.axis, value: v.value, ...(v.from ? { from: v.from } : {}) })));
   s.last = at;
   {
     const ch = opts.channel ?? 'page-known';
@@ -594,7 +597,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   // SPEC-PRACTICE-LOOP §3.7: an own slower take is practice at that tempo — it never raises the level, never counts
   // toward a cold, measuring or margin pass (nothing below runs: no clean tempo, history, streak, goal or pass log)
-  if (opts.own === 'slow') return { state: s, next: { bpm: s.goalBpm, action: 'again' }, message: { en: '', he: '' } };
+  if (opts.own === 'slow' || opts.remedy) return { state: s, next: { bpm: s.goalBpm, action: 'again' }, message: { en: '', he: '' } };
   if (opts.kind) {
     // the item is warm now: no take of it is cold the rest of the day (owner 2026-12-05) — except, for the pass, the first
     // qualifying take after ONE light warm-up (passCold): count the warm-ups since the last qualifying take and their ♩

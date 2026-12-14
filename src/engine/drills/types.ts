@@ -703,6 +703,9 @@ export interface DrillGoal {
   /** A time-feel (`place`) take: the session's on-beat baseline (ms, + = late, the route delay in it), written on by the
    *  coach from the learner's last plain take (VS §10.2, owner 2026-12-14). Absent: the axis is not measured. */
   placeBase?: number;
+  /** A step-down's easier take (SPEC-VARIATION-STEPS §6): the axis taken off for now — the label shows it struck through,
+   *  with its legend. */
+  exprOff?: import('./expr').ExprCombo;
   /** Chord tones must land on the beats (Barry Harris family). */
   chordTonesOnBeats?: boolean;
   /** Hand independence: notes marked `hold` must be kept down ≥ this share of their written length (0.8). MIDI only. */
