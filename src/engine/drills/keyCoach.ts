@@ -374,6 +374,19 @@ const flowKey = (fam: FamilyDef, s: StageInfo, d: Drill): string => {
   const first = fam.levels.find((l) => l.stage?.rung === s.rung && !l.stage.closing);
   return !first || kindOf(stageDrill(first, 0)) === kindOf(d) ? s.rung : `${s.rung}|${kindOf(d)}`;
 };
+/**
+ * O5 (SPEC-PRACTICE-LOOP §3.7): a tempo stage not passed as itself whose item has been played and still owes its pass
+ * at the target, its measuring take due now — owed, never "known": the session revisits it (for every learner).
+ */
+function owedStage(l: LevelDef | undefined, items: Record<string, ItemState>, now: number): boolean {
+  const s = l?.stage;
+  if (!l || !s || s.kind === 'coord' || s.code === 'run' || s.closing || stagePassed(l, items)) return false;
+  return l.specs.some((_, k) => {
+    const d = stageDrill(l, k);
+    const st = items[d.itemId];
+    return !!st && st.takes > 0 && !st.stages?.includes(s.code) && measureDue(st, now) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
+  });
+}
 /** A stage is open: not passed, and its gate (A-7 after A-6) passed. */
 function isOpen(fam: FamilyDef, c: CoachState, l: LevelDef, items: Record<string, ItemState>): boolean {
   if (passedNow(c, l, items)) return false;
@@ -1215,7 +1228,10 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
       cleanRungs: [],
       passed: [],
       // owner 2026-12-05 (one shared achievement memory): a stage played in another module the way it asks counts
-      known: knownStages(fam.levels, items),
+      // (O5, owner "never hold back an advanced player"): a tempo stage known only by its tempo — reached clean on other
+      // takes, never passed as itself — whose item still owes its measuring take stays open: the visit choice offers it
+      // again (keySelect ok/playable) and its cold take passes it; otherwise a learner who climbed fast never closes it
+      known: knownStages(fam.levels, items).filter((id) => !owedStage(fam.levels.find((l) => l.id === id), items, now)),
       limited: [],
       visitAt: now,
       visitBudget: 0,
@@ -1688,6 +1704,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     c.thin = { ...t, id: d.itemId, lv: ent, run: 0, n: 0, hold: true };
     // the stage is reached: saved on the item now (the thin takes are extra; a visit that ends meanwhile keeps the pass)
     if (s.code !== 'run') saveMark(withStage(items[d.itemId] ?? newItem(d), s.code));
+    // (O5: and counted as this session's pass once every item of the stage holds it — a visit ended during the thin
+    // takes kept the mark but not the pass, so the session's passes missed a stage the learner had reached)
+    if (s.code !== 'run' && stagePassed(level, items) && !ks.passed.includes(baseId(level))) ks.passed.push(baseId(level));
     if (goal) {
       // owner 2026-12-09: after the stretch climb — back to the goal tempo (not the stretched one), the click thinner;
       // one phrase for the change (the tempo shows on screen)
