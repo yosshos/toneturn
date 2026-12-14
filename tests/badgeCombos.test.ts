@@ -118,7 +118,8 @@ describe('D10 Rule Plus', () => {
     expect(e.earned.filter((x) => x.def.id === 'D10').map((x) => x.key)).toEqual(['D10:keys#1', 'D10:keys#2']);
     expect(e.next.some((x) => x.def.id === 'D10' && x.tier === 3)).toBe(false);
     const d10 = BADGE_BY_ID.get('D10')!;
-    for (const t of Object.values(d10.tiers as Record<string, number[]>)) expect(t).toEqual([1, 2]);
+    expect(d10.tiers).toEqual([1, 2]);
+    expect(d10.instances!({} as never)).toEqual(['keys', 'guitar', 'bass']);
     expect(d10.supply!(CATALOGUE_VIEW, 'keys')).toBe(2);
   });
 });

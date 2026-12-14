@@ -498,7 +498,7 @@ const SPECS: Spec[] = [
     } }),
 
   // v14 (owner 2026-12-14, §12.3): firsts read from the combination records; one evidence id = one moment (D22)
-  S({ id: 'F22', slug: 'new-expression', family: 'F', courses: ['keys', 'guitar', 'bass', 'drums'], global: true, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'New Expression', he: 'הבעה חדשה' }, fact: { en: '{axis} · {item} · {piece} · {date}', he: '{axis} · {item} · {piece} · {date}' },
+  S({ id: 'F22', slug: 'new-expression', family: 'F', courses: INSTRUMENT_COURSES, global: true, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'New Expression', he: 'הבעה חדשה' }, fact: { en: '{axis} · {item} · {piece} · {date}', he: '{axis} · {item} · {piece} · {date}' },
     instances: () => [...EXPRESSION_AXES],
     measure: (c, inst) => single(axisFirsts(c).get(inst as ExprAxis) ?? null) }),
   S({ id: 'F23', slug: 'slow-and-steady', family: 'F', courses: INSTRUMENT_COURSES, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'Slow and Steady', he: 'לאט ויציב' }, fact: { en: '♩{bpm} · {item} · {date}', he: '♩{bpm} · {item} · {date}' },
@@ -753,7 +753,7 @@ const SPECS: Spec[] = [
     } }),
 
   // v14 (owner 2026-12-14, §12.3): the combination badges, one record engine (VAR / VL / LBC item records)
-  S({ id: 'D09', slug: 'combinations', family: 'D', courses: ['keys', 'drums', 'guitar', 'bass'], hidden: false, tiers: D09_TIERS, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Combinations', he: 'שילובים' }, fact: { en: '{n} together · {item} · {piece} · ♩{bpm} · {date}', he: '‏{n} יחד · {item} · {piece} · ♩{bpm} · {date}' },
+  S({ id: 'D09', slug: 'combinations', family: 'D', courses: INSTRUMENT_COURSES, hidden: false, tiers: D09_TIERS, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Combinations', he: 'שילובים' }, fact: { en: '{n} together · {item} · {piece} · ♩{bpm} · {date}', he: '‏{n} יחד · {item} · {piece} · ♩{bpm} · {date}' },
     supply: (_c, co) => D09_TIERS[co]?.length ?? 0,
     measure: (c, inst) => {
       const ds = comboTierDates(c, inst as CourseId);
@@ -772,7 +772,8 @@ const SPECS: Spec[] = [
       const now = c.now.getTime();
       return { into: bestOf(big.map((r) => r.i.st.cleanBpm / (comboCeil(r.base, now) || Infinity))) / MASTERED_SHARE, remains: { n: 3, unit: 'fullTempo' } };
     } }),
-  S({ id: 'D10', slug: 'rule-plus', family: 'D', courses: ['keys', 'guitar', 'bass'], hidden: false, tiers: { keys: RULE_PLUS_TIERS, guitar: RULE_PLUS_TIERS, bass: RULE_PLUS_TIERS }, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Rule Plus', he: 'כלל ועוד' }, fact: { en: '{rule} + {n} · {item} · {date}', he: '{rule} + {n} · {item} · {date}' },
+  S({ id: 'D10', slug: 'rule-plus', family: 'D', courses: ['keys', 'guitar', 'bass'], hidden: false, tiers: RULE_PLUS_TIERS, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Rule Plus', he: 'כלל ועוד' }, fact: { en: '{rule} + {n} · {item} · {date}', he: '{rule} + {n} · {item} · {date}' },
+    instances: perCourse(['keys', 'guitar', 'bass']),
     supply: () => RULE_PLUS_TIERS.length,
     measure: (c, inst) => {
       const ds = rulePlusDates(c, inst as CourseId);
@@ -785,7 +786,7 @@ const SPECS: Spec[] = [
       if (!recs.some((r) => rulePlus(r) >= n && r.i.st.takes > 0)) return null;
       return { into: bestOf(recs.filter((r) => r.i.st.firstClean).map(rulePlus)) / n, remains: { n, unit: 'rulePlus' } };
     } }),
-  S({ id: 'D11', slug: 'expression-range', family: 'D', courses: ['keys', 'guitar', 'bass', 'drums'], global: true, hidden: false, tiers: [3, 5, 8, 10], type: 'count', feed: 'never', source: 'item', unit: 'kinds', name: { en: 'Expression Range', he: 'מנעד הבעה' }, fact: { en: '{n} kinds of expression · {date}', he: '‏{n} סוגי הבעה · {date}' },
+  S({ id: 'D11', slug: 'expression-range', family: 'D', courses: INSTRUMENT_COURSES, global: true, hidden: false, tiers: [3, 5, 8, 10], type: 'count', feed: 'never', source: 'item', unit: 'kinds', name: { en: 'Expression Range', he: 'מנעד הבעה' }, fact: { en: '{n} kinds of expression · {date}', he: '‏{n} סוגי הבעה · {date}' },
     supply: () => EXPRESSION_AXES.length,
     measure: (c) => units([...axisFirsts(c).values()]),
     nextUp: (c, _inst, met) => {

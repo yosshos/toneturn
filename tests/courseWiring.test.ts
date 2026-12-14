@@ -675,6 +675,9 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'partialRecord', file: 'engine/badgeCatalog.ts', to: 2, why: 'SPEC-BADGES §12.3/§12.7 (owner O6, 2026-12-14): D09 Combinations tiers by each instrument\'s axis supply (keys, drums I–IV; guitar, bass I–II)' },
+  { ratchet: 'courseKeyedLiteral', file: 'engine/badgeCatalog.ts', to: 19, why: 'the same D09_TIERS table (one row per instrument, decided by the spec)' },
+  { ratchet: 'courseListLiteral', file: 'engine/badgeCatalog.ts', to: 29, why: 'SPEC-BADGES §12.3: D10 Rule Plus courses and its perCourse twin (keys, guitar, bass: the improvisation stages)' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
@@ -988,6 +991,7 @@ const DECIDE = {
   'badge T03': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge D01': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge D03': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
+  'badge D10': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge D04': { ear: false, voice: false, keys: true, guitar: true, bass: true, drums: false },
   'badge D08': { ear: false, voice: true, keys: true, guitar: true, bass: true, drums: false },
   'badge C03': { ear: true, voice: true, keys: false, guitar: false, bass: false, drums: false },
@@ -1047,6 +1051,8 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'D01\', slug: \'around-the-keys\', family: ', name: 'badge D01 courses', decide: 'badge D01', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'instances: perCourse(', after: 'S({ id: \'D01\', slug: \'around-the-keys\', family: ', name: 'badge D01 instances', decide: 'badge D01', space: 'course', why: 'perCourse twin of D01 courses' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'D03\', slug: \'in-my-language\', family: \'', name: 'badge D03 courses', decide: 'badge D03', space: 'course', why: 'SPEC-BADGES decides per badge' },
+  { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'D10\', slug: \'rule-plus\', family: \'D\', ', name: 'badge D10 courses', decide: 'badge D10', space: 'course', why: 'SPEC-BADGES §12.3: the improvisation stages run in keys, guitar and bass' },
+  { file: 'engine/badgeCatalog.ts', anchor: 'instances: perCourse(', after: 'S({ id: \'D10\', slug: \'rule-plus\', family: \'D\', ', name: 'badge D10 instances', decide: 'badge D10', space: 'course', why: 'perCourse twin of D10 courses' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'D04\', slug: \'your-phrase\', family: \'D\',', name: 'badge D04 courses', decide: 'badge D04', space: 'course', why: 'SPEC-BADGES decides per badge' },
   { file: 'engine/badgeCatalog.ts', anchor: 'const best = (', name: 'badge D04 best phrase', decide: 'badge D04', space: 'inst', why: 'twin of D04 courses, in instrument ids' },
   { file: 'engine/badgeCatalog.ts', anchor: 'S({ id: \'D08\', slug: \'lick-vocabulary\', family: ', name: 'badge D08 courses', decide: 'badge D08', space: 'course', why: 'SPEC-BADGES decides per badge' },
