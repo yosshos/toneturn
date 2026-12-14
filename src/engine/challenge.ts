@@ -36,6 +36,9 @@ export const CHAL_GAP = 6;
 export const CHAL_FAILS = 2;
 /** No challenge in the session's last this many minutes (kept). */
 export const CHAL_TAIL_MIN = 5;
+/** A short run (a daily-workout block is 2-9 minutes) closes at most this share of its length at the end: a flat 5 minutes would close a
+ *  run of 5 minutes or less altogether and the workout would never offer a challenge. Runs of 15 minutes or more are unchanged. */
+export const CHAL_TAIL_SHARE = 1 / 3;
 /** The hazard's time constant (minutes; guess, the old second-challenge minute). */
 export const CHAL_TAU0 = 8;
 /** The guarantee: with no episode yet this session and t ≥ this × τ, the next eligible take is one. */
@@ -294,7 +297,7 @@ export function chalDue(ch: ChalCount, o: ChalDueIn): boolean {
   if (o.takes - ch.lastAt < CHAL_GAP) return no('gap');
   if (o.fails >= CHAL_FAILS) return no('fails');
   const el = (o.now - o.startedAt) / 60_000;
-  if (el > o.minutes - CHAL_TAIL_MIN) return no('tail');
+  if (el > o.minutes - Math.min(CHAL_TAIL_MIN, o.minutes * CHAL_TAIL_SHARE)) return no('tail');
   const rec = (o.recent ?? []).slice(-10);
   const r10 = rec.length ? rec.filter(Boolean).length / rec.length : 1;
   if (rec.length >= 10 && r10 < CHAL_SLUMP) return no('slump');

@@ -20,6 +20,7 @@ import {
   chalSize,
   chalSlope0,
   chalTau,
+  chalWhyNot,
   softMin,
   type ChalInst,
 } from '../src/engine/challenge';
@@ -312,6 +313,19 @@ describe('§3.6.2 how often: the hazard', () => {
     chalMem.gap = { 'lick:x': { at: 1000, mod: 'list' } };
     expect(chalDue(chalCountStart(), { ...o, module: 'keySession', takes: 30, now: 20 * 60_000, mat: 'lick:x', wall: 1000 + 60_000 })).toBe(false);
     expect(chalDue(chalCountStart(), { ...o, module: 'keySession', takes: 30, now: 20 * 60_000, mat: 'lick:x', wall: 1000 + 4 * 60_000 })).toBe(true);
+  });
+  it('I21b: a short run (a workout block) is closed only in its last third, so the daily workout can offer a challenge', () => {
+    const o = { module: 'workout' as const, tidy: 5, fails: 0, seed: 1, startedAt: 0, takes: 30 };
+    // a 6-minute block: minute 3 is open to the draw, minute 5 is its tail (a flat 5 minutes would close the whole block)
+    chalDue(chalCountStart(), { ...o, minutes: 6, now: 3 * 60_000 });
+    expect(chalWhyNot).not.toBe('tail');
+    expect(chalDue(chalCountStart(), { ...o, minutes: 6, now: 5 * 60_000 })).toBe(false);
+    expect(chalWhyNot).toBe('tail');
+    // a run of 15 minutes or more keeps the 5-minute tail
+    chalDue(chalCountStart(), { ...o, minutes: 20, now: 14 * 60_000 });
+    expect(chalWhyNot).not.toBe('tail');
+    expect(chalDue(chalCountStart(), { ...o, minutes: 20, now: 16 * 60_000 })).toBe(false);
+    expect(chalWhyNot).toBe('tail');
   });
   it('deterministic: the same session replays the same episodes', () => {
     expect(episodes(45, 1, 0.9, 7)).toBe(episodes(45, 1, 0.9, 7));
