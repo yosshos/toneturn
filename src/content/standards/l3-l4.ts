@@ -263,6 +263,7 @@ export const LEVELS_3_4: Body[] = [
     tempo: { lo: 60, hi: 60, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 4,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: two Weimar Jazz Database transcriptions (Getz and J.J. Johnson, one 1957 recording, in F minor) read the held A section as the minor-line changes written here, but they are one recording, and their bridge is not the lead-sheet bridge (jazzstandards.com: bridge in E-flat major, I vi ii7 V7, back to minor through vii half-diminished and V7). jazzstandards.com writes the A with a different bass-line voicing. No bridge or final A agreed by two sources, so the part stays legacy.',
     sections: [
       { label: 'A', text: 'Cm | Cm(maj7) | Cm7 | Cm6 | Abmaj7 | Fm7 | Dm7b5 | G7b9' },
     ],
