@@ -9,6 +9,7 @@ import type { DrillSpec } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { STEP_SUB, type PianoSubId } from '../src/engine/subAreas';
 import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
+import { barBeats } from '../src/engine/drills/timeline';
 
 /** cell → its steps (the new ones, and the old step a re-tier moved there). */
 export const DEPTH_FILLED: Record<string, string[]> = {
@@ -16,6 +17,10 @@ export const DEPTH_FILLED: Record<string, string[]> = {
   'connect@1': ['k-vl-1'],
   'balance@1': ['control-28', 'k-indep-7'],
   'balance@2': ['control-29'],
+  'subdivision@3': ['k-rhythm-9'],
+  'subdivision@5': ['k-rhythm-11'],
+  'subdivision@7': ['k-rhythm-14'],
+  'subdivision@8': ['k-rhythm-15'],
   'pedal@5': ['k-pedal-4', 'k-pedal-5'],
   'pedal@6': ['k-pedal-6', 'k-pedal-7'],
 };
@@ -80,6 +85,27 @@ describe('SPEC-PIANO-DEPTH filled cells', () => {
           expect(d.pedalMarks, id).toBeUndefined();
           if (id === 'k-pedal-7') expect(d.chart, id).toBeUndefined();
           else expect(d.chart?.length, id).toBeGreaterThan(0);
+        }
+  });
+  it('time steps: the bar plan holds the notes, and no cell is finer than the step\'s level allows (SPEC-TIME-DEPTH §3.4, TD2)', () => {
+    // the finest note value (in beats of the drill grid) a step may use: 8ths at Level 2, 16ths from Level 3, triplets from Level 5
+    const finest: Record<string, number> = { 'k-rhythm-8': 0.5, 'k-rhythm-9': 0.25, 'k-rhythm-10': 1, 'k-rhythm-11': 0.25, 'k-rhythm-12': 1 / 3, 'k-rhythm-13': 1, 'k-rhythm-14': 0.25, 'k-rhythm-15': 1 / 3 };
+    for (const [id, min] of Object.entries(finest))
+      for (const sp of levelOf(id).specs)
+        for (const key of [0, 7, 5]) {
+          const d = generate({ ...sp, key } as DrillSpec);
+          const tag = `${id} ${sp.kind} ${(sp as { option?: number }).option}`;
+          for (const n of d.notes.filter((x) => x.hand === 'R')) expect(n.dur, tag).toBeGreaterThanOrEqual(min - 1e-5);
+          if (d.meters?.length) {
+            let total = 0;
+            for (let i = 0, bar = 0; bar < 40; bar++) {
+              const m = [...d.meters].reverse().find((c) => c.bar <= bar)!.meter;
+              total += barBeats(m, d.pulse);
+              i++;
+              if (total >= d.beats - 1e-9) break;
+            }
+            expect(total, tag).toBeGreaterThanOrEqual(d.beats - 1e-9);
+          }
         }
   });
   it('k-vl-1 is the first connect step; Level 2 keeps its own steps', () => {
