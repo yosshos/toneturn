@@ -49,7 +49,7 @@ const A8 = (l: string) => ({ label: l, bars: 8 });
 // ───────────────────────────── chord-tone patterns over the changes (no tune) ─────────────────────────────
 // The five heads written for the app (2026-11-21) were removed 2026-12-14 (owner rule: no Claude-composed music). Their ids,
 // positions, forms, keys and changes stay (ids are stored in drill options); the melody is the arpeggio of each bar's chords,
-// quarter notes, up in even bars and down in odd ones (the rule of src/engine/songPattern.ts, pasted as notes). Not a tune.
+// quarter notes (the ballad: a half note a chord), up in even bars and down in odd ones (the rule of src/engine/songPattern.ts, pasted as notes). Not a tune.
 
 // AABA, 32 bars, F major, medium swing.
 const CORNER_BENCH: Head = {
@@ -127,7 +127,7 @@ const QUIET_HOURS: Head = {
   bpm: 66,
   feel: 'ballad',
   chords: 'Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Eb7 | Abmaj7 Db7 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 Cm7 | Fm7 Bb7 | Bbm7 Eb7 | Abmaj7 Abm6 | Gm7 C7 | Fm7 Bb7 | Ebmaj7 | Fm7 Bb7',
-  melody: 'Eb4 G4 C4 Eb4 | Eb5 C5 Ab4 F4 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 Eb4 G4 | G5 Eb5 B4 Ab4 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 C4 Eb4 | Eb5 C5 Ab4 F4 | Bb3 Db4 Eb4 G4 | G5 Eb5 F5 Eb5 | G4 Bb4 C4 E4 | Eb5 C5 Ab4 F4 | Eb4 G4 Bb4 D5 | Bb3:4',
+  melody: 'Eb4:2 Eb4:2 | Eb5:2 F4:2 | G3:2 E4:2 | Eb5:2 F4:2 | Eb4:2 G4:2 | G4:2 Ab4:2 | G3:2 E4:2 | Eb5:2 F4:2 | Eb4:2 Eb4:2 | Eb5:2 F4:2 | Bb3:2 G4:2 | G4:2 Eb4:2 | G3:2 E4:2 | Eb5:2 F4:2 | Eb4:2 G4:2 | Bb3:4',
   licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 
