@@ -105,7 +105,7 @@ export const PHRASES = {
   review: { en: 'A short review at the target.', he: 'חזרה קצרה בטמפו היעד.' },
   resume: { en: 'From where we stopped.', he: 'ממשיכים מאיפה שעצרנו.' },
   backTempo: { en: 'Back to the last clean tempo.', he: 'חוזרים לטמפו הנקי האחרון.' },
-  // owner 2026-11-29: at the target the key session thins the click (coach.ts thinSay, sentence-cased; a test pins them)
+  // owner 2026-11-29: at the target the key session thins the click (expr.ts clickSay, sentence-cased; a test pins them)
   sameTempo: { en: 'Same tempo.', he: 'אותו טמפו.' },
   clickAll: { en: 'The click on every beat.', he: 'הקליק על כל פעמה.' },
   click13: { en: 'The click only on 1 and 3.', he: 'הקליק רק על 1 ו־3.' },

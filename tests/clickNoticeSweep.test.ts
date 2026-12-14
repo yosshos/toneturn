@@ -35,7 +35,7 @@ import { NEW_LEVELS } from '../src/engine/voiceFamilies';
 import { timeClick, timeClicks, timeCountIn, timeLead } from '../src/engine/voiceGrade';
 import { songBacking, songPlan } from '../src/engine/voiceSongs';
 import { VOICE_SONGS } from '../src/content/voiceSongs';
-import { thinLadder, thinnable, withThin } from '../src/engine/drills/coach';
+import { clickLadder, clickThinnable, withClick } from '../src/engine/drills/expr';
 import { drillEvents } from '../src/engine/drills/events';
 import { LICKS, LICK_KEYS, lickDrill } from '../src/engine/licks';
 import { phraseDrill } from '../src/engine/encore/phrase';
@@ -76,9 +76,9 @@ const CATALOG = catalogDrills();
  *  test steps — all serve these items), the key coach's thinned clicks, licks, Encore phrases, piece chunks, drum games. */
 function allTakes(): { site: string; d: Drill }[] {
   const out = [...CATALOG];
-  // the key coach thins the click at the target (coach.ts withThin), both ladders
-  for (const { site, d } of CATALOG.filter((x) => thinnable(x.d)).slice(0, 60))
-    for (const jazz of [false, true]) for (const k of thinLadder(jazz ? { lv: 0, run: 0, jazz: true } : undefined)) out.push({ site: `${site}+thin:${k}`, d: withThin(d, k) });
+  // the key coach thins the click at the target (expr.ts withClick), both ladders
+  for (const { site, d } of CATALOG.filter((x) => clickThinnable(x.d)).slice(0, 60))
+    for (const jazz of [false, true]) for (const k of clickLadder({ jazz })) out.push({ site: `${site}+thin:${k}`, d: withClick(d, k) });
   for (const l of LICKS.slice(0, 40)) {
     out.push({ site: `lick:${l.id}`, d: lickDrill(l, LICK_KEYS[0]) });
     out.push({ site: `encore:${l.id}`, d: phraseDrill(l, 0) });
@@ -129,7 +129,7 @@ describe('one time engine: the click plan', () => {
 
   it('every non-full click mode has its notice (the record is exhaustive), gap ratios included', () => {
     const modes: ClickMode[] = ['13', '24', 'and', 'one', 'fade', 'gap'];
-    const base = CATALOG.find((x) => thinnable(x.d))!.d;
+    const base = CATALOG.find((x) => clickThinnable(x.d))!.d;
     for (const m of modes)
       for (const gap of [undefined, [1, 1], [2, 2], [1, 3], [2, 4]] as ([number, number] | undefined)[]) {
         const d = { ...base, click: m, ...(gap ? { gap } : {}) } as Drill;
@@ -246,11 +246,11 @@ describe('one time engine: the click plan', () => {
 describe('one time engine: inner-clock credit', () => {
   const take = (d: Drill, ok: (r: NoteResult) => boolean, verdict: TakeMetrics['verdict'] = 'clean'): TakeMetrics =>
     ({ verdict, bpm: d.startBpm, nps: 2, accuracy: 1, perNote: d.notes.map((n) => { const r = { exp: n, played: { pitch: n.pitch, on: 0, vel: 64 }, dev: 0, ok: true } as unknown as NoteResult; return { ...r, ok: ok(r) }; }) }) as unknown as TakeMetrics;
-  const base = CATALOG.find((x) => thinnable(x.d) && x.d.notes.length >= 16 && x.d.beats >= 8)!.d;
+  const base = CATALOG.find((x) => clickThinnable(x.d) && x.d.notes.length >= 16 && x.d.beats >= 8)!.d;
 
   it('a clean take through the silence of a thinned click credits timing/gap; a full click or a miss in the silence does not', () => {
     for (const k of ['13', '24', 'one', 'gap'] as const) {
-      const d = withThin(base, k);
+      const d = withClick(base, k);
       const silent = inSilence(d, d.startBpm);
       expect(d.notes.some((n) => silent(n.beat)), k).toBe(true);
       expect(innerClockHeld(d, take(d, () => true)), k).toBe(true);

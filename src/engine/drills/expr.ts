@@ -116,7 +116,7 @@ export function materialOf(d: Drill, role?: string): ExprMaterial {
     cell: figureCell(d),
     triplets: hasTripletOnsets(d),
     eighthPairs,
-    thinnable: !d.rubatoOnly && !d.untimed && (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups,
+    thinnable: clickThinnable(d),
     chords: sizes.some((c) => c >= 2) && !sizes.every((c) => c <= 1),
     ownMarks: !!d.spec.dynamics || !!d.goal.dynamics || !!d.goal.articulation || !!d.goal.marks || d.notes.some((n) => n.dynMark || n.hair || n.stac || n.accent || n.sub),
   };
@@ -165,9 +165,40 @@ export function hairpinSpan(level: number): HairpinSpanRow & { maxBars: number; 
 }
 
 /** The click values in ladder order (coach.ts THIN_EVERY earns the next one); jazz order 24 before 13 (coach.ts). */
+/**
+ * THE click axis (VAR Q3, owner-final: click thinning joined the expression table). Its values, the ladder they are
+ * earned in (the coach climbs it per item: coach.ts THIN_EVERY clean takes a level), the transform, and its words — one
+ * place; the coaches only keep the climb.
+ */
 export type ThinClick = 'all' | '13' | '24' | 'one' | 'gap';
 export const CLICK_LADDER: readonly ThinClick[] = ['all', '13', '24', 'one', 'gap'];
+/** Jazz focus: 2 and 4 before 1 and 3. */
 export const CLICK_LADDER_JAZZ: readonly ThinClick[] = ['all', '24', '13', 'one', 'gap'];
+export const clickLadder = (t?: { jazz?: boolean } | null): readonly ThinClick[] => (t?.jazz ? CLICK_LADDER_JAZZ : CLICK_LADDER);
+/** A drill the click can thin on: 4/4 on a constant grid, with no click mode of its own, not free time. */
+export const clickThinnable = (d: Drill): boolean => !d.rubatoOnly && !d.untimed && (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups;
+/** The click axis's transform on the item itself (the climb keeps the item's id; a combination adds its suffix). */
+export function withClick(d: Drill, k: ThinClick): Drill {
+  if (k === 'all') return d;
+  return { ...d, click: k, ...(k === 'gap' ? { gap: [1, 1] as [number, number] } : {}) };
+}
+const CLICK_SAY: Record<ThinClick, T2> = {
+  all: { he: 'הקליק על כל פעמה', en: 'the click on every beat' },
+  '13': { he: 'הקליק רק על 1 ו־3', en: 'the click only on 1 and 3' },
+  '24': { he: 'הקליק רק על 2 ו־4', en: 'the click only on 2 and 4' },
+  one: { he: 'הקליק רק על 1', en: 'the click only on 1' },
+  gap: { he: 'תיבה עם קליק ותיבה בלי', en: 'a bar with the click, a bar without' },
+};
+/** The coach's spoken click line. */
+export const clickSay = (k: ThinClick): T2 => CLICK_SAY[k];
+/** The click as a tempo line's tail says it (WK-03, one short line): "♩83, click on 1 and 3." */
+export const CLICK_SHORT: Record<ThinClick, T2> = {
+  all: { he: 'קליק מלא', en: 'full click' },
+  '13': { he: 'קליק על 1 ו־3', en: 'click on 1 and 3' },
+  '24': { he: 'קליק על 2 ו־4', en: 'click on 2 and 4' },
+  one: { he: 'קליק על 1', en: 'click on 1' },
+  gap: { he: 'תיבה עם קליק, תיבה בלי', en: 'a bar with click, a bar without' },
+};
 
 /** One value row: `open(mat)` = the level it opens at on this material (VAR §2.10), null = the material refuses it.
  *  `built`: the transform writes it and a grader measures it; an unbuilt row is listed with its reason, never offered. */
@@ -572,9 +603,11 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
         spec = { ...spec, swing: true };
         extra = { ...extra, swingRatio: SWING_RATIO[v.value] ?? 2 / 3 };
         break;
-      case 'click':
-        if (v.value !== 'all') extra = { ...extra, click: v.value as Drill['click'], ...(v.value === 'gap' ? { gap: [1, 1] as [number, number] } : {}) };
+      case 'click': {
+        const x = withClick(d, v.value as ThinClick);
+        extra = { ...extra, ...(x.click ? { click: x.click } : {}), ...(x.gap ? { gap: x.gap } : {}) };
         break;
+      }
       default:
         break;
     }

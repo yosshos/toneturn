@@ -10,7 +10,8 @@ vi.mock('../src/engine/drills/stages', async (orig) => {
 });
 
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
-import { coachAfter, coachStart, coachTake, thinnable, type CoachState } from '../src/engine/drills/coach';
+import { clickThinnable } from '../src/engine/drills/expr';
+import { coachAfter, coachStart, coachTake, type CoachState } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
@@ -23,7 +24,7 @@ describe('the key session: a drill that cannot thin keeps the full click', () =>
     const items: Record<string, ItemState> = {};
     const T0 = Date.parse('2026-11-29T10:00:00');
     const fam = keySessionLadder(families('piano'), 4, 'major', 5, items, { instrument: 'piano', now: T0, jazz: true } as never) as FamilyDef;
-    expect(thinnable(stageDrill(fam.levels[0], 0))).toBe(false);
+    expect(clickThinnable(stageDrill(fam.levels[0], 0))).toBe(false);
     let now = T0;
     let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true, jazz: true });
     const lines: string[] = [];
