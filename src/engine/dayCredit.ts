@@ -275,7 +275,8 @@ export const takeSounds = (f: Pick<TakeFact, 'soundingMs' | 'expectedMs'>): bool
 export function addTake(day: DayCreditDay, device: string, f: TakeFact, match: PlanMatch, now: number): DayCreditDay {
   const key = `${device}|${f.sitting}|${factKey(f)}`;
   const cur = day.log[key];
-  const ok = takeSounds(f);
+  // a block known inside the workout is the run's own measure (active time); a take must sound (§2.4)
+  const ok = !!f.block || takeSounds(f);
   const ms = ok ? Math.max(0, f.activeMs) : 0;
   const last = cur ? Date.parse(cur.at) : now;
   const row: CreditRow = {

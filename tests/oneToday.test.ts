@@ -11,7 +11,7 @@ import { cellItemIds, cellKey, fillMinutes, keyMatrix, matrixOrder, matrixSummar
 import { freezePlan, planFamily, thawPlan, todayTechPlan, weekKeyFromMatrix, whyCounts, MAINT_SHARE } from '../src/engine/drills/todayPlan';
 import { COOLDOWN_DAYS, coolingDown, withCeiling } from '../src/engine/drills/itemStatus';
 import { coachAfter, coachStart, coachTake, PLATEAU_TAKES, SESSION_MIN } from '../src/engine/drills/coach';
-import { ASSIGN_MIN, creditBlock, DAY_SHARES, improvMode, LIMITS, rescale, startRun, suggestWorkout, teacherToday, techBlockOf, total, whyOf, withTeacher, type Block } from '../src/engine/workout2';
+import { ASSIGN_MIN, creditBlock, DAY_SHARES, improvMode, LIMITS, rescale, startRun, suggestWorkout, teacherToday, total, whyOf, withTeacher, type Block } from '../src/engine/workout2';
 
 const fams = families('piano');
 const DAY = '2026-11-22';
@@ -243,18 +243,16 @@ describe("the teacher's section (SPEC-PATH-TODAY-PRACTICE §5.1)", () => {
   });
 });
 
-describe('counting from anywhere (§3.4)', () => {
-  it("time on today's technique cells goes to the technique block; the block in progress moves on when used", () => {
+describe('the run\'s writer (§3.4; outside practice goes through the day credit log, tests/dayCredit*.test.ts)', () => {
+  it('time booked on a block; the block in progress moves on when used', () => {
     const bs: Block[] = [{ id: 'path-1', target: { kind: 'path' }, minutes: 4 }, { id: 'keys-1', target: { kind: 'keys' }, minutes: 10 }, { id: 'improv-1', target: { kind: 'improv' }, minutes: 4 }];
     let r = startRun(DAY, bs);
-    expect(techBlockOf(r)!.id).toBe('keys-1');
     r = creditBlock(r, 'keys-1', 4 * 60000);
     expect(r.used['keys-1']).toBe(4 * 60000);
     expect(r.at).toBe(0); // the path block is still in progress
     r = { ...r, at: 1 };
     r = creditBlock(r, 'keys-1', 6 * 60000);
     expect(r.at).toBe(2);
-    expect(techBlockOf(r)).toBeNull();
     expect(creditBlock(r, 'nope', 1000)).toBe(r);
   });
 });
