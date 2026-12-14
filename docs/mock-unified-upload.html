@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: One upload flow (SPEC-UNIFIED-UPLOAD v1)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2600-26FF; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+/* viewer */
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; flex-wrap: wrap; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar .count { font-variant-numeric: tabular-nums; min-width: 52px; text-align: center; }
+.stage { padding: 18px; display: flex; flex-direction: column; align-items: center; }
+.cap { font-size: 13px; color: #4b3d66; margin: 0 0 8px; max-width: 1280px; text-align: center; }
+.diff { font-size: 12.5px; color: #4b3d66; margin: 10px 0 0; max-width: 720px; line-height: 1.45; }
+body.shot .bar, body.shot .cap, body.shot .diff { display: none; }
+body.shot .stage { padding: 0; }
+body.shot .phone, body.shot .desk { padding: 0; border-radius: 0; box-shadow: none; background: none; }
+body.shot .phone .scr, body.shot .desk .scr { border-radius: 0; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2), as in docs/mock-practice-by-subarea.html */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff; --warn: #9a3412; --warn-soft: #fff1e8;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); transform-origin: top center; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi, .ltr { unicode-bidi: isolate; }
+.en { direction: ltr; unicode-bidi: isolate; }
+
+.top { display: flex; align-items: center; gap: 8px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .flip { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.up { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--card); color: var(--c2-acc); font-size: 14px; font-weight: 500; white-space: nowrap; flex: none; box-sizing: border-box; }
+.up.hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 25%, transparent); border-color: var(--c2-acc); }
+.body { padding: 2px 14px 14px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 14px 4px 8px; }
+.c2-tabs { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 2px 0 10px; }
+.c2-tabs span { flex: 1; text-align: center; border-radius: 9px; padding: 8px; font-size: 15px; font-weight: 500; color: var(--ink-dim); }
+.c2-tabs span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.c2-tile { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 8px; min-height: 64px; box-sizing: border-box; }
+.c2-tile .tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.c2-tile b { font-weight: 500; font-size: 15.5px; line-height: 1.3; }
+.c2-tile small { color: var(--ink-dim); font-size: 13px; line-height: 1.35; }
+.c2-g { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--c2-soft); color: var(--c2-acc); }
+.bar5 { display: block; width: 64px; height: 5px; border-radius: 99px; background: var(--c2-soft); overflow: hidden; flex: none; }
+.bar5 i { display: block; height: 100%; background: var(--c2-acc); border-radius: inherit; }
+.nav { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: var(--card); }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 600; }
+.also { font-size: 12.5px; color: var(--ink-dim); margin: 8px 4px 0; }
+
+/* flow */
+.steps { display: flex; gap: 4px; margin: 2px 4px 12px; }
+.steps i { flex: 1; height: 3px; border-radius: 99px; background: var(--line-strong); }
+.steps i.on { background: var(--c2-acc); }
+.h1 { font-size: 22px; font-weight: 500; margin: 2px 4px 4px; }
+.sub { font-size: 13.5px; color: var(--ink-dim); margin: 0 4px 12px; }
+.drop { border: 1.5px dashed var(--line-strong); border-radius: 16px; background: var(--card); padding: 26px 14px; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.drop b { font-weight: 500; font-size: 16px; color: var(--c2-acc); }
+.drop small { color: var(--ink-dim); font-size: 13px; }
+.paste { margin-top: 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 11px 12px; color: var(--ink-dim); font-size: 14px; min-height: 64px; box-sizing: border-box; }
+.legal { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ink-soft); margin: 12px 4px 0; line-height: 1.4; }
+.legal svg { flex: none; color: var(--ink-dim); margin-top: 1px; }
+.file { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; margin: 0 0 12px; font-size: 13.5px; }
+.file .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.scr[dir='rtl'] .file .nm { text-align: right; }
+.file small { color: var(--ink-dim); flex: none; }
+.kinds { display: flex; flex-direction: column; gap: 8px; }
+.kind { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; box-sizing: border-box; min-height: 62px; }
+.kind .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kind b { font-weight: 500; font-size: 15.5px; line-height: 1.3; }
+.kind small { color: var(--ink-dim); font-size: 13px; line-height: 1.35; }
+.kind .why { color: var(--c2-acc); font-weight: 500; }
+.kind .rad { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--line-strong); flex: none; box-sizing: border-box; }
+.kind.sel { border-color: var(--c2-acc); box-shadow: inset 0 0 0 1px var(--c2-acc); }
+.kind.sel .rad { border: 6px solid var(--c2-acc); }
+.kind.off { background: var(--bg); border-style: dashed; border-color: var(--line-strong); }
+.kind.off b, .kind.off .c2-g { opacity: .55; }
+.kind.off .c2-g { background: #f1edf6; color: var(--ink-dim); }
+.kind.off .rad { opacity: .4; }
+.tag { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 7px; white-space: nowrap; border: 1px solid currentColor; color: var(--c2-acc); margin-inline-start: 6px; vertical-align: 1px; }
+.legend { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft); margin: 10px 4px 0; }
+.legend div { display: flex; align-items: center; gap: 7px; }
+.legend .sw { width: 16px; height: 12px; border-radius: 4px; flex: none; box-sizing: border-box; }
+.legend .sw.off { border: 1px dashed var(--line-strong); background: var(--bg); }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 16.5px; font-weight: 500; padding: 13px; margin-top: auto; }
+.btn.ghost { background: var(--card); color: var(--c2-acc); border: 1px solid var(--line-strong); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 10px; }
+.card h3 { margin: 0 0 2px; font-size: 17px; font-weight: 500; }
+.card .meta { color: var(--ink-dim); font-size: 13px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.facts div { background: var(--bg); border-radius: 10px; padding: 7px 8px; font-size: 12px; color: var(--ink-dim); }
+.facts b { display: block; color: var(--ink); font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.chords { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; margin-top: 10px; direction: ltr; }
+.chords span { padding: 9px 6px; font-size: 15px; font-weight: 500; border-inline-start: 1px solid var(--line); text-align: start; }
+.chords span:first-child { border-inline-start: 0; }
+.chords span em { display: block; font-style: normal; font-size: 10.5px; color: var(--ink-dim); font-weight: 400; }
+.mel { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--ink-dim); }
+.lvl { display: flex; gap: 10px; align-items: flex-start; background: var(--c2-soft); border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; }
+.lvl b { font-weight: 600; font-size: 14.5px; }
+.lvl small { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
+.lvl svg { color: var(--c2-acc); flex: none; margin-top: 1px; }
+.rowf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rowf:last-child { border-bottom: 0; }
+.rowf span:first-child { color: var(--ink-soft); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 13.5px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--card); color: var(--ink-soft); white-space: nowrap; }
+.chip.on { background: var(--c2-acc); border-color: var(--c2-acc); color: #fff; }
+.staff { height: 74px; border-radius: 10px; background: repeating-linear-gradient(to bottom, transparent 0 13px, var(--line-strong) 13px 14px); background-size: 100% 70px; background-position: 0 6px; background-repeat: no-repeat; position: relative; margin-top: 8px; }
+.staff .bl { position: absolute; top: 18px; bottom: 6px; width: 1px; background: var(--line-strong); }
+.staff .hint { position: absolute; inset: auto 8px 2px auto; font-size: 11px; color: var(--ink-dim); }
+.scr[dir='rtl'] .staff .hint { inset: auto auto 2px 8px; }
+.add2 { font-size: 13px; color: var(--ink-soft); margin: 0 4px 10px; }
+.add2 a { color: var(--c2-acc); font-weight: 500; text-decoration: none; margin-inline-start: 4px; }
+.err { background: var(--warn-soft); border: 1px solid #fed7aa; border-radius: 14px; padding: 12px; margin: 0 0 10px; }
+.err b { color: var(--warn); font-weight: 600; font-size: 15px; display: block; margin-bottom: 4px; }
+.err p { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.45; }
+.link { color: var(--c2-acc); font-weight: 500; font-size: 14px; margin: 2px 4px 0; }
+.wave { height: 44px; margin-top: 10px; border-radius: 8px; background: repeating-linear-gradient(90deg, var(--c2-soft) 0 3px, transparent 3px 6px); }
+
+/* desktop */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 26px; box-sizing: border-box; overflow: hidden; position: relative; }
+.dhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.dhead h1 { margin: 0; font-size: 24px; font-weight: 500; flex: 1; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.dim { position: absolute; inset: 0; background: rgba(30,16,51,.32); }
+.modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 560px; height: 700px; background: var(--bg); border-radius: 18px; box-shadow: 0 20px 50px rgba(30,16,51,.3); display: flex; flex-direction: column; overflow: hidden; }
+.modal .body { padding: 2px 22px 20px; }
+.modal .top { padding: 16px 22px 8px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>One upload flow</b><span>SPEC-UNIFIED-UPLOAD v1</span><span class="sp"></span>
+  <button data-lang="en">English</button><button data-lang="he">עברית</button>
+  <button data-w="390">390</button><button data-w="1280">1280</button>
+  <button id="prev" aria-label="Back">Back</button><span class="count" id="count"></span><button id="next" aria-label="Next">Next</button>
+  <button id="fs">Full screen</button>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+const q = new URLSearchParams(location.search);
+let LANG = q.get('lang') === 'he' ? 'he' : 'en';
+let W = q.get('w') === '1280' ? 1280 : 390;
+let I = Math.max(0, (+q.get('s') || 1) - 1);
+if (q.get('shot')) document.body.classList.add('shot');
+const T = (en, he) => (LANG === 'he' ? he : en);
+const B = (s) => `<bdi class="en">${s}</bdi>`;
+
+const P = {
+  back: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  piece: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  standard: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h3M8 13h8M8 17h5"/>',
+  encore: '<path d="M4 15c3-6 5-6 8 0s5 6 8 0"/><path d="M4 9h4"/>',
+  mysong: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  today: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', practice: '<path d="M5 19V9M10 19V5M15 19v-7M20 19v-11"/>',
+  progress: '<path d="M4 18l5-6 4 3 7-9"/>', community: '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c1-3 3.5-4.5 6-4.5s5 1.5 6 4.5M15 15.5c2.5 0 4.5 1.2 5.5 3.5"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', rep: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 4v13"/>',
+  drills: '<path d="M4 12h16M12 4v16"/>', games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/>',
+};
+const svg = (k, s = 20, cls = '') => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const flowTop = (title, close) => `<div class="top"><div class="ib">${close ? svg('close', 18) : svg('back', 18, 'flip')}</div><div class="ttl"><h2>${title}</h2></div></div>`;
+const fileRow = (name, meta) => `<div class="file">${svg('file', 18)}<span class="nm">${name}</span><small>${B(meta)}</small></div>`;
+
+// ── screens: each returns the flow body; the entry returns a whole screen
+function repList(desk) {
+  const rows = [
+    ['piece', 'Minuet in G major, BWV Anh. 114', T('Petzold · learning, bars ', 'פצולד · בלמידה, תיבות ') + B('1–16'), 60],
+    ['piece', 'Clair de lune, L. 75 No. 3', T('Debussy · bars ', 'דביסי · תיבות ') + B('1–26'), 30],
+    ['standard', 'Sweet Georgia Brown', T('Standard · comping and head', 'סטנדרט · ליווי ומנגינה'), 45],
+    ['mysong', 'Rehearsal take 3', T('My song · on this device', 'השיר שלי · במכשיר הזה'), 20],
+  ];
+  return rows.map(([g, t, s, p]) => `<div class="c2-tile"><span class="c2-g">${svg(g, 22)}</span><span class="tx"><b>${B(t)}</b><small>${s}</small></span><span class="bar5"><i style="width:${p}%"></i></span></div>`).join('');
+}
+function entry() {
+  return `<div class="top"><div class="ttl"><h2>${T('Repertoire', 'רפרטואר')}</h2><small>${T('Piano', 'פסנתר')}</small></div><span class="up hl">${svg('upload', 18)}${T('Upload', 'להעלות')}</span></div>
+  <div class="body"><div class="c2-tabs"><span>${T('Jazz', 'ג׳אז')}</span><span class="on">${T('Classical', 'קלאסי')}</span></div>
+  <div class="c2-gt">${T('Your pieces', 'היצירות שלך')}</div>${repList()}
+  <p class="also">${T('The same Upload button sits on Pieces, My song, Charts, Encore and the teacher’s assign form. It always opens this flow.', 'אותו כפתור להעלות נמצא ביצירות, בשיר שלי, במהלכים, בהדרן ובטופס המשימה של המורה. הוא תמיד פותח את התהליך הזה.')}</p></div>
+  <div class="nav">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['community', 'Community', 'קהילה'], ['me', 'Me', 'אני']].map(([k, e, h], i) => `<div class="${i === 1 ? 'on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+}
+function pick() {
+  return `${flowTop(T('Upload', 'העלאה'), true)}<div class="body">${steps(1)}
+  <div class="drop">${svg('upload', 28)}<b>${T('Choose a file', 'לבחור קובץ')}</b><small>${B('MusicXML')} · ${B('MIDI')} · ${T('lead sheet', 'דף אקורדים')} · ${T('recording', 'הקלטה')}</small></div>
+  <div class="paste">${T('Or paste an', 'או להדביק קישור')} ${B('iReal Pro')} ${T('link or chords', 'או אקורדים')}</div>
+  <div class="legal">${svg('lock', 16)}<span>${T('Your files stay private to your account. Recordings stay on this device.', 'הקבצים שלכם פרטיים לחשבון שלכם. הקלטות נשארות במכשיר.')}</span></div>
+  <p class="link">${T('Have a PDF or a photo? How to turn it into MusicXML', `יש לכם ${B('PDF')} או צילום? כך הופכים אותו ל־${B('MusicXML')}`)}</p></div>`;
+}
+const KIND = {
+  piece: [T('Classical piece', 'יצירה קלאסית'), T('Every note written out', 'כל הצלילים כתובים')],
+  standard: [T('Standard (lead sheet)', 'סטנדרט (דף אקורדים)'), T('Melody and chord symbols', 'מנגינה וסימני אקורדים')],
+  encore: [T('Encore phrase', 'משפט להדרן'), T('A short phrase for all 12 keys', 'משפט קצר לכל 12 הטונליות')],
+  mysong: [T('My song (recording)', 'השיר שלי (הקלטה)'), T('Play along with your recording', 'לנגן עם ההקלטה שלכם')],
+};
+function kindRow(k, st, line) {
+  const [t, s] = KIND[k];
+  const tag = st === 'sel' ? `<span class="tag">${T('Suggested', 'מוצע')}</span>` : '';
+  const sub = st === 'sel' ? `<small class="why">${line}</small>` : `<small>${st === 'off' ? line : s}</small>`;
+  return `<div class="kind ${st}"><span class="c2-g">${svg(k, 22)}</span><span class="tx"><b>${t}${tag}</b>${sub}</span><span class="rad"></span></div>`;
+}
+const legend = () => `<div class="legend"><div><span class="tag" style="margin:0">${T('Suggested', 'מוצע')}</span><span>${T('what the file looks like', 'מה שהקובץ נראה')}</span></div><div><span class="sw off"></span><span>${T('greyed out: this file can’t be used that way', 'באפור: אי אפשר להשתמש בקובץ כך')}</span></div></div>`;
+function kindPiece() {
+  return `${flowTop(T('What is it?', 'מה זה?'))}<div class="body">${steps(2)}${fileRow('Minuet in G major, BWV Anh. 114.musicxml', '42 KB')}
+  <div class="kinds">${kindRow('piece', 'sel', T('Written notes, no chord symbols', 'צלילים כתובים, בלי סימני אקורדים'))}${kindRow('standard', 'off', T('No chord symbols in this file', 'אין בקובץ סימני אקורדים'))}${kindRow('encore', '', '')}${kindRow('mysong', 'off', T('Only for recordings', 'רק להקלטות'))}</div>
+  ${legend()}<div class="btn">${T('Continue', 'המשך')}</div></div>`;
+}
+function kindStandard() {
+  return `${flowTop(T('What is it?', 'מה זה?'))}<div class="body">${steps(2)}${fileRow('Sweet Georgia Brown (lead sheet).mxl', '18 KB')}
+  <div class="kinds">${kindRow('standard', 'sel', T('32 chord symbols and a melody', '32 סימני אקורדים ומנגינה'))}${kindRow('piece', '', '')}${kindRow('encore', '', '')}${kindRow('mysong', 'off', T('Only for recordings', 'רק להקלטות'))}</div>
+  ${legend()}<div class="btn">${T('Continue', 'המשך')}</div></div>`;
+}
+function confStandard() {
+  const ch = [['D7', '1'], ['D7', '2'], ['D7', '3'], ['D7', '4']].map(([c, n]) => `<span>${c}<em>${n}</em></span>`).join('');
+  const ch2 = [['G7', '5'], ['G7', '6'], ['G7', '7'], ['G7', '8']].map(([c, n]) => `<span>${c}<em>${n}</em></span>`).join('');
+  return `${flowTop(T('Standard', 'סטנדרט'))}<div class="body">${steps(3)}
+  <div class="card"><h3>${B('Sweet Georgia Brown')}</h3><div class="meta">${['Ben Bernie', 'Maceo Pinkard', 'Kenneth Casey'].map(B).join(', ')} · ${B('1925')}</div>
+  <div class="facts"><div>${T('Key', 'טונליות')}<b>${B('F')}</b></div><div>${T('Meter', 'משקל')}<b>${B('4/4')}</b></div><div>${T('Bars', 'תיבות')}<b>${B('32')}</b></div></div>
+  <div class="chords">${ch}</div><div class="chords" style="margin-top:4px">${ch2}</div>
+  <div class="mel">${svg('piece', 16)}<span>${T('Melody', 'מנגינה')} · ${B('212')} ${T('notes, read with the chords', 'צלילים, נקראו יחד עם האקורדים')}</span></div></div>
+  <div class="lvl">${svg('info', 18)}<span><b>${T('Level shows after you play it', 'הרמה תופיע אחרי שתנגנו')}</b><small>${T('Practised as comping, the head and improvising. Counts toward Comping and Harmony from the first take.', 'מתרגלים ליווי, מנגינה ואלתור. נספר לליווי ולהרמוניה מהניסיון הראשון.')}</small></span></div>
+  <p class="add2">${T('2 chords simplified', '2 אקורדים פושטו')} <a>${T('Why?', 'למה?')}</a></p>
+  <div class="btn">${T('Add', 'להוסיף')}</div></div>`;
+}
+function confPiece() {
+  const bl = [20, 40, 60, 80].map((x) => `<span class="bl" style="left:${x}%"></span>`).join('');
+  return `${flowTop(T('Classical piece', 'יצירה קלאסית'))}<div class="body">${steps(3)}
+  <div class="card"><h3>${B('Minuet in G major, BWV Anh. 114')}</h3><div class="meta">${B('Christian Petzold')} · ${T('2 staves', '2 חמשות')} · ${B('32')} ${T('bars', 'תיבות')}</div>
+  <div class="staff">${bl}<span class="hint">${T('preview in our engraving', 'תצוגה בכתב התווים שלנו')}</span></div>
+  <div class="rowf"><span>${T('Practise', 'לתרגל')}</span><span class="chips"><span class="chip on">${T('Whole piece', 'כל היצירה')}</span><span class="chip">${T('Bars', 'תיבות')} ${B('1–16')}</span></span></div>
+  <div class="rowf"><span>${T('Target tempo', 'טמפו יעד')}</span><b>${B('♩ = 100')}</b></div>
+  <div class="rowf"><span>${T('Chunk', 'קטע')}</span><span class="chips"><span class="chip">2</span><span class="chip on">4</span><span class="chip">8</span></span></div></div>
+  <div class="lvl">${svg('info', 18)}<span><b>${T('≈ Level 2 (estimated)', 'רמה 2 בערך (הערכה)')}</b><small>${T('Hands moving independently · Reading: key, accidentals, ledger lines, rhythm', 'ידיים שזזות בנפרד · קריאה: סימני היתק, נוספים, קווי עזר, קצב')}</small></span></div>
+  <div class="btn">${T('Add', 'להוסיף')}</div></div>`;
+}
+function confEncore() {
+  return `${flowTop(T('Encore phrase', 'משפט להדרן'))}<div class="body">${steps(3)}
+  <div class="card"><h3>${B('turnaround-lick')}</h3><div class="meta">${B('MIDI')} · ${B('6')} ${T('bars', 'תיבות')} · ${T('key', 'טונליות')} ${B('F')}</div>
+  <div class="staff"><span class="bl" style="left:33%"></span><span class="bl" style="left:66%"></span><span class="hint">${T('bars 1–4 chosen', 'נבחרו תיבות 1–4')}</span></div>
+  <div class="rowf"><span>${T('Bars', 'תיבות')}</span><span class="chips"><span class="chip on">${B('1–4')}</span><span class="chip">${B('3–6')}</span><span class="chip">${T('Choose', 'לבחור')}</span></span></div>
+  <div class="rowf"><span>${T('Meter', 'משקל')}</span><b>${B('4/4')}</b></div></div>
+  <div class="lvl">${svg('info', 18)}<span><b>${T('Practised in all 12 keys', 'מתרגלים בכל 12 הטונליות')}</b><small>${T('Kept private: an uploaded phrase is not shared or gifted.', 'נשאר פרטי: משפט שהועלה לא משותף ולא נשלח כמתנה.')}</small></span></div>
+  <div class="btn">${T('Add', 'להוסיף')}</div></div>`;
+}
+function confSong() {
+  return `${flowTop(T('My song', 'השיר שלי'))}<div class="body">${steps(3)}
+  <div class="card"><h3>${B('Rehearsal take 3')}</h3><div class="meta">${B('M4A')} · ${B('3:42')}</div><div class="wave"></div>
+  <div class="rowf"><span>${T('Name', 'שם')}</span><b>${B('Rehearsal take 3')}</b></div></div>
+  <div class="lvl">${svg('lock', 18)}<span><b>${T('Stays on this device', 'נשאר במכשיר הזה')}</b><small>${T('The app listens to it here and finds the sections. It is never uploaded.', 'האפליקציה מקשיבה לו כאן ומוצאת את החלקים. הוא אף פעם לא מועלה.')}</small></span></div>
+  <div class="btn">${T('Add', 'להוסיף')}</div></div>`;
+}
+function error() {
+  return `${flowTop(T('Upload', 'העלאה'))}<div class="body">${steps(1)}${fileRow('Nocturne in E-flat major, Op. 9 No. 2.pdf', '2.4 MB')}
+  <div class="err"><b>${T('This PDF can’t be read', `אי אפשר לקרוא את ה־${B('PDF')} הזה`)}</b><p>${T('A PDF is a picture of the notes. Export MusicXML from the app that made it, or scan it with an app that reads notes.', `קובץ ${B('PDF')} הוא תמונה של התווים. ייצאו ${B('MusicXML')} מהתוכנה שיצרה אותו, או סרקו באפליקציה שקוראת תווים.`)}</p></div>
+  <p class="link">${T('How to do it', 'איך עושים את זה')}</p>
+  <div class="btn" style="margin-top:auto">${T('Choose another file', 'לבחור קובץ אחר')}</div></div>`;
+}
+
+const SCREENS = [
+  [T('1 · Entry: one Upload button (Repertoire shown)', '1 · כניסה: כפתור להעלות אחד (במסך רפרטואר)'), entry, true],
+  [T('2 · Pick: a file, or paste an iReal Pro link or chords', '2 · בחירה: קובץ, או הדבקת קישור iReal Pro או אקורדים'), pick],
+  [T('3 · What is it? A notes-only score: classical piece suggested', '3 · מה זה? תווים בלי אקורדים: מוצעת יצירה קלאסית'), kindPiece],
+  [T('4 · What is it? Chord symbols found: standard suggested', '4 · מה זה? נמצאו סימני אקורדים: מוצע סטנדרט'), kindStandard],
+  [T('5 · Confirm: standard, chords read with the melody', '5 · אישור: סטנדרט, האקורדים נקראו עם המנגינה'), confStandard],
+  [T('6 · Confirm: classical piece, estimated level', '6 · אישור: יצירה קלאסית, רמה משוערת'), confPiece],
+  [T('7 · Confirm: Encore phrase, up to 8 bars', '7 · אישור: משפט להדרן, עד 8 תיבות'), confEncore],
+  [T('8 · Confirm: my song, stays on the device', '8 · אישור: השיר שלי, נשאר במכשיר'), confSong],
+  [T('9 · Error: a PDF, with the next step', '9 · שגיאה: PDF, עם הצעד הבא'), error],
+];
+const DIFF = T('Differences from approved mockups: none in tokens or components (c2 tiles, tabs, chips, one purple primary per screen, Paper-style line icons). New: the 3-segment step bar, the dashed greyed row for a kind that does not fit (with its legend), and the warm error card. Chord names and the tune are shown for layout only; the standard is a 1925 US public-domain song.', 'הבדלים מהמוקאפים המאושרים: אין בצבעים וברכיבים (אריחי c2, לשוניות, צ׳יפים, כפתור סגול אחד במסך, אייקוני קו). חדש: פס שלבים בשלושה חלקים, שורה מקווקוות באפור לסוג שלא מתאים (עם מקרא), וכרטיס שגיאה חם. שמות האקורדים והשיר מוצגים לפריסה בלבד; הסטנדרט הוא שיר אמריקאי משנת 1925 בנחלת הכלל.');
+
+function deskSide() {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['rep', 'Repertoire', 'רפרטואר'], ['progress', 'Progress', 'התקדמות'], ['community', 'Community', 'קהילה'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand">The 7th Sense</div>${it.map(([k, e, h]) => `<div class="it${k === 'rep' ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+}
+function deskMain(modal) {
+  const list = `<div class="dhead"><h1>${T('Repertoire', 'רפרטואר')}</h1><span class="up${modal ? '' : ' hl'}">${svg('upload', 18)}${T('Upload', 'להעלות')}</span></div><div class="c2-tabs" style="max-width:360px"><span>${T('Jazz', 'ג׳אז')}</span><span class="on">${T('Classical', 'קלאסי')}</span></div><div class="grid2">${repList(true)}</div>`;
+  return `<div class="main">${list}${modal ? `<div class="dim"></div><div class="modal">${modal}</div>` : ''}</div>`;
+}
+function render() {
+  document.documentElement.lang = LANG;
+  const [cap, fn, isEntry] = SCREENS[I];
+  const dir = LANG === 'he' ? 'rtl' : 'ltr';
+  const scr = (inner) => `<div class="scr" dir="${dir}" lang="${LANG}">${inner}</div>`;
+  const frame = W === 390 ? `<div class="phone">${scr(fn())}</div>` : `<div class="desk" id="desk">${scr(deskSide() + deskMain(isEntry ? '' : fn()))}</div>`;
+  document.getElementById('stage').innerHTML = `<p class="cap" dir="${dir}">${cap}</p>${frame}<p class="diff" dir="${dir}">${DIFF}</p>`;
+  document.getElementById('count').textContent = `${I + 1} / ${SCREENS.length}`;
+  document.querySelectorAll('[data-lang]').forEach((b) => b.classList.toggle('on', b.dataset.lang === LANG));
+  document.querySelectorAll('[data-w]').forEach((b) => b.classList.toggle('on', +b.dataset.w === W));
+  const d = document.getElementById('desk');
+  if (d && !document.body.classList.contains('shot')) { const s = Math.min(1, (innerWidth - 40) / 1292); d.style.transform = `scale(${s})`; d.style.marginBottom = `${-(812 * (1 - s))}px`; }
+  const u = new URL(location.href); u.searchParams.set('lang', LANG); u.searchParams.set('w', W); u.searchParams.set('s', I + 1); history.replaceState(null, '', u);
+}
+const go = (d) => { I = (I + d + SCREENS.length) % SCREENS.length; render(); };
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+document.getElementById('fs').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+document.querySelectorAll('[data-lang]').forEach((b) => (b.onclick = () => { LANG = b.dataset.lang; render(); }));
+document.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { W = +b.dataset.w; render(); }));
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(LANG === 'he' ? -1 : 1); if (e.key === 'ArrowLeft') go(LANG === 'he' ? 1 : -1); });
+addEventListener('resize', render);
+render();
+</script>
+</body>
+</html>
