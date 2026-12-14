@@ -16,7 +16,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
-import { keySessionLadder, STRETCH_RUN, subDrill } from '../src/engine/drills/stages';
+import { keySessionLadder, MAELZEL, STRETCH_RUN, subDrill } from '../src/engine/drills/stages';
 import { CLICK_PHRASE, clickLine, isRaise, THIN_TAKES } from '../src/engine/drills/keyCoach';
 import { coachPhraseList, PHRASES } from '../src/engine/drills/coachPhrases';
 import { voiceKey } from '../src/speech/voice/manifest';
@@ -199,7 +199,10 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
         const own = rows.slice(0, i0).filter((r) => r.item === item);
         const climb = own.slice(-STRETCH_RUN);
         expect(climb.every((r) => r.take.stretch), `#${thin[0].n}`).toBe(true);
-        for (let k = 1; k < climb.length; k++) expect(climb[k].nps).toBeGreaterThan(climb[k - 1].nps);
+        // (each a step faster — up to the metronome's top mark: an improvisation stage, which has no target ceiling, can
+        // reach ♩208 in its stretch, build item 6's closer)
+        const top = MAELZEL[MAELZEL.length - 1];
+        for (let k = 1; k < climb.length; k++) if ((climb[k - 1].take.play?.bpm ?? climb[k - 1].take.bpm) < top) expect(climb[k].nps).toBeGreaterThan(climb[k - 1].nps);
         const goal = own[own.length - STRETCH_RUN - 1];
         expect(goal.take.stretch).toBeFalsy();
         expect(goal.nps).toBeCloseTo(thin[0].nps, 6);

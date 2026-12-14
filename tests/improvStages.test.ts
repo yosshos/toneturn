@@ -13,7 +13,7 @@ import { stageStepId } from '../src/engine/improv/stageLadder';
 import { areaBar } from '../src/engine/practice/levelBar';
 import { requiredKeys, stepInfo } from '../src/engine/practice/keyState';
 import { families } from '../src/engine/drills/plan';
-import { openKeyRungs, STAGE_KEY_RUNGS } from '../src/engine/drills/keyIndex';
+import { openKeyRungs } from '../src/engine/drills/keyIndex';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import type { SubGates } from '../src/engine/practice/subGate';
 import { STAGE_PLACEMENT } from '../src/engine/improv/stageLadder';
@@ -347,24 +347,18 @@ describe('sub-area credit and the key session', () => {
     const lines = after.segs.find((s) => s.id === 'lines')!;
     expect(lines.cells.filter((c) => c.mark === 'ready').length).toBe(passes.length);
   });
-  it('key session: with the stage rungs on, the frontier stage opens in the key at the Lines gate, one at a time', () => {
+  it('key session: the frontier stage opens in the key at the Lines gate, one at a time (no flag: build item 6)', () => {
     const P = families('piano');
     const gates = Object.fromEntries(SUB_AREAS.map((s) => [s.id, 2])) as SubGates;
-    STAGE_KEY_RUNGS.on = true;
-    try {
-      const maj = openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.filter((b) => b.rung.fam === 'k-istage');
-      expect(maj.length).toBe(1);
-      expect(maj[0].rung.id).toBe(stageStepId(0));
-      expect(maj[0].lvl.specs.every((sp) => !(sp as { minor?: boolean }).minor)).toBe(true);
-      // a minor row plays only stages that run in minor, as their minor twins
-      const g5 = Object.fromEntries(SUB_AREAS.map((s) => [s.id, 5])) as SubGates;
-      const mi = openKeyRungs(P, 9, 'minor', 5, { instrument: 'piano', gates: g5 }).built.filter((b) => b.rung.fam === 'k-istage');
-      expect(mi.length).toBe(1);
-      expect(mi[0].lvl.specs.every((sp) => (sp as { minor?: boolean }).minor)).toBe(true);
-    } finally {
-      STAGE_KEY_RUNGS.on = false;
-    }
-    expect(openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.some((b) => b.rung.fam === 'k-istage')).toBe(false);
+    const maj = openKeyRungs(P, 0, 'major', 2, { instrument: 'piano', gates }).built.filter((b) => b.rung.fam === 'k-istage');
+    expect(maj.length).toBe(1);
+    expect(maj[0].rung.id).toBe(stageStepId(0));
+    expect(maj[0].lvl.specs.every((sp) => !(sp as { minor?: boolean }).minor)).toBe(true);
+    // a minor row plays only stages that run in minor, as their minor twins
+    const g5 = Object.fromEntries(SUB_AREAS.map((s) => [s.id, 5])) as SubGates;
+    const mi = openKeyRungs(P, 9, 'minor', 5, { instrument: 'piano', gates: g5 }).built.filter((b) => b.rung.fam === 'k-istage');
+    expect(mi.length).toBe(1);
+    expect(mi[0].lvl.specs.every((sp) => (sp as { minor?: boolean }).minor)).toBe(true);
   });
 });
 

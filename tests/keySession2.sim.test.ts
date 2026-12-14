@@ -541,6 +541,9 @@ describe('SPEC-CLIMB-SYNC: the graded step and the challenge take (owner 2026-11
     const missed = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.chal && r.grade === 'miss');
     expect(missed.length).toBeGreaterThan(0);
     for (const { r, i } of missed) {
+      // (a missed challenge whose take also ends the visit — the fresh item / the closer / the closing is due — moves on:
+      // there is no tempo before to go back to; build item 6's closer moved the fresh item's start a few minutes earlier)
+      if (/^.*Next exercise\./.test(r.said) && rows[i + 1]?.visit !== r.visit) continue;
       expect(r.said).toMatch(/Back to the tempo before/);
       const next = rows[i + 1];
       if (next && next.ckey === r.ckey && !next.closing) {

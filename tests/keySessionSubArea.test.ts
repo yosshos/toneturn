@@ -111,7 +111,9 @@ describe('the round capacity (§10.2): every key-based sub-area within the round
     for (const minutes of [15, 20, 30])
       it(`L${tier}, ${minutes} min`, () => {
         const W = roundWindow(minutes);
-        const runs = walk({ tier, gates: gatesAll(tier), minutes, sessions: 2 * W + 2 });
+        // (the horizon fits the bounds asserted below: a first round of up to ROUND_MAX_SESSIONS, then one of W, then a
+        // third start — build item 6 put Improvisation · lines in the round, the closer serving it from 20 minutes)
+        const runs = walk({ tier, gates: gatesAll(tier), minutes, sessions: Math.max(2 * W + 2, ROUND_MAX_SESSIONS + W + 1) });
         const open = runs[0].round.open;
         expect(open, 'melody with chords is owed by the round').toContain('melodychords');
         if (tier <= 2) expect(open, 'the arpeggios each hand (L0–L2) are owed by the round').toContain('arpeggios');

@@ -32,6 +32,7 @@ import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
 import { KEY_ROUND_BONUS, roundQuota, roundWindow } from '../practice/keyRound';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
+import { CLOSER_MIN_MINUTES, closerMs } from '../improv/closer';
 import { spiralAcquire, spiralDone, spiralLeave, spiralStart, spiralTake, VISIT_TAKES, type SlotOk, type Spiral, type SpiralMove } from './spiral';
 
 /**
@@ -401,6 +402,26 @@ const gridBelow = (bpm: number) => {
   return xs.length ? xs[xs.length - 1] : Math.max(20, Math.floor(bpm - 1));
 };
 const closingVisitOf = (fam: FamilyDef) => fam.levels.find((l) => !!l.stage?.closing)?.stage!.visit ?? -1;
+/** Build item 6 (AUDIT-IMPROV-FINAL §5, SPEC-PRACTICE-BY-SUBAREA §3.6): is visit v one of the ladder's closers? */
+const isCloserV = (fam: FamilyDef, v: number): boolean => !!fam.levels[visitSteps(fam, v)[0]]?.stage?.closer;
+/** The closer is on: a session of CLOSER_MIN_MINUTES or more whose ladder has one (under it lines is an ordinary slot). */
+const closerOn = (fam: FamilyDef, c: CoachState): boolean => minutesOf(c) >= CLOSER_MIN_MINUTES && fam.levels.some((l) => !!l.stage?.closer);
+/**
+ * The session's closer visit (-1 when off): the lick bridge when the visits `ids` (the set, the visits played) hold a
+ * vocabulary slot, else the plain closer (the given or unseen stage). Always last before the closing; never a lead.
+ */
+function closerVisitFor(fam: FamilyDef, c: CoachState, ids: readonly (string | number)[]): number {
+  if (!closerOn(fam, c)) return -1;
+  const cl = fam.levels.filter((l) => !!l.stage?.closer);
+  const lick = cl.find((l) => l.stage!.closer === 'lick');
+  const plain = cl.find((l) => l.stage!.closer !== 'lick');
+  const vocab = ids.some((id) => {
+    const l = fam.levels[visitSteps(fam, Number(id))[0]];
+    return !!l?.stage && !l.stage.closer && l.stage.area === 'vocabulary';
+  });
+  return ((vocab && lick) || plain)?.stage?.visit ?? -1;
+}
+const closerVisitOf = (fam: FamilyDef, c: CoachState): number => closerVisitFor(fam, c, [...(c.ks?.spiral?.set ?? []), ...(c.ks?.visited ?? [])]);
 /** The 10 % rule's exercise: kind and hands (a rotating rung's items too: none jumps more than 10 % over the last take). */
 const capKeyOf = (d: Drill, _s: StageInfo) => comfortKey(d);
 const scaleLevel = (fam: FamilyDef, code: string) => fam.levels.find((l) => l.stage?.rung === 'scale' && l.stage.code === code && !l.stage.closing);
@@ -798,7 +819,7 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
   const gated = harmGated(fam, c, items);
   return (id) => {
     const v = Number(id);
-    if (v === closingV || ks.finished.includes(v) || (gated && isHarm(fam, v))) return false;
+    if (v === closingV || ks.finished.includes(v) || (gated && isHarm(fam, v)) || isCloserV(fam, v)) return false;
     // the session's element cap: a new element only while fewer than the cap were played
     // (SPEC-KEY-SESSION-2 B1: once every element played is finished or done in the spiral, the session fills its length
     // with the next one)
@@ -817,7 +838,7 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
 function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>): Spiral {
   const closingV = closingVisitOf(fam);
   const fv = freshVisitOf(fam);
-  const ids = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && v !== fv && visitSteps(fam, v).length).map(String);
+  const ids = [...Array(visits(fam)).keys()].filter((v) => v !== closingV && v !== fv && visitSteps(fam, v).length && !isCloserV(fam, v)).map(String);
   const known = (id: string) => {
     const idx = visitSteps(fam, Number(id));
     return rungKinds(fam, inf(fam.levels[idx[0]]).rung).some((k) => kindPlayed(items, k));
@@ -935,10 +956,12 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return { area: s.what === 'thirds' || s.what === 'triads' || s.what === 'sevenths' ? undefined : s.area, due: !!s.roundDue };
   };
   // B3b (§3.5): the fresh item is no candidate — the coach plays it once, before the closing (freshVisitOf)
-  const freshV = info.filter((x) => !!inf(fam.levels[visitSteps(fam, x.v)[0]]).fresh);
+  const freshV = info.filter((x) => !!inf(fam.levels[visitSteps(fam, x.v)[0]]).fresh || isCloserV(fam, x.v));
+  // build item 6 (§3.6 "no double lines"): with the closer on, lines is not a slot of the same session
+  const noLines = closerOn(fam, c);
   const cands: SelectCand[] = info.filter((x) => !freshV.includes(x)).map((x) => {
     const a = areaOf(x.v);
-    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(a.due ? { bonus: KEY_ROUND_BONUS, cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(a.due ? { bonus: KEY_ROUND_BONUS, cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
   });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
@@ -974,7 +997,9 @@ function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands
     const s = inf(fam.levels[visitSteps(fam, Number(id))[0]]);
     return s.roundDue && s.area && round.due.includes(s.area) ? s.area : undefined;
   };
-  const covered = new Set(set.map(owedOf).filter((a): a is string => !!a));
+  // (build item 6: the closer is the session's visit of its sub-area — §3.4 "the closer as the lines visit")
+  const cv = closerVisitFor(fam, c, set);
+  const covered = new Set([...set, ...(cv >= 0 ? [String(cv)] : [])].map(owedOf).filter((a): a is string => !!a));
   let n = q - covered.size;
   if (n <= 0) return [];
   const out: string[] = [];
@@ -1222,7 +1247,7 @@ export interface KsPlanRow {
   v: number;
   /** warm: the scale only warms up; set: the session's rotation; short: a key round's short visit; fresh: the fresh
    *  item (reading / play back / transposition in the key); closing: the scale again, at the end. */
-  kind: 'warm' | 'set' | 'short' | 'fresh' | 'closing';
+  kind: 'warm' | 'set' | 'short' | 'fresh' | 'closer' | 'closing';
   /** The rung's name (the scale, a harmonised rung, the exercise level). */
   title: T2;
   /** The visit's sub-area (stage.area). */
@@ -1260,13 +1285,15 @@ export function ksPlan(fam: FamilyDef, c: CoachState, items: Record<string, Item
   const fv = freshVisitOf(fam);
   const cv = closingVisitOf(fam);
   const withFresh = fv >= 0 && minutes >= FRESH_MIN_MINUTES;
-  const fixed = (ks.warmV !== undefined ? shortMin : 0) + short.size * shortMin + (withFresh ? freshMs(c) / 60_000 : 0) + (cv >= 0 ? closingMs(c) / 60_000 : 0);
+  const clv = closerVisitFor(fam, c, ks.spiral.set);
+  const fixed = (ks.warmV !== undefined ? shortMin : 0) + short.size * shortMin + (withFresh ? freshMs(c) / 60_000 : 0) + (clv >= 0 ? closerMs(minutes) / 60_000 : 0) + (cv >= 0 ? closingMs(c) / 60_000 : 0);
   const shareOf = (v: number) => first(v)?.stage?.share ?? SHARE.other;
   const open = set.filter((v) => !short.has(v));
   const shares = open.reduce((s, v) => s + shareOf(v), 0);
   const left = Math.max(open.length, minutes - fixed);
   for (const v of set) add(v, short.has(v) ? 'short' : 'set', short.has(v) ? shortMin : shares > 0 ? (left * shareOf(v)) / shares : left / Math.max(1, open.length));
   if (withFresh) add(fv, 'fresh', freshMs(c) / 60_000);
+  if (clv >= 0) add(clv, 'closer', closerMs(minutes) / 60_000);
   if (cv >= 0) add(cv, 'closing', closingMs(c) / 60_000);
   // whole minutes that add up to the session (largest remainder), at least 1 each
   const floor = rows.map((r) => Math.max(1, Math.floor(r.minutes)));
@@ -2319,7 +2346,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // before the fresh item and the closing is all that the owed visits not yet opened this session need (the short visits
   // and the set's own owed sub-areas; it resumes after them, a notch under where it left)
   const owedLeft = (ks.spiral?.set ?? []).map(Number).filter((v) => v !== s.visit && !ks.visited.includes(v) && !ks.finished.includes(v) && !!inf(fam.levels[visitSteps(fam, v)[0]] ?? fam.levels[0]).roundDue).length;
-  if (ks.short?.length && !leave && !ks.closing && !s.closing && !s.fresh && owedLeft && s.rung !== 'scale' && ks.visitTakes >= VISIT_TAKES && total - elapsed - closingMs(c) - (minutesOf(c) >= FRESH_MIN_MINUTES ? freshMs(c) : 0) <= owedLeft * SHORT_VISIT_MS) leave = 'budget';
+  if (ks.short?.length && !leave && !ks.closing && !s.closing && !s.fresh && owedLeft && s.rung !== 'scale' && ks.visitTakes >= VISIT_TAKES && total - elapsed - closingMs(c) - (minutesOf(c) >= FRESH_MIN_MINUTES ? freshMs(c) : 0) - (closerVisitOf(fam, c) >= 0 ? closerMs(minutesOf(c)) : 0) <= owedLeft * SHORT_VISIT_MS) leave = 'budget';
   if ((leave === 'done' || ks.limited.includes(baseId(level))) && s.code === 'run' && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
   // Owner 2026-12-05 (one engine, two axes): the key axis of the spiral — every working take at a pulse past the
   // coordination stages counts in the visit (warm-ups, probes, free time and hands apart never do); 3 takes (up to 5 to
@@ -2327,8 +2354,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // or out for today leaves the set and the next one joins.
   let mv: SpiralMove | null = null;
   // B3b (§3.5): the fresh visit is outside the spiral — over when its item is done or its budget used up, once a session
-  if (s.fresh && leave && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
-  if (!ks.closing && !s.closing && !s.fresh) {
+  if ((s.fresh || s.closer) && leave && !ks.finished.includes(s.visit)) ks.finished.push(s.visit);
+  if (!ks.closing && !s.closing && !s.fresh && !s.closer) {
     const ok = slotOk(fam, c, items);
     const id = String(s.visit);
     let sp = ks.spiral ?? keySpiral(fam, c, items);
@@ -2371,8 +2398,12 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   const closingDue = closingV >= 0 && !ks.closing && total - elapsed <= closingMs(c);
   // B3b (§3.5): the fresh item comes after the slots, before the closing — once its share of the session is all that is
   // left before the closing (a session of FRESH_MIN_MINUTES or more; once)
+  // build item 6 (§3.6): the closer is the last slot — after the fresh item, before the closing; once
+  const closerV = closerVisitOf(fam, c);
+  const closerLeft = closerV >= 0 && !ks.closing && !s.closer && !ks.finished.includes(closerV) && !ks.visited.includes(closerV);
+  const closerDue = closerLeft && total - elapsed - closingMs(c) <= closerMs(minutesOf(c));
   const freshV = freshVisitOf(fam);
-  const freshDue = freshV >= 0 && !ks.closing && !s.fresh && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && total - elapsed - closingMs(c) <= freshMs(c);
+  const freshDue = freshV >= 0 && !ks.closing && !s.fresh && !s.closer && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && total - elapsed - closingMs(c) - (closerLeft ? closerMs(minutesOf(c)) : 0) <= freshMs(c);
   const timeUp = elapsed >= total;
   // L-127 (owner 2026-12-06): a take that was not clean says the single most useful diagnosis in place of the verdict word —
   // ran away from the click (its only fault), the octave (FIXES-FROM-PRACTICE 13), the first fault the staff marks (the
@@ -2397,7 +2428,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const fin = ks.closing ? null : visitLine(fam, c, leave === 'done', now);
     return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
   }
-  if (leave || closingDue || freshDue) {
+  if (leave || closingDue || freshDue || closerDue) {
     // (the visit's sum-up is the end screen's; in the one line after a take only when there is room)
     const fin = visitLine(fam, c, leave === 'done', now);
     // the next visit is the spiral's; nothing else open: the same rung goes on (a coordination budget used up) or the
@@ -2405,8 +2436,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     const spare = total - elapsed - closingMs(c);
     const nv0 = closingDue || spare < 90_000 ? closingV : mv?.move ? Number(mv.move) : leave !== 'done' && slotOk(fam, c, items)(String(s.visit)) ? s.visit : closingV;
     // (the fresh item before the closing: when due, or when nothing else is open before it)
-    const freshOpen = freshV >= 0 && !s.fresh && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && spare > 60_000;
-    const nv = freshOpen && (freshDue || nv0 === closingV) ? freshV : nv0;
+    const freshOpen = freshV >= 0 && !s.fresh && !s.closer && !ks.finished.includes(freshV) && !ks.visited.includes(freshV) && minutesOf(c) >= FRESH_MIN_MINUTES && spare > 60_000;
+    // (the closer after it: when due, or when nothing else is open before the closing; it never gives way to the fresh item)
+    const closerOpen = closerLeft && spare > 60_000;
+    const nv = closerOpen && closerDue ? closerV : freshOpen && (freshDue || nv0 === closingV) ? freshV : closerOpen && nv0 === closingV ? closerV : nv0;
     if (nv < 0) return { state: c, line: ksSummary(fam, c, join(verdictLine, lim, line(...keptDir), fin)), end: true, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
     const again = ks.visited.includes(nv);
     // a return re-enters a notch under where it left (no warm-up again); a first visit opens as before
