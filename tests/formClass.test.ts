@@ -57,7 +57,7 @@ const EXPECTED: Record<string, FormClass> = {
   'st:1c': O, 'st:1c:min': F, 'st:1d': O, 'st:2a': B, 'st:2b': O, 'st:2c': O, 'st:2c:min': O, 'st:3a': B, 'st:3b': O,
   'st:3c:r0': MO, 'st:3c:r1': MO, 'st:3c:mr0': MO, 'st:3d': F, 'st:4a': B, 'st:4b': F, 'st:4c': F, 'st:4d': B, 'st:4d:min': MB,
   'st:5a': F, 'st:6c': F, 'st:6d': F, 'st:6e': F, 'st:7e': F, 'st:7f': F, 'st:8d': MO, 'st:8d:min': O, 'st:v2': B, 'st:v3': F,
-  'st:v4': F, 'st:v5': F,
+  'st:v4': F, 'st:v5': F, 'st:5e': F,
 };
 
 describe('classifyForm: every chart in the app', () => {

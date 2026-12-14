@@ -1324,7 +1324,9 @@ export function checkCard(id: string, ctx: CardCtx): CardCheck {
   const c = RULE_CARDS[id];
   return c ? c.check(ctx) : { ok: 0, total: 0 };
 }
-export const cardKept = (id: string, c: CardCheck): boolean => c.total > 0 && c.ok / c.total >= (RULE_CARDS[id]?.pass ?? 0.8) - 1e-9;
+/** The share of a card to keep: a take's own share for it (an improvisation stage's lighter share, B12), else the card's. */
+export const cardNeed = (id: string, own?: Record<string, number>): number => own?.[id] ?? RULE_CARDS[id]?.pass ?? 0.8;
+export const cardKept = (id: string, c: CardCheck, own?: Record<string, number>): boolean => c.total > 0 && c.ok / c.total >= cardNeed(id, own) - 1e-9;
 
 // ───────────────────────────── adapters ─────────────────────────────
 

@@ -68,6 +68,8 @@ export interface ImprovStage {
   name: { en: string; he: string };
   /** Rule cards in force (ruleCards.ts ids); `|` rotates alternatives take by take ("enc-ab|enc-ba"). */
   cards: string[];
+  /** A card's share to keep on this stage when it is lighter than the card's own (`RULE_CARDS[id].pass`): 5e's Harris intro. */
+  cardPass?: Record<string, number>;
   form: StageForm;
   lh: StageLh;
   /** The LH's rhythm (LH_RHYTHM_BY_LEVEL; ignored when `lh` is 'none'). */
@@ -170,15 +172,26 @@ export const STAGES: readonly ImprovStage[] = [
   { code: 'v6', sub: 'vocabulary', level: 6, name: T('A lick in a new key', 'ליק בסולם חדש'), cards: ['lick-new-key', 'inside'], form: { kind: 'std', ids: ['blues-f'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [] },
   { code: 'v7', sub: 'vocabulary', level: 7, name: T('A lick, varied', 'ליק, בווריאציה'), cards: ['lick-varied', 'guide-target'], form: { kind: 'std', ids: ['rhythm-a'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [132, 200], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [] },
   { code: 'v8', sub: 'vocabulary', level: 8, name: T('Three licks a chorus', 'שלושה ליקים בסבב'), cards: ['lick-three', 'harris'], form: { kind: 'std', ids: ['blues-f'] }, lh: 'shell', lhRhythm: 'pool', tempo: [160, 220], choruses: 3, given: true, mode: 'major', feel: 'swing', minPerBar: 3, checks: [] },
+  // ───────── appended (APPEND ONLY: a new stage gets the next index, never a renumbered one)
+  // 5e (B12, REVIEW-IMPROV-LADDER §6, owner OK 2026-12-13): a light Barry Harris intro at L5, so Harris does not first
+  // appear at L6 as an 85 % card. The verified `harris` card only (BARRY-HARRIS-THEORY §8, the card in ruleCards.ts):
+  // chord tones on the beats, and off the beat a chord tone or a step / half step into the next chord tone, over the plain
+  // major ii–V–I. No modes, no scale overlay, no blue notes, no subs (the generator's Harris path: tier 0). No enclosure
+  // card: the Harris chromatic rule is for approach lick 1 only, a half step below (owner 2026-12-09).
+  // [I] app choices: the share is 75 % (the share the app asks of its other first devices: approach, the enclosures, the
+  // pivot) against the card's own 85 % from L6; the tempo band is L4's ii–V–I band (4c, v4: 100 → 144), lighter than the
+  // other L5 stages (110 → 160).
+  { code: '5e', sub: 'lines', level: 5, name: T('Barry Harris intro: ii–V–I', 'מבוא לבארי האריס: ii–V–I'), cards: ['harris'], cardPass: { harris: 0.75 }, form: { kind: 'chart', text: IIVI_8 }, lh: 'shell', lhRhythm: 'charleston', tempo: [100, 144], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [] },
 ];
 
 /**
  * Path ratings for the stages whose index is not their place (levelPlacement PLACEMENT_TABLES; the rest keep the index
  * placement, about 19 points a stage, spread over the family: an appended stage shifts them all a little). 6c moved to
- * L8 (B9): first of L8, between 7u and 8a. tests/improvStages.test.ts checks the place. The level test reads these ratings too (testedLevelIds: a
+ * L8 (B9): first of L8, between 7u (1627) and 8a (1647). 5e was appended at L5 (B12): last of L5, between 5u (1374) and
+ * 6a (1393). tests/improvStages.test.ts checks both places. The level test reads these ratings too (testedLevelIds: a
  * start proves every level rated at or below the hardest one it proves by number).
  */
-export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1652 };
+export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1637, 'k-istage-59': 1384 };
 
 /** The family of the stages (one step per stage). */
 export const STAGE_FAMILY = 'k-istage';
