@@ -230,7 +230,8 @@ export const STAGES: readonly ImprovStage[] = [
   // other AABA forms in standards.ts are later tunes (Satin Doll, A Train, Ipanema, So What, Maiden Voyage) or another
   // stage's (modal-a: 4e; fast-aaba-cycle: 8f). [I] app choices: L6's band (120 → 180) and LH; 6a's guide-tone cards
   // (a guide tone on every change makes the bridge's new key audible); 1 chorus (the form is the point; 7a takes 2).
-  { code: '6g', sub: 'lines', level: 6, name: T('AABA: the whole form', 'AABA: כל הצורה'), cards: ['guide-target', 'end-guide'], form: { kind: 'std', ids: ['rhythm-full'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['form'] },
+  // The Hebrew name starts in Hebrew (a name starting with "AABA" turns its dir="auto" line left to right).
+  { code: '6g', sub: 'lines', level: 6, name: T('AABA: the whole form', 'כל הצורה (AABA)'), cards: ['guide-target', 'end-guide'], form: { kind: 'std', ids: ['rhythm-full'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [120, 180], choruses: 1, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['form'] },
   // 8f: Distant keys (RESEARCH §1.3 rungs 8 and 15; AUDIT-IMPROV-FINAL §7 item 8). The form rotates take by take between
   // Coltrane changes (giant-slow, coltrane-subs: key centres a major 3rd apart) and an AABA whose bridge moves a half
   // step up (fast-aaba-cycle: B♭ → B). Changes only, generic forms: never a Coltrane melody. The ids alternate the two

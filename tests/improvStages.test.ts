@@ -659,8 +659,10 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
     for (const i of [i6g, i8f]) {
       const st = STAGES[i];
       expect(st.name.en && st.name.he, st.code).toBeTruthy();
-      // the approved Hebrew terms: רמה for level, never דרגה; סולם for key
+      // the approved Hebrew terms: רמה for level, never דרגה; סולם for key; the name starts in Hebrew (a Latin first letter
+      // turns a dir="auto" line left to right)
       expect(st.name.he).not.toMatch(/דרגה/);
+      expect(st.name.he).toMatch(/^[\u0590-\u05FF]/);
       // changes only, from standards.ts (no melody)
       expect(st.form.kind).toBe('std');
       if (st.form.kind === 'std') for (const id of st.form.ids) expect(STANDARD_CHANGES.some((x) => x.id === id), id).toBe(true);
