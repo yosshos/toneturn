@@ -19,6 +19,7 @@
 import type { PlayedNote } from '../drills/types';
 import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 import { rotationMetrics, type HarmonySpan } from '../rotation';
+import { RULE_CARDS, cardKept, checkCard } from '../ruleCards';
 import type { ModeId } from '../modes';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
@@ -64,6 +65,27 @@ export interface StageGoal {
    * classifier. Absent on a Harris stage (no modes) and where the scale shown is the plain one.
    */
   colour?: { pcs: number[]; mode: ModeId; span: Omit<HarmonySpan, 'key'> }[];
+  /**
+   * B11, SHADOW: the round's constraints (a constraint take: variationAxes.ts stageConstraint), each a rule card measured
+   * on the improvised line with its parameters (the duty's N, the density blocks). Shown with a legend; they never change
+   * a verdict until the 2027-01-08 review, and they never enter stageFactors.
+   */
+  constraints?: StageConstraintGoal[];
+}
+/** One constraint of a round (the same shape as variationAxes StageConstraint; kept here so the measure needs no Drills import). */
+export interface StageConstraintGoal {
+  id: string;
+  card: string;
+  every?: number | 'chord';
+  density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+}
+/** One constraint's result: the card's items kept of measured, and whether the card's pass share was met. */
+export interface ConstraintResult {
+  id: string;
+  card: string;
+  ok: number;
+  total: number;
+  kept: boolean;
 }
 
 export interface StageMeasure {
@@ -107,6 +129,8 @@ export interface StageMeasure {
   endsCt: boolean | null;
   /** Highest share of the line's 4-note patterns found in one reference line (null without references). */
   novelty: number | null;
+  /** B11, SHADOW: the round's constraints and their results (absent on a plain take). */
+  constraints?: ConstraintResult[];
 }
 
 /** One level's density row (REVIEW-IMPROV-LADDER §3.2; guesses [I], calibrated in B15 on the owner's takes). */
@@ -264,8 +288,23 @@ function tempoFit(raws: number[]): { k: number; sd: number } | null {
   return { k: best.k, sd: best.sd };
 }
 
-/** Measure one take of a stage. `played` = the take's notes (ms from beat 0). */
-export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedNote[], meter = 4): StageMeasure {
+/**
+ * B11: the round's constraints on the improvised line (the windows, above the split), each by its rule card with the
+ * constraint's parameters; the chords are the lead sheet's (the scale per chord's root and chord tones). Shadow only.
+ */
+export function measureConstraints(g: StageGoal, bpm: number, ns: readonly { beat: number; dur: number; midi: number }[], meter: number, licks?: string[]): ConstraintResult[] {
+  if (!g.constraints?.length) return [];
+  const spans = g.scales.map((s) => ({ at: s.at, beats: s.beats, root: s.root, iv: [...new Set(s.cts.map((pc) => mod12(pc - s.root)))].sort((a, b) => a - b) }));
+  const colour = g.colour?.map((c) => ({ at: c.span.at, beats: c.span.beats, pcs: c.pcs }));
+  return g.constraints.map((c) => {
+    const ctx = { notes: ns.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })), spans, meter, bpm, opt: { ...(c.every !== undefined ? { every: c.every } : {}), ...(c.density ? { density: c.density } : {}), ...(licks ? { lickIds: licks } : {}), ...(colour?.length ? { colour } : {}) } };
+    const r = checkCard(c.card, ctx);
+    return { id: c.id, card: c.card, ok: r.ok, total: r.total, kept: cardKept(c.card, r) };
+  });
+}
+
+/** Measure one take of a stage. `played` = the take's notes (ms from beat 0); `licks`: the learner's lick pool (the lick duty). */
+export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedNote[], meter = 4, licks?: string[]): StageMeasure {
   const ns = stageLine(g, bpm, played);
   const line = topLine(ns);
   // strong beats: 1 and 3 in 4/4; 1 in 3/4; 1 and 4 in 5/4 (3+2)
@@ -479,6 +518,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     motifBack,
     endsCt,
     novelty,
+    ...(g.constraints?.length ? { constraints: measureConstraints(g, bpm, ns, meter, licks) } : {}),
   };
 }
 
@@ -659,6 +699,40 @@ export function shadowShown(m: StageMeasure, bpm: number): { lines: (T2 & { id: 
   return { lines, met: false };
 }
 
+// ───────────────────────────── B11: the round's constraints, named and shown ─────────────────────────────
+
+const EVERY_TXT = (e: number | 'chord'): T2 => (e === 'chord' ? { en: 'on every chord', he: 'בכל אקורד' } : { en: `every ${e} bars`, he: `כל ${e} תיבות` });
+/** A constraint's name as the round shows it: its card's name, a duty with its N ("Enclose a chord tone, every 8 bars"),
+ *  2:2 density blocks named. */
+export function constraintName(sc: Pick<StageConstraintGoal, 'id' | 'card' | 'every' | 'density'>): T2 {
+  const n = RULE_CARDS[sc.card]?.name ?? { en: sc.id, he: sc.id };
+  if (sc.every !== undefined) {
+    const e = EVERY_TXT(sc.every);
+    return { en: `${n.en}, ${e.en}`, he: `${n.he}, ${e.he}` };
+  }
+  if (sc.density?.block === 2) return { en: `${n.en}, two and two`, he: `${n.he}, שתיים ושתיים` };
+  return { en: n.en, he: n.he };
+}
+/** The round's legend (the debrief and the entry): the rules are measured and shown, and never change the result. */
+export const CONSTRAINT_LEGEND = { en: 'This round’s rules (trial, not graded):', he: 'הכללים של הסבב (ניסיון, לא משפיע על התוצאה):' };
+/** The entry's label before the round's rules. */
+export const CONSTRAINT_ENTRY = { en: 'This round', he: 'הסבב הזה' };
+/**
+ * The debrief's line per constraint: kept → "Steps only: kept, 18 of 20"; missed → measured and target ("Steps only: 12
+ * of 20, aim 85%"); nothing kept → the target only, never a zero ("Dense bars, sparse bars: aim 75%"). Each figure in
+ * its own isolate in Hebrew.
+ */
+export function constraintShown(m: StageMeasure, g: StageGoal): (T2 & { id: string; kept: boolean })[] {
+  return (m.constraints ?? []).map((r) => {
+    const sc = g.constraints?.find((c) => c.id === r.id) ?? { id: r.id, card: r.card };
+    const n = constraintName(sc);
+    const aim = pct(RULE_CARDS[r.card]?.pass ?? 0.8);
+    if (r.kept) return { id: r.id, kept: true, en: `${n.en}: kept, ${r.ok} of ${r.total}`, he: `${n.he}: נשמר, ${bdi(r.ok)} מתוך ${bdi(r.total)}` };
+    if (r.ok === 0 || r.total === 0) return { id: r.id, kept: false, en: `${n.en}: aim ${aim}%`, he: `${n.he}: היעד ${ltr(`${aim}%`)}` };
+    return { id: r.id, kept: false, en: `${n.en}: ${r.ok} of ${r.total}, aim ${aim}%`, he: `${n.he}: ${bdi(r.ok)} מתוך ${bdi(r.total)}, היעד ${ltr(`${aim}%`)}` };
+  });
+}
+
 /** One compact record per stage take for the shadow log (device only; the 2027-01-08 review reads it). */
 export interface StageShadowRecord {
   at: string;
@@ -669,9 +743,13 @@ export interface StageShadowRecord {
   /** The take's real verdict (the shadow never moves it). */
   verdict: string;
   items: { id: ShadowItem['id']; v: number; t: number; ok: boolean; /** bars: of this many */ of?: number }[];
+  /** B11: the round's constraints (kept / measured), absent on a plain take. */
+  con?: { id: string; ok: number; total: number; kept: boolean }[];
 }
 export const stageShadowRecord = (m: StageMeasure, g: StageGoal, bpm: number, verdict: string, at: string): StageShadowRecord | null =>
-  m.shadow?.length ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: m.shadow.map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok, ...(s.of !== undefined ? { of: s.of } : {}) })) } : null;
+  m.shadow?.length || m.constraints?.length
+    ? { at, code: g.code, level: g.level, bpm: Math.round(bpm), feel: g.feel, verdict, items: (m.shadow ?? []).map((s) => ({ id: s.id, v: s.value, t: s.target, ok: s.ok, ...(s.of !== undefined ? { of: s.of } : {}) })), ...(m.constraints?.length ? { con: m.constraints.map((c) => ({ id: c.id, ok: c.ok, total: c.total, kept: c.kept })) } : {}) }
+    : null;
 
 /** The debrief's measure chips: what was played against each target (shown on every take, clean or not). */
 /**

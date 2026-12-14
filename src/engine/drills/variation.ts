@@ -19,7 +19,7 @@ import { notesPerBeat } from './analyze';
 import { varyNps } from './tempoRule';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
-import { axisDrill, axisOfVar, axisVarLong, axisVarMark, axisVarName, type AxisId, type AxisVar } from './variationAxes';
+import { axisDrill, axisOfVar, axisVarLong, axisVarMark, axisVarName, conById, conFits, sessionSlotOf, type AxisId, type AxisVar } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
 export interface LickStep {
@@ -125,6 +125,22 @@ export interface VaryCtx {
   axes?: AxisVar[];
   /** The learner's use of each axis over all keys (variationAxes axisUse): the least used comes first. */
   use?: Partial<Record<AxisId, number>>;
+  /** B11 (owner 2026-12-13): the learner's measured success on each axis, 0..1 (variationAxes axisWeak): with the use,
+   *  the weakest comes first (score = use ÷ the most used candidate's use + success; unknown success counts as 0). */
+  weak?: Partial<Record<AxisId, number>>;
+  /**
+   * B11: the family's share rule. 'improv' (an improvisation stage take): no gap of plain takes, the first visit may be
+   * varied, and from Level 3 (`level`) the draw is not random: two constrained visits in three (owner: practice mainly on
+   * variety). Absent: the Drills rule (straight at least every 3rd visit, a random third straight, VARY_GAP).
+   */
+  share?: 'improv';
+  /** The stage's level (improvisation): the constraints' parameters and the stack (2 from L4, 3 from L6). */
+  level?: number;
+  /** The session's last constraint combination (any item): never the same combination twice in a row. */
+  prevCombo?: string;
+  /** The session's constraint slots met so far (density, duty, a texture or interval rule): the first chances go to
+   *  a slot the session has not met yet (the per-session sweep: one of each where the level opens it). */
+  hadSlots?: Partial<Record<'density' | 'duty' | 'shape', number>>;
   /** The item's tier: from 4 a second parameter axis stacks on the take, from 6 a third (canon-approval §5). */
   tier?: number;
   /** The take just played (its kind, stage, flags). */
@@ -163,13 +179,68 @@ export function varyEligible(ctx: Pick<VaryCtx, 'take' | 'acquired' | 'off'>): b
  *   not had yet (the lick first: it is the rarer fit);
  * - after that a draw from (straight, a lens, the lick), seeded by the item, the visit and the session.
  */
+/** A combination's key: the same constraints in any order are the same combination. */
+export const comboKey = (mark: string): string => mark.split('+').sort().join('+');
+
+/** The selector's order (B11): the least practised and the weakest axis first — use ÷ the most used candidate's use, plus
+ *  the measured success (unknown: 0). Without success evidence this is the least-used order of before. */
+function axisScore(ctx: Pick<VaryCtx, 'use' | 'weak'>, axes: AxisId[]): (a: AxisId) => number {
+  const top = Math.max(1, ...axes.map((a) => ctx.use?.[a] ?? 0));
+  return (a) => (ctx.use?.[a] ?? 0) / top + (ctx.weak?.[a] ?? 0);
+}
+
+/**
+ * B11: an improvisation round's constraints — a main constraint and, from L4, one more (two from L6) that fit with it
+ * (variationAxes conFits), each by the selector's order, a slot the session has not met first; never the same
+ * combination as the session's last round or this item's last visit. Null when no combination is new.
+ */
+function pickConstraints(ctx: VaryCtx, cons: Extract<AxisVar, { kind: 'con' }>[], h: number, prevMark: string): Variation | null {
+  const axes = [...new Set(cons.map(axisOfVar))];
+  const score = axisScore(ctx, axes);
+  const fresh = (v: Extract<AxisVar, { kind: 'con' }>) => {
+    const s = sessionSlotOf(conById(v.id));
+    return s !== null && !(ctx.hadSlots?.[s] ?? 0);
+  };
+  // the order: an unmet session slot first, then the score, ties by the draw (stable per item, visit and session)
+  const tie = (v: AxisVar) => varyHash(`${axisVarMark(v)}|${h}`);
+  const ordered = [...cons].sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || score(axisOfVar(a)) - score(axisOfVar(b)) || tie(a) - tie(b));
+  const room = (ctx.level ?? 0) >= 6 ? 2 : (ctx.level ?? 0) >= 4 ? 1 : 0;
+  const avoid = new Set([ctx.prevCombo, prevMark].filter((x): x is string => !!x && x !== 'straight').map(comboKey));
+  for (const main of ordered) {
+    const chosen = [main];
+    for (const c of ordered) {
+      if (chosen.length > room) break;
+      if (chosen.some((x) => x.id === c.id || !conFits(conById(x.id), conById(c.id)))) continue;
+      chosen.push(c);
+    }
+    // a stack already used: drop the last added until the combination is new (the main alone at the least)
+    while (chosen.length) {
+      const v: Variation = { kind: 'axis', v: chosen[0], ...(chosen.length > 1 ? { plus: chosen.slice(1) } : {}) };
+      if (!avoid.has(comboKey(varyMark(v)))) return v;
+      if (chosen.length === 1) break;
+      chosen.pop();
+    }
+  }
+  return null;
+}
+
 export function pickVariation(ctx: VaryCtx): Variation | null {
   if (!varyEligible(ctx)) return null;
   const n = ctx.hist.length;
-  if (n === 0 || (ctx.since !== undefined && ctx.since < VARY_GAP)) return null;
-  const prev = ctx.hist[n - 1];
+  const improv = ctx.share === 'improv';
+  // an improvisation round: no plain-take gap; from L3 the first visit may be constrained too
+  if ((n === 0 && !(improv && (ctx.level ?? 0) >= 3)) || (!improv && ctx.since !== undefined && ctx.since < VARY_GAP)) return null;
+  const prev = n ? ctx.hist[n - 1] : 'straight';
   if (n >= 2 && prev !== 'straight' && ctx.hist[n - 2] !== 'straight') return null;
   const prevMain = prev.split('+')[0];
+  const h0 = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
+  const cons = (ctx.axes ?? []).filter((a): a is Extract<AxisVar, { kind: 'con' }> => a.kind === 'con');
+  if (cons.length) {
+    // below L3 the Drills share (a random third straight); from L3 two constrained visits in three (the run rule above)
+    if (!(improv && (ctx.level ?? 0) >= 3) && (h0 >>> 8) % 3 === 0) return null;
+    const lastCon = [...ctx.hist].reverse().find((x) => x.startsWith('con:')) ?? '';
+    return pickConstraints(ctx, cons, h0, lastCon);
+  }
   const lenses = ctx.lenses.filter((l) => `lens:${l}` !== prevMain);
   const lick: Variation | null = ctx.lick && !prevMain.startsWith(`lick:${ctx.lick.level}:${ctx.lick.n}`) ? { kind: 'lick', step: ctx.lick } : null;
   const h = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
@@ -186,10 +257,11 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   if (!cands.length) return null;
   // two varied visits in three (the straight one keeps the plain item fresh)
   if ((h >>> 8) % 3 === 0) return null;
-  // the axis this learner used least (over every key), ties by the draw
-  const use = (v: Variation) => ctx.use?.[axisOf(v)] ?? 0;
+  // the axis this learner used least (over every key) and did worst on (B11: measured success), ties by the draw
+  const sc = axisScore(ctx, [...new Set(cands.map(axisOf))]);
+  const use = (v: Variation) => sc(axisOf(v));
   const least = Math.min(...cands.map(use));
-  const tied = cands.filter((v) => use(v) === least);
+  const tied = cands.filter((v) => Math.abs(use(v) - least) < 1e-9);
   // the draw picks an axis first, then one of its candidates (the hand split offers several splits: one axis)
   const tiedAxes = [...new Set(tied.map(axisOf))];
   const axis = tiedAxes[(h >>> 12) % tiedAxes.length];
@@ -232,18 +304,19 @@ export function varyFirst(vd: Drill, v: Variation, straightNps: number, items: R
 
 /** The variation's chip on the stage strip and its coach phrase. */
 const joinT = (xs: T2[], sep: string): T2 => ({ en: xs.map((x) => x.en).join(sep), he: xs.map((x) => x.he).join(sep) });
-export function varyName(v: Variation): T2 {
-  const main = v.kind === 'lens' ? LENS_SHORT[v.lens] : v.kind === 'axis' ? axisVarName(v.v) : { en: `Lick ${v.step.n}`, he: `ליק ${v.step.n}` };
-  return joinT([main, ...(v.plus ?? []).map(axisVarName)], ' + ');
+export function varyName(v: Variation, level?: number): T2 {
+  const main = v.kind === 'lens' ? LENS_SHORT[v.lens] : v.kind === 'axis' ? axisVarName(v.v, level) : { en: `Lick ${v.step.n}`, he: `ליק ${v.step.n}` };
+  return joinT([main, ...(v.plus ?? []).map((p) => axisVarName(p, level))], ' + ');
 }
-export const varyLong = (v: Variation): T2 => {
-  const main = v.kind === 'lens' ? LENS_NAME[v.lens] : v.kind === 'axis' ? axisVarLong(v.v) : { en: `approach lick ${v.step.n}`, he: `ליק גישה ${v.step.n}` };
-  return joinT([main, ...(v.plus ?? []).map(axisVarLong)], ', ');
+export const varyLong = (v: Variation, level?: number): T2 => {
+  const main = v.kind === 'lens' ? LENS_NAME[v.lens] : v.kind === 'axis' ? axisVarLong(v.v, level) : { en: `approach lick ${v.step.n}`, he: `ליק גישה ${v.step.n}` };
+  // (B11: a round's constraints are a list; Hebrew joins them with a comma too)
+  return joinT([main, ...(v.plus ?? []).map((p) => axisVarLong(p, level))], ', ');
 };
 
 /** The coach phrase id that announces a variation (coachPhrases PHRASES). */
-export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' | 'varySplit' {
-  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour', split: 'varySplit' } as const)[v.v.kind];
+export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' | 'varySplit' | 'varyCon' {
+  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour', split: 'varySplit', con: 'varyCon' } as const)[v.v.kind];
   if (v.kind === 'lick') return v.step.n === 1 ? 'varyLick1' : v.step.n === 2 ? 'varyLick2' : 'varyLick3';
   return ({ cresc: 'varyCresc', accent4: 'varyAccent', 'even-p': 'varyP', 'even-f': 'varyF', staccato: 'varyStacc', none: 'varyCresc' } as const)[v.lens];
 }
@@ -260,6 +333,9 @@ export interface VaryMemory {
    *  pulsed takes this session. */
   items: Record<string, { hist: string[]; dec: boolean; clean: number }>;
   had: { lens: number; lick: number; axis?: number };
+  /** B11: the session's last constraint combination and the constraint slots met (pickVariation prevCombo, hadSlots). */
+  lastCon?: string;
+  slots?: Partial<Record<'density' | 'duty' | 'shape', number>>;
   /** The variation take to play next (built when armed; JSON). */
   pending?: VaryPending | null;
   /** Variation takes played (a trace for the tests and the summary); plain takes since the last one. */

@@ -19,7 +19,7 @@ import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOw
 import { ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
-import { axesFor, axisUse } from './variationAxes';
+import { axesFor, axisUse, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { contentTier } from '../contentTier';
 import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
@@ -1885,12 +1885,24 @@ function varyTake(p: VaryPending): CoachTake {
 }
 
 /** The variation take's brief: what it adds, then the stage's own ("Crescendo out, diminuendo back. Right hand, …"). */
-const varyBrief = (v: Variation, b: T2): T2 => {
-  const l = varyLong(v);
+const varyBrief = (v: Variation, b: T2, level?: number): T2 => {
+  const l = varyLong(v, level);
   return { en: `${l.en[0].toUpperCase()}${l.en.slice(1)}. ${b.en}`, he: `${l.he}. ${b.he}` };
 };
 
 const tempoPart = (t: CoachTake) => ({ bpm: t.play?.bpm ?? t.bpm, ...(t.play ? { per: t.play.per } : {}) });
+
+/** B11: a round's constraints in the session memory: its combination (never twice in a row) and the slots it met. */
+function noteConstraints(mem: VaryMemory, v: Variation): void {
+  mem.lastCon = varyMark(v);
+  const slots = { ...(mem.slots ?? {}) };
+  for (const a of [v.kind === 'axis' ? v.v : null, ...(v.plus ?? [])]) {
+    if (a?.kind !== 'con') continue;
+    const s = sessionSlotOf(conById(a.id));
+    if (s) slots[s] = (slots[s] ?? 0) + 1;
+  }
+  mem.slots = slots;
+}
 
 /** After a plain take: note the visit; maybe arm this visit's variation (pickVariation), played next. */
 function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk, nx: CoachNext): CoachNext {
@@ -1906,7 +1918,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const ks = c0.ks;
   const info = { ...take, stageInfo: take.stageInfo ? { kind: take.stageInfo.kind, closing: !!take.stageInfo.closing || !!ks?.closing } : undefined };
   const off = !!c0.exact || !!c0.probe || !!ks?.sep.length || !!ks?.probe || !!ks?.closing || !!ks?.coldCheck;
-  const acquired = varyAcquired(items[plainId], e.clean, now);
+  // B11: an improvisation stage take (its constraints are the variation): acquired after one clean take this session
+  // (its first constraints are density and interval rules); a texture only once acquired by the usual rule
+  const stageG = take.drill.goal.stage;
+  const strict = varyAcquired(items[plainId], e.clean, now);
+  const acquired = stageG ? strict || e.clean >= 1 : strict;
   if (!varyEligible({ take: info, acquired, off })) return done;
   // the visit goes on with this exercise (its item, or the next item of a rotating rung): a variation never takes the
   // place of a move to another exercise, a warm-up or a check
@@ -1919,16 +1935,19 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // canon wave 5: every built axis of the table (variationAxes.ts), the least used by this learner first, stacked from tier 4
   // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
   const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.seed ?? c0.startedAt, since: mem.since, lenses: lensesFor(pd), lick: nextLickStep(pd, items, visit), axes: axesFor(pd, ctier), use: axisUse(items), tier: itemTier(pd), take: info, acquired, off });
+  const stageCtx = stageG ? { share: 'improv' as const, level: stageG.level, prevCombo: mem.lastCon, hadSlots: mem.slots } : {};
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: c0.seed ?? c0.startedAt, since: mem.since, lenses: stageG ? [] : lensesFor(pd), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), tier: stageG ? stageG.level : itemTier(pd), take: info, acquired, off, ...stageCtx });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
+  if (stageG && v.kind === 'axis') noteConstraints(mem, v);
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
   const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
   const tp = varyTempo(built.drill, varyFirst(built.drill, v, straight, items), per);
   const mark = varyMark(v);
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;
-  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v), drill: built.drill, level: built.level, spec: built.spec, ...tp, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v), long: varyLong(v), brief: varyBrief(v, take.stageInfo.brief) } } : {}), tries: 0 };
+  const lvl = stageG?.level;
+  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v, lvl), drill: built.drill, level: built.level, spec: built.spec, ...tp, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v, lvl), long: varyLong(v, lvl), brief: varyBrief(v, take.stageInfo.brief, lvl) } } : {}), tries: 0 };
   return { ...done, line: line('clean', varyPhrase(v), tempoPart(varyTake(mem.pending))) };
 }
 

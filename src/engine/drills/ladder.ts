@@ -544,6 +544,17 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   }
   // SPEC-SCALE-SWITCHING §4.2: the next take draws the next line (one of exactly two places that advance it)
   if (opts.vary) s.vyN = (s.vyN ?? 0) + 1;
+  // B11: an improvisation round's constraint marks (kept / measured per constraint): the selector's "weakest" evidence,
+  // never a pass rule (the constraint take is its own item, and the shadow never moves its verdict)
+  if (metrics.stage?.constraints?.length) {
+    const con = { ...(s.con ?? {}) };
+    for (const c of metrics.stage.constraints) {
+      if (c.total <= 0) continue;
+      const [k, n] = con[c.id] ?? [0, 0];
+      con[c.id] = [k + (c.kept ? 1 : 0), n + 1];
+    }
+    s.con = con;
+  }
   s.last = at;
   {
     const ch = opts.channel ?? 'page-known';

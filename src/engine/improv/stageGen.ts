@@ -682,7 +682,8 @@ export function improvStageFamily(): FamilyDef {
  */
 export function withLickPool(d: Drill, poolIds: readonly string[]): Drill {
   if (d.spec.family !== STAGE_FAMILY || !d.goal.improv) return d;
-  if (!d.goal.improv.cards.some((c) => /lick/.test(c))) return d;
+  // (B11: a round with the lick duty counts the same pool)
+  if (!d.goal.improv.cards.some((c) => /lick/.test(c)) && !d.goal.stage?.constraints?.some((c) => c.id === 'duty-lick')) return d;
   return { ...d, goal: { ...d.goal, improv: { ...d.goal.improv, licks: [...poolIds] } } };
 }
 

@@ -13,8 +13,9 @@ import { generate } from './generate';
 import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDrills';
 import type { T2 } from './coachPhrases';
 import { drillInst } from './tierBounds';
+import { constraintName } from '../improv/stageMeasure';
 
-export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory';
+export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
   // parameter
   | 'dynamics' | 'touch' | 'feel' | 'register'
@@ -25,7 +26,9 @@ export type AxisId =
   // progression
   | 'voicing' | 'top-voice' | 'lead-direction' | 'substitution' | 'colour' | 'decoration' | 'pedal'
   // memory takes
-  | 'hidden-notes' | 'start-degree' | 'silent-bar' | 'vanishing-click';
+  | 'hidden-notes' | 'start-degree' | 'silent-bar' | 'vanishing-click'
+  // improvisation constraints (B11, REVIEW-IMPROV-LADDER §5.3): the rules a stage take is played under
+  | 'interval-set' | 'skip-step' | 'density-contrast';
 
 export interface Axis {
   id: AxisId;
@@ -36,6 +39,8 @@ export interface Axis {
   held?: string;
   /** May stack with another parameter axis in one take (from tier 4 two axes, from tier 6 three: canon-approval §5). */
   stacks?: boolean;
+  /** B11: offered on improvisation stage takes as a constraint (CONSTRAINTS below), whatever `built` says for Drills. */
+  improv?: true;
 }
 const A = (id: AxisId, cls: AxisClass, en: string, he: string, built: boolean, o: Partial<Axis> = {}): Axis => ({ id, cls, name: { en, he }, built, ...o });
 const NO_TRANSFORM = 'no transform in the engine yet: listed, never offered as a chip';
@@ -52,13 +57,13 @@ export const VARIATION_AXES: Axis[] = [
   A('hands', 'organisation', 'Hands (the other hand)', 'ידיים (היד השנייה)', false, { held: 'hands apart is the floor help of the ladder, not a variation' }),
   // owner 2026-12-08 (memory hand-split-axis): the same voicing with another LH / RH split, for hand independence
   A('hand-split', 'organisation', 'Hand split (1+3, 2+2, 3+1)', 'חלוקת הידיים (1+3, 2+2, 3+1)', true),
-  A('inversion', 'organisation', 'Inversion (start from another position)', 'היפוך (התחלה ממצב אחר)', false, { held: NO_TRANSFORM }),
-  A('hand-interval', 'organisation', 'The hands a 3rd / 6th / 10th apart', 'הידיים בטרצה / סקסטה / דצימה', false, { held: 'its own core items (scales-8 / 13 / 35 / 39), not a variation' }),
-  A('texture', 'organisation', 'Block, broken, Alberti', 'בבת אחת, מפורק, אלברטי', false, { held: NO_TRANSFORM }),
+  A('inversion', 'organisation', 'Inversion (start from another position)', 'היפוך (התחלה ממצב אחר)', false, { held: `${NO_TRANSFORM} (Drills); improvisation: the inversions constraint`, improv: true }),
+  A('hand-interval', 'organisation', 'The hands a 3rd / 6th / 10th apart; in improvisation the right hand in dyads', 'הידיים בטרצה / סקסטה / דצימה; באלתור יד ימין בצמדים', false, { held: 'its own core items (scales-8 / 13 / 35 / 39), not a variation (Drills); improvisation: the RH dyads constraint', improv: true }),
+  A('texture', 'organisation', 'Block, broken, Alberti', 'בבת אחת, מפורק, אלברטי', false, { held: `${NO_TRANSFORM} (Drills); improvisation: block chords and arpeggios`, improv: true }),
   A('comp-rhythm', 'organisation', 'Comping rhythm (Charleston, anticipation)', 'ריתמוס קומפינג (צ׳רלסטון, הקדמה)', false, { held: NO_TRANSFORM }),
   A('canon', 'organisation', 'The hands in canon', 'הידיים בקנון', false, { held: NO_TRANSFORM }),
   A('polyrhythm', 'organisation', '2 against 1, 3 against 2', '2 נגד 1, 3 נגד 2', false, { held: NO_TRANSFORM }),
-  A('approach', 'material', 'Approach notes', 'צלילי גישה', false, { held: 'the approach licks carry it (licks axis)' }),
+  A('approach', 'material', 'Approach notes; in improvisation the device duty every N bars', 'צלילי גישה; באלתור משימה כל N תיבות', false, { held: 'the approach licks carry it (licks axis) (Drills); improvisation: the device duty', improv: true }),
   A('ornaments', 'material', 'Ornaments', 'קישוטים', false, { held: NO_TRANSFORM }),
   A('passing-chords', 'material', 'Passing chords', 'אקורדים עוברים', false, { held: NO_TRANSFORM }),
   A('licks', 'material', 'Approach licks on the shapes', 'ליקי גישה על הצורות', true),
@@ -73,6 +78,10 @@ export const VARIATION_AXES: Axis[] = [
   A('start-degree', 'memory', 'Start from a degree', 'התחלה מדרגה', false, { held: NO_TRANSFORM }),
   A('silent-bar', 'memory', 'A silent bar', 'תיבה שקטה', false, { held: NO_TRANSFORM }),
   A('vanishing-click', 'memory', 'The click vanishes', 'הקליק נעלם', false, { held: 'the sparse-click thinning carries it' }),
+  // B11 (owner 2026-12-13): improvisation constraints, built as rule cards (ruleCards.ts) and measured by stageMeasure
+  A('interval-set', 'constraint', 'Interval set (steps, thirds, fourths only)', 'סט מרווחים (רק צעדים, טרצות, קוורטות)', true, { improv: true }),
+  A('skip-step', 'constraint', 'Skip up, step down (or the reverse)', 'קפיצה למעלה, צעד למטה (או הפוך)', true, { improv: true }),
+  A('density-contrast', 'constraint', 'Dense bars and sparse bars', 'תיבות צפופות ותיבות דלילות', true, { improv: true }),
 ];
 export const axisById = (id: AxisId): Axis => VARIATION_AXES.find((a) => a.id === id)!;
 export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id);
@@ -80,10 +89,107 @@ export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id)
 // ───────────────────────────── the transforms of the built axes (lens and lick live in keyIndex / variation) ─────────────────────────────
 
 /** An axis variation beyond the lenses and licks: its own item id (suffix), so the plain item's ladder never sees it. */
-export type AxisVar = { kind: 'feel' } | { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number };
-export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'feel' ? 'feel' : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
-export const axisVarMark = (v: AxisVar): string => (v.kind === 'feel' ? 'feel:swing' : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
-export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'feel' ? ':feel-swing' : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
+export type AxisVar = { kind: 'feel' } | { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number } | { kind: 'con'; id: ConId };
+export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'con' ? conById(v.id).axis : v.kind === 'feel' ? 'feel' : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
+export const axisVarMark = (v: AxisVar): string => (v.kind === 'con' ? `con:${v.id}` : v.kind === 'feel' ? 'feel:swing' : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
+export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-${v.id}` : v.kind === 'feel' ? ':feel-swing' : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
+
+// ───────────────────────────── improvisation constraints (B11, owner 2026-12-13) ─────────────────────────────
+// docs/REVIEW-IMPROV-LADDER-2026-12-13.md §5.3–§5.4, memory improv-constraint-variety: every improvisation round gets a
+// slightly different rule set, a COMBINATION of the constraints open at the stage's level, drawn by the same selector as
+// the Drills variety (variation.ts pickVariation: least practised and weakest first, never the same combination twice
+// in a row, 1 constraint, 2 from L4, 3 from L6). Each constraint is a rule card (ruleCards.ts) measured by stageMeasure
+// on the improvised line; a constraint take is a variation item with its own id (`:con-<id>`): the stage's plain take
+// stays the measured item (frozen pass rule), and in shadow until the 2027-01-08 review the constraint never changes a
+// verdict. Slots: one constraint per slot; a texture is not a line (no interval or duty rule on block chords or dyads).
+
+export type ConId =
+  | 'steps' | 'thirds' | 'fourths' | 'skip-step' | 'skip-step-rev' | 'arpeggio'
+  | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions'
+  | 'density' | 'duty-chrom' | 'duty-enc' | 'duty-lick' | 'colour';
+export type ConSlot = 'line' | 'texture' | 'density' | 'duty' | 'mode';
+export interface Constraint {
+  id: ConId;
+  /** The rule card that measures it (ruleCards.ts). */
+  card: string;
+  axis: AxisId;
+  slot: ConSlot;
+  /** The stage levels it is drawn at (REVIEW §5.4 plus the owner's additions). */
+  from: number;
+  to?: number;
+}
+const C = (id: ConId, card: string, axis: AxisId, slot: ConSlot, from: number, to?: number): Constraint => ({ id, card, axis, slot, from, ...(to !== undefined ? { to } : {}) });
+/** THE constraint table (one row per constraint; the axis it varies along is a row of VARIATION_AXES). */
+export const CONSTRAINTS: readonly Constraint[] = [
+  C('steps', 'steps', 'interval-set', 'line', 1),
+  C('thirds', 'thirds', 'interval-set', 'line', 2),
+  C('fourths', 'fourths', 'interval-set', 'line', 3),
+  C('skip-step', 'skip-step', 'skip-step', 'line', 2),
+  C('skip-step-rev', 'skip-step-rev', 'skip-step', 'line', 2),
+  C('density', 'density-contrast', 'density-contrast', 'density', 2),
+  C('arpeggio', 'arpeggio', 'texture', 'line', 3),
+  C('block-triads', 'block-triads', 'texture', 'texture', 4, 5),
+  C('block-7ths', 'block-7ths', 'texture', 'texture', 6),
+  C('dyad-3rds', 'dyad-3rds', 'hand-interval', 'texture', 4),
+  C('dyad-6ths', 'dyad-6ths', 'hand-interval', 'texture', 5),
+  C('dyad-4ths', 'dyad-4ths', 'hand-interval', 'texture', 6),
+  C('dyad-mixed', 'dyad-mixed', 'hand-interval', 'texture', 6),
+  C('inversions', 'inversions', 'inversion', 'texture', 5),
+  C('duty-chrom', 'chrom-below', 'approach', 'duty', 2),
+  C('duty-enc', 'enclose-any', 'approach', 'duty', 5),
+  C('duty-lick', 'lick-every-4', 'approach', 'duty', 5),
+  // a mode constraint: the colour notes of the scale shown over each dominant / tonic span (never on a Harris stage)
+  C('colour', 'colour-notes', 'colour', 'mode', 4),
+];
+export const conById = (id: ConId): Constraint => CONSTRAINTS.find((c) => c.id === id)!;
+/** The slots the per-session sweep must meet (one each where the level opens it): density, a duty, a texture or interval rule. */
+export const CON_SESSION_SLOTS: readonly ('density' | 'duty' | 'shape')[] = ['density', 'duty', 'shape'];
+export const sessionSlotOf = (c: Constraint): 'density' | 'duty' | 'shape' | null => (c.slot === 'density' ? 'density' : c.slot === 'duty' ? 'duty' : c.slot === 'line' || c.slot === 'texture' ? 'shape' : null);
+
+/** The constraint parameters at a level: the duty's N (8 at L2–5, 4 at L6, 2 at L7, every chord at L8) and the density blocks. */
+export function conParams(level: number): { every: number | 'chord'; density: { block: 1 | 2; dense: number; unbroken?: boolean } } {
+  const every = level >= 8 ? 'chord' : level >= 7 ? 2 : level >= 6 ? 4 : 8;
+  const density = level >= 6 ? { block: 2 as const, dense: 7, unbroken: true } : level >= 5 ? { block: 2 as const, dense: 5 } : { block: 1 as const, dense: 4 };
+  return { every, density };
+}
+/** May two constraints share a take? One per slot and per axis; a texture takes no line rule and no duty; a duty goes
+ *  with steps only among the line rules (its half steps break thirds, fourths, skips and arpeggios); the colour notes
+ *  need a line that can reach them (not arpeggios, not a texture). */
+export function conFits(a: Constraint, b: Constraint): boolean {
+  if (a.slot === b.slot || a.axis === b.axis) return false;
+  const has = (s: ConSlot) => a.slot === s || b.slot === s;
+  const other = (s: ConSlot) => (a.slot === s ? b : a);
+  if (has('texture') && (has('line') || has('duty') || has('mode'))) return false;
+  if (has('duty') && has('line') && other('duty').id !== 'steps') return false;
+  if (has('mode') && has('line') && other('mode').id === 'arpeggio') return false;
+  return true;
+}
+/** The constraints open on a stage take: by the stage's level; never a mode constraint on a Harris stage (owner: Harris
+ *  takes no modes); the colour notes only where the take has colour spans; the lick duty only with a lick pool; a
+ *  texture only once the plain stage is acquired (REVIEW §5.4 rule of thumb: never block reading the chart first). */
+export function constraintsFor(g: { level: number; colour?: unknown[] }, o: { harris: boolean; licks?: boolean; acquired?: boolean }): Constraint[] {
+  return CONSTRAINTS.filter((c) => {
+    if (g.level < c.from || (c.to !== undefined && g.level > c.to)) return false;
+    if (c.slot === 'mode' && (o.harris || !g.colour?.length)) return false;
+    if (c.id === 'duty-lick' && !o.licks) return false;
+    if (c.slot === 'texture' && !o.acquired) return false;
+    return true;
+  });
+}
+/** What a constraint take adds to the stage goal (stageMeasure measures each on the improvised line). */
+export interface StageConstraint {
+  id: ConId;
+  card: string;
+  every?: number | 'chord';
+  density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+}
+export function stageConstraint(id: ConId, level: number): StageConstraint {
+  const c = conById(id);
+  const p = conParams(level);
+  return { id, card: c.card, ...(c.slot === 'duty' ? { every: p.every } : {}), ...(c.slot === 'density' ? { density: p.density } : {}) };
+}
+/** A constraint's name as the take shows it ("Steps only"; a duty with its N: "Enclose a chord tone, every 8 bars"). */
+export const conName = (sc: StageConstraint): T2 => constraintName(sc);
 
 const onsetSizes = (d: Drill): number[] => {
   const m = new Map<number, number>();
@@ -183,8 +289,15 @@ export function splitsFor(d: Drill): AxisVar[] {
 
 /** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the item's content
  *  tier — the hand split rotates from SPLIT_FROM_TIER (unknown: the natural split only). */
-export function axesFor(d: Drill, tier?: number): AxisVar[] {
+export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } = {}): AxisVar[] {
   const out: AxisVar[] = [];
+  // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)
+  const g = d.goal.stage;
+  if (g) {
+    if (g.constraints?.length) return [];
+    const harris = d.goal.improv?.cards.includes('harris') ?? false;
+    return constraintsFor(g, { harris, licks: !!d.goal.improv?.licks?.length, acquired: o.acquired }).map((c) => ({ kind: 'con', id: c.id }));
+  }
   if (tier !== undefined && tier >= SPLIT_FROM_TIER) out.push(...splitsFor(d));
   if (feelOk(d)) out.push({ kind: 'feel' });
   const r = regDir(d);
@@ -195,7 +308,10 @@ export function axesFor(d: Drill, tier?: number): AxisVar[] {
   return out;
 }
 
+/** A constraint's name (its card's, with the level's N or blocks). */
+const conVarName = (v: AxisVar, level = 0): T2 => conName(stageConstraint((v as { id: ConId }).id, level));
 const NAME: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
+  con: (v) => conVarName(v),
   feel: () => ({ en: 'Swing', he: 'סווינג' }),
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: '8va', he: 'אוקטבה למעלה' } : { en: '8vb', he: 'אוקטבה למטה' }),
   rhy: (v) => ((v as { variant: string }).variant === 'dotted' ? { en: 'Dotted', he: 'מנוקד' } : { en: 'Reverse dotted', he: 'מנוקד הפוך' }),
@@ -207,6 +323,10 @@ const NAME: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   },
 };
 const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
+  con: (v) => {
+    const n = conVarName(v);
+    return { en: n.en.charAt(0).toLowerCase() + n.en.slice(1), he: n.he };
+  },
   feel: () => ({ en: 'swung 8ths', he: 'שמיניות בסווינג' }),
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: 'an octave higher', he: 'אוקטבה גבוה יותר' } : { en: 'an octave lower', he: 'אוקטבה נמוך יותר' }),
   rhy: () => ({ en: 'in dotted rhythm', he: 'בריתמוס מנוקד' }),
@@ -219,8 +339,12 @@ const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
       : { en: `split: left hand ${s.lh}, right hand the rest`, he: `חלוקה: יד שמאל ${s.lh}, יד ימין השאר` };
   },
 };
-export const axisVarName = (v: AxisVar): T2 => NAME[v.kind](v);
-export const axisVarLong = (v: AxisVar): T2 => LONG[v.kind](v);
+export const axisVarName = (v: AxisVar, level?: number): T2 => (v.kind === 'con' && level !== undefined ? conVarName(v, level) : NAME[v.kind](v));
+export const axisVarLong = (v: AxisVar, level?: number): T2 => {
+  if (v.kind !== 'con' || level === undefined) return LONG[v.kind](v);
+  const n = conVarName(v, level);
+  return { en: n.en.charAt(0).toLowerCase() + n.en.slice(1), he: n.he };
+};
 
 /** The plain drill through an axis variation, on its own item id; null when it cannot be built here. */
 export function axisDrill(d: Drill, v: AxisVar): Drill | null {
@@ -228,6 +352,14 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
   const name = axisVarLong(v);
   const titled = (x: Drill): Drill => ({ ...x, itemId: `${d.itemId}${suffix}`, title: { en: `${d.title.en} · ${name.en}`, he: `${d.title.he} · ${name.he}` } });
   switch (v.kind) {
+    case 'con': {
+      // the stage take under one more constraint (stacked ones each add their own suffix: the item stays apart)
+      const g = d.goal.stage;
+      if (!g || g.constraints?.some((c) => c.id === v.id)) return null;
+      // (the title stays the stage's: the entry names the round's rules as chips under it, B11f)
+      const sc = stageConstraint(v.id, g.level);
+      return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, constraints: [...(g.constraints ?? []), sc] } } };
+    }
     case 'feel':
       return feelOk(d) ? titled({ ...d, spec: { ...d.spec, swing: true } }) : null;
     case 'reg': {
@@ -283,7 +415,54 @@ export function axisUse(items: Record<string, ItemState>): Partial<Record<AxisId
     if (id.includes(':rhy-')) add('rhythm', n);
     if (id.includes(':col-')) add('colour', n);
     if (id.includes(':split-')) add('hand-split', n);
+    // B11: a constraint item counts once for each constraint it carries (a stacked take practises each)
+    for (const m of id.matchAll(/:con-([a-z0-9-]+)/g)) {
+      const c = CONSTRAINTS.find((x) => x.id === m[1]);
+      if (c) add(c.axis, n);
+    }
     if (id.split(':')[0] === LICK_FAMILY) add('licks', n);
   }
+  return out;
+}
+
+/**
+ * B11 (owner 2026-12-13): the learner's measured success on each axis, 0..1 (absent: no evidence yet) — the selector
+ * favours the weakest with the least practised. A constraint's own marks (ItemState.con: kept / measured per constraint,
+ * written by every constraint take) for the improvisation constraints; the clean share of the variation items for the
+ * Drills axes (their channel tallies).
+ */
+export function axisWeak(items: Record<string, ItemState>): Partial<Record<AxisId, number>> {
+  const sum: Partial<Record<AxisId, [number, number]>> = {};
+  const add = (a: AxisId, ok: number, n: number) => {
+    const s = (sum[a] ??= [0, 0]);
+    s[0] += ok;
+    s[1] += n;
+  };
+  for (const [id, st] of Object.entries(items)) {
+    if (!st) continue;
+    if (st.con) {
+      for (const [cid, [ok, n]] of Object.entries(st.con)) {
+        const c = CONSTRAINTS.find((x) => x.id === cid);
+        if (c && n > 0) add(c.axis, ok, n);
+      }
+      continue;
+    }
+    const ch = Object.values(st.channels ?? {});
+    const n = ch.reduce((a, x) => a + (x?.n ?? 0), 0);
+    if (!n) continue;
+    const ok = ch.reduce((a, x) => a + (x?.clean ?? 0), 0);
+    const axes = new Set<AxisId>();
+    if (id.includes(':lens-staccato')) axes.add('touch');
+    else if (id.includes(':lens-')) axes.add('dynamics');
+    if (id.includes(':feel-')) axes.add('feel');
+    if (id.includes(':reg-')) axes.add('register');
+    if (id.includes(':rhy-')) axes.add('rhythm');
+    if (id.includes(':col-')) axes.add('colour');
+    if (id.includes(':split-')) axes.add('hand-split');
+    if (id.split(':')[0] === LICK_FAMILY) axes.add('licks');
+    for (const a of axes) add(a, ok, n);
+  }
+  const out: Partial<Record<AxisId, number>> = {};
+  for (const [a, [ok, n]] of Object.entries(sum) as [AxisId, [number, number]][]) if (n > 0) out[a] = ok / n;
   return out;
 }

@@ -1349,7 +1349,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     });
   }
   // SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target
-  const stageM = goal.stage ? measureStage(goal.stage, bpm, played0, drill.meter || 4) : null;
+  const stageM = goal.stage ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks) : null;
   if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).
   const sections = goal.sections?.map((sec) => {

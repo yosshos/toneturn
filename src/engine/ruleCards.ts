@@ -48,6 +48,15 @@ export interface CardOpt {
   clave?: '23' | '32';
   /** quote-head: the tune's melody (beats, MIDI). */
   melody?: { beat: number; midi: number }[];
+  /**
+   * B11d (REVIEW-IMPROV-LADDER §5.3 item 5): the device duties' window, N bars (default 4) or 'chord' (every new chord).
+   * N falls with the level: 8 at L2–5, 4 at L6, 2 at L7, every chord at L8 (constraintParams in variationAxes.ts).
+   */
+  every?: number | 'chord';
+  /** B11c density contrast: bars per block (1:1, 2:2), the onsets a dense bar needs, and (L6+) an unbroken eighth line. */
+  density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+  /** B11 colour-notes: the colour pitch classes of the scale shown over each dominant / tonic span (stageGen B6 spans). */
+  colour?: { at: number; beats: number; pcs: number[] }[];
 }
 export interface CardCtx {
   notes: CNote[];
@@ -176,9 +185,19 @@ const barsOf = (ctx: CardCtx, ns: CNote[]): number => {
 const barOf = (ctx: CardCtx, b: number): number => Math.floor(b / ctx.meter + 1e-6);
 const ivs = (ns: CNote[]): number[] => ns.slice(1).map((n, i) => Math.round(n.midi) - Math.round(ns[i].midi));
 
-/** Count cards: each 4-bar window with notes needs one hit (a hit is the beat where the device ends). */
+/** Count cards: each window with notes needs one hit (a hit is the beat where the device ends). The window is 4 bars,
+ *  or the duty's N bars (opt.every), or each new chord ('chord'). */
 function perWindow(ctx: CardCtx, ns: CNote[], hits: number[]): CardCheck {
-  const win = 4 * ctx.meter;
+  if (ctx.opt?.every === 'chord') {
+    const items: { ok: boolean; beat: number }[] = [];
+    for (const s of changes(ctx)) {
+      const end = s.at + s.beats;
+      if (!ns.some((n) => n.beat >= s.at - 0.25 && n.beat < end - 0.25)) continue;
+      items.push({ ok: hits.some((b) => b >= s.at - 0.25 && b < end - 0.25), beat: s.at });
+    }
+    return tally(items);
+  }
+  const win = (typeof ctx.opt?.every === 'number' && ctx.opt.every > 0 ? ctx.opt.every : 4) * ctx.meter;
   const used = new Set(ns.map((n) => Math.floor(n.beat / win + 1e-6)));
   const got = new Set(hits.map((b) => Math.floor(b / win + 1e-6)));
   let ok = 0;
@@ -300,6 +319,105 @@ function superPents(iv: number[]): number[][] {
   if (q === 'alt' || q === 'hd7') return [pent(3, false)];
   return [];
 }
+
+/** The right hand's onset groups (notes within 40 ms, at least 0.05 beat, sound together), low to high, with the chord under them. */
+function chordGroups(ctx: CardCtx): { beat: number; ns: CNote[]; s: CSpan | null }[] {
+  const split = ctx.opt?.split;
+  const tol = Math.max(0.05, (0.04 * ctx.bpm) / 60);
+  const out: { beat: number; ns: CNote[]; s: CSpan | null }[] = [];
+  for (const n of sorted(ctx)) {
+    if (split !== undefined && n.midi < split) continue;
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.beat - n.beat) <= tol + EPS) last.ns.push(n);
+    else out.push({ beat: n.beat, ns: [n], s: null });
+  }
+  for (const g of out) {
+    g.ns.sort((a, b) => a.midi - b.midi);
+    g.s = spanOfNote(ctx, g.ns[0]);
+  }
+  return out;
+}
+/** Block chords: every onset ≥ 3 notes, all chord tones (`sevenths`: the 3rd and the 7th among them). */
+const blockCard = (id: string, name: Bi, how: Bi, level: number, diff: number, sevenths: boolean): CardDef => ({
+  id, fam: 'inst', name, how, level, diff, pass: 0.85,
+  check: (ctx) =>
+    tally(
+      chordGroups(ctx).map((g) => {
+        if (g.ns.length < 3 || !g.s || !g.ns.every((n) => isChordTone(ctx, n))) return { ok: false, beat: g.beat };
+        if (!sevenths) return { ok: true, beat: g.beat };
+        const t = tonesOf(g.s.iv);
+        const rs = new Set(g.ns.map((n) => relOf(n, g.s!)));
+        return { ok: t.third !== undefined && t.seventh !== undefined && rs.has(t.third) && rs.has(t.seventh), beat: g.beat };
+      }),
+    ),
+});
+/** Dyads: every onset exactly two notes, their interval (semitones) in `set`, both in the chord's scale (or chord tones). */
+const dyadCard = (id: string, name: Bi, how: Bi, level: number, diff: number, set: number[]): CardDef => ({
+  id, fam: 'inst', name, how, level, diff, pass: 0.85,
+  check: (ctx) => {
+    const kinds = new Set<number>();
+    const items = chordGroups(ctx).map((g) => {
+      if (g.ns.length !== 2 || !g.s) return { ok: false, beat: g.beat };
+      const d = Math.round(g.ns[1].midi) - Math.round(g.ns[0].midi);
+      const sc = new Set([...scaleOf(g.s.iv), ...g.s.iv.map((x) => x % 12)]);
+      const ok = set.includes(d) && g.ns.every((n) => sc.has(relOf(n, g.s!)));
+      if (ok) kinds.add(d === 3 || d === 4 ? 3 : d === 8 || d === 9 ? 6 : d);
+      return { ok, beat: g.beat };
+    });
+    const c = tally(items);
+    // mixed dyads: at least two interval kinds
+    return set.length > 3 && kinds.size < 2 && items.length ? { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), items[0].beat] } : c;
+  },
+});
+
+/** The linked moves of the line (semitones, signed), each with the move before it in the same phrase (0 after a rest). */
+function moves(ctx: CardCtx): { mv: number; prev: number; beat: number }[] {
+  const ns = line(ctx);
+  const out: { mv: number; prev: number; beat: number }[] = [];
+  let prev = 0;
+  for (let i = 1; i < ns.length; i++) {
+    if (!linked(ns[i - 1], ns[i])) {
+      prev = 0;
+      continue;
+    }
+    const mv = Math.round(ns[i].midi) - Math.round(ns[i - 1].midi);
+    out.push({ mv, prev, beat: ns[i].beat });
+    prev = mv;
+  }
+  return out;
+}
+/** An interval card: every linked move's size (semitones) passes `ok`. */
+const ivCard = (id: string, name: Bi, how: Bi, level: number, diff: number, pass: number, ok: (d: number) => boolean): CardDef => ({
+  id, fam: 'interval', name, how, level, diff, pass,
+  check: (ctx) => tally(moves(ctx).map((m) => ({ ok: ok(Math.abs(m.mv)), beat: m.beat }))),
+});
+/** A move card: a move judged against the move before it (`null`: not judged). */
+const moveCard = (id: string, name: Bi, how: Bi, level: number, diff: number, pass: number, ok: (prev: number, mv: number) => boolean | null): CardDef => ({
+  id, fam: 'interval', name, how, level, diff, pass,
+  check: (ctx) => {
+    const items: { ok: boolean; beat: number }[] = [];
+    for (const m of moves(ctx)) {
+      const r = ok(m.prev, m.mv);
+      if (r !== null) items.push({ ok: r, beat: m.beat });
+    }
+    return tally(items);
+  },
+});
+/** Skip one way, step back (dir +1: leaps up, steps down). Each leap is one item: the right way, and the next move a step back. */
+const skipCard = (id: string, name: Bi, how: Bi, dir: 1 | -1): CardDef => ({
+  id, fam: 'interval', name, how, level: 2, diff: 1200, pass: 0.75,
+  check: (ctx) => {
+    const ms = moves(ctx);
+    const items: { ok: boolean; beat: number }[] = [];
+    ms.forEach((m, i) => {
+      if (Math.abs(m.mv) < 3) return;
+      const nx = ms[i + 1];
+      const back = !!nx && nx.prev === m.mv && Math.abs(nx.mv) >= 1 && Math.abs(nx.mv) <= 2 && Math.sign(nx.mv) === -dir;
+      items.push({ ok: Math.sign(m.mv) === dir && back, beat: m.beat });
+    });
+    return tally(items);
+  },
+});
 
 const CARDS: CardDef[] = [
   // ---- vocabulary
@@ -456,13 +574,8 @@ const CARDS: CardDef[] = [
     level: 3,
     diff: 1460,
     pass: 0.75,
-    check: (ctx) => {
-      const win = 4 * ctx.meter;
-      const withNotes = new Set(line(ctx).map((n) => Math.floor(n.beat / win + EPS)));
-      const hit = new Set(lickHits(ctx, poolOf(ctx)).map((h) => Math.floor(h.beat / win + EPS)));
-      const miss = [...withNotes].filter((w) => !hit.has(w)).map((w) => w * win);
-      return { ok: [...withNotes].filter((w) => hit.has(w)).length, total: withNotes.size, miss };
-    },
+    // (B11d: the window is the duty's N bars when a constraint sets it; 4 otherwise)
+    check: (ctx) => perWindow(ctx, line(ctx), lickHits(ctx, poolOf(ctx)).map((h) => h.beat)),
   },
   {
     // SPEC-LICKS-IN-IMPROV §2: one lick the app picks (due for review, or the newest), at least once a chorus over its chord
@@ -787,6 +900,23 @@ const CARDS: CardDef[] = [
       return tally(items);
     },
   },
+  // B11a (REVIEW-IMPROV-LADDER §5.3 item 3): the studio's interval rules are cards, one rule engine for the studio and
+  // the stages. Every linked move (the next note within a beat of the last one's end) is judged; a longer rest starts a
+  // new phrase (no move judged across it). The interval-set constraint draws steps (L1), thirds (L2) and fourths (L3).
+  ivCard('steps', { en: 'Steps only', he: 'רק צעדים' }, { en: 'Every move is a half or whole step.', he: 'כל מעבר הוא חצי טון או טון.' }, 1, 1000, 0.85, (d) => d === 1 || d === 2),
+  ivCard('chromatic', { en: 'Half steps only', he: 'רק חצאי טונים' }, { en: 'A chromatic line: every move is a half step.', he: 'קו כרומטי: כל מעבר הוא חצי טון.' }, 2, 1150, 0.85, (d) => d === 1),
+  ivCard('thirds', { en: 'Thirds only', he: 'רק טרצות' }, { en: 'Every move is a minor or major third (up or down).', he: 'כל מעבר הוא טרצה קטנה או גדולה (למעלה או למטה).' }, 2, 1150, 0.85, (d) => d === 3 || d === 4),
+  ivCard('fourths', { en: 'Fourths only', he: 'רק קוורטות' }, { en: 'Every move is a perfect fourth up or down: the quartal sound.', he: 'כל מעבר הוא קוורטה זכה למעלה או למטה: הסאונד הקוורטלי.' }, 3, 1300, 0.85, (d) => d === 5),
+  ivCard('sixths', { en: 'Sixths only', he: 'רק סקסטות' }, { en: 'Every move is a sixth (minor or major): wide, singing leaps.', he: 'כל מעבר הוא סקסטה (קטנה או גדולה): קפיצות רחבות ושרות.' }, 4, 1450, 0.85, (d) => d === 8 || d === 9),
+  ivCard('leaps', { en: 'No steps', he: 'בלי צעדים' }, { en: 'Every move is a third or wider: no scale runs.', he: 'כל מעבר הוא טרצה או יותר: בלי ריצות סולם.' }, 3, 1300, 0.85, (d) => d >= 3),
+  ivCard('small', { en: 'No leap wider than a fourth', he: 'בלי קפיצה גדולה מקוורטה' }, { en: 'Keep every move within a perfect fourth: a vocal line.', he: 'כל מעבר עד קוורטה: קו שאפשר לשיר.' }, 1, 1000, 0.85, (d) => d <= 5),
+  ivCard('no-repeats', { en: 'No repeated notes', he: 'בלי לחזור על צליל' }, { en: 'Never play the same note twice in a row.', he: 'לא לנגן אותו צליל פעמיים ברצף.' }, 1, 1000, 0.9, (d) => d !== 0),
+  moveCard('recover', { en: 'Leap, then step back', he: 'קפיצה ואז צעד חזרה' }, { en: 'After any leap wider than a third, the next move is a step the other way.', he: 'אחרי כל קפיצה גדולה מטרצה, המעבר הבא הוא צעד בכיוון ההפוך.' }, 3, 1300, 0.75, (prev, mv) => (Math.abs(prev) > 4 ? Math.abs(mv) >= 1 && Math.abs(mv) <= 2 && Math.sign(mv) === -Math.sign(prev) : null)),
+  moveCard('zigzag', { en: 'Change direction every note', he: 'לשנות כיוון בכל צליל' }, { en: 'Up, down, up, down: never two moves the same way.', he: 'למעלה, למטה, למעלה, למטה: אף פעם לא פעמיים לאותו כיוון.' }, 4, 1450, 0.8, (prev, mv) => (prev !== 0 ? mv !== 0 && Math.sign(mv) === -Math.sign(prev) : null)),
+  // B11a skip-step (owner-named constraint [A], REVIEW §5.4): the leaps (a 3rd or wider) go one way, each followed by a
+  // step (1–2 semitones) the other way; a leap the wrong way breaks the rule, a line without leaps has nothing kept
+  skipCard('skip-step', { en: 'Skip up, step down', he: 'קפיצה למעלה, צעד למטה' }, { en: 'Leap up a 3rd or more, then step down; leaps only go up.', he: 'קופצים למעלה טרצה או יותר, ואז צעד למטה; קפיצות רק למעלה.' }, 1),
+  skipCard('skip-step-rev', { en: 'Skip down, step up', he: 'קפיצה למטה, צעד למעלה' }, { en: 'Leap down a 3rd or more, then step up; leaps only go down.', he: 'קופצים למטה טרצה או יותר, ואז צעד למעלה; קפיצות רק למטה.' }, -1),
 
   // ---- rhythm
   {
@@ -1181,6 +1311,128 @@ const CARDS: CardDef[] = [
       }
       return tally(items);
     },
+  },
+
+  // ---- B11b: the right hand's texture (owner-named constraints [A], REVIEW-IMPROV-LADDER §5.4). The notes are the
+  // right hand's (above the split when one is set); notes within 40 ms sound together (a chord or a dyad).
+  {
+    id: 'arpeggio',
+    fam: 'inst',
+    name: { en: 'Arpeggios only', he: 'רק ארפג׳יו' },
+    how: { en: 'Only the notes of the chord you are on, one at a time.', he: 'רק צלילי האקורד הנוכחי, אחד אחרי השני.' },
+    level: 2,
+    diff: 1300,
+    pass: 0.9,
+    check: (ctx) => tally(line(ctx).map((n) => ({ ok: isChordTone(ctx, n), beat: n.beat }))),
+  },
+  blockCard('block-triads', { en: 'Block chords only', he: 'רק אקורדים בבת אחת' }, { en: 'Right hand: every onset a chord of 3 notes or more, all chord tones.', he: 'יד ימין: כל הקשה אקורד של 3 צלילים ומעלה, כולם צלילי אקורד.' }, 3, 1450, false),
+  blockCard('block-7ths', { en: 'Seventh chords only', he: 'רק אקורדי ספטימה' }, { en: 'Right hand: every onset a chord with its 3rd and 7th, all chord tones.', he: 'יד ימין: כל הקשה אקורד עם הטרצה והספטימה, כולם צלילי אקורד.' }, 4, 1600, true),
+  dyadCard('dyad-3rds', { en: 'Right hand in 3rds', he: 'יד ימין בטרצות' }, { en: 'Every onset two notes a 3rd apart, both in the scale.', he: 'כל הקשה שני צלילים בטרצה, שניהם בסולם.' }, 3, 1450, [3, 4]),
+  dyadCard('dyad-6ths', { en: 'Right hand in 6ths', he: 'יד ימין בסקסטות' }, { en: 'Every onset two notes a 6th apart, both in the scale.', he: 'כל הקשה שני צלילים בסקסטה, שניהם בסולם.' }, 3, 1500, [8, 9]),
+  dyadCard('dyad-4ths', { en: 'Right hand in 4ths', he: 'יד ימין בקוורטות' }, { en: 'Every onset two notes a perfect 4th apart, both in the scale.', he: 'כל הקשה שני צלילים בקוורטה זכה, שניהם בסולם.' }, 4, 1600, [5]),
+  dyadCard('dyad-mixed', { en: 'Right hand in mixed dyads', he: 'יד ימין בצמדים מעורבים' }, { en: 'Every onset two notes, a 3rd, 4th or 6th apart, both in the scale; at least two of them.', he: 'כל הקשה שני צלילים, בטרצה, קוורטה או סקסטה, שניהם בסולם; לפחות שניים מהם.' }, 4, 1650, [3, 4, 5, 8, 9]),
+  {
+    id: 'inversions',
+    fam: 'inst',
+    name: { en: 'Inversions only', he: 'רק היפוכים' },
+    how: { en: 'Right-hand chords: each starts on another chord tone than the last, and every position comes in.', he: 'אקורדים ביד ימין: כל אחד מתחיל מצליל אקורד אחר מהקודם, וכל המצבים מופיעים.' },
+    level: 4,
+    diff: 1600,
+    pass: 0.8,
+    check: (ctx) => {
+      const gs = chordGroups(ctx).filter((g) => g.ns.length >= 3 && g.s && g.ns.every((n) => isChordTone(ctx, n)));
+      const pos = (g: (typeof gs)[number]) => {
+        const t = tonesOf(g.s!.iv);
+        const r = relOf(g.ns[0], g.s!);
+        return r === 0 ? 0 : r === t.third ? 1 : r === t.fifth ? 2 : 3;
+      };
+      const items = gs.slice(1).map((g, i) => ({ ok: pos(g) !== pos(gs[i]) || !sameChord(g.s!, gs[i].s!), beat: g.beat }));
+      const c = tally(items);
+      // every position (root, 1st and 2nd inversion) at least once
+      return new Set(gs.map(pos)).size >= 3 || !gs.length ? c : { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), gs[0].beat] };
+    },
+  },
+
+  // ---- B11c: density contrast (owner-named [A], REVIEW §5.4): dense bars and sparse bars in turn, 1:1 (L2–4) or 2:2
+  // (from L5); a dense bar has `dense` onsets or more (from L6 an unbroken eighth line: no gap over ¾ beat), a sparse bar 2
+  // or fewer. Judged from the first bar with notes to the last; the learner may start with either kind.
+  {
+    id: 'density-contrast',
+    fam: 'rhythm',
+    name: { en: 'Dense bars, sparse bars', he: 'תיבות צפופות, תיבות דלילות' },
+    how: { en: 'Alternate: a busy bar, then a bar of two notes or fewer.', he: 'לסירוגין: תיבה עמוסה, ואז תיבה של שני צלילים או פחות.' },
+    level: 2,
+    diff: 1250,
+    pass: 0.75,
+    check: (ctx) => {
+      const d = ctx.opt?.density ?? { block: 1, dense: 4 };
+      const ns = line(ctx);
+      if (!ns.length) return { ok: 0, total: 0 };
+      const b0 = barOf(ctx, ns[0].beat + 0.25);
+      const b1 = barOf(ctx, ns[ns.length - 1].beat + 0.25);
+      if (b1 - b0 < 1) return { ok: 0, total: 1, miss: [b0 * ctx.meter] };
+      const kind: ('dense' | 'sparse' | 'mid')[] = [];
+      for (let b = b0; b <= b1; b++) {
+        const inBar = ns.filter((n) => barOf(ctx, n.beat + 0.25) === b);
+        const unbroken = inBar.every((n, i) => (i === 0 ? n.beat - b * ctx.meter <= 0.75 + EPS : n.beat - inBar[i - 1].beat <= 0.75 + EPS));
+        kind.push(inBar.length >= d.dense && (!d.unbroken || unbroken) ? 'dense' : inBar.length <= 2 ? 'sparse' : 'mid');
+      }
+      const tryPhase = (ph: number) => kind.map((k, i) => ({ ok: k === ((Math.floor(i / d.block) + ph) % 2 === 0 ? 'dense' : 'sparse'), beat: (b0 + i) * ctx.meter }));
+      const a = tryPhase(0);
+      const b = tryPhase(1);
+      return tally(a.filter((x) => x.ok).length >= b.filter((x) => x.ok).length ? a : b);
+    },
+  },
+
+  // ---- B11e: a mode constraint: the scale shown is heard (REVIEW §5.3 item 6, SPEC-RBI §5 colour coverage)
+  {
+    id: 'colour-notes',
+    fam: 'note',
+    name: { en: 'Play the colour notes', he: 'לנגן את צלילי הצבע' },
+    how: { en: 'In each dominant and tonic chord, at least one note that sets the scale shown apart.', he: 'בכל אקורד דומיננטי וטוניקה, לפחות צליל אחד שמייחד את הסולם שמוצג.' },
+    level: 3,
+    diff: 1450,
+    pass: 0.75,
+    check: (ctx) => {
+      const cs = ctx.opt?.colour ?? [];
+      const ns = line(ctx);
+      const items: { ok: boolean; beat: number }[] = [];
+      for (const c of cs) {
+        const inSpan = ns.filter((n) => n.beat >= c.at - 0.25 && n.beat < c.at + c.beats - 0.25);
+        if (inSpan.length) items.push({ ok: inSpan.some((n) => c.pcs.includes(mod12(n.midi))), beat: c.at });
+      }
+      return tally(items);
+    },
+  },
+
+  // ---- B11d: device duties every N bars (opt.every; REVIEW §5.3 item 5, owner device duties [A])
+  {
+    id: 'chrom-below',
+    fam: 'vocab',
+    name: { en: 'A half step below a chord tone', he: 'חצי טון מתחת לצליל אקורד' },
+    how: { en: 'Once every 4 bars: a half step below a chord tone, then the chord tone on the beat.', he: 'פעם בכל 4 תיבות: חצי טון מתחת לצליל אקורד, ואז צליל האקורד על הפעמה.' },
+    level: 2,
+    diff: 1250,
+    pass: 0.75,
+    check: (ctx) => {
+      const ns = line(ctx);
+      const hits: number[] = [];
+      ns.forEach((T, i) => {
+        const p = ns[i - 1];
+        if (p && onBeat(T.beat) && isChordTone(ctx, T) && linked(p, T) && Math.round(T.midi) - Math.round(p.midi) === 1) hits.push(T.beat);
+      });
+      return perWindow(ctx, ns, hits);
+    },
+  },
+  {
+    id: 'enclose-any',
+    fam: 'vocab',
+    name: { en: 'Enclose a chord tone', he: 'כיתור של צליל אקורד' },
+    how: { en: 'Once every 4 bars: an enclosure (notes above and below) into a chord tone on the beat.', he: 'פעם בכל 4 תיבות: כיתור (צלילים מעל ומתחת) אל צליל אקורד על הפעמה.' },
+    level: 3,
+    diff: 1400,
+    pass: 0.75,
+    check: (ctx) => perWindow(ctx, line(ctx), (['enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed'] as EncId[]).flatMap((id) => encHits(ctx, id))),
   },
 ];
 

@@ -230,6 +230,18 @@ Rule of thumb for the first draw at each level: nothing that blocks reading the 
 | B14 | Spec text: bring §5.3 in line with the final table (3c, 5b, 7f, 6c, minPerBar) | S | `docs/SPEC-PRACTICE-BY-SUBAREA.md` |
 | B15 | Calibrate B2, B3, B6, B11 constants on recorded takes (the owner's two accounts); decision before any pass effect | M | harness, owner decision |
 
+**B11 status (built 2026-12-14, a–f).** Built: the interval, skip-step, density, texture, dyad, inversion, duty and colour constraints as rule cards; the `constraint` class in the one axis table; the shared selector now favours the weakest axis as well as the least used (Drills too); stage takes are eligible visits (1 constraint, 2 from L4, 3 from L6; 2 visits in 3 from L3; no combination twice in a row; the session's unmet slot first); constraint takes are their own items (`:con-<id>`), measured in shadow, never a factor or a pass; the entry names the round's rules and the debrief shows each with its result after a legend. Named TODO items, not built:
+
+- **B11g Subdivision axis**: straight vs triplets, triplet fills, switching mid-phrase (L5); quarter-note triplets and double time (L7–8). Needs a triplet-grid onset measure (share of onsets on the ⅓-beat grid per marked span).
+- **B11h Displacement**: phrase starts on beats 2, 3, the "and"s; phrase lengths 2, 3, 5 bars (measure from `phrases`).
+- **B11i Register / range**: a marked octave band per chorus, or a climb across the chorus (line range per chorus).
+- **B11j Accents and articulation**: accents on off-beats, ghosted notes (needs velocity per onset; MIDI only).
+- **B11k Rhythmic motif kept, pitches new**: the onset pattern of bar 1 repeated with different pitches (rhythm-signature match per bar).
+- **B11l 3-over-4** (L7–8): a three-beat grouping across the bar line (grouping period from onset accents).
+- **B11m Duty-lick on coach takes**: the `duty-lick` constraint needs the learner's lick pool on the drill (`goal.improv.licks`); the coach's drills have no pool, so the selector offers it only where the screen added the pool. Wire the pool into the coach's stage drills.
+- **B11n Tempo without a target ceiling** for improvisation stages (owner: the general tempo engine); `applyTake` still caps a stage at its target tempo.
+- **B11o Lead rotation** across stages per session (lead-rotation-rule) is not part of B11e; check it on stage sessions.
+
 Suggested order: B1, B13 (cheap, remove a trap), then B2 and B3 (shadow), B7, B8, B4, B6, B11a to d, B9, B12, B10, B5, B11e–f, B14, B15. One engine owner at a time; B11e touches coach.ts (the same file as the miss-drop and key-session work).
 
 ## 7. Owner questions (max 5, with a recommended default)

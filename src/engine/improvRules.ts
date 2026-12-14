@@ -13,28 +13,38 @@ import { RULE_CARDS, notesOfSeconds, spansOfChart, type CardCheck, type CardCtx,
 
 // AUDIT-DEPTH-3 C5 (owner 2026-11-14): the rule cards (ruleCards.ts) join the library — the drilled vocabulary in a
 // fifth slot (vocab), touch and instrument rules in a sixth (extra), and new note / interval / rhythm / shape rules in
-// their families. A card id in any slot is checked by its analyzer; the 51 rules below keep their own checks.
+// their families. A card id in any slot is checked by its analyzer; the older note, rhythm and shape rules below keep their own checks
+// (B11a, 2026-12-14: every interval rule is a card now).
 
 export type NoteRule =
   | 'scale' | 'chord-tones' | 'guide-beats' | 'target-3' | 'three-notes'
   | 'one-note' | 'two-notes' | 'five-notes' | 'triad' | 'guide-tones' | 'upper' | 'no-roots' | 'pentatonic' | 'blues-scale'
   | 'target-7' | 'target-tension' | 'enclose' | 'connect'
   // rule cards (ruleCards.ts)
-  | 'tensions' | 'three-on-one' | 'flat9' | 'side-slip' | 'tritone-sub' | 'bebop-scale' | 'pent-5th-up' | 'mm-alt';
-export type IntervalRule = 'steps' | 'thirds' | 'no-repeats' | 'chromatic' | 'leaps' | 'fourths' | 'sixths' | 'small' | 'recover' | 'zigzag' | 'wide';
+  | 'tensions' | 'three-on-one' | 'flat9' | 'side-slip' | 'tritone-sub' | 'bebop-scale' | 'pent-5th-up' | 'mm-alt'
+  // B11e: the colour notes of the scale shown
+  | 'colour-notes';
+/** Every interval rule is a rule card (ruleCards.ts, B11a): one rule engine for the studio and the stages. */
+export type IntervalRule = 'steps' | 'thirds' | 'no-repeats' | 'chromatic' | 'leaps' | 'fourths' | 'sixths' | 'small' | 'recover' | 'zigzag' | 'wide' | 'skip-step' | 'skip-step-rev';
 export type RhythmRule =
   | 'eighths' | 'triplets' | 'quarters' | 'sixteenths' | 'space'
   | 'half-notes' | 'offbeats' | 'no-one' | 'start-and' | 'dotted' | 'quarter-triplets' | 'one-on' | 'same-rhythm'
   | 'start-two' | 'bars-2' | 'rest-bar' | 'double-bar' | 'displace' | 'behind' | 'ahead' | 'sparse' | 'call-response'
   // style cards (SPEC-STYLE-FOCUS §4): the clave and the samba phrase
-  | 'clave-two-side' | 'clave-stroke' | 'samba-phrase';
+  | 'clave-two-side' | 'clave-stroke' | 'samba-phrase'
+  // B11c: dense and sparse bars in turn
+  | 'density-contrast';
 export type ShapeRule = 'octave' | 'fifth' | 'short-phrases' | 'long-lines' | 'rise' | 'fall' | 'arch' | 'motif' | 'end-chord-tone' | 'peak-once'
   | 'motif-dev' | 'repeat-vary' | 'end-guide' | 'chrom-up' | 'full-range' | 'fall-chord'
   | 'clave-even' | 'clave-ponche';
 /** The drilled vocabulary (rule cards). */
-export type VocabRule = 'harris' | 'pivot' | 'enc-ab' | 'enc-ba' | 'enc-step' | 'enc-bebop' | 'enc-delayed' | 'approach' | 'triad-pair' | 'pent-super' | 'use-lick' | 'lick-every-4' | 'todays-lick' | 'lick-new-key' | 'lick-varied' | 'lick-three' | 'guide-target' | 'quote-head' | 'target-ct' | 'inside' | 'active';
+export type VocabRule = 'harris' | 'pivot' | 'enc-ab' | 'enc-ba' | 'enc-step' | 'enc-bebop' | 'enc-delayed' | 'approach' | 'triad-pair' | 'pent-super' | 'use-lick' | 'lick-every-4' | 'todays-lick' | 'lick-new-key' | 'lick-varied' | 'lick-three' | 'guide-target' | 'quote-head' | 'target-ct' | 'inside' | 'active'
+  // B11d: the device duties every N bars
+  | 'chrom-below' | 'enclose-any';
 /** Touch (MIDI velocity) and instrument rules (rule cards). */
-export type ExtraRule = 'ghost' | 'accent-off' | 'one-string' | 'double-stops' | 'octaves' | 'imply-roots' | 'lh-shells';
+export type ExtraRule = 'ghost' | 'accent-off' | 'one-string' | 'double-stops' | 'octaves' | 'imply-roots' | 'lh-shells'
+  // B11b: the right hand's texture (arpeggios, block chords, dyads, inversions)
+  | 'arpeggio' | 'block-triads' | 'block-7ths' | 'dyad-3rds' | 'dyad-6ths' | 'dyad-4ths' | 'dyad-mixed' | 'inversions';
 export type AnyRule = NoteRule | IntervalRule | RhythmRule | ShapeRule | VocabRule | ExtraRule;
 export interface RuleSet {
   note: NoteRule | null;
@@ -48,12 +58,12 @@ export interface RuleSet {
   extra?: ExtraRule | null;
 }
 
-export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', 'five-notes', 'scale', 'pentatonic', 'blues-scale', 'triad', 'chord-tones', 'guide-tones', 'upper', 'no-roots', 'guide-beats', 'target-3', 'target-7', 'target-tension', 'enclose', 'connect', 'three-on-one', 'flat9', 'tensions', 'bebop-scale', 'pent-5th-up', 'mm-alt', 'tritone-sub', 'side-slip'];
-export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats'];
-export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke'];
+export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', 'five-notes', 'scale', 'pentatonic', 'blues-scale', 'triad', 'chord-tones', 'guide-tones', 'upper', 'no-roots', 'guide-beats', 'target-3', 'target-7', 'target-tension', 'enclose', 'connect', 'three-on-one', 'flat9', 'tensions', 'bebop-scale', 'pent-5th-up', 'mm-alt', 'tritone-sub', 'side-slip', 'colour-notes'];
+export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats', 'skip-step', 'skip-step-rev'];
+export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke', 'density-contrast'];
 export const SHAPE_RULES: ShapeRule[] = ['fifth', 'octave', 'full-range', 'short-phrases', 'long-lines', 'rise', 'fall', 'fall-chord', 'arch', 'motif', 'motif-dev', 'repeat-vary', 'end-chord-tone', 'end-guide', 'chrom-up', 'peak-once', 'clave-even', 'clave-ponche'];
-export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head'];
-export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves'];
+export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head', 'chrom-below', 'enclose-any'];
+export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves', 'arpeggio', 'block-triads', 'block-7ths', 'dyad-3rds', 'dyad-6ths', 'dyad-4ths', 'dyad-mixed', 'inversions'];
 /** Rule ids checked by a rule card (ruleCards.ts) rather than by checkRules' own code. */
 export const isCardRule = (r: string): boolean => r in RULE_CARDS;
 
@@ -78,17 +88,7 @@ const OLD_RULE_NAME: Record<string, Bi & { how: Bi }> = {
   'target-tension': { en: 'Land on a tension', he: 'לנחות על טנשן', how: { en: 'Start every new chord on a color note: 9, 11 or 13 (♭9, ♯11 … on altered chords).', he: 'להתחיל כל אקורד על צליל צבע: 9, 11 או 13 (♭9, ♯11 … באקורדים אלטרד).' } },
   enclose: { en: 'Approach from a half step', he: 'גישה מחצי טון', how: { en: 'Every chord tone on beats 1 and 3 is reached from a half step above or below.', he: 'כל צליל אקורד על פעמות 1 ו־3 מגיע מחצי טון מעליו או מתחתיו.' } },
   connect: { en: 'Connect the chords', he: 'לחבר את האקורדים', how: { en: 'When the chord changes, move by a step at most — no jumps across the bar line.', he: 'כשהאקורד מתחלף, לזוז לכל היותר צעד — בלי קפיצות מעל קו התיבה.' } },
-  // ---- intervals
-  steps: { en: 'Steps only', he: 'רק צעדים', how: { en: 'Every move is a half or whole step.', he: 'כל מעבר הוא חצי טון או טון.' } },
-  thirds: { en: 'Thirds only', he: 'רק טרצות', how: { en: 'Every move is a minor or major third (up or down).', he: 'כל מעבר הוא טרצה קטנה או גדולה (למעלה או למטה).' } },
-  'no-repeats': { en: 'No repeated notes', he: 'בלי לחזור על צליל', how: { en: 'Never play the same note twice in a row.', he: 'לא לנגן אותו צליל פעמיים ברצף.' } },
-  chromatic: { en: 'Half steps only', he: 'רק חצאי טונים', how: { en: 'A chromatic line: every move is a half step.', he: 'קו כרומטי: כל מעבר הוא חצי טון.' } },
-  leaps: { en: 'No steps', he: 'בלי צעדים', how: { en: 'Every move is a third or wider — no scale runs.', he: 'כל מעבר הוא טרצה או יותר — בלי ריצות סולם.' } },
-  fourths: { en: 'Fourths only', he: 'רק קוורטות', how: { en: 'Every move is a perfect fourth up or down — the quartal sound.', he: 'כל מעבר הוא קוורטה זכה למעלה או למטה — הסאונד הקוורטלי.' } },
-  sixths: { en: 'Sixths only', he: 'רק סקסטות', how: { en: 'Every move is a sixth (minor or major) — wide, singing leaps.', he: 'כל מעבר הוא סקסטה (קטנה או גדולה) — קפיצות רחבות ושרות.' } },
-  small: { en: 'No leap wider than a fourth', he: 'בלי קפיצה גדולה מקוורטה', how: { en: 'Keep every move within a perfect fourth — a vocal line.', he: 'כל מעבר עד קוורטה — קו שאפשר לשיר.' } },
-  recover: { en: 'Leap, then step back', he: 'קפיצה ואז צעד חזרה', how: { en: 'After any leap wider than a third, the next move is a step the other way.', he: 'אחרי כל קפיצה גדולה מטרצה, המעבר הבא הוא צעד בכיוון ההפוך.' } },
-  zigzag: { en: 'Change direction every note', he: 'לשנות כיוון בכל צליל', how: { en: 'Up, down, up, down — never two moves the same way.', he: 'למעלה, למטה, למעלה, למטה — אף פעם לא פעמיים לאותו כיוון.' } },
+  // ---- intervals: rule cards (ruleCards.ts, B11a): their names come from the cards
   // ---- rhythm
   eighths: { en: 'Continuous eighths', he: 'שמיניות רצופות', how: { en: 'An unbroken line of eighth notes (swung is fine) through the changes.', he: 'קו רצוף של שמיניות (גם בסווינג) לאורך כל המהלך.' } },
   triplets: { en: 'Triplets only', he: 'רק טריולות', how: { en: 'Every note on an eighth-note triplet.', he: 'כל צליל על טריולה של שמיניות.' } },
@@ -116,7 +116,7 @@ const OLD_RULE_NAME: Record<string, Bi & { how: Bi }> = {
   'peak-once': { en: 'One high point', he: 'שיא אחד', how: { en: 'Save the highest note for one moment in the chorus — play it once.', he: 'לשמור את הצליל הגבוה ביותר לרגע אחד בסבב — לנגן אותו פעם אחת.' } },
 };
 
-/** Names and how-tos of every rule: the 51 above and the rule cards. */
+/** Names and how-tos of every rule: the older ones above and the rule cards. */
 // A proxy, not a spread: ruleCards.ts sits in an import cycle (licks → drills → band → here), so the cards may not
 // exist yet while this module loads; their names are looked up on first use.
 export const RULE_NAME = new Proxy(OLD_RULE_NAME, {
@@ -499,53 +499,7 @@ export function checkRules(played: PlayedNote[], chart: ParsedChart, meter: numb
     }
   }
 
-  // ---- intervals
-  if (rules.interval && !isCardRule(rules.interval)) {
-    const c = add(rules.interval);
-    let prevMove = 0;
-    for (let i = 1; i < notes.length; i++) {
-      // a rest longer than a beat starts a new phrase: no interval to judge
-      if (notes[i].start - notes[i - 1].end > beatS) {
-        prevMove = 0;
-        continue;
-      }
-      const mv = Math.round(notes[i].midi) - Math.round(notes[i - 1].midi);
-      const d = Math.abs(mv);
-      switch (rules.interval) {
-        case 'steps':
-          mark(c, notes[i].start, d === 1 || d === 2);
-          break;
-        case 'thirds':
-          mark(c, notes[i].start, d === 3 || d === 4);
-          break;
-        case 'no-repeats':
-          mark(c, notes[i].start, d !== 0);
-          break;
-        case 'chromatic':
-          mark(c, notes[i].start, d === 1);
-          break;
-        case 'leaps':
-          mark(c, notes[i].start, d >= 3);
-          break;
-        case 'fourths':
-          mark(c, notes[i].start, d === 5);
-          break;
-        case 'sixths':
-          mark(c, notes[i].start, d === 8 || d === 9);
-          break;
-        case 'small':
-          mark(c, notes[i].start, d <= 5);
-          break;
-        case 'recover':
-          if (Math.abs(prevMove) > 4) mark(c, notes[i].start, d >= 1 && d <= 2 && Math.sign(mv) === -Math.sign(prevMove));
-          break;
-        case 'zigzag':
-          if (prevMove !== 0) mark(c, notes[i].start, mv !== 0 && Math.sign(mv) === -Math.sign(prevMove));
-          break;
-      }
-      prevMove = mv;
-    }
-  }
+  // ---- intervals: every interval rule is a rule card (ruleCards.ts, B11a), checked with the cards above
 
   // ---- rhythm
   if (rules.rhythm && !isCardRule(rules.rhythm)) {
@@ -656,7 +610,7 @@ export function checkRules(played: PlayedNote[], chart: ParsedChart, meter: numb
 }
 
 /**
- * Check ANY rule id — a rule card or one of the 51 library rules — on a card context (beats + chord spans). The old
+ * Check ANY rule id — a rule card or one of the older library rules — on a card context (beats + chord spans). The old
  * rules run through checkRules on a chart rebuilt from the spans.
  */
 export function ruleCheck(id: string, ctx: CardCtx): CardCheck {

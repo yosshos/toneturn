@@ -23,8 +23,9 @@ describe('the table', () => {
     expect(VARIATION_AXES.length).toBeGreaterThanOrEqual(28);
     expect(new Set(VARIATION_AXES.map((a) => a.id)).size).toBe(VARIATION_AXES.length);
     for (const a of VARIATION_AXES) expect(a.built || !!a.held, a.id).toBe(true);
-    expect(BUILT_AXES.sort()).toEqual(['colour', 'dynamics', 'feel', 'hand-split', 'licks', 'register', 'rhythm', 'touch']);
-    for (const c of ['parameter', 'organisation', 'material', 'progression', 'memory']) expect(VARIATION_AXES.some((a) => a.cls === c), c).toBe(true);
+    // B11: the improvisation constraint axes are built too (their transform is the constraint take)
+    expect(BUILT_AXES.sort()).toEqual(['colour', 'density-contrast', 'dynamics', 'feel', 'hand-split', 'interval-set', 'licks', 'register', 'rhythm', 'skip-step', 'touch']);
+    for (const c of ['parameter', 'organisation', 'material', 'progression', 'memory', 'constraint']) expect(VARIATION_AXES.some((a) => a.cls === c), c).toBe(true);
   });
 });
 

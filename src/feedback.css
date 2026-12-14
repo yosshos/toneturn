@@ -189,6 +189,11 @@
 .take-review .drill-rh.stage-shadow .trial { color: var(--ink); }
 .stage-shadow-legend { color: var(--ink-soft); }
 .stage-shadow .sh-line { display: block; }
+/* B11: the round's constraints: a label and chips that wrap (every rule in view), the debrief's kept lines in the ok colour */
+.round-rules { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 0; }
+.round-rules-label { color: var(--ink-soft); font-size: 0.78rem; }
+.rule-chips.round { display: contents; }
+.rule-chips.round li { white-space: normal; }
 /* 8-bar forms read as 4 bars a row (was 3 + 3 + 2) */
 .ear-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ear-bars li, .ear-bars.dense li { flex: none; min-width: 0; }
