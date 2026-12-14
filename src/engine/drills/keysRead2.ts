@@ -17,13 +17,13 @@ import { itemIdOf, saltedId } from './generate';
 import { readMelody, seeded, type ReadRecipe } from './keysFirst';
 import { withBarPlan } from './timeline';
 import type { Ornament } from '../ornaments';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
 const mod = (n: number, m: number): number => ((n % m) + m) % m;
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const NAMES_MIN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const MAJ = [0, 2, 4, 5, 7, 9, 11];
 const HARM = [0, 2, 3, 5, 7, 8, 11];
@@ -60,7 +60,7 @@ function done(s: DrillSpec, n: Notes, title: T2, goal: Partial<DrillGoal>, extra
     ...extra,
   };
 }
-const keyName = (s: DrillSpec) => (s.minor ? `${NAMES_MIN[mod(s.key, 12)]}m` : NAMES[mod(s.key, 12)]);
+const keyName = (s: DrillSpec) => keyShortName(s.key, s.minor);
 const title = (en: string, he: string, s: DrillSpec): T2 => t(`Sight-reading: ${en} · ${keyName(s)}${variantTag(s.option)}`, `קריאה מהדף: ${he} · ${keyName(s)}${variantTag(s.option)}`);
 /** The bar's harmony from its melody degrees: I, IV or V, whichever holds the most melody notes. */
 const harmonyOf = (ds: number[]): number => {

@@ -30,11 +30,10 @@ import { TRIAD_PAIRS, pairTriads } from '../theoryPlay';
 import { spansOfVChords } from '../ruleCards';
 import { AABA_FORM, BLUES_FORM, RHYTHM_A_FORM, CHORUS_FORMS, assembleChorus, barsOf, planOf } from '../soloChorus';
 import { RANGES } from '../instrumentRanges';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
-const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MINOR_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 export const SOLO_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
@@ -315,7 +314,7 @@ export const DUO_ITEMS: { form: FormId; cards: string[]; comp: 'shell' | 'rootle
 
 const REG = RANGES.solo;
 type Inst = keyof typeof REG;
-const keyLabel = (key: number, minor?: boolean): string => (minor ? `${MINOR_NAMES[mod12(key)]}m` : NAMES[mod12(key)]);
+const keyLabel = (key: number, minor?: boolean): string => keyShortName(key, minor);
 const withKey = (n: T2, key: number, minor?: boolean): T2 => t(`${n.en} · ${keyLabel(key, minor)}`, `${n.he} · ${keyLabel(key, minor)}`);
 const scalePcs = (c: VChord): number[] => [...new Set([...scOf(c), ...ctOf(c)])];
 

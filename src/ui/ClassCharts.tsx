@@ -18,6 +18,7 @@ import type { AssignItem } from '../cloud/teacher';
 import { alertsOf, burnup } from '../engine/burnup';
 import { AlertCards, BurnUpRow } from './ExtraCharts';
 import { catalog } from '../engine/drills/generate';
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 /** An item id's readable name for the alerts (a technique level's title in its key), else the id. */
 export function drillItemName(id: string, lang: Lang): string {
@@ -25,7 +26,7 @@ export function drillItemName(id: string, lang: Lang): string {
   for (const f of catalog()) {
     if (f.id !== fam) continue;
     const k = Number(key);
-    return `${f.title[lang]}${Number.isFinite(k) ? ` · ${['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'][((k % 12) + 12) % 12]}` : ''}`;
+    return `${f.title[lang]}${Number.isFinite(k) ? ` · ${MAJOR_KEY_NAMES[((k % 12) + 12) % 12]}` : ''}`;
   }
   return id;
 }

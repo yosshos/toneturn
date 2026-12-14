@@ -20,6 +20,7 @@
 // `roundKeyCount(n)` (Q9); `keyId` / `keyLabel` for display data.
 
 import { SUB_AREA, type PianoSubId } from '../subAreas';
+import { keyShortName } from '../keyNames';
 
 /** A key: its tonic pitch class (0 = C) and mode. */
 export interface KeyRef {
@@ -159,7 +160,5 @@ export const roundKeyCount = (setSize: number): number => (setSize <= 3 ? 2 : 3)
 export const keyId = (k: KeyRef): string => `${((k.pc % 12) + 12) % 12}${k.minor ? 'm' : ''}`;
 export const sameKey = (a: KeyRef, b: KeyRef): boolean => keyId(a) === keyId(b);
 
-const MAJ_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MIN_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 /** The key's name as the grid shows it (Latin in every UI language; the caller wraps it in <bdi>): "A♭", "F♯m". */
-export const keyLabel = (k: KeyRef): string => (k.minor ? `${MIN_NAMES[((k.pc % 12) + 12) % 12]}m` : MAJ_NAMES[((k.pc % 12) + 12) % 12]);
+export const keyLabel = (k: KeyRef): string => keyShortName(k.pc, k.minor);

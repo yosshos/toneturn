@@ -11,6 +11,7 @@ import { CT_Q, mod12, rootName, sharpKey, type CtQ } from './commonTone';
 import { cycleKey, itemSeed, pickOf, rng, shuffled } from './newGamesKit';
 import type { DynName } from './courseSocial';
 import { countInAt } from './drills/timeline';
+import { keyTonicName } from './keyNames';
 
 export const DARK_ITEMS = 8;
 export const DARK_BARS = 4;
@@ -114,7 +115,7 @@ export function barRootName(loop: DarkLoop, bar: DarkBar): string {
 }
 const SYM: Partial<Record<CtQ, string>> = { M: '', m: 'm', m7b5: 'ø7' };
 export const barSymbol = (loop: DarkLoop, bar: DarkBar): string => barRootName(loop, bar) + (SYM[bar.q] ?? CT_Q[bar.q].sym);
-export const keyName = (loop: DarkLoop): string => (mod12(loop.key) === 6 ? 'F♯' : rootName(loop.key, !sharpKey(loop.minor ? loop.key + 3 : loop.key))) + (loop.minor ? 'm' : '');
+export const keyName = (loop: DarkLoop): string => (mod12(loop.key) === 6 ? keyTonicName(6, loop.minor) : rootName(loop.key, !sharpKey(loop.minor ? loop.key + 3 : loop.key))) + (loop.minor ? 'm' : '');
 
 /** Item i of a run: a loop in the next key, its borrowed bars, the asked bar and the choices. */
 export function darkItem(seed: number, level: number, i: number): DarkItem {

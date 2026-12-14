@@ -55,8 +55,8 @@ const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
 const LETTERS_HE = ['דו', 'רה', 'מי', 'פה', 'סול', 'לה', 'סי'];
 const mod12 = (n: number) => ((Math.round(n) % 12) + 12) % 12;
-/** The tonic's letter and accidental for each major key (F♯ for pc 6, as the app's other key names). */
-const TONIC_SPELL: [number, number][] = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [3, 1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
+/** The tonic's letter and accidental for each major key (G♭ for pc 6, as every key label: engine/keyNames.ts). */
+const TONIC_SPELL: [number, number][] = [[0, 0], [1, -1], [1, 0], [2, -1], [2, 0], [3, 0], [4, -1], [4, 0], [5, -1], [5, 0], [6, -1], [6, 0]];
 
 /** Semitones above the tonic of a degree string ('1' … '7' with b / # / bb). */
 export function degSemis(deg: string): number {

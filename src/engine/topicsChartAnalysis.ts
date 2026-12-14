@@ -5,9 +5,10 @@ import { parseChart, type ChartChordEv, type ParsedChart } from './charts';
 import { STANDARD_CHANGES } from './standards';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { MAJOR_KEY_NAMES } from './keyNames';
 
-const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const KEY_HE = ['דו', 'רה במול', 'רה', 'מי במול', 'מי', 'פה', 'פה דיאז', 'סול', 'לה במול', 'לה', 'סי במול', 'סי'];
+const KEY_NAMES = MAJOR_KEY_NAMES;
+const KEY_HE = ['דו', 'רה במול', 'רה', 'מי במול', 'מי', 'פה', 'סול במול', 'סול', 'לה במול', 'לה', 'סי במול', 'סי'];
 /** The tunes and their home keys (as written in standards.ts). */
 const TUNES: { id: string; key: number; minor?: boolean }[] = [
   { id: 'blues-f', key: 5 }, { id: 'blues-bb', key: 10 }, { id: 'minor-blues', key: 0, minor: true }, { id: 'bird-blues', key: 5 },

@@ -16,6 +16,7 @@
 
 import { VQ_DEF, chartOf, leadIn, mod12, type LeadId, type VChord, type VN, type VQ } from './bebopVocab';
 import { bebopLine } from './drills/generate';
+import { keyShortName } from './keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -94,7 +95,6 @@ function fitLine(ps: number[], lo: number, hi: number): number[] {
   return ps.map((p) => p + shift);
 }
 const flag = (chords: VChord[], p: number, beat: number): boolean => ctPcs(chordAt(chords, beat)).includes(mod12(p));
-const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 // ───────────────────────────── targets reached by lead-ins ─────────────────────────────
 
@@ -427,7 +427,7 @@ export const swingBeat = (b: number, swing: boolean): number => {
 };
 
 /** The key label of a phrase (its tonic; a minor phrase "Cm"). */
-export const phraseKeyLabel = (key: number, minor?: boolean): string => `${KEY_NAMES[mod12(key)]}${minor ? 'm' : ''}`;
+export const phraseKeyLabel = (key: number, minor?: boolean): string => keyShortName(key, minor);
 
 /** The short name of each level (path titles, the result screen). */
 export const PHRASE_LEVEL_NAME: T2[] = [

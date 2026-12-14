@@ -25,10 +25,10 @@ import { drillOf, alt, type BN } from './bass';
 import { voice, type Voiced } from './chartDrills';
 import type { ChartChordEv } from '../charts';
 import { VQ_DEF, chartOf, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
-const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 export const CTX_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
@@ -464,7 +464,7 @@ function pianoComp(it: Item): PEv[] {
 }
 const scalePcs = (c: VChord): number[] => [...new Set([...VQ_DEF[c.q].sc, ...VQ_DEF[c.q].ct, ...CTX_IV[c.q]].map((x) => mod12(c.r + x)))];
 
-const keyLabel = (key: number, minor?: boolean): string => (minor ? `${['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'][mod12(key)]}m` : NAMES[mod12(key)]);
+const keyLabel = (key: number, minor?: boolean): string => keyShortName(key, minor);
 const withKey = (n: T2, key: number, minor?: boolean): T2 => t(`${n.en} · ${keyLabel(key, minor)}`, `${n.he} · ${keyLabel(key, minor)}`);
 const chartFor = (it: Item, key: number): string[] => chartOf(it.chords, it.minor ? key + 3 : key);
 const sigFor = (it: Item, key: number): string => SIG[it.minor ? mod12(key + 3) : mod12(key)];

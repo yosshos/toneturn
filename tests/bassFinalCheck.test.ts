@@ -157,7 +157,8 @@ describe('bass fingering (final check)', () => {
 describe('chord names spelled for the key (final check)', () => {
   it('sharp keys use sharps, flat keys flats, minor keys their relative major', () => {
     expect(chartOf(4, PROGS.pop)).toEqual(['E', 'C♯m', 'A', 'B']);
-    expect(chartOf(6, PROGS.p1451)).toEqual(['F♯', 'B', 'C♯', 'F♯']);
+    // the six-flat key is G♭ (owner 2026-12-14), spelled with flats
+    expect(chartOf(6, PROGS.p1451)).toEqual(['G♭', 'B', 'D♭', 'G♭']);
     expect(chartOf(5, PROGS.pop)).toEqual(['F', 'Dm', 'B♭', 'C']);
     expect(chartOf(1, PROGS.minor)).toEqual(['C♯m7', 'F♯m7', 'C♯m7', 'G♯7']);
     expect(keyNameOf(1, true)).toBe('C♯');

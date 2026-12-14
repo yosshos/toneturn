@@ -7,6 +7,7 @@ import type { SingSeqQuestion, Stimulus } from './lesson';
 import { pc, type PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { MAJOR_KEY_NAMES } from './keyNames';
 
 const pcValue = (k: PitchClass) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as Record<string, number>)[k.letter] + k.acc;
 const MAJ = [0, 2, 4, 5, 7, 9, 11];
@@ -151,7 +152,7 @@ TOPIC_GEN['chorale-rn'] = {
     const choices = shuffleR(rnd, [answer, ...shuffleR(rnd, pool.filter((r) => r !== answer)).slice(0, 3)]);
     const names = Object.fromEntries(choices.map((r) => [r, nm(PRETTY(r), PRETTY(r), r)]));
     const stimulus: Stimulus[] = [...voiced.map((v, i) => chordStim(v, i === voiced.length - 1 ? 1.5 : 0.95)), { kind: 'rest', duration: 0.6 }, chordStim(voiced[at], 1.6)];
-    const keyNames = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+    const keyNames = MAJOR_KEY_NAMES;
     return choiceQ({
       id, topic: 'chorale-rn', level, seed, skill: 'cadences', difficulty: 1250 + 110 * L,
       ask: { en: `Chorale phrase: which is chord ${at + 1}?`, he: `משפט כורל: מהו אקורד ${at + 1}?` },

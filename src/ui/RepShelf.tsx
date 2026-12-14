@@ -23,6 +23,7 @@ import { ComposerPortrait } from './ComposerPortrait';
 import { setRoundIntent } from './repRound';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { Period } from '../engine/library/schema';
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 type Lang = 'en' | 'he';
 
@@ -32,7 +33,7 @@ export const LIBRARY_VIEW_KEY = 'toneturn.library.view';
 /** The course whose pieces are this piece instrument's (the registry's piece source; a stored piece without one is piano). */
 export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => COURSE_IDS.find((c) => pieceInstOfCourse(c) === (inst || 'piano')) ?? null;
 
-const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const KEY_NAMES = MAJOR_KEY_NAMES;
 export const keyName = (pc: number | null | undefined): string | null => (pc === null || pc === undefined ? null : KEY_NAMES[((pc % 12) + 12) % 12]);
 
 const CLS: Record<CharClass, { en: string; he: string }> = { A: { en: 'Agile', he: 'זריזה' }, B: { en: 'Lyrical', he: 'לירית' }, C: { en: 'Other style', he: 'סגנון אחר' } };

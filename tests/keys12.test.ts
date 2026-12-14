@@ -85,10 +85,10 @@ describe('every jazz / theory level runs in all 12 keys (piano, guitar, bass)', 
 describe('a standard in any key spells correctly', () => {
   const fly = STANDARD_CHANGES.find((s) => s.id === 'fly')!;
   const at = (n: number) => transposeTextIn(fly.text, n, moved(standardHome('fly'), n));
-  it('Fly Me to the Moon (C) in B♭, D♭ and F♯', () => {
+  it('Fly Me to the Moon (C) in B♭, D♭ and G♭', () => {
     expect(at(10)).toBe('Gm7 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm7 G7');
     expect(at(1)).toBe('Bbm7 | Ebm7 | Ab7 | Dbmaj7 | Gbmaj7 | Cm7b5 | F7b9 | Bbm7 Bb7');
-    expect(at(6)).toBe('D#m7 | G#m7 | C#7 | F#maj7 | Bmaj7 | Fm7b5 | A#7b9 | D#m7 D#7');
+    expect(at(6)).toBe('Ebm7 | Abm7 | Db7 | Gbmaj7 | Bmaj7 | Fm7b5 | Bb7b9 | Ebm7 Eb7'); // the six-flat key is G♭ (owner 2026-12-14)
     // The lead sheet is left as written.
     expect(at(0)).toBe(fly.text);
   });

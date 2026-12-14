@@ -139,13 +139,13 @@ describe('spelling and chord tones (all 12 keys)', () => {
     expect(realize(0, { deg: '1', q: 'maj', x: '/3', beats: 4 }).sym).toBe('C/E');
     expect(realize(5, { deg: '5', q: '7', x: '/7', beats: 4 }).sym).toBe('C7/B♭');
     expect(realize(2, { deg: '3', q: '7', x: 'alt', beats: 4 }).sym).toBe('F♯7alt');
-    expect(realize(6, { deg: '7', q: 'm7b5', x: 'none', beats: 4 }).sym).toBe('E♯m7♭5');
+    expect(realize(6, { deg: '7', q: 'm7b5', x: 'none', beats: 4 }).sym).toBe('Fm7♭5'); // G♭ major: the six-flat key is a flat key (owner 2026-12-14)
     expect(keyName(10)).toBe('B♭');
     expect(keyName(10, true)).toBe('סי במול');
   });
   it('diatonic chords of flat keys have no sharps, of sharp keys no flats', () => {
-    for (const k of [5, 10, 3, 8, 1]) for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(spellDeg(k, d), `${k} ${d}`).not.toContain('♯');
-    for (const k of [7, 2, 9, 4, 11, 6]) for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(spellDeg(k, d), `${k} ${d}`).not.toContain('♭');
+    for (const k of [5, 10, 3, 8, 1, 6]) for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(spellDeg(k, d), `${k} ${d}`).not.toContain('♯');
+    for (const k of [7, 2, 9, 4, 11]) for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(spellDeg(k, d), `${k} ${d}`).not.toContain('♭');
   });
   it('chord tones: the altered dominant drops its 5th; the colour leaves out root and 5th; slash bass', () => {
     expect(chordPcs({ root: 7, q: '7', x: 'alt' }).sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 10, 11, 3].filter((p) => p !== 2).sort((a, b) => a - b));

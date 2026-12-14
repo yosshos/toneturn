@@ -15,12 +15,13 @@ import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { MODULATIONS, withBarPlan } from './timeline';
+import { MAJOR_KEY_NAMES } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
 const mod = (n: number, m: number): number => ((n % m) + m) % m;
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
-const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const NAMES = MAJOR_KEY_NAMES;
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const MAJ = [0, 2, 4, 5, 7, 9, 11];
 

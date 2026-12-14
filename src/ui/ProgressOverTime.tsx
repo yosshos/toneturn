@@ -25,6 +25,7 @@ import { withResultMinutes } from '../engine/resultMinutes';
 import { kindLabel } from './labels';
 import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
 import { rangeDays } from '../engine/progressTime';
+import { MAJOR_KEY_NAMES } from '../engine/keyNames';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
 export interface ProjectionInput {
@@ -43,7 +44,7 @@ type Lang = 'he' | 'en';
 type L = { en: string; he: string };
 const tx = (l: L, lang: Lang) => l[lang];
 const FRAME_NAME: Record<Frame, L> = { '7d': { en: '7 days', he: '7 ימים' }, '30d': { en: '30 days', he: '30 יום' }, '90d': { en: '90 days', he: '90 יום' }, '1y': { en: 'A year', he: 'שנה' }, all: { en: 'All', he: 'הכול' } };
-const KEY_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const KEY_NAMES = MAJOR_KEY_NAMES;
 
 /** Dark when the theme's background is dark (themes set --bg on the root). */
 export function useDark(): boolean {

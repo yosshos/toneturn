@@ -23,11 +23,10 @@ import {
   LEAD_ITEMS, TIME_GAP, TIME_ITEMS, DIGIT_NAMES, cell3b9, compShells, digitalLine, formLine, leadItemLine, leadItemName, makeItMinor, mod12, swingOnRamp, timeLine, tripletLine, type VLine,
 } from '../bebopVocab';
 import { RANGES } from '../instrumentRanges';
+import { keyShortName } from '../keyNames';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
-const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const MINOR_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 const CYC4 = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
@@ -43,7 +42,7 @@ export const isVocabKind = (k: string): boolean => VOCAB_KINDS.includes(k);
 const REG = RANGES.vocab;
 type Inst = keyof typeof REG;
 
-const keyLabel = (key: number, minor?: boolean): string => (minor ? `${MINOR_NAMES[mod12(key)]}m` : NAMES[mod12(key)]);
+const keyLabel = (key: number, minor?: boolean): string => keyShortName(key, minor);
 const withKey = (n: T2, key: number, minor?: boolean): T2 => t(`${n.en} · ${keyLabel(key, minor)}`, `${n.he} · ${keyLabel(key, minor)}`);
 
 /** The line of a vocabulary item (not the time items' comping), its name (without the key) and its click. */
