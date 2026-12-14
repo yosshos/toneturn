@@ -777,7 +777,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 - Piece variants credit Touch or Time only (LBC, owner 2026-12-14). So no variant credits a group D sub-area.
 - Fingering is never graded (E X6).
 
-**The swing floor.** It stays ♩90 (VAR §2.8). LBC §6.3's ♩60 is [I], and the stricter value holds until the owner decides (question 21 of SPEC-PIANO-DEPTH §4).
+**The swing floor.** ♩60: the owner decided this on 2026-12-14 (LBC Q4; SPEC-PIANO-DEPTH Q21).
 
 ### 18.2 Axes × axes
 
@@ -870,7 +870,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 3 | artic × licks | B§B5.3: ✓; D§D6.2: legato ✓, staccato △L4 | staccato from L4 | substantive |
 | 4 | artic-shape × balance·ax | VAR§3.3: ✓; B§B5.1: △L6 | △L6 | substantive |
 | 5 | balance·ax × constraints | B§B5.3: ✗; D§D6.2: △ rh-over on comp-and-solo 6e / 7f [I, not built] | ✗ | substantive |
-| 6 | swing × slow | T§4.2: graded >= ♩60 (LBC §6.3); VAR§2.8: never under ♩90 | >= ♩90 (LBC's ♩60 is [I]; the stricter VAR floor holds until the owner decides) | substantive |
+| 6 | swing × slow | T§4.2: graded >= ♩60 (LBC §6.3); VAR§2.8: never under ♩90 | >= ♩60 (owner decision, LBC Q4; was: the stricter VAR floor holds until the owner decides) | substantive |
 | 7 | slow × licks | T§4.4: ✗ v1; D§D6.2: vocabulary × slow ✓ from L3 | ✗ v1 | substantive |
 | 8 | slow × constraints | T§4.5: ✗ v1; D§D6.2: lines × slow ✓ ballad stages 6f / 8c; S(L) as practice | ✗ v1 (the ballad stages keep their own stage tempo; that is not the slow axis) | substantive |
 | 9 | scales × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
@@ -878,7 +878,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 11 | fingers × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
 | 12 | build × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
 | 13 | connect × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 14 | scales × swing | A§8.2: ♩90–260; T§4.4: ♩60–260 (LBC §6.3 [I]) | ♩90–260 | substantive |
+| 14 | scales × swing | A§8.2: ♩90–260; T§4.4: ♩60–260 (LBC §6.3 [I]) | ♩60–260 (owner, LBC Q4) | substantive |
 | 15 | arpeggios × accent | A§8.1: ✓ as scales (L0); B§B5.3: ✓ L1 | △L1 | substantive |
 | 16 | fingers × artic-shape | A§8.1: △L5; B§B5.3: ✗ five-finger; Hanon △L5 | Hanon only, L5 | substantive |
 | 17 | hands × loud-shape | A§8.1: △L5 (shape per hand); B§B5.3: ✓ | △L5 | substantive |
@@ -916,7 +916,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 49 | vocabulary × accent | B§B5.3: ✓; D§D6.2: △ offbeats L3 [I]; VAR§3.3: licks never with beat-position values | non-beat values only | substantive |
 | 50 | vocabulary × slow | D§D6.2: ✓ from L3; T§4.4: ✗ v1 | ✗ v1 | substantive |
 | 51 | reading × artic | SRL Q9 (approved): L3; LBC R5 (approved): L4; E§9.2: △L3 | △L3 (E Q1 default keeps both approved rules) (not between two sections: between two approved specs; E Q1) | wording |
-| 52 | pieces × swing | E§9.2: △L1 v, >= ♩60; T§4.4: V-swing on swing tunes (LBC §6.3, ♩60); VAR§2.8: ♩90 | >= ♩90 (same floor question as swing × slow) | substantive |
+| 52 | pieces × swing | E§9.2: △L1 v, >= ♩60; T§4.4: V-swing on swing tunes (LBC §6.3, ♩60); VAR§2.8: ♩90 | >= ♩60 (owner, LBC Q4) | substantive |
 | 53 | scales × pulse | A§8.2: ✗ one take (Pulse items are their own material); T§4.4: ✓ Pulse steps on this material | mat → Pulse only (both keep one credit per take) | wording |
 | 54 | arpeggios × pulse | A§8.2: ✗ one take (Pulse items are their own material); T§4.4: ✓ Pulse steps on this material | mat → Pulse only (both keep one credit per take) | wording |
 | 55 | fingers × pulse | A§8.2: ✗ one take (Pulse items are their own material); T§4.4: ✓ Pulse steps on this material | mat → Pulse only (both keep one credit per take) | wording |
@@ -970,7 +970,7 @@ One line per row; the JSON carries the same text in `only` / `why`, plus `rule` 
 - **artic-shape** — **pedal·ax** ◇6: dry only, from L6; pedal-down ✗ · **licks** ✗: licks too short for a gradient (VAR §2.5 length) · **constraints** ✗: v1: no constraint · **reg-rhy-col** ◇: register, colour; never rhythm (irregular values make the length trend a rhythm artefact) [I]
 - **balance·ax** — **place** ✗: as accent: the placement mean is biased · **hand-split** ✗: both re-assign the hands · **licks** ✗: a lick is one line in one hand · **constraints** ✗: VS leaves voicing out; the comp-and-solo rh-over form is not built [I]
 - **pedal·ax** — **swing** ✗: no pedal on swung lines in v2 [I] · **click** ◇: harmonic × one / gap ✗ below L7 (two find-it-yourself demands) [I] · **place** ✗: placement reads onsets the pedal catch is graded against · **slow** ✓: fewer changes a second; ms windows make a slow change easier [I] · **hand-split** ✗: the bass hand defines the change · **licks** ✗: v1: improvisation material has no fixed changes to grade [I] · **constraints** ✗: v1 [I]; proposal: from L6 on ballad stages 6f / 8c against the chart's known changes (D §9) · **reg-rhy-col** ✓: material rules first: never on a line with no harmony change
-- **swing** — **click** ✓: 24 is the natural pair · **place** ✓: only on-beat notes are read (VS §10.3) · **slow** ◇: graded swing only >= ♩90 (the matrix swing floor); slower ballad tempi are feel, not graded · **hand-split** ◇: comping-rhythm forms only (block chords have no 8th pairs) · **licks** ◇: never when the lick level carries its own feel · **constraints** ✓: on swing stages; heavy <= ♩120 · **reg-rhy-col** ◇: register, colour ✓ (feel + register stack in code); rhythm ✗ (both rewrite the 8th pairs) [I]
+- **swing** — **click** ✓: 24 is the natural pair · **place** ✓: only on-beat notes are read (VS §10.3) · **slow** ◇: graded swing only >= ♩60 (owner, LBC Q4; the matrix swing floor); slower ballad tempi are feel, not graded · **hand-split** ◇: comping-rhythm forms only (block chords have no 8th pairs) · **licks** ◇: never when the lick level carries its own feel · **constraints** ✓: on swing stages; heavy <= ♩120 · **reg-rhy-col** ◇: register, colour ✓ (feel + register stack in code); rhythm ✗ (both rewrite the 8th pairs) [I]
 - **click** — **place** ✗: allowed only when the click is the baseline's click · **slow** ◇: one hard thing at a time; never one / gap at <= ♩40; <= 3 s between clicks · **constraints** ◇: time-feel only with the baseline's click; every other constraint ✓
 - **place** — **slow** ✗: the baseline is taken at the session tempo · **hand-split** ✗: other axes never share a take with place · **licks** ✗: licks move beat positions · **constraints** ✗: place IS the time-feel constraint; every other rule ✗ with it (beat-position rule) · **reg-rhy-col** ✗: a dotted rhythm or another register moves the notes the placement mean reads
 - **slow** — **licks** ✗: v1: the backing sets the tempo [I] · **constraints** ✗: v1: the backing sets the tempo [I]

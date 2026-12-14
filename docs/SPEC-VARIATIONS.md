@@ -821,7 +821,7 @@ Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a 
 
 Half pedal leaves §2.9's held list (it is measured per device, SPEC-PEDAL §3.5). Una corda stays a mark only.
 
-**§2.8 (T §13).** Click values `bar2` and `bar4`. Swing ✗ on triplet and tuplet grids (restated). **The swing floor stays ♩90.** T's amendment to ♩60 (from LBC §6.3, [I]) is held by the matrix's stricter value until the owner answers SPEC-PIANO-DEPTH Q21.
+**§2.8 (T §13).** Click values `bar2` and `bar4`. Swing ✗ on triplet and tuplet grids (restated). **The swing floor is ♩60** (owner, LBC Q4, 2026-12-14). T's amendment to ♩60 (from LBC §6.3, [I]) is held by the matrix's stricter value until the owner answers SPEC-PIANO-DEPTH Q21.
 
 **§4 (B §B9; VL §4.3).** The in-level gate: the new value of a track is its first unmastered value.
 

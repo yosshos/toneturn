@@ -1243,7 +1243,7 @@
     "T§4.2",
     "VAR§2.8"
    ],
-   "only": "graded swing only >= ♩90 (the matrix swing floor); slower ballad tempi are feel, not graded",
+   "only": "graded swing >= ♩60 (owner, LBC Q4)",
    "load": "prior"
   },
   {
@@ -5245,7 +5245,7 @@
     "LBC§6.3"
    ],
    "from": 1,
-   "only": "V-swing / V-straight on swing tunes only, >= ♩90 (matrix floor)",
+   "only": "V-swing / V-straight on swing tunes only, >= ♩60 (owner, LBC Q4)",
    "load": "none"
   },
   {
@@ -8845,7 +8845,7 @@
    "b": "axis:slow",
    "values": {
     "T§4.2": "graded >= ♩60 (LBC §6.3)",
-    "VAR§2.8": "never under ♩90"
+    "VAR§2.8": "never under ♩60 (owner, LBC Q4)"
    },
    "chosen": ">= ♩90",
    "kind": "substantive",

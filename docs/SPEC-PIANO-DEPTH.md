@@ -94,7 +94,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 ## 5. Owner questions (every section's, in one list)
 
-**Q1–Q20 answered 2026-12-14: the owner approved every default.** Q21–Q23 come from the matrix reconciliation, not from the sections, and stay open; their defaults apply until answered.
+**Q1–Q20 answered 2026-12-14: the owner approved every default.** Q21 was already answered (♩60, LBC Q4). Q22–Q23 come from the matrix reconciliation; their defaults follow existing owner rules and apply.
 
 **Group A: Technique and Harmony**
 1. **Hands at Level 1 (now empty).** Fill it with (a) public-domain excerpts (Beyer Op. 101, Czerny Op. 599) and (b) melody-free generator patterns? **Default: both.**
@@ -155,7 +155,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 **Raised by the matrix (VL §18): open**
 
-21. **The swing floor.** The app's rule never offers swing under ♩90. One spec proposed ♩60, which would allow slow swing on ballads and pieces. **Default: keep ♩90** until slow swing is tested.
+21. **The swing floor.** The app's rule never offers swing under ♩90. One spec proposed ♩60, which would allow slow swing on ballads and pieces. **Answered (2026-12-14): ♩60.** The owner already approved this in SPEC-LEVELS-BY-COMBINATION Q4 (swing feel may start as slow as ♩60, so a learned piece can start below its tempo). The ♩90 rule is superseded; the matrix and VAR §7 use ♩60.
     - רצפת הסווינג: להשאיר <bdi>♩90</bdi> (ברירת מחדל), או להוריד ל־<bdi>♩60</bdi> כדי לאפשר סווינג איטי בבלדות וביצירות?
 22. **A left-hand variant on lead-sheet tunes (V-LH).** Your rule says a piece variant credits only Touch or Time. This variant would credit Solo piano · left hand. **Default: not offered;** left-hand patterns stay in their own drills.
     - וריאציית יד שמאל על לחנים מגיליון מובילים: לפי הכלל שלך וריאציה של יצירה נזקפת רק ל־<bdi>Touch</bdi> או ל־<bdi>Time</bdi>. ברירת מחדל: לא להציע אותה.
