@@ -44,8 +44,9 @@ export function humanTake(d: Drill, bpm: number, sd: number, seed = 7, shift = 0
     if (dyn === 'terraced') vel = (n.dynMark === 'f' ? BAND.f : BAND.p) + g() * 2;
     const next = ordered.find((o) => o.hand === n.hand && o.beat > n.beat + 1e-6);
     const gap = next ? (next.beat - n.beat) * beatMs : n.dur * beatMs;
-    const art = d.goal.handArt?.[n.hand] ?? d.goal.articulation;
-    const off = art === 'legato' ? on + gap + 15 : art === 'staccato' ? on + 0.3 * gap : art === 'portato' ? on + 0.7 * gap : on + 0.9 * n.dur * beatMs;
+    // a written mark is played as written (a staccato dot short, a slur joined to the next note): the reading steps grade them (LBC R5)
+    const art = n.stac ? 'staccato' : n.slur !== undefined && ordered.some((o) => o.hand === n.hand && o.slur === n.slur && o.beat > n.beat + 1e-6) ? 'legato' : (d.goal.handArt?.[n.hand] ?? d.goal.articulation);
+    const off = art === 'legato' ? on + gap + (n.slur !== undefined ? 40 : 15) /* a slur holds a little into the next key, past the jitter of the two onsets */ : art === 'staccato' ? on + 0.3 * gap : art === 'portato' ? on + 0.7 * gap : on + 0.9 * n.dur * beatMs;
     out.push({ pitch: n.pitch + shift, on, off, vel: Math.max(1, Math.min(127, Math.round(vel))) });
     // grace notes (0.99): crushed in just before the main note, softer
     (n.graces ?? []).forEach((gr, k, all) => out.push({ pitch: gr.pitch + shift, on: on - 60 * (all.length - k), off: on - 60 * (all.length - k) + 40, vel: Math.max(1, Math.round(base - 10)) }));
