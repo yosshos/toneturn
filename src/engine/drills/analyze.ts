@@ -1220,13 +1220,13 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
         ? {
             sev,
             // L-128: plain words, never a raw "(+0)" velocity gap; owner 2026-12-11: the gap measured and its aim
-            en: gap > 0 ? `Top voice ${gap} louder` : 'Top voice no louder than the rest',
+            en: gap > 0 ? `Top voice ${gap} louder` : 'Top voice not louder',
             he: gap > 0 ? `הקול העליון חזק ב־${gap}` : 'הקול העליון לא חזק מהשאר',
             aim: { en: `${need} louder or more`, he: `חזק ב־${need} ומעלה` },
           }
         : {
             sev,
-            en: gap > 0 ? `Accents ${gap} louder` : 'Accents no louder than the rest',
+            en: gap > 0 ? `Accents ${gap} louder` : 'Accents not louder',
             he: gap > 0 ? `ההטעמות חזקות ב־${gap}` : 'ההטעמות לא חזקות מהשאר',
             aim: { en: `${need} louder or more`, he: `חזקות ב־${need} ומעלה` },
           },
