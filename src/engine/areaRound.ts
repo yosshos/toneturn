@@ -86,6 +86,73 @@ export function validComposition(takes: readonly { exerciseId: string; tier?: nu
   return need.every((s) => xs.some((x) => o.subOf!(x.exerciseId) === s));
 }
 
+/** One candidate of a cold-takes round: a passed exercise in one passed key (`last` = that item's last take, ms; null =
+ *  never on this device). */
+export interface ColdCand {
+  exerciseId: string;
+  tier: number;
+  key: number | null;
+  last: number | null;
+}
+
+/** How many keys of one exercise, and how many candidates in all, the composer looks at (the most rested first). */
+const KEYS_PER_EX = 4;
+const CANDS_MAX = 40;
+/** A round's spares (§1.3: ≤ 2). */
+export const ROUND_SPARES = 2;
+
+/**
+ * SKILLS-FIX §1.3 step 3 the cold-takes round the planner serves, by the one rule the reader checks (`validComposition`):
+ * ROUND_TAKES candidates of different exercises, each passed at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed, Technique's
+ * `needSubs` each covered. Preference (AM §4): the key not played for longest first (never-played first), then the tier
+ * nearest t, then the id (deterministic). `first` = an exercise that must be in the round and lead it (§1.5 rule 4, the
+ * learner's pick). Then ≤ ROUND_SPARES spares, each a further exercise that keeps the composition valid when swapped for
+ * ANY one item. Null = no valid round from these candidates (nothing is served). Pure.
+ */
+export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: number, o: ColdRoundOpts & { first?: string }): { items: C[]; spares: C[] } | null {
+  const rest = (c: C) => (c.last === null ? -Infinity : c.last);
+  const sorted = cands
+    .filter((c) => c.tier >= t && (o.passed.get(c.exerciseId) ?? -1) >= t)
+    .sort((a, b) => rest(a) - rest(b) || a.tier - t - (b.tier - t) || (a.exerciseId < b.exerciseId ? -1 : a.exerciseId > b.exerciseId ? 1 : 0) || (a.key ?? -1) - (b.key ?? -1));
+  const perEx = new Map<string, number>();
+  const pool: C[] = [];
+  for (const c of sorted) {
+    const n = perEx.get(c.exerciseId) ?? 0;
+    if (n >= KEYS_PER_EX) continue;
+    perEx.set(c.exerciseId, n + 1);
+    pool.push(c);
+  }
+  // the learner's pick keeps its place even past the cap
+  const head = o.first ? pool.filter((c) => c.exerciseId === o.first) : [];
+  const xs = [...head, ...pool.filter((c) => c.exerciseId !== o.first)].slice(0, Math.max(CANDS_MAX, head.length + ROUND_TAKES));
+  const ok = (ys: readonly C[]) => validComposition(ys, t, o);
+  let items: C[] | null = null;
+  const n = xs.length;
+  for (let i = 0; i < n && !items; i++) {
+    if (o.first && xs[i].exerciseId !== o.first) break;
+    for (let j = i + 1; j < n && !items; j++) {
+      if (xs[j].exerciseId === xs[i].exerciseId) continue;
+      for (let k = j + 1; k < n; k++) {
+        if (xs[k].exerciseId === xs[i].exerciseId || xs[k].exerciseId === xs[j].exerciseId) continue;
+        if (ok([xs[i], xs[j], xs[k]])) {
+          items = [xs[i], xs[j], xs[k]];
+          break;
+        }
+      }
+    }
+  }
+  if (!items) return null;
+  const used = new Set(items.map((c) => c.exerciseId));
+  const spares: C[] = [];
+  for (const c of xs) {
+    if (spares.length >= ROUND_SPARES) break;
+    if (used.has(c.exerciseId)) continue;
+    if (!items.every((_, i) => ok(items!.map((x, j) => (j === i ? c : x))))) continue;
+    spares.push(c);
+    used.add(c.exerciseId);
+  }
+  return { items, spares };
+}
 /** §2.5 fresh evidence for a drill-area retry: ≥ 1 clean cold take at tier ≥ t in each of 2 sessions between the failed
  *  round and the next one. */
 export const coldFreshSince = (takes: readonly ColdTake[], sessions: readonly Session[]) => (t: number, from: number, to: number): boolean =>
