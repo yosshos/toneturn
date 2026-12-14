@@ -310,7 +310,9 @@ export function mergeRepPasses<P extends PassRecord>(a: readonly P[], b: readonl
  *  `mergeRepPasses` (max tier). Idempotent and order-free. */
 export function mergePassRecords<P extends PassRecord>(a: readonly P[], b: readonly P[]): P[] {
   const m = new Map<string, P>();
-  const isRep = (p: P) => p.exerciseId.startsWith('rep:');
+  // a Repertoire record and a Touch / Time cell record (SPEC-LEVELS-BY-COMBINATION R1: one record per unit, its tier the
+  // highest its takes reached) merge by id keeping the max tier
+  const isRep = (p: P) => p.exerciseId.startsWith('rep:') || p.exerciseId.startsWith('cell:');
   for (const p of mergeRepPasses([...a, ...b].filter(isRep), [])) m.set(p.exerciseId, p);
   for (const p of [...a, ...b]) {
     if (isRep(p)) continue;

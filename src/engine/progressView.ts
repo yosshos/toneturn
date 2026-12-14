@@ -57,6 +57,10 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
+import { CELL_PREFIX, comboCells, type BaseResolver, type CellRecord } from './levelReq';
+import { materialOf } from './drills/expr';
+import { notesPerBeat } from './drills/analyze';
+import { SUB_AREA } from './subAreas';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
@@ -298,6 +302,18 @@ function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
   return ITEM_HOME.get(st.itemId) ?? null;
 }
 
+/** SPEC-LEVELS-BY-COMBINATION R1: the base a combination item (`:x-` id) varies — the plain drill's level, its content
+ *  tier, its notes per beat, target and material (memoised by the plain id: catalogue content never changes). */
+const COMBO_BASE = new Map<string, ReturnType<BaseResolver>>();
+export const comboBaseOf: BaseResolver = (plainId, st) => {
+  if (COMBO_BASE.has(plainId)) return COMBO_BASE.get(plainId)!;
+  const home = itemHome({ ...st, itemId: plainId });
+  const tier = home ? contentTier(home.levelId) : null;
+  const b = home && tier !== null && countsTowardLevels(tier) ? { levelId: home.levelId, family: String(st.family), tier, npb: notesPerBeat(home.drill), targetBpm: itemTargetBpm(home.drill), mat: materialOf(home.drill), ...(pianoSubOf(home.levelId) ? { sub: pianoSubOf(home.levelId)! } : {}) } : null;
+  COMBO_BASE.set(plainId, b);
+  return b;
+};
+
 /** The exercises of an axis: its families' levels, with LEVEL_HOME moves in and out (SM §3.6); on Technique also every
  *  nps rung above a scale / arpeggio row's home tier, its own exercise `<levelId>#r<t>` at tier t (§3.3). */
 export function instrumentExercises(course: CourseId, axis: AreaDef): AxisExercise[] {
@@ -372,6 +388,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const drillAxes = areasOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
+  // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8)
+  let cells: CellRecord[] | null = null;
+  const cellsOf = (area: string): AxisPass[] =>
+    (cells ??= comboCells(items, comboBaseOf, { skipSub: (s) => SUB_AREA[s].area === 'touch' && !!src.micOnly }))
+      .filter((c) => SUB_AREA[c.sub].area === area)
+      .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
@@ -413,6 +435,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // SPEC-SKILLS-FIX §3.1 rule 4–5: the studio's block takes, through the fresh pass test, as transfer-weighted `blk:`
     // records in the same pass list the stage passes are in (one rank function; never alone a tier)
     if (axis.id === 'improv') passes.push(...blockPasses(course, src.improv?.improvLog(course) ?? []));
+    // SPEC-LEVELS-BY-COMBINATION R1: a met Touch or Time value of a clean combination take, as a cell record at its tier
+    passes.push(...cellsOf(axis.id));
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
     if (isTech) {
       const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));
@@ -435,9 +459,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId));
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
-    const exs = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
+    const exs0 = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];
     // stored records written under the tempo tier are re-tiered by their exercise's content tier (ids never change)
-    const exTier = new Map(exs.map((e) => [e.id, e.tier]));
+    const exTier = new Map(exs0.map((e) => [e.id, e.tier]));
     const retiered = storedRaw.map((p) => (exTier.has(p.exerciseId) && exTier.get(p.exerciseId) !== p.tier ? { ...p, tier: exTier.get(p.exerciseId)! } : p));
     // owner 2026-12-12 per-hand tracking: a stored record written before the hand field takes the hand of the item that
     // passed it (practice/passHand.ts tagPassHands); the session write then stores it tagged
@@ -450,6 +474,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }
     const storedPasses = tagPassHands(retiered, passes, playedHands);
     const all = mergePassRecords(storedPasses, passes);
+    // R1 / M20: in Touch and Time the variant supply is content — each cell unit is an exercise at its record's tier
+    const cellEx = all.filter((p) => p.exerciseId.startsWith(CELL_PREFIX)).map((p): AxisExercise => ({ id: p.exerciseId, available: true, tier: p.tier, keys: 0 }));
+    const exs = cellEx.length ? [...exs0, ...cellEx] : exs0;
     // what the session write stores: the derived records and the old ones tagged now (at their stored tier)
     const retagged = storedPasses === retiered ? [] : storedRaw.flatMap((p, i) => (storedPasses[i] !== retiered[i] && storedPasses[i].hand ? [{ ...p, hand: storedPasses[i].hand }] : []));
     const persistPasses = retagged.length ? mergePassRecords(retagged, passes) : passes;

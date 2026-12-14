@@ -90,7 +90,15 @@ export interface StageInfo {
 
 /** The tier benchmarks: Level N = ABRSM Grade N's scale speed (tierBounds.ts PIANO_GRADE_NPS, CALIBRATION-PIANO-GRADES
  *  §5.1): a comfort tempo never starts above its tier's. Piano. */
-export const BENCH_NPS: number[] = [...PIANO_GRADE_NPS];
+export const BENCH_NPS: number[] = [...PIANO_GRADE_NPS];
+/** SPEC-LEVELS-BY-COMBINATION §1 / §2.3 [V-web]: Trinity Piano 2023 scale minimums (Initial ♩60 … Grade 8 ♩140, as nps),
+ *  set with a dynamic and a touch on every scale. */
+export const TRINITY_NPS: readonly number[] = [2.0, 2.33, 2.67, 3.0, 3.33, 3.67, 4.0, 4.33, 4.67];
+/** §2.3 (owner Q3): the fast target F(L) of a combination take = the slower of ABRSM's guide (BENCH_NPS) and Trinity's
+ *  minimum for that grade. */
+export const COMBO_NPS: readonly number[] = BENCH_NPS.map((b, i) => Math.min(b, TRINITY_NPS[i]));
+/** §2.3: r(L) = F ÷ the plain target (1 up to Level 4, then about 0.92 … 0.80). */
+export const COMBO_R: readonly number[] = COMBO_NPS.map((f, i) => Math.round((f / BENCH_NPS[i]) * 100) / 100);
 /** The speed stage's target: the next grade's exam speed (one level up; L8 the diploma speed, beyond Level 8). Piano. */
 export const SPEED_NPS: number[] = [...PIANO_GRADE_NPS.slice(1), PIANO_DIPLOMA_NPS];
 /** Guitar (RESEARCH-TOP-TIERS §2.2): ABRSM Guitar 2019 scale speeds in quavers; T0 and T2 blends and T8 (G8 × 1.2) are [E]. */
