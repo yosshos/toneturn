@@ -9,9 +9,11 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Drill } from '../engine/drills/types';
-import type { RoundStatus } from '../engine/promotion';
+import type { RoundRecord, RoundStatus } from '../engine/promotion';
 import type { RoundCand } from '../engine/roundPlan';
 import { runStep, type RoundBriefKey, type RoundRun, type RunStep } from '../engine/roundRun';
+import { roundMiss, roundMissText } from '../engine/roundMiss';
+import { BidiText } from './BidiText';
 import type { RoundTakeStep } from './Drills';
 import { AxisName, axisNameText } from './AxisName';
 import { LevelText } from './LevelText';
@@ -61,8 +63,19 @@ export function RoundBriefCard({ cand, line, note, lang, onStart, onLater }: { c
   );
 }
 
+/** A failed round's one line (never a bare not-yet): the step that missed, measured against its target, when the check
+ *  comes back and what to practise meanwhile (roundMiss.ts, built from the round record). */
+export function RoundMissLine({ cand, record, retryIn, lang }: { cand: RoundCand; record: Pick<RoundRecord, 'takes'> | null; retryIn: number | null; lang: Lang }) {
+  const text = roundMissText(roundMiss(record, cand, retryIn), lang, axisNameText(cand.course, cand.area));
+  return (
+    <p className="tb-how round-miss" data-round-miss={cand.area}>
+      {lang === 'he' ? <BidiText text={text} /> : text}
+    </p>
+  );
+}
+
 /** The round's end (§1.4 step 5): the confirmed level, `roundRetry`, or stopped; one Continue. */
-export function RoundEndCard({ cand, status, lang, onContinue, line }: { cand: RoundCand; status: RoundStatus | null; lang: Lang; onContinue: () => void; /** What the round measured against the target (Sight-reading / By ear: FreshRound's result line). */ line?: ReactNode }) {
+export function RoundEndCard({ cand, status, lang, onContinue, line, record, retryIn }: { cand: RoundCand; status: RoundStatus | null; lang: Lang; onContinue: () => void; /** What the round measured against the target (Sight-reading / By ear: FreshRound's result line). */ line?: ReactNode; /** The round's record (its takes carry what each missed measured) and the retry wait: the failed round's one line. */ record?: Pick<RoundRecord, 'takes'> | null; retryIn?: number | null }) {
   const passed = status === 'passed';
   return (
     <div className={`task-brief round-brief round-end ${passed ? 'is-pass' : ''}`} data-round-end={status ?? 'none'} role="status">
@@ -79,11 +92,14 @@ export function RoundEndCard({ cand, status, lang, onContinue, line }: { cand: R
       {line ? (
         <div className="tb-how round-end-line">{line}</div>
       ) : (
-        !passed && (
+        !passed &&
+        (status === 'failed' ? (
+          <RoundMissLine cand={cand} record={record ?? null} retryIn={retryIn ?? null} lang={lang} />
+        ) : (
           <p className="tb-how">
-            <LevelText k={status === 'failed' ? 'roundRetry' : 'roundStopped'} lang={lang} />
+            <LevelText k="roundStopped" lang={lang} />
           </p>
-        )
+        ))
       )}
       <div className="round-act">
         <button type="button" className="btn primary" onClick={onContinue} data-round-continue="1" autoFocus>
@@ -160,7 +176,7 @@ export function roundTakeStep(st: RunStep, lang: Lang, h: { onTook: RoundTakeSte
   return { drill, step: { kind: st.kind, bpm, opts, label: own ? '' : labelIn(lang), onTake: h.onTook, onNext: h.onNext } };
 }
 
-export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, onNext, onDone, endLine }: { host: RoundHostLike; lang: Lang; drills: (step: RoundTakeStep, d: Drill) => ReactNode; onStart: () => void; onLater: () => void; onTook: RoundTakeStep['onTake']; onNext: () => void; onDone: () => void; endLine?: ReactNode }) {
+export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, onNext, onDone, endLine, retryIn }: { retryIn?: number | null; host: RoundHostLike; lang: Lang; drills: (step: RoundTakeStep, d: Drill) => ReactNode; onStart: () => void; onLater: () => void; onTook: RoundTakeStep['onTake']; onNext: () => void; onDone: () => void; endLine?: ReactNode }) {
   const run = host.run;
   // the step on screen is fixed per step counter: the runner moves on at the take (its record is written at once) while
   // the take screen still says its one line
@@ -183,7 +199,7 @@ export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, on
     );
   return (
     <RoundScreen lang={lang}>
-      <RoundEndCard cand={run.cand} status={run.status} lang={lang} onContinue={onDone} line={run.status === 'passed' || run.status === 'failed' ? endLine : undefined} />
+      <RoundEndCard cand={run.cand} status={run.status} lang={lang} onContinue={onDone} line={run.status === 'passed' || run.status === 'failed' ? endLine : undefined} record={run.record} retryIn={retryIn ?? null} />
     </RoundScreen>
   );
 }
