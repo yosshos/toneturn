@@ -7,7 +7,10 @@
 //   • fresh-items (Sight-reading, By ear): 2–3 keys sampled from the level's set, one fresh stage-c take each, the frozen
 //     rule on each take (practice/freshRound.ts `freshRoundTries`);
 //   • performance (Repertoire): one cold whole-piece run of a learned piece credited at ≥ t;
-//   • unseen-blocks (Improvisation, M3) and ear-sprt (Ear, earLevel.ts until M6) are registered, not wired here yet.
+//   • unseen-blocks (Improvisation from Level 2 on a block route, SPEC-SKILLS-FIX §3.4): 3 studio block takes in the
+//     levels' held-out keys, ≥ 2 clean and none with a failed card; a try is the announced round record itself
+//     (improvEvidence.ts `blockRoundTries`, owner Q2), never a practice take;
+//   • ear-sprt (Ear, earLevel.ts until M6) is registered, not wired here yet.
 // Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
 // the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
 // a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
@@ -39,16 +42,29 @@ export interface RoundRecord {
   startedAt: number;
   status: RoundStatus;
   retry: boolean;
-  takes: { exerciseId: string; key: number | null; verdict: Verdict }[];
+  takes: { exerciseId: string; key: number | null; verdict: Verdict; /** SPEC-SKILLS-FIX §1.6 */ tier?: number; at?: number }[];
   shown: boolean;
+  /** SPEC-SKILLS-FIX §1.6: the served item ids, and the record version. */
+  items?: string[];
+  v?: 1;
 }
 
-/** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). */
-export function roundKindOf(course: CourseId, area: string): RoundKind {
+/** SPEC-SKILLS-FIX §3.1 rule 6 / M10: what the round kind of an area depends on beyond the area (improvisation only). */
+export interface RoundKindCtx {
+  /** The tier the round checks. */
+  t?: number;
+  /** This device can play block takes (keys with MIDI, improvEvidence.ts `blockRoute`). */
+  blockRoute?: boolean;
+}
+
+/** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). Improvisation is
+ *  route-aware (SPEC-SKILLS-FIX M10): unseen-blocks from Level 2 where this device has a block route, else cold-takes on
+ *  its drill families (owner Q4: guitar, bass and voice rise from drills). A record keeps the kind it was played as. */
+export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = {}): RoundKind {
   if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
   if (area === 'repertoire') return 'performance';
   if (area === 'reading' || area === 'byear') return 'fresh-items';
-  if (area === 'improv') return 'unseen-blocks';
+  if (area === 'improv') return ctx.blockRoute && (ctx.t ?? 0) >= 2 ? 'unseen-blocks' : 'cold-takes';
   return 'cold-takes';
 }
 
@@ -59,7 +75,6 @@ export function roundKindOf(course: CourseId, area: string): RoundKind {
 export const ROUND_PENDING: Readonly<Record<string, string>> = {
   'ear:*': 'M6 (Ear keeps earLevel.ts readiness + SPRT; its cooldown is retryWait)',
   'voice:*': 'M5 (sung cold-takes round, legacy records)',
-  '*:improv': 'M3 (unseen-blocks round, improvLog)',
 };
 export const roundPending = (course: CourseId, area: string): string | null =>
   ROUND_PENDING[`${course}:*`] ?? ROUND_PENDING[`*:${area}`] ?? ROUND_PENDING[`${course}:${area}`] ?? null;

@@ -297,6 +297,8 @@ export interface ImprovTake {
   xp: number;
   /** The mode × function stats after the take (absent when the take had no harmony: Vary). */
   stats?: ModeStats;
+  /** SPEC-SKILLS-FIX §3.1: the take as the block writer reads it (improvEvidence.ts); absent = XP and rating only. */
+  block?: import('./improvEvidence').BlockTakeIn;
 }
 
 const SUB: Record<ImprovTakeKind, string> = { rotation: 'improv/play', phrasing: 'improv/play', vary: 'improv/answer', trade: 'improv/answer', harris: 'improv/play' };

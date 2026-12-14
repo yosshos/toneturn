@@ -29,6 +29,8 @@ export interface AxisWriteInput {
   /** Voice: the saved takes (the warm evidence, SPEC-VOICE-2 §4.3). */
   vocalTakes?: readonly VoiceTakeLike[];
   improvGated?: boolean;
+  /** SPEC-SKILLS-FIX §3.1 rule 6: this device can play block takes that count (keys with a MIDI input). */
+  blockRoute?: boolean;
   /** The stored pieces (the Repertoire area's evidence, SPEC-REPERTOIRE-READING §2.6). */
   pieces?: ProgressSources['pieces'];
   deviceId: string;
@@ -53,9 +55,9 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), deviceId: i.deviceId, now: i.now.getTime() };
 }
 
 /** §2.8 / §10.1: what one course's session end stores. */
