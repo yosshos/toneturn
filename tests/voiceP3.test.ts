@@ -185,7 +185,7 @@ describe('colla voce then back on the bar (F14 L6) and the rubato verse (F14 L9)
   });
   it('1409: the rubato verse (8 bars, colla voce) before the 32-bar chorus in time', () => {
     const s = voiceSong('lantern-street-verse')!;
-    expect(s.tier).toBe('own');
+    expect(s.tier).toBe('pattern');
     const plan = songPlan(s, R);
     expect(plan.bars).toBe(40);
     expect(plan.phrases.length).toBe(6);

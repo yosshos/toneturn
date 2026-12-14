@@ -235,7 +235,7 @@ const V = (n: number): RepWay => ({ k: 'vocal', level: n });
 /** A band song of the voice course (songbook = public domain; ours = written for the app). */
 const VS = (id: string, tier: RepTier, teaches: Bi, ways: RepWay[], leads?: RepItem['leads'], extra: Partial<RepItem> = {}): RepItem => {
   const vs = voiceSong(id);
-  return { id, tier, title: vs?.title ?? songTitle(id), teaches, ways, legal: vs && 'tier' in vs && vs.tier === 'own' ? 'own' : 'pd', ref: { kind: 'song', id }, ...(leads ? { leads } : {}), ...extra };
+  return { id, tier, title: vs?.title ?? songTitle(id), teaches, ways, legal: vs && 'tier' in vs && (vs.tier === 'own' || vs.tier === 'pattern') ? 'own' : 'pd', ref: { kind: 'song', id }, ...(leads ? { leads } : {}), ...extra };
 };
 const VOICE: RepItem[] = [
   VS('low-road-blues', 1, b('One phrase over a swing groove', 'פראזה אחת מעל גרוב סווינג'), [V(1301), V(1303)], TO.i4v('blue-window')),
