@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: variants of a learned piece (SPEC-LEVELS-BY-COMBINATION §6)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.stage { padding: 18px; }
+.cap { font-size: 12.5px; color: #4b3d66; margin: 0 0 6px; }
+.row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+.note { font-size: 13px; color: #4b3d66; margin: 0 0 14px; max-width: 1200px; line-height: 1.45; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (as docs/mock-variation-axes.html) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --acc: #6d28d9; --soft: #efe7ff; --miss: #b42318; --miss-bg: #fdecea; --ok: #1b7a43; --ok-bg: #e8f5ee;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); margin-bottom: 22px; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; }
+bdi { unicode-bidi: isolate; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-dim); }
+.combo { display: block; margin-top: 2px; font-size: 15px; color: var(--acc); font-weight: 500; white-space: nowrap; }
+.body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.staff > svg { display: block; width: 100%; height: auto; direction: ltr; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+.lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.status { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.status b { font-weight: 500; }
+.offer { border-color: #d9c8fb; background: var(--soft); }
+.offer .line { display: flex; align-items: center; gap: 10px; }
+.offer .txt { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; }
+.offer .small { font-size: 13px; color: var(--ink-soft); margin: 6px 0 0; }
+.offer .links { display: flex; gap: 18px; margin-top: 8px; font-size: 14px; }
+.offer .links a { color: var(--acc); text-decoration: none; }
+.offer .links a.dim { color: var(--ink-dim); }
+.pill { flex: none; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--acc); color: #fff; font: inherit; font-size: 15px; font-weight: 500; }
+.h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
+.marks { display: flex; gap: 10px; align-items: center; }
+.mk { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; }
+.mk.full { background: var(--acc); }
+.mk.ring { border: 2px solid var(--acc); box-sizing: border-box; }
+.played { font-size: 14px; color: var(--ink-soft); margin-top: 8px; }
+.next { display: flex; flex-direction: column; gap: 8px; }
+.next div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.next span.lv { color: var(--ink-dim); flex: none; }
+.goal { font-size: 15px; }
+.okbox { border-radius: 14px; padding: 10px 12px; background: var(--ok-bg); color: var(--ok); font-size: 15px; }
+.okbox .credit { display: block; margin-top: 4px; font-size: 13px; color: var(--ink-soft); }
+.stays { font-size: 13px; color: var(--ink-soft); padding: 0 4px; }
+.cta { margin-top: auto; display: flex; gap: 10px; }
+.btn { flex: 1; height: 52px; border-radius: 14px; border: 0; background: var(--acc); color: #fff; font: inherit; font-size: 17px; font-weight: 500; }
+.btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); flex: 0 0 auto; padding: 0 18px; }
+.desk .body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.desk .col-main { flex: 1.6; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .col-side { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .top { padding: 18px 28px 12px; }
+.desk .ttl h2 { font-size: 22px; }
+.desk .combo { font-size: 17px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-LEVELS-BY-COMBINATION §6 · mockup</b><span class="sp"></span>
+  <button data-l="both" class="on">he + en</button><button data-l="he">he</button><button data-l="en">en</button></div>
+<div class="stage">
+  <p class="note">The page of a <b>learned</b> piece offers one variant in one line (chosen by the weakest Touch or Time axis, the least-used variant and the load budget). The variant take plays one section that fits the screen, with its marks on the staff and a legend. The report is one line per axis, says which sub-area it counts for, and says the piece stays learned. The owner's example: <b>Minuet in G · swing feel · ♩66 start</b> (learned at ♩112; a new swing value starts at 0.8 × 0.75 × 112 ≈ ♩66). Three screens at 390 px (page, take, report) and two at 1280 px (page; take with the report beside it).</p>
+  <div id="out"></div>
+  <p class="note"><b>Differences from today's piece page and take:</b> (1) a new offer card under the "Learned" line, above "What next", with Play / Another / Not now; (2) a new "Variants" row with filled / ring marks, a "Played in" line and a legend (shown only once a variant was played); (3) the variant take reuses the piece take screen with the combination line in the header (the accent colour, as mock-variation-axes) and only one section on the staff (bars 1–8), no bar coach and no chunk ladder; (4) the swing sign and the beat marks are drawn by the one staff renderer and get a legend; (5) the report shows one green line per met axis, the credited sub-area, and "stays learned" (no Repertoire number, no tempo of the piece changes).</p>
+</div>
+<script>
+const T = {
+  en: { dir: 'ltr', back: '‹', piece: 'Minuet in G', by: 'Petzold · BWV Anh. 114 · Level 1',
+    learned: '<b>Learned</b> · <bdi dir="ltr">♩112</bdi> · 12 Dec',
+    offer: 'Play it in swing feel · <bdi dir="ltr">♩66</bdi> start', offerSmall: 'A feel exercise for <bdi>Time</bdi> · <bdi>Subdivision</bdi>. The piece stays learned.',
+    play: 'Play', another: 'Another', notNow: 'Not now',
+    variants: 'Variants you played', playedIn: 'Played in: staccato · crescendo every 4 bars',
+    lgVar: 'Marks', lgFull: 'Filled: clean at its top tempo in 2 sessions', lgRing: 'Ring: played, not yet clean at its top tempo',
+    lgDot: 'Dot: staccato', lgHair: 'Hairpin: crescendo', lgSwing: 'Swing sign: swing feel',
+    next: 'What next', n1: 'Minuet in G minor', n2: 'Musette in D', lv: 'Level 1', lv2: 'Level 2',
+    takeTitle: 'Minuet in G', combo: 'swing feel · <bdi dir="ltr">♩66</bdi> start', bars: 'Bars 1–8',
+    lgStaff: 'Marks', lgSw: 'Swing sign: play 8th pairs long–short', lgBeat: 'Short line: a beat (the click)',
+    goal: 'Swing the 8ths: long–short.', count: 'One bar of count-in, a click on every beat.',
+    start: 'Start', toPiece: 'Back to the piece',
+    ok: 'Swing held: long 8ths at 64% of the beat (aim 62–72%).', credit: 'Counts for <bdi>Time</bdi> · <bdi>Subdivision</bdi>.',
+    stays: 'Minuet in G stays learned.', again: 'Again',
+    cap1: 'Learned piece page', cap2: 'Variant take', cap3: 'After the take' },
+  he: { dir: 'rtl', back: '›', piece: 'מינואט ב־<bdi>G</bdi> מז׳ור', by: 'פצולד · <bdi>BWV Anh. 114</bdi> · רמה 1',
+    learned: '<b>נלמדה</b> · <bdi dir="ltr">♩112</bdi> · 12 בדצמבר',
+    offer: 'בתחושת סווינג · מתחילים ב־<bdi dir="ltr">♩66</bdi>', offerSmall: 'תרגיל תחושה עבור <bdi>Time</bdi> · <bdi>Subdivision</bdi>. היצירה נשארת נלמדת.',
+    play: 'נגנו', another: 'אחרת', notNow: 'לא עכשיו',
+    variants: 'גרסאות שניגנתם', playedIn: 'נוגנה ב: סטקטו · קרשנדו כל 4 תיבות',
+    lgVar: 'סימנים', lgFull: 'מלא: נקייה בטמפו העליון שלה בשני אימונים', lgRing: 'טבעת: נוגנה, עוד לא נקייה בטמפו העליון',
+    lgDot: 'נקודה: סטקטו', lgHair: 'מזלג: קרשנדו', lgSwing: 'סימן סווינג: תחושת סווינג',
+    next: 'מה הלאה', n1: 'מינואט ב־<bdi>G</bdi> מינור', n2: 'מוזט ב־<bdi>D</bdi>', lv: 'רמה 1', lv2: 'רמה 2',
+    takeTitle: 'מינואט ב־<bdi>G</bdi> מז׳ור', combo: 'תחושת סווינג · מתחילים ב־<bdi dir="ltr">♩66</bdi>', bars: 'תיבות <bdi dir="ltr">1–8</bdi>',
+    lgStaff: 'סימנים', lgSw: 'סימן סווינג: זוגות שמיניות, ארוך–קצר', lgBeat: 'קו קצר: פעמה (הקליק)',
+    goal: 'שמיניות בסווינג: ארוך–קצר.', count: 'תיבה אחת של ספירה, קליק על כל פעמה.',
+    start: 'התחילו', toPiece: 'חזרה ליצירה',
+    ok: 'הסווינג נשמר: השמינית הארוכה <bdi dir="ltr">64%</bdi> מהפעמה (יעד <bdi dir="ltr">62–72%</bdi>).', credit: 'נספר עבור <bdi>Time</bdi> · <bdi>Subdivision</bdi>.',
+    stays: 'המינואט נשאר נלמד.', again: 'שוב',
+    cap1: 'דף יצירה שנלמדה', cap2: 'ביצוע הווריאציה', cap3: 'אחרי הביצוע' },
+};
+// Minuet in G (Petzold, BWV Anh. 114, public domain), right hand, bars 1–8. Step 0 = E4 (bottom line).
+const BARS = [
+  [[6, 'q'], [2, 'e'], [3, 'e'], [4, 'e'], [5, 'e']],
+  [[6, 'q'], [2, 'q'], [2, 'q']],
+  [[7, 'q'], [5, 'e'], [6, 'e'], [7, 'e'], [8, 'e']],
+  [[9, 'q'], [2, 'q'], [2, 'q']],
+  [[5, 'q'], [6, 'e'], [5, 'e'], [4, 'e'], [3, 'e']],
+  [[4, 'q'], [5, 'e'], [4, 'e'], [3, 'e'], [2, 'e']],
+  [[1, 'q'], [2, 'e'], [3, 'e'], [4, 'e'], [2, 'e']],
+  [[3, 'h.']],
+];
+const U = { q: 2, e: 1, 'h.': 6 };
+const INK = '#1e1033';
+function swingSign(x, y, s = 1) {
+  // two beamed 8ths = a triplet quarter + 8th
+  const n = (cx, cy) => `<ellipse cx="${cx}" cy="${cy}" rx="${4 * s}" ry="${3 * s}" transform="rotate(-20 ${cx} ${cy})" fill="${INK}"/>`;
+  let g = n(x, y) + n(x + 12 * s, y);
+  g += `<line x1="${x + 3.6 * s}" x2="${x + 3.6 * s}" y1="${y}" y2="${y - 16 * s}" stroke="${INK}" stroke-width="1.2"/><line x1="${x + 15.6 * s}" x2="${x + 15.6 * s}" y1="${y}" y2="${y - 16 * s}" stroke="${INK}" stroke-width="1.2"/>`;
+  g += `<line x1="${x + 3.6 * s}" x2="${x + 15.6 * s}" y1="${y - 16 * s}" y2="${y - 16 * s}" stroke="${INK}" stroke-width="${3 * s}"/>`;
+  g += `<text x="${x + 22 * s}" y="${y - 3 * s}" font-size="${13 * s}" font-family="serif" fill="${INK}">=</text>`;
+  const x2 = x + 34 * s;
+  g += n(x2, y) + `<line x1="${x2 + 3.6 * s}" x2="${x2 + 3.6 * s}" y1="${y}" y2="${y - 16 * s}" stroke="${INK}" stroke-width="1.2"/>`;
+  g += n(x2 + 12 * s, y) + `<line x1="${x2 + 15.6 * s}" x2="${x2 + 15.6 * s}" y1="${y}" y2="${y - 16 * s}" stroke="${INK}" stroke-width="1.2"/><path d="M${x2 + 15.6 * s} ${y - 16 * s} q ${5 * s} ${4 * s} ${3 * s} ${9 * s}" stroke="${INK}" stroke-width="1.2" fill="none"/>`;
+  g += `<path d="M${x2 - 2 * s} ${y - 20 * s} v-3 h${19 * s} v3" stroke="${INK}" stroke-width="0.9" fill="none"/><text x="${x2 + 6 * s}" y="${y - 24 * s}" font-size="${9 * s}" font-style="italic" font-family="serif" fill="${INK}">3</text>`;
+  return g;
+}
+function system(w, bars, first) {
+  const top = 34, gap = 9, x0 = first ? 84 : 62, bot = top + 4 * gap;
+  const yOf = (s) => bot - s * gap / 2;
+  const units = bars.length * 6, dx = (w - x0 - 12) / units;
+  let g = '';
+  for (let i = 0; i < 5; i++) g += `<line x1="6" x2="${w - 6}" y1="${top + i * gap}" y2="${top + i * gap}" stroke="#3b2a5c" stroke-width="1"/>`;
+  g += `<text x="10" y="${top + 31}" font-size="40" font-family="'Noto Music','Segoe UI Symbol',serif" fill="${INK}">𝄞</text>`;
+  g += `<text x="38" y="${top + 6}" font-size="20" font-family="'Noto Music','Segoe UI Symbol',serif" fill="${INK}">♯</text>`;
+  if (first) g += `<text x="58" y="${top + 16}" font-size="17" font-weight="700" font-family="serif" fill="${INK}">3</text><text x="58" y="${top + 34}" font-size="17" font-weight="700" font-family="serif" fill="${INK}">4</text>`;
+  if (first) g += swingSign(x0 + 4, top - 12, 0.85);
+  let u = 0;
+  bars.forEach((bar, bi) => {
+    const bx0 = x0 + dx * bi * 6;
+    for (let b = 0; b < 3; b++) { const tx = bx0 + dx * (b * 2 + 0.6); g += `<line x1="${tx}" x2="${tx}" y1="${bot + 22}" y2="${bot + 28}" stroke="#6d28d9" stroke-width="2"/>`; }
+    let pos = 0, pair = [];
+    // one stem direction per beamed 8th pair (by the pair's mean step), quarter / half by their own step
+    const ups = []; for (let k = 0; k < bar.length; k++) { if (bar[k][1] === 'e' && bar[k + 1] && bar[k + 1][1] === 'e') { const u2 = (bar[k][0] + bar[k + 1][0]) / 2 < 4; ups.push(u2, u2); k++; } else ups.push(bar[k][0] < 4); }
+    bar.forEach(([s, d], ni) => {
+      const x = bx0 + dx * (pos + 0.6), y = yOf(s), up = ups[ni];
+      if (s <= -2 || s >= 10) g += `<line x1="${x - 9}" x2="${x + 9}" y1="${y}" y2="${y}" stroke="#3b2a5c"/>`;
+      const open = d === 'h.';
+      g += `<ellipse cx="${x}" cy="${y}" rx="5.6" ry="4" transform="rotate(-20 ${x} ${y})" fill="${open ? 'none' : INK}" stroke="${INK}" stroke-width="${open ? 1.4 : 0}"/>`;
+      if (open) g += `<circle cx="${x + 10}" cy="${y - 2}" r="1.8" fill="${INK}"/>`;
+      const sx = up ? x + 5 : x - 5, sy = up ? y - 28 : y + 28;
+      g += `<line x1="${sx}" x2="${sx}" y1="${y}" y2="${sy}" stroke="${INK}" stroke-width="1.2"/>`;
+      if (d === 'e') { pair.push({ sx, sy, up }); if (pair.length === 2) { const by = pair[0].up ? Math.min(pair[0].sy, pair[1].sy) : Math.max(pair[0].sy, pair[1].sy); g += `<line x1="${pair[0].sx}" x2="${pair[0].sx}" y1="${pair[0].sy}" y2="${by}" stroke="${INK}" stroke-width="1.2"/><line x1="${pair[1].sx}" x2="${pair[1].sx}" y1="${pair[1].sy}" y2="${by}" stroke="${INK}" stroke-width="1.2"/><line x1="${pair[0].sx}" x2="${pair[1].sx}" y1="${by}" y2="${by}" stroke="${INK}" stroke-width="3.6"/>`; pair = []; } }
+      pos += U[d];
+    });
+    const ex = bx0 + dx * 6;
+    g += `<line x1="${ex}" x2="${ex}" y1="${top}" y2="${bot}" stroke="#3b2a5c" stroke-width="1"/>`;
+    u += 6;
+  });
+  return `<svg viewBox="0 0 ${w} ${bot + 34}" role="img">${g}</svg>`;
+}
+const I = {
+  check: '<svg width="20" height="20"><circle cx="10" cy="10" r="9" fill="#1b7a43"/><path d="M5.5 10.2 l3 3 l6 -6.4" stroke="#fff" stroke-width="2" fill="none"/></svg>',
+  dot: (c) => `<svg width="16" height="16"><circle cx="8" cy="8" r="3" fill="${c}"/></svg>`,
+  hair: (c) => `<svg width="24" height="14"><path d="M2 7 L22 2 M2 7 L22 12" stroke="${c}" stroke-width="1.6" fill="none"/></svg>`,
+  swingSmall: '<svg width="26" height="18"><ellipse cx="5" cy="14" rx="3.6" ry="2.6" fill="#6d28d9"/><ellipse cx="17" cy="14" rx="3.6" ry="2.6" fill="#6d28d9"/><line x1="8.2" x2="8.2" y1="14" y2="2" stroke="#6d28d9" stroke-width="1.3"/><line x1="20.2" x2="20.2" y1="14" y2="2" stroke="#6d28d9" stroke-width="1.3"/><line x1="8.2" x2="20.2" y1="2.5" y2="2.5" stroke="#6d28d9" stroke-width="2.6"/></svg>',
+  full: '<svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#6d28d9"/></svg>',
+  ring: '<svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="none" stroke="#6d28d9" stroke-width="2"/></svg>',
+  beat: '<svg width="12" height="14"><line x1="6" x2="6" y1="3" y2="11" stroke="#6d28d9" stroke-width="2"/></svg>',
+};
+function swingLegend() { return `<svg width="62" height="36" style="direction:ltr">${swingSign(6, 32, 0.75)}</svg>`; }
+function head(t, title, sub, isCombo) {
+  return `<div class="top"><div class="ib">${t.back}</div><div class="ttl"><h2>${title}</h2>${isCombo ? `<span class="combo">${sub}</span>` : `<span class="sub">${sub}</span>`}</div></div>`;
+}
+function pagePieces(t) {
+  const status = `<div class="card status">${I.check}<span>${t.learned}</span></div>`;
+  const offer = `<div class="card offer"><div class="line">${I.swingSmall}<span class="txt">${t.offer}</span><button class="pill">${t.play}</button></div><p class="small">${t.offerSmall}</p><div class="links"><a href="#">${t.another}</a><a href="#" class="dim">${t.notNow}</a></div></div>`;
+  const vars = `<div class="card"><p class="h3">${t.variants}</p><div class="marks"><span class="mk full">${I.dot('#fff')}</span><span class="mk ring">${I.hair('#6d28d9')}</span></div><div class="played">${t.playedIn}</div>
+    <div class="legend"><span class="lg-title">${t.lgVar}</span><span>${I.full}${t.lgFull}</span><span>${I.ring}${t.lgRing}</span><span>${I.dot(INK)}${t.lgDot}</span><span>${I.hair(INK)}${t.lgHair}</span><span>${I.swingSmall}${t.lgSwing}</span></div></div>`;
+  const next = `<div class="card"><p class="h3">${t.next}</p><div class="next"><div><span>${t.n1}</span><span class="lv">${t.lv}</span></div><div><span>${t.n2}</span><span class="lv">${t.lv2}</span></div></div></div>`;
+  return { status, offer, vars, next };
+}
+function pageFrame(l, desk) {
+  const t = T[l], p = pagePieces(t);
+  const body = desk ? `<div class="body"><div class="col-main">${p.status}${p.offer}${p.vars}</div><div class="col-side">${p.next}</div></div>`
+                    : `<div class="body">${p.status}${p.offer}${p.vars}${p.next}</div>`;
+  return `<div class="scr" dir="${t.dir}" lang="${l}">${head(t, t.piece, t.by, false)}${body}</div>`;
+}
+function staffCard(t, w, systems) {
+  const legend = `<div class="legend"><span class="lg-title">${t.lgStaff}</span><span>${swingLegend()}${t.lgSw}</span><span>${I.beat}${t.lgBeat}</span></div>`;
+  return `<div class="card staff"><p class="h3">${t.bars}</p>${systems.map((bs, i) => system(w, bs, i === 0)).join('')}${legend}</div>`;
+}
+function takeFrame(l, desk, after) {
+  const t = T[l], W = desk ? 720 : 340;
+  const systems = desk ? [BARS.slice(0, 4), BARS.slice(4)] : [BARS.slice(0, 4), BARS.slice(4)];
+  const st = staffCard(t, W, systems);
+  const before = `<div class="card goal">${t.goal}<div class="stays" style="padding:4px 0 0">${t.count}</div></div><div class="cta"><button class="btn sec">${t.toPiece}</button><button class="btn">${t.start}</button></div>`;
+  const rep = `<div class="okbox">${t.ok}<span class="credit">${t.credit}</span></div><div class="stays">${t.stays}</div><div class="cta"><button class="btn sec">${t.toPiece}</button><button class="btn">${t.again}</button></div>`;
+  const side = after ? rep : before;
+  const body = desk ? `<div class="body"><div class="col-main">${st}</div><div class="col-side">${before.replace('<div class="cta">', '<div class="cta" style="display:none">')}${rep}</div></div>`
+                    : `<div class="body">${st}${side}</div>`;
+  return `<div class="scr" dir="${t.dir}" lang="${l}">${head(t, t.takeTitle, t.combo, true)}${body}</div>`;
+}
+function render(which) {
+  const ls = which === 'both' ? ['he', 'en'] : [which];
+  let h = '<p class="cap">390 px</p>';
+  ls.forEach((l) => {
+    const t = T[l];
+    h += `<div class="row" style="margin-bottom:18px">`;
+    h += `<div><p class="cap">${l} · ${t.cap1}</p><div class="phone">${pageFrame(l, false)}</div></div>`;
+    h += `<div><p class="cap">${l} · ${t.cap2}</p><div class="phone">${takeFrame(l, false, false)}</div></div>`;
+    h += `<div><p class="cap">${l} · ${t.cap3}</p><div class="phone">${takeFrame(l, false, true)}</div></div>`;
+    h += `</div>`;
+  });
+  h += '<p class="cap" style="margin-top:22px">1280 px</p>';
+  ls.forEach((l) => {
+    const t = T[l];
+    h += `<p class="cap">${l} · ${t.cap1}</p><div class="desk">${pageFrame(l, true)}</div>`;
+    h += `<p class="cap">${l} · ${t.cap2} + ${t.cap3}</p><div class="desk">${takeFrame(l, true, true)}</div>`;
+  });
+  document.getElementById('out').innerHTML = h;
+}
+document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('.bar button').forEach((x) => x.classList.toggle('on', x === b)); render(b.dataset.l); }));
+render('both');
+</script>
+</body>
+</html>
