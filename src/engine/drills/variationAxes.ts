@@ -363,8 +363,10 @@ export function splitsFor(d: Drill): AxisVar[] {
   return out;
 }
 
-/** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the item's content
- *  tier, `sub` its sub-area — the hand split rotates from splitFrom(sub) (unknown tier: the natural split only). */
+/** The axis variations a plain drill takes (beyond the lenses and licks), in table order. `tier`: the learner's level in
+ *  the hand split's OWN sub-area (Hands; owner 2026-12-14: an axis opens by its own sub-area, never the course level or
+ *  the material's area) — the item's content tier only where no level is known; `sub` the base's sub-area — the hand
+ *  split rotates from splitFrom(sub) (unknown level: the natural split only). */
 export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string } & ConInputs = {}): AxisVar[] {
   const out: AxisVar[] = [];
   // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)

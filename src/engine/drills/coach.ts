@@ -24,6 +24,7 @@ import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
 import { comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
+import { TF } from './placement';
 import { keyFacet } from './keyFacet';
 import { subOf, type PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
@@ -77,6 +78,9 @@ export interface CoachState {
   subW?: Partial<Record<PianoSubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
+  /** VS §10.2 (owner 2026-12-14, time feel a general axis): this session's on-beat baseline, from the learner's last plain
+   *  MIDI take (TakeMetrics.beatPlace, the shared measure). Session-only: coachStart never carries it over. */
+  placeBase?: { b: number; bpm: number };
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
   ownSlow?: { id: string; n: number; /** nothing else to rotate to (one key of distinct material, the closing) */ stuck?: true };
   family: FamilyId;
@@ -1244,6 +1248,8 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 (S3): a void, before the ks dispatch — the state unchanged but the key session's
   // `visitTakes` (every counter held, no ceiling; `demo` stays, so the retake replays it); at the time's end the summary
   if (voided) return coachVoid(fam0, c0, voided.line, now);
+  // the learner's own beat, re-read on every plain MIDI take (a time-feel take reads against the latest)
+  if (m.beatPlace) c0 = { ...c0, placeBase: { b: m.beatPlace.b, bpm: m.beatPlace.bpm } };
   // owner 2026-12-14: the warm-up a resumed run opens with is answered here, for both coaches; any other first take drops it
   if (c0.resumeWarm) {
     if (take.resumeWarm) return resumeWarmAfter(c0, take, m);
@@ -1991,12 +1997,16 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
   // the base's sub-area: the pair table's sub-area × axis cells (VL §18.3) and the hand split's row
   const baseSub = subOf(take.level.id);
-  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}) });
+  // time feel only against a baseline at this tempo (±15 %, VS §10.2: a new tempo needs a new baseline)
+  const pb = c0.placeBase && Math.abs(take.bpm - c0.placeBase.bpm) / Math.max(1, c0.placeBase.bpm) <= TF.RETEMPO + 1e-9 ? c0.placeBase : undefined;
+  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}), placeBase: !!pb });
   // the count cap, the budget and the one-new rule are comboRoom's (K by the weakest credited area OF THE TAKE, VL §4.1)
   const linesW = c0.subW?.lines;
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}) }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
-  const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
-  if (!v || !built) return done;
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, c0.subW?.hands ?? ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}) }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
+  if (!v || !built0) return done;
+  // a time-feel take carries the baseline it is read against (axisGrade gradePlace)
+  const built = pb && v.kind === 'expr' && v.c.some((x) => x.axis === 'place') ? { ...built0, drill: { ...built0.drill, goal: { ...built0.drill.goal, placeBase: pb.b } } } : built0;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
   const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
   let nps0: number;

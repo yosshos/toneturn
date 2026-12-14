@@ -27,7 +27,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
-import { tfMean } from '../improv/timeFeel';
+import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -1114,7 +1114,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   });
   // SPEC-VARIATIONS v2 §5.1 / SPEC-LEVELS-BY-COMBINATION §6A.2 (R7): a variation take's axes, one verdict each; a missed
   // measured axis is a factor over the clean limit, so the take is clean only when the notes, the tempo and every axis are met
-  const axes = drill.goal.expr?.length ? gradeAxes(drill, perNote, cal, { mic: opts.mic, pedal: opts.pedal, swing: swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd } : null, drift: touch.report.drift ?? null }) : undefined;
+  // the learner's own on-beat placement on a plain MIDI take: the session's time-feel baseline (one shared measure)
+  const beatPlace = !opts.mic && !drill.goal.expr?.length && !drill.goal.improv ? tfBaseline(placeRaws(perNote, bpm), bpm) : undefined;
+  const axes = drill.goal.expr?.length ? gradeAxes(drill, perNote, cal, { bpm, mic: opts.mic, pedal: opts.pedal, swing: swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd } : null, drift: touch.report.drift ?? null }) : undefined;
   for (const v of axes ?? [])
     if (v.n === 1 && !v.ok) {
       const { got, aim } = lineAim(v.line);
@@ -1674,6 +1676,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(po?.playRest ? { playRest: po.playRest } : {}),
     ...(touch.report.lines.length || touch.report.marks.length ? { touch: touch.report } : {}),
     ...(axes ? { axes } : {}),
+    ...(beatPlace?.valid ? { beatPlace: { b: beatPlace.b, sd: beatPlace.sd, n: beatPlace.n, valid: true, bpm } } : {}),
     ...(touch.vel ? { vel: touch.vel } : {}),
     ...(pedalOut ? { pedal: pedalOut } : {}),
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),

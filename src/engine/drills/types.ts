@@ -700,6 +700,9 @@ export interface DrillGoal {
   articulation?: Articulation;
   /** SPEC-VARIATIONS v2 §5.1: a variation take's combination of axis values (expr.ts), each graded on its own (axisGrade.ts). */
   expr?: import('./expr').ExprCombo;
+  /** A time-feel (`place`) take: the session's on-beat baseline (ms, + = late, the route delay in it), written on by the
+   *  coach from the learner's last plain take (VS §10.2, owner 2026-12-14). Absent: the axis is not measured. */
+  placeBase?: number;
   /** Chord tones must land on the beats (Barry Harris family). */
   chordTonesOnBeats?: boolean;
   /** Hand independence: notes marked `hold` must be kept down ≥ this share of their written length (0.8). MIDI only. */
@@ -1195,6 +1198,8 @@ export interface TakeMetrics {
   touch?: TouchReport;
   /** SPEC-VARIATIONS v2 §5.1: one verdict per axis of a variation take's combination (axisGrade.ts). */
   axes?: import('./axisGrade').AxisVerdict[];
+  /** A plain MIDI take's on-beat placement (drills/placement.ts tfBaseline): the next time-feel take's baseline. */
+  beatPlace?: { b: number; sd: number; n: number; valid: boolean; bpm: number };
   /** MEASUREMENT-AUDIT B3: the velocity spread was graded (a dynamics goal, a MIDI take) — only then it feeds the item. */
   vsdGraded?: boolean;
   /** Free-choice drills (goal.bass.rules, A5): per-slot labels and the worst bar for the "Why?" line. */
