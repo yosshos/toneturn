@@ -198,10 +198,14 @@ describe('rule cards: intervals and rhythm', () => {
   it('displace: the motif again, a beat later', () => {
     both('displace', ctx([...eighths(0, [60, 62, 64, 62]), ...eighths(9, [65, 67, 69, 67])], C4(4)), ctx([...eighths(0, [60, 62, 64, 62]), ...eighths(8, [65, 67, 69, 67])], C4(4)));
   });
-  it('behind / ahead: steady 40 ms late or early at ♩120', () => {
-    const at = (d: number): N[] => [1, 2, 3, 4, 5, 6].map((b) => [b + d, 60 + b, 0.5]);
-    both('behind', ctx(at(0.08), C4(2)), ctx(at(0), C4(2)));
-    both('ahead', ctx(at(-0.08), C4(2)), ctx(at(0.08), C4(2)));
+  it('behind / ahead / on the beat: steady 40 ms late or early at ♩120 (SPEC-VARIATION-STEPS §10: 12 on-beat notes; the studio measures against the click)', () => {
+    const at = (d: number, k = 12): N[] => Array.from({ length: k }, (_, i) => [i + 1 + d, 60 + (i % 7), 0.5]);
+    both('behind', ctx(at(0.08), C4(4)), ctx(at(0), C4(4)));
+    both('ahead', ctx(at(-0.08), C4(4)), ctx(at(0.08), C4(4)));
+    both('on-beat', ctx(at(0), C4(4)), ctx(at(0.08), C4(4)));
+    // under 12 on-beat notes: unscored (never a zero), and a timing card the analyzer then leaves out
+    expect(checkCard('behind', ctx(at(0.08, 6), C4(2))).total).toBe(0);
+    expect(RULE_CARDS.behind.needs).toBe('timing');
   });
   it('sparse: four notes a bar at most', () => {
     both('sparse', ctx([[0, 60, 1], [1, 62, 1], [2, 64, 1], [4, 65, 2]], C4(2)), ctx(eighths(0, [60, 62, 64, 65, 67, 69, 71, 72]), C4(2)));

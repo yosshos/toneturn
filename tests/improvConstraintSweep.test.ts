@@ -145,9 +145,12 @@ describe('B11e: the per-session sweep', () => {
   });
   it('the weakest axis is favoured', () => {
     // equal use; the learner keeps the duty least: it leads the first round (density and shape met later)
-    const a = session(3, { harris: false, use: { approach: 5, 'interval-set': 5, 'skip-step': 5, 'density-contrast': 5, texture: 5 }, succ: {} });
+    // (every axis open at L3 equally used, SPEC-VARIATION-STEPS §9's axes included)
+    const axes = [...new Set(CONSTRAINTS.map((c) => c.axis))];
+    const use = Object.fromEntries(axes.map((x) => [x, 5])) as Partial<Record<AxisId, number>>;
+    const a = session(3, { harris: false, use, succ: {} });
     const weakDuty = (s: Sim) => s.rounds.filter((r) => r.includes('duty')).length;
-    const b = session(3, { harris: false, use: { approach: 5, 'interval-set': 5, 'skip-step': 5, 'density-contrast': 5, texture: 5 }, succ: { approach: 0.05, 'interval-set': 0.95, 'skip-step': 0.95, 'density-contrast': 0.95, texture: 0.95 } });
+    const b = session(3, { harris: false, use, succ: { ...(Object.fromEntries(axes.map((x) => [x, 0.95])) as Partial<Record<AxisId, number>>), approach: 0.05 } });
     expect(weakDuty(b)).toBeGreaterThan(weakDuty(a));
   });
   it('a Harris stage never stacks a mode constraint', () => {

@@ -19,7 +19,7 @@ import { notesPerBeat } from './analyze';
 import { varyNps } from './tempoRule';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
-import { axisDrill, axisOfVar, axisVarLong, axisVarMark, axisVarName, conById, conFits, sessionSlotOf, type AxisId, type AxisVar } from './variationAxes';
+import { axisDrill, axisOfVar, axisVarLong, axisVarMark, axisVarName, conById, conFits, conInputOk, sessionSlotOf, type AxisId, type AxisVar, type ConInputs } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
 export interface LickStep {
@@ -151,6 +151,10 @@ export interface VaryCtx {
   off?: boolean;
   /** Plain takes since the last variation take of the session (undefined: none yet). */
   since?: number;
+  /** SPEC-VARIATION-STEPS §13: the take's input and the session's time-feel state (`midi`, `velCal`, `tf`, `tfHad`,
+   *  `bpm`): velocity and time-feel constraints are drawn only when they hold (variationAxes conInputOk, the one rule
+   *  constraintsFor applies too). Absent: never drawn. */
+  inputs?: ConInputs;
 }
 
 /** Plain takes between two variation takes (a variation varies the practice, it never takes it over). */
@@ -234,8 +238,9 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   if (n >= 2 && prev !== 'straight' && ctx.hist[n - 2] !== 'straight') return null;
   const prevMain = prev.split('+')[0];
   const h0 = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
-  const cons = (ctx.axes ?? []).filter((a): a is Extract<AxisVar, { kind: 'con' }> => a.kind === 'con');
-  if (cons.length) {
+  const cons = (ctx.axes ?? []).filter((a): a is Extract<AxisVar, { kind: 'con' }> => a.kind === 'con' && conInputOk(conById(a.id), ctx.inputs ?? {}));
+  if (cons.length || (ctx.axes ?? []).some((a) => a.kind === 'con')) {
+    if (!cons.length) return null;
     // below L3 the Drills share (a random third straight); from L3 two constrained visits in three (the run rule above)
     if (!(improv && (ctx.level ?? 0) >= 3) && (h0 >>> 8) % 3 === 0) return null;
     const lastCon = [...ctx.hist].reverse().find((x) => x.startsWith('con:')) ?? '';

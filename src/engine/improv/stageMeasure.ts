@@ -22,6 +22,7 @@ import { rotationMetrics, type HarmonySpan } from '../rotation';
 import { RULE_CARDS, cardKept, checkCard } from '../ruleCards';
 import type { ModeId } from '../modes';
 import { countNoun } from '../plural';
+import { tfChip, tfTake, type TfRule } from './timeFeel';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -42,6 +43,12 @@ export interface StageGoal {
    * never two in a row. (0a's `playRest` check exempts its own play / rest pattern wholesale.)
    */
   restBars?: true;
+  /**
+   * SPEC-VARIATION-STEPS §9.5: a space constraint take (space-rest, space-call): the longest silence the line may hold
+   * grows by one bar (with `restBars`, the rest the rule asks for is never a broken line). The constraint item's goal
+   * only: the plain stage keeps its frozen pass rule.
+   */
+  restGap?: true;
   /** The improvised line is the notes at or above this pitch (the LH comps below); absent = every note in the windows. */
   split?: number;
   /** Where the learner improvises (beats). */
@@ -85,6 +92,10 @@ export interface StageConstraintGoal {
   card: string;
   every?: number | 'chord';
   density?: { block: 1 | 2; dense: number; unbroken?: boolean };
+  /** SPEC-VARIATION-STEPS §9: the items needed to score it (absent: any). */
+  min?: number;
+  /** §10: the session baseline's mean on-beat offset (ms, the stored delay added back). */
+  tfBase?: number;
 }
 /** One constraint's result: the card's items kept of measured, and whether the card's pass share was met. */
 export interface ConstraintResult {
@@ -93,6 +104,19 @@ export interface ConstraintResult {
   ok: number;
   total: number;
   kept: boolean;
+  /** Fewer items than the constraint's `min` (SPEC-VARIATION-STEPS §9): not scored — no chip, no mark, neutral for the
+   *  step-down; never a zero shown. */
+  unscored?: true;
+  /** §10 time feel: the measured shift against the baseline (ms), its spread and the on-beat notes read. */
+  tf?: { delta: number; sd: number; n: number };
+}
+/** Inputs measureStage reads beyond the played notes (SPEC-VARIATION-STEPS §9.7, §10.5). */
+export interface StageMeasureOpts {
+  /** The device's velocity bands for p and f (analyze.ts velocityBand on the calibration): dyn-p / dyn-f. */
+  velBand?: { p: [number, number]; f: [number, number] };
+  /** §10.5 guard 1: the take's notes unshifted, with the route's stored delay added back — the time-feel cards read only
+   *  these, on the first grading and on a steadyOffset regrade alike. */
+  rawPlayed?: readonly PlayedNote[];
 }
 
 export interface StageMeasure {
@@ -212,7 +236,7 @@ export const STAGE_LIMITS = {
   gapBars: 3,
 } as const;
 
-type N = { beat: number; raw: number; dur: number; midi: number };
+type N = { beat: number; raw: number; dur: number; midi: number; vel?: number };
 
 /** The level's row (levels past the table use the top row). */
 export const levelRow = (level: number): LevelRow => BY_LEVEL[Math.max(0, Math.min(BY_LEVEL.length - 1, Math.round(level)))];
@@ -240,7 +264,7 @@ export function stageLine(g: StageGoal, bpm: number, played: readonly PlayedNote
     .map((p) => {
       const raw = p.on / beatMs;
       const end = p.off !== null && p.off > p.on ? p.off / beatMs : raw + 0.45;
-      return { raw, beat: straight(raw), dur: Math.max(0.05, straight(end) - straight(raw)), midi: p.pitch };
+      return { raw, beat: straight(raw), dur: Math.max(0.05, straight(end) - straight(raw)), midi: p.pitch, ...(Number.isFinite(p.vel) ? { vel: p.vel } : {}) };
     })
     .filter((n) => inWin(g.windows, n.beat))
     .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
@@ -303,16 +327,40 @@ function tempoFit(raws: number[]): { k: number; sd: number } | null {
  * B11: the round's constraints on the improvised line (the windows, above the split), each by its rule card with the
  * constraint's parameters; the chords are the lead sheet's (the scale per chord's root and chord tones). Shadow only.
  */
-export function measureConstraints(g: StageGoal, bpm: number, ns: readonly { beat: number; dur: number; midi: number }[], meter: number, licks?: string[]): ConstraintResult[] {
+export function measureConstraints(g: StageGoal, bpm: number, ns: readonly { beat: number; dur: number; midi: number; vel?: number }[], meter: number, licks?: string[], o: { velBand?: StageMeasureOpts['velBand']; raw?: number[] } = {}): ConstraintResult[] {
   if (!g.constraints?.length) return [];
   const spans = g.scales.map((s) => ({ at: s.at, beats: s.beats, root: s.root, iv: [...new Set(s.cts.map((pc) => mod12(pc - s.root)))].sort((a, b) => a - b) }));
   const colour = g.colour?.map((c) => ({ at: c.span.at, beats: c.span.beats, pcs: c.pcs }));
   return g.constraints.map((c) => {
-    const ctx = { notes: ns.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })), spans, meter, bpm, opt: { ...(c.every !== undefined ? { every: c.every } : {}), ...(c.density ? { density: c.density } : {}), ...(licks ? { lickIds: licks } : {}), ...(colour?.length ? { colour } : {}) } };
+    const feel = TF_CARD[c.card];
+    const ctx = {
+      notes: ns.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(n.vel !== undefined ? { vel: n.vel } : {}) })),
+      spans,
+      meter,
+      bpm,
+      opt: {
+        ...(c.every !== undefined ? { every: c.every } : {}),
+        ...(c.density ? { density: c.density } : {}),
+        ...(licks ? { lickIds: licks } : {}),
+        ...(colour?.length ? { colour } : {}),
+        chorusBeats: g.chorusBeats,
+        ...(o.velBand ? { velBand: o.velBand } : {}),
+        // §10: the time-feel cards read the raw onsets against the session's baseline (no raw notes: not measured)
+        ...(feel ? { tfBase: c.tfBase ?? 0, raw: o.raw ?? [] } : {}),
+      },
+    };
     const r = checkCard(c.card, ctx);
-    return { id: c.id, card: c.card, ok: r.ok, total: r.total, kept: cardKept(c.card, r) };
+    const out: ConstraintResult = { id: c.id, card: c.card, ok: r.ok, total: r.total, kept: cardKept(c.card, r) };
+    if (feel && o.raw) {
+      const t = tfTake(o.raw, bpm, c.tfBase ?? 0, feel);
+      out.tf = { delta: t.delta, sd: t.sd, n: t.n };
+    }
+    if (c.min !== undefined && r.total < c.min) return { ...out, kept: false, unscored: true };
+    return out;
   });
 }
+/** The time-feel cards and their rule. */
+const TF_CARD: Record<string, TfRule> = { behind: 'behind', ahead: 'ahead', 'on-beat': 'centre' };
 
 /** The share of a line's time inside the scale over each chord (a half step into the next note counts as inside). */
 function inScaleTime(g: StageGoal, ns: readonly N[]): { ok: number; dur: number } {
@@ -332,7 +380,7 @@ function inScaleTime(g: StageGoal, ns: readonly N[]): { ok: number; dur: number 
 }
 
 /** Measure one take of a stage. `played` = the take's notes (ms from beat 0); `licks`: the learner's lick pool (the lick duty). */
-export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedNote[], meter = 4, licks?: string[]): StageMeasure {
+export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedNote[], meter = 4, licks?: string[], opts: StageMeasureOpts = {}): StageMeasure {
   const ns = stageLine(g, bpm, played);
   const line = topLine(ns);
   // strong beats: 1 and 3 in 4/4; 1 in 3/4; 1 and 4 in 5/4 (3+2)
@@ -586,7 +634,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     motifBack,
     endsCt,
     novelty,
-    ...(g.constraints?.length ? { constraints: measureConstraints(g, bpm, ns, meter, licks) } : {}),
+    ...(g.constraints?.length ? { constraints: measureConstraints(g, bpm, ns, meter, licks, { velBand: opts.velBand, ...(opts.rawPlayed ? { raw: topLine(stageLine(g, bpm, opts.rawPlayed)).map((n) => n.raw) } : {}) }) } : {}),
   };
 }
 
@@ -639,7 +687,7 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
       he: `חורים: ${countNoun(m.thinBars, 'תיבות', 'he')} עם פחות מ־${g.minPerBar} צלילים. המשיכו את הקו בכל תיבה`,
       aim: { en: `${g.minPerBar}+ notes a bar`, he: `${g.minPerBar}+ צלילים בתיבה` },
     });
-  else if (m.longestGap >= L.gapBars * (g.scales.length ? 4 : 4) && !g.checks.includes('playRest'))
+  else if (m.longestGap >= L.gapBars * 4 + (g.restGap ? 4 : 0) && !g.checks.includes('playRest'))
     F.push({ sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${countNoun(L.gapBars, 'bars', 'en')} of silence`, he: `פחות ${countNoun(L.gapBars, 'תיבות', 'he', 'מ')} שקט` } });
   if (m.tempoRatio !== null && Math.abs(m.tempoRatio - 1) >= L.tempoRush) {
     const ran = Math.round(bpm * m.tempoRatio);
@@ -809,10 +857,15 @@ export const CONSTRAINT_ENTRY = { en: 'This round', he: 'הסבב הזה' };
  * of 20, aim 85%"); nothing kept → the target only, never a zero ("Dense bars, sparse bars: aim 75%"). Each figure in
  * its own isolate in Hebrew.
  */
-export function constraintShown(m: StageMeasure, g: StageGoal): (T2 & { id: string; kept: boolean })[] {
-  return (m.constraints ?? []).map((r) => {
+export function constraintShown(m: StageMeasure, g: StageGoal, bpm?: number): (T2 & { id: string; kept: boolean })[] {
+  // (an unscored constraint says nothing: never a zero, never "not measured")
+  return (m.constraints ?? []).filter((r) => !r.unscored).map((r) => {
     const sc = g.constraints?.find((c) => c.id === r.id) ?? { id: r.id, card: r.card };
     const n = constraintName(sc);
+    // §10.3: a time-feel rule names the measured shift and the aim ("Behind by 34 ms (aim 20–60)")
+    const rule = TF_CARD[r.card];
+    const chip = rule && r.tf && bpm ? tfChip({ ...r.tf, scored: r.total > 0, kept: r.kept }, rule, bpm) : null;
+    if (chip) return { id: r.id, kept: r.kept, en: `${n.en}: ${chip.en}`, he: `${n.he}: ${chip.he}` };
     const aim = pct(RULE_CARDS[r.card]?.pass ?? 0.8);
     if (r.kept) return { id: r.id, kept: true, en: `${n.en}: kept, ${r.ok} of ${r.total}`, he: `${n.he}: נשמר, ${bdi(r.ok)} מתוך ${bdi(r.total)}` };
     if (r.ok === 0 || r.total === 0) return { id: r.id, kept: false, en: `${n.en}: aim ${aim}%`, he: `${n.he}: היעד ${ltr(`${aim}%`)}` };
