@@ -100,8 +100,8 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
   // finishing beats starting (2026-12-10): a piece already being learned (`lead`) that fills anything leads the picks
   picks.sort((a, b) => Number(!lead?.has(a.exId)) - Number(!lead?.has(b.exId)) || b.fills.length - a.fills.length || Math.abs(a.tier - target) - Math.abs(b.tier - target) || (order ? order(a.exId) - order(b.exId) : 0) || (a.exId < b.exId ? -1 : 1));
   // owner 2026-12-14: among picks that tie on level and key (and on the ranks above them: the piece under way, how much it
-  // fills), a syllabus piece first (library/syllabus.ts, the one rule)
-  const ranked = syllabusFirst(picks, (p) => `${lead?.has(p.exId) ? 0 : 1}|${p.fills.length}|${p.tier}|${p.key ?? '-'}`, (p) => p.exId);
+  // fills), with the same fills and a similar length, a syllabus piece first (library/syllabus.ts, the one rule)
+  const ranked = syllabusFirst(picks, (p) => `${lead?.has(p.exId) ? 0 : 1}|${p.fills.length}|${p.tier}|${p.key ?? '-'}`, (p) => p.exId, (p) => p.fills);
   return { target, done, need: gaps.need, missing: gaps.missing, picks: ranked.slice(0, 3), fills };
 }
 

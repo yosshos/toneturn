@@ -196,14 +196,12 @@ describe('determinism', () => {
 // (full scale, RR_SCALE=1, 440 learners, 16 weeks, 2026-12-10); the finding and its proposal are in the P8 report. The
 // pass rule is frozen (owner 2026-12-09): no constant is tuned here to turn a row green.
 describe('§7.2 targets (measured)', () => {
-  // 2026-12-14: passed (rho 0.93, bias -0.50) after the one 95 % learned rule (8988a2d71, 369d4ec78); fails since "In syllabus" first
-  // among tied picks (2f4c9e874, merged 86d8b5d58, released in 0.206.1): quarter scale rho 0.71, bias -0.74. The shelf's tied picks
-  // and the what-next picks now put a syllabus piece first, so the typical learner is steered to other pieces of the same label
-  // and key. The CI suite and a lone run agree to the digit (same level histogram, same reps by learner); the earlier "alone 0.93"
-  // was measured before that merge, not run-order dependence. The sim is deterministic (the determinism test above pins: same
-  // learner, any system clock, any order). Labels and the pass rule stay; whether syllabus-first should stay ahead of the skill
-  // match for these learners is an owner question; the cure is more verified L4-5 pieces, not a tuned constant.
-  it.fails('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale 12-14 since syllabus-first: ρ 0.71, bias −0.74; ρ 0.93, bias −0.50 before it)', () => {
+  // 2026-12-14: rho 0.93, bias -0.50 after the one 95 % learned rule (8988a2d71, 369d4ec78). "In syllabus" first dropped it to
+  // rho 0.71, bias -0.74 (2f4c9e874): the tie was only the level and the key, so a longer syllabus piece beat a shorter one of
+  // another fill and strong learners started fewer pieces. The tie is now strict (library/syllabus.ts: the same level, key and
+  // set of fills, a similar length) and the target holds again; tests/syllabusNeutral.test.ts pins that the rule changes nothing
+  // measurable. Labels and the pass rule are untouched.
+  it('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale: ρ 0.93, bias −0.50)', () => {
     const a = track(of('typical'), 'rep');
     expect(a.rho!).toBeGreaterThanOrEqual(0.85);
     expect(Math.abs(a.bias)).toBeLessThanOrEqual(0.5);
