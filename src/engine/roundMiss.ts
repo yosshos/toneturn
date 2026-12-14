@@ -94,7 +94,7 @@ export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string)
   const miss = he ? `${head}${got}, יעד: ${aim}.` : `${head}${got}, aim ${aim}.`;
   const n = x.retryIn && x.retryIn > 0 ? x.retryIn : 0;
   const when = he ? (n === 1 ? 'הבדיקה חוזרת אחרי סשן תרגול אחד' : n > 1 ? `הבדיקה חוזרת אחרי ${isoNums(String(n))} סשני תרגול` : 'הבדיקה חוזרת אחרי עוד תרגול') : n === 1 ? 'The check comes back after 1 practice session' : n > 1 ? `The check comes back after ${n} practice sessions` : 'The check comes back after more practice';
-  const what = x.title ? (he ? isoTitle(x.title.he) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
+  const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
   const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
   return `${miss} ${when}. ${meanwhile}`;
 }

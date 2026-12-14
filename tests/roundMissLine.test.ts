@@ -99,6 +99,9 @@ describe('every failed-round path ends with a line: what was measured, its targe
         expect(plain).toMatch(lang === 'en' ? /Meanwhile practise \S/ : /בינתיים לתרגל: \S/);
         // the step that missed is named
         expect(plain).toMatch(lang === 'en' ? /Check \d of 3/ : /בדיקה \d מתוך 3/);
+        // every isolate is closed and none is nested in another (a title that carries its own isolates is not wrapped twice)
+        expect(text.match(/[\u2066-\u2068]/g)?.length ?? 0).toBe(text.match(/\u2069/g)?.length ?? 0);
+        expect(text).not.toMatch(/[\u2066-\u2068][^\u2069]*[\u2066-\u2068]/);
         // no discouraging zeros, no bare "not this time"
         expect(plain).not.toMatch(/(^|[^\d.])0(?![\d.])/);
         expect(plain).not.toMatch(/Not this time|לא הפעם/);

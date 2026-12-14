@@ -940,6 +940,8 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .round-end.is-pass { border-inline-start-color: var(--mint); }
 .round-end .tb-what svg { color: var(--mint); }
 .round-end .round-end-line .sm-def { margin: 0; }
+/* the failed round's one line is running text: the brief's flex row would set each isolate in its own gap */
+.round-end .round-miss { display: block; line-height: 1.45; text-align: start; overflow-wrap: break-word; }
 .round-end-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); border-inline-start: 3px solid var(--lilac); }
 .round-end-row-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 .round-end-row-min { font-size: 13px; color: var(--ink-soft); }

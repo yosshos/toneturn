@@ -69,7 +69,7 @@ export function RoundMissLine({ cand, record, retryIn, lang }: { cand: RoundCand
   const text = roundMissText(roundMiss(record, cand, retryIn), lang, axisNameText(cand.course, cand.area));
   return (
     <p className="tb-how round-miss" data-round-miss={cand.area}>
-      {lang === 'he' ? <BidiText text={text} /> : text}
+      {lang === 'he' ? <BidiText text={text} /> : text.split(/(♩\d+)/).map((s, i) => (i % 2 ? <bdi key={i} dir="ltr" style={{ whiteSpace: 'nowrap' }}>{s}</bdi> : s))}
     </p>
   );
 }
