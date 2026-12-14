@@ -490,7 +490,14 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
     expect(t.event.skill).toBe('improv');
     expect(t.event.tags?.[0].sub).toBe('improv/play');
     expect(t.xp).toBeGreaterThan(2);
-    expect(src('ui/HarrisWay.tsx')).toContain("onTake?.(improvTake('harris'");
+    // SPEC-SKILLS-FIX §3: the one take is handed up once, carrying its block for the evidence writer (improvEvidence.ts)
+    const hw = src('ui/HarrisWay.tsx');
+    expect(hw.match(/onTake\?\.\(/g)).toHaveLength(1);
+    expect(hw).toContain("improvTake('harris'");
+    expect(hw).toContain('...(block ? { block } : {})');
+    expect(src('ui/ImprovStudio.tsx')).toContain('onTake={onTake} vocab={vocab} />}');
+    // App books each take once: one completion, and the block writer only for a take that carries a block
+    expect(src('ui/App.tsx')).toContain('if (t.block) void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));');
     expect(src('ui/App.tsx')).toMatch(/recordCompletion\(\{ lessonId: t\.lessonId/);
   });
   it('the sentence and the transposition run as lick takes (drill item, rated events, XP); find the lick books its events + XP', () => {
