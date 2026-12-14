@@ -100,7 +100,7 @@ describe('strings in both languages: bdi per name, no list inside an isolate, no
     const note = renderToStaticMarkup(createElement(OffPlanNote, { lines: p.off, lang: 'he', pieceName: () => 'x' }));
     expect(note).toContain('<span>סולמות </span><bdi dir="ltr">C</bdi><span> מז׳ור</span>');
     expect(note).toContain('התוכנית של היום ב־');
-    expect(note).toMatch(/cc-legend/);
+    expect(note).toMatch(/xc-legend/);
   });
   it('the area note isolates each area, separators outside', () => {
     const n = offNote({ reason: 'area', planTarget: { kind: 'areas', areas: ['pitch', 'time'] }, ms: 120000, f: { course: 'ear', module: 'ear', area: 'memory' } }, 'he', (id) => id);
@@ -108,7 +108,7 @@ describe('strings in both languages: bdi per name, no list inside an isolate, no
     const en = offNote({ reason: 'key', planTarget: { kind: 'key', root: 1, group: 'major' }, ms: 120000, f: { course: 'keys', module: 'drills-key', item: 'scales:scale:0:RL:o2' } }, 'en', (id) => id);
     const text = (ps: typeof en.line) => ps.map((p) => (typeof p === 'string' ? p : p.n)).join('');
     expect(text(en.line)).toBe("C major scales saved to your progress. Today's plan is in D♭ major.");
-    expect(text(en.why!)).toBe("Today's plan rotates keys so every key gets its turn. Your C major scales time still counts toward your minutes, your streak and C major scales itself.");
+    expect(text(en.why!)).toBe("Today's plan rotates keys so every key gets its turn. Your C major time still counts toward your minutes, your streak and C major itself.");
     expect(text(en.go!)).toBe('Go to D♭ major');
   });
 });

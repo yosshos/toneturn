@@ -13,7 +13,7 @@ export type Mark = 'done' | 'part' | 'todo' | 'off';
 
 export const CC = {
   en: { head: 'Already done today:', of: '{c} of {t} min', min: '{m} min', done: 'done', from: 'from {module}', left: 'Left:', then: ', then ', more: '+{n} more', under1: 'under 1 min', all: "Today's plan is done: {t} min", allFrom: 'from {modules}', also: 'Also played: ', alsoTail: ' · not counted in today\'s plan (today is ', why: "Today's plan rotates keys so every key gets its turn. Your {what} time still counts toward your minutes, your streak and {what} itself.", whyBtn: 'Why?', go: 'Go to ', lgDone: 'done', lgPart: 'partly done', lgTodo: 'still to do', lgOff: 'off the plan', cont: 'Continue · {m} min', more5: 'Keep going? +5 min', extra: '{name}: {m} min, {x} beyond the plan. The extra counts toward your minutes.', and: ' and ', comma: ', ', major: 'major', minor: 'minor', saved: ' saved to your progress. ', savedShort: ' saved. ', planIn: "Today's plan is in ", pieceIs: "Today's piece is ", levelIs: "Today's plan has level ", areasAre: "Today's plan covers ", offMark: "off the plan: saved, not counted in today's plan", marks: 'Marks:' },
-  he: { head: 'כבר נעשה היום:', of: '{c} מתוך {t} דק׳', min: '{m} דק׳', done: 'הושלם', from: 'מ{module}', left: 'נשאר:', then: ', ואחר כך ', more: 'עוד {n}', under1: 'פחות מדקה', all: 'התוכנית של היום הושלמה: {t} דק׳', allFrom: 'מ{modules}', also: 'נוגן גם: ', alsoTail: ' · לא נספר בתוכנית של היום (היום: ', why: 'התוכנית של היום מחליפה סולמות כדי שכל סולם יקבל תור. הזמן ב{what} עדיין נספר בדקות, ברצף וב{what} עצמו.', whyBtn: 'למה?', go: 'ל־', lgDone: 'הושלם', lgPart: 'הושלם בחלקו', lgTodo: 'עוד לא', lgOff: 'מחוץ לתוכנית', cont: 'להמשיך · {m} דק׳', more5: 'להמשיך? עוד 5 דק׳', extra: '{name}: {m} דק׳, {x} מעבר לתוכנית. התוספת נספרת בדקות.', and: ' ו', comma: ', ', major: 'מז׳ור', minor: 'מינור', saved: ' נשמרו בהתקדמות. ', savedShort: ' נשמר. ', planIn: 'התוכנית של היום ב־', pieceIs: 'היצירה של היום: ', levelIs: 'בתוכנית של היום רמה ', areasAre: 'התוכנית של היום: ', offMark: 'מחוץ לתוכנית: נשמר, לא נספר בתוכנית של היום', marks: 'סימנים:' },
+  he: { head: 'כבר נעשה היום:', of: '{c} מתוך {t} דק׳', min: '{m} דק׳', done: 'הושלם', from: 'מ{module}', left: 'נשאר:', then: ', ואחר כך ', more: 'עוד {n}', under1: 'פחות מדקה', all: 'התוכנית של היום הושלמה: {t} דק׳', allFrom: 'מ{modules}', also: 'נוגן גם: ', alsoTail: ' · לא נספר בתוכנית של היום (היום: ', why: 'התוכנית של היום מחליפה סולמות כדי שכל סולם יקבל תור. הזמן ב־{what} עדיין נספר בדקות, ברצף וב־{what} עצמו.', whyBtn: 'למה?', go: 'ל־', lgDone: 'הושלם', lgPart: 'הושלם בחלקו', lgTodo: 'עוד לא', lgOff: 'מחוץ לתוכנית', cont: 'להמשיך · {m} דק׳', more5: 'להמשיך? עוד 5 דק׳', extra: '{name}: {m} דק׳, {x} מעבר לתוכנית. התוספת נספרת בדקות.', and: ' ו', comma: ', ', major: 'מז׳ור', minor: 'מינור', saved: ' נשמרו בהתקדמות. ', savedShort: ' נשמר. ', planIn: 'התוכנית של היום ב־', pieceIs: 'היצירה של היום: ', levelIs: 'בתוכנית של היום רמה ', areasAre: 'התוכנית של היום: ', offMark: 'מחוץ לתוכנית: נשמר, לא נספר בתוכנית של היום', marks: 'סימנים:' },
 } as const;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => String(v[k] ?? ''));
 
@@ -78,8 +78,11 @@ export function offNote(o: OffLine, lang: Lang, pieceName: (id: string) => strin
   const tgt = targetParts(o.planTarget, lang, pieceName);
   const lead = o.reason === 'key' ? tx.planIn : o.reason === 'piece' ? tx.pieceIs : o.reason === 'exercise' ? tx.levelIs : tx.areasAre;
   const line: Part[] = [...what, o.reason === 'key' && o.f.item ? tx.saved : tx.savedShort, lead, ...tgt, '.'];
+  // the reason line names the key alone ("Your C major time"), as the mockup does
+  const k = o.f.item ? itemKey(o.f.item) : o.f.key ?? null;
+  const whyWhat = k ? keyParts(k.root, k.group, lang) : what;
   const whatText = what.map((p) => (typeof p === 'string' ? p : p.n)).join('').trim();
-  const why: Part[] | null = o.reason === 'key' ? tx.why.split('{what}').flatMap((seg, i): Part[] => (i ? [...what, seg] : [seg])) : null;
+  const why: Part[] | null = o.reason === 'key' ? tx.why.split('{what}').flatMap((seg, i): Part[] => (i ? [...whyWhat, seg] : [seg])) : null;
   return { line, why: whatText ? why : null, go: o.planTarget.kind === 'key' || o.planTarget.kind === 'piece' ? [tx.go, ...tgt] : null };
 }
 

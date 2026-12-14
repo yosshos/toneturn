@@ -8,7 +8,7 @@ import { Iso } from './session/Lead';
 import './crossCredit.css';
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_m, k: string) => String(v[k] ?? ''));
-const Mk = ({ m }: { m: Mark }) => <i className={`cc-mk ${m}`} aria-hidden="true" />;
+const Mk = ({ m }: { m: Mark }) => <i className={`xc-mk ${m}`} aria-hidden="true" />;
 /** Parts: each name in its own isolate, the text between stays outside (no isolate holds a list). */
 export const Parts = ({ parts }: { parts: Part[] }) => (
   <>
@@ -26,7 +26,7 @@ export const Parts = ({ parts }: { parts: Part[] }) => (
 export function CcLegend({ lang, off = true }: { lang: Lang; off?: boolean }) {
   const tx = CC[lang];
   return (
-    <div className="cc-legend" data-cc-legend="1">
+    <div className="xc-legend" data-cc-legend="1">
       <span>
         <Mk m="done" />
         {tx.lgDone}
@@ -54,29 +54,29 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
   const tx = CC[lang];
   const tot = sum.bar.reduce((a, b) => a + b.share, 0) || 1;
   return (
-    <section className="wk-card cc-card" aria-label={title} data-cc-summary={sum.allDone ? 'done' : 'part'}>
-      <h3 className="cc-title" dir="auto">
+    <section className="wk-card xc-card" aria-label={title} data-cc-summary={sum.allDone ? 'done' : 'part'}>
+      <h3 className="xc-title" dir="auto">
         {title}
       </h3>
       {sub && (
-        <div className="cc-sub" dir="auto">
+        <div className="xc-sub" dir="auto">
           <Iso text={sub} />
         </div>
       )}
       {sum.head && (
-        <div className="cc-head" data-cc-head="1">
+        <div className="xc-head" data-cc-head="1">
           <b>{sum.head}</b>
         </div>
       )}
-      {sum.allFrom && <div className="cc-sub cc-from-all">{sum.allFrom}</div>}
-      <div className="cc-bar" aria-hidden="true">
+      {sum.allFrom && <div className="xc-sub xc-from-all">{sum.allFrom}</div>}
+      <div className="xc-bar" aria-hidden="true">
         {sum.bar.map((b, i) => (
           <i key={i} className={b.mark === 'done' ? 'd' : b.mark === 'part' ? 'p' : ''} style={{ flex: b.share / tot }} />
         ))}
       </div>
-      <div className="cc-rows">
+      <div className="xc-rows">
         {sum.rows.map((r) => (
-          <div className="cc-r" key={r.id} data-cc-row={r.mark}>
+          <div className="xc-r" key={r.id} data-cc-row={r.mark}>
             <Mk m={r.mark} />
             <div className="t">
               <b>
@@ -92,17 +92,17 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
         ))}
       </div>
       {sum.more > 0 && (
-        <button type="button" className="link cc-more" onClick={onMore} data-cc-more={sum.more}>
+        <button type="button" className="link xc-more" onClick={onMore} data-cc-more={sum.more}>
           {fill(tx.more, { n: sum.more })}
         </button>
       )}
       {sum.extra && (
-        <div className="cc-sub cc-extra">
+        <div className="xc-sub xc-extra">
           <Iso text={sum.extra} />
         </div>
       )}
       {sum.left && (
-        <div className="cc-left" data-cc-left="1">
+        <div className="xc-left" data-cc-left="1">
           <Mk m="todo" />
           <span>
             <b>{tx.left}</b>{' '}
@@ -117,7 +117,7 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
         </div>
       )}
       {sum.off && (
-        <div className="cc-off" data-cc-off="1">
+        <div className="xc-off" data-cc-off="1">
           <Mk m="off" />
           <span>
             {tx.also}
@@ -131,17 +131,17 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
       <CcLegend lang={lang} off={!sum.allDone} />
       {sum.allDone ? (
         onPlus5 && (
-          <button type="button" className="btn cc-btn sec" onClick={onPlus5} data-cc-plus5="1">
+          <button type="button" className="btn xc-btn sec" onClick={onPlus5} data-cc-plus5="1">
             {tx.more5}
           </button>
         )
       ) : (
-        <button type="button" className="btn primary cc-btn" onClick={onContinue} data-continue="1" data-cc-continue="1">
+        <button type="button" className="btn primary xc-btn" onClick={onContinue} data-continue="1" data-cc-continue="1">
           {fill(tx.cont, { m: sum.continueMin })}
         </button>
       )}
       {(onLength || onEdit) && !sum.allDone && (
-        <div className="cc-ctl">
+        <div className="xc-ctl">
           {onLength && (
             <button type="button" className="chip" onClick={onLength}>
               {lengthLabel}
@@ -159,14 +159,14 @@ export function CrossCreditSummary({ sum, lang, title, sub, onContinue, onMore, 
 }
 
 /** §4: the off-plan note in a module's EXIT debrief (one line; "Why?" opens the second line; one small link). */
-export function OffPlanNote({ lines, lang, pieceName, onGo }: { lines: OffLine[]; lang: Lang; pieceName: (id: string) => string; onGo?: (l: OffLine) => void }) {
-  const [open, setOpen] = useState(false);
+export function OffPlanNote({ lines, lang, pieceName, onGo, defaultOpen = false }: { lines: OffLine[]; lang: Lang; pieceName: (id: string) => string; onGo?: (l: OffLine) => void; /** The "Why?" line open from the start (a screenshot of that state). */ defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
   const tx = CC[lang];
   if (!lines.length) return null;
   const l = [...lines].sort((a, b) => b.ms - a.ms)[0];
   const n = offNote(l, lang, pieceName);
   return (
-    <div className="cc-note" data-cc-note={l.reason}>
+    <div className="xc-note" data-cc-note={l.reason}>
       <div className="ln">
         <Mk m="off" />
         <span>
@@ -190,7 +190,7 @@ export function OffPlanNote({ lines, lang, pieceName, onGo }: { lines: OffLine[]
           </button>
         )}
       </div>
-      <div className="cc-legend">
+      <div className="xc-legend">
         <span>{tx.marks}</span>
         <span>
           <Mk m="off" />
