@@ -357,15 +357,16 @@ The ladder of AM §2.3 stands:
 |---|---|---|---|---|
 | 0 | every beat clicked, steady over 4 bars | 0 | 1.8 / — | aural "clap the pulse" A0 and T0 (CAL §3.9); T0-S moderato |
 | 1 | every beat, 8 bars, no drift | 0 | 2.0 / — | A1 "strong beat" (CAL §3.9) |
-| 2 | every beat; `24` on swung material as practice | 0 | 2.2 / — | ABRSM Jazz G1–2 clap on the last beat / beat 2 (CAL §3.9) |
+| 2 | every beat; rests counted (re-entry on time) (SPEC-TIME-DEPTH); `24` on swung material as practice | 0 | 2.2 / — | ABRSM Jazz G1–2 clap on the last beat / beat 2 (CAL §3.9) |
 | 3 | click on 2 & 4 (1 & 3 in straight styles) | 0 | 2.67 / **♩60** | [A] sparse-click ladder (SPEC-CONTENT-GAPS default, memory `skills-holes-plan`); RST |
-| 4 | `place` ahead / behind against the baseline (VS §10) | 1 | 3.33 / **♩50** | VS §10.1 [A]; RST |
-| 5 | click on 1 only | 1 | 3.67 / **♩50** | [A] 1-only at T5 |
-| 6 | as L5; the slow record at ♩40 with every beat, then `24` | 1 | 4.0 / **♩40** | RST; London (1.5 s felt-beat limit) |
-| 7 | click every 2 bars (new `click` value `bar2`, VAR §2.8 amendment; red team #8) | 1 | 4.33 / **♩40** (ballads ♩36) | [A] every 2 bars at T7 |
+| 4 | a pause, then a tempo (A4-S) (SPEC-TIME-DEPTH); `place` ahead / behind against the baseline (VS §10) once it leaves shadow (SPEC-TIME-DEPTH Q1) | 1 | 3.33 / **♩50** | A4-S pause; VS §10.1 [A]; RST |
+| 5 | click on 1 only; slowing at the end (written rit.) (SPEC-TIME-DEPTH) | 1 | 3.67 / **♩50** | [A] 1-only at T5; A5-S |
+| 6 | as L5; the slow record at ♩40 with every beat, then `24`; `gap` at ♩72 or faster (SPEC-TIME-DEPTH) | 1 | 4.0 / **♩40** | RST; London (1.5 s felt-beat limit) |
+| 7 | click every 2 bars (new `click` value `bar2`, VAR §2.8 amendment; red team #8); tempo changes inside a passage (A7-S) (SPEC-TIME-DEPTH) | 1 | 4.33 / **♩40** (ballads ♩36) | [A] every 2 bars at T7 |
 | 8 | click every 4 bars (new value `bar4`) | 2 | 4.67 / **♩40** (ballads ♩36) | [A] every 4 bars at T8 |
 
-- Never `one` or `gap` at ♩40 or slower, and never more than 3 s between clicks (VL §9.5).
+- Never `one` or `gap` at ♩40 or slower, and never more than 3 s between clicks on a slow take (VL §9.5).
+- In-level ladders, drill steps for every cell and the beyond-L8 row: SPEC-TIME-DEPTH v1 §2.1, §3.
 - The slow record and the sparse-click record are separate takes.
 
 ### 4.6 Time · subdivision (first L2; own axes `swing` and the rhythm of the material)
@@ -377,9 +378,9 @@ The ladder of AM §2.3 stands:
 | 3 | semiquaver patterns; 3/8; `light` swing | 0 | 2.67 / — | A3-S semiquavers, 3/8; KNOWN_EMPTY `subdivision@3` |
 | 4 | 6/8 and anacrusis; the slow record shows 8ths | 1 | 3.33 / **♩50 with 8ths** | A4-S 6/8, anacrusis; RST subdivision |
 | 5 | syncopation; triplets; `heavy` swing (slow material) | 1 | 3.67 / **♩50** | A5-S syncopation; T5-S dotted quaver / semiquaver; CAL triplets → L5 |
-| 6 | triplets against duplets; hemiola | 1 | 4.0 / **♩40** | A6-S triplets; CAL hemiola → L6 |
+| 6 | triplets against duplets; hemiola; compound 9/8 (3+3+3) (SPEC-TIME-DEPTH) | 1 | 4.0 / **♩40** | A6-S triplets, 9/8; CAL hemiola → L6 |
 | 7 | rit. / a tempo inside a passage, the subdivision kept | 1 | 4.33 / **♩40** | A7-S tempo changes; T5-S rit., accel. |
-| 8 | duplets and triplets mixed; 2/2 and changing time; 12/8 | 2 | 4.67 / **♩36–40** | T8-S duplets, triplets, changing time; A8-S 12/8 |
+| 8 | duplets and triplets mixed; 2/2; 12/8 (changing time moves to Odd meters L8 (SPEC-TIME-DEPTH)) | 2 | 4.67 / **♩36–40** | T8-S duplets, triplets, changing time; A8-S 12/8 |
 
 ### 4.7 Time · odd meters (first L6)
 
@@ -388,8 +389,9 @@ The ladder of AM §2.3 stands:
 | 0–5 | not a gate (practice) | — | — | `first` 6 (CAL §8.5) |
 | 6 | 5/4, 5/8, 9/8 | 1 | 4.0 / — | A6-S |
 | 7 | 7/8, 7/4 | 1 | 4.33 / — | A7-S |
-| 8 | changing meters | 2 | 4.67 / — | T8-S changing time |
+| 8 | changing meters, a constant 8th (5/8 ↔ 6/8 ↔ 7/8; the 9/8 cycle) | 2 | 4.67 / — | T8-S changing time |
 
+- In-level ladders and drill steps for Subdivision and Odd meters: SPEC-TIME-DEPTH v1 §2.2–§2.3, §3; `k-rhythm-1` option 2 (16ths) re-tiers to L3 (A3-S).
 - **No slow floor here** [I]: slow control is measured in Pulse. An odd meter at ♩40 adds no distinct demand that any source names.
 - Odd meters refuse `click` thinning and `swing` (not `thinnable`), so their other axes are Touch axes, or none on the mic. Where none fits, R3 is waived.
 
