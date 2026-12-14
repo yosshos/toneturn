@@ -19,7 +19,6 @@ import { walkingBass, hashOf, type BandStyle } from '../band';
 import { bandStyleOf } from './bassBand';
 import { GROOVES } from '../grooves';
 import { constantBars, drumHitsOnBars } from './bandTimeline';
-import { STANDARD_CHANGES } from '../standards';
 import { moved, restateKey, transposeTextIn } from '../stdKey';
 import { generateBassEar } from './bassEar';
 import { generateUpright } from './upright';
@@ -43,6 +42,7 @@ import { bassCadenceFamily, generateBassCadence } from './cadenceLibrary';
 import { bassTuneFamily, generateBassHead } from './headDrills';
 import { realBass } from './realChartDrills';
 import { MAJOR_KEY_NAMES } from '../keyNames';
+import { STANDARDS, standardById, chartText } from '../standardsLib';
 
 export const tt = (en: string, he: string): T2 => ({ en, he });
 
@@ -1525,9 +1525,9 @@ export function genWalk(s: DrillSpec, tu: Tuning): Drill {
       // One chorus of a standard's changes in the tune's feel (B13 / B18), chart only, judged by the rules. The key is an
       // offset from the lead sheet (0 = the tune's own key, the first take); the chart is moved and spelled for its key.
       const std = BASS_STD[op % BASS_STD.length];
-      const st = STANDARD_CHANGES.find((x) => x.id === std.id) ?? STANDARD_CHANGES[0];
+      const st = standardById(std.id) ?? STANDARDS[0];
       const tonic = moved({ key: std.key, ...(std.minor ? { minor: true } : {}) }, key);
-      const text = transposeTextIn(st.text, key, tonic);
+      const text = transposeTextIn(chartText(st), key, tonic);
       const sk = key ? `:${key}` : '';
       const rules = rulesFromText(text, std.feel === 'walk' ? 'walk' : 'chordTones');
       // The walker can pick a note the chart's own rules refuse (a 7th on a 6th chord): keep the line rule-safe.
@@ -1539,7 +1539,7 @@ export function genWalk(s: DrillSpec, tu: Tuning): Drill {
       const partHe = part ? ` (${st.part.he})` : '';
       const feel = FEEL_T[std.feel];
       const kn = `${keyNameOf(tonic.key, !!tonic.minor)}${tonic.minor ? 'm' : ''}`;
-      const nm = restateKey({ en: st.name, he: STD_NAME_HE[st.name] ?? st.name }, tonic);
+      const nm = restateKey({ en: st.title.en, he: STD_NAME_HE[st.title.en] ?? st.title.en }, tonic);
       return {
         ...drillOf(s, tu, alt(line), {
           en: `${nm.en}${part}, ${feel.en}`,

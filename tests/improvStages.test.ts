@@ -24,12 +24,12 @@ import { techDifficulty } from '../src/engine/ladderFacts';
 import { testedLevelIds } from '../src/engine/drills/levelTest';
 import { classifyForm } from '../src/engine/rotation';
 import { constraintsFor } from '../src/engine/drills/variationAxes';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { stageHarmony } from '../src/engine/improv/stageGen';
 import { STAGE_BEYOND_L8 } from '../src/engine/improv/stageLadder';
 import { shadowShown } from '../src/engine/improv/stageMeasure';
 import { pianoStrands } from '../src/engine/drills/levelTest';
 import { BEYOND_L8 } from '../src/engine/contentTier';
+import { standardById } from '../src/engine/standardsLib';
 
 const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -560,7 +560,7 @@ describe('B10: the new stages, appended (4e a modal tune at L4, 6f a ballad in t
       // changes only, from standards.ts (no melody)
       const f = STAGES[i].form;
       expect(f.kind).toBe('std');
-      if (f.kind === 'std') for (const id of f.ids) expect(STANDARD_CHANGES.some((x) => x.id === id), id).toBe(true);
+      if (f.kind === 'std') for (const id of f.ids) expect((standardById(id) !== undefined), id).toBe(true);
     }
   });
   it('4e: a 32-bar modal tune in every minor key, the centre moving at the bridge (bar 17) and back (bar 25)', () => {
@@ -665,7 +665,7 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
       expect(st.name.he).toMatch(/^[\u0590-\u05FF]/);
       // changes only, from standards.ts (no melody)
       expect(st.form.kind).toBe('std');
-      if (st.form.kind === 'std') for (const id of st.form.ids) expect(STANDARD_CHANGES.some((x) => x.id === id), id).toBe(true);
+      if (st.form.kind === 'std') for (const id of st.form.ids) expect((standardById(id) !== undefined), id).toBe(true);
     }
     expect(STAGES[i8f].name).toEqual({ en: 'Distant keys', he: 'סולמות רחוקים' });
   });
@@ -673,7 +673,7 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
     const st = STAGES[i6g];
     expect(st.form).toEqual({ kind: 'std', ids: ['rhythm-full'] });
     expect(st.checks).toEqual(['form']);
-    expect(STANDARD_CHANGES.find((x) => x.id === 'rhythm-full')!.part.en).toBe('Whole form (AABA)');
+    expect(standardById('rhythm-full')!.part.en).toBe('Whole form (AABA)');
     for (let key = 0; key < 12; key++) {
       const d = genImprovStage(spec(i6g, key, false, `f${key}`));
       expect(d.beats).toBe(32 * 4);
@@ -759,7 +759,7 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
   it('8f: Coltrane changes and the half-step-up bridge alternate take by take, all 12 major keys, tonic = key', () => {
     const st = STAGES[i8f];
     expect(st.mode).toBe('major');
-    const group = (id: string) => STANDARD_CHANGES.find((x) => x.id === id)!.group;
+    const group = (id: string) => standardById(id)!.group;
     for (let key = 0; key < 12; key++) {
       const seq: string[] = [];
       for (let t = 0; t < 4; t++) {

@@ -519,6 +519,7 @@ The Ear readiness test (PM §3.2) is unchanged.
 | V-swing | swing feel | `swing triplet` / `light` | Time · subdivision |
 | V-straight | straight 8ths on a swing tune | `swing straight` as an asked value | Time · subdivision |
 | V-click | sparse click (2 & 4) | `click 24` | Time · pulse |
+| V-behind | ahead / behind the beat, on a piece played in a feel (owner 2026-12-14; matrix pieces × place △L4) | `place behind` (target 40 ms, ±30 ms, the shared window of `placement.ts`) | Time · pulse |
 | V-ped | pedal with each harmony | `pedal legato` | Touch · pedal |
 
 **The soundness filter removes only what cannot work, physically or notationally** (coordinator's rule 2026-12-14). Each refusal names its reason:
@@ -532,6 +533,7 @@ The Ear readiness test (PM §3.2) is unchanged.
 | swing with no running 8ths (8th pairs on < 3 beats in one hand) | `measureSwing` returns null (VAR §2.8) |
 | slow on a piece with a tempo map, fermatas or rubato only | VL §9.3 material scope; its "`thinnable`-style" is read as **constant meter, any time signature** (3/4 included). `thinnable`'s 4/4 limit is for click thinning only (VL §9.3 amendment; red team #17) |
 | sparse click on anything but steady 4/4 | `thinnable` (coach.ts:241) |
+| V-behind on a piece with no feel (classical, rubato or flexible timing), under Level 4 of Time · pulse, with no MIDI, or above ♩220 | matrix pieces × place △L4; placement is read on MIDI onsets against the learner's own baseline (VS §10.2); `pieceHasFeel`, `behindVariant` in `pieceVariants.ts` |
 | pedal on running stepwise lines with no harmony change, or with no device pedal | VAR §2.7 |
 
 **The swing tempo floor.** VAR §2.8 never offers swing under ♩90 (a v1 choice, [I]). This spec lowers it to **♩60** [I], for every material:
@@ -554,6 +556,8 @@ The Ear readiness test (PM §3.2) is unchanged.
 | Chorale, 4 parts | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ (top voice) | ✓ | ✗ (no running 8ths) | — | ✓ (4/4) | ✓ |
 | Swing tune (lead sheet) | ✓ | ✓ | ✓ | ✓ | ✓ (2 & 4) | ✓ | ✓ (ballad ♩36–40) | — | **feel** | ✓ | ✓ |
 | Latin / pop straight-8 tune | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **feel** | — | ✓ | ✓ |
+
+V-behind (not a column above): ✓ on the swing-tune and Latin / pop rows, ✗ on every classical row (their time is the score's, or rubato).
 
 The table is data in `pieceVariants.ts`, computed per piece from its notes (tests P3). Style rows only illustrate; the filter never reads a style label.
 

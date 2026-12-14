@@ -1,6 +1,6 @@
-# SPEC — The tempo arc: one difficulty function over tempo, built on note density and complexity (v1, 2026-12-14)
+# SPEC — The tempo arc: one difficulty function over tempo, built on note density and complexity (v1.1, 2026-12-15)
 
-Doc status: draft — v1, the owner's request of 2026-12-14 (tempo difficulty is note density × complexity, not BPM; one U-shaped arc: too slow is hard, a comfortable middle, too fast is hard): an audit of every tempo rule in the engine (unit, complexity inputs, one scale or ad hoc); the effective event rate and the timed gap; the arc D(b) with a slow and a fast branch, per-learner and per-material calibration; every tempo rule re-expressed through it; migration with the fast side unchanged by construction and every pass-affecting change in shadow; prototype sims; spec-check red-team round 1 applied (9 blockers fixed: share steps, the Phase 1 identity, κ double count, per-instrument anchors, trough clamp, combination start, no rise after a miss, swing numbers, slow grid on marks and the R4 pool check); docs only, 4 owner questions (2026-12-14)
+Doc status: draft — v1.1 fixes red-team round 2 (N1: `snapNear` keeps ♩36, so sim S5 is τ 1.67 s; N2: one combination-start rule, never below min(trough, expected), in §5.5, §9 and Q4) and adds §5.7's one source with the merged `levelReq.ts` (F(L) = `COMBO_NPS`, the duplicate arpeggio factor removed, `slowGrade` read by τ); v1, the owner's request of 2026-12-14 (tempo difficulty is note density × complexity, not BPM; one U-shaped arc: too slow is hard, a comfortable middle, too fast is hard): an audit of every tempo rule in the engine (unit, complexity inputs, one scale or ad hoc); the effective event rate and the timed gap; the arc D(b) with a slow and a fast branch, per-learner and per-material calibration; every tempo rule re-expressed through it; migration with the fast side unchanged by construction and every pass-affecting change in shadow; prototype sims; spec-check red-team round 1 applied (9 blockers fixed: share steps, the Phase 1 identity, κ double count, per-instrument anchors, trough clamp, combination start, no rise after a miss, swing numbers, slow grid on marks and the R4 pool check); docs only, 4 owner questions (2026-12-15)
 
 Docs only. This spec changes no app code.
 
@@ -50,7 +50,7 @@ Paths are under `src/engine/`. "Pass" means the rule sets or feeds a pass/fail t
 **Which rules use BPM blindly (the owner's suspicion, confirmed in part):**
 1. **The slow floor (A4).** It is in ♩ and reads no note value. A Level-3 slow take "at ♩60" on a 16th-note scale has 0.25 s between notes, which is not slow at all. On half notes the gap is 2.0 s, beyond Repp's 1.8 s limit. The same ♩ is three different tasks.
 2. **The swing bounds (A7):** fixed ♩ bands per kind.
-3. **The combination start (A6):** a flat 0.8 and a 35–75 % band. The prototype (§7, sim 5) shows it can put a quarter-note combination at ♩40 (1.5 s per note), deep on the slow side, with no slow axis chosen.
+3. **The combination start (A6):** a flat 0.8 and a 35–75 % band. The prototype (§7, sim 5) shows it can put a quarter-note combination at ♩36 (1.67 s per note, `snapNear` keeps whole ♩ under ♩40), deep on the slow side, with no slow axis chosen.
 4. **The piece ladder's shares (A9)**, the warm-up/variation shares (A14) and the cold margin (A13): flat % of a ♩.
 5. **Complexity is missing even where density is present.** A1 and A3 read notes per beat only. Hands, chords, leaps, ornaments and reading enter the challenge (λ) and two level-target classes, and nowhere else.
 6. **Two slow bounds with no shared rule:**
@@ -270,10 +270,11 @@ Notation: "move k units" means the tempo b′ with D(b′) = D(b) ± k along the
   - That is 0.8 of the expected tempo at 2 nps, but about 0.94 at 6 nps.
   - **Uncertainty:** while ρ̂ has fewer than n₀ observations, start 1.1 + 0.5 units below [I].
   - This is a fast-side pacing change, so it is shadow first.
-- **Not further down the slow branch (Phase 3, Q4):** this applies when today's start lands below the trough b* (clamped per §2.3) and the combination does not hold the `slow` axis.
-  - If the expected tempo is ≥ b*, the start is b*.
-  - If the expected tempo is itself < b*, the first take is untimed (VL first contact). The timed start is then the expected tempo, never lower. A slow branch is never added on top of an expected slowdown.
-  - **Sim S5:** base clean ♩80, ρ̂ 0.56, so the expected tempo is ♩44.8. Today: 0.8 × 44.8 = ♩35.8, inside the 35–75 % band (≥ ♩28), snapped to ♩40: τ 1.5 s, D_s 6.5. Arc: an untimed first take, then ♩44 (τ 1.36 s, D_s 4.9).
+- **The one start rule against the slow side (Phase 3, Q4):** for a combination without the `slow` axis, **the timed start is never below min(b*, the expected tempo)**, with b* clamped per §2.3. This is the rule §9 and Q4 state.
+  - **Expected tempo ≥ b*:** a start below b* is raised to b*. The start never lies on the slow branch.
+  - **Expected tempo < b*:** the combination itself lives on the slow side, so no start can avoid it. The first take is untimed (VL first contact). The timed start is the expected tempo snapped **up** to the next mark, never lower, so the start adds no slow-side difficulty beyond what the combination's own expected tempo already carries.
+  - **Behaviour change, named:** today `comboStart` returns untimed only on first contact with all-pulse-free axes (`freeOk`). This rule also makes the first take untimed when the expected tempo < b*. It is pacing only, and it lives in Phase 3 under Q4.
+  - **Sim S5:** base clean ♩80, ρ̂ 0.56, so the expected tempo is ♩44.8 (< b* ♩75). Today: 0.8 × 44.8 = ♩35.8, inside the 35–75 % band (≥ ♩28). `snapNear(35.8)` = ♩36 (`drills/load.ts:111`: under ♩40 it keeps the whole ♩), so τ 1.67 s, D_s 8.94. Arc: an untimed first take, then the expected tempo snapped **up** to the next mark, ♩46 (τ 1.30 s, D_s 4.3).
 - **The owner's 35–75 % band** (`OWNER_DEFAULTS.startBand`) stays as an outer guard.
 
 ### 5.6 Swing floor (A7)
@@ -298,6 +299,11 @@ Notation: "move k units" means the tempo b′ with D(b′) = D(b) ± k along the
   - For other classes (two-hand independent, chords, ornamented lines), κ comes from the features. Today these have no factor, or use the ratio `target(m)·F(L)/BENCH(m)`.
 - **Pass-affecting:** the new classes run in shadow, logging how many takes' tempoLevel would differ (§6).
 - F(L) is unchanged.
+- **One source, with the levels-by-combination build** (`src/engine/levelReq.ts`, merged 2026-12-14):
+  - **F(L) is `COMBO_NPS`** (`drills/stages.ts:99`), the slower of ABRSM `BENCH_NPS` and Trinity per level: L3 2.7 nps, L4 3.3 nps. The arc owns no target table. `fastNeed` / `tempoLevel` in `levelReq.ts` stay the one tier function, and the arc's only input to them is the take's rate (ν, later ν_e). C_pop in §4.1 reads `COMBO_NPS` too.
+  - **No contradiction at L3–4:** both use the same density, `npsOf` = ♩/60 × `notesPerBeat`, which is the arc's ν in Phases 1–4. On single-line plain material κ = 1, so ν_e = ν and the arc's L3 target 2.7 nps = `levelReq`'s, for example 8ths at ♩81 or 16ths at ♩41, on the metronome ♩84 / ♩42. Both read the same `COMBO_NPS` value, so they cannot drift apart. Textured material keeps `levelReq`'s `target(m)·F(L)/BENCH(m)` until Phase 5 shadow numbers support κ.
+  - **Duplicate constant:** `levelReq.ts:70` defines its own `ARPEGGIO_FACTOR = 0.78` (piano only), beside `drills/tierBounds.ts:67` `ARPEGGIO_FACTOR` (piano 0.78, guitar 0.8, bass 1.0). Phase 1 deletes the `levelReq` copy and imports the per-instrument one, which is the source for the tagged κ. The value is the same for piano, so no piano tier moves; guitar and bass then use their own factor, as `tierBounds` already does for their targets.
+  - **`slowGrade` (`levelReq.ts`)** grades a slow take by ♩ alone (♩60 → L3, ♩50 → L5, ♩40 → L8): the same material-blind hole as A4. Phase 4 changes it to read τ against τ_S(L) (§5.4), together with `slowAt`. That is pass-side (R4), so it is shadow first (Q2). The id and level tables stay.
 
 ### 5.8 Piece-coach rungs (A9)
 
@@ -360,7 +366,7 @@ The prototype is a scratch script that uses the formulas above and the real `ste
 | S2 | Monotonic on each branch: 4 materials × h ∈ {0.67, 1, 1.28}, 400 tempo points | strictly falling below b*, strictly rising above, in all 12 cases. **Pass** (and proved, §3.2). |
 | S3 | Ladder steps equal in difficulty (shares, b′ = b·(1 + share)) | ΔD = 1.00–1.03 per step, except the capped first step on 8ths (0.91). The fast-only column equals `stepCap` on plain material: the Phase 1 identity. Maelzel snapping adds ±0.3 units. **Pass.** |
 | S4 | Today's slow floor across material | L3 ♩60: quarters τ 1.0 s, D_s 1.93; 8ths τ 0.5 s, D_s 0.24 (no slow demand); halves with a click on 1 only τ 2.0 s, D_s 15.4 (beyond the 1.8 s limit). Halves with every beat clicked are τ 1.0 s, the same as quarters. **The hole the arc closes.** |
-| S5 | Today's combination start on quarters (base clean ♩80, ρ̂ 0.56) | expected ♩44.8; today 0.8 × 44.8 = ♩35.8 (inside the band, ≥ ♩28), snapped to ♩40: τ 1.5 s, D_s 6.5. Arc: an untimed first take, then ♩44 (D_s 4.9), never lower than the expected tempo. |
+| S5 | Today's combination start on quarters (base clean ♩80, ρ̂ 0.56) | expected ♩44.8; today 0.8 × 44.8 = ♩35.8 (inside the band, ≥ ♩28), `snapNear` → ♩36: τ 1.67 s, D_s 8.94. Arc: an untimed first take, then ♩46 (the expected ♩44.8 snapped up; D_s 4.3), never lower than the expected tempo. |
 | S6 | Miss drop vs today | identical on plain material (5.0 % / 5.0 %, 8ths ♩100); 2.0 % vs 2.8 % on the 16th-ornament piece at ♩80 (6 nps raw, κ 1.34, Phase 5). |
 | S8 | Slow grid by equal D on `MAELZEL` marks + ♩36, floors kept (quarters) | ♩72 → 60 → 50 → 44 → 40 → 36; ΔD 0.36, 1.04, 1.34, 1.48, 2.28 (ballad). Today's grid: ΔD from 0.10 to 2.28. |
 | S9 | Climbing learner, true ceiling 6 nps effective, logistic success, 200 seeds | 8ths: 16.4 takes / 0.2 misses, both rules. 16th arpeggio: today 7.2 / 0.2, arc 9.3 / 0.3. 16th-ornament: today 5.3 / 0.2, arc 7.3 / 0.3. **Small delta (§6 gate): shadow only.** |
@@ -440,7 +446,7 @@ The prototype is a scratch script that uses the formulas above and the real `ste
 - **SPEC-VARIATION-LOAD:**
   - §9.2–§9.3: the slow grid by equal D on `MAELZEL` marks, with the floors kept; a miss on a slow take still holds;
   - the material scope is g ≥ 1 or thinned;
-  - §5.1: the combination start in units, never on the slow branch;
+  - §5.1: the combination start in units (Phase 5); the timed start is never below min(b*, the expected tempo) (Phase 3);
   - the VL load L stays in ln units: it is ln κ's combination term.
 - **SPEC-TIME-DEPTH §2.1:** the slow-record rows cite τ_S(L); the ♩ shown is b_S for the material on screen.
 - **SPEC-CLIMB-SYNC §9:** `tempoStep`, the miss drop and the floor go through `arcStep` (Phase 1 identical; κ, h and the slow term in Phase 5, shadow first; `musicalFloor` kept).
@@ -454,5 +460,5 @@ The prototype is a scratch script that uses the formulas above and the real `ste
    ‏טייק איטי נמדד בשניות בין תווים, לא ב-♩: ♩60 בשמיניות כבר לא נחשב איטי. ברירת מחדל: כן, קודם בצל.
 3. **Swing bounds by the gap of the short note** (0.12 s). The light-swing top drops from ♩260 to ♩200; triplet rises from ♩160 to ♩165 and heavy from ♩120 to ♩140. **Default: yes, after 4 weeks of shadow.**
    ‏גבולות הסווינג לפי אורך התו הקצר: סווינג קל עד ♩200 (היום 260), טריולה עד ♩165, כבד עד ♩140. ברירת מחדל: כן, אחרי צל.
-4. **Combination start.** It is never placed on the slow side, below the comfortable middle, unless the combination includes the slow axis. The owner's 35–75 % band stays as an outer guard. **Default: yes (pacing only).**
-   ‏פתיחת צירוף לעולם לא בצד האיטי של העקומה, אלא אם הצירוף כולל את ציר האיטי. ברירת מחדל: כן.
+4. **Combination start.** Without the slow axis, a combination never starts below the comfortable middle (the trough b*, clamped to ≤ 0.8 × target), or below its own expected tempo when that is lower. When the expected tempo is itself slow, the first take is untimed. The owner's 35–75 % band stays as an outer guard. **Default: yes (pacing only).**
+   ‏פתיחת צירוף לא יורדת מתחת לאמצע הנוח, או מתחת למהירות הצפויה של הצירוף אם היא נמוכה יותר; אז הטייק הראשון בלי מטרונום. ברירת מחדל: כן.

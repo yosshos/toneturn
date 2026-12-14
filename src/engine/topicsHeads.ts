@@ -6,7 +6,7 @@
 //               4 (C1) a block under a melody note: the 6th chord or its diminished? (the 6-dim blocks of k-harm 9–12:
 //                 the bar's chord as its 6th chord — Dm7 = F6, G7 → Dm6 — and the dim a half step under its root)
 //               5 (#1) a head's phrase as a single line, in 6-dim blocks (close, the melody on top) or in drop-2 blocks?
-// Pure, seeded generators like every topic. Only original heads are used (src/content/heads.ts servedHeads()).
+// Pure, seeded generators like every topic. Only tunes with a source-tagged melody are used (folk and PD tunes: src/content/heads.ts servedHeads()).
 
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
@@ -182,7 +182,7 @@ TOPIC_GEN['melody-fit'] = {
         names, answer: role, choices: ['chord', 'tension', 'avoid'], stimulus: fitStim(root, q.iv, top),
       });
     }
-    // Level 2: four bars of an original head, as written, then with one device the app's reharm can use there.
+    // Level 2: four bars of a folk tune, as written, then with one device the app's reharm can use there.
     const heads = servedHeads();
     for (let tries = 0; tries < 40; tries++) {
       const h = pickR(rnd, heads);

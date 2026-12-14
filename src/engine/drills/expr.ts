@@ -12,6 +12,8 @@ import type { T2 } from './coachPhrases';
 import type { PianoSubId } from '../subAreas';
 import { figureCell, hasTripletOnsets } from './crossRhythm';
 import { hairNotation } from '../perfMarks';
+import { axesShare, subAxisFrom, type MatrixAxis } from './pairMatrix';
+import { TF, tfOffered } from './placement';
 
 // ───────────────────────────── owner defaults (pending answers; each one place, easy to flip) ─────────────────────────────
 
@@ -33,7 +35,7 @@ export const OWNER_DEFAULTS = {
 
 // ───────────────────────────── the table ─────────────────────────────
 
-export type ExprAxis = 'loud' | 'loud-shape' | 'accent' | 'balance' | 'artic' | 'artic-shape' | 'pedal' | 'swing' | 'click' | 'slow';
+export type ExprAxis = 'loud' | 'loud-shape' | 'accent' | 'balance' | 'artic' | 'artic-shape' | 'pedal' | 'swing' | 'click' | 'place' | 'slow';
 export type ExprSlot = 'loudness' | 'emphasis' | 'length' | 'pedal' | 'time';
 /** One axis value of a take. `from`: a shape's start level (a start level with its shape is ONE axis, VAR §3.2). */
 export interface ExprValue {
@@ -45,7 +47,7 @@ export interface ExprValue {
 }
 export type ExprCombo = ExprValue[];
 
-export const EXPR_AXES: readonly ExprAxis[] = ['loud', 'loud-shape', 'accent', 'balance', 'artic', 'artic-shape', 'pedal', 'swing', 'click', 'slow'];
+export const EXPR_AXES: readonly ExprAxis[] = ['loud', 'loud-shape', 'accent', 'balance', 'artic', 'artic-shape', 'pedal', 'swing', 'click', 'place', 'slow'];
 /** Per axis: its slot, the sub-area it opens by and credits (VAR §5.3 / VL §2), its id short form, whether it is a
  *  gradient, whether a pulse-free first take is possible (VL §5.1) and whether the microphone measures it (VAR §11). */
 export const AXIS_INFO: Readonly<Record<ExprAxis, { slot: ExprSlot; sub: PianoSubId; short: string; gradient: boolean; pulseFree: boolean; mic: boolean }>> = {
@@ -58,6 +60,8 @@ export const AXIS_INFO: Readonly<Record<ExprAxis, { slot: ExprSlot; sub: PianoSu
   pedal: { slot: 'pedal', sub: 'pedal', short: 'ped', gradient: false, pulseFree: true, mic: false },
   swing: { slot: 'time', sub: 'subdivision', short: 'swing', gradient: false, pulseFree: false, mic: true },
   click: { slot: 'time', sub: 'pulse', short: 'click', gradient: false, pulseFree: false, mic: true },
+  // time feel (owner 2026-12-14: a general axis, not improvisation-only): MIDI only, against the learner's own beat
+  place: { slot: 'time', sub: 'pulse', short: 'place', gradient: false, pulseFree: false, mic: false },
   slow: { slot: 'time', sub: 'pulse', short: 'slow', gradient: false, pulseFree: false, mic: true },
 };
 
@@ -267,6 +271,10 @@ export const EXPR_ROWS: readonly Row[] = [
   R('click', '24', (m) => (m.thinnable ? 0 : null), 'click on 2 and 4', 'קליק על 2 ו־4'),
   R('click', 'one', (m) => (m.thinnable ? 0 : null), 'click on 1', 'קליק על 1'),
   R('click', 'gap', (m) => (m.thinnable ? 0 : null), 'a bar with click, a bar without', 'תיבה עם קליק, תיבה בלי'),
+  // time feel (VS §10, owner 2026-12-14): from L4 on any material with enough notes on the beat to read a placement
+  R('place', 'behind', (m) => (m.beats >= TF.MIN_TAKE ? 4 : null), 'behind the beat', 'מאחורי הפעמה'),
+  R('place', 'ahead', (m) => (m.beats >= TF.MIN_TAKE ? 4 : null), 'ahead of the beat', 'לפני הפעמה'),
+  R('place', 'centre', (m) => (m.beats >= TF.MIN_TAKE ? 4 : null), 'right on your beat', 'בדיוק על הפעמה שלכם'),
 ];
 
 const rowOf = (v: ExprValue): Row | undefined => EXPR_ROWS.find((r) => r.axis === v.axis && r.value === v.value);
@@ -290,30 +298,56 @@ export const slotOf = (v: ExprValue): ExprSlot => AXIS_INFO[v.axis].slot;
 export const isGradient = (v: ExprValue): boolean => AXIS_INFO[v.axis].gradient && v.value !== 'steady';
 const BEAT_ACCENTS = new Set(['beat-1', 'beats-13', 'beats-24', 'beat-4', 'offbeats', 'every-3', 'every-4', '332', 'every-5']);
 
+/** The click's longest gap between two clicks, in beats (VL §18.6 click × slow: ≤ 3 s between clicks). */
+const CLICK_GAP_BEATS: Readonly<Record<string, number>> = { all: 1, '13': 2, '24': 2, one: 4, gap: 8 };
+/** The swing accents of the matrix's accent × swing cell: natural on the off-beats and 2 & 4; the two-layer ones from L5. */
+const SWING_ACCENTS = new Set(['offbeats', 'beats-24']);
+const SWING_ACCENTS_L5 = new Set(['every-3', '332', 'every-5']);
 /**
- * May two values share a take (VAR §3.3 pair matrix + value conflicts)? `W` = the learner's working level the
- * "≥Tn" cells read (VL §2: the level of the take's weakest credited sub-area); `m` the material (two gradients need
- * ≥ 16 notes a direction).
+ * The ◇ ("only") cells of the pair table between two expression axes (SPEC-VARIATION-LOAD §18.6), as predicates on the
+ * two values — the matrix says which pairs are ◇, these say the condition. Keyed by the sorted axis pair; a ◇ cell with
+ * no predicate here refuses (pairMatrix axesShare), and tests/pairMatrix.test.ts fails when an expression ◇ cell has none.
+ */
+export const PAIR_ONLY: Readonly<Record<string, (x: Record<string, ExprValue>, W: number, m?: ExprMaterial) => boolean>> = {
+  // one axis: a start level that comes with a shape (the shape's `from`), never two separate values
+  'loud|loud-shape': () => false,
+  // not with half pedal (a half change under an accent clouds it)
+  'accent|pedal': (x) => x.pedal.value !== 'half',
+  // off-beats and 2 & 4 natural; every-3 / 3-3-2 / every-5 (two rhythmic layers) from L5
+  'accent|swing': (x, W) => SWING_ACCENTS.has(x.accent.value) || (SWING_ACCENTS_L5.has(x.accent.value) && W >= 5),
+  // dry only: every pedal-down value hides the note-off
+  'artic|pedal': (x) => x.pedal.value === 'dry',
+  'artic-shape|pedal': (x) => x.pedal.value === 'dry',
+  // harmonic pedal with the click on 1 or a bar off: two find-it-yourself demands, from L7
+  'click|pedal': (x, W) => !(x.pedal.value === 'harmonic' && (x.click.value === 'one' || x.click.value === 'gap') && W < 7),
+  // a shape over ≥ 6 notes (the span cap is the hairpin table's seconds cap)
+  'loud-shape|slow': (_x, _W, m) => !m || m.perHand >= HAIRPIN_SPAN[1].minNotes,
+  // graded swing only at the swing floor and above (owner, LBC Q4)
+  'slow|swing': (x) => Number(x.slow.value) >= SWING_FLOOR_BPM,
+  // ≤ 3 s between clicks; never on 1 alone or a bar off at ♩40 or slower
+  'click|slow': (x) => {
+    const bpm = Number(x.slow.value);
+    if (!(bpm > 0)) return false;
+    if (bpm <= 40 && (x.click.value === 'one' || x.click.value === 'gap')) return false;
+    return ((CLICK_GAP_BEATS[x.click.value] ?? 1) * 60) / bpm <= 3;
+  },
+};
+const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+/**
+ * May two values share a take? The pair table (pairMatrix.ts, SPEC-VARIATION-LOAD §18) decides by axis — ✓, ✗, △n from
+ * the level `W`, ◇ by its predicate (PAIR_ONLY); then VAR §3.3's value rules (two gradients need ≥ 16 notes a direction;
+ * staccatissimo with pp from L6). `W` = the learner's working level the △ cells read: the weaker of the two values'
+ * credited sub-areas (VL §2); `m` the material.
  */
 export function fits(a: ExprValue, b: ExprValue, W: number, m?: ExprMaterial): boolean {
   if (a.axis === b.axis) return false;
-  const has = (x: ExprAxis) => a.axis === x || b.axis === x;
-  const the = (x: ExprAxis) => (a.axis === x ? a : b);
-  // one value per slot, except the time slot's own matrix
-  if (slotOf(a) === slotOf(b) && slotOf(a) !== 'time' && slotOf(a) !== 'loudness') return false;
-  // loudness: a level with a shape is one demand (the shape's `from`), never two separate values
-  if (has('loud') && has('loud-shape')) return false;
-  if (has('loud') && has('balance')) return false;
-  if (has('loud-shape') && has('balance') && W < 5) return false;
-  if (has('loud-shape') && has('artic-shape') && (W < 6 || !m || m.perHand < MIN_LEN.twoGradients)) return false;
-  if (has('artic-shape') && has('swing') && W < 6) return false;
-  if ((has('artic') || has('artic-shape')) && has('pedal')) return false;
-  if (has('pedal') && has('swing')) return false;
-  if (has('swing') && has('accent') && ['every-3', '332', 'every-5'].includes(the('accent').value) && W < 5) return false;
-  if (has('artic') && has('loud') && the('artic').value === 'staccatissimo' && the('loud').value === 'pp' && W < 6) return false;
-  // the slow axis: never with a thinner click than the slow step allows (VL §9.5, one hard thing at a time)
-  if (has('slow') && has('click')) return false;
-  if (has('slow') && has('swing')) return false;
+  const pick = { [a.axis]: a, [b.axis]: b } as Record<string, ExprValue>;
+  const only = PAIR_ONLY[pairKey(a.axis, b.axis)];
+  if (!axesShare(a.axis, b.axis, W, only ? () => only(pick, W, m) : undefined)) return false;
+  // value rules (VAR §3.2 / §3.3): two gradients only on ≥ 16 notes a direction; staccatissimo with pp from L6
+  if (isGradient(a) && isGradient(b) && (!m || m.perHand < MIN_LEN.twoGradients)) return false;
+  if (pick.artic?.value === 'staccatissimo' && pick.loud?.value === 'pp' && W < 6) return false;
   return true;
 }
 
@@ -331,14 +365,33 @@ export function startOk(v: ExprValue): boolean {
 /** The default start level of a shape (the first allowed, soft first for a crescendo). */
 export const SHAPE_FROM: Readonly<Record<string, Dyn>> = { cresc: 'p', dim: 'f', hairpin: 'p', terraced: 'f', arch: 'mp' };
 
-/** VAR §3.3 "other axes in the same take": a lick, a register, a rhythm, a colour, a hand split or an improvisation rule
- *  never shares a take with a beat-position accent or `place`; a hand split never with balance or `artic split`; a lick
- *  never takes swing. */
-export function otherFits(kind: 'lick' | 'reg' | 'rhy' | 'colour' | 'split' | 'con', v: ExprValue): boolean {
-  if (v.axis === 'accent' && BEAT_ACCENTS.has(v.value)) return false;
-  if (kind === 'split' && (v.axis === 'balance' || (v.axis === 'artic' && v.value === 'split'))) return false;
-  if (kind === 'lick' && v.axis === 'swing') return false;
-  return true;
+/** The other axes as the pair table names them (a register, a rhythm and a colour share one row, `reg-rhy-col`). */
+const OTHER_AXIS: Readonly<Record<'lick' | 'reg' | 'rhy' | 'colour' | 'split' | 'con', MatrixAxis>> = { lick: 'licks', reg: 'reg-rhy-col', rhy: 'reg-rhy-col', colour: 'reg-rhy-col', split: 'hand-split', con: 'constraints' };
+/** The ◇ cells between an expression axis and another axis (§18.6), as predicates on the value and the other axis's kind.
+ *  `lickFeel`: the lick's level carries its own feel (unknown: refused). */
+const OTHER_ONLY: Readonly<Record<string, (v: ExprValue, kind: keyof typeof OTHER_AXIS, o: { lickFeel?: boolean }) => boolean>> = {
+  'accent|licks': (v) => !BEAT_ACCENTS.has(v.value),
+  'accent|reg-rhy-col': (v) => !BEAT_ACCENTS.has(v.value),
+  'accent|hand-split': (v) => v.value === 'turn-top' || v.value === 'turn-bottom',
+  'artic|hand-split': (v) => v.value === 'staccato' || v.value === 'legato',
+  // legato from the lick's opening, staccato from L4 (the cell's level)
+  'artic|licks': (v) => v.value === 'staccato' || v.value === 'legato',
+  'artic-shape|reg-rhy-col': (_v, kind) => kind !== 'rhy',
+  'reg-rhy-col|swing': (_v, kind) => kind !== 'rhy',
+  'licks|swing': (_v, _k, o) => o.lickFeel === false,
+  'licks|loud-shape': () => true,
+  // on improvisation the loudness values ARE constraints (dyn-p / dyn-f / dyn-cresc / dyn-accent-off): one per slot
+  'constraints|loud': () => false,
+  'constraints|loud-shape': () => false,
+  'accent|constraints': () => false,
+  'click|constraints': () => true,
+};
+/** May an expression value ride with another axis (a lick, a register, a rhythm, a colour, a hand split, an improvisation
+ *  rule) in one take? The pair table's axis × axis cell (§18.2), at the level `W` (default: no level limit). */
+export function otherFits(kind: keyof typeof OTHER_AXIS, v: ExprValue, W = 8, o: { lickFeel?: boolean } = {}): boolean {
+  const other = OTHER_AXIS[kind];
+  const only = OTHER_ONLY[pairKey(v.axis, other)];
+  return axesShare(v.axis, other, W, only ? () => only(v, kind, o) : undefined);
 }
 
 /** A combination's gradients fit (VAR §3.2: at most one at k = 2; two only on ≥ 16 notes a direction; never three). */
@@ -376,6 +429,8 @@ export const plainOfExpr = (id: string): string => {
   return i < 0 ? id : id.slice(0, i);
 };
 export const isExprId = (id: string): boolean => id.includes(':x-');
+/** The one axis-name table (axisNames.ts) and the 10 counted expression axes (SPEC-BADGES §12.1). */
+export { AXIS_NAME, EXPRESSION_AXES } from './axisNames';
 
 /** The ids of the old layers (the dynamics lens `:lens-<lens>`, the swing feel `:feel-swing`), one map to their values
  *  in this table: a stored item keeps its takes under the new id (drillMerge.mergeItems renames on the way in). */
@@ -632,8 +687,11 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
 
 /** The candidate values of a drill for a learner (VL §2): open on this material at or below the learner's working
  *  level in the sub-area each credits; measurable on the input (mic: the axes the microphone hears, VAR §4.1); click
- *  values only up to the item's earned click level (VAR §2.8); swing inside its tempo range. */
-export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mic?: boolean; bpm?: number; clickLv?: number; jazz?: boolean; role?: string; m?: ExprMaterial }): ExprValue[] {
+ *  values only up to the item's earned click level (VAR §2.8); swing inside its tempo range; `sub` = the base's
+ *  sub-area: the pair table's sub-area × axis cell (VL §18.3) refuses or raises the opening; `placeBase`: the session
+ *  holds a valid on-beat baseline (time feel is offered only then). Every value opens by the learner's level in the
+ *  value's OWN sub-area (W(info.sub)), never the course level or the material's area (owner 2026-12-14).*/
+export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mic?: boolean; bpm?: number; clickLv?: number; jazz?: boolean; role?: string; m?: ExprMaterial; sub?: string; placeBase?: boolean }): ExprValue[] {
   const m = o.m ?? materialOf(d, o.role);
   if (m.ownMarks) return [];
   const out: ExprValue[] = [];
@@ -643,12 +701,16 @@ export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mi
     if (o.mic && !info.mic) continue;
     const v: ExprValue = r.axis === 'loud-shape' ? { axis: r.axis, value: r.value, from: SHAPE_FROM[r.value] } : { axis: r.axis, value: r.value };
     const open = r.open(m);
-    if (open === null || o.W(info.sub) < open) continue;
+    // the pair table's base sub-area × axis cell (VL §18.3): never on this material, or from its level (△n)
+    const cell = subAxisFrom(o.sub, r.axis);
+    if (open === null || cell === null || o.W(info.sub) < Math.max(open, cell)) continue;
     if (r.axis === 'click') {
       const lad = o.jazz ? CLICK_LADDER_JAZZ : CLICK_LADDER;
       const idx = lad.indexOf(r.value as ThinClick);
       if (idx < 1 || idx > (o.clickLv ?? 0)) continue;
     }
+    // time feel needs this session's on-beat baseline (VS §10.2) and a tempo it can be aimed at
+    if (r.axis === 'place' && (!o.placeBase || (o.bpm !== undefined && !tfOffered(o.bpm)))) continue;
     if (r.axis === 'swing' && o.bpm !== undefined) {
       const [lo, hi] = SWING_BPM[r.value] ?? [SWING_FLOOR_BPM, 260];
       if (o.bpm < lo || o.bpm > hi) continue;

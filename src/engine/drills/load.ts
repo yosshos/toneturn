@@ -157,6 +157,27 @@ export function isMastered(st: ItemState | undefined, ceilBpm: number): boolean 
   for (const t of ts) if (t - last >= SESSION_GAP_MS) ((n += 1), (last = t));
   return n >= MASTERED_SESSIONS;
 }
+/**
+ * A-VL-B-1 (SPEC-BADGES §12.9): the date the combination became mastered — the take that completes the second session
+ * ≥ 2 h apart at ≥ MASTERED_SHARE × the ceiling, each take read against the ceiling as it stood then (frozen per session,
+ * VL §5.3). Derived from the synced history, so every device dates it alike and a later ceiling rise never moves it.
+ * Undefined while not mastered.
+ */
+export function masteredAtOf(st: ItemState | undefined, base: ItemState | undefined): string | undefined {
+  if (!st?.history?.length) return undefined;
+  const takes = st.history.filter((x) => !x.kind && x.bpm > 0).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  let n = 0;
+  let last = -Infinity;
+  for (const x of takes) {
+    const t = Date.parse(x.at);
+    const ceil = comboCeil(base, t);
+    if (ceil <= 0 || x.bpm < MASTERED_SHARE * ceil - 1e-9 || t - last < SESSION_GAP_MS) continue;
+    n += 1;
+    last = t;
+    if (n >= MASTERED_SESSIONS) return x.at;
+  }
+  return undefined;
+}
 /** The mastered values of a learner (VL §5.4: a value is mastered when any combination holding it is): every `:x-` item
  *  mastered against its base's ceiling. */
 export function masteredValues(items: Record<string, ItemState>, now: number, parse: (id: string) => ExprCombo, plainOf: (id: string) => string): Set<string> {

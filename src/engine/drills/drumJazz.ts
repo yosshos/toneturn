@@ -70,8 +70,8 @@ export function generateJazzMore(s: DrillSpec): Drill {
         return swingIt(buildSong(s, secs, { title: t('Comping over AABA (busier into the bridge)', 'קומפינג על AABA (עמוס יותר לקראת הגשר)'), bpm: 120, style: 'swing', seed, order: [0, 0, 1, 0, 2], roadmap: 'written', signs: ['A 8', 'A 8', 'B 8', 'A 8'] }));
       }
       const secs: SongSection[] = [
-        { name: 'Blues', kind: 'head', bars: 12, sub: 3, laneFn: (b) => ({ r: RIDE, p: FOOT24, s: comp(`${seed}:1`, 12)[b] }), chart: BLUES_F, band: 'swing' },
-        { name: 'Blues', kind: 'head', bars: 12, sub: 3, laneFn: (b) => ({ r: RIDE, p: FOOT24, s: comp(`${seed}:2`, 12, true)[b], ...(op === 2 ? { k: comp(`${seed}:k`, 12)[b].replace(/x/g, 'g') } : {}) }), chart: BLUES_F, band: 'swing', fillBefore: 'trip' },
+        { name: 'Blues, ii–V in bars 9–10', kind: 'head', bars: 12, sub: 3, laneFn: (b) => ({ r: RIDE, p: FOOT24, s: comp(`${seed}:1`, 12)[b] }), chart: BLUES_F, band: 'swing' },
+        { name: 'Blues, ii–V in bars 9–10', kind: 'head', bars: 12, sub: 3, laneFn: (b) => ({ r: RIDE, p: FOOT24, s: comp(`${seed}:2`, 12, true)[b], ...(op === 2 ? { k: comp(`${seed}:k`, 12)[b].replace(/x/g, 'g') } : {}) }), chart: BLUES_F, band: 'swing', fillBefore: 'trip' },
         { name: 'Ending', kind: 'outro', bars: 1, chart: ['F7'], end: true, fillBefore: 'trip' },
       ];
       const d = buildSong(s, secs, { title: t(`Comping over the blues · ${op === 2 ? 'snare and kick' : 'snare'}`, `קומפינג על בלוז · ${op === 2 ? 'סנר וקיק' : 'סנר'}`), bpm: 120, style: 'swing', seed, roadmap: 'written', signs: ['‖: Blues 12 :‖ ×2', 'Ending'] });

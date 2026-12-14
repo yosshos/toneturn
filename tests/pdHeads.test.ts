@@ -37,6 +37,8 @@ describe('public-domain heads', () => {
   });
   it('appended after the earlier heads (option order kept)', () => {
     const ids = HEADS.map((h) => h.id);
-    expect(ids.slice(0, 9)).toEqual(['corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours', 'indiana', 'love-me-or-leave-me', 'mean-to-me', 'my-blue-heaven']);
+    // slots 0-4 held the five app melodies: they hold five folk tunes now (the stored item ids of the melody drills stay valid);
+    // the PD standards (charts only) and the two checked PD melodies keep their slots; the five charts come after.
+    expect(ids).toEqual(['yankee', 'jingle', 'deck-halls', 'korobeiniki', 'swing-low', 'indiana', 'love-me-or-leave-me', 'mean-to-me', 'my-blue-heaven', 'hard-times', 'music-in-the-air', 'corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours']);
   });
 });

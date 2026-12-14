@@ -1,8 +1,9 @@
 // SPEC-VARIATION-STEPS S8 (§10, owner 2026-12-14, Q3 ±30 ms at L4, Q4 improvisation only): time feel against the
 // session's own on-the-beat baseline, read before the stored delay and on raw (unswung) beats.
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
-import { TF, TF_BASELINE_ASK, tfBaseline, tfChip, tfInfoLine, tfMean, tfRebaseline, tfTake, tfUnsteadyLine } from '../src/engine/improv/timeFeel';
+import { PLACE_TARGET_MS, PLACE_WINDOW_MS, TF, TF_BASELINE_ASK, tfBaseline, tfChip, tfInfoLine, tfMean, tfRebaseline, tfTake, tfUnsteadyLine } from '../src/engine/improv/timeFeel';
 import { measureStage, stageLine, type StageGoal } from '../src/engine/improv/stageMeasure';
 import { TAKE_KIND } from '../src/engine/drills/tendency';
 import { adaptStep, steadyTakeOf } from '../src/engine/latency';
@@ -92,12 +93,28 @@ describe('S8: the take', () => {
     expect(tfTake(onBeats(14, 40 * 120 / 230), 230, 0, 'behind').scored).toBe(false);
     expect(constraintsFor({ level: 5 }, { harris: false, midi: true, tf: 'ok', tfHad: true, bpm: 230 }).some((c) => c.axis === 'time-feel')).toBe(false);
   });
-  it('the window narrows at fast tempi: H = min(60, 0.15 beat)', () => {
-    // ♩200: H = 45 ms — a 50 ms lay-back is past it
-    expect(tfTake(onBeats(14, 50, 5).map((b) => b * 1), 120, 0, 'behind').kept).toBe(true);
+  it('one window at every tempo: the target ±30 ms (placement.ts), the same at ♩120 and ♩200', () => {
     const fast = (ms: number) => Array.from({ length: 14 }, (_, i) => i + ms / (60000 / 200));
-    expect(tfTake(fast(50), 200, 0, 'behind').kept).toBe(false);
-    expect(tfTake(fast(35), 200, 0, 'behind').kept).toBe(true);
+    const slow = (ms: number) => Array.from({ length: 14 }, (_, i) => i + ms / (60000 / 120));
+    for (const [raws, bpm] of [[slow, 120], [fast, 200]] as const) {
+      // behind: target 40, kept from 10 to 70
+      expect(tfTake(raws(70), bpm, 0, 'behind').kept).toBe(true);
+      expect(tfTake(raws(12), bpm, 0, 'behind').kept).toBe(true);
+      expect(tfTake(raws(75), bpm, 0, 'behind').kept).toBe(false);
+      expect(tfTake(raws(5), bpm, 0, 'behind').kept).toBe(false);
+      // ahead mirrors it; centre is ±30 about 0
+      expect(tfTake(raws(-65), bpm, 0, 'ahead').kept).toBe(true);
+      expect(tfTake(raws(-75), bpm, 0, 'ahead').kept).toBe(false);
+      expect(tfTake(raws(28), bpm, 0, 'centre').kept).toBe(true);
+      expect(tfTake(raws(33), bpm, 0, 'centre').kept).toBe(false);
+    }
+  });
+  it('no second constant: improvisation and Drills judge by the same PLACE_* values and aim', () => {
+    expect(PLACE_TARGET_MS).toEqual({ behind: 40, ahead: -40, centre: 0 });
+    expect(PLACE_WINDOW_MS).toBe(30);
+    for (const k of ['EDGE_MS', 'CENTRE_MS', 'HMAX', 'HSHARE']) expect(k in TF).toBe(false);
+    const src = readFileSync('src/engine/improv/timeFeel.ts', 'utf8');
+    expect(src).toMatch(/placeKept\(m, rule\)/);
   });
   it('a swung take laid back 40 ms reads Δ ≈ 40 on raw beats (the swung 8ths neither enter nor bend it)', () => {
     const g: StageGoal = { code: 'x', level: 5, checks: [], feel: 'swing', minPerBar: 1, windows: [[0, 64]], scales: [{ at: 0, beats: 64, root: 0, pcs: [0, 2, 4, 5, 7, 9, 11], cts: [0, 4, 7, 11], sym: 'C', mode: 'ionian' }], chorusBeats: 64, choruses: 1 };
@@ -112,13 +129,14 @@ describe('S8: the take', () => {
     expect(t.kept).toBe(true);
   });
   it('the chip names the shift and the aim, en and he, figures isolated, no zero', () => {
-    const c = tfChip({ delta: 34, sd: 10, n: 14, scored: true, kept: true }, 'behind', 120)!;
-    expect(c.en).toBe('Behind by 34 ms (aim 20–60)');
+    const c = tfChip({ delta: 34, sd: 10, n: 14, scored: true, kept: true }, 'behind')!;
+    expect(c.en).toBe('Behind by 34 ms (aim 10–70)');
     expect(c.he).toContain('34 ms');
     expect(c.he).toMatch(/⁦[^⁩]*34 ms⁩/);
-    expect(tfChip({ delta: 0.2, sd: 10, n: 14, scored: true, kept: false }, 'behind', 120)!.en).toBe('Right on your beat (aim 20–60)');
-    expect(tfChip({ delta: 40, sd: 42, n: 14, scored: true, kept: false }, 'behind', 120)!.en).toBe('Spread ±42 ms (steady is ±30)');
-    expect(tfChip({ delta: 40, sd: 4, n: 4, scored: false, kept: false }, 'behind', 120)).toBeNull();
+    expect(tfChip({ delta: 0.2, sd: 10, n: 14, scored: true, kept: false }, 'behind')!.en).toBe('Right on your beat (aim 10–70)');
+    expect(tfChip({ delta: 3, sd: 10, n: 14, scored: true, kept: true }, 'centre')!.en).toBe('Behind by 3 ms (aim ±30)');
+    expect(tfChip({ delta: 40, sd: 42, n: 14, scored: true, kept: false }, 'behind')!.en).toBe('Spread ±42 ms (steady is ±30)');
+    expect(tfChip({ delta: 40, sd: 4, n: 4, scored: false, kept: false }, 'behind')).toBeNull();
     // the Hebrew lines: every Latin run inside an isolate
     for (const l of [c, tfUnsteadyLine(tfBaseline(spread(20), BPM))!, tfInfoLine(-24)!]) {
       const bare = l.he.replace(/[⁦⁨][^⁩]*⁩/g, '');

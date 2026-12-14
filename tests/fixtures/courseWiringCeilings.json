@@ -102,7 +102,7 @@
   },
   "partialRecord": {
    "content/openers.ts": 1,
-   "engine/badgeCatalog.ts": 1,
+   "engine/badgeCatalog.ts": 2,
    "engine/badgeCtx.ts": 5,
    "engine/badgeTypes.ts": 1,
    "engine/courses.ts": 4,
@@ -299,7 +299,7 @@
    "engine/courseStart.ts": 6,
    "engine/dailyAllocation.ts": 4,
    "engine/dayCredit.ts": 1,
-    "engine/fingering/reportInput.ts": 1,
+   "engine/fingering/reportInput.ts": 1,
    "engine/offer/gate.ts": 1,
    "engine/progressTime.ts": 1,
    "engine/workout2.ts": 3
@@ -321,7 +321,7 @@
   },
   "courseListLiteral": {
    "engine/analysis/insightCards.ts": 6,
-   "engine/badgeCatalog.ts": 27,
+   "engine/badgeCatalog.ts": 29,
    "engine/badgeCtx.ts": 1,
    "engine/badgeMigrate.ts": 1,
    "engine/channelPlan.ts": 1,
@@ -355,7 +355,7 @@
    "ui/Workout.tsx": 1
   },
   "courseKeyedLiteral": {
-   "engine/badgeCatalog.ts": 18,
+   "engine/badgeCatalog.ts": 19,
    "engine/challenge.ts": 1,
    "engine/channelPlan.ts": 2,
    "engine/courseSocial.ts": 1,

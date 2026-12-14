@@ -226,10 +226,12 @@ export function SessionEnd({ lang, reward: r, momentum, feedback, onShare, onDon
   }, [moments]);
   const [cardDone, setCardDone] = useState(false);
   // this screen keeps the moment it got after the host clears it (shown once); a remount gets none
-  const [badges, setBadges] = useState<SessionBadges | null>(badgesIn ?? null);
+  const [kept, setBadges] = useState<SessionBadges | null>(badgesIn ?? null);
   useEffect(() => {
     if (badgesIn) setBadges(badgesIn);
   }, [badgesIn]);
+  // SPEC-BADGES §12.6: a level-up moment leads and a queued moment waits (it stays in the queue, unshown)
+  const badges = kept && !(kept.queued && (moments > 0 || led)) ? kept : null;
   const badgesOver = !!badges && (cardDone || (led && moments === 0));
   useEffect(() => {
     if (badgesOver) onBadgesShown?.();

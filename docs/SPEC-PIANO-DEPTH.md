@@ -12,7 +12,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 - **The sections.** All six are written on the 10-point template (§3). Each carries a level table, an in-level ladder for every level, measurement and feedback lines, pieces, serving, gaps, sources, tests and owner questions. On 2026-12-14 the owner approved every default of the 20 section questions (§5, Q1–Q20). SPEC-TIME-DEPTH and SPEC-PEDAL, where the spec-check has run, are canonical; the A, B, D and E sections are approved drafts.
 - **The matrix.** The sections' six pairwise tables are merged into **one matrix**: 25 sub-areas and 15 variation axes, 780 cells, in SPEC-VARIATION-LOAD v1.1 §18. The same data is in `docs/piano-depth/matrix.json`, for `src/engine/drills/load.ts`.
-  - The sections disagreed on **93 pairs**. **60** of them are substantive; the other 33 say the same credit rule in different words.
+  - The sections disagreed on **94 pairs**. **61** of them are substantive; the other 33 say the same credit rule in different words.
   - Each disagreement is listed in VL §18.5 and resolved to the stricter value [I], unless an owner rule decided it.
   - VL §18.7 lists the 10 differences from today's code.
 - **The amendments.** Applied, each in its own section at the end of the target:

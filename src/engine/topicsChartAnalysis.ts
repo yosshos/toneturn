@@ -2,10 +2,10 @@
 //   L1 the key of the tune · L2 where the ii–Vs are · L3 what a chord does (dominant, secondary, tritone sub, ii).
 // Chord progressions only (no melodies), the same changes as the Charts screen.
 import { parseChart, type ChartChordEv, type ParsedChart } from './charts';
-import { STANDARD_CHANGES } from './standards';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { MAJOR_KEY_NAMES } from './keyNames';
+import { standardById, chartText } from './standardsLib';
 
 const KEY_NAMES = MAJOR_KEY_NAMES;
 const KEY_HE = ['דו', 'רה במול', 'רה', 'מי במול', 'מי', 'פה', 'סול במול', 'סול', 'לה במול', 'לה', 'סי במול', 'סי'];
@@ -67,10 +67,10 @@ TOPIC_GEN['chart-analysis'] = {
     const L = Math.min(3, Math.max(1, level));
     for (let attempt = 0; attempt < 40; attempt++) {
       const tune = pickR(rnd, TUNES);
-      const s = STANDARD_CHANGES.find((x) => x.id === tune.id);
+      const s = standardById(tune.id);
       if (!s) continue;
-      const shown = parseChart(s.text.replace(/\n/g, '|').split('|').slice(0, 16).join('|'));
-      const chart = { title: s.name, bars: s.text.replace(/\n/g, '|').split('|').map((b) => b.trim()).filter(Boolean).slice(0, 16) };
+      const shown = parseChart(chartText(s).replace(/\n/g, '|').split('|').slice(0, 16).join('|'));
+      const chart = { title: s.title.en, bars: chartText(s).replace(/\n/g, '|').split('|').map((b) => b.trim()).filter(Boolean).slice(0, 16) };
       if (L === 1) {
         const answer = `${tune.key}${tune.minor ? 'm' : ''}`;
         const others = shuffleR(rnd, [pcOf(tune.key + 7), pcOf(tune.key + 5), pcOf(tune.key + (tune.minor ? 3 : 9)), pcOf(tune.key + 2)]).slice(0, 3).map((k, i) => `${k}${(i === 2) !== !!tune.minor ? 'm' : ''}`);

@@ -13,12 +13,12 @@
 import { describe, expect, it } from 'vitest';
 import { STAGES, LH_RHYTHM_BY_GROUP, LH_RHYTHM_BY_LEVEL, LH_ROLE_RANK, STAGE_BEYOND_L8, stagePlayLevel, stageRunsIn, type ImprovStage } from '../src/engine/improv/stageLadder';
 import { genImprovStage, lhHits, lhPatternOf, LH_POOL, stageForm, takeLhRhythm } from '../src/engine/improv/stageGen';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { COMP_HITS } from '../src/engine/drills/chartDrills';
 import { expTimeMs, analyzeTake } from '../src/engine/drills/analyze';
 import { demoTimeline } from '../src/engine/demoTimeline';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import '../src/engine/topics';
+import { standardById } from '../src/engine/standardsLib';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -187,7 +187,7 @@ describe('the generated stages play their rhythm (all 12 keys, both modes)', () 
 });
 
 describe('Q20: the ballad exception to the LH ladder (owner 2026-12-14), keyed by the standards group', () => {
-  const isBallad = (id: string) => STANDARD_CHANGES.find((x) => x.id === id)?.group === 'ballad';
+  const isBallad = (id: string) => standardById(id)?.group === 'ballad';
   it('the exception is data: only the group `ballad` has its own row, whole notes up to L6 and half notes from L7', () => {
     expect(Object.keys(LH_RHYTHM_BY_GROUP)).toEqual(['ballad']);
     expect(LH_RHYTHM_BY_GROUP.ballad).toEqual(['whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'whole', 'half', 'half']);

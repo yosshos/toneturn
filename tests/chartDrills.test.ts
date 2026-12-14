@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { RHYTHMS, STRIDES, VOICINGS, chartKind, voice } from '../src/engine/drills/chartDrills';
 import { generate } from '../src/engine/drills/generate';
 import { parseChart } from '../src/engine/charts';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { IMPROV_LEVELS } from '../src/engine/charts';
 import type { DrillSpec } from '../src/engine/drills/types';
+import { STANDARDS } from '../src/engine/standardsLib';
 
 const N = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const names = (ms: number[]) => ms.map((m) => N[m % 12]).join(' ');
@@ -67,7 +67,7 @@ describe('chart drills', () => {
   });
   it('every improvisation level and standard builds in every voicing family', () => {
     for (const l of IMPROV_LEVELS) expect(generate(spec(chartKind(`lv:${l.id}`, 'rootless', 'whole'))).notes.length).toBeGreaterThan(0);
-    for (const s of STANDARD_CHANGES) expect(generate(spec(chartKind(`std:${s.id}`, 'drop2', 'charleston'))).notes.length).toBeGreaterThan(0);
+    for (const s of STANDARDS) expect(generate(spec(chartKind(`std:${s.id}`, 'drop2', 'charleston'))).notes.length).toBeGreaterThan(0);
   });
   it('an own chart travels inside the kind', () => {
     const d = generate(spec(chartKind(`txt:${encodeURIComponent('Em7 | A7 | Dmaj7 | Dmaj7')}`, 'shell', 'four')));

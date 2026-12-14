@@ -27,7 +27,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
-import { tfMean } from '../improv/timeFeel';
+import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -151,9 +151,11 @@ export function sightStops(m: Pick<TakeMetrics, 'perNote' | 'bpm'>): number {
 /** §3.11 the verdict of a take read at sight (profile `sight`): any stop over a beat → not; the pulse judged against the
  *  loose tolerance (the onset SD within ALMOST_SEV × its limit); then >= 85 % of the notes clean, >= 70 % almost.
  *  Restarts are not measured yet (a restart reads as a stop). Pure. */
-export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim'>): Verdict {
+export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim' | 'marksSev'>): Verdict {
   const loose = m.timingSD !== null && m.sdLim ? m.timingSD / (m.sdLim * ALMOST_SEV) : 0;
-  return verdictOf({ right: m.accuracy, worst: loose, stopped: sightStops(m) > 0, profile: 'sight' });
+  // SPEC-LEVELS-BY-COMBINATION R5: from the reading level that grades them, a missed written mark keeps the take from clean
+  // (FRESH_PASS unchanged: R5 changes what counts as clean)
+  return verdictOf({ right: m.accuracy, worst: Math.max(loose, m.marksSev ?? 0), stopped: sightStops(m) > 0, profile: 'sight' });
 }
 
 /** A star score (0–3: the phrase and transcribe takes) on the one verdict: 3 clean, 2 almost, else not. */
@@ -1114,7 +1116,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   });
   // SPEC-VARIATIONS v2 §5.1 / SPEC-LEVELS-BY-COMBINATION §6A.2 (R7): a variation take's axes, one verdict each; a missed
   // measured axis is a factor over the clean limit, so the take is clean only when the notes, the tempo and every axis are met
-  const axes = drill.goal.expr?.length ? gradeAxes(drill, perNote, cal, { mic: opts.mic, pedal: opts.pedal, swing: swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd } : null, drift: touch.report.drift ?? null }) : undefined;
+  // the learner's own on-beat placement on a plain MIDI take: the session's time-feel baseline (one shared measure)
+  const beatPlace = !opts.mic && !drill.goal.expr?.length && !drill.goal.improv ? tfBaseline(placeRaws(perNote, bpm), bpm) : undefined;
+  const axes = drill.goal.expr?.length ? gradeAxes(drill, perNote, cal, { bpm, mic: opts.mic, pedal: opts.pedal, swing: swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd } : null, drift: touch.report.drift ?? null }) : undefined;
   for (const v of axes ?? [])
     if (v.n === 1 && !v.ok) {
       const { got, aim } = lineAim(v.line);
@@ -1659,6 +1663,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(others.filter((f) => f !== noteF).reduce((a, f) => Math.max(a, f.sev), 0) * 100) / 100,
+    ...(touch.marksSev !== undefined ? { marksSev: Math.round(touch.marksSev * 100) / 100 } : {}),
     sdLim: th.sd,
     ...(timingFail ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
@@ -1674,6 +1679,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(po?.playRest ? { playRest: po.playRest } : {}),
     ...(touch.report.lines.length || touch.report.marks.length ? { touch: touch.report } : {}),
     ...(axes ? { axes } : {}),
+    ...(beatPlace?.valid ? { beatPlace: { b: beatPlace.b, sd: beatPlace.sd, n: beatPlace.n, valid: true, bpm } } : {}),
     ...(touch.vel ? { vel: touch.vel } : {}),
     ...(pedalOut ? { pedal: pedalOut } : {}),
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),

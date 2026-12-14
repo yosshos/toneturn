@@ -700,6 +700,12 @@ export interface DrillGoal {
   articulation?: Articulation;
   /** SPEC-VARIATIONS v2 §5.1: a variation take's combination of axis values (expr.ts), each graded on its own (axisGrade.ts). */
   expr?: import('./expr').ExprCombo;
+  /** A time-feel (`place`) take: the session's on-beat baseline (ms, + = late, the route delay in it), written on by the
+   *  coach from the learner's last plain take (VS §10.2, owner 2026-12-14). Absent: the axis is not measured. */
+  placeBase?: number;
+  /** A step-down's easier take (SPEC-VARIATION-STEPS §6): the axis taken off for now — the label shows it struck through,
+   *  with its legend. */
+  exprOff?: import('./expr').ExprCombo;
   /** Chord tones must land on the beats (Barry Harris family). */
   chordTonesOnBeats?: boolean;
   /** Hand independence: notes marked `hold` must be kept down ≥ this share of their written length (0.8). MIDI only. */
@@ -710,7 +716,7 @@ export interface DrillGoal {
    */
   lengths?: boolean;
   /** MEASUREMENT-AUDIT G1: the written dynamics, hairpins, staccato dots and slurs of the notes are graded (pieces). */
-  marks?: boolean;
+  marks?: boolean | 'artic' | 'calibrated';
   /** MEASUREMENT-AUDIT G14: an Encore phrase from a recorded take — its dynamics contour, accents and staccato notes are compared to the model (soft information). */
   model?: boolean;
   /** Hand independence: a different touch per hand (legato in one, staccato in the other). MIDI only. */
@@ -1179,6 +1185,9 @@ export interface TakeMetrics {
   /** SPEC-CLIMB-SYNC §9.2a: the worst factor other than the notes (hands, evenness, timing SD, touch …) as a multiple of
    *  its band threshold (1 = at the limit, 1.5 = the edge of "almost"); 0 = none. Read by tempoRule missGrade. */
   worst?: number;
+  /** SPEC-LEVELS-BY-COMBINATION R5: the worst graded written mark (articulation, dynamics, hairpins, accents) as a
+   *  multiple of its limit, when the drill grades its marks (goal.marks); read by the sight verdict. */
+  marksSev?: number;
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;
@@ -1195,6 +1204,8 @@ export interface TakeMetrics {
   touch?: TouchReport;
   /** SPEC-VARIATIONS v2 §5.1: one verdict per axis of a variation take's combination (axisGrade.ts). */
   axes?: import('./axisGrade').AxisVerdict[];
+  /** A plain MIDI take's on-beat placement (drills/placement.ts tfBaseline): the next time-feel take's baseline. */
+  beatPlace?: { b: number; sd: number; n: number; valid: boolean; bpm: number };
   /** MEASUREMENT-AUDIT B3: the velocity spread was graded (a dynamics goal, a MIDI take) — only then it feeds the item. */
   vsdGraded?: boolean;
   /** Free-choice drills (goal.bass.rules, A5): per-slot labels and the worst bar for the "Why?" line. */
@@ -1377,6 +1388,9 @@ export interface ItemState {
   /** SPEC-KEY-SESSION-2 §4.3: the key session's stages passed on this item (stage codes, 'A-3', 'B-6' …), kept per key
    *  with the item itself (the item id carries the key) — the next session resumes the rung at its first unpassed stage. */
   stages?: string[];
+  /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed on this item, by unit (challenge.ts StepOwed). Paid at the
+   *  item's first visit of the next session (coachStart reads them back), then cleared. */
+  owed?: import('../challenge').StepOwed;
   /** SPEC-CLIMB-SYNC §2.4: the ceiling estimate — the lowest challenge pulse missed on this item (notes per second) and
    *  when; cleared once a clean take reaches it. */
   /** SPEC-CLIMB-SYNC §5: this device's revision of the item, set when a merge from another device changed it — a save

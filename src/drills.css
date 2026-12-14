@@ -940,6 +940,8 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 .round-run { position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; }
 /* SPEC-VARIATIONS v2 (mockup docs/mock-variation-axes.html): a combination take's label line and its axis lines */
 .expr-combo { display: block; margin-top: 2px; font-size: 14px; color: var(--accent); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.expr-combo .expr-off { color: var(--ink-soft); font-weight: 400; }
+.expr-combo .expr-off-legend { display: block; color: var(--ink-soft); font-size: 0.72rem; font-weight: 400; }
 .axis-lines { display: grid; gap: 6px; margin: 6px 0; }
 .axis-lines p { margin: 0; }
 .axis-miss { border-radius: 14px; padding: 10px 12px; background: var(--bad-soft, #ffe1ee); color: var(--ink); font-size: 15px; }

@@ -8,10 +8,10 @@ import { drillDrumHits } from '../src/engine/drills/bandTimeline';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { allDrumFamilies } from '../src/engine/drills/drums';
-import { isStraightStd } from '../src/engine/standards';
 import { chartIsStraight } from '../src/engine/drills/chartDrills';
 import { ORGAN_LEVEL, organKey, PercussionGate, REGISTRATIONS, swellGain } from '../src/audio/organ';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { isStraightStd } from '../src/engine/standardsLib';
 
 const G = (id: string) => GROOVES.find((g) => g.id === id)!;
 const at = (lane: string) => [...lane].flatMap((c, i) => (c === 'x' ? [i] : []));

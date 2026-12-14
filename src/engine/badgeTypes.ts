@@ -8,10 +8,10 @@ export type Lang = 'he' | 'en';
 
 /** Fact template fill-ins: dynamic names (`item`, `level`, `tune`, `piece`, `lick`, `phrase`, `unit`, `topic`) render
  *  inside `<span data-name>`, numbers inside `<bdi dir="ltr">` (§1.1 "Fact templates"). */
-export type FactArgs = Partial<Record<'item' | 'key' | 'bpm' | 'from' | 'n' | 'k' | 'course' | 'area' | 'date' | 'month' | 'level' | 'lick' | 'tune' | 'piece' | 'pieceId' | 'unit' | 'topic' | 'friend' | 'phrase' | 'courses', string | number>>;
+export type FactArgs = Partial<Record<'item' | 'key' | 'bpm' | 'from' | 'n' | 'k' | 'course' | 'area' | 'date' | 'month' | 'level' | 'lick' | 'tune' | 'piece' | 'pieceId' | 'unit' | 'topic' | 'friend' | 'phrase' | 'courses' | 'axis' | 'rule' | 'variant', string | number>>;
 
 /** "Next up" wording: `n` more of `unit` (§2.5). */
-export type RemainsUnit = 'keys' | 'exercises' | 'weeks' | 'days' | 'hours' | 'fullDays' | 'months' | 'licks' | 'concepts' | 'units' | 'topics' | 'standards' | 'fresh' | 'sight' | 'puzzles' | 'friends' | 'assignments' | 'pieces' | 'phrases' | 'games' | 'courses' | 'bpm' | 'levels' | 'steps';
+export type RemainsUnit = 'keys' | 'exercises' | 'weeks' | 'days' | 'hours' | 'fullDays' | 'months' | 'licks' | 'concepts' | 'units' | 'topics' | 'standards' | 'fresh' | 'sight' | 'puzzles' | 'friends' | 'assignments' | 'pieces' | 'phrases' | 'games' | 'courses' | 'bpm' | 'levels' | 'steps' | 'together' | 'fullTempo' | 'rulePlus' | 'kinds';
 export interface Remains {
   n: number;
   unit: RemainsUnit;
@@ -51,6 +51,9 @@ export interface BadgeDef<Ctx = any, Cat = any> {
   value: (c: Ctx, inst?: string) => BadgeValue | null;
   supply?: (cat: Cat, course: CourseId) => number | 'unbounded';
   remains?: (c: Ctx, tier: number, inst?: string) => Remains | null;
+  /** A def's own "Next up" row (SPEC-BADGES §12.4: D09–D11), given the tiers met; null = no row. Replaces the generic
+   *  value-to-threshold bar for that def. */
+  nextUp?: (c: Ctx, inst: string | undefined, met: number) => { into: number; remains: Remains } | null;
   name: { en: string; he: string } | 'composed';
   fact: { en: string; he: string };
   feed: 'never' | 'tiers3+';

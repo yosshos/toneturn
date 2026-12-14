@@ -10,8 +10,8 @@ import { genImprovStage } from '../src/engine/improv/stageGen';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import { measureStage, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
 import type { DrillSpec, PlayedNote } from '../src/engine/drills/types';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import '../src/engine/topics';
+import { standardById } from '../src/engine/standardsLib';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const spec = (i: number, key: number, minor: boolean, salt: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), salt });
@@ -113,7 +113,7 @@ describe('B13.2: every level has a density row and an LH row', () => {
 
 describe('B13.3: tempo bands rise with the level', () => {
   // a ballad (a stage whose standards are all ballads: 8c double time, 6f in tempo, B10) has its own band
-  const ballad = (s: (typeof STAGES)[number]) => s.form.kind === 'std' && s.form.ids.every((id) => STANDARD_CHANGES.find((x) => x.id === id)?.group === 'ballad');
+  const ballad = (s: (typeof STAGES)[number]) => s.form.kind === 'std' && s.form.ids.every((id) => standardById(id)?.group === 'ballad');
   it('no stage target sits below the previous level\'s highest start tempo (the ballads 8c and 6f have their own band)', () => {
     expect(STAGES.filter(ballad).map((s) => s.code)).toEqual(['8c', '6f']);
     const start = (L: number) => Math.max(...ladderOf(L).map((x) => x.stage.tempo[0]));

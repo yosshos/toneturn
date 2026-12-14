@@ -1,0 +1,721 @@
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1.1, 2026-12-14)
+
+Doc status: draft — v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+
+**Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
+
+**Owner decisions this spec obeys:** [[standards-chords-only]] (2026-12-14: chord charts only, never a melody, one uniform schema, a test blocks a melody); [[jazz-standards-levels]] (standards persist across levels; "learned" per level; transposing a standard is required, shown as "X of Y keys"; extra keys count); [[all-12-keys]]; [[classical-library]] (the same investment and rigour); [[us-copyright-law]] (2026-11-27: chord progressions are not copyrightable; protected melodies are never served); [[only-verified-theory]]; [[pass-rule-freeze]]; [[no-two-layers]]; [[content-registry]]; [[lead-rotation-rule]]; [[no-discouraging-zeros]]; [[course-priority-order]] (piano first).
+
+---
+
+## 0. Summary
+
+- **One record per tune** (`StandardRecord`, §1). It holds the title, composers, year, form, original key, feel, tempo range, level, the base skeleton and the drills the tune feeds. **It has no melody field**, and a test blocks one.
+- **Only the base skeleton is verified.** It holds the changes that two independent sources agree on, and both sources are recorded. Richer versions (substitutions, reharmonisation, extensions) come from the one `HarmonicVariant` ladder in SPEC-CHART-PLAYER. They are not stored here.
+- **The canon has 80 records** (§2), built mechanically from 7 cited lists:
+  - 69 tunes appear in at least 3 of the 7 lists;
+  - 7 more tunes are already in the app;
+  - 4 are blues forms.
+
+  Against the app's 45 entries, 20 are present, 6 are partial and 54 are missing.
+- **Keys** (§3): a tune is learned first in its original key. It then moves to the keys open at the learner's level in the sub-area being practised (`K_I` or `K_H` in `src/engine/practice/keySets.ts`). The order is nearest key first. Keys beyond the set count as extra. By key and the daily workout draw standards through the one offer gate.
+- **Pipeline** (§4): chart text through the one parser (`parseChart`), two-family source verification, a guard test per record, and a content audit.
+- **Build order** (§5): schema and migration, then the 6 partial charts, then a re-check of the present charts, then the missing tunes level by level.
+- **Changes nothing frozen.** There is no new pass rule, threshold or XP rule. A take on a standard is credited by the existing item ids and pass rules. Those ids are piano `chart~std:<id>~<voicing>~<rhythm>~comp`, bass `b-std:<id><sk>:<k>` / `b-walk:std:<id><sk>`, and Repertoire `rep:` with `std`; the key lives on the `AxisPass` record (`practice/keyState.ts`). Standards never add required keys for promotion (§3.1).
+
+---
+
+## 1. The `StandardRecord` schema
+
+### 1.1 Fields
+
+New file `src/content/standards/schema.ts` (types only). The records live in `src/content/standards/*.ts`, one file per level band. The record is the payload of the content registry's `tune` type (SPEC-CONTENT-REGISTRY §2.4).
+
+```ts
+export interface StandardRecord {
+  id: string;                       // stable; the existing 45 ids are kept ('autumn', 'blues-f' …)
+  kind: 'tune' | 'form';            // 'form' = a generic form (basic blues, jazz blues …), no single title
+  title: Bi;                        // en + he; the English title goes in <bdi> on screen
+  aliases?: string[];               // other titles on the same changes ('Impressions' on so-what); listening links only
+  composers: string[];              // as credited on the first publication (Latin)
+  year: number;                     // first publication or copyright year
+  yearBasis: string;                // what `year` rests on ("jazzstandards.com page", "Library of Congress Catalog of Copyright Entries")
+  form: FormSpec;                   // §1.2
+  meter: 3 | 4;                     // beats per bar given to parseChart; style 'waltz' ⇔ meter 3 (chartBacking forces 3 for waltz; T3). 6/8 and 6/4 are not supported in v1 (§5 B6a)
+  home: { key: number; minor: boolean }; // the original key: the key of the composer's lead sheet / first recording; replaces stdKey.STANDARD_HOME
+  feel: 'swing' | 'ballad' | 'bossa' | 'latin' | 'waltz' | 'modal' | 'funk' | 'calypso' | 'bebop' | 'rock' | 'pop'; // the label shown
+  style: ChartStyle;                // what the engine plays (charts.ts: swing|pop|rock|bossa|ballad|waltz); `isStraightStd`, backing and rotation read it
+  bpm: number;                      // the default practice tempo, inside `tempo`
+  tempo: { lo: number; hi: number; basis: string }; // a usual performance range (bpm), from the cited recordings
+  level: number;                    // 0–8, the BASE skeleton's harmonic and form difficulty (§1.4); beyond L8 is reached through the variant ladder, never by a base
+  levelBasis: 'rule' | 'owner';     // 'rule' = tuneLevelOf (§1.4) within ±1, the residue explained in `levelNote`
+  levelNote?: string;
+  sections: Section[];              // the base skeleton, §1.3
+  busyBars?: number[];              // bars with > 2 chords that both sources print (T5)
+  viewOf?: string;                  // a view record (rhythm-a, rhythm-bridge, giant-slow): same base as the parent, own `order` slice or `bpm`; no sources of its own
+  order: string[];                  // the form as section labels, e.g. ['A1', 'A2', 'B', 'A2']
+  variants?: SourceVariant[];       // §1.3: core chords on which the sources disagree; data only, never served as base
+  sources: SourceRef[];             // ≥ 2, from 2 families, when status = 'verified' (§4.2)
+  status: 'verified' | 'one-source' | 'conflict' | 'legacy';  // only 'verified' is offered once migration ends (§4.5)
+  verifiedBy?: string;              // the agent run or person that compared the sources
+  verifiedOn?: string;              // ISO date
+  feeds: DrillLink[];               // §1.5
+  listen: string;                   // references.ts id (recordings and the "Practise in X" key); every tune has one
+}
+
+export interface FormSpec {
+  name: 'AABA' | "AABA'" | 'AABC' | 'ABAC' | "ABAB'" | 'ABA' | 'AAB' | 'AB' | 'ABCD' | 'through' | 'blues' | 'rhythm' | 'other';
+  bars: number;                     // the sum of the sections in `order`
+  blues?: BluesVariant;             // when name = 'blues': the row in RESEARCH-BLUES-FORMS
+  note?: string;                    // 'A of 14 bars' (Alone Together), 'last A extended to 12' …
+}
+export type BluesVariant = 'basic' | 'quick' | 'jazz' | 'jazz-slow' | 'minor' | 'bird' | 'other';
+
+export interface Section { label: string; text: string } // `text` = chart text in the one parser's grammar, written in `home`
+export interface SourceVariant { bars: [number, number]; base: string; alt: string; sources: string[] } // e.g. Autumn Leaves bars 27–28
+export interface SourceRef { family: SourceFamily; cite: string; url?: string; checked: string /* ISO date */; agrees: 'all' | 'base' }
+export type SourceFamily = 'period-sheet' | 'composer-sheet' | 'fake-book' | 'recording-analysis' | 'community-chart';
+export interface DrillLink { area: string; use: string }  // { area: 'comping', use: 'chartDrills' } …
+```
+
+**No melody, ever.** The interface has no `melody`, `notes`, `head`, `lyrics` or `pitches` field. The guard (§6.1 T5) does three things:
+- it fails if any record object carries one of those keys at any depth (recursive), and if `schema.ts` declares any of them;
+- it fails if any bar of the base holds more than `MAX_CHORDS_PER_BAR` (2) chord events, except the bars listed in `busyBars` with both sources. `parseChord` accepts a bare letter as a major triad, so `C D E G` would otherwise smuggle a melody in as "chords";
+- it fails if a run of 4 or more consecutive chord events are all plain triads a step apart. This is the test the owner asked for on 2026-12-14. Melody skills live on the PD folk tunes ([[standards-chords-only]]); they are outside this spec.
+
+### 1.2 Form names
+
+- **AABA, AABA', AABC, ABAC, ABAB', ABA, AAB, AB, ABCD** are the usual lead-sheet section letters. Bar counts are free: Alone Together has an A of 14 bars, and My Funny Valentine has a final A of 12. `note` records each irregularity.
+- **blues** forms name their variant from `RESEARCH-BLUES-FORMS-2026-12-14.md`:
+  - row 1 is `basic`; row 2 is `quick`;
+  - row 3 is `jazz`; row 3b is `jazz-slow`;
+  - row 4 is `minor`; row 5 is `bird`.
+
+  A blues head on the plain changes of one variant (Blue Monk, Billie's Bounce, Mr. P.C.) is its own record. Its sections must equal that variant's skeleton in its key, or differ only in bars the sources agree on. The test checks this (§6.1 T8).
+- **rhythm** is I Got Rhythm's AABA: 32 bars, with the bridge as a cycle of dominants from III7.
+
+### 1.3 The base skeleton
+
+The base is **plain**. It holds the changes both sources agree on, written once per section and then ordered:
+- passing chords, turnaround choices and extensions that only one source has stay out of the base;
+- where two sources disagree on a **core** chord (one that changes the function in the bar), the base takes the one the period or composer sheet gives (else the majority of 3), and the other goes to `variants[]`.
+
+The existing Autumn Leaves chart is the model case. Its bars 27–28 read `Gm7 Gb7 | Fm7 E7`, a chromatic chain of the kind the variant ladder generates. The re-check (§5 B3) decides whether the base reads that or the plainer `Gm7 C7 | Fm7 Bb7` (audit B5 item 2 names this spot), and moves the other reading to `variants[]`.
+
+Extensions in the base go no further than the 7th chord the sources print (`m7`, `7`, `maj7`, `m7b5`, `dim7`, `6`). Altered tensions (`7b9`, `7#5`) stay only where both sources print them. Everything richer is the variant ladder's job (audit C, consequence 1).
+
+### 1.4 Level: the base skeleton's difficulty
+
+`level` is the tune's **content tier**. It is the lowest level, in the sub-area practised (comping, lines, left hand), at which the one offer gate (PM §15 `canOffer`) offers the tune. It is not a promotion rule, and the level ladder for how a tune must be played at each level stays in [[jazz-standards-levels]]. It is computed from the base by `tuneLevelOf(record)` in `src/engine/standardsLib/level.ts`. It reuses `rotation.ts` `keyAreas` (one key centre per chord, null where there is no cadence) and `classifyForm` (blues / minor-blues / modal / functional / other). **New code** groups the centres into runs, counts them, and measures each move's distance (half step, tritone, closely related = one accidental apart or relative). A chart whose centres are all null falls to the modal rows (L1) or, if functional, to L2. A blues counts as row 2 only when it is plain (variant rows 1, 3, 3b, 4, no extra substitutions); Footprints' altered bars send it through the key-centre rows. The first row that matches gives the level:
+
+| Level | Rule on the base skeleton | Examples |
+|---|---|---|
+| 8 | a key cycle by major thirds as the core (Coltrane changes) | Giant Steps |
+| 7 | ≥ 4 key centres, at least one a half step or tritone away, **and** usual tempo ≥ 200 bpm or a minor home with ≥ 5 accidentals | Cherokee, 'Round Midnight |
+| 6 | ≥ 4 key centres with a remote (half-step or tritone) move, any tempo | Body and Soul, Joy Spring |
+| 5 | ≥ 3 key centres including one not closely related to home, or minor ii–V chains through ≥ 2 keys | All the Things You Are, Stella, Yesterdays |
+| 4 | 2–3 key centres with a modulating bridge (rhythm changes included), or a minor-home AABA with ii–Vs into the relative major | I Got Rhythm, Green Dolphin, Solar |
+| 3 | one key centre with secondary dominants or ii–V chains, 32-bar song form; 3/4 blues | Satin Doll, All of Me, Sweet Georgia Brown |
+| 2 | one key or a relative pair with diatonic ii–V–I; jazz or minor blues; a modal tune of ≤ 4 chords with a moving bass | Autumn Leaves, Summertime, Blue Monk |
+| 1 | ≤ 4 chords with ≥ 2 bars per chord on average (modal vamps) | So What, Cantaloupe Island |
+| 0 | the basic 12-bar blues (three chords) | basic blues |
+
+- **Status of the table: [I], a guess**, built from the stage-ladder rungs (`src/engine/improv/stageLadder.ts`). Calibration:
+  1. the sim in §6.2 S2 checks that the levels rise with a feature score;
+  2. the per-level counts in §2.3 must leave every level from L1 to L8 with at least 2 tunes;
+  3. the owner's calibration accounts' first months on standards (no tuning before real data, [[pass-rule-freeze]]).
+- **The stage-ladder check:** a tune's level must not exceed the level of any improvisation stage that names it. Tune Up is L4 and is used at stage 6a; ATTYA is L5 and is used at 7b; Giant Steps is L8 and is used at stage 8. All hold today; test T7.
+- **Beyond Level 8** is never a base level. A tune is played beyond L8 through the variant ladder (T5 Coltrane subs, density) and tempo records (SPEC-BEYOND-L8).
+
+### 1.5 The drills a tune feeds (`feeds`)
+
+The list is derived by grep at migration, and the test keeps it true. Every consumer reads the record through one accessor, `standardById(id)`. The consumers today (audit B1 "Used by"):
+- piano: chart drills (`chartDrills`, `realChartDrills`), the improvisation stage ladder, scale rotation, Harris lines, solo piano / left hand, key moves, chart analysis, the advanced games;
+- bass: the bass levels (`bass.ts`, `bassBand`, `bassNiche*`);
+- guitar: `guitarJazz`, `guitarTop`;
+- Repertoire (`repertoire.ts` `rep:` items, the `std` grammar).
+
+A new record feeds the generic consumers (chart drills, comping, lines, bass walking, guitar comping) with no other edit. That is the content-registry rule ([[content-registry]]); test T9.
+
+---
+
+## 2. The canon
+
+### 2.1 The lists (sources actually read on 2026-12-14)
+
+| Code | List | Kind | Read |
+|---|---|---|---|
+| JS | jazzstandards.com, ranks 1–100 (appearances on issued jazz CDs), https://www.jazzstandards.com/compositions/index.htm | popularity (recordings) | yes, 1–100 |
+| JF | JazzFuel, "50 essential jazz standards", https://jazzfuel.com/essential-jazz-standards/ | teaching | yes |
+| WP | William Paterson University, Jazz Studies repertoire list, https://wpunj.edu/cohss/departments/music/assets/wp_jazz_rep_list_master.pdf | college required list | yes (freshman bold lost in extraction) |
+| UV | University of Vermont, Required Tunes List (rev. 2009), https://www.uvm.edu/d10-files/documents/2024-08/Required_Jazz_Tunes.pdf | college required list | yes |
+| AE | Aebersold Play-A-Long Vols. 34, 54, 70 contents (retailer listings: https://www.long-mcquade.com/27823/ , /27842/ , /28417/) | teaching (play-along) | yes; Vols. 1–3 not reachable; Vol. 24 is key exercises, not tunes |
+| SR | standardrepertoire.com "Top 25" (2,038 calls at London sessions since 2019), https://standardrepertoire.com/pages/the-top-25-jazz-standards.html | popularity (sessions) | yes |
+| IV | Ethan Iverson, "Core Repertoire pt. 2: Standards" with Tom Lord counts (2022), https://iverson.substack.com/p/tt-457-core-repertoire-pt-2-standards | popularity (recordings) | top 30 by count used |
+
+**iReal Pro:** no official popularity list exists. The forum playlists are user-made (one was opened and found to be mostly pop), so none is used. The Tom Lord page named in the audit (umsl.edu) returns 404; IV carries the same database's counts. The Berklee required list was not reachable; WP and UV are the college lists. The tally script lives only in the session scratchpad; the counts are reproduced in the table below, so the table is the record.
+
+**Independence.** JS and IV both count recordings, so they are partly dependent. The canon rule below needs **≥ 3 lists, at least one of them a teaching or college list** (JF, WP, UV, AE). Every tune in §2.2 meets this.
+
+### 2.2 The canon table
+
+Lists = how many of the 7 name the tune. App = the app's status against its 45 entries:
+- **P** present (the full form);
+- **½** partial;
+- **M** missing.
+
+Year, composers, form and original key are catalogue facts **[memory]**. Every one is confirmed or corrected in its record at verification (§4.2 step 2), as `CLASSICAL-CATALOGUE` did with [checked]/[memory]. Years marked (js) are from the jazzstandards.com pages cited in the audit (B3).
+
+**Forms (4)**
+
+| # | Record | Form | Home | Feel | Lv | App |
+|---|---|---|---|---|---|---|
+| F1 | Basic 12-bar blues (`blues-basic`) | blues basic | G | swing/rock | 0 | P |
+| F2 | Jazz blues (`blues-f`; `blues-bb` becomes a retired alias id) | blues jazz | F | swing | 2 | P |
+| F3 | Minor blues (`minor-blues`) | blues minor | Cm | swing | 2 | P |
+| F4 | Blues waltz (`blues-waltz`; AE 70 "3/4 Blues") | blues other, 3/4 (quick change, no bar-4 ii–V, no ♯iv dim: verification sets row 3 or 3b) | F | waltz | 3 | P |
+
+**Tunes in ≥ 3 lists (69), by list count then JS rank**
+
+| # | Tune | Composer(s) | Year | Form | Home | Feel | Lists | Lv | App |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Autumn Leaves | Kosma | 1945 | AABC 32 | Gm | swing | 7 | 2 | P |
+| 2 | On Green Dolphin Street | Kaper | 1947 (js) | ABAC 32 | Eb | latin/swing | 7 | 4 | M |
+| 3 | Summertime | Gershwin | 1935 (js) | AB 16 | Am | swing | 6 | 2 | M |
+| 4 | Body and Soul | Green | 1930 (js) | AABA 32 | Db | ballad | 5 | 6 | M |
+| 5 | All the Things You Are | Kern | 1939 | AABA' 36 | Ab | swing | 5 | 5 | P |
+| 6 | What Is This Thing Called Love? | Porter | 1929 (js) | AABA 32 | C (minor ii–Vs; audit B3 says Em: to verify) | swing | 5 | 4 | M |
+| 7 | Stella by Starlight | Young | 1944 | ABCD 32 | Bb | swing | 5 | 5 | P |
+| 8 | How High the Moon | Lewis | 1940 (js) | ABAC 32 | G | swing | 5 | 4 | M |
+| 9 | Take the "A" Train | Strayhorn | 1939 (written; publication year to verify) | AABA 32 | C | swing | 5 | 3 | P |
+| 10 | Night and Day | Porter | 1932 | 48, irregular (to verify) | Eb | swing/latin | 5 | 4 | M |
+| 11 | Cherokee | Noble | 1938 | AABA 64 | Bb | fast swing | 5 | 7 | M |
+| 12 | There Will Never Be Another You | Warren | 1942 | ABAC 32 | Eb | swing | 5 | 3 | ½ (first 16) |
+| 13 | Satin Doll | Ellington, Strayhorn | 1953 | AABA 32 | C | swing | 5 | 3 | P |
+| 14 | There Is No Greater Love | Jones | 1936 | AABA 32 | Bb | swing | 5 | 3 | M |
+| 15 | On the Sunny Side of the Street | McHugh | 1930 | AABA 32 | C | swing | 5 | 3 | M |
+| 16 | Misty | Garner | 1954 | AABA 32 | Eb | ballad | 5 | 3 | ½ (A only) |
+| 17 | It Could Happen to You | Van Heusen | 1944 | ABAC 32 | Eb | swing | 5 | 4 | M |
+| 18 | All of Me | Simons, Marks | 1931 | ABAC 32 | C | swing | 5 | 3 | M |
+| 19 | Just Friends | Klenner | 1931 | ABAC 32 | G | swing | 5 | 3 | M |
+| 20 | 'Round Midnight | Monk | 1944 | AABA 32 | Ebm | ballad | 4 | 7 | M |
+| 21 | My Funny Valentine | Rodgers | 1937 | AABA' 36 | Cm | ballad | 4 | 4 | ½ (A only) |
+| 22 | Lover Man | Davis, Ramirez, Sherman | 1941 | AABA 32 | Dm | ballad | 4 | 5 | M |
+| 23 | Sweet Georgia Brown | Bernie, Pinkard | 1925 | ABAC 32 | F | swing | 4 | 3 | M |
+| 24 | In a Sentimental Mood | Ellington | 1935 | AABA 32 | Dm | ballad | 4 | 4 | M |
+| 25 | A Night in Tunisia | Gillespie | 1942 | AABA 32 | Dm | latin/swing | 4 | 4 | M |
+| 26 | You Don't Know What Love Is | de Paul | 1941 | AABA 32 | Fm | ballad | 4 | 5 | M |
+| 27 | I Got Rhythm (rhythm changes) | Gershwin | 1930 | rhythm 32 | Bb | swing | 4 | 4 | P |
+| 28 | Blue Bossa | Dorham | 1963 | 16 | Cm | bossa | 4 | 3 | P |
+| 29 | The Girl from Ipanema | Jobim | 1962 | AABA 40 | F | bossa | 4 | 4 | P |
+| 30 | All Blues | Davis | 1959 | blues other, 6/8 (needs B6a meter) | G | modal waltz | 4 | 2 | M |
+| 31 | Softly, as in a Morning Sunrise | Romberg | 1928 | AABA 32 | Cm | swing | 4 | 4 | M |
+| 32 | Solar | Davis (credited) | 1954 | 12 | Cm | swing | 4 | 4 | P |
+| 33 | Recorda-Me | Henderson | 1963 | AB (to verify) | Am | bossa | 4 | 4 | M |
+| 34 | Four | Vinson (credited to Davis) | 1954 | ABAC 32 | Eb | swing | 4 | 4 | M |
+| 35 | I Can't Get Started | Duke | 1936 | AABA 32 | C | ballad | 3 | 4 | M |
+| 36 | Yesterdays | Kern | 1933 (js) | through 16+ (to verify) | Dm | ballad/swing | 3 | 5 | M |
+| 37 | Star Dust | Carmichael | 1929 | ABAC 32 | C | ballad | 3 | 4 | M |
+| 38 | What's New? | Haggart | 1939 (js) | AABA 32 | C | ballad | 3 | 4 | M |
+| 39 | Caravan | Tizol, Ellington | 1936 (js) | AABA 64 | Fm | latin/swing | 3 | 3 | M |
+| 40 | Oh, Lady Be Good! | Gershwin | 1924 | AABA 32 | G | swing | 3 | 3 | M |
+| 41 | Embraceable You | Gershwin | 1930 | ABAC 32 | G | ballad | 3 | 4 | M |
+| 42 | I'll Remember April | de Paul | 1941 | ABA 48 (to verify) | G | swing | 3 | 4 | M |
+| 43 | Love for Sale | Porter | 1930 | AABA 64 | Bbm | latin/swing | 3 | 4 | M |
+| 44 | Laura | Raksin | 1945 | ABAC 32 | C | ballad | 3 | 5 | M |
+| 45 | Don't Blame Me | McHugh | 1932 | AABA 32 | C | ballad | 3 | 4 | M |
+| 46 | Stompin' at the Savoy | Sampson, Goodman, Webb | 1934 | AABA 32 | Db | swing | 3 | 3 | M |
+| 47 | But Not for Me | Gershwin | 1930 | ABAC 32 | Eb | swing | 3 | 3 | M |
+| 48 | Love Is Here to Stay | Gershwin | 1938 | ABAC 32 | F | swing | 3 | 3 | M |
+| 49 | Over the Rainbow | Arlen | 1939 | AABA 32 | Eb | ballad | 3 | 3 | M |
+| 50 | Out of Nowhere | Green | 1931 | ABAC 32 | G | swing | 3 | 4 | M |
+| 51 | It Don't Mean a Thing | Ellington | 1931 | AABA 32 | Gm | swing | 3 | 3 | M |
+| 52 | Star Eyes | de Paul | 1942 | ABAC 32 | Eb | latin/swing | 3 | 4 | M |
+| 53 | A Foggy Day | Gershwin | 1937 | ABAC 32 | F | swing | 3 | 3 | M |
+| 54 | Alone Together | Schwartz | 1932 | AABA, A of 14 (to verify) | Dm | swing | 3 | 5 | M |
+| 55 | My Romance | Rodgers | 1935 | ABAC 32 | C | swing | 3 | 3 | M |
+| 56 | You Stepped Out of a Dream | Brown | 1940 | ABAC 32 | C | swing | 3 | 5 | M |
+| 57 | My One and Only Love | Wood | 1952 | AABA 32 | C | ballad | 3 | 4 | M |
+| 58 | So What (alias Impressions, Coltrane 1963, listening link only) | Davis | 1959 | AABA 32 | Dm | modal | 3 | 1 | P |
+| 59 | St. Thomas | Rollins | 1956 | 16 | C | calypso | 3 | 2 | M |
+| 60 | Wave | Jobim | 1967 | AABA 32 | D | bossa | 3 | 5 | M |
+| 61 | Have You Met Miss Jones? | Rodgers | 1937 | AABA 32 | F | swing | 3 | 5 | ½ (bridge) |
+| 62 | Someday My Prince Will Come | Churchill | 1937 | ABAC 32, 3/4 | Bb | jazz waltz | 3 | 3 | M |
+| 63 | Joy Spring | Brown | 1954 | AABA 32 | F | swing | 3 | 6 | M |
+| 64 | Lady Bird | Dameron | 1939 (to verify) | 16 | C | swing | 3 | 4 | P |
+| 65 | Well You Needn't | Monk | 1944 | AABA 32 | F | swing | 3 | 4 | M |
+| 66 | Billie's Bounce | Parker | 1945 | blues jazz | F | bebop | 3 | 2 | M |
+| 67 | Blue Monk | Monk | 1954 | blues (variant to verify) | Bb | swing | 3 | 2 | M |
+| 68 | Footprints | Shorter | 1966 | minor blues in 6/4 (altered bars 9–10; needs B6a meter) | Cm | modal | 3 | 4 | M |
+| 69 | Mr. P.C. | Coltrane | 1959 | blues minor | Cm | fast swing | 3 | 2 | M |
+
+**Kept from the app, below the threshold (7):** these are all named by stage rungs or drills, all in 1–2 lists, and all teaching staples.
+
+| # | Tune | Composer | Year | Form | Home | Feel | Lists | Lv | App |
+|---|---|---|---|---|---|---|---|---|---|
+| 70 | Giant Steps | Coltrane | 1959 | 16 | B | swing | 2 (JF, WP) | 8 | P |
+| 71 | Maiden Voyage | Hancock | 1965 | AABA 32 | D sus | modal | 2 (AE, WP) | 2 | P |
+| 72 | Song for My Father | Silver | 1964 | AAB 24 | Fm | bossa | 2 (AE, WP) | 2 | ½ (A only) |
+| 73 | Blues for Alice (Bird blues) | Parker | 1951 | blues bird | F | bebop | 2 (UV, WP) | 5 | P |
+| 74 | Tune Up | Vinson (credited to Davis) | 1953 | 16 | D | swing | 1 (WP) | 4 | P |
+| 75 | Cantaloupe Island | Hancock | 1964 | 16 | Fm | funk | 1 (AE) | 1 | P |
+| 76 | Fly Me to the Moon | Howard | 1954 | ABAB' 32 | Am | swing | 1 (JF) | 2 | ½ (A only) |
+
+### 2.3 Totals and the per-level spread
+
+- **The canon has 80 records:** 4 forms, 69 tunes from the lists, and 7 kept from the app.
+- **Present:** 20, made of 16 tunes and 4 forms.
+- **Partial:** 6. Never Another, Misty, Valentine and Miss Jones come from the lists; Song for My Father and Fly Me are app-kept.
+- **Missing:** 54, all from the lists.
+
+| Level | Records (P / ½ / M) | Count |
+|---|---|---|
+| L0 | basic blues | 1 |
+| L1 | So What, Cantaloupe | 2 |
+| L2 | jazz blues, minor blues, Autumn, Maiden; ½ Song for My Father, Fly Me; M Summertime, All Blues, St. Thomas, Blue Monk, Mr. P.C., Billie's Bounce | 12 |
+| L3 | blues waltz, A Train, Satin, Blue Bossa; ½ Never Another, Misty; M No Greater Love, Sunny Side, All of Me, Just Friends, Sweet Georgia Brown, Caravan, Lady Be Good, Stompin', But Not for Me, Love Is Here to Stay, Over the Rainbow, It Don't Mean a Thing, A Foggy Day, My Romance, Someday My Prince | 21 |
+| L4 | I Got Rhythm, Ipanema, Solar, Lady Bird, Tune Up; ½ Valentine; M Green Dolphin, What Is This Thing, How High the Moon, Night and Day, It Could Happen, Sentimental Mood, Night in Tunisia, Softly, Recorda-Me, Four, Can't Get Started, Star Dust, What's New, Embraceable, April, Love for Sale, Don't Blame Me, Out of Nowhere, Star Eyes, One and Only Love, Well You Needn't, Footprints | 28 |
+| L5 | ATTYA, Stella, Blues for Alice; ½ Miss Jones; M Lover Man, You Don't Know What Love Is, Yesterdays, Laura, Alone Together, You Stepped Out, Wave | 11 |
+| L6 | M Body and Soul, Joy Spring | 2 |
+| L7 | M Cherokee, 'Round Midnight | 2 |
+| L8 | Giant Steps | 1 |
+
+**Gap, by design:**
+- L0 has one record. That is right, because the L0 standard is the blues; the folk-tune line carries the L0 melody-with-chords work.
+- L6–L8 are thin (5 records). Above L5 the demand grows mainly on the tunes already open (keys, variant ladder, tempo), as [[jazz-standards-levels]] requires.
+- The second wave (§5 B9) adds the 2-list tunes first where they raise L6–L8 (Confirmation, Donna Lee, Groovin' High are in 2 lists), then the WP-only top-level tunes (Moment's Notice, Lush Life, Inner Urge, Nefertiti, Countdown). They go through the same pipeline.
+
+### 2.4 Top 15 missing, by list count then JS rank
+
+1. On Green Dolphin Street (7)
+2. Summertime (6)
+3. Body and Soul (5, JS #1)
+4. What Is This Thing Called Love? (5)
+5. How High the Moon (5)
+6. Night and Day (5)
+7. Cherokee (5)
+8. There Is No Greater Love (5)
+9. On the Sunny Side of the Street (5)
+10. It Could Happen to You (5)
+11. All of Me (5)
+12. Just Friends (5)
+13. 'Round Midnight (4, JS #4)
+14. Lover Man (4)
+15. Sweet Georgia Brown (4)
+
+The build order (§5) is by level, not by this list.
+
+### 2.5 What happens to the app's 45 entries
+
+- **Become records (27 ids → 26 records):**
+  - the 20 present ids (16 tunes with `rhythm-full` as I Got Rhythm and `bird-blues` as Blues for Alice, plus the 4 forms);
+  - the 6 partial ids;
+  - `blues-bb` folds into `blues-f`, kept as an alias id so stored progress resolves (`retired`).
+- **Become views of a record, not records:**
+  - `rhythm-a` and `rhythm-bridge` become `order` slices of I Got Rhythm;
+  - `giant-slow` becomes a tempo of Giant Steps.
+
+  They stay records under their own ids with `viewOf` set, because the ids are inside stored item ids (`chart~std:rhythm-a~…`, stage rungs) and never change (SPEC-CONTENT-REGISTRY §2.8). 27 + 3 + 15 = 45.
+- **Stay study forms, outside the canon (15):**
+  - `chameleon`, `minor-bossa`, `dorian-vamp`, `modal-a`;
+  - `ballad-ii-v`, `ballad-cliche`, `ballad-backcycle`;
+  - `turnarounds-f`, `backdoor-g`, `sec-dominants-c`;
+  - `two-five-keys`, `minor-two-five-keys`;
+  - `fast-aaba-cycle`, `bebop-form`, `coltrane-subs`.
+
+  They are the app's own exercise progressions, not titled tunes, and are not verified against sources. Their payload type is `study-form`, a sibling of `tune` in the same registry. It has the same parse and key tests, a `level` (today's 1–5 mapped by the B1 table, then T7), and no `sources`. The only rule: a study form is never shown with a tune title. Chameleon is a 4-bar vamp of a titled tune. It stays a study form labelled "funk vamp", with the tune named only as a listening link.
+
+### 2.6 Rights
+
+- **Chord progressions are not copyrightable**, and the owner ruled all standards usable as chord charts (2026-11-27). Titles and composer names identify a work and are not protected expression.
+- **No melody, no lyrics, ever** (T5). This holds even for the US-PD tunes. Body and Soul (1930), Star Dust and What Is This Thing Called Love? (1929), Sweet Georgia Brown (1925), Lady Be Good (1924) and Softly (1928) are PD as compositions under US law, but the chords-only rule is uniform and has no PD exception ([[standards-chords-only]]).
+- **Risk 1: copying a fake book's arrangement.** A commercial fake book's specific reharmonisation, voicing or layout is the editor's selection. The base takes only the changes **two families agree on** (§1.3), which keeps it to the common skeleton (facts). We never copy a single book's choices wholesale, and we never store its passing chords as base.
+- **Risk 2: unlicensed sources.** The original bootleg Real Book (1970s) is an infringing publication. It is **never a source**. The iRb corpus (iReal Pro charts) stays research only (`STANDARDS_LEGAL.md` row), and community charts never verify alone (§4.2).
+- **Risk 3: credit disputes.** Four, Tune Up and Solar are credited to Davis but disputed (Vinson; Chuck Wayne for Solar). The record gives the credit as printed on the first publication, with a `yearBasis` note. Credits are text, not a legal risk.
+- **Listening links** go to search pages (`references.ts`, `spotifySearch`), never to a stored recording.
+
+---
+
+## 3.0 Owner rule (2026-12-14): no home key in practice
+
+**This rule supersedes everything in §3.1–§3.2 below that gives the original key a special role.**
+
+- The original key has no special status. It is a catalogue fact: it is shown on the record, and it is the default display key before any practice.
+- A standard is played in ANY key open at the learner's level in the sub-area being practised. Transposition and command of all keys are a core principle of the app.
+- The key is chosen by the ONE shared key-rotation engine that the drills use:
+  - spiral by key, with the lead rotation;
+  - weak-key emphasis capped at about 60%;
+  - the key as a variation axis (memory `spiral-one-engine-two-axes`, `all-12-keys`).
+- **No "home first" gate.** §3.2 step 1 is deleted, and "required keys = {home} ∪ K_s(L)" becomes "required keys = K_s(L)".
+- **Q4 (owner):** a minor tune is offered only once the level opens minor keys for that sub-area. Until then it can be played free in any key, as an extra: never required, and never forced into its original key.
+- **Tests:**
+  - no code path prefers the original key;
+  - the tune's key sequence comes from the shared rotation;
+  - a minor tune at K_I L0–L3 is not served as required.
+
+## 3. Keys: original first, then the keys open at the level
+
+### 3.1 Which keys are required
+
+A tune is practised in a sub-area *s* (comping, lines, left hand, harmony / reharm, bass walking, guitar comping). The sub-area table follows `keyTableOf` (`keySets.ts`):
+- comping and improvisation read `K_I(L)`;
+- harmony and solo piano (left hand) read `K_H(L)`;
+- bass and guitar have **no key sets yet** (`keyTableOf` takes piano sub-areas only; PBS §4 is piano-first). Until a course gets key sets, the target there is {home} and every other key is an extra, shown as `3 keys` with no "of Y".
+
+The required set for the tune at the learner's level *L* in *s*:
+
+- **Required keys = {home} ∪ K_s(L)** of the tune's mode. That is the `maj` list for a major-home tune and the `min` list for a minor-home one.
+- **When the mode's list is empty**, as for a minor tune at `K_I` L0–L3 or `K_H` L0, the target is the home key alone (Q4). The tables stay frozen; this spec does not touch them.
+- **The tune's key target is not a promotion set.** `tuneKeyTarget(record, sub, L)` (in `standardsLib/keys.ts`) reads `keySet(sub, L, form)` from `keySets.ts`, never copies the tables, and is used only for selection and the "X of Y keys" line. Promotion keeps `keyState.requiredKeys(sub, L)`, the one function that decides required keys. **Standards are not added to `contentAt(sub, L)`**, so they never add a required key and never change `keyCoverage` or `keyGatedReady`'s required set. A standard pass in key K still covers K like any pass of the sub-area at tier ≥ L (keyState's existing rule). That is today's behaviour, and it is unchanged.
+- **"Learned in a key"** is one pass of the tune's existing drill item in that key: the `AxisPass` whose exercise is the tune's item (`chart~std:<id>~…` on piano, `b-std:<id>…` on bass) and whose `key` is K. The per-tune view filters the same pass records; it is not a new store. The pass rule and the clean thresholds are unchanged and frozen.
+- **Extra keys** (passes outside the required set) count toward the display and toward the badge families that already count extra keys. They do not count toward promotion beyond what the area's pass rule already gives.
+
+### 3.2 The order
+
+`tuneKeyOrder(record, s, L)` in `src/engine/standardsLib/keys.ts`:
+1. **Home** always comes first. A tune is never offered in another key until it has one pass at home in that sub-area.
+2. Then the required keys **nearest home first**. Nearness is the number of steps on the circle of fifths between key signatures; at equal distance the flat side comes first (the jazz-band keys).
+3. Within the same distance, a key the learner is **weak in** (`keyMastery`) comes first. Weak-key emphasis stays capped at about 60% ([[all-12-keys]]).
+4. After the required set, any key not yet passed, in the same order, is offered as an extra.
+
+**Spelling.** Every key uses `stdKey.sharpKey` / `noteNameIn`: Giant Steps at home in B is written with sharps, and Autumn Leaves in Em is written with sharps.
+
+**Range per key.**
+- Bass walking lines use the E1 floor (an octave shift rule already in `bass.ts`).
+- Guitar comping voicings must fit the fret range.
+- Test T6 runs each record in all 12 keys for both.
+
+### 3.3 By key
+
+By key visits one key *K* across the key-based sub-areas (SPEC-PRACTICE-BY-SUBAREA §3). A standard is a **candidate** in the comping, lines and left-hand slots of a By key session when all of these hold:
+- `canOffer` holds: the tune's `level` is ≤ the learner's level in that sub-area, and the record's `status` is `verified` (or `legacy` until B3 ends, §4.5);
+- the tune already has a home-key pass in that sub-area (rule 3.2.1);
+- *K* is in the tune's required set or the learner has passed every required key (then *K* is an extra);
+- the tune fits *K*'s mode. A minor tune serves a minor *K*, and a major tune serves a major *K*. Where By key's round holds only major keys at a level, minor tunes reach their other keys through By topic and the workout, never through By key.
+
+There is **at most one standard per By key session**. It fills the slot as one candidate; it does not add a slot. Among eligible tunes the selector (`select.ts`) prefers, in order:
+1. a tune whose required key *K* is not yet passed;
+2. the tune least recently played;
+3. the lead rotation ([[lead-rotation-rule]]): a standard never leads two sessions in a row.
+
+A tune that is not yet learned at home enters through **By topic or Repertoire**, never through By key, because By key cannot change the key.
+
+### 3.4 The daily workout
+
+The workout hosts the comping or improvisation block (SPEC-DAILY-ALLOCATION). That block may carry **one standard** chosen through the one offer gate:
+- **the tune:** the same eligibility as §3.3 without a fixed key;
+- **the key:** the next key in `tuneKeyOrder` that is not yet passed;
+- **the tempo:** the existing tempo memory (`achievement.ts`, a notch under the last clean tempo).
+
+Nothing new is scored. The take is the same item a By key or By topic take would be, so it counts the same everywhere (PBS §3.2).
+
+### 3.5 Display: "X of Y keys"
+
+On the tune's Repertoire card the line reads, for example, `Autumn Leaves · 3 of 5 keys at your level`, and `+2 extra` when extras exist. The English title goes in its own `<bdi>`, and the counts are numbers outside any isolate. Hebrew: `<bdi>Autumn Leaves</bdi> · 3 מתוך 5 סולמות ברמה שלך`.
+- **No zero.** Before the first pass the line reads `Start in G minor` / `מתחילים בסול מינור` ([[no-discouraging-zeros]]).
+- **Mockup first.** The card is an existing Repertoire item. The line needs a mockup frame approved before the build (§7), and is built in chunk B4 with the Hebrew and English screenshots of §7.
+
+---
+
+## 4. The pipeline
+
+This is modelled on the classical library (audit B5): catalogue, rights, conversion, check script, comparison, record, guard tests, level.
+
+### 4.1 Authoring format
+
+- **One parser.** A record's `sections[].text` is chart text in the grammar of `parseChart` (`src/engine/charts.ts`): `|` between bars, two or more chords split a bar evenly, `/` or `%` extends a chord, and the meter is passed from `record.meter`.
+- **No new parser and no section syntax** inside the text. Sections are separate strings, and `order` repeats them.
+- **One join.** `chartText(record)` joins the sections in `order` with ` | `, the same join as `j()` in `standards.ts` today. Every consumer calls `chartText`; nothing re-joins sections itself.
+- **Chord symbols** are only those `parseChord` accepts. A symbol it rejects is a test failure (T2), not a display error.
+
+### 4.2 Verification steps (per record)
+
+1. **Draft.** Write the base from the first source, in the home key, as sections.
+2. **Catalogue facts.** Check year, composers, form and home key against the jazzstandards.com tune page (or the Library of Congress copyright entry where one is readable), and write `yearBasis`.
+3. **Second source.** Compare bar by bar with a source of a **different family**. The families:
+
+   | Family | Examples | Counts toward `verified`? |
+   |---|---|---|
+   | period-sheet | a PD first-edition sheet (IMSLP, the Library of Congress), for ≤ 1929 US publications | yes |
+   | composer-sheet | the composer's or publisher's lead sheet where public | yes |
+   | fake-book | a legal published fake book (Sher New Real Book, Hal Leonard Real Book 6th ed.) or Aebersold booklet; consulted for facts, never copied | yes |
+   | recording-analysis | a harmonic analysis of a named recording (jazzstandards.com "Musical analysis", Weimar Jazz Database chord tracks, a theory text such as Levine) | yes |
+   | community-chart | iReal Pro forum charts, learnjazzstandards.com charts | only as the third source; never one of the two |
+
+4. **Resolve.**
+   - Where the two agree, the bar goes in the base.
+   - Where they disagree on a **passing** chord, the plainer reading goes in the base, and the other is not stored (the variant ladder makes it).
+   - Where they disagree on a **core** chord, the record is marked `conflict` and a third source decides; the loser goes to `variants[]`.
+5. **Record.** Set `sources[]` (family, citation, URL, date checked, `agrees`), `status: 'verified'`, `verifiedBy` (the agent run id or the owner) and `verifiedOn`.
+6. **Level.** Run `npm run standards-check` (§4.4). If `tuneLevelOf` differs from the table in §2.2 by more than 1, the record keeps the rule's value or the owner sets it (`levelBasis: 'owner'`).
+
+A **pre-1930 period sheet** gives the composer's harmony, which often differs from jazz practice: Body and Soul as printed is not the jazz chart. It is used for **form and core function**. The base must still agree with a jazz-practice source (fake-book or recording-analysis), and the period reading of a disputed bar goes to `variants[]`.
+
+### 4.3 Who verifies
+
+A `content` agent runs steps 1–6 with web sources it can actually read: jazzstandards.com analysis pages, the Weimar Jazz Database, IMSLP and LoC period sheets, and the publishers' preview pages where legal. Any fake books the owner owns are an optional source he can add.
+- **Two readers.** Each record is drafted by one agent run and compared by a second fresh run that sees only the sources and the draft. This is the "two readers" rule the classical OMR pipeline uses.
+- **The log.** The number of bars changed at comparison is logged in the record (`levelNote` or a `checkLog` line).
+
+### 4.4 The check script
+
+`scripts/standards-check.ts` (`npm run standards-check`), the counterpart of `library-check`, prints for each record:
+- parse errors;
+- the bar count against `form.bars`;
+- the sections against `order`;
+- the source families;
+- `tuneLevelOf` against `level`;
+- for blues heads, the variant match;
+- each of 12 keys: spelling (no double accidentals) and the bass/guitar range.
+
+It changes nothing.
+
+### 4.5 Status gate and migration
+
+- **The content gate.** `verified: record.status === 'verified'` feeds the content registry's verified gate. Only verified records are offered.
+- **Migration.** The 45 existing entries are live today, unverified (`STANDARDS_LEGAL.md`: "the app's own analysis"). They enter as `status: 'legacy'` and stay offered (Q2) under a **ratchet**: `LEGACY_IDS` in the test lists them, may only shrink, and a new record can never be `legacy`. B3 (§5) empties the list.
+- **The audit.** The content audit (§4.6) reports the list's length.
+
+### 4.6 Content audit (`docs/STANDARDS-AUDIT.md`, generated)
+
+`npm run standards-check -- --audit` writes the audit file, and a test checks it is current:
+- the canon rows against the records (present / partial / missing);
+- counts per level and per feel;
+- the records per source family;
+- `legacy` and `conflict` counts;
+- the 2-list second-wave candidates.
+
+The audit runs at every content chunk.
+
+---
+
+## 5. Build order
+
+Each chunk has its own commit, its tests, and `npx tsc -b`. Piano is first ([[course-priority-order]]); bass and guitar ride the same records with no extra work.
+
+| Chunk | Work | Done when | Size (guess) |
+|---|---|---|---|
+| **B1** | schema (`src/content/standards/`), helpers (`src/engine/standardsLib/`: `standardById`, `chartText`, `tuneLevelOf`, `tuneKeyOrder`, `tuneKeyTarget`); migrate the 45 entries; `standards.ts` is deleted, not kept as a barrel; `STANDARD_HOME`, references `appKey` and `StandardChanges.level` (1–5) are derived from the record and the old fields deleted (§8); `study-form` type | every consumer reads the record; T1–T11 green; old maps gone (grep) | 3 h |
+| **B2** | **the 6 partial charts become full forms, verified**: Misty, My Funny Valentine, Have You Met Miss Jones, There Will Never Be Another You, Song for My Father, Fly Me to the Moon | the 6 records `verified` with 2 sources; drills that used the part now use an `order` slice view, ids kept | 2 h |
+| **B3** | re-check the 16 present tunes and 4 forms (Autumn bars 27–28, Stella, ATTYA bridge, Blue Bossa bars 12–13, Lady Bird turnaround …) | `LEGACY_IDS` empty | 3 h |
+| **B4** | keys: the required set, the order, By key and the workout candidates, the "X of Y keys" line (after its mockup frame is approved) | T12–T14, S1, S3 green; screenshots reviewed | 3 h |
+| **B5** | missing L2 (5, without All Blues) + L3 (15) | 20 records verified | 4 h |
+| **B6a** | compound meters 6/8 and 6/4 in `parseChart` callers, `chartBacking` and rotation (one change on the shared path, `rotationMeter` / `improvEvidence` included), then All Blues and Footprints | both verified; backing plays the written meter | 2 h |
+| **B6** | missing L4 (21, without Footprints) | 21 verified | 4 h |
+| **B7** | missing L5–L7 (11) | 11 verified | 3 h |
+| **B8** | the content audit and the per-level spread check | audit current; ≥ 2 records at every level L1–L8 | 1 h |
+| **B9** | second wave: 2-list tunes, top levels first | open-ended (a growing library) | — |
+
+After B8 the library holds 80 verified records.
+
+---
+
+## 6. Tests and sims
+
+### 6.1 Tests (`tests/standardsLibrary.test.ts`, `tests/standardsKeys.test.ts`)
+
+Each test reads the module's constants; no value is hardcoded.
+
+- **T1. Ids.** Every id in the old `STANDARD_CHANGES` (45) resolves through `standardById`. Every `std:<id>` inside the real grammars in `src` (`chart~std:<id>~`, `b-std:`, `b-walk:std:`, `std:` refs in `generate.ts` rows, `standardRef.ts`, stage-ladder `form.ids`, `subSpecData`) is found by a source scan and resolves. Stored progress keeps working.
+- **T2. Parse.** `parseChart(chartText(r), r.meter).errors` is empty for every record.
+- **T3. The form adds up.**
+  - The sections in `order` sum to `form.bars`, which equals `parsed.bars`.
+  - Every label in `order` exists, and every section is used.
+  - `style === 'waltz'` ⇔ `meter === 3`.
+- **T4. Sources.**
+  - A `verified` record has ≥ 2 `sources` from 2 different families, neither of them `community-chart`.
+  - Every source has `checked` and `cite`.
+  - A `conflict` record is never offered.
+- **T5. No melody.** No record object has a key in `MELODY_KEYS` (`melody`, `notes`, `head`, `lyrics`, `pitches`), and `schema.ts` source text declares none of them.
+- **T6. All 12 keys.** For every record, each of the 12 transpositions:
+  - parses;
+  - spells with no double accidentals by `stdKey`;
+  - generates a bass walking line ≥ E1;
+  - places guitar shell voicings within the course's fret range.
+- **T7. The level fits.**
+  - `|tuneLevelOf(r) − r.level| ≤ 1`, unless `levelBasis = 'owner'`.
+  - A record's `level` ≤ the level of every stage-ladder rung naming it. This holds for tunes, views (a view reads its parent's level: `giant-slow` = 8 at rung 8f) and study forms (`ballad-backcycle`, `modal-a`, `fast-aaba-cycle`, `coltrane-subs` carry their own level).
+  - No base has level > 8.
+- **T8. Blues heads.** A record with `form.blues` set equals its variant's skeleton (from the shared blues-form table) outside the bars listed in its `variants`.
+- **T9. Feeds.**
+  - `feeds` equals the consumer list found by a source scan of `src` (the same scan as T1, at test time over the files, like `specsIndex.test.ts` reads docs). The hardcoded id rows in `generate.ts` are consumers, not a second layer: they reference a record by id.
+  - A golden fake record added to a test registry feeds every generic consumer with zero other edits ([[content-registry]], CR §3.3).
+- **T10. Legacy ratchet.** `LEGACY_IDS` only shrinks, and no new record is `legacy`.
+- **T11. Canon table.** Every canon row in `src/content/standards/canon.ts` is a record or is marked `missing`; the audit file is current.
+- **T12. Key target.**
+  - `tuneKeyTarget(r, s, L)` = {home} ∪ the mode list of `keySet(s, L, form)`; an empty list gives {home}; bass and guitar give {home}.
+  - Adding every record leaves `keyState.requiredKeys(sub, L)` unchanged for every piano sub-area and level (snapshot before/after).
+- **T13. Order.** Home is first; nearer keys come first; the weak-key share is ≤ the cap.
+- **T14. By key gate.** A tune with no home pass is never a By key candidate; at most one standard per session; a tune above the learner's level in the sub-area is never offered.
+
+### 6.2 Sims (`scripts/sim/standards-*.ts`, real functions, no copies)
+
+- **S1. Offer spread.**
+  - For learners at L0–L8 in comping and lines, count the tunes offerable per level after B8.
+  - Gate: ≥ 2 at every level from L1, and every level's set includes the previous level's (standards persist).
+- **S2. Level monotonicity.**
+  - Compute a feature score: key-centre count, chord-change rate, non-diatonic share, minor-home flag and tempo.
+  - Gate: the Spearman correlation with `level` is ≥ 0.7. **Guess** threshold, flagged.
+- **S3. Key coverage.**
+  - A simulated learner at L4 who passes every offered take.
+  - Gate: over 12 key rounds of By key plus 12 workouts, every learned tune's required set is reached, with no key served twice before the set is covered.
+  - The same run at p = 0.5 must still reach ≥ 75% of the required set.
+- **S4. Adversarial: memoriser.**
+  - The learner replays one tune in its home key.
+  - Gate: key coverage stays 1 of Y; freshness decay (SPEC-AREA-MEASURE §1.2) keeps its credit at that of any much-replayed item; no faster promotion than a learner spreading over tunes.
+  - This needs no new rule: it checks the existing one on standards.
+- **S5. Adversarial: lucky-sloppy** (p = 0.3 / 0.5 / 0.7).
+  - Same as S3.
+  - Gates: p = 0.3 covers ≤ 40% of required keys within the S3 budget; p = 0.5 ≥ 75%. These run the existing pass rule unchanged, and a miss means a bug in the wiring, not a reason to tune.
+
+### 6.3 Step 0 (resolution gate)
+
+This spec changes no rule, threshold or sim target:
+- the pass rules and key tables stay frozen;
+- the content level is an offer tier, and it is a new datum, not a change.
+
+The three numbers, for the one new datum (`level`):
+- **Learner-facing delta:** a tune offered one level early or late. That is about 0 days of promotion time, because standards add no required key and no pass rule.
+- **Cost:** 0 agent-hours of tuning, and 0 test files touched outside the two new ones.
+- **Safety net:** yes. The offer gate, the per-take result and the area's promotion round catch a wrongly tiered tune.
+
+So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4). `churn.py` was not run, because no rule changes; the numbers above stand in for it.
+
+---
+
+## 7. Checklist (spec-check §1)
+
+1. **Evidence unit:** n/a, no new measure. A take on a standard is the existing drill item (`chart~std:<id>~…`, `b-std:…`) with its key on the `AxisPass`, credited by `creditOf`.
+2. **Pass rule:** n/a, unchanged and frozen.
+3. **Memory vs skill:** a repeated standard is memorable. Freshness decay applies as for every item (S4).
+4. **Tier mapping:** `record.level` is the offer tier. Rank is still computed by the one engine.
+5. **Ready / round:** unchanged. A promotion round may sample a standard in a required key through the offer gate.
+6. **Challenge keeps rising:** at a fixed rank, the required keys grow with L, the variant ladder adds steps, and tempo memory climbs.
+7. **Courses:**
+   - piano: yes;
+   - bass: yes, walking lines, the E1 floor in T6;
+   - guitar: yes, comping, the fret range in T6;
+   - drums: form only, for trading and comping on the same record's `order` (later, not in B1–B8);
+   - voice: n/a, chords only, no sung line;
+   - ear: n/a for v1, `progEar` keeps synthetic bases.
+
+   The module × area table:
+
+   | Module | Comping | Lines / improv | Left hand / solo | Harmony / reharm | Repertoire |
+   |---|---|---|---|---|---|
+   | By key | candidate (§3.3) | candidate | candidate | via the variant ladder (CHART-PLAYER) | outside |
+   | By topic | yes | yes | yes | yes | — |
+   | Daily workout | one standard (§3.4) | one standard | — | — | — |
+   | Key session | as By key | as By key | as By key | — | — |
+   | Level test / rounds | sample in a required key | stage-ladder rungs | yes | — | key coverage line |
+   | Licks / Encore / piece coach / My song | n/a, no standard content | n/a | n/a | n/a | n/a |
+   | Games (advanced) | ids kept (autumn, a-train) | — | — | — | — |
+
+8. **Modules:** see the table above.
+9. **Inputs:** MIDI is graded as today. With the microphone, chord comping is graded as the drill already grades it by microphone. Where a drill cannot grade by microphone, it shows "not measured" (existing behaviour).
+10. **Day 1:** an L0 learner sees the basic blues in G with `Start in G` (no zero, §3.5).
+11. **Returner:**
+    - after 2 weeks, keys already passed keep counting, and the tempo memory starts a notch under the last clean tempo;
+    - after 3 months, a passed key whose review is due reads "fading" (`keyState` req-fading, the existing FSRS rule), and the selector prefers it like a weak key.
+
+    Nothing resets.
+12. **Strong player placed high:** every tune at or below the level is open. Home-first still applies per tune, so one clean take at home unlocks the other keys at once.
+13. **Teacher view:** the teacher sees the same "X of Y keys" line on the student's Repertoire (no new screen).
+14. **Offline / reload:** records are static content, and progress lives on existing item ids.
+15. **Gaming:** replaying one key gives no key coverage (S4). Tiny sessions are covered by the existing session rule.
+16. **Wrongly held back:**
+    - a minor tune at K_I L0–L3 requires only home (Q4);
+    - a mic learner gets "not measured", not a lower level;
+    - a missing level band (L6–L8) does not hold anyone back, because tunes below the level stay open.
+17. **Constants:**
+    - the `tuneLevelOf` rows: **guess**, S2 plus the calibration accounts;
+    - the S2 threshold 0.7: **guess**;
+    - the canon threshold of ≥ 3 lists: owner Q3;
+    - the 60% weak-key cap: existing.
+18–19a. **Display:** one changed line (§3.5) on an existing card. It needs a mockup frame approved first, then Hebrew and English screenshots at 390 px and 1280 px, plus 320 px because the line is long, with long real data: `On the Sunny Side of the Street · 10 of 12 keys at your level · +2 extra` (a `+0` is never shown). Check for wrap without mid-word breaks and for RTL order. No other screen changes in this spec.
+20. **No two layers:** see §8.
+21. **Amendments:** see §9.
+22. **Owner principles checked:**
+    - [[standards-chords-only]], [[jazz-standards-levels]], [[all-12-keys]], [[us-copyright-law]], [[only-verified-theory]];
+    - [[no-claude-composed-music]] (bases come from sources, never composed);
+    - [[pass-rule-freeze]], [[content-registry]], [[no-discouraging-zeros]], [[lead-rotation-rule]], [[enharmonic-same-note]] (spelling only, not grading);
+    - [[heart-of-the-app]] (every level is served; L6+ depth comes through keys, variants and tempo).
+
+---
+
+## 8. No two layers: what gets deleted in B1
+
+- `stdKey.STANDARD_HOME`: becomes `record.home`. `standardHome(id)` reads the record.
+- `StandardChanges.level` (the private 1–5 scale): becomes `record.level` 0–8. Every reader of the old 1–5 value (grep `\.level` on standards) is moved.
+- `references.ts` `StandardRef.appKey`: derived from `record.home`. The recordings stay.
+- `standards.ts` `STANDARD_CHANGES`: removed. `src/content/standards/*` replaces it, and `STANDARD_GROUPS` becomes a view by `feel`.
+- `stdKey.chartHome(text)` stays only for non-record charts (`lv:` / `tpl:` via `REF_HOME`, uploads). A standard id never reaches it, and T1 checks this.
+- The duplicate blues skeletons named in RESEARCH-BLUES-FORMS "App audit" are not in scope. Each drill keeps its own label fix; only the canon blues forms become records.
+
+## 9. Amendments to other specs (applied when built)
+
+- **SPEC-CONTENT-REGISTRY §2.4:** the `tune` payload is `StandardRecord`, and `study-form` is a new type beside it. `RealTune` keeps only the PD/pop song rows.
+- **SPEC-PRACTICE-BY-SUBAREA §3.3:** standards are candidates in the comping, lines and left-hand slots under §3.3 of this spec.
+- **SPEC-DAILY-ALLOCATION:** the comping or improvisation block may carry one standard (§3.4).
+- **SPEC-CHART-PLAYER (in parallel):** its `HarmonicVariant` ladder reads `chartText(record)` as the base step and records nothing back into the record.
+- **SPECS-INDEX:** a new draft row (this spec).
+
+---
+
+## 10. Owner questions (each with a default)
+
+**Q1. What counts as "verified"?** Two sources from two different families (period sheet, composer sheet, legal fake book, recording analysis). A community chart (iReal forum, websites) never counts as one of the two. **Default: yes, as written in §4.2.**
+עברית: מאומת = שני מקורות משתי משפחות שונות; צ׳ארט קהילתי לא נחשב. ברירת מחדל: כן.
+
+**Q2. Do the 45 current charts stay on while they are re-checked?** They stay offered as `legacy` until chunk B3 empties the list, and a test makes sure the list only shrinks. The alternative is to hide them now, which empties the standards drills for about two chunks. **Default: they stay on.**
+עברית: 45 הצ׳ארטים הקיימים נשארים פעילים עד שייבדקו (רשימה שרק מתקצרת). ברירת מחדל: נשארים.
+
+**Q3. Canon size.** At least 3 of the 7 lists gives 80 records. The tunes in 2 lists (about 50 more) become the second wave after B8, as a growing library. **Default: 80 now, the second wave after.**
+עברית: הקאנון = מופיע ב־3 רשימות לפחות (80); מופיעים ב־2 – גל שני. ברירת מחדל: כן.
+
+**Q4 (ANSWERED 2026-12-14, owner: no special original key; see §3.0). A minor tune at a level whose key set has no minor keys** (comping and improvisation L0–L3). The home key alone is required, and other keys count as extra. The alternative maps the major keys to their relative minors, which would change the frozen key tables' meaning. **Default: home only.**
+עברית: שיר במינור ברמות 0–3 בליווי/אלתור: נדרש רק הסולם המקורי. ברירת מחדל: כן.
+
+---
+
+## 11. Red team (spec-check §3)
+
+**Round 1** was a fresh-context investigator run with the spec, the checklist and the code paths. It returned 7 blockers and 8 minor findings, all applied:
+1. **Item ids.** The real grammars are now named: `chart~std:`, `b-std:`, `rep:`, and the key on `AxisPass`. There was no `std~` grammar.
+2. **Required keys.** A second required-key function was removed. `keyState.requiredKeys` stays the only one; standards stay out of `contentAt`, and test T12 snapshots this.
+3. **Style and meter.** A `style: ChartStyle` field and `bpm` were added. The meter is 3 or 4 only, with waltz ⇔ 3. 6/8 and 6/4 now have their own chunk (B6a).
+4. **Forms.** The `form.name` union was extended. F4 was relabelled `other` until it is verified.
+5. **No-melody test.** T5 now also checks chord density and runs of plain triads a step apart, and searches keys recursively.
+6. **Deletion list.** §8 was corrected: there is no `chartChecked` or references level, `chartHome` is scoped, and `standards.ts` is deleted.
+7. **Bass and guitar keys.** Their key-set mapping does not exist, so the target there is {home} plus extras.
+
+Minor findings also applied:
+- the facts in rows 6, 9, 58 and 66;
+- the 27 → 26 arithmetic;
+- T7 now covers views and study forms;
+- the new-code note in §1.4;
+- the `K_H` L0 case in Q4;
+- returner cases, 320 px, and the step-0 numbers.
+
+**Round 2** is not run, to stay within the brief's time box. The owner reads this as a v1 draft; a builder brief should start with one short round-2 pass over §1, §3 and §6.
+
+---
+
+## 12. Build log
+
+**B1 (2026-12-14), built.** `src/content/standards/` (schema, records by level band, `studyForms.ts`, `canon.ts` with the 80 rows, generated `feeds.ts`), `src/engine/standardsLib/` (`standardById`, `chartText`, `tuneLevelOf`, `tuneKeyTarget`, `tuneKeyOrder`), `scripts/standards-check.ts`, `tests/standardsLibrary.test.ts`. `standards.ts` and `STANDARD_HOME` are deleted; `references.ts` derives `appKey` from the record. All 45 ids are kept, in the old order. 30 records are `legacy` (27 tunes and forms, `blues-bb` among them as a retired view of `blues-f` with its own B-flat text, and 3 views); 15 are study forms.
+Differences from the spec text, all small:
+- Two fields added to the record: `group` (the picker group the old library had; `STANDARD_GROUPS` stays the view) and `part` (which part of the form the chart holds). `year` is optional (a generic form has none). `home` may carry a `mode` label (dorian, sus).
+- `tempo` holds the legacy default (`lo = hi = bpm`) with a basis saying so; the real range is set at verification. `yearBasis` says "from memory, not yet checked".
+- `listen` is null for the generic forms and study forms that have no reference recording.
+- Keys follow section 3.0: `tuneKeyTarget` is the level's open key set of the tune's mode; a minor tune is not required where that set is empty. No key is preferred as home. Test T12's "bass and guitar give {home}" is dropped (no home rule).
+- Not in B1: T6 bass range and guitar fret range (the parse and spelling half is in), T8's variant skeleton table (it checks the variant is named and the form is 12 bars), the audit file (B8), T13 and T14 (B4).
+- The library list line shows stars as the 0-8 level kept inside 1-5. A few library entries therefore show a different star count or sit in another tier tab (for example Ipanema, Tune Up and All the Things You Are move up a tier). This is a display change that needs the usual screenshots before release.
+- `tests/offerSubSpecs.test.ts` fails on the unchanged base commit too (stale generated `subSpecData.ts`); the regenerated output is identical with and without B1, so B1 leaves it alone.
+
+**B2 (2026-12-14), none completed, after a full probe of every tune.** The six partial charts stay `legacy`; each record's `checkLog` holds what was read. The source families now include `published-analysis` (a book, academic or editorial harmonic analysis) beside `recording-analysis` (the Weimar Jazz Database transcriptions of named recordings).
+- **There Will Never Be Another You** is the closest. Two Weimar recordings (Chet Baker 1954, David Liebman 1996) give all 32 bars and agree with each other and with the jazzstandards.com analysis on bars 1-16, except bar 10 (Db7 against Fm7b5 Bb7, recorded in `variants`; the sources are on the record). In bars 25-32 they agree on bars 25, 27, 31, 32 and disagree on 26 and 28-30; jazzstandards.com sides with Liebman on bars 29-30 only. Bar 28 is a core conflict, and the third source tried (a Joe Pass transcription page) answered 403. Left legacy rather than guessed.
+- **My Funny Valentine:** the Weimar solos (Getz, J.J. Johnson) are one 1957 recording and use their own bridge; jazzstandards.com's bridge is in E-flat with other chords. The A section agrees, nothing after it.
+- **Have You Met Miss Jones?:** the bridge centres (B-flat, G-flat, D, then F) agree across pianogroove, Wikipedia and jazzstandards.com's "by major thirds", but no source gives either section bar by bar.
+- **Misty, Fly Me to the Moon, Song for My Father:** only fragments in text (Wikipedia gives Song for My Father's four ostinato chords and form); full charts are images, paywalled, 403 or 404, or community sources. No recording analysis found.
+Nothing was downloaded. One PDF fetch (a thesis) saved a binary into the tool-results folder and was not opened. Pages that answered 403 (jazzguitar.be, Medium) were not retried. An owner's own fake book remains the open option for a second family.

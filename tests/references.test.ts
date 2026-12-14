@@ -3,26 +3,26 @@ import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NO_REFERENCE, REFERENCES, keyLabel, referenceOf } from '../src/content/references';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { BASS_STD } from '../src/engine/drills/bass';
 import { STD_SOLO } from '../src/engine/drills/bassNiche';
 import { JAZZ_STANDARDS } from '../src/engine/drills/guitarJazz';
 import { CORE2_STANDARDS } from '../src/engine/drills/guitarCore2';
 import { standardIdOfSpec, standardOfSpec } from '../src/engine/drills/standardRef';
 import { ListenIcons, ListenOriginal } from '../src/ui/ListenOriginal';
+import { STANDARDS, standardById } from '../src/engine/standardsLib';
 
 describe('reference recordings data', () => {
   it('every standard in standards.ts has a reference or is listed as a practice form (never both)', () => {
-    for (const s of STANDARD_CHANGES) {
+    for (const s of STANDARDS) {
       const has = !!REFERENCES[s.id];
       const none = s.id in NO_REFERENCE;
       expect(has !== none, s.id).toBe(true);
     }
-    for (const id of [...Object.keys(REFERENCES), ...Object.keys(NO_REFERENCE)]) expect(STANDARD_CHANGES.some((s) => s.id === id), id).toBe(true);
+    for (const id of [...Object.keys(REFERENCES), ...Object.keys(NO_REFERENCE)]) expect((standardById(id) !== undefined), id).toBe(true);
   });
 
   it('every standard used by a level (bass walking, piano chart drills) is in standards.ts, and the named tunes all have references', () => {
-    for (const b of BASS_STD) expect(STANDARD_CHANGES.some((s) => s.id === b.id), b.id).toBe(true);
+    for (const b of BASS_STD) expect((standardById(b.id) !== undefined), b.id).toBe(true);
     // 0.70: bass solo chorus, guitar comping and chord-scale lines on standards — all named tunes, all referenced
     for (const id of [...STD_SOLO.map((x) => x.id), ...JAZZ_STANDARDS, ...CORE2_STANDARDS, 'song-father', 'blue-bossa', 'rhythm-a']) expect(referenceOf(id), id).not.toBeNull();
     const src = readFileSync('src/engine/drills/generate.ts', 'utf8');

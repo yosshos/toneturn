@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { chordPcs, harmonyOf, insertSubs, menuFor, qualityOf, subCap, subFits, subRootName, type HarmonySpan } from '../src/engine/rotation';
 import { parseChart, CHART_TEMPLATES, IMPROV_LEVELS } from '../src/engine/charts';
-import { STANDARD_CHANGES } from '../src/engine/standards';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { genImprovStage, rotTierOf, stageForm, stageHarmony, subsAllowed } from '../src/engine/improv/stageGen';
 import { spansOfChart } from '../src/engine/ruleCards';
+import { STANDARDS, standardById, chartText } from '../src/engine/standardsLib';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -18,7 +18,7 @@ const subs = (text: string, tier: number, tonic = 0, meter = 4) => {
   return insertSubs(harmonyOf(spansOfChart(p, meter, p.bars), tonic, meter), tier, tonic, meter);
 };
 const charts = (): { id: string; text: string; meter: number }[] => [
-  ...STANDARD_CHANGES.map((s) => ({ id: s.id, text: s.text, meter: s.style === 'waltz' ? 3 : 4 })),
+  ...STANDARDS.map((s) => ({ id: s.id, text: chartText(s), meter: s.style === 'waltz' ? 3 : 4 })),
   ...CHART_TEMPLATES.map((s) => ({ id: `tpl:${s.id}`, text: s.text, meter: s.style === 'waltz' ? 3 : 4 })),
   ...IMPROV_LEVELS.map((s) => ({ id: `lvl:${s.id}`, text: s.text, meter: 4 })),
   ...STAGES.flatMap((st) => {
@@ -252,9 +252,9 @@ describe('subs in the solo choruses of standards from Level 5, never on a head (
       const st = STAGES.find((s) => s.code === code)!;
       const ids = (st.form as { ids: string[] }).ids;
       const got = ids.some((id) => {
-        const s = STANDARD_CHANGES.find((x) => x.id === id)!;
+        const s = standardById(id)!;
         const m = s.style === 'waltz' ? 3 : 4;
-        return subs(s.text, rotTierOf(st.level), 0, m).some((x) => x.sub);
+        return subs(chartText(s), rotTierOf(st.level), 0, m).some((x) => x.sub);
       });
       expect(got, code).toBe(true);
     }

@@ -773,7 +773,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 `hand-split` counts toward K and B, never toward k_req (A §6.3; `countsInKreq: false` in the JSON).
 
 **Owner rules that decided cells.**
-- Time feel (`place`) is improvisation-only until the 2027-01-08 review (VS, canonical). So `place` is ✗ on every non-improvisation material for now, against A's △L4 and T's ✓.
+- Time feel (`place`) is a general variation axis, not an improvisation feature (owner 2026-12-14, superseding VS Q4's "improvisation only until the 2027-01-08 review"). It opens from L4 by the learner's Time · pulse level on every material the matrix allows (matrix v1.2: scales, arpeggios, fingers, build, connect, comping, left hand, melody with chords △4; hands items stay ✗). Measured against the learner's own on-beat baseline (VS §10.2, one shared implementation), window ±30 ms around the target offset (approved).
 - Piece variants credit Touch or Time only (LBC, owner 2026-12-14). So no variant credits a group D sub-area.
 - Fingering is never graded (E X6).
 
@@ -803,12 +803,12 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 
 | | loud | loud-shape | accent | artic | artic-shape | balance·ax | pedal·ax | swing | click | place | slow | hand-split | licks | constraints | reg-rhy-col |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **scales** | △0 | △1 | △0 | △0 | △5 | △1 | ✗ | ◇1* | ✓ | ✗* | ✓ | ✗ | ◇ | l | ✓ |
-| **arpeggios** | △0 | △1 | △1* | △4 | △5 | △3 | △4 | ◇ | ✓ | ✗* | ✓ | △8 | ✗ | l | ✓ |
-| **fingers** | △0 | △1 | ◇0 | ◇0 | ◇5* | △1 | ✗ | ◇ | ✓ | ✗* | ✓ | ✗ | ✗ | l | ✓ |
+| **scales** | △0 | △1 | △0 | △0 | △5 | △1 | ✗ | ◇1* | ✓ | △4 | ✓ | ✗ | ◇ | l | ✓ |
+| **arpeggios** | △0 | △1 | △1* | △4 | △5 | △3 | △4 | ◇ | ✓ | △4 | ✓ | △8 | ✗ | l | ✓ |
+| **fingers** | △0 | △1 | ◇0 | ◇0 | ◇5* | △1 | ✗ | ◇ | ✓ | △4 | ✓ | ✗ | ✗ | l | ✓ |
 | **hands** | ◇ | △5* | ◇ | ◇ | ✗* | △1 | ◇4 | ◇ | ◇* | ✗ | ✓ | ✗ | ✗ | l | ✓ |
-| **build** | ◇* | ◇* | ✗* | ◇* | ✗* | ◇3 | ◇4 | ✗ | ✓ | ✗* | ✓ | △3 | ✗ | l | ◇ |
-| **connect** | ✓ | △2* | ◇ | ◇ | ✗* | △3 | △4 | ◇ | ✓ | ✗* | ✓ | △3 | △4 | l | ◇ |
+| **build** | ◇* | ◇* | ✗* | ◇* | ✗* | ◇3 | ◇4 | ✗ | ✓ | △4 | ✓ | △3 | ✗ | l | ◇ |
+| **connect** | ✓ | △2* | ◇ | ◇ | ✗* | △3 | △4 | ◇ | ✓ | △4 | ✓ | △3 | △4 | l | ◇ |
 | **dynamics** | ● | ● | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
 | **articulation** | ~ | ~ | ~ | ● | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
 | **balance** | ~ | ~ | ~ | ~ | ~ | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
@@ -816,9 +816,9 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | **pulse** | ◇ | ◇ | ✗ | ✓ | △6 | ✗ | ✗ | ✗ | ● | ● | ● | — | ✗ | ✗ | ✗ |
 | **subdivision** | ✓ | ✓ | ✗* | ✓ | ✗* | ◇* | ✗ | ● | ◇ | ✗ | △4 | — | ✗ | ✗ | ✗ |
 | **oddmeter** | ✓ | ✓ | ✗* | ✓ | ✗* | △6 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | △8 | ✗ |
-| **comping** | ✓ | △4* | ✗ | △4* | ✗ | △3 | △4 | ◇ | ✓ | ✗* | △3* | △7* | △6 | △6 | ✓ |
-| **lefthand** | ✓ | △2* | △2* | ◇ | ✗* | ◇ | △4 | ◇* | ✓ | ✗* | △3 | ✗ | — | ◇ | ✓ |
-| **melodychords** | ✓ | △2* | ✗ | △4 | ✗* | △2* | △4 | ◇ | ✓ | ✗* | ✓ | ✗ | ◇ | l | ✓ |
+| **comping** | ✓ | △4* | ✗ | △4* | ✗ | △3 | △4 | ◇ | ✓ | △4 | △3* | △7* | △6 | △6 | ✓ |
+| **lefthand** | ✓ | △2* | △2* | ◇ | ✗* | ◇ | △4 | ◇* | ✓ | △4 | △3 | ✗ | — | ◇ | ✓ |
+| **melodychords** | ✓ | △2* | ✗ | △4 | ✗* | △2* | △4 | ◇ | ✓ | △4 | ✓ | ✗ | ◇ | l | ✓ |
 | **lines** | △2 | △3 | △4 | ✗ | ✗ | ✗* | ✗ | ✓ | △3* | △4 | ✗* | ✗ | △2 | ● | ◇ |
 | **vocabulary** | ✓ | ◇ | ◇* | ◇ | ✗ | ✗ | ✗ | ◇ | ✓ | ✗ | ✗* | ✗ | ● | △2 | ◇ |
 | **melodic** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | b4 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -826,7 +826,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | **transpose** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | b5 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | **sing** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | b4 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | **reading** | b4 | b4 | b4 | b3* | ✗ | b8+ | b6 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| **pieces** | v | v1 | v0 | v | ✗ | v1 | v4 | v1* | v | ✗ | v | ✗ | ✗ | ✗ | ✗ |
+| **pieces** | v | v1 | v0 | v | ✗ | v1 | v4 | v1* | v | v4* | v | ✗ | ✗ | ✗ | ✗ |
 | **memory** | b4 | b4 | b4 | b4 | ✗ | b6 | b4 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
 
 ### 18.4 Sub-areas × sub-areas
@@ -861,7 +861,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 
 ### 18.5 Cross-section conflicts
 
-93 pairs where the sections (or a section and VAR / the owner's rules) disagree: **60 substantive** (the reconciled value differs from one source) and 33 wording only (the same credit rule said two ways, or one level of precision). The stricter value is taken [I] unless an owner rule decides. Each is marked `*` in the grids.
+94 pairs where the sections (or a section and VAR / the owner's rules) disagree: **61 substantive** (the reconciled value differs from one source) and 33 wording only (the same credit rule said two ways, or one level of precision). The stricter value is taken [I] unless an owner rule decides. Each is marked `*` in the grids.
 
 | # | Pair | Sources say | Reconciled | Kind |
 |---|---|---|---|---|
@@ -873,11 +873,11 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 6 | swing × slow | T§4.2: graded >= ♩60 (LBC §6.3); VAR§2.8: never under ♩90 | >= ♩60 (owner decision, LBC Q4; was: the stricter VAR floor holds until the owner decides) | substantive |
 | 7 | slow × licks | T§4.4: ✗ v1; D§D6.2: vocabulary × slow ✓ from L3 | ✗ v1 | substantive |
 | 8 | slow × constraints | T§4.5: ✗ v1; D§D6.2: lines × slow ✓ ballad stages 6f / 8c; S(L) as practice | ✗ v1 (the ballad stages keep their own stage tempo; that is not the slow axis) | substantive |
-| 9 | scales × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 10 | arpeggios × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 11 | fingers × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 12 | build × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 13 | connect × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
+| 9 | scales × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 10 | arpeggios × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 11 | fingers × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 12 | build × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 13 | connect × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 14 | scales × swing | A§8.2: ♩90–260; T§4.4: ♩60–260 (LBC §6.3 [I]) | ♩60–260 (owner, LBC Q4) | substantive |
 | 15 | arpeggios × accent | A§8.1: ✓ as scales (L0); B§B5.3: ✓ L1 | △L1 | substantive |
 | 16 | fingers × artic-shape | A§8.1: △L5; B§B5.3: ✗ five-finger; Hanon △L5 | Hanon only, L5 | substantive |
@@ -898,18 +898,18 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 31 | oddmeter × artic-shape | B§B5.2: ✗ [I]; T§4.3: △T6 | ✗ | substantive |
 | 32 | comping × loud-shape | D§D6.2: ✓ >= 6 attacks; B§B5.3: △L4 [I] | △L4 | substantive |
 | 33 | comping × artic | D§D6.2: △L4; B§B5.3: ✓ [I] | △L4 | substantive |
-| 34 | comping × place | D§D6.2: ✗ v1; T§4.4: ✓ (the pocket) | ✗ (owner: improvisation only) | substantive |
+| 34 | comping × place | D§D6.2: ✗ v1; T§4.4: ✓ (the pocket) | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 35 | comping × slow | D§D6.2: △L3; T§4.4: ✓ ballad comping | △L3 | wording |
 | 36 | comping × hand-split | A§8.3: △L3 on comping chord items; D§D6.2: △L7 two-hand voicings | △L7 | substantive |
 | 37 | lefthand × loud-shape | D§D6.2: ✓; B§B5.3: ✓ L2 | △L2 | wording |
 | 38 | lefthand × accent | D§D6.2: beat-1 L0, every-2 L1, group-first L2; B§B5.3: △L2 metric values [I] | △L2 | substantive |
 | 39 | lefthand × artic-shape | D§D6.2: △L5 broken >= 16 notes; B§B5.3: ✗ [I] | ✗ | substantive |
 | 40 | lefthand × swing | D§D6.2: boogie 8ths only; T§4.4: ✓ stride / walking 8ths | boogie 8ths only | substantive |
-| 41 | lefthand × place | D§D6.2: ✗ v1; T§4.4: ✓ | ✗ (owner) | substantive |
+| 41 | lefthand × place | D§D6.2: ✗ v1; T§4.4: ✓ | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 42 | melodychords × loud-shape | D§D6.2: ✓; arch △L4; B§B5.3: ✓ L2 | △L2; arch L4 | wording |
 | 43 | melodychords × artic-shape | D§D6.2: △L5 melody line; B§B5.3: ✗ [I] | ✗ | substantive |
 | 44 | melodychords × balance·ax | D§D6.2: rh-over L1, lh-over L3; B§B5.3: rh-over L2 | rh-over L2, lh-over L3 | substantive |
-| 45 | melodychords × place | D§D6.2: ✗ v1; T§4.4: △ melody notes only [I] | ✗ (owner) | substantive |
+| 45 | melodychords × place | D§D6.2: ✗ v1; T§4.4: △ melody notes only [I] | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 46 | lines × balance·ax | B§B5.3: ✗; D§D6.2: △ rh-over comp-and-solo [I] | ✗ | substantive |
 | 47 | lines × click | D§D6.2: ✓ from L3; T§4.4: ✓ | △L3 | wording |
 | 48 | lines × slow | D§D6.2: ✓ ballad stages; S(L) as practice; T§4.4: ✗ v1 | ✗ v1 | substantive |
@@ -958,6 +958,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 91 | lefthand × pieces | D§D6.2: ✓ PD pieces carry the LH; V-LH variant; E§9.3: ✗ X7 (link only); LBC line 18 (owner): variants credit Touch or Time only | link, no credit; V-LH not offered | substantive |
 | 92 | melodychords × pieces | D§D6.2: ✓ PD heads via piece coach; E§9.3: ✗ X7 | link; Repertoire credit only | substantive |
 | 93 | lines × pieces | D§D6.2: △L5 a standard's solo chorus; E§9.3: ✗ X7 | ✗ | substantive |
+| 94 | pieces × place | E§9.2, T§4.4: ✗ X10 / X11; owner 2026-12-14: ahead / behind the beat on pieces in a feel | △L4, a piece variant only (V-behind), on a piece played in a feel; credits Time · pulse (matrix v1.3) | substantive |
 
 ### 18.6 Conditions per cell (◇, △, m, b, v, ⊕, l, p and ✗ reasons)
 
@@ -1000,7 +1001,7 @@ One line per row; the JSON carries the same text in `only` / `why`, plus `rule` 
 - **transpose** — **loud** ✗: X1: no expression axis on a by-ear item · **loud-shape** ✗: X1: no expression axis on a by-ear item · **accent** ✗: X1: no expression axis on a by-ear item · **artic** ✗: X1: no expression axis on a by-ear item · **artic-shape** ✗: X1: no expression axis on a by-ear item · **balance·ax** ✗: X1: no expression axis on a by-ear item · **pedal·ax** ✗: X1: no expression axis on a by-ear item · **swing** b5: melodic L4 material · **click** ✗: X8: the full click is required (timing cue always) · **place** ✗: X10 · **slow** ✗: X9: the slow record is Time-only · **hand-split** ✗: k-ear: any voicing answers · **licks** ✗: X7 · **constraints** ✗: X7 · **reg-rhy-col** ✗: by-ear items are never varied · **pulse** b: built into the item (stages b, c on the click); credits transpose only, never Pulse · **subdivision** b: the rhythm row; credits transpose only · **oddmeter** ✗: X5 · **sing** △1: sing, then transpose · **reading** ✗: X4 · **pieces** ✗: a transposed piece is a breadth mark only (REP §2.8) · **memory** ✗: X4
 - **sing** — **loud** ✗: X2: a voice has no keyboard touch · **loud-shape** ✗: X2: a voice has no keyboard touch · **accent** ✗: X2: a voice has no keyboard touch · **artic** ✗: X2: a voice has no keyboard touch · **artic-shape** ✗: X2: a voice has no keyboard touch · **balance·ax** ✗: X2: a voice has no keyboard touch · **pedal·ax** ✗: X2: a voice has no keyboard touch · **swing** b4: jazz lines · **click** ✗: X8: the full click is required (timing cue always) · **place** ✗: X10 · **slow** ✗: X9: the slow record is Time-only · **hand-split** ✗: k-ear: any voicing answers · **licks** ✗: X7 · **constraints** ✗: X7 · **reg-rhy-col** ✗: by-ear items are never varied · **pulse** b: built into the item (stages b, c on the click); credits sing only, never Pulse · **subdivision** b: the rhythm row; credits sing only · **oddmeter** ✗: X5 · **reading** ✗: sight-singing is Ear / voice reading · **pieces** ✗: X4 · **memory** ✗: X4
 - **reading** — **loud** b4: written marks only, built into the item's grade; reading is never varied (VAR §7); shown L0–3 · **loud-shape** b4: hairpins; shown L1–3 · **accent** b4: shown L1–3 · **artic** b3: staccato and slurs; shown L0–2 (E Q1 default) · **artic-shape** ✗: X5: no standard printed mark · **balance·ax** b8+: RH / LH dynamics beyond L8 (Trinity G8) · **pedal·ax** b6: pedal device; never with staccato in the same span (X3) · **swing** ✗: X5: board passages are straight · **click** ✗: X8 · **place** ✗: X10 · **slow** ✗: X9; stage a is untimed instead · **licks** ✗: X4 · **constraints** ✗: X7 · **pulse** b: timing is in Reading's own clean rule · **subdivision** b2: ties L2, 16ths L3, syncopation L5, triplets L6 · **oddmeter** b6: 5/8 9/8 5/4; 7/x L7 · **pieces** ⊕: read it first: a stat, first contact · **memory** ✗: opposite channels
-- **pieces** — **loud** v: written levels judged from L4; variants on a learned piece credit Touch · **loud-shape** v1: V-cresc4, V-echo (L1 / L2 by value); V-arch L4 · **accent** v0: V-acc; V-sfz L4 · **artic** v: V-stac, V-leg; V-split L4; never in held-pedal bars or with V-ped (X3) · **artic-shape** ✗: X11: not in the variant catalogue; the composer's articulation is the piece · **balance·ax** v1: V-bal: rh-over L1, lh-over L3 · **pedal·ax** v4: V-ped, V-dry L4; V-half L7 (continuous pedal) · **swing** v1: V-swing / V-straight on swing tunes only, >= ♩90 (matrix floor) · **click** v: V-click (24), thinnable steady 4/4 only · **place** ✗: X10 / X11 · **slow** v: V-slow; credits Pulse; not on tempo maps, fermatas or rubato-only pieces · **hand-split** ✗: never alters a performance (VAR §7 rule 1) · **licks** ✗: X7 · **constraints** ✗: X7 · **reg-rhy-col** ✗: X11 · **pulse** v: V-click, V-slow on a learned piece credit Pulse · **subdivision** v: V-swing / V-straight on swing tunes · **oddmeter** ✗: X11: a written meter is the piece; Repertoire credits a piece in an odd meter · **memory** ⊕: memory is a run mode of a learned piece
+- **pieces** — **loud** v: written levels judged from L4; variants on a learned piece credit Touch · **loud-shape** v1: V-cresc4, V-echo (L1 / L2 by value); V-arch L4 · **accent** v0: V-acc; V-sfz L4 · **artic** v: V-stac, V-leg; V-split L4; never in held-pedal bars or with V-ped (X3) · **artic-shape** ✗: X11: not in the variant catalogue; the composer's articulation is the piece · **balance·ax** v1: V-bal: rh-over L1, lh-over L3 · **pedal·ax** v4: V-ped, V-dry L4; V-half L7 (continuous pedal) · **swing** v1: V-swing / V-straight on swing tunes only, >= ♩90 (matrix floor) · **click** v: V-click (24), thinnable steady 4/4 only · **place** v4: V-behind: ahead / behind the beat on a learned piece played in a feel (swing, straight-8 pop or jazz; strict timing, never classical rubato); target 40 ms behind, ±30 ms; credits Time · pulse (owner 2026-12-14) · **slow** v: V-slow; credits Pulse; not on tempo maps, fermatas or rubato-only pieces · **hand-split** ✗: never alters a performance (VAR §7 rule 1) · **licks** ✗: X7 · **constraints** ✗: X7 · **reg-rhy-col** ✗: X11 · **pulse** v: V-click, V-slow on a learned piece credit Pulse · **subdivision** v: V-swing / V-straight on swing tunes · **oddmeter** ✗: X11: a written meter is the piece; Repertoire credits a piece in an odd meter · **memory** ⊕: memory is a run mode of a learned piece
 - **memory** — **loud** b4: as written; part of the run's clean rule · **loud-shape** b4: as written; part of the run's clean rule · **accent** b4: as written; part of the run's clean rule · **artic** b4: as written; part of the run's clean rule · **artic-shape** ✗: X12 · **balance·ax** b6: voicing where tagged · **pedal·ax** b4: written pedal; device · **swing** ✗: X12: a memory run is the piece as written · **click** ✗: X12: a memory run is the piece as written · **place** ✗: X12: a memory run is the piece as written · **slow** ✗: X12: a memory run is the piece as written · **hand-split** ✗: X12: a memory run is the piece as written · **licks** ✗: X12: a memory run is the piece as written · **constraints** ✗: X12: a memory run is the piece as written · **reg-rhy-col** ✗: X12: a memory run is the piece as written · **pulse** b: the run's own timing; credits Repertoire · memory · **subdivision** b: the run's own timing; credits Repertoire · memory · **oddmeter** b: the run's own timing; credits Repertoire · memory
 
 ### 18.7 The matrix against the code (redesign-v2 at 0a29598f0)

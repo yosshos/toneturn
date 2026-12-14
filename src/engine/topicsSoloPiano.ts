@@ -1,6 +1,6 @@
 // Solo jazz piano by ear (docs/research/SISKIND-SOLO-PIANO.md C1, C2, C3 "Ear counterparts"): the ear twins of the
 // k-lh, k-tex and k-comp drills. Every stimulus is built by src/engine/soloPiano.ts, the same music the drills play; the
-// melodies are the app's original heads only (src/content/heads.ts). Jazz & improv course (pack 'jazz').
+// melodies are the folk and PD tunes of src/content/heads.ts only (a standard is a chord chart: no melody). Jazz & improv course (pack 'jazz').
 //   lh-tex-ear       1 shell or 10th?  2 name the left hand (stride / shell stride / walking 10ths / bass in 2 /
 //                    shuttle)  3 where's the anticipation? (which bar's bass comes early)
 //   solo-tex-ear     name the texture: 1 melody + bass / shell stride / stride  2 RH shuttle / drape / closed position

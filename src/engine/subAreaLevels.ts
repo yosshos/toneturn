@@ -46,12 +46,12 @@ const GAP = 'content gap, PIANO-SUBAREAS §5';
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'hands@1': GAP,
   'dynamics@8': GAP,
-  'balance@1': GAP,
   'balance@2': GAP,
   'balance@5': GAP,
   'balance@6': GAP,
   'balance@7': GAP,
   'balance@8': GAP,
+  'articulation@1': 'SPEC-LEVELS-BY-COMBINATION R2: control-2 (portato) re-tiered to L5; the L1 one-octave legato / staccato step is new content (piano-depth B §A1)',
   'articulation@2': GAP,
   'articulation@3': GAP,
   'pedal@5': `${CALIB}: k-pedal-3 (half pedal) → L7`,

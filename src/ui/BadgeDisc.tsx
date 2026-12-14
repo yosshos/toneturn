@@ -44,8 +44,20 @@ const GLYPH: Record<BadgeFamily, string> = {
   K: 'M24 9 L37 14 V23 C 37 31, 31 36, 24 39 C 17 36, 11 31, 11 23 V14 Z M24 15 L26 21 H32 L27 24.5 L29 30.5 L24 27 L19 30.5 L21 24.5 L16 21 H22 Z',
 };
 
+/** SPEC-BADGES v14: the badges whose family glyph would repeat a sibling's get their own glyph, same grid and style —
+ *  Combinations (three notes held together), Rule Plus (the rule and a plus), Expression Range (a hairpin), New
+ *  Expression (a fermata). Any other badge shows its family's glyph. */
+const BADGE_GLYPH: Record<string, string> = {
+  D09: 'M24 9.5 A6.5 6.5 0 1 1 24 22.5 A6.5 6.5 0 1 1 24 9.5 Z M16.5 24 A6.5 6.5 0 1 1 16.5 37 A6.5 6.5 0 1 1 16.5 24 Z M31.5 24 A6.5 6.5 0 1 1 31.5 37 A6.5 6.5 0 1 1 31.5 24 Z',
+  D10: 'M10 12 H38 V17.5 H10 Z M21.25 22 H26.75 V27.25 H32 V32.75 H26.75 V38 H21.25 V32.75 H16 V27.25 H21.25 Z',
+  D11: 'M10 22.5 L38 12 V15.6 L17 24 L38 32.4 V36 L10 25.5 Z',
+  F22: 'M8 31 A16 16 0 0 1 40 31 H35.5 A11.5 11.5 0 0 0 12.5 31 Z M24 24 A3.5 3.5 0 1 1 24 31 A3.5 3.5 0 1 1 24 24 Z',
+};
+
 export interface BadgeDiscProps {
   family: BadgeFamily;
+  /** The badge's id: a badge with its own glyph (BADGE_GLYPH) shows it instead of the family's. */
+  badge?: string;
   size?: number;
   /** Tiers earned (0 for none). */
   tier?: number;
@@ -74,7 +86,7 @@ export function TierPips({ tier = 0, of = 1, size = 8 }: { tier?: number; of?: n
   );
 }
 
-export function BadgeDisc({ family, size = 64, tier = 1, of = 1, course, outline = false, label, className, noPips }: BadgeDiscProps) {
+export function BadgeDisc({ family, badge, size = 64, tier = 1, of = 1, course, outline = false, label, className, noPips }: BadgeDiscProps) {
   const hue = FAMILY_HUE[family];
   const back = outline ? 'var(--line-strong)' : mix(hue, INK, 0.35);
   const mid = outline ? 'var(--line-strong)' : mix(hue, INK, 0.15);
@@ -93,7 +105,7 @@ export function BadgeDisc({ family, size = 64, tier = 1, of = 1, course, outline
         <g className="bdg-sheet s1">
           <rect x="7" y="7" width="34" height="34" rx="11" fill={front} stroke={outline ? 'var(--line-strong)' : 'none'} strokeWidth={outline ? 1.4 : 0} />
           <g transform="translate(24 24) scale(0.62) translate(-24 -24)">
-            <path d={GLYPH[family]} fill={ink} fillRule="evenodd" />
+            <path d={(badge && BADGE_GLYPH[badge]) || GLYPH[family]} fill={ink} fillRule="evenodd" />
           </g>
           {tab && !outline && <rect x="33" y="5" width="9" height="6" rx="2.4" fill={tab} />}
         </g>

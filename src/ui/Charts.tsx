@@ -5,7 +5,6 @@ import { Icon } from './icons';
 import type { NoteEvent } from '../engine/lesson';
 import { debrief } from '../engine/improvCoach';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { STANDARD_CHANGES, STANDARD_GROUPS, type StandardGroup } from '../engine/standards';
 import { RHYTHMS, RHYTHM_NAME, STRIDES, VOICINGS, VOICING_NAME, chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from '../engine/drills/chartDrills';
 import { IMPROV_LEVELS } from '../engine/charts';
 import { CHART_STYLES, CHART_TEMPLATES, STYLE_NAME, chartBacking, chordAtBeat, parseChart, sliceChart, transposeChart, type ChartStyle } from '../engine/charts';
@@ -75,6 +74,7 @@ export interface MyChart {
 /** The pitch class of a chart's first chord root (null when it has none). */
 import { firstRootPc } from './chartRoot';
 import { ReportButton } from './ReportProblem';
+import { STANDARDS, STANDARD_GROUPS, standardById, type StandardGroup, chartText } from '../engine/standardsLib';
 export { firstRootPc };
 
 const RX = {
@@ -194,15 +194,15 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
       </section>
       <section className="set-card" data-standards="1">
         <h2>{lang === 'he' ? 'מהלכים של סטנדרטים' : 'Standards’ changes'}</h2>
-        <p className="field-hint">{lang === 'he' ? `${STANDARD_CHANGES.length} מהלכים מוכנים, רובם בצורה המלאה. כל סטנדרט אחר נכנס דרך ייבוא דף אקורדים (למשל רשימות של iReal Pro).` : `${STANDARD_CHANGES.length} ready changes, most as the whole form. Any other standard comes in through Import a lead sheet (for example an iReal Pro playlist).`}</p>
+        <p className="field-hint">{lang === 'he' ? `${STANDARDS.length} מהלכים מוכנים, רובם בצורה המלאה. כל סטנדרט אחר נכנס דרך ייבוא דף אקורדים (למשל רשימות של iReal Pro).` : `${STANDARDS.length} ready changes, most as the whole form. Any other standard comes in through Import a lead sheet (for example an iReal Pro playlist).`}</p>
         {(Object.keys(STANDARD_GROUPS) as StandardGroup[]).map((g) => (
         <details key={g} className="std-group" open={g === 'blues' || g === 'swing'}>
-        <summary>{STANDARD_GROUPS[g][lang]} <small dir="ltr">({STANDARD_CHANGES.filter((x) => x.group === g).length})</small></summary>
+        <summary>{STANDARD_GROUPS[g][lang]} <small dir="ltr">({STANDARDS.filter((x) => x.group === g).length})</small></summary>
         <ul className="ch-list">
-          {STANDARD_CHANGES.filter((x) => x.group === g).map((t) => (
+          {STANDARDS.filter((x) => x.group === g).map((t) => (
             <li key={t.id} className="ch-std">
-              <button className="ch-row" onClick={() => setOpen({ id: newId(), title: `${t.name} — ${t.part[lang]}`, text: t.text, style: t.style, bpm: t.bpm, std: t.id })} data-standard={t.id}>
-                <b dir="ltr">{t.name}</b>
+              <button className="ch-row" onClick={() => setOpen({ id: newId(), title: `${t.title.en} — ${t.part[lang]}`, text: chartText(t), style: t.style, bpm: t.bpm, std: t.id })} data-standard={t.id}>
+                <b dir="ltr">{t.title.en}</b>
                 <small>
                   {t.part[lang]} · {'★'.repeat(t.level)}
                 </small>
@@ -574,7 +574,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const cur = beat >= 0 ? chordAtBeat(parsed, meter, beat) : null;
   // Reference recordings: the practice key follows the chart's transposition (its first root against the standard's).
   const stdRef = referenceOf(chart.std);
-  const stdText = chart.std ? STANDARD_CHANGES.find((x) => x.id === chart.std)?.text : undefined;
+  const stdEntry = chart.std ? standardById(chart.std) : undefined;
+  const stdText = stdEntry ? chartText(stdEntry) : undefined;
   const r0 = stdText ? firstRootPc(stdText) : null;
   const r1 = firstRootPc(text);
   const practiceKey = stdRef ? { ...stdRef.appKey, pc: r0 !== null && r1 !== null ? (((stdRef.appKey.pc + r1 - r0) % 12) + 12) % 12 : stdRef.appKey.pc } : undefined;

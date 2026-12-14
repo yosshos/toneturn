@@ -30,7 +30,7 @@ const metals = /Bronze|Silver|Gold|Diamond|Platinum|Master|ארד|כסף|זהב|
 /** B2: the rendered text with every [data-name] subtree removed. */
 const visible = (html: string) =>
   html
-    .replace(/<span data-name="">[^<]*<\/span>/g, '')
+    .replace(/<(span|bdi) data-name="">[^<]*<\/\1>/g, '')
     .replace(/aria-label="[^"]*"/g, '')
     .replace(/<[^>]+>/g, ' ');
 

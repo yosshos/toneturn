@@ -16,6 +16,9 @@ import type { PedalEvent } from './pedal';
 import { dynBand, fit, velSpan } from './touch';
 import { AXIS_INFO, SWING_RATIO, exprMark, exprName, type ExprAxis, type ExprCombo, type ExprValue } from './expr';
 import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
+import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
+import { LRI, PDI } from './isoLatin';
+import { countNoun } from '../plural';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
 export const AXIS_THRESH = {
@@ -77,6 +80,7 @@ interface Ctx {
   pedal?: PedalEvent[];
   swing?: { ratio: number; sd: number } | null;
   drift?: { from: number; to: number } | null;
+  bpm?: number;
 }
 type Hand = 'R' | 'L';
 const handsOf = (d: Drill): Hand[] => (['R', 'L'] as Hand[]).filter((h) => d.notes.some((n) => n.hand === h));
@@ -203,7 +207,7 @@ function gradeShape(v: ExprValue, c: Ctx): AxisVerdict {
   if (worst.ok) ln = { en: `${cap(name.en)}: met (${verb.en} ${rise}, aim ${needR} or more).`, he: `${name.he}: הושג (${verb.he}${rise}, היעד ${needR} לפחות).` };
   else if (!worst.startOk) ln = { en: `${cap(name.en)}: started at ${worst.start}, aim a ${from} start.`, he: `${name.he}: התחיל ב־${worst.start}, היעד התחלה ב־${from}.` };
   // nothing rose: name the level it stayed at (a measured value, never a bare zero)
-  else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near velocity ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
+  else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
   else if (worst.r2 < AXIS_THRESH.shapeR2) ln = { en: `${cap(name.en)} uneven: steadiness ${worst.r2.toFixed(2)}, aim ${AXIS_THRESH.shapeR2.toFixed(2)} or more.`, he: `${name.he} לא אחיד: יציבות ${worst.r2.toFixed(2)}, היעד ${AXIS_THRESH.shapeR2.toFixed(2)} לפחות.` };
   else ln = { en: `${cap(name.en)}: ${verb.en} ${rise}, aim ${needR} or more.`, he: `${name.he}: ${verb.he}${rise}, היעד ${needR} לפחות.` };
   return { ...base, ok: worst.ok, n: 1, m: rise, sev: worst.sev, line: ln };
@@ -282,7 +286,7 @@ function gradeBalance(v: ExprValue, c: Ctx): AxisVerdict {
   const ok = share >= AXIS_THRESH.balanceShare;
   const m = Math.round(med(gaps));
   const hand: T2 = loud === 'R' ? { en: 'Right hand', he: 'יד ימין' } : { en: 'Left hand', he: 'יד שמאל' };
-  return { ...base, ok, n: 1, m, sev: ok ? 0 : (AXIS_THRESH.balanceShare - share) / AXIS_THRESH.balanceShare, line: ok ? { en: `${hand.en} louder: met (${m} louder).`, he: `${hand.he} חזקה יותר: הושג (חזקה ב־${m}).` } : { en: `${hand.en} louder in ${okN} of ${full.length} bars, aim ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.`, he: `${hand.he} חזקה יותר ב־${okN} מתוך ${full.length} תיבות, היעד ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.` } };
+  return { ...base, ok, n: 1, m, sev: ok ? 0 : (AXIS_THRESH.balanceShare - share) / AXIS_THRESH.balanceShare, line: ok ? { en: `${hand.en} louder: met (${m} louder).`, he: `${hand.he} חזקה יותר: הושג (חזקה ב־${m}).` } : { en: `${hand.en} louder in ${okN} of ${countNoun(full.length, 'bars', 'en')}, aim ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.`, he: `${hand.he} חזקה יותר ב־${okN} מתוך ${countNoun(full.length, 'תיבות', 'he')}, היעד ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.` } };
 }
 
 /** Length ratios r of a hand's notes (off − on) ÷ (next on − on), CC64 up only (VAR §2.4). */
@@ -358,6 +362,34 @@ function gradeClick(v: ExprValue, c: Ctx): AxisVerdict {
   return { ...base, ok, n: 1, m: Math.round(rel * 1000) / 10, sev: ok ? 0 : (Math.abs(rel) - AXIS_THRESH.drift) / AXIS_THRESH.drift + 0.01, line };
 }
 
+/**
+ * Time feel (`place`): the take's on-beat placement against the session's baseline (drill.goal.placeBase), through the one
+ * shared measure (placement.ts). A device or Bluetooth delay the calibration missed sits in both and cancels. Kept within
+ * ±30 ms of the target (owner 2026-12-14). No baseline or too few beat notes: not measured, never a zero.
+ */
+function gradePlace(v: ExprValue, c: Ctx): AxisVerdict {
+  const base = { axis: v.axis, value: v.value } as const;
+  const b = c.drill.goal.placeBase;
+  if (b === undefined || !c.bpm) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
+  const t = placeMeasure(placeRaws(c.per, c.bpm), c.bpm, b);
+  if (!t.scored) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
+  const target = PLACE_TARGET_MS[v.value] ?? 0;
+  const ok = placeKept(t, v.value);
+  const a = placeAim(v.value);
+  const aim: T2 = a.centre ? { en: `aim ±${a.hi}`, he: `היעד ${LRI}±${a.hi}${PDI}` } : v.value === 'behind' ? { en: `aim ${a.lo}–${a.hi} behind`, he: `היעד ${LRI}${a.lo}–${a.hi}${PDI} אחרי` } : { en: `aim ${a.lo}–${a.hi} ahead`, he: `היעד ${LRI}${a.lo}–${a.hi}${PDI} לפני` };
+  const d = Math.round(Math.abs(t.delta));
+  const ms = (x: number) => `${LRI}${x} ms${PDI}`;
+  const line: T2 = !t.steady
+    ? { en: `Spread ±${Math.round(t.sd)} ms (steady is ±${TF.SD}); ${aim.en}.`, he: `פיזור ${LRI}±${Math.round(t.sd)} ms${PDI} (יציב זה ${LRI}±${TF.SD}${PDI}); ${aim.he}.` }
+    : d < 1
+      ? { en: `Right on your beat; ${aim.en}.`, he: `בדיוק על הפעמה שלכם; ${aim.he}.` }
+      : t.delta > 0
+        ? { en: `Behind by ${d} ms; ${aim.en}.`, he: `מאחורי הפעמה ב־${ms(d)}; ${aim.he}.` }
+        : { en: `Ahead by ${d} ms; ${aim.en}.`, he: `לפני הפעמה ב־${ms(d)}; ${aim.he}.` };
+  const miss = Math.abs(t.delta - target) - PLACE_WINDOW_MS;
+  return { ...base, ok, n: 1, m: t.delta, sev: ok ? 0 : Math.max(0.01, (t.steady ? miss : t.sd - TF.SD) / PLACE_WINDOW_MS), line };
+}
+
 const NOT_ENOUGH: T2 = { en: 'Not enough notes to measure this.', he: 'אין מספיק צלילים כדי למדוד את זה.' };
 export const NOT_MIC: T2 = { en: 'Not measured with the microphone.', he: 'לא נמדד במיקרופון.' };
 
@@ -366,9 +398,9 @@ export const NOT_MIC: T2 = { en: 'Not measured with the microphone.', he: 'לא 
  * microphone cannot hear is not measured (n = 0, "Not measured with the microphone"); every velocity / length axis is
  * also not measured on the mic in v1 (the frame-based measures stay the written-marks path).
  */
-export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, o: { mic?: boolean; pedal?: PedalEvent[]; swing?: { ratio: number; sd: number } | null; drift?: { from: number; to: number } | null } = {}): AxisVerdict[] {
+export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, o: { bpm?: number; mic?: boolean; pedal?: PedalEvent[]; swing?: { ratio: number; sd: number } | null; drift?: { from: number; to: number } | null } = {}): AxisVerdict[] {
   const combo = drill.goal.expr ?? [];
-  const c: Ctx = { drill, per, cal, span: velSpan(cal), pedal: o.pedal, swing: o.swing ?? null, drift: o.drift ?? null };
+  const c: Ctx = { drill, per, cal, span: velSpan(cal), pedal: o.pedal, swing: o.swing ?? null, drift: o.drift ?? null, ...(o.bpm ? { bpm: o.bpm } : {}) };
   return combo.map((v) => {
     const timeAxis = v.axis === 'swing' || v.axis === 'click' || v.axis === 'slow';
     if (o.mic && !timeAxis) return { axis: v.axis, value: v.value, ...(v.from ? { from: v.from } : {}), ok: false, n: 0 as const, sev: 0, line: NOT_MIC };
@@ -387,6 +419,8 @@ export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration
         return gradeSwing(v, c);
       case 'click':
         return gradeClick(v, c);
+      case 'place':
+        return gradePlace(v, c);
       default:
         return { axis: v.axis, value: v.value, ok: false, n: 0 as const, sev: 0, line: NOT_ENOUGH };
     }
@@ -402,6 +436,11 @@ export function lineAim(l: T2): { got: T2; aim?: T2 } {
   return e && h ? { got: { en: e[1], he: h[1] }, aim: { en: e[2], he: h[2] } } : { got: l };
 }
 export const axesMet = (vs: readonly AxisVerdict[]): boolean => vs.every((v) => v.n === 0 || v.ok);
+/** The axes `gradeAxes` measures (the rest are read elsewhere or not yet: they never block a take). */
+export const GRADED_AXES: ReadonlySet<AxisVerdict['axis']> = new Set<AxisVerdict['axis']>(['loud', 'loud-shape', 'accent', 'balance', 'artic', 'swing', 'click', 'place']);
+/** SPEC-VARIATIONS §5.1 A-VAR-B-2 (SPEC-BADGES §12.1): a take is fully measured when every graded axis of its combination
+ *  was measured (n = 1). A mic take that leaves a Touch axis unmeasured writes the per-axis credit and no set-once date. */
+export const fullyMeasured = (vs: readonly AxisVerdict[] | undefined): boolean => (vs ?? []).every((v) => v.n === 1 || !GRADED_AXES.has(v.axis));
 
 /**
  * §6A.3: the feedback lines — one per missed, measured axis, worst first (severity; ties by the larger load cost), at

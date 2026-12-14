@@ -46,6 +46,14 @@ export const stageBars = (level: number, stage: Stage): number => {
 };
 /** §5 / Q12 target tempos (stage c, ♩). */
 export const LEVEL_TARGET = [72, 76, 80, 84, 88, 92, 96, 100, 104];
+/**
+ * SPEC-LEVELS-BY-COMBINATION R5 (v1.1, owner-approved): the written marks a reading take is graded on, by its level — none
+ * to Level 2 (drawn only); articulation (staccato, slurs) from Level 3; dynamics, hairpins and accents too from Level 4,
+ * on a calibrated velocity map only. The pedal mark (Level 6) waits for a device pedal flag; tenuto is never measured.
+ */
+export const READ_ARTIC_FROM = 3;
+export const READ_DYN_FROM = 4;
+export const readMarksGoal = (level: number): false | 'artic' | 'calibrated' => (level >= READ_DYN_FROM ? 'calibrated' : level >= READ_ARTIC_FROM ? 'artic' : false);
 
 const DYN_OF_LEVEL = (level: number): Dyn[] => (['pp', 'p', 'mp', 'mf', 'f', 'ff'] as Dyn[]).filter((d) => markAllowed(d, level));
 
