@@ -723,6 +723,15 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-round { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
 .bk-round h3 { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; }
 .bk-round-s { font-size: 12.5px; color: var(--ink-dim); margin: 0 0 8px; }
+/* owner Q6 2026-12-14: in the session frame the round folds to one line (the title and today's count); a tap opens it */
+.bk-round.fold { padding: 0; }
+.bk-round.fold h3 { margin: 0; }
+.bk-round-tg { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 6px 12px; background: none; border: 0; font: inherit; color: inherit; text-align: start; cursor: pointer; box-sizing: border-box; }
+.bk-round-t { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
+.bk-round-t small { font-size: 12.5px; font-weight: 400; color: var(--ink-dim); }
+.bk-round-chv { flex: none; display: inline-flex; color: var(--ink-dim); }
+.bk-round.fold.open { padding-bottom: 10px; }
+.bk-round.fold.open > :not(h3) { margin-inline: 12px; }
 .bk-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 .bk-chip { font-size: 11.5px; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
 .bk-chip.done { background: var(--c2-acc); color: var(--c2-acc-ink); }
@@ -738,6 +747,11 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-credit { margin: 8px 0 0; font-size: 13px; color: var(--ink); }
 /* the dynamics lens on the key ENTRY: one compact row under the key round (owner review 2026-12-13) */
 .chips.bk-lens { flex-wrap: wrap; gap: 4px; margin: 0; justify-content: flex-start; }
+/* owner Q6 2026-12-14 (one screen at 390 × 844): in the session frame the lens is one row of chips that slides sideways
+   when it is wider than the screen, faded at its far edge (the mockup's chip row) */
+.sf-extra .chips.bk-lens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to var(--fade, right), #000 88%, transparent); mask-image: linear-gradient(to var(--fade, right), #000 88%, transparent); }
+.sf[dir='rtl'] .sf-extra .chips.bk-lens { --fade: left; }
+.sf-extra .chips.bk-lens .chip { flex: none; }
 .chips.bk-lens .chip { min-height: 30px; padding: 3px 10px; font-size: 13px; }
 .kp-bar { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; background: var(--purple); border-radius: 2px; }

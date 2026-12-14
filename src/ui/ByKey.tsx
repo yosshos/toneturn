@@ -5,15 +5,18 @@
 //     (filled dot, ring, half dot, small check in dim ink, nothing on a dashed dim tile), the one level line, the
 //     five-row legend and the "left for Level N / already done for Level N+1" box. No card colours, no counters.
 //   • `KeyEntryBlocks`: inside the session frame's ENTRY (SPEC-SESSION-FRAME chunk 3), the one status line and the key
-//     round block under the chart; the plan is the frame's lead (the numbered p4 plan list is gone: one layer).
+//     round block under the chart; the plan is the frame's lead, its numbered steps under the main line (owner Q5
+//     2026-12-14, one layer: the frame's Lead).
 //   • `KeyRoundBlock`: the round's chips done / today / waiting with their legend (the entry); at the EXIT the chips the
-//     session filled and "counts for Level N+1" (`KeyExit`).
+//     session filled and "counts for Level N+1" (`KeyExit`). In the frame it folds to one line, opened on a tap (owner Q6
+//     2026-12-14: the entry and exit fit 390 × 844 without a scroll).
 //
 // Every state comes from the engine (practice/keyState.ts through keyGridView.ts, the key round, the coach's plan); the
-// learner is the one the course view read (progressView keyLearnerOf). Area and sub-area names stay English in <bdi>;
-// level words only through LevelName.
+// learner is the one the course view read (progressView keyLearnerOf). In English the sub-area names are the chip names,
+// each in its own <bdi>; in Hebrew the round's chips and lines read the sub-areas' Hebrew names (owner 2026-12-14). Level
+// words only through LevelName.
 
-import { Fragment, useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { ItemState } from '../engine/drills/types';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { CoachState } from '../engine/drills/coach';
@@ -28,6 +31,7 @@ import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../engine/subA
 import { useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
+import { Icon } from './icons';
 
 type Lang = 'he' | 'en';
 const T = (lang: Lang, en: ReactNode, he: ReactNode): ReactNode => (lang === 'he' ? he : en);
@@ -57,6 +61,9 @@ const subBdi = (sub: string, full = false) => (
     {full ? subChipName(sub) : subShortName(sub)}
   </bdi>
 );
+/** A sub-area in a chip or a line: Hebrew = its Hebrew name (plain text in the line), English = the chip name in its own
+ *  isolate (owner 2026-12-14: no English sub-area names on the Hebrew key entry and exit). */
+const subWord = (sub: string, lang: Lang, full = false) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub, full));
 /** Keys as a list: each key its own isolate, the separators outside (Hebrew: "A, B ו־C"). */
 const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => joinList(ks.map((k) => <bdi dir="ltr" key={keyLabel(k)}>{keyLabel(k)}</bdi>), lang);
 /** A list read in the line's own language (owner review 2026-12-13, bidi): every English name or key is its own
@@ -318,8 +325,10 @@ export function KeyPageLine({ course, items, keyRef, lang }: { /** The course wh
   );
 }
 
-/** The round's chips with their legend: done / today / waiting at the entry; `filled` (the exit) marks this session's. */
-export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = false, credit }: { chips: ReturnType<typeof roundChips>; keyRef: KeyRef; lang: Lang; minutes: number; filled?: readonly string[]; exit?: boolean; /** EXIT: "counts for Level N+1" (§3.8). */ credit?: { sub: string; level: number }[] }) {
+/** The round's chips with their legend: done / today / waiting at the entry; `filled` (the exit) marks this session's.
+ *  `fold`: one line ("Key round in A major · 4 of 9 today"), the chips, legend and lines open on a tap (owner Q6). */
+export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = false, credit, fold = false }: { chips: ReturnType<typeof roundChips>; keyRef: KeyRef; lang: Lang; minutes: number; filled?: readonly string[]; exit?: boolean; /** EXIT: "counts for Level N+1" (§3.8). */ credit?: { sub: string; level: number }[]; fold?: boolean }) {
+  const [open, setOpen] = useState(!fold);
   const about = Math.max(roundWindow(minutes), chips.session);
   const now = new Set(filled ?? []);
   const st = (c: { sub: string; state: ChipState }): string => (exit ? (now.has(c.sub) ? 'now' : c.state === 'today' ? 'waiting' : c.state) : c.state);
@@ -333,38 +342,70 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
     : done
       ? T(lang, `Session ${chips.session} of about ${about} · ${done} of ${chips.total} sub-areas done, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${done} מתוך ${chips.total} תתי־תחומים, ${chips.today} היום`)
       : T(lang, `Session ${chips.session} of about ${about} · ${chips.total} sub-areas, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${chips.total} תתי־תחומים, ${chips.today} היום`);
+  // the folded line's count: what this visit does (today / this session), else how far the round is; never a zero
+  const short = exit
+    ? done >= chips.total
+      ? T(lang, 'complete', 'הושלם')
+      : now.size
+        ? T(lang, `${now.size} this session`, `${now.size} בסשן הזה`)
+        : done
+          ? T(lang, `${done} of ${chips.total} done`, `${done} מתוך ${chips.total}`)
+          : null
+    : chips.today
+      ? T(lang, `${chips.today} of ${chips.total} today`, `${chips.today} מתוך ${chips.total} היום`)
+      : done
+        ? T(lang, `${done} of ${chips.total} done`, `${done} מתוך ${chips.total}`)
+        : null;
+  const title = T(lang, <>Key round in {keyWord(keyRef, lang)}</>, <>סבב סולם ב־{keyWord(keyRef, lang)}</>);
   const legend: [string, ReactNode][] = exit
     ? [['done', T(lang, 'done this round', 'נעשה בסבב')], ['now', T(lang, 'this session', 'בסשן הזה')], ['waiting', T(lang, 'waiting', 'מחכה')]]
     : [['done', T(lang, 'done this round', 'נעשה בסבב')], ['today', T(lang, 'today', 'היום')], ['waiting', T(lang, 'waiting', 'מחכה')]];
   return (
-    <section className="bk-round" data-bk-round={exit ? 'exit' : 'entry'} data-bk-round-done={done} data-bk-round-total={chips.total}>
-      <h3>{T(lang, <>Key round in {keyWord(keyRef, lang)}</>, <>סבב סולם ב־{keyWord(keyRef, lang)}</>)}</h3>
-      <p className="bk-round-s">{sub}</p>
-      <div className="bk-chips">
-        {chips.chips.map((c) => (
-          <span key={c.sub} className={`bk-chip ${st(c)}`} data-bk-chip={c.sub} data-bk-chip-state={st(c)}>
-            {subBdi(c.sub, true)}
-          </span>
-        ))}
-      </div>
-      <div className="bk-chip-legend">
-        {legend.map(([k, w]) => (
-          <span key={k}>
-            <i className={`bk-chip-sw ${k}`} aria-hidden="true" />
-            {w}
-          </span>
-        ))}
-      </div>
-      {credit && credit.length > 0 && (
+    <section className={`bk-round${fold ? ' fold' : ''}${open ? ' open' : ''}`} data-bk-round={exit ? 'exit' : 'entry'} data-bk-round-done={done} data-bk-round-total={chips.total} data-bk-round-fold={fold ? (open ? 'open' : 'closed') : undefined}>
+      {fold ? (
+        <h3>
+          <button type="button" className="bk-round-tg" aria-expanded={open} onClick={() => setOpen((o) => !o)} data-bk-round-toggle="1">
+            <span className="bk-round-t">
+              {title}
+              {short && <small> · {short}</small>}
+            </span>
+            <span className="bk-round-chv" aria-hidden="true">
+              <Icon k={open ? 'up' : 'down'} size={18} />
+            </span>
+          </button>
+        </h3>
+      ) : (
+        <h3>{title}</h3>
+      )}
+      {open && <p className="bk-round-s">{sub}</p>}
+      {open && (
+        <div className="bk-chips">
+          {chips.chips.map((c) => (
+            <span key={c.sub} className={`bk-chip ${st(c)}`} data-bk-chip={c.sub} data-bk-chip-state={st(c)}>
+              {subWord(c.sub, lang, true)}
+            </span>
+          ))}
+        </div>
+      )}
+      {open && (
+        <div className="bk-chip-legend">
+          {legend.map(([k, w]) => (
+            <span key={k}>
+              <i className={`bk-chip-sw ${k}`} aria-hidden="true" />
+              {w}
+            </span>
+          ))}
+        </div>
+      )}
+      {open && credit && credit.length > 0 && (
         <p className="bk-credit" data-bk-credit={credit.map((c) => c.sub).join(',')}>
           {keyWord(keyRef, lang)} {T(lang, 'counts for', 'נספר ל')}
-          <LevelName n={credit[0].level} lang={lang} /> {T(lang, 'in', 'ב־')}{' '}
-          {credit.map((c, i) => (
-            <Fragment key={c.sub}>
-              {i > 0 && ', '}
-              {subBdi(c.sub)}
-            </Fragment>
-          ))}
+          <LevelName n={credit[0].level} lang={lang} /> {T(lang, 'in ', credit.every((c) => isPianoSub(c.sub)) ? 'ב' : 'ב־')}
+          {joinList(
+            credit.map((c) => subWord(c.sub, lang)),
+            lang,
+            lang === 'he' && credit.every((c) => isPianoSub(c.sub)),
+          )}
         </p>
       )}
     </section>
@@ -386,7 +427,7 @@ export function KeyEntryBlocks({ course, fam, c, items, lang, keyRef, minutes }:
   return (
     <div className="bk-entry-blocks" data-bk-entry={keyLabel(keyRef)}>
       {st && <EntryStatusLine st={st} lang={lang} />}
-      {chips && chips.total > 0 && <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} />}
+      {chips && chips.total > 0 && <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} fold />}
     </div>
   );
 }
@@ -414,5 +455,5 @@ export function KeyExit({ course, fam, items, lang, keyRef, minutes, since, stam
   const filled = roundFilled(round, after);
   const chips = roundChips(round, []);
   const credit = m ? nextLevelCredit(keyRef, subsWithLevel(round, m.levelOf), m.learner, since) : [];
-  return <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} filled={filled} exit credit={credit} />;
+  return <KeyRoundBlock chips={chips} keyRef={keyRef} lang={lang} minutes={minutes} filled={filled} exit credit={credit} fold />;
 }

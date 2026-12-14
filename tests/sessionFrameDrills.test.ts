@@ -10,7 +10,8 @@ import { families } from '../src/engine/drills/plan';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import type { ItemState } from '../src/engine/drills/types';
 import type { DrillSumTake } from '../src/engine/drills/sessionEnd';
-import { cellReadiness, drillFrame, keyCells, keyTitle, replayDrillSessions, topicCells } from '../src/engine/sessionFrame/drills';
+import { cellReadiness, drillFrame, keyCells, keyPlanLead, keyTitle, replayDrillSessions, topicCells } from '../src/engine/sessionFrame/drills';
+import { isPianoSub } from '../src/engine/subAreas';
 import { frameHeadline } from '../src/engine/sessionFrame/model';
 import { SessionFrame } from '../src/ui/session/SessionFrame';
 
@@ -137,5 +138,65 @@ describe('ENTRY and EXIT', () => {
       const isolates = [...html.matchAll(/<bdi[^>]*>(.*?)<\/bdi>/g)].map((m) => m[1]);
       for (const x of isolates) expect(x, `isolate "${x}"`).not.toMatch(/[,;]/);
     }
+  });
+});
+
+// Owner Q5 2026-12-14: the numbered plan (approved 12-13) is back as a short list under the frame's one plan line — in the
+// frame's own Lead (one layer), names only, the closer last. Owner 2026-12-14: the Hebrew map rows read the sub-areas'
+// Hebrew names.
+describe('the plan list under the plan line (Q5)', () => {
+  const r = (kind: 'warm' | 'set' | 'short' | 'fresh' | 'closer' | 'closing', en: string, he: string) => ({ kind, title: { en, he } });
+  const rows = [r('warm', 'Warm-up scale', 'סולם חימום'), r('set', 'A major scale', 'סולם A מז׳ור'), r('set', 'Broken triads', 'משולשים שבורים'), r('fresh', 'Read 8 new bars', 'לקרוא 8 תיבות חדשות'), r('closer', 'Improvise: modal vamp', 'לאלתר: ואמפ מודאלי'), r('closing', 'Back to the scale, faster', 'חזרה לסולם, מהר יותר')];
+  const first = { en: 'First', he: 'ראשון' };
+
+  it('one step per exercise the line counts: the lead first, the closer last; no warm-up, no closing', () => {
+    const p = keyPlanLead(rows, first, 26);
+    expect(p.text.en).toBe('A major scale · then 2 more exercises, then improvise');
+    expect(p.text.he).toBe('סולם A מז׳ור · ועוד 2 תרגילים, ואז אלתור');
+    expect(p.brief.en).toBe('Key session · 26 min');
+    expect(p.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Read 8 new bars', 'Improvise: modal vamp']);
+    expect(p.steps.map((s) => s.he).at(-1)).toBe('לאלתר: ואמפ מודאלי');
+    // the closer is last even when the plan lists it before another exercise
+    const shuffled = keyPlanLead([rows[1], rows[4], rows[2]], first, 20);
+    expect(shuffled.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Improvise: modal vamp']);
+  });
+
+  it('a plan of one exercise has no list (it would repeat the line); no plan: the first take names it', () => {
+    expect(keyPlanLead([rows[1], rows[5]], first, 10).steps).toEqual([]);
+    expect(keyPlanLead([], first, 10)).toMatchObject({ text: first, steps: [] });
+  });
+
+  it('ENTRY renders the steps numbered under the plan line, each name its own text (he + en), no duration', () => {
+    const p = keyPlanLead(rows, first, 26);
+    const f = drillFrame({ module: 'key', mode: 'entry', title, scope, grid, items: {}, now: NOW, plan: p });
+    for (const lang of ['en', 'he'] as const) {
+      const html = renderToStaticMarkup(h(SessionFrame, { mode: 'entry', frame: f, lang, onBack: () => {}, onStart: () => {} })).replace(/<svg[\s\S]*?<\/svg>/g, ' ');
+      const ol = /<ol class="sf-steps"[^>]*>(.*?)<\/ol>/.exec(html)?.[1] ?? '';
+      const items = [...ol.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
+      expect(items).toEqual(p.steps.map((s, i) => `${i + 1}${s[lang]}`));
+      expect(ol).not.toMatch(/′|min|דק׳/);
+      // the list sits inside the lead, after the plan line
+      expect(html.indexOf('data-sf-headline')).toBeLessThan(html.indexOf('sf-steps'));
+      if (lang === 'he') {
+        const isolates = [...ol.matchAll(/<bdi[^>]*>(.*?)<\/bdi>/g)].map((m) => m[1]);
+        expect(isolates).toContain('A');
+        for (const x of isolates) expect(x, `isolate "${x}"`).not.toMatch(/[,;]/);
+        expect(ol.replace(/<bdi[^>]*>.*?<\/bdi>/g, ' ').replace(/<[^>]+>/g, ' ')).not.toMatch(/[A-Za-z]/);
+      }
+    }
+    // EXIT has no plan list
+    const exitF = drillFrame({ module: 'key', mode: 'exit', title, scope, grid, items: {}, now: NOW, takes: [], since: NOW });
+    expect(renderToStaticMarkup(h(SessionFrame, { mode: 'exit', frame: exitF, lang: 'en', onBack: () => {}, onDone: () => {} }))).not.toContain('sf-steps');
+  });
+
+  it('the map rows read the sub-areas\' Hebrew names in Hebrew (English in English)', () => {
+    grid.rows.forEach((row, i) => {
+      const l = grid.rowLabels[i];
+      expect(l.en).toMatch(/^[A-Z]/);
+      if (isPianoSub(row) || row === 'touchtime') {
+        expect(l.he, row).toMatch(/[\u0590-\u05ff]/);
+        expect(l.he, row).not.toMatch(/[A-Za-z]/);
+      }
+    });
   });
 });

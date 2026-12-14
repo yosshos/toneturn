@@ -270,7 +270,7 @@ import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
-import { drillFrame, keyCells, keyTitle, topicCells } from '../engine/sessionFrame/drills';
+import { drillFrame, keyCells, keyPlanLead, keyTitle, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -3438,24 +3438,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const focus = cFocus.current ?? (cSum.current[0] ? [cSum.current[0].unit] : [cTake.drill.itemId]);
       return drillFrame({ module: cs.ks ? 'key' : 'topic', mode, title, scope, grid, items: all, now: Date.now(), takes: cSum.current, since: cs.seed ?? cs.startedAt, plan: mode === 'entry' ? entryPlan(all) : null, focus, noGoals: !!cs.ks && !!coach.keyRound });
     };
-    /** ENTRY's lead: By key = the session's lead exercise (it rotates, owner 2026-12-12) and how many follow, and the
-     *  session's length; By topic = the first item and its level tempo, and where the session stands. */
-    const entryPlan = (all: Record<string, ItemState>): { text: { en: string; he: string }; brief: { en: string; he: string } } => {
-      if (cs.ks) {
-        const rows = ksPlan(coach, cs, all).filter((r) => r.kind !== 'closing');
-        const lead = rows.find((r) => r.kind !== 'warm') ?? rows[0];
-        // build item 6 (mockup p4 lead: "…, then improvise"): the improvisation closer is named apart, last
-        const closer = rows.some((r) => r.kind === 'closer' && r !== lead);
-        const more = rows.filter((r) => r !== lead && r.kind !== 'warm' && r.kind !== 'closer').length;
-        const min = Math.round(cs.minutes ?? KS_MINUTES);
-        const t = lead ? lead.title : cTake.drill.title;
-        const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;
-        const heT = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he;
-        return {
-          text: { en: closer ? `${en}${more ? ',' : ' ·'} then improvise` : en, he: closer ? `${heT}${more ? ',' : ' ·'} ואז אלתור` : heT },
-          brief: { en: `Key session · ${min} min`, he: `סשן סולם · ${min} דק׳` },
-        };
-      }
+    /** ENTRY's lead: By key = the session's lead exercise (it rotates, owner 2026-12-12), how many follow and the
+     *  session's length, with the numbered steps under it (owner Q5 2026-12-14); By topic = the first item and its level
+     *  tempo, and where the session stands. */
+    const entryPlan = (all: Record<string, ItemState>): { text: { en: string; he: string }; brief: { en: string; he: string }; steps?: { en: string; he: string }[] } => {
+      if (cs.ks) return keyPlanLead(ksPlan(coach, cs, all), cTake.drill.title, Math.round(cs.minutes ?? KS_MINUTES));
       const head = (x: string) => x.split(' · ')[0];
       const tgt = itemTargetBpm(cTake.drill);
       const warm = cTake.kind === 'warmup';
@@ -3484,8 +3471,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             <>
               {/* B8 (SPEC-PRACTICE-BY-SUBAREA §3.8): the key round's chips this session filled, and "counts for Level N+1" */}
               {cs.ks && coach.keyRound && cs.takes > 0 && <KeyExit course={drillCourseOf(ds.instrument) as CourseId} fam={coach} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} keyRef={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} minutes={Math.round(cs.minutes ?? KS_MINUTES)} since={cs.seed ?? cs.startedAt} />}
-              {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level */}
-              {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} />}
+              {/* owner 2026-12-12 (docs/mock-level-progress.html): what this session advanced toward the next level; By
+                  key: the line here, the course bar and "By area" behind Details (owner Q6 2026-12-14) */}
+              {!autoEnd && cs.takes > 0 && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} sub={cs.ks ? null : mainSubOf(coach)} inKey={cs.ks ? { pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) } : null} since={cs.seed ?? cs.startedAt} part={cs.ks ? 'line' : 'all'} />}
               {revEl}
               {autoEnd && !cStopped.current && (
                 <p className="muted sf-note" data-coach-auto="1">
@@ -3497,6 +3485,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           details={
             cs.takes > 0 ? (
               <>
+                {!autoEnd && cs.ks && <DrillExitBar course={drillCourseOf(ds.instrument) as CourseId} items={{ ...items, ...local.current }} stamp={cLine} lang={lang} inKey={{ pc: drillKeyOf(cTake.drill), minor: drillMinorOf(cTake.drill) }} since={cs.seed ?? cs.startedAt} part="cards" />}
                 <p className="coach-end-line" data-coach-end-line="1">
                   <BidiText text={cLine.line[lang].trim()} />
                 </p>

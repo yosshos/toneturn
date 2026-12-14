@@ -26,7 +26,9 @@ export function Iso({ text, latin }: { text: string; /** A Hebrew page's English
   );
 }
 
-export function Lead({ kicker, segs, small }: { kicker: string; segs: readonly string[]; small?: ReactNode }) {
+/** `steps` (ENTRY, owner Q5 2026-12-14): the plan's exercises as a short numbered list under the main line, one per line;
+ *  each name is its own line of text (its English runs isolated one by one), never one isolate around the list. */
+export function Lead({ kicker, segs, small, steps }: { kicker: string; segs: readonly string[]; small?: ReactNode; steps?: readonly string[] }) {
   return (
     <div className="sf-lead" data-sf-lead="1">
       <span className="sf-k">{kicker}</span>
@@ -40,6 +42,20 @@ export function Lead({ kicker, segs, small }: { kicker: string; segs: readonly s
           </span>
         ))}
       </p>
+      {steps && steps.length > 1 && (
+        <ol className="sf-steps" data-sf-steps={steps.length}>
+          {steps.map((s, i) => (
+            <li key={i} data-sf-step={i + 1}>
+              <span className="sf-sn" aria-hidden="true">
+                {i + 1}
+              </span>
+              <span className="sf-st">
+                <Iso text={s} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
       {small && <small data-sf-small="1">{small}</small>}
     </div>
   );

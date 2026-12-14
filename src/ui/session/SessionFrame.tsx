@@ -123,7 +123,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         {headExtra}
       </header>
       <div className="sf-body">
-        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : T.result[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} />}
+        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : T.result[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
         <section className="sf-card" data-sf-chart-card="1">
           <div className="sf-ch-head">
             <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <Iso text={f.scope[lang]} />}</h3>
