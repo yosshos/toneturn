@@ -544,13 +544,23 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
  * The line of a graded miss that holds for a reason of its own (a spot fix, a break) or resets, EN / HE; null otherwise.
  * The one builder for every coach (drills, licks, pieces). A reset names what it really goes back to (owner rule never-bare-
  * not-yet: the measured value + the next step): today's last clean tempo when there is one, else the start tempo and what
- * comes next (then a step up), else the two-drop step. `bpm` = the tempo it goes back to (♩).
+ * comes next (then a step up), else the two-drop step. `bpm` = the tempo it goes back to (♩). `short`: the compact forms for a
+ * result line that has no room for the full one (the coach picks them by the words left, coach.ts).
  */
-export function missGradeLine(g: MissGrade, bpm?: number): { en: string; he: string } | null {
+export function missGradeLine(g: MissGrade, bpm?: number, short = false): { en: string; he: string } | null {
   if (g.spot !== undefined) return { en: `Bar ${g.spot + 1} alone, then again`, he: `תיבה ${g.spot + 1} לבד, ואז שוב` };
   if (g.rest) return { en: 'A short break? Resume when ready', he: 'הפסקה קצרה? ממשיכים כשמוכנים' };
   if (g.grade !== 'reset') return null;
   const at = bpm !== undefined && Number.isFinite(bpm) && bpm > 0 ? bpm : undefined;
+  // the short forms (L-127: one short line; the coach says the tempo itself in the same line, so no number and no "then a step up"):
+  // the same three anchors, in at most five words
+  if (short) {
+    return g.anchor === 'clean'
+      ? { en: 'Back to last clean tempo', he: 'חוזרים לטמפו הנקי האחרון' }
+      : g.anchor === 'start'
+        ? { en: 'Back to start tempo', he: 'חוזרים לטמפו ההתחלה' }
+        : { en: 'Two steps slower', he: 'שני צעדים לאט יותר' };
+  }
   if (g.anchor === 'clean') {
     return at !== undefined
       ? { en: `Back to your last clean tempo, ${tempoMark(at, 'en')}`, he: `חוזרים לטמפו הנקי האחרון, ${tempoMark(at, 'he')}` }

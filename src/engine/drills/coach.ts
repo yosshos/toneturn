@@ -18,7 +18,7 @@ import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chal
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
-import { line, nextTail, PHRASES, RUN_LINES, tempoText, type CoachLine } from './coachPhrases';
+import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { contentTier } from '../contentTier';
@@ -1746,7 +1746,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.slower = 0;
     // the one reset line (tempoRule missGradeLine): today's last clean tempo when there is one, else the start tempo and the
     // next step (the next take's tempo follows the line, so the line carries no number of its own here)
-    const rl = mg?.grade === 'reset' ? missGradeLine(mg) : null;
+    // (L-127: the miss line + this line + the tempo announced after it stay within one short line: the compact form when the
+    // full one has no room)
+    const rl = mg?.grade === 'reset' ? (wordCount(`${ml.en} ${missGradeLine(mg)!.en} ♩60`) > RESULT_WORDS ? missGradeLine(mg, undefined, true) : missGradeLine(mg)) : null;
     if (rl) return graded(next(RUN_LINES.graded(ml, rl)));
     return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
   }
