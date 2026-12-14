@@ -9,6 +9,8 @@ import { LEVEL_WORDS, levelLabel } from './levelLabel';
 import { activeLocale } from '../i18n/translate';
 import type { BadgeDef, BadgeFamily, EarnedBadge, FactArgs, Lang, Remains, RemainsUnit } from './badgeTypes';
 import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
+import { AXIS_NAME } from './drills/axisNames';
+import type { ExprAxis } from './drills/expr';
 
 /** §5.3: the shelf order of the family cards. */
 export const FAMILY_ORDER: BadgeFamily[] = ['L', 'F', 'D', 'T', 'C', 'R', 'E', 'B', 'V', 'P', 'S', 'G', 'K'];
@@ -134,7 +136,16 @@ let pieceTitleOf: (id: string, lang: Lang) => string | undefined = () => undefin
 export const setPieceTitles = (f: (id: string, lang: Lang) => string | undefined): void => {
   pieceTitleOf = f;
 };
-const NAME_KEYS = new Set(['item', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend']);
+/** The improvisation rule names (ruleCards / variationAxes conName), set by the app: a fact names a rule by its id
+ *  (D10). Without it the plain word "rule" stands in, never the id. */
+let ruleNameOf: (id: string, lang: Lang) => string | undefined = () => undefined;
+export const setRuleNames = (f: (id: string, lang: Lang) => string | undefined): void => {
+  ruleNameOf = f;
+};
+const RULE_WORD = { en: 'The rule', he: 'הכלל' };
+/** An axis's name from the one axis-name table (axisNames.ts). */
+export const axisLabel = (axis: string, lang: Lang): string => AXIS_NAME[axis as ExprAxis]?.[lang] ?? axis;
+const NAME_KEYS = new Set(['item', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend', 'axis', 'rule', 'variant']);
 const NUM_KEYS = new Set(['bpm', 'from', 'n', 'k']);
 
 /** The fact line as segments (§1.1): a missing fill-in drops its piece together with the separator before it. */
@@ -147,8 +158,11 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
   // a piece named by id shows its title — or no name at all, never the id (review N5)
   if (args.pieceId !== undefined) {
     if (args.piece === undefined) args.piece = pieceTitleOf(String(args.pieceId), lang);
-    delete args.pieceId;
-  }
+    delete args.pieceId;
+  }
+  // §12.3: an axis and a rule show their names; a variant's axes stay one name each (no isolate holds a list)
+  if (args.axis !== undefined) args.axis = axisLabel(String(args.axis), lang);
+  if (args.rule !== undefined) args.rule = ruleNameOf(String(args.rule), lang) ?? RULE_WORD[lang];
   // split by the " · " separator so a missing value drops its whole piece
   const pieces = tpl.split(' · ').filter((piece) => {
     const keys = [...piece.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
@@ -162,7 +176,12 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
       if (m.index! > last) out.push({ t: 'text', s: piece.slice(last, m.index) });
       const k = m[1];
       const v = String(args[k as keyof FactArgs]);
-      out.push({ t: NAME_KEYS.has(k) ? 'name' : NUM_KEYS.has(k) ? 'num' : 'text', s: v });
+      if (k === 'variant')
+        v.split(',').filter(Boolean).forEach((a, j) => {
+          if (j > 0) out.push({ t: 'text', s: ' + ' });
+          out.push({ t: 'name', s: axisLabel(a, lang) });
+        });
+      else out.push({ t: NAME_KEYS.has(k) ? 'name' : NUM_KEYS.has(k) ? 'num' : 'text', s: v });
       last = m.index! + m[0].length;
     }
     if (last < piece.length) out.push({ t: 'text', s: piece.slice(last) });
@@ -199,17 +218,26 @@ const UNIT: Record<RemainsUnit, { en: [string, string]; he: [string, string] }> 
   bpm: { en: ['bpm', 'bpm'], he: ['פעימות', 'פעימות'] },
   levels: { en: ['level', 'levels'], he: ['רמה', 'רמות'] },
   steps: { en: ['step', 'steps'], he: ['צעד', 'צעדים'] },
+  kinds: { en: ['kind of expression', 'kinds of expression'], he: ['סוג הבעה', 'סוגי הבעה'] },
+  // (§12.4 rows with their own sentence: remainsText words them)
+  together: { en: ['', ''], he: ['', ''] },
+  fullTempo: { en: ['', ''], he: ['', ''] },
+  rulePlus: { en: ['', ''], he: ['', ''] },
 };
 const ONE_HE: Partial<Record<RemainsUnit, string>> = {
   keys: 'עוד סולם אחד', exercises: 'עוד תרגיל אחד', weeks: 'עוד שבוע יציב אחד', days: 'עוד יום אחד', hours: 'עוד שעה אחת',
   fullDays: 'עוד יום מלא אחד', months: 'עוד חודש אחד', licks: 'עוד ליק אחד', concepts: 'עוד מושג אחד', units: 'עוד יחידה אחת',
   topics: 'עוד נושא אחד', standards: 'עוד סטנדרט אחד', puzzles: 'עוד חידה אחת', friends: 'עוד חבר אחד', games: 'עוד משחק אחד',
-  courses: 'עוד קורס אחד', pieces: 'עוד יצירה אחת', phrases: 'עוד משפט אחד', assignments: 'עוד משימה אחת', levels: 'עוד רמה אחת', steps: 'עוד צעד אחד',
+  courses: 'עוד קורס אחד', pieces: 'עוד יצירה אחת', phrases: 'עוד משפט אחד', assignments: 'עוד משימה אחת', levels: 'עוד רמה אחת', steps: 'עוד צעד אחד', kinds: 'עוד סוג הבעה אחד',
 };
 
 /** §2.5 "2 more keys" / "עוד 2 סולמות". */
 export function remainsText(r: Remains, lang: Lang): string {
   const n = Math.max(1, Math.ceil(r.n));
+  // §12.4: D09 / D10 name the next size itself, not a count still to go
+  if (r.unit === 'together') return lang === 'he' ? `ביצוע נקי עם ${n} יחד` : `A clean take with ${n} together`;
+  if (r.unit === 'fullTempo') return lang === 'he' ? `\u200f${n} יחד במלוא הטמפו` : `${n} together at full tempo`;
+  if (r.unit === 'rulePlus') return lang === 'he' ? `הכלל ועוד ${n}, נקי` : `The rule + ${n}, clean`;
   const u = UNIT[r.unit] ?? UNIT.exercises;
   if (lang === 'he') return n === 1 && ONE_HE[r.unit] ? ONE_HE[r.unit]! : `עוד ${n} ${u.he[n === 1 ? 0 : 1]}`;
   return `${n} more ${u.en[n === 1 ? 0 : 1]}`;
@@ -252,9 +280,15 @@ export function cardRank(e: Pick<EarnedBadge, 'def'>): number {
   return 8;
 }
 
-/** The session's one card and its "Also" names (≤ 2 more), by priority; null when nothing may card. */
+/** Card priority order: rank, then earlier evidence first. */
+export const byCardRank = (a: Pick<EarnedBadge, 'def' | 'at'>, b: Pick<EarnedBadge, 'def' | 'at'>): number => cardRank(a) - cardRank(b) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0);
+
+/** The session's one card and its "Also" names (≤ 2 more), by priority; null when nothing may card. D22 (§12.5): badges
+ *  sharing one evidence id are one moment — the highest cards, and the others of its event lead the "Also" line. */
 export function cardPick(cands: readonly EarnedBadge[]): { badge: EarnedBadge; also: EarnedBadge[] } | null {
-  const list = cands.filter((e) => e.def.family !== 'G').sort((a, b) => cardRank(a) - cardRank(b) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const list = cands.filter((e) => e.def.family !== 'G').sort(byCardRank);
   if (!list.length) return null;
-  return { badge: list[0], also: list.slice(1, 3) };
+  const [badge, ...rest] = list;
+  const same = rest.filter((e) => !!badge.ev && e.ev === badge.ev);
+  return { badge, also: [...same, ...rest.filter((e) => !same.includes(e))].slice(0, 2) };
 }

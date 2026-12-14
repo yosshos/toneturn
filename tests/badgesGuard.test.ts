@@ -102,6 +102,8 @@ describe('B7 hidden, B8 no XP', () => {
 });
 
 describe('B11 every tier reachable', () => {
+  /** The one owner-set exception (O6, 2026-12-14): D11 Expression Range keeps 3 · 5 · 8 · 10 over 10 axes. */
+  const O6_EXCEPTION = 'D11';
   const UNBOUNDED = new Set(['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'S01', 'S03', 'S04', 'S05', 'E06', 'D04', 'R03', 'E01:ear', 'B01:ear', 'E02:keys']);
   it('every tiered def declares type and supply; count tiers ≤ 0.6 × supply; ordinals within the maximum', () => {
     for (const d of BADGE_DEFS_70) {
@@ -116,7 +118,10 @@ describe('B11 every tier reachable', () => {
           expect(UNBOUNDED.has(d.id) || UNBOUNDED.has(`${d.id}:${c}`), `${d.id}:${c} unbounded`).toBe(true);
           continue;
         }
-        if (d.type === 'count') {
+        if (d.id === O6_EXCEPTION) {
+          // §12.7: D11 is checked by strict reachability (every tier within the 10 axes), not by the 0.6 rule
+          for (const t of tiers) expect(t, `${d.id}:${c}`).toBeLessThanOrEqual(sup);
+        } else if (d.type === 'count') {
           expect(sup, `${d.id}:${c}`).toBeLessThanOrEqual(DRILL_ROW_CAP + 39);
           for (const t of tiers) expect(t, `${d.id}:${c}`).toBeLessThanOrEqual(0.6 * sup);
         } else if (d.lowerBetter) expect(Math.min(...tiers), d.id).toBeGreaterThanOrEqual(sup);

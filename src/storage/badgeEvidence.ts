@@ -3,6 +3,8 @@
 // evidence id is here, so a badge whose evidence came from another device (any merge) shows as a "new" dot only.
 // Plus the device install id the `chal:<month>:<device>` facts are keyed by, and the "seen" set behind the dot.
 
+import type { BadgeQueueEntry } from '../engine/badgeMoment';
+
 const EVIDENCE_KEY = 'toneturn.badgeEvidence';
 const CARDS_KEY = 'toneturn.badgeCards';
 const SEEN_KEY = 'toneturn.badgeSeen';
@@ -120,11 +122,53 @@ export function installId(): string {
   return id;
 }
 
+/** SPEC-BADGES §12.6 (D21): the card queue, `toneturn.badgeQueue:<userId>` — device-local, never synced, keyed by user. */
+const QUEUE_PREFIX = 'toneturn.badgeQueue:';
+const memQueue: Record<string, BadgeQueueEntry[]> = {};
+const queueKey = (userId: string | null | undefined) => `${QUEUE_PREFIX}${userId || 'local'}`;
+export function badgeQueue(userId: string | null | undefined): BadgeQueueEntry[] {
+  const k = queueKey(userId);
+  const s = ls();
+  if (!s) return memQueue[k] ?? [];
+  try {
+    const v = JSON.parse(s.getItem(k) ?? '[]');
+    return Array.isArray(v) ? v.filter((e): e is BadgeQueueEntry => !!e && typeof e.key === 'string' && typeof e.at === 'string' && typeof e.queuedAt === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+export function setBadgeQueue(userId: string | null | undefined, q: readonly BadgeQueueEntry[]): void {
+  const k = queueKey(userId);
+  memQueue[k] = [...q];
+  const s = ls();
+  try {
+    if (q.length) s?.setItem(k, JSON.stringify(q));
+    else s?.removeItem(k);
+  } catch {
+    /* full or blocked: the memory copy serves this page */
+  }
+}
+/** Sign-out and the client fresh start: every user's queue on this device goes. */
+export function clearBadgeQueues(): void {
+  for (const k of Object.keys(memQueue)) delete memQueue[k];
+  const s = ls();
+  if (!s) return;
+  try {
+    for (let i = s.length - 1; i >= 0; i--) {
+      const k = s.key(i);
+      if (k?.startsWith(QUEUE_PREFIX)) s.removeItem(k);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 /** The client fresh start / sign-out: forget this device's badge state. */
 export function clearBadgeDeviceState(): void {
   memEvidence = [];
   memCards = [];
   memInstall = null;
+  clearBadgeQueues();
   try {
     ss()?.removeItem(EVIDENCE_KEY);
     ss()?.removeItem(CARDS_KEY);

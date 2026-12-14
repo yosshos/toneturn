@@ -209,15 +209,16 @@ import { BadgeShelf, ChallengeCard, BadgeCard } from './lazyScreens';
 import { domainTopic } from './labels';
 import { TierStage } from './TierStage';
 import { badgeLogAfter, challengeMonth, evaluateBadges, readLog } from '../engine/badgeEngine';
+import { setPieceStyles } from '../engine/badgeCatalog';
 import { migrateBadges } from '../engine/badgeMigrate';
 import type { BadgeEval, EarnedBadge } from '../engine/badgeTypes';
 import { withFacts } from '../engine/badgeFacts';
-import { badgeCards, badgeEvidence, markBadgesSeen, setBadgeCards } from '../storage/badgeEvidence';
+import { badgeCards, badgeEvidence, badgeQueue, markBadgesSeen, setBadgeCards, setBadgeQueue } from '../storage/badgeEvidence';
 import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
 import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
-import { cardPick, setPieceTitles } from '../engine/badgeText';
-import { badgeCardShows, badgeHostAt, type SessionBadges } from '../engine/badgeMoment';
+import { setPieceTitles, setRuleNames } from '../engine/badgeText';
+import { badgeCardShows, badgeHostAt, pickCard, queueAfter, queueLive, queueWithout, type SessionBadges } from '../engine/badgeMoment';
 import { pieceTitle, rememberPieceTitle } from '../storage/pieceTitles';
 import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
@@ -414,6 +415,21 @@ import { bindCountInWriter } from './CountInTag';
 import { standardById, chartText } from '../engine/standardsLib';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
+// SPEC-BADGES §12.3: the rule names (D10) and the library's piece styles (F25) load only once such a record exists
+const badgeLookups = { rules: false, styles: false };
+function loadBadgeLookups(items: Record<string, unknown> | undefined): void {
+  const ids = Object.keys(items ?? {});
+  if (!badgeLookups.rules && ids.some((k) => k.includes(':con-'))) {
+    badgeLookups.rules = true;
+    void import('../engine/drills/variationAxes').then((V) =>
+      setRuleNames((id, lang) => (V.CONSTRAINTS.some((c) => c.id === id) ? V.axisVarName({ kind: 'con', id: id as Parameters<typeof V.conById>[0] }, 0)[lang] : undefined)),
+    );
+  }
+  if (!badgeLookups.styles && ids.some((k) => k.startsWith('pv:'))) {
+    badgeLookups.styles = true;
+    void import('../content/classicalLibrary').then((L) => setPieceStyles((id) => L.libraryItem(id)?.style));
+  }
+}
 
 /** Screens that play the band (0.69: its sets load here, and only here on Lite / Standard). */
 /** The Repertoire review block's screens (SPEC-PRACTICE-IA-3 §5): the piece and the practice opened from it. */
@@ -2478,6 +2494,7 @@ export function App() {
   }, []);
   useEffect(() => {
     if (!settings || !progressReady) return;
+    loadBadgeLookups(progress.drillItems);
     const run = () => {
       const origin = takeBadgeOrigin();
       const social = friendsSinceOf(user?.id);
@@ -2540,22 +2557,32 @@ export function App() {
   const sessionEnded = route === 'workoutrun' && runEnded;
   const lessonResult = route === 'lesson' && lessonResultKey !== null && lessonResultKey === lessonKey;
   useEffect(() => {
-    if (!settings || badgeCard || coachQuiet || settings.cleanView || !badgeEval || roundOn) return;
+    if (!settings || badgeCard || coachQuiet || !badgeEval || roundOn) return;
+    // §12.6: the clean view empties the card queue and shows nothing
+    if (settings.cleanView) {
+      if (badgeQueue(user?.id).length) setBadgeQueue(user?.id, []);
+      return;
+    }
     const host = badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult });
     if (!host) return;
     // (a workout under way: the card waits — it is kept for the end screen or a later calm screen)
     if (host !== 'session' && midWorkoutRef.current) return;
+    const now = new Date();
     const cands = badgeCards();
-    if (!cands.length) return;
-    const budget = `${progress.sessionEnd?.id ?? localDay(new Date())}`;
+    const queue = queueLive(badgeQueue(user?.id), now);
+    // §12.6: the queue shows only at the end of practice (a session end, a lesson's result) with no candidate of its own
+    if (!cands.length && !(queue.length && (host === 'session' || route === 'lesson'))) return;
+    const budget = `${progress.sessionEnd?.id ?? localDay(now)}`;
     try {
       if (localStorage.getItem('toneturn.badgeCardBudget') === budget) return;
     } catch {
       /* private mode */
     }
     const ev = badgeEval;
-    const earned = cands.map((k) => ev.earned.find((x) => x.key === k)).filter((x): x is EarnedBadge => !!x);
-    const pick = cardPick(earned);
+    const of = (k: string) => ev.earned.find((x) => x.key === k);
+    const earned = cands.map(of).filter((x): x is EarnedBadge => !!x);
+    const queued = queue.map((e) => of(e.key)).filter((x): x is EarnedBadge => !!x);
+    const pick = pickCard(earned, queued);
     setBadgeCards([]);
     if (!pick) return;
     try {
@@ -2563,10 +2590,14 @@ export function App() {
     } catch {
       /* ignore */
     }
-    if (host === 'session') setSessionBadges({ ...pick, more: Math.max(0, earned.filter((x) => x.def.family !== 'G').length - 1 - pick.also.length) });
-    else setBadgeCard(pick);
-    // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge)
-    feedPost({ badges: [pick.badge, ...pick.also].map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
+    const shown = [pick.badge, ...pick.also];
+    // §12.6: the leftovers wait in the queue; a queued card leaves it once shown (a session end: when it is shown there)
+    if (pick.from === 'own') setBadgeQueue(user?.id, queueAfter(queue, { cands: earned, shown, earned: ev.earned }, now));
+    else if (host !== 'session') setBadgeQueue(user?.id, queueWithout(queue, shown.map((x) => x.key)));
+    if (host === 'session') setSessionBadges({ badge: pick.badge, also: pick.also, more: pick.from === 'own' ? Math.max(0, earned.filter((x) => x.def.family !== 'G').length - 1 - pick.also.length) : 0, ...(pick.from === 'queue' ? { queued: true as const } : {}) });
+    else setBadgeCard({ badge: pick.badge, also: pick.also });
+    // §6.5: only P tiers III–IV and K summits are posted (feedWorthyBadge); a queued moment was earned earlier
+    if (pick.from === 'own') feedPost({ badges: shown.map((x) => ({ def: x.def, inst: x.inst, tier: x.of > 1 ? x.tier : null })) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route, badgeEval, coachQuiet, sessionEnded, lessonResult, roundOn]);
   // SPEC-PRACTICE-SESSION §11.4: the weekly goal (+100) and four full weeks (+200) also when reached outside a session
@@ -6232,7 +6263,11 @@ export function App() {
           run={wrun}
           subs={workoutSubs}
           // §6.6: the style card left the session end (it is the Practice page's Styles row now)
-          end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => setSessionBadges(null) } : undefined}
+          end={wrun.finished ? { ...sessionEndOf(wrun), badges: s.cleanView ? null : sessionBadges, onBadgesShown: () => {
+                      // §12.6: a queued moment leaves the queue once the end screen showed it
+                      if (sessionBadges?.queued) setBadgeQueue(user?.id, queueWithout(badgeQueue(user?.id), [sessionBadges.badge, ...sessionBadges.also].map((x) => x.key)));
+                      setSessionBadges(null);
+                    } } : undefined}
           resumable={blockResumable(wrun)}
           onPlusFive={() => {
             // §4: one more block of the most needed area, 5 minutes, run at once

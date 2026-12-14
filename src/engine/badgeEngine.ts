@@ -65,7 +65,15 @@ export function evaluate(c: BadgeCtx, activeCourse?: string): BadgeEval {
       // §2.5 Next up: started, not hidden, a next tier exists; never F, L01–L04, G
       if (single || d.hidden || d.family === 'F' || d.family === 'L' || d.family === 'G' || d.lowerBetter) continue;
       const met = Math.min(v.cross.length, of);
-      if (met >= of || !(v.v > 0)) continue;
+      if (met >= of) continue;
+      if (d.nextUp) {
+        const own = d.nextUp(c, inst, met);
+        const course = (inst ?? '').split(':')[0];
+        if (!own || (activeCourse && course && course !== activeCourse)) continue;
+        next.push({ def: d, inst, tier: met + 1, into: Math.max(0, Math.min(0.92, own.into)), remains: own.remains });
+        continue;
+      }
+      if (!(v.v > 0)) continue;
       const thr = tiers![met];
       const prev = met ? tiers![met - 1] : 0;
       if (v.v <= prev) continue;

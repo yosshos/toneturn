@@ -1,4 +1,4 @@
-// SPEC-BADGES §1.3: the 70 definitions in 12 families (F 21, L 6, P 5, T 5, D 8, C 3, B 1, R 4, E 6, V 4, G 2, S 5),
+// SPEC-BADGES §1.3 / §12: the 78 definitions in 12 families (F 25, L 6, P 6, T 5, D 11, C 3, B 1, R 4, E 6, V 4, G 2, S 5),
 // plus the 6 kept curated specials (K, 11 instances). Pure data + rules over `BadgeCtx` views only (B3: no storage
 // module, no `Progress` / `Settings`). Every tier is dated by its crossing (§2.1): the date of the dated unit that
 // makes the count reach the threshold, or the set-once date / `tier:` fact of an ordinal. No "now" fallback.
@@ -26,6 +26,8 @@ import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
 import { familyPrefixIs, idsIn } from './registry/owner';
 import { localDayOf } from './localDay';
+import { AXIS_INFO, EXPRESSION_AXES, isExprId, parseExpr, type ExprAxis } from './drills/expr';
+import { comboCeil, masteredAtOf, MASTERED_SHARE } from './drills/load';
 
 // ------------------------------------------------------------------ measures
 
@@ -278,6 +280,107 @@ const familyDone = (c: BadgeCtx, fam: string, level: number): string | null => {
   return items.map((i) => i.st.firstClean?.at ?? '').filter(Boolean).sort().pop() ?? null;
 };
 
+// ------------------------------------------------------------------ v14: the combination records (§12.1)
+
+/** The library's piece-style lookup (uploaded pieces have none): set by the app once a `pv:` record exists (F25). */
+let pieceStyleOf: (pieceId: string) => string | undefined = () => undefined;
+export const setPieceStyles = (f: (pieceId: string) => string | undefined): void => {
+  pieceStyleOf = f;
+};
+
+/** Q-B14-1 (owner default 2026-12-14): Rule Plus III (rule + 3) stays off the shelf until a rule + 3 take exists. Its
+ *  check is built; flipping this puts the tier on the shelf, in "Next up" and under B11. */
+export const RULE_PLUS_III_OPEN = false;
+const RULE_PLUS_TIERS = RULE_PLUS_III_OPEN ? [1, 2, 3] : [1, 2];
+
+/** §12.1 `axesOf`: the expression axes an id carries (its `:x-` suffixes, `slow` included), sorted. Rule suffixes
+ *  (`:con-`) are counted apart; notes, key, hands and base tempo are never axes. */
+export const axesOf = (id: string): ExprAxis[] => [...new Set(parseExpr(id).map((v) => v.axis))].sort();
+const conIdsOf = (id: string): string[] => [...id.matchAll(/:con-([a-z0-9-]+)/g)].map((m) => m[1]);
+const PV_PIECE = /^pv:([^#]+)#/;
+const isPv = (id: string): boolean => id.startsWith('pv:');
+
+/** A combination item, a piece variant record or an improvisation constraint item, as the v14 badges read it. */
+interface ComboRec {
+  i: ItemView;
+  axes: ExprAxis[];
+  cons: string[];
+  /** The course it counts in (a piece variant is the piano's piece coach). */
+  course: CourseId | null;
+  /** The plain item it varies (its tempo ceiling, VL §5.3). */
+  base?: ItemState;
+}
+const COMBO_MEMO = new WeakMap<BadgeCtx, ComboRec[]>();
+function comboRecs(c: BadgeCtx): ComboRec[] {
+  const hit = COMBO_MEMO.get(c);
+  if (hit) return hit;
+  const byId = new Map(c.items.map((i) => [i.id, i.st]));
+  const out: ComboRec[] = [];
+  for (const i of c.items) {
+    const cons = conIdsOf(i.id);
+    if (!isExprId(i.id) && !cons.length) continue;
+    const plain = i.id.split(/:x-|:con-/)[0];
+    out.push({ i, axes: axesOf(i.id), cons, course: isPv(i.id) ? 'keys' : i.course, base: byId.get(plain) });
+  }
+  COMBO_MEMO.set(c, out);
+  return out;
+}
+const comboItemFact = (r: ComboRec): FactArgs => (isPv(r.i.id) ? { pieceId: PV_PIECE.exec(r.i.id)?.[1] ?? '' } : { item: r.i.family });
+/** A record's dated unit: its first clean take (set once, fully measured, A-VAR-B-2) or a later date of it. */
+const comboUnit = (r: ComboRec, fact: FactArgs, at = r.i.st.firstClean?.at): Dated | null => (at ? { at, ev: `item:${r.i.id}@${at}`, fact: { ...comboItemFact(r), ...fact } } : null);
+/** Rule Plus n: what a constraint take adds beyond its main rule (a second rule counts, and every axis, VL §4.1). */
+const rulePlus = (r: ComboRec): number => r.cons.length - 1 + r.axes.length;
+const bestOf = (xs: number[]): number => xs.reduce((a, b) => Math.max(a, b), 0);
+
+/** D09: tier k ∈ 1..3 needs a clean take with k + 1 axes; IV a mastered ≥ 3-axis combination with III held. */
+function comboTierDates(c: BadgeCtx, course: CourseId): (Dated | null)[] {
+  const recs = comboRecs(c).filter((r) => !r.cons.length && r.course === course && r.axes.length >= 2);
+  const clean = (n: number) => minDated(recs.filter((r) => r.axes.length >= n).map((r) => comboUnit(r, { n: r.axes.length, bpm: r.i.st.firstClean?.bpm ?? 0 })));
+  const d1 = clean(2);
+  const d2 = d1 && clean(3);
+  const d3 = d2 && clean(4);
+  const m = d3 && minDated(recs.filter((r) => r.axes.length >= 3).map((r) => comboUnit(r, { n: r.axes.length, bpm: r.i.st.cleanBpm }, masteredAtOf(r.i.st, r.base))));
+  const d4 = m && d3 ? { ...m, at: maxIso(m.at, d3.at) } : null;
+  return [d1, d2, d3, d4];
+}
+/** D10: tier k needs a clean constraint take with the rule + k. */
+function rulePlusDates(c: BadgeCtx, course: CourseId): (Dated | null)[] {
+  const recs = comboRecs(c).filter((r) => r.cons.length && r.course === course);
+  const out: (Dated | null)[] = [];
+  for (let k = 1; k <= 3; k++) {
+    const d = minDated(recs.filter((r) => rulePlus(r) >= k).map((r) => comboUnit(r, { rule: r.cons[0], n: rulePlus(r) })));
+    out.push(k > 1 && !out[k - 2] ? null : d);
+  }
+  return out;
+}
+/** D11 / F22: each counted axis's first pass — the earliest first clean take of any record holding it. */
+function axisFirsts(c: BadgeCtx): Map<ExprAxis, Dated> {
+  const out = new Map<ExprAxis, Dated>();
+  for (const r of comboRecs(c)) {
+    if (!r.i.st.firstClean) continue;
+    for (const a of r.axes) {
+      if (!EXPRESSION_AXES.includes(a)) continue;
+      const u = comboUnit(r, { axis: a });
+      if (u && (!out.has(a) || byAt(u, out.get(a)!) < 0)) out.set(a, u);
+    }
+  }
+  return out;
+}
+/** §12.7 strict reachability per input: MIDI reaches all 10 axes; the microphone the 4 it measures (VAR §11). A learner
+ *  counts as MIDI once any record holds a measured mark on an axis the microphone cannot measure. */
+const MIC_AXES = EXPRESSION_AXES.filter((a) => AXIS_INFO[a].mic);
+function exprSupply(c: BadgeCtx): number {
+  for (const r of comboRecs(c))
+    for (const [mark, w] of Object.entries(r.i.st.ax ?? {})) {
+      if (!(w?.[1] > 0)) continue;
+      const v = parseExpr(`:x-${mark.slice(2)}`)[0];
+      if (v && EXPRESSION_AXES.includes(v.axis) && !AXIS_INFO[v.axis].mic) return EXPRESSION_AXES.length;
+    }
+  return MIC_AXES.length;
+}
+const D09_TIERS: Partial<Record<CourseId, number[]>> = { keys: [1, 2, 3, 4], drums: [1, 2, 3, 4], guitar: [1, 2], bass: [1, 2] };
+const SWING_FEEL = new Set(['light', 'triplet', 'heavy']);
+
 // ------------------------------------------------------------------ the catalogue
 
 const ALL = 'all' as const;
@@ -388,6 +491,24 @@ const SPECS: Spec[] = [
       }
       return single(null);
     } }),
+
+  // v14 (owner 2026-12-14, §12.3): firsts read from the combination records; one evidence id = one moment (D22)
+  S({ id: 'F22', slug: 'new-expression', family: 'F', courses: ['keys', 'guitar', 'bass', 'drums'], global: true, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'New Expression', he: 'הבעה חדשה' }, fact: { en: '{axis} · {item} · {piece} · {date}', he: '{axis} · {item} · {piece} · {date}' },
+    instances: () => [...EXPRESSION_AXES],
+    measure: (c, inst) => single(axisFirsts(c).get(inst as ExprAxis) ?? null) }),
+  S({ id: 'F23', slug: 'slow-and-steady', family: 'F', courses: INSTRUMENT_COURSES, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'Slow and Steady', he: 'לאט ויציב' }, fact: { en: '♩{bpm} · {item} · {date}', he: '♩{bpm} · {item} · {date}' },
+    measure: (c) =>
+      single(minDated(comboRecs(c).map((r) => {
+        const slow = Number(parseExpr(r.i.id).find((v) => v.axis === 'slow')?.value);
+        return slow > 0 && slow <= 40 ? comboUnit(r, { bpm: slow }) : null;
+      }))) }),
+  S({ id: 'F24', slug: 'first-variant', family: 'F', courses: ['keys'], hidden: true, tiers: null, feed: 'never', source: 'repertoire', name: { en: 'First Variant', he: 'גרסה ראשונה' }, fact: { en: '{piece} · {variant} · {date}', he: '{piece} · {variant} · {date}' },
+    measure: (c) => single(minDated(comboRecs(c).filter((r) => isPv(r.i.id)).map((r) => comboUnit(r, { variant: r.axes.join(',') })))) }),
+  S({ id: 'F25', slug: 'swing-feel-study', family: 'F', courses: ['keys'], hidden: true, tiers: null, feed: 'never', source: 'repertoire', name: { en: 'Swing Feel Study', he: 'תרגיל בתחושת סווינג' }, fact: { en: '{piece} · swing feel exercise · {date}', he: '{piece} · תרגיל בתחושת סווינג · {date}' },
+    measure: (c) =>
+      single(minDated(comboRecs(c)
+        .filter((r) => isPv(r.i.id) && parseExpr(r.i.id).some((v) => v.axis === 'swing' && SWING_FEEL.has(v.value)) && pieceStyleOf(PV_PIECE.exec(r.i.id)?.[1] ?? '') === 'classical')
+        .map((r) => comboUnit(r, {})))) }),
 
   // ---------------------------------------------------------------- L · Levels (6)
   S({ id: 'L01', slug: 'first-steps', family: 'L', courses: ALL, hidden: true, tiers: null, feed: 'never', source: 'area', name: 'composed', fact: { en: '{date}', he: '{date}' },
@@ -624,6 +745,49 @@ const SPECS: Spec[] = [
         }
         return at ? { at, fact: { lick: l.name.en } } : null;
       }));
+    } }),
+
+  // v14 (owner 2026-12-14, §12.3): the combination badges, one record engine (VAR / VL / LBC item records)
+  S({ id: 'D09', slug: 'combinations', family: 'D', courses: ['keys', 'drums', 'guitar', 'bass'], hidden: false, tiers: D09_TIERS, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Combinations', he: 'שילובים' }, fact: { en: '{n} together · {item} · {piece} · ♩{bpm} · {date}', he: '‏{n} יחד · {item} · {piece} · ♩{bpm} · {date}' },
+    supply: (_c, co) => D09_TIERS[co]?.length ?? 0,
+    measure: (c, inst) => {
+      const ds = comboTierDates(c, inst as CourseId);
+      const v = ds.findIndex((d) => !d);
+      return { t: 'ord', v: v < 0 ? ds.length : v, cross: (k) => ds[k - 1] ?? null };
+    },
+    nextUp: (c, inst, met) => {
+      const recs = comboRecs(c).filter((r) => !r.cons.length && r.course === inst);
+      if (met < 3) {
+        const n = met + 2;
+        if (!recs.some((r) => r.axes.length >= n && r.i.st.takes > 0)) return null;
+        return { into: bestOf(recs.filter((r) => r.i.st.firstClean).map((r) => r.axes.length)) / n, remains: { n, unit: 'together' } };
+      }
+      const big = recs.filter((r) => r.axes.length >= 3 && r.i.st.firstClean);
+      if (!big.length) return null;
+      const now = c.now.getTime();
+      return { into: bestOf(big.map((r) => r.i.st.cleanBpm / (comboCeil(r.base, now) || Infinity))) / MASTERED_SHARE, remains: { n: 3, unit: 'fullTempo' } };
+    } }),
+  S({ id: 'D10', slug: 'rule-plus', family: 'D', courses: ['keys', 'guitar', 'bass'], hidden: false, tiers: { keys: RULE_PLUS_TIERS, guitar: RULE_PLUS_TIERS, bass: RULE_PLUS_TIERS }, type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Rule Plus', he: 'כלל ועוד' }, fact: { en: '{rule} + {n} · {item} · {date}', he: '{rule} + {n} · {item} · {date}' },
+    supply: () => RULE_PLUS_TIERS.length,
+    measure: (c, inst) => {
+      const ds = rulePlusDates(c, inst as CourseId);
+      const v = ds.findIndex((d) => !d);
+      return { t: 'ord', v: v < 0 ? ds.length : v, cross: (k) => ds[k - 1] ?? null };
+    },
+    nextUp: (c, inst, met) => {
+      const n = met + 1;
+      const recs = comboRecs(c).filter((r) => r.cons.length && r.course === inst);
+      if (!recs.some((r) => rulePlus(r) >= n && r.i.st.takes > 0)) return null;
+      return { into: bestOf(recs.filter((r) => r.i.st.firstClean).map(rulePlus)) / n, remains: { n, unit: 'rulePlus' } };
+    } }),
+  S({ id: 'D11', slug: 'expression-range', family: 'D', courses: ['keys', 'guitar', 'bass', 'drums'], global: true, hidden: false, tiers: [3, 5, 8, 10], type: 'count', feed: 'never', source: 'item', unit: 'kinds', name: { en: 'Expression Range', he: 'מנעד הבעה' }, fact: { en: '{n} kinds of expression · {date}', he: '‏{n} סוגי הבעה · {date}' },
+    supply: () => EXPRESSION_AXES.length,
+    measure: (c) => units([...axisFirsts(c).values()]),
+    nextUp: (c, _inst, met) => {
+      const v = axisFirsts(c).size;
+      const next = [3, 5, 8, 10][met];
+      if (v < 1 || next === undefined || next > exprSupply(c)) return null;
+      return { into: v / next, remains: { n: next - v, unit: 'kinds' } };
     } }),
 
   // ---------------------------------------------------------------- C · Path (3)

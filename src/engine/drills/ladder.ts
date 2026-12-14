@@ -1,6 +1,6 @@
 // Technique drills: the tempo ladder per item, "what to work on today" and the family level (spec AI §7–§9). Pure.
 
-import { applyAxes } from './axisGrade';
+import { applyAxes, fullyMeasured } from './axisGrade';
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import { DEFAULT_DRILL_SETTINGS } from './types';
 import { median, tempoBand, npsOf } from './analyze';
@@ -778,7 +778,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
     message = { en: en !== null ? `${d.en}${en}` : `${d.en}. ${message.en}`, he: he !== null ? `${d.he}${he}` : `${d.he}. ${message.he}` };
   }
 
-  const dated = opts.test ? s : withItemDates(s, at, clean ? B : 0);
+  // A-VAR-B-2 (SPEC-BADGES §12.1): a combination take that left a graded axis unmeasured (mic Touch) dates nothing
+  const dated = opts.test ? s : withItemDates(s, at, clean && fullyMeasured(metrics.axes) ? B : 0);
   const res: LadderResult = { state: dated, next: { bpm: clean ? s.goalBpm : again(s.goalBpm), action }, message };
   if (target && s.goalBpm >= target) res.targetReached = true;
   return res;
