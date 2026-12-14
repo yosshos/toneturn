@@ -179,10 +179,10 @@ describe('§7.2 engine invariants (hard: a failure here is a bug, fixed at its r
 // (full scale, RR_SCALE=1, 440 learners, 16 weeks, 2026-12-10); the finding and its proposal are in the P8 report. The
 // pass rule is frozen (owner 2026-12-09): no constant is tuned here to turn a row green.
 describe('§7.2 targets (measured)', () => {
-  // 2026-12-14: it.fails since the verified label fixes (ab5d873d0: Clementi 36/2 → L4, six Bach BWV → L5) gave L5 enough checked
+  // 2026-12-14: passes again after the one 95 % learned rule (8988a2d71); was it.fails since the verified label fixes (ab5d873d0: Clementi 36/2 → L4, six Bach BWV → L5) gave L5 enough checked
   // pieces to switch its shelf band to checked-only; quarter scale went ρ 0.94 → 0.92, bias −0.32 → −0.56. Labels are verified
   // and stay; the cure is more verified L4–5 pieces (repertoire round), not a tuned constant. Owner question 17, 2026-12-14.
-  it.fails('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale 12-14: ρ 0.92, bias −0.56)', () => {
+  it('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale 12-14 after the 95 % learned rule: ρ 0.93, bias −0.50)', () => {
     const a = track(of('typical'), 'rep');
     expect(a.rho!).toBeGreaterThanOrEqual(0.85);
     expect(Math.abs(a.bias)).toBeLessThanOrEqual(0.5);
