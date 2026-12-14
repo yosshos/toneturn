@@ -170,9 +170,9 @@ describe('the ballad ladder (#11)', () => {
 
 describe('the whole tune (C8)', () => {
   const sect = (tune: number, section: number, key: number) => generate({ family: 'k-gig', kind: 'gg-tune', key, hands: 'RL', option: tuneOpt(tune, section) } as DrillSpec);
-  it('built on the pattern heads only (heads.ts licence: pattern)', async () => {
+  it('built on original heads only (heads.ts licence: original)', async () => {
     const { HEADS } = await import('../src/content/heads');
-    for (const id of GIG_TUNES) expect(HEADS.find((h) => h.id === id)!.licence.kind).toBe('pattern');
+    for (const id of GIG_TUNES) expect(HEADS.find((h) => h.id === id)!.licence.kind).toBe('original');
   });
   it('the sections follow each other: intro (4 bars), head, solo chorus, head out, ending', () => {
     for (const tune of [0, 1])

@@ -8,7 +8,7 @@ import { REPERTOIRE, repRefs } from '../src/engine/repertoire';
 import { songDrill } from '../src/engine/drills/songDrills';
 import { voiceSong } from '../src/engine/voiceSongs';
 
-const OWN = SONGBOOK.filter((s) => s.own || s.pattern);
+const OWN = SONGBOOK.filter((s) => s.own);
 
 /** Every melodic line of the openers: Snd note lists (a rolled chord counts once) and the unit openers' lane passes. */
 function openerLines(): { where: string; midis: number[] }[] {
@@ -115,10 +115,10 @@ describe('our own jazz-idiom tunes', () => {
       expect(notes.length, `${s.id} notes`).toBeGreaterThanOrEqual(16);
       expect(notes.length, `${s.id} notes`).toBeLessThanOrEqual(110);
       expect(hi - lo, `${s.id} range`).toBeGreaterThanOrEqual(5);
-      expect(hi - lo, `${s.id} range`).toBeLessThanOrEqual(s.pattern ? 21 : s.level <= 1 ? 12 : 19);
+      expect(hi - lo, `${s.id} range`).toBeLessThanOrEqual(s.level <= 1 ? 12 : 19);
       expect(songChords(s).length, `${s.id} chords`).toBeGreaterThanOrEqual(bars);
       // Easy versions: mostly steps (≤ a major 3rd), no leap past a 5th.
-      if (s.level <= 1 && !s.pattern) {
+      if (s.level <= 1) {
         const iv = intervals(notes.map((n) => n.semi!)).map(Math.abs);
         expect(Math.max(...iv), `${s.id} leap`).toBeLessThanOrEqual(7);
         expect(iv.filter((x) => x <= 4).length / iv.length, `${s.id} steps`).toBeGreaterThanOrEqual(0.8);
@@ -130,7 +130,7 @@ describe('our own jazz-idiom tunes', () => {
     for (const s of OWN) {
       expect(songDrill(s, 'melody').spec.swing, s.id).toBe(true);
       const v = voiceSong(s.id)!;
-      expect(['own', 'pattern'], s.id).toContain(v.tier);
+      expect(v.tier, s.id).toBe('own');
       expect(v.style, s.id).toBe(s.feel === 'ballad' ? 'ballad' : 'swing');
     }
     // A traditional song played swung keeps its own notes (When the Saints).

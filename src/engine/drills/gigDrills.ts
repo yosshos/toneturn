@@ -12,7 +12,7 @@
 //   · C8 The whole tune: intro (the tune's last four bars) → the head (the chart comped, no melody) → one solo
 //     chorus (free bars graded by rule cards, analyze.ts goal.free / goal.improv) → the head out → an ending (the Basie
 //     ending in major, the iiø–V tag ×3 in minor). Each section is graded by its own checker; goal.sections names the
-//     section that slipped. Built on the chord charts of two heads (src/content/heads.ts, generated patterns, no tune): Blues Changes in F and Minor Changes in C.
+//     section that slipped. Built on the app's original heads (src/content/heads.ts): Back Porch Blues and Night Ferry.
 //     Guitar: drop-2 intro / ending, chord-melody head (bass on the downbeats), free chorus. Bass: walked intro, head in
 //     two, a walking chorus behind the soloist, head out in two, the ending.
 // Every item runs in all 12 keys (the key is the item's spec key). New written items start in free time (rubato.ts),
@@ -589,10 +589,10 @@ export function keysGigFamily(): FamilyDef {
       JT(6, 'Ballad: LH 10ths and RH four notes together', 'בלדה: דצימות בשמאל וארבעה צלילים בימין יחד', B('gg-b2h', [0, 1]), [44, 66]),
       JT(7, 'The walk-down ending and a rubato ballad intro', 'סיום ירידת המוקטן ופתיחת בלדה ברובאטו', [v('gg-end', 5, { hands: 'L' }), v('gg-intro', 3, { hands: 'RL', swing: false, target: 50, tempo: 50 })], [50, 130]),
       JT(8, 'The whole ballad chart in two hands', 'כל הבלדה בשתי ידיים', B('gg-b2h', [2]), [44, 66]),
-      JT(9, 'Blues Changes in F, section by section', 'אקורדי בלוז בפה, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), [72, 126]),
-      JT(10, 'Blues Changes in F: the whole tune in one take', 'אקורדי בלוז בפה: השיר כולו בטייק אחד', T(0, [0]), [72, 126]),
-      JT(11, 'Minor Changes in C, section by section', 'אקורדים בדו מינור, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), [72, 120]),
-      JT(12, 'Minor Changes in C: the whole tune in one take', 'אקורדים בדו מינור: השיר כולו בטייק אחד', T(1, [0]), [72, 120]),
+      JT(9, 'Back Porch Blues, section by section', 'בלוז המרפסת, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), [72, 126]),
+      JT(10, 'Back Porch Blues: the whole tune in one take', 'בלוז המרפסת: השיר כולו בטייק אחד', T(0, [0]), [72, 126]),
+      JT(11, 'Night Ferry, section by section', 'מעבורת לילה, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), [72, 120]),
+      JT(12, 'Night Ferry: the whole tune in one take', 'מעבורת לילה: השיר כולו בטייק אחד', T(1, [0]), [72, 120]),
     ],
   };
 }
@@ -734,10 +734,10 @@ export function guitarGigFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
     LT('g-gig', 2, 'Endings: ♭VI–♭II–I, the tag ×3, the walk-down', 'סיומים: ♭VI–♭II–I, התג ×3, ירידת המוקטן', [v('gg-end', 1), v('gg-end', 2), v('gg-end', 0), v('gg-end', 5)], GIG_KEYS, [70, 150], 'comping', G[1]),
     LT('g-gig', 3, 'The Dameron turnaround: drop 2 and a line', 'הטרנאראונד של דיימרון: דרופ 2 וקו', [v('gg-end', 3), v('gg-end', 4)], GIG_KEYS, [70, 150], 'comping', G[2]),
     LT('g-gig', 4, 'Ballad “Evening Lamp” in drop 2, and a rubato intro', 'הבלדה ״מנורת ערב״ בדרופ 2, ופתיחה ברובאטו', [v('gg-b2h', 0, { swing: false }), v('gg-b2h', 1, { swing: false }), v('gg-intro', 3, { swing: false, target: 50, tempo: 50 })], GIG_KEYS, [44, 66], 'ballad', G[3]),
-    LT('g-gig', 5, 'Blues Changes in F, section by section', 'אקורדי בלוז בפה, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 126], 'chord-melody', G[4]),
-    LT('g-gig', 6, 'Blues Changes in F: the whole tune in one take', 'אקורדי בלוז בפה: השיר כולו בטייק אחד', T(0, [0]), GIG_KEYS, [72, 126], 'chord-melody', G[5]),
-    LT('g-gig', 7, 'Minor Changes in C, section by section', 'אקורדים בדו מינור, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 120], 'chord-melody', G[6]),
-    LT('g-gig', 8, 'Minor Changes in C: the whole tune in one take', 'אקורדים בדו מינור: השיר כולו בטייק אחד', T(1, [0]), GIG_KEYS, [72, 120], 'chord-melody', G[7]),
+    LT('g-gig', 5, 'Back Porch Blues, section by section', 'בלוז המרפסת, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 126], 'chord-melody', G[4]),
+    LT('g-gig', 6, 'Back Porch Blues: the whole tune in one take', 'בלוז המרפסת: השיר כולו בטייק אחד', T(0, [0]), GIG_KEYS, [72, 126], 'chord-melody', G[5]),
+    LT('g-gig', 7, 'Night Ferry, section by section', 'מעבורת לילה, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 120], 'chord-melody', G[6]),
+    LT('g-gig', 8, 'Night Ferry: the whole tune in one take', 'מעבורת לילה: השיר כולו בטייק אחד', T(1, [0]), GIG_KEYS, [72, 120], 'chord-melody', G[7]),
     // By ear (the guitar's own counterpart of the ear topic intro-ending): hear an intro or an ending, comp it back.
     LT('g-gig', 9, 'Intros and endings by ear: comp them back in drop 2', 'פתיחות וסיומים בשמיעה: ללוות אותם בחזרה בדרופ 2', [v('prog-intro', 0, { position: 1, swing: false }), v('prog-ending', 1, { position: 1, swing: false })], GIG_KEYS, [60, 90], 'chords', G[8]),
   ]);
@@ -832,10 +832,10 @@ export function bassGigFamily(L: BLFn, fam: BFamFn): GuitarFamilyDef {
     L('b-gig', 2, 'Walking intros: the iii–VI7–ii–V7 vamp, a blues’s last four bars', 'פתיחות בהליכה: ואמפ iii–VI7–ii–V7, סוף של בלוז', vs('gg-walk', [0, 1]), GIG_KEYS, [70, 160], 'walking 4'),
     L('b-gig', 3, 'Walking endings: the tag ×3, ♭VI7–♭II7–I, the Dameron turnaround', 'סיומים בהליכה: התג ×3, ♭VI7–♭II7–I, הטרנאראונד של דיימרון', vs('gg-walk', [2, 3, 4]), GIG_KEYS, [70, 160], 'walking 4'),
     L('b-gig', 4, 'Walking the walk-down ending and ♭VImaj7–♭IImaj7–I', 'הליכה בסיום ירידת המוקטן וב־♭VI–♭II–I במז׳ור 7', vs('gg-walk', [5, 6]), GIG_KEYS, [70, 160], 'walking 4'),
-    L('b-gig', 5, 'Blues Changes in F, section by section', 'אקורדי בלוז בפה, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 126], 'two-feel / walking'),
-    L('b-gig', 6, 'Blues Changes in F: the whole tune in one take', 'אקורדי בלוז בפה: השיר כולו בטייק אחד', T(0, [0]), GIG_KEYS, [72, 126], 'two-feel / walking'),
-    L('b-gig', 7, 'Minor Changes in C, section by section', 'אקורדים בדו מינור, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 120], 'two-feel / walking'),
-    L('b-gig', 8, 'Minor Changes in C: the whole tune in one take', 'אקורדים בדו מינור: השיר כולו בטייק אחד', T(1, [0]), GIG_KEYS, [72, 120], 'two-feel / walking'),
+    L('b-gig', 5, 'Back Porch Blues, section by section', 'בלוז המרפסת, קטע אחר קטע', T(0, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 126], 'two-feel / walking'),
+    L('b-gig', 6, 'Back Porch Blues: the whole tune in one take', 'בלוז המרפסת: השיר כולו בטייק אחד', T(0, [0]), GIG_KEYS, [72, 126], 'two-feel / walking'),
+    L('b-gig', 7, 'Night Ferry, section by section', 'מעבורת לילה, קטע אחר קטע', T(1, [1, 2, 3, 5, 4]), GIG_KEYS, [72, 120], 'two-feel / walking'),
+    L('b-gig', 8, 'Night Ferry: the whole tune in one take', 'מעבורת לילה: השיר כולו בטייק אחד', T(1, [0]), GIG_KEYS, [72, 120], 'two-feel / walking'),
     // By ear (the bass's own counterpart of the ear topic intro-ending): hear an intro or an ending, play its roots back.
     L('b-gig', 9, 'Intros and endings by ear: play the roots back', 'פתיחות וסיומים בשמיעה: לנגן את השורשים בחזרה', [v('ie-ear', 0, { perBeat: 0.5, swing: false }), v('ie-ear', 1, { perBeat: 0.5, swing: false })], GIG_KEYS, [70, 110], 'halves'),
   ]);
