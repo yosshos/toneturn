@@ -160,7 +160,9 @@ import { LessonScreen } from './lazyScreens';
 import { EarRoundScreen } from './lazyScreens';
 import { EarRoundEntry } from './EarRoundEntry';
 import { axisDeviceId, openImprovRound, registerFromProgress, useAxisSessionWriter, writeBlockTake } from './axisWriters';
-import { dayProgressOf, recordTake, setDayCreditHost, sittingOf, writeDayPlan } from './dayCreditStore';
+import { dayProgressOf, goalIsSet, recordTake, setDayCreditHost, sittingOf, writeDayPlan } from './dayCreditStore';
+import { CrossCreditSummary } from './CrossCredit';
+import { summaryOf } from './crossCreditModel';
 import { atOf, SITTING_GAP_MS, usedOf, type DayPlan, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores } from './courseProgress';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
@@ -4265,8 +4267,17 @@ export function App() {
     if (!cur) next = { ...next, at: Math.max(next.at, Math.min(atOf(dp.progress), next.blocks.length - 1)), between: undefined };
     saveRun(next, { fromLog: true });
   };
-  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string });
-  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string };
+  /** SPEC-CROSS-MODULE-CREDIT §3: the entry summary — credit from outside the workout on today's plan, before Start
+   *  (no time booked inside the run yet). */
+  const creditSum = useMemo(() => {
+    const dp = dayProgressOf(progress, wCourse, today);
+    if (!dp || dp.progress.outside < 60000 || dp.progress.blocks.some((b) => b.from.includes('workout'))) return null;
+    const he = s.uiLang === 'he';
+    const byId = new Map(dp.plan.blocks.map((b) => [b.id, b]));
+    return summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', { name: (id) => (byId.get(id) ? blockLabel(t, byId.get(id)!.target, s.uiLang, id) : id), goalSet: goalIsSet(s), pieceName: (id) => pieceTitle(id, s.uiLang) ?? id.replace(/^lib:/, '') });
+  }, [progress.axisRows, wCourse, today, s.uiLang, s.dailyMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) });
+  dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s) };
   useEffect(() => {
     setDayCreditHost({
       buildPlan: (course, day) => {
@@ -4279,6 +4290,7 @@ export function App() {
       },
       course: () => dayHost.current.course,
       isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
+      goalSet: () => dayHost.current.goal,
       openPiece: () => (dayHost.current.route === 'pieces' ? engineArg(location.hash) ?? null : null),
     });
     return () => setDayCreditHost(null);
@@ -5353,6 +5365,21 @@ export function App() {
             )}
             {/* §3.3: the Ear course's Today offers a ready area's short check (hidden when none is on offer) */}
             {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
+            {creditSum ? (
+              <CrossCreditSummary
+                sum={creditSum}
+                lang={s.uiLang}
+                title={s.uiLang === 'he' ? 'האימון של היום' : "Today's workout"}
+                sub={workoutSubs.keys ? `${blocksTotal(todayBlocks)} ${s.uiLang === 'he' ? 'דק׳' : 'min'} · ${workoutSubs.keys}` : null}
+                onContinue={() => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => startWorkout()) : startWorkout())}
+                onMore={() => go('workout')}
+                onPlus5={() => go('workout')}
+                onLength={() => go('workout')}
+                onEdit={() => go('workout')}
+                lengthLabel={s.uiLang === 'he' ? `אורך ${blocksTotal(todayBlocks)}` : `Length ${blocksTotal(todayBlocks)}`}
+                editLabel={s.uiLang === 'he' ? 'עריכה' : 'Edit'}
+              />
+            ) : (
             <WorkoutCard
               t={t}
               lang={s.uiLang}
@@ -5381,6 +5408,7 @@ export function App() {
               da={daInfo}
               focusLabel={focusLabelOf(wFocus)}
             />
+            )}
             {/* Polish 2026-12-08 (owner: Today too busy): the week strip lives on Progress › Overview now */}
             {/* SPEC-WEEK-PLAN-TILT §2: this week's coach suggestion, while unanswered (it changes the plan above) */}
             {/* only while the plan above can still change: the plan view, not edited for today, no saved default (it is used as it is), technique in the workout, no run started today */}

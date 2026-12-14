@@ -37,6 +37,8 @@ export interface SessionFrameProps {
   startLabel?: Bi;
   /** A module's own blocks under the map (drills: the key round, the teacher's note, the session options). */
   extra?: ReactNode;
+  /** EXIT: the off-plan note (SPEC-CROSS-MODULE-CREDIT §4, amendment A3): after the goal line, before the volume. */
+  offPlan?: ReactNode;
   /** EXIT: the coach's diagnostics behind a "Details" link (§5 item 3). */
   details?: ReactNode;
   /** Small chips on the header row (drills: back to the plan, jump to the other axis). */
@@ -82,7 +84,7 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
   return out;
 }
 
-export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, onRefresher, stale, streak, sub, startLabel, extra, details, headExtra, data, startData, doneData }: SessionFrameProps) {
+export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData }: SessionFrameProps) {
   const he = lang === 'he';
   const [tab, setTab] = useState<'progress' | 'acc'>('progress');
   const [more, setMore] = useState(false);
@@ -157,6 +159,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
         <UnitMap frame={f} lang={lang} />
         <DownKey frame={f} lang={lang} />
         <Goals goals={f.goals} lang={lang} />
+        {mode === 'exit' && offPlan}
         {left.length > 0 && (
           <div className="sf-left" data-sf-left="1">
             <span className="k">{T.left[lang]}</span>

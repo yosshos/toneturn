@@ -7,7 +7,7 @@
 // mounted) takes are still logged, matched against the stored plan if there is one.
 
 import { localDayOf } from '../engine/localDay';
-import { addTake, creditDay, matchTake, planOf, usedOf, withPlan, type DayCreditDay, type DayPlan, type DayProgress, type PlanMatch, type TakeFact } from '../engine/dayCredit';
+import { addTake, creditDay, factKey, itemShape, matchTake, planOf, usedOf, withPlan, type DayCreditDay, type DayPlan, type DayProgress, type OffLine, type PlanMatch, type TakeFact } from '../engine/dayCredit';
 import { dayCreditRowId } from '../storage/axisRows';
 import { onTakeEnd, type Progress, type TakeEnd } from '../storage/progress';
 import { domainOf } from '../engine/rating';
@@ -28,6 +28,8 @@ export interface DayCreditHost {
   isPathStep?(lessonId: string): boolean;
   /** The piece open in the piece coach (its session minutes carry no id). */
   openPiece?(): string | null;
+  /** A daily goal is set (the off-plan note's audience, owner Q3 2026-12-14). */
+  goalSet?(): boolean;
 }
 let host: DayCreditHost | null = null;
 export const setDayCreditHost = (h: DayCreditHost | null): void => {
@@ -82,6 +84,7 @@ export async function recordTake(f: TakeFact, now = Date.now()): Promise<PlanMat
     const d2 = addTake(d1, axisDeviceId(), f, m, now);
     return { ...p0, axisRows: { ...(p0.axisRows ?? {}), [dayCreditRowId(day)]: { kind: 'dayc', day: d2 } } };
   });
+  if (m.kind === 'off' && m.reason !== 'none' && m.reason !== 'game-only' && m.reason !== 'other-course') noteOff(f, m);
   try {
     host?.onRecorded?.(p, f, m);
   } catch {
@@ -99,9 +102,37 @@ export const sittingOf = (module: string, key = ''): string => {
   return s;
 };
 /** A new session of a module (its next take starts a new sitting). */
-export const endSitting = (module: string, key = ''): void => {
-  SITTINGS.delete(`${module}|${key}`);
+export const endSitting = (module: string): void => {
+  for (const k of [...SITTINGS.keys()]) if (k.startsWith(`${module}|`)) SITTINGS.delete(k);
 };
+
+// ---------------------------------------------------------------- the off-plan note of a session (§4)
+
+/** Off-plan time per sitting this app run, grouped by what was played and why (once per reason per sitting). */
+const OFF = new Map<string, Map<string, OffLine>>();
+const offListeners = new Set<() => void>();
+function noteOff(f: TakeFact, m: Extract<PlanMatch, { kind: 'off' }>): void {
+  const g = OFF.get(f.sitting) ?? new Map<string, OffLine>();
+  const k = `${m.reason}|${f.item ? itemShape(f.item) + '|' + f.item.split(':')[2] : factKey(f)}`;
+  const cur = g.get(k);
+  const { activeMs: _a, soundingMs: _s, expectedMs: _e, sitting: _t, ...keep } = f;
+  g.set(k, { reason: m.reason, planTarget: m.planTarget, ms: (cur?.ms ?? 0) + Math.max(f.activeMs, f.soundingMs), f: cur?.f ?? keep });
+  OFF.set(f.sitting, g);
+  for (const l of offListeners) l();
+}
+/** The off-plan lines of a module's current sitting (one per reason and target). */
+export const sessionOffLines = (module: string): OffLine[] => {
+  const s = [...SITTINGS.entries()].filter(([k]) => k.startsWith(`${module}|`)).map(([, v]) => v);
+  return s.flatMap((id) => [...(OFF.get(id)?.values() ?? [])]);
+};
+export const onOffLines = (f: () => void): (() => void) => {
+  offListeners.add(f);
+  return () => void offListeners.delete(f);
+};
+/** Whether the off-plan note shows (a daily goal set). */
+export const noteAudience = (): boolean => !!host?.goalSet?.();
+/** Whether the learner has a daily goal set (the note's audience, owner Q3 2026-12-14). */
+export const goalIsSet = (s: { dailyMinutes?: number }): boolean => typeof s.dailyMinutes === 'number' && s.dailyMinutes > 0;
 
 // ---------------------------------------------------------------- the shared take ends (§2.3)
 
