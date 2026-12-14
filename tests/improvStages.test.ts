@@ -22,6 +22,10 @@ import { improvChecks } from '../src/engine/drills/analyze';
 import { cardKept } from '../src/engine/ruleCards';
 import { techDifficulty } from '../src/engine/ladderFacts';
 import { testedLevelIds } from '../src/engine/drills/levelTest';
+import { classifyForm } from '../src/engine/rotation';
+import { constraintsFor } from '../src/engine/drills/variationAxes';
+import { STANDARD_CHANGES } from '../src/engine/standards';
+import { stageHarmony } from '../src/engine/improv/stageGen';
 
 const spec = (i: number, key = 0, minor = false, salt?: string): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(STAGES[i].feel === 'swing' ? { swing: true } : {}), ...(salt ? { salt } : {}) });
 const idx = (code: string) => STAGES.findIndex((s) => s.code === code);
@@ -430,12 +434,12 @@ describe('B1: a rest bar is not a thin bar (docs/REVIEW-IMPROV-LADDER-2026-12-13
 });
 
 describe('B9: trading fours (6c) at Level 8, its id kept (docs/REVIEW-IMPROV-LADDER-2026-12-13.md §6)', () => {
-  it('6c keeps index 34 (step k-istage-35) and is an L8 stage with the L8 left-hand rhythm; L6 has 5 lines stages, L8 7', () => {
+  it('6c keeps index 34 (step k-istage-35) and is an L8 stage with the L8 left-hand rhythm; L6 has 6 lines stages (6f, B10), L8 7', () => {
     expect(idx('6c')).toBe(34);
     expect(stageStepId(idx('6c'))).toBe('k-istage-35');
     expect(STAGES[idx('6c')].level).toBe(8);
     expect(STAGES[idx('6c')].lhRhythm).toBe('pool');
-    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u']);
+    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f']);
     expect(ladderOf(8).map((x) => x.stage.code)).toEqual(['6c', '8a', '8b', '8c', '8d', '8e', '8u']);
     expect(stepInfo('k-istage-35')?.tier).toBe(8);
   });
@@ -449,8 +453,7 @@ describe('B9: trading fours (6c) at Level 8, its id kept (docs/REVIEW-IMPROV-LAD
 
 describe('B12: the light Barry Harris intro at Level 5 (5e, appended)', () => {
   const i5e = idx('5e');
-  it('is appended (the last index, step k-istage-59), an L5 lines stage over the major ii–V–I with the Harris card only', () => {
-    expect(i5e).toBe(STAGES.length - 1);
+  it('is appended (index 58, step k-istage-59), an L5 lines stage over the major ii–V–I with the Harris card only', () => {
     expect(i5e).toBe(58);
     expect(stageStepId(i5e)).toBe('k-istage-59');
     const st = STAGES[i5e];
@@ -533,5 +536,108 @@ describe('B9 / B12: the level test places the stages one level below the lines s
     for (const s of STAGES) if (s.sub === 'lines') expect(p6.has(s.code), s.code).toBe(s.level <= 4);
     const p5 = proven(21);
     for (const s of STAGES) if (s.sub === 'lines') expect(p5.has(s.code), s.code).toBe(s.level <= 3);
+  });
+});
+
+describe('B10: the new stages, appended (4e a modal tune at L4, 6f a ballad in tempo at L6)', () => {
+  const i4e = idx('4e');
+  const i6f = idx('6f');
+  const stdOf = (d: Drill) => d.goal.improv!.spans;
+  it('are appended after 5e (index 59 = k-istage-60, index 60 = k-istage-61), lines stages at L4 and L6; L5 and L8 keep 7', () => {
+    expect([i4e, i6f]).toEqual([59, 60]);
+    expect(STAGES.length).toBe(61);
+    expect([stageStepId(i4e), stageStepId(i6f)]).toEqual(['k-istage-60', 'k-istage-61']);
+    expect(ladderOf(4).map((x) => x.stage.code)).toEqual(['4a', '4b', '4c', '4d', '4q', '4u', '4e']);
+    expect(ladderOf(6).map((x) => x.stage.code)).toEqual(['6a', '6b', '6d', '6e', '6u', '6f']);
+    expect(ladderOf(5).length).toBe(7);
+    expect(ladderOf(8).length).toBe(7);
+    expect(stepInfo('k-istage-60')).toMatchObject({ sub: 'lines', tier: 4 });
+    expect(stepInfo('k-istage-61')).toMatchObject({ sub: 'lines', tier: 6 });
+    for (const i of [i4e, i6f]) {
+      expect(STAGES[i].name.en && STAGES[i].name.he, STAGES[i].code).toBeTruthy();
+      // no Harris card: the rotation, the subs (6f) and the colour goal run
+      expect(STAGES[i].cards.includes('harris')).toBe(false);
+      // changes only, from standards.ts (no melody)
+      const f = STAGES[i].form;
+      expect(f.kind).toBe('std');
+      if (f.kind === 'std') for (const id of f.ids) expect(STANDARD_CHANGES.some((x) => x.id === id), id).toBe(true);
+    }
+  });
+  it('4e: a 32-bar modal tune in every minor key, the centre moving at the bridge (bar 17) and back (bar 25)', () => {
+    expect(STAGES[i4e].mode).toBe('minor');
+    expect(stageRunsIn(STAGES[i4e], false)).toBe(false);
+    const seen = new Set<string>();
+    for (let key = 0; key < 12; key++)
+      for (const salt of ['a', 'b', 'c', 'd']) {
+        const form = stageForm(STAGES[i4e], key, true, salt);
+        seen.add(form.std!);
+        expect(form.bars, `${key} ${form.std}`).toBe(32);
+        expect(classifyForm(form.spans, form.meter).kind).toBe('modal');
+        const rootAt = (bar: number) => form.spans.find((x) => bar * 4 >= x.at - 1e-6 && bar * 4 < x.at + x.beats - 1e-6)!.root;
+        // the tune's centre is the key's tonic (dorian), the bridge another centre, then the top again
+        expect(rootAt(0)).toBe(key);
+        expect(rootAt(16)).not.toBe(rootAt(15));
+        expect(rootAt(24)).toBe(key);
+        const d = genImprovStage(spec(i4e, key, true, salt));
+        // L4: no substitution (subs open at L5), the default-scale tier 1 rotation, shells on half notes
+        expect(stdOf(d).length).toBe(form.spans.length);
+        expect(d.goal.stage!.level).toBe(4);
+        expect(d.goal.phrase).toBeTruthy();
+        expect(d.beats).toBe(32 * 4);
+      }
+    expect([...seen].sort()).toEqual(['modal-a', 'so-what']);
+  });
+  it('6f: Misty in a major key, My Funny Valentine in a minor key, one chorus at the ballad band', () => {
+    expect(STAGES[i6f].tempo).toEqual([56, 72]);
+    expect(STAGES[i6f].choruses).toBe(1);
+    for (let key = 0; key < 12; key++) {
+      expect(stageForm(STAGES[i6f], key, false, 'x').std).toBe('misty');
+      expect(stageForm(STAGES[i6f], key, true, 'x').std).toBe('valentine');
+      for (const minor of [false, true]) {
+        const d = genImprovStage(spec(i6f, key, minor, `k${key}`));
+        expect(d.startBpm).toBe(56);
+        expect(d.beats).toBe(8 * 4);
+        expect(d.goal.stage!.level).toBe(6);
+        // the chart's tonic is the key (Misty's E♭maj7, Valentine's Cm moved to the key)
+        expect(stageForm(STAGES[i6f], key, minor, 'x').spans[0].root).toBe(key);
+      }
+    }
+  });
+  it('6f takes the level\'s substitutions on its solo chorus (from L5, standards included); 4e none (L4)', () => {
+    let subs = 0;
+    for (let key = 0; key < 12; key++)
+      for (const minor of [false, true]) {
+        const form = stageForm(STAGES[i6f], key, minor, 'x');
+        subs += stageHarmony(STAGES[i6f], form, key, false).h.filter((x) => x.sub).length;
+        const f4 = stageForm(STAGES[i4e], key, true, 'x');
+        expect(stageHarmony(STAGES[i4e], f4, key, false).h.some((x) => x.sub)).toBe(false);
+      }
+    expect(subs).toBeGreaterThan(0);
+  });
+  it('both are open to the constraint rotation (B11) at their level, and 6f carries the colour goal (B6)', () => {
+    for (const i of [i4e, i6f]) {
+      const d = genImprovStage(spec(i, 2, STAGES[i].mode === 'minor', 'con'));
+      expect(constraintsFor(d.goal.stage!, { harris: false, acquired: true }).length, STAGES[i].code).toBeGreaterThan(0);
+    }
+    let colour = 0;
+    for (let key = 0; key < 12; key++) colour += genImprovStage(spec(i6f, key, key % 2 === 1, `c${key}`)).goal.stage!.colour?.length ?? 0;
+    expect(colour).toBeGreaterThan(0);
+  });
+  it('the path rates 4e inside L4 (after 4q, before 4u: a T6 start proves it with L4) and 6f last of L6 (after 6u, before 7a)', () => {
+    const d = (code: string) => techDifficulty(stageStepId(idx(code)))!;
+    expect(STAGE_PLACEMENT['k-istage-60']).toBe(d('4e'));
+    expect(STAGE_PLACEMENT['k-istage-61']).toBe(d('6f'));
+    expect(d('4e')).toBeGreaterThan(d('4q'));
+    expect(d('4e')).toBeLessThan(d('4u'));
+    expect(d('6f')).toBeGreaterThan(d('6u'));
+    expect(d('6f')).toBeLessThan(d('7a'));
+  });
+  it('the level test: a T6 start (27) proves 4e with the rest of L4; a T7–T8 start (35) proves 4e and leaves 6f open', () => {
+    const fam = improvStageFamily();
+    const proven = (start: number) => new Set([...testedLevelIds(fam.levels, start, techDifficulty)].map((id) => STAGES[stageOfStep(id)!.i].code));
+    expect(proven(27).has('4e')).toBe(true);
+    expect(proven(21).has('4e')).toBe(false);
+    expect(proven(35).has('4e')).toBe(true);
+    expect(proven(35).has('6f')).toBe(false);
   });
 });

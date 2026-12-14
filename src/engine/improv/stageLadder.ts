@@ -182,16 +182,34 @@ export const STAGES: readonly ImprovStage[] = [
   // pivot) against the card's own 85 % from L6; the tempo band is L4's ii–V–I band (4c, v4: 100 → 144), lighter than the
   // other L5 stages (110 → 160).
   { code: '5e', sub: 'lines', level: 5, name: T('Barry Harris intro: ii–V–I', 'מבוא לבארי האריס: ii–V–I'), cards: ['harris'], cardPass: { harris: 0.75 }, form: { kind: 'chart', text: IIVI_8 }, lh: 'shell', lhRhythm: 'charleston', tempo: [100, 144], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [] },
+  // B10 (REVIEW-IMPROV-LADDER §6 / §2.3 G4, AUDIT-IMPROV-FINAL §7 item 8; owner OK 2026-12-13). Changes only (owner
+  // 2026-11-27: chord progressions are not copyrightable; no melody is served).
+  // 4e: a modal TUNE at L4 (ABRSM Jazz G4 Footprints, G5 All Blues [V-repo SPEC §5.1]; Aebersold Vol 1 modal first
+  // [V-repo]). L4, not L5: L4 → L5 is the ladder's heaviest step (REVIEW §2.4) and L5 already holds 7 stages. What a tune
+  // adds over the 1a / 3c vamps: a 32-bar AABA whose centre moves for the bridge (So What: D dorian, E♭ dorian; the
+  // generic two-mode form: A dorian, B♭ Lydian), so the scale changes at a section boundary. Minor keys only (dorian
+  // centres; K_I(4) opens the minor keys). [I] app choices: the cards and the phrase check of 3c (the modal vamp) plus
+  // the L4 approach device; L4's shells on half notes (B4: quartal stays the L8 modal LH, 8b); 4a's tempo band; 1 chorus.
+  { code: '4e', sub: 'lines', level: 4, name: T('A modal tune', 'שיר מודאלי'), cards: ['inside', 'repeat-vary', 'approach'], form: { kind: 'std', ids: ['modal-a', 'so-what'] }, lh: 'shell', lhRhythm: 'half', tempo: [100, 144], choruses: 1, given: true, mode: 'minor', feel: 'swing', minPerBar: 2, checks: ['phrase'] },
+  // 6f: a ballad IN TEMPO at L6 (RESEARCH-JAZZ-STANDARD-LEVELS §1.3 rung 2: ballads appear in every audition [V], so 8c's
+  // double time at L8 is too late for the first one). Misty in a major key, My Funny Valentine in a minor key (the
+  // research's L6 ballad row, device 13: back-cycling, the minor line cliché). [I] app choices: 8c's ballad band
+  // (♩56 → 72; a ballad's band sits under the level's swing band, as 8c's does); one chorus of the chart (the research's
+  // "one chorus"); the guide-tone cards of 6a; L6's shells on Charleston + anticipation (the LH ladder, B4).
+  { code: '6f', sub: 'lines', level: 6, name: T('Ballad in tempo', 'בלדה בטמפו'), cards: ['guide-target', 'end-guide'], form: { kind: 'std', ids: ['misty', 'valentine'] }, lh: 'shell', lhRhythm: 'charleston-push', tempo: [56, 72], choruses: 1, given: true, mode: 'either', feel: 'swing', minPerBar: 2, checks: [] },
 ];
 
 /**
  * Path ratings for the stages whose index is not their place (levelPlacement PLACEMENT_TABLES; the rest keep the index
  * placement, about 19 points a stage, spread over the family: an appended stage shifts them all a little). 6c moved to
  * L8 (B9): first of L8, between 7u (1627) and 8a (1647). 5e was appended at L5 (B12): last of L5, between 5u (1374) and
- * 6a (1393). tests/improvStages.test.ts checks both places. The level test reads these ratings too (testedLevelIds: a
- * start proves every level rated at or below the hardest one it proves by number).
+ * 6a (1393). B10 appended 4e at L4 and 6f at L6: 4e between 4q (1222) and 4u (1241), so a T6 start (27, which proves
+ * 4u by number) proves it as it proves all of L4; 6f last of L6, between 6u (1467) and 7a (1486). The appends re-spread
+ * the family: 6c between 7u (1599) and 8a (1618), 5e between 5u (1354) and 6a (1373). tests/improvStages.test.ts checks
+ * every place. The level test reads these ratings too (testedLevelIds: a start proves every level rated at or below the
+ * hardest one it proves by number).
  */
-export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1637, 'k-istage-59': 1384 };
+export const STAGE_PLACEMENT: Readonly<Record<string, number>> = { 'k-istage-35': 1608, 'k-istage-59': 1364, 'k-istage-60': 1232, 'k-istage-61': 1476 };
 
 /** The family of the stages (one step per stage). */
 export const STAGE_FAMILY = 'k-istage';
@@ -224,6 +242,9 @@ export const STD_TONIC: Readonly<Record<string, { pc: number; minor?: boolean }>
   maiden: { pc: 2 },
   'ballad-backcycle': { pc: 3 },
   misty: { pc: 3 },
+  // B10: 4e, 6f
+  'modal-a': { pc: 9, minor: true },
+  valentine: { pc: 0, minor: true },
 };
 
 /** The ladder of one level of a sub-area, in stage order (§5.3 rows). */
