@@ -165,6 +165,7 @@ Takes on other units in between neither add nor clear a unit's run, as `tidy` pe
 - **An owed return is paid in the next session**, as the same carry as the piece's trouble memory (memory `piece-spot-fix` rule 5) and invariant I7 (SPEC-PRACTICE-LOOP §9):
   - **Where:** at the unit's first visit after its cold take (`take.coldCheck`, `VaryTakeInfo`, variation.ts:101), which stays first and cold. For a variation, it comes at the unit's first visit the selector may vary (the first visit is straight, variation.ts:236). The owed combination replaces the selector's pick once.
   - **A time-feel combination** is paid after the session's baseline (§10.2), and dropped if the baseline is unsteady.
+  - **As built (2026-12-14):** the record is `ItemState.owed` (by unit, `challenge.ts` `StepOwed`), saved by the screen from `CoachNext.owedItems` and read back by `coachStart`. It carries the tempo it left (`bpm`, `per`, or `nps` for a varied take), the item, and for a variation the combination itself. A varied take's return is paid by `coach.ts` `varyArm` (By topic, the daily workout, the lists, and the key session's varied takes); the key session's own floor step-down is paid by `keyCoach.ts` `payOwed` when the item's speed stage opens, as the take after the warm-up at the tempo it left. Both say the line of §6 once. A teacher's exact assignment pays nothing and drops nothing.
   - **Dropped, with no line, when it can no longer be played:**
     - the stage's level left the constraint's window (`from` / `to`);
     - MIDI or the velocity calibration is gone;
