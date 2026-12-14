@@ -29,6 +29,7 @@
 import type { CourseId } from './courses';
 import { COURSE_DEFS } from './registry';
 import type { Verdict } from './drills/types';
+import type { RoundMeas } from './roundMiss';
 import { COLD_GAP_MS, qualifies, sessionIndex, type Session } from './measure/sessionsAdapter';
 
 /** §2.4 the five round kinds. */
@@ -42,6 +43,8 @@ export interface RoundTake {
   verdict: Verdict;
   tier?: number;
   at?: number;
+  /** What a take that was not clean measured against its target (roundMiss.ts): the failed round's end line. */
+  meas?: RoundMeas;
 }
 
 /** §2.4 one round, as a round log row holds it (`ax:<course>:log:round:<area>`; Ear's row is the same type + SPRT fields).

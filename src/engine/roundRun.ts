@@ -34,6 +34,7 @@ import { reachedOf } from './drills/reached';
 import { warmUnder } from './drills/warmUp';
 import { roundPasses, roundRid, type RoundRecord, type RoundStatus, type RoundTake } from './promotion';
 import { blockItemId } from './improvEvidence';
+import type { RoundMeas } from './roundMiss';
 import { roundCleanNeed } from './practice/freshRound';
 import type { RoundCand, RoundItem, SessionRounds } from './roundPlan';
 import { sessionStartOf } from './roundPlan';
@@ -82,6 +83,8 @@ export interface RunTake {
   at: number;
   verdict: Verdict;
   countable?: boolean;
+  /** What a take that was not clean measured against its target (roundMiss `roundMeasOf`). */
+  meas?: RoundMeas;
 }
 
 export interface RunOut {
@@ -208,7 +211,7 @@ export function runPlayed(run: RoundRun, x: RunTake): RunOut {
     const r2 = { ...rec, items: [...(rec.items ?? []), roundItemId(spare)] };
     return { run: { ...run, queue: [spare, ...rest], spares, warmed: false, record: r2 }, write: toWrite(run, r2) };
   }
-  const take: RoundTake = { exerciseId: roundTakeId(head), key: keyOf(head), verdict: x.verdict, tier: tierOf(head, run.cand.t), at: x.at };
+  const take: RoundTake = { exerciseId: roundTakeId(head), key: keyOf(head), verdict: x.verdict, tier: tierOf(head, run.cand.t), at: x.at, ...(x.meas && x.verdict !== 'clean' ? { meas: x.meas } : {}) };
   const r2 = { ...rec, takes: [...rec.takes, take] };
   if (rest.length) return { run: { ...run, queue: rest, warmed: false, record: r2 }, write: toWrite(run, r2) };
   const status = endStatus(run.cand, r2.takes);

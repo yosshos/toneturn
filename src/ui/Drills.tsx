@@ -216,6 +216,7 @@ import { ChartView, DrillStaff, DrillTab, DrillTake, EarCard, MarkLegend } from 
 import { BidiText, plainText } from './BidiText';
 import { OwnTempo, useOwnSteps } from './OwnTempo';
 import { missWhy } from '../engine/diagnose/missWhy';
+import { roundMeasOf, type RoundMeas } from '../engine/roundMiss';
 import { TakeReview } from './TakeReview'; // COURSE-FEEDBACK-UI slice 2: the one-screen review
 import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/ownFingering';
 import { FingerKeys, OwnFingeringLink } from './OwnFingering';
@@ -582,7 +583,7 @@ export interface RoundTakeStep {
   /** The run header's line ("Light warm-up", "Check 2 of 3"); empty = the item's own round title. */
   label: string;
   /** The take as written: its verdict, the item's new state and its time (ms). */
-  onTake: (verdict: TakeMetrics['verdict'], st: ItemState, at: number) => void;
+  onTake: (verdict: TakeMetrics['verdict'], st: ItemState, at: number, meas?: RoundMeas) => void;
   /** After the one short line: the next step. */
   onNext: () => void;
 }
@@ -3003,7 +3004,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (round) {
       // SKILLS-FIX §1.4 (K7): one take per round step — reported at once (the record is written), one short line, then the
       // next step (never Again: a warm-up is never redone, a counted take is the check)
-      round.onTake(m.verdict, lad.state, Date.now());
+      round.onTake(m.verdict, lad.state, Date.now(), roundMeasOf(m, round.bpm ?? m.bpm ?? bpm));
       const rl = round.kind === 'warm' ? { en: lw('roundWarmDone', 'en'), he: lw('roundWarmDone', 'he') } : m.verdict === 'clean' ? { en: lw('roundClean', 'en'), he: lw('roundClean', 'he') } : missLine(mLine);
       return hfSchedule(rl, m.verdict === 'clean', () => round.onNext());
     }

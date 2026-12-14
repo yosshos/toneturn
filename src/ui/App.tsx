@@ -13,6 +13,7 @@ import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
+import type { RoundMeas } from '../engine/roundMiss';
 import { countableDrill, runLater, runLeave, runPlayed, runStart, runStep, startRun as startRoundRun, type RoundRun } from '../engine/roundRun';
 import type { RoundCand } from '../engine/roundPlan';
 import { roundRecordRow } from '../storage/axisRows';
@@ -3455,12 +3456,12 @@ export function App() {
     } else creditTodayTake(st, prevMs);
   };
   /** A round step's take as the writer wrote it: the countable check (§1.4 step 4), the record written at once. */
-  const roundTook = (verdict: Verdict, st: ItemState, at: number) => {
+  const roundTook = (verdict: Verdict, st: ItemState, at: number, meas?: RoundMeas) => {
     const h = roundHostRef.current;
     if (!h) return;
     const step = runStep(h.run);
     const countable = step.kind === 'take' && step.item.kind === 'drill' ? countableDrill(st, h.run.rid!) : undefined;
-    const out = runPlayed(h.run, { at, verdict, ...(countable !== undefined ? { countable } : {}) });
+    const out = runPlayed(h.run, { at, verdict, ...(countable !== undefined ? { countable } : {}), ...(meas ? { meas } : {}) });
     if (out.write) writeRound(h.run.cand.course, h.run.cand.area, out.write);
     const next = { ...h, run: out.run, items: { ...h.items, [st.itemId]: st } };
     roundHostRef.current = next;
@@ -3520,6 +3521,17 @@ export function App() {
   };
   /** The round's end line for Sight-reading / By ear: what each key measured against the target and what next (the
    *  row's last fresh round, FreshRound.tsx); other kinds keep the end card's own line. */
+  /** The practice sessions until a failed round's check comes back (the area row's `round.retryIn`), for its end line. */
+  const roundRetryIn = (): number | null => {
+    const h = roundHost;
+    if (!h || h.run.phase !== 'done' || h.run.status !== 'failed') return null;
+    try {
+      const row = courseView(h.run.cand.course, { ...sourcesOf(progress), now: Date.now() }).areas.find((a) => a.area === h.run.cand.area);
+      return row?.round?.retryIn ?? null;
+    } catch {
+      return null;
+    }
+  };
   const roundEndLine = (): ReactNode => {
     const h = roundHost;
     if (!h || h.run.phase !== 'done' || h.run.cand.kind !== 'fresh-items') return undefined;
@@ -5492,6 +5504,7 @@ export function App() {
           onNext={roundNext}
           onDone={roundDone}
           endLine={roundEndLine()}
+          retryIn={roundRetryIn()}
         />
       )}
       {opener && (
