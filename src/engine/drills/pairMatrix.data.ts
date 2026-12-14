@@ -2,7 +2,7 @@
 // change the JSON and run the script; tests/pairMatrix.test.ts fails when the two differ.
 /* eslint-disable */
 
-export const MATRIX_VERSION = "1.2";
+export const MATRIX_VERSION = "1.3";
 export const MATRIX_PRIORS = {"gapCost": {"0": 0.29, "1": 0.2, "2": 0.13, "3+": 0.08}, "masteredCost": 0.08, "cInt": 0.16, "gamma": 0.85, "budget": 0.8} as const;
 export const MATRIX_NAMED_PRIORS: readonly { id: string; pair: readonly [string, string]; level: number; rho: number; c: number }[] = [
   { id: "comp-solo-6e", pair: ["sub:comping", "sub:lines"], level: 6, rho: 0.83, c: 0.18 },
@@ -497,7 +497,7 @@ export const MATRIX_CELLS: readonly RawCell[] = [
   ["sub:pieces", "axis:pedal", "variant", 4, null, null, false, "none"],
   ["sub:pieces", "axis:swing", "variant", 1, null, null, false, "none"],
   ["sub:pieces", "axis:click", "variant", null, null, null, false, "none"],
-  ["sub:pieces", "axis:place", "no", null, null, null, false, "none"],
+  ["sub:pieces", "axis:place", "variant", 4, null, null, false, "none"],
   ["sub:pieces", "axis:slow", "variant", null, null, null, false, "none"],
   ["sub:pieces", "axis:hand-split", "no", null, null, null, false, "none"],
   ["sub:pieces", "axis:licks", "no", null, null, null, false, "none"],
