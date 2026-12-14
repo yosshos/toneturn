@@ -25,7 +25,8 @@ export const CLASSES: readonly Cls[] = ['xu', 'xo', 'top', 'bot', 'oct', 'leap']
 /** §5.3: the kind of a take — what it may change (the rest of the app reads these rules; P1 uses `tendencies`). */
 /** SPEC-FINGERING §1.4: `fingering` = a take played as a fingering structure (blocks, position rhythm, a pause rung, a
  *  crossing cell, drums orchestration): the same zeros as `form`; kept off the item's record by its own path. */
-export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free' | 'fingering';
+/** SPEC-VARIATION-STEPS §10.2: `baseline` = the session's on-the-beat reference take for time feel: it changes nothing. */
+export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free' | 'fingering' | 'baseline';
 export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean; passes: boolean; tendencies: boolean }> = {
   normal: { history: true, staircase: true, passes: true, tendencies: true },
   retention: { history: true, staircase: true, passes: false, tendencies: false },
@@ -37,6 +38,7 @@ export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean;
   probe: { history: true, staircase: false, passes: true, tendencies: false },
   free: { history: false, staircase: false, passes: false, tendencies: false },
   fingering: { history: false, staircase: false, passes: false, tendencies: false },
+  baseline: { history: false, staircase: false, passes: false, tendencies: false },
 };
 
 export interface HandTrace {

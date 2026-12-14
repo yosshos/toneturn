@@ -49,6 +49,9 @@ export interface StageGoal {
    * only: the plain stage keeps its frozen pass rule.
    */
   restGap?: true;
+  /** SPEC-VARIATION-STEPS §10.2: the session's on-the-beat baseline take (4 bars, "improvise as usual, right on the
+   *  beat"): a reference, never practice — TAKE_KIND `baseline`, no step-down, no calibration nudge. */
+  tfBaseline?: true;
   /** The improvised line is the notes at or above this pitch (the LH comps below); absent = every note in the windows. */
   split?: number;
   /** Where the learner improvises (beats). */

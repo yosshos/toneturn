@@ -54,10 +54,15 @@ export const tfH = (bpm: number): number => Math.min(TF.HMAX, TF.HSHARE * beatMs
 /** Time-feel rules are offered at this tempo. */
 export const tfOffered = (bpm: number): boolean => bpm > 0 && bpm <= TF.MAX_BPM;
 
-/** The on-beat offsets (ms, + = late) of raw beat positions: the coarse selection (within ±0.25 beat of a whole beat). */
-export function onBeatOffsets(raws: readonly number[], bpm: number): number[] {
+/**
+ * The on-beat offsets (ms, + = late) of raw beat positions: the coarse selection, within ±0.25 beat of a whole beat moved
+ * by `centerMs` — the baseline's centre is the route's stored delay (the raw onsets carry it; the selection still sits on
+ * the calibrated click even when the calibration is off by a large share of a beat), a take's centre is its baseline b.
+ */
+export function onBeatOffsets(raws: readonly number[], bpm: number, centerMs = 0): number[] {
   const bm = beatMsOf(bpm);
-  return raws.filter((r) => Math.abs(r - Math.round(r)) <= TF.COARSE + 1e-9).map((r) => (r - Math.round(r)) * bm);
+  const c = centerMs / bm;
+  return raws.filter((r) => Math.abs(r - c - Math.round(r - c)) <= TF.COARSE + 1e-9).map((r) => (r - Math.round(r - c)) * bm);
 }
 const median = (xs: readonly number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -70,6 +75,23 @@ function stats(ds: readonly number[]): { m: number; s: number; n: number } {
   return { m, s: Math.sqrt(ds.reduce((a, d) => a + (d - m) ** 2, 0) / n), n };
 }
 
+/**
+ * The baseline's coarse centre (ms): the placement that holds the most onsets within ±45 ms, searched within 0.3 beat of
+ * the stored delay (a route mis-set by up to 0.3 beat — 150 ms at ♩120 — still finds the on-beat notes; ties: nearest the
+ * stored delay). On-the-beat notes cluster; the off-beat 8ths sit at least a third of a beat away.
+ */
+function baseCentre(raws: readonly number[], bpm: number, storedMs: number): number {
+  const bm = beatMsOf(bpm);
+  let best = { c: storedMs, k: -1 };
+  for (let c = storedMs - 0.3 * bm; c <= storedMs + 0.3 * bm + 1e-9; c += 5) {
+    const k = raws.filter((r) => {
+      const x = (r - c / bm - Math.round(r - c / bm)) * bm;
+      return Math.abs(x) <= TF.TIGHT_MS;
+    }).length;
+    if (k > best.k || (k === best.k && Math.abs(c - storedMs) < Math.abs(best.c - storedMs))) best = { c, k };
+  }
+  return best.c;
+}
 export interface TfBaseline {
   /** Mean on-beat offset (ms, + = late), the stored delay added back. */
   b: number;
@@ -84,10 +106,11 @@ export interface TfBaseline {
 /**
  * The baseline take's measure (§10.2): coarse selection, then the notes within ±45 ms of their own median; valid with
  * n ≥ 8, SD ≤ 30 ms, |b| ≤ 0.45 beat; with 3 or more valid baselines on the route (`prior`: their b), one further than
- * 40 ms from their median is refused (the gaming guard). `raws`: the line's raw beat positions with the delay added back.
+ * 40 ms from their median is refused (the gaming guard). `raws`: the line's raw beat positions with the delay added back;
+ * `storedMs`: that stored delay (the coarse selection's centre only, never the measure).
  */
-export function tfBaseline(raws: readonly number[], bpm: number, prior: readonly number[] = []): TfBaseline {
-  const ds = onBeatOffsets(raws, bpm);
+export function tfBaseline(raws: readonly number[], bpm: number, prior: readonly number[] = [], storedMs = 0): TfBaseline {
+  const ds = onBeatOffsets(raws, bpm, baseCentre(raws, bpm, storedMs));
   const med = median(ds);
   const { m, s, n } = stats(ds.filter((d) => Math.abs(d - med) <= TF.TIGHT_MS));
   const r = (x: number) => Math.round(x * 10) / 10;
@@ -108,10 +131,18 @@ export interface TfTake {
   scored: boolean;
   kept: boolean;
 }
+/** The line's own on-beat placement (ms, + = late): the tight-selection mean about the median, for grading a time-feel
+ *  take with its placement removed (§10.5 guard 2). 0 under 4 on-beat notes. */
+export function tfMean(raws: readonly number[], bpm: number): number {
+  const ds = onBeatOffsets(raws, bpm);
+  const med = median(ds);
+  const { m, n } = stats(ds.filter((d) => Math.abs(d - med) <= TF.TIGHT_MS));
+  return n >= 4 ? Math.round(m * 10) / 10 : 0;
+}
 /** A time-feel take against the baseline `b` (§10.3): the tight selection is ±(H + 45) ms around b. */
 export function tfTake(raws: readonly number[], bpm: number, b: number, rule: TfRule): TfTake {
   const H = tfH(bpm);
-  const ds = onBeatOffsets(raws, bpm).filter((d) => Math.abs(d - b) <= H + TF.TIGHT_MS);
+  const ds = onBeatOffsets(raws, bpm, b).filter((d) => Math.abs(d - b) <= H + TF.TIGHT_MS);
   const { m, s, n } = stats(ds);
   const delta = Math.round((m - b) * 10) / 10;
   const sd = Math.round(s * 10) / 10;
