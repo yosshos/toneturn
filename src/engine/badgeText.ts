@@ -143,6 +143,12 @@ export const setRuleNames = (f: (id: string, lang: Lang) => string | undefined):
   ruleNameOf = f;
 };
 const RULE_WORD = { en: 'The rule', he: 'הכלל' };
+/** The drill families' titles (plan.ts familyById), set by the app: a fact names an item by its family id. Without it the
+ *  id stands (tests, galleries that do not set it). */
+let itemNameOf: (family: string, lang: Lang) => string | undefined = () => undefined;
+export const setItemNames = (f: (family: string, lang: Lang) => string | undefined): void => {
+  itemNameOf = f;
+};
 /** An axis's name from the one axis-name table (axisNames.ts). */
 export const axisLabel = (axis: string, lang: Lang): string => AXIS_NAME[axis as ExprAxis]?.[lang] ?? axis;
 const NAME_KEYS = new Set(['item', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend', 'axis', 'rule', 'variant']);
@@ -161,6 +167,7 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
     delete args.pieceId;
   }
   // §12.3: an axis and a rule show their names; a variant's axes stay one name each (no isolate holds a list)
+  if (args.item !== undefined) args.item = itemNameOf(String(args.item), lang) ?? args.item;
   if (args.axis !== undefined) args.axis = axisLabel(String(args.axis), lang);
   if (args.rule !== undefined) args.rule = ruleNameOf(String(args.rule), lang) ?? RULE_WORD[lang];
   // split by the " · " separator so a missing value drops its whole piece

@@ -217,7 +217,7 @@ import { badgeCards, badgeEvidence, badgeQueue, markBadgesSeen, setBadgeCards, s
 import { noteBadgeMerge, takeBadgeOrigin } from '../storage/badgeOrigin';
 import { installFactsSender, syncBadgeFacts } from '../cloud/badgeFacts';
 import { friendsSinceOf, FRIENDS_SINCE_EVENT } from '../storage/friendsSince';
-import { setPieceTitles, setRuleNames } from '../engine/badgeText';
+import { setItemNames, setPieceTitles, setRuleNames } from '../engine/badgeText';
 import { badgeCardShows, badgeHostAt, pickCard, queueAfter, queueLive, queueWithout, type SessionBadges } from '../engine/badgeMoment';
 import { pieceTitle, rememberPieceTitle } from '../storage/pieceTitles';
 import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
@@ -415,6 +415,8 @@ import { bindCountInWriter } from './CountInTag';
 import { standardById, chartText } from '../engine/standardsLib';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
+// badge facts that name a drill item show its family's title, never the id
+setItemNames((f, l) => familyById(f as FamilyId)?.title[l]);
 // SPEC-BADGES §12.3: the rule names (D10) and the library's piece styles (F25) load only once such a record exists
 const badgeLookups = { rules: false, styles: false };
 function loadBadgeLookups(items: Record<string, unknown> | undefined): void {
