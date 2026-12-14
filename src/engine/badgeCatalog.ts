@@ -55,7 +55,11 @@ export const CATALOGUE_VIEW: CatalogueView = { items: { keys: 33915, guitar: 190
 export const DRILL_ROW_CAP = 5000;
 
 const byAt = (a: Dated, b: Dated) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a.ev ?? '') < (b.ev ?? '') ? -1 : 1);
-const minDated = (xs: (Dated | null | undefined)[]): Dated | null => xs.filter((x): x is Dated => !!x && !!x.at).sort(byAt)[0] ?? null;
+const minDated = (xs: Iterable<Dated | null | undefined>): Dated | null => {
+  let best: Dated | null = null;
+  for (const x of xs) if (x && x.at && (!best || byAt(x, best) < 0)) best = x;
+  return best;
+};
 const maxIso = (a: string, b: string): string => (a > b ? a : b);
 const day = (iso: string): string => localDayOf(iso);
 
@@ -99,13 +103,62 @@ const INSTRUMENT_COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'drums'];
 const LICK_INST: Record<CourseId, LickInstrument | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', voice: 'voice', ear: null, drums: null };
 
 const isClean = (st: ItemState): boolean => st.cleanBpm > 0;
-const itemsOf = (c: BadgeCtx, course?: string): readonly ItemView[] => (course ? c.items.filter((i) => i.course === course) : c.items);
+
+/** One index per evaluation (the ctx is rebuilt per call): the item lists every def would otherwise re-filter, the id
+ *  map, and each family's level and last first-clean date. Built lazily, once. */
+interface ItemIndex {
+  byCourse: Map<string, ItemView[]>;
+  byFamily: Map<string, ItemView[]>;
+  byId: Map<string, ItemState>;
+  famDone: Map<string, { level: number; last: string | null }>;
+}
+const ITEM_INDEX = new WeakMap<BadgeCtx, ItemIndex>();
+function indexOf(c: BadgeCtx): ItemIndex {
+  let ix = ITEM_INDEX.get(c);
+  if (ix) return ix;
+  ix = { byCourse: new Map(), byFamily: new Map(), byId: new Map(), famDone: new Map() };
+  for (const i of c.items) {
+    if (i.course) (ix.byCourse.get(i.course) ?? ix.byCourse.set(i.course, []).get(i.course)!).push(i);
+    (ix.byFamily.get(i.family) ?? ix.byFamily.set(i.family, []).get(i.family)!).push(i);
+    ix.byId.set(i.id, i.st);
+  }
+  ITEM_INDEX.set(c, ix);
+  return ix;
+}
+const NO_ITEMS: readonly ItemView[] = [];
+const itemsOf = (c: BadgeCtx, course?: string): readonly ItemView[] => (course ? (indexOf(c).byCourse.get(course) ?? NO_ITEMS) : c.items);
 const itemFact = (i: ItemView, bpm?: number): FactArgs => ({ item: i.family, key: i.key, ...(bpm ? { bpm } : {}) });
-const firstCleanUnit = (i: ItemView): Dated | null => (i.st.firstClean ? { at: i.st.firstClean.at, ev: `item:${i.id}@${i.st.firstClean.at}`, fact: itemFact(i, i.st.firstClean.bpm) } : null);
+// A dated unit is a pure function of its item, so the first-clean and closed units are built once and shared by every def.
+const FIRST_CLEAN_UNIT = new WeakMap<ItemView, Dated | null>();
+const firstCleanUnit = (i: ItemView): Dated | null => {
+  let u = FIRST_CLEAN_UNIT.get(i);
+  if (u === undefined) {
+    u = i.st.firstClean ? { at: i.st.firstClean.at, ev: `item:${i.id}@${i.st.firstClean.at}`, fact: itemFact(i, i.st.firstClean.bpm) } : null;
+    FIRST_CLEAN_UNIT.set(i, u);
+  }
+  return u;
+};
 const dateUnit = (i: ItemView, at: string | undefined | null, bpm?: number): Dated | null => (at ? { at, ev: `item:${i.id}@${at}`, fact: itemFact(i, bpm) } : null);
+const CLOSED_UNIT = new WeakMap<ItemView, Dated | null>();
+const closedUnit = (i: ItemView): Dated | null => {
+  let u = CLOSED_UNIT.get(i);
+  if (u === undefined) {
+    u = dateUnit(i, i.st.closedAt);
+    CLOSED_UNIT.set(i, u);
+  }
+  return u;
+};
 
 /** The earliest first clean take among items matching `f`. */
-const firstCleanOf = (c: BadgeCtx, f: (i: ItemView) => boolean): Dated | null => minDated(c.items.filter((i) => f(i) && isClean(i.st)).map(firstCleanUnit));
+function firstCleanOf(c: BadgeCtx, f: (i: ItemView) => boolean): Dated | null {
+  let best: Dated | null = null;
+  for (const i of c.items) {
+    if (!isClean(i.st) || !f(i)) continue;
+    const u = firstCleanUnit(i);
+    if (u && u.at && (!best || byAt(u, best) < 0)) best = u;
+  }
+  return best;
+}
 
 // Level item sets (D01 / D02 / F09), memoised per level.
 const LEVEL_IDS = new Map<string, { ids: string[]; keys: number }>();
@@ -253,7 +306,7 @@ const optNum = (i: ItemView, pre: string): number | undefined => {
   return t === undefined ? undefined : Number(t.slice(pre.length));
 };
 const isMinor = (i: ItemView): boolean => i.id.split(':').slice(4).includes('m');
-const cleanKinds = (c: BadgeCtx, family: string, kinds?: string[]): ItemView[] => c.items.filter((i) => i.family === family && isClean(i.st) && (!kinds || kinds.includes(i.kind)));
+const cleanKinds = (c: BadgeCtx, family: string, kinds?: string[]): ItemView[] => (indexOf(c).byFamily.get(family) ?? []).filter((i) => isClean(i.st) && (!kinds || kinds.includes(i.kind)));
 /** Per key, the date by which `need` distinct tags were clean (the need-th earliest first clean). */
 function perKeyDates(items: ItemView[], tag: (i: ItemView) => string | number | undefined, need: number): Map<number, string> {
   const per = new Map<number, Map<string, string>>();
@@ -275,9 +328,19 @@ function perKeyDates(items: ItemView[], tag: (i: ItemView) => string | number | 
 }
 const nth = (xs: string[], n: number): string | null => xs.slice().sort()[n - 1] ?? null;
 const familyDone = (c: BadgeCtx, fam: string, level: number): string | null => {
-  const items = c.items.filter((i) => i.family === fam);
-  if (familyLevel(items.map((i) => i.st), fam as never) < level) return null;
-  return items.map((i) => i.st.firstClean?.at ?? '').filter(Boolean).sort().pop() ?? null;
+  const ix = indexOf(c);
+  let f = ix.famDone.get(fam);
+  if (!f) {
+    const items = ix.byFamily.get(fam) ?? [];
+    let last = '';
+    for (const i of items) {
+      const at = i.st.firstClean?.at;
+      if (at && at > last) last = at;
+    }
+    f = { level: familyLevel(items.map((i) => i.st), fam as never), last: last || null };
+    ix.famDone.set(fam, f);
+  }
+  return f.level < level ? null : f.last;
 };
 
 // ------------------------------------------------------------------ v14: the combination records (§12.1)
@@ -296,7 +359,7 @@ const RULE_PLUS_TIERS = RULE_PLUS_III_OPEN ? [1, 2, 3] : [1, 2];
 /** §12.1 `axesOf`: the expression axes an id carries (its `:x-` suffixes, `slow` included), sorted. Rule suffixes
  *  (`:con-`) are counted apart; notes, key, hands and base tempo are never axes. */
 export const axesOf = (id: string): ExprAxis[] => [...new Set(parseExpr(id).map((v) => v.axis))].sort();
-const conIdsOf = (id: string): string[] => [...id.matchAll(/:con-([a-z0-9-]+)/g)].map((m) => m[1]);
+const conIdsOf = (id: string): string[] => (id.includes(':con-') ? [...id.matchAll(/:con-([a-z0-9-]+)/g)].map((m) => m[1]) : []);
 const PV_PIECE = /^pv:([^#]+)#/;
 const isPv = (id: string): boolean => id.startsWith('pv:');
 
@@ -314,7 +377,7 @@ const COMBO_MEMO = new WeakMap<BadgeCtx, ComboRec[]>();
 function comboRecs(c: BadgeCtx): ComboRec[] {
   const hit = COMBO_MEMO.get(c);
   if (hit) return hit;
-  const byId = new Map(c.items.map((i) => [i.id, i.st]));
+  const byId = indexOf(c).byId;
   const out: ComboRec[] = [];
   for (const i of c.items) {
     const cons = conIdsOf(i.id);
@@ -417,7 +480,7 @@ const SPECS: Spec[] = [
     measure: (c, inst) => {
       if (inst === 'voice') return single(minDated([...vocalFacts(c).entries()].map(([lv, at]) => ({ at, fact: { item: String(lv) } }))));
       if (inst === 'ear') return single(minDated(securedTopics(c, 'ear')));
-      return single(minDated(itemsOf(c, inst).map((i) => dateUnit(i, i.st.closedAt))));
+      return single(minDated(itemsOf(c, inst).map(closedUnit)));
     } }),
   S({ id: 'F04', slug: 'hands-together', family: 'F', courses: ['keys'], hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'Hands Together', he: 'ידיים יחד' }, fact: { en: '{item} · {key} · ♩{bpm} · {date}', he: '{item} · {key} · ♩{bpm} · {date}' },
     measure: (c) => single(firstCleanOf(c, (i) => PIANO_FAMILIES.has(i.family) && i.hands === 'RL')) }),
@@ -639,7 +702,7 @@ const SPECS: Spec[] = [
   S({ id: 'T01', slug: 'at-target-tempo', family: 'T', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250, 500], guitar: [25, 100, 250, 500], bass: [25, 100, 250, 500], drums: [25, 100, 250] }, type: 'count', feed: 'never', source: 'item', unit: 'exercises', name: { en: 'At Target Tempo', he: 'בטמפו היעד' }, fact: { en: '{n} exercises · {date}', he: '{n} תרגילים · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
     supply: (cat, co) => Math.min(cat.items[co] ?? 0, DRILL_ROW_CAP),
-    measure: (c, inst) => units(itemsOf(c, inst).map((i) => dateUnit(i, i.st.closedAt))) }),
+    measure: (c, inst) => units(itemsOf(c, inst).map(closedUnit)) }),
   S({ id: 'T02', slug: 'tempo-climb', family: 'T', courses: INSTRUMENT_COURSES, hidden: false, tiers: [1.4, 1.8], type: 'ordinal', feed: 'never', source: 'item', name: { en: 'Tempo Climb', he: 'טיפוס בטמפו' }, fact: { en: '{item} · ♩{from} → ♩{bpm} · {date}', he: '{item} · ♩{from} → ♩{bpm} · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
     supply: () => 2.0,
@@ -741,7 +804,7 @@ const SPECS: Spec[] = [
     measure: (c, inst) => {
       const li = LICK_INST[inst as CourseId];
       if (!li) return null;
-      const map = new Map(c.items.map((i) => [i.id, i.st]));
+      const map = indexOf(c).byId;
       return units(LICKS.map((l) => {
         let at = '';
         for (let k = 0; k < 12; k++) {

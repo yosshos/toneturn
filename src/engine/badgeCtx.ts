@@ -71,13 +71,27 @@ export interface BadgeCtx {
 /** The course an item belongs to (by family prefix; licks by instrument; `tx:` is global → null). */
 export function itemCourse(id: string, family: string): CourseId | null {
   // the registry's legacy view (SPEC-COURSE-REGISTRY step 3; gaps gBassAsGuitar / unownedAsKeys / lickItemByIdSegment)
-  return familyOwner({ family, itemId: id }, { legacy: 'itemCourse' });
+  if (id.startsWith('tx:') || id.startsWith('lick:')) return familyOwner({ family, itemId: id }, { legacy: 'itemCourse' });
+  // every other id answers by its family alone, so a family is looked up once (the registry is static)
+  let c = FAMILY_COURSE.get(family);
+  if (c === undefined) {
+    c = familyOwner({ family, itemId: id }, { legacy: 'itemCourse' });
+    FAMILY_COURSE.set(family, c);
+  }
+  return c;
 }
+const FAMILY_COURSE = new Map<string, CourseId | null>();
+const FAMILY_KIT = new Map<string, boolean>();
+const kitFamily = (family: string): boolean => {
+  let k = FAMILY_KIT.get(family);
+  if (k === undefined) FAMILY_KIT.set(family, (k = isKitFamily(family)));
+  return k;
+};
 
 /** §1.2: drum ids keep `kind` as two segments (`d-rock:1:rock:0` → `1:rock`). */
 export function parseItem(st: ItemState): ItemView {
   const parts = st.itemId.split(':');
-  const kind = isKitFamily(st.family) ? `${parts[1]}:${parts[2]}` : (parts[1] ?? '');
+  const kind = kitFamily(st.family) ? `${parts[1]}:${parts[2]}` : (parts[1] ?? '');
   return { id: st.itemId, family: st.family, kind, key: st.key, hands: st.hands, course: itemCourse(st.itemId, st.family), st };
 }
 
