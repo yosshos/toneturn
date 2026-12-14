@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { shown, speakable, unspoken } from '../src/speech/speakable';
+import { FSI, isoKeyNames, isoLatin, PDI } from '../src/engine/drills/isoLatin';
+
+describe('isoLatin keeps a fingering pattern outside the isolate of the key', () => {
+  it('"C 1-2-3-4-5" isolates the key only, so the voice reads the digits as one pattern', () => {
+    const t = isoLatin('חמש אצבעות C 1-2-3-4-5-4-3-2, יד ימין');
+    expect(t).toBe(`חמש אצבעות ${FSI}C${PDI} 1-2-3-4-5-4-3-2, יד ימין`);
+    expect(speakable(t, 'he')).not.toMatch(/\d\s*[-–—]\s*\d/);
+    // a key name with an accidental, the same
+    expect(isoKeyNames('חמש אצבעות B♭ 1-2-3-4-5')).toBe(`חמש אצבעות ${FSI}B♭${PDI} 1-2-3-4-5`);
+    // a lone number after the run is still part of it ("Dorian 7")
+    expect(isoLatin('C 7 בדו')).toBe(`${FSI}C 7${PDI} בדו`);
+  });
+});
 
 describe('speakable', () => {
   it('reads chord symbols as words', () => {
