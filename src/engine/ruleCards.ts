@@ -48,6 +48,8 @@ export interface CardOpt {
   clave?: '23' | '32';
   /** quote-head: the tune's melody (beats, MIDI). */
   melody?: { beat: number; midi: number }[];
+  /** B11c density contrast: bars per block (1:1, 2:2), the onsets a dense bar needs, and (L6+) an unbroken eighth line. */
+  density?: { block: 1 | 2; dense: number; unbroken?: boolean };
 }
 export interface CardCtx {
   notes: CNote[];
@@ -1336,6 +1338,37 @@ const CARDS: CardDef[] = [
       const c = tally(items);
       // every position (root, 1st and 2nd inversion) at least once
       return new Set(gs.map(pos)).size >= 3 || !gs.length ? c : { ok: c.ok, total: c.total + 1, miss: [...(c.miss ?? []), gs[0].beat] };
+    },
+  },
+
+  // ---- B11c: density contrast (owner-named [A], REVIEW §5.4): dense bars and sparse bars in turn, 1:1 (L2–4) or 2:2
+  // (from L5); a dense bar has `dense` onsets or more (from L6 an unbroken eighth line: no gap over ¾ beat), a sparse bar 2
+  // or fewer. Judged from the first bar with notes to the last; the learner may start with either kind.
+  {
+    id: 'density-contrast',
+    fam: 'rhythm',
+    name: { en: 'Dense bars, sparse bars', he: 'תיבות צפופות, תיבות דלילות' },
+    how: { en: 'Alternate: a busy bar, then a bar of two notes or fewer.', he: 'לסירוגין: תיבה עמוסה, ואז תיבה של שני צלילים או פחות.' },
+    level: 2,
+    diff: 1250,
+    pass: 0.75,
+    check: (ctx) => {
+      const d = ctx.opt?.density ?? { block: 1, dense: 4 };
+      const ns = line(ctx);
+      if (!ns.length) return { ok: 0, total: 0 };
+      const b0 = barOf(ctx, ns[0].beat + 0.25);
+      const b1 = barOf(ctx, ns[ns.length - 1].beat + 0.25);
+      if (b1 - b0 < 1) return { ok: 0, total: 1, miss: [b0 * ctx.meter] };
+      const kind: ('dense' | 'sparse' | 'mid')[] = [];
+      for (let b = b0; b <= b1; b++) {
+        const inBar = ns.filter((n) => barOf(ctx, n.beat + 0.25) === b);
+        const unbroken = inBar.every((n, i) => (i === 0 ? n.beat - b * ctx.meter <= 0.75 + EPS : n.beat - inBar[i - 1].beat <= 0.75 + EPS));
+        kind.push(inBar.length >= d.dense && (!d.unbroken || unbroken) ? 'dense' : inBar.length <= 2 ? 'sparse' : 'mid');
+      }
+      const tryPhase = (ph: number) => kind.map((k, i) => ({ ok: k === ((Math.floor(i / d.block) + ph) % 2 === 0 ? 'dense' : 'sparse'), beat: (b0 + i) * ctx.meter }));
+      const a = tryPhase(0);
+      const b = tryPhase(1);
+      return tally(a.filter((x) => x.ok).length >= b.filter((x) => x.ok).length ? a : b);
     },
   },
 

@@ -29,7 +29,9 @@ export type RhythmRule =
   | 'half-notes' | 'offbeats' | 'no-one' | 'start-and' | 'dotted' | 'quarter-triplets' | 'one-on' | 'same-rhythm'
   | 'start-two' | 'bars-2' | 'rest-bar' | 'double-bar' | 'displace' | 'behind' | 'ahead' | 'sparse' | 'call-response'
   // style cards (SPEC-STYLE-FOCUS §4): the clave and the samba phrase
-  | 'clave-two-side' | 'clave-stroke' | 'samba-phrase';
+  | 'clave-two-side' | 'clave-stroke' | 'samba-phrase'
+  // B11c: dense and sparse bars in turn
+  | 'density-contrast';
 export type ShapeRule = 'octave' | 'fifth' | 'short-phrases' | 'long-lines' | 'rise' | 'fall' | 'arch' | 'motif' | 'end-chord-tone' | 'peak-once'
   | 'motif-dev' | 'repeat-vary' | 'end-guide' | 'chrom-up' | 'full-range' | 'fall-chord'
   | 'clave-even' | 'clave-ponche';
@@ -54,7 +56,7 @@ export interface RuleSet {
 
 export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', 'five-notes', 'scale', 'pentatonic', 'blues-scale', 'triad', 'chord-tones', 'guide-tones', 'upper', 'no-roots', 'guide-beats', 'target-3', 'target-7', 'target-tension', 'enclose', 'connect', 'three-on-one', 'flat9', 'tensions', 'bebop-scale', 'pent-5th-up', 'mm-alt', 'tritone-sub', 'side-slip'];
 export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats', 'skip-step', 'skip-step-rev'];
-export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke'];
+export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke', 'density-contrast'];
 export const SHAPE_RULES: ShapeRule[] = ['fifth', 'octave', 'full-range', 'short-phrases', 'long-lines', 'rise', 'fall', 'fall-chord', 'arch', 'motif', 'motif-dev', 'repeat-vary', 'end-chord-tone', 'end-guide', 'chrom-up', 'peak-once', 'clave-even', 'clave-ponche'];
 export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head'];
 export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves', 'arpeggio', 'block-triads', 'block-7ths', 'dyad-3rds', 'dyad-6ths', 'dyad-4ths', 'dyad-mixed', 'inversions'];

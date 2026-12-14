@@ -94,3 +94,27 @@ describe('B11b: texture and dyads', () => {
   });
 });
 
+/** A bar of n even onsets from bar b (scale notes from C5). */
+const bar = (b: number, n: number): N[] => Array.from({ length: n }, (_, i) => [b * 4 + (i * 4) / n, [72, 74, 76, 77, 79, 77, 76, 74][i % 8], Math.min(0.9, 4 / n)] as N);
+
+describe('B11c: density contrast', () => {
+  it('1:1 dense and sparse bars keep it, either kind first; an even line breaks it', () => {
+    const alt = ctx([...bar(0, 8), ...bar(1, 2), ...bar(2, 8), ...bar(3, 2)], C4());
+    const alt2 = ctx([...bar(0, 1), ...bar(1, 6), ...bar(2, 2), ...bar(3, 6)], C4());
+    const even = ctx([0, 1, 2, 3].flatMap((b) => bar(b, 4)), C4());
+    expect(kept('density-contrast', alt)).toBe(true);
+    expect(kept('density-contrast', alt2)).toBe(true);
+    expect(kept('density-contrast', even)).toBe(false);
+  });
+  it('2:2 blocks from L5, and an unbroken eighth line for a dense bar from L6', () => {
+    const two = ctx([...bar(0, 8), ...bar(1, 8), ...bar(2, 2), ...bar(3, 2), ...bar(4, 8), ...bar(5, 8), ...bar(6, 1), ...bar(7, 2)], C4(8));
+    expect(kept('density-contrast', two)).toBe(false);
+    expect(kept('density-contrast', { ...two, opt: { density: { block: 2, dense: 5 } } })).toBe(true);
+    // seven onsets with a hole of a beat and a half: dense by count, not an unbroken line
+    const holed: N[] = [0, 0.5, 1, 2.5, 3, 3.25, 3.5].map((b) => [b, 72, 0.4]);
+    const c = ctx([...holed, ...bar(1, 2), ...holed.map(([b, m, d]) => [b + 8, m, d] as N), ...bar(3, 2)], C4(), { density: { block: 1, dense: 7, unbroken: true } });
+    expect(kept('density-contrast', c)).toBe(false);
+    expect(kept('density-contrast', { ...c, opt: { density: { block: 1, dense: 7 } } })).toBe(true);
+  });
+});
+
