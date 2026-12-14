@@ -3115,6 +3115,48 @@ function genBalance(s: DrillSpec): Drill {
   };
 }
 
+/**
+ * SPEC-PIANO-DEPTH B3.3 (Touch · balance, Levels 1–3): a five-finger FIGURE (a technical figure like fingers-1, never a
+ * tune) as the louder line over a soft accompaniment of the same harmony: held notes (balance-held, Level 1), a moving
+ * left hand in quarters (balance-moving, Level 2), the left hand leading under a held right-hand note (balance-lh, Level 3).
+ * The leading hand's notes carry the accent, as `balance` does; the goal is the same voicing goal.
+ */
+function genBalanceFig(s: DrillSpec): Drill {
+  const ints = SCALE_INTERVALS.major;
+  const base = rhBase(s.key);
+  const o = s.option ?? 0;
+  const lead: Hand = s.kind === 'balance-lh' ? 'L' : 'R';
+  const soft: Hand = lead === 'R' ? 'L' : 'R';
+  const root = (h: Hand) => (h === 'R' ? base : base - 12);
+  const P = (h: Hand, d: number): number => degPitch(root(h), ints, d);
+  const fing = (h: Hand, d: number): number | undefined => (d >= 0 && d <= 4 ? (h === 'R' ? d + 1 : 5 - d) : undefined);
+  const fig = [...FIVE_PATTERNS[0], ...FIVE_PATTERNS[0]]; // 16 quarters, four bars
+  const buf = new Buf();
+  fig.forEach((d, i) => buf.add(i, 1, [{ pitch: P(lead, d), hand: lead, finger: fing(lead, d), accent: true }]));
+  let desc: T2;
+  if (s.kind === 'balance-held') {
+    // option 0: the tonic in whole notes; option 1: a held 5th for two bars, then half notes (tonic, 5th)
+    for (let bar = 0; bar < 4; bar++) {
+      if (o === 0) buf.add(bar * 4, 4, [{ pitch: P('L', 0), hand: 'L', finger: fing('L', 0) }]);
+      else if (bar < 2) buf.add(bar * 4, 4, [{ pitch: P('L', 4), hand: 'L', finger: fing('L', 4) }]);
+      else [0, 4].forEach((d, j) => buf.add(bar * 4 + j * 2, 2, [{ pitch: P('L', d), hand: 'L', finger: fing('L', d) }]));
+    }
+    desc = o === 0 ? t('the figure loud over a held tonic', 'הדמות חזקה מעל טוניקה מוחזקת') : t('the figure loud over a held 5th, then half notes', 'הדמות חזקה מעל קווינטה מוחזקת ואז חצאים');
+  } else if (s.kind === 'balance-moving') {
+    // option 0: the left hand 1-5-1-5 in quarters; option 1: 1-5-8-5 in quarters
+    const pat = o === 0 ? [0, 4, 0, 4] : [0, 4, 7, 4];
+    for (let i = 0; i < 16; i++) buf.add(i, 1, [{ pitch: P('L', pat[i % 4]), hand: 'L', finger: fing('L', pat[i % 4]) }]);
+    desc = o === 0 ? t('the figure loud over a soft left hand, 1-5-1-5', 'הדמות חזקה מעל יד שמאל רכה, 1-5-1-5') : t('the figure loud over a soft left hand, 1-5-8-5', 'הדמות חזקה מעל יד שמאל רכה, 1-5-8-5');
+  } else {
+    // the left hand leads; the right hand holds a 5th (option 0) or a 3rd-5th pair (option 1), soft, in whole notes
+    const held = o === 0 ? [4] : [2, 4];
+    for (let bar = 0; bar < 4; bar++) buf.add(bar * 4, 4, held.map((d) => ({ pitch: P(soft, d), hand: soft, finger: fing(soft, d) })));
+    desc = o === 0 ? t('left hand loud over a held right-hand 5th', 'יד שמאל חזקה מעל קווינטה מוחזקת ביד ימין') : t('left hand loud over a held right-hand 3rd and 5th', 'יד שמאל חזקה מעל טרצה וקווינטה מוחזקות ביד ימין');
+  }
+  buf.add(16, 2, [{ pitch: P(lead, 0), hand: lead, finger: fing(lead, 0), accent: true }, { pitch: P(soft, 0), hand: soft, finger: fing(soft, 0) }]);
+  return finish(s, buf, title([t(`${keyLabel(s)} balance: ${desc.en}`, `${keyLabel(s)} איזון: ${desc.he}`)], s), goalOf(s, false, { dynamics: 'voicing', hands: false }), 60);
+}
+
 /** Blocked (solid) triads through the inversions and back (ABRSM / RCM "solid chords"). */
 function genBlocked(s: DrillSpec): Drill {
   const tones = s.minor ? CHORD.min : CHORD.maj;
@@ -6643,6 +6685,10 @@ function generateRaw(spec: DrillSpec): Drill {
       return genJScale(s);
     case 'balance':
       return genBalance(s);
+    case 'balance-held':
+    case 'balance-moving':
+    case 'balance-lh':
+      return genBalanceFig(s);
     case 'blocked':
       return genBlocked(s);
     case 'ornament':
@@ -7502,6 +7548,23 @@ export function buildCatalog(): FamilyDef[] {
           k({ hands: 'RL', octaves: 4, dynamics: 'cresc', perBeat: 4 }),
           k({ hands: 'RL', octaves: 4, dynamics: 'cresc', scale: 'harmonic', minor: true, perBeat: 4 }),
         ], ALL12, [SN[5], SN[6]]),
+        // SPEC-PIANO-DEPTH B3.3 (Touch · balance, Levels 1–3; owner 2026-12-14): a five-finger figure, loud, over a soft
+        // accompaniment of the same harmony. The material rule: the app's own technical figures, no generated tune.
+        // - L1 (control-28): over a held tonic, then a held 5th and half notes; (k-indep-7, the scale form, moves to L1);
+        // - L2 (control-29): over a moving left hand in quarters;
+        // - L3 (control-30): the left hand leads, under a held right-hand 5th or 3rd and 5th.
+        L('control', 28, 'Balance: a five-finger figure loud over held notes', 'איזון: דמות של חמש אצבעות חזקה מעל צלילים מוחזקים', [
+          k({ kind: 'balance-held', hands: 'RL', octaves: undefined, option: 0 }),
+          k({ kind: 'balance-held', hands: 'RL', octaves: undefined, option: 1 }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 29, 'Balance: a five-finger figure loud over a moving left hand', 'איזון: דמות של חמש אצבעות חזקה מעל יד שמאל נעה', [
+          k({ kind: 'balance-moving', hands: 'RL', octaves: undefined, option: 0 }),
+          k({ kind: 'balance-moving', hands: 'RL', octaves: undefined, option: 1 }),
+        ], ALL12, [1.4, 1.8]),
+        L('control', 30, 'Balance: the left hand loud over a held right-hand note', 'איזון: יד שמאל חזקה מעל צליל מוחזק ביד ימין', [
+          k({ kind: 'balance-lh', hands: 'RL', octaves: undefined, option: 0 }),
+          k({ kind: 'balance-lh', hands: 'RL', octaves: undefined, option: 1 }),
+        ], ALL12, [1.4, 1.8]),
       ],
     },
     {

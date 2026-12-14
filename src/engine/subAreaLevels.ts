@@ -45,8 +45,6 @@ const GAP = 'content gap, PIANO-SUBAREAS §5';
  *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'dynamics@8': GAP,
-  'balance@1': GAP,
-  'balance@2': GAP,
   'balance@5': GAP,
   'balance@6': GAP,
   'balance@7': GAP,

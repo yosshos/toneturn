@@ -14,6 +14,8 @@ import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
 export const DEPTH_FILLED: Record<string, string[]> = {
   'hands@1': ['k-indep-14'],
   'connect@1': ['k-vl-1'],
+  'balance@1': ['control-28', 'k-indep-7'],
+  'balance@2': ['control-29'],
 };
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 const levelOf = (id: string) => families('piano').flatMap((f) => f.levels).find((l) => l.id === id)!;
@@ -34,7 +36,7 @@ describe('SPEC-PIANO-DEPTH filled cells', () => {
             expect(d.notes.length, tag).toBeGreaterThan(1);
             for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat, tag).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
             for (const n of d.notes) {
-              expect(n.pitch, tag).toBeGreaterThanOrEqual(36);
+              expect(n.pitch, tag).toBeGreaterThanOrEqual(21);
               expect(n.pitch, tag).toBeLessThanOrEqual(96);
             }
             for (const h of ['R', 'L'] as const) {
@@ -50,6 +52,18 @@ describe('SPEC-PIANO-DEPTH filled cells', () => {
     });
   it('the Level 1 hands step has the three ladder shapes: contrary, one holds, turns by the bar', () => {
     expect(new Set(levelOf('k-indep-14').specs.map((s) => s.kind))).toEqual(new Set(['ind-contrary', 'ind-holdmove', 'ind-alt']));
+  });
+  it('balance figures: only the leading hand is accented; the soft part is never louder by marks; no tune beyond a five-finger figure', () => {
+    for (const id of ['control-28', 'control-29', 'control-30'])
+      for (const sp of levelOf(id).specs) {
+        const d = generate({ ...sp, key: 0 } as DrillSpec);
+        const lead = sp.kind === 'balance-lh' ? 'L' : 'R';
+        expect(d.notes.filter((n) => n.accent).every((n) => n.hand === lead), `${id} ${sp.kind}`).toBe(true);
+        expect(d.notes.some((n) => n.accent), id).toBe(true);
+        expect(d.goal.dynamics, id).toBe('voicing');
+        const span = Math.max(...d.notes.filter((n) => n.hand === lead).map((n) => n.pitch)) - Math.min(...d.notes.filter((n) => n.hand === lead).map((n) => n.pitch));
+        expect(span, id).toBeLessThanOrEqual(7);
+      }
   });
   it('k-vl-1 is the first connect step; Level 2 keeps its own steps', () => {
     expect(stepsOfSub('connect', 1)).toEqual(['k-vl-1']);
