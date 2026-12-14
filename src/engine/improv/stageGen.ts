@@ -22,7 +22,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
 import { STANDARD_CHANGES } from '../standards';
-import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { cardsFor, STAGES, STAGE_FAMILY, STD_TONIC, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
@@ -600,6 +600,13 @@ export function genImprovStage(s: DrillSpec): Drill {
       targets.push({ at: x.at, pcs: want ? targetPcs(x, want) : [...new Set(x.iv.slice(0, 4).map((v) => mod12(x.root + v)))] });
     });
   }
+  // B6 (shadow): the colour notes of the scale over each dominant and each I span of 2+ beats (never on a Harris stage: no modes)
+  const colour: NonNullable<StageGoal['colour']> = harris
+    ? []
+    : plan
+        .filter((p) => p.span.beats >= 2 && (p.span.fn === 'I' || /^V/.test(p.span.fn) || p.span.fn === 'I7' || p.span.fn === 'IV7'))
+        .map((p) => ({ pcs: spanColours(p), mode: p.mode, span: { at: r6(p.span.at), beats: r6(p.span.beats), root: p.span.root, iv: p.span.iv, q: p.span.q, fn: p.span.fn, ...(p.span.sub ? { sub: p.span.sub } : {}) } }))
+        .filter((c) => c.pcs.length);
   const stage: StageGoal = {
     code: st.code,
     level: st.level,
@@ -615,6 +622,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     ...(calls ? { calls } : {}),
     ...(motif ? { motif } : {}),
     ...(targets.length ? { targets } : {}),
+    ...(colour.length ? { colour } : {}),
   };
   const phrase = st.checks.includes('phrase') ? { phrase: { pass: st.level >= 8 ? (['varied'] as const).slice() : st.level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
   // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash

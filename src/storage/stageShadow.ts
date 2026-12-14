@@ -1,5 +1,5 @@
-// B2 / B3 (docs/REVIEW-IMPROV-LADDER-2026-12-13.md): the shadow log of the improvisation stages' new measures (density, eighth
-// share, gap, bars, swing). Device only (the fingering shadow's pattern, storage/fgZones.ts), newest 300 takes; the
+// B2 / B3 / B6 (docs/REVIEW-IMPROV-LADDER-2026-12-13.md): the shadow log of the improvisation stages' new measures (density, eighth
+// share, gap, bars, swing, colour coverage). Device only (the fingering shadow's pattern, storage/fgZones.ts), newest 300 takes; the
 // 2027-01-08 shadow review reads it: per measure, how often it would have failed a take the app passed.
 import type { StageShadowRecord } from '../engine/improv/stageMeasure';
 

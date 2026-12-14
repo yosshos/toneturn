@@ -18,6 +18,8 @@
 
 import type { PlayedNote } from '../drills/types';
 import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
+import { rotationMetrics, type HarmonySpan } from '../rotation';
+import type { ModeId } from '../modes';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -55,6 +57,13 @@ export interface StageGoal {
   targets?: { at: number; pcs: number[] }[];
   /** Reference lines for the novelty check (the model and recent clean takes, as MIDI sequences). */
   refs?: number[][];
+  /**
+   * B6, SHADOW: the rotating scale over each dominant span and each I span of 2+ beats that has colour notes (the pitch
+   * classes the scale adds over its function's plain scale: Mixolydian over V, Ionian over I; rotation.ts colourNotes). The
+   * span and mode are the plan rotation.ts classifyNotes reads, so the measure reuses rotationMetrics, not a second
+   * classifier. Absent on a Harris stage (no modes) and where the scale shown is the plain one.
+   */
+  colour?: { pcs: number[]; mode: ModeId; span: Omit<HarmonySpan, 'key'> }[];
 }
 
 export interface StageMeasure {
@@ -113,12 +122,14 @@ export interface LevelRow {
 }
 /** What a shadow measure checks: id, the value played, the target and whether it was met. */
 export interface ShadowItem {
-  id: 'npb' | 'eighth' | 'gap' | 'bars' | 'swing';
+  id: 'npb' | 'eighth' | 'gap' | 'bars' | 'swing' | 'colour';
   value: number;
   target: number;
   ok: boolean;
-  /** bars only: the bars of the windows (rest bars the stage allows left out), so the count reads as a share. */
+  /** bars: the bars of the windows (rest bars the stage allows left out), so the count reads as a share. colour: the spans that had notes (value × of = spans with a colour note). */
   of?: number;
+  /** colour only: what the spans are (all dominants, all tonic chords, or both), for the line's wording. */
+  kind?: 'dom' | 'tonic' | 'mix';
   /** npb only: the target was eased for a tempo above ♩180. */
   eased?: true;
 }
@@ -151,6 +162,8 @@ export const STAGE_LIMITS = {
   tempoRush: 0.04,
   steadiness: 0.12,
   swingLo: 1.3,
+  /** B6 (shadow): the share of dominant / I spans that need a colour note. */
+  colour: 0.75,
   swingHi: 3.2,
   straightHi: 1.25,
   repeatShare: 0.6,
@@ -370,6 +383,14 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   }
   // B3: swing stages from L3 that do not already check the feel (1a, 4d, 5c do, and keep their own pass rule)
   if (line.length && g.feel === 'swing' && g.level >= STAGE_LIMITS.swingFrom && !g.checks.includes('feel') && swing !== null) shadow.push({ id: 'swing', value: Math.round(swing * 100) / 100, target: STAGE_LIMITS.swingLo, ok: swing >= STAGE_LIMITS.swingLo - EPS });
+  // B6: colour coverage over the dominant and I spans, by the rotation's own classifier (rotation.ts rotationMetrics)
+  if (g.colour?.length && ns.length) {
+    const rm = rotationMetrics(ns.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })), g.colour.map((c) => ({ span: c.span as HarmonySpan, mode: c.mode })), meter);
+    if (rm.colourSpans > 0) {
+      const dom = g.colour.filter((c) => c.span.fn !== 'I').length;
+      shadow.push({ id: 'colour', value: Math.round(rm.colour * 100) / 100, target: STAGE_LIMITS.colour, ok: rm.colour >= STAGE_LIMITS.colour - EPS, of: rm.colourSpans, kind: dom === g.colour.length ? 'dom' : dom === 0 ? 'tonic' : 'mix' });
+    }
+  }
   // chorus variety
   let repeatShare: number | null = null;
   if (g.choruses >= 2) {
@@ -594,6 +615,16 @@ function itemText(s: ShadowItem, bpm: number): { measured: T2; target: T2; zero:
         target: { en: `Target swing ${num(s.target)} : 1 or more`, he: `יעד: סווינג ${ltr(`${num(s.target)} : 1`)} ומעלה` },
         zero: num(s.value) === '0',
       };
+    case 'colour': {
+      const of = s.of ?? 0;
+      const hit = Math.round(s.value * of);
+      const n = s.kind === 'tonic' ? { en: 'tonic chords', he: 'אקורדי טוניקה', heDef: 'אקורדי הטוניקה' } : s.kind === 'dom' ? { en: 'dominants', he: 'דומיננטים', heDef: 'הדומיננטים' } : { en: 'chords', he: 'אקורדים', heDef: 'האקורדים' };
+      return {
+        measured: { en: `Colour ${hit} of ${of} ${n.en} · target ${pct(s.target)}%`, he: `צבע: ${ltr(String(hit))} מתוך ${ltr(String(of))} ${n.he}, יעד ${ltr(`${pct(s.target)}%`)}` },
+        target: { en: `Target colour in ${pct(s.target)}% of the ${n.en}`, he: `יעד: צבע ב־${ltr(`${pct(s.target)}%`)} מ${n.heDef}` },
+        zero: hit === 0,
+      };
+    }
   }
 }
 
@@ -604,6 +635,7 @@ const FIX: Record<ShadowItem['id'], T2> = {
   gap: { en: 'Keep the line going', he: 'המשיכו את הקו' },
   bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
   swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
+  colour: { en: 'Reach for the colour notes of the scale shown', he: 'נגנו את צלילי הצבע של הסולם המוצג' },
 };
 /** How far a missed item is from its target, as a share (to name the worst first). */
 const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? s.value / Math.max(1, s.of ?? s.value) : (s.target - s.value) / Math.max(0.01, s.target));
