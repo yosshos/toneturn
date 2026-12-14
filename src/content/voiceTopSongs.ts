@@ -1,21 +1,22 @@
 // STAGE C (docs/research/AUDIT-6-LEVELS-EAR-JAZZ-VOICE.md §3.5): the songs of the voice course's top ladder — the
 // Quick Study tunes (RSL G6–8: read four bars, vary them, then improvise over their chords) and the non-jazz style
-// studies (pop / R&B, soul, musical theatre). Every melody and chart below was written for The 7th Sense (2026-11-15)
-// and quotes no existing song. Notation as src/content/voiceSongs.ts (scale degrees of the key, charts in C / C minor).
+// studies (pop / R&B, soul, musical theatre). Each item is a generated chord-tone
+// pattern over its chart (src/engine/songPattern.ts), not a tune (owner rule 2026-12-14: no music composed for the app). Notation as src/content/voiceSongs.ts (scale degrees of the key, charts in C / C minor).
 
 import type { VoiceSong } from './voiceSongs';
+import { patternFromChart } from '../engine/songPattern';
 
-const OWN = { en: 'Written for The 7th Sense', he: 'נכתב עבור החוש ה־7' };
+const PATTERN_CREDIT = { en: 'Generated chord-tone pattern (not a tune)', he: 'דפוס צלילי אקורד שנוצר אוטומטית (לא מנגינה)' };
 
 /** Quick Study: four bars each — read at sight over the band, then varied, then the chart improvised. */
 export const QUICK_STUDY_SONGS: VoiceSong[] = [
   {
     id: 'qs-harbour',
-    title: { en: 'Harbour Lights', he: 'אורות הנמל' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Pop arpeggios, 4 bars', he: "ארפג'ו פופ, 4 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: '1 2e 3e 5 3 | 6h 5h | 4e 3e 2 1h | 2w',
+    melody: patternFromChart('C | Am | F | G', 4),
     chart: 'C | Am | F | G',
     phrases: [],
     level: 4,
@@ -25,11 +26,11 @@ export const QUICK_STUDY_SONGS: VoiceSong[] = [
   },
   {
     id: 'qs-lamplight',
-    title: { en: 'Lamplight', he: 'אור המנורה' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Swing seventh-chord arpeggios, 4 bars', he: "ארפג'ו ספטאקורדים בסווינג, 4 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: "3 5e 6e 1' 7 | 6h. 5 | 4e 6e 5e 3e 2 1 | 7,w",
+    melody: patternFromChart('Cmaj7 | Am7 | Dm7 | G7', 4),
     chart: 'Cmaj7 | Am7 | Dm7 | G7',
     phrases: [],
     level: 5,
@@ -39,12 +40,12 @@ export const QUICK_STUDY_SONGS: VoiceSong[] = [
   },
   {
     id: 'qs-river',
-    title: { en: 'River Stones', he: 'אבני הנהר' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Bossa arpeggios in a minor key, 4 bars', he: "ארפג'ו בוסה במינור, 4 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
     minor: true,
-    melody: '1 3 5 4 | 3h 2h | 4 3 2 7#, | 1w',
+    melody: patternFromChart('Cm | Fm | G7 | Cm', 4, true),
     chart: 'Cm | Fm | G7 | Cm',
     phrases: [],
     level: 5,
@@ -58,11 +59,11 @@ export const QUICK_STUDY_SONGS: VoiceSong[] = [
 export const STYLE_SONGS: VoiceSong[] = [
   {
     id: 'st-velvet',
-    title: { en: 'Velvet Street', he: 'רחוב הקטיפה' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Pop chord-tone pattern, 8 bars', he: 'דפוס צלילי אקורד בפופ, 8 תיבות' },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: "r 3e 5e 6 5e 3e | 5 3h. | r 2e 3e 4 3e 2e | 1h. r | r 3e 5e 1' 6e 5e | 6 5 3 2 | 3e 2e 1 6,e 1e 2 | 1w",
+    melody: patternFromChart('C | Am | F | G | C | Am | F G | C', 4),
     chart: 'C | Am | F | G | C | Am | F G | C',
     phrases: [4],
     level: 5,
@@ -72,11 +73,11 @@ export const STYLE_SONGS: VoiceSong[] = [
   },
   {
     id: 'st-midnight',
-    title: { en: 'After Midnight', he: 'אחרי חצות' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Ballad seventh-chord arpeggios, 8 bars', he: "ארפג'ו ספטאקורדים בבלדה, 8 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: "5 6e 1'e 6 5 | 3w | 2 3e 5e 3 2 | 1w | 6, 1 2 3e 5e | 6h 5h | 3e 2e 1 2 3 | 1w",
+    melody: patternFromChart('Fmaj7 | Em7 | Dm7 | Cmaj7 | Am7 | Dm7 | G7 | Cmaj7', 4),
     chart: 'Fmaj7 | Em7 | Dm7 | Cmaj7 | Am7 | Dm7 | G7 | Cmaj7',
     phrases: [4],
     level: 5,
@@ -86,11 +87,11 @@ export const STYLE_SONGS: VoiceSong[] = [
   },
   {
     id: 'st-lowlight',
-    title: { en: 'Low Light', he: 'אור נמוך' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Blues-chord arpeggios, 8 bars', he: "ארפג'ו אקורדי בלוז, 8 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: "5 3b 3 5 | 6h 5h | 4 3b 1 2 | 1w | 1' 7b 6 5 | 4 3b 1h | 2 3b 3 5 | 1w",
+    melody: patternFromChart('C7 | F7 | C7 | C7 | F7 | F7 | G7 | C7', 4),
     chart: 'C7 | F7 | C7 | C7 | F7 | F7 | G7 | C7',
     phrases: [4],
     level: 5,
@@ -100,11 +101,11 @@ export const STYLE_SONGS: VoiceSong[] = [
   },
   {
     id: 'st-sunday',
-    title: { en: 'Sunday Road', he: 'דרך של יום ראשון' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Pop chord-tone pattern over a soul progression', he: 'דפוס צלילי אקורד על מהלך סול' },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: '1 1 3b 3 | 5h 6h | 7b 6 5 3 | 5w | 6 6 5 3 | 2 3b 3h | 5 3 2 1 | 1w',
+    melody: patternFromChart('C | C | F | C | F | F | G7 | C', 4),
     chart: 'C | C | F | C | F | F | G7 | C',
     phrases: [4],
     level: 5,
@@ -114,11 +115,11 @@ export const STYLE_SONGS: VoiceSong[] = [
   },
   {
     id: 'st-opendoor',
-    title: { en: 'The Open Door', he: 'הדלת הפתוחה' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Ballad chord-tone pattern, 8 bars', he: 'דפוס צלילי אקורד בבלדה, 8 תיבות' },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 4,
-    melody: "1 2 3h | 5h. 3 | 4 3 2 6, | 7,w | 1 3 5 1' | 2'h. 7 | 1'h 7 2' | 1'w",
+    melody: patternFromChart('C | Am | F | G | C | Em | F G7 | C', 4),
     chart: 'C | Am | F | G | C | Em | F G7 | C',
     phrases: [4],
     chorus: 4,
@@ -129,11 +130,11 @@ export const STYLE_SONGS: VoiceSong[] = [
   },
   {
     id: 'st-lanterns',
-    title: { en: 'Lanterns at Dusk', he: 'פנסים בין ערביים' },
-    credit: OWN,
-    tier: 'own',
+    title: { en: 'Waltz arpeggios, 8 bars', he: "ארפג'ו בואלס, 8 תיבות" },
+    credit: PATTERN_CREDIT,
+    tier: 'pattern',
     meter: 3,
-    melody: "1 3 5 | 1'h. | 7 6 5 | 6h. | 4 6 1' | 3'h 2' | 1' 7 2' | 1'h.",
+    melody: patternFromChart('C | C | G | Am | F | Dm | G7 | C', 3),
     chart: 'C | C | G | Am | F | Dm | G7 | C',
     phrases: [4],
     chorus: 4,
