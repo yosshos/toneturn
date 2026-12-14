@@ -65,10 +65,12 @@ describe('D3: one "learned" definition (owner 2026-12-13: ONE clean continuous r
     expect(learnedU([{ day: '2026-11-01', at: DAY(0), u: 0.96, cold: true }])?.u).toBeCloseTo(0.96);
     expect(learnedU([{ day: '2026-11-01', at: DAY(0), u: 0.9, cold: false }, { day: '2026-11-02', at: DAY(1), u: 0.9, cold: true }])?.at).toBe(DAY(0));
   });
-  it('§2.5.1 the clean bar rises with the level (97 % from Level 6)', () => {
+  it('§2.5.1 (owner 2026-12-14) one clean bar at every level: the piece verdict\'s 95 %, no 96 / 97 % bands; a take not clean never counts', () => {
     const log = [run(0, 1, { cold: true, acc: 0.965 }), run(1, 1, { cold: true, acc: 0.965 })];
     expect(repStateOf(planOf(log), { level: 3, verified: true }).u).toBe(1);
-    expect(repStateOf(planOf(log), { level: 6, verified: true }).u).toBeNull();
+    expect(repStateOf(planOf(log), { level: 6, verified: true }).u).toBe(1);
+    const notClean = [run(0, 1, { cold: true, acc: 0.94, clean: false }), run(1, 1, { cold: true, acc: 0.94, clean: false })];
+    expect(repStateOf(planOf(notClean), { level: 6, verified: true }).u).toBeNull();
   });
   it('§2.5 partial: one learned section of two gives λ = ½ and counts as an exercise', () => {
     const log = [run(0, 1, { cold: true, to: 7 }), run(1, 1, { cold: true, to: 7 })];
