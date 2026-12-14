@@ -192,7 +192,7 @@ describe('the whole tune (C8)', () => {
         expect(d.beats).toBe(p.spans[4].to);
       }
   });
-  it('the head is k-tune’s melody + shells; the head out is the melody over a reharm (a different harmonisation)', () => {
+  it('the head is the chart comped (no melody); the head out comps a reharm (a different harmonisation)', () => {
     for (const tune of [0, 1]) {
       const k = 7;
       const p = tunePlan(tune, k);
@@ -201,9 +201,8 @@ describe('the whole tune (C8)', () => {
       const out = d.notes.filter((n) => n.beat >= p.spans[3].from && n.beat < p.spans[3].to).map((n) => `${n.pitch}@${(n.beat - p.spans[3].from).toFixed(3)}`);
       expect(head.length).toBeGreaterThan(20);
       expect(out).not.toEqual(head);
-      // the melody is the same (the top note of each onset), the chart under it changed
-      const tops = (ns: typeof d.notes, b0: number, b1: number) => [...new Set(ns.filter((n) => n.beat >= b0 && n.beat < b1 && n.hand === 'R').map((n) => (n.beat - b0).toFixed(3)))].map((bt) => Math.max(...ns.filter((n) => n.hand === 'R' && (n.beat - b0).toFixed(3) === bt).map((n) => n.pitch)));
-      expect(tops(d.notes, p.spans[3].from, p.spans[3].to)).toEqual(tops(d.notes, p.spans[1].from, p.spans[1].to));
+      // no melody: every note belongs to a chord set (a comped chord), none is a lone written melody note
+      for (const [a, b] of [[p.spans[1].from, p.spans[1].to], [p.spans[3].from, p.spans[3].to]]) expect(d.notes.filter((n) => n.beat >= a && n.beat < b).every((n) => n.chordId !== undefined)).toBe(true);
       const outChart = d.chart!.slice(4 + p.hi.bars.length * 2, 4 + p.hi.bars.length * 3);
       expect(outChart).not.toEqual(d.chart!.slice(4, 4 + p.hi.bars.length));
       const alone = sect(tune, 2, k);
@@ -227,12 +226,13 @@ describe('the whole tune (C8)', () => {
       expect(minor.ending.map((c) => c.q)).toEqual(['hd7', '7b9', 'hd7', '7b9', 'hd7', '7b9', 'm6']);
     }
   });
-  it('the solo chorus’s model keeps its cards (target-ct + inside; inside + quote the head)', () => {
+  it('the solo chorus’s model keeps its cards (target-ct + inside; inside + target-ct; no melody is quoted)', () => {
     for (const tune of [0, 1])
       for (const k of GIG_KEYS) {
         const d = sect(tune, 3, k);
         const g = d.goal.improv!;
-        const ctx = { notes: d.goal.free!.model.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.pitch })), spans: g.spans, meter: 4, bpm: 100, opt: g.melody ? { melody: g.melody } : undefined };
+        expect(g.melody).toBeUndefined();
+        const ctx = { notes: d.goal.free!.model.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.pitch })), spans: g.spans, meter: 4, bpm: 100 };
         for (const c of g.cards) {
           expect(RULE_CARDS[c], c).toBeDefined();
           const r = ruleCheck(c, ctx);
@@ -260,7 +260,7 @@ describe('the whole tune (C8)', () => {
       expect(bad.why.he).toMatch(/פתיחה/);
     }
   });
-  it('guitar: chord-melody head, free chorus, Basie ending; bass: walked intro, head in two, walking chorus', () => {
+  it('guitar: comped head, free chorus, Basie ending; bass: walked intro, head in two, walking chorus', () => {
     const gl = famOf('g-gig').levels;
     const gWhole = levelDrills(gl[5], 'fifths-up');
     for (const d of gWhole) {
@@ -342,7 +342,7 @@ describe('wiring (everything connects)', () => {
 
 describe('the head out is a different harmonisation (guitar, bass)', () => {
   const lvOf = (fam: string, n: number) => guitarCatalog().find((f) => f.id === fam)!.levels[n - 1];
-  it('guitar: the head in is bass + melody, the head out drop 2 on the reharm; bass: head in two, head out walking the reharm', () => {
+  it('guitar: the head in and out are drop 2 comps, the out on the reharm; bass: head in two, head out walking the reharm', () => {
     for (const fam of ['g-gig', 'b-gig']) {
       for (const [lvN, tune] of [[5, 0], [7, 1]] as const) {
         const ds = levelDrills(lvOf(fam, lvN), 'fifths-up');
@@ -354,7 +354,7 @@ describe('the head out is a different harmonisation (guitar, bass)', () => {
         if (fam === 'g-gig') {
           const size = (d: Drill) => Math.max(...[...new Set(d.notes.map((n) => n.beat))].map((b) => d.notes.filter((n) => n.beat === b).length));
           expect(size(out)).toBeGreaterThanOrEqual(4);
-          expect(size(head)).toBeLessThanOrEqual(2);
+          expect(size(head)).toBeGreaterThanOrEqual(3);
         } else {
           expect(out.notes.length).toBeGreaterThan(head.notes.length * 1.6);
         }
