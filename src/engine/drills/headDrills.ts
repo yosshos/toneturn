@@ -777,7 +777,12 @@ function genTuneBass(s: DrillSpec, tu: Tuning): Drill {
     line = clicheInBass(tu, line, text);
   }
   line = line.filter((n) => n.b < total - 1e-6).map((n) => ({ ...n, p: fold(tu, n.p) }));
-  line.push({ b: total, d: 2, p: rootOf(tu, hi.tonic.key), ct: true });
+  // The closing note is the next chorus's downbeat: the tonic, and the tonic is the first chord's note in a tune that starts on
+  // its I. A tune that starts on another chord (Korobeiniki opens on its V7) lands on that chord's root instead: the grader reads
+  // the note after the last bar against the form's first chord, as the loop does.
+  const first = parseChart(text).chords[0];
+  const holdsTonic = !first || [0, first.bass - first.root, ...first.iv].some((x) => (((x + first.root - hi.tonic.key) % 12) + 12) % 12 === 0);
+  line.push({ b: total, d: 2, p: rootOf(tu, holdsTonic || !first ? hi.tonic.key : first.root), ct: true });
   const walk = k !== 'tn-root' && k !== 'tn-two';
   const d = drillOf(s, tu, alt(line), {
     en: `${head.title.en} · ${whatOf(s.kind).en}`,
