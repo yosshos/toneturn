@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.207.0',
+    date: '2026-12-14',
+    en: ['Practice anywhere counts toward the daily workout: it opens with what is already done today and what is left', 'Practice off the plan (another key) is saved to your progress, with a one-line note naming the plan for today', 'A paused drill session starts fresh after 2 hours; the daily workout continues all day, with a short warm-up after a break', 'Fixed: a resumed session no longer asks for measuring takes again or keeps the old summary', 'Key changes inside a piece are drawn on the score', 'One skill map for all areas; promotion rounds count only when announced', 'The stage summary fits one screen; counts read in the singular; G flat spelled the same everywhere'],
+    he: ['תרגול בכל מקום נספר לאימון היומי: הוא נפתח עם מה שכבר נעשה היום ומה שנשאר', 'תרגול מחוץ לתוכנית (סולם אחר) נשמר בהתקדמות, עם שורה שמזכירה את תוכנית היום', 'סשן תרגילים שנעצר מתחיל מחדש אחרי שעתיים; האימון היומי ממשיך כל היום, עם חימום קצר אחרי הפסקה', 'תוקן: סשן שממשיכים לא מבקש שוב מדידות ולא שומר את הסיכום הישן', 'חילופי סולם בתוך יצירה מוצגים בתווים', 'מפת כישורים אחת לכל התחומים; סבב קידום נספר רק כשהוכרז', 'סיכום השלב נכנס במסך אחד; ספירה ביחיד; ג׳י במול נכתב אותו דבר בכל מקום'],
+  },
+  {
     version: '0.206.2',
     date: '2026-12-14',
     en: ['Rhythm-only view is a single line with a play-from-memory note, and never during a tempo climb', 'Choose a 1 or 2 bar count-in, always shown', 'Uploaded scores keep key and tempo changes'],
