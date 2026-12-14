@@ -97,6 +97,10 @@ export interface CoachState {
   startedAt: number;
   /** The total time away (ms) that resumedState added to `startedAt` (absent: never resumed; older saves: seed tells). */
   clockShift?: number;
+  /** Owner 2026-12-14 (storage/coachRun.ts resumedState): a daily-workout run resumed after a cold break (>= COLD_GAP_H since its
+   *  last take) opens with ONE declared warm-up on the item it stopped at, then goes on exactly where it was. `redo`: the
+   *  warm-up missed, played once more at this tempo (warmUp.ts WARM_REDOS). Never a pass, never counted as a take. */
+  resumeWarm?: { redo?: number };
   /** The session's draw seed (its first start time). Unlike startedAt it never moves when a saved run resumes
    *  (resumedState shifts startedAt by the time away): a resumed run draws exactly the same takes (owner 2026-11-25).
    *  Older saves have none: startedAt stands in. */
@@ -312,6 +316,8 @@ export interface CoachTake {
   coldCheck?: boolean;
   /** Owner Q42 (warmUp.ts): the declared warm-up — WARM_SHARE (80 %) of the tempo reached, said as such. */
   declared?: boolean;
+  /** The warm-up a resumed run opens with (CoachState.resumeWarm): coachAfter answers it and leaves the ladder untouched. */
+  resumeWarm?: boolean;
   /** The click thinned on this take (owner 2026-11-27); `held`: the tempo stayed from the last take for it. */
   thin?: ThinClick;
   held?: boolean;
@@ -1031,10 +1037,40 @@ export function rubatoDoneByCoach(s: ItemState, drill: Drill): ItemState {
 /** Whether an item can be played in free time here (a microphone can't follow chords in free time …); default yes. */
 export type FreeOk = (d: Drill) => boolean;
 
+/**
+ * Owner 2026-12-14: a daily-workout run resumed after a cold break (storage/coachRun.ts) opens with one declared warm-up —
+ * the take it was about to ask for, played at the warm-up engine's tempo (warmUp.ts warmUnder: 80 % of the tempo reached,
+ * at least a mark under the take) — and then asks for exactly the takes it would have. null: no warm-up fits (an untimed,
+ * challenge, probe or variation take, a take already a warm-up, an item never played clean); the flag drops at the next take.
+ */
+function resumeWarmTake(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk): CoachTake | null {
+  const t = coachTake(fam0, { ...c, resumeWarm: undefined }, items, order, freeOk);
+  if (t.stage !== null || t.warm || t.challenge || t.probe || t.variation || t.own || t.kind === 'warmup' || t.kind === 'lead') return null;
+  const reached = reachedBpm(achieved(items, t.drill));
+  if (reached <= 0) return null;
+  const w = c.resumeWarm?.redo ?? Math.max(MIN_BPM, Math.round(warmUnder(reached, t.bpm)));
+  if (w >= t.bpm) return null;
+  const f = w / t.bpm;
+  const { thin: _t, held: _h, coldCheck: _c, play, nps, ...rest } = t;
+  const drill: Drill = t.thin ? (({ click: _k, gap: _g, ...r }) => r as Drill)(t.drill) : t.drill;
+  return { ...rest, drill, bpm: w, demo: false, warm: true, declared: true, resumeWarm: true, ...(play ? { play: { per: play.per, bpm: Math.max(MIN_BPM, Math.round(play.bpm * f)) } } : {}), ...(nps !== undefined ? { nps: nps * f } : {}) };
+}
+/** The resumed run's warm-up taken: a miss plays it once more, a notch lower; then the run is exactly as it was saved. */
+function resumeWarmAfter(c0: CoachState, take: CoachTake, m: TakeMetrics): CoachNext {
+  if (warmMissed(m) && c0.resumeWarm?.redo === undefined) return { state: { ...c0, resumeWarm: { redo: Math.max(MIN_BPM, warmRedoBpm(m, take.bpm, notesPerBeat(take.drill))) } }, line: PHRASES.warmAgain, end: false };
+  const { resumeWarm: _w, ...state } = c0;
+  const clean = m.verdict === 'clean';
+  return { state: state as CoachState, line: clean ? { he: 'חימום נקי. עכשיו בטמפו.', en: 'Warm-up clean. Now at tempo.' } : { he: 'זה היה החימום. עכשיו בטמפו.', en: 'That was the warm-up. Now at tempo.' }, end: false };
+}
+
 /** The take the coach asks for now. */
 export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk = () => true): CoachTake {
   // owner 2026-12-06: an armed variation take comes first (both coaches; variation.ts)
   if (c.vary?.pending) return varyTake(c.vary.pending);
+  if (c.resumeWarm) {
+    const w = resumeWarmTake(fam0, c, items, order, freeOk);
+    if (w) return w;
+  }
   if (c.ks) return ksTake(fam0, c, items, order, freeOk);
   const fam = coachFamOf(fam0, c);
   if (c.lead) {
@@ -1223,6 +1259,12 @@ export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: 
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 (S3): a void, before the ks dispatch — the state unchanged but the key session's
   // `visitTakes` (every counter held, no ceiling; `demo` stays, so the retake replays it); at the time's end the summary
   if (voided) return coachVoid(fam0, c0, voided.line, now);
+  // owner 2026-12-14: the warm-up a resumed run opens with is answered here, for both coaches; any other first take drops it
+  if (c0.resumeWarm) {
+    if (take.resumeWarm) return resumeWarmAfter(c0, take, m);
+    const { resumeWarm: _w, ...rest } = c0;
+    c0 = rest as CoachState;
+  }
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (coachOwnTake), the same for both coaches
   if (take.own) return ownAfter(fam0, c0, take, m, items, order, now, freeOk);
   if (c0.ownSlow) {

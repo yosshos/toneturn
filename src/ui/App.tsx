@@ -3416,7 +3416,7 @@ export function App() {
       const wr = wrunRef.current;
       if (lb?.coach && wr && !wr.finished && wr.day === today) {
         const b = wr.blocks.find((x) => x.id === lb.id);
-        if (b && !hasCoachRun(blockRunKey(wr, b))) {
+        if (b && !hasCoachRun(blockRunKey(wr, b), undefined, undefined, { as: 'day' })) {
           flushLive();
           liveBlock.current = null;
           const r2 = wrunRef.current;
@@ -4125,7 +4125,7 @@ export function App() {
   const blockList = (b: Block, q: Drill[]): Drill[] => {
     const key = `qb:${wrunRef.current?.id ?? today}:${b.id}`;
     blockQueueKey.current = key;
-    const ids = loadQueueIds(key);
+    const ids = loadQueueIds(key, undefined, undefined, { as: 'day' });
     const back = ids ? ids.map((id) => drillOfItem(id)) : null;
     return back && back.length && back.every((d): d is Drill => !!d) ? back : q;
   };
@@ -4135,7 +4135,7 @@ export function App() {
   };
   const blockResumable = (r: WorkoutRun | null) => {
     const b = r && r.day === today && !r.finished ? r.blocks[r.at] : null;
-    return blockRunKeys(r).some((k) => hasCoachRun(k)) || (!!r && !!b && !!loadQueueIds(`qb:${r.id ?? today}:${b.id}`));
+    return blockRunKeys(r).some((k) => hasCoachRun(k, undefined, undefined, { as: 'day' })) || (!!r && !!b && !!loadQueueIds(`qb:${r.id ?? today}:${b.id}`, undefined, undefined, { as: 'day' }));
   };
   // …and a reload in the middle of that run (on the technique screen) comes back to the session's run screen, not to the
   // technique hub (Drills reopens a practice run of its own; this one belongs to the session).
@@ -4147,7 +4147,7 @@ export function App() {
     reloadChecked.current = true;
     if (route !== 'drills' || drillFrom.current) return;
     const o = openAtLoad;
-    if (o?.session && blockRunKeys(wrunRef.current).includes(o.key) && hasCoachRun(o.key)) go('workoutrun');
+    if (o?.session && blockRunKeys(wrunRef.current).includes(o.key) && hasCoachRun(o.key, undefined, undefined, { as: 'day' })) go('workoutrun');
   }, [!!settings]); // eslint-disable-line react-hooks/exhaustive-deps
   /**
    * SPEC-PATH-TODAY-PRACTICE §3.4: a take on an item of today's technique plan counts toward today's workout wherever it

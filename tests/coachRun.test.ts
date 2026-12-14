@@ -15,7 +15,9 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 import { measureDue } from '../src/engine/drills/warmUp';
 import { freshSessionBook } from '../src/engine/drills/sessionEnd';
 import { sessionStartOf } from '../src/engine/drills/coach';
-import { assignRunKey, clearCoachRun, clearOpenRun, clearQueueAt, coachRunPlayable, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, loadQueueIds, queueRunKey, resumedState, saveCoachRun, saveOpenRun, saveQueueAt } from '../src/storage/coachRun';
+import { COLD_GAP_MS } from '../src/engine/measureSession';
+import { readFileSync } from 'node:fs';
+import { RESUME_POLICY, assignRunKey, clearCoachRun, clearOpenRun, clearQueueAt, coachRunPlayable, hasCoachRun, loadCoachRun, loadOpenRun, loadQueueAt, loadQueueIds, queueRunKey, resumePolicyOf, resumedState, saveCoachRun, saveOpenRun, saveQueueAt } from '../src/storage/coachRun';
 
 const mem = new Map<string, string>();
 (globalThis as { localStorage?: unknown }).localStorage = {
@@ -63,7 +65,7 @@ describe('coach runs resume the same day', () => {
     // stopped here: saved (the ladder travels through JSON, as on the device)
     saveCoachRun({ key: 'key:piano:major:0', day: DAY, fam, state: c, xp: 42, takes: 7, clean: 6, bests: [] }, now);
     const away = 3 * 3600_000;
-    const v = loadCoachRun('key:piano:major:0', DAY)!;
+    const v = loadCoachRun('key:piano:major:0', DAY, now + away, { as: 'day' })!;
     expect(v).not.toBeNull();
     expect(v.fam).toEqual(JSON.parse(JSON.stringify(fam)));
     expect([v.xp, v.takes, v.clean]).toEqual([42, 7, 6]);
@@ -120,7 +122,7 @@ describe('coach runs resume the same day', () => {
     expect(measured.length).toBeGreaterThan(0);
     const away = 3 * 3600_000;
     saveCoachRun({ key: 'key:piano:major:0', day: DAY, fam, state: c, xp: 1, takes: 22, clean: 19, bests: [] }, now);
-    const v = loadCoachRun('key:piano:major:0', DAY)!;
+    const v = loadCoachRun('key:piano:major:0', DAY, now + away, { as: 'day' })!;
     const r = resumedState(v, now + away);
     expect(r.startedAt).toBe(c.startedAt + away);
     expect(sessionStartOf(r)).toBe(T0);
@@ -164,7 +166,7 @@ describe('coach runs resume the same day', () => {
     let c = coachStart(fam, items, order, T0, { noProbe: true });
     for (let k = 0; k < 6; k++) c = step(fam, c, items, T0 + k * 30_000).nx.state;
     saveCoachRun({ key: 'fam:piano:scales', day: DAY, fam, state: c, xp: 10, takes: 6, clean: 6, bests: [] }, T0 + 200_000);
-    const v = loadCoachRun('fam:piano:scales', DAY)!;
+    const v = loadCoachRun('fam:piano:scales', DAY, T0 + 3_600_000)!;
     const r = resumedState(v, T0 + 3_600_000);
     expect({ step: r.step, keyIdx: r.keyIdx, spec: r.spec, up: r.up, run: r.run }).toEqual({ step: c.step, keyIdx: c.keyIdx, spec: c.spec, up: c.up, run: c.run });
     expect(sig(coachTake(v.fam, r, items, order))).toBe(sig(coachTake(fam, c, items, order)));
@@ -179,21 +181,21 @@ describe('coach runs resume the same day', () => {
     let c = coachStart(fam, items, order, T0, { noProbe: true, exact: true });
     for (let k = 0; k < 5; k++) c = step(fam, c, items, T0 + k * 30_000).nx.state;
     saveCoachRun({ key: assignRunKey('a-123'), day: DAY, fam, state: c, xp: 5, takes: 5, clean: 5, bests: [] }, T0 + 200_000);
-    const v = loadCoachRun(assignRunKey('a-123'), DAY)!;
+    const v = loadCoachRun(assignRunKey('a-123'), DAY, T0 + 600_000)!;
     expect(v).not.toBeNull();
     const r = resumedState(v, T0 + 600_000);
     expect(sig(coachTake(v.fam, r, items, order))).toBe(sig(coachTake(fam, c, items, order)));
-    expect(loadCoachRun(assignRunKey('a-124'), DAY)).toBeNull();
+    expect(loadCoachRun(assignRunKey('a-124'), DAY, T0 + 600_000)).toBeNull();
   });
   it('another day: nothing to continue — a new session starts (and the old day drops out on the next save)', () => {
     const fam = familyById('scales')!;
     const c = coachStart(fam, {}, order, T0, { noProbe: true });
     saveCoachRun({ key: 'fam:piano:scales', day: DAY, fam, state: c, xp: 0, takes: 1, clean: 1, bests: [] }, T0);
-    expect(hasCoachRun('fam:piano:scales', DAY)).toBe(true);
-    expect(loadCoachRun('fam:piano:scales', '2026-11-26')).toBeNull();
+    expect(hasCoachRun('fam:piano:scales', DAY, T0 + 60_000)).toBe(true);
+    expect(loadCoachRun('fam:piano:scales', '2026-11-26', T0 + 60_000)).toBeNull();
     saveCoachRun({ key: 'fam:piano:arpeggios', day: '2026-11-26', fam, state: c, xp: 0, takes: 1, clean: 1, bests: [] }, T0 + 86_400_000);
-    expect(loadCoachRun('fam:piano:scales', DAY)).toBeNull();
-    expect(hasCoachRun('fam:piano:arpeggios', '2026-11-26')).toBe(true);
+    expect(loadCoachRun('fam:piano:scales', DAY, T0 + 86_400_000)).toBeNull();
+    expect(hasCoachRun('fam:piano:arpeggios', '2026-11-26', T0 + 86_400_000)).toBe(true);
   });
 
   it('runs are kept apart by key; clearing one (a run that reached its end) leaves the others', () => {
@@ -201,26 +203,26 @@ describe('coach runs resume the same day', () => {
     const c = coachStart(fam, {}, order, T0, { noProbe: true });
     for (const key of ['key:piano:major:0', 'key:piano:major:7', 'today:piano', 'block:s1:b2']) saveCoachRun({ key, day: DAY, fam, state: c, xp: 0, takes: 1, clean: 1, bests: [] }, T0);
     clearCoachRun('key:piano:major:7', DAY);
-    expect(hasCoachRun('key:piano:major:7', DAY)).toBe(false);
-    expect(['key:piano:major:0', 'today:piano', 'block:s1:b2'].every((k) => hasCoachRun(k, DAY))).toBe(true);
+    expect(hasCoachRun('key:piano:major:7', DAY, T0 + 60_000)).toBe(false);
+    expect(['key:piano:major:0', 'today:piano', 'block:s1:b2'].every((k) => hasCoachRun(k, DAY, T0 + 60_000))).toBe(true);
   });
 
   it('after an app update a saved run is not continued (its ladders may have changed)', () => {
     const fam = familyById('scales')!;
     const c = coachStart(fam, {}, order, T0, { noProbe: true });
     saveCoachRun({ key: 'fam:piano:scales', day: DAY, fam, state: c, xp: 0, takes: 1, clean: 1, bests: [] }, T0);
-    expect(hasCoachRun('fam:piano:scales', DAY)).toBe(true);
+    expect(hasCoachRun('fam:piano:scales', DAY, T0 + 60_000)).toBe(true);
     const l = JSON.parse(mem.get('toneturn.coachRun.v1')!);
     l[0].ver = 'an-older-version';
     mem.set('toneturn.coachRun.v1', JSON.stringify(l));
-    expect(loadCoachRun('fam:piano:scales', DAY)).toBeNull();
+    expect(loadCoachRun('fam:piano:scales', DAY, T0 + 60_000)).toBeNull();
   });
 
   it('a saved ladder the app can no longer build is not playable (dropped, never a blank screen)', () => {
     const fam = keySessionLadder(families('piano'), 0, 'major', 0, {}, { instrument: 'piano', now: T0 }) as FamilyDef;
     const c = coachStart(fam, {}, order, T0, { noProbe: true, minutes: 30 });
     saveCoachRun({ key: 'key:piano:major:0', day: DAY, fam, state: c, xp: 0, takes: 1, clean: 1, bests: [] }, T0);
-    const v = loadCoachRun('key:piano:major:0', DAY)!;
+    const v = loadCoachRun('key:piano:major:0', DAY, T0 + 60_000)!;
     expect(coachRunPlayable(v, {}, order)).toBe(true);
     const broken = JSON.parse(JSON.stringify(v));
     for (const lv of broken.fam.levels) for (const sp of lv.specs) sp.kind = 'no-such-kind-xyz';
@@ -236,6 +238,162 @@ describe('coach runs resume the same day', () => {
     expect(loadCoachRun('fam:piano:scales', DAY)).toBeNull();
     mem.set('toneturn.coachRun.v1', JSON.stringify([{ key: 'fam:piano:scales', day: DAY, fam: { levels: [] }, state: {} }]));
     expect(loadCoachRun('fam:piano:scales', DAY)).toBeNull();
+  });
+});
+
+// Owner 2026-12-14: Drills / By key / By topic runs end with their session (2 h after the last take); the daily workout's
+// runs stay resumable all day, and after a break open with one declared warm-up, then go on exactly where they stopped.
+describe('resume policy: a session run ends 2 h after its last take, a workout run warms up first', () => {
+  const H = 3600_000;
+  const keyRun = (savedAt: number, lastTakeAt?: number, key = 'key:piano:major:0') => {
+    const fam = keySessionLadder(families('piano'), 0, 'major', 0, {}, { instrument: 'piano', now: T0 }) as FamilyDef;
+    const c = coachStart(fam, {}, order, T0, { noProbe: true, minutes: 30 });
+    saveCoachRun({ key, day: DAY, fam, state: c, xp: 0, takes: 3, clean: 3, bests: [], ...(lastTakeAt !== undefined ? { lastTakeAt } : {}) }, savedAt);
+  };
+
+  it('By key: continues at +1 h 59, gone at +2 h; the clock is the last take, not the save', () => {
+    keyRun(T0);
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 2 * H - 60_000)).not.toBeNull();
+    expect(hasCoachRun('key:piano:major:0', DAY, T0 + 2 * H - 60_000)).toBe(true);
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 2 * H)).toBeNull();
+    expect(hasCoachRun('key:piano:major:0', DAY, T0 + 2 * H)).toBe(false);
+    // saved when the screen closed 1 h 30 after the last take: at +2 h from the take it is over, though only 30 min from the save
+    mem.clear();
+    keyRun(T0 + 90 * 60_000, T0);
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 2 * H)).toBeNull();
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 2 * H - 60_000)).not.toBeNull();
+  });
+
+  it('By topic, a teacher homework and a list run end the same way', () => {
+    const fam = familyById('scales')!;
+    const c = coachStart(fam, {}, order, T0, { noProbe: true });
+    for (const key of ['fam:piano:scales', assignRunKey('a-1')]) {
+      saveCoachRun({ key, day: DAY, fam, state: c, xp: 0, takes: 2, clean: 2, bests: [] }, T0);
+      expect(loadCoachRun(key, DAY, T0 + 2 * H - 60_000)).not.toBeNull();
+      expect(loadCoachRun(key, DAY, T0 + 2 * H)).toBeNull();
+    }
+    const q = queueRunKey('piano', ['a', 'b']);
+    saveQueueAt(q, 1, DAY, ['a', 'b'], T0);
+    expect(loadQueueAt(q, DAY, ['a', 'b'], T0 + 2 * H - 60_000)).toBe(1);
+    expect(loadQueueAt(q, DAY, ['a', 'b'], T0 + 2 * H)).toBeNull();
+    expect(loadQueueIds(q, DAY, T0 + 2 * H)).toBeNull();
+  });
+
+  it('the daily workout stays resumable all day, a block of Practice shared with it too when opened by the workout', () => {
+    keyRun(T0, undefined, 'block:s1:b2');
+    keyRun(T0, undefined, 'today:piano');
+    keyRun(T0, undefined, 'key:piano:major:0');
+    for (const k of ['block:s1:b2', 'today:piano']) expect(loadCoachRun(k, DAY, T0 + 9 * H)).not.toBeNull();
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 9 * H)).toBeNull();
+    expect(loadCoachRun('key:piano:major:0', DAY, T0 + 9 * H, { as: 'day' })).not.toBeNull();
+    saveQueueAt('qb:s1:b3', 2, DAY, ['a', 'b', 'c'], T0);
+    expect(loadQueueAt('qb:s1:b3', DAY, ['a', 'b', 'c'], T0 + 9 * H)).toBe(2);
+    // …but never another day
+    expect(loadCoachRun('block:s1:b2', '2026-11-26', T0 + 9 * H)).toBeNull();
+  });
+
+  const WARM_FAMS: [string, () => FamilyDef, string][] = [
+    ['a key session', () => keySessionLadder(families('piano'), 0, 'major', 0, {}, { instrument: 'piano', now: T0 }) as FamilyDef, 'key:piano:major:0'],
+    ['a family coach', () => familyById('scales')!, 'fam:piano:scales'],
+  ];
+  for (const [what, build, key] of WARM_FAMS) {
+    it(`${what} resumed in the workout 3 h later: one warm-up first (never a pass), then the same takes as without the break`, () => {
+      const fam = build();
+      const items: Record<string, ItemState> = {};
+      let c = coachStart(fam, items, order, T0, { noProbe: true, minutes: 30 });
+      let now = T0;
+      for (let k = 0; k < 8; k++) {
+        c = step(fam, c, items, now, k !== 3).nx.state;
+        now += 40_000;
+      }
+      saveCoachRun({ key, day: DAY, fam, state: c, xp: 3, takes: 8, clean: 7, bests: [] }, now);
+      const away = 3 * H;
+      const v = loadCoachRun(key, DAY, now + away, { as: 'day' })!;
+      expect(v).not.toBeNull();
+      // a shorter break (1 h) is no cold break: no warm-up
+      expect(resumedState(v, now + H, { warmUp: true }).resumeWarm).toBeUndefined();
+      // not the workout: no warm-up either
+      expect(resumedState(v, now + away).resumeWarm).toBeUndefined();
+      const r = resumedState(v, now + away, { warmUp: true });
+      expect(r.resumeWarm).toBeDefined();
+      const itemsA = JSON.parse(JSON.stringify(items)) as Record<string, ItemState>;
+      const itemsB = JSON.parse(JSON.stringify(items)) as Record<string, ItemState>;
+      const plain = coachTake(fam, c, itemsA, order);
+      const w = coachTake(v.fam, r, itemsB, order);
+      expect([w.warm, w.declared, w.resumeWarm, takeKindOf(w).kind]).toEqual([true, true, true, 'warm']);
+      expect(w.drill.itemId).toBe(plain.drill.itemId);
+      expect(w.bpm).toBeLessThan(plain.bpm);
+      // the warm-up is played; it counts as no take and moves nothing: the cleaned tempo of the item is as it was
+      const before = JSON.stringify(itemsB[w.drill.itemId]?.cleanBpm);
+      const sw = step(v.fam, r, itemsB, now + away);
+      expect(sw.t.resumeWarm).toBe(true);
+      expect(sw.nx.state.resumeWarm).toBeUndefined();
+      expect(sw.nx.state.takes).toBe(r.takes);
+      expect(JSON.stringify(itemsB[w.drill.itemId]?.cleanBpm)).toBe(before);
+      // and from here the takes are exactly those of the run that never stopped
+      const a: string[] = [];
+      const b: string[] = [];
+      let ca = c;
+      let cb = sw.nx.state;
+      for (let k = 0; k < 10; k++) {
+        const sa = step(fam, ca, itemsA, now + k * 40_000);
+        const sb = step(v.fam, cb, itemsB, now + away + k * 40_000);
+        a.push(sig(sa.t));
+        b.push(sig(sb.t));
+        ca = sa.nx.state;
+        cb = sb.nx.state;
+      }
+      expect(b).toEqual(a);
+    });
+  }
+
+  it('a missed warm-up is played once more, a notch lower, and then the run is as saved', () => {
+    const fam = familyById('scales')!;
+    const items: Record<string, ItemState> = {};
+    let c = coachStart(fam, items, order, T0, { noProbe: true });
+    for (let k = 0; k < 6; k++) c = step(fam, c, items, T0 + k * 30_000).nx.state;
+    saveCoachRun({ key: 'today:piano', day: DAY, fam, state: c, xp: 1, takes: 6, clean: 6, bests: [] }, T0 + 200_000);
+    const r = resumedState(loadCoachRun('today:piano', DAY, T0 + 4 * H)!, T0 + 4 * H, { warmUp: true });
+    const w1 = step(fam, r, items, T0 + 4 * H, false);
+    expect(w1.nx.state.resumeWarm?.redo).toBeGreaterThan(0);
+    const w2 = coachTake(fam, w1.nx.state, items, order);
+    expect(w2.resumeWarm).toBe(true);
+    expect(w2.bpm).toBeLessThan(w1.t.bpm);
+    const done = step(fam, w1.nx.state, items, T0 + 4 * H + 40_000, false);
+    expect(done.nx.state.resumeWarm).toBeUndefined();
+    expect(done.nx.state.takes).toBe(r.takes);
+  });
+
+  it('the first untimed or never-played take of a resumed run needs no warm-up: the flag just drops', () => {
+    const fam = familyById('scales')!;
+    const c = coachStart(fam, {}, order, T0, { noProbe: true });
+    const v = { key: 'block:s:b', day: DAY, savedAt: T0, fam, state: c, xp: 0, takes: 2, clean: 2, bests: [] };
+    const r = resumedState(v, T0 + 3 * H, { warmUp: true });
+    const t = coachTake(fam, r, {}, order);
+    expect(t.resumeWarm).toBeUndefined();
+    const nx = step(fam, r, {}, T0 + 3 * H);
+    expect(nx.nx.state.resumeWarm).toBeUndefined();
+  });
+
+  it('sweep: every resumable run key the app builds has a resume policy (a new module must pick one)', () => {
+    const src = ['src/ui/Drills.tsx', 'src/ui/App.tsx', 'src/ui/LickTrainer.tsx', 'src/storage/coachRun.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
+    const kinds = new Set<string>();
+    // a run key is a template literal `kind:${…}` in a run-key position (rk / resumeKey / a run-key builder / a queue key)
+    for (const line of src.split(/\r?\n/)) {
+      if (/\bkey=\{/.test(line)) continue; // a React key, not a run key
+      if (!/\b(rk|resumeKey|queueKey|qKey|blockRunKey|blockQueueKey|RunKey|runKey)\b|hasCoachRun|loadCoachRun|loadQueueIds|saveQueueAt|=> `/.test(line) && !/^\s*return `/.test(line)) continue;
+      for (const m of line.matchAll(/(?<!queueRunKey\()`([a-z]+):\$\{/g)) kinds.add(m[1]);
+    }
+    kinds.add(assignRunKey('x').split(':')[0]);
+    kinds.add(queueRunKey('piano', ['a']).split(':')[0]);
+    // the kinds this sweep must find (so it can't pass by finding nothing)
+    for (const k of ['fam', 'key', 'today', 'block', 'qb', 'assign', 'q']) expect(kinds.has(k), `kind ${k} found in the source`).toBe(true);
+    for (const k of kinds) expect(Object.keys(RESUME_POLICY), `run key kind "${k}" has no resume policy (storage/coachRun.ts RESUME_POLICY)`).toContain(k);
+    // and the policies are the two known ones
+    for (const p of Object.values(RESUME_POLICY)) expect(['session', 'day']).toContain(p);
+    expect(resumePolicyOf('key:piano:major:0')).toBe('session');
+    expect(resumePolicyOf('block:s1:b2')).toBe('day');
+    expect(COLD_GAP_MS).toBe(2 * H);
   });
 });
 

@@ -96,7 +96,7 @@ describe('lead rotation measures from the last take of the previous session', ()
     const fam = build(items, T0);
     const s = play(fam, items, T0, 6);
     saveCoachRun({ key: 'key:piano:major:8', day: '2026-12-07', fam, state: s.c, xp: 0, takes: 6, clean: 5, bests: [] }, s.last);
-    const r = resumedState(loadCoachRun('key:piano:major:8', '2026-12-07')!, s.last + 3 * 3600_000);
+    const r = resumedState(loadCoachRun('key:piano:major:8', '2026-12-07', s.last + 3 * 3600_000, { as: 'day' })!, s.last + 3 * 3600_000);
     expect(r.startedAt).toBeGreaterThan(sessionStartOf(r));
     expect(sessionStartOf(r)).toBe(T0);
   });

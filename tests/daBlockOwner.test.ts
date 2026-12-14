@@ -72,7 +72,7 @@ describe('one decision owner: the coach ends its block (App source guards, item 
   });
   it('a coach run that reached its end closes its block (never reopened for the minutes left on the other clock)', () => {
     const wk = app.slice(app.indexOf("if (from === 'workout') {"), app.indexOf("if (from === 'repertoire') {"));
-    expect(wk).toMatch(/!hasCoachRun\(blockRunKey\(wr, b\)\)[\s\S]*saveRun\(\{ \.\.\.nextBlock\(r2\), between: lb\.id \}\)/);
+    expect(wk).toMatch(/!hasCoachRun\(blockRunKey\(wr, b\), undefined, undefined, \{ as: 'day' \}\)[\s\S]*saveRun\(\{ \.\.\.nextBlock\(r2\), between: lb\.id \}\)/);
   });
   it('a fresh coach run gets what is left of its block', () => {
     expect(app).toMatch(/coachInit\.current = fam \? \{ fam, minutes: leftMin,/);
