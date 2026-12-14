@@ -14,7 +14,6 @@ import type { CourseId } from '../engine/courses';
 import { midi } from '../speech/midi';
 import { piano } from './services';
 import { Icon } from './icons';
-import { kName } from './encore/bits';
 import { AxisName } from './AxisName';
 import { Button, Card } from './kit';
 import { levelWord } from './RepShelf';
@@ -111,7 +110,8 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
             <b>
               {tx.item} <bdi dir="ltr">{i + 1}</bdi> {tx.of} <bdi dir="ltr">{items.length}</bdi>
             </b>{' '}
-            · {L.title[lang].replace(/ (in C|בדו)$/, '')} · <bdi dir="ltr">{kName(item.key)}</bdi>
+            · {lang === 'he' ? 'שלב ' : 'stage '}
+            <bdi dir="ltr">{L.n}</bdi>
           </p>
           <p className="ch-level-chart" dir="ltr">
             <bdi dir="ltr">{text}</bdi>

@@ -437,6 +437,8 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
+  // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
+  if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
   return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
 }
