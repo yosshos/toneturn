@@ -252,8 +252,10 @@ describe('missGrade: the grade follows the size of the miss (§9.2a)', () => {
 /** The first timed take k (after `warm` timed clean takes of the same item) where a miss of grade `g` is followed by a take of
  *  the same item — the row before, the miss and the row after. */
 function gradedMiss(mod: Mod, g: MissGradeName): { prev: Row; a: Row; b: Row } | null {
-  for (let k = 2; k < 28; k++) {
-    const rows = session(mod, 'fresh', (i) => (i === k ? g : 'clean'));
+  // (the key session is about 45 takes since the improvisation closer and the reading slot joined it: the miss may fall late
+  // in it — the improvisation stage, which has no tempo ceiling, holds a same-item run there)
+  for (let k = 2; k < 60; k++) {
+    const rows = session(mod, 'fresh', (i) => (i === k ? g : 'clean'), 70);
     const a = rows[k];
     const prev = rows[k - 1];
     const b = rows[k + 1];

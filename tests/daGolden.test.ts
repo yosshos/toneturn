@@ -24,6 +24,12 @@
 // Re-recorded 2026-12-12 with the B3 regression fixes (later rungs and the spine open at the sub-area gate, mode views at
 // their own min, the style block keeps a level free of the ii–V–I wait, the week-shortage cut): only the keys block's
 // .target.cells moved (351 cells, 115 lengths), 100 of 1,270 cases, all `gen` on keys; no guitar / bass case moved.
+// Re-recorded 2026-12-14 for improvisation in By key (267f7179e: the improvisation stage rungs left the key matrix's OFF switch,
+// so the improv axis now has offered cells): 239 of the non-advanced keys cases (new / tested / gen) moved. 172 of them: the
+// improv block is now the stage rung's cell first (kind 'rung', k-istage-1, axis improv), the studio after it with fewer
+// minutes (SPEC-SKILLS-FIX §3.2 improvSplit, as written for a course with improv cells); 67 (`gen` only): the technique /
+// comping cells' pool grew by the stage rungs, so the week's picks shifted (confirmed: with the stage rungs left out of
+// ladderRungsOf the old plans return); no guitar / bass case moved. Not clock-dependent (checked at three dates).
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -211,13 +217,15 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
       for (const [id, i] of Object.entries(g.cases)) {
         if (!id.startsWith(`${course}|`)) continue;
         const p = JSON.parse(g.plans[i]) as { blocks: { id: string; target: { kind: string } }[] } | null;
-        for (const b of p?.blocks ?? []) ids.add(b.target.kind === 'rung' ? 'rung' : b.id.replace(/-\d+$/, ''));
+        // (improvisation in By key, 2026-12-14: the improv block of keys is the stage rung's cell, then the studio; the cell block is
+      // still the plan's improv block, so it counts as da-improv, and the studio after it as da-improv-studio)
+      for (const b of p?.blocks ?? []) ids.add(b.target.kind === 'rung' ? (b.id.startsWith('da-improv') ? 'da-improv' : 'rung') : b.id.replace(/-\d+$/, ''));
       }
       // 2026-12-09 (the area tiers from the one engine): no fixture learner reaches Time or Touch Level 3 from item evidence any more —
       // k-rhythm passes carry the item's tier (3, 4) while the Time exercises sit at 5 and 7, so the time dose (area ≥ 3)
       // and the touch dose are never owed here. Flagged (pass tier vs exercise tier on Time and Touch); the dose branch is covered by
       // rrOneLayer.test.ts (Time / Touch at Level 3 in the area store). Restore 'da-time' / 'da-touch' here when a fixture can reach Level 3.
-      const want = ['da-warm', 'da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire'] : course === 'guitar' ? ['da-repertoire'] : [])];
+      const want = ['da-warm', 'da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
       for (const w of want) expect([...ids], `${course}: ${w}`).toContain(w);
       // no input: the plan is still made, flagged (the screen shows "not measured")
       expect(Object.entries(g.cases).some(([id, i]) => id.startsWith(`${course}|`) && id.endsWith('|noinput') && (JSON.parse(g.plans[i]) as { noInput?: boolean } | null)?.noInput === true), `${course}: a no-input plan`).toBe(true);
