@@ -73,6 +73,15 @@ export interface AreaBar {
 
 const PIECES_PER_LEVEL = 3;
 
+/** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
+ *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
+ *  Empty for a course without sub-areas (`subs` absent), an area not started yet (no bar to hang rows on) and at the top level. */
+export function aheadOfRow(row: { area: string; level: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, focus?: FocusLike): { sub: PianoSubId; first: number }[] {
+  if (row.levelBar) return row.levelBar.ahead;
+  if (!row.subs || row.status === 'not-started') return [];
+  return aheadSubs(row.area, row.round?.tier ?? (row.level ?? -1) + 1, focus);
+}
+
 /** The sub-areas of an area the next level requires, in SUB_AREAS order (Q15 empty cells and key-less content out). */
 export function requiredSubs(area: string, next: number, focus?: FocusLike): PianoSubId[] {
   return SUB_AREAS.filter((s) => {

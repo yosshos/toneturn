@@ -8,7 +8,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import '../src/engine/topics';
 import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type PianoAreaId } from '../src/engine/subAreas';
-import { areaBar, barGaps, requiredSubs } from '../src/engine/practice/levelBar';
+import { aheadOfRow, areaBar, barGaps, requiredSubs } from '../src/engine/practice/levelBar';
 import { keysLeft } from '../src/engine/practice/keyState';
 import { shownFamilies } from '../src/engine/drills/plan';
 import { subTree } from '../src/engine/practice/subTree';
@@ -58,23 +58,34 @@ describe('no gap line names a sub-area that is not required yet', () => {
       }
 });
 
+describe('aheadOfRow: a row with or without a bar', () => {
+  it('the bar\'s own list; else the area\'s from level + 1 (the waiting round\'s tier), only for a course with sub-areas that has started', () => {
+    expect(aheadOfRow({ area: 'time', level: 2, subs: {} })).toEqual([{ sub: 'oddmeter', first: 6 }]);
+    expect(aheadOfRow({ area: 'time', level: 2, round: { tier: 6 }, subs: {} })).toEqual([]);
+    expect(aheadOfRow({ area: 'time', level: 2 })).toEqual([]);
+    expect(aheadOfRow({ area: 'time', level: null, status: 'not-started', subs: {} })).toEqual([]);
+    expect(aheadOfRow({ area: 'time', level: 8, subs: {} })).toEqual([]);
+    expect(aheadOfRow({ area: 'time', level: 2, subs: {}, levelBar: { ahead: [{ sub: 'pedal', first: 4 }] } })).toEqual([{ sub: 'pedal', first: 4 }]);
+  });
+});
+
 describe('the mark on screen', () => {
   const bar = areaBar({ area: 'time', level: 2, next: 3, learner: EMPTY });
   it('en: a faint row with "from Level 6", the number in its own bdi', () => {
-    const h = renderToStaticMarkup(createElement(AheadRows, { bar, lang: 'en' }));
+    const h = renderToStaticMarkup(createElement(AheadRows, { ahead: bar.ahead, lang: 'en' }));
     expect(h).toContain('data-lb-ahead-sub="oddmeter"');
     expect(h).toContain('Odd meters');
     expect(h).toContain('from Level <bdi dir="ltr">6</bdi>');
   });
   it('he: "מרמה 6", the English sub-area name isolated, the number in its own bdi', () => {
-    const h = renderToStaticMarkup(createElement(AheadRows, { bar, lang: 'he' }));
+    const h = renderToStaticMarkup(createElement(AheadRows, { ahead: bar.ahead, lang: 'he' }));
     expect(h).toContain('מרמה <bdi dir="ltr">6</bdi>');
     expect(h).toContain('<bdi translate="no" data-axis="sub:oddmeter">Odd meters</bdi>');
   });
   it('nothing renders when the area has no ahead sub-area; no zero, no emoji', () => {
-    expect(renderToStaticMarkup(createElement(AheadRows, { bar: areaBar({ area: 'time', level: 5, next: 6, learner: EMPTY }), lang: 'en' }))).toBe('');
+    expect(renderToStaticMarkup(createElement(AheadRows, { ahead: areaBar({ area: 'time', level: 5, next: 6, learner: EMPTY }).ahead, lang: 'en' }))).toBe('');
     for (const lang of ['en', 'he'] as const) {
-      const h = renderToStaticMarkup(createElement(AheadRows, { bar, lang }));
+      const h = renderToStaticMarkup(createElement(AheadRows, { ahead: bar.ahead, lang }));
       expect(h).not.toMatch(/\p{Extended_Pictographic}/u);
       expect(h.replace(/<[^>]+>/g, ' ')).not.toMatch(/(?<![\d.])0(?![\d.])/);
     }
@@ -122,7 +133,7 @@ describe('sweep: every screen that lists sub-areas uses the one helper', () => {
   });
   it('the skill map and the level-bar contexts reach the mark through AheadRows (AreaLine, AreaBarCard)', () => {
     expect(readFileSync(join(ui, 'SkillMap.tsx'), 'utf8')).toMatch(/<AheadRows /);
-    expect(readFileSync(join(ui, 'LevelBar.tsx'), 'utf8')).toMatch(/<AheadRows bar=\{bar\}/);
+    expect(readFileSync(join(ui, 'LevelBar.tsx'), 'utf8')).toMatch(/<AheadRows ahead=\{bar\.ahead\}/);
   });
   it('no screen reads `.first` of a sub-area itself: firstLevelOf / aheadOf are the only readers', () => {
     const bad = files.filter((f) => /SUB_AREA\[[^\]]+\]\.first\b|\bs\.first\b/.test(readFileSync(join(ui, f), 'utf8')));
