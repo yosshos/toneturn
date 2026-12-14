@@ -482,31 +482,31 @@ A change of the stored delay alone needs no re-baseline (see "before the stored 
 
 ### 10.3 The measure of a time-feel take
 
-The same coarse selection, then a tight selection of ±(H + 45) ms around b, give **m** (mean, ms), **s** (SD, ms) and n.
+The same coarse selection, then a tight selection of ±`REACH_MS` (105 ms) around b, give **m** (mean, ms), **s** (SD, ms) and n.
 - **n ≥ 12** on-beat onsets, else the card is unscored (neutral).
 - Δ = m − b.
-- The window's top edge **H** = min(60, 0.15 × beat ms): 60 ms up to ♩150, 30 ms at ♩300. The owner's "laid-back ≈ 20–60 ms" [A], scaled down at fast tempos [I].
+- **The one window** (owner 2026-12-14, "time feel opens at L4 with ±30 ms"; v1.2 replaces the 20–60 ms window and its tempo scaling): the target ±30 ms, from `PLACE_TARGET_MS` / `PLACE_WINDOW_MS` in `drills/placement.ts`, the same constants Drills `place` and a piece's feel variant read. No second window anywhere.
 
 | Constraint | Kept |
 |---|---|
-| `tf-behind` | 20 ≤ Δ ≤ H and s ≤ 30 |
-| `tf-ahead` | 20 ≤ −Δ ≤ H and s ≤ 30 |
-| `tf-centre` | \|Δ\| ≤ 15 and s ≤ 30 |
+| `tf-behind` | 10 ≤ Δ ≤ 70 (target 40 ± 30) and s ≤ 30 |
+| `tf-ahead` | 10 ≤ −Δ ≤ 70 (target −40 ± 30) and s ≤ 30 |
+| `tf-centre` | \|Δ\| ≤ 30 and s ≤ 30 |
 
 **Noise.** With s = 25 ms, n_b = 8 and n = 12, the standard error of Δ is about √(25²/8 + 25²/12) ≈ 11 ms.
-- The centre window is ±15 ms, about 1.3 SE: a centred player is kept roughly 80 % of the time.
-- The 20 ms edge of behind / ahead has the same noise. A player aiming at 40 ms is kept roughly 96 % of the time.
+- The ±30 ms window is about 2.7 SE: a player aiming at the target is kept roughly 99 % of the time.
+- The window is the owner's; the noise figure is for the shadow review only.
 - These are **guesses** to calibrate in shadow (§15.17). Below n = 12 the card is unscored, never failed.
 
 **Display and limits:**
 - The card returns one item per take (ok 1 or 0). The chip names the measured shift:
-  - en: "Behind by 34 ms (aim 20–60)";
-  - he: "מאחורי הפעמה ב־<bdi>34 ms</bdi> (היעד <bdi>20–60</bdi>)".
-- **Not offered above ♩220**, where H < 41 ms and the window is too narrow to aim at [I].
+  - en: "Behind by 34 ms (aim 10–70)";
+  - he: "מאחורי הפעמה ב־<bdi>34 ms</bdi> (היעד <bdi>10–70</bdi>)".
+- **Not offered above ♩220**, where the window is over a fifth of a beat and too narrow to aim at [I].
 - **Swing:** only on-beat notes are read, on raw positions (§10.2), so the swung off-beat 8ths neither enter m nor bend it.
 
 **Sources:**
-- the owner's figures: laid-back ≈ 20–60 ms, MIDI accurate to ≈ 1 ms [A];
+- the owner's figures: laid-back ≈ 40 ms, ±30 ms (2026-12-14), MIDI accurate to ≈ 1 ms [A];
 - micro-timing asynchronies of about 20–30 ms in jazz and funk, pocket as a chosen offset [V-repo BASS_CURRICULUM line 82].
 
 ### 10.4 Why the baseline (and the calibration)
@@ -609,9 +609,9 @@ Today an improvisation take reaches `measureStage` inside `analyzeTakeCore` (ana
     - a strict `TF_SD` (30, the app's own steady limit) could hide time feel from a jittery route, and the one line says why;
     - a mic learner simply never meets velocity or time-feel rules.
 17. **Constants:**
-    - [A] owner: 3, 1–2, 1 axis, 20–60 ms;
+    - [A] owner: 3, 1–2, 1 axis, ±30 ms about the target;
     - reused: `NUDGE.SD_MAX` 25, `STEADY.MAX_BEAT`, `HABIT_MS`, the card passes;
-    - **guess**: `STEP_FLOOR_MISSES` 2 (Q1), `STEP_MAX_EASY` 3, `STEP_MAX` 2, the register zones, the 7-semitone switch, the cresc +12, the ±45 ms tight selection, n ≥ 12, the ±15 ms centre, the 40 ms baseline guard, the 15 % re-baseline, ♩220, the 30-day info window;
+    - **guess**: `STEP_FLOOR_MISSES` 2 (Q1), `STEP_MAX_EASY` 3, `STEP_MAX` 2, the register zones, the 7-semitone switch, the cresc +12, the ±45 ms tight selection, n ≥ 12, the 40 ms baseline guard, the 15 % re-baseline, ♩220, the 30-day info window;
     - **calibration plan:** the shadow data until the 2027-01-08 review (memory `shadow-review-2027-01-08`): step-down count per session, return success rate, the share of owed returns paid clean, constraint kept shares, s_b distribution on the owner's two calibration accounts (memory `calibration-accounts`). Re-tune only from that data (memory `pass-rule-freeze`).
 18. **Screenshots:** §6, at build (en and he, 390 and 1280).
 19. **Fits one screen:** one line plus the existing chips; nothing scrolls.

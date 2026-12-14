@@ -868,9 +868,9 @@ export function constraintShown(m: StageMeasure, g: StageGoal, bpm?: number): (T
   return (m.constraints ?? []).filter((r) => !r.unscored).map((r) => {
     const sc = g.constraints?.find((c) => c.id === r.id) ?? { id: r.id, card: r.card };
     const n = constraintName(sc);
-    // §10.3: a time-feel rule names the measured shift and the aim ("Behind by 34 ms (aim 20–60)")
+    // §10.3: a time-feel rule names the measured shift and the aim ("Behind by 34 ms (aim 10–70)")
     const rule = TF_CARD[r.card];
-    const chip = rule && r.tf && bpm ? tfChip({ ...r.tf, scored: r.total > 0, kept: r.kept }, rule, bpm) : null;
+    const chip = rule && r.tf && bpm ? tfChip({ ...r.tf, scored: r.total > 0, kept: r.kept }, rule) : null;
     // ("Behind by 34 ms" already names the rule: no "Behind the beat:" before it)
     if (chip && /^(Behind|Ahead) by/.test(chip.en)) return { id: r.id, kept: r.kept, ...chip };
     if (chip) return { id: r.id, kept: r.kept, en: `${n.en}: ${chip.en}`, he: `${n.he}: ${chip.he}` };

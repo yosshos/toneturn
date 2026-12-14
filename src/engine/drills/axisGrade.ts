@@ -16,7 +16,7 @@ import type { PedalEvent } from './pedal';
 import { dynBand, fit, velSpan } from './touch';
 import { AXIS_INFO, SWING_RATIO, exprMark, exprName, type ExprAxis, type ExprCombo, type ExprValue } from './expr';
 import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
-import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeKept, placeMeasure, placeRaws, TF } from './placement';
+import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
 import { LRI, PDI } from './isoLatin';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
@@ -374,9 +374,8 @@ function gradePlace(v: ExprValue, c: Ctx): AxisVerdict {
   if (!t.scored) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
   const target = PLACE_TARGET_MS[v.value] ?? 0;
   const ok = placeKept(t, v.value);
-  const lo = target - PLACE_WINDOW_MS;
-  const hi = target + PLACE_WINDOW_MS;
-  const aim: T2 = v.value === 'centre' ? { en: `aim ±${PLACE_WINDOW_MS}`, he: `היעד ${LRI}±${PLACE_WINDOW_MS}${PDI}` } : v.value === 'behind' ? { en: `aim ${lo}–${hi} behind`, he: `היעד ${LRI}${lo}–${hi}${PDI} אחרי` } : { en: `aim ${-hi}–${-lo} ahead`, he: `היעד ${LRI}${-hi}–${-lo}${PDI} לפני` };
+  const a = placeAim(v.value);
+  const aim: T2 = a.centre ? { en: `aim ±${a.hi}`, he: `היעד ${LRI}±${a.hi}${PDI}` } : v.value === 'behind' ? { en: `aim ${a.lo}–${a.hi} behind`, he: `היעד ${LRI}${a.lo}–${a.hi}${PDI} אחרי` } : { en: `aim ${a.lo}–${a.hi} ahead`, he: `היעד ${LRI}${a.lo}–${a.hi}${PDI} לפני` };
   const d = Math.round(Math.abs(t.delta));
   const ms = (x: number) => `${LRI}${x} ms${PDI}`;
   const line: T2 = !t.steady
