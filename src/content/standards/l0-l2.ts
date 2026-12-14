@@ -186,6 +186,7 @@ export const LEVELS_0_2: Body[] = [
     tempo: { lo: 120, hi: 120, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 2,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: Wikipedia gives the form (24 bars, AAB), the key (F minor) and the four ostinato chords (Fm9 Eb9 Db9 C9) but not the bars of each chord; the improviseforreal page answered 404; a university lead-sheet PDF exists and was not opened (a copyrighted sheet). No two sources with the whole form, so stays legacy.',
     sections: [
       { label: 'A', text: 'Fm7 | Fm7 | Eb7 | Eb7 | Db7 | C7 | Fm7 | Fm7' },
     ],
