@@ -404,6 +404,10 @@ export interface CoachBackground {
   /** The learner's pace in the family's skill area (learnerRate paceOf over rateEvents' drill events); absent = 1. A
    *  teacher's "exactly this" ignores it (research §3(c) 6). */
   pace?: number;
+  /** SPEC-VARIATION-LOAD §2 (owner 2026-12-14): the learner's working level per piano sub-area (the sub-area's own level,
+   *  else its area's level − 1 or the placement: subGatesFrom). Each axis opens by its own sub-area's level; the count
+   *  cap follows the weakest of the take's. Absent (another instrument, a test): the item's tier stands in. */
+  subW?: Partial<Record<PianoSubId, number>>;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -422,7 +426,8 @@ export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 
 
 /** The family's first level the player is not yet solid in, from their background (no background → the first level). */
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
-  const c = coachStartCore(fam0, items, order, now, bg);
+  const c0 = coachStartCore(fam0, items, order, now, bg);
+  const c = bg.subW ? { ...c0, subW: bg.subW } : c0;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
 }
