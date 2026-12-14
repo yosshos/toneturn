@@ -251,7 +251,9 @@ describe('§1 the teacher weekly plan', () => {
 describe('§2 the coach suggestion on Today', () => {
   it('the Today card sits under the workout card, tilt only, gone once answered', () => {
     const app = readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8');
-    expect(app).toMatch(/focusLabel=\{focusLabelOf\(wFocus\)\}\s*\/>(\s*\{weekStrip && <WeekStrip [^\n]*\/>\})?(\s*\{\/\*[^*]*\*\/\})+\s*\{wFocus === 'plan' && !todayEdits && !tmplRaw && s\.drills\?\.inWorkout !== false && !\(wrun && wrun\.day === today\) && <CoachTilt today_/);
+    // the workout card is the else branch of the cross-module credit summary (`{creditSum ? <CrossCreditSummary/> : (<WorkoutCard/>)}`),
+    // so the tilt card is a sibling after that ternary and sits under whichever of the two shows
+    expect(app).toMatch(/\{creditSum \? \(\s*<CrossCreditSummary[\s\S]*?\) : \(\s*<WorkoutCard[\s\S]*?focusLabel=\{focusLabelOf\(wFocus\)\}\s*\/>\s*\)\}(\s*\{weekStrip && <WeekStrip [^\n]*\/>\})?(\s*\{\/\*[^*]*\*\/\})+\s*\{wFocus === 'plan' && !todayEdits && !tmplRaw && s\.drills\?\.inWorkout !== false && !\(wrun && wrun\.day === today\) && <CoachTilt today_/);
     const ui = readFileSync(new URL('../src/ui/CoachTilt.tsx', import.meta.url), 'utf8');
     // owner 2026-12-11: also gone when the new daily plan has nothing to tilt (no Technique / Improvisation pair)
     expect(ui).toContain('if (today_ && (answered || !tilt || !shown)) return null;');
