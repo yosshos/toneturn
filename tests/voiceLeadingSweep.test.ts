@@ -312,6 +312,8 @@ const IIV_EXEMPT: Record<string, string> = {
 
 // ───────────────────────── what the sweep still finds ─────────────────────────
 const PENDING_LEAP: Record<string, string> = {
+  'k-pedal:kped-twice': 'keysPop.ts (SPEC-PEDAL P5.1) — 1 take; e.g. k-pedal-4#0 key 0: R 2:[60,64] -> 4:[65,69] (moves 5, could 3): the 3rd and 5th above the root, nearest the chord before, not the global optimum; to fix with the pedal voicing pass',
+  'k-pedal:kped-twicebass': 'keysPop.ts (SPEC-PEDAL P5.2) — 1 take; e.g. k-pedal-5#0 key 0: R 2:[60,64] -> 4:[65,69] (moves 5, could 3): as kped-twice',
   'k-tex:tx-repq': 'soloPianoDrills.ts — 1 take; e.g. k-tex-16#1 key 7: L 0:[43,57] -> 4:[36,47] (moves 10, could 2)',
   'k-tex:tx-stop': 'soloPianoDrills.ts — 1 take; e.g. k-tex-15#1 key 7: L 0:[43,57] -> 4:[36,47] (moves 10, could 2)',
   'k-tex:tx-shared': 'soloPianoDrills.ts — 1 take; e.g. k-tex-14#0 key 2: L 2:[38,45,52] -> 8:[38,52,54] (moves 7, could 3)',

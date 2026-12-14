@@ -299,7 +299,23 @@ function genPedal2(s: DrillSpec): Drill {
       // P5.1 / P5.2: the harmony changes twice a bar (every 2 beats): block chords in the right hand over a held root
       // (kped-twice), or over a moving left hand, root-5th-8ve-5th in 8ths (kped-twicebass). The chord chart is shown.
       const moving = s.kind === 'kped-twicebass';
-      const vs = voiceTriads(key, prog, 60, 79);
+      // the bass sounds the root, so the right hand holds the 3rd and the 5th, each chord placed nearest the one before
+      // (minimal motion by default; the voice-leading sweep forbids a doubled pitch class)
+      const vs: number[][] = [];
+      prog.forEach((d) => {
+        const [, p3, p5] = triadPcs(key, d);
+        const near = (pc: number, ref: number): number => {
+          let best = ref;
+          let bd = 99;
+          for (let p = 60; p <= 79; p++) if (mod(p, 12) === pc && Math.abs(p - ref) < bd) ((best = p), (bd = Math.abs(p - ref)));
+          return best;
+        };
+        const prev = vs.at(-1) ?? [64, 67];
+        const a = [near(p3, prev[0]), near(p5, prev[1])].sort((x, y) => x - y);
+        const b = [near(p5, prev[0]), near(p3, prev[1])].sort((x, y) => x - y);
+        const cost = (c: number[]) => 100 * Math.max(Math.abs(c[0] - prev[0]), Math.abs(c[1] - prev[1])) + Math.abs(c[0] - prev[0]) + Math.abs(c[1] - prev[1]);
+        vs.push(cost(a) <= cost(b) ? a : b);
+      });
       prog.forEach((d, i) => {
         const b0 = i * 2;
         changes.push(b0);

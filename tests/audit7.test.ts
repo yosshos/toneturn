@@ -140,7 +140,7 @@ describe('#7 guitar modes and harmonic minor at grades 5, 6, 7', () => {
 describe('#10 pop accompaniment and pedalling', () => {
   it('k-pop 1–6 and k-pedal 1–3: all 12 keys, a lead sheet over every item, nothing across a bar line', { timeout: 120_000 }, () => {
     expect(fam('k-pop').levels.length).toBe(6);
-    expect(fam('k-pedal').levels.length).toBe(3);
+    expect(fam('k-pedal').levels.length).toBe(7); // 1–3 the audit's, 4–7 SPEC-PEDAL §5.3 (P5.1, P5.2, P6.1, P6.2)
     for (const id of NEW_KEYS_LEVELS.filter((x) => !x.startsWith('k-read'))) {
       const l = lv(id);
       expect(keysOfLevel(l).size, id).toBe(12);

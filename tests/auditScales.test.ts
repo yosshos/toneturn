@@ -142,8 +142,8 @@ describe('fingering for every scale', () => {
 
 describe('hand independence (k-indep)', () => {
   const fam = CAT.find((f) => f.id === 'k-indep')!;
-  it('13 levels (9–12 the harmonic-minor forms, 13 the RH line over a walking bass), every item in 12 keys, rubato first, a perfect take is clean', () => {
-    expect(fam.levels).toHaveLength(13);
+  it('14 levels (9–12 the harmonic-minor forms, 13 the RH line over a walking bass, 14 the Level 1 hands steps: SPEC-PIANO-DEPTH Q1), every item in 12 keys, rubato first, a perfect take is clean', () => {
+    expect(fam.levels).toHaveLength(14);
     for (const l of fam.levels) {
       expect(l.keys).toBe('major');
       for (const sp of l.specs)
