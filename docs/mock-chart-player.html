@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: the chart player (SPEC-CHART-PLAYER §5)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F, U+00F8; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.stage { padding: 18px; }
+.cap { font-size: 12.5px; color: #4b3d66; margin: 0 0 6px; }
+.row { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 22px; }
+.note { font-size: 13px; color: #4b3d66; margin: 0 0 14px; max-width: 1200px; line-height: 1.45; }
+
+/* app tokens: src/studio.css (light) + src/feedback.css chord chart (cc-*) */
+.scr { --bg: #fbf8ff; --bg-2: #f5f0fc; --card: #ffffff; --ink: #1e1033; --ink-c: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --acc: #6d28d9; --soft: #efe7ff;
+  --now: #ffd84d; --lilac: #a7a4ea; --teal: #7fd8c4; --pink: #f6a6c1; --purple: #8b5cf6; --ok: #1b7a43; --ok-bg: #e8f5ee; --miss: #b42318; --miss-bg: #fdecea;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; }
+bdi { unicode-bidi: isolate; white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-dim); }
+.tempo { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 14px 8px; font-size: 14px; }
+.meta .k { color: var(--ink); }
+.meta .v { color: var(--acc); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.spot { border-color: #d9c8fb; background: var(--soft); font-size: 14.5px; display: flex; align-items: center; gap: 10px; }
+.spot .ic { flex: none; width: 26px; height: 18px; border-radius: 4px; border: 1.5px solid var(--ink-c); background-color: color-mix(in srgb, var(--lilac) 30%, #fff); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
+.spot .t { flex: 1; min-width: 0; }
+.spot .t small { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
+
+/* the one chord chart (feedback.css cc-*) */
+.chord-chart { display: grid; gap: 6px; width: 100%; direction: ltr; }
+.cc-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-left: 2.5px solid var(--ink-c); }
+.cc-bar { position: relative; display: grid; align-content: center; justify-items: start; gap: 1px; min-width: 0; min-height: 52px; padding: 8px 6px 6px; border-right: 2.5px solid var(--ink-c); background: var(--card); overflow: hidden; }
+.desk .cc-bar { min-height: 66px; padding: 10px 10px 8px; }
+.cc-chord { font-size: 17px; line-height: 1.1; color: var(--ink); white-space: nowrap; display: flex; column-gap: 6px; }
+.desk .cc-chord { font-size: 21px; }
+.cc-bar.multi .cc-chord { font-size: 14px; }
+.desk .cc-bar.multi .cc-chord { font-size: 18px; }
+.cc-q { font-weight: 600; font-size: 0.68em; letter-spacing: -0.01em; }
+.cc-num { position: absolute; right: 5px; bottom: 6px; font-size: 10px; color: var(--ink-dim); }
+.cc-bar.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); }
+.cc-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--now); border-top: 1.5px solid var(--ink-c); }
+.cc-bar.loop { background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
+.cc-bar.dim { opacity: .45; }
+.cc-tab { position: absolute; top: 0; right: 0; min-width: 16px; height: 16px; padding: 0 3px; display: grid; place-items: center; font: 700 10px/1 sans-serif; color: var(--ink-c); border-left: 1.5px solid var(--ink-c); border-bottom: 1.5px solid var(--ink-c); border-bottom-left-radius: 6px; box-sizing: border-box; }
+.cc-tab.ok { background: var(--teal); }
+.cc-tab.bad { background: var(--pink); }
+.cc-tab.changed { background: var(--purple); }
+.cc-tab.two { right: 18px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.sw { flex: none; width: 18px; height: 14px; border: 1.5px solid var(--ink-c); box-sizing: border-box; position: relative; background: #fff; }
+.sw.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--now); border-bottom: 1px solid var(--ink-c); }
+.sw.loop { background-color: color-mix(in srgb, var(--lilac) 30%, #fff); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
+.sw.tab::after { content: attr(data-g); position: absolute; top: -1px; right: -1px; width: 10px; height: 9px; font: 700 7px/9px sans-serif; text-align: center; border-left: 1px solid var(--ink-c); border-bottom: 1px solid var(--ink-c); }
+.sw.changed::after { background: var(--purple); }
+.sw.ok::after { background: var(--teal); }
+.sw.bad::after { background: var(--pink); }
+.goal { font-size: 14px; color: var(--ink-soft); }
+.fb { border-radius: 14px; padding: 10px 12px; background: var(--miss-bg); color: #7a1a12; font-size: 15px; }
+.fb .why { display: block; margin-top: 6px; font-size: 13px; color: var(--acc); }
+.cta { margin-top: auto; display: flex; gap: 10px; }
+.btn { flex: 1; height: 52px; border-radius: 14px; border: 0; background: var(--acc); color: #fff; font: inherit; font-size: 17px; font-weight: 500; }
+.btn.sec { background: var(--card); color: var(--ink); border: 1px solid var(--line); flex: 0 0 auto; padding: 0 22px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+.toggle i { width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; }
+.toggle i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+[dir=rtl] .toggle i::after { left: auto; right: 2px; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.kc { min-width: 40px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 14px; background: var(--card); direction: ltr; }
+.kc.done { background: var(--soft); border-color: #d9c8fb; color: var(--acc); font-weight: 500; }
+.kc.cur { outline: 2.5px solid var(--now); outline-offset: 0; border-color: var(--ink-c); font-weight: 600; }
+.kc.extra { border-style: dashed; }
+.h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
+.desk .top { padding: 18px 28px 8px; }
+.desk .ttl h2 { font-size: 22px; }
+.desk .meta { padding: 0 28px 12px; font-size: 16px; }
+.desk .body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.desk .col-main { flex: 1.7; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .col-side { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .btn { height: 48px; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-CHART-PLAYER §5 · mockup</b><span class="sp"></span>
+  <button data-l="both" class="on">he + en</button><button data-l="he">he</button><button data-l="en">en</button></div>
+<div class="stage">
+  <p class="note">A standard on the one notation engine (<code>ScoreView layout='chart'</code> → <code>ChordChart</code>). Example: <b>Autumn Leaves</b>, chord changes only, played in <b>E minor</b> (home G minor) by a learner at Comping Level 6. The required keys are <code>K_I(6)</code> minor (8 keys); 3 are learned. The take's variant is step V3, ii–V insertion: bar 8 becomes <b>Bø7 E7♭9</b>, a ii–V into Am7, and is marked by the purple corner. The coach found bar 8 hard (a fast change with a missed 3rd) and loops bars 7–8 (the spot plus one bar before) at the tune tempo. The cursor is the lemon strip and its underline on bar 8. Screens: take and after-take at 390 px; take with the side panel at 1280 px.</p>
+  <div id="out"></div>
+  <p class="note"><b>Differences from today's ChartPlayer</b> (<code>Charts.tsx</code>): (1) no BPM stepper and no style row on the take; the coach's tempo is shown in the header; style and Jam move to the tune page; (2) new header lines for the key with key progress, and for the changes label; (3) a legend under the chart; ChartPlayer has none today; (4) the loop is the coach's spot, with a one-line spot card, not a free bar-range selection; (5) the after-take card is the one-line feedback (bar, measured value against the target, next step) with Again / Next, not a score; (6) at 1280 a side panel with the key chips and the "Show base" switch. The cells, strip, hatching and corner tabs are today's <code>feedback.css</code> <code>cc-*</code>; only the bar number at the bottom-right is new (it helps the feedback line name the bar).</p>
+</div>
+<script>
+// Autumn Leaves changes (progression only), first 16 bars, transposed to E minor; bar 8 = the V3 ii–V variant.
+const BARS = [['Am7'], ['D7'], ['Gmaj7'], ['Cmaj7'], ['F#ø7'], ['B7'], ['Em6'], ['Bø7', 'E7b9'],
+              ['Am7'], ['D7'], ['Gmaj7'], ['Cmaj7'], ['F#ø7'], ['B7'], ['Em6'], ['Em6']];
+const CHANGED = [7];
+const LOOP = [6, 7];
+const NOW = 7;
+function chordHtml(c) {
+  const m = c.match(/^([A-G])([#b]?)(.*)$/);
+  const acc = m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : '';
+  const q = m[3].replace(/b(\d)/g, '♭$1').replace(/#(\d)/g, '♯$1');
+  return `<span>${m[1]}${acc}<span class="cc-q">${q}</span></span>`;
+}
+function chart(n, o) {
+  let h = '<div class="chord-chart" dir="ltr">';
+  for (let r = 0; r < n; r += 4) {
+    h += '<ol class="cc-row">';
+    for (let i = r; i < r + 4; i++) {
+      const b = BARS[i];
+      const cls = ['cc-bar'];
+      if (o.now && i === NOW) cls.push('now');
+      if (LOOP.includes(i)) cls.push('loop');
+      if (b.length > 1) cls.push('multi');
+      if (o.dimOut && !LOOP.includes(i)) cls.push('dim');
+      let tabs = '';
+      const res = o.result && o.result[i];
+      if (res) tabs += `<span class="cc-tab ${res}">${res === 'ok' ? '✓' : '✕'}</span>`;
+      if (CHANGED.includes(i)) tabs += `<span class="cc-tab changed${res ? ' two' : ''}"></span>`;
+      h += `<li class="${cls.join(' ')}">${tabs}<span class="cc-chord">${b.map(chordHtml).join('')}</span><span class="cc-num">${i + 1}</span>${o.now && i === NOW ? '<i class="cc-progress" style="width:42%"></i>' : ''}</li>`;
+    }
+    h += '</ol>';
+  }
+  return h + '</div>';
+}
+const T = {
+  en: { dir: 'ltr', back: '‹', title: 'Autumn Leaves', sub: '<bdi>Comping</bdi> · Level 6 · chords only',
+    tempo: '<bdi dir="ltr">♩112</bdi> · tune tempo',
+    key: 'Key:', keyV: 'E minor · 3 of 8 keys', ch: 'Changes:', chV: '<bdi dir="ltr">ii–V</bdi>',
+    spot: 'Bars <bdi dir="ltr">7–8</bdi> · fast change', spotS: '2 of 3 clean at <bdi dir="ltr">♩112</bdi>. One more, then bars <bdi dir="ltr">5–8</bdi>.',
+    goal: 'Comp the changes: Charleston rhythm, 3rd and 7th in every chord.',
+    lg: 'Marks', lNow: 'Yellow strip: the bar now', lLoop: 'Hatching: the loop', lCh: 'Purple corner: chord changed from the base',
+    lOk: 'Teal ✓: bar clean', lBad: 'Pink ✕: bar missed',
+    stop: 'Stop', again: 'Again', next: 'Next',
+    fb: 'Bar 8 · <bdi dir="ltr">E7♭9</bdi>: the 3rd (<bdi dir="ltr">G♯</bdi>) was missing. Next: bars <bdi dir="ltr">7–8</bdi> without the click.', why: 'Why this chord?',
+    keysH: 'Keys for Level 6', keysS: 'Filled: learned · yellow ring: now · dashed: extra key', base: 'Show base chords',
+    chH: 'Changes in this take', chS: 'Step: ii–V insertion. Bar 8: <bdi dir="ltr">Bø7 E7♭9</bdi>, a ii–V into <bdi dir="ltr">Am7</bdi>.',
+    last: 'Last take',
+    cap1: '390 · take (spot loop running)', cap2: '390 · after the take', cap3: '1280 · take with the side panel' },
+  he: { dir: 'rtl', back: '›', title: '<bdi>Autumn Leaves</bdi>', sub: '<bdi>Comping</bdi> · רמה 6 · אקורדים בלבד',
+    tempo: '<bdi dir="ltr">♩112</bdi> · טמפו השיר',
+    key: 'סולם:', keyV: '<bdi dir="ltr">E</bdi> מינור · 3 מתוך 8 סולמות', ch: 'אקורדים:', chV: '<bdi dir="ltr">ii–V</bdi>',
+    spot: 'תיבות <bdi dir="ltr">7–8</bdi> · החלפה מהירה', spotS: '2 מתוך 3 נקיים ב־<bdi dir="ltr">♩112</bdi>. עוד אחד, ואז תיבות <bdi dir="ltr">5–8</bdi>.',
+    goal: 'ליווי על האקורדים: ריתמוס צ׳רלסטון, טרצה וספטים בכל אקורד.',
+    lg: 'סימנים', lNow: 'פס צהוב: התיבה עכשיו', lLoop: 'קווקוו: הלופ', lCh: 'פינה סגולה: אקורד ששונה מהבסיס',
+    lOk: '✓ טורקיז: תיבה נקייה', lBad: '✕ ורוד: תיבה עם טעות',
+    stop: 'עצירה', again: 'שוב', next: 'הבא',
+    fb: 'תיבה 8 · <bdi dir="ltr">E7♭9</bdi>: חסרה הטרצה (<bdi dir="ltr">G♯</bdi>). הבא: תיבות <bdi dir="ltr">7–8</bdi> בלי קליק.', why: 'למה האקורד הזה?',
+    keysH: 'סולמות לרמה 6', keysS: 'מלא: נלמד · טבעת צהובה: עכשיו · מקווקו: סולם נוסף', base: 'הצג את אקורדי הבסיס',
+    chH: 'האקורדים בביצוע הזה', chS: 'שלב: שתילת <bdi dir="ltr">ii–V</bdi>. תיבה 8: <bdi dir="ltr">Bø7 E7♭9</bdi>, <bdi dir="ltr">ii–V</bdi> אל <bdi dir="ltr">Am7</bdi>.',
+    last: 'הביצוע האחרון',
+    cap1: '390 · ביצוע (לופ על הנקודה)', cap2: '390 · אחרי הביצוע', cap3: '1280 · ביצוע עם לוח צד' },
+};
+function legend(t, after) {
+  return `<div class="legend"><span class="lg-title">${t.lg}</span>
+    <span><i class="sw now"></i>${t.lNow}</span><span><i class="sw loop"></i>${t.lLoop}</span>
+    <span><i class="sw tab changed"></i>${t.lCh}</span>
+    ${after ? `<span><i class="sw tab ok" data-g="✓"></i>${t.lOk}</span><span><i class="sw tab bad" data-g="✕"></i>${t.lBad}</span>` : ''}</div>`;
+}
+function head(t) {
+  return `<div class="top"><span class="ib">${t.back}</span><div class="ttl"><h2>${t.title}</h2><span class="sub">${t.sub}</span></div><span class="tempo">${t.tempo}</span></div>
+  <div class="meta"><span><span class="k">${t.key}</span> <span class="v">${t.keyV}</span></span><span><span class="k">${t.ch}</span> <span class="v">${t.chV}</span></span></div>`;
+}
+function phoneTake(t) {
+  return `<div><p class="cap">${t.cap1}</p><div class="phone"><div class="scr" dir="${t.dir}">${head(t)}
+  <div class="body">
+    <div class="card spot"><i class="ic"></i><div class="t">${t.spot}<small>${t.spotS}</small></div></div>
+    <div class="card">${chart(8, { now: true })}<div style="height:10px"></div>${legend(t, false)}</div>
+    <div class="goal">${t.goal}</div>
+    <div class="cta"><button class="btn sec">${t.stop}</button></div>
+  </div></div></div></div>`;
+}
+function phoneAfter(t) {
+  return `<div><p class="cap">${t.cap2}</p><div class="phone"><div class="scr" dir="${t.dir}">${head(t)}
+  <div class="body">
+    <div class="card spot"><i class="ic"></i><div class="t">${t.spot}<small>${t.spotS}</small></div></div>
+    <div class="card">${chart(8, { result: { 6: 'ok', 7: 'bad' } })}<div style="height:10px"></div>${legend(t, true)}</div>
+    <div class="fb">${t.fb}<span class="why">${t.why}</span></div>
+    <div class="cta"><button class="btn sec">${t.next}</button><button class="btn">${t.again}</button></div>
+  </div></div></div></div>`;
+}
+function keyChips(t) {
+  // K_I(6) minor: D A E G B C F# F; learned: G (home), D, A; now E; extra: Bb (dashed)
+  const ks = [['G', 'done'], ['D', 'done'], ['A', 'done'], ['E', 'cur'], ['B', ''], ['C', ''], ['F♯', ''], ['F', ''], ['B♭', 'extra']];
+  return `<div class="keys">${ks.map(([k, c]) => `<span class="kc ${c}">${k}m</span>`).join('')}</div>`;
+}
+function desk(t) {
+  return `<div><p class="cap">${t.cap3}</p><div class="desk"><div class="scr" dir="${t.dir}">${head(t)}
+  <div class="body">
+    <div class="col-main">
+      <div class="card spot"><i class="ic"></i><div class="t">${t.spot}<small>${t.spotS}</small></div></div>
+      <div class="card">${chart(16, { now: true })}<div style="height:12px"></div>${legend(t, true)}</div>
+      <div class="goal">${t.goal}</div>
+      <div class="cta"><button class="btn sec">${t.stop}</button></div>
+    </div>
+    <div class="col-side">
+      <div class="card"><p class="h3">${t.keysH}</p>${keyChips(t)}<p class="h3" style="margin:8px 0 0">${t.keysS}</p></div>
+      <div class="card"><p class="h3">${t.chH}</p><div style="font-size:14.5px">${t.chS}</div><div style="margin-top:10px"><span class="toggle"><i></i>${t.base}</span></div></div>
+      <div class="card"><p class="h3">${t.last}</p><div class="fb">${t.fb}<span class="why">${t.why}</span></div></div>
+    </div>
+  </div></div></div></div>`;
+}
+function render(which) {
+  const ls = which === 'both' ? ['he', 'en'] : [which];
+  let h = '<div class="row">';
+  for (const l of ls) h += phoneTake(T[l]) + phoneAfter(T[l]);
+  h += '</div>';
+  for (const l of ls) h += `<div class="row">${desk(T[l])}</div>`;
+  document.getElementById('out').innerHTML = h;
+}
+document.querySelectorAll('.bar button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.bar button').forEach((x) => x.classList.toggle('on', x === b));
+  render(b.dataset.l);
+}));
+render('both');
+</script>
+</body>
+</html>
