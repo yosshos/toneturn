@@ -438,7 +438,7 @@ function freeFrom(plan: PlanState, chunkId: string, r: { bpm?: number | null }, 
 }
 
 /** One untimed pass of the trouble spot (coach.ts recordSpotFree): practice, never toward the tempo; the flow is untouched. */
-export function recordSpotPre(plan: PlanState, flow: FlowState, r: { acc: number; stopped?: boolean }): { plan: PlanState; flow: FlowState; events: CoachEvent[] } {
+export function recordSpotPre(plan: PlanState, flow: FlowState, r: { acc: number; stopped?: boolean; orn?: import('./ornTake').OrnGrade[] }): { plan: PlanState; flow: FlowState; events: CoachEvent[] } {
   const out = recordSpotFree(plan, r);
   return { plan: out.state, flow, events: out.events };
 }

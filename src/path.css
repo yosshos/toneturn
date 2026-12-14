@@ -2225,6 +2225,23 @@ button.chip.on {
 .pd-more > .k-block { align-self: stretch; }
 .pd-kept { margin: 0; text-align: center; }
 .pd-summary { font-size: 0.8125rem; }
+/* owner 2026-12-13 (ornaments: two marks): Learned (outlined disc + check) and Fully learned (filled disc + check) —
+   told apart by fill, never by colour alone; the legend names both */
+.pm-glyph { flex: none; color: var(--accent); vertical-align: -2px; }
+.pm-mark { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pm-legend { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; font-size: 0.75rem; }
+.pm-leg-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pm-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; font-size: 0.875rem; }
+.pm-st { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-dim); white-space: nowrap; }
+.pm-st:not(.on) .pm-glyph { color: var(--line-strong, var(--ink-dim)); }
+.pm-st.on { color: var(--ink); font-weight: 600; }
+.lb-end { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 48%; }
+.lb-row .lb-end .k-pill { max-width: none; min-width: 0; }
+.lb-mark { display: inline-flex; }
+.lb-marks-legend, .pc-marks-legend { align-items: flex-start; margin-block: 8px; }
+.pd-marks { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+.set-card .pm-status { justify-content: flex-start; margin-block: 6px; }
+.set-card .pm-legend { align-items: flex-start; margin-block: 6px; }
 /* the why line may take two lines (never cut mid-word at 390 px) */
 :root:root .pd-next .lb-row .k-row-tx small .rs-fills { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* owner 2026-12-04: the rest prompt — a small question that holds the session; the end-of-session debrief */

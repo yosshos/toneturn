@@ -90,6 +90,10 @@ export function mergeStoredPiece<P extends StoredPiece | PieceState>(a: P, b: P)
     bestRun: Math.max(a.bestRun ?? 0, b.bestRun ?? 0) || undefined,
     nudgedOn: [a.nudgedOn, b.nudgedOn].filter(Boolean).sort().at(-1),
   } as P;
+  // owner 2026-12-13 (ornaments: two marks): "fully learned" is never lost to the other copy — the earlier mark of the two
+  const fa = a.plan?.full;
+  const fb = b.plan?.full;
+  if ((fa || fb) && out.plan) out.plan = { ...out.plan, full: !fa ? fb! : !fb ? fa : fa.at <= fb.at ? fa : fb };
   if (sessions.length) out.sessions = sessions;
   else delete out.sessions;
   if (closed.length) out.closed = closed;

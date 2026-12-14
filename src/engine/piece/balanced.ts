@@ -16,6 +16,7 @@
 // differs.
 
 import type { Piece } from './score';
+import { ornamentBars } from './ornTake';
 import { canonOf } from '../practice/material';
 import { windowParts, windowsOf } from './pieceDifficulty';
 import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
@@ -167,6 +168,20 @@ export function dropClassic(s: PlanState): PlanState {
  * element prefix (e.g. `piece:<id>`).
  */
 export function adoptBalanced(s0: PlanState, p: Piece, item = 'piece'): PlanState {
+  return withOrnBars(adoptBalanced0(s0, p, item), p);
+}
+/** Owner 2026-12-13 (ornaments: two marks): the scheduler knows the bars holding an ornament sign (its add-ornaments step,
+ *  bps.ts BpsState.orn); the record of the ornaments played clean is kept. Idempotent. */
+function withOrnBars(s: PlanState, p: Piece): PlanState {
+  if (!s.bps) return s;
+  const st = s.bps;
+  const bars = [...new Set(ornamentBars(p).filter((b) => b < st.nBars).map((b) => mir(st, b)))].sort((a, b) => a - b);
+  const had = st.orn;
+  if (!bars.length && !had) return s;
+  if (had && had.bars.length === bars.length && had.bars.every((b, i) => b === bars[i])) return s;
+  return { ...s, bps: { ...st, orn: { ...(had ?? { at: {} }), bars } } };
+}
+function adoptBalanced0(s0: PlanState, p: Piece, item = 'piece'): PlanState {
   // the classic coach's trouble memory of a plan stored before the loop (read once below, by a fresh adoption)
   const legacyTrouble = (s0 as PlanState & LegacyPlanFields).trouble;
   // the musical floor per bar (owner 2026-12-09): added on read to a plan stored without it, and the scheduler's copy
@@ -451,7 +466,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -531,7 +546,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && repVerdict(res) === 'almost' ? { almost: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && repVerdict(res) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -585,10 +600,26 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo carries its kind (and a faster one its episode)
   const own = untimed ? undefined : task.bps?.own;
   if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo, ...(own ? { own } : {}) }, o);
-  else if (!untimed && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: ef, to: et, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
+  else if (!untimed && !task.bps?.orn && !(task.bps?.chal && !clean) && !(own && (own.kind === 'slow' || !clean))) eng.observe({ from: ef, to: et, bpm: task.tempo, ctx: task.to - task.from + 1 > 4 || task.kind === 'seam' || task.kind === 'join' }, o);
   // a copy's originals were named on the reason line: once a session (§5.3)
   const cp = task.bps?.copyOf ? mspan(st, task.bps.copyOf[0], task.bps.copyOf[1]) : undefined;
   if (cp && !st.sess.copyNoted?.includes(`${cp[0]}-${cp[1]}`)) st.sess = { ...st.sess, copyNoted: [...(st.sess.copyNoted ?? []), `${cp[0]}-${cp[1]}`] };
+  // owner 2026-12-13 (ornaments: two marks): a clean timed take that played every ornament of a span clean is that span's
+  // ornament tempo — whoever plays them from the start never needs the add-ornaments step
+  if (!task.bps?.orn && !untimed && clean && own?.kind !== 'slow' && res.orn?.length && st.orn) {
+    const canonOfBar = (b: number) => {
+      const x = mir(st, b);
+      return st.canon?.[x] ?? x;
+    };
+    for (const sp of eng.ornSpans()) {
+      const gs = res.orn.filter((g) => canonOfBar(g.bar) >= sp.from && canonOfBar(g.bar) <= sp.to);
+      if (!gs.length || !gs.every((g) => g.mark === 'clean')) continue;
+      const got = new Set(gs.map((g) => canonOfBar(g.bar)));
+      let all = true;
+      for (let b = sp.from; b <= sp.to; b++) if (!got.has(b)) all = false;
+      if (all) st.orn.at[sp.key] = Math.max(st.orn.at[sp.key] ?? 0, task.tempo);
+    }
+  }
   // the chunks' records (the screens, the summary, the progress views)
   const base = bases(s);
   if (clean && !untimed && own?.kind !== 'slow') {
@@ -623,6 +654,13 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   // (its bars as the piece has them; the segment and the reasons are the scheduler's)
   const nx = takeOut(st, nx0);
   const tp = takeOut(st, t);
+  // owner 2026-12-13: the add-ornaments step opens with the next take (announced = marked = graded); a challenge's or an
+  // own take's outcome is said beside it
+  if (nx0.orn && !nx0.zoom && !task.bps?.orn) {
+    ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
+    ev.push({ k: 'ornStep', from: nx.from, to: nx.to });
+    if (!own && !task.bps?.chal) return;
+  }
   // owner 2026-12-10: a challenge take — announced before it, its outcome after it (never "slower" after a missed one)
   if (nx.chal) {
     ensureChunk(s, nt.chunk, nt.kind, nt.from, nt.to, nt.tempo);
@@ -699,11 +737,12 @@ function closingQualifies(s: PlanState): boolean {
 }
 
 /** The untimed pass of the current visit (pure). */
-export function balancedFree(s0: PlanState, acc: number, stopped = false): { state: PlanState; events: CoachEvent[] } {
+export function balancedFree(s0: PlanState, acc: number, stopped = false, ornOk = true, orn?: import('./ornTake').OrnGrade[]): { state: PlanState; events: CoachEvent[] } {
   const s: PlanState = { ...s0, chunks: s0.chunks.map((c) => ({ ...c })) };
   const ev: CoachEvent[] = [];
   const t = balancedTask(s0);
-  balancedRep(s, t, { acc, timingOk: true, stopped }, repClean({ acc, timingOk: true, stopped }), ev);
+  // (an add-ornaments visit's untimed pass: clean only with its ornaments clean — `ornOk`)
+  balancedRep(s, t, { acc, timingOk: true, stopped, ...(orn ? { orn } : {}) }, repClean({ acc, timingOk: true, stopped }) && ornOk, ev);
   if (!(s.bps!.sess.visit?.freeLeft ?? false)) {
     const nt = balancedTask(s);
     ev.push({ k: 'spotTimed', tempo: nt.tempo });

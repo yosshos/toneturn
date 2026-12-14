@@ -11,6 +11,7 @@ import { Button, Card, Row, Rows } from './kit';
 import { levelWord } from './RepShelf';
 import { TECHNIQUE_NAME, type Bi } from '../engine/library/schema';
 import type { NextWhy } from '../engine/piece/whatNext';
+import { MarksLegend, MarksStatus, type PieceMarkKind } from './PieceMarks';
 
 type Lang = 'en' | 'he';
 
@@ -40,13 +41,21 @@ export function nextWhyText(w: NextWhy, lang: Lang): string {
   return he ? `מוסיפה צבע חדש · ${step}` : `Something new · ${step}`;
 }
 
-export function PieceDone({ lang, title, composer, tempo, target, next, kept, onOpen, onKeep, onContinue, onSummary }: {
+export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, onOrnaments, next, kept, onOpen, onKeep, onContinue, onSummary }: {
   lang: Lang;
   title: string;
   composer?: string;
   /** The tempo the run played, and the piece's target (♩). */
   tempo: number;
   target: number;
+  /** Owner 2026-12-13 (ornaments: two marks): which mark this run earned — learned, or fully learned (every ornament
+   *  clean); `both`: the one run earned both. */
+  mark?: PieceMarkKind;
+  both?: boolean;
+  /** The plan of a piece with ornament signs: both marks shown with their legend (null: a piece without signs). */
+  marks?: { done: boolean; full?: unknown } | null;
+  /** Learned but not fully: "Add the ornaments" (the add-ornaments step, then the whole run with them). */
+  onOrnaments?: () => void;
   next: PieceDoneNext[];
   /** The piece is in the repertoire's maintenance list (kept). */
   kept: boolean;
@@ -57,12 +66,13 @@ export function PieceDone({ lang, title, composer, tempo, target, next, kept, on
   onSummary?: () => void;
 }) {
   const he = lang === 'he';
+  const full = mark === 'full';
   const played = tempo > target ? (he ? <>נוגנה ב־<bdi dir="ltr">♩{tempo}</bdi>, מעל היעד <bdi dir="ltr">♩{target}</bdi></> : <>Played at ♩{tempo}, above the ♩{target} target</>) : he ? <>נוגנה ביעד, <bdi dir="ltr">♩{target}</bdi></> : <>Played at the ♩{target} target</>;
   return (
     <section className="pd-done" data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
-      <div className="pd-cele" role="status" data-piece-cele="learned">
+      <div className="pd-cele" role="status" data-piece-cele={full ? 'full' : 'learned'} data-piece-cele-both={both ? '1' : undefined}>
         <GameCeleArt good best />
-        <h2 className="pd-cele-title">{he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
+        <h2 className="pd-cele-title">{full ? (he ? 'היצירה נלמדה במלואה' : 'Fully learned') : he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
         <p className="pd-cele-piece" dir="auto">
           <Name text={title} />
           {composer && (
@@ -73,8 +83,14 @@ export function PieceDone({ lang, title, composer, tempo, target, next, kept, on
           )}
         </p>
         <p className="pd-cele-line field-hint" data-piece-done-tempo={tempo}>
-          {played}. {he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
+          {played}. {full ? (both ? (he ? 'ריצה נקייה אחת, עם כל הקישוטים: שני הסימונים.' : 'One clean run with every ornament: both marks.') : he ? 'ריצה נקייה עם כל הקישוטים.' : 'A clean run with every ornament.') : he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
         </p>
+        {marks && (
+          <div className="pd-marks">
+            <MarksStatus plan={marks} lang={lang} />
+            <MarksLegend lang={lang} />
+          </div>
+        )}
       </div>
       {next.length > 0 && (
         <Card flush title={he ? 'מה הלאה' : 'What next'} caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'} className="pd-next" data-piece-next={next.length}>
@@ -105,6 +121,11 @@ export function PieceDone({ lang, title, composer, tempo, target, next, kept, on
         </Card>
       )}
       <div className="pd-more">
+        {onOrnaments && (
+          <Button size="sm" variant="ghost" onClick={onOrnaments} data-piece-add-orn="1">
+            {he ? 'להוסיף את הקישוטים' : 'Add the ornaments'}
+          </Button>
+        )}
         {kept ? (
           <p className="field-hint pd-kept" data-piece-kept="1">
             {he ? 'ברפרטואר שלכם · ריצת חזרה קלה מדי פעם' : 'In your repertoire · a light review run now and then'}
