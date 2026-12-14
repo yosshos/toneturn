@@ -635,7 +635,7 @@ const FIX: Record<ShadowItem['id'], T2> = {
   gap: { en: 'Keep the line going', he: 'המשיכו את הקו' },
   bars: { en: 'Put more notes in every bar', he: 'הכניסו יותר צלילים בכל תיבה' },
   swing: { en: 'Play the eighths long–short', he: 'נגנו שמיניות ארוך–קצר' },
-  colour: { en: 'Reach for the colour notes of the scale shown', he: 'נגנו את צלילי הצבע של הסולם המוצג' },
+  colour: { en: 'Reach for the colour notes of the scale', he: 'נגנו את צלילי הצבע של הסולם' },
 };
 /** How far a missed item is from its target, as a share (to name the worst first). */
 const far = (s: ShadowItem) => (s.id === 'gap' ? (s.value - s.target) / Math.max(1, s.target) : s.id === 'bars' ? s.value / Math.max(1, s.of ?? s.value) : (s.target - s.value) / Math.max(0.01, s.target));
