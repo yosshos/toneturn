@@ -1,6 +1,6 @@
-# SPEC — Sight-reading ladder: length and complexity per level and stage, measured like scales (v1, 2026-12-12)
+# SPEC — Sight-reading ladder: length and complexity per level and stage, measured like scales (v1.1, 2026-12-14)
 
-Doc status: canonical — proposal v1 for owner review (piano). Not built. It applies the owner's rule of 2026-12-12 (revised the same day): **reading and by-ear are practised and measured the way technique scales are.** That revised rule **replaces** the earlier "3 fresh items passed per level", which appears nowhere below except in §3.0. The rule covers Sight-reading **and** By ear · melodic, harmonic and transpose (§9). Reads with SPEC-PRACTICE-BY-SUBAREA v2 (§3.5, §4), CALIBRATION-PIANO-GRADES (§3.21, §5.3, §8.6), AUDIT-BY-EAR (§4.2–§4.6, §6.1), SPEC-REPERTOIRE-READING v1 (§3), SPEC-AREA-MEASURE v1.3, `src/engine/practice/keySets.ts` (B7a), `src/storage/freshCall.ts`. (2026-12-12)
+Doc status: canonical — v1.1 applies the piano-depth amendment to §7 (last section); proposal v1 for owner review (piano). Not built. It applies the owner's rule of 2026-12-12 (revised the same day): **reading and by-ear are practised and measured the way technique scales are.** That revised rule **replaces** the earlier "3 fresh items passed per level", which appears nowhere below except in §3.0. The rule covers Sight-reading **and** By ear · melodic, harmonic and transpose (§9). Reads with SPEC-PRACTICE-BY-SUBAREA v2 (§3.5, §4), CALIBRATION-PIANO-GRADES (§3.21, §5.3, §8.6), AUDIT-BY-EAR (§4.2–§4.6, §6.1), SPEC-REPERTOIRE-READING v1 (§3), SPEC-AREA-MEASURE v1.3, `src/engine/practice/keySets.ts` (B7a), `src/storage/freshCall.ts`. (2026-12-12)
 
 ## תקציר בעברית
 
@@ -506,3 +506,10 @@ Until R4 lands, L6–L8 passages omit pedal marks, clef changes, 8va and tempo w
 - **SPEC-REPERTOIRE-READING:** §3.3 "The reading pass" (`READING_PASS` replaced for gating by the scale rule over stage × key items); the R factor kept only for stats; §3.1 sources unchanged.
 - **SPEC-AREA-MEASURE:** D1 (fresh pass kind folds into the drill pass for reading and by-ear), D8, D14 (stats only).
 - **Code docs:** `keySets.ts` header, `subAreas.ts` keyKind comment, `readingRank.ts` header (deleted after R2).
+---
+
+## Amendments from the piano-depth sections (v1.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§7, rows "Accents" and "Dynamics" (E §12).** Soft becomes **graded from L4 on MIDI** (LBC R5), in the feature order of §6.3. Articulation stays graded from L3 (Q9). The pedal mark is graded from L6 on pedal keyboards (SPEC-PEDAL §6.2).

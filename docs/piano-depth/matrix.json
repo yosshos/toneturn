@@ -1,0 +1,9821 @@
+{
+ "version": "1.1",
+ "spec": "docs/SPEC-VARIATION-LOAD.md §18",
+ "generated": "2026-12-14",
+ "note": "Reconciled piano compatibility matrix (25 sub-areas + 15 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a).",
+ "values": {
+  "yes": "combines in one take",
+  "no": "never in one take (why)",
+  "from": "combines from level `from` (the later of the row floor and the value opening)",
+  "only": "combines only on the named material / values (`only`, `rule`), from `from` if given",
+  "mat": "one item: the other side is material; credits `credit` only",
+  "link": "no shared take; a content / drill link, one STEP_SUB row each",
+  "prereq": "needed before, never in the same record",
+  "own": "the axis is the sub-area's own",
+  "via": "a Touch sub-area: read the cells of its own axes",
+  "written": "built into the item as written marks or its own timing; credits `credit` (the row) only",
+  "variant": "only as a piece variant on a learned piece; credits Touch / Time",
+  "one": "one take credits both (or `credit`) by design",
+  "na": "not applicable"
+ },
+ "priors": {
+  "gapCost": {
+   "0": 0.29,
+   "1": 0.2,
+   "2": 0.13,
+   "3+": 0.08
+  },
+  "masteredCost": 0.08,
+  "cInt": 0.16,
+  "gamma": 0.85,
+  "budget": 0.8,
+  "status": "guesses (VL §3.2, §4.2); learned per learner (VL §6)"
+ },
+ "namedPriors": [
+  {
+   "id": "comp-solo-6e",
+   "pair": [
+    "sub:comping",
+    "sub:lines"
+   ],
+   "level": 6,
+   "rho": 0.83,
+   "c": 0.18,
+   "src": "D§D6.3 design ratio"
+  },
+  {
+   "id": "comp-solo-7f",
+   "pair": [
+    "sub:comping",
+    "sub:lines"
+   ],
+   "level": 7,
+   "rho": 0.88,
+   "c": 0.13,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "quick-study-1",
+   "pair": [
+    "sub:lines",
+    "sub:reading"
+   ],
+   "level": 1,
+   "rho": 0.94,
+   "c": 0.06,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "quick-study-3",
+   "pair": [
+    "sub:lines",
+    "sub:reading"
+   ],
+   "level": 3,
+   "rho": 0.87,
+   "c": 0.14,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "quick-study-4",
+   "pair": [
+    "sub:lines",
+    "sub:reading"
+   ],
+   "level": 4,
+   "rho": 0.83,
+   "c": 0.18,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "quick-study-5",
+   "pair": [
+    "sub:lines",
+    "sub:reading"
+   ],
+   "level": 5,
+   "rho": 0.81,
+   "c": 0.21,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "unseen-chart-2",
+   "pair": [
+    "sub:comping",
+    "sub:reading"
+   ],
+   "level": 2,
+   "rho": 0.89,
+   "c": 0.12,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "unseen-chart-4",
+   "pair": [
+    "sub:comping",
+    "sub:reading"
+   ],
+   "level": 4,
+   "rho": 0.83,
+   "c": 0.18,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "unseen-chart-6",
+   "pair": [
+    "sub:comping",
+    "sub:reading"
+   ],
+   "level": 6,
+   "rho": 0.78,
+   "c": 0.25,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "unseen-chart-7",
+   "pair": [
+    "sub:comping",
+    "sub:reading"
+   ],
+   "level": 7,
+   "rho": 0.75,
+   "c": 0.29,
+   "src": "D§D6.3"
+  },
+  {
+   "id": "unseen-chart-8",
+   "pair": [
+    "sub:comping",
+    "sub:reading"
+   ],
+   "level": 8,
+   "rho": 0.73,
+   "c": 0.32,
+   "src": "D§D6.3"
+  }
+ ],
+ "watch": "cells with watch=true: the sims check for a learned γ above the prior (B §B5, P §6.4, A sim H4)",
+ "subAreas": [
+  {
+   "id": "scales",
+   "group": "technique"
+  },
+  {
+   "id": "arpeggios",
+   "group": "technique"
+  },
+  {
+   "id": "fingers",
+   "group": "technique"
+  },
+  {
+   "id": "hands",
+   "group": "technique"
+  },
+  {
+   "id": "build",
+   "group": "harmony"
+  },
+  {
+   "id": "connect",
+   "group": "harmony"
+  },
+  {
+   "id": "dynamics",
+   "group": "touch"
+  },
+  {
+   "id": "articulation",
+   "group": "touch"
+  },
+  {
+   "id": "balance",
+   "group": "touch"
+  },
+  {
+   "id": "pedal",
+   "group": "touch"
+  },
+  {
+   "id": "pulse",
+   "group": "time"
+  },
+  {
+   "id": "subdivision",
+   "group": "time"
+  },
+  {
+   "id": "oddmeter",
+   "group": "time"
+  },
+  {
+   "id": "comping",
+   "group": "comping"
+  },
+  {
+   "id": "lefthand",
+   "group": "solo"
+  },
+  {
+   "id": "melodychords",
+   "group": "solo"
+  },
+  {
+   "id": "lines",
+   "group": "improv"
+  },
+  {
+   "id": "vocabulary",
+   "group": "improv"
+  },
+  {
+   "id": "melodic",
+   "group": "ear"
+  },
+  {
+   "id": "harmonic",
+   "group": "ear"
+  },
+  {
+   "id": "transpose",
+   "group": "ear"
+  },
+  {
+   "id": "sing",
+   "group": "ear"
+  },
+  {
+   "id": "reading",
+   "group": "reading"
+  },
+  {
+   "id": "pieces",
+   "group": "repertoire"
+  },
+  {
+   "id": "memory",
+   "group": "repertoire"
+  }
+ ],
+ "axes": [
+  {
+   "id": "loud",
+   "credits": "dynamics",
+   "slot": "loudness",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "loud-shape",
+   "credits": "dynamics",
+   "slot": "loudness",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "accent",
+   "credits": "dynamics",
+   "slot": "emphasis",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "artic",
+   "credits": "articulation",
+   "slot": "length",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "artic-shape",
+   "credits": "articulation",
+   "slot": "length",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "balance",
+   "credits": "balance",
+   "slot": "hands",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "pedal",
+   "credits": "pedal",
+   "slot": "pedal",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "swing",
+   "credits": "subdivision",
+   "slot": "feel",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "click",
+   "credits": "pulse",
+   "slot": "click",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "place",
+   "credits": "pulse",
+   "slot": "placement",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "slow",
+   "credits": "pulse",
+   "slot": "tempo",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "hand-split",
+   "credits": "hands",
+   "slot": "hands",
+   "countsInK": true,
+   "countsInKreq": false
+  },
+  {
+   "id": "licks",
+   "credits": "vocabulary",
+   "slot": "material",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "constraints",
+   "credits": "lines",
+   "slot": "rule",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "reg-rhy-col",
+   "credits": null,
+   "slot": "other",
+   "countsInK": true,
+   "countsInKreq": true
+  }
+ ],
+ "cells": [
+  {
+   "a": "axis:loud",
+   "b": "axis:loud-shape",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "only": "one axis: a start level that comes with a shape",
+   "load": "one c_a (the shape value)"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:accent",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:artic-shape",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:swing",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:place",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:hand-split",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:licks",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1",
+    "A§8.1"
+   ],
+   "why": "levelOf pools both hands (touch.ts:379); a level fails one hand's band",
+   "load": "none"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:pedal",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "P§6.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "T§4.2",
+    "VL§9.5"
+   ],
+   "load": "c_slow by gap prior; slow fixes the tempo (VL§9.2)"
+  },
+  {
+   "a": "axis:loud",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "on improvisation the loud value is the constraint dyn-p / dyn-f (MIDI + velocity calibration); one per slot (conFits)",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:accent",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "only": "shape fit skips accents; cross-accents from L4",
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:artic-shape",
+   "v": "from",
+   "src": [
+    "VAR§3.3",
+    "A§8.1",
+    "B§B5.1"
+   ],
+   "from": 7,
+   "only": "two gradients, >= 16 notes each way",
+   "watch": true,
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "VAR§3.3",
+    "A§8.1",
+    "B§B5.1"
+   ],
+   "from": 5,
+   "only": "a shape per hand, the balance held",
+   "watch": true,
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:pedal",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "P§6.3",
+    "P§6.4"
+   ],
+   "watch": true,
+   "load": "prior; expected strongest coupling (P§6.4, sim PD6)"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:swing",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "A§8.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "A§8.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:place",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "A§8.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:hand-split",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "A§8.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "A§8.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:slow",
+   "v": "only",
+   "src": [
+    "T§4.2",
+    "B§B5.2"
+   ],
+   "only": ">= 6 notes; span cap <= 2 bars at L0–4 at ♩40 (seconds cap)",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "only": "over >= 6 notes",
+   "load": "prior"
+  },
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 3,
+   "only": "as the constraint dyn-cresc per phrase",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:artic-shape",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "why": "one emphasis slot",
+   "load": "none"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:pedal",
+   "v": "only",
+   "src": [
+    "P§6.3",
+    "B§B5.1"
+   ],
+   "only": "not with half (a half change under an accent clouds it) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2",
+    "T§4.2"
+   ],
+   "only": "offbeats, beats-24 natural; every-3 / 332 / every-5 and cross-accents from L5 (two rhythmic layers)",
+   "watch": true,
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2",
+    "T§4.2"
+   ],
+   "why": "accents move onsets early; the placement mean is biased [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "T§4.2",
+    "B§B5.2"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:hand-split",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "A§8.1"
+   ],
+   "only": "turn-top / turn-bottom only; beat-position values never",
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "only": "non-beat values only (group-first, turn-top / -bottom); never a beat-position value, offbeats included",
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "only as the constraint dyn-accent-off; beat-position values never",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "register, rhythm, colour never with a beat-position value (beat-1, beats-13/24, beat-4, offbeats, cross-accents)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "why": "one length slot",
+   "load": "none"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:balance",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "only": "split + rh-over is a classic texture",
+   "watch": true,
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:pedal",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "P§6.3",
+    "B§B5.1"
+   ],
+   "only": "dry only (natural: dry makes length measurable); every pedal-down value ✗ (the pedal hides note-off)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:swing",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:place",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "T§4.2",
+    "VL§9.6"
+   ],
+   "only": "sustain gaps credit Articulation only with artic active",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:hand-split",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "A§8.1"
+   ],
+   "only": "legato / staccato; split never (both re-assign the hands)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "from": 4,
+   "only": "legato from the lick's opening; staccato from L4",
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "why": "v1: no improvisation constraint for length; ghost notes [U]",
+   "load": "none"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "from": 6,
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:pedal",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "B§B5.1"
+   ],
+   "from": 6,
+   "only": "dry only, from L6; pedal-down ✗",
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:swing",
+   "v": "from",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "from": 6,
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:place",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:slow",
+   "v": "from",
+   "src": [
+    "T§4.2"
+   ],
+   "from": 6,
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:hand-split",
+   "v": "from",
+   "src": [
+    "A§8.1"
+   ],
+   "from": 6,
+   "load": "prior"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "why": "licks too short for a gradient (VAR §2.5 length)",
+   "load": "none"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "why": "v1: no constraint",
+   "load": "none"
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "B§B5.2"
+   ],
+   "only": "register, colour; never rhythm (irregular values make the length trend a rhythm artefact) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:pedal",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "P§6.3",
+    "B§B5.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:swing",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "B§B5.2",
+    "T§4.2"
+   ],
+   "why": "as accent: the placement mean is biased",
+   "load": "none"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "B§B5.2",
+    "T§4.2"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "A§8.1"
+   ],
+   "why": "both re-assign the hands",
+   "load": "none"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "why": "a lick is one line in one hand",
+   "load": "none"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "why": "VS leaves voicing out; the comp-and-solo rh-over form is not built [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "P§6.3",
+    "T§4.2"
+   ],
+   "why": "no pedal on swung lines in v2 [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:click",
+   "v": "only",
+   "src": [
+    "P§6.3",
+    "T§4.2"
+   ],
+   "only": "harmonic × one / gap ✗ below L7 (two find-it-yourself demands) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "P§6.3",
+    "T§4.2"
+   ],
+   "why": "placement reads onsets the pedal catch is graded against",
+   "load": "none"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "T§4.2"
+   ],
+   "only": "fewer changes a second; ms windows make a slow change easier [I]",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "P§6.3",
+    "A§8.1"
+   ],
+   "why": "the bass hand defines the change",
+   "load": "none"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "P§6.3"
+   ],
+   "why": "v1: improvisation material has no fixed changes to grade [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "P§6.3",
+    "D§D6.2"
+   ],
+   "why": "v1 [I]; proposal: from L6 on ballad stages 6f / 8c against the chart's known changes (D §9)",
+   "load": "none"
+  },
+  {
+   "a": "axis:pedal",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "material rules first: never on a line with no harmony change",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "only": "24 is the natural pair",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:place",
+   "v": "yes",
+   "src": [
+    "VAR§3.3",
+    "T§4.2"
+   ],
+   "only": "only on-beat notes are read (VS §10.3)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:slow",
+   "v": "only",
+   "src": [
+    "T§4.2",
+    "VAR§2.8"
+   ],
+   "only": "graded swing only >= ♩90 (the matrix swing floor); slower ballad tempi are feel, not graded",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:hand-split",
+   "v": "only",
+   "src": [
+    "A§8.2"
+   ],
+   "only": "comping-rhythm forms only (block chords have no 8th pairs)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "T§4.5",
+    "D§D6.2"
+   ],
+   "only": "never when the lick level carries its own feel",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:constraints",
+   "v": "yes",
+   "src": [
+    "T§4.5",
+    "D§D6.2"
+   ],
+   "only": "on swing stages; heavy <= ♩120",
+   "load": "prior"
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "variation.ts:275"
+   ],
+   "only": "register, colour ✓ (feel + register stack in code); rhythm ✗ (both rewrite the 8th pairs) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "T§4.2",
+    "VS§10.2"
+   ],
+   "only": "allowed only when the click is the baseline's click",
+   "why": "the baseline was taken against the full click",
+   "load": "none"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:slow",
+   "v": "only",
+   "src": [
+    "T§4.2",
+    "VL§9.5"
+   ],
+   "only": "one hard thing at a time; never one / gap at <= ♩40; <= 3 s between clicks",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:hand-split",
+   "v": "yes",
+   "src": [
+    "A§8.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:licks",
+   "v": "yes",
+   "src": [
+    "T§4.5",
+    "D§D6.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "T§4.5"
+   ],
+   "only": "time-feel only with the baseline's click; every other constraint ✓",
+   "load": "prior"
+  },
+  {
+   "a": "axis:click",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "T§4.4"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "axis:place",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "T§4.2",
+    "VL§9.5"
+   ],
+   "why": "the baseline is taken at the session tempo",
+   "load": "none"
+  },
+  {
+   "a": "axis:place",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "A§8.2"
+   ],
+   "why": "other axes never share a take with place",
+   "load": "none"
+  },
+  {
+   "a": "axis:place",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "VAR§3.3",
+    "T§4.4",
+    "D§D6.2"
+   ],
+   "why": "licks move beat positions",
+   "load": "none"
+  },
+  {
+   "a": "axis:place",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "T§4.5",
+    "VAR§3.3"
+   ],
+   "why": "place IS the time-feel constraint; every other rule ✗ with it (beat-position rule)",
+   "load": "none"
+  },
+  {
+   "a": "axis:place",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§3.3"
+   ],
+   "why": "a dotted rhythm or another register moves the notes the placement mean reads",
+   "load": "none"
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:hand-split",
+   "v": "yes",
+   "src": [
+    "A§8.2"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "T§4.4",
+    "T§4.5"
+   ],
+   "why": "v1: the backing sets the tempo [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "T§4.5"
+   ],
+   "why": "v1: the backing sets the tempo [I]",
+   "load": "none"
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VL§9.2"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "axis:hand-split",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "variationAxes.ts:323"
+   ],
+   "why": "licks are line material; splitChords returns null",
+   "load": "none"
+  },
+  {
+   "a": "axis:hand-split",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "splitChords returns null on improvisation",
+   "load": "none"
+  },
+  {
+   "a": "axis:hand-split",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "colour ✓ on progressions; register and rhythm need single lines (no shared material)",
+   "load": "prior"
+  },
+  {
+   "a": "axis:licks",
+   "b": "axis:constraints",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "VS§9"
+   ],
+   "from": 2,
+   "only": "use-lick cards from L2, duty-lick from L5",
+   "load": "prior"
+  },
+  {
+   "a": "axis:licks",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "register ✓; rhythm and colour ✗ (the lick fixes both) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "axis:constraints",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "variationAxes.ts:62"
+   ],
+   "only": "in improvisation register and rhythm-on-one-note are constraints themselves: one per slot (conFits)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:loud",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "one way >= 6 notes; a hairpin over a whole scale HT from L7 (T7-T p.118)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:accent",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "only": "beat-1 at L0; cross-accents from L4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:artic",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "only": "legato L0; staccato one hand L4 (T4-T); HT L6 (A6-T p.39)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:artic-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 5,
+   "only": "one hand L5, HT L6",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "HT only, rh-over / lh-over; never with loud",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "A§8.1",
+    "P§6.1"
+   ],
+   "why": "no harmony change (VAR §2.7)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "from": 1,
+   "only": "8th-pair lines, ♩90–260",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "VS (canonical, owner 2026-12-14)",
+    "A§8.2",
+    "T§4.4"
+   ],
+   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "why": "no block chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "A§8.3",
+    "VAR§3.3"
+   ],
+   "only": "on the k-sharm shapes only; never with beat-position values",
+   "load": "prior"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "note-pool = the scale; interval-set; sequence (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "variationAxes.ts"
+   ],
+   "only": "register on single lines; dotted rhythm on parallel single-line scales",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:loud",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "broken chords >= 2 octaves; never a 1-octave arpeggio (4 notes); whole arpeggio HT from L7",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:accent",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "cross-accents on triplet arpeggios from L4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:artic",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "staccato one hand L4, HT L6",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:artic-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 5,
+   "only": ">= 9 notes a way (3 octaves)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 3,
+   "only": "HT only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "HT broken chords with >= 4 harmony changes; never a one-chord run",
+   "rule": "changes>=4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "in 8ths, ♩90–260",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:hand-split",
+   "v": "from",
+   "src": [
+    "A§8.4"
+   ],
+   "from": 8,
+   "only": "the blocked form of arpeggios-13 only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "no lick shapes on arpeggio items",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "note-pool chord tones; the arpeggio texture constraint (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "variationAxes.ts"
+   ],
+   "only": "register on single lines",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:loud",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": ">= 6 notes",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:accent",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "only": "group-first, every-2 / every-4 (Hanon groups); never on trills",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 0,
+   "only": "five-finger figures; never on trills",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:artic-shape",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 5,
+   "only": "Hanon only (five-finger is < 9 notes a way)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "HT forms only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "A§8.1"
+   ],
+   "why": "finger legato is the skill",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "8th figures only; never trills or 16ths",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "why": "no block chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "interval-set steps on five-finger pools at L0–1 (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "variationAxes.ts"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:loud",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "only": "one level for both hands; never on ind-dyn (its own per-hand levels); never with balance",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 5,
+   "only": "a shape per hand with the balance held",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:accent",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "only": "on ostinato items; never on canon or polyrhythm (ind-poly)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "only": "on same-touch items; never on ind-touch / k-indep-6, -8, -11 (they set a touch per hand); split never",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "why": "no source for a length gradient on independence items [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 1,
+   "only": "rh-over natural; ind-dyn is balance's own step; T8-S different dynamics per hand = the L8 pair",
+   "load": "prior; expected strongest coupling (sim H4)"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:pedal",
+   "v": "only",
+   "src": [
+    "A§8.1"
+   ],
+   "from": 4,
+   "only": "k-indep-4 only (melody over an ostinato with >= 4 changes) [I]",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "8th ostinato items; never polyrhythm",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:click",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "steady 4/4 items only; never polyrhythm or canon",
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "why": "two rhythms: no single placement mean [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "practice; slow cross-rhythm is harder [I]",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.4",
+    "VAR§3.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "a lines stage over an LH pattern (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:loud",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "only": "practice only: credits the Touch sub-area, never Build's k (build is recall, LBC §4.9)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:loud-shape",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "only": "practice only: credits the Touch sub-area, never Build's k (build is recall, LBC §4.9); >= 6 chords",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "why": "build is recall (LBC §4.9); turn-top / -bottom only as connect material",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "only": "practice only: credits the Touch sub-area, never Build's k (build is recall, LBC §4.9); staccato chords",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "why": "build is recall; no length line on chord streams",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:balance",
+   "v": "only",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "from": 3,
+   "only": "top as practice; credits Touch, never Build's k (double count, LBC §4.9)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:pedal",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": ">= 4 changes; credits Pedal only",
+   "rule": "changes>=4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "why": "block chords have no 8th pairs",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:hand-split",
+   "v": "from",
+   "src": [
+    "A§8.4",
+    "variationAxes.ts:306"
+   ],
+   "from": 3,
+   "only": "home of the axis (SPLIT_FROM_TIER 3); counts in K and B, never in k_req",
+   "load": "prior"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "texture block, colour (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "colour on progressions",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": ">= 6 chord onsets a direction (a cadence swell)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:accent",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3",
+    "VAR§7"
+   ],
+   "only": "turn-top / turn-bottom only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "only": "staccato chords; never with a pedal-down value",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.3",
+    "A§8.1"
+   ],
+   "why": "chord streams have no single length line [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "B§B5.3"
+   ],
+   "from": 3,
+   "only": "top; an R3 partner from L4 (LBC §4.9)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "A§8.1",
+    "P§6.1",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "legato L4, harmonic L6, half over a pedal point L7: the natural partner",
+   "rule": "changes>=4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "comping-rhythm forms only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "24 the natural pair with swing",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "time feel is improvisation-only until the 2027-01-08 review (owner); then △L4 MIDI",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "only": "ballad progressions at the Pulse floor",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:hand-split",
+   "v": "from",
+   "src": [
+    "A§8.4"
+   ],
+   "from": 3,
+   "only": "home of the axis",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:licks",
+   "v": "from",
+   "src": [
+    "A§8.3"
+   ],
+   "from": 4,
+   "only": "licks on ii–V shapes (credits Vocabulary)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "A§8.3"
+   ],
+   "only": "guide tones → target; sequence through the chords (credit Lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "colour (V7/iii, V7/vi)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:loud",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:loud-shape",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:accent",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:artic",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:artic-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:balance",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:swing",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:click",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:place",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:slow",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:hand-split",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:licks",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:constraints",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "axis:reg-rhy-col",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: loud, loud-shape, accent",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:loud",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:loud-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:accent",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:artic",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:artic-shape",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:balance",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:swing",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:click",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:place",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:slow",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:hand-split",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:licks",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:constraints",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "axis:reg-rhy-col",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: artic, artic-shape",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:loud",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:loud-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:accent",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:artic",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:artic-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:balance",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:swing",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:click",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:place",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:slow",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:hand-split",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:licks",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:constraints",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "axis:reg-rhy-col",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: balance",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:loud",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:loud-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:accent",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:artic",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:artic-shape",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:balance",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:pedal",
+   "v": "own",
+   "src": [
+    "VAR§5.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:swing",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:click",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:place",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:slow",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:hand-split",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:licks",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:constraints",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "axis:reg-rhy-col",
+   "v": "via",
+   "src": [
+    "VAR§5.2"
+   ],
+   "only": "read the rows of its own axes: pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:loud",
+   "v": "only",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "only": "not on tap-along",
+   "load": "prior"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:loud-shape",
+   "v": "only",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "only": "not on tap-along",
+   "load": "prior"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "VAR§7"
+   ],
+   "why": "the rhythm is the content",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "T§4.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:artic-shape",
+   "v": "from",
+   "src": [
+    "T§4.3"
+   ],
+   "from": 6,
+   "load": "prior"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "why": "single line or tap",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "VAR§7"
+   ],
+   "why": "time-family items carry no pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "VAR§7"
+   ],
+   "why": "k-vocab-1 / -10 are vocabulary items, so swing rides there",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:click",
+   "v": "own",
+   "src": [
+    "T§4.3"
+   ],
+   "rule": "thinnable",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:place",
+   "v": "own",
+   "src": [
+    "T§4.3"
+   ],
+   "only": "place rides on other material and credits Pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:slow",
+   "v": "own",
+   "src": [
+    "T§4.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:hand-split",
+   "v": "na",
+   "src": [],
+   "why": "no chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "why": "vocabulary items",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "T§4.5"
+   ],
+   "why": "Pulse items are not improvisation stages",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "time-family items: the rhythm is the content",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:loud-shape",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "why": "the rhythm is the content",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.2"
+   ],
+   "why": "irregular note values make the length trend a rhythm artefact [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:balance",
+   "v": "only",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "only": "S4.1 / S6.3 two-hand broken chords only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "why": "single-line or cross-hand cells",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:swing",
+   "v": "own",
+   "src": [
+    "T§4.3"
+   ],
+   "only": "never on 16ths, triplets or tuplets (measureSwing needs 8th pairs)",
+   "rule": "eighthPairs",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:click",
+   "v": "only",
+   "src": [
+    "T§4.3"
+   ],
+   "only": "thinnable only: never 6/8, 9/8, 12/8, 3/8, 2/2 or tempo maps",
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "VAR§7"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:slow",
+   "v": "from",
+   "src": [
+    "T§4.3",
+    "LBC R4"
+   ],
+   "from": 4,
+   "only": "8ths measured",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:hand-split",
+   "v": "na",
+   "src": [],
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "no subdivision constraint until a VS entry exists",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "the rhythm is the content",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:loud-shape",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "only": "span counted in the meter's bars",
+   "load": "prior"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "why": "the grouping accent is the content",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:artic",
+   "v": "yes",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.2"
+   ],
+   "why": "irregular groups [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "T§4.3",
+    "B§B5.2"
+   ],
+   "from": 6,
+   "only": "shells (k-odd chords)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "why": "fast changes on group boundaries [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "why": "not thinnable",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "T§4.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "T§4.3",
+    "LBC§4.7"
+   ],
+   "why": "no slow floor in Odd meters",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "no odd-meter licks",
+   "load": "none"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:constraints",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 8,
+   "only": "5/4 stage 8d (Trinity G8); other odd meters not specified",
+   "load": "prior"
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "one level, both hands",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "over >= 6 chord attacks; a chorus-long shape in words",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "the comp rhythm is itself the emphasis pattern",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:artic",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "short stabs vs held chords (r per chord, MIDI)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "no source for a length gradient over stabs [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 3,
+   "only": "top; rh-over only in comp-and-solo 6e / 7f",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "straight and ballad comping; never on swing",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "patterns with 8th pairs on >= 3 beats (montuno, gospel shuffle); never Charleston-type",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "steady 4/4; 24 the natural pair",
+   "rule": "thinnable",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "VS (owner)"
+   ],
+   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:slow",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 3,
+   "only": "S(L); a ballad take at the slow floor may be 1 of 3 records at L7–8",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:hand-split",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "from": 7,
+   "only": "1+3, 2+2, 3+1 on two-hand voicings",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:licks",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 6,
+   "only": "inside a comp-and-solo take (via lines), within the cap",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:constraints",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 6,
+   "only": "comp-and-solo 6e / 7f",
+   "load": "design ratio 0.83 (L6) / 0.88 (L7): c 0.18 / 0.13"
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "material rules first",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:accent",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "metric values on Alberti / waltz / stride (beat-1, every-2, group-first)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "legato Alberti; staccato (stride) from L4; never with the pedal on",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.3"
+   ],
+   "why": "[I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:balance",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "rh-over only when the item has an RH part; never LH alone",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "Alberti, waltz and the ballad lane (legato, harmonic, half over pedal points); never stride, boogie, walking",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "boogie 8ths only; never walking quarters or stride",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "24 on stride (the backbeat)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:slow",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 3,
+   "only": "walking slow from L3; ballad lane ♩36 floor at L7–8",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "the pattern fixes each hand",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:licks",
+   "v": "na",
+   "src": [],
+   "why": "licks ride on the RH line (lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "the stage's LH part under a lines stage (credits Lines)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "whole texture",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "phrase arch from L4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "one emphasis slot: the balance is this texture's emphasis; the melody's rhythm is content",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:artic",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "split (legato melody, detached chords)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.3"
+   ],
+   "why": "[I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:balance",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "rh-over L2 (the R3 axis); lh-over L3",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "legato, dry L4; harmonic L6; never on swing tunes",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "where the melody has 8th pairs",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:place",
+   "v": "no",
+   "src": [],
+   "why": "v1: time feel is improvisation-only (VS Q4, owner)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:slow",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "ballads",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "the melody hand is fixed",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:licks",
+   "v": "only",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "fills in the melody's rests may use the learner's licks [I]",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:constraints",
+   "v": "link",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "head → solo → head (Perform the standard)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:loud",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "as dyn-p / dyn-f; MIDI + velocity calibration",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 3,
+   "only": "as dyn-cresc per phrase",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:accent",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 4,
+   "only": "dyn-accent-off only; beat-tied patterns never",
+   "rule": "improv:dyn",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "v1: not in the improvisation pack",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "v1",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "B§B5.3"
+   ],
+   "why": "VS leaves voicing out",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "P§6.3"
+   ],
+   "why": "v1 [I]; proposal L6 ballad stages",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:swing",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "swing stages (feel kept); heavy <= ♩120",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:click",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 3,
+   "only": "24; k-vocab-10",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:place",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4",
+    "VS§10"
+   ],
+   "from": 4,
+   "only": "= tf-behind / tf-ahead / tf-centre; MIDI, session baseline, <= ♩220",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "T§4.4"
+   ],
+   "why": "v1: the backing sets the tempo [I]; the ballad stages 6f / 8c keep their own stage tempo",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:licks",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 2,
+   "only": "use-lick L2, duty-lick L5",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:constraints",
+   "v": "own",
+   "src": [
+    "VS§9"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VS§9"
+   ],
+   "only": "as constraints (register, rhythm on one note)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:loud-shape",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "over >= 6 notes",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:accent",
+   "v": "only",
+   "src": [
+    "VAR§3.3",
+    "B§B5.3",
+    "D§D6.2"
+   ],
+   "only": "non-beat values only (group-first); beat-position values never",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "legato; staccato from L4",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "why": "licks too short",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "one hand",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "no harmony change to pedal",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "never when the lick level carries its own feel",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "why": "licks move beat positions",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "T§4.4"
+   ],
+   "why": "v1 [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:licks",
+   "v": "own",
+   "src": [
+    "VAR§2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:constraints",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 2,
+   "only": "use-lick cards inside a lines stage",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "src": [
+    "VAR§3.3"
+   ],
+   "only": "register",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X8: the full click is required (timing cue always)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X10",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X9: the slow record is Time-only",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "variationAxes.ts:322"
+   ],
+   "why": "k-ear: any voicing answers",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "by-ear items are never varied",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X8: the full click is required (timing cue always)",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X10",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X9: the slow record is Time-only",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "variationAxes.ts:322"
+   ],
+   "why": "k-ear: any voicing answers",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "by-ear items are never varied",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X1: no expression axis on a by-ear item",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X8: the full click is required (timing cue always)",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X10",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X9: the slow record is Time-only",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "variationAxes.ts:322"
+   ],
+   "why": "k-ear: any voicing answers",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "by-ear items are never varied",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "LBC§4.10"
+   ],
+   "why": "X2: a voice has no keyboard touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X8: the full click is required (timing cue always)",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X10",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X9: the slow record is Time-only",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "variationAxes.ts:322"
+   ],
+   "why": "k-ear: any voicing answers",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "why": "by-ear items are never varied",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "axis:swing",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "jazz option, built into the item",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5: no 8ths",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "axis:swing",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 5,
+   "only": "melodic L4 material",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "axis:swing",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "jazz lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:loud",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "B§B5.4",
+    "LBC R5"
+   ],
+   "from": 4,
+   "only": "written marks only, built into the item's grade; reading is never varied (VAR §7); shown L0–3",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:loud-shape",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "from": 4,
+   "only": "hairpins; shown L1–3",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:accent",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "from": 4,
+   "only": "shown L1–3",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:artic",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "SRL Q9"
+   ],
+   "from": 3,
+   "only": "staccato and slurs; shown L0–2 (E Q1 default)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "why": "X5: no standard printed mark",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:balance",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 9,
+   "only": "RH / LH dynamics beyond L8 (Trinity G8)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:pedal",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "P§6.2"
+   ],
+   "from": 6,
+   "only": "pedal device; never with staccato in the same span (X3)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "why": "X5: board passages are straight",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "why": "X8",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X10",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X9; stage a is untimed instead",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "VAR§7"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:loud",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "only": "written levels judged from L4; variants on a learned piece credit Touch",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:loud-shape",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "from": 1,
+   "only": "V-cresc4, V-echo (L1 / L2 by value); V-arch L4",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:accent",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "from": 0,
+   "only": "V-acc; V-sfz L4",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:artic",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "only": "V-stac, V-leg; V-split L4; never in held-pedal bars or with V-ped (X3)",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "why": "X11: not in the variant catalogue; the composer's articulation is the piece",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:balance",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "B§B5.4"
+   ],
+   "from": 1,
+   "only": "V-bal: rh-over L1, lh-over L3",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:pedal",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "P§8"
+   ],
+   "from": 4,
+   "only": "V-ped, V-dry L4; V-half L7 (continuous pedal)",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:swing",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "T§4.4",
+    "LBC§6.3"
+   ],
+   "from": 1,
+   "only": "V-swing / V-straight on swing tunes only, >= ♩90 (matrix floor)",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:click",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "V-click (24), thinnable steady 4/4 only",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "T§4.4",
+    "VAR§7"
+   ],
+   "why": "X10 / X11",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:slow",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "V-slow; credits Pulse; not on tempo maps, fermatas or rubato-only pieces",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "never alters a performance (VAR §7 rule 1)",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X11",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:loud",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "as written; part of the run's clean rule",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:loud-shape",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "as written; part of the run's clean rule",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:accent",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "as written; part of the run's clean rule",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:artic",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "as written; part of the run's clean rule",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:balance",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 6,
+   "only": "voicing where tagged",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:pedal",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 4,
+   "only": "written pedal; device",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X12: a memory run is the piece as written",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:scales",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:arpeggios",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:fingers",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:hands",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:build",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:connect",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:articulation",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:balance",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:pulse",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:subdivision",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:oddmeter",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:comping",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:lefthand",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:melodychords",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:lines",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:vocabulary",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:melodic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:harmonic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:transpose",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:sing",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:reading",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:pieces",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:memory",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:scales",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:arpeggios",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:fingers",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:hands",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:build",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:connect",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:balance",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:pulse",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:subdivision",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:oddmeter",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:comping",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:lefthand",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:melodychords",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:lines",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:vocabulary",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:melodic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:harmonic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:transpose",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:sing",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:reading",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:pieces",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:memory",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:scales",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:arpeggios",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:fingers",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:hands",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:build",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:connect",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:pedal",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:pulse",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:subdivision",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:oddmeter",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:comping",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:lefthand",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:melodychords",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:lines",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:vocabulary",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:melodic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:harmonic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:transpose",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:sing",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:reading",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:pieces",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:memory",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:scales",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:arpeggios",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:fingers",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:hands",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:build",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:connect",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:pulse",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:subdivision",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:oddmeter",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:comping",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:lefthand",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:melodychords",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:lines",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:vocabulary",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:melodic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:harmonic",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:transpose",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:sing",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:reading",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:pieces",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:memory",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:arpeggios",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "why": "one take, one base; the DIAG redirect scale ↔ arpeggio exists",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:fingers",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "fingers-7 Hanon 39–43 is filed under Scales",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:hands",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "k-keyx-5 scale over an ostinato (credits Hands)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:build",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "k-sharm-3/4 broken 3rds (Scales) ↔ k-sharm-7/8 triads (Build)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:fingers",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:hands",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:build",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "arpeggiated 7ths (k-sharm-11/12, Build) vs arpeggios-7: one STEP_SUB row each, counted once",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:hands",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "k-indep splits between Fingers (one hand) and Hands (two)",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:build",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:build",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "A§8.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:connect",
+   "v": "link",
+   "src": [
+    "A§8.4"
+   ],
+   "only": "a progression is built chords connected; Connect owns every step that moves between chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "from": 4,
+   "only": "steady HT only, never cross-rhythm; a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "from": 3,
+   "only": "rhythm cells on scales credit Subdivision; scales-11 (rhythm variants) stays a Scales row; never both",
+   "credit": "subdivision",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "subdivision",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "A§8.2"
+   ],
+   "only": "a Time item on this material: credits the Time sub-area only, never the material's pass (VAR §5.3)",
+   "credit": "subdivision",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "why": "3:2 / 4:3 is Subdivision content (k-rhythm-2); Hands owns the coordination stages; never both",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "T§4.4"
+   ],
+   "why": "comping rhythms belong to Comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:oddmeter",
+   "v": "mat",
+   "src": [
+    "T§4.4"
+   ],
+   "from": 6,
+   "only": "O6.1, O8.1: odd-meter items on scale material credit Odd meters only",
+   "credit": "oddmeter",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "A§8.2"
+   ],
+   "why": "no transform; T marks it [I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "A§8.2",
+    "T§4.4"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:oddmeter",
+   "v": "mat",
+   "src": [
+    "T§4.4"
+   ],
+   "from": 6,
+   "only": "k-odd shells credit Odd meters only",
+   "credit": "oddmeter",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:oddmeter",
+   "v": "mat",
+   "src": [
+    "T§4.4"
+   ],
+   "from": 6,
+   "only": "k-odd progressions credit Odd meters only",
+   "credit": "oddmeter",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "sub:subdivision",
+   "v": "one",
+   "src": [
+    "T§4.4",
+    "VL§9.6"
+   ],
+   "only": "k-vocab-1 credits both (click 24 + swing ratio); a slow take credits Subdivision from ♩50",
+   "load": "none"
+  },
+  {
+   "a": "sub:pulse",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "T§4.4"
+   ],
+   "why": "an odd-meter item credits only Odd meters",
+   "load": "none"
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "T§4.4"
+   ],
+   "why": "no thinning, no swing on odd meters",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "why": "different material; they meet only by sharing a key in By key",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "why": "different material; they meet only by sharing a key in By key",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "why": "different material; they meet only by sharing a key in By key",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "why": "the LH comps while the RH plays is a Comping or Lines take; it never credits Hands",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:comping",
+   "v": "prereq",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "voicings are built before they are comped; counted once, in Comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:comping",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "voice leading between comp chords is Connect's concept, counted in Comping",
+   "credit": "comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:lefthand",
+   "v": "mat",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "Alberti and broken 10ths are arpeggio shapes, counted in Left hand",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:lefthand",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "only": "one STEP_SUB row each: k-keyx-5, k-indep-4, k-indep-13 credit Hands; the LH-pattern items credit Left hand; no take credits both",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:lefthand",
+   "v": "prereq",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "shells; k-sharm-62 (shells / rootless in the LH) credits Build",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:lefthand",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "walking through changes and ballad LH progressions (k-lh) credit Left hand",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:melodychords",
+   "v": "mat",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "finger legato in the top voice (locked hands, drop 2), counted once in Melody with chords",
+   "credit": "melodychords",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:melodychords",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "only": "k-indep-4 credits Hands; melody and chords in one hand credits Melody with chords; one row each",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:melodychords",
+   "v": "prereq",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "k-sharm-9 block triads with the melody on top credits Build",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:melodychords",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "only": "k-vl-8 harmonise a melody (L6) credits Connect; voicing motion under a head credits Melody with chords; one row each",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:lines",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "the chord scale (RBI rotation tier, colour L4) and note-pool, counted in Lines",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:lines",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "from": 3,
+   "only": "the arpeggio constraint",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:lines",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "interval-set on five-finger pools is a Lines rule, not a Fingers credit",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:lines",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "every stage has its LH part (W7) from L0",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:lines",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "from": 4,
+   "only": "block-triads L4, inversions L5, block-7ths L6, dyads",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:lines",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "guide-tone targets; sequence through the chords",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:vocabulary",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "1-2-3-5 patterns, bebop scale; licks on k-sharm shapes",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:vocabulary",
+   "v": "mat",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 4,
+   "only": "broken 7ths in licks",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "E X6"
+   ],
+   "why": "fingering is not measured (X6); bebop fingering is advice only",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:vocabulary",
+   "v": "mat",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 4,
+   "only": "LH shells under a lick",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:vocabulary",
+   "v": "mat",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "from": 4,
+   "only": "licks over ii–V",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:reading",
+   "v": "mat",
+   "src": [
+    "E§9.3",
+    "A§8.3"
+   ],
+   "only": "scale fragments in passages; no Technique credit (X4)",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:reading",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "broken chords",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "E§9.3",
+    "A§8.3"
+   ],
+   "why": "X6",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:reading",
+   "v": "written",
+   "src": [
+    "E§9.3",
+    "A§8.3"
+   ],
+   "from": 2,
+   "only": "hands together (A2-S)",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:reading",
+   "v": "mat",
+   "src": [
+    "E§9.3",
+    "A§8.3"
+   ],
+   "from": 3,
+   "only": "2-note chords L3, 4-part L5, 3 a hand L8; chord-symbol reading (k-first-10) credits Build",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:reading",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "LH chords I / IV / V; chorale texture L8",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "E§9.3",
+    "drillLink.ts:39"
+   ],
+   "only": "figure tags → drills (REP §2.9); no credit from a piece run",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "E§9.3",
+    "drillLink.ts:39"
+   ],
+   "only": "figure tags → drills (REP §2.9); no credit from a piece run",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "E§9.3",
+    "drillLink.ts:39"
+   ],
+   "only": "figure tags → drills (REP §2.9); no credit from a piece run",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "E§9.3"
+   ],
+   "only": "figure tags (five-finger, trills, repeated notes …) → drills; no credit: fingering is not graded (X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "E§9.3"
+   ],
+   "why": "no figure tag yet (A §11 item 5 adds the link); a fixed text gives no credit (X7)",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "E§9.3"
+   ],
+   "why": "no figure tag yet (A §11 item 5 adds the link); a fixed text gives no credit (X7)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12 (fingers X6)",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 0,
+   "only": "the material inside the by-ear item; credits melodic only",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 2,
+   "only": "the material inside the by-ear item; credits melodic only",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X6",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 8,
+   "only": "the material inside the by-ear item; credits melodic only",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 4,
+   "only": "the material inside the by-ear item; credits melodic only",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X6",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:harmonic",
+   "v": "written",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits harmonic only",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits harmonic only",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits harmonic only",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 0,
+   "only": "the material inside the by-ear item; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X6",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:transpose",
+   "v": "written",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 3,
+   "only": "the material inside the by-ear item; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 4,
+   "only": "the material inside the by-ear item; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 0,
+   "only": "the material inside the by-ear item; credits sing only",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 2,
+   "only": "the material inside the by-ear item; credits sing only",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X2",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X2",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 4,
+   "only": "the material inside the by-ear item; credits sing only",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "the material inside the by-ear item; credits sing only",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "the item's rhythm; credits Subdivision only through swing",
+   "credit": "comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "the item's rhythm; credits Subdivision only through swing",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "melodychords",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "the item's rhythm; credits Subdivision only through swing",
+   "credit": "melodychords",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "the item's rhythm; credits Subdivision only through swing",
+   "credit": "vocabulary",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "a triplet / double-time constraint is named but not specified: ✗ until a VS entry (swing still rides as an axis)",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:oddmeter",
+   "v": "mat",
+   "src": [
+    "T§4.4",
+    "D§D6.2"
+   ],
+   "from": 6,
+   "only": "k-odd items with comp chords credit Odd meters; no odd-meter comp content in Comping (gap)",
+   "credit": "oddmeter",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "T§4.4",
+    "D§D6.2"
+   ],
+   "why": "no content (gap)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "T§4.4",
+    "D§D6.2"
+   ],
+   "why": "no content (gap)",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:oddmeter",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 8,
+   "only": "stage 8d in 5/4 (Trinity G8); other odd meters not specified",
+   "credit": "lines",
+   "load": "prior"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "why": "no odd-meter licks",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "built into the item (stages b, c on the click); credits melodic only, never Pulse",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:subdivision",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "the rhythm row; credits melodic only",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "built into the item (stages b, c on the click); credits harmonic only, never Pulse",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5: one chord a bar",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "built into the item (stages b, c on the click); credits transpose only, never Pulse",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:subdivision",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "the rhythm row; credits transpose only",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "built into the item (stages b, c on the click); credits sing only, never Pulse",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:subdivision",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "the rhythm row; credits sing only",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "E§9.2"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "timing is in Reading's own clean rule",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "sub:subdivision",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 2,
+   "only": "ties L2, 16ths L3, syncopation L5, triplets L6",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "sub:oddmeter",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "from": 6,
+   "only": "5/8 9/8 5/4; 7/x L7",
+   "credit": "reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "sub:pulse",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "V-click, V-slow on a learned piece credit Pulse",
+   "credit": "pulse",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "sub:subdivision",
+   "v": "variant",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "only": "V-swing / V-straight on swing tunes",
+   "credit": "subdivision",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "E§9.2",
+    "T§4.4"
+   ],
+   "why": "X11: a written meter is the piece; Repertoire credits a piece in an odd meter",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "sub:pulse",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "only": "the run's own timing; credits Repertoire · memory",
+   "credit": "memory",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "sub:subdivision",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "only": "the run's own timing; credits Repertoire · memory",
+   "credit": "memory",
+   "load": "none"
+  },
+  {
+   "a": "sub:memory",
+   "b": "sub:oddmeter",
+   "v": "written",
+   "src": [
+    "E§9.2"
+   ],
+   "only": "the run's own timing; credits Repertoire · memory",
+   "credit": "memory",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "band role vs solo-piano role: the LH does one job",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "a head with its own chords is solo piano",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:lines",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 6,
+   "only": "comp-and-solo 6e (shells) / 7f (rootless); the LH part also writes a Comping record (D Q2 default)",
+   "load": "design ratio 0.83 / 0.88 (c 0.18 / 0.13)"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:vocabulary",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 6,
+   "only": "a lick inside a comp-and-solo take, within the cap",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:melodychords",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
+   "credit": "melodychords",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:lines",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "the stage's LH part; the ballad lane in 6f / 8c",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:vocabulary",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "via lines",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:lines",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "head → solo → head (Perform the standard, per-part credit); k-tune-11…15 embellish then solo (L7)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:vocabulary",
+   "v": "only",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "fills in the melody's rests may use the learner's licks [I]",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:vocabulary",
+   "v": "from",
+   "src": [
+    "D§D6.2"
+   ],
+   "from": 2,
+   "only": "use-lick cards L2, duty-lick L5",
+   "load": "prior"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:reading",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "one STEP_SUB row each: an unseen chart / lead sheet item of comping credits comping; a lead-sheet reading passage credits Reading; no take credits both",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:reading",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "one STEP_SUB row each: an unseen chart / lead sheet item of lefthand credits lefthand; a lead-sheet reading passage credits Reading; no take credits both",
+   "load": "prior"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:reading",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "one STEP_SUB row each: an unseen chart / lead sheet item of melodychords credits melodychords; a lead-sheet reading passage credits Reading; no take credits both",
+   "load": "prior"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:reading",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "from": 1,
+   "only": "quick study (read the given bars, then continue) credits Lines only; never Reading (X7)",
+   "credit": "lines",
+   "load": "design ratio 0.94 / 0.87 / 0.83 / 0.81 at L1 / L3 / L4 / L5"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "why": "X4: licks are learned, not read at sight",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7: a fixed classical text; standards are REP §2.11, out of scope",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "E§9.3",
+    "D§D6.2"
+   ],
+   "only": "PD pieces with stride / ragtime / Alberti LH link to the drills (k-nola); no credit (X7); V-LH not offered (variants credit Touch / Time only, owner)",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "E§9.3",
+    "D§D6.2"
+   ],
+   "only": "PD heads through the piece coach credit Repertoire; their variants (V-bal, V-ped, V-swing) credit Touch / Time; never Melody with chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7: invented lines cannot be graded against a fixed text",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "why": "no transcribed solos",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 4,
+   "only": "material inside the by-ear item; credits melodic only (never lines, X7)",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:melodic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits melodic only (never vocabulary, X7)",
+   "credit": "melodic",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "material inside the by-ear item; credits harmonic only (never comping, X7)",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits harmonic only (never lefthand, X7)",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 7,
+   "only": "material inside the by-ear item; credits harmonic only (never melodychords, X7)",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X7",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits transpose only (never comping, X7)",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "material inside the by-ear item; credits transpose only (never lines, X7)",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:transpose",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 7,
+   "only": "material inside the by-ear item; credits transpose only (never vocabulary, X7)",
+   "credit": "transpose",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "material inside the by-ear item; credits sing only (never comping, X7)",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits sing only (never lefthand, X7)",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 4,
+   "only": "material inside the by-ear item; credits sing only (never lines, X7)",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits sing only (never vocabulary, X7)",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.4"
+   ],
+   "from": 8,
+   "only": "lowest of 3 parts",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:transpose",
+   "v": "one",
+   "src": [
+    "E§9.4"
+   ],
+   "only": "transpose rows use melodic material one level down",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:sing",
+   "v": "one",
+   "src": [
+    "E§9.4"
+   ],
+   "only": "the sing-first pair: one item",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:transpose",
+   "v": "one",
+   "src": [
+    "E§9.4"
+   ],
+   "only": "progression rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:sing",
+   "v": "from",
+   "src": [
+    "E§9.4"
+   ],
+   "from": 3,
+   "only": "bass, guide tones",
+   "load": "prior"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:sing",
+   "v": "from",
+   "src": [
+    "E§9.4"
+   ],
+   "from": 1,
+   "only": "sing, then transpose",
+   "load": "prior"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "a transposed piece is a breadth mark only (REP §2.8)",
+   "load": "none"
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "sight-singing is Ear / voice reading",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "X4",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "sub:pieces",
+   "v": "one",
+   "src": [
+    "E§9.4"
+   ],
+   "only": "read it first: a stat, first contact",
+   "load": "none"
+  },
+  {
+   "a": "sub:reading",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.4"
+   ],
+   "why": "opposite channels",
+   "load": "none"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "sub:memory",
+   "v": "one",
+   "src": [
+    "E§9.4"
+   ],
+   "only": "memory is a run mode of a learned piece",
+   "load": "none"
+  }
+ ],
+ "conflicts": [
+  {
+   "a": "axis:loud-shape",
+   "b": "axis:artic-shape",
+   "values": {
+    "VAR§3.3": ">=T6",
+    "A§8.1": "△L6",
+    "B§B5.1": "△L7"
+   },
+   "chosen": "△L7",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:accent",
+   "b": "axis:licks",
+   "values": {
+    "VAR§3.3": "never with beat-position values",
+    "B§B5.3": "✓",
+    "D§D6.2": "△ offbeats L3 [I]"
+   },
+   "chosen": "non-beat values only",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:artic",
+   "b": "axis:licks",
+   "values": {
+    "B§B5.3": "✓",
+    "D§D6.2": "legato ✓, staccato △L4"
+   },
+   "chosen": "staccato from L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:artic-shape",
+   "b": "axis:balance",
+   "values": {
+    "VAR§3.3": "✓",
+    "B§B5.1": "△L6"
+   },
+   "chosen": "△L6",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:balance",
+   "b": "axis:constraints",
+   "values": {
+    "B§B5.3": "✗",
+    "D§D6.2": "△ rh-over on comp-and-solo 6e / 7f [I, not built]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:swing",
+   "b": "axis:slow",
+   "values": {
+    "T§4.2": "graded >= ♩60 (LBC §6.3)",
+    "VAR§2.8": "never under ♩90"
+   },
+   "chosen": ">= ♩90",
+   "kind": "substantive",
+   "note": "LBC's ♩60 is [I]; the stricter VAR floor holds until the owner decides"
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:licks",
+   "values": {
+    "T§4.4": "✗ v1",
+    "D§D6.2": "vocabulary × slow ✓ from L3"
+   },
+   "chosen": "✗ v1",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "axis:slow",
+   "b": "axis:constraints",
+   "values": {
+    "T§4.5": "✗ v1",
+    "D§D6.2": "lines × slow ✓ ballad stages 6f / 8c; S(L) as practice"
+   },
+   "chosen": "✗ v1 (the ballad stages keep their own stage tempo; that is not the slow axis)",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:place",
+   "values": {
+    "A§8.2": "△L4",
+    "T§4.4": "✓ MIDI",
+    "VS (owner)": "improvisation only until 2027-01-08"
+   },
+   "chosen": "✗ until 2027-01-08, then △L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:place",
+   "values": {
+    "A§8.2": "△L4",
+    "T§4.4": "✓ MIDI",
+    "VS (owner)": "improvisation only until 2027-01-08"
+   },
+   "chosen": "✗ until 2027-01-08, then △L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:place",
+   "values": {
+    "A§8.2": "△L4",
+    "T§4.4": "✓ MIDI",
+    "VS (owner)": "improvisation only until 2027-01-08"
+   },
+   "chosen": "✗ until 2027-01-08, then △L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:place",
+   "values": {
+    "A§8.2": "△L4",
+    "T§4.4": "✓ MIDI",
+    "VS (owner)": "improvisation only until 2027-01-08"
+   },
+   "chosen": "✗ until 2027-01-08, then △L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:place",
+   "values": {
+    "A§8.2": "△L4",
+    "T§4.4": "✓ MIDI",
+    "VS (owner)": "improvisation only until 2027-01-08"
+   },
+   "chosen": "✗ until 2027-01-08, then △L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:scales",
+   "b": "axis:swing",
+   "values": {
+    "A§8.2": "♩90–260",
+    "T§4.4": "♩60–260 (LBC §6.3 [I])"
+   },
+   "chosen": "♩90–260",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "axis:accent",
+   "values": {
+    "A§8.1": "✓ as scales (L0)",
+    "B§B5.3": "✓ L1"
+   },
+   "chosen": "△L1",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:fingers",
+   "b": "axis:artic-shape",
+   "values": {
+    "A§8.1": "△L5",
+    "B§B5.3": "✗ five-finger; Hanon △L5"
+   },
+   "chosen": "Hanon only, L5",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:loud-shape",
+   "values": {
+    "A§8.1": "△L5 (shape per hand)",
+    "B§B5.3": "✓"
+   },
+   "chosen": "△L5",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:artic-shape",
+   "values": {
+    "A§8.1": "△L6 [I]",
+    "B§B5.3": "✗ [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "axis:click",
+   "values": {
+    "A§8.2": "△ steady 4/4 only",
+    "T§4.4": "✓"
+   },
+   "chosen": "◇ steady 4/4 only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:loud",
+   "values": {
+    "A§8.1": "✓",
+    "B§B5.3": "✗ as an R3 partner (build is recall); practice ✓"
+   },
+   "chosen": "practice only, credits Touch",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:loud-shape",
+   "values": {
+    "A§8.1": "✓ (>= 6 chords)",
+    "B§B5.3": "✗ as an R3 partner (build is recall); practice ✓"
+   },
+   "chosen": "practice only, credits Touch",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:accent",
+   "values": {
+    "A§8.1": "turn-top / -bottom",
+    "B§B5.3": "✗"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:artic",
+   "values": {
+    "A§8.1": "✓ staccato chords",
+    "B§B5.3": "✗"
+   },
+   "chosen": "practice only, credits Touch",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "axis:artic-shape",
+   "values": {
+    "A§8.1": "△L5",
+    "B§B5.3": "✗"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:loud-shape",
+   "values": {
+    "A§8.1": "✓ (a cadence swell)",
+    "B§B5.3": "✓ L2"
+   },
+   "chosen": "△L2",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:connect",
+   "b": "axis:artic-shape",
+   "values": {
+    "A§8.1": "△L5",
+    "B§B5.3": "✗ [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:accent",
+   "values": {
+    "B§B5.2": "✗ beat-position; group-first ✓",
+    "T§4.3": "✗"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:artic-shape",
+   "values": {
+    "B§B5.2": "✗ [I]",
+    "T§4.3": "△T6"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:subdivision",
+   "b": "axis:balance",
+   "values": {
+    "B§B5.2": "✓",
+    "T§4.3": "△ S4.1 / S6.3 only"
+   },
+   "chosen": "◇ S4.1 / S6.3 only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:accent",
+   "values": {
+    "B§B5.2": "△L6 group-first only",
+    "T§4.3": "✗ (the grouping is the content)"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:oddmeter",
+   "b": "axis:artic-shape",
+   "values": {
+    "B§B5.2": "✗ [I]",
+    "T§4.3": "△T6"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:loud-shape",
+   "values": {
+    "D§D6.2": "✓ >= 6 attacks",
+    "B§B5.3": "△L4 [I]"
+   },
+   "chosen": "△L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:artic",
+   "values": {
+    "D§D6.2": "△L4",
+    "B§B5.3": "✓ [I]"
+   },
+   "chosen": "△L4",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:place",
+   "values": {
+    "D§D6.2": "✗ v1",
+    "T§4.4": "✓ (the pocket)"
+   },
+   "chosen": "✗ (owner: improvisation only)",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:slow",
+   "values": {
+    "D§D6.2": "△L3",
+    "T§4.4": "✓ ballad comping"
+   },
+   "chosen": "△L3",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "axis:hand-split",
+   "values": {
+    "A§8.3": "△L3 on comping chord items",
+    "D§D6.2": "△L7 two-hand voicings"
+   },
+   "chosen": "△L7",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:loud-shape",
+   "values": {
+    "D§D6.2": "✓",
+    "B§B5.3": "✓ L2"
+   },
+   "chosen": "△L2",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:accent",
+   "values": {
+    "D§D6.2": "beat-1 L0, every-2 L1, group-first L2",
+    "B§B5.3": "△L2 metric values [I]"
+   },
+   "chosen": "△L2",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:artic-shape",
+   "values": {
+    "D§D6.2": "△L5 broken >= 16 notes",
+    "B§B5.3": "✗ [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:swing",
+   "values": {
+    "D§D6.2": "boogie 8ths only",
+    "T§4.4": "✓ stride / walking 8ths"
+   },
+   "chosen": "boogie 8ths only",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "axis:place",
+   "values": {
+    "D§D6.2": "✗ v1",
+    "T§4.4": "✓"
+   },
+   "chosen": "✗ (owner)",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:loud-shape",
+   "values": {
+    "D§D6.2": "✓; arch △L4",
+    "B§B5.3": "✓ L2"
+   },
+   "chosen": "△L2; arch L4",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:artic-shape",
+   "values": {
+    "D§D6.2": "△L5 melody line",
+    "B§B5.3": "✗ [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:balance",
+   "values": {
+    "D§D6.2": "rh-over L1, lh-over L3",
+    "B§B5.3": "rh-over L2"
+   },
+   "chosen": "rh-over L2, lh-over L3",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "axis:place",
+   "values": {
+    "D§D6.2": "✗ v1",
+    "T§4.4": "△ melody notes only [I]"
+   },
+   "chosen": "✗ (owner)",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:balance",
+   "values": {
+    "B§B5.3": "✗",
+    "D§D6.2": "△ rh-over comp-and-solo [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:click",
+   "values": {
+    "D§D6.2": "✓ from L3",
+    "T§4.4": "✓"
+   },
+   "chosen": "△L3",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:lines",
+   "b": "axis:slow",
+   "values": {
+    "D§D6.2": "✓ ballad stages; S(L) as practice",
+    "T§4.4": "✗ v1"
+   },
+   "chosen": "✗ v1",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:accent",
+   "values": {
+    "B§B5.3": "✓",
+    "D§D6.2": "△ offbeats L3 [I]",
+    "VAR§3.3": "licks never with beat-position values"
+   },
+   "chosen": "non-beat values only",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:vocabulary",
+   "b": "axis:slow",
+   "values": {
+    "D§D6.2": "✓ from L3",
+    "T§4.4": "✗ v1"
+   },
+   "chosen": "✗ v1",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:reading",
+   "b": "axis:artic",
+   "values": {
+    "SRL Q9 (approved)": "L3",
+    "LBC R5 (approved)": "L4",
+    "E§9.2": "△L3"
+   },
+   "chosen": "△L3 (E Q1 default keeps both approved rules)",
+   "kind": "wording",
+   "note": "not between two sections: between two approved specs; E Q1"
+  },
+  {
+   "a": "sub:pieces",
+   "b": "axis:swing",
+   "values": {
+    "E§9.2": "△L1 v, >= ♩60",
+    "T§4.4": "V-swing on swing tunes (LBC §6.3, ♩60)",
+    "VAR§2.8": "♩90"
+   },
+   "chosen": ">= ♩90",
+   "kind": "substantive",
+   "note": "same floor question as swing × slow"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take (Pulse items are their own material)",
+    "T§4.4": "✓ Pulse steps on this material"
+   },
+   "chosen": "mat → Pulse only",
+   "kind": "wording",
+   "note": "both keep one credit per take"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take (Pulse items are their own material)",
+    "T§4.4": "✓ Pulse steps on this material"
+   },
+   "chosen": "mat → Pulse only",
+   "kind": "wording",
+   "note": "both keep one credit per take"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take (Pulse items are their own material)",
+    "T§4.4": "✓ Pulse steps on this material"
+   },
+   "chosen": "mat → Pulse only",
+   "kind": "wording",
+   "note": "both keep one credit per take"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take (Pulse items are their own material)",
+    "T§4.4": "✓ Pulse steps on this material"
+   },
+   "chosen": "mat → Pulse only",
+   "kind": "wording",
+   "note": "both keep one credit per take"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take (Pulse items are their own material)",
+    "T§4.4": "✓ Pulse steps on this material"
+   },
+   "chosen": "mat → Pulse only",
+   "kind": "wording",
+   "note": "both keep one credit per take"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:pulse",
+   "values": {
+    "A§8.2": "✗ one take",
+    "T§4.4": "△4 steady HT"
+   },
+   "chosen": "mat L4 → Pulse only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:subdivision",
+   "values": {
+    "A§8.2": "△L3 scales-11 credits Scales",
+    "T§4.4": "✓ cells on scales credit Subdivision"
+   },
+   "chosen": "one STEP_SUB row each",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:subdivision",
+   "values": {
+    "A§8.2": "✗",
+    "T§4.4": "✓"
+   },
+   "chosen": "mat → Subdivision only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:subdivision",
+   "values": {
+    "A§8.2": "✗",
+    "T§4.4": "✓"
+   },
+   "chosen": "mat → Subdivision only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:subdivision",
+   "values": {
+    "A§8.2": "△ comping-rhythm forms",
+    "T§4.4": "✗"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:oddmeter",
+   "values": {
+    "A§8.2": "✗ (meter is content)",
+    "T§4.4": "✓ O6.1, O8.1"
+   },
+   "chosen": "mat L6 → Odd meters only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:oddmeter",
+   "values": {
+    "A§8.2": "✗ (meter is content)",
+    "T§4.4": "△ [I]"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:oddmeter",
+   "values": {
+    "A§8.2": "✗ (meter is content)",
+    "T§4.4": "✓ shells"
+   },
+   "chosen": "mat L6 → Odd meters only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:oddmeter",
+   "values": {
+    "A§8.2": "✗ (meter is content)",
+    "T§4.4": "✓"
+   },
+   "chosen": "mat L6 → Odd meters only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:comping",
+   "values": {
+    "A§8.3": "△L5 (credits Comping or Lines)",
+    "D§D6.2": "✗ (hand-split from L7 only)"
+   },
+   "chosen": "✗ for Hands credit",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:lefthand",
+   "values": {
+    "A§8.3": "✗",
+    "D§D6.2": "material (credits Left hand)"
+   },
+   "chosen": "mat → Left hand",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:lefthand",
+   "values": {
+    "A§8.3": "LH patterns under a RH credit Hands",
+    "D§D6.2": "hand independence counted in Left hand (material from L1)"
+   },
+   "chosen": "one row each; never both",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:melodychords",
+   "values": {
+    "A§8.3": "✗",
+    "D§D6.2": "material"
+   },
+   "chosen": "mat → Melody with chords",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:melodychords",
+   "values": {
+    "A§8.3": "△L4 k-indep-4 credits Hands",
+    "D§D6.2": "material, credits Melody with chords"
+   },
+   "chosen": "one row each",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:melodychords",
+   "values": {
+    "A§8.3": "k-vl-8 credits Connect",
+    "D§D6.2": "material, counted in Melody with chords"
+   },
+   "chosen": "one row each",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:lines",
+   "values": {
+    "A§8.3": "link (interval-set steps on five-finger pools)",
+    "D§D6.2": "✗"
+   },
+   "chosen": "✗",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:vocabulary",
+   "values": {
+    "A§8.3": "✗",
+    "D§D6.2": "material L4"
+   },
+   "chosen": "mat → Vocabulary",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:vocabulary",
+   "values": {
+    "A§8.3": "✗",
+    "D§D6.2": "△L4 LH shells under a lick"
+   },
+   "chosen": "mat L4 → Vocabulary",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:reading",
+   "values": {
+    "A§8.3": "link: chord-symbol reading k-first-10 L1",
+    "E§9.3": "△L3 m"
+   },
+   "chosen": "△L3 (the reading credit)",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:pieces",
+   "values": {
+    "A§8.3": "link",
+    "E§9.3": "✗ X6"
+   },
+   "chosen": "link, no credit",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:subdivision",
+   "values": {
+    "D§D6.2": "✗ until a VS entry",
+    "T§4.4": "✓ swing"
+   },
+   "chosen": "✗ as a sub-area demand; the swing axis stays ✓",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:oddmeter",
+   "values": {
+    "D§D6.2": "△L6, ✗ today (gap)",
+    "T§4.4": "✓ (k-odd)"
+   },
+   "chosen": "mat L6 → Odd meters only",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:oddmeter",
+   "values": {
+    "D§D6.2": "△L6, gap",
+    "T§4.4": "✗"
+   },
+   "chosen": "✗ until content exists",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:oddmeter",
+   "values": {
+    "D§D6.2": "△L6, gap",
+    "T§4.4": "✗"
+   },
+   "chosen": "✗ until content exists",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:melodic",
+   "b": "sub:pulse",
+   "values": {
+    "E§9.2": "✓b",
+    "T§4.4": "✗ (no Time demand)"
+   },
+   "chosen": "b: credits the by-ear sub-area only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:harmonic",
+   "b": "sub:pulse",
+   "values": {
+    "E§9.2": "✓b",
+    "T§4.4": "✗ (no Time demand)"
+   },
+   "chosen": "b: credits the by-ear sub-area only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:transpose",
+   "b": "sub:pulse",
+   "values": {
+    "E§9.2": "✓b",
+    "T§4.4": "✗ (no Time demand)"
+   },
+   "chosen": "b: credits the by-ear sub-area only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:sing",
+   "b": "sub:pulse",
+   "values": {
+    "E§9.2": "✓b",
+    "T§4.4": "✗ (no Time demand)"
+   },
+   "chosen": "b: credits the by-ear sub-area only",
+   "kind": "wording",
+   "note": ""
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:reading",
+   "values": {
+    "D§D6.2": "△L5, credits comping (never Reading)",
+    "E§9.3": "△L5 m, credits Reading"
+   },
+   "chosen": "one row each; never both",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:reading",
+   "values": {
+    "D§D6.2": "△L5, credits lefthand (never Reading)",
+    "E§9.3": "△L5 m, credits Reading"
+   },
+   "chosen": "one row each; never both",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:reading",
+   "values": {
+    "D§D6.2": "△L5, credits melodychords (never Reading)",
+    "E§9.3": "△L5 m, credits Reading"
+   },
+   "chosen": "one row each; never both",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:reading",
+   "values": {
+    "D§D6.2": "△L1–L5 quick study, credits Lines",
+    "E§9.3": "✗ X7"
+   },
+   "chosen": "△L1, Lines credit only",
+   "kind": "substantive",
+   "note": "credit direction"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:pieces",
+   "values": {
+    "D§D6.2": "△ comping chorus via Perform the standard",
+    "E§9.3": "✗ X7"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lefthand",
+   "b": "sub:pieces",
+   "values": {
+    "D§D6.2": "✓ PD pieces carry the LH; V-LH variant",
+    "E§9.3": "✗ X7 (link only)",
+    "LBC line 18 (owner)": "variants credit Touch or Time only"
+   },
+   "chosen": "link, no credit; V-LH not offered",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:melodychords",
+   "b": "sub:pieces",
+   "values": {
+    "D§D6.2": "✓ PD heads via piece coach",
+    "E§9.3": "✗ X7"
+   },
+   "chosen": "link; Repertoire credit only",
+   "kind": "substantive",
+   "note": ""
+  },
+  {
+   "a": "sub:lines",
+   "b": "sub:pieces",
+   "values": {
+    "D§D6.2": "△L5 a standard's solo chorus",
+    "E§9.3": "✗ X7"
+   },
+   "chosen": "✗",
+   "kind": "substantive",
+   "note": ""
+  }
+ ]
+}

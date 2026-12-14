@@ -1,5 +1,5 @@
-# SPEC — Measuring repertoire and reading (v1, 2026-12-08)
-Doc status: canonical — approved by the owner, all 14 defaults; exact-terms and ladder amendments; build pending (2026-12-08)
+# SPEC — Measuring repertoire and reading (v1.1, 2026-12-14)
+Doc status: canonical — approved by the owner, all 14 defaults; v1.1 applies the piano-depth amendments (last section); exact-terms and ladder amendments; build pending (2026-12-08)
 
 Earlier status: **draft for owner review**. When accepted, it supersedes SPEC-SKILL-MAP §7 (Repertoire beside rank) and the
 Sight-reading rows of SPEC-SKILL-MAP §5.3 / §6 where they differ. It also supersedes repertoire.ts's "learned at 80 %"
@@ -946,3 +946,13 @@ P8 calibration can start right after P2 on the owner's existing piece logs.
   mastery/*.ts.
 - Not checked this session, marked [M] where used: Chaffin & Imreh 2002; Simmons & Duke 2006; Sébastien et al. 2012;
   Magrath 2003; McPherson, Bailey & Sinclair 1997 results; the RCM piano memory rule.
+---
+
+## Amendments from the piano-depth sections (v1.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§2.9 (A §11.5).** The harmony figure tags `cadence`, `chord-change` and `block-chords` map to `cadences-*`, `k-vl-*` and `k-sharm-9 / -13`, so pieces link to Build and Connect. These are drill links (drillLink.ts); a piece run gives them no credit.
+- **§2.5 (a)–(b) (E §12).** Both are owner rules:
+  - "learned" = one clean whole run at the target tempo ([A] 2026-12-13);
+  - memorisation is optional at L1–L7 and **required at L8** in the memory sub-area ([A] 2026-12-11). It replaces "memorisation never a gate".

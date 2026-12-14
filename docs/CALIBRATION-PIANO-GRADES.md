@@ -605,3 +605,15 @@ The new numbers reached coach paths the old ones never did; fixed at the source,
 - `LATER_MINS.guitar` is written as "Dorian G6 → T5, Lydian G7 → T6, Locrian G8 → T7".
 
 What a guitar build would change: `tierOfGrade` → G N = L N (diploma beyond L8); `GUITAR_BENCH_NPS` → [1.3, 1.6, 1.87, 2.2, 2.67, 3.2, 3.73, 4.2, 4.8] (diploma 5.76 beyond L8); `GUITAR_SPEED_NPS` one up; `BOUNDS.guitar` at their midpoints; the guitar nps spans' `max` one up; `LATER_MINS.guitar` +1; a `gradeSpeeds` pass for the guitar scale families. Before building it, audit the guitar content tiers the way §3 audited the piano's: unlike the piano's `r` cells, the guitar `G` cells are grades, so their content would really move.
+---
+
+## Amendments from the piano-depth sections (2026-12-14)
+
+Applied from SPEC-PIANO-DEPTH v1's sections (A, B, D, E, SPEC-TIME-DEPTH, SPEC-PEDAL).
+
+- **§3.8 (SPEC-PEDAL §13).** Pedal rows L3, L5, L6 and L8, as SPEC-PEDAL §4.
+- **§3.9–§3.11 (T §13).** The Time rows of SPEC-TIME-DEPTH §3.3. `k-rhythm-1` option 2 moves to L3 (16ths, T Q3).
+- **§3.14–§3.17 (D §9).** The new group D step ids (D §D1.3–§D5.3) and the classical comping rows: patterns under the chords of public-domain melodies, read from symbols, with no figured bass (D Q3).
+- **§3.20 (E §12).** Add the college proficiency sources (E §4.2). "No board" stays true.
+- **§3.23 (E §12).** "Required sub-area from L1" becomes: it credits L1–L7 and is required at L8 ([A] 2026-12-11).
+- **§8.6 (A §11.4).** Add G-S0, G-S1a/b and G-S7 to the follow-ups, and the tier anomalies A1–A6 of `piano-depth/A-technique-harmony.md` §12.

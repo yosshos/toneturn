@@ -1,6 +1,6 @@
-# SPEC — Practice by sub-area: By topic as the full tree, By key across every key-based sub-area, a graded improvisation ladder, key sets per level (v2, 2026-12-11)
+# SPEC — Practice by sub-area: By topic as the full tree, By key across every key-based sub-area, a graded improvisation ladder, key sets per level (v2.1, 2026-12-11)
 
-Doc status: canonical — proposal v2 for owner review (piano first, generic for ear, voice, guitar, drums, bass). v2 applies the owner's 2026-12-11 decisions: Level N = exam Grade N (CALIBRATION-PIANO-GRADES), the 21 + 2 piano sub-areas, transposition required, memory required only at L8, key-based vs key-free sub-areas, a key set per level for promotion, rounds that sample 2–3 keys. It adds a full improvisation ladder per level with stages, reading and by-ear work inside the key session, an audit of all 23 sub-areas, exercise rows named by what they train, the key-state view and the extra-key reward. Not built. Reads with docs/PIANO-SUBAREAS.md v2, docs/CALIBRATION-PIANO-GRADES.md, SPEC-SESSION-FRAME v2, SPEC-CONTENT-REGISTRY v1, SPEC-SPIRAL-PRACTICE, SPEC-PRACTICE-KEYS, SPEC-PRACTICE-IA-3, SPEC-LICKS-IN-IMPROV; mockup docs/mock-practice-by-subarea.html v2 (2026-12-11)
+Doc status: canonical — v2.1 adds the piano-depth amendments (last section); proposal v2 for owner review (piano first, generic for ear, voice, guitar, drums, bass). v2 applies the owner's 2026-12-11 decisions: Level N = exam Grade N (CALIBRATION-PIANO-GRADES), the 21 + 2 piano sub-areas, transposition required, memory required only at L8, key-based vs key-free sub-areas, a key set per level for promotion, rounds that sample 2–3 keys. It adds a full improvisation ladder per level with stages, reading and by-ear work inside the key session, an audit of all 23 sub-areas, exercise rows named by what they train, the key-state view and the extra-key reward. Not built. Reads with docs/PIANO-SUBAREAS.md v2, docs/CALIBRATION-PIANO-GRADES.md, SPEC-SESSION-FRAME v2, SPEC-CONTENT-REGISTRY v1, SPEC-SPIRAL-PRACTICE, SPEC-PRACTICE-KEYS, SPEC-PRACTICE-IA-3, SPEC-LICKS-IN-IMPROV; mockup docs/mock-practice-by-subarea.html v2 (2026-12-11)
 
 ## תקציר בעברית
 
@@ -1132,4 +1132,13 @@ All 807 steps are shown in By topic. No shown step is missing from the appendix.
 
 - Classical pieces / יצירות קלאסיות (`k-classic`, 9): `1` L0 1k · `2` L1 1k · `3` L2 1k · `4` L2 1k · `5` L3 1k · `6` L4 1k · `7` L5 1k · `8` L6 1k · `9` L7 1k
 - A first piece, both hands / יצירה ראשונה, שתי ידיים (`k-first`, 1): `9` L1
+---
 
+## Amendments from the piano-depth sections (v2.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§10, KNOWN_EMPTY sources (A §11.6; A Q1 and Q3 defaults).**
+  - `hands@1` fills from public-domain excerpts (Beyer Op. 101, Czerny Op. 599) and melody-free generator patterns (contrary five-finger; one hand holds while the other moves). These are technical figures, not composed music.
+  - `connect@1` fills from a Level-1 form of `k-vl-1` (triads to the nearest inversion) in C, G, F and D minor (RCM L1 inversions).
+- **§5.3 (D §9).** The in-level order of every improvisation level is given → q (quick study) → u (unseen chart). The B10 stages are 4e, 6f, 6g and 8f, with 6c beyond L8.

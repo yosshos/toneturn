@@ -1,6 +1,6 @@
 # SPEC-PIANO-DEPTH, group A: Technique (scales, arpeggios, fingers, hands, the hand-split axis) and Harmony & voicings (build, connect) (v1, 2026-12-14)
 
-Doc status: draft v1, docs only. It follows the 10-point template of `SPEC-PIANO-DEPTH.md` for six sub-areas and the `hand-split` axis. It adds a full pairwise compatibility table against every other piano axis and sub-area (§8). Pass rules are frozen; every new measure or threshold here is **logged only** (shadow). 3 owner questions, each with a default (§10). Amendments to other specs are listed, not applied (§11).
+Doc status: approved draft — v1, the owner approved all defaults of §10 on 2026-12-14. Docs only. It follows the 10-point template of `SPEC-PIANO-DEPTH.md` for six sub-areas and the `hand-split` axis. It adds a full pairwise compatibility table against every other piano axis and sub-area (§8). Pass rules are frozen; every new measure or threshold here is **logged only** (shadow). 3 owner questions, each with a default (§10). Amendments to other specs are listed, not applied (§11).
 
 **Inputs read (redesign-v2 at `aff0c3693` + this branch):**
 - SPEC-PIANO-DEPTH v0, SPEC-PEDAL v1 (the model of depth);
@@ -670,7 +670,7 @@ CAL §3.12–§3.13 [V / U as marked], LBC §1, §4.9 [V], PBS §4.2 [V], heads.
 
 ---
 
-## 10. Owner questions (each with a default)
+## 10. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **Hands @ Level 1 (now empty).** Fill it with (a) PD excerpts (Beyer Op. 101, Czerny Op. 599) and (b) melody-free generator patterns (contrary five-finger, one hand holds while the other moves)? **Default: both**; (b) is a technical figure, not composed music.
    - עצמאות ידיים ברמה 1 ריקה: למלא בקטעים מנחלת הכלל (ביֵיר, צ׳רני) ובתבניות אצבע בלי מנגינה? ברירת מחדל: שניהם.

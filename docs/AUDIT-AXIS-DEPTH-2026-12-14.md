@@ -119,3 +119,15 @@ Companion to `SPEC-PEDAL.md` v1 (Part B of the owner's 2026-12-14 request). Docs
 | 10 | **Drums · fills & form, by ear, reading** top levels; lines | drums sixth | **amend DRUMS_CURRICULUM** T6–T8 rows |
 
 Not a gap by decision: voice and bass repertoire (uncounted, [A]); `memory` (a run mode of pieces at L8 by design, but it still lacks a feedback line).
+---
+
+## Amendments from the piano-depth sections (2026-12-14)
+
+Applied from SPEC-PIANO-DEPTH v1's sections (A, B, D, E, SPEC-TIME-DEPTH, SPEC-PEDAL).
+
+- **§2 (A §11.8).** Scales, arpeggios, fingers, hands, build and connect move to **full** depth: feedback lines and sources are added. The jazz rows stay [I] by design.
+- **§2 (E §12).** Melodic, harmonic, transpose, sing, reading, pieces and memory move to **full**, with in-level steps Y.
+  - KNOWN_EMPTY melodic@3 and harmonic@3/4 are filled by E-a.
+  - Transposition is now sourced (E §4.2).
+  - pieces@8 is resolved by E Q3.
+- **§2 (B, T, SPEC-PEDAL, D).** Dynamics, articulation, balance, pedal, pulse, subdivision, odd meters, comping, left hand, melody with chords, lines and vocabulary each have their depth section. The 25 piano sub-areas are now all specified (SPEC-PIANO-DEPTH v1 §2).

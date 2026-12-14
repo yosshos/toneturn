@@ -1,6 +1,6 @@
-# SPEC — Levels by combination: every sub-area level = the axis's own grade × concurrent axes × two-sided tempo (v1, 2026-12-14)
+# SPEC — Levels by combination: every sub-area level = the axis's own grade × concurrent axes × two-sided tempo (v1.1, 2026-12-14)
 
-Doc status: draft — v1, owner answered all 4 questions with the defaults and added the beyond-L8 combination records §13a (2026-12-14); the owner-approved change to the level definitions (2026-12-14): every level of every sub-area in every course gets three components (the axis's own grade, the number of other axes active in the same take, and a fast target with a slow floor), each row cited against ABRSM, Trinity and RCM technical work, sight-reading and performance requirements or marked [I]; the exact promotion rules that change (R1–R7) and everything kept; grading, feedback and load-weighted credit of a multi-axis take (one verdict per axis, conjunctive clean, lines by severity, a miss under load never lowers a skill proven alone); the two-way link between Repertoire and the other sub-areas (variants of learned pieces: offer, take, report, history, tempo record per piece per axis set; By key never serves them); migration code sites; L0 / L8 / monotonicity / independence sims; mockup `docs/mock-piece-variants.html`; spec-check round 1 applied; docs only, 4 owner questions (2026-12-14)
+Doc status: draft — v1.1 adds the piano-depth amendments (last section); v1, owner answered all 4 questions with the defaults and added the beyond-L8 combination records §13a (2026-12-14); the owner-approved change to the level definitions (2026-12-14): every level of every sub-area in every course gets three components (the axis's own grade, the number of other axes active in the same take, and a fast target with a slow floor), each row cited against ABRSM, Trinity and RCM technical work, sight-reading and performance requirements or marked [I]; the exact promotion rules that change (R1–R7) and everything kept; grading, feedback and load-weighted credit of a multi-axis take (one verdict per axis, conjunctive clean, lines by severity, a miss under load never lowers a skill proven alone); the two-way link between Repertoire and the other sub-areas (variants of learned pieces: offer, take, report, history, tempo record per piece per axis set; By key never serves them); migration code sites; L0 / L8 / monotonicity / independence sims; mockup `docs/mock-piece-variants.html`; spec-check round 1 applied; docs only, 4 owner questions (2026-12-14)
 
 Docs only. This spec changes no app code.
 
@@ -1045,3 +1045,42 @@ A fresh-context agent was given only this spec, the spec-check checklist and the
 | 25 | minor | two speed thresholds | one tempo test in R3 (4) |
 
 Per the lean review process (memory `spec-review-until-clean`, at most 2 rounds): round 2 runs on the owner's answers, before the build.
+---
+
+## Amendments from the piano-depth sections (v1.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§2.2 and §4.8–§4.9 (A §11.1).** k counts **measured** variation axes. `hand-split` is unmeasured on MIDI, so it counts toward K and B and never toward k_req. The (a) columns of §4.8–§4.9 point to the ladders of `piano-depth/A-technique-harmony.md` §2–§7.
+- **§4.1 (B §B9).**
+  - L2 "over a ≥ 4-bar line" becomes "over a 3–4 bar line (words at 4)".
+  - L3 adds short hairpins hands together.
+  - L8 names its content ids as B §B1.2 lists them.
+- **§4.2 (B §B9).** L2 adds two-note slurs and ties. L3 adds slur + staccato groups. `artic-shape` scopes run L6 hands together, L7 `swell`, L8 contrary hands.
+- **§4.3 (B §B9).** The texture rows: L2 a moving bass, L5 the chorale soprano in one hand, L7 a shaped melody over a soft inner note.
+- **§4.4 (SPEC-PEDAL §13).** The rows of SPEC-PEDAL §4 and the in-level ladder §5.3:
+  - L2–L3 gain practice content;
+  - L4 adds `dry` and the held-bass step;
+  - L5 adds a moving bass;
+  - L6 is three steps, from marks shown at the start to hidden marks (generated known changes and engraved piece marks; no harmony detection);
+  - L7 keeps the waiver (SPEC-PEDAL Q1);
+  - L8 stays "under a `loud-shape` with a `balance`";
+  - a beyond-L8 row at k = 2 until PD10.
+- **§4.9 (D §9).** The concrete rows of D §D1.2–§D5.2.
+  - The comp-and-solo credit split (D Q2 default): the take passes as an Improvisation stage, and its left-hand part also writes a Comping record (one record per part, as for standards).
+  - Comping keeps k_req and the band condition. It gains ordered ladders and a classical lane (D Q3).
+  - Left hand gains the ballad lane.
+- **§3 R5 (E §12, SPEC-PEDAL §13).** Printed marks in sight-reading are graded on MIDI:
+  - articulation from **L3** (SRL Q9; E Q1's default keeps both approved rules);
+  - dynamics, hairpins and accents from L4;
+  - the pedal mark from **L6**, where `phraseMarks.ts` draws it, on pedal keyboards only.
+- **§6.2 (B §B9).** New variants: V-arch (L4), V-sfz (L4) and V-split (L4). V-to-stac is explicitly not offered.
+- **§8 M3 (B §B9).** Re-tiers (stored passes keep their tier):
+  - control-2 → 5;
+  - control-3 `even-ff` → 5;
+  - control-4 one hand → 2;
+  - control-13 one hand → 3;
+  - control-15 terraced → 2;
+  - k-indep-7 → 1.
+
+**Not applied.** D §9 asks §6.2 to gain **V-LH**, a lead-sheet left-hand variant crediting Solo piano · left hand. The owner's rule (§0, 2026-12-14) says a piece variant credits Touch or Time, never another sub-area. V-LH waits for an owner decision (SPEC-PIANO-DEPTH Q22).

@@ -1,6 +1,6 @@
-# SPEC — Pedal: the damper, soft and sostenuto pedals as a measured, levelled Touch sub-area and variation axis (v1, 2026-12-14)
+# SPEC — Pedal: the damper, soft and sostenuto pedals as a measured, levelled Touch sub-area and variation axis (v1.1, 2026-12-14)
 
-Doc status: draft — v1, the pedal skills sourced (ABRSM, Trinity, RCM; Banowetz, Rosenblum, Neuhaus, Gieseking-Leimer via a fetched survey), the CC64 / CC66 / CC67 measurement (today's windows keep the verdict; named faults in feedback; tempo-relative windows frozen until data), the L0–L8 + beyond table on SPEC-LEVELS-BY-COMBINATION's three components, the in-level step ladder per level (owner addition), pedal as a variation axis (values, conflicts, load), per-axis grading lines, piece variants, staff marks and legend, sims and tests; spec-check round 1 and red-team round 1 applied (3 blockers fixed); docs only, 4 owner questions open (2026-12-14)
+Doc status: canonical — v1.1, owner-approved 2026-12-14 with all 4 defaults of §15 (spec-check run, §11–§14); v1.1 records piano-depth D's pedal × improvisation proposal (last section); v1, the pedal skills sourced (ABRSM, Trinity, RCM; Banowetz, Rosenblum, Neuhaus, Gieseking-Leimer via a fetched survey), the CC64 / CC66 / CC67 measurement (today's windows keep the verdict; named faults in feedback; tempo-relative windows frozen until data), the L0–L8 + beyond table on SPEC-LEVELS-BY-COMBINATION's three components, the in-level step ladder per level (owner addition), pedal as a variation axis (values, conflicts, load), per-axis grading lines, piece variants, staff marks and legend, sims and tests; spec-check round 1 and red-team round 1 applied (3 blockers fixed); docs only, 4 owner questions open (2026-12-14)
 
 Docs only. This spec changes no app code.
 
@@ -543,7 +543,7 @@ Blockers left: **0**. Round 2 was not needed for a blocker; the majors were appl
 
 ---
 
-## 15. Owner questions (each with a default)
+## 15. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
 
 1. **L7 on an on/off pedal.** Half pedal cannot be measured on a switch pedal. Default: **waive** the L7 pedal cell, as LBC already says. The alternative is a substitute that is harder than L6, such as unmarked changes every beat with a held bass.
    - עברית: ברמה 7 עם פדל הפעלה/כיבוי בלבד: לוותר על דרישת חצי הפדל (ברירת מחדל), או לבחון תחליף קשה יותר מרמה 6?
@@ -564,3 +564,11 @@ Blockers left: **0**. Round 2 was not needed for a blocker; the majors were appl
 - S. P. Rosenblum, "Pedaling the Piano: A Brief Survey from the Eighteenth Century to the Present", *Performance Practice Review* 6(2), 1993, https://scholarship.claremont.edu/ppr/vol6/iss2/8 (bibliographic record only)
 - J. Banowetz, *The Pianist's Guide to Pedaling*, Indiana University Press 1985 (bibliographic record; content via Al Bakri)
 - ABRSM 2025–26 and Trinity 2023 piano syllabi: as read for LBC §1 [V-web, 2026-12-14]
+---
+
+## Amendments from the piano-depth sections (v1.1, 2026-12-14)
+
+Applied from the amendment lists of SPEC-PIANO-DEPTH v1's six sections. Where a pair rule here differs from the one matrix, SPEC-VARIATION-LOAD §18 (data `docs/piano-depth/matrix.json`) wins: it is the spec of record for every pair.
+
+- **§6.3 (D §9), as a proposal only.** Pedal × improvisation becomes △ from L6 on the ballad stages 6f and 8c, graded against the chart's known changes. **v1 stays ✗**, and so does the matrix. The proposal enters only with an owner OK and a stage pedal measure (SPEC-PIANO-DEPTH Q23).
+- The matrix agrees with §6.3 on every pedal cell. Its only additions are cells §6.3 does not have: `pedal` × `slow` ✓ (T), × `oddmeter` items ✗ [I] (T), and the per-sub-area rows of VL §18.3.
