@@ -21,7 +21,8 @@ export const STANDARD_GROUPS: Record<StandardGroup, Bi> = {
 export type FormName = 'AABA' | "AABA'" | 'AABC' | 'ABAC' | "ABAB'" | 'ABA' | 'AAB' | 'AB' | 'ABCD' | 'through' | 'blues' | 'rhythm' | 'other';
 export type BluesVariant = 'basic' | 'quick' | 'jazz' | 'jazz-slow' | 'minor' | 'bird' | 'other';
 export type Feel = 'swing' | 'ballad' | 'bossa' | 'latin' | 'waltz' | 'modal' | 'funk' | 'calypso' | 'bebop' | 'rock' | 'pop';
-export type SourceFamily = 'period-sheet' | 'composer-sheet' | 'fake-book' | 'recording-analysis' | 'community-chart';
+/** `published-analysis`: a book, academic or editorial harmonic analysis (coordinator 2026-12-14); `recording-analysis`: a transcription or analysis of a named recording (Weimar Jazz Database). */
+export type SourceFamily = 'period-sheet' | 'composer-sheet' | 'fake-book' | 'published-analysis' | 'recording-analysis' | 'community-chart';
 export type StandardStatus = 'verified' | 'one-source' | 'conflict' | 'legacy';
 
 export interface FormSpec {
@@ -109,6 +110,8 @@ export interface StandardRecord {
   /** At least 2, from 2 families, when status = 'verified'. */
   sources: SourceRef[];
   status: StandardStatus;
+  /** What was checked and why the record is not verified yet (the comparison log, spec 4.3). */
+  checkLog?: string;
   verifiedBy?: string;
   verifiedOn?: string;
   feeds: DrillLink[];
