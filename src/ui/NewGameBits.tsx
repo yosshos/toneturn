@@ -12,6 +12,7 @@ import type { Settings } from '../storage/progress';
 import type { MeasuredInput } from './instCapture';
 import { IsoMix } from './Iso';
 import { countInAt } from '../engine/drills/timeline';
+import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
 
 type Lang = 'he' | 'en';
 
@@ -46,7 +47,7 @@ export function WhyLine({ lang, line, ok, why }: { lang: Lang; line: ReactNode; 
 
 /** The beat dots of a timed take: count-in dots first (hollow, smaller, grouped apart), then the bar's beats; the
  *  now-cue on the current one. One line at 320 px whatever the count-in (owner: an exercise fits one phone screen). */
-export function BeatDots({ countIn, beats, now, marks, targets, meter = 4 }: { countIn: number; beats: number; now: number; marks?: (string | undefined)[]; targets?: number[]; /** Beats per bar (a waltz: 3), for the bar marks. */ meter?: number }) {
+export function BeatDots({ countIn, beats, now, marks, targets, meter = 4, lang = docLangOf() }: { countIn: number; beats: number; now: number; marks?: (string | undefined)[]; targets?: number[]; /** Beats per bar (a waltz: 3), for the bar marks. */ meter?: number; lang?: Lang }) {
   const dot = (i: number) => {
     const b = i - countIn;
     const cls = [b < 0 ? 'count' : '', b >= 0 && b % meter === 0 ? 'bar' : '', i === now ? 'now' : '', b >= 0 && targets?.includes(b) ? 'target' : '', b >= 0 ? (marks?.[b] ?? '') : ''].join(' ');
@@ -54,6 +55,8 @@ export function BeatDots({ countIn, beats, now, marks, targets, meter = 4 }: { c
   };
   return (
     <div className="ng-beats" dir="ltr" aria-hidden="true">
+      {/* owner 2026-12-14: the count-in said in words (CountInTag) before the take and while it runs */}
+      {countIn > 0 && now < countIn && <CountInTag bars={countInBarsOf(countIn, meter)} lang={lang} at={now >= 0 ? countInBarAt(now, meter, countInBarsOf(countIn, meter)) : undefined} />}
       {countIn > 0 && <span className="ng-count">{Array.from({ length: countIn }, (_, i) => dot(i))}</span>}
       {Array.from({ length: beats }, (_, i) => dot(countIn + i))}
     </div>

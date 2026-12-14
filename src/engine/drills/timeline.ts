@@ -301,6 +301,8 @@ export interface ClickPlan {
   wood: number[];
   /** Count-in length in drill beats (the first bar). */
   countIn: number;
+  /** The count-in's whole bars (countInBarsFor: 1 or 2; a pickup's partial bar is on top of them). */
+  bars: 1 | 2;
   /** When the take starts and ends (s from the first click). */
   responseAt: number;
   responseEnd: number;
@@ -330,9 +332,31 @@ export function legacyClickHeard(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 
  * THE count-in rule (owner 2026-12-05, moved here 2026-12-09 — one time engine): a counted beat slower than 1 s gets a
  * 2-bar count-in (a slow bar is a long wait to find the pulse in), else 1 bar. Every timed drill and activity takes its
  * count-in from `clickPlan`, which applies this; no screen sets a count-in length of its own (tests/clickNoticeSweep).
+ *
+ * Owner 2026-12-14: the player's device setting `countInBars` ('auto' | 1 | 2; Settings → Sound, and the take's quick
+ * toggle) is read HERE and only here, so every count-in follows it; 'auto' keeps the tempo rule above. A pickup or an
+ * odd-meter partial bar stays on top of these bars (clickPlan); a NO_COUNT_IN activity never asks, so it ignores it.
  */
 export const SLOW_BEAT_S = 1;
-export const countInBarsFor = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
+export type CountInPref = 'auto' | 1 | 2;
+let countInPrefNow: CountInPref = 'auto';
+const countInSubs = new Set<() => void>();
+/** The device's count-in setting (App applies Settings.countInBars on load and on every change). */
+export const countInPref = (): CountInPref => countInPrefNow;
+export function setCountInPref(p: CountInPref | null | undefined): void {
+  const next: CountInPref = p === 1 || p === 2 ? p : 'auto';
+  if (next === countInPrefNow) return;
+  countInPrefNow = next;
+  for (const f of countInSubs) f();
+}
+/** Subscribe to the setting (the take chrome redraws its count-in tag); returns the unsubscribe. */
+export function onCountInPref(f: () => void): () => void {
+  countInSubs.add(f);
+  return () => void countInSubs.delete(f);
+}
+/** The tempo rule alone ('auto'): two bars when the counted beat is slower than 1 s. */
+export const autoCountInBars = (beatS: number): 1 | 2 => (beatS > SLOW_BEAT_S + 1e-9 ? 2 : 1);
+export const countInBarsFor = (beatS: number): 1 | 2 => (countInPrefNow === 'auto' ? autoCountInBars(beatS) : countInPrefNow);
 /**
  * THE count-in length in counted beats for an activity outside the drill model (lessons, games, sung items, backings):
  * `perBar` counted beats a bar, each `beatS` seconds long → one bar, two when slow (countInBarsFor). Every module that
@@ -359,21 +383,23 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
     // the counted beat: a group's length on grouped (odd-meter) drills, else the drill beat
-    const extraBars = countInBarsFor(beatS * (drill.groups?.[0] ?? 1)) - 1;
+    const bars = countInBarsFor(beatS * (drill.groups?.[0] ?? 1));
+    const extraBars = bars - 1;
     const m = drill.meter;
     const ci = m * (1 + extraBars);
     // the extra bars click as the count-in bar does; from the usual count-in bar on, the old rule's own index
     const heard = (i: number) => (i < ci - m ? legacyClickHeard(drill, i % m) : legacyClickHeard(drill, i - (ci - m)));
     const clicks = Array.from({ length: ci + Math.ceil(drill.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % m === 0, silent: !heard(i) || (drums && i >= ci) }));
     const wood = drill.click === 'and' && !drums ? Array.from({ length: Math.ceil(drill.beats) }, (_, k) => (ci + k + 0.5) * beatS) : [];
-    return { clicks, wood, countIn: ci, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
+    return { clicks, wood, countIn: ci, bars, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
   }
   const tm = timeMapOf(drill, bpm);
   // A pickup bar: count a full bar of the next meter, then the beats before the pickup.
   const pk = tm.bars[0].meter.pickup && tm.bars[1] ? tm.bars[0] : null;
   const first = pk ? tm.bars[1] : tm.bars[0];
   const firstGroup = (first.groups[1] ?? first.beats) - (first.groups[0] ?? 0);
-  const extraBars = countInBarsFor((firstGroup * 60) / tm.bars[0].bpm) - 1;
+  const bars = countInBarsFor((firstGroup * 60) / tm.bars[0].bpm);
+  const extraBars = bars - 1;
   const countIn = (pk ? Math.round(2 * first.beats - pk.beats) : Math.round(first.beats)) + extraBars * Math.round(first.beats);
   const lead = (countIn * 60) / tm.bars[0].bpm;
   const at = (b: number) => lead + tm.msAt(b) / 1000;
@@ -404,7 +430,7 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
   }
   const wood: number[] = [];
   if (drill.click === 'and' && !drums) for (let k = 0; k < Math.ceil(drill.beats); k++) wood.push(at(k + 0.5));
-  return { clicks, wood, countIn, responseAt: lead, responseEnd: at(drill.beats + 1), at };
+  return { clicks, wood, countIn, bars, responseAt: lead, responseEnd: at(drill.beats + 1), at };
 }
 
 // ───────────────────────────── the click notice ─────────────────────────────
@@ -416,8 +442,8 @@ type Gap = [number, number] | undefined;
 /** Does the click sound on every counted beat after the count-in? ('gap' / 'one' read `gap`; 'gap' without one is full.) */
 export const clickIsFull = (d: Pick<Drill, 'click' | 'gap'>): boolean => !d.click || d.click === 'all' || (d.click === 'gap' && !d.gap);
 
-const barsEn = (n: number) => (n === 1 ? 'one bar' : `${n} bars`);
-const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${n} תיבות`);
+export const barsEn = (n: number) => (n === 1 ? 'one bar' : `${n} bars`);
+export const barsHe = (n: number) => (n === 1 ? 'תיבה אחת' : `${n} תיבות`);
 /**
  * Owner 2026-12-09 (one time engine): a click that isn't full is announced before the take, in one line. Every non-full
  * mode has its notice here — a Record over the modes, so a new click mode without a notice does not compile. The coach's

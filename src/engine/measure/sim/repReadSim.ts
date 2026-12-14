@@ -12,7 +12,7 @@
 
 import { courseAreas, readingArea, freshRoundDrills, repertoireArea, instrumentExercises, type AreaRow, type ProgressSources } from '../../progressView';
 import { sightDrill } from '../../channelPlan';
-import { axesOf } from '../../axes';
+import { areasOf } from '../../areaMap';
 import type { AxisStore } from '../../progressSources';
 import { mergePassRecords, mergeRepPasses, type AxisPass } from '../../axisRank';
 import { roundOfferOf, shelfOf, type LadderPiece } from '../../repLadder';
@@ -230,7 +230,7 @@ interface ReadLevel {
 let READ_LEVELS: ReadLevel[] | null = null;
 function readLevels(): ReadLevel[] {
   if (READ_LEVELS) return READ_LEVELS;
-  const ax = axesOf(COURSE).find((a) => a.id === 'reading')!;
+  const ax = areasOf(COURSE).find((a) => a.id === 'reading')!;
   const ids = new Set(familyById('k-read')!.levels.map((l) => l.id));
   READ_LEVELS = instrumentExercises(COURSE, ax).filter((e) => ids.has(e.id)).map((e) => ({ id: e.id, tier: e.tier }));
   return READ_LEVELS;

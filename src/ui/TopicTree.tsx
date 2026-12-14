@@ -4,6 +4,7 @@
 // sub-area and row names follow the UI language, their Latin runs in <bdi>. Every mark shown has its legend (owner rule):
 // the level range, "above your level" and "L8+".
 
+import { countNoun } from '../engine/plural';
 import type { ReactNode } from 'react';
 import { FSI, PDI } from '../engine/drills/isoLatin';
 import { BEYOND, type Tree, type TreeExercise, type TreeExtra, type TreeStep, type TreeSub } from '../engine/practice/subTree';
@@ -240,7 +241,7 @@ export function TopicTree(p: TopicTreeProps) {
         </div>
         {folded && (
           <button type="button" className="c2-link c2-more" onClick={() => p.onOpenSub(s.id)} data-tree-more={s.id}>
-            {he ? `עוד ${s.exercises.length - shown.length} תרגילים` : `${s.exercises.length - shown.length} more exercises`}
+            {he ? `עוד ${countNoun(s.exercises.length - shown.length, 'תרגילים', 'he')}` : `${s.exercises.length - shown.length} more ${s.exercises.length - shown.length === 1 ? 'exercise' : 'exercises'}`}
           </button>
         )}
       </section>

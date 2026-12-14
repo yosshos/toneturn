@@ -6,7 +6,6 @@
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { useCourse } from './courseContext';
 import type { CourseId } from '../engine/courses';
-import { COURSE_SECTIONS } from '../engine/courseSections';
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { readLog } from '../engine/badgeEngine';
 import { badgeName } from '../engine/badgeText';
@@ -268,9 +267,7 @@ export function areaLabel(area: string, lang: Lang): string {
   const ax = course ? sectionAxisName(course as CourseId, id ?? '') : null;
   if (ax) return ax;
   const ear = EAR_AREAS.find((x) => x.id === area);
-  if (ear) return ear.name.en;
-  const sec = (COURSE_SECTIONS as Record<string, { id: string; name: L }[] | undefined>)[course]?.find((x) => x.id === id);
-  return sec ? sec.name.en : area;
+  return ear ? ear.name.en : area;
 }
 
 export function ProgressTabs(props: ProgressTabsProps) {

@@ -5,7 +5,7 @@ import { VOICE_DA_ON, doseQuota, type CoverLog } from '../src/engine/dailyAlloca
 import { blockAxis, daOn, daPlan } from '../src/ui/dailyPlan';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
-import { lastWeekDose, skillAreaOf, stripTarget, weekStripOf, type DoseLine, type StripInput } from '../src/engine/weekStrip';
+import { lastWeekDose, stripTarget, weekStripOf, type DoseLine, type StripInput } from '../src/engine/weekStrip';
 import { weekRangeOf } from '../src/engine/datedLog';
 import { axisAria, axisRowText, doseText, stripHead } from '../src/ui/weekStripText';
 
@@ -189,16 +189,7 @@ describe('voice (SPEC-VOICE-2 §4.4): the strip on the voice plan — areas only
     expect(daOn({}, 'voice')).toBe(VOICE_DA_ON);
     expect(daOn({}, 'voice', true)).toBe(true);
   });
-  it('skill-map rows of the voice areas are the voice axes themselves', () => {
-    for (const a of ['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv']) expect(skillAreaOf('voice', a)).toBe(a);
-  });
 });
 
-describe('the skill-map row of a plan area', () => {
-  it('same id, or the axis sharing the most families', () => {
-    expect(skillAreaOf('keys', 'technique')).toBe('technique');
-    expect(skillAreaOf('keys', 'tone')).toBe('touch');
-    expect(skillAreaOf('bass', 'groove')).toBe('time');
-    expect(skillAreaOf('guitar', 'rhythm')).toBe('comping');
-  });
-});
+// SKILLS-FIX K2: the plan's areas are the area map's (skillAreaOf, the section → axis bridge, is deleted): a row opens
+// its own area; the old section ids are read on load (am2-legacy-ids, tests/areaMap.test.ts).

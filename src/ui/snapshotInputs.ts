@@ -9,7 +9,7 @@ import type { RecordExtra } from '../storage/snapshots';
 import { earLevels, earSteps } from '../engine/earSnapshot';
 import { channelProfile } from '../engine/drills/channel';
 import { courseOfInstrument, inFingersShare } from '../engine/channelPlan';
-import { courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
 import { drillSettingsOf } from './drillSettings';
 import { strongOf, targetMix } from '../engine/presentation';
 import type { ChannelMix } from '../engine/snapshot';

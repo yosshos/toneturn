@@ -5,6 +5,7 @@
 // src/ui/dailyPlan.ts, which builds the blocks.
 
 import type { CourseId } from './courses';
+import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
@@ -155,70 +156,31 @@ export function belowMinimum(course: CourseId, group: StyleGroup, p: Pick<Pace, 
 /** How an area's segment is hosted in slice 1. */
 export type AxisHost = 'matrix' | 'improv' | 'repertoire' | 'sight' | 'family';
 export interface AxisDef {
-  /** The course section id (courseSections.ts COURSE_SECTIONS), or 'repertoire' (a ledger line, never an area). */
+  /** The area id (areaMap.ts AREA_MAP), Repertoire included (a ledger line, never ranked). */
   id: string;
   /** Base share, % (DA §3.3, blended by style). */
   share: number;
   /** DA §1 floors: 3 content, 2 By ear / Sight-reading, 4 classical Repertoire. */
   floor: number;
   host: AxisHost;
-  /** Time / Touch on piano (Time on guitar is in Rhythm & groove): a dose line, never a segment (DA §3.4). */
+  /** Time / Touch on piano: a dose line, never a segment (DA §3.4). */
   dose?: 'time' | 'touch';
 }
-type Row = Partial<Record<string, number>>;
-/**
- * DA §3.3's tables on the code's sections. Piano's Solo piano share joins Comping (the code has no Solo piano section
- * yet); guitar's Time and Comping are one section (Rhythm & groove), Chord-melody joins Harmony.
- */
-const BASE: Record<string, Record<StyleGroup, Row>> = {
-  keys: {
-    jazz: { technique: 18, tone: 4, time: 6, harmony: 14, comping: 20, improv: 20, byear: 12, reading: 6 },
-    classical: { technique: 22, tone: 12, time: 4, harmony: 8, comping: 8, byear: 8, reading: 13, repertoire: 25 },
-    pop: { technique: 18, tone: 4, time: 10, harmony: 14, comping: 28, improv: 10, byear: 10, reading: 6 },
-  },
-  guitar: {
-    jazz: { technique: 18, rhythm: 23, harmony: 23, improv: 20, byear: 10, reading: 6 },
-    classical: { technique: 28, rhythm: 10, harmony: 20, byear: 10, reading: 17, repertoire: 15 },
-    pop: { technique: 22, rhythm: 34, harmony: 14, improv: 16, byear: 10, reading: 4 },
-  },
-  bass: {
-    jazz: { technique: 15, groove: 20, lines: 30, improv: 15, byear: 12, reading: 8 },
-    classical: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
-    pop: { technique: 18, groove: 35, lines: 20, improv: 10, byear: 12, reading: 5 },
-  },
-  // SPEC-VOICE-2 §4.4 (amends DA §3.3): the seven voice axes and Repertoire (Sight = reading, Improv = improv)
-  voice: {
-    jazz: { pitch: 24, time: 8, range: 14, expression: 8, harmony: 12, reading: 14, improv: 20 },
-    pop: { pitch: 30, time: 12, range: 18, expression: 8, harmony: 12, reading: 12, improv: 8 },
-    classical: { pitch: 28, time: 6, range: 18, expression: 10, harmony: 12, reading: 20, repertoire: 6 },
-  },
-};
-const ORDER: Record<string, string[]> = {
-  keys: ['technique', 'tone', 'time', 'harmony', 'comping', 'improv', 'byear', 'reading', 'repertoire'],
-  guitar: ['technique', 'harmony', 'rhythm', 'improv', 'byear', 'reading', 'repertoire'],
-  bass: ['technique', 'groove', 'lines', 'improv', 'byear', 'reading'],
-  // the voice axes in axes.ts's order (SPEC-VOICE-2 §4.1)
-  voice: ['pitch', 'time', 'range', 'expression', 'harmony', 'reading', 'improv', 'repertoire'],
-};
-/** The instruments' hosts (unchanged): 'matrix' = cells of the course's candidate source (SPEC-VOICE-2 §4.4). */
-export const defaultHostOf = (id: string): AxisHost => (id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : id === 'time' || id === 'tone' ? 'family' : 'matrix');
 /**
  * The course's areas with their blended shares: 70 % the main style's group + 30 % the mean of the "also" groups that
- * differ from it (DA §3.3). Shares are percentages of the content minutes. `hostOf`: the course source's hosts
- * (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
+ * differ from it (DA §3.3). Shares are percentages of the content minutes; rows, order, floors and hosts are the area
+ * map's (`AREA_MAP[course][i].da`, SKILLS-FIX §2.3). Only the courses the daily plan wires (DA_COURSES): the drums and
+ * Ear rows wait for K11. `hostOf`: the course source's hosts (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
  */
-export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf: (id: string) => AxisHost = defaultHostOf): AxisDef[] {
-  const t = BASE[course];
-  if (!t) return [];
+export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost): AxisDef[] {
+  if (!daSupported(course)) return [];
   const others = [...new Set(also.filter((g) => g !== main))];
-  const share = (id: string): number => {
-    const m = t[main][id] ?? 0;
-    if (!others.length) return m;
-    const o = others.reduce((n, g) => n + (t[g][id] ?? 0), 0) / others.length;
-    return 0.7 * m + 0.3 * o;
-  };
-  return ORDER[course]
-    .map((id): AxisDef => ({ id, share: share(id), floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host: hostOf(id), ...(course === 'keys' && (id === 'time' || id === 'tone') ? { dose: id === 'time' ? ('time' as const) : ('touch' as const) } : {}) }))
+  return areasOf(course)
+    .map((a): AxisDef => {
+      const t = a.da.share;
+      const share = others.length ? 0.7 * t[main] + 0.3 * (others.reduce((n, g) => n + t[g], 0) / others.length) : t[main];
+      return { id: a.id, share, floor: a.da.floor, host: hostOf ? hostOf(a.id) : a.da.host, ...(a.da.dose ? { dose: a.da.dose } : {}) };
+    })
     .filter((a) => a.share > 0);
 }
 
@@ -559,7 +521,7 @@ export function sessionOrder(a: Allocation, opts: { side?: readonly string[]; la
   if (a.warm) out.push({ kind: 'warm', axis: a.warm.axis, minutes: a.warm.minutes });
   if (a.review) out.push({ kind: 'review', minutes: a.review });
   if (a.doses.time) out.push({ kind: 'dose-time', axis: 'time', minutes: a.doses.time });
-  if (a.doses.touch) out.push({ kind: 'dose-touch', axis: 'tone', minutes: a.doses.touch });
+  if (a.doses.touch) out.push({ kind: 'dose-touch', axis: 'touch', minutes: a.doses.touch });
   if (a.concept) out.push({ kind: 'concept', minutes: a.concept });
   const lag = (id: string) => opts.lag?.[id] ?? 0;
   const share = (id: string) => opts.share?.[id] ?? 0;
@@ -593,6 +555,21 @@ export const weeklyCountOf = (course: CourseId, group: StyleGroup, p: Pick<Pace,
 
 /** Per course, per day: the areas a session of the new workout practised (≥ 1 minute of active time in its segment). */
 export type CoverLog = Partial<Record<string, Record<string, string[]>>>;
+/**
+ * SKILLS-FIX §2.4: a cover log written before K2 (DA section ids) read in area ids — keys `tone` → `touch`, guitar
+ * `rhythm` → `time` and `comping` (both marked: one count each for that day, at most one extra count a week per legacy
+ * day), bass `groove` → `time`, drums `groove` / `styles` → `grooves`, `reading` → `reading` + `byear`. Marks (`dose-…`,
+ * `warm`, `repertoire`) pass through. The caller writes it back once (the log's version mark), so drums' current
+ * `reading` is never split again.
+ */
+export function coverInAreaIds(log: CoverLog): CoverLog {
+  const out: CoverLog = {};
+  for (const [course, days] of Object.entries(log)) {
+    if (!days) continue;
+    out[course] = Object.fromEntries(Object.entries(days).map(([d, ids]) => [d, [...new Set(ids.flatMap((id) => legacyAreaId(course as CourseId, id)))].sort()]));
+  }
+  return out;
+}
 /** Adds today's practised areas (idempotent); keeps the last 6 weeks. */
 export function noteCover(log: CoverLog, course: CourseId, day: string, axes: readonly string[]): CoverLog {
   const c = { ...(log[course] ?? {}) };

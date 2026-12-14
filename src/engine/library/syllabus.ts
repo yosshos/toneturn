@@ -5,10 +5,12 @@
 //
 // The one ranking rule: wherever the app suggests a library piece to complete a level (the "Toward Level N" shelf,
 // repLadder.ts shelfOf, which the library, Repertoire and Pieces all show; and the what-next panel, piece/whatNext.ts), a
-// syllabus piece comes first among the candidates that tie on level and key. `syllabusFirst` is that rule, and the only
-// place it lives. It never changes a level, a band or a pass rule: it only reorders candidates inside a tie. Pure.
+// syllabus piece comes first among the candidates that are otherwise equivalent for the learner (the same level, key and
+// fills, a similar length). `syllabusFirst` is that rule, and the only place it lives. It never changes a level, a band or a
+// pass rule: it only reorders candidates inside such a tie. Pure.
 
 import { VERIFIED_LABELS } from '../../content/library/pieceLabels';
+import { PIECE_FACTS } from '../../content/library/pieceFacts';
 import type { LevelSource } from './schema';
 
 export type Board = 'abrsm' | 'trinity' | 'rcm';
@@ -39,29 +41,59 @@ export const inSyllabus = (id: string): boolean => syllabusOf(id) !== null;
 /** A library id from a suggestion's id: a library id, a stored id ("lib:<id>") or a ladder exercise id ("rep:lib:<id>"). */
 export const libIdOfAny = (id: string): string => id.replace(/^rep:/, '').replace(/^lib:/, '');
 
+/** Two pieces are of a similar length when their bar counts are within 25 % (the longer at most 1.25 times the shorter): a
+ *  piece twice as long takes several more practice days, so it is not an equal choice. A count that is unknown on one side
+ *  only is no match; unknown on both sides is (nothing to tell them apart by). */
+export const SIMILAR_LENGTH = 1.25;
+export function similarLength(a: string, b: string): boolean {
+  const x = PIECE_FACTS[a]?.b;
+  const y = PIECE_FACTS[b]?.b;
+  if (x === undefined || y === undefined) return x === y;
+  return Math.max(x, y) <= SIMILAR_LENGTH * Math.min(x, y);
+}
+
 /**
- * The one ranking rule (owner 2026-12-14): in a list already ranked by its own site, the candidates that tie (the same
- * `tie` value: level and key, plus whatever the site ranks above them) keep their slots in the list, and inside those
- * slots the syllabus pieces come first, each side in its old order. Candidates that do not tie are never moved.
+ * The one ranking rule (owner 2026-12-14, strict 12-14 evening): a syllabus piece goes ahead of another candidate ONLY when
+ * the two are otherwise equivalent for the learner: the same `tie` value (level and key, plus whatever the site ranks above
+ * them), the SAME set of fills (`fills`, compared sorted, not by count), and a similar length (`similarLength`). Everything
+ * else keeps its slot: candidates that do not tie are never moved, and a syllabus piece never jumps over a candidate that
+ * fills something else or is much shorter or longer (never slow a strong learner: a longer piece takes more practice days,
+ * so fewer pieces get started). Inside a tie each side keeps its old order. Never changes a level, a band or a pass rule.
  */
-export function syllabusFirst<T>(ranked: readonly T[], tie: (x: T) => string, libId: (x: T) => string | null): T[] {
+export function syllabusFirst<T>(ranked: readonly T[], tie: (x: T) => string, libId: (x: T) => string | null, fills: (x: T) => readonly string[]): T[] {
   const groups = new Map<string, number[]>();
   ranked.forEach((x, i) => {
-    const k = tie(x);
+    const k = `${tie(x)}#${[...fills(x)].sort().join(',')}`;
     const g = groups.get(k);
     if (g) g.push(i);
     else groups.set(k, [i]);
   });
   const out = [...ranked];
+  const idOf = (x: T) => {
+    const id = libId(x);
+    return id === null ? null : libIdOfAny(id);
+  };
   for (const slots of groups.values()) {
     if (slots.length < 2) continue;
     const xs = slots.map((i) => ranked[i]);
     const syl = (x: T) => {
-      const id = libId(x);
-      return id !== null && inSyllabus(libIdOfAny(id));
+      const id = idOf(x);
+      return id !== null && inSyllabus(id);
     };
-    const ordered = [...xs.filter(syl), ...xs.filter((x) => !syl(x))];
-    slots.forEach((slot, j) => (out[slot] = ordered[j]));
+    // each syllabus piece moves up past the non-syllabus candidates just ahead of it that it is equivalent to, and stops at
+    // the first one it is not (a syllabus piece ahead of it keeps its place too)
+    for (let k = 1; k < xs.length; k++) {
+      if (!syl(xs[k])) continue;
+      const mine = idOf(xs[k])!;
+      let j = k;
+      while (j > 0 && !syl(xs[j - 1])) {
+        const other = idOf(xs[j - 1]);
+        if (other === null || !similarLength(mine, other)) break;
+        [xs[j - 1], xs[j]] = [xs[j], xs[j - 1]];
+        j--;
+      }
+    }
+    slots.forEach((slot, j) => (out[slot] = xs[j]));
   }
   return out;
 }

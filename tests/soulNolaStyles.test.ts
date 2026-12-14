@@ -18,7 +18,7 @@ import { bandBass, bandHits, bandStyleOf } from '../src/engine/drills/bassBand';
 import { styledBacking } from '../src/engine/styleBand';
 import { STYLE_BANDS, STYLE_CHART, styleOfLevel } from '../src/engine/styles';
 import { CHART_SETS } from '../src/engine/drills/chartDrills';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { familyDesc } from '../src/engine/areaMap';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { strandsFor } from '../src/engine/drills/levelTest';
@@ -88,7 +88,7 @@ describe('the families', () => {
   it('wired: sections (skill map), step glyphs, badges per level, path steps, level test, a teaching screen', () => {
     const courseOf = (f: string) => (f.startsWith('k-') ? 'keys' : f.startsWith('g-') ? 'guitar' : 'bass');
     for (const f of Object.keys(FAMS)) {
-      expect(COURSE_SECTIONS[courseOf(f)]!.filter((s) => s.families.includes(f)).length, f).toBe(1);
+      expect(familyDesc(courseOf(f), f)?.area, f).toBeTruthy();
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
       expect(MINI_LESSONS[UNITS[`tech:${f}`]], f).toBeTruthy();

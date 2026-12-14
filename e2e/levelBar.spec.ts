@@ -112,7 +112,7 @@ for (const lang of ['en', 'he'] as const) {
         await oneTakeThenStop(page);
         const exit = page.locator('[data-lb-ctx="topic-exit"]');
         await expect(exit).toBeVisible({ timeout: 30_000 });
-        await expect(exit.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');
+        await expect(exit.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרתם את' : 'You closed');
         await expect(exit.locator('.lb-adv .lb-keys').first()).toHaveText('G');
         await expect(exit.locator('.lb-c.now')).toHaveCount(1);
         await expect(exit.locator('[data-lb-legend]')).toContainText(lang === 'he' ? 'נסגר בסשן הזה' : 'closed this session');
@@ -156,7 +156,7 @@ for (const lang of ['en', 'he'] as const) {
         // owner Q6 2026-12-14: the advance line on the face; the course bar and "By area" behind Details
         const line = page.locator('[data-lb-ctx="key-exit-line"]');
         await expect(line).toBeVisible({ timeout: 30_000 });
-        await expect(line.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרת את' : 'You closed');
+        await expect(line.locator('.lb-adv')).toContainText(lang === 'he' ? 'סגרתם את' : 'You closed');
         const exit = page.locator('[data-lb-ctx="key-exit"]');
         await expect(exit).toHaveCount(0);
         await page.locator('[data-sf-details-toggle]').click();

@@ -5,6 +5,7 @@
 // arpeggio, cadence …, control & dynamics), each with its levels in this key and their numbers: best clean tempo,
 // accuracy, timing spread. The key-neutral families (rhythm, independence, mechanics) sit under the grid.
 
+import { countNoun } from '../engine/plural';
 import type { StyleFocus } from '../engine/styleFocus';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
@@ -174,7 +175,7 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
           <Icon k="play" size={20} />
           <span>
             <b>{resumable ? (he ? 'להמשיך מאיפה שעצרתם · ' : 'Continue where you stopped · ') : ''}{he ? `חלק מהאימון של היום · כ־${mins} דקות` : `Part of today's workout · about ${mins} min`}</b>
-            <small>{he ? `${plan.length} תרגילים: ${parts.join(' · ')}` : `${plan.length} exercises: ${parts.join(' · ')}`}</small>
+            <small>{he ? `${countNoun(plan.length, 'תרגילים', 'he')}: ${parts.join(' · ')}` : `${countNoun(plan.length, 'exercises', 'en')}: ${parts.join(' · ')}`}</small>
           </span>
         </button>
       )}
@@ -290,13 +291,13 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
       {today && today.n > 0 && (
         <p className="kp-today" data-kp-today={today.n}>
           <span className="today-chip">{he ? 'חלק מהאימון של היום' : "Part of today's workout"}</span>
-          {he ? `${today.n} תרגילים בסולם הזה` : `${today.n} ${today.n === 1 ? 'exercise' : 'exercises'} in this key`}
+          {he ? `${countNoun(today.n, 'תרגילים', 'he')} בסולם הזה` : `${countNoun(today.n, 'exercises', 'en')} in this key`}
         </p>
       )}
       {mk && <KeyMatrixLine row={mk} lang={lang} />}
       {gained > 0 && (
         <p className="field-hint today-gained" dir="auto" data-gained={gained}>
-          {he ? `+${gained} תרגילים חדשים נפתחו` : `+${gained} new exercises opened`}
+          {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
         </p>
       )}
       {ceilings.length > 0 && (

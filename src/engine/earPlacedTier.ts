@@ -3,7 +3,7 @@
 // the area's topic levels at each audited tier, made non-decreasing), the priors start each search one rung below what
 // is known, and the re-test offer reads the internal ratings against the placed tier. Pure.
 
-import { EAR_AXIS_SKILLS } from './axes';
+import { EAR_AXIS_SKILLS } from './areaMap';
 import { EAR_TIER } from '../content/earTier';
 import { stepCatalogue } from './path';
 import { PLACEMENT_EVIDENCE, rungAt, rungDifficulty } from './placement';

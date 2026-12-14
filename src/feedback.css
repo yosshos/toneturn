@@ -179,11 +179,14 @@
 .tl-chip { padding: 2px 9px; border: 2px solid var(--line-strong); border-radius: 999px; font-size: 0.8rem; line-height: 1.4; color: var(--ink-soft); background: var(--card); white-space: nowrap; }
 .tl-chip.cur { border-color: var(--ink-c); background: var(--ink-c); color: var(--paper); font-weight: 700; }
 .tl-chip.passed { border-color: var(--outline); background: var(--teal); color: var(--ink-c); }
-/* rule-card items: the rules on screen, one line that scrolls sideways */
-.rule-chips { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.rule-chips li { flex: none; padding: 2px 9px; border: 2px solid var(--outline); border-radius: 10px; background: var(--card-2); font-size: 0.78rem; color: var(--ink); white-space: nowrap; }
+/* rule-card items: the rules on screen. The chips wrap onto a second row instead of scrolling sideways (a stage with two
+   long rules, Hebrew or English, overflowed a 390 px phone: the second chip was cut); a chip itself stays whole. */
+.rule-chips { list-style: none; margin: 0; padding: 0 0 2px; display: flex; flex-wrap: wrap; gap: 4px; }
+.rule-chips li { flex: none; max-width: 100%; padding: 2px 9px; border: 2px solid var(--outline); border-radius: 10px; background: var(--card-2); font-size: 0.78rem; color: var(--ink); white-space: nowrap; }
 /* B5: the improvisation stage's scale per chord (one line under the rules) and its measures after the take */
-.stage-scales { margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-2, var(--ink)); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+/* (wraps between chords, a chord with its scale stays whole: a third chord scale at 6f ran 90 px past a 390 px phone) */
+.stage-scales { margin: 2px 0 0; font-size: 0.78rem; color: var(--ink-2, var(--ink)); }
+.stage-scales > span { white-space: nowrap; }
 .stage-chips .miss { font-weight: 700; }
 /* the shadow measures: a trial line, neutral (plain ink, never the pink of a miss), one miss a line */
 .take-review .drill-rh.stage-shadow .trial { color: var(--ink); }
@@ -231,6 +234,18 @@
 .pocket .pm-count-wrap { display: inline-flex; align-items: baseline; gap: 6px; }
 .pocket .pm-count-lab { font: 600 13px/1 var(--font); color: var(--pm-soft-ink); }
 html[data-motion='reduced'] .pocket .pm-needle { transition: none; }
+/* Owner 2026-12-14: the count-in always said — one tag for every timed take (CountInTag), and the take's quick toggle
+   1 | 2 beside it before Play (the same device setting as Settings → Sound). Small app chrome, never a mega button. */
+.ci-tag { flex: none; font: 600 12px/1.2 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); white-space: nowrap; }
+.pocket .pm-count-lab .ci-tag { font-size: 13px; line-height: 1; }
+.pocket .pm-idle { display: inline-flex; align-items: center; gap: 8px; }
+.pocket .pm-idle-tempo { font-family: var(--display); font-size: 14px; color: var(--ink); }
+.ci-toggle { display: inline-flex; flex: none; border-radius: 8px; background: var(--pm-track, var(--card-2)); padding: 2px; gap: 2px; }
+.ci-toggle button { min-width: 28px; min-height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; font: 650 13px/1 var(--font); color: var(--pm-soft-ink, var(--ink-soft)); cursor: pointer; }
+.ci-toggle button.on { background: var(--pm-now, var(--accent)); color: #fff; }
+.ci-toggle button.on.auto { background: var(--pm-on, var(--accent)); color: var(--ink); }
+.ng-beats .ci-tag { margin-inline-end: 6px; font-size: 11px; }
+.pulse-notes .ci-tag { font-size: 12px; }
 .mk-live { pointer-events: none; }
 
 /* ---------------------------------------------------------------- the chord chart, דף אקורדים (slice 8) */
@@ -493,3 +508,8 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 
 /* Owner 2026-12-09 (one time engine): a click that isn't full, said in one line before the take (DrillTake). */
 .click-notice { margin: 2px 0; text-align: center; font-size: 0.8125rem; line-height: 1.3; font-weight: 650; color: var(--ink-soft); }
+/* the debrief's fold of secondary lines (TakeReview foldMore): a small "Details" line, the lines under it once opened */
+.take-review .tr-more > summary { cursor: pointer; font-size: 0.85rem; color: var(--ink-soft); min-height: 28px; display: flex; align-items: center; list-style: none; }
+.take-review .tr-more > summary::-webkit-details-marker { display: none; }
+.take-review .tr-more > summary::after { content: '\25BE'; margin-inline-start: 6px; }
+.take-review .tr-more[open] > summary::after { content: '\25B4'; }

@@ -70,9 +70,9 @@ export function whatNextPieces(o: WhatNextIn): NextPick[] {
       return { x, shared, sh, score };
     });
     scored.sort((a, b) => b.score - a.score || a.x.level - b.x.level || (a.x.id < b.x.id ? -1 : 1));
-    // owner 2026-12-14: among candidates that tie on level and key (and on being on the shelf), a syllabus piece first
+    // owner 2026-12-14: among candidates that tie on level and key (and on being on the shelf), with the same fills and a similar length, a syllabus piece first
     // (library/syllabus.ts, the one rule; the shelf's own picks arrive already in that order)
-    const ranked = syllabusFirst(scored, (s) => `${s.sh ? 0 : 1}|${s.x.level}|${PIECE_FACTS[s.x.id]?.t ?? '-'}`, (s) => s.x.id);
+    const ranked = syllabusFirst(scored, (s) => `${s.sh ? 0 : 1}|${s.x.level}|${PIECE_FACTS[s.x.id]?.t ?? '-'}`, (s) => s.x.id, (s) => s.sh?.fills ?? []);
     // one per composer while others are left (a varied shelf), then the rest in order
     const out: typeof scored = [];
     const seen = new Set<string>();

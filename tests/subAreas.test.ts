@@ -70,7 +70,8 @@ describe('STEP_SUB', () => {
 
 describe('no two layers: STEP_SUB against the live area map', () => {
   // The PIANO-SUBAREAS moves that the live area rank (axes.ts axisOfFamily) does not make yet: the promotion chunk switches
-  // the rank to SUB_AREA[STEP_SUB[id]].area and deletes this list. `k-switch` has no area today (coverage only).
+  // the rank to SUB_AREA[STEP_SUB[id]].area and deletes this list. SKILLS-FIX K1 made `k-switch` and the all-3rds
+  // k-sharm levels (1–6) Technique, as STEP_SUB has them, so they left the list.
   const PENDING = fam({
     'k-first': [7, 8, 9, 10, 11],
     harris: [1, 25, 26],
@@ -79,7 +80,7 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     jazz: [3, 4, 5],
     'k-vocab': [1, 10],
     'k-indep': [7, 12],
-    'k-sharm': [1, 2, 3, 4, 5, 6, 27, 28, 29, 30, 45, 46],
+    'k-sharm': [27, 28, 29, 30, 45, 46],
     'k-harm': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
     'k-tune': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     'k-ctx': [3, 7, 11, 12, 13],
@@ -89,7 +90,6 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-pop': [1, 2, 3, 4, 5, 6],
     'k-gospel': [12],
     'k-gig': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
-    'k-switch': [1, 2, 3, 4, 5, 6, 7],
     'k-cadlib': [7, 11, 13, 19],
   });
   it('the area of every other step equals axisOfFamily', () => {

@@ -223,7 +223,10 @@ export type PassOut = ReturnType<typeof itemPass>;
  * the item's own; `by` is the path that passed (the twin's or the pool's when only they did). The rule is itemPass's.
  */
 export function itemPassIn(items: Record<string, ItemState | undefined>, id: string, startBpm: number, targetBpm: number, rules?: PassRules): PassOut {
-  const st = items[id];
+  return passWith(items, id, items[id], startBpm, targetBpm, rules);
+}
+/** itemPassIn with the item's own state given (`st` in place of `items[id]`; the twins still read from `items`). */
+function passWith(items: Record<string, ItemState | undefined>, id: string, st: ItemState | undefined, startBpm: number, targetBpm: number, rules?: PassRules): PassOut {
   const own = itemPass(st, startBpm, targetBpm, rules);
   if (own.target) return own;
   const twins = twinStates(items, id);
@@ -251,9 +254,11 @@ function unionPass(st: ItemState | undefined, own: PassOut, twins: ItemState[], 
   return { ...own, start };
 }
 
-/** itemPass for a state the caller already holds (its id read from it): the union when `items` holds twins. */
+/** itemPass for a state the caller already holds (its id read from it): the union when `items` holds twins. The state
+ *  stands in for `items[st.itemId]` without copying the map (perf: the area rows call it per item, a copy per call was
+ *  quadratic in the items). */
 export const statePassIn = (items: Record<string, ItemState | undefined>, st: ItemState | undefined, startBpm: number, targetBpm: number): PassOut =>
-  st ? itemPassIn(items[st.itemId] === st ? items : { ...items, [st.itemId]: st }, st.itemId, startBpm, targetBpm) : itemPass(undefined, startBpm, targetBpm);
+  st ? passWith(items, st.itemId, st, startBpm, targetBpm) : itemPass(undefined, startBpm, targetBpm);
 
 /**
  * itemStatus with the union (drills/itemStatus.ts): 'closed' when the item or its twins passed (Q12); else the item's own

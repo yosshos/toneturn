@@ -275,12 +275,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -305,7 +305,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -349,12 +349,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -379,7 +379,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -441,12 +441,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -508,7 +508,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -569,12 +569,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -636,7 +636,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -697,12 +697,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -768,7 +768,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -829,12 +829,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -900,7 +900,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -943,12 +943,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -973,7 +973,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -1017,12 +1017,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1047,7 +1047,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -1109,12 +1109,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1176,7 +1176,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -1237,12 +1237,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1304,7 +1304,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -1365,12 +1365,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -1436,7 +1436,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -1497,12 +1497,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -1568,7 +1568,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -1611,12 +1611,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1641,7 +1641,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -1685,12 +1685,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1715,7 +1715,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -1777,12 +1777,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1844,7 +1844,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -1905,12 +1905,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -1972,7 +1972,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2033,12 +2033,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -2104,7 +2104,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2165,12 +2165,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -2236,7 +2236,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2279,12 +2279,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -2309,7 +2309,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -2353,12 +2353,12 @@
     "minutes": 4
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -2383,7 +2383,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "improv"
   ],
   "waiting": [
@@ -2445,12 +2445,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -2512,7 +2512,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2573,12 +2573,12 @@
     "minutes": 6
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2"
      ]
@@ -2640,7 +2640,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2701,12 +2701,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -2772,7 +2772,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",
@@ -2833,12 +2833,12 @@
     "minutes": 14
    },
    {
-    "id": "da-groove",
+    "id": "da-time",
     "target": {
      "kind": "rung",
      "rung": "b-swing-2",
      "group": "major",
-     "axis": "groove",
+     "axis": "time",
      "cells": [
       "major:0:b-swing-2",
       "major:10:b-swing-2",
@@ -2904,7 +2904,7 @@
   "group": "jazz",
   "axes": [
    "lines",
-   "groove",
+   "time",
    "technique",
    "byear",
    "reading",

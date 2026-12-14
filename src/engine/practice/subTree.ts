@@ -12,7 +12,7 @@
 // CALIBRATION remap (B0a) changes the numbers, not this model.
 
 import type { FamilyDef, LevelDef } from '../drills/generate';
-import { axisName } from '../axes';
+import { areaName as axisName } from '../areaMap';
 import { contentTier } from '../contentTier';
 import { familySubs, STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
 import { EXERCISE_NAME, type ExerciseName } from './exerciseNames';
@@ -144,7 +144,7 @@ const PIANO_EXTRA: Partial<Record<PianoSubId, TreeExtra[]>> = { vocabulary: ['li
 export const PIANO_TREE: TreeSource = {
   owns: (family) => familySubs(family).length > 0,
   subs: SUB_AREAS.map((s) => ({ id: s.id, area: s.area, keyKind: s.keyKind, name: s.name })),
-  // axes.ts AXES.keys names, English in every language
+  // areaMap.ts AREA_MAP.keys names, English in every language
   areaName: (a) => axisName('keys', a),
   stepSub: (id) => STEP_SUB[id],
   stepLevel: (id) => contentTier(id),

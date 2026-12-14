@@ -4,9 +4,7 @@
 // "Rudiments". Pure.
 
 import type { CourseId } from '../engine/courses';
-import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
-import { homeAxisOf } from '../engine/daHome';
-import { sectionAxisName } from './labels';
+import { areaName, areaOf, areasOf } from '../engine/areaMap';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import type { CourseWith, HubInst } from '../engine/registry';
 
@@ -26,32 +24,27 @@ export const DRILLS_BLURB: Record<DrillCourse | 'voice', L> = {
 const COURSE_OF: Record<DrillInst, DrillCourse> = { piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' };
 export const drillCourseOf = (inst: DrillInst | undefined): DrillCourse => COURSE_OF[inst ?? 'piano'] ?? BOUNDARY_DEFAULTS.drillCourseDefault;
 
-/** SPEC-SKILL-MAP §3: tunes, gigs, pop songs, classical pieces and the key licks are Repertoire, beside rank. */
-const REPERTOIRE = new Set(['k-tune', 'k-gig', 'k-pop', 'k-classic', 'k-keylick', 'g-tune', 'g-gig', 'b-tune', 'b-gig']);
-
 /**
- * The skill-map area a family's chip sits under: Repertoire first (SM §3), then the family's primary axis
- * (daHome.ts, SM §3.1–§3.3), then its course section (drums, and anything the axis map leaves out), else 'other'.
+ * The skill-map area a family's chip sits under: the family's area in the area map (SKILLS-FIX §2.2; tunes, gigs, pop
+ * songs, classical pieces and the key licks are Repertoire, SM §3; the shared lick book is Improvisation), else 'other'.
  */
 export function drillAreaOf(inst: DrillInst | undefined, family: string): string {
-  if (REPERTOIRE.has(family)) return 'repertoire';
-  const course = drillCourseOf(inst);
-  return homeAxisOf(course as CourseId, family, '') ?? sectionOfFamily(course as CourseId, family)?.id ?? 'other';
+  return areaOf(drillCourseOf(inst) as CourseId, family) ?? 'other';
 }
 
-/** The areas in the skill map's order, then Repertoire, then anything else. */
+/** The areas in the skill map's order (Repertoire last, where the course has it), then anything else. */
 export function drillAreaOrder(inst: DrillInst | undefined): string[] {
-  return [...(COURSE_SECTIONS[drillCourseOf(inst)] ?? []).map((s) => s.id), 'repertoire', 'other'];
+  const ids = areasOf(drillCourseOf(inst)).map((a) => a.id);
+  return [...ids, ...(ids.includes('repertoire') ? [] : ['repertoire']), 'other'];
 }
 
 /** An area chip's name: the skill map's own (drums call the technique area "Rudiments", SM §2.4). */
 export function drillAreaName(inst: DrillInst | undefined, area: string): L {
   const course = drillCourseOf(inst);
-  if (area === 'repertoire') return { en: 'Repertoire', he: 'רפרטואר' };
+  // SKILLS-FIX K2 / SM D10: every area name stays English in every locale, Repertoire too (drums have no such area)
+  if (area === 'repertoire') return { en: 'Repertoire', he: 'Repertoire' };
   if (area === 'other') return { en: 'More', he: 'עוד' };
-  // PM §8.6 / G2-i (owner 2026-11-29): a section reads as its v7 area's English name in every locale (no Hebrew area names)
-  const ax = sectionAxisName(course, area);
-  if (ax) return { en: ax, he: ax };
-  const sec = COURSE_SECTIONS[course]?.find((s) => s.id === area)?.name.en ?? area;
-  return { en: sec, he: sec };
+  // PM §8.6 / G2-i (owner 2026-11-29): an area reads as its English name in every locale (no Hebrew area names)
+  const ax = areaName(course, area);
+  return { en: ax, he: ax };
 }

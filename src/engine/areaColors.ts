@@ -12,7 +12,8 @@ export const AREA_SLOTS = {
   dark: ['#5FB4F0', '#F0915A', '#B794F6', '#A5B0C4', '#F27BB0', '#3CC4B4', '#A78BFA', '#F47394'],
 } as const;
 
-/** Section id (courseSections.ts) → palette slot. Equivalent sections across courses share a slot. */
+/** Area id (areaMap.ts) → palette slot. Equivalent areas across courses share a slot. Piano has nine ranked areas for
+ *  eight slots: Solo piano shares Comping's hue (the nearest kin; every chart names its marks). */
 const SLOT: Record<string, number> = {
   technique: 0,
   harmony: 1,
@@ -20,13 +21,14 @@ const SLOT: Record<string, number> = {
   improv: 2,
   time: 3,
   rhythm: 3,
-  groove: 3,
+  grooves: 3,
   byear: 4,
   comping: 5,
+  solo: 5,
   coord: 5,
-  styles: 5,
   form: 6,
-  tone: 6,
+  touch: 6,
+  chordmelody: 6,
   reading: 7,
   // the Ear course's areas (snapshot.EAR_AREAS: ear:pitch, ear:harmony, ear:rhythm, ear:memory, ear:reading,
   // ear:expression, ear:improv) — distinct slots within the course, harmony / rhythm / reading / improv as everywhere

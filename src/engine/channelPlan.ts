@@ -35,7 +35,7 @@ export const courseOfInstrument = (inst: Instrument | undefined): (typeof RATED_
 
 /**
  * The player's channel profile with the course's self-ratings as the prior. `families`: the course's own families
- * (courseSections.courseFamilies) — another instrument's takes never count (AUDIT-SKILL-MAP F7).
+ * (areaMap.courseFamilies) — another instrument's takes never count (AUDIT-SKILL-MAP F7).
  */
 export function profileOf(items: Record<string, ItemState>, self?: ChannelSelf, families?: ReadonlySet<string>): { ear: number | null; reading: number | null } {
   return channelProfile(items, self ?? {}, families);
@@ -101,11 +101,18 @@ export function drawOf(s: string): number {
   return (h >>> 0) / 4294967296;
 }
 
+/**
+ * The fade gate (owner 2026-12-14, a display gate only — pass rules are frozen): an item is faded only at or below the
+ * tempo it was closed at (its target). A take aiming above it — the coach's tempo climb, a By key Speed stage — reads
+ * the full notation: a new tempo is new material for the hands, and the rhythm-only view once showed stand-in pitches.
+ */
+export const aboveClosedTempo = (takeBpm: number | undefined, targetBpm: number): boolean => takeBpm !== undefined && takeBpm > targetBpm + 0.5;
+
 export interface RunPresentation {
   fade: Fade;
   byEar: boolean;
   /** Why: the item's stage, or the mix's channel for a known item. */
-  why: 'off' | 'new' | 'learning' | 'known' | 'pattern' | 'memory' | 'mix-ear' | 'mix-memory';
+  why: 'off' | 'new' | 'learning' | 'known' | 'pattern' | 'memory' | 'mix-ear' | 'mix-memory' | 'tempo';
   status: ItemStatus;
 }
 
@@ -114,10 +121,11 @@ export interface RunPresentation {
  * or the pattern closed in ≥ 3 keys) — the weekly mix's channel (nextChannel): ear plays it first with the notation
  * hidden, memory shows nothing, page keeps the mastery default.
  */
-export function runPresentation(o: { drill: Drill; items: Record<string, ItemState>; targetBpm: number; strong: Strong; mix?: Mix | null; day: string; missedLast?: boolean; /** SPEC-PATH-TODAY-PRACTICE §4.4 / §5.2: a step or an assignment that requires a channel — it wins over the mix. */ force?: 'ear' | 'memory' }): RunPresentation {
+export function runPresentation(o: { drill: Drill; items: Record<string, ItemState>; targetBpm: number; /** Owner 2026-12-14 (the fade gate): the take's own tempo in the item's note value — above `targetBpm` (the tempo the item closes at) the notation shows in full. */ takeBpm?: number; strong: Strong; mix?: Mix | null; day: string; missedLast?: boolean; /** SPEC-PATH-TODAY-PRACTICE §4.4 / §5.2: a step or an assignment that requires a channel — it wins over the mix. */ force?: 'ear' | 'memory' }): RunPresentation {
   const st = o.items[o.drill.itemId];
   const status = itemStatus(st, o.drill.startBpm, o.targetBpm);
   if (!fadeable(o.drill)) return { fade: 'full', byEar: false, why: 'off', status };
+  if (aboveClosedTempo(o.takeBpm, o.targetBpm)) return { fade: 'full', byEar: false, why: 'tempo', status };
   if (o.force === 'ear') return { fade: 'full', byEar: true, why: 'mix-ear', status };
   if (o.force === 'memory') return { fade: 'none', byEar: false, why: 'mix-memory', status };
   const pk = patternKeys(o.drill, o.items, o.targetBpm);
@@ -147,18 +155,27 @@ export function takeChannel(o: { drill: Drill; st: ItemState | undefined; fade: 
 /** One step more notation (after a miss), never past full. */
 export const fadeBack = (f: Fade): Fade => FADES[Math.max(0, FADES.indexOf(f) - 1)];
 
-/** The rhythm-only view of an item: every note on one line per hand (treble B4, bass D3), no key signature. */
+/**
+ * The rhythm-only view of an item (owner 2026-12-14): its onsets on ONE percussion line — no clef, no key signature, no
+ * fingering, no pitch (DrillStaff `rhythmOnly` draws it; the heads' pitch is only a place on the line, never shown). One
+ * line for both hands when they play the same rhythm, else a line per hand. A chord is one head; a note held over the
+ * next onset of its hand is cut there (a rhythm, not voices); performance marks and ornaments are left out.
+ */
 export function rhythmDrill(d: Drill): Drill {
-  const seen = new Set<string>();
-  const notes = d.notes
-    .map((n) => ({ ...n, pitch: n.hand === 'L' ? 50 : 71 }))
-    .filter((n) => {
-      const k = `${n.hand}|${n.beat}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    });
-  return { ...d, notes, keySig: 'C' };
+  const onsetsOf = (h: 'R' | 'L') => {
+    const m = new Map<number, number>();
+    for (const n of d.notes) if ((n.hand === 'L' ? 'L' : 'R') === h) {
+      const k = Math.round(n.beat * 1000) / 1000;
+      m.set(k, Math.max(m.get(k) ?? 0, n.dur));
+    }
+    return [...m.entries()].sort((a, b) => a[0] - b[0]);
+  };
+  const R = onsetsOf('R'), L = onsetsOf('L');
+  const same = R.length === L.length && R.every(([b], i) => Math.abs(b - L[i][0]) < 1e-6);
+  const line = (os: [number, number][], hand: 'R' | 'L') =>
+    os.map(([beat, dur], i) => ({ pitch: hand === 'L' ? 50 : 71, beat, dur: Math.max(0.125, Math.min(dur, i + 1 < os.length ? os[i + 1][0] - beat : dur)), hand }));
+  const notes = R.length && L.length && !same ? [...line(R, 'R'), ...line(L, 'L')] : line(R.length ? R : L, 'R');
+  return { ...d, notes: notes.sort((a, b) => a.beat - b.beat), keySig: 'C', ornaments: undefined, pedalMarks: undefined, chart: undefined, lane: undefined };
 }
 
 // ───────────────────────────── the weekly mix ─────────────────────────────

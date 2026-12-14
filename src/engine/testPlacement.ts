@@ -7,7 +7,7 @@
 // Content tiers: `levelTierOf(level, spec)` is the one content-tier table's (contentTier.ts, SM §4.1) — the same tier the
 // area rank gives the level and its passes (progressView.exerciseTier, 2026-12-09); a vocal level's tier is voiceTier's. `areaFirstTier` and the non-empty tiers are computed from the catalogue, never listed.
 
-import { axesOf, axisOfFamily } from './axes';
+import { areasOf, rankAreaOf } from './areaMap';
 import type { CourseId } from './courses';
 import type { FamilyId } from './drills/types';
 import { families, familyById } from './drills/plan';
@@ -51,7 +51,7 @@ export const vocalTierOf = (ref: number): number => voiceTierOf(`vocal:${ref}`);
 /** SM §3.6: the area of a level (LEVEL_HOME first, then its family). */
 export const areaOfLevel = (course: CourseId, levelId: string): string | undefined => {
   const f = familyOfLevel(levelId);
-  return f ? axisOfFamily(course, f, levelId) : undefined;
+  return f ? rankAreaOf(course, f, levelId) : undefined;
 };
 export const isVoiceStrand = (x: Strand | VoiceStrand): x is VoiceStrand => 'family' in x && !('id' in x);
 export const areaOfRung = (course: CourseId, x: Strand | VoiceStrand, i: number): string | undefined => (isVoiceStrand(x) ? voiceAxisOf(x.rungs[i].level) : areaOfLevel(course, x.rungs[i].level));
@@ -60,7 +60,7 @@ export const rungTier = (x: Strand | VoiceStrand, i: number): number | null => (
 export const familiesOfStrand = (x: Strand | VoiceStrand): string[] => (isVoiceStrand(x) ? [x.family] : [...new Set(x.rungs.map((r) => familyOfLevel(r.level)).filter((f): f is FamilyId => !!f))]);
 
 /** SM §2: an area that can carry a placement (a known axis, not Repertoire). */
-export const isRankedAxis = (course: CourseId, area: string | undefined): area is string => !!area && axesOf(course).some((a) => a.id === area && !a.repertoire);
+export const isRankedAxis = (course: CourseId, area: string | undefined): area is string => !!area && areasOf(course).some((a) => a.id === area && !a.repertoire);
 
 /** Every (area, tier) the course's catalogue holds: `areaFirstTier` and `snapDown` read it. */
 const COURSE_TIERS = new Map<string, Map<string, Set<number>>>();
@@ -300,7 +300,7 @@ export interface AreaLine {
 export function testPlacement(course: CourseId, runs: readonly Run[], setup: Setup, prev: Partial<Record<string, PlacedRec>>, at: string): { records: Record<string, PlacedRec>; lines: AreaLine[] } {
   const records: Record<string, PlacedRec> = {};
   const lines: AreaLine[] = [];
-  for (const ax of axesOf(course)) {
+  for (const ax of areasOf(course)) {
     if (ax.repertoire) continue;
     const r = areaResult(course, ax.id, runs, setup);
     if (r === null) continue;
@@ -346,7 +346,7 @@ export function lowerRows(course: CourseId, cur: Partial<Record<string, number>>
     if (typeof v !== 'number' || v >= (cur[f] ?? 1)) continue;
     for (const a of areas) by.set(a, [...(by.get(a) ?? []), f]);
   }
-  const order = axesOf(course).map((a) => a.id);
+  const order = areasOf(course).map((a) => a.id);
   return [...by.entries()].map(([area, families]) => ({ area, families })).sort((a, b) => b.families.length - a.families.length || order.indexOf(a.area) - order.indexOf(b.area));
 }
 
@@ -399,7 +399,7 @@ export function migratePlacedTier(course: CourseId, starts: Partial<Record<strin
     const start = starts[f];
     const has = course === 'voice' && voicePlaced ? (voicePlaced[f]?.length ?? 0) > 0 : typeof start === 'number' && start > 1;
     if (!has || !own.has(f) || MIC_BLIND_FAMILIES.includes(f as FamilyId)) continue;
-    for (const ax of axesOf(course)) {
+    for (const ax of areasOf(course)) {
       if (ax.repertoire || MIDI_ONLY_AXES.includes(ax.id)) continue;
       const t = startTierOf(course, f, start, ax.id, voicePlaced?.[f]);
       if (t === null) continue;

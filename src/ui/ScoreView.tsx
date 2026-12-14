@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElemen
 import type { Piece } from '../engine/piece/score';
 import { layoutPiece, VF_DUR, type LayoutBar, type LayoutEv } from '../engine/piece/layout';
 import { spellIn } from '../engine/aids';
+import { keyByBar, keyChangeAt } from '../engine/piece/keySig';
 import type { PitchClass } from '../engine/pitch';
 import type { NoteMark } from '../engine/noteMarks';
 import { headRefs, heldOrigin, paintMark } from '../engine/piece/scoreMarks';
@@ -51,8 +52,9 @@ import { drawPerf, PerfLegend, vfItemGeo } from './vfMarks';
 import type { Dyn, ExpNote } from '../engine/drills/types';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
+const keySpecOf = (fifths: number): string => FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
 const keyPcOf = (fifths: number): PitchClass => {
-  const k = FIFTHS_KEY[Math.max(0, Math.min(14, fifths + 7))];
+  const k = keySpecOf(fifths);
   return { letter: k[0] as PitchClass['letter'], acc: (k[1] === 'b' ? -1 : k[1] === '#' ? 1 : 0) as PitchClass['acc'] };
 };
 // v2 marks (COURSE-FEEDBACK-UI §4.1): deep teal right, tangerine early, purple late, pink wrong / missed.
@@ -519,10 +521,12 @@ const FLATS = 'BEADGCF';
  * head beside it, with its sign and ledger lines. A written note played together with a wrong one stays filled.
  */
 function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played?: Map<number, number[]>; marks?: Map<number, NoteMark>; piece: Piece }) {
-  const keyPc = keyPcOf(piece.fifths);
-  const keyAcc = (letter: string) => (piece.fifths > 0 && SHARPS.slice(0, piece.fifths).includes(letter) ? 1 : piece.fifths < 0 && FLATS.slice(0, -piece.fifths).includes(letter) ? -1 : 0);
-  const place = (h: NonNullable<ScoreGeometry['heads']> extends Map<number, infer H> ? H : never, m: number) => {
-    const sp = spellIn(m, keyPc, piece.sharps);
+  // each note's own bar's key (a mid-piece key change moves the spelling and which signs the key already gives)
+  const keys = keyByBar(piece);
+  const keyOf = (i: number) => keys[piece.notes[i]?.bar ?? 0] ?? piece.fifths;
+  const keyAcc = (f: number, letter: string) => (f > 0 && SHARPS.slice(0, f).includes(letter) ? 1 : f < 0 && FLATS.slice(0, -f).includes(letter) ? -1 : 0);
+  const place = (h: NonNullable<ScoreGeometry['heads']> extends Map<number, infer H> ? H : never, m: number, i: number) => {
+    const sp = spellIn(m, keyPcOf(keyOf(i)), piece.sharps);
     const step = sp.octave * 7 + STEP[sp.letter];
     const topStep = h.bass ? 3 * 7 + 5 : 5 * 7 + 3; // A3 / F5 on the top line
     return { sp, step, topStep, y: h.top + ((topStep - step) * h.sp) / 2 };
@@ -535,7 +539,7 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     const h = geo.heads?.get(i);
     const n = piece.notes[i];
     if (!h || !n) continue;
-    const { y } = place(h, n.midi - (n.ott ?? 0));
+    const { y } = place(h, n.midi - (n.ott ?? 0), i);
     out.push(<ellipse key={`r${i}`} cx={h.x} cy={y} rx={h.sp * 0.74} ry={h.sp * 0.54} transform={`rotate(-20 ${h.x} ${y})`} fill="#fff" stroke="#d6337a" strokeWidth={1.5} strokeDasharray={`${(h.sp * 0.3).toFixed(2)} ${(h.sp * 0.22).toFixed(2)}`} data-missed-head={i} />);
   }
   // the keys played instead / beside: filled, beside the written note
@@ -545,13 +549,13 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
     // under an octave-shift line the played key is drawn on the same written scale as the note
     const ott = piece.notes[i]?.ott ?? 0;
     ms.forEach((m, j) => {
-      const { sp, step, topStep, y } = place(h, m - ott);
+      const { sp, step, topStep, y } = place(h, m - ott, i);
       const x = h.x + h.sp * (2 + j * 2.4);
       const rx = h.sp * 0.66;
       const ledgers: number[] = [];
       for (let k = topStep + 2; k <= step; k += 2) ledgers.push(h.top - ((k - topStep) * h.sp) / 2);
       for (let k = topStep - 10; k >= step; k -= 2) ledgers.push(h.top + ((topStep - k) * h.sp) / 2);
-      const acc = sp.acc !== keyAcc(sp.letter) ? (sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : '♮') : '';
+      const acc = sp.acc !== keyAcc(keyOf(i), sp.letter) ? (sp.acc === 1 ? '♯' : sp.acc === -1 ? '♭' : '♮') : '';
       out.push(
         <g key={`p${i}-${m}`} data-played-head={m}>
           {ledgers.map((ly, k) => (
@@ -698,8 +702,11 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
 }
 
 function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null): ScoreGeometry {
-  const keyPc = keyPcOf(piece.fifths);
-  const keySpec = FIFTHS_KEY[Math.max(0, Math.min(14, piece.fifths + 7))];
+  // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
+  // inside a bar follow that bar's own key)
+  const keys = keyByBar(piece);
+  const dispKeys = bars.map((b) => keys[b.index] ?? piece.fifths);
+  const keyW = (spec: string, cancel?: string) => new VF.Stave(0, 0, 300).addKeySignature(spec, cancel).getNoteStartX() - 5;
   const hasL = bars.some((b) => b.hands.L.some((e) => e.midis.length));
   // the drawing's width follows the bars a system (≈ 300 units a bar up to 900): one bar on a phone scales to ~0.9
   const W = units ? Math.max(1, perLine) * units : Math.min(900, Math.max(1, perLine) * 300);
@@ -714,10 +721,6 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const geo: ScoreGeometry = { bars: [], width: W, height: H };
   // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
-  const vfKey = (m: number) => {
-    const s = spellIn(m, keyPc, piece.sharps);
-    return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
-  };
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
   const ties: { a: InstanceType<VF['StaveNote']>; b: InstanceType<VF['StaveNote']> | null; ix?: [number[], number[]] }[] = [];
   const tagged: [InstanceType<VF['StaveNote']>, readonly number[], InstanceType<VF['Stave']>, boolean, { midis: readonly number[]; hand: 'R' | 'L'; at: number }][] = [];
@@ -792,11 +795,27 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     const row = bars.slice(li * perLine, li * perLine + perLine);
     const y = 10 + ottTop + li * sysH;
     const firstExtra = 70; // clef + key + time on the first bar of a system
-    const avail = W - 20 - firstExtra;
     const totalBeats = row.reduce((a, b) => a + b.beats, 0);
+    // the room each bar's key signature takes beyond the plain bar: a key change (the new signature, with the naturals
+    // that cancel the old one), or at a system's start the naturals of a change on its first bar
+    const keyOfBar = (k: number) => {
+      const ch = keyChangeAt(dispKeys, li * perLine + k);
+      return { ch, spec: keySpecOf(dispKeys[li * perLine + k] ?? piece.fifths), cancel: ch ? keySpecOf(ch.from) : undefined };
+    };
+    const keyX = row.map((_, k) => {
+      const { ch, spec, cancel } = keyOfBar(k);
+      return !ch ? 0 : k === 0 ? keyW(spec, cancel) - keyW(spec) : keyW(spec, cancel);
+    });
+    const avail = W - 20 - firstExtra - keyX.reduce((a, v) => a + v, 0);
     let x = 10;
     row.forEach((b, k) => {
-      const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0);
+      const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0) + keyX[k];
+      const { ch: keyChange, spec: keySpec, cancel: keyCancel } = keyOfBar(k);
+      const keyPc = keyPcOf(dispKeys[li * perLine + k] ?? piece.fifths);
+      const vfKey = (m: number) => {
+        const s = spellIn(m, keyPc, piece.sharps);
+        return `${s.letter.toLowerCase()}${s.acc === -1 ? 'b' : s.acc === 1 ? '#' : ''}/${s.octave}`;
+      };
       const top = new VF.Stave(x, y, w);
       const bot = hasL ? new VF.Stave(x, y + 100, w) : null;
       // the clef each staff starts the bar in (a clef change on an earlier bar holds; one at the bar's first beat counts)
@@ -808,13 +827,18 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (k === 0) {
         clefNow.R = sysClef.R;
         clefNow.L = sysClef.L;
-        top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec);
-        bot?.addClef(sysClef.L).addKeySignature(keySpec);
+        top.addClef(sysClef.R, 'default', octaveClef && sysClef.R === 'treble' ? '8vb' : undefined).addKeySignature(keySpec, keyCancel);
+        bot?.addClef(sysClef.L).addKeySignature(keySpec, keyCancel);
         const prev = bars[li * perLine - 1];
         if (!prev || prev.sig.join() !== b.sig.join() || li === 0) {
           top.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
           bot?.addTimeSignature(`${b.sig[0]}/${b.sig[1]}`);
         }
+      }
+      // a key change inside a system: the new signature at the bar's start, naturals cancelling the old one
+      if (k > 0 && keyChange) {
+        top.addKeySignature(keySpec, keyCancel);
+        bot?.addKeySignature(keySpec, keyCancel);
       }
       // owner 2026-12-05 / 2026-12-07 (every level): the written repeat signs on the played-out score: the start and end
       // signs on the first time through, the volta numbers on every ending bar
@@ -934,7 +958,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const fmt = new VF.Formatter();
       fmt.joinVoices(tv.map((x) => x.v));
       if (bvs.length) fmt.joinVoices(bvs.map((x) => x.v));
-      fmt.format(voices, Math.max(40, w - (k === 0 ? firstExtra + 20 : 24)));
+      fmt.format(voices, Math.max(40, w - keyX[k] - (k === 0 ? firstExtra + 20 : 24)));
       for (const x of tv) x.v.draw(ctx, top);
       if (bot) for (const x of bvs) x.v.draw(ctx, bot);
       beams.forEach((bm) => bm.setContext(ctx).draw());

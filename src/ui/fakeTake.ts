@@ -22,6 +22,12 @@ export const devBpm = (): number | null => {
   const v = (window as unknown as { __bpm?: number }).__bpm;
   return typeof v === 'number' && v >= 30 ? v : null;
 };
+/** DEV ONLY (screenshots): `window.__fade` ('rhythm' | 'name' | 'none') presents every fadeable item of a run that way. */
+export const devFade = (): 'rhythm' | 'name' | 'none' | null => {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const v = (window as unknown as { __fade?: string }).__fade;
+  return v === 'rhythm' || v === 'name' || v === 'none' ? v : null;
+};
 /**
  * With `window.__fakeLive` set too, the synthesized take is played out in time (count-in, beats, the onsets arriving
  * at their moments, no audio), so the live marks and the pocket meter can be seen and tested. The value is the speed

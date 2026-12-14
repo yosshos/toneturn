@@ -92,7 +92,7 @@ export function MarksGallery() {
       {part === 'piece' && piece && (
         <div className="pc-practice" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{piece.title}</h2>
-          <ScoreView piece={piece} from={0} to={Number(q.get('to') ?? 7)} cursorBeat={null} activeBar={0} lang={lang} />
+          <ScoreView piece={piece} from={Number(q.get('from') ?? 0)} to={Number(q.get('to') ?? 7)} cursorBeat={null} activeBar={Number(q.get('from') ?? 0)} lang={lang} />
         </div>
       )}
     </main>

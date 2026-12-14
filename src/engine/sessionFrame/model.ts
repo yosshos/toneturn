@@ -7,6 +7,7 @@
 
 import { reachedAt, tempoShare } from '../drills/itemStatus';
 import { isCold } from '../measureSession';
+import { oneCount } from '../plural';
 import type { SparkPoint } from '../sessionSummary';
 
 export type Lang = 'en' | 'he';
@@ -164,7 +165,7 @@ export function frameHeadline(t: FrameToday, lang: Lang, o: { noun?: 'bars' | 'i
     segs.push(he ? `${lb}♩${t.tempo.from} ← ♩${t.tempo.to}` : `${lb}♩${t.tempo.from} → ♩${t.tempo.to}`);
   }
   if (t.chal) segs.push(he ? 'האתגר עבר' : 'challenge passed');
-  else if (t.reached > 0) segs.push(he ? (noun === 'items' ? `+${t.reached} תרגילים ביעד` : `+${t.reached} ביעד`) : `+${t.reached} at target`);
+  else if (t.reached > 0) segs.push(he ? (noun === 'items' ? oneCount(`+${t.reached} תרגילים ביעד`, 'he') : `+${t.reached} ביעד`) : `+${t.reached} at target`);
   if (segs.length) return segs.slice(0, 3);
   const out: string[] = [];
   if (t.fallback) out.push(...t.fallback[lang].split(' · '));

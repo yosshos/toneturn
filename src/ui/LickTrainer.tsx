@@ -3,7 +3,7 @@
 // and the "Use it" challenge over a band. Per course it plays on the course's instrument (the voice sings it).
 
 import { lickInstrumentOf } from './lickInstrument';
-import { courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
 import { focusOf, picksOf } from '../engine/styleFocus';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';

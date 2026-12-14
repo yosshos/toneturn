@@ -26,6 +26,7 @@ import { keyLearnerOf, type AreaRow } from '../engine/progressView';
 import { isOptional, GRID_ORDER, keyEntryStatus, keyGridTiles, levelLineCounts, MARK_OF, nextLevelCredit, roundChips, roundFilled, subChipName, subShortName, type ChipState, type EntryStatus, type GridTile, type KeyMarkKind } from '../engine/practice/keyGridView';
 import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practice/keyRound';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
+import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
 import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../engine/subAreas';
 import { useCourseView } from './courseProgress';
@@ -34,7 +35,11 @@ import { LevelName } from './LevelName';
 import { Icon } from './icons';
 
 type Lang = 'he' | 'en';
-const T = (lang: Lang, en: ReactNode, he: ReactNode): ReactNode => (lang === 'he' ? he : en);
+// a counted noun with a count of one reads in the singular ("תת־תחום אחד"): oneCount, engine/plural.ts
+const T = (lang: Lang, en: ReactNode, he: ReactNode): ReactNode => {
+  const x = lang === 'he' ? he : en;
+  return typeof x === 'string' ? oneCount(x, lang) : x;
+};
 
 /** The level an area works towards (the key lines' level, else the bar's next level, else its level + 1). */
 export const areaTarget = (row: Pick<AreaRow, 'keys' | 'levelBar' | 'level'> | undefined): number => Math.min(8, row?.keys?.level ?? row?.levelBar?.next ?? (row?.level ?? -1) + 1);
@@ -337,7 +342,7 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
     ? done >= chips.total
       ? T(lang, 'Round complete: every sub-area had its visit in this key', 'הסבב הושלם: כל תת־תחום קיבל ביקור בסולם הזה')
       : now.size
-        ? T(lang, `${now.size} filled this session · ${done} of ${chips.total} sub-areas done`, `${now.size} נוספו בסשן הזה · ${done} מתוך ${chips.total} תתי־תחומים`)
+        ? T(lang, `${now.size} filled this session · ${done} of ${chips.total} sub-areas done`, `${now.size === 1 ? 'תת־תחום אחד נוסף' : `${now.size} נוספו`} בסשן הזה · ${done} מתוך ${chips.total} תתי־תחומים`)
         : T(lang, `${done} of ${chips.total} sub-areas done`, `${done} מתוך ${chips.total} תתי־תחומים`)
     : done
       ? T(lang, `Session ${chips.session} of about ${about} · ${done} of ${chips.total} sub-areas done, ${chips.today} today`, `סשן ${chips.session} מתוך כ־${about} · ${done} מתוך ${chips.total} תתי־תחומים, ${chips.today} היום`)

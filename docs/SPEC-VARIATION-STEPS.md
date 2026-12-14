@@ -1,6 +1,6 @@
 # SPEC-VARIATION-STEPS v1 (2026-12-14): the step down after misses, and the next improvisation axes
 
-Doc status: canonical — v1 draft for owner review: the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module) and the next pack of improvisation axes, incl. the time-feel axis measured against a per-session on-the-beat baseline; both decisions approved by the owner 2026-12-14, 4 questions open (§18) (2026-12-14)
+Doc status: draft — v1 for owner review: the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module) and the next pack of improvisation axes, incl. the time-feel axis measured against a per-session on-the-beat baseline; both decisions approved by the owner 2026-12-14, 4 questions open (§18) (2026-12-14)
 
 Docs only. This spec changes no app code. It records two owner decisions of 2026-12-14 (memory `step-down-after-misses`), the owner's addition of the same day on the time-feel baseline, and how both fit the code as it is on `redesign-v2` at 980f33dae.
 
@@ -78,8 +78,15 @@ Two findings the build must handle:
 - **Axis of a combination:** each lens, feel, register, rhythm, colour, split or constraint the id carries (`axisOf`, variation.ts:98, and the `plus` list).
 - **Clean, for the run:** today's gate, unchanged: verdict clean and the module's quality gate (`stepQuality ≥ 0.6` on a speed-stage take, coach.ts:575 / :710, keyCoach.ts:1960). The family coach's own slower take is **neutral** (exerciseGroup.ts:258–261 zeroes nothing new).
 - **Miss, for the run (T2):** `stepVerdict(m, g) === 'miss'` (tempoRule.ts:258). An `almost` **clears both runs**, as today (`tidy` → 0; `nextMissRun` clears, tempoRule.ts:269). A take that `noTempoPenalty` excuses (tempoRule.ts:71), or that the severity grade does not count (`g.counts` false), is **neutral**: it neither adds nor clears.
-- **Not clean at the floor (T1):** any take that is not clean, `almost` included, as today's floor counts read it (bps.ts `v.misses`, keyCoach.ts `ks.floor`).
-- **Constraint not kept:** on an improvisation constraint take, a constraint not kept counts as a miss on the unit (Q2, default yes). It changes the next take only, never a verdict, so the shadow rule holds. A constraint the card could not score (`total < min`) is neutral.
+- **Not clean in a row (`notClean`):** a separate count, kept beside the run. Any take that is not clean, `almost` included, adds 1; only a clean take clears it; a neutral take leaves it. This is what today's floor and piece counts read (bps.ts `v.misses`, keyCoach.ts `ks.floor`).
+  - So an `almost` clears the miss run (T2) but still counts toward T1 and the piece's narrow and stall.
+  - **T1** reads `notClean` counted over takes at the floor only (`floor`: reset when a take is above the floor).
+- **Constraint not kept (the practice verdict):** the run reads one practice verdict per take, not two. On an improvisation constraint take whose stage verdict is clean, the practice verdict depends on the scored constraints:
+  - all of them kept → the practice verdict is clean;
+  - any one not kept → it is `miss` (Q2, default yes). The clean run is cleared too, so no challenge follows a broken rule.
+  - The stage verdict itself, its history and its marks stay clean: the shadow rule holds, and only the next take changes.
+  - A stage verdict that is not clean is read as usual, whatever the constraints did.
+  - A constraint the card could not score (`total < min`) is ignored.
 - **Easier take:** the take the step-down asks. Kind `remedy` (TAKE_KIND, tendency.ts:35).
 
 ### 2.2 Trigger (after the frozen drop)
@@ -193,9 +200,10 @@ Takes on other units in between neither add nor clear a unit's run, as `tidy` pe
 
 ```ts
 /** Per unit: clean (> 0) or missed (< 0) takes in a row, and not-clean takes in a row at the floor. */
-export type PracticeRun = Record<string, { n: number; floor: number }>;
-/** 'clean' = verdict clean AND the module's quality gate; 'almost' clears both; 'neutral' (excused, own slower take,
- *  not counted by the grade, an unscored constraint) leaves both. */
+export type PracticeRun = Record<string, { n: number; notClean: number; floor: number }>;
+/** n: clean (> 0) / miss (< 0) in a row; 'almost' clears n. notClean: not clean in a row ('almost' adds), only clean
+ *  clears it. floor: notClean over takes at the floor. 'neutral' (excused, own slower take, not counted by the grade)
+ *  leaves all three. The verdict passed is the practice verdict (§2.1). */
 export function runNext(run: PracticeRun, unit: string, v: 'clean' | 'almost' | 'miss' | 'neutral', atFloor: boolean): PracticeRun;
 export const runClean = (run: PracticeRun, unit: string): number => Math.max(0, run[unit]?.n ?? 0);   // today's `tidy`
 export const runMiss  = (run: PracticeRun, unit: string): number => Math.max(0, -(run[unit]?.n ?? 0));
@@ -213,7 +221,7 @@ Every "in a row" counter today, and what happens to it:
 | `ch.tidy` | piece/bps.ts:2010, :2052 | the span | `runClean`, same key |
 | `MissRun.run` (misses in a row, plus the bars, rights and nps it carries for the severity grade) | tempoRule.ts:265; read at coach.ts:1250, keyCoach.ts:1575, Drills.tsx:2934, handsFree.tsx | the item | the count comes from `runMiss`; `MissRun` keeps only what the severity grade needs (`rights`, `bars`, `nps`, `same`) |
 | `ks.floor` (not clean at the floor) | keyCoach.ts:1829–1840 | the rung | `run[unit].floor` |
-| `v.misses`, `lad.miss` (a visit's or a run block's misses) | bps.ts:2245–2400 | the visit / block | `runMiss` and `run[unit].floor` with the visit's span as the unit; the piece's narrow (2) and stall (3) counts read the same number |
+| `v.misses`, `lad.miss` (a visit's or a run block's not-clean takes, `almost` included) | bps.ts:2245–2400 | the visit / block | `run[unit].notClean` with the visit's span (or run block) as the unit. The piece's narrow (2) and stall (3) keep reading not-clean takes, as today; they do not read `runMiss`, so an `almost` still narrows. `v.misses` resets where it resets today (a new visit), by starting a new unit key. |
 
 - **One deliberate change:** the family coach's clean run moves from session-wide to per key. A clean take on key A no longer counts toward a challenge on key B. The challenge's own sweeps (SPEC-PRACTICE-LOOP I10, I17, I18) must still pass. This is the only effect on the challenge.
 - `ChalDueIn.tidy` is replaced by `runClean(run, unit)`.
@@ -269,7 +277,7 @@ It is the coach's one feedback line (memory `practice-feedback-short`). It never
 | Axis off by tie (no per-axis measure) | `{a}% right (clean is {goal}%), {m} times in a row. Without {axis} for now; after {R} it comes back.` | `{a}% נכון (נקי זה {goal}%), {m} פעמים ברצף. בינתיים בלי {axis}; אחרי {R} זה חוזר.` |
 | Fallback: untimed | `At ♩{bpm}: {a}% right (clean is {goal}%). Without the click for now; after {R}, back at ♩{bpm}.` | `ב־<bdi>♩{bpm}</bdi>: {a}% נכון (נקי זה {goal}%). בינתיים בלי קליק; אחרי {R}, חזרה ל־<bdi>♩{bpm}</bdi>.` |
 | Fallback: hands separately | `At ♩{bpm}: {a}% right (clean is {goal}%). Each hand alone for now; after {R}, together again.` | `ב־<bdi>♩{bpm}</bdi>: {a}% נכון (נקי זה {goal}%). בינתיים כל יד לבד; אחרי {R}, שוב יחד.` |
-| Fallback: LH one rung down | `{a}% right (clean is {goal}%). A simpler left hand for now; yours comes back after {R}.` | `{a}% נכון (נקי זה {goal}%). בינתיים יד שמאל פשוטה יותר; שלך חוזרת אחרי {R}.` |
+| Fallback: LH one rung down (improvisation) | `{Factor}: {measured} (aim {target}). A simpler left hand for now; yours comes back after {R}.` | `{factor}: {measured} (היעד {target}). בינתיים יד שמאל פשוטה יותר; שלך חוזרת אחרי {R}.` |
 | Return: axis | `Back on: {axis}.` | `חוזרים: {axis}.` |
 | Return: untimed | `Back in time: ♩{bpm}.` | `חזרה לקצב: <bdi>♩{bpm}</bdi>.` |
 | Return: hands | `Hands together again.` | `שוב שתי הידיים יחד.` |
@@ -281,6 +289,7 @@ Notes:
 - `{m}` and `{n}` are digits, so the Hebrew needs no gender agreement ("3 פעמים").
 - The Hebrew "it" is "זה" (neutral), so any axis name fits.
 - The piece's narrow line is today's line; only its return part comes from here.
+- An improvisation stage has no "% of notes right". Its LH line names the stage's worst failing factor (`stageFactors`, stageMeasure.ts:604) with its measured value and target, in the factor's own wording from the existing miss line. On a stage take, the tie row uses the same factor in place of `{a}% right`.
 - `{a}` is never 0 in a shown line: a take under 1 % right says "Most notes missed (clean is {goal}%)" / "רוב הצלילים לא נוגנו (נקי זה {goal}%)".
 
 **Display.** No new screen and no new component: the line uses the existing coach line slot, and the removed and returned axis show in the existing round chips (`StageConstraintChips.tsx`) with the removed chip struck through and a legend entry ("Off for now, comes back" / "ירד בינתיים, יחזור") (memory `symbol-legend`). At build: Hebrew and English screenshots at 390 px and 1280 px of each row above, with the longest axis name (`Skip down, step up` / `קפיצה למטה, צעד למעלה`) and ♩208. They are reviewed for wrapping, RTL order and the `<bdi>` isolates.
@@ -634,6 +643,7 @@ Today an improvisation take reaches `measureStage` inside `analyzeTakeCore` (ana
 - **SPEC-CLIMB-SYNC §9:** the step after a miss is unchanged; the step-down comes after it.
 - **SPEC-SPIRAL-PRACTICE §16:** the variation layer can also take an axis off (§2.3).
 - **REVIEW-IMPROV-LADDER-2026-12-13 §5.3–5.4:** the constraint canon gains §9–§10.
+- **SPEC-VARIATIONS (draft, the variation layer):** the step-down is the layer's way down. Its axes table gains §9–§10's improvisation axes, and its "what each variant feeds" gains the `remedy` row (feeds nothing that can pass).
 - **SPEC-TEACHER-VIEW:** the session log gains one row kind, "eased: {axis}, returned / owed" (§15.13).
 - **SPECS-INDEX:** a new row.
 

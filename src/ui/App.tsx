@@ -1,4 +1,5 @@
-import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
+import { countNoun } from '../engine/plural';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
@@ -398,6 +399,8 @@ import { registerLangSetter } from './langSwitch';
 import { rememberSplashPrefs } from './brand/splashDecision';
 import { localDayOf } from '../engine/localDay';
 import { applyNotationPrefs, notationPrefsOf, pianoReadingLevel } from './notationPrefs';
+import { setCountInPref } from '../engine/drills/timeline';
+import { bindCountInWriter } from './CountInTag';
 // badge facts that name a piece by id (P06) show the title kept on this device
 setPieceTitles(pieceTitle);
 
@@ -1224,6 +1227,8 @@ export function App() {
     midi.setOptions({ only: s.midiDevice ?? null, octave: s.midiOctave ?? 0, pedalInvert: !!s.midiPedalInvert, guitarChannels: s.midiGuitarChannels ?? 'auto', bendRange: s.midiBendRange ?? 2, drums: s.activeCourse === 'drums', ...(s.drumKit ? { kit: s.drumKit } : {}) });
     document.documentElement.style.fontSize = s.textScale && s.textScale !== 1 ? `${Math.round(s.textScale * 100)}%` : '';
   }, [s.mixer, s.textScale, s.volume, s.cues, s.ttsRate, s.haptics, s.micDeviceId, s.midiDevice, s.midiOctave, s.midiPedalInvert, s.midiGuitarChannels, s.midiBendRange, s.activeCourse, s.drumKit]);
+  // Owner 2026-12-14: the count-in setting, applied to the one time engine (timeline.ts countInBarsFor reads it)
+  useEffect(() => setCountInPref(s.countInBars ?? 'auto'), [s.countInBars]);
   // L-092 / S-072–S-078: the notation engine's cursor on/off and bar-highlight opacity, once on the document root (every
   // notation view reads them from there — notationPrefs.ts)
   useEffect(() => applyNotationPrefs(notationPrefsOf(s)), [s.notationCursor, s.notationBarAlpha]);
@@ -1342,6 +1347,8 @@ export function App() {
     },
     [user],
   );
+  // owner 2026-12-14: the take's count-in toggle writes the same device setting as Settings → Sound
+  useEffect(() => bindCountInWriter((countInBars) => updateSettings({ countInBars })), [updateSettings]);
   // 2026-12-08 (never-lose-progress): the learner-rate records moved from this device's storage into the synced
   // settings — the old device records join the book once, then the device store goes.
   useEffect(() => {
@@ -4174,7 +4181,7 @@ export function App() {
       const minor = wk.group === 'minor';
       const name = keyNameOf(wk.root, minor);
       const mode = minor ? (he ? 'מינור' : 'minor') : he ? 'מז׳ור' : 'major';
-      out.keys = he ? `סולם השבוע: ${name} ${mode}${n ? ` · ${n} תרגילים` : ''}` : `Key of the week: ${name} ${mode}${n ? ` · ${n} exercises` : ''}`;
+      out.keys = he ? `סולם השבוע: ${name} ${mode}${n ? ` · ${countNoun(n, 'תרגילים', 'he')}` : ''}` : `Key of the week: ${name} ${mode}${n ? ` · ${countNoun(n, 'exercises', 'en')}` : ''}`;
       const rel = keyNameOf(improvRootOf(wk));
       out.improv = minor ? (he ? `בסולם השבוע: ${name} מינור (על הסימנים של ${rel} מז׳ור)` : `In the key of the week: ${name} minor (on ${rel} major's signature)`) : he ? `בסולם השבוע: ${name} מז׳ור` : `In the key of the week: ${name} major`;
     }
@@ -5522,7 +5529,7 @@ export function App() {
             // IA 2026-12-07: the course's theory lessons sit in the same one list (no card of its own look).
             <>
               {PROGRESS_LINKS.map((e) => <Fragment key={e.id}>{progressLink[e.id]}</Fragment>)}
-              {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
+              {courseFamilies(s.activeCourse ?? 'ear') && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
             </>
           }
           overview={

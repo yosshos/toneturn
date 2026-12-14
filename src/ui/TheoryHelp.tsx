@@ -12,7 +12,7 @@ import type { Bi, MiniLesson } from '../content/miniTypes';
 import { TERM_BY_ID, termsIn, type Term } from '../content/glossary';
 import { CONCEPT_LESSON, DRILL_CONCEPT, TOPIC_LEVEL_CONCEPT } from '../content/theoryConcepts';
 import { levelOfDrill } from '../engine/drills/plan';
-import { courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
 import type { Drill } from '../engine/drills/types';
 import type { LickContext } from '../engine/licks';

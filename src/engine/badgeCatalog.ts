@@ -19,7 +19,7 @@ import { phraseRank } from './encore/phrase';
 import { inMyLanguage } from './vocab';
 import { REPERTOIRE, REP_LEARNED, REP_TOTAL, repLessonId, type RepCourse } from './repertoire';
 import { challengeFor } from './ranks';
-import { AXES, EAR_AXIS_SKILLS, axisOfFamily } from './axes';
+import { AREA_MAP, EAR_AXIS_SKILLS, rankAreaOf } from './areaMap';
 import { VOICE_FAMILIES } from './voiceFamilies';
 import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
@@ -422,7 +422,7 @@ const SPECS: Spec[] = [
     instances: () => BADGE_COURSES,
     measure: (c, inst) => {
       const course = inst as CourseId;
-      const areas = (AXES[course] ?? []).filter((a) => !a.repertoire).map((a) => a.id);
+      const areas = (AREA_MAP[course] ?? []).filter((a) => !a.repertoire).map((a) => a.id);
       if (!areas.length) return single(null);
       const dates: string[] = [];
       for (const a of areas) {
@@ -847,7 +847,7 @@ function challengeMonths(c: BadgeCtx): { month: string; tier: number }[] {
 /** B01: locale weeks in which every counted area of the course got a measured take or answer, dated by the day the
  *  week became full. */
 function fullWeeks(c: BadgeCtx, course: CourseId): Dated[] {
-  const areas = (AXES[course] ?? []).filter((a) => !a.repertoire && (course === 'ear' || a.families.length));
+  const areas = (AREA_MAP[course] ?? []).filter((a) => !a.repertoire && (course === 'ear' || a.families.length));
   if (!areas.length) return [];
   const first = new Map<string, Map<string, string>>(); // week → area → first day
   const note = (area: string | undefined, d: string) => {
@@ -864,7 +864,7 @@ function fullWeeks(c: BadgeCtx, course: CourseId): Dated[] {
     }
   } else {
     for (const i of itemsOf(c, course)) {
-      const area = axisOfFamily(course, i.family);
+      const area = rankAreaOf(course, i.family);
       for (const h of i.st.passLog ?? i.st.history ?? []) note(area, day(h.at));
     }
   }

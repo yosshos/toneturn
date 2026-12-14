@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawOf, earCheckDrill, fadeable, inFingersShare, mixForWeek, mixLine, patternIdOf, patternKeys, rhythmDrill, runPresentation, sightCheckDrill, sightDrill, sightForToday, takeChannel } from '../src/engine/channelPlan';
+import { aboveClosedTempo, drawOf, earCheckDrill, fadeable, inFingersShare, mixForWeek, mixLine, patternIdOf, patternKeys, rhythmDrill, runPresentation, sightCheckDrill, sightDrill, sightForToday, takeChannel } from '../src/engine/channelPlan';
 import { generate } from '../src/engine/drills/generate';
 import { familyById, levelDrills } from '../src/engine/drills/plan';
 import { START_MIX } from '../src/engine/presentation';
@@ -57,10 +57,33 @@ describe('presentation in a technique run', () => {
     expect(takeChannel({ drill: d0, st: undefined, fade: 'none', byEar: false, shown: false })).toBe('unaided');
     expect(takeChannel({ drill: d0, st: undefined, fade: 'rhythm', byEar: false, shown: false })).toBe('page-known');
   });
-  it('the rhythm view keeps the onsets and drops the pitches', () => {
+  it('the rhythm view keeps the onsets on one line and drops the pitches, the key and the marks', () => {
     const r = rhythmDrill(d0);
-    expect(new Set(r.notes.map((n) => n.pitch)).size).toBeLessThanOrEqual(2);
-    expect(r.notes.map((n) => n.beat)).toEqual([...new Set(d0.notes.map((n) => `${n.hand}|${n.beat}`))].map((k) => Number(k.split('|')[1])));
+    expect(new Set(r.notes.map((n) => n.pitch)).size).toBe(1);
+    expect(r.keySig).toBe('C');
+    expect(r.notes.every((n) => !n.finger)).toBe(true);
+    expect(r.notes.map((n) => n.beat)).toEqual([...new Set(d0.notes.map((n) => Math.round(n.beat * 1000) / 1000))].sort((a, b) => a - b));
+    // hands together in the same rhythm: ONE line (not a fake treble and bass)
+    const ht = levelDrills(scales.levels.find((l) => levelDrills(l, 'fifths-up').some((d) => d.spec.hands === 'RL'))!, 'fifths-up').find((d) => d.spec.hands === 'RL')!;
+    const rh = rhythmDrill(ht);
+    expect(new Set(rh.notes.map((n) => n.hand))).toEqual(new Set(['R']));
+    // different rhythms per hand: a line per hand, a held note cut at its hand's next onset
+    const two = rhythmDrill({ ...d0, notes: [{ pitch: 60, beat: 0, dur: 4, hand: 'L' }, { pitch: 64, beat: 0, dur: 1, hand: 'R' }, { pitch: 65, beat: 1, dur: 1, hand: 'R' }, { pitch: 62, beat: 2, dur: 2, hand: 'L' }] } as Drill);
+    expect(two.notes.filter((n) => n.hand === 'L').map((n) => n.dur)).toEqual([2, 2]);
+    expect(two.notes.filter((n) => n.hand === 'R')).toHaveLength(2);
+  });
+  it('the fade gate (owner 2026-12-14, display only): a take aiming above the tempo the item closed at shows full notation', () => {
+    const here = { [d0.itemId]: closedState(d0) };
+    const day = Array.from({ length: 60 }, (_, i) => `2027-02-${i}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) >= START_MIX.memory + START_MIX.weak)!;
+    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, strong: 'page', day })).toMatchObject({ fade: 'rhythm' });
+    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 100, strong: 'page', day })).toMatchObject({ fade: 'rhythm' });
+    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 120, strong: 'page', day })).toMatchObject({ fade: 'full', byEar: false, why: 'tempo' });
+    // above the target nothing hides: not by ear, not a memory step either
+    const mem = Array.from({ length: 60 }, (_, i) => `2027-02-${i}`).find((dd) => drawOf(`${d0.itemId}|${dd}`) < START_MIX.memory)!;
+    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 132, strong: 'page', day: mem }).fade).toBe('full');
+    expect(runPresentation({ drill: d0, items: here, targetBpm: 100, takeBpm: 132, strong: 'ear', day, force: 'memory' }).fade).toBe('full');
+    expect(aboveClosedTempo(undefined, 100)).toBe(false);
+    expect(aboveClosedTempo(100.4, 100)).toBe(false);
   });
   it('in the fingers: closed items also passed from memory', () => {
     const a = closedState(d0), b = closedState(drillsL1[1], { channels: { unaided: { n: 2, clean: 1, best: 90 } } });

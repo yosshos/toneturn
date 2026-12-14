@@ -4,7 +4,7 @@
 // applied it. Until then every call is a no-op (local snapshots keep building up on the device).
 
 import { supabase } from './cloud';
-import type { Snapshot } from '../engine/snapshot';
+import { snapshotInAreaIds, type Snapshot } from '../engine/snapshot';
 
 export const SNAPSHOTS_SYNCED = true; // migration 20261208000000 applied 2026-11-24
 
@@ -49,7 +49,7 @@ export async function pushSnapshot(s: Snapshot): Promise<void> {
 export async function classSnapshots(classId: string, from: string): Promise<Record<string, Record<string, Snapshot>>> {
   const rows = (await rpc<{ user_id: string; day: string; data: Snapshot }[]>('toneturn_class_snapshots', { p_class: classId, p_from: from })) ?? [];
   const out: Record<string, Record<string, Snapshot>> = {};
-  for (const r of rows) (out[r.user_id] ??= {})[r.day] = { ...r.data, day: r.day };
+  for (const r of rows) (out[r.user_id] ??= {})[r.day] = snapshotInAreaIds({ ...r.data, day: r.day });
   return out;
 }
 
@@ -81,7 +81,7 @@ export async function classMedian(classId: string, from: string): Promise<{ day:
 export async function digestSnapshots(token: string, from: string): Promise<Record<string, Snapshot>> {
   try {
     const rows = (await rpc<{ day: string; data: Snapshot }[]>('toneturn_digest_snapshots', { p_token: token, p_from: from })) ?? [];
-    return Object.fromEntries(rows.map((r) => [r.day, { ...r.data, day: r.day }]));
+    return Object.fromEntries(rows.map((r) => [r.day, snapshotInAreaIds({ ...r.data, day: r.day })]));
   } catch {
     return {};
   }

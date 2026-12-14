@@ -4,7 +4,8 @@
 
 import { Fragment, useState } from 'react';
 import type { CourseId } from '../engine/courses';
-import { skillAreaOf, type DoseLine, type WeekStrip as Strip } from '../engine/weekStrip';
+import type { DoseLine, WeekStrip as Strip } from '../engine/weekStrip';
+import { areaDef } from '../engine/areaMap';
 import { AxisName } from './AxisName';
 import { axisName } from './dailyPlan';
 import { Icon } from './icons';
@@ -81,7 +82,7 @@ export function WeekStrip({ strip, course, lang, onOpenArea }: { strip: Strip; c
           <ul className="wk-week-rows">
             {strip.axes.map((a) => (
               <li key={a.id}>
-                <button type="button" className="wk-week-row" onClick={() => onOpenArea(skillAreaOf(course, a.id))} aria-label={`${axisAria(a, nameOf(a.id), lang)}. ${tx.open}`} data-week-row={a.id} data-week-row-k={a.k}>
+                <button type="button" className="wk-week-row" onClick={() => onOpenArea(areaDef(course, a.id) ? a.id : null)} aria-label={`${axisAria(a, nameOf(a.id), lang)}. ${tx.open}`} data-week-row={a.id} data-week-row-k={a.k}>
                   <i className={cell(a.k, a.t, a.today)} aria-hidden="true" />
                   <span className="wk-week-row-t">
                     <span dir="auto">{nameOf(a.id)}</span>

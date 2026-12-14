@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 
 const DOCS = 'docs';
-const STATUSES = ['canonical', 'partly superseded', 'superseded', 'historical'] as const;
+const STATUSES = ['canonical', 'draft', 'partly superseded', 'superseded', 'historical'] as const;
 
 // Specs whose `Doc status:` line is still pending: other writers were editing them on 2026-11-30, so the
 // librarian pass left their bodies alone. Remove a name from this list as soon as that spec gets its line;
