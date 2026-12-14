@@ -53,7 +53,18 @@ export const XFER_WEIGHT = 0.5;
  *  record at ≥ lo of t's range) and `subArea` (Technique: not a per-tier step — the area's ready tier is
  *  `techniqueRank` over the sub-areas' ready tiers, `techniqueCore`). Each per-tier step is waived where no available
  *  exercise can meet it at t. */
-export type AxisCondition = 'band' | 'character' | 'transfer' | 'subArea';
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'subArea' | 'combo' | 'slow';
+/** SPEC-LEVELS-BY-COMBINATION R3 / R4: a per-tier condition the caller reads from the learner's combination and slow
+ *  records (levelReq.ts). `source(t)` false = waived at t (below its first level, no combination offerable on this input,
+ *  no slow take served), as the band step is waived with no source. */
+export interface TierCheck {
+  source: (t: number) => boolean;
+  met: (t: number) => boolean;
+}
+export interface TierChecks {
+  combo?: TierCheck;
+  slow?: TierCheck;
+}
 /** §3.5 the transfer step applies from this level. */
 export const TRANSFER_FROM = 2;
 /** §2.1 the record prefix of an unseen improvisation block's fresh pass. */
@@ -84,6 +95,8 @@ export interface StageAInput {
   /** 'B' = the guarded rule with cold checks (SM phase 7). */
   stage?: 'A' | 'B';
   checks?: CountingCheck[];
+  /** The `combo` and `slow` conditions' per-tier checks (read only when `conditions` names them). */
+  tierChecks?: TierChecks;
 }
 
 export interface AxisRankCore {
@@ -100,7 +113,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'round')[]; /** Technique: the sub-area holding the rank back (§3.3). */ sub?: string }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'round')[]; /** Technique: the sub-area holding the rank back (§3.3). */ sub?: string }) | null;
   provisional: boolean;
 }
 
@@ -123,7 +136,7 @@ function classesOk(xs: { id: string; cls?: string; period?: string }[]): boolean
 const periodsOk = (xs: { period?: string }[]): boolean => new Set(xs.map((x) => x.period).filter(Boolean)).size >= 2;
 
 /** The tier test of SM §4.4 at t (H8, fix 1, keys union) plus the named conditions (band, character); returns why it fails. */
-function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: number, o: RankOpts, conds: readonly AxisCondition[], checks?: CountingCheck[], creditDown = false) {
+function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: number, o: RankOpts, conds: readonly AxisCondition[], checks?: CountingCheck[], creditDown = false, tc: TierChecks = {}) {
   const bandAxis = conds.includes('band');
   const rr = rankRange(ex, t, ceiling, o);
   if (!rr) return null;
@@ -158,8 +171,14 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   // §3.5 the transfer step (Improvisation): from Level 2 one fresh unseen-block record at ≥ lo; waived with no block in range
   const xferSource = conds.includes('transfer') && t >= TRANSFER_FROM && avail.some((e) => e.id.startsWith(BLOCK_PREFIX));
   const xferOk = !xferSource || above.some((p) => p.exerciseId.startsWith(BLOCK_PREFIX));
-  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk;
-  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, core, pass: core && bandOk };
+  // SPEC-LEVELS-BY-COMBINATION R3 (from Level 4 one mastered combination at the level) and R4 (Time: one mastered slow
+  // record at the level's floor); each waived where the caller's source says no combination or slow take can be had
+  const comboSource = conds.includes('combo') && !!tc.combo?.source(t);
+  const comboOk = !comboSource || tc.combo!.met(t);
+  const slowSource = conds.includes('slow') && !!tc.slow?.source(t);
+  const slowOk = !slowSource || tc.slow!.met(t);
+  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk;
+  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -197,7 +216,7 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   const scan = (ceil: number): { derived: number | null; ready: number | null; waived: 'no-source' | null } => {
     let ready: number | null = null;
     for (let k = tiers.length - 1; k >= 0; k--) {
-      const r = tierTest(i.exercises, passes, tiers[k], ceil, o, conds, i.checks, !!i.creditDown);
+      const r = tierTest(i.exercises, passes, tiers[k], ceil, o, conds, i.checks, !!i.creditDown, i.tierChecks);
       if (!r || !r.core) continue;
       if (r.bandOk) return { derived: tiers[k], ready, waived: !r.bandSource && conds.includes('band') && tiers[k] >= 2 ? 'no-source' : null };
       if (ready === null) ready = tiers[k];
@@ -231,17 +250,19 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   const base = shownRank ?? -1;
   const next = tiers.find((t) => t > base);
   if (status !== 'material-top' && next !== undefined && base < i.courseTop) {
-    const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown);
+    const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown, i.tierChecks);
     if (r) {
-      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer')[] = [];
+      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow')[] = [];
       if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
       if (r.keys < r.needKeys) missing.push('key');
       if (r.bandSource && !r.bandOk) missing.push('band');
       if (r.clsSource && !r.clsOk) missing.push('character');
       if (r.perSource && !r.perOk) missing.push('period');
       if (r.xferSource && !r.xferOk) missing.push('transfer');
-      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0);
-      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0);
+      if (r.comboSource && !r.comboOk) missing.push('combo');
+      if (r.slowSource && !r.slowOk) missing.push('slow');
+      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0);
+      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0);
       const bv = barView({ next, have: Math.min(r.have, r.need), need: r.need, conditions: { apply, met }, barHW: rank === null || i.barHW?.next === next ? i.barHW : null, atTop: false });
       if (bv) bar = { ...bv, missing };
     }

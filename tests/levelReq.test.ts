@@ -79,7 +79,8 @@ describe('T7 comboTier = min(grade, tempo), no Level 3 cap (R1, §2.3–§2.4)',
   });
   it('the tempo level reads F(L) on single-line material, the material floor m + 2, arpeggios × 0.78', () => {
     expect(tempoLevel(take(COMBO_NPS[6], 6))).toBe(6);
-    expect(tempoLevel(take(COMBO_NPS[6] - 0.01, 6))).toBe(5);
+    expect(tempoLevel(take(COMBO_NPS[6] * 0.95, 6))).toBe(6); // the pass rule's share of a target (PASS_SHARE)
+    expect(tempoLevel(take(COMBO_NPS[6] * 0.94, 6))).toBe(5);
     expect(tempoLevel(take(9, 2))).toBe(4); // an L8 speed on L2 material counts at L4 at most (red team #11)
     expect(tempoLevel({ ...take(COMBO_NPS[6] * ARPEGGIO_FACTOR, 6), factor: ARPEGGIO_FACTOR })).toBe(6);
     // textured: target(m) × F(L) ÷ BENCH(m) — at m = L that is r(L) × the target
@@ -138,5 +139,56 @@ describe('R2 Touch steps tiered by their demand (grade × tempo, §8 M3 with the
     expect(contentTier('k-indep-7')).toBe(1);
     // single-axis steps keep their tier (red team B2): the staccato and dynamics drill steps of B10
     expect([contentTier('control-18'), contentTier('control-21'), contentTier('advanced-13')]).toEqual([4, 7, 8]);
+  });
+});
+
+describe('R3 the combo condition: from Level 4 one mastered combination at the level (k_req axes, fast test, base ≥ t − 2)', async () => {
+  const { comboMet, comboSource, comboItemsOf, AREA_COMBO_SCOPE, subComboScope } = await import('../src/engine/levelReq');
+  const { comboBaseOf } = await import('../src/engine/progressView');
+  const { PIANO_ITEMS, comboItem } = await import('./pmFixtures');
+  const now = Date.parse('2026-11-25T10:00:00Z');
+  const arp = { kind: 'material' as const, subs: new Set(['arpeggios'] as const) };
+  it('a mastered one-axis combination on Level 4 material at the Level 4 speed meets Level 4 only (the fast test), never 8 (two axes)', () => {
+    const xs = comboItemsOf(PIANO_ITEMS, comboBaseOf, now);
+    expect(xs).toHaveLength(1);
+    expect([3, 4, 5, 6, 7, 8].map((t) => comboMet(t, xs, arp))).toEqual([true, true, false, false, false, false]);
+    expect(comboMet(4, xs, { kind: 'material', subs: new Set(['scales'] as const) })).toBe(false);
+  });
+  it('one session is not mastered; a take under the fast test does not count', () => {
+    const one = comboItem('arpeggios', 6);
+    const id = Object.keys(one)[0];
+    const items = { ...PIANO_ITEMS, [id]: { ...one[id], history: one[id].history.slice(1) } };
+    expect(comboMet(4, comboItemsOf(items, comboBaseOf, now), arp)).toBe(false);
+    const slowTakes = { ...PIANO_ITEMS, [id]: { ...one[id], history: one[id].history.map((h) => ({ ...h, bpm: Math.round(h.bpm * 0.6) })) } };
+    expect(comboMet(4, comboItemsOf(slowTakes, comboBaseOf, now), arp)).toBe(false);
+  });
+  it('wired: Arpeggios holds Level 4 with the mastered combination and loses it without (levels never fall: the high-water holds a shown level)', () => {
+    const subsOf = (items: Record<string, ItemState>) => courseAreas('keys', { items, now }).find((a) => a.area === 'technique')!.subs!;
+    expect(subsOf(PIANO_ITEMS).arpeggios).toBe(4);
+    const plain = Object.fromEntries(Object.entries(PIANO_ITEMS).filter(([k]) => !k.includes(':x-')));
+    expect(subsOf(plain).arpeggios ?? -1).toBeLessThan(4);
+  });
+  it('the waiver keys on axes and input: odd meters and pedal have no built value; the microphone waives Technique, Harmony, Solo, Comping', () => {
+    expect(comboSource(subComboScope('oddmeter')!)).toBe(false);
+    expect(comboSource(subComboScope('pedal')!)).toBe(false);
+    expect(comboSource(subComboScope('dynamics')!)).toBe(true);
+    expect(comboSource(subComboScope('scales')!)).toBe(true);
+    expect(comboSource(subComboScope('scales')!, { mic: true })).toBe(false);
+    expect(comboSource(AREA_COMBO_SCOPE.time, { mic: true })).toBe(true);
+    expect(subComboScope('build')).toBeNull();
+    expect(subComboScope('reading')).toBeNull();
+  });
+  it('a Touch value counts with its other axes: staccato + p on a hands-together scale credits Articulation at the level its grade and tempo reach', () => {
+    const lv = familyById('scales' as never)!.levels.find((l) => l.id === 'scales-10')!; // L6, hands together, 4 octaves
+    const d: Drill = levelDrills({ ...lv, keys: [0] } as never, DEFAULT_DRILL_SETTINGS.keyOrder)[0];
+    const t = itemTargetBpm(d);
+    const plainSt: ItemState = { ...newItem(d), takes: 6, cleanBpm: t, history: [{ at: '2026-11-19T10:00:00Z', bpm: t, cv: 0 }, { at: '2026-11-20T10:00:00Z', bpm: t, cv: 0 }] };
+    const cid = comboId(d.itemId, [{ axis: 'artic', value: 'staccato' }, { axis: 'loud', value: 'p' }]);
+    const st: ItemState = { ...newItem(d), itemId: cid, takes: 4, history: [{ at: '2026-11-19T10:05:00Z', bpm: t, cv: 0 }, { at: '2026-11-20T10:05:00Z', bpm: t, cv: 0 }] };
+    const xs = comboItemsOf({ [d.itemId]: plainSt, [cid]: st }, comboBaseOf, now);
+    const artic = { kind: 'credited' as const, subs: new Set(['articulation'] as const) };
+    expect([4, 6, 7, 8].map((tt) => comboMet(tt, xs, artic))).toEqual([true, true, false, false]);
+    // the p is a partner at any level, but credited it is a Level 0 grade: never a Dynamics Level 4 combination (§2.2)
+    expect(comboMet(4, xs, { kind: 'credited', subs: new Set(['dynamics'] as const) })).toBe(false);
   });
 });

@@ -10,11 +10,14 @@
 //   - the `combo` (R3) and `slow` (R4) area conditions, as tier checks the one rank function reads (axisRank.ts).
 // Concurrency is an area condition, never a cap on a record (§2.4, red team B2). Pure.
 
-import { AXIS_INFO, exprOpen, isExprId, parseExpr, plainOfExpr, slotOf, type ExprAxis, type ExprCombo, type ExprMaterial, type ExprValue } from './drills/expr';
-import { SESSION_GAP_MS, SLOW_FLOOR } from './drills/load';
+import { AXIS_INFO, EXPR_ROWS, exprOpen, isExprId, parseExpr, plainOfExpr, slotOf, type ExprAxis, type ExprCombo, type ExprMaterial, type ExprValue } from './drills/expr';
+import { comboCeil, isMastered, SESSION_GAP_MS, SLOW_FLOOR } from './drills/load';
+import { subAxisFrom } from './drills/pairMatrix';
+import { PASS_SHARE } from './drills/ladder';
 import { BENCH_NPS, COMBO_NPS } from './drills/stages';
 import { SUB_AREA, SUB_AREAS, type PianoSubId } from './subAreas';
 import type { ItemState } from './drills/types';
+import type { AxisCondition, TierChecks } from './axisRank';
 
 const clampL = (L: number) => Math.max(0, Math.min(8, Math.round(L)));
 
@@ -71,12 +74,15 @@ export function fastNeed(L: number, t: Omit<TakeTempo, 'nps'>): number | null {
   const F = COMBO_NPS[clampL(L)];
   return t.line ? F * (t.factor ?? 1) : (t.targetNps * F) / BENCH_NPS[clampL(t.m)];
 }
+/** A take meets a fast target at this share of it: the frozen pass rule's share of a target (ladder.ts PASS_SHARE), so a
+ *  catalogue target rounded to the whole ♩ (an L4 arpeggio at ♩77 against 0.78 × F(4)) is never refused by the rounding. */
+export const FAST_SHARE = PASS_SHARE;
 /** §2.3 `tempoLevel`: the highest level whose fast condition the take meets (null: none). */
 export function tempoLevel(t: TakeTempo): number | null {
   let best: number | null = null;
   for (let L = 0; L <= 8; L++) {
     const need = fastNeed(L, t);
-    if (need === null || t.nps < need - 1e-9) break;
+    if (need === null || t.nps < FAST_SHARE * need - 1e-9) break;
     best = L;
   }
   return best;
@@ -260,3 +266,102 @@ export function comboCells(items: Record<string, ItemState | undefined>, resolve
   }
   return out.sort((a, b) => a.at - b.at || (a.exerciseId < b.exerciseId ? -1 : 1));
 }
+
+// ───────────────────────────── R3: the `combo` area condition ─────────────────────────────
+
+/** One combination item of the learner (a `:x-` id) with its base, its clean takes (history, warm-ups left out) and the
+ *  ceiling its mastery is read against (VL §5.3: the base's best clean ♩ over its last 2 sessions). */
+export interface ComboItem {
+  id: string;
+  combo: ExprCombo;
+  base: ComboBase;
+  takes: { at: string; bpm: number }[];
+  ceil: number;
+}
+/** The learner's combination items (slow records excluded: a slow take is its own record, R4). */
+export function comboItemsOf(items: Record<string, ItemState | undefined>, resolve: BaseResolver, now: number): ComboItem[] {
+  const out: ComboItem[] = [];
+  for (const st of Object.values(items)) {
+    if (!st || !isExprId(st.itemId) || !st.history?.length) continue;
+    const combo = parseExpr(st.itemId);
+    if (!combo.length || combo.some((v) => v.axis === 'slow')) continue;
+    const plain = plainOfExpr(st.itemId);
+    const base = resolve(plain, st);
+    if (!base) continue;
+    out.push({ id: st.itemId, combo, base, takes: st.history.filter((x) => !x.kind && x.bpm > 0).map((x) => ({ at: x.at, bpm: x.bpm })), ceil: comboCeil(items[plain], now) });
+  }
+  return out;
+}
+/** VL §5.4 on the takes that meet `ok`: clean at ≥ 95 % of the ceiling in 2 sessions ≥ 2 h apart (R3 item 4: the clean
+ *  takes that master it meet the fast test at t — one tempo test, red team #25). */
+const masteredWhere = (ci: ComboItem, ok: (bpm: number) => boolean): boolean => isMastered({ history: ci.takes.filter((x) => ok(x.bpm)).map((x) => ({ ...x, cv: 0 })) } as unknown as ItemState, ci.ceil);
+
+/** What a `combo` check counts: a material-owned sub-area (the base's sub-area; every axis counts toward k) or a Touch /
+ *  Time sub-area (a value it credits; the other axes count, two different slots at Level 8). */
+export type ComboScope = { kind: 'material'; subs: ReadonlySet<PianoSubId> } | { kind: 'credited'; subs: ReadonlySet<PianoSubId> };
+/**
+ * R3 at tier t: ≥ 1 combination item (1) on a base of content tier ≥ t − 2 in the scope (Touch / Time: the credited
+ * value's record at comboTier ≥ t), (2) holding ≥ k_req(t) axes beyond the credited one, (3) mastered (VL §5.4), (4) by
+ * clean takes that meet the fast test at t.
+ */
+export function comboMet(t: number, xs: readonly ComboItem[], scope: ComboScope): boolean {
+  const need = kReq(t);
+  for (const ci of xs) {
+    if (scope.kind === 'material') {
+      if (!ci.base.sub || !scope.subs.has(ci.base.sub) || ci.base.tier < t - 2 || othersCount(ci.combo) < need) continue;
+      if (masteredWhere(ci, (bpm) => (tempoLevel(tempoOf(ci.base, bpm)) ?? -1) >= t)) return true;
+    } else
+      for (const v of ci.combo) {
+        if (!scope.subs.has(AXIS_INFO[v.axis].sub) || othersCount(ci.combo, v) < need) continue;
+        if (masteredWhere(ci, (bpm) => (comboTier(v, ci.base.mat, tempoOf(ci.base, bpm)) ?? -1) >= t)) return true;
+      }
+  }
+  return false;
+}
+/** R3 on the microphone (red team #13): waived for Technique, Harmony, Solo and Comping (Touch is not measured and a Time
+ *  partner would couple them to Time). */
+export const MIC_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'lefthand', 'melodychords']);
+/**
+ * R3's waiver (red team B4: keyed on axes and input, never on items): a combination is offerable for the scope when a
+ * built, measurable value can ride its material (the one pair table's sub-area × axis cell, pairMatrix.ts) — or, for a
+ * credited Touch / Time sub-area, when a built value credits it. Odd meters (no value credits them) and pedal (its value
+ * is not built yet) are waived; so is every sub-area in MIC_WAIVED on the microphone.
+ */
+export function comboSource(scope: ComboScope, o: { mic?: boolean } = {}): boolean {
+  const built = EXPR_ROWS.filter((r) => r.built && (!o.mic || AXIS_INFO[r.axis].mic));
+  for (const s of scope.subs) {
+    if (o.mic && MIC_WAIVED.has(s)) continue;
+    if (scope.kind === 'credited') {
+      // a value credits it and another axis can ride with it
+      const own = built.filter((r) => AXIS_INFO[r.axis].sub === s);
+      if (own.length && built.some((r) => !own.some((x) => x.axis === r.axis))) return true;
+    } else if (built.some((r) => subAxisFrom(s, r.axis) !== null)) return true;
+  }
+  return false;
+}
+/** The R3 scope of a piano area (its rank is the area's, so one combination in any of these sub-areas meets it);
+ *  Technique ranks by sub-area (one scope each). Build, By ear, Reading and Repertoire: n/a (COMBO_NA). */
+export const AREA_COMBO_SCOPE: Readonly<Record<string, ComboScope>> = {
+  touch: { kind: 'credited', subs: new Set<PianoSubId>(['dynamics', 'articulation', 'balance', 'pedal']) },
+  time: { kind: 'credited', subs: new Set<PianoSubId>(['pulse', 'subdivision', 'oddmeter']) },
+  harmony: { kind: 'material', subs: new Set<PianoSubId>(['connect']) },
+  comping: { kind: 'material', subs: new Set<PianoSubId>(['comping']) },
+  solo: { kind: 'material', subs: new Set<PianoSubId>(['lefthand', 'melodychords']) },
+  improv: { kind: 'material', subs: new Set<PianoSubId>(['lines', 'vocabulary']) },
+};
+/** The R3 scope of one piano sub-area (null: n/a). */
+export function subComboScope(sub: PianoSubId): ComboScope | null {
+  if (COMBO_NA.has(sub)) return null;
+  const area = SUB_AREA[sub].area;
+  return { kind: area === 'touch' || area === 'time' ? 'credited' : 'material', subs: new Set([sub]) };
+}
+
+/** The rank input of an R3 scope: the `combo` condition and its tier check, or nothing where it is waived on this input
+ *  (n/a, or no combination offerable). `combos` is read lazily (only a tier ≥ 4 asks). */
+export function comboChecks(scope: ComboScope | null, ev: { combos: () => readonly ComboItem[]; mic?: boolean }): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
+  if (!scope || !comboSource(scope, { mic: ev.mic })) return {};
+  return { conditions: ['combo'], tierChecks: { combo: { source: (t) => t >= COMBO_FROM, met: (t) => comboMet(t, ev.combos(), scope) } } };
+}
+/** Keys Technique's rank sub-areas (techniqueAreas.ts TECH_SUBS) as piano sub-areas. */
+export const TECH_SUB_SCOPE: Readonly<Record<string, readonly PianoSubId[]>> = { scales: ['scales'], arpeggios: ['arpeggios'], independence: ['fingers', 'hands'] };
+

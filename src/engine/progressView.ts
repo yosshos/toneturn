@@ -19,7 +19,7 @@
 // Technique sub-areas, high-water null).
 
 import { areasOf, keepStoredPass, LEVEL_HOME, primaryArea, rankAreaOf, type AreaDef } from './areaMap';
-import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
+import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
@@ -57,15 +57,15 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { CELL_PREFIX, comboCells, type BaseResolver, type CellRecord } from './levelReq';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, comboCells, comboChecks, comboItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem } from './levelReq';
 import { materialOf } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA } from './subAreas';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
-export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean }): AxisRankCore {
-  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null });
+export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean; conditions?: AxisCondition[]; tierChecks?: TierChecks }): AxisRankCore {
+  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null, ...(o.conditions ? { conditions: o.conditions } : {}), ...(o.tierChecks ? { tierChecks: o.tierChecks } : {}) });
 }
 
 /** What subCore reads: the area's exercises and pass records (as courseAreas builds them), plus placement. */
@@ -75,12 +75,14 @@ export interface SubLearnerData {
   placedTier?: number | null;
   courseTop?: number;
   started?: boolean;
+  /** SPEC-LEVELS-BY-COMBINATION R3 / R4: the sub-area's `combo` / `slow` conditions (levelReq.ts comboChecks). */
+  checksOf?: (sub: PianoSubId) => { conditions?: AxisCondition[]; tierChecks?: TierChecks };
 }
 
 /** A piano sub-area's Stage A core (PIANO-SUBAREAS §6, SPEC-PRACTICE-BY-SUBAREA B0). */
 export function subCore(d: SubLearnerData, sub: PianoSubId): AxisRankCore {
   const inSub = (id: string) => pianoSubOf(id) === sub;
-  return subAreaCore(d.exercises, d.passes, inSub, { placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? d.passes.some((p) => inSub(p.exerciseId)) });
+  return subAreaCore(d.exercises, d.passes, inSub, { placedTier: d.placedTier ?? null, courseTop: d.courseTop ?? 8, started: d.started ?? d.passes.some((p) => inSub(p.exerciseId)), ...(d.checksOf?.(sub) ?? {}) });
 }
 
 /** The learner's level in a piano sub-area (null = none yet). */
@@ -394,6 +396,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     (cells ??= comboCells(items, comboBaseOf, { skipSub: (s) => SUB_AREA[s].area === 'touch' && !!src.micOnly }))
       .filter((c) => SUB_AREA[c.sub].area === area)
       .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
+  // R3: the learner's combination items, read once. Only a course with the Touch area (the expression axes' home) serves
+  // combinations in v1; elsewhere none is offerable, so the condition is waived there (the spec's waiver rule)
+  let combos: ComboItem[] | null = null;
+  const comboEv = { combos: () => (combos ??= comboItemsOf(items, comboBaseOf, src.now ?? Date.now())), mic: !!src.micOnly };
+  const lbc = areasOf(course).some((a) => a.id === 'touch');
+  const areaChecks = (area: string) => (lbc ? comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv) : {});
+  const techChecks = (sub: string) => (lbc && TECH_SUB_SCOPE[sub] ? comboChecks({ kind: 'material', subs: new Set(TECH_SUB_SCOPE[sub]) }, comboEv) : {});
+  const subChecks = (sub: PianoSubId) => (lbc ? comboChecks(subComboScope(sub), comboEv) : {});
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
@@ -401,7 +411,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (subLv) return subLv;
     const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs);
     const passes = coursePassesOf();
-    subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes }, s.id).rank : null]));
+    subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
@@ -500,7 +510,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       // §3.3 each sub-area ranked on its own; Technique = the 2nd-best sub-area (techniqueRank)
       const subCores = subs.map((sub) => {
         const inSub = (id: string) => subOf(id) === sub;
-        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started }), sp: all.filter((p) => inSub(p.exerciseId)) };
+        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started, ...techChecks(sub) }), sp: all.filter((p) => inSub(p.exerciseId)) };
       });
       ready = techniqueCore(subCores, hw, top, started);
       // §3.3 the round takes ≥ 1 from each of the two highest sub-areas (the second is the one holding the rank)
@@ -509,7 +519,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         const ats = subCores.map((c) => readyAtOf(c.sp, t)).filter((x): x is number => x !== null).sort((a, b) => a - b);
         return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
       };
-    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW });
+    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based sub-area that takes part (practice/keyState.ts, the one gate; courses without key sets pass through)
     const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf() }) : null;
