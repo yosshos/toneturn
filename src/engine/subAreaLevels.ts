@@ -44,9 +44,7 @@ const GAP = 'content gap, PIANO-SUBAREAS §5';
  *  (transpose@1–3, @5–8: k-ear-17…23, AUDIT-BY-EAR §4.4);
  *  the spec's §10 "awaiting verified content" list names the source that would settle each cell left here. */
 export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
-  'hands@1': GAP,
   'dynamics@8': GAP,
-  'balance@2': GAP,
   'balance@5': GAP,
   'balance@6': GAP,
   'balance@7': GAP,
@@ -54,9 +52,7 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'articulation@1': 'SPEC-LEVELS-BY-COMBINATION R2: control-2 (portato) re-tiered to L5; the L1 one-octave legato / staccato step is new content (piano-depth B §A1)',
   'articulation@2': GAP,
   'articulation@3': GAP,
-  'pedal@5': `${CALIB}: k-pedal-3 (half pedal) → L7`,
-  'pedal@6': GAP,
-  'pedal@8': GAP,
+  'pedal@8': 'SPEC-PEDAL §5.4 library check (2026-12-15): 12 public-domain L8 pieces carry engraved pedal, all qa unchecked; a piece-section step waits for the checked marks (P8.1)',
   'pulse@0': GAP,
   'pulse@1': GAP,
   'pulse@3': GAP,
@@ -64,11 +60,6 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'pulse@5': GAP,
   'pulse@6': GAP,
   'pulse@7': GAP,
-  'subdivision@3': GAP,
-  'subdivision@5': `${CALIB}: k-rhythm-6 (5:4, 7:4) → beyond Level 8`,
-  'subdivision@7': GAP,
-  'subdivision@8': GAP,
-  'connect@1': GAP,
   'melodic@3': `${GAP} (melodic L3 row, AUDIT-BY-EAR §4.4)`,
   'harmonic@3': `${CALIB}: k-ear-7 (harmonise by ear) → L8; the L3 bass-line row is new (AUDIT-BY-EAR §4.4)`,
   'harmonic@4': `${GAP} (k-ear-5 sits at L5; the L4 row is new, AUDIT-BY-EAR §4.4)`,

@@ -134,6 +134,50 @@ export function genIndep(s: DrillSpec): Drill {
       const nm = upperHeld ? t('upper voice held in half notes, lower voice moves', 'הקול העליון מוחזק בחצאים, התחתון נע') : t('lower voice held, upper voice moves', 'הקול התחתון מוחזק, העליון נע');
       return done(s, n, tk(`Two voices in one hand: ${nm.en}`, `שני קולות ביד אחת: ${nm.he}`, s), 60, { holds: 0.8 });
     }
+    // SPEC-PIANO-DEPTH Q1 (hands@1, the Level 1 steps H1.1-H1.3): patterns, no melody. A five-finger figure is a technical
+    // figure like fingers-1, not a composed tune.
+    case 'ind-contrary': {
+      // H1.1: the five-finger position, hands together in contrary motion: both thumbs on the tonic (an octave apart), the
+      // right hand climbs while the left hand descends — 1-2-3-4-5-4-3-2-1, fingers mirror each other.
+      const line = o === 0 ? [0, 1, 2, 3, 4, 3, 2, 1] : [0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 1];
+      line.forEach((d, i) => {
+        n.add(i, 1, 'R', [deg(R, d)], { finger: fingerOf('R', d) });
+        n.add(i, 1, 'L', [deg(Lt, -d)], { finger: d + 1 });
+      });
+      n.add(line.length, 2, 'R', [R], { finger: 1 });
+      n.add(line.length, 2, 'L', [Lt], { finger: 1 });
+      return done(s, n, tk(o === 0 ? 'Contrary motion: five fingers, out and back' : 'Contrary motion: five fingers, in two steps', o === 0 ? 'תנועה נגדית: חמש אצבעות, החוצה וחזרה' : 'תנועה נגדית: חמש אצבעות, בשני שלבים', s), 60, { evenness: true, hands: false });
+    }
+    case 'ind-holdmove': {
+      // H1.2: one hand holds a whole note (the tonic, then the 5th) while the other plays four quarters a bar. 0 = the
+      // left hand holds, 1 = the right hand holds.
+      const holdH = o === 0 ? 'L' : 'R';
+      const moveH = o === 0 ? 'R' : 'L';
+      const figs = [[0, 1, 2, 1], [2, 3, 4, 3], [4, 3, 2, 1], [2, 1, 0, 1]];
+      const heldDeg = [0, 0, 4, 0];
+      for (let bar = 0; bar < 4; bar++) {
+        const hd = heldDeg[bar];
+        n.add(bar * 4, 4, holdH, [deg(tonicOf(holdH), hd)], { finger: fingerOf(holdH, hd), hold: true });
+        figs[bar].forEach((d, i) => n.add(bar * 4 + i, 1, moveH, [deg(tonicOf(moveH), d)], { finger: fingerOf(moveH, d) }));
+      }
+      n.add(16, 2, holdH, [tonicOf(holdH)], { finger: fingerOf(holdH, 0) });
+      n.add(16, 2, moveH, [tonicOf(moveH)], { finger: fingerOf(moveH, 0) });
+      const nm = o === 0 ? t('left hand holds, right hand moves', 'יד שמאל מחזיקה, יד ימין נעה') : t('right hand holds, left hand moves', 'יד ימין מחזיקה, יד שמאל נעה');
+      return done(s, n, tk(`One hand holds a whole note: ${nm.en}`, `יד אחת מחזיקה צליל שלם: ${nm.he}`, s), 60, { holds: 0.8, evenness: true });
+    }
+    case 'ind-alt': {
+      // H1.3: the hands take turns by the bar: the right hand plays four quarters, then the left hand the same figure,
+      // and back. 0 starts with the right hand, 1 with the left.
+      const first: 'R' | 'L' = o === 0 ? 'R' : 'L';
+      const figs = [[0, 1, 2, 1], [2, 3, 4, 3], [4, 3, 2, 1], [2, 1, 0, 1]];
+      for (let bar = 0; bar < 4; bar++) {
+        const h: 'R' | 'L' = (bar % 2 === 0) === (first === 'R') ? 'R' : 'L';
+        figs[bar].forEach((d, i) => n.add(bar * 4 + i, 1, h, [deg(tonicOf(h), d)], { finger: fingerOf(h, d) }));
+      }
+      n.add(16, 2, 'R', [R], { finger: 1 });
+      n.add(16, 2, 'L', [Lt], { finger: 5 });
+      return done(s, n, tk(first === 'R' ? 'The hands take turns by the bar: right hand first' : 'The hands take turns by the bar: left hand first', first === 'R' ? 'הידיים מתחלפות בכל תיבה: מתחילה יד ימין' : 'הידיים מתחלפות בכל תיבה: מתחילה יד שמאל', s), 60, { evenness: true, hands: false });
+    }
     case 'ind-ostinato': {
       // LH ostinato under the RH melody: 0 = 1-5-8-5 in 8ths; 1 = a 3-note figure (1-5-10) in 8ths across the 4/4 bar;
       // 2 = a syncopated bass (dotted quarter, 8th, half) under the melody.
@@ -261,7 +305,7 @@ export function genIndep(s: DrillSpec): Drill {
 
 /** Path difficulty per level (path.ts KEYS_LEVEL_DIFF). */
 // 9–12: the minor forms of 1, 3, 6, 7 (the key ladder's D2 in a minor row), each just above its major level.
-export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([1000, 1060, 1120, 1180, 1240, 1290, 1330, 1400, 1030, 1150, 1310, 1350].map((d, i) => [`k-indep-${i + 1}`, d]).concat([['k-indep-13', 1560]]));
+export const K_INDEP_DIFF: Record<string, number> = Object.fromEntries([1000, 1060, 1120, 1180, 1240, 1290, 1330, 1400, 1030, 1150, 1310, 1350].map((d, i) => [`k-indep-${i + 1}`, d]).concat([['k-indep-13', 1560], ['k-indep-14', 1010]]));
 
 export function indepFamily(): FamilyDef {
   const levels: LevelDef[] = [];
@@ -289,5 +333,9 @@ export function indepFamily(): FamilyDef {
   LV('Harmonic minor: one hand loud, the other soft', 'מינור הרמוני: יד אחת חזקה, השנייה רכה', [mi('ind-dyn', 'RL', 0), mi('ind-dyn', 'RL', 1)], [56, 96], 1350);
   // RESEARCH-TOP-TIERS §4.1 T8 (appended, so every level above keeps its id): a generated RH line over a LH walking bass.
   LV('A right-hand line over a left-hand walking bass', 'קו ביד ימין מעל בס מהלך ביד שמאל', [sp('ind-walk', 'RL', 0), sp('ind-walk', 'RL', 1)], [60, 132], 1560);
+  // SPEC-PIANO-DEPTH Q1 (owner 2026-12-14; piano-depth/A §5.7): the Level 1 hands steps, appended (ids never change):
+  // contrary five fingers, one hand holds while the other moves, the hands take turns by the bar. Patterns only; the
+  // Beyer / Czerny excerpts of Q1 (a) wait for a checked public-domain edition.
+  LV('Hands at Level 1: contrary motion, one hand holds, the hands take turns', 'ידיים ברמה 1: תנועה נגדית, יד אחת מחזיקה, הידיים מתחלפות', [sp('ind-contrary', 'RL', 0), sp('ind-contrary', 'RL', 1), sp('ind-holdmove', 'RL', 0), sp('ind-holdmove', 'RL', 1), sp('ind-alt', 'RL', 0), sp('ind-alt', 'RL', 1)], [44, 80], 1010);
   return { id: 'k-indep', title: t('Hand independence', 'עצמאות הידיים'), style: 'classical', levels };
 }

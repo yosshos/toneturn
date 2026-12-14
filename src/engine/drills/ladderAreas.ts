@@ -69,7 +69,7 @@ const TABLE: Record<string, Row> = {
   'k-switch': m('scales', W('sw-degree sw-pair sw-updown sw-cycle sw-par')),
   'g-scales': { ...m('scales', W('3nps 3nps-neck blues caged caged-connect caged-minor interval-seq interval-shapes one-string penta segovia seq-g3 seq3 seq4')), mode: 'GSCALE' },
   'b-scale': { ...m('scales', W('nps3 penta-pos penta5 scale2')), scale: 'BSCALE', seq: 'BSCALE' },
-  control: m('scales', W('balance five melody-alberti pedal reading scale voicing')),
+  control: m('scales', W('balance balance-held balance-lh balance-moving five melody-alberti pedal reading scale voicing')),
   'g-picking': { ...m('scales', W('3nps 3nps-economy')), ...m('arpeggios', W('sweep3 sweep5 sweep7')), ...m('independence', W('banjo chicken cross fusion-pick hybrid hybrid-riff pedal single-string skip tremolo seq-pick')) },
   'b-fret': m('scales', W('2oct oct10 one-string simandl spider stretch upper')),
   'b-pluck': m('scales', W('accent16 cross gallop ima open rake skip skip2 stamina thumb zone')),
@@ -77,7 +77,7 @@ const TABLE: Record<string, Row> = {
   // 10 independence
   fingers: m('independence', W('arp-dim7 arp-dom7 arp-triad five hanon hanon-1 hanon-style held ornament rep-chords repeated rotation scale thumb-under trill velocity')),
   advanced: m('independence', W('double-notes leaps octaves polyrhythm')),
-  'k-indep': m('independence', W('ind-all ind-dyn ind-hold ind-ostinato ind-poly ind-touch ind-voices ind-walk')),
+  'k-indep': m('independence', W('ind-all ind-alt ind-contrary ind-dyn ind-hold ind-holdmove ind-ostinato ind-poly ind-touch ind-voices ind-walk')),
   'k-keyx': m('independence', W('kx-boct kx-canon kx-leap kx-leaphold kx-ost kx-ost3 kx-stride kx-waltz')),
   'g-fretting': m('independence', W('cross spider stretch walk')),
   'g-legato': { ...m('independence', W('3nps-legato hammer legato-shift penta-legato pull tap tap8 trill seq-legato')), 'tap-arp': 'arpeggios' },

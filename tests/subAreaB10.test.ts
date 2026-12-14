@@ -42,6 +42,8 @@ const FILLED: Record<string, string[]> = {
 };
 /** KNOWN_EMPTY before B10 (0.203.0): 46 cells (45 content gaps + memory@8, a run mode by design). */
 const EMPTY_BEFORE = 46;
+/** Cells SPEC-PIANO-DEPTH (owner 2026-12-14) filled after B10: tests/pianoDepthCells.test.ts pins their steps. */
+const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8'];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 
 describe('B10: the filled cells', () => {
@@ -75,7 +77,8 @@ describe('B10: the filled cells', () => {
     });
 
   it('the known-empty list drops by exactly the filled cells, and none of them is still listed', () => {
-    expect(Object.keys(KNOWN_EMPTY)).toHaveLength(EMPTY_BEFORE - Object.keys(FILLED).length);
+    expect(Object.keys(KNOWN_EMPTY)).toHaveLength(EMPTY_BEFORE - Object.keys(FILLED).length - LATER_FILLED.length);
+    for (const cell of LATER_FILLED) expect(KNOWN_EMPTY[cell], cell).toBeUndefined();
     for (const cell of Object.keys(FILLED)) expect(KNOWN_EMPTY[cell], cell).toBeUndefined();
   });
 });

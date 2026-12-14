@@ -57,6 +57,21 @@ const tk = (en: string, he: string, key: number): T2 => t(`${en} · ${NAMES[mod(
 /** The tonic triad broken upward in the RH (1 3 5 8 3 5 …). */
 const triadTone = (tonic: number, i: number): number => deg(tonic, [0, 2, 4, 7, 2, 4][i % 6]);
 
+/** One 4/4 bar of a three-value cell repeated on each beat. */
+const cellBar = (cell: number[]): number[] => Array.from({ length: 4 }, () => cell).flat();
+/**
+ * SPEC-TIME-DEPTH §3.4 (the closed cell list: every cell is a board requirement, [V] there) as flat note-length lists, one
+ * per `kr-cells` option, each 16 beats. A note that crosses a bar line is tied. 0: dotted crotchet + quaver, and a tie
+ * across the bar line (Level 2); 1: the 16th cells, mixed by bar (Level 3); 2: 8th-quarter-8th and a note tied across
+ * the beat (Level 5); 3: dotted 8th + 16th (Level 5).
+ */
+const CELLS: readonly (readonly number[])[] = [
+  [1.5, 0.5, 1.5, 0.5, 1.5, 0.5, 1.5, 0.5, 1, 1, 3, 1, 1, 1],
+  [...cellBar([0.5, 0.25, 0.25]), ...cellBar([0.25, 0.25, 0.5]), ...cellBar([0.25, 0.25, 0.5]), ...cellBar([0.5, 0.25, 0.25])],
+  [0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1.5, 1, 1, 1, 0.5, 1.5, 1],
+  [...Array.from({ length: 8 }, () => [0.75, 0.25]).flat(), 0.75, 0.25, 1, 0.75, 0.25, 1, 0.75, 0.25, 1, 0.75, 0.25, 1],
+];
+
 export function genKeysRhythm(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
@@ -151,6 +166,119 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const d = done(s, n, tk(`7/8 as ${g}: bass on the groups, chords between`, `7/8 כ-${g}: בס על הקבוצות, אקורדים ביניהן`, key), 160, {}, 7);
       return withBarPlan({ ...d, pulse: 8 as const }, [[`7/8 ${g}`, 5]]);
     }
+    // SPEC-TIME-DEPTH §3.3 (owner 2026-12-14): the Subdivision steps of Levels 2–8. Patterns on a scale figure and the tonic
+    // triad over a left-hand pulse, never a tune; every cell sits at or below its step's level (§3.4).
+    case 'kr-cells': {
+      const lens = CELLS[Math.min(CELLS.length - 1, op)];
+      for (let b = 0; b < 16; b++) n.add(b, 1, 'L', [b % 2 ? B + 7 : B], b % 4 === 0);
+      let at = 0;
+      lens.forEach((len, i) => {
+        n.add(at, len, 'R', [deg(T, [0, 1, 2, 3, 4, 3, 2, 1][i % 8])], Math.abs(at % 4) < 1e-9);
+        at += len;
+      });
+      n.add(16, 2, 'L', [B]);
+      n.add(16, 2, 'R', [T, deg(T, 2), deg(T, 4)]);
+      const nm = [t('dotted crotchet + quaver, a tie over the bar line', 'רבע מנוקד + שמינית, קשת מעל קו התיבה'), t('16th cells: 8th + two 16ths, two 16ths + 8th', 'תבניות שש-עשריות: שמינית + שתי שש-עשריות ולהפך'), t('syncopation: 8th, quarter, 8th; a note tied across the beat', 'סינקופה: שמינית, רבע, שמינית; צליל קשור מעל הפעמה'), t('dotted 8th + 16th', 'שמינית מנוקדת + שש-עשרית')][Math.min(3, op)];
+      return done(s, n, tk(`Rhythm cells: ${nm.en}`, `תבניות קצב: ${nm.he}`, key), 60, { evenness: false });
+    }
+    case 'kr-triswitch': {
+      // One hand, triplets and 8ths in turn: switch every bar (0) or every beat (1); the left hand keeps the quarters.
+      let i = 0;
+      for (let b = 0; b < 16; b++) n.add(b, 1, 'L', [b % 2 ? B + 7 : B], b % 4 === 0);
+      for (let b = 0; b < 16; b++) {
+        const trip = op % 2 === 0 ? Math.floor(b / 4) % 2 === 1 : b % 2 === 1;
+        const per = trip ? 3 : 2;
+        for (let k = 0; k < per; k++) n.add(b + k / per, 1 / per, 'R', [deg(T, [0, 1, 2, 3, 4, 3, 2, 1][i++ % 8])], k === 0 && b % 4 === 0);
+      }
+      n.add(16, 2, 'L', [B]);
+      n.add(16, 2, 'R', [T, deg(T, 2), deg(T, 4)]);
+      const nm = op % 2 === 0 ? t('switch every bar', 'מחליפים בכל תיבה') : t('switch every beat', 'מחליפים בכל פעמה');
+      return done(s, n, tk(`Triplets and 8ths in turn: ${nm.en}`, `טריולות ושמיניות לסירוגין: ${nm.he}`, key), 52, { evenness: false });
+    }
+    case 'kr-rit': {
+      // 16ths kept even through a written rit. (bars 3–4) and the a tempo (bar 5): the tempo map follows the music.
+      const lens = 4;
+      for (let b = 0; b < 32; b++) n.add(b, 1, 'L', [b % 2 ? B + 7 : B], b % 4 === 0);
+      for (let i = 0; i < 32 * lens; i++) n.add(i / lens, 1 / lens, 'R', [deg(T, [0, 1, 2, 3, 4, 3, 2, 1][i % 8])], i % 16 === 0);
+      n.add(32, 2, 'L', [B]);
+      n.add(32, 2, 'R', [T, deg(T, 2), deg(T, 4)]);
+      const d = done(s, n, tk('16ths even through the rit. and the a tempo', 'שש-עשריות אחידות דרך הריט. וה-א טמפו', key), 50, { evenness: true, hands: false });
+      return withBarPlan(d, [['4/4', 9]], [{ bar: 3, ratio: 0.9 }, { bar: 4, ratio: 0.9 }, { bar: 5, ratio: 1 / 0.81 }]);
+    }
+    case 'kr-meter': {
+      // Odd, compound and cut-time bars over a left hand on the group starts; one drill beat is an eighth (pulse 8) except
+      // for 2/2 and 2/4. 0: 3/8; 1: 6/8 with an anacrusis; 2: 9/8; 3: 12/8; 4: 2/2; 5: duplets in 6/8; 6: triplets in 2/4.
+      const tri = [T, deg(T, 2), deg(T, 4)];
+      const fig = (i: number) => triadTone(T, i);
+      const close = (at: number, len: number) => {
+        n.add(at, len, 'L', [B]);
+        n.add(at, len, 'R', tri);
+      };
+      const compound = (bars: number, groupLen: number, per: number, label: string, plan: string, pickup: boolean) => {
+        const off = pickup ? 1 : 0;
+        if (pickup) n.add(0, 1, 'R', [deg(T, 4)]);
+        let i = 0;
+        for (let bar = 0; bar < bars; bar++) {
+          const b0 = off + bar * per;
+          for (let g = 0; g < per / groupLen; g++) n.add(b0 + g * groupLen, groupLen, 'L', [g % 2 ? B + 7 : B], g === 0);
+          for (let e = 0; e < per; e++) n.add(b0 + e, 1, 'R', [fig(i++)], e === 0);
+        }
+        close(off + bars * per, per);
+        const d = withBarPlan({ ...done(s, n, tk(label, '', key), 120, { evenness: true, hands: false }, per), pulse: 8 as const }, pickup ? [[{ num: 1, den: 8, pickup: true }, 1], [plan, bars + 1]] : [[plan, bars + 1]]);
+        return d;
+      };
+      if (op === 0) {
+        // 3/8, one beat a bar: 8ths, then 16ths
+        for (let bar = 0; bar < 4; bar++) {
+          n.add(bar * 3, 3, 'L', [bar % 2 ? B + 7 : B], true);
+          const per = bar < 2 ? 1 : 0.5;
+          for (let e = 0; e < 3 / per; e++) n.add(bar * 3 + e * per, per, 'R', [fig(bar * 6 + e)], e === 0);
+        }
+        close(12, 3);
+        return withBarPlan({ ...done(s, n, tk('3/8: one beat a bar, 8ths then 16ths', '3/8: פעמה אחת בתיבה, שמיניות ואז שש-עשריות', key), 100, { evenness: false, hands: false }, 3), pulse: 8 as const }, [['3/8 3', 5]]);
+      }
+      if (op === 1) return compound(4, 3, 6, '6/8 with an anacrusis: left-hand dotted crotchets, right-hand 8ths', '6/8', true);
+      if (op === 2) return compound(4, 3, 9, '9/8 as 3+3+3: left-hand dotted crotchets, right-hand broken chords', '9/8 3+3+3', false);
+      if (op === 3) return compound(3, 3, 12, '12/8: four dotted crotchets a bar', '12/8 3+3+3+3', false);
+      if (op === 4) {
+        // 2/2 (alla breve): two beats a bar, each a half note; 8ths in the right hand
+        for (let bar = 0; bar < 4; bar++) {
+          for (let h = 0; h < 2; h++) n.add(bar * 4 + h * 2, 2, 'L', [h ? B + 7 : B], h === 0);
+          for (let e = 0; e < 8; e++) n.add(bar * 4 + e / 2, 0.5, 'R', [fig(bar * 8 + e)], e === 0);
+        }
+        close(16, 4);
+        return withBarPlan(done(s, n, tk('2/2 (alla breve): two beats a bar', '2/2 (אלה ברבה): שתי פעמות בתיבה', key), 90, { evenness: true, hands: false }, 4), [['2/2', 5]]);
+      }
+      if (op === 5) {
+        // duplets in 6/8: two even notes in the time of three 8ths, mixed with straight 8ths
+        const bars: number[][] = [[1, 1, 1, 1.5, 1.5], [1.5, 1.5, 1.5, 1.5], [1, 1, 1, 1, 1, 1], [1.5, 1.5, 1, 1, 1]];
+        let i = 0;
+        bars.forEach((lens, bar) => {
+          const b0 = bar * 6;
+          n.add(b0, 3, 'L', [B], true);
+          n.add(b0 + 3, 3, 'L', [B + 7]);
+          let at = b0;
+          for (const len of lens) {
+            n.add(at, len, 'R', [fig(i++)], at === b0);
+            at += len;
+          }
+        });
+        close(24, 6);
+        return withBarPlan({ ...done(s, n, tk('Duplets in 6/8, mixed with straight 8ths', 'דופלות ב-6/8, בשילוב שמיניות רגילות', key), 120, { evenness: false, hands: false }, 6), pulse: 8 as const }, [['6/8', 5]]);
+      }
+      // 6: triplets in 2/4 (quarter pulse): a beat of triplets, a beat of 8ths, in turn
+      let i = 0;
+      for (let bar = 0; bar < 4; bar++) {
+        n.add(bar * 2, 2, 'L', [bar % 2 ? B + 7 : B], true);
+        for (let beat = 0; beat < 2; beat++) {
+          const trip = (bar + beat) % 2 === 0;
+          const per = trip ? 3 : 2;
+          for (let k = 0; k < per; k++) n.add(bar * 2 + beat + k / per, 1 / per, 'R', [fig(i++)], k === 0 && beat === 0);
+        }
+      }
+      close(8, 2);
+      return withBarPlan(done(s, n, tk('Triplets in 2/4: a beat of triplets, a beat of 8ths', 'טריולות ב-2/4: פעמה של טריולות, פעמה של שמיניות', key), 66, { evenness: false, hands: false }, 2), [['2/4', 5]]);
+    }
     case 'kr-displace': {
       // A one-bar RH figure (stabs on 1, the "and" of 2, 4), twice in place, then moved later by an 8th (op 0) or a
       // quarter (op 1); the LH keeps the quarters, so the shift is heard against the beat.
@@ -224,6 +352,16 @@ export function keysRhythmFamily(): FamilyDef {
       L(5, 'Displacement: the figure moves by an 8th, by a quarter', 'הזזה: הדמות זזה בשמינית, ברבע', [K('kr-displace', 0, 70), K('kr-displace', 1, 70)], [0, 5, 7, 10], [70, 116]),
       L(6, '5:4, 5:3 and 7:4 between the hands', '5:4, 5:3 ו-7:4 בין הידיים', [K('kr-cross', 0, 40), K('kr-cross', 1, 44), K('kr-cross', 2, 40)], [0, 7, 5], [40, 72]),
       L(7, 'Metric modulation', 'מודולציה מטרית', [K('kr-mod', 0, 66), K('kr-mod', 1, 66), K('kr-mod', 2, 80)], [0, 5, 7, 2], [66, 100]),
+      // SPEC-TIME-DEPTH §3.3 (owner 2026-12-14): the Subdivision steps (ids are the spec's proposals, renumbered to follow
+      // the existing seven); the content tiers are overrides (contentTier.ts).
+      L(8, 'Rhythm cells: dotted crotchet + quaver, a tie over the bar line', 'תבניות קצב: רבע מנוקד + שמינית, קשת מעל קו התיבה', [K('kr-cells', 0, 60)], [0, 7, 5], [50, 90]),
+      L(9, 'Rhythm cells: 16th cells, and 3/8', 'תבניות קצב: שש-עשריות ו-3/8', [K('kr-cells', 1, 52), K('kr-meter', 0, 100)], [0, 7, 5], [50, 90]),
+      L(10, '6/8 with an anacrusis', '6/8 עם פתיחה באנקרוזה', [K('kr-meter', 1, 120)], [0, 7, 5], [100, 176]),
+      L(11, 'Syncopation, and the dotted 8th with a 16th', 'סינקופה, ושמינית מנוקדת עם שש-עשרית', [K('kr-cells', 2, 60), K('kr-cells', 3, 56)], [0, 7, 5], [50, 90]),
+      L(12, 'Triplets and 8ths in turn, one hand', 'טריולות ושמיניות לסירוגין ביד אחת', [K('kr-triswitch', 0, 52), K('kr-triswitch', 1, 50)], [0, 7, 5], [50, 90]),
+      L(13, '9/8 as 3+3+3', '9/8 כ-3+3+3', [K('kr-meter', 2, 120)], [0, 7, 5], [100, 190]),
+      L(14, '16ths kept even through the rit. and the a tempo', 'שש-עשריות אחידות דרך הריט. וה-א טמפו', [K('kr-rit', 0, 50)], [0, 7, 5], [50, 80]),
+      L(15, 'Duplets, triplets in 2/4, 12/8 and 2/2', 'דופלות, טריולות ב-2/4, 12/8 ו-2/2', [K('kr-meter', 5, 120), K('kr-meter', 6, 66), K('kr-meter', 3, 120), K('kr-meter', 4, 90)], [0, 7, 5], [60, 120]),
     ],
   };
 }
