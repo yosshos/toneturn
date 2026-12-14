@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import { keyFacet } from '../src/engine/drills/keyFacet';
 import { hairNotation } from '../src/engine/perfMarks';
-import { comboId, EXPR_ROWS, exprCandidates, exprLabel, exprLabelParts, exprOpen, fits, gradientsOk, hairpinSpan, hairSegments, HAIRPIN_SPAN, materialOf, OWNER_DEFAULTS, otherFits, parseExpr, plainOfExpr, startOk, withExpr, type ExprValue } from '../src/engine/drills/expr';
+import { comboId, EXPR_ROWS, exprCandidates, exprLabel, exprLabelParts, exprOpen, fits, gradientsOk, hairpinSpan, hairSegments, HAIRPIN_SPAN, materialOf, OWNER_DEFAULTS, otherFits, parseExpr, plainOfExpr, startOk, SWING_BPM, SWING_FLOOR_BPM, withExpr, type ExprValue } from '../src/engine/drills/expr';
 import type { Drill } from '../src/engine/drills/types';
 
 const scale = (hands: 'R' | 'RL' = 'R', octaves: 1 | 2 | 3 | 4 = 2): Drill => generate({ family: 'scales', kind: 'scale', key: 0, hands, scale: 'major', octaves });
@@ -157,5 +157,12 @@ describe('ids, label, marks', () => {
     expect(x.goal.expr?.length).toBe(2);
     expect(x.goal.dynamics).toBeUndefined();
     expect(x.itemId).toContain(':x-artic-staccato');
+  });
+});
+
+describe('the swing floor (owner, LBC Q4: VAR §2.8, VL §18)', () => {
+  it('every swing value opens from ♩60, never from ♩90', () => {
+    expect(SWING_FLOOR_BPM).toBe(60);
+    for (const [lo] of Object.values(SWING_BPM)) expect(lo).toBe(60);
   });
 });

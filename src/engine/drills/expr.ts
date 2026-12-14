@@ -279,9 +279,11 @@ export function exprOpen(v: ExprValue, m: ExprMaterial): number | null {
 }
 
 /** Swing bands (VAR §2.8): the long note's share of the beat per value (± 0.05 by touch.ts swingBand's ratio form);
- *  heavy only up to ♩120, triplet up to ♩160, never under ♩90 or above ♩260. Targets are guesses. */
+ *  heavy only up to ♩120, triplet up to ♩160, never under ♩60 (owner, LBC Q4: VAR §2.8, VL §18) or above ♩260.
+ *  Targets are guesses. */
+export const SWING_FLOOR_BPM = 60;
 export const SWING_RATIO: Readonly<Record<string, number>> = { light: 0.6, triplet: 0.67, heavy: 0.72 };
-export const SWING_BPM: Readonly<Record<string, [number, number]>> = { light: [90, 260], triplet: [90, 160], heavy: [90, 120] };
+export const SWING_BPM: Readonly<Record<string, [number, number]>> = { light: [SWING_FLOOR_BPM, 260], triplet: [SWING_FLOOR_BPM, 160], heavy: [SWING_FLOOR_BPM, 120] };
 
 /** VAR §3.1: the slot a value fills. */
 export const slotOf = (v: ExprValue): ExprSlot => AXIS_INFO[v.axis].slot;
@@ -648,7 +650,7 @@ export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mi
       if (idx < 1 || idx > (o.clickLv ?? 0)) continue;
     }
     if (r.axis === 'swing' && o.bpm !== undefined) {
-      const [lo, hi] = SWING_BPM[r.value] ?? [90, 260];
+      const [lo, hi] = SWING_BPM[r.value] ?? [SWING_FLOOR_BPM, 260];
       if (o.bpm < lo || o.bpm > hi) continue;
     }
     out.push(v);
