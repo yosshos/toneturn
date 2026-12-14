@@ -15,6 +15,17 @@ export const tempoMark = (bpm: number, lang: 'en' | 'he', form: '' | ' ' | ' = '
   const t = `♩${form}${Math.round(bpm)}`;
   return lang === 'he' ? `${LRI}${t}${PDI}` : t;
 };
+/** WORD JOINER (no line break on either side) and NO-BREAK SPACE. */
+const WJ = '\u2060';
+const NBSP = '\u00A0';
+/**
+ * Every tempo isolate in a Hebrew string ("⁦♩92⁩", "⁦♩ = 92⁩") glued to the word before it, for DISPLAY: a WORD JOINER in front
+ * forbids the line break at the space there (the tempo moves with its word, never alone on a line of its own: owner
+ * 2026-12-14), non-breaking spaces keep "♩ = 92" whole. The engine's strings stay as they are; the screens that show a
+ * coach line apply this (BidiText, DiagLine, the coach bars). Idempotent; plain text (plainText) strips the joiner.
+ */
+export const glueTempo = (he: string): string =>
+  he.includes('♩') ? he.replace(/⁠?⁦(♩[^⁩]*)⁩/g, (_m, t: string) => `${WJ}\u2066${t.replace(/ /g, NBSP)}\u2069`) : he;
 /**
  * Notation polish 2026-12-13 (the G♭ double-thirds title read "♭G מז׳ור"): in a right-to-left line the accidental after a
  * key name is a neutral character, so it took the Hebrew side and showed in front of the letter. Every key / note name

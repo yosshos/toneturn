@@ -175,6 +175,8 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const [mode, setMode] = useState<Mode>(workout || !initialChart ? 'scales' : onOpenChart ? 'rules' : 'phrasing');
   // phase 8: the scales tab holds two tracks (A the scale rotation, B the Barry Harris way); A by default
   const [track, setTrack] = useState<'A' | 'B'>('A');
+  // the mode's description sits behind the header's "?" (the keyboard below it must fit the screen: owner 2026-12-14)
+  const [how, setHow] = useState(false);
   // SPEC-STYLE-FOCUS §4: the band's default style is the main style (or today's style from the workout); the level's
   // own band is one tap away.
   const bandStyleId: StyleId = styleToday ?? focusOf(settings, (settings.activeCourse ?? 'keys') as CourseId).main;
@@ -502,7 +504,12 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           </button>
         ))}
       </div>
-      {!(mode === 'scales' && track === 'B') && <p className="field-hint">{mode === 'scales' ? tx.scalesHow : mode === 'useit' ? tx.useitHow : mode === 'rules' ? tx.rulesHow : mode === 'phrasing' ? tx.phrasingHow : mode === 'vary' ? tx.varyHow : lead === 'band' ? tx.tradeEarHow : tx.tradeHow}</p>}
+      {!(mode === 'scales' && track === 'B') && (
+        <button type="button" className="is-how" aria-expanded={how} aria-controls="is-how" onClick={() => setHow((v) => !v)} data-is-how>
+          <b aria-hidden="true">?</b> {lang === 'he' ? 'איך זה עובד' : 'How it works'}
+        </button>
+      )}
+      {how && !(mode === 'scales' && track === 'B') && <p className="field-hint" id="is-how" data-is-how-text>{mode === 'scales' ? tx.scalesHow : mode === 'useit' ? tx.useitHow : mode === 'rules' ? tx.rulesHow : mode === 'phrasing' ? tx.phrasingHow : mode === 'vary' ? tx.varyHow : lead === 'band' ? tx.tradeEarHow : tx.tradeHow}</p>}
       {/* SPEC-LICKS-IN-IMPROV §5.1: today's lick at the top of Improvise's setup, always (not only from the workout) */}
       {vocab?.today && mode !== 'useit' && !(mode === 'scales' && track === 'B') && <TodayLickCard lick={vocab.today} dayKey={dayKey} lang={lang} onOpen={onOpenChart} workout={workout} />}
       {mode === 'trade' && (

@@ -9,6 +9,7 @@ import { takeEvents } from './diagEndReview';
 import { playDrill } from './HearDrill';
 import { piano } from './services';
 import { Icon } from './icons';
+import { glueTempo } from '../engine/drills/isoLatin';
 
 type Lang = 'en' | 'he';
 
@@ -43,7 +44,7 @@ export function DiagLine({ line, lang, onShow, ab, listenFirst = false, bare = f
   const playing = part === 'a' ? (lang === 'he' ? 'מה שניגנתם' : 'What you played') : part === 'b' ? (lang === 'he' ? 'התרגיל' : 'This one') : null;
   return (
     <p className={bare ? 'diag-line bare' : 'diag-line'} data-diag-line={bare ? 'bare' : '1'} role="status">
-      {!bare && <span className="diag-text">{line[lang]}</span>}
+      {!bare && <span className="diag-text">{glueTempo(line[lang])}</span>}
       {onShow && (
         <button
           type="button"

@@ -20,6 +20,7 @@ import type { PedalEvent } from './pedal';
 import { steadyOffset } from '../latency';
 import { MT } from '../../i18n/measureText';
 import { measureSwitches, switchFactors, switchWhy } from './switchMeasure';
+import { countsLine } from '../diagnose/missWhy';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
@@ -1108,8 +1109,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const sev = 1 + ((wrong + missing) / Math.max(1, nExp)) * 20;
     noteF = {
       sev,
-      en: `${wrong} wrong, ${missing} missing`,
-      he: `${wrong} שגויים, ${missing} חסרים`,
+      en: countsLine(wrong, missing).en,
+      he: countsLine(wrong, missing).he,
       aim: { en: `all ${nExp} right`, he: `כל ${nExp} נכונים` },
     };
     F.push(noteF);
@@ -1212,20 +1213,22 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const voicing = goal.dynamics === 'voicing';
     const need = voicing ? 10 : 15;
     const sev = accentGap <= 0 ? 3 : need / accentGap;
+    // owner rule (no discouraging zeros): a gap that rounds to 0 is said in words, never "0 louder"
+    const gap = Math.max(0, Math.round(accentGap));
     F.push(
       voicing
         ? {
             sev,
             // L-128: plain words, never a raw "(+0)" velocity gap; owner 2026-12-11: the gap measured and its aim
-            en: `Top voice ${Math.max(0, Math.round(accentGap))} louder`,
-            he: `הקול העליון חזק ב־${Math.max(0, Math.round(accentGap))}`,
-            aim: { en: `${need} or more`, he: `${need} ומעלה` },
+            en: gap > 0 ? `Top voice ${gap} louder` : 'Top voice no louder than the rest',
+            he: gap > 0 ? `הקול העליון חזק ב־${gap}` : 'הקול העליון לא חזק מהשאר',
+            aim: { en: `${need} louder or more`, he: `חזק ב־${need} ומעלה` },
           }
         : {
             sev,
-            en: `Accents ${Math.max(0, Math.round(accentGap))} louder`,
-            he: `ההטעמות חזקות ב־${Math.max(0, Math.round(accentGap))}`,
-            aim: { en: `${need} or more`, he: `${need} ומעלה` },
+            en: gap > 0 ? `Accents ${gap} louder` : 'Accents no louder than the rest',
+            he: gap > 0 ? `ההטעמות חזקות ב־${gap}` : 'ההטעמות לא חזקות מהשאר',
+            aim: { en: `${need} louder or more`, he: `חזקות ב־${need} ומעלה` },
           },
     );
   }
@@ -1497,10 +1500,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (verdict !== 'clean') whyAim = { en: 'every grace note', he: 'כל צלילי החן' };
   } else if (worst && worst.sev > 1) ((why = { en: worst.en, he: worst.he }), (whyAim = worst.aim));
   else if (!accClean) {
-    why = {
-      en: `${wrong} wrong, ${missing} missing`,
-      he: `${wrong} שגויים, ${missing} חסרים`,
-    };
+    why = countsLine(wrong, missing);
     whyAim = allRight;
   } else if (worst && worst.sev > 0) ((why = { en: worst.en, he: worst.he }), (whyAim = worst.aim));
   else ((why = { en: `${nExp - wrong - missing} of ${nExp} right`, he: `${nExp - wrong - missing} מתוך ${nExp} נכונים` }), (whyAim = allRight));

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chartBacking, IMPROV_LEVELS, parseChart, transposeChart, type ChartStyle } from '../engine/charts';
 import { STANDARD_CHANGES } from '../engine/standards';
-import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
+import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_SHORT, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type ScaleFam, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
 import type { NoteEvent } from '../engine/lesson';
 import { bassTuningOf, courseInstrumentOf, type Settings } from '../storage/progress';
@@ -84,12 +84,14 @@ export function sheetPage(width: number, cells: { chorus: number; bar: number }[
 
 /** The lead sheet: one chord name a cell (the chord that sounds: a substitution replaces the original, its kind in
  *  the tooltip) with its scale below; bars run left to right in every language. */
-export function LeadSheet({ sheet, chorus, now, hits, lang, hidden = false }: { sheet: RotationSheet; chorus: number; now: number; hits?: (boolean | null)[]; lang: Lang; /** SPEC-EAR-AND-READING §3.4: from memory — the bars and the now-cue stay, the chords and scales are hidden. */ hidden?: boolean }) {
+export function LeadSheet({ sheet, chorus, now, hits, lang, hidden = false, onFams }: { sheet: RotationSheet; chorus: number; now: number; hits?: (boolean | null)[]; lang: Lang; /** SPEC-EAR-AND-READING §3.4: from memory — the bars and the now-cue stay, the chords and scales are hidden. */ hidden?: boolean; /** The scale families on the page shown (the legend names those, so it stays one line on a phone). */ onFams?: (f: ScaleFam[]) => void }) {
   const [ref, width] = useWidth();
   const { bars: perPage, cols } = sheetPage(width, sheet.cells);
   const cur = now >= 0 ? sheet.cells[now] : null;
   const page = Math.floor((cur && cur.chorus === chorus ? cur.bar : 0) / perPage);
   const bars = Array.from({ length: Math.max(0, Math.min(perPage, sheet.bars - page * perPage)) }, (_, i) => page * perPage + i);
+  const famsKey = [...new Set(sheet.cells.filter((c) => c.chorus === chorus && bars.includes(c.bar)).map((c) => c.fam))].join(',');
+  useEffect(() => onFams?.(famsKey ? (famsKey.split(',') as ScaleFam[]) : []), [famsKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const cellsOf = (b: number) => sheet.cells.filter((c) => c.chorus === chorus && c.bar === b).length;
   return (
     <div ref={ref} className={`rs-sheet${cols === 2 ? ' two' : ''}${hidden ? ' hidden-sheet' : ''}`} dir="ltr" role="table" aria-label={lang === 'he' ? 'דף אקורדים' : 'Lead sheet'} data-rs-sheet={chorus} data-rs-cols={cols} data-rs-hidden={hidden ? '1' : undefined}>
@@ -270,6 +272,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chart.text, tier]);
   const [running, setRunning] = useState(false);
+  const [pageFams, setPageFams] = useState<ScaleFam[]>([]);
   const [beat, setBeat] = useState<number | null>(null);
   const [grade, setGrade] = useState<RotationGrade | null>(null);
   const [chorus, setChorus] = useState(0);
@@ -395,7 +398,9 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const marks = cellNotes(shown, sheet);
   const box = path?.[sheet.cells.indexOf(shown)] ?? null;
   const nextBox = path && ch ? path[sheet.cells.indexOf(ch.cell)] ?? null : null;
-  const fams = [...new Set(sheet.cells.map((c) => c.fam))];
+  // the legend names the families on the page shown (a page of the sheet reports them); all of the take's until it has
+  const allFams = [...new Set(sheet.cells.map((c) => c.fam))];
+  const fams = pageFams.length ? allFams.filter((f) => pageFams.includes(f)) : allFams;
   // the count-in as the backing counts it: a bar of the meter (3 beats in a waltz), two when slow (chartBacking → the one time engine)
   const countN = countInBeats(sheet.meter, beatS);
   const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
@@ -439,7 +444,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
         </select>
       </div>
       {top}
-      <LeadSheet sheet={sheet} chorus={chorus} now={now} hits={grade?.hits} lang={lang} hidden={memory && running} />
+      <LeadSheet sheet={sheet} chorus={chorus} now={now} hits={grade?.hits} lang={lang} hidden={memory && running} onFams={setPageFams} />
       <div className="rs-under">
         {chip ? (
           <span className={`rs-next${chip.changed ? ' changed' : ''}`} data-rs-next={chip.cell.mode} data-rs-next-bars={chip.bars || undefined} aria-live="polite">
@@ -472,7 +477,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
         <p className="rs-legend" aria-label={lang === 'he' ? 'משפחות הסולמות' : 'Scale families'}>
           {fams.map((f) => (
             <span key={f} className={`rs-scale fam-${f}`}>
-              <span className="rs-tag">{FAM_TAG[f][lang]}</span> <small>{FAM_NAME[f][lang]}</small>
+              <span className="rs-tag">{FAM_TAG[f][lang]}</span> <small title={FAM_NAME[f][lang]}>{FAM_SHORT[f][lang]}</small>
             </span>
           ))}
         </p>
