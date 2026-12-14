@@ -6,7 +6,7 @@
 //
 //   TZ=UTC npx vitest run tests/repReadSim.test.ts --silent=false        (prints the report; a quarter scale, ≈ 35 s)
 //   RR_SCALE=1 …  the full 440 learners (≈ 4.5 min on one worker): the numbers in the comments below
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { makeLearners, simulateRR, uploadCandidates, type ProfileName, type RRResult } from '../src/engine/measure/sim/repReadSim';
 import { loadLibraryPiece } from '../src/content/classicalLibrary';
 import { libraryTarget } from '../src/engine/piece/libraryTarget';
@@ -175,14 +175,35 @@ describe('§7.2 engine invariants (hard: a failure here is a bug, fixed at its r
   });
 });
 
+// The sim is a pure function of its learner: no wall clock, no process state, no run order (12-14: a lone run and the CI suite
+// agreed to the digit; the apparent run-order dependence was the syllabus-first merge between the two measurements).
+describe('determinism', () => {
+  it('the same learner gives the same result under another system clock and in another order', () => {
+    const ls = makeLearners({ ...COUNTS, typical: 3 }, 20261210).filter((l) => l.profile === 'typical');
+    const run = (xs = ls) => xs.map((l) => JSON.stringify({ ...simulateRR(l, { weeks: 8 }), ms: 0 }));
+    const a = run();
+    vi.useFakeTimers({ now: new Date('2031-03-01T03:00:00Z'), toFake: ['Date'] });
+    try {
+      expect(run()).toEqual(a);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(run([...ls].reverse()).reverse()).toEqual(a);
+  });
+});
+
 // §7.2 targets: the table's "must show" rows. A row the engine misses today is `it.fails` with the measured numbers
 // (full scale, RR_SCALE=1, 440 learners, 16 weeks, 2026-12-10); the finding and its proposal are in the P8 report. The
 // pass rule is frozen (owner 2026-12-09): no constant is tuned here to turn a row green.
 describe('§7.2 targets (measured)', () => {
-  // 2026-12-14: passes again after the one 95 % learned rule (8988a2d71); was it.fails since the verified label fixes (ab5d873d0: Clementi 36/2 → L4, six Bach BWV → L5) gave L5 enough checked
-  // pieces to switch its shelf band to checked-only; quarter scale went ρ 0.94 → 0.92, bias −0.32 → −0.56. Labels are verified
-  // and stay; the cure is more verified L4–5 pieces (repertoire round), not a tuned constant. Owner question 17, 2026-12-14.
-  it.fails('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale 12-14: alone ρ 0.93 bias −0.50, in the CI suite ρ 0.71; run-order dependence under investigation)', () => {
+  // 2026-12-14: passed (rho 0.93, bias -0.50) after the one 95 % learned rule (8988a2d71, 369d4ec78); fails since "In syllabus" first
+  // among tied picks (2f4c9e874, merged 86d8b5d58, released in 0.206.1): quarter scale rho 0.71, bias -0.74. The shelf's tied picks
+  // and the what-next picks now put a syllabus piece first, so the typical learner is steered to other pieces of the same label
+  // and key. The CI suite and a lone run agree to the digit (same level histogram, same reps by learner); the earlier "alone 0.93"
+  // was measured before that merge, not run-order dependence. The sim is deterministic (the determinism test above pins: same
+  // learner, any system clock, any order). Labels and the pass rule stay; whether syllabus-first should stay ahead of the skill
+  // match for these learners is an owner question; the cure is more verified L4-5 pieces, not a tuned constant.
+  it.fails('typical: Spearman(true, measured Repertoire) ≥ 0.85, |bias| ≤ 0.5 level, never null (quarter scale 12-14 since syllabus-first: ρ 0.71, bias −0.74; ρ 0.93, bias −0.50 before it)', () => {
     const a = track(of('typical'), 'rep');
     expect(a.rho!).toBeGreaterThanOrEqual(0.85);
     expect(Math.abs(a.bias)).toBeLessThanOrEqual(0.5);
