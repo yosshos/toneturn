@@ -243,8 +243,9 @@ export const STD_NAME_HE: Record<string, string> = {
 /** Final bass check: note names spelled for the key — sharps in G D A E B F♯ (C♯m, not D♭m, in E major), flats elsewhere. */
 const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const SHARP_HOMES = [7, 2, 9, 4, 11];
-/** The name of pitch class `pc` in the major key `home` (a minor key's home is its relative major, key + 3). */
-export const spell = (pc: number, home: number): string => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : MAJOR_KEY_NAMES)[mod(pc, 12)];
+/** The name of pitch class `pc` in the major key `home` (a minor key's home is its relative major, key + 3). Only the six-flat key
+ *  itself spells pc 6 G♭; in C, F, B♭ ... a chord on pc 6 is F♯ (G♭ is a key's name, not a note's). */
+export const spell = (pc: number, home: number): string => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : mod(home, 12) === 6 ? MAJOR_KEY_NAMES : NAMES)[mod(pc, 12)];
 /** A key's own name: major keys as NAMES (F♯, D♭), minor keys by their relative major (C♯m, G♯m, B♭m). */
 export const keyNameOf = (key: number, minor = false): string => (minor ? spell(key, key + 3) : MAJOR_KEY_NAMES[mod(key, 12)]);
 const minorQ = (q: Q) => q === 'm' || q === 'm7' || q === 'm7b5';

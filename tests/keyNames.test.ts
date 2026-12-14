@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES, keyShortName } from '../src/engine/keyNames';
+import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES, NOTE_NAMES, NOTE_NAMES_HE, keyShortName } from '../src/engine/keyNames';
 import { keyLabel as gridLabel } from '../src/engine/practice/keySets';
 import { keyName as pageKeyName } from '../src/engine/drills/generate';
 import { keyLabel as refLabel, keyName as refKeyName } from '../src/content/references';
@@ -13,10 +13,11 @@ import { keyLabel as stdLabel } from '../src/engine/stdKey';
 import { keyName as movesKeyName } from '../src/engine/keyMoves';
 import { keyName as songKeyName } from '../src/engine/songChords';
 import { keyName as gridKeyName } from '../src/engine/progGrid';
-import { keyNameOf as bassKeyName } from '../src/engine/drills/bass';
-import { keyName as darkKeyName } from '../src/engine/darkSide';
+import { keyNameOf as bassKeyName, spell as bassSpell } from '../src/engine/drills/bass';
+import { barRootName, keyName as darkKeyName } from '../src/engine/darkSide';
 import { phraseKeyLabel } from '../src/engine/phraseEar';
-import { keyLabel as fingerLabel } from '../src/engine/fingering/copy';
+import { keyLabel as fingerLabel, pcLabel } from '../src/engine/fingering/copy';
+import { noteNameIn } from '../src/engine/stdKey';
 import { KEY_SHOW } from '../src/engine/beginnerRun';
 import { keyName as shelfKeyName } from '../src/ui/RepShelf';
 
@@ -43,7 +44,6 @@ describe('no key reads two ways across the label functions', () => {
     ['songChords.keyName', songKeyName(pc)],
     ['progGrid.keyName', gridKeyName(pc)],
     ['bass.keyNameOf', bassKeyName(pc)],
-    ['darkSide.keyName', darkKeyName({ key: pc, minor: false } as never)],
     ['phraseEar.phraseKeyLabel', phraseKeyLabel(pc)],
     ['fingering.keyLabel', fingerLabel(pc).en.replace(/ major$/, '')],
     ['beginnerRun.KEY_SHOW', KEY_SHOW[pc]],
@@ -54,6 +54,8 @@ describe('no key reads two ways across the label functions', () => {
   });
   it('the six-flat key is never F♯ as a major key label, and the minor one is never G♭m', () => {
     for (const [who, name] of major(6)) expect(name, who).not.toContain('F♯');
+    // Dark Side names the tritone loop as its own sharp-spelled chart reads (F♯, G♯m ...): a G♭ title over F♯ chords would clash.
+    expect(darkKeyName({ key: 6, minor: false } as never)).toBe('F♯');
     const minor: [string, string][] = [
       ['keySets.keyLabel', gridLabel({ pc: 6, minor: true } as never)],
       ['generate.keyName', pageKeyName(6, true) + 'm'],
@@ -100,5 +102,29 @@ describe('source sweep: the key table lives in one place', () => {
       if (TABLE.test(text)) bad.push(rel);
     }
     expect(bad, 'route these through engine/keyNames.ts').toEqual([]);
+  });
+});
+
+// G♭ is the name of a KEY. A note's name comes from its context: pitch class 6 is F♯ in every sharp key (G D A E B), and a
+// context-free note name (a place on the keyboard) is F♯ as well; only the six-flat key itself spells it G♭.
+describe('note names are not key names: pc 6 is F♯ in a sharp key', () => {
+  const SHARP_HOMES = [7, 2, 9, 4, 11];
+  it('the context-free note table and the fingering place name read F♯', () => {
+    expect(NOTE_NAMES[6]).toBe('F♯');
+    expect(NOTE_NAMES_HE[6]).toBe('פה♯');
+    expect(pcLabel(6)).toEqual({ en: 'F♯', he: 'פה♯' });
+  });
+  it('bass chord spelling: F♯ in G D A E B (and in C), G♭ only in the six-flat key', () => {
+    for (const home of [...SHARP_HOMES, 0]) expect(bassSpell(6, home), `home ${home}`).toBe('F♯');
+    expect(bassSpell(6, 6)).toBe('G♭');
+  });
+  it('stdKey note names in a sharp key', () => {
+    for (const home of SHARP_HOMES) expect(noteNameIn(6, { key: home }), `home ${home}`).toBe('F♯');
+  });
+  it('Dark Side bar names in a sharp key', () => {
+    for (const key of SHARP_HOMES) {
+      const d = (6 - key + 12) % 12;
+      expect(barRootName({ key, minor: false, bars: [] }, { d, q: 'M', rn: 'x' }), `key ${key}`).toBe('F♯');
+    }
   });
 });

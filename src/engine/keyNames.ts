@@ -7,6 +7,13 @@
 export const MAJOR_KEY_NAMES: readonly string[] = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 /** Minor key names by pitch class (tonic only, no "m"). */
 export const MINOR_KEY_NAMES: readonly string[] = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+/**
+ * Note names with no key context (a place on the keyboard, a note in a sentence): the black key at pitch class 6 is F♯, as
+ * it always was. G♭ is the NAME OF A KEY (MAJOR_KEY_NAMES), never a note's default spelling. A note inside a piece or a
+ * chart is spelled by its key's signature (sharp keys: F♯; the six-flat key itself: G♭), not by either table.
+ */
+export const NOTE_NAMES: readonly string[] = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+export const NOTE_NAMES_HE: readonly string[] = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'פה♯', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
 /** The same major keys in Hebrew solfège (for sentences that name a key in Hebrew letters-of-the-scale). */
 export const MAJOR_KEY_NAMES_HE: readonly string[] = ['דו', 'רה♭', 'רה', 'מי♭', 'מי', 'פה', 'סול♭', 'סול', 'לה♭', 'לה', 'סי♭', 'סי'];
 

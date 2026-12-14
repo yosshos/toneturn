@@ -2,7 +2,7 @@
 // Terms: the C pause is "pause" / "השהיה"; the R2 cap is "hold" / "עצירת טמפו"; "מנח יד" for hand position (never bare
 // "מנח" / "מנחים"); the chip is "מנחי יד"; bursts are "פרצים". Pure.
 
-import { MAJOR_KEY_NAMES, MAJOR_KEY_NAMES_HE } from '../keyNames';
+import { MAJOR_KEY_NAMES, MAJOR_KEY_NAMES_HE, NOTE_NAMES, NOTE_NAMES_HE } from '../keyNames';
 
 export interface T2 {
   en: string;
@@ -136,7 +136,7 @@ export function settingsRow(o: { key: T2; hands: Hand[]; bpm?: number; fromRepor
 /** A pitch class as a note name ("F♯" / "פה♯"). */
 export const pcLabel = (pc: number): T2 => {
   const k = ((pc % 12) + 12) % 12;
-  return { en: KEY_EN[k], he: KEY_HE[k] };
+  return { en: NOTE_NAMES[k], he: NOTE_NAMES_HE[k] };
 };
 /** The run's fixed words. */
 export const TRAIN = {
