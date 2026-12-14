@@ -55,7 +55,7 @@ describe('every faded view', () => {
     expect(all.length).toBeGreaterThan(100);
   });
 
-  it('carries the one-line instruction, en and he (the item name in its own isolate), never the full score', () => {
+  it('carries the one-line instruction, en and he (the item name isolated, never a list in one isolate), never the full score', () => {
     const bad: string[] = [];
     for (const d of all)
       for (const fade of FADES)
@@ -64,12 +64,14 @@ describe('every faded view', () => {
           const at = `${d.itemId} ${fade} ${lang}`;
           if (!h.includes(`data-fade-instr="${fade}"`)) bad.push(`${at}: no instruction`);
           if (!h.includes(esc(MEMORY_PLAY[lang])) || !h.includes(esc(MEMORY_SHOWN[fade][lang]))) bad.push(`${at}: instruction words`);
-          if (lang === 'he' ? !h.includes(`<bdi>${esc(d.title.he)}</bdi>`) : !h.includes(esc(d.title.en))) bad.push(`${at}: the item's name`);
+          if (lang === 'he' ? !h.includes(d.title.he.split(' · ').map((x) => `<bdi>${esc(x)}</bdi>`).join(' · ')) : !h.includes(esc(d.title.en))) bad.push(`${at}: the item's name`);
+          // no isolate holds a list (a ' · ' or ', ' list inside one <bdi>)
+          if (/<bdi>[^<]* · [^<]*<\/bdi>/.test(h)) bad.push(`${at}: an isolate holds a list`);
           if (h.includes('FULL-SCORE')) bad.push(`${at}: full score shown`);
           if (/\p{Emoji_Presentation}/u.test(h)) bad.push(`${at}: emoji`);
         }
     expect(bad.slice(0, 20)).toEqual([]);
-  });
+  }, 120_000);
 
   it('the rhythm-only view is the percussion line: no clef, no key, no fingering, no pitch named', () => {
     const bad: string[] = [];

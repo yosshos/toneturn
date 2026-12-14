@@ -4,7 +4,7 @@
 // is never penalised, it only records the take as "page, known". The bars and the now-cue stay on screen in every mode
 // (timing cue always), so one phone screen holds the card, the bars and the take controls.
 
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
 import type { Fade } from '../engine/presentation';
 import { MEMORY_PLAY, MEMORY_SHOWN, type MemoryFade } from '../engine/drills/taskBrief';
@@ -16,12 +16,13 @@ type Lang = 'he' | 'en';
 
 /**
  * Owner 2026-12-14: every faded view says the task in one line — "Play from memory: C major scale · rhythm shown" (the
- * same words as the take's brief, taskBrief memoryWhat). Hebrew: the item's name in its own isolate.
+ * same words as the take's brief, taskBrief memoryWhat). Hebrew: the item's name isolated, one isolate per part.
  */
 export function FadeInstr({ fade, title, lang }: { fade: MemoryFade; title: { en: string; he: string }; lang: Lang }) {
   return (
     <span className="fs-instr" data-fade-instr={fade}>
-      <b>{MEMORY_PLAY[lang]}</b> {lang === 'he' ? <bdi>{title.he}</bdi> : title.en} · {MEMORY_SHOWN[fade][lang]}
+      {/* (Hebrew: each part of the name in its own isolate — a name like "דו מז׳ור · אוקטבה 1 · יד ימין" is a list) */}
+      <b>{MEMORY_PLAY[lang]}</b> {lang === 'he' ? title.he.split(' · ').map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}<bdi>{x}</bdi></Fragment>) : title.en} · {MEMORY_SHOWN[fade][lang]}
     </span>
   );
 }
