@@ -327,7 +327,12 @@ function comboRecs(c: BadgeCtx): ComboRec[] {
 }
 const comboItemFact = (r: ComboRec): FactArgs => (isPv(r.i.id) ? { pieceId: PV_PIECE.exec(r.i.id)?.[1] ?? '' } : { item: r.i.family });
 /** A record's dated unit: its first clean take (set once, fully measured, A-VAR-B-2) or a later date of it. */
-const comboUnit = (r: ComboRec, fact: FactArgs, at = r.i.st.firstClean?.at): Dated | null => (at ? { at, ev: `item:${r.i.id}@${at}`, fact: { ...comboItemFact(r), ...fact } } : null);
+const comboUnit = (r: ComboRec, fact: FactArgs, at: string | undefined = r.i.st.firstClean?.at): Dated | null => (at ? { at, ev: `item:${r.i.id}@${at}`, fact: { ...comboItemFact(r), ...fact } } : null);
+/** D09 IV's unit: the record's mastered date (never its first clean take: an unmastered record has none). */
+const masteredUnit = (r: ComboRec): Dated | null => {
+  const at = masteredAtOf(r.i.st, r.base);
+  return at ? comboUnit(r, { n: r.axes.length, bpm: r.i.st.cleanBpm }, at) : null;
+};
 /** Rule Plus n: what a constraint take adds beyond its main rule (a second rule counts, and every axis, VL §4.1). */
 const rulePlus = (r: ComboRec): number => r.cons.length - 1 + r.axes.length;
 const bestOf = (xs: number[]): number => xs.reduce((a, b) => Math.max(a, b), 0);
@@ -339,7 +344,7 @@ function comboTierDates(c: BadgeCtx, course: CourseId): (Dated | null)[] {
   const d1 = clean(2);
   const d2 = d1 && clean(3);
   const d3 = d2 && clean(4);
-  const m = d3 && minDated(recs.filter((r) => r.axes.length >= 3).map((r) => comboUnit(r, { n: r.axes.length, bpm: r.i.st.cleanBpm }, masteredAtOf(r.i.st, r.base))));
+  const m = d3 && minDated(recs.filter((r) => r.axes.length >= 3).map((r) => masteredUnit(r)));
   const d4 = m && d3 ? { ...m, at: maxIso(m.at, d3.at) } : null;
   return [d1, d2, d3, d4];
 }
