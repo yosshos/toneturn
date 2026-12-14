@@ -76,8 +76,8 @@ describe('the expression values a drill takes', () => {
     expect(at(scale).length).toBeGreaterThanOrEqual(4);
     expect(at(thirds)).toContain('loud-shape:cresc');
     expect(at(triads)).toContain('loud:p');
-    // a cross-accent (every 4th on a 3-group) only from L4
-    expect(at(triads, 3)).not.toContain('accent:every-4');
+    // a cross-accent (every 4th on a 3-group) never below L7 (the audit, owner 2026-12-14)
+    expect(at(triads, 6)).not.toContain('accent:every-4');
   });
   it('a combination is its own item, with its axes as the goal', () => {
     const d = X(thirds, { axis: 'loud-shape', value: 'cresc', from: 'p' });

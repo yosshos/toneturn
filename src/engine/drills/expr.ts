@@ -211,6 +211,10 @@ interface Row {
   name: T2;
 }
 const lineOk = (m: ExprMaterial) => m.line && m.perHand >= 4;
+/** [I] The level a cross-accent / cross-rhythm opens at (every 4th against a group of 3, every 3rd against 2s or 4s).
+ *  Owner 2026-12-14: the earlier audit stands (AUDIT-KEY-SESSION-FLOW #4: no cross-rhythm below T7) until a verified
+ *  source says otherwise; SPEC-VARIATIONS v2 §2.3 / §2.10's L4 is amended (the spec's amendment note). */
+export const CROSS_ACCENT_FROM = 7;
 const shapeLen = (m: ExprMaterial, k = 1) => m.perHand >= HAIRPIN_SPAN[0].minNotes * k && m.bars >= HAIRPIN_SPAN[0].minBars * k;
 /** VAR Q2 (OWNER_DEFAULTS.wholeLine): over 1–2 bars L1; over a whole line L2 with one hand, L7 with hands together. */
 const shapeOpen = (m: ExprMaterial, k = 1): number | null => (!shapeLen(m, k) ? null : m.bars <= 2 && k === 1 ? 1 : m.hands === 'RL' ? OWNER_DEFAULTS.wholeLine.together : OWNER_DEFAULTS.wholeLine.oneHand);
@@ -235,11 +239,11 @@ export const EXPR_ROWS: readonly Row[] = [
   // stress is the plain group-first (dedupe)
   R('accent', 'beat-1', (m) => (lineOk(m) && m.beats >= 3 * 4 ? 0 : null), 'accent on beat 1', 'הטעמה על פעמה 1'),
   R('accent', 'every-2', (m) => (lineOk(m) && m.cell !== 2 ? 1 : null), 'accent every 2nd', 'הטעמה כל 2'),
-  R('accent', 'every-4', (m) => (!lineOk(m) || m.cell === 4 ? null : m.cell === 3 || m.triplets ? 4 : 1), 'accent every 4th', 'הטעמה כל 4'),
+  R('accent', 'every-4', (m) => (!lineOk(m) || m.cell === 4 ? null : m.cell === 3 || m.triplets ? CROSS_ACCENT_FROM : 1), 'accent every 4th', 'הטעמה כל 4'),
   R('accent', 'beats-13', (m) => (lineOk(m) && m.beats >= 8 ? 1 : null), 'accents on 1 and 3', 'הטעמות על 1 ו־3'),
   R('accent', 'beats-24', (m) => (lineOk(m) && m.beats >= 8 ? 2 : null), 'accents on 2 and 4', 'הטעמות על 2 ו־4'),
   R('accent', 'group-first', (m) => (lineOk(m) && m.cell >= 2 ? 2 : null), 'accent the first of each group', 'הטעמה על הראשון בכל קבוצה'),
-  R('accent', 'every-3', (m) => (lineOk(m) && m.cell !== 3 && !m.triplets ? 4 : null), 'accent every 3rd (against the beat)', 'הטעמה כל 3 (נגד הפעמה)'),
+  R('accent', 'every-3', (m) => (lineOk(m) && m.cell !== 3 && !m.triplets ? CROSS_ACCENT_FROM : null), 'accent every 3rd (against the beat)', 'הטעמה כל 3 (נגד הפעמה)'),
   R('accent', 'offbeats', (m) => (lineOk(m) && m.eighthPairs ? 3 : null), 'accents off the beat', 'הטעמות בין הפעמות'),
   R('accent', 'sfz', () => null, 'sforzando', 'ספורצנדו', { built: false, held: 'held: per-phrase sf placement not built yet' }),
   // balance (VAR §2.6)

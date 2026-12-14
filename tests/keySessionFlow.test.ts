@@ -10,7 +10,7 @@ import { canTrip, crossTrip, rangeWhy } from '../src/engine/drills/keyCoach';
 import { coachStart, coachTake } from '../src/engine/drills/coach';
 import { CROSS_RHYTHM_FROM_TIER, crossesBeat, figureCell, isCrossRhythm } from '../src/engine/drills/crossRhythm';
 import { cadPrereqMet, cadPrereqOf, keyLadderPicks, openKeyRungs } from '../src/engine/drills/keyIndex';
-import { exprOpen, materialOf, withExpr } from '../src/engine/drills/expr';
+import { exprCandidates, exprOpen, materialOf, withExpr } from '../src/engine/drills/expr';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const FAMS = families('piano');
@@ -112,10 +112,11 @@ describe('#4 no cross-rhythm (grouping dissonance) below T7', () => {
     expect(canTrip(stageDrill(a6, 0), a6.stage!)).toBe(true);
   });
 
-  it('an accent every 4th over a 3-note figure is a cross-accent: it opens only at L4 (SPEC-VARIATIONS v2 §2.3); kr-sub keeps its figure', () => {
+  it('the accent-every-4 cross-accent is never laid over a 3-note figure below L7 (the audit, owner 2026-12-14); kr-sub keeps its figure inside the beat', () => {
     const arp = FAMS.find((f) => f.id === 'arpeggios')!.levels[0];
     const d = specDrills(arp, 0, 'fifths-up')[0];
-    expect(exprOpen({ axis: 'accent', value: 'every-4' }, materialOf(d))).toBe(4);
+    expect(exprOpen({ axis: 'accent', value: 'every-4' }, materialOf(d))).toBe(7);
+    for (let w = 0; w < 7; w++) expect(exprCandidates(d, { W: () => w }).some((v) => v.axis === 'accent' && (v.value === 'every-4' || v.value === 'every-3'))).toBe(false);
     const sc = gen({ family: 'scales', kind: 'scale', hands: 'R', octaves: 2 } as Partial<DrillSpec>);
     expect(withExpr(sc, [{ axis: 'accent', value: 'every-4' }], materialOf(sc))).not.toBeNull();
     for (const [op, per] of [[0, 2], [1, 3], [2, 4]]) {
