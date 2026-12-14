@@ -125,7 +125,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
-import { courseLevelsOf, courseLevelsPayloadOf, readingTierOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf } from './courseProgress';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
 import { MicIcon } from './bits';
@@ -158,7 +158,10 @@ import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './lazyScreens';
 import { EarRoundScreen } from './lazyScreens';
 import { EarRoundEntry } from './EarRoundEntry';
-import { registerFromProgress, useAxisSessionWriter } from './axisWriters';
+import { openImprovRound, registerFromProgress, useAxisSessionWriter, writeBlockTake } from './axisWriters';
+import { progressStores, registerProgressStores } from './courseProgress';
+import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
+import { axisReaders } from '../storage/axisRows';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
 import { SettingsScreen } from './lazyScreens';
 import { GameScreen, GameSetup } from './lazyScreens'; import type { GameSetupValue } from './Games';
@@ -211,7 +214,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import type { SessionEndProps } from './SessionEnd';
 import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, creditBlock, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, techBlockOf, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
-import { closeness, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
+import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
 import { RUNG_TAG_NAME } from '../engine/drills/keyIndex';
@@ -526,6 +529,10 @@ export function App() {
   // PM phase E0: the progress screens read the `ax:` rows (registered before this render's screens read them); the axis
   // write (high-waters, course level, level-up log) seeds at load and runs at each session end (SessionEnd, the Ear round)
   registerFromProgress(progress);
+  // SPEC-SKILLS-FIX §3.1 rule 6: a device that has had a MIDI input is a block route (the improvisation round from
+  // Level 2 is the announced unseen-blocks check here)
+  const blockRouteNow = !!settings && (midiExpectedOf(settings).length > 0 || midi.devices.length > 0);
+  if (settings && progressStores().blockRoute !== blockRouteNow) registerProgressStores({ blockRoute: blockRouteNow });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
   // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and
@@ -1627,6 +1634,8 @@ export function App() {
   const improvWorkout = useRef(false);
   /** Improvise opened on a level's page (an assignment: "The assignment" as its main button). */
   const improvLevelOpen = useRef<{ n: number; wayIn: WayIn } | null>(null);
+  /** SPEC-SKILLS-FIX §3.4: Improvise opened in its check mode for the announced improvisation round. */
+  const improvCheck = useRef<{ t: number; items: BlockItem[]; rid: string } | null>(null);
   useEffect(() => {
     if (route !== 'improv') improvLevelOpen.current = null;
   }, [route]);
@@ -2910,7 +2919,7 @@ export function App() {
       if (!area) return false;
       const tier = cid === 'drums' ? undefined : matrixTierOf(s, drillSettingsOf(s), items, startsNow());
       const techShare = (tier ?? 2) <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech;
-      const a = instrumentAreaStretch(closeness(items, day, { levels: IMPROV_LEVELS, best: s.improvBest }), weekAreaMinutes(loadLedger(), day, cid, true), techShare);
+      const a = instrumentAreaStretch(closeness(items, day, improvCloseOf(improvAreaOf(cid, progress))), weekAreaMinutes(loadLedger(), day, cid, true), techShare);
       return takeInWeakerArea(a, area);
     } catch {
       return false;
@@ -3336,6 +3345,18 @@ export function App() {
   /** SPEC-SIGHT-READING-LADDER §3.4 the Sight-reading / By ear promotion round (its brief is on the Skill map): one fresh
    *  stage-c passage (call) in each sampled key, at the target with count-in and click, each titled as the round;
    *  nothing to play = nothing opens. */
+  /** SPEC-SKILLS-FIX §3.4 the improvisation round (its brief is on the Skill map): the record is written now (the
+   *  announcement), then the studio opens in its check mode on the 3 served solos; nothing to serve = nothing opens. */
+  const openImprovCheck = (course: CourseId, t: number) => {
+    const r = axisReaders(progress?.axisRows);
+    const items = blockRoundItems(t, r.improvLog(course), r.improvRounds(course), Date.now());
+    if (items.length < 3) return;
+    void openImprovRound(course, t, items).then(({ progress: p, rid }) => {
+      setProgress(p);
+      improvCheck.current = { t, items, rid };
+      go('improv');
+    });
+  };
   const openReadingRound = (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => {
     if (!settings || !progress) return;
     const queue = freshRoundDrills(course, area, tier, keys, localDay(new Date()));
@@ -3820,7 +3841,7 @@ export function App() {
     try {
       const l = loadLedger();
       const items = progress.drillItems ?? {};
-      return { week: weekAreaMinutes(l, today, cid, inst), ...(inst ? { close: closeness(items, today, { levels: IMPROV_LEVELS, best: settings.improvBest }), slipping: slippingItems(items, l, today) } : {}) };
+      return { week: weekAreaMinutes(l, today, cid, inst), ...(inst ? { close: closeness(items, today, improvCloseOf(improvAreaOf(cid, progress))), slipping: slippingItems(items, l, today) } : {}) };
     } catch {
       return undefined;
     }
@@ -3839,7 +3860,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}) });
         // owner 2026-12-11: an accepted coach tilt is this week's one reason line (the change and its measured fact)
         if (da) return { blocks: withTeacher(da.blocks, teacherTp), reason: da.tilt ? daTiltLine(da.tilt) : null, da };
       } catch (e) {
@@ -5516,7 +5537,7 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onReadingRound={openReadingRound} onImprovRound={openImprovCheck} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
@@ -6075,7 +6096,18 @@ export function App() {
       )}
       {route === 'improv' && s.activeCourse !== 'drums' && (
         <ImprovStudioScreen
-          key={improvInit.current?.id ?? (improvLevelOpen.current ? `improv-lv-${improvLevelOpen.current.n}` : 'improv')}
+          key={improvCheck.current ? `improv-check-${improvCheck.current.rid}` : (improvInit.current?.id ?? (improvLevelOpen.current ? `improv-lv-${improvLevelOpen.current.n}` : 'improv'))}
+          check={improvCheck.current}
+          improvLog={axisReaders(progress.axisRows).improvLog(wCourse)}
+          onCheckTake={async (t) => {
+            // the check's takes are rated results too (XP, league, rating), then the one block writer with the round id
+            const e = t.event;
+            void store.recordCompletion({ lessonId: 'improv-check', lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, 'page-sight', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: wCourse }).then(setProgress);
+            if (!t.block) return null;
+            const r = await writeBlockTake(t.block);
+            if (r) setProgress(r.progress);
+            return r?.entry ?? null;
+          }}
           settings={s}
           initialChart={improvInit.current}
           styleToday={improvStyleNext.current ?? undefined}
@@ -6084,7 +6116,7 @@ export function App() {
           vocab={vocabCtx()}
           workout={improvWorkout.current}
           openLevel={improvLevelOpen.current}
-          todayLevel={improvLevelToday(IMPROV_LEVELS, s.improvBest, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
+          todayLevel={improvLevelToday(IMPROV_LEVELS, improvAreaOf(wCourse, progress)?.level ?? null, wBlocks, (id) => improvOffered(id, drillSettingsOf(s).instrument ?? 'piano', progress.drillItems ?? {}))}
           tier={rbiTier(s.activeCourse === 'keys' || s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? matrixTierOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) : 1, s.rotationTier)}
           dayKey={improvDayKey}
           onTier={(t) => updateSettings({ rotationTier: t })}
@@ -6095,13 +6127,15 @@ export function App() {
             // through one completion; the mode × function stats the rotation picks from.
             if (t.stats) updateSettings({ rotationStats: t.stats });
             if (t.inSet !== undefined) void noteImprovTake(localDay(new Date()), t.inSet);
+            // SPEC-SKILLS-FIX §3.1: a block take writes its improvLog entry (the writer decides; else XP and rating only)
+            if (t.block) void writeBlockTake(t.block).then((r) => r && setProgress(r.progress));
             const e = t.event;
             void store
               .recordCompletion({ lessonId: t.lessonId, lessonVersion: 1, sessionId: e.id, completedAt: e.at, firstTry: e.correct ? 1 : 0, total: 1, xp: xpOfChannel(t.xp, channel ?? 'page-known', e.correct), missed: [], items: [{ id: e.id, skill: e.skill, difficulty: e.difficulty, correct: e.correct, tag: t.kind, score: e.score, tags: e.tags }], course: (s.activeCourse ?? 'keys') as CourseId })
               .then(setProgress);
           }}
           onLickUsed={(evs, xp) => void store.recordRatingEvents(evs.map((e) => ({ ...e, src: 'lick-use' }))).then(setProgress).then(() => void xp)}
-          onBack={() => (improvWorkout.current ? ((improvWorkout.current = false), go('workoutrun')) : improvInit.current ? ((improvInit.current = null), backToRep(() => go('arcade'))) : improvLevelOpen.current?.wayIn === 'teacher' ? ((improvLevelOpen.current = null), go('friends')) : go('arcade'))}
+          onBack={() => (improvCheck.current ? ((improvCheck.current = null), go('skills')) : improvWorkout.current ? ((improvWorkout.current = false), go('workoutrun')) : improvInit.current ? ((improvInit.current = null), backToRep(() => go('arcade'))) : improvLevelOpen.current?.wayIn === 'teacher' ? ((improvLevelOpen.current = null), go('friends')) : go('arcade'))}
           onOpenChart={(c) => ((chartInit.current = c), go('charts'))}
         />
       )}
@@ -6177,7 +6211,7 @@ export function App() {
             chartReturn.current = !!engineArg(location.hash);
             go('drills');
           }}
-          onImprov={(score, bpm, chords, level, challenge, channel) => {
+          onImprov={(score, bpm, chords, level, challenge, channel, take) => {
             noteChannel(channel ?? 'page-known');
             // A standard opened from the repertoire: the take is the item's result.
             const rp = repOpen.current;
@@ -6191,6 +6225,10 @@ export function App() {
             // an "improvise under rules" assignment: the take is the submission
             if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
             if (level && score > (s.improvBest?.[level] ?? -1)) updateSettings({ improvBest: { ...(s.improvBest ?? {}), [level]: score } });
+            // SPEC-SKILLS-FIX §3.1: an improvisation level's chart (as written or transposed) under its rules is a block take
+            const lvN = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n : undefined;
+            const lvKey = lvN !== undefined && take ? levelKeyOfText(lvN, take.text) : null;
+            if (lvN !== undefined && take && lvKey !== null) void writeBlockTake({ mode: 'rules', course: wCourse, level: lvN, key: lvKey, notes: take.notes, bpm, bars: take.bars, score, midi: take.midi }).then((r) => r && setProgress(r.progress));
             // SPEC-BADGES F10: the chorus fact, gated outside the improvBest comparison
             if (level && score >= 0.9) void store.recordChorus(level, score).then(setProgress);
             const lv = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n ?? 0 : 0;

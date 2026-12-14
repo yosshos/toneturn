@@ -32,6 +32,7 @@ import { freshRoundDrills, type AreaRow, type CourseViewModel } from '../engine/
 import type { FreshRoundArea } from '../engine/practice/freshRound';
 import type { KeyRef } from '../engine/practice/keySets';
 import type { Drill } from '../engine/drills/types';
+import { ImprovRoundBrief } from './ImprovCheck';
 import { RoundBrief, RoundResultLine } from './FreshRound';
 import { localDay } from '../storage/progress';
 import { matrixGained } from './todayTech';
@@ -62,6 +63,7 @@ export function SkillMap({
   rotationStats,
   vocabUse,
   onReadingRound,
+  onImprovRound,
   onOpenGap,
 }: {
   t: Strings;
@@ -82,6 +84,8 @@ export function SkillMap({
   /** SPEC-SIGHT-READING-LADDER §3.4: the Sight-reading / By ear promotion round — one fresh take in each sampled key
    *  (after its brief here). */
   onReadingRound?: (course: CourseId, area: FreshRoundArea, tier: number, keys: readonly KeyRef[]) => void;
+  /** SPEC-SKILLS-FIX §3.4: the improvisation round (unseen-blocks) — after its brief here, the studio's check mode. */
+  onImprovRound?: (course: CourseId, tier: number) => void;
   /** Owner 2026-12-12: a tap on a named next-level gap opens that drill step in that key (the app's drill-run path). */
   onOpenGap?: (t: GapTarget) => void;
 }) {
@@ -121,6 +125,10 @@ export function SkillMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onReadingRound, areas, course, today]);
   const [gate, setGate] = useState<{ area: FreshRoundArea; tier: number; keys: KeyRef[] } | null>(null);
+  // SPEC-SKILLS-FIX §3.4: the improvisation round, offered while the row waits for it (not in a retry wait) and the
+  // round's 3 held-out solos can be served
+  const improvRoundOf = (a: AreaRow) => (a.area === 'improv' && a.round?.kind === 'unseen-blocks' && !a.round.retryIn && onImprovRound ? a.round.tier : null);
+  const [improvGate, setImprovGate] = useState<number | null>(null);
   const [readAsked] = useState(() => peekReadRound(course));
   const askedRow = readAsked ? areas.find((a) => a.area === (readAsked.area ?? 'reading')) : undefined;
   const readResult = !readAsked || !askedRow ? null : askedRow.level !== null && askedRow.level >= readAsked.tier ? 'pass' : askedRow.roundLast && askedRow.roundLast.t === readAsked.tier && !askedRow.roundLast.pass ? 'fail' : null;
@@ -148,6 +156,12 @@ export function SkillMap({
   const anyLevel = areas.some((a) => a.level !== null);
   const practise = (a: AreaRow) =>
     course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
+  if (improvGate !== null)
+    return (
+      <div className="skillmap k-skills" data-skillmap-course={course} data-improv-gate={improvGate}>
+        <ImprovRoundBrief tier={improvGate} lang={lang} onStart={() => (setImprovGate(null), onImprovRound?.(course, improvGate))} onSkip={() => setImprovGate(null)} />
+      </div>
+    );
   if (gate !== null)
     return (
       <div className="skillmap k-skills" data-skillmap-course={course} data-read-gate={gate.tier}>
@@ -219,6 +233,11 @@ export function SkillMap({
                 )}
                 {roundOf(a) && (roundDrills.get(a.area)?.length ?? 0) > 0 && (
                   <Button size="md" variant="primary" onClick={() => setGate(roundOf(a))} data-read-round-go={a.round?.tier}>
+                    {he ? 'לבדיקת הרמה' : 'Take the check'}
+                  </Button>
+                )}
+                {improvRoundOf(a) !== null && (
+                  <Button size="md" variant="primary" onClick={() => setImprovGate(improvRoundOf(a))} data-improv-round-go={a.round?.tier}>
                     {he ? 'לבדיקת הרמה' : 'Take the check'}
                   </Button>
                 )}
@@ -418,6 +437,8 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return he ? 'לא הפעם. ממשיכים להתאמן והבדיקה תחזור.' : 'Not this time. Keep practising and the check comes back.';
   if (kind === 'cold-takes') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: 3 תרגילים שעברתם, בלי חימום, באימון הבא.` : `Level ${tier} ready · a 2-minute check confirms it: 3 passed exercises, cold, next session.`;
+  // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
+  if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
   return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
 }

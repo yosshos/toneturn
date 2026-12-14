@@ -84,8 +84,8 @@ describe('am-one-round (§2.4): every area of every course has a registered roun
       for (const a of axesOf(c)) {
         const k = roundKindOf(c, a.id);
         expect(KINDS).toContain(k);
-        // live since M2: every instrument area but Improvisation (M3)
-        const live = c !== 'ear' && c !== 'voice' && a.id !== 'improv';
+        // live since M2, Improvisation since SPEC-SKILLS-FIX stage 3: every instrument area
+        const live = c !== 'ear' && c !== 'voice';
         if (!live) expect(roundPending(c, a.id), `${c}:${a.id}`).toMatch(/^M\d/);
         else expect(roundPending(c, a.id), `${c}:${a.id}`).toBeNull();
       }

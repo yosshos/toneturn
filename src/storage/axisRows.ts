@@ -10,6 +10,8 @@
 //   • `ax:<course>:store` — rankHW / shownHW (max per area), barHW (the higher bar), courseHW (`mergeCourseHW`), the
 //     sticky passes per area (`mergePassRecords`) and `placedTier` (LT's prior / measured rule, below);
 //   • `ax:<course>:log:level` — LevelUp records (`mergeLevelUps`; never trimmed);
+//   • `ax:<course>:log:improv` — the studio's block takes (SPEC-SKILLS-FIX §3.1; union by takeId, newest 200);
+//   • `ax:<course>:log:round:improv` — the announced improvisation rounds (§3.4; union by id, furthest status);
 //   • `ax:<inst>:starts:4:<k>` — the level test's start outcomes per family (SPEC-LEVEL-TEST §5.2; testRows.ts);
 //   • `ax:all:ticked:8:<k>` / `ax:all:marks:8:<k>` — the durable ✓ and the Placed mark days (§6.1, §6.3; testRows.ts).
 // Sync (SM §4.8 phase 2b): these rows travel in `toneturn_drill_items` beside the drill items (cloud/drillSync.ts
@@ -23,9 +25,11 @@ import { compactRounds, markCold, mergeEarTrials, mergeRounds, retainTrials, RET
 import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } from '../engine/progressModel';
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
-import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
+import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
 import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
+import { mergeBlockRounds, mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
+import type { RoundRecord } from '../engine/promotion';
 
 /** A placed start record (LT `placedTier[area]`, SPEC-LEVEL-TEST §4.5): engine/placedRec.ts. */
 export { isGone, isMeasured, isPrior, mergePlaced, placedT, type GoneRec, type LiveRec, type PlacedRec } from '../engine/placedRec';
@@ -44,11 +48,15 @@ export type AxisRow =
   | { kind: 'rounds'; rounds: EarRound[]; summaries?: EarRoundSummary[] }
   | AxisStoreRow
   | { kind: 'levels'; ups: LevelUp[] }
+  | { kind: 'ilog'; log: ImprovLogEntry[] }
+  | { kind: 'irounds'; rounds: RoundRecord[] }
   | { kind: 'starts'; fams: StartsRow }
   | { kind: 'days'; days: DaysRow };
 
 export const axisStoreRowId = (course: CourseId): string => `ax:${course}:store`;
 export const levelLogRowId = (course: CourseId): string => `ax:${course}:log:level`;
+export const improvLogRowId = (course: CourseId): string => `ax:${course}:log:improv`;
+export const improvRoundRowId = (course: CourseId): string => `ax:${course}:log:round:improv`;
 
 const maxMap = (a: Record<string, number> | undefined, b: Record<string, number> | undefined): Record<string, number> | undefined => {
   if (!a) return b;
@@ -106,6 +114,8 @@ export function mergeAxisRow(a: AxisRow | undefined, b: AxisRow | undefined): Ax
   if (a.kind === 'store' && b.kind === 'store') return mergeStore(a, b);
   if (a.kind === 'starts' && b.kind === 'starts') return { kind: 'starts', fams: mergeStartsRow(a.fams, b.fams) };
   if (a.kind === 'days' && b.kind === 'days') return { kind: 'days', days: mergeDaysRow(a.days, b.days) };
+  if (a.kind === 'ilog' && b.kind === 'ilog') return { kind: 'ilog', log: mergeImprovLog(a.log, b.log) };
+  if (a.kind === 'irounds' && b.kind === 'irounds') return { kind: 'irounds', rounds: mergeBlockRounds(a.rounds, b.rounds) };
   return a;
 }
 
@@ -134,6 +144,9 @@ export const earRoundRow = (area: EarArea, rounds: readonly EarRound[], summarie
 });
 export const axisStoreRow = (course: CourseId, row: Omit<AxisStoreRow, 'kind'>): Record<string, AxisRow> => ({ [axisStoreRowId(course)]: { kind: 'store', ...row } });
 export const levelUpRow = (course: CourseId, ups: readonly LevelUp[]): Record<string, AxisRow> => ({ [levelLogRowId(course)]: { kind: 'levels', ups: [...ups] } });
+/** SPEC-SKILLS-FIX §3.3: block take entries / round records as their rows (merged into the stored ones by the store). */
+export const improvLogRow = (course: CourseId, log: readonly ImprovLogEntry[]): Record<string, AxisRow> => ({ [improvLogRowId(course)]: { kind: 'ilog', log: mergeImprovLog([], log) } });
+export const improvRoundRow = (course: CourseId, rounds: readonly RoundRecord[]): Record<string, AxisRow> => ({ [improvRoundRowId(course)]: { kind: 'irounds', rounds: mergeBlockRounds([], rounds) } });
 
 /**
  * TV §4.2.2 (M8): the teacher's placed starts folded into `ax:<course>:store.placedTier` as `{ t, src: 'teacher', at }`,
@@ -159,7 +172,7 @@ export function foldTeacherStarts(
 
 // ------------------------------------------------------------------ the readers (engine/progressSources.ts interfaces)
 
-export type AxisReaders = EarTrialStore & EarRoundStore & AxisStore & LevelUpLog;
+export type AxisReaders = EarTrialStore & EarRoundStore & AxisStore & LevelUpLog & ImprovStore;
 
 /** The four store interfaces over a progress object's `axisRows`. */
 export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisReaders {
@@ -184,6 +197,14 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     levelUps: (c) => {
       const r = rows?.[levelLogRowId(c)];
       return r && r.kind === 'levels' ? r.ups : [];
+    },
+    improvLog: (c) => {
+      const r = rows?.[improvLogRowId(c)];
+      return r && r.kind === 'ilog' ? r.log : [];
+    },
+    improvRounds: (c) => {
+      const r = rows?.[improvRoundRowId(c)];
+      return r && r.kind === 'irounds' ? r.rounds : [];
     },
   };
 }
@@ -263,6 +284,12 @@ export function cleanAxisRow(x: unknown): AxisRow | null {
       break;
     case 'days':
       r = { kind: 'days', days: numMap(x.days) ?? {} };
+      break;
+    case 'ilog':
+      r = { kind: 'ilog', log: Array.isArray(x.log) ? mergeImprovLog([], x.log) : [] };
+      break;
+    case 'irounds':
+      r = { kind: 'irounds', rounds: Array.isArray(x.rounds) ? (x.rounds.filter((e) => isObj(e) && typeof e.id === 'string' && typeof e.startedAt === 'number' && STATUSES.has(e.status as string) && Array.isArray(e.takes)) as unknown as RoundRecord[]) : [] };
       break;
     default:
       return null;

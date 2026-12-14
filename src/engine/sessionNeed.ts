@@ -33,20 +33,24 @@ const closedItem = (st: ItemState): boolean => !!st.targetBpm && itemPass(st, 0,
 
 /**
  * §3.2 Gap for an instrument: technique = the mean share of target tempo of the items played in the last 30 days that
- * are not closed yet (closed: 1); improvisation = the score of the first improvisation level not closed (≥ 90 %).
- * Undefined where nothing was measured.
+ * are not closed yet (closed: 1); improvisation = how far the improvisation AREA is toward its next level (`improvCloseOf`,
+ * owner Q2 2026-12-13: the area measure, never the retired per-level best scores). Undefined where nothing was measured.
  */
-export function closeness(items: Record<string, ItemState>, today: string, improv?: { levels: readonly { id: string }[]; best?: Record<string, number> }): NonNullable<NeedSignals['close']> {
+export function closeness(items: Record<string, ItemState>, today: string, improv?: number | null): NonNullable<NeedSignals['close']> {
   const from = addDay(today, -CLOSE_DAYS);
   const xs = Object.values(items).filter((st) => st.takes > 0 && !!st.targetBpm && localDayOf(st.last ?? '') >= from);
   const out: NonNullable<NeedSignals['close']> = {};
   if (xs.length) out.tech = xs.reduce((a, st) => a + (closedItem(st) ? 1 : Math.min(1, (st.cleanBpm ?? 0) / st.targetBpm!)), 0) / xs.length;
-  const played = improv?.levels.filter((lv) => improv.best?.[lv.id] !== undefined) ?? [];
-  if (played.length) {
-    const cur = improv!.levels.find((lv) => (improv!.best?.[lv.id] ?? -1) < 0.9);
-    out.improv = cur ? Math.max(0, improv!.best?.[cur.id] ?? 0) : 1;
-  }
+  if (improv !== undefined && improv !== null) out.improv = Math.max(0, Math.min(1, improv));
   return out;
+}
+
+/** The improvisation area's closeness to its next level (0..1) from its row: 1 at the top, have / need on the way, a
+ *  waiting round counts as there; undefined when the area is not started. */
+export function improvCloseOf(row: { status: string; level: number | null; top: number; bar: { have: number; need: number } | null; round?: unknown } | undefined): number | undefined {
+  if (!row || row.status === 'not-started' || row.status === 'not-measured') return undefined;
+  if (row.round || (row.level !== null && row.level >= row.top)) return 1;
+  return row.bar && row.bar.need > 0 ? Math.min(1, row.bar.have / row.bar.need) : undefined;
 }
 
 /**

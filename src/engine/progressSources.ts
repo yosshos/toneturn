@@ -160,6 +160,12 @@ export interface AxisStore {
   placedTier(course: CourseId, area: string): number | null;
   passes(course: CourseId, area: string): AxisPass[];
 }
+/** SPEC-SKILLS-FIX §3.3: `ax:<course>:log:improv` (the studio's block takes) and `ax:<course>:log:round:improv` (the
+ *  announced improvisation rounds). */
+export interface ImprovStore {
+  improvLog(course: CourseId): import('./improvEvidence').ImprovLogEntry[];
+  improvRounds(course: CourseId): import('./promotion').RoundRecord[];
+}
 /** `ax:<course>:log:level` (§2.8; merge = `mergeLevelUps`; never trimmed). */
 export interface LevelUpLog {
   levelUps(course: CourseId): LevelUp[];

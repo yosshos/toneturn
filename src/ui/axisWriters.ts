@@ -17,7 +17,8 @@
 
 import { useEffect, useRef } from 'react';
 import { axisReaders } from '../storage/axisRows';
-import { earTrialRows } from '../storage/axisRows';
+import { earTrialRows, improvLogRow, improvRoundRow } from '../storage/axisRows';
+import { addBlockRoundTake, blockEntry, openBlockRound, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { earTrialsOfSession } from '../engine/earWriters';
 import { axisSessionWrite, silentByTakes, type AxisWriteResult } from '../engine/axisWrite';
 import { localDay } from '../storage/progress';
@@ -59,7 +60,7 @@ export function registerFromProgress(p: Pick<Progress, 'axisRows'>): void {
   if (p.axisRows === LAST_ROWS) return;
   LAST_ROWS = p.axisRows;
   const r = axisReaders(p.axisRows);
-  registerProgressStores({ axis: r, earTrials: r, earRounds: r, levelUps: r, deviceId: axisDeviceId() });
+  registerProgressStores({ axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, deviceId: axisDeviceId() });
   startPieceStores();
 }
 
@@ -68,6 +69,27 @@ export async function writeEarTrials(s: Pick<SessionState, 'lesson' | 'records'>
   const trials = earTrialsOfSession(s, { sessionId, deviceId: axisDeviceId(), now: Date.now() });
   if (!trials.length) return null;
   return store.recordAxisRows(earTrialRows(trials));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SPEC-SKILLS-FIX §3.3: the studio's block takes and the announced improvisation round
+
+/** One studio take: a block take appends its `improvLog` entry; a check-mode take also joins its round record. Null =
+ *  not a block take (XP and rating only, as before). Reads the stored rows fresh, so two quick takes both count. */
+export async function writeBlockTake(t: BlockTakeIn, now = Date.now()): Promise<{ progress: Progress; entry: ImprovLogEntry } | null> {
+  const p = await store.loadProgress();
+  const r = axisReaders(p.axisRows);
+  const entry = blockEntry(t, r.improvLog(t.course), now);
+  if (!entry) return null;
+  const rec = t.rid ? r.improvRounds(t.course).find((x) => x.id === t.rid) : undefined;
+  const rows = { ...improvLogRow(t.course, [entry]), ...(rec ? improvRoundRow(t.course, [addBlockRoundTake(rec, entry)]) : {}) };
+  return { progress: await store.recordAxisRows(rows), entry };
+}
+
+/** §3.4 the announced round: its record is written when the check starts (the brief is the announcement). */
+export async function openImprovRound(course: CourseId, t: number, items: readonly BlockItem[], now = Date.now()): Promise<{ progress: Progress; rid: string }> {
+  const rec = openBlockRound(course, t, items, axisDeviceId(), now);
+  return { progress: await store.recordAxisRows(improvRoundRow(course, [rec])), rid: rec.id };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -108,7 +130,7 @@ export async function writeAxisSession(course: CourseId, opts: { improvGated?: b
   const now = new Date();
   const takes = takesOf(p);
   const silent = opts.silent || (course !== 'ear' && silentByTakes(seedMarks()[course], takes));
-  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, deviceId: axisDeviceId(), now, day: localDay(now), silent, pieces: progressStores().pieces ?? null });
+  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, blockRoute: progressStores().blockRoute, deviceId: axisDeviceId(), now, day: localDay(now), silent, pieces: progressStores().pieces ?? null });
   if (course !== 'ear') setSeedMark(course, takes);
   let next = p;
   if (Object.keys(result.rows).length) next = await store.recordAxisRows(result.rows);

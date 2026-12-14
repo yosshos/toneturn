@@ -1,5 +1,6 @@
 // An improvisation level's item page (docs/SPEC-PATH-TODAY-PRACTICE.md §2): the same top as every item — the status
-// ladder (from the level's best take), why today, the teacher's part and, for a teacher, assign — then what the level
+// ladder (from the level's current form over its block takes, SM §4.6; the retired best score is not read, owner Q2
+// 2026-12-13), why today, the teacher's part and, for a teacher, assign — then what the level
 // is about, its suggested rules, and the main button by the way in (Practise opens the chart player on the level).
 // One phone screen, no emoji; chord symbols in <bdi dir="ltr">.
 
@@ -34,7 +35,7 @@ const RULE: Record<string, { en: string; he: string }> = {
   triplets: { en: 'Triplets', he: 'טריולות' },
 };
 
-export function ImprovLevelPage({ lang, level, best, wayIn = 'practice', why = null, onPlay, onBack }: { lang: Lang; level: ImprovLevel; best: number | undefined; wayIn?: WayIn; why?: { en: string; he: string } | null; onPlay: () => void; onBack: () => void }) {
+export function ImprovLevelPage({ lang, level, form, wayIn = 'practice', why = null, onPlay, onBack }: { lang: Lang; level: ImprovLevel; /** SM §4.6 current form: the median score of the level's last ≤ 10 block takes in 30 days. */ form: number | undefined; wayIn?: WayIn; why?: { en: string; he: string } | null; onPlay: () => void; onBack: () => void }) {
   const he = lang === 'he';
   const item: ItemRef = { k: 'improv', n: level.n };
   const assigned = useAssignFor(item);
@@ -53,18 +54,11 @@ export function ImprovLevelPage({ lang, level, best, wayIn = 'practice', why = n
       </header>
       <ItemHead
         lang={lang}
-        ladder={improvLadder(best)}
+        ladder={improvLadder(form)}
         kicker={
           <>
             {he ? 'אלתור · שלב ' : 'Improvise · stage '}
             <bdi dir="ltr">{level.n}</bdi>
-            {best !== undefined && (
-              <>
-                {' · '}
-                {he ? 'הטוב ביותר ' : 'best '}
-                <bdi dir="ltr">{Math.round(best * 100)}%</bdi>
-              </>
-            )}
           </>
         }
         why={why}

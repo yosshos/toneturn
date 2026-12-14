@@ -3,6 +3,7 @@
 // The path is WHAT to learn, the workout is HOW MUCH TODAY (§9): blocks serve path steps first. Pure.
 
 import type { StyleId } from './styles';
+import { studioLevelOf } from './improvEvidence';
 import { gameVerified } from './verifiedContent';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
@@ -755,11 +756,13 @@ export function teacherPick<A extends { id: string; lessonId: string }>(as: read
 }
 /**
  * SPEC-PATH-TODAY-PRACTICE §3.4 for Improvise: the level that is part of today — with an improvisation block in today's
- * workout, the first level not closed yet (its best under 90 %, improvLadder's "closed"); null without one.
+ * workout, the studio level of the improvisation area's level (improvEvidence.ts `studioLevelOf`: owner Q2 2026-12-13,
+ * the area measure, never the retired best scores); null without one.
  */
-export function improvLevelToday(levels: readonly { id: string; n: number }[], best: Record<string, number> | undefined, blocks: readonly Block[], /** PM §15.4 improv.level: the levels the one offer gate allows (the blues level after the blues scale). */ allow?: (id: string) => boolean): number | null {
+export function improvLevelToday(levels: readonly { id: string; n: number }[], areaLevel: number | null, blocks: readonly Block[], /** PM §15.4 improv.level: the levels the one offer gate allows (the blues level after the blues scale). */ allow?: (id: string) => boolean): number | null {
   if (!blocks.some((b) => b.target.kind === 'improv' && (b.target.mode ?? 'improv') === 'improv')) return null;
-  const n0 = levels.find((l) => (best?.[l.id] ?? -1) < 0.9)?.n ?? null;
+  const want = studioLevelOf(areaLevel);
+  const n0 = levels.find((l) => l.n === want)?.n ?? levels[0]?.n ?? null;
   if (!allow || n0 === null) return n0;
   // the highest allowed level at or below today's; none → the first allowed one
   const ok = levels.filter((l) => allow(l.id));

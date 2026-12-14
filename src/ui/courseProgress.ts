@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
 import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
-import type { AxisStore, EarRoundStore, EarTrialStore, LevelUpLog } from '../engine/progressSources';
+import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
 import type { RepPieceLike } from '../engine/repertoireArea';
 import type { Progress } from '../storage/progress';
@@ -21,6 +21,10 @@ export interface ProgressStores {
   earTrials?: EarTrialStore | null;
   earRounds?: EarRoundStore | null;
   levelUps?: LevelUpLog | null;
+  /** SPEC-SKILLS-FIX §3.3: the studio's block takes and the announced improvisation rounds. */
+  improv?: ImprovStore | null;
+  /** §3.1 rule 6: this device has a MIDI input (the improvisation round from Level 2 is unseen-blocks here). */
+  blockRoute?: boolean;
   deviceId?: string;
   /** The stored pieces (ui/pieceProgress.ts): the Repertoire area's evidence (SPEC-REPERTOIRE-READING §2.6). */
   pieces?: readonly RepPieceLike[] | null;
@@ -39,6 +43,16 @@ export const progressStores = (): ProgressStores => STORES;
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
   return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...STORES };
+}
+
+/** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
+ *  place of the retired per-level best scores); undefined where the course has none or it cannot be derived. */
+export function improvAreaOf(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>): import('../engine/progressView').AreaRow | undefined {
+  try {
+    return courseView(course, sourcesOf(progress)).areas.find((a) => a.area === 'improv');
+  } catch {
+    return undefined;
+  }
 }
 
 /** The course's current Reading tier: the Sight-reading row's level (progressView `readingArea`, the registered stores);

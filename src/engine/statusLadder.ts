@@ -135,8 +135,8 @@ export function pieceLadder(status: ItemStatus, memorised: boolean): Ladder {
 }
 
 /**
- * An improvisation level from its best score (Settings.improvBest, 0..1): learning once played, almost at 80 %, closed
- * at 90 %. (Only the best is kept per level, so "closed" here cannot read D1's two days.)
+ * An improvisation level from its current form (SM §4.6: the median score of its last ≤ 10 block takes in 30 days, 0..1;
+ * owner Q2 2026-12-13 retired the per-level best score): learning once played, almost at 80 %, closed at 90 %.
  */
 export function improvLadder(best: number | undefined): Ladder {
   const base: ItemStatus = best === undefined ? 'new' : best >= 0.9 ? 'closed' : best >= 0.8 ? 'almost' : 'learning';

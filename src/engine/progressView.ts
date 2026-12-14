@@ -19,12 +19,13 @@
 // Technique sub-areas, high-water null).
 
 import { axesOf, axisOfFamily, LEVEL_HOME, type AxisDef } from './axes';
-import { axisRankStageA, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
+import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisExercise, type AxisPass } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
-import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type LevelUpLog } from './progressSources';
+import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
+import { blockPasses, blockRoundTries, roundTakeTimes } from './improvEvidence';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
@@ -94,6 +95,11 @@ export interface ProgressSources {
   levelUps?: LevelUpLog | null;
   /** Improvisation's display gate (SM §2.6): true when no improvisation style and no scored take. */
   improvGated?: boolean;
+  /** SPEC-SKILLS-FIX §3.3: the studio's block takes and the announced improvisation rounds. */
+  improv?: ImprovStore | null;
+  /** SPEC-SKILLS-FIX §3.1 rule 6: this device can play block takes that count (keys with a MIDI input): the improvisation
+   *  round from Level 2 is then unseen-blocks only (announced records); elsewhere it is cold-takes on the drill families. */
+  blockRoute?: boolean;
   /** The stored pieces (piece coach plans): the Repertoire area's evidence (SPEC-REPERTOIRE-READING §2.6). */
   pieces?: readonly RepPieceLike[] | null;
   /** This device's id (Ear rounds are device-bound). */
@@ -274,8 +280,8 @@ export function instrumentExercises(course: CourseId, axis: AxisDef): AxisExerci
 
 /** The practice sessions of an area, derived on read (never stored, v1.3 RT5): every logged take time of its played
  *  items (takes, passes, cold takes, the last), one per item and instant so a take logged twice counts once. */
-function areaSessions(mine: readonly { st: ItemState }[]) {
-  const ats = new Set<string>();
+function areaSessions(mine: readonly { st: ItemState }[], more: readonly number[] = []) {
+  const ats = new Set<string>(more.map((at) => `~|${at}`));
   for (const { st } of mine) {
     const add = (at: string) => ats.add(`${st.itemId}|${Date.parse(at)}`);
     for (const h of st.history ?? []) add(h.at);
@@ -348,6 +354,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       items,
     );
     for (const p of xferAll) if (axisOfFamily(course, xferFamily(p.exerciseId) ?? '') === axis.id) passes.push(p);
+    // SPEC-SKILLS-FIX §3.1 rule 4–5: the studio's block takes, through the fresh pass test, as transfer-weighted `blk:`
+    // records in the same pass list the stage passes are in (one rank function; never alone a tier)
+    if (axis.id === 'improv') passes.push(...blockPasses(course, src.improv?.improvLog(course) ?? []));
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
     if (isTech) {
       const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));
@@ -426,13 +435,28 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const pending = roundPending(course, axis.id);
     let core = ready;
     let pr: PromotionOut | null = null;
+    const isImprov = axis.id === 'improv';
+    const improvRounds = isImprov ? (src.improv?.improvRounds(course) ?? []) : [];
     if (!pending && !axis.repertoire) {
-      const sessions = areaSessions(played);
+      // Improvisation: the studio's block takes and the round takes are practice sessions in the area too
+      const sessions = isImprov ? areaSessions(played, [...(src.improv?.improvLog(course) ?? []).map((e) => e.at), ...roundTakeTimes(improvRounds)]) : areaSessions(played);
       const takes = coldTakesOf(course, played, isTech);
       const passed = new Map<string, number>();
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
-      pr = promote({ ready: ready.rank, hw, readyAt, tries: (t, after) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions, ...(gated ? { keyOk: roundKeyOk } : {}) }), sessions, fresh: coldFreshSince(takes, sessions) });
+      const now = src.now ?? Date.now();
+      const cold = (t: number, after: number) => coldTakeTries(takes, t, after, { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], sessions, ...(gated ? { keyOk: roundKeyOk } : {}) });
+      // SPEC-SKILLS-FIX §3.4 / owner Q2: Improvisation from Level 2 on a block route rises only through an announced
+      // unseen-blocks round (a record); below it, or without a block route, the cold-takes round on the drill families.
+      // A record played on another device keeps its kind and counts here too.
+      const tries = !isImprov
+        ? cold
+        : (t: number, after: number) => {
+            const recs = blockRoundTries(improvRounds, t, after, now, sessions);
+            const xs = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute }) === 'unseen-blocks' ? recs : [...recs, ...cold(t, after)];
+            return xs.sort((a, b) => a.at - b.at);
+          };
+      pr = promote({ ready: ready.rank, hw, readyAt, tries, sessions, fresh: coldFreshSince(takes, sessions) });
       core = promotedCore(ready, pr);
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
@@ -448,7 +472,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });

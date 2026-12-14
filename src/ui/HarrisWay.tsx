@@ -8,6 +8,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { chartBacking, parseChart, transposeChart } from '../engine/charts';
+import { HARRIS_BLOCK_LEVEL, practiceKey } from '../engine/improvEvidence';
+import { courseOf } from '../engine/courses';
 import { buildHarrisSheet, DEGREE_WORD, degreePc, gradeHarris, harrisCellAt, HARRIS_TIERS, RARE_THOUGHTS, relativeBass, RULE_WORD, thoughtLabel, thoughtName, thoughtScale, thoughtTones, threeToB9Pcs, TIERS, type HarrisCell, type HarrisGrade, type HarrisTier, type HNote } from '../engine/harrisTrack';
 import { improvTake, type ImprovTake } from '../engine/rotationSheet';
 import { spansOfChart } from '../engine/ruleCards';
@@ -45,7 +47,10 @@ function thinkText(c: { think: Parameters<typeof thoughtLabel>[0]; sym: string }
 export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab }: { settings: Settings; lang: Lang; dayKey: number; tier: HarrisTier; onTier?: (t: HarrisTier) => void; onTake?: (t: ImprovTake) => void; /** SPEC-LICKS-IN-IMPROV §3: the licks of mine in the take (booked; shown in the debrief). */ vocab?: VocabCtx }) {
   const tx = TX[lang];
   const he = lang === 'he';
-  const sheet = useMemo(() => buildHarrisSheet(tier, dayKey), [tier, dayKey]);
+  // SPEC-SKILLS-FIX §3.4: a tier that plays an improvisation level's chart never practises in the level's held-out keys
+  const blockLv = HARRIS_BLOCK_LEVEL[tier] ?? null;
+  const key = blockLv !== null ? practiceKey(blockLv, dayKey) : dayKey;
+  const sheet = useMemo(() => buildHarrisSheet(tier, key), [tier, key]);
   const def = TIERS[tier];
   const [bpm, setBpm] = useState(tier <= 2 ? 92 : 104);
   const [running, setRunning] = useState(false);
@@ -130,7 +135,8 @@ export function HarrisWay({ settings, lang, dayKey, tier, onTier, onTake, vocab 
     setGrade(g);
     setChorus(0);
     setPage(0);
-    onTake?.(improvTake('harris', { score: g.score, notes: g.notes, tier, bpm }));
+    const block = blockLv !== null ? { mode: 'harris' as const, course: courseOf(settings.activeCourse).id, level: blockLv, key: sheet.tonic, notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0 } : undefined;
+    onTake?.({ ...improvTake('harris', { score: g.score, notes: g.notes, tier, bpm }), ...(block ? { block } : {}) });
     // the licks of mine in the line, over the same chart (SPEC-LICKS-IN-IMPROV §3: every improvisation take)
     const line = notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur }));
     const r = bookTake(vocab, { notes: line, spans: spansOfChart(parseChart(text), sheet.meter, sheet.bars * sheet.choruses), meter: sheet.meter }, `harris-${Date.now().toString(36)}`);

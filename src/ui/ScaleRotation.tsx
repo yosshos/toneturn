@@ -19,6 +19,8 @@ import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
 import { countInBeats } from '../engine/drills/timeline';
+import { practiceKey } from '../engine/improvEvidence';
+import { courseOf } from '../engine/courses';
 import '../newgames.css';
 import '../rotation.css';
 
@@ -239,13 +241,15 @@ export interface RotationChart {
   bpm: number;
 }
 
-/** The charts on offer: a piece's chart (from Repertoire), the progressions in the key of the day, the standards. */
+/** The charts on offer: a piece's chart (from Repertoire), the progressions in the key of the day (or the next key up when
+ *  the key of the day is one of the level's held-out round keys, improvEvidence.ts), the standards. */
 export function rotationCharts(lang: Lang, dayKey: number, piece?: MyChart | null): { group: 'piece' | 'levels' | 'standards'; c: RotationChart }[] {
   const out: { group: 'piece' | 'levels' | 'standards'; c: RotationChart }[] = [];
   if (piece) out.push({ group: 'piece', c: { id: 'piece:', title: piece.title, text: piece.text, style: piece.style, bpm: piece.bpm } });
   for (const n of ROTATION_LEVELS) {
     const L = IMPROV_LEVELS.find((x) => x.n === n);
-    if (L) out.push({ group: 'levels', c: { id: `lv:${n}`, title: `${L.title[lang].replace(/ (in C|בדו)$/, '')} · ${kName(dayKey)}`, text: dayKey ? transposeChart(L.text, dayKey) : L.text, style: L.style, bpm: L.bpm } });
+    const k = practiceKey(n, dayKey);
+    if (L) out.push({ group: 'levels', c: { id: `lv:${n}`, title: `${L.title[lang].replace(/ (in C|בדו)$/, '')} · ${kName(k)}`, text: k ? transposeChart(L.text, k) : L.text, style: L.style, bpm: L.bpm } });
   }
   for (const s of STANDARD_CHANGES) out.push({ group: 'standards', c: { id: `std:${s.id}`, title: `${s.name} — ${s.part[lang]}`, text: s.text, style: s.style, bpm: s.bpm } });
   return out;
@@ -375,7 +379,10 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     setGrade(g);
     setChorus(0);
     // SPEC-PROGRESS-CHARTS §1: the take's in-scale share feeds the snapshot's in-scale rate
-    onTake?.({ ...improvTake('rotation', { score: g.score, notes: notes.current.length, tier, bpm, stats: g.stats }), ...(notes.current.length ? { inSet: g.m.inSet } : {}) }, { notes: [...notes.current], chart: chart.text, bars: sheet.bars * sheet.choruses, bpm, memory });
+    // SPEC-SKILLS-FIX §3.1: over a level's progression the take is a block take candidate (the writer decides)
+    const lvN = chart.id.startsWith('lv:') ? Number(chart.id.slice(3)) : null;
+    const block = lvN !== null ? { mode: 'rotation' as const, course: courseOf(settings.activeCourse).id, level: lvN, key: practiceKey(lvN, dayKey), notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0 } : undefined;
+    onTake?.({ ...improvTake('rotation', { score: g.score, notes: notes.current.length, tier, bpm, stats: g.stats }), ...(block ? { block } : {}), ...(notes.current.length ? { inSet: g.m.inSet } : {}) }, { notes: [...notes.current], chart: chart.text, bars: sheet.bars * sheet.choruses, bpm, memory });
   };
   const stop = () => {
     ctl.current?.abort();
