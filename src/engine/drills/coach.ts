@@ -2036,7 +2036,8 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
     } else {
       const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
       if (!st) return done;
-      nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
+      // never below the combination's own start tempo (the item's written start), never above the plain take
+      nps0 = 'bpm' in st ? Math.min(straight, Math.max((st.bpm * npb) / 60, (built.drill.startBpm * npb) / 60)) : straight;
     }
   } else nps0 = varyFirst(built.drill, v, straight, items);
   const tp = varyTempo(built.drill, nps0, per);
