@@ -1,5 +1,5 @@
 # SPEC-CROSS-MODULE-CREDIT: practice anywhere counts toward today's plan (v1, 2026-12-14)
-Doc status: draft — v1 for owner review: one credit function maps every take in every module to a block of today's plan or to "off plan" with a reason; the workout's entry summary (done, partial, left); the one-line off-plan note; a synced day plan and day credit log; 4 owner questions open (2026-12-14)
+Doc status: canonical — v2, approved by the owner 2026-12-14 with the mockup and all 4 defaults; one change to Q3: the off-plan note shows to anyone with a daily goal set (the "started the workout within 14 days" condition is dropped). v2 also sets the two guessed numbers from real take data (§2.4a). One credit function maps every take in every module to a block of today's plan or to "off plan" with a reason; the workout's entry summary (done, partial, left); the one-line off-plan note; a synced day plan and day credit log.
 
 Spec and mockup only; no app code here. Every `file:function` reference was read on `redesign-v2` at c8fd3b36f.
 Mockup: `docs/mock-cross-credit.html` (`?lang=en|he`, `?view=phone|desktop`).
@@ -111,22 +111,36 @@ Each module already has one place where a take ends. That place builds the `Take
 
 - **Active time.** `activeMs` = the module's active time for the take, read from the one input log (`activeSince`, `src/engine/activeTime.ts`), at least the take's own sounding time. This is what `creditTodayTake` does now (its 5-minute "same sitting" window and 15 s floor move into the function). **Found while writing:** the code's idle cap is 15 s; DA §9.1's pause rule says 60 s. One function serves every caller, so either value applies everywhere; settling it belongs to DA, not here.
   **Until DA settles it, the log uses the shipped 15 s.** The log stores raw `wall`, `e` and `ms`, so a later change re-derives the credit with no migration.
-- **A take must sound.** A take credits only when its sounding time ≥ max(3 s, 0.5 × its expected length) (**guess**; calibrate on the two calibration accounts' logs before chunk 2 ships). The current `|| 15000` floor in `creditTodayTake` (App.tsx:4163), which credits 15 s for a take with no active time, goes.
+- **A take must sound.** A take credits only when its sounding time ≥ max(1 s, 0.5 × its own expected length) (`SOUND_MIN_MS`, `SOUND_MIN_SHARE`; set from data in §2.4a). The expected length is the take's own target (its notes at its tempo: a seam or a burst is short), never the item's usual length. The current `|| 15000` floor in `creditTodayTake` (App.tsx:4163), which credits 15 s for a take with no active time, goes.
 - **Idle guard** (DA §9.1): per sitting, when the sounding time E is under 0.3 × the sitting's **wall-clock** time (`wall`, foreground time from the sitting's first take to its last, not the gap-capped active time), the sitting's credit is capped at E ÷ 0.3.
-- **No farming one cell.** In a block that holds n cells or items, one cell contributes at most 2 × B ÷ n (**guess**, same calibration). Fifteen-second takes on the easiest held cell cannot fill a 15-minute technique block; the rest of that time is surplus on the axis.
+- **No farming one cell.** In a block that holds n cells or items, one cell contributes at most 3.5 × B ÷ n (`CELL_CAP_SHARE`; set from data in §2.4a, the draft's guess was 2×). Short takes on the easiest held cell cannot fill a technique block of 5 or more cells; the rest of that time is surplus on the axis.
 - **The clamp** (DA §9.1): a block's credited time is min(B, Σ of the credits matched to it), across devices. Time beyond B is **surplus**: it stays in the day's total minutes and in the balance ledger as unplanned time on that axis (DA §9.1 "credit of unplanned time"), but it never fills another block and never shortens the rest of the plan (owner question Q1).
 - **Fed** (DA §11.1) is judged on the same log: a block credited from outside is fed when it reached B with ≥ 1 qualifying take and the guard did not bind, or when it has `minTakes`.
 - **Off-plan time** counts: in the day's total minutes (`resultDays`, already), in the streak (TV §4.2, already), as evidence for its own items (unchanged), and in the balance ledger as unplanned time on its axis (DA §9.1, already). It does **not** fill a plan block (§4, Q2).
 
+### 2.4a Evidence for the two numbers (read-only DB, 2026-12-14)
+
+Source: `toneturn_take_details`, every drill and piece take on record (569 takes, 2026-12-03 to 12-14; all from one calibration account, the only account with take details). Sittings = takes of one kind with gaps under 20 min.
+
+**The sounding minimum.**
+- Drill takes (134): length 5th percentile 5.3 s, none under 3 s. Against the median clean length of the same item, the lowest take was 0.78× (2nd percentile). The 0.5× share drops no drill take.
+- Piece takes (435): 41 (9 %) are under 3 s, 26 of them clean (seams, bursts and loops of one or two bars). The shortest clean take is 1.3 s. The draft's 3 s floor would have dropped 9 % of real piece takes, so the floor is now **1 s**.
+- Against the median clean length of the same chunk, 14 clean piece takes were under 0.5×, because a seam or a burst plays only part of its chunk. So the 0.5× share is measured against **the take's own expected length**, never the item's or the chunk's usual length. With that, the **0.5× share stays**.
+- Takes with under half their notes sounded (6 drill, 18 piece) were all graded "not yet"; they still credit when their length passes the floor (a failed attempt is practice).
+
+**The per-cell cap.** In the 8 drill sittings of 3 or more takes, the most-played cell took 1.35× to 3.4× its even share of the sounding time (median 2.7×). A 2× cap would have bound in 6 of 8 real sittings. The cap is now **3.5× B ÷ n** (just above the highest real share). With n ≥ 4 cells it still stops one easy cell from filling the block alone.
+
+**Found, for DA (not changed here):** the 0.3 idle guard. The sounding share of wall time was 0.26 to 0.43 in drill sittings and 0.18 to 0.61 in piece sittings. The guard would bind in 2 of 8 drill sittings and 6 of 18 piece sittings, mostly long piece sittings with listening and reading between takes. The number is DA's (§9.1); this spec uses it as written and flags it for DA's next version.
+
 ### 2.5 Storage: the day plan and the day credit log (synced)
 
 ```ts
-// progress.dayCredit (synced with progress, like resultDays; 14 days kept)
+// progress.axisRows['ax:all:dayc:<day>'] (an `ax:` row, kind 'dayc': it syncs through toneturn_drill_items like every
+// `ax:` row, with no server change; readers read the last 14 days)
 type DayCreditDay = {
   plan?: { course: CourseId; created: string; device: string; rev: number; total: number;
            blocks: { id: string; target: BlockTarget; minutes: number; cells?: string[]; items?: string[] }[];
            cells: string[]; week: { root: number; group: KeyGroup } | null; view: MatrixView; inst?: string; at: number }[];   // one per course
-  started?: true;                   // the daily workout was started on this day (any device): the note's audience rule (§4)
   log: Record<string /* `${device}|${sitting}|${factKey}` */, { ms: number; e: number; wall: number; takes: number; cell?: string; match: PlanMatch; at: string }>;
 };
 ```
@@ -188,7 +202,7 @@ type DayCreditDay = {
 1. **At the end of the other module's session**, in the SESSION-FRAME EXIT debrief, after the goal line and before the volume chip (zoom-out order: item closed, goal, volume). It never appears during an exercise, between takes (hands-free practice) or in the middle of a run.
 2. **On the workout's entry summary** (§3 item 4), grouped into one line.
 - **Once per reason per sitting.** A By-key session of 12 C major takes shows one note at its end.
-- **Only for workout users.** The note shows only when the learner has a daily length set **and** started the workout on at least 1 of the last 14 days (read from `dayCredit[day].started`, §2.5; a new learner sees it from the day after his first workout start). The entry summary itself shows to everyone with a plan, because it opens inside the workout. Everyone else gets silent crediting and no note, so a Drills-only learner is never told about a plan they do not use (the owner today: memory owner-uses-drills-piece).
+- **Only with a daily goal** (owner 2026-12-14, Q3). The note shows to anyone who has a daily length set; there is no condition on starting the workout. The entry summary shows to everyone with a plan, because it opens inside the workout. A learner with no daily length has no plan, so his practice is logged with no match and he sees no note.
 
 **It is not a verdict.** It says nothing about how the take went; the take's own feedback (DIAGNOSTIC-FEEDBACK) stays as it was. Never-bare-not-yet does not apply, because this is no non-pass. The note does name what was played and what the plan holds.
 
@@ -266,12 +280,12 @@ Chunks 1 → 2 → 3 → 4 in order; chunk 4 needs SESSION-FRAME chunk 2 (the EX
 5. Level test: unaffected.
 6. Map, stats, awards: the day total minutes and streak already count every module; the balance ledger counts surplus and off-plan time as unplanned time on its axis.
 
-## 10. Owner questions (defaults applied if no answer)
+## 10. Owner decisions (2026-12-14)
 
-1. **Q1. Extra time on a block** (25 min of scales when the plan has 15): does it shorten the rest of today's plan? **Default: no.** The block is done, and the extra counts toward your minutes and balances tomorrow's plan (DA's rule). The alternative is to shorten the rest so the day ends at your goal.
-2. **Q2. Off-plan practice** (C major on a D♭ day): **default:** it counts toward your minutes, your streak and C major itself, but not toward today's plan. The alternative is to count it at half toward the plan's matching block.
-3. **Q3. Where the off-plan note shows.** **Default: both,** at the end of that session (one line) and on the workout summary. It shows only to someone who uses the daily workout.
-4. **Q4. Improvisation in another key** than the key of the week: **default: off plan** (the same key rule as scales). The alternative is that any key counts for the improvisation block.
+1. **Q1. Extra time on a block** (25 min of scales when the plan has 15): **no, it does not shorten the rest** (default approved). The block is done, and the extra counts toward your minutes and balances tomorrow's plan (DA's rule).
+2. **Q2. Off-plan practice** (C major on a D♭ day): **approved default:** it counts toward your minutes, your streak and C major itself, but not toward today's plan.
+3. **Q3. Where the off-plan note shows:** **both,** at the end of that session (one line) and on the workout summary (default approved). **Changed:** it shows to anyone who has a daily goal set; the draft's "started the workout within 14 days" condition is dropped.
+4. **Q4. Improvisation in another key** than the key of the week: **off plan** (default approved; the same key rule as scales).
 
 ## 11. Mockup notes
 
@@ -297,7 +311,7 @@ Each phone screen comes in Hebrew and English.
   - Until DA's next version records this, the amendment lives here.
 - **A2. PATH-TODAY-PRACTICE §3.4:** "practice counts wherever it happens" is built by this spec for every module, not technique only.
 - **A3. SESSION-FRAME §4.4 EXIT:** one optional line, the off-plan note, after the goal line and before the volume chip.
-- **SPECS-INDEX:** this spec's row (draft v1).
+- **SPECS-INDEX:** this spec's row (canonical v2).
 
 ## 13. Spec-check (one round, 2026-12-14)
 
@@ -318,9 +332,9 @@ Each phone screen comes in Hebrew and English.
 - 9, inputs: MIDI and mic takes both carry sounding time. Tap-only answers (Ear) use the answer time, the DA cost (15 s per answer).
 
 **Items 10–14 (journeys):**
-- 10, a beginner on day 1: no outside credit means no summary. The plan card shows as today. The note is hidden until his first workout start.
+- 10, a beginner on day 1: no outside credit means no summary. The plan card shows as today. With a daily length set, he sees the note at the end of an off-plan session (Q3 as decided).
 - 11, a returner after 2 weeks or 3 months: the plan is built on the first credit of the day, from his state.
-- 12, a strong player: he never needs the workout. Credit is silent and he sees no note unless he uses the workout.
+- 12, a strong player: he never needs the workout. Credit is silent; with a daily length set he sees one line at a session's end when the session was off the plan, never during it.
 - 13, the teacher view: the teacher's minutes per student come from the same day total (unchanged). An assignment's take fills the teacher block first.
 - 14, offline, reload or a device switch: §2.5 (the log is local first, then synced; rev / created merge) and §5.
 
@@ -333,7 +347,7 @@ Each phone screen comes in Hebrew and English.
   - The plan is built from the pre-take state, so a learner cannot pick his plan by playing first.
 - 16, wrongly held back: nothing here holds a learner back. Off-plan takes still count as evidence, minutes and streak. The risk is only a missing credit, and the summary shows every credited block with real minutes.
 
-**Item 17 (constants):** two **guess** flags, the sounding minimum (3 s, 0.5 × expected) and the per-cell cap (2 × B ÷ n). Calibrate both on the two calibration accounts before chunk 2 ships. The other numbers are DA's (0.3 guard, clamp) or shipped code (15 s idle cap).
+**Item 17 (constants):** the sounding minimum (1 s, 0.5 × the take's own expected length) and the per-cell cap (3.5 × B ÷ n) are set from real takes (§2.4a). The other numbers are DA's (0.3 guard, clamp) or shipped code (15 s idle cap).
 
 **Items 18–19a (display):**
 - The mockup was rendered in he and en at 390 and 1280. A measured check found no overflow on any phone screen and no clipped button text.
@@ -357,7 +371,7 @@ Each phone screen comes in Hebrew and English.
 - unified-engines (one function);
 - zoom-out (games never tick Path; the EXIT order);
 - hands-free practice (no note between takes);
-- owner-uses-drills-piece (the note's audience);
+- owner-uses-drills-piece (the note never shows during practice; v2 audience per Q3);
 - text-fits-buttons;
 - exercise-fits-one-screen.
 
@@ -374,4 +388,4 @@ Each phone screen comes in Hebrew and English.
 - Left capped at 2;
 - reason `none`;
 - the warm-up gap per course;
-- the `started` flag.
+- the note's audience (v2: anyone with a daily goal, owner Q3).
