@@ -11,6 +11,7 @@ import { itemTargetBpm, specDrills } from '../drills/plan';
 import { bestBpmOf, reachedAt, tempoShare } from '../drills/itemStatus';
 import { drillSummary, type DrillSumTake } from '../drills/sessionEnd';
 import { keyName } from '../drills/generate';
+import { isoLatin } from '../drills/isoLatin';
 import type { Drill, ItemState } from '../drills/types';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { subShortName } from '../practice/keyGridView';
@@ -42,6 +43,13 @@ export const keyTitle = (root: number, minor: boolean): Bi => {
   const k = keyName(root, minor);
   return minor ? { en: `${k} minor`, he: `${k} מינור` } : { en: `${k} major`, he: `${k} מז׳ור` };
 };
+/**
+ * A key's name as a screen string, its Latin key isolated in Hebrew (⁨C⁩ מז׳ור; <BidiText> draws it as
+ * `<bdi dir="ltr">C</bdi> מז׳ור`). The ONE pattern of every key name on the By key screens (the key page's title, the
+ * session frame's header, the round's title and its lines): the key letter is an isolate, the mode word outside it, so the
+ * title and the lines read the same whatever direction the box around them has.
+ */
+export const keyTitleIso = (root: number, minor: boolean, lang: 'he' | 'en'): string => (lang === 'he' ? isoLatin(keyTitle(root, minor).he) : keyTitle(root, minor).en);
 
 // ---------------------------------------------------------------- the cells
 

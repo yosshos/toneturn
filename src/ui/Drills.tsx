@@ -270,7 +270,7 @@ import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
-import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, topicCells } from '../engine/sessionFrame/drills';
+import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, keyTitleIso, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
@@ -1120,14 +1120,14 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
   if (view.k === 'keypage' && !keyIdx && keyIdxLoading)
     return (
       <main className="drills-screen" data-drills="keypage">
-        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
         <KeysLoading lang={lang} k={keyIdxKey} />
       </main>
     );
   if (view.k === 'keypage' && keyIdx)
     return (
       <main className="drills-screen" data-drills="keypage">
-        {head(keyPageTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
+        {head(keyHeadTitle(view.root, kGroup, lang), () => (view.from ? setView(view.from) : opened ? onBack() : setView({ k: 'hub' })))}
         <KeyPage gained={gainedCells} onRung={(id) => setView({ k: 'keypage', root: view.root, rung: { id, wayIn: view.rung?.wayIn === 'today' ? 'today' : 'practice' }, ...(view.from ? { from: view.from } : {}) })} rung={view.rung ? { id: view.rung.id, wayIn: view.rung.wayIn, where: whereOf?.(view.rung.id) ?? null, onWhere } : undefined} focus={focusOf(settings, 'keys')} today={todayMarks ? { n: todayMarks.byKey.get(`${kGroup}-${view.root}`) ?? 0, ids: todayMarks.ids } : undefined} matrix={keyMatrixSum} idx={keyIdx} root={view.root} group={kGroup} items={items} lang={lang} ds={ds} onGroup={setKGroup} advanced={keysAdvanced} onOpenKey={(root, g) => (setKGroup(g), setView({ k: 'keypage', root }))} tier={techTier} prior={priorTier(settings, ds, starts)} onCoach={(f, g) => setView({ k: 'run', queue: [], i: 0, from: view, coach: f, ladder: true, rk: `key:${inst}:${g}:${view.root}` })} resumable={(g) => hasCoachRun(`key:${inst}:${g}:${view.root}`)} onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: view })} licks={lickPool(items, settings.lickBook)} onImproviseLick={onImproviseLick} onPractise={onPractiseThis} practiseMin={practiseMin} />
       </main>
     );
@@ -1279,11 +1279,13 @@ function weekKey(idx: KeyIndex, g: FacetGroup, items: Record<string, ItemState>,
 /** "C major" / "C minor" / "C: melodic & harmonic minor modes" / "C: symmetric". */
 function keyPageTitle(root: number, g: FacetGroup, lang: Lang): string {
   const he = lang === 'he';
-  if (g === 'major') return he ? `${keyName(root)} מז׳ור` : `${keyName(root)} major`;
-  if (g === 'minor') return he ? `${keyName(root, true)} מינור` : `${keyName(root, true)} minor`;
+  if (g === 'major' || g === 'minor') return keyTitle(root, g === 'minor')[lang];
   return `${keyName(root)}: ${g === 'mmhm' ? (he ? 'מודים של מינור מלודי והרמוני' : 'melodic & harmonic minor modes') : he ? 'סימטריים' : 'symmetric'}`;
 }
 
+
+/** The key page's header: the same title with its Latin key isolated (the one pattern of the By key screens, keyTitleIso). */
+const keyHeadTitle = (root: number, g: FacetGroup, lang: Lang): string => (g === 'major' || g === 'minor' ? keyTitleIso(root, g === 'minor', lang) : lang === 'he' ? isoLatin(keyPageTitle(root, g, lang)) : keyPageTitle(root, g, lang));
 
 /** The hub's topic chips (owner 2026-12-01, ANALYSIS-TECHNIQUE-NAME): the skill-map areas (drillAreas.ts), then the
  *  songbook and my drills. */
