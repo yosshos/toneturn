@@ -103,8 +103,8 @@ describe('the score draws the written notes under the mark', () => {
     expect(sv).toContain('e.midis.map(ek)');
     expect(sv).toMatch(/new VF\.TextBracket\(/);
     expect(sv).toContain("superscript: top ? (Math.abs(ott) >= 24 ? 'ma' : 'va') : Math.abs(ott) >= 24 ? 'mb' : 'vb'");
-    expect(sv).toContain('place(h, n.midi - (n.ott ?? 0))');
-    expect(sv).toContain('place(h, m - ott)');
+    expect(sv).toContain('place(h, n.midi - (n.ott ?? 0), i)');
+    expect(sv).toContain('place(h, m - ott, i)');
   });
 });
 
