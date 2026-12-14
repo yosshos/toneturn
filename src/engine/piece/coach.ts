@@ -721,10 +721,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   }
   if (s.done) {
     // a learned piece adding its ornaments: the step's visits, then the whole run with them (fully learned)
-    if (ornTask && s.bps.orn?.only) {
-      balancedRep(s, task, res, clean && ornOk, ev);
-      if (fullNow) fullOf(s, task, now, ev, false);
-    }
+    if (ornTask && s.bps.orn?.only) balancedRep(s, task, res, clean && ornOk, ev);
+    // (any clean whole run at the target with every ornament clean is the full score, whatever asked for it)
+    if (fullNow) fullOf(s, task, now, ev, false);
     return { state: s, events: ev };
   }
   balancedRep(s, task, res, ornTask ? clean && ornOk : clean, ev);

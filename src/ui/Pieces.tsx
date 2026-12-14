@@ -1792,7 +1792,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
-  const strip = <StageStrip now={ft.stage === 'review' && !task ? 'review' : ft.stage} lang={lang} inst={inst} named={!(task && (memLabel ?? preLabel))} />;
+  // (a learned piece stays at its last stage while it adds its ornaments: the step's untimed take is no step back)
+  const strip = <StageStrip now={plan.done || (ft.stage === 'review' && !task) ? 'review' : ft.stage} lang={lang} inst={inst} named={!(task && (memLabel ?? preLabel))} />;
   const head = (
     <header className="screen-head">
       <button className="icon-btn" onClick={back} aria-label={tx.back}>

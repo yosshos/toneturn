@@ -43,9 +43,8 @@ export function PieceMark({ k, lang }: { k: PieceMarkKind; lang: Lang }) {
 export function MarksLegend({ lang, className }: { lang: Lang; className?: string }) {
   return (
     <p className={`pm-legend field-hint${className ? ` ${className}` : ''}`} data-piece-marks-legend="1">
-      {(['learned', 'full'] as const).map((k, i) => (
+      {(['learned', 'full'] as const).map((k) => (
         <span key={k} className="pm-leg-item">
-          {i > 0 && <span className="pm-sep" aria-hidden="true"> · </span>}
           <MarkGlyph k={k} size={12} />
           <span>
             {MARK_WORD[k][lang]}: {MARK_HOW[k][lang]}

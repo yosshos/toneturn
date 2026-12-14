@@ -232,6 +232,10 @@ export function pieceFrame(x: PieceFrameInput): Frame {
       } else if (t.kind === 'review') {
         planText = { en: `A review run: the whole piece at ♩${t.tempo}`, he: `ריצת חזרה: כל היצירה ב־♩${t.tempo}` };
         brief = { en: 'One run, with the click.', he: 'ריצה אחת, עם קליק.' };
+      } else if (t.bps?.orn) {
+        // owner 2026-12-13 (ornaments: two marks): the add-ornaments step names the ornaments
+        planText = whole ? { en: `The whole piece with the ornaments, ♩${t.tempo}`, he: `כל היצירה עם הקישוטים, ♩${t.tempo}` } : untimed ? capBi({ en: `${sp.en} with the ornaments`, he: `${sp.he} עם הקישוטים` }) : capBi({ en: `${sp.en} with the ornaments, ♩${t.tempo}`, he: `${sp.he} עם הקישוטים, ♩${t.tempo}` });
+        if (!untimed) brief = { en: 'With the click.', he: 'עם קליק.' };
       } else if (untimed && fresh) planText = capBi({ en: `${sp.en} new`, he: `${sp.he} ${t.from === t.to ? 'חדשה' : 'חדשות'}` });
       else if (untimed) planText = capBi({ en: `${sp.en}, untimed`, he: `${sp.he}, בלי טמפו` });
       else {
