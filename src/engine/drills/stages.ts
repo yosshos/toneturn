@@ -616,8 +616,9 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   // key — the coach plays a staged rung only while a stage is open — so the round never waits on it; §10.2)
   const reach = new Set<string>([scaleArea, ...others.map((x) => x.sub)]);
   for (const y of staged) if (y.r.stages.some((d) => !stageKnown(levelOf(root, y.r, d, 0, st, 0), items))) reach.add(y.x.sub);
-  // build item 6: the closer's items fill its sub-area's visit (the closer is the session's lines visit, §3.4)
-  const cl = inst === 'piano' && p.all.some((x) => x.sub === 'lines') ? closerLevels(fams, root, minor, t, items, opts, others) : null;
+  // build item 6: the closer's items fill its sub-area's visit (the closer is the session's lines visit, §3.4); an
+  // instrument with no Improvisation · lines rungs or no improvisation stage family has no closer (closerLevels: none)
+  const cl = p.all.some((x) => x.sub === 'lines') ? closerLevels(fams, root, minor, t, items, opts, others) : null;
   const closers = cl?.levels ?? [];
   if (cl) addIds('lines', cl.ids);
   if (closers.length) reach.add('lines');
