@@ -162,7 +162,7 @@ export function ImprovRoundBrief({ tier, lang, onStart, onSkip }: { tier: number
         </>
       } className="rs-gate" data-improv-round-brief={tier}>
       <ul>
-        <li>{he ? '3 סולואים קצרים בסולמות חדשים, כורוס אחד כל אחד.' : '3 short solos on new keys, one chorus each.'}</li>
+        <li>{he ? '3 סולואים קצרים בסולמות חדשים, כורוס אחד כל אחד.' : '3 short solos in new keys, one chorus each.'}</li>
         <li>{he ? 'עם ספירה, קליק ולהקה. מנגנים במקלדת MIDI.' : 'With count-in, click and the band. Play on your MIDI keyboard.'}</li>
         <li>{he ? 'עוברים עם 2 נקיים מתוך 3, בלי כלל שנשבר. כל אחד פעם אחת.' : 'Pass: 2 of 3 clean, no rule broken. Each once.'}</li>
         <li>{he ? 'כ־3 דקות.' : 'About 3 min.'}</li>

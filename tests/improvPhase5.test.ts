@@ -2,6 +2,7 @@
 // subs, colour + tag per family, the "next" chip, a take graded into colour coverage and the mode × function stats,
 // Phrase / Vary / Trade recording results, today's lick in the workout's improvisation block, the improvisation share
 // in the daily workout (D2), and Improvise as a place and a button on every piece.
+import { practiceKey } from '../src/engine/improvEvidence';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { IMPROV_LEVELS, parseChart, transposeChart } from '../src/engine/charts';
@@ -248,7 +249,8 @@ describe('Improvise: its own place, and a button on every piece', () => {
     for (const course of ['keys', 'guitar', 'bass', 'voice', 'ear'] as const) expect(pieceActions({ ref: { kind: 'rep', id: 'x' } as never, item: undefined, std: undefined } as never, course, true).some((a) => a.k === 'improvise')).toBe(true);
     const cs = rotationCharts('he', 3, { id: 'p', title: 'Autumn Leaves', text: 'Cm7 | F7 | Bbmaj7 | Ebmaj7', style: 'swing', bpm: 120 });
     expect(cs[0]).toMatchObject({ group: 'piece', c: { id: 'piece:' } });
-    expect(cs.filter((x) => x.group === 'levels').map((x) => x.c.text)).toEqual(ROTATION_LEVELS.map((n) => transposeChart(lvl(n), 3)));
+    // SPEC-SKILLS-FIX §3.1 rule 6: practice never lands on a level's held-out keys (practiceKey moves it one up)
+    expect(cs.filter((x) => x.group === 'levels').map((x) => x.c.text)).toEqual(ROTATION_LEVELS.map((n) => transposeChart(lvl(n), practiceKey(n, 3))));
   });
   it('the place route stays; old routes are untouched', () => {
     const app = src('ui/App.tsx');
