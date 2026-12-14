@@ -7,8 +7,8 @@ const ISO = /[\u2066\u2067\u2068]/;
 const cases: StepLineIn[] = [
   { k: 'axis', axis: { en: 'skip down, step up', he: 'קפיצה למטה, צעד למעלה' }, ok: 3, n: 8, aim: 6, need: 1 },
   { k: 'axis', axis: { en: 'p (soft)', he: 'p (חלש)' }, ok: 0, n: 8, aim: 6, need: 2 },
-  { k: 'tie', axis: { en: 'register', he: 'אוקטבה' }, a: 62, goal: 90, m: 3, need: 1 },
-  { k: 'tie', axis: { en: 'register', he: 'אוקטבה' }, a: 0, goal: 90, m: 3, need: 2 },
+  { k: 'off', axis: { en: 'register', he: 'אוקטבה' }, lead: { en: '31 of 50 notes right; aim all 50', he: '31 מתוך 50 צלילים נכונים; יעד: כל ה־50' }, need: 1 },
+  { k: 'off', axis: { en: 'register', he: 'אוקטבה' }, lead: { en: '12 notes to fix', he: '12 צלילים לתיקון' }, need: 2 },
   { k: 'untimed', bpm: 208, a: 55, goal: 90, need: 2 },
   { k: 'hands', bpm: 40, a: 70, goal: 90, need: 1 },
   { k: 'lh', factor: { en: 'chord tones on strong beats', he: 'צלילי אקורד בפעמות חזקות' }, measured: { en: '48%', he: '48%' }, target: { en: '70%', he: '70%' }, need: 1 },
@@ -35,8 +35,8 @@ describe('the step-down line (§6)', () => {
   });
   it('measured vs target and the way back are named; tempos and Latin names are isolated in Hebrew; no list inside an isolate', () => {
     const ax = stepLine(cases[0]);
-    expect(ax.en).toMatch(/3 of 8 \(aim 6\)/);
-    expect(ax.en).toMatch(/after 1 clean take it comes back/);
+    expect(ax.en).toMatch(/3 of 8; aim 6/);
+    expect(ax.en).toMatch(/back after 1 clean take/);
     const un = stepLine(cases[4]);
     expect(un.he).toMatch(/\u2066♩208\u2069/);
     expect(stepLine(cases[1]).he).toMatch(ISO);

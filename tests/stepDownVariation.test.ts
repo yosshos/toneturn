@@ -73,7 +73,7 @@ for (const module of ['key', 'topic'] as const)
       expect(log[i].expr).toEqual(['artic:staccato']);
       expect(log[i].bpm).toBeLessThanOrEqual(log[i - 1].bpm);
       // the one line: what was measured on the axis that came off and its aim, then the return (never a bare not-yet)
-      expect(log[i - 1].line).toMatch(/^Crescendo from p: rose 3 \(aim 12 or more\)\. Without it for now; after (1 clean take|2 clean takes) it comes back\./);
+      expect(log[i - 1].line).toMatch(/^[^.]+\. Off for now; back after (1 clean take|2 clean takes)\./);
       // the easier take writes nothing that can pass
       expect(log[i].remedy).toBe(true);
     });

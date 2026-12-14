@@ -14,7 +14,7 @@ import { measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './wa
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runMiss, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_FLOOR_MISSES, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
+import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -23,7 +23,6 @@ import { axesFor, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from 
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
-import { lineAim, type AxisVerdict } from './axisGrade';
 import { stepLine } from '../stepLine';
 import { STEP_MAX } from './tempoRule';
 import { comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
@@ -2080,15 +2079,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
 
 const capFirst = (x: string): string => (x ? x[0].toUpperCase() + x.slice(1) : x);
 
-/** The step-down's one line on a variation take (SPEC-VARIATION-STEPS §6): what was measured on the axis that came off
- *  and its aim (its verdict line, never named twice), then the return; with no per-axis measure the tie line. */
-export function axisOffLine(off: T2, vd: AxisVerdict | undefined, need: 1 | 2, tie: { a: number; m: number }): T2 {
-  if (!vd) return stepLine({ k: 'tie', axis: off, a: tie.a, goal: 100, m: tie.m, need });
-  const { got, aim } = lineAim(vd.line);
-  const n = need === 1 ? { en: '1 clean take', he: 'פעם אחת נקי' } : { en: '2 clean takes', he: 'פעמיים נקי' };
-  const gotEn = got.en.toLowerCase().startsWith(off.en.toLowerCase()) ? capFirst(got.en) : `${capFirst(off.en)}: ${got.en}`;
-  const gotHe = isoLatin(got.he.startsWith(off.he) ? got.he : `${off.he}: ${got.he}`);
-  return { en: `${gotEn}${aim ? ` (aim ${aim.en})` : ''}. Without it for now; after ${n.en} it comes back.`, he: `${gotHe}${aim ? ` (היעד ${isoLatin(aim.he)})` : ''}. בינתיים בלי זה; אחרי ${n.he} זה חוזר.` };
+/** The step-down's one line on a variation take (SPEC-VARIATION-STEPS §6, L-127 one short line): the take's one
+ *  diagnosis (missWhy, measured against its aim) leads like every miss line, then which axis comes off and the way back;
+ *  the per-axis measures are in the take's review ("Why?"), never twice in the line. */
+export function axisOffLine(off: T2, need: 1 | 2, lead: T2): T2 {
+  return stepLine({ k: 'off', axis: off, lead, need });
 }
 
 /**
@@ -2168,9 +2163,8 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
       const name = pick.rest ? varyName(pick.rest) : p.name;
       const eDrill: Drill = offV ? { ...easier.drill, goal: { ...easier.drill.goal, exprOff: [offV] } } : easier.drill;
       mem.pending = { ...p, item: p.item, mark: pick.rest ? varyMark(pick.rest) : p.mark, name, drill: eDrill, level: easier.level, spec: easier.spec, ...varyTempo(easier.drill, nps0, p.play?.per), tries: 0, step: { s: so, full: { ...p, tries: 0 }, off } };
-      // the one line (§6): what was measured on the axis that came off and its aim, then what comes next
-      const vd = offV ? m.axes?.find((x) => x.axis === offV.axis && x.value === offV.value && x.n === 1) : undefined;
-      const say = axisOffLine(off, vd, so.need, { a: (Number.isFinite(m.accuracy) ? m.accuracy : 0) * 100, m: Math.max(STEP_FLOOR_MISSES, runMiss(run0, unit) + 1) });
+      // the one line (§6): the take's diagnosis, then the axis that came off and the way back
+      const say = axisOffLine(off, so.need, missLine(m));
       return { state, line: { en: say.en, he: say.he, ...tempoPart(varyTake(mem.pending)) } as CoachLine, end: false };
     }
   }

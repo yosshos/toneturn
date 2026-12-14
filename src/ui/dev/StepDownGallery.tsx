@@ -35,9 +35,7 @@ export function StepDownGallery() {
   const stac: ExprValue = { axis: 'artic', value: 'staccato' };
   const cresc: ExprValue = { axis: 'loud-shape', value: 'cresc', from: 'p' };
   const off = exprName(cresc);
-  const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
-  const vd = { axis: cresc.axis, value: cresc.value, from: cresc.from, ok: false, n: 1 as const, m: 3, sev: 0.8, line: { en: `${cap(off.en)}: rose by 3, aim 12 or more.`, he: `${off.he}: עלה ב־3, היעד 12 לפחות.` } };
-  const line3 = axisOffLine(off, vd, 2, { a: 92, m: 3 });
+  const line3 = axisOffLine(off, 2, { en: 'Crescendo from p: rose 3; aim 12 or more', he: `${off.he}: עלה 3; יעד: 12 לפחות` });
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills" style={{ padding: 12, display: 'grid', gap: 18, maxWidth: 760, margin: '0 auto' }}>
       <section data-shot="step-down" style={{ display: 'grid', gap: 8 }}>

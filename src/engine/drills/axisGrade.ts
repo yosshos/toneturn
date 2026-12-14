@@ -18,6 +18,7 @@ import { AXIS_INFO, SWING_RATIO, exprMark, exprName, type ExprAxis, type ExprCom
 import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
 import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
 import { LRI, PDI } from './isoLatin';
+import { countNoun } from '../plural';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
 export const AXIS_THRESH = {
@@ -206,7 +207,7 @@ function gradeShape(v: ExprValue, c: Ctx): AxisVerdict {
   if (worst.ok) ln = { en: `${cap(name.en)}: met (${verb.en} ${rise}, aim ${needR} or more).`, he: `${name.he}: הושג (${verb.he}${rise}, היעד ${needR} לפחות).` };
   else if (!worst.startOk) ln = { en: `${cap(name.en)}: started at ${worst.start}, aim a ${from} start.`, he: `${name.he}: התחיל ב־${worst.start}, היעד התחלה ב־${from}.` };
   // nothing rose: name the level it stayed at (a measured value, never a bare zero)
-  else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near velocity ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
+  else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
   else if (worst.r2 < AXIS_THRESH.shapeR2) ln = { en: `${cap(name.en)} uneven: steadiness ${worst.r2.toFixed(2)}, aim ${AXIS_THRESH.shapeR2.toFixed(2)} or more.`, he: `${name.he} לא אחיד: יציבות ${worst.r2.toFixed(2)}, היעד ${AXIS_THRESH.shapeR2.toFixed(2)} לפחות.` };
   else ln = { en: `${cap(name.en)}: ${verb.en} ${rise}, aim ${needR} or more.`, he: `${name.he}: ${verb.he}${rise}, היעד ${needR} לפחות.` };
   return { ...base, ok: worst.ok, n: 1, m: rise, sev: worst.sev, line: ln };
@@ -285,7 +286,7 @@ function gradeBalance(v: ExprValue, c: Ctx): AxisVerdict {
   const ok = share >= AXIS_THRESH.balanceShare;
   const m = Math.round(med(gaps));
   const hand: T2 = loud === 'R' ? { en: 'Right hand', he: 'יד ימין' } : { en: 'Left hand', he: 'יד שמאל' };
-  return { ...base, ok, n: 1, m, sev: ok ? 0 : (AXIS_THRESH.balanceShare - share) / AXIS_THRESH.balanceShare, line: ok ? { en: `${hand.en} louder: met (${m} louder).`, he: `${hand.he} חזקה יותר: הושג (חזקה ב־${m}).` } : { en: `${hand.en} louder in ${okN} of ${full.length} bars, aim ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.`, he: `${hand.he} חזקה יותר ב־${okN} מתוך ${full.length} תיבות, היעד ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.` } };
+  return { ...base, ok, n: 1, m, sev: ok ? 0 : (AXIS_THRESH.balanceShare - share) / AXIS_THRESH.balanceShare, line: ok ? { en: `${hand.en} louder: met (${m} louder).`, he: `${hand.he} חזקה יותר: הושג (חזקה ב־${m}).` } : { en: `${hand.en} louder in ${okN} of ${countNoun(full.length, 'bars', 'en')}, aim ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.`, he: `${hand.he} חזקה יותר ב־${okN} מתוך ${countNoun(full.length, 'תיבות', 'he')}, היעד ${Math.ceil(AXIS_THRESH.balanceShare * full.length)}.` } };
 }
 
 /** Length ratios r of a hand's notes (off − on) ÷ (next on − on), CC64 up only (VAR §2.4). */
