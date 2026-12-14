@@ -10,7 +10,7 @@ const files = walk('src').map((f) => ({ f: f.replace(/\\/g, '/'), s: readFileSyn
 
 describe('the step-down is one layer', () => {
   it('the old floor rescue and floor counts are gone from the app', () => {
-    for (const name of [/\bfloorRescue\b/, /FRUSTRATION\.floor\b/, /\bfloorMisses\b/, /\bFLOOR_MISSES\b/, /\bks\.floorHelp\b/, /\brescueFails\b/, /\bs\.rescued\b/, /\bks\.floor\b/]) {
+    for (const name of [/\bfloorRescue\b/, /FRUSTRATION\.floor\b/, /\bfloorMisses\b/, /\bFLOOR_MISSES\b/, /\bks\.floorHelp\b/, /\brescueFails\b/, /\bs\.rescued\b/, /\bks\.floor\b/, /\bfunction placement\(/]) {
       const hit = files.filter((x) => name.test(x.s)).map((x) => x.f);
       expect(hit, String(name)).toEqual([]);
     }

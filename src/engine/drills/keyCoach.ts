@@ -23,6 +23,7 @@ import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortSta
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, missLine, sessionStartOf, thinLadder, thinnable, thinSay, withThin } from './coach';
+import { stepLine } from '../stepLine';
 import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
@@ -1613,6 +1614,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   let headX: PhraseId | null = null;
   let limitLine: CoachLine | null = null;
   let extra: PhraseId | null = null;
+  /** The step-down's one line (SPEC-VARIATION-STEPS §6), in place of the miss line when a step-down opens. */
+  let stepSay: T2 | null = null;
   let newStage = false;
 
   const enterAnnounce = (step: number, spec = 0, at?: { nps: number; per?: number }, say?: LinePart[]) => {
@@ -1837,6 +1840,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (fr.ease && due) {
       ks.steps = { ...(ks.steps ?? {}), [s.rung]: (ks.steps?.[s.rung] ?? 0) + 1 };
       ks.step = stepOpen(s.rung, d.itemId, fr.ease, due, mg?.base, ks.bpm);
+      stepSay = stepLine({ k: fr.ease.kind === 'hands' ? 'hands' : 'untimed', bpm: ks.bpm, a: (Number.isFinite(m.accuracy) ? m.accuracy : 0) * 100, goal: 100, need: ks.step.need });
       // (after a step-down the run starts again: no second one before the return, no challenge before 2 clean takes)
       if (ks.chal) ks.chal.run = { ...(ks.chal.run ?? {}), [s.rung]: { n: 0, notClean: 0, floor: 0 } };
       if (fr.ease.kind === 'hands') {
@@ -2444,7 +2448,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // screen's takeSpots line, `m.mistake`), else a run-away with other faults; shown, said in English (Hebrew shown only)
   // Owner rule 2026-12-11 (a dynamics take said "Not yet." with nothing named): every take that is not clean says the one
   // diagnosis (engine/diagnose/missWhy.ts — what was measured and what it should have been), whatever its fault
-  const diag = clean ? null : missLine(m);
+  const diag = stepSay ?? (clean ? null : missLine(m));
   const plainHead = line(headX ?? head);
   const verdictLine = diag ? diagPart(diag) : plainHead;
   // its shorter form when a new stage's name and tempo need the room: a clean take's praise only — a miss's diagnosis

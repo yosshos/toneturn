@@ -99,6 +99,9 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/marks')) {
   // Dev-only: the performance marks on the shared staff with their legend (#/dev/marks), for screenshots.
   void import('./ui/dev/MarksGallery').then(({ MarksGallery }) => createRoot(document.getElementById('root')!).render(<MarksGallery />));
+} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/stepdown')) {
+  // Dev-only: SPEC-VARIATION-STEPS §6, a step-down moment and an improvisation axis take (#/dev/stepdown), for screenshots.
+  void import('./ui/dev/StepDownGallery').then(({ StepDownGallery }) => createRoot(document.getElementById('root')!).render(<StepDownGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

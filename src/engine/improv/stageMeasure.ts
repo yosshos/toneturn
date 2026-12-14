@@ -82,6 +82,9 @@ export interface StageGoal {
    * a verdict until the 2027-01-08 review, and they never enter stageFactors.
    */
   constraints?: StageConstraintGoal[];
+  /** SPEC-VARIATION-STEPS §6: the step-down took these rules off for now (shown struck through, with a legend; they
+   *  come back after the clean easier takes). */
+  stepOff?: StageConstraintGoal[];
   /**
    * Q18, SHADOW (6g, the `form` check): the AABA's sections, every chorus (beats), the bridge marked. The form check reads
    * whether each section was played inside its own changes and whether the bridge entry landed on the bridge's first
@@ -868,6 +871,8 @@ export function constraintShown(m: StageMeasure, g: StageGoal, bpm?: number): (T
     // §10.3: a time-feel rule names the measured shift and the aim ("Behind by 34 ms (aim 20–60)")
     const rule = TF_CARD[r.card];
     const chip = rule && r.tf && bpm ? tfChip({ ...r.tf, scored: r.total > 0, kept: r.kept }, rule, bpm) : null;
+    // ("Behind by 34 ms" already names the rule: no "Behind the beat:" before it)
+    if (chip && /^(Behind|Ahead) by/.test(chip.en)) return { id: r.id, kept: r.kept, ...chip };
     if (chip) return { id: r.id, kept: r.kept, en: `${n.en}: ${chip.en}`, he: `${n.he}: ${chip.he}` };
     const aim = pct(RULE_CARDS[r.card]?.pass ?? 0.8);
     if (r.kept) return { id: r.id, kept: true, en: `${n.en}: kept, ${r.ok} of ${r.total}`, he: `${n.he}: נשמר, ${bdi(r.ok)} מתוך ${bdi(r.total)}` };
