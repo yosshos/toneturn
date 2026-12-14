@@ -82,7 +82,7 @@ import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, r
 import { RubatoTake } from './RubatoTake';
 import { RUBATO_OFF } from './rubatoOff';
 import { hearable, playDrill } from './HearDrill';
-import { devBpm } from './fakeTake';
+import { devBpm, devFade } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
@@ -233,7 +233,7 @@ import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
-import { courseOfInstrument, EAR_FAMILY, earCheckDrill, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, sightCheckDrill, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
+import { courseOfInstrument, EAR_FAMILY, fadeable, earCheckDrill, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, sightCheckDrill, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
@@ -2515,6 +2515,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // owner 2026-12-14 (the fade gate): `takeBpm` = the take's tempo in the item's own note value (a coach take's `bpm`;
   // a key session's played tempo is another note value) — above the item's target it shows the full notation
   const presOf = (d: Drill | undefined, takeBpm?: number): RunPresentation | null => {
+    if (d && devFade() && fadeable(d)) return { fade: devFade()!, byEar: false, why: 'known', status: 'closed' };
     if (!d || !chan || atTarget) return null;
     const p = runPresentation({ drill: d, items: { ...items, ...local.current }, targetBpm: itemTargetBpm(d), takeBpm, strong: chan.strong, mix: chan.mix, day: chan.day, missedLast: missedIds.current[d.itemId], force: chan.force });
     return revealed.current.has(d.itemId) ? { ...p, byEar: false } : p;
