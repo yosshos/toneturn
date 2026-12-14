@@ -114,6 +114,17 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
     }
     out.con = con;
   }
+  // SPEC-VARIATIONS v2 §5.1: the per-axis marks of a combination item, max per value and field (like `con`)
+  if (a.ax || b.ax) {
+    const ax: NonNullable<ItemState['ax']> = {};
+    for (const k of new Set([...Object.keys(a.ax ?? {}), ...Object.keys(b.ax ?? {})])) {
+      const x = a.ax?.[k] ?? [0, 0];
+      const y = b.ax?.[k] ?? [0, 0];
+      ax[k] = x[1] >= y[1] ? x : y;
+    }
+    out.ax = ax;
+  }
+  if (a.axRes !== undefined || b.axRes !== undefined) out.axRes = Math.max(a.axRes ?? 0, b.axRes ?? 0);
   // SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §6.1 / R6: the sounding and looked marks take the later moment; the side log the union
   const later = (x?: string, y?: string) => (!x ? y : !y ? x : x >= y ? x : y);
   const sound = later(a.lastSoundAt, b.lastSoundAt);

@@ -80,6 +80,15 @@ export function drawPerf(svg: SVGSVGElement | null, L: PerfLayout, sp: number, k
     const open = h.kind === 'cresc' ? h.x1 : h.x0;
     const shut = h.kind === 'cresc' ? h.x0 : h.x1;
     const grp = el('g', { 'data-perf': h.kind });
+    if (h.text) {
+      // the words of a long change (hairNotation): "cresc." then a dashed line to the span's end
+      const size = h.size ?? 1.3 * sp;
+      grp.append(text(h.x0, h.y + 0.35 * size, h.text, size, { italic: true, perf: h.kind }));
+      const tx = h.x0 + 0.5 * size * h.text.length + 0.6 * sp;
+      if (h.x1 > tx + sp) grp.append(el('line', { x1: n2(tx), y1: n2(h.y), x2: n2(h.x1), y2: n2(h.y), stroke: INK, 'stroke-width': n2(0.1 * sp), 'stroke-dasharray': `${n2(0.6 * sp)} ${n2(0.6 * sp)}` }));
+      g.append(box(grp, h.box));
+      continue;
+    }
     grp.append(line(shut, h.y, open, h.y - h.h / 2, 0.12 * sp, h.kind));
     grp.append(line(shut, h.y, open, h.y + h.h / 2, 0.12 * sp, h.kind));
     g.append(box(grp, h.box));

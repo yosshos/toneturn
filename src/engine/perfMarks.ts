@@ -28,6 +28,10 @@ export interface ItemPerf {
   dyn?: Dyn;
   /** Under a hairpin. */
   hair?: 'cresc' | 'dim';
+  /** Which hairpin of a line it belongs to (two hairpins of one kind in a row stay two: a variation's hairpin span). */
+  hairSeg?: number;
+  /** A long change written as words (hairNotation). */
+  hairText?: 'words' | 'poco';
   /** Under a slur (its id). */
   slur?: number;
   /** Under the sustain pedal: the span's index (a new index where the pedal changes). */
@@ -44,9 +48,22 @@ export type PerfKind = Dyn | 'cresc' | 'dim' | 'stac' | 'accent' | 'ten' | 'ferm
 /** The legend's order: dynamics soft to loud, hairpins, articulations, slur, pedal, clef, octave lines. */
 export const PERF_ORDER: readonly PerfKind[] = ['pp', 'p', 'mp', 'mf', 'f', 'ff', 'cresc', 'dim', 'stac', 'accent', 'ten', 'ferm', 'slur', 'ped', 'clef', '8va', '8vb', 'prall', 'mordent', 'turn', 'trill'];
 
+/**
+ * THE notation rule for a change of loudness (docs/RESEARCH-HAIRPIN-SPAN-2026-12-14.md §2.3; Gould, Behind Bars p. 106 as
+ * reported; owner 2026-12-14): a hairpin for up to 3 bars on one line; the words "cresc. - - -" / "dim. - - -" for 4–6
+ * bars or across a line break; "cresc. poco a poco" above 6 bars (L7–8 only).
+ */
+export const HAIR_MAX_BARS = 3;
+export const WORDS_MAX_BARS = 6;
+export function hairNotation(bars: number, crossesLine: boolean, level = 8): 'hairpin' | 'words' | 'poco' {
+  if (bars > WORDS_MAX_BARS + 1e-6 && level >= 7) return 'poco';
+  if (bars > HAIR_MAX_BARS + 1e-6 || crossesLine) return 'words';
+  return 'hairpin';
+}
+
 export interface PerfSpans {
   dyn: { i: number; text: Dyn }[];
-  hair: { a: number; b: number; kind: 'cresc' | 'dim'; /** Runs on past the line's end. */ open?: boolean }[];
+  hair: { a: number; b: number; kind: 'cresc' | 'dim'; /** Runs on past the line's end. */ open?: boolean; /** Drawn as words (hairNotation). */ text?: 'words' | 'poco' }[];
   slur: { a: number; b: number }[];
   /** `cont`: begins where the span before ends (a pedal change: a notch, no new "Ped."). `open`: goes on past the line. */
   ped: { a: number; b: number; cont?: boolean; open?: boolean }[];
@@ -89,7 +106,13 @@ export function perfSpans(items: readonly (ItemPerf | undefined)[], o: { lineCle
     if (p.ferm) s.ferm.push(i);
   });
   const last = items.length - 1;
-  for (const r of runs(items, (p) => p?.hair)) s.hair.push({ a: r.a, b: r.b, kind: r.v, ...(o.openEnd?.hair && r.b === last ? { open: true } : {}) });
+  for (const r of runs(items, (p) => (p?.hair ? `${p.hair}|${p.hairSeg ?? 0}` : undefined))) {
+    const open = !!o.openEnd?.hair && r.b === last;
+    const w = items.slice(r.a, r.b + 1).find((p) => p?.hairText)?.hairText;
+    // one notation rule (hairNotation): words for a long change or one that crosses the line's end
+    const text = w ?? (open ? 'words' : undefined);
+    s.hair.push({ a: r.a, b: r.b, kind: r.v.split('|')[0] as 'cresc' | 'dim', ...(open ? { open: true } : {}), ...(text ? { text } : {}) });
+  }
   // a slur needs two items on the line
   for (const r of runs(items, (p) => p?.slur)) if (r.b > r.a) s.slur.push({ a: r.a, b: r.b });
   // the pedal: a rest under it carries its span index too (the caller marks every item by time), so runs are exact
@@ -147,7 +170,7 @@ export const pedalAt = (spans: readonly { start: number; end: number }[] | undef
 };
 
 /** One drawn item's marks from its note (null = a rest or a tied continuation: only the spans it lies under). */
-export function itemPerf(n: ExpNote | null, o: { dyn?: Dyn; ped?: number; clef?: Clef2; under?: Pick<ExpNote, 'hair' | 'ott' | 'slur'> }): ItemPerf {
+export function itemPerf(n: ExpNote | null, o: { dyn?: Dyn; ped?: number; clef?: Clef2; under?: Pick<ExpNote, 'hair' | 'hairSeg' | 'hairText' | 'ott' | 'slur'> }): ItemPerf {
   const p: ItemPerf = {};
   if (n) {
     if (n.stac) p.stac = true;
@@ -155,11 +178,15 @@ export function itemPerf(n: ExpNote | null, o: { dyn?: Dyn; ped?: number; clef?:
     if (n.ten) p.ten = true;
     if (n.ferm) p.ferm = true;
     if (n.hair) p.hair = n.hair;
+    if (n.hair && n.hairSeg !== undefined) p.hairSeg = n.hairSeg;
+    if (n.hair && n.hairText) p.hairText = n.hairText;
     if (n.slur !== undefined) p.slur = n.slur;
     if (n.ott) p.ott = n.ott;
   } else if (o.under) {
     // a tied continuation stays under its note's hairpin, slur and octave line
     if (o.under.hair) p.hair = o.under.hair;
+    if (o.under.hair && o.under.hairSeg !== undefined) p.hairSeg = o.under.hairSeg;
+    if (o.under.hair && o.under.hairText) p.hairText = o.under.hairText;
     if (o.under.ott) p.ott = o.under.ott;
     if (o.under.slur !== undefined) p.slur = o.under.slur;
   }
@@ -255,7 +282,7 @@ export interface PerfLayout {
   art: { kind: 'stac' | 'accent' | 'ten'; x: number; y: number; below: boolean; box: Box }[];
   ferm: { x: number; y: number; box: Box }[];
   dyn: { x: number; y: number; text: Dyn; size: number; box: Box }[];
-  hair: { x0: number; x1: number; y: number; h: number; kind: 'cresc' | 'dim'; box: Box }[];
+  hair: { x0: number; x1: number; y: number; h: number; kind: 'cresc' | 'dim'; box: Box; /** Words in place of the wedge (hairNotation). */ text?: string; size?: number }[];
   slur: { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; box: Box; pts: [number, number][] }[];
   ped: { x0: number; x1: number; y: number; text: boolean; cont: boolean; hook: boolean; size: number; box: Box }[];
   ott: { x0: number; x1: number; y: number; text: string; up: boolean; hook: boolean; size: number; box: Box }[];
@@ -404,7 +431,8 @@ export function layoutPerf(items: readonly ItemGeo[], staff: StaffGeo, s: PerfSp
       }
       const hh = 0.95 * sp;
       const y = base - 0.3 * dynSize;
-      L.hair.push({ x0, x1, y, h: hh, kind: h.kind, box: { x: x0, y: y - hh / 2, w: x1 - x0, h: hh } });
+      const words = h.text ? `${h.kind}.${h.text === 'poco' ? ' poco a poco' : ''}` : undefined;
+      L.hair.push({ x0, x1, y, h: hh, kind: h.kind, box: { x: x0, y: y - hh / 2, w: x1 - x0, h: hh }, ...(words ? { text: words, size: 0.75 * dynSize } : {}) });
     }
     for (const k of all) inkBot[k] = Math.max(inkBot[k], base + 0.25 * dynSize);
   }

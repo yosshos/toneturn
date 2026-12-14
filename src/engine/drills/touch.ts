@@ -1085,7 +1085,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     if (g.dynamics?.startsWith('even-')) levelOf(drill, per, cal, span, add);
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
-    if (g.dynamics !== 'voicing') {
+    // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
+    if (g.dynamics !== 'voicing' && !g.expr?.length) {
       const a = accentsOf(drill, perM, spanM, add);
       if (a) report.accents = a;
     }
@@ -1143,7 +1144,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
       else add({ id: 'drift', ok: true, text: MT.driftOk }, sev, null, []);
     }
   }
-  if (swing && !opts.rubato) {
+  // (a variation take's swing is its `swing` axis with its own band, graded once by axisGrade.ts)
+  if (swing && !opts.rubato && !g.expr?.some((v) => v.axis === 'swing')) {
     const { ratio, sd, band } = swing;
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
