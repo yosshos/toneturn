@@ -49,7 +49,7 @@ const A8 = (l: string) => ({ label: l, bars: 8 });
 // ───────────────────────────── chord-tone patterns over the changes (no tune) ─────────────────────────────
 // The five heads written for the app (2026-11-21) were removed 2026-12-14 (owner rule: no Claude-composed music). Their ids,
 // positions, forms, keys and changes stay (ids are stored in drill options); the melody is the arpeggio of each bar's chords,
-// quarter notes (the ballad: a half note a chord), up in even bars and down in odd ones (the rule of src/engine/songPattern.ts, pasted as notes). Not a tune.
+// quarter notes (the ballad and Changes in F: a half note a chord, so the harmonising lessons have long notes to harmonise), up in even bars and down in odd ones (the rule of src/engine/songPattern.ts, pasted as notes). Not a tune.
 
 // AABA, 32 bars, F major, medium swing.
 const CORNER_BENCH: Head = {
@@ -66,7 +66,7 @@ const CORNER_BENCH: Head = {
     'Bbmaj7 | Bbm7 Eb7 | Am7 | D7 | Gm7 | C7 | Am7 D7 | Gm7 C7',
     'Fmaj7 | D7 | Gm7 | C7 | Am7 D7 | Gm7 C7 | Fmaj7 | Gm7 C7',
   ].join(' | '),
-  melody: 'F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | Bb4 G4 Eb5 C5 | Bb4 D5 F5 A5 | Ab5 F5 Db5 Bb4 | A4 C5 E5 G5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C5 A4 Gb4 D4 | G4 Bb4 D5 F5 | Bb4 G4 E4 C4 | A4 C5 D4 Gb4 | F5 D5 Bb4 G4 | F4 A4 C5 E5 | C4:4',
+  melody: 'F4:2 A4:2 | C5:2 A4:2 | G3:2 Bb3:2 | Bb4:2 G4:2 | A3:2 Gb4:2 | F4:2 G4:2 | F4:2 Gb4:2 | F4:2 G4:2 | F4:2 A4:2 | C5:2 A4:2 | G3:2 Bb3:2 | Bb4:2 G4:2 | A3:2 Gb4:2 | F4:2 G4:2 | F4:2 A4:2 | Bb4:2 C5:2 | Bb3:2 D4:2 | Ab4:2 Bb4:2 | A3:2 C4:2 | C5:2 A4:2 | G3:2 Bb3:2 | Bb4:2 G4:2 | A3:2 Gb4:2 | F4:2 G4:2 | F4:2 A4:2 | C5:2 A4:2 | G3:2 Bb3:2 | Bb4:2 G4:2 | A3:2 Gb4:2 | F4:2 G4:2 | F4:2 A4:2 | C4:4',
   licence: { kind: 'pattern', note: 'Generated chord-tone pattern over the changes (not a tune)' },
 };
 

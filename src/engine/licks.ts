@@ -2,7 +2,8 @@
 // level, each practiced measured in all 12 keys up a tempo ladder on the course's instrument, then kept with spaced
 // review and used in the improv studio. Pure.
 //
-// OWN MATERIAL ONLY. Every lick below was written for this app in the jazz tradition — chord tones on the beats,
+// Origins: every lick is a named device written out as the device (see src/content/lickOrigins.ts; tests/lickOrigins.test.ts
+// keeps the list, and the licks whose rule origin is unclear). Every lick below was written for this app in the jazz tradition — chord tones on the beats,
 // chromatic approach and enclosure notes, the bebop scale's passing half step, Barry Harris's "arpeggio up, scale
 // down" — none is copied from a book, a course or a recording.
 

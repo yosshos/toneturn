@@ -2,10 +2,8 @@
 // play the chords. Only melodies and harmonies that are free to use everywhere: traditional / folk tunes and
 // composers who died long ago (see docs/research/MUSIC_SOURCES_LEGAL.md). No lyrics are stored (some lyrics or
 // translations are still protected); titles only.
-// Since 2026-11-21 it also holds our own jazz-idiom tunes (`own: true`, swung via `feel`): blues heads, a riff tune,
-// ii–V–I lines and a ballad, the default material of the repertoire road. Israeli copyright is life + 70 years, so a
-// 1920s standard that is public domain in the US is still not allowed here — only traditional tunes, composers who
-// died 70+ years ago (Joplin, †1917, would qualify) and our originals.
+// Since 2026-12-14 the seven jazz-idiom items written for the app (blues, ii-V-I, ballad, 16-bar form) are generated
+// chord-tone patterns (`pattern: true`, src/engine/songPattern.ts), not tunes: no melody here is written for the app.
 //
 // Notation (one bar per "|", tokens separated by spaces), in scale degrees of the song's key:
 //   degree 1–7, then an optional accidental ("#" / "b"), then octave marks ("," = down, "'" = up), then a length:
