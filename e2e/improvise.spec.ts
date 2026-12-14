@@ -89,6 +89,24 @@ for (const lang of ['he', 'en'] as const) {
     // the chord-scale tag's contrast: dark ink on the family tint
     const ink = await page.locator('.rs-tag').first().evaluate((el) => getComputedStyle(el).color);
     expect(ink).toBe('rgb(16, 19, 28)');
+    // owner 2026-12-14 (390 x 844): the title on one line, the legend on one line, the description behind "How it works",
+    // and the keyboard whole on the screen
+    const box = await page.evaluate(() => ({
+      h1: document.querySelector('.improv-studio > .screen-head h1')!.getBoundingClientRect().height,
+      lh: parseFloat(getComputedStyle(document.querySelector('.improv-studio > .screen-head h1')!).lineHeight),
+      legend: document.querySelector('.rs-legend')!.getBoundingClientRect().height,
+      keys: document.querySelector('.rs-keys')?.getBoundingClientRect().bottom ?? 0,
+      ih: innerHeight,
+    }));
+    expect(box.h1).toBeLessThan(box.lh * 1.5);
+    expect(box.legend).toBeLessThan(24);
+    expect(box.keys).toBeLessThanOrEqual(box.ih - 40);
+    await expect(page.locator('[data-is-how-text]')).toHaveCount(0);
+    await page.locator('[data-is-how]').click();
+    await expect(page.locator('[data-is-how-text]')).toBeVisible();
+    await fits(page, true);
+    await page.locator('[data-is-how]').click();
+    await expect(page.locator('[data-is-how-text]')).toHaveCount(0);
     await fits(page, true);
     if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
     await page.screenshot({ path: `test-results/improv-leadsheet-${lang}.png` });

@@ -36,6 +36,14 @@ export const FAM_TAG: Record<ScaleFam, L> = {
   sym: { en: 'Sym', he: 'סימ׳' },
   penta: { en: 'Pen', he: 'פנ׳' },
 };
+/** The family's name in a few letters of room (the legend under the sheet: one line on a phone). */
+export const FAM_SHORT: Record<ScaleFam, L> = {
+  major: { en: 'Major', he: 'מז׳ור' },
+  melodic: { en: 'Melodic minor', he: 'מינור מלודי' },
+  harmonic: { en: 'Harmonic minor', he: 'מינור הרמוני' },
+  sym: { en: 'Symmetric', he: 'סימטריים' },
+  penta: { en: 'Pentatonic', he: 'פנטטוני' },
+};
 export const FAM_NAME: Record<ScaleFam, L> = {
   major: { en: 'Major and its modes', he: 'מז׳ור ומודוסיו' },
   melodic: { en: 'Melodic minor family', he: 'משפחת המינור המלודי' },

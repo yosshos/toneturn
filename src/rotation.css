@@ -14,6 +14,8 @@
 .rs-tiers .rs-tier-label { align-self: center; padding-inline: 8px 4px; font-size: 0.78rem; font-weight: 600; color: var(--ink-dim); }
 .rs-tiers button { min-width: 32px; min-height: 32px; padding: 2px 6px; font-size: 0.8rem; }
 .rs-src { min-width: 0; width: 100%; }
+/* a phone: the chart's name gets a row of its own (it was cut to "Rhy" / "teps" beside the tiers; text fits its box) */
+@media (max-width: 560px) { .rs-top { grid-template-columns: auto minmax(0, 1fr); } .rs-src { grid-column: 1 / -1; } }
 
 .rs-sheet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1.5px solid var(--line-strong, var(--line)); border-radius: 12px; overflow: hidden; background: var(--card); }
 .rs-bar { display: flex; min-width: 0; min-height: 74px; border-inline-end: 1.5px solid var(--line-strong, var(--line)); border-block-end: 1.5px solid var(--line); }
@@ -49,7 +51,18 @@
 .rs-chorus { display: inline-grid; grid-auto-flow: column; gap: 2px; }
 .rs-chorus button { min-width: 30px; min-height: 28px; padding: 0 6px; font-size: 0.78rem; }
 
-.rs-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 0.72rem; color: var(--ink-dim); }
+.rs-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 0.7rem; color: var(--ink-dim); }
+.rs-legend .rs-scale { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* The studio's header (owner 2026-12-14, 390 x 844): the title on one line, the description behind a "?" so the keyboard
+   always fits the screen. */
+:root:root .improv-studio > .screen-head h1 { flex: 1 1 auto; min-width: 0; font-size: clamp(1.15rem, 5.4vw, var(--st-title)); line-height: 1.15; }
+.improv-studio > .screen-head > .icon-btn { flex: none; }
+/* the "How it works" toggle: one small line, the description opens under it */
+.is-how { all: unset; box-sizing: border-box; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px 0 6px; border-radius: 999px; color: var(--ink-dim); font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.is-how b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; font-size: 0.72rem; line-height: 1; }
+.is-how:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.is-how[aria-expanded='true'] { color: var(--ink); }
+.is-how[aria-expanded='true'] b { background: var(--ink); color: var(--card); border-color: var(--ink); }
 .rs-strip { display: flex; gap: 6px; overflow-x: auto; padding-block: 2px; scrollbar-width: none; }
 .rs-chip { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 8px; border-inline-start: 4px solid var(--fam); background: var(--card); font-size: 0.8rem; }
 .rs-chip .rs-name { font-size: 0.72rem; }
