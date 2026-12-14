@@ -5,21 +5,42 @@
 import { Fragment, useState } from 'react';
 import { exprLabelParts, type ExprCombo } from '../engine/drills/expr';
 import { axisFeedback, type AxisVerdict } from '../engine/drills/axisGrade';
+import { STEP_OFF_LEGEND } from '../engine/stepLine';
 
 type Lang = 'he' | 'en';
 
 /** "Staccato · crescendo from p": the parts joined by a middle dot; a Latin dynamic / term in its own isolate. */
-export function ExprLabel({ c, lang, className = '' }: { c: ExprCombo; lang: Lang; className?: string }) {
+export function ExprLabel({ c, lang, className = '', off = [] }: { c: ExprCombo; lang: Lang; className?: string; off?: ExprCombo }) {
   const parts = exprLabelParts(c, lang);
+  const offParts = off.length ? exprLabelParts(off, lang) : [];
+  const part = (p: (typeof parts)[number]) => (
+    <>
+      {p.text.slice(0, p.text.length - (p.latin?.length ?? 0))}
+      {p.latin ? <bdi>{p.latin}</bdi> : null}
+    </>
+  );
   return (
     <span className={`expr-combo ${className}`.trim()} data-expr-combo={c.length}>
       {parts.map((p, k) => (
         <Fragment key={k}>
           {k > 0 ? ' · ' : ''}
-          {p.text.slice(0, p.text.length - (p.latin?.length ?? 0))}
-          {p.latin ? <bdi>{p.latin}</bdi> : null}
+          {part(p)}
         </Fragment>
       ))}
+      {/* SPEC-VARIATION-STEPS §6: the axis a step-down took off for now, struck through, with its legend */}
+      {offParts.map((p, k) => (
+        <Fragment key={`off-${k}`}>
+          {parts.length || k > 0 ? ' · ' : ''}
+          <s className="expr-off" data-expr-off="1">
+            {part(p)}
+          </s>
+        </Fragment>
+      ))}
+      {offParts.length ? (
+        <small className="expr-off-legend" data-expr-off-legend="1">
+          <s aria-hidden="true">{lang === 'he' ? 'אבג' : 'abc'}</s> {STEP_OFF_LEGEND[lang]}
+        </small>
+      ) : null}
     </span>
   );
 }
@@ -56,6 +77,7 @@ const WHY: Record<AxisVerdict['axis'], { en: string; he: string }> = {
   pedal: { en: 'The pedal changes with each harmony, never blurring two.', he: 'הפדל מתחלף עם כל הרמוניה, ולא מערבב שתיים.' },
   swing: { en: 'The long-short 8ths at the asked ratio, every beat.', he: 'שמיניות ארוכה־קצרה ביחס שהתבקש, בכל פעמה.' },
   click: { en: 'The beat keeps its place where the click is silent.', he: 'הפעמה נשארת במקומה גם כשהקליק שותק.' },
+  place: { en: 'Every beat note sits the same small step off your own beat, the click steady.', he: 'כל צליל על הפעמה יושב באותו הפרש קטן מהפעמה שלכם, והקליק יציב.' },
   slow: { en: 'At a slow tempo, each note still lands on its beat.', he: 'גם בטמפו איטי, כל צליל נוחת על הפעמה שלו.' },
 };
 function MissLine({ v, lang }: { v: AxisVerdict; lang: Lang }) {

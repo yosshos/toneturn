@@ -104,8 +104,8 @@ describe('B11e: one table, one selector', () => {
     // no success evidence: the least used, as before
     expect(pickVariation({ ...base, seed, use: { dynamics: 5, register: 1 } })).toMatchObject({ kind: 'axis', v: { kind: 'reg' } });
   });
-  it('the stack grows with the level: 1 constraint, 2 from L4, 3 from L6', () => {
-    for (const [L, n] of [[2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3]] as const) {
+  it('the stack grows with the level (VL §4.1 K, improvisation column): 1 constraint, 2 from L3, 3 from L6', () => {
+    for (const [L, n] of [[2, 1], [3, 2], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3]] as const) {
       const s = session(L, { harris: false });
       const sizes = s.rounds.map((r) => r.split('+').length);
       expect(Math.max(...sizes), `L${L}`).toBe(n);
@@ -253,7 +253,7 @@ describe('S6: the next pack through the one selector', () => {
       for (const r of s.rounds) {
         const ids = r.split('+').map((m) => m.replace('con:', '') as ConId);
         for (let a = 0; a < ids.length; a++) for (let b = a + 1; b < ids.length; b++) expect(conFits(conById(ids[a]), conById(ids[b])), r).toBe(true);
-        expect(ids.length, `L${L} ${r}`).toBeLessThanOrEqual(L >= 6 ? 3 : L >= 4 ? 2 : 1);
+        expect(ids.length, `L${L} ${r}`).toBeLessThanOrEqual(L >= 6 ? 3 : L >= 3 ? 2 : 1);
       }
       for (const a of drawn(s.rounds)) seen.add(a);
     }

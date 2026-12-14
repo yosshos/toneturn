@@ -542,7 +542,7 @@ Today an improvisation take reaches `measureStage` inside `analyzeTakeCore` (ana
 - off-beat placement;
 - a time feel per hand (LH on, RH behind);
 - drifting feel within a phrase;
-- time feel in Drills: the axis is improvisation-only in v1 (Q4).
+- time feel in Drills: superseded (owner 2026-12-14): `place` is a general axis from L4 (answer 4).
 
 ## 11. The pack after (list only)
 
@@ -662,7 +662,7 @@ About 16 hours, 16 test files touched (10 new or extended above plus the existin
 
 ## 18. Owner questions: all answered 2026-12-14 (every default approved)
 
-Answers (memory `step-down-after-misses`): 1. yes, 2 misses at the floor everywhere; 2. yes, a rule not kept is a step-down miss only, never a verdict; 3. L4, with a steadiness limit of ±30 ms (`TF_SD`, §10.2; the question below said ±25, the approved value is 30); 4. improvisation only until the 2027-01-08 shadow review.
+Answers (memory `step-down-after-misses`): 1. yes, 2 misses at the floor everywhere; 2. yes, a rule not kept is a step-down miss only, never a verdict; 3. L4, with a steadiness limit of ±30 ms (`TF_SD`, §10.2; the question below said ±25, the approved value is 30); 4. ~~improvisation only until the 2027-01-08 shadow review~~ superseded (owner 2026-12-14): time feel is a general variation axis (`place`) from L4 on every item the matrix allows (VL §18, matrix v1.2), measured against the learner's on-beat baseline by the one shared implementation, window ±30 ms around the target offset.
 
 The questions as asked:
 

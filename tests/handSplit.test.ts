@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
-import { axesFor, axisDrill, axisUse, splitChords, splitsFor, SPLIT_FROM_TIER, axisVarLong, type AxisVar } from '../src/engine/drills/variationAxes';
+import { axesFor, axisDrill, axisUse, splitChords, splitsFor, splitFrom, axisVarLong, type AxisVar } from '../src/engine/drills/variationAxes';
 import { pickVariation, varyLong, varyPhrase, type VaryCtx } from '../src/engine/drills/variation';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
@@ -93,7 +93,13 @@ describe('the sweep: every voicing family', () => {
 describe('tiers and rotation', () => {
   const d = ITEMS.find((x) => splitsFor(x).length >= 2)!;
   it('T0–T2 (or an unknown tier): the natural split only; from T3 the splits are offered', () => {
-    expect(SPLIT_FROM_TIER).toBe(3);
+    // the pair table's home row (build / connect △3); comping two-hand voicings from L7; scales never (VL §18.3)
+    expect(splitFrom()).toBe(3);
+    expect(splitFrom('connect')).toBe(3);
+    expect(splitFrom('comping')).toBe(7);
+    expect(splitFrom('scales')).toBeNull();
+    expect(axesFor(d, 6, { sub: 'comping' }).some((a) => a.kind === 'split')).toBe(false);
+    expect(axesFor(d, 7, { sub: 'comping' }).some((a) => a.kind === 'split')).toBe(true);
     for (const t of [undefined, 0, 1, 2]) expect(axesFor(d, t).some((a) => a.kind === 'split'), `tier ${t}`).toBe(false);
     expect(axesFor(d, 3).filter((a) => a.kind === 'split').length).toBeGreaterThanOrEqual(2);
   });

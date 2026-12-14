@@ -158,6 +158,9 @@ function CoachDebrief({ lang, c, fam }: { lang: Lang; c: CoachState; fam: Family
   );
 }
 
+/** SPEC-VARIATION-LOAD §2: the coach's per-sub-area working levels are the piano sub-area gates (one source). */
+const subWOf = (g: Partial<Record<string, number>> | undefined): Pick<CoachBackground, 'subW'> => (g ? { subW: g as CoachBackground['subW'] } : {});
+
 export function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1, starts: Starts = {}, tested = false): CoachBackground {
   const inst = ds.instrument ?? 'piano';
   const course = inst === 'piano' ? 'keys' : inst;
@@ -1027,7 +1030,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}) } : {}), ...(focusOf(settings, courseOfInstrument(ds.instrument)).main === 'jazz' ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}

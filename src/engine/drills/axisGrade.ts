@@ -16,6 +16,8 @@ import type { PedalEvent } from './pedal';
 import { dynBand, fit, velSpan } from './touch';
 import { AXIS_INFO, SWING_RATIO, exprMark, exprName, type ExprAxis, type ExprCombo, type ExprValue } from './expr';
 import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
+import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeKept, placeMeasure, placeRaws, TF } from './placement';
+import { LRI, PDI } from './isoLatin';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
 export const AXIS_THRESH = {
@@ -77,6 +79,7 @@ interface Ctx {
   pedal?: PedalEvent[];
   swing?: { ratio: number; sd: number } | null;
   drift?: { from: number; to: number } | null;
+  bpm?: number;
 }
 type Hand = 'R' | 'L';
 const handsOf = (d: Drill): Hand[] => (['R', 'L'] as Hand[]).filter((h) => d.notes.some((n) => n.hand === h));
@@ -358,6 +361,35 @@ function gradeClick(v: ExprValue, c: Ctx): AxisVerdict {
   return { ...base, ok, n: 1, m: Math.round(rel * 1000) / 10, sev: ok ? 0 : (Math.abs(rel) - AXIS_THRESH.drift) / AXIS_THRESH.drift + 0.01, line };
 }
 
+/**
+ * Time feel (`place`): the take's on-beat placement against the session's baseline (drill.goal.placeBase), through the one
+ * shared measure (placement.ts). A device or Bluetooth delay the calibration missed sits in both and cancels. Kept within
+ * ±30 ms of the target (owner 2026-12-14). No baseline or too few beat notes: not measured, never a zero.
+ */
+function gradePlace(v: ExprValue, c: Ctx): AxisVerdict {
+  const base = { axis: v.axis, value: v.value } as const;
+  const b = c.drill.goal.placeBase;
+  if (b === undefined || !c.bpm) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
+  const t = placeMeasure(placeRaws(c.per, c.bpm), c.bpm, b);
+  if (!t.scored) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
+  const target = PLACE_TARGET_MS[v.value] ?? 0;
+  const ok = placeKept(t, v.value);
+  const lo = target - PLACE_WINDOW_MS;
+  const hi = target + PLACE_WINDOW_MS;
+  const aim: T2 = v.value === 'centre' ? { en: `aim ±${PLACE_WINDOW_MS}`, he: `היעד ${LRI}±${PLACE_WINDOW_MS}${PDI}` } : v.value === 'behind' ? { en: `aim ${lo}–${hi} behind`, he: `היעד ${LRI}${lo}–${hi}${PDI} אחרי` } : { en: `aim ${-hi}–${-lo} ahead`, he: `היעד ${LRI}${-hi}–${-lo}${PDI} לפני` };
+  const d = Math.round(Math.abs(t.delta));
+  const ms = (x: number) => `${LRI}${x} ms${PDI}`;
+  const line: T2 = !t.steady
+    ? { en: `Spread ±${Math.round(t.sd)} ms (steady is ±${TF.SD}); ${aim.en}.`, he: `פיזור ${LRI}±${Math.round(t.sd)} ms${PDI} (יציב זה ${LRI}±${TF.SD}${PDI}); ${aim.he}.` }
+    : d < 1
+      ? { en: `Right on your beat; ${aim.en}.`, he: `בדיוק על הפעמה שלכם; ${aim.he}.` }
+      : t.delta > 0
+        ? { en: `Behind by ${d} ms; ${aim.en}.`, he: `מאחורי הפעמה ב־${ms(d)}; ${aim.he}.` }
+        : { en: `Ahead by ${d} ms; ${aim.en}.`, he: `לפני הפעמה ב־${ms(d)}; ${aim.he}.` };
+  const miss = Math.abs(t.delta - target) - PLACE_WINDOW_MS;
+  return { ...base, ok, n: 1, m: t.delta, sev: ok ? 0 : Math.max(0.01, (t.steady ? miss : t.sd - TF.SD) / PLACE_WINDOW_MS), line };
+}
+
 const NOT_ENOUGH: T2 = { en: 'Not enough notes to measure this.', he: 'אין מספיק צלילים כדי למדוד את זה.' };
 export const NOT_MIC: T2 = { en: 'Not measured with the microphone.', he: 'לא נמדד במיקרופון.' };
 
@@ -366,9 +398,9 @@ export const NOT_MIC: T2 = { en: 'Not measured with the microphone.', he: 'לא 
  * microphone cannot hear is not measured (n = 0, "Not measured with the microphone"); every velocity / length axis is
  * also not measured on the mic in v1 (the frame-based measures stay the written-marks path).
  */
-export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, o: { mic?: boolean; pedal?: PedalEvent[]; swing?: { ratio: number; sd: number } | null; drift?: { from: number; to: number } | null } = {}): AxisVerdict[] {
+export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefined, o: { bpm?: number; mic?: boolean; pedal?: PedalEvent[]; swing?: { ratio: number; sd: number } | null; drift?: { from: number; to: number } | null } = {}): AxisVerdict[] {
   const combo = drill.goal.expr ?? [];
-  const c: Ctx = { drill, per, cal, span: velSpan(cal), pedal: o.pedal, swing: o.swing ?? null, drift: o.drift ?? null };
+  const c: Ctx = { drill, per, cal, span: velSpan(cal), pedal: o.pedal, swing: o.swing ?? null, drift: o.drift ?? null, ...(o.bpm ? { bpm: o.bpm } : {}) };
   return combo.map((v) => {
     const timeAxis = v.axis === 'swing' || v.axis === 'click' || v.axis === 'slow';
     if (o.mic && !timeAxis) return { axis: v.axis, value: v.value, ...(v.from ? { from: v.from } : {}), ok: false, n: 0 as const, sev: 0, line: NOT_MIC };
@@ -387,6 +419,8 @@ export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration
         return gradeSwing(v, c);
       case 'click':
         return gradeClick(v, c);
+      case 'place':
+        return gradePlace(v, c);
       default:
         return { axis: v.axis, value: v.value, ok: false, n: 0 as const, sev: 0, line: NOT_ENOUGH };
     }

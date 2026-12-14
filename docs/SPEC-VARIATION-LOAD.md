@@ -773,7 +773,7 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 `hand-split` counts toward K and B, never toward k_req (A §6.3; `countsInKreq: false` in the JSON).
 
 **Owner rules that decided cells.**
-- Time feel (`place`) is improvisation-only until the 2027-01-08 review (VS, canonical). So `place` is ✗ on every non-improvisation material for now, against A's △L4 and T's ✓.
+- Time feel (`place`) is a general variation axis, not an improvisation feature (owner 2026-12-14, superseding VS Q4's "improvisation only until the 2027-01-08 review"). It opens from L4 by the learner's Time · pulse level on every material the matrix allows (matrix v1.2: scales, arpeggios, fingers, build, connect, comping, left hand, melody with chords △4; hands items stay ✗). Measured against the learner's own on-beat baseline (VS §10.2, one shared implementation), window ±30 ms around the target offset (approved).
 - Piece variants credit Touch or Time only (LBC, owner 2026-12-14). So no variant credits a group D sub-area.
 - Fingering is never graded (E X6).
 
@@ -803,12 +803,12 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 
 | | loud | loud-shape | accent | artic | artic-shape | balance·ax | pedal·ax | swing | click | place | slow | hand-split | licks | constraints | reg-rhy-col |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **scales** | △0 | △1 | △0 | △0 | △5 | △1 | ✗ | ◇1* | ✓ | ✗* | ✓ | ✗ | ◇ | l | ✓ |
-| **arpeggios** | △0 | △1 | △1* | △4 | △5 | △3 | △4 | ◇ | ✓ | ✗* | ✓ | △8 | ✗ | l | ✓ |
-| **fingers** | △0 | △1 | ◇0 | ◇0 | ◇5* | △1 | ✗ | ◇ | ✓ | ✗* | ✓ | ✗ | ✗ | l | ✓ |
+| **scales** | △0 | △1 | △0 | △0 | △5 | △1 | ✗ | ◇1* | ✓ | △4 | ✓ | ✗ | ◇ | l | ✓ |
+| **arpeggios** | △0 | △1 | △1* | △4 | △5 | △3 | △4 | ◇ | ✓ | △4 | ✓ | △8 | ✗ | l | ✓ |
+| **fingers** | △0 | △1 | ◇0 | ◇0 | ◇5* | △1 | ✗ | ◇ | ✓ | △4 | ✓ | ✗ | ✗ | l | ✓ |
 | **hands** | ◇ | △5* | ◇ | ◇ | ✗* | △1 | ◇4 | ◇ | ◇* | ✗ | ✓ | ✗ | ✗ | l | ✓ |
-| **build** | ◇* | ◇* | ✗* | ◇* | ✗* | ◇3 | ◇4 | ✗ | ✓ | ✗* | ✓ | △3 | ✗ | l | ◇ |
-| **connect** | ✓ | △2* | ◇ | ◇ | ✗* | △3 | △4 | ◇ | ✓ | ✗* | ✓ | △3 | △4 | l | ◇ |
+| **build** | ◇* | ◇* | ✗* | ◇* | ✗* | ◇3 | ◇4 | ✗ | ✓ | △4 | ✓ | △3 | ✗ | l | ◇ |
+| **connect** | ✓ | △2* | ◇ | ◇ | ✗* | △3 | △4 | ◇ | ✓ | △4 | ✓ | △3 | △4 | l | ◇ |
 | **dynamics** | ● | ● | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
 | **articulation** | ~ | ~ | ~ | ● | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
 | **balance** | ~ | ~ | ~ | ~ | ~ | ● | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ | ~ |
@@ -816,9 +816,9 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | **pulse** | ◇ | ◇ | ✗ | ✓ | △6 | ✗ | ✗ | ✗ | ● | ● | ● | — | ✗ | ✗ | ✗ |
 | **subdivision** | ✓ | ✓ | ✗* | ✓ | ✗* | ◇* | ✗ | ● | ◇ | ✗ | △4 | — | ✗ | ✗ | ✗ |
 | **oddmeter** | ✓ | ✓ | ✗* | ✓ | ✗* | △6 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | △8 | ✗ |
-| **comping** | ✓ | △4* | ✗ | △4* | ✗ | △3 | △4 | ◇ | ✓ | ✗* | △3* | △7* | △6 | △6 | ✓ |
-| **lefthand** | ✓ | △2* | △2* | ◇ | ✗* | ◇ | △4 | ◇* | ✓ | ✗* | △3 | ✗ | — | ◇ | ✓ |
-| **melodychords** | ✓ | △2* | ✗ | △4 | ✗* | △2* | △4 | ◇ | ✓ | ✗* | ✓ | ✗ | ◇ | l | ✓ |
+| **comping** | ✓ | △4* | ✗ | △4* | ✗ | △3 | △4 | ◇ | ✓ | △4 | △3* | △7* | △6 | △6 | ✓ |
+| **lefthand** | ✓ | △2* | △2* | ◇ | ✗* | ◇ | △4 | ◇* | ✓ | △4 | △3 | ✗ | — | ◇ | ✓ |
+| **melodychords** | ✓ | △2* | ✗ | △4 | ✗* | △2* | △4 | ◇ | ✓ | △4 | ✓ | ✗ | ◇ | l | ✓ |
 | **lines** | △2 | △3 | △4 | ✗ | ✗ | ✗* | ✗ | ✓ | △3* | △4 | ✗* | ✗ | △2 | ● | ◇ |
 | **vocabulary** | ✓ | ◇ | ◇* | ◇ | ✗ | ✗ | ✗ | ◇ | ✓ | ✗ | ✗* | ✗ | ● | △2 | ◇ |
 | **melodic** | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | b4 | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -873,11 +873,11 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 6 | swing × slow | T§4.2: graded >= ♩60 (LBC §6.3); VAR§2.8: never under ♩90 | >= ♩60 (owner decision, LBC Q4; was: the stricter VAR floor holds until the owner decides) | substantive |
 | 7 | slow × licks | T§4.4: ✗ v1; D§D6.2: vocabulary × slow ✓ from L3 | ✗ v1 | substantive |
 | 8 | slow × constraints | T§4.5: ✗ v1; D§D6.2: lines × slow ✓ ballad stages 6f / 8c; S(L) as practice | ✗ v1 (the ballad stages keep their own stage tempo; that is not the slow axis) | substantive |
-| 9 | scales × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 10 | arpeggios × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 11 | fingers × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 12 | build × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
-| 13 | connect × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | ✗ until 2027-01-08, then △L4 | substantive |
+| 9 | scales × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 10 | arpeggios × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 11 | fingers × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 12 | build × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
+| 13 | connect × place | A§8.2: △L4; T§4.4: ✓ MIDI; VS (owner): improvisation only until 2027-01-08 | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 14 | scales × swing | A§8.2: ♩90–260; T§4.4: ♩60–260 (LBC §6.3 [I]) | ♩60–260 (owner, LBC Q4) | substantive |
 | 15 | arpeggios × accent | A§8.1: ✓ as scales (L0); B§B5.3: ✓ L1 | △L1 | substantive |
 | 16 | fingers × artic-shape | A§8.1: △L5; B§B5.3: ✗ five-finger; Hanon △L5 | Hanon only, L5 | substantive |
@@ -898,18 +898,18 @@ These are the app's own design ratios (D §D6.3), named priors in `namedPriors`,
 | 31 | oddmeter × artic-shape | B§B5.2: ✗ [I]; T§4.3: △T6 | ✗ | substantive |
 | 32 | comping × loud-shape | D§D6.2: ✓ >= 6 attacks; B§B5.3: △L4 [I] | △L4 | substantive |
 | 33 | comping × artic | D§D6.2: △L4; B§B5.3: ✓ [I] | △L4 | substantive |
-| 34 | comping × place | D§D6.2: ✗ v1; T§4.4: ✓ (the pocket) | ✗ (owner: improvisation only) | substantive |
+| 34 | comping × place | D§D6.2: ✗ v1; T§4.4: ✓ (the pocket) | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 35 | comping × slow | D§D6.2: △L3; T§4.4: ✓ ballad comping | △L3 | wording |
 | 36 | comping × hand-split | A§8.3: △L3 on comping chord items; D§D6.2: △L7 two-hand voicings | △L7 | substantive |
 | 37 | lefthand × loud-shape | D§D6.2: ✓; B§B5.3: ✓ L2 | △L2 | wording |
 | 38 | lefthand × accent | D§D6.2: beat-1 L0, every-2 L1, group-first L2; B§B5.3: △L2 metric values [I] | △L2 | substantive |
 | 39 | lefthand × artic-shape | D§D6.2: △L5 broken >= 16 notes; B§B5.3: ✗ [I] | ✗ | substantive |
 | 40 | lefthand × swing | D§D6.2: boogie 8ths only; T§4.4: ✓ stride / walking 8ths | boogie 8ths only | substantive |
-| 41 | lefthand × place | D§D6.2: ✗ v1; T§4.4: ✓ | ✗ (owner) | substantive |
+| 41 | lefthand × place | D§D6.2: ✗ v1; T§4.4: ✓ | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 42 | melodychords × loud-shape | D§D6.2: ✓; arch △L4; B§B5.3: ✓ L2 | △L2; arch L4 | wording |
 | 43 | melodychords × artic-shape | D§D6.2: △L5 melody line; B§B5.3: ✗ [I] | ✗ | substantive |
 | 44 | melodychords × balance·ax | D§D6.2: rh-over L1, lh-over L3; B§B5.3: rh-over L2 | rh-over L2, lh-over L3 | substantive |
-| 45 | melodychords × place | D§D6.2: ✗ v1; T§4.4: △ melody notes only [I] | ✗ (owner) | substantive |
+| 45 | melodychords × place | D§D6.2: ✗ v1; T§4.4: △ melody notes only [I] | △L4 (owner 2026-12-14: a general axis now) | substantive |
 | 46 | lines × balance·ax | B§B5.3: ✗; D§D6.2: △ rh-over comp-and-solo [I] | ✗ | substantive |
 | 47 | lines × click | D§D6.2: ✓ from L3; T§4.4: ✓ | △L3 | wording |
 | 48 | lines × slow | D§D6.2: ✓ ballad stages; S(L) as practice; T§4.4: ✗ v1 | ✗ v1 | substantive |

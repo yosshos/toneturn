@@ -90,7 +90,7 @@ describe('the engine rotates the axes by itself', () => {
     const use = { touch: 9, feel: 9, register: 9, rhythm: 9 };
     const v1 = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use }))).find((v) => v && v.kind === 'expr');
     expect(v1?.kind === 'expr' && v1.c.length).toBe(1);
-    const v6 = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use, exprRoom: (S) => S.length < 2, exprW: 6 }))).find((v) => v && v.kind === 'expr');
+    const v6 = Array.from({ length: 40 }, (_, s) => pickVariation(base({ seed: s, use, exprRoom: (S) => S.length < 2, exprWOf: () => 6 }))).find((v) => v && v.kind === 'expr');
     expect(v6?.kind === 'expr' && v6.c.length).toBe(2);
     const lv = lvl('scales', 'scales-1');
     const built = variationDrill(d, v6!, lv, 0, 1)!;

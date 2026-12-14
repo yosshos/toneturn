@@ -7,6 +7,9 @@ import { stageConstraint } from '../../engine/drills/variationAxes';
 import { stepLine } from '../../engine/stepLine';
 import { glueTempo } from '../../engine/drills/isoLatin';
 import { StageConstraintChips, StageConstraintEntry } from '../StageConstraintChips';
+import { ExprLabel } from '../ExprTake';
+import { axisOffLine } from '../../engine/drills/coach';
+import { exprName, type ExprValue } from '../../engine/drills/expr';
 
 const goalOf = (ids: Parameters<typeof stageConstraint>[0][], off: Parameters<typeof stageConstraint>[0][] = []): StageGoal =>
   ({ code: '4b', level: 6, checks: [], feel: 'swing', minPerBar: 2, windows: [[0, 32]], scales: [], chorusBeats: 32, choruses: 1, constraints: ids.map((i) => stageConstraint(i, 6)), ...(off.length ? { stepOff: off.map((i) => stageConstraint(i, 6)) } : {}) }) as StageGoal;
@@ -27,6 +30,14 @@ export function StepDownGallery() {
     { id: 'tf-behind', card: 'behind', ok: 1, total: 1, kept: true, tf: { delta: 34, sd: 18, n: 14 } },
   ];
   const m2 = { constraints: res } as unknown as StageMeasure;
+  // 3. a variation take's step-down (owner 2026-12-14, build item 3): staccato met, the crescendo missed three times — the
+  // crescendo comes off; the line is the engine's (axisOffLine) over the real verdict wording of gradeShape
+  const stac: ExprValue = { axis: 'artic', value: 'staccato' };
+  const cresc: ExprValue = { axis: 'loud-shape', value: 'cresc', from: 'p' };
+  const off = exprName(cresc);
+  const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
+  const vd = { axis: cresc.axis, value: cresc.value, from: cresc.from, ok: false, n: 1 as const, m: 3, sev: 0.8, line: { en: `${cap(off.en)}: rose by 3, aim 12 or more.`, he: `${off.he}: עלה ב־3, היעד 12 לפחות.` } };
+  const line3 = axisOffLine(off, vd, 2, { a: 92, m: 3 });
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills" style={{ padding: 12, display: 'grid', gap: 18, maxWidth: 760, margin: '0 auto' }}>
       <section data-shot="step-down" style={{ display: 'grid', gap: 8 }}>
@@ -36,6 +47,16 @@ export function StepDownGallery() {
           </p>
         </div>
         <StageConstraintEntry g={g1} lang={lang} />
+      </section>
+      <section data-shot="expr-step-down" style={{ display: 'grid', gap: 8 }}>
+        <div className="dt-head">
+          <ExprLabel c={[stac]} off={[cresc]} lang={lang} className="dt-combo" />
+        </div>
+        <div className="coach-bar miss" data-hf-bar="1">
+          <p className="coach-line" aria-live="polite">
+            {glueTempo(line3[lang])}
+          </p>
+        </div>
       </section>
       <section data-shot="improv-axis" style={{ display: 'grid', gap: 8 }}>
         <StageConstraintEntry g={g2} lang={lang} />
