@@ -2,6 +2,7 @@
 // items credit 'RL'; old records with no hand read by the item, the step's declared hands, the instruction, else
 // together (practice/passHand.ts). A key-based sub-area whose level content asks each hand on its own names the missing
 // hand in the gap line and in the level bar's cells.
+import { levelLabel } from '../src/engine/levelLabel';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, familyById, levelDrills } from '../src/engine/drills/plan';
@@ -180,8 +181,8 @@ describe('a key that asks each hand needs both', () => {
     expect(gaps[0]).toMatchObject({ sub: 'scales', hand: 'L', keys: [C] });
     expect(gaps[0].target).toMatchObject({ key: 0, minor: false, hand: 'L', exerciseId: eachStep(C) });
     expect(gapWords(gaps[0], 'en').sub).toBe('Left-hand scales');
-    expect(gapsText(gaps, 'en')).toBe(`Level ${L}: Left-hand scales in C`);
-    expect(gapsText(gaps, 'he')).toBe(`רמה ${L}: סולמות ביד שמאל ב־C`);
+    expect(gapsText(gaps, 'en')).toBe(`${levelLabel(L, 'en')}: Left-hand scales in C`);
+    expect(gapsText(gaps, 'he')).toBe(`${levelLabel(L, 'he')}: סולמות ביד שמאל ב־C`);
     // a whole key and a one-hand key are two items, the whole one unnamed
     // (at the first level with two keys that ask each hand)
     const L2 = [0, 1, 2, 3, 4, 5].find((lv) => requiredKeys('scales', lv).filter((k) => keyNeedsHands('scales', k, lv).length).length >= 2)!;
