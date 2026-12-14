@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.208.0',
+    date: '2026-12-14',
+    en: ['Expression combinations: loudness, crescendo, articulation, accents, swing and playing ahead or behind the beat combine in one take, each graded on its own', 'A miss in a combination takes off its weakest part, then brings it back', 'Each part opens by your level in its own area, not your overall level', 'Practice anywhere notes when it is not part of the plan for today, with a link to the plan for today', 'Levels shown as First steps instead of Level 0, and every not yet says what was measured'],
+    he: ['שילובי הבעה: עוצמה, קרשנדו, ארטיקולציה, הדגשים, סווינג ונגינה לפני או אחרי הפעמה נבחנים יחד בטייק אחד, וכל אחד מקבל ציון משלו', 'פספוס בשילוב מוריד את החלק החלש ביותר ואחר כך מחזיר אותו', 'כל חלק נפתח לפי הרמה שלך בתחום שלו, לא לפי הרמה הכללית', 'תרגול מחוץ לתוכנית של היום מקבל הערה וקישור לתוכנית', 'צעדים ראשונים במקום רמה 0, וכל עוד לא אומר מה נמדד'],
+  },
+  {
     version: '0.207.0',
     date: '2026-12-14',
     en: ['Practice anywhere counts toward the daily workout: it opens with what is already done today and what is left', 'Practice off the plan (another key) is saved to your progress, with a one-line note naming the plan for today', 'A paused drill session starts fresh after 2 hours; the daily workout continues all day, with a short warm-up after a break', 'Fixed: a resumed session no longer asks for measuring takes again or keeps the old summary', 'Key changes inside a piece are drawn on the score', 'One skill map for all areas; promotion rounds count only when announced', 'The stage summary fits one screen; counts read in the singular; G flat spelled the same everywhere'],
