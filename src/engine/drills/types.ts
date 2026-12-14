@@ -716,7 +716,7 @@ export interface DrillGoal {
    */
   lengths?: boolean;
   /** MEASUREMENT-AUDIT G1: the written dynamics, hairpins, staccato dots and slurs of the notes are graded (pieces). */
-  marks?: boolean;
+  marks?: boolean | 'artic' | 'calibrated';
   /** MEASUREMENT-AUDIT G14: an Encore phrase from a recorded take — its dynamics contour, accents and staccato notes are compared to the model (soft information). */
   model?: boolean;
   /** Hand independence: a different touch per hand (legato in one, staccato in the other). MIDI only. */
@@ -1185,6 +1185,9 @@ export interface TakeMetrics {
   /** SPEC-CLIMB-SYNC §9.2a: the worst factor other than the notes (hands, evenness, timing SD, touch …) as a multiple of
    *  its band threshold (1 = at the limit, 1.5 = the edge of "almost"); 0 = none. Read by tempoRule missGrade. */
   worst?: number;
+  /** SPEC-LEVELS-BY-COMBINATION R5: the worst graded written mark (articulation, dynamics, hairpins, accents) as a
+   *  multiple of its limit, when the drill grades its marks (goal.marks); read by the sight verdict. */
+  marksSev?: number;
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;

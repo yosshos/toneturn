@@ -50,7 +50,9 @@ describe('one tier rule: a pass record carries its exercise tier, on every area'
       for (const e of exs.filter((x) => x.tier <= 4)) passed(items, e.id, e.id.replace(/-\d+$/, ''), 4);
       const row = courseAreas('keys', { items }).find((r) => r.area === id)!;
       const ready = Math.max(row.level ?? -1, row.round?.kind === 'cold-takes' ? row.round.tier : -1);
-      expect(ready, id).toBeGreaterThanOrEqual(3);
+      // SPEC-LEVELS-BY-COMBINATION R3: Level 4 also needs one mastered combination. Time holds no Level 3 exercise, so
+      // with plain passes only its ready tier is 2 (Level 4 waits on the combination); Touch keeps Level 3
+      expect(ready, id).toBeGreaterThanOrEqual(id === 'time' ? 2 : 3);
     }
   }, 300_000);
 });

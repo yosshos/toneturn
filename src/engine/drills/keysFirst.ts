@@ -18,7 +18,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf, saltedId } from './generate';
 import { all12 } from './keys12';
 import { genRead2, READ2_KINDS } from './keysRead2'; // AUDIT-7 #4: k-read 11–15 (grades 7–8, the quick study)
-import { K_READ_LEVEL, phraseMarks, stageBars } from '../reading/phraseMarks';
+import { K_READ_LEVEL, phraseMarks, readMarksGoal, stageBars } from '../reading/phraseMarks';
 import { targetBpmOf } from './targetTempo';
 import { keyShortName } from '../keyNames';
 
@@ -435,7 +435,15 @@ const READ_STEP: Record<string, number> = { 'kr-five': 1, 'kr-five8': 2, 'kr-shi
  * dynamics at phrase starts, hairpins over rising / falling lines, slurs over stepwise groups, staccato on repeated short
  * notes, the pedal per harmony, clef changes and 8va — each only from the level that introduces it (drawn, not graded).
  */
-const withReadMarks = (d: Drill, kind: string): Drill => (READ_STEP[kind] === undefined ? d : phraseMarks(d, K_READ_LEVEL[READ_STEP[kind]], { salt: '' }));
+// SPEC-LEVELS-BY-COMBINATION R5: and from Level 3 the take is graded on them (readMarksGoal: articulation from 3, dynamics on a
+// calibrated velocity map from 4)
+const withReadMarks = (d: Drill, kind: string): Drill => {
+  if (READ_STEP[kind] === undefined) return d;
+  const L = K_READ_LEVEL[READ_STEP[kind]];
+  const m = phraseMarks(d, L, { salt: '' });
+  const goal = readMarksGoal(L);
+  return goal ? { ...m, goal: { ...m.goal, marks: goal } } : m;
+};
 /** k-first kinds made here (levels 1–3 are generate.ts's five-finger and thumb-under kinds). */
 export const KEYS_FIRST_KINDS = new Set(['kf-black', 'kf-pos', 'kf-tog', 'kf-read', 'kf-piece', 'kf-block', 'kf-pop']);
 

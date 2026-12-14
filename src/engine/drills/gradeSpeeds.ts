@@ -160,7 +160,7 @@ export const PIANO_SPEED_TIER: Readonly<Record<string, number>> = {
   'fingers-17': 5,
   'fingers-18': 6,
   'control-1': 5,
-  'control-2': 1,
+  'control-2': 5,
   'control-3': 2,
   'control-4': 5,
   'control-5': 2,
