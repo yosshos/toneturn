@@ -18,6 +18,19 @@ export interface MissWhy extends T2 {
   src: 'drift' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'none';
 }
 
+/**
+ * The note counts of a take, EN / HE: only the parts that are not zero ("2 wrong", "3 missing", "2 wrong, 3 missing").
+ * Owner rule (no discouraging zeros): after real practice a line never shows a 0 count. The one builder for the grader's
+ * factor (analyze.ts) and the diagnosis below. Pure.
+ */
+export function countsLine(wrong: number, missing: number): T2 {
+  const en: string[] = [];
+  const he: string[] = [];
+  if (wrong > 0) (en.push(`${wrong} wrong`), he.push(wrong === 1 ? 'צליל שגוי אחד' : `${wrong} שגויים`));
+  if (missing > 0) (en.push(`${missing} missing`), he.push(missing === 1 ? 'צליל חסר אחד' : `${missing} חסרים`));
+  return en.length ? { en: en.join(', '), he: he.join(', ') } : { en: 'Some notes to fix', he: 'כמה צלילים לתיקון' };
+}
+
 const strip = (s: string): string => s.trim().replace(/[.]$/, '');
 const T = (x: T2): T2 => ({ en: strip(x.en), he: strip(x.he) });
 const withAim = (got: T2, aim: T2): T2 => ({ en: `${got.en}; aim ${aim.en}`, he: isoRanges(`${got.he}; יעד: ${aim.he}`) });
@@ -61,17 +74,17 @@ export function missWhy(m: TakeMetrics): MissWhy {
   if (bad > 0) {
     const f = factor();
     // a grader line that names the notes themselves (a voice that did not hold, a rule card) says more than a count
-    if (f && f.src === 'factor' && !/\bwrong\b.*\bmissing\b/.test(f.got.en)) return f;
-    // (a take with no per-note list — a summary only — says its counts)
+    if (f && f.src === 'factor' && f.got.en !== countsLine(m.wrong ?? 0, m.missing ?? 0).en) return f;
+    // (a take with no per-note list — a summary only — says its counts; none right: what is left to fix, never "0 of n")
     const counted = n >= bad && n > 0;
-    const got: T2 = counted ? { en: `${n - bad} of ${n} notes right`, he: `${n - bad} מתוך ${n} צלילים נכונים` } : { en: `${m.wrong ?? 0} wrong, ${m.missing ?? 0} missing`, he: `${m.wrong ?? 0} שגויים, ${m.missing ?? 0} חסרים` };
-    const aim: T2 = counted ? { en: `all ${n}`, he: `כל ה־${n}` } : { en: 'none', he: 'אפס' };
+    const got: T2 = counted && n > bad ? { en: `${n - bad} of ${n} notes right`, he: `${n - bad} מתוך ${n} צלילים נכונים` } : counted ? { en: `${n} notes to fix`, he: `${n} צלילים לתיקון` } : countsLine(m.wrong ?? 0, m.missing ?? 0);
+    const aim: T2 = counted ? { en: `all ${n}`, he: `כל ה־${n}` } : { en: 'every note as written', he: 'כל צליל כפי שכתוב' };
     return { ...withAim(got, aim), got, aim, src: 'notes' };
   }
   if ((m.hesitations ?? 0) > 0 && !(m.why && aimOf() && !/hesitation|היסוס/.test(m.why.en))) {
     const h = m.hesitations!;
     const got: T2 = { en: h === 1 ? 'One stop' : `${h} stops`, he: h === 1 ? 'עצירה אחת' : `${h} עצירות` };
-    const aim: T2 = { en: 'none', he: 'בלי' };
+    const aim: T2 = { en: 'one steady flow', he: 'רצף אחד שוטף' };
     return { ...withAim(got, aim), got, aim, src: 'stops' };
   }
   const f = factor();

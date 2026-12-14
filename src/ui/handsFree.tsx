@@ -10,6 +10,7 @@ import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
 import { tts } from './services';
 import { Icon } from './icons';
+import { glueTempo } from '../engine/drills/isoLatin';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -116,7 +117,7 @@ export function useHandsFree(lang: Lang) {
   const bar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : 'miss'}`} data-hf-bar="1">
       <p className="coach-line" aria-live="polite">
-        {hf.line[lang]}
+        {glueTempo(hf.line[lang])}
       </p>
       <span className="coach-btns">
         <button

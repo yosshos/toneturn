@@ -1,7 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
-import { tempoMark } from '../engine/drills/isoLatin';
+import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
 import type { Starts } from '../storage/testRows';
@@ -3250,7 +3250,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const hfBar = hf ? (
     <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
       <p className="coach-line" aria-live="polite" {...(resLine ? { 'data-diag-line': 'bar' } : {})}>
-        {hf.line[lang]}
+        {glueTempo(hf.line[lang])}
       </p>
       <span className="coach-btns">
         <button
@@ -3347,7 +3347,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
             )}
             {loopRes && coach && (
               <p className="coach-line" aria-live="polite" data-loop-line="1">
-                {nextTx}
+                {glueTempo(nextTx)}
               </p>
             )}
             {loopRes && !coach && (
@@ -3687,7 +3687,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       <div className={`coach-bar ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
         {barText ? (
           <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
-            {barText}
+            {glueTempo(barText)}
           </p>
         ) : null}
         {cLine && !cLine.end && bandEl}
