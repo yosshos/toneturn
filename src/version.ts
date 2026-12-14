@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.206.0',
+    date: '2026-12-14',
+    en: ['Pieces: learn without ornaments first; a second mark, Fully learned, when you play them all', 'Improvisation: the left hand grows by level, from whole notes to Charleston, anticipations and rootless voicings', 'Improvisation: a Barry Harris intro stage at Level 5; trading fours moves to Level 8', 'By key: the left hand alone now gets its share in arpeggios, reading and vocabulary', 'Clearer miss lines, and the improvisation studio fits a phone screen'],
+    he: ['יצירות: לומדים קודם בלי הקישוטים; סימן שני, נלמדה במלואה, כשמנגנים את כולם', 'אלתור: היד השמאלית מתפתחת לפי רמה, מתווים שלמים עד צ׳רלסטון, הקדמות וקולות בלי שורש', 'אלתור: שלב מבוא לבארי האריס ברמה 5; טריידינג פורס עובר לרמה 8', 'לפי סולם: יד שמאל לבד מקבלת את חלקה בארפג׳ים, בקריאה ובאוצר המילים', 'שורות טעות ברורות יותר, והסטודיו לאלתור נכנס במסך טלפון'],
+  },
+  {
     version: '0.205.0',
     date: '2026-12-13',
     en: ['Pieces open and close with one session frame: the plan for today, progress per session toward the target, the bar map, what is left', 'Tempo control: the target is always a stop, fine steps near it, and you can type a tempo', 'A clean take at your own faster tempo counts and the coach says so; the next ask starts from it, up to the target', 'A lower run after a break says it is a warm-up; the end screen shows the tempo you played', 'New bars always start without tempo, and the bars announced are the bars you play', 'Practise-these-bars asks from the tempo you already reached in those bars', 'Count-in after a pause or a quiet speaker is no longer lost', 'Ornament signs in 29 more pieces; ornaments placed clear of the notes; marks colour the notehead only', 'The Update button shows only when there really is a newer version'],
