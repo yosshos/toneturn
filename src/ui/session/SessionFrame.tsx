@@ -12,6 +12,7 @@ import { Iso, Lead } from './Lead';
 import { ProgressChart } from './ProgressChart';
 import { DownKey, UnitMap } from './UnitMap';
 import './frame.css';
+import { countNoun } from '../../engine/plural';
 
 /** ENTRY: a note on the keys starts the session only after this long (a note still sounding from before is not a "go"). */
 export const ENTRY_NOTE_MS = 2500;
@@ -103,7 +104,7 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
   const segs = mode === 'entry' ? (f.plan ? f.plan.text[lang].split(' · ') : []) : f.today ? frameHeadline(f.today, lang, { noun: f.layout.kind === 'bars' ? 'bars' : 'items', target: f.target }) : [];
   const small = mode === 'entry' ? f.plan?.brief[lang] : f.today ? effortLine(f.today, lang, streak) : undefined;
   const grid = f.layout.kind === 'grid';
-  const foot = f.sessions.length ? footLine(f.totals.sessions, f.totals.minutes, lang) : grid ? '' : he ? `${f.units.length} תיבות` : `${f.units.length} bars`;
+  const foot = f.sessions.length ? footLine(f.totals.sessions, f.totals.minutes, lang) : grid ? '' : he ? `${countNoun(f.units.length, 'תיבות', 'he')}` : `${countNoun(f.units.length, 'bars', 'en')}`;
   const left = leftItems(f, lang);
   const nx = f.next?.[lang] ?? null;
   const nxi = nx ? nx.indexOf(':') : -1;

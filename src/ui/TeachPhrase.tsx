@@ -43,6 +43,7 @@ import { Bi, KeyB, Seg, Tempo, kName, type Lang } from './encore/bits';
 import { Icon } from './icons';
 import { dueText, progressOf, useCached } from './TeachPhraseToday';
 import { intlTag } from '../i18n/translate';
+import { countNoun } from '../engine/plural';
 
 const TX = {
   en: {
@@ -50,7 +51,7 @@ const TX = {
     caught: 'Caught', bars: 'bars', barsLbl: 'Bars', hear: 'Listen', again: 'Record again', none: 'No phrases yet.', midiHint: 'Connect a MIDI keyboard and turn MIDI on in Settings.',
     goal: 'Target ♩', keys: 'Keys', all12: 'All 12', homeOnly: 'Home key', pick: 'Pick', hands: 'Hands', due: 'Due', strict: 'Strictness', lenient: 'Lenient', moderate: 'Moderate', strictS: 'Strict',
     band: 'With the band at the target', note: 'A note to the class', more: 'More options', less: 'Fewer options', start: 'Start ♩', order: 'Order', easiest: 'Easiest first', fourths: 'Cycle of 4ths', chromatic: 'Chromatic',
-    audio: 'Attach my audio', audioLater: 'Audio can be attached after the server update.', assign: 'Assign', sent: 'Assigned.', size: 'note data', tooLong: 'Too long for the server now — trim to fewer bars.', maxBars: `Up to ${MAX_TEACHER_BARS} bars.`,
+    audio: 'Attach my audio', audioLater: 'Audio can be attached after the server update.', assign: 'Assign', sent: 'Assigned.', size: 'note data', tooLong: 'Too long for the server now — trim to fewer bars.', maxBars: `Up to ${countNoun(MAX_TEACHER_BARS, 'bars', 'en')}.`,
     R: 'Right hand', L: 'Left hand', RL: 'Hands together', 'R-then-RL': 'One hand, then together', close: 'Close',
     task: 'Assignment', fromTeacher: 'From the teacher', until: 'due', teachersPlaying: "The teacher's playing", progress: 'Progress', of: 'of', next: 'Next', said: 'Teacher', cont: 'Continue', done: 'Every key passed — sent to the teacher.',
     subs: 'Sent', missing: 'This assignment is not on this device yet.', refresh: 'Refresh', locked: 'set by the teacher', back: 'Back', stop: 'Stop',
@@ -61,7 +62,7 @@ const TX = {
     caught: 'נקלט', bars: 'תיבות', barsLbl: 'תיבות', hear: 'להשמיע', again: 'לנגן שוב', none: 'עוד אין משפטים.', midiHint: 'חברו מקלדת MIDI והדליקו MIDI בהגדרות.',
     goal: 'טמפו יעד', keys: 'סולמות', all12: 'כל 12', homeOnly: 'רק הבית', pick: 'לבחור', hands: 'ידיים', due: 'עד', strict: 'קפדנות', lenient: 'מקלה', moderate: 'בינונית', strictS: 'קפדנית',
     band: 'ביעד עם הלהקה', note: 'הערה לכיתה', more: 'עוד אפשרויות', less: 'פחות אפשרויות', start: 'טמפו התחלה', order: 'סדר', easiest: 'קל קודם', fourths: 'מעגל הקוורטות', chromatic: 'כרומטי',
-    audio: 'לצרף את השמע שלי', audioLater: 'צירוף שמע יתאפשר אחרי עדכון השרת.', assign: 'להטיל', sent: 'הוטל.', size: 'נתוני תווים', tooLong: 'ארוך מדי לשרת כרגע — קצרו לפחות תיבות.', maxBars: `עד ${MAX_TEACHER_BARS} תיבות.`,
+    audio: 'לצרף את השמע שלי', audioLater: 'צירוף שמע יתאפשר אחרי עדכון השרת.', assign: 'להטיל', sent: 'הוטל.', size: 'נתוני תווים', tooLong: 'ארוך מדי לשרת כרגע — קצרו לפחות תיבות.', maxBars: `עד ${countNoun(MAX_TEACHER_BARS, 'תיבות', 'he')}.`,
     R: 'יד ימין', L: 'יד שמאל', RL: 'שתי ידיים', 'R-then-RL': 'יד אחת ואז יחד', close: 'סגירה',
     task: 'משימה', fromTeacher: 'מהמורה', until: 'עד', teachersPlaying: 'הנגינה של המורה', progress: 'ההתקדמות', of: 'מתוך', next: 'הבא', said: 'המורה', cont: 'להמשיך', done: 'כל הסולמות עברו — נשלח למורה.',
     subs: 'נשלחו', missing: 'המשימה עוד לא במכשיר הזה.', refresh: 'לרענן', locked: 'נקבע על ידי המורה', back: 'חזרה', stop: 'לעצור',

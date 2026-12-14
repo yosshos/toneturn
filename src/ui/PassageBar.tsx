@@ -3,6 +3,7 @@
 // boxes were the pulse (one per beat, restarting each bar); this shows the whole passage and where the take is in it.
 
 import { useEffect, useRef } from 'react';
+import { countNoun } from '../engine/plural';
 
 export function PassageBar({ bars, source, lang }: {
   /** The passage's bars, in order: label (the bar's number) and length in quarter beats. */
@@ -47,7 +48,7 @@ export function PassageBar({ bars, source, lang }: {
     return () => cancelAnimationFrame(raf);
   }, [source, total, bars]);
   return (
-    <div className="passage-bar" data-passage-bar={bars.length} role="img" aria-label={lang === 'he' ? `${bars.length} תיבות` : `${bars.length} bars`}>
+    <div className="passage-bar" data-passage-bar={bars.length} role="img" aria-label={lang === 'he' ? `${countNoun(bars.length, 'תיבות', 'he')}` : `${countNoun(bars.length, 'bars', 'en')}`}>
       <div className="pb-track" dir="ltr">
         <div className="pb-fill" ref={fill} />
         <div className="pb-segs" ref={segs}>

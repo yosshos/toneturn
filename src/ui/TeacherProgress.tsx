@@ -11,6 +11,7 @@ import type { BurnAssign } from '../engine/burnup';
 import { Card, SmallLine, StackCols } from './ProgressOverTime';
 import { BandChart, DotStrip, PracticeCalendar, RadarWithChange } from './OverTimeCharts';
 import '../progress-time.css';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 export interface StudentSnaps {
@@ -137,7 +138,7 @@ export function MinutesVsAsked({ snaps, asked, lang, today, who }: { snaps: Reco
   const pts = minutesPerDay(snaps, today, 14);
   const met = asked ? pts.filter((p) => p.v >= asked).length : null;
   return (
-    <Card lang={lang} title={he ? `${who} · דקות ביום` : `${who} · Minutes a day`} sub={asked ? (he ? `הקו המקווקו: ${asked} דקות שביקשת · ${met} מתוך 14 ימים` : `Dashed line: the ${asked} minutes you asked · ${met} of 14 days`) : he ? 'לא נקבעו דקות ביום במשימות' : 'No minutes a day set on the assignments'} table={pts.map((p) => [p.day, String(p.v)])}>
+    <Card lang={lang} title={he ? `${who} · דקות ביום` : `${who} · Minutes a day`} sub={asked ? (he ? `הקו המקווקו: ${countNoun(asked, 'דקות', 'he')} שביקשת · ${met} מתוך 14 ימים` : `Dashed line: the ${countNoun(asked, 'minutes', 'en')} you asked · ${met} of 14 days`) : he ? 'לא נקבעו דקות ביום במשימות' : 'No minutes a day set on the assignments'} table={pts.map((p) => [p.day, String(p.v)])}>
       <div data-minutes-asked={asked ?? 'none'}>
         <SmallLine pts={pts} color={areaColor('technique')} name={he ? 'דקות' : 'Minutes'} lang={lang} target={asked ?? undefined} lo={0} />
       </div>

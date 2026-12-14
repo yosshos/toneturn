@@ -1,3 +1,4 @@
+import { countNoun } from './plural';
 // Improvisation beyond notes (0.53, PLAN §12–14). Pure analysis of a played line (onsets in beats, MIDI pitches):
 //   phrases    — phrase lengths, rests between them, density (notes per beat), where each phrase peaks (its arc);
 //   motifs     — a 3–5 note cell and its returns: exact, transposed (sequence), inverted, displaced, rhythm only;
@@ -81,7 +82,7 @@ export function checkPhraseRule(notes: PNote[], _totalBeats: number, rule: Phras
     const target = rule.bars * rule.meter;
     const off = ps.filter((p) => Math.abs(p.end - p.start - target) > rule.meter * 0.5);
     const ok = ps.length > 0 && off.length === 0;
-    return { ok, why: ok ? { en: `Every phrase ${rule.bars} bars`, he: `כל משפט ${rule.bars} תיבות` } : { en: `${off.length} of ${ps.length} phrases are not ${rule.bars} bars long`, he: `${off.length} מתוך ${ps.length} משפטים אינם באורך ${rule.bars} תיבות` } };
+    return { ok, why: ok ? { en: `Every phrase ${countNoun(rule.bars, 'bars', 'en')}`, he: `כל משפט ${countNoun(rule.bars, 'תיבות', 'he')}` } : { en: `${off.length} of ${countNoun(ps.length, 'phrases', 'en')} are not ${countNoun(rule.bars, 'bars', 'en')} long`, he: `${off.length} מתוך ${ps.length} משפטים אינם באורך ${countNoun(rule.bars, 'תיבות', 'he')}` } };
   }
   // a full bar of rest between phrases
   const gaps = ps.slice(1).map((p, i) => p.start - ps[i].end);

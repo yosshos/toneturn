@@ -7,6 +7,7 @@ import type { BadgeDef } from './badgeTypes';
 import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
 import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
+import { countNoun } from './plural';
 
 type Lang = 'he' | 'en';
 
@@ -168,7 +169,7 @@ export function activityText(kind: string, payload: Record<string, unknown>, lan
       return num('first') && t ? (he ? `למדו סטנדרט ראשון: ${t}` : `learned a first standard: ${t}`) : he ? 'למדו סטנדרט' : 'learned a standard';
     }
     case 'streak':
-      return num('n') > 0 ? (he ? `${num('n')} ימים ברצף` : `${num('n')} days in a row`) : '';
+      return num('n') > 0 ? (he ? `${countNoun(num('n'), 'ימים', 'he')} ברצף` : `${countNoun(num('n'), 'days', 'en')} in a row`) : '';
     case 'quest':
       return he ? 'השלימו משימה משותפת' : 'completed a friend quest';
     case 'phrase': {

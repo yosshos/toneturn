@@ -33,6 +33,7 @@ import {
 import { activityText, canSendQuick, challengeLink, phrasesFor, phraseText, questProgress, REPORT_REASONS, type QuestMetric, type ReportKind } from '../engine/socialRound';
 import { Icon } from './icons';
 import { TierStage } from './TierStage';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -47,7 +48,7 @@ const ago = (iso: string, lang: Lang) => {
   const h = Math.round(m / 60);
   if (h < 24) return L(lang, `${h} h`, `${h} שע׳`);
   const d = Math.round(h / 24);
-  return L(lang, `${d} d`, `${d} ימים`);
+  return L(lang, `${d} d`, `${countNoun(d, 'ימים', 'he')}`);
 };
 
 // ---------------------------------------------------------------- report + block

@@ -31,6 +31,7 @@ import { ReportButton } from './ReportProblem';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { catalogueText, clsName, courseOfInstrument, PERIOD, fillsLine, ladderOf, LIBRARY_VIEW_KEY, repPill, RepShelfCard } from './RepShelf';
 import { charClassOf } from '../engine/piece/repState';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 type Status = 'new' | 'started' | 'learned';
@@ -230,7 +231,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
 
   const T = {
     level: (n: number) => (he ? `רמה ${n}` : `Level ${n}`),
-    pieces: (n: number) => (he ? (n === 1 ? 'יצירה אחת' : `${n} יצירות`) : `${n} ${n === 1 ? 'piece' : 'pieces'}`),
+    pieces: (n: number) => (he ? (n === 1 ? 'יצירה אחת' : `${countNoun(n, 'יצירות', 'he')}`) : `${n} ${n === 1 ? 'piece' : 'pieces'}`),
     your: he ? 'הרמה שלך' : 'Your level',
   };
   // "≈ ABRSM 2–3" is an LTR island inside Hebrew (the ≈ stays before the board)

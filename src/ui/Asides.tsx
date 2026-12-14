@@ -8,6 +8,7 @@ import { isXpOnly } from '../engine/xpOnly';
 import { dailyPuzzle, scoreGuess, solvedBy, type PChord } from '../engine/progPuzzle';
 import type { CourseId } from '../engine/courses';
 import { COURSE_GAMES, COURSE_ROWS, courseRows } from './courseRows';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 
@@ -90,11 +91,11 @@ export function TodayAside({ lang, progress, streak, puzzleRows, onPuzzle, onDai
             </li>
           ))}
         </ol>
-        {streak > 0 && <small>{he ? (streak === 1 ? 'רצף: יום אחד' : `רצף: ${streak} ימים`) : `${streak}-day streak`}</small>}
+        {streak > 0 && <small>{he ? (streak === 1 ? 'רצף: יום אחד' : `רצף: ${countNoun(streak, 'ימים', 'he')}`) : `${streak}-day streak`}</small>}
       </section>
       {here.daily && <section>
         <h3>{he ? 'האתגר היומי' : 'Daily challenge'}</h3>
-        <small>{daily ? (he ? `שוחק היום · ${daily.points} נקודות` : `Played today · ${daily.points} points`) : he ? 'חמש שאלות, אותן לכולם' : 'Five questions, the same for everyone'}</small>
+        <small>{daily ? (he ? `שוחק היום · ${countNoun(daily.points, 'נקודות', 'he')}` : `Played today · ${countNoun(daily.points, 'points', 'en')}`) : he ? 'חמש שאלות, אותן לכולם' : 'Five questions, the same for everyone'}</small>
         <button className="btn ghost small" onClick={onDaily} data-aside-daily="1">
           {daily ? (he ? 'לתוצאות' : 'Results') : he ? 'לשחק' : 'Play'}
         </button>

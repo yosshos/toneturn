@@ -11,6 +11,7 @@ import type { Strings } from '../i18n/strings';
 import { freshOf, loadSeen, markSeen, setAppBadge } from '../storage/classSeen';
 import { Icon } from './icons';
 import { itemTitle } from './TeacherLoop';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 export interface BellItem {
@@ -119,7 +120,7 @@ const ago = (iso: string, lang: Lang) => {
   const h = Math.round(m / 60);
   if (h < 24) return he ? `לפני ${h} שע׳` : `${h} h ago`;
   const d = Math.round(h / 24);
-  return he ? (d === 1 ? 'אתמול' : `לפני ${d} ימים`) : d === 1 ? 'yesterday' : `${d} days ago`;
+  return he ? (d === 1 ? 'אתמול' : `לפני ${countNoun(d, 'ימים', 'he')}`) : d === 1 ? 'yesterday' : `${countNoun(d, 'days', 'en')} ago`;
 };
 
 /** The bell's sheet: what is new first; a student's item opens its assignment, a teacher's opens the class page.

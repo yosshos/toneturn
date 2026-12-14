@@ -10,6 +10,7 @@ import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { roundCleanNeed, type FreshRoundArea, type FreshRoundTry } from '../engine/practice/freshRound';
 import { Button, Card } from './kit';
 import { levelWord } from './RepShelf';
+import { countNoun } from '../engine/plural';
 
 const Key = ({ k }: { k: KeyRef }) => <bdi dir="ltr">{keyLabel(k)}</bdi>;
 const Tempo = ({ bpm }: { bpm: number }) => <bdi dir="ltr">♩{Math.round(bpm)}</bdi>;
@@ -31,7 +32,7 @@ export function RoundBrief({ area, tier, keys, drills, lang, onStart, onSkip }: 
           {tempos.length === 1 ? (he ? <>{'ב־'}<Tempo bpm={tempos[0]} />{', עם ספירה, קליק וסמן נע.'}</> : <>{'At '}<Tempo bpm={tempos[0]} />{', with count-in, click and a moving cue.'}</>) : he ? 'בטמפו היעד, עם ספירה, קליק וסמן נע.' : 'At the target tempo, with count-in, click and a moving cue.'}
         </li>
         <li>{he ? (need === n ? (n === 2 ? 'עוברים כששניהם נקיים. כל אחד פעם אחת.' : 'עוברים כשהוא נקי. פעם אחת.') : `עוברים עם ${need} נקיים מתוך ${n}. כל אחד פעם אחת.`) : need === n ? (n === 2 ? 'Pass: both clean. Each once.' : 'Pass: clean. Once.') : `Pass: ${need} of ${n} clean. Each once.`}</li>
-        <li>{he ? `כ־${Math.max(1, n)} דקות. בלי האזנה קודם.` : `About ${Math.max(1, n)} min. No listening first.`}</li>
+        <li>{he ? `${countNoun(Math.max(1, n), 'דקות', 'he', 'כ')}. בלי האזנה קודם.` : `About ${Math.max(1, n)} min. No listening first.`}</li>
       </ul>
       <div className="rs-gate-act">
         <Button size="lg" variant="primary" block onClick={onStart} data-read-gate-start="1">

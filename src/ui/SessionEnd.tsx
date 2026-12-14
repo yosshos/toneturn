@@ -26,6 +26,7 @@ import { LevelMark } from './LevelMark';
 import { LevelText } from './LevelText';
 import { AxisName } from './AxisName';
 import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../engine/sessionReward';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 
@@ -44,7 +45,7 @@ const S = {
   totals: { he: 'סיכומים', en: 'Totals' },
   share: { he: 'שיתוף', en: 'Share' },
   done: { he: 'סיום', en: 'Done' },
-  raise: { he: (n: number) => `להעלות ל-${n} דקות ביום?`, en: (n: number) => `Make it ${n} minutes a day?` },
+  raise: { he: (n: number) => `להעלות ל-${countNoun(n, 'דקות', 'he')} ביום?`, en: (n: number) => `Make it ${countNoun(n, 'minutes', 'en')} a day?` },
   raiseWhy: { he: 'שלושה שבועות ברצף עמדת ביעד.', en: 'Three weeks in a row at your goal.' },
   yes: { he: 'כן', en: 'Yes' },
   notNow: { he: 'לא עכשיו', en: 'Not now' },

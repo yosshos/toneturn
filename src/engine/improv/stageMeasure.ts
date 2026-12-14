@@ -21,6 +21,7 @@ import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 import { rotationMetrics, type HarmonySpan } from '../rotation';
 import { RULE_CARDS, cardKept, checkCard } from '../ruleCards';
 import type { ModeId } from '../modes';
+import { countNoun } from '../plural';
 
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
@@ -635,11 +636,11 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     F.push({
       sev: 1 + m.thinBars * 0.5,
       en: `Gaps: ${m.thinBars} bar${m.thinBars === 1 ? '' : 's'} under ${g.minPerBar} note${g.minPerBar === 1 ? '' : 's'}. Keep the line going in every bar`,
-      he: `חורים: ${m.thinBars} תיבות עם פחות מ־${g.minPerBar} צלילים. המשיכו את הקו בכל תיבה`,
+      he: `חורים: ${countNoun(m.thinBars, 'תיבות', 'he')} עם פחות מ־${g.minPerBar} צלילים. המשיכו את הקו בכל תיבה`,
       aim: { en: `${g.minPerBar}+ notes a bar`, he: `${g.minPerBar}+ צלילים בתיבה` },
     });
   else if (m.longestGap >= L.gapBars * (g.scales.length ? 4 : 4) && !g.checks.includes('playRest'))
-    F.push({ sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${L.gapBars} bars of silence`, he: `פחות מ־${L.gapBars} תיבות שקט` } });
+    F.push({ sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${countNoun(L.gapBars, 'bars', 'en')} of silence`, he: `פחות ${countNoun(L.gapBars, 'תיבות', 'he', 'מ')} שקט` } });
   if (m.tempoRatio !== null && Math.abs(m.tempoRatio - 1) >= L.tempoRush) {
     const ran = Math.round(bpm * m.tempoRatio);
     const rush = m.tempoRatio > 1;
@@ -787,7 +788,7 @@ export function shadowShown(m: StageMeasure, bpm: number): { lines: (T2 & { id: 
 
 // ───────────────────────────── B11: the round's constraints, named and shown ─────────────────────────────
 
-const EVERY_TXT = (e: number | 'chord'): T2 => (e === 'chord' ? { en: 'on every chord', he: 'בכל אקורד' } : { en: `every ${e} bars`, he: `כל ${e} תיבות` });
+const EVERY_TXT = (e: number | 'chord'): T2 => (e === 'chord' ? { en: 'on every chord', he: 'בכל אקורד' } : { en: `every ${countNoun(e, 'bars', 'en')}`, he: `כל ${countNoun(e, 'תיבות', 'he')}` });
 /** A constraint's name as the round shows it: its card's name, a duty with its N ("Enclose a chord tone, every 8 bars"),
  *  2:2 density blocks named. */
 export function constraintName(sc: Pick<StageConstraintGoal, 'id' | 'card' | 'every' | 'density'>): T2 {

@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import type { StageView } from '../engine/drills/keyCoach';
 import { UNIT } from '../engine/drills/coachPhrases';
 import { tempoShare } from '../engine/drills/itemStatus';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 
@@ -35,7 +36,7 @@ export function StageStrip({ view, lang }: { view: StageView; lang: Lang }) {
           {done.length > 0 && (
             <li className="ss-chip done" data-stage-done={done.length} title={done.map((s) => s.name[lang]).join(' · ')}>
               <span className={`ss-tick ${rose ? 'rise' : ''}`} aria-hidden="true">✓</span>
-              <span>{done.length === 1 ? done[0].name[lang] : he ? `${done.length} שלבים` : `${done.length} stages`}</span>
+              <span>{done.length === 1 ? done[0].name[lang] : he ? `${countNoun(done.length, 'שלבים', 'he')}` : `${countNoun(done.length, 'stages', 'en')}`}</span>
             </li>
           )}
           {nowAt >= 0 && (

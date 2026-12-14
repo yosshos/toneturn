@@ -4019,11 +4019,11 @@ export function App() {
             ctx.font = '600 56px Rubik, system-ui, sans-serif';
             ctx.fillText(he ? 'דקות אימון היום' : 'minutes of practice today', w / 2, 420);
             ctx.font = '500 46px Rubik, system-ui, sans-serif';
-            const lines = [streakN > 0 ? (he ? `${streakN} ימים ברצף` : `${streakN} days in a row`) : '', line, he ? `השבוע: ${hm(reward.totals.weekMs, 'he')}` : `This week: ${hm(reward.totals.weekMs, 'en')}`].filter(Boolean);
+            const lines = [streakN > 0 ? (he ? `${countNoun(streakN, 'ימים', 'he')} ברצף` : `${countNoun(streakN, 'days', 'en')} in a row`) : '', line, he ? `השבוע: ${hm(reward.totals.weekMs, 'he')}` : `This week: ${hm(reward.totals.weekMs, 'en')}`].filter(Boolean);
             lines.forEach((l, i) => ctx.fillText(l, w / 2, 560 + i * 80));
           },
           `toneturn-session-${r.day}.png`,
-          he ? `${reward.minutes} דקות אימון היום` : `${reward.minutes} minutes of practice today`,
+          he ? `${reward.minutes} דקות אימון היום` : `${countNoun(reward.minutes, 'minutes', 'en')} of practice today`,
         );
       },
       onRaiseGoal: (yes) => {

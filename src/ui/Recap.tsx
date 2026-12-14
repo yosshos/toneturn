@@ -22,6 +22,7 @@ import { Note, withNote } from './bits';
 import { median } from '../engine/scoring';
 import { AnyNoteHint, useAnyNote } from './anyNote';
 import { itemPoints, paceTarget, sectionScore } from '../engine/fluency';
+import { countNoun } from '../engine/plural';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -424,7 +425,7 @@ function PairStreak({ pair, lang }: { pair: { topic: string; a: string; b: strin
   if (weeks < 2) return null;
   return (
     <p className="field-hint coach-streak" data-pair-weeks={weeks}>
-      {lang === 'en' ? `This pair has come back ${weeks} weeks running — it's on your profile in Insights.` : `הזוג הזה חוזר כבר ${weeks} שבועות ברצף — הוא מופיע בפרופיל שלכם בתובנות.`}
+      {lang === 'en' ? `This pair has come back ${countNoun(weeks, 'weeks', 'en')} running — it's on your profile in Insights.` : `הזוג הזה חוזר כבר ${countNoun(weeks, 'שבועות', 'he')} ברצף — הוא מופיע בפרופיל שלכם בתובנות.`}
     </p>
   );
 }

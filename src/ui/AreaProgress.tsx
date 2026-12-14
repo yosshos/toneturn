@@ -24,6 +24,7 @@ import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import '../progress-overview.css';
 import '../progress-levels.css';
+import { countNoun } from '../engine/plural';
 
 /** §2.4 the hint beside a level, with its tooltip; Ear stays hidden until A-EI-3 (gradeHint returns null). */
 export function LevelHint({ course, level, lang }: { course: CourseId; level: number | null; lang: Lang }) {
@@ -97,7 +98,7 @@ export function KeysLeftLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
     if (s.left.length)
       parts.push(
         <span key={`l-${s.sub}`} data-keys-left={s.sub}>
-          {he ? (s.left.length === 1 ? 'סולם חובה אחד ב־' : `${s.left.length} סולמות חובה ב־`) : `${s.left.length} required ${s.left.length === 1 ? 'key' : 'keys'} left in `}
+          {he ? (s.left.length === 1 ? 'סולם חובה אחד ב־' : `${countNoun(s.left.length, 'סולמות', 'he')} חובה ב־`) : `${s.left.length} required ${s.left.length === 1 ? 'key' : 'keys'} left in `}
           {subName(s.sub)} (<KeyList keys={s.left} hand={s.hand} lang={lang} />)
         </span>,
       );
@@ -228,7 +229,7 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
   const st = stateLine(r, lang);
   const left = r.bar ? Math.max(1, r.bar.need - r.bar.have) : 0;
   const keyBar = !!r.bar?.missing.includes('key') && !!r.keys?.left.left;
-  const facts = [r.played ? (he ? `${r.played} תרגילים` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
+  const facts = [r.played ? (he ? `${countNoun(r.played, 'תרגילים', 'he')}` : `${r.played} ${r.played === 1 ? 'exercise' : 'exercises'}`) : '', r.passed ? (he ? `${r.passed} עברו` : `${r.passed} passed`) : ''].filter(Boolean);
   return (
     <li className="ar-row" data-area={r.area} data-area-level={r.level ?? ''} data-area-status={r.status}>
       <details>

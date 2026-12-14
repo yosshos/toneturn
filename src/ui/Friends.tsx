@@ -28,6 +28,7 @@ import { effectivePrivacy } from '../engine/privacy';
 import type { ShareStats } from '../engine/stats';
 import { postActivity } from '../cloud/community';
 import { appHome, friendInviteText, friendLink, pendingFriend, shareOut, takeFriendFlash } from '../engine/shareLinks';
+import { countNoun } from '../engine/plural';
 
 /** My own share level as the SERVER applies it (the me row's `share`, SPEC-SOCIAL §2.1 / S0); the device setting only
  *  until the server sends it. Each friend's own `share` comes on their row; the viewer's value never decides what a
@@ -339,7 +340,7 @@ function FriendLine({ r, pos, maxWeek, settings, t, onOpen, onChanged }: { r: Fr
         {!mine && r.share === 'levels' && <span className="fr-stats">{he ? 'משתפים רק רמות' : 'Shares levels only'}</span>}
         {streak !== null && (
           <span className="fr-stats">
-            <span>{he ? (streak === 1 ? 'רצף של יום אחד' : `רצף של ${streak} ימים`) : streak === 1 ? '1-day streak' : `${streak}-day streak`}</span>
+            <span>{he ? (streak === 1 ? 'רצף של יום אחד' : `רצף של ${countNoun(streak, 'ימים', 'he')}`) : streak === 1 ? '1-day streak' : `${streak}-day streak`}</span>
           </span>
         )}
       </button>

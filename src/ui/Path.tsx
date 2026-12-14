@@ -345,6 +345,7 @@ import { decorateMastery, missingFor, unitMastery, type MasteryCtx } from '../en
 import { KEY_LABEL } from '../engine/analysis/keyMastery';
 import { stepsInWorkout } from './workoutLog';
 import { StepLessonRow } from './TheoryHelp';
+import { countNoun } from '../engine/plural';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */
 export function stepGlyphOf(step: PathStep): GlyphKind | null {
@@ -827,7 +828,7 @@ export function PathView2({
                         <span className="up-n" dir="ltr">
                           {done}/{total}
                         </span>
-                        <span className="sr-only">{lang === 'he' ? `${done} מתוך ${total} צעדים` : `${done} of ${total} steps`}</span>
+                        <span className="sr-only">{lang === 'he' ? `${done} מתוך ${countNoun(total, 'צעדים', 'he')}` : `${done} of ${countNoun(total, 'steps', 'en')}`}</span>
                       </span>
                     );
                   })()}

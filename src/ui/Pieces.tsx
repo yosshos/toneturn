@@ -175,7 +175,7 @@ export function practisedAgo(iso: string, lang: 'en' | 'he', today = localDay(ne
   const d = Math.max(0, Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${localDay(new Date(iso))}T12:00:00Z`)) / 86_400_000));
   if (d === 0) return he ? 'היום' : 'Today';
   if (d === 1) return he ? 'אתמול' : 'Yesterday';
-  return he ? `לפני ${d} ימים` : `${d} days ago`;
+  return he ? `לפני ${countNoun(d, 'ימים', 'he')}` : `${countNoun(d, 'days', 'en')} ago`;
 }
 /** The stage line of a piece under way (engine/piece/stageSummary.ts): new parts opening, or the whole piece to tempo. */
 export function continueStageLine(sp: Pick<StoredPiece, 'piece' | 'plan'>, lang: 'en' | 'he'): string | null {
@@ -252,7 +252,7 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; 
                 {r.run ? (
                   <span className="pc-run" data-piece-run={r.run}>
                     {' · '}
-                    {he ? `${r.run} ימים ברצף` : `${r.run} days in a row`}
+                    {he ? `${countNoun(r.run, 'ימים', 'he')} ברצף` : `${countNoun(r.run, 'days', 'en')} in a row`}
                   </span>
                 ) : null}
               </small>
@@ -435,7 +435,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
     switch (e.k) {
       case 'reviewRun':
         if (!e.clean) return he ? 'הניגון נשבר — מחר עוד ניגון חזרה, והתיבות החלשות קודם.' : 'The run broke down — another review run tomorrow, weak bars first.';
-        return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${e.days} ימים.` : `A clean review run. Next review in ${e.days} days.`;
+        return he ? `ניגון חזרה נקי. החזרה הבאה בעוד ${countNoun(e.days, 'ימים', 'he')}.` : `A clean review run. Next review in ${countNoun(e.days, 'days', 'en')}.`;
       case 'pieceDone': return e.tempo ? fullRunLine({ tempo: e.tempo, target: e.target ?? e.tempo }, lang) : he ? 'היצירה נלמדה: ריצה נקייה אחת של כל היצירה בטמפו.' : 'Piece learned: one clean run of the whole piece at tempo.';
       case 'fullRun': return fullRunLine(e, lang);
       case 'fullMiss': return fullMissLine(e, lang);
@@ -556,6 +556,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
 /** The title rule lives with the other bidi helpers (isoLatin.ts) so every card and header shares it. */
 export { latinRuns } from '../engine/drills/isoLatin';
 import { tempoMark } from '../engine/drills/isoLatin';
+import { countNoun } from '../engine/plural';
 
 /** The piece header's title size step (shared with the drill run's header: titleFit.ts, kit.css .fit-title). */
 export { titleLen } from './titleFit';

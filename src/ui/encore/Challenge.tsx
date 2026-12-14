@@ -74,6 +74,7 @@ import { Icon } from '../icons';
 import { studioShareCardSvg, svgToPng } from '../studio/shareCard';
 import { LicksHead } from '../LicksHead';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
+import { countNoun } from '../../engine/plural';
 
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -174,7 +175,7 @@ function TargetChips({ p, lang }: { p: Pick<SharedPhrase, 'goalBpm' | 'needed' |
       <span className="ch">
         <Tempo bpm={p.goalBpm} />
       </span>
-      <span className="ch">{keys === 'all' || !keys ? (p.needed >= 12 ? L(lang, 'all 12', 'כל 12') : L(lang, `${p.needed} keys`, `${p.needed} סולמות`)) : L(lang, `${keys.length} keys`, `${keys.length} סולמות`)}</span>
+      <span className="ch">{keys === 'all' || !keys ? (p.needed >= 12 ? L(lang, 'all 12', 'כל 12') : L(lang, `${countNoun(p.needed, 'keys', 'en')}`, `${countNoun(p.needed, 'סולמות', 'he')}`)) : L(lang, `${countNoun(keys.length, 'keys', 'en')}`, `${countNoun(keys.length, 'סולמות', 'he')}`)}</span>
       {hands && <span className="ch">{hands === 'RL' || hands === 'R-then-RL' ? L(lang, 'both hands', 'שתי ידיים') : hands === 'L' ? L(lang, 'left hand', 'יד שמאל') : L(lang, 'right hand', 'יד ימין')}</span>}
     </span>
   );
@@ -694,7 +695,7 @@ function ChallengePage({ lang, settings, items, onSettings, head, code, beat, si
       {beatInfo && (
         <p className="enc-card-soft t3 chl-beat" data-beat-from={beatInfo.from}>
           <Bi text={beatInfo.from} /> {L(lang, 'challenges you: beat ', 'מאתגר/ת אותך: לנצח את ')}
-          <Tempo bpm={beatInfo.bpm} /> {L(lang, `in ${beatInfo.keys} keys`, `ב־${beatInfo.keys} סולמות`)}
+          <Tempo bpm={beatInfo.bpm} /> {L(lang, `in ${countNoun(beatInfo.keys, 'keys', 'en')}`, `${countNoun(beatInfo.keys, 'סולמות', 'he', 'ב')}`)}
         </p>
       )}
       <div className="enc-card col chl-phrase">
@@ -726,7 +727,7 @@ function ChallengePage({ lang, settings, items, onSettings, head, code, beat, si
       {myLick && !ph.mine && (
         <div className="row chl-mine">
           <KeyStrip passed={passed} current n={Math.max(1, ph.needed)} />
-          <small className="t3">{L(lang, `${passed} keys at the target`, `${passed} סולמות ביעד`)}</small>
+          <small className="t3">{L(lang, `${countNoun(passed, 'keys', 'en')} at the target`, `${countNoun(passed, 'סולמות', 'he')} ביעד`)}</small>
         </div>
       )}
       {ph.mine ? (
@@ -876,7 +877,7 @@ function GalleryView({ lang, settings, items, head, onBack }: ChallengeProps & {
             <div className="row">
               <span className="enc-pill ac">{L(lang, 'Phrase of the week', 'משפט השבוע')}</span>
               <span className="grow" />
-              <small className="tiny">{L(lang, `ends in ${daysLeftInWeek()} days`, `נגמר בעוד ${daysLeftInWeek()} ימים`)}</small>
+              <small className="tiny">{L(lang, `ends in ${countNoun(daysLeftInWeek(), 'days', 'en')}`, `נגמר בעוד ${countNoun(daysLeftInWeek(), 'ימים', 'he')}`)}</small>
             </div>
             <PhraseCard p={g.featured} lang={lang} items={items} book={book} big />
           </section>

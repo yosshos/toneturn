@@ -10,6 +10,7 @@ import { appHome, inviteTail, shareOut } from '../engine/shareLinks';
 import { svgToPng } from './studio/shareCard';
 import { Logo } from './brand/Logo';
 import { Icon } from './icons';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -70,7 +71,7 @@ export function progressCardSvg(tiles: Tile[], line: string | null, lang: Lang):
 /** The share text: the week in numbers, then the invitation (the link follows). */
 export function progressShareText(tiles: Tile[], lang: Lang): string {
   const t = Object.fromEntries(tiles.map((x) => [x.id, x.now])) as Record<Tile['id'], number>;
-  const line = lang === 'he' ? `השבוע: ${t.minutes ?? 0} דקות אימון, ${t.closed ?? 0} פריטים נסגרו, ${t.days ?? 0} ימי אימון` : `This week: ${t.minutes ?? 0} minutes of practice, ${t.closed ?? 0} items closed, ${t.days ?? 0} practice days`;
+  const line = lang === 'he' ? `השבוע: ${t.minutes ?? 0} דקות אימון, ${t.closed ?? 0} פריטים נסגרו, ${t.days ?? 0} ימי אימון` : `This week: ${countNoun(t.minutes ?? 0, 'minutes', 'en')} of practice, ${countNoun(t.closed ?? 0, 'items', 'en')} closed, ${t.days ?? 0} practice days`;
   return `${line}\n\n${inviteTail(lang)}`;
 }
 

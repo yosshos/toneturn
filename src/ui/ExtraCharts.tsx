@@ -10,6 +10,7 @@ import { areaColor } from '../engine/areaColors';
 import type { Burnup, Alert } from '../engine/burnup';
 import { Card, SmallLine, useDark } from './ProgressOverTime';
 import { intlTag } from '../i18n/translate';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 const fmtDay = (d: string, lang: Lang) => new Date(d + 'T00:00:00Z').toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'), { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -106,7 +107,7 @@ export function AlertCards({ alerts, lang, who, itemName = (id) => id }: { alert
             <div key={i} className="pt-multiple" data-alert="few-days">
               <span className="pt-mname">
                 <i style={{ background: areaColor('time', dark ? 'dark' : 'light') }} />
-                {he ? `התאמנ/ה ${a.days} ימים מתוך ${a.of}` : `Practised ${a.days} days out of ${a.of}`}
+                {he ? `התאמנ/ה ${countNoun(a.days, 'ימים', 'he')} מתוך ${a.of}` : `Practised ${countNoun(a.days, 'days', 'en')} out of ${a.of}`}
               </span>
               <SmallLine pts={a.pts} color={areaColor('time', dark ? 'dark' : 'light')} name={he ? 'דקות ביום' : 'Minutes a day'} lang={lang} lo={0} />
             </div>

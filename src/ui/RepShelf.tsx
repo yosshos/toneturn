@@ -24,6 +24,7 @@ import { setRoundIntent } from './repRound';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { Period } from '../engine/library/schema';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'en' | 'he';
 
@@ -217,13 +218,13 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
     <>
       {s.done.length > 0 ? (
         <>
-          {he ? `${Math.min(s.done.length, s.need)} מתוך ${s.need} יצירות` : `${Math.min(s.done.length, s.need)} of ${s.need} pieces`}
+          {he ? `${Math.min(s.done.length, s.need)} מתוך ${countNoun(s.need, 'יצירות', 'he')}` : `${Math.min(s.done.length, s.need)} of ${countNoun(s.need, 'pieces', 'en')}`}
           {first ? ' · ' : ''}
         </>
       ) : (
         compact && (
           <>
-            {he ? `ללמוד ${s.need} יצירות` : `Learn ${s.need} pieces`}
+            {he ? `ללמוד ${countNoun(s.need, 'יצירות', 'he')}` : `Learn ${countNoun(s.need, 'pieces', 'en')}`}
             {first ? ' · ' : ''}
           </>
         )
@@ -286,7 +287,7 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
   function slotRow(m: Shelf['missing'][number], k: string): ReactNode {
     const n = countFor(m);
     const t = missingText(m, s!, ladder.present, lang);
-    return <Row key={k} icon={<RowIcon k="find" />} name={t.charAt(0).toUpperCase() + t.slice(1)} hint={n ? (he ? `${n} יצירות משלימות` : `${n} pieces fill it`) : undefined} onClick={n ? onFilter : undefined} data-rep-slot={m} />;
+    return <Row key={k} icon={<RowIcon k="find" />} name={t.charAt(0).toUpperCase() + t.slice(1)} hint={n ? (he ? `${n} יצירות משלימות` : `${countNoun(n, 'pieces', 'en')} fill it`) : undefined} onClick={n ? onFilter : undefined} data-rep-slot={m} />;
   }
   return (
     <Card flush title={he ? `לקראת ${levelWord(s.target, lang)}` : `Toward ${levelWord(s.target, lang)}`} caption={caption} trailing={whyBtn} className="rs-card" data-rep-shelf={s.target} data-rep-missing={s.missing.join(' ')}>
@@ -371,7 +372,7 @@ const PDI = String.fromCharCode(0x2069);
 const daysAgo =(iso: string, lang: Lang, now = Date.now()): string => {
   const d = Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000));
   const he = lang === 'he';
-  return d === 0 ? (he ? 'היום' : 'today') : d === 1 ? (he ? 'אתמול' : 'yesterday') : he ? `לפני ${d} ימים` : `${d} days ago`;
+  return d === 0 ? (he ? 'היום' : 'today') : d === 1 ? (he ? 'אתמול' : 'yesterday') : he ? `לפני ${countNoun(d, 'ימים', 'he')}` : `${countNoun(d, 'days', 'en')} ago`;
 };
 
 /** §2.7 / §6 the piece page: the state line, and what "learned" still needs (one line each). */
@@ -467,7 +468,7 @@ export function TodayRefreshCard({ lang, course, onOpen }: { lang: Lang; course:
   if (!list.length) return null;
   const he = lang === 'he';
   return (
-    <Card flush title={he ? (list.length === 1 ? 'יצירה מוכנה לרענון' : `${list.length} יצירות מוכנות לרענון`) : list.length === 1 ? 'A piece ready for a refresh' : `${list.length} pieces ready for a refresh`} caption={list.length === 1 ? (he ? 'נגינה קרה אחת, כ־5 דק׳' : 'One cold run, about 5 min') : he ? 'נגינה קרה אחת, כ־5 דק׳ כל אחת' : 'One cold run, about 5 min each'} className="rs-card rs-today" data-today-refresh={list.length}>
+    <Card flush title={he ? (list.length === 1 ? 'יצירה מוכנה לרענון' : `${list.length} יצירות מוכנות לרענון`) : list.length === 1 ? 'A piece ready for a refresh' : `${countNoun(list.length, 'pieces', 'en')} ready for a refresh`} caption={list.length === 1 ? (he ? 'נגינה קרה אחת, כ־5 דק׳' : 'One cold run, about 5 min') : he ? 'נגינה קרה אחת, כ־5 דק׳ כל אחת' : 'One cold run, about 5 min each'} className="rs-card rs-today" data-today-refresh={list.length}>
       <Rows>
         {list.slice(0, 3).map((p) => {
           const it = p.libId ? libraryItem(p.libId) : undefined;

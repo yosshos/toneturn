@@ -30,6 +30,7 @@ import { LevelText } from './LevelText';
 import { ActivityCalendar, areaLabel, HistoryView, ScopeSwitch, SX, useActivityScope } from './Stats';
 import { weekStartOfSettings } from './ProgressOverview';
 import type { Strings } from '../i18n/strings';
+import { countNoun } from '../engine/plural';
 
 const dayOfIso = (iso: string) => localDay(new Date(iso));
 const MIN = 60_000;
@@ -194,7 +195,7 @@ export function ProgressTime({ t, lang, progress, settings, momentum, plan, onOp
                 <span className="pt-up">
                   {c ? (c.from >= 0 ? <LevelText k="levelFromTo" lang={lang} vars={{ a: c.from, b: c.to }} /> : <LevelText k="level" lang={lang} vars={{ n: c.to }} />) : gain > 0 ? (he ? `+${gain} נסגרו` : `+${gain} closed`) : he ? 'תורגל' : 'practised'}
                 </span>
-                {gain > 0 && <small className="pt-chg-hint">{he ? `${r!.closed} תרגילים בטמפו היעד, היו ${r!.wasClosed}` : `${r!.closed} exercises at target tempo, was ${r!.wasClosed}`}</small>}
+                {gain > 0 && <small className="pt-chg-hint">{he ? `${countNoun(r!.closed, 'תרגילים', 'he')} בטמפו היעד, היו ${r!.wasClosed}` : `${countNoun(r!.closed, 'exercises', 'en')} at target tempo, was ${r!.wasClosed}`}</small>}
               </div>
             );
           })}

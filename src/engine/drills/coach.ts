@@ -35,6 +35,7 @@ import { pickSet, sessionSlots, type SelectCand } from './select';
 import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
+import { countNoun } from '../plural';
 type T2 = { en: string; he: string };
 type Order = DrillSettings['keyOrder'];
 
@@ -2001,7 +2002,7 @@ export function summary(fam0: FamilyDef, c: CoachState, last: T2): CoachLine {
   const lv = levelOf(coachFamOf(fam0, c), c.steps[c.step]);
   // only void takes (wrong exercise played, nothing counted): the diagnosis, then the place kept, no 0-of-0 count
   if (!c.takes) return { he: `${last.he.trim()} זה הסשן. בפעם הבאה ממשיכים מ${lv.title.he}.`, en: `${last.en.trim()} That's the session. Next time from ${lv.title.en}.` };
-  const up = c.promoted ? { he: ` עלית ${c.promoted === 1 ? 'שלב' : `${c.promoted} שלבים`}.`, en: ` ${c.promoted === 1 ? 'One step up' : `${c.promoted} steps up`}.` } : { he: '', en: '' };
+  const up = c.promoted ? { he: ` עלית ${c.promoted === 1 ? 'שלב' : `${countNoun(c.promoted, 'שלבים', 'he')}`}.`, en: ` ${c.promoted === 1 ? 'One step up' : `${countNoun(c.promoted, 'steps', 'en')} up`}.` } : { he: '', en: '' };
   return {
     he: `${last.he} זה הסשן: ${c.clean} נקיים מתוך ${c.takes}.${up.he} בפעם הבאה ממשיכים מ${lv.title.he}.`,
     en: `${last.en} That's the session: ${c.clean} clean of ${c.takes}.${up.en} Next time from ${lv.title.en}.`,

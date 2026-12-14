@@ -16,6 +16,7 @@ import { assignmentOf, decodePhraseRef, encodePhraseRef, lickFromAssignment, ref
 import { bestTempo, daysPractised, finalHand, itemOf, keysNeeded, NPS_CEIL, onsetsPerBeat, phraseBars, phraseItemId, planOf, passedKeys, PHRASE_PREFIX, type Hand } from './phrase';
 import { ageOf } from '../privacy';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { countNoun } from '../plural';
 
 type T2 = { en: string; he: string };
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -451,8 +452,8 @@ export function pickFeatured<T extends { id: string; visibility: Visibility; sta
 
 /** The share text that goes with the link (no emoji, nothing personal beyond the nickname). */
 export function shareText(o: { title: string; bpm: number; keys: number; lang: 'en' | 'he'; beat?: { bpm: number; keys: number } | null }): string {
-  if (o.beat) return o.lang === 'he' ? `תנצחו את הטמפו שלי בחוש ה־7: ⁦♩${o.beat.bpm}⁩ ב־${o.beat.keys} סולמות — ${o.title}` : `Beat my tempo on The 7th Sense: ♩${o.beat.bpm} in ${o.beat.keys} keys — ${o.title}`;
-  return o.lang === 'he' ? `אתגר ליקים בחוש ה־7: ${o.title} · ♩${o.bpm} · ${o.keys} סולמות` : `Lick challenge on The 7th Sense: ${o.title} · ♩${o.bpm} · ${o.keys} keys`;
+  if (o.beat) return o.lang === 'he' ? `תנצחו את הטמפו שלי בחוש ה־7: ⁦♩${o.beat.bpm}⁩ ${countNoun(o.beat.keys, 'סולמות', 'he', 'ב')} — ${o.title}` : `Beat my tempo on The 7th Sense: ♩${o.beat.bpm} in ${countNoun(o.beat.keys, 'keys', 'en')} — ${o.title}`;
+  return o.lang === 'he' ? `אתגר ליקים בחוש ה־7: ${o.title} · ♩${o.bpm} · ${countNoun(o.keys, 'סולמות', 'he')}` : `Lick challenge on The 7th Sense: ${o.title} · ♩${o.bpm} · ${countNoun(o.keys, 'keys', 'en')}`;
 }
 
 /** Notes of a shared phrase for the card / the staff (home key, the right hand or the line). */

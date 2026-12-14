@@ -23,6 +23,7 @@ import { MODULATIONS, parseMeter, planBars, withBarPlan } from './timeline';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import type { BassFamilyId } from './types';
 import { isVerified } from '../verifiedContent';
+import { countNoun } from '../plural';
 
 type T2 = { en: string; he: string };
 const tt = (en: string, he: string): T2 => ({ en, he });
@@ -474,7 +475,7 @@ function genPoly(s: DrillSpec, tu: Tuning): Drill {
     case 'cycle7': {
       // An n-note riff over the band's 4/4: the riff's own bars (n/8) against the band's; they meet every n bars of 4/4.
       const n = s.kind === 'cycle5' ? 5 : 7;
-      return planDrill(s, tu, Array.from({ length: 8 }, () => `${n}/8 ${n}`), tt(`A ${n}-note riff over 4/4 (meets again after ${n} bars)`, `ריף של ${n} צלילים מעל 4/4 (נפגשים שוב אחרי ${n} תיבות)`), { pulse: 8, bandMeter: '4/4', prog: [[0, 'm']] });
+      return planDrill(s, tu, Array.from({ length: 8 }, () => `${n}/8 ${n}`), tt(`A ${n}-note riff over 4/4 (meets again after ${countNoun(n, 'bars', 'en')})`, `ריף של ${n} צלילים מעל 4/4 (נפגשים שוב אחרי ${countNoun(n, 'תיבות', 'he')})`), { pulse: 8, bandMeter: '4/4', prog: [[0, 'm']] });
     }
     case 'dotted': {
       // 3 against 2: dotted quarters (3/8 cells) over the band's 4/4 — 16 cells, 6 bars of 4/4.

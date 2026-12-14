@@ -9,6 +9,7 @@ import { LineIcon } from '../../LineIcon';
 import { rangeEnabled, RANGE_PRESETS, type RangePreset, type RangeState } from '../../../engine/progressTime';
 import { addDay } from '../../../engine/practiceTime';
 import { chartDay, rangeLabel, type Lang } from './format';
+import { countNoun } from '../../../engine/plural';
 
 const KEY = 'toneturn.progressRange';
 const LESSON_KEY = 'toneturn.lessonDay';
@@ -73,7 +74,7 @@ const NEEDS: Partial<Record<RangePreset, number>> = { month: 8, quarter: 31, yea
 function opensText(p: RangePreset, tenure: number, lang: Lang): string {
   const left = Math.max(1, (NEEDS[p] ?? 0) - tenure);
   const n = NAMES[p][lang];
-  return lang === 'he' ? `${n} ייפתח בעוד ${left === 1 ? 'יום אחד' : `${left} ימים`} של היסטוריית אימון.` : `${n} opens in ${left} more ${left === 1 ? 'day' : 'days'} of practice history.`;
+  return lang === 'he' ? `${n} ייפתח בעוד ${left === 1 ? 'יום אחד' : `${countNoun(left, 'ימים', 'he')}`} של היסטוריית אימון.` : `${n} opens in ${left} more ${left === 1 ? 'day' : 'days'} of practice history.`;
 }
 
 export function RangePicker({ lang, tenure, today, from, to }: { lang: Lang; /** Days since the first data. */ tenure: number; today: string; /** The days the current range covers. */ from: string; to: string }) {

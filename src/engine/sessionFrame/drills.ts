@@ -19,6 +19,7 @@ import { isPianoSub, SUB_AREA } from '../subAreas';
 import type { KsPlanRow } from '../drills/keyCoach';
 import { sessionsOf } from '../measureSession';
 import { isNewSession, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
+import { countNoun } from '../plural';
 
 /** At most this many sessions are drawn (§4.3); the numbers and the footer count all of them. */
 export const DRAWN_SESSIONS = 30;
@@ -209,7 +210,7 @@ export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], 
   const more = others.length;
   const t = lead ? lead.title : first;
   const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;
-  const he = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${more} תרגילים`}` : t.he;
+  const he = more ? `${t.he} · ${more === 1 ? 'ועוד תרגיל אחד' : `ועוד ${countNoun(more, 'תרגילים', 'he')}`}` : t.he;
   const closer = closers.length > 0;
   const steps = [t, ...others.map((r) => r.title), ...closers.map((r) => r.title)].map((x) => ({ en: x.en, he: x.he }));
   return {

@@ -24,6 +24,7 @@ import { Button, Card } from './kit';
 import { axesOf, daTiltPlan, daTiltShareLine, styleGroupOf } from '../engine/dailyAllocation';
 import { focusOf } from '../engine/styleFocus';
 import '../progress-time.css';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 
@@ -94,7 +95,7 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
             </div>
           ) : (
             <div className="ct-answer" data-tilt-answer={answered.answer}>
-              <p className="ct-hint">{answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה: עוד ${ptsNow} נקודות.` : `This week's daily plan already includes it: ${ptsNow} more points.`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}</p>
+              <p className="ct-hint">{answered.answer === 'yes' ? (he ? `התוכנית היומית של השבוע כבר כוללת את זה: עוד ${countNoun(ptsNow, 'נקודות', 'he')}.` : `This week's daily plan already includes it: ${ptsNow} more points.`) : he ? 'התוכנית היומית נשארת כמו שהיא השבוע.' : 'The daily plan stays as it is this week.'}</p>
               <Button size="sm" variant="ghost" onClick={() => onSettings({ aiTilt: { ...answered, answer: answered.answer === 'yes' ? 'no' : 'yes' } })} data-tilt-toggle="1">
                 {answered.answer === 'yes' ? (he ? 'לבטל' : 'Undo') : he ? 'בכל זאת לקבל' : 'Accept after all'}
               </Button>

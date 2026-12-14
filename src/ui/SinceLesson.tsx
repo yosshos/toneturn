@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import type { Snapshot } from '../engine/snapshot';
 import { sinceLesson, sinceLine } from '../engine/sinceLesson';
 import '../progress-time.css';
+import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
 const addDays = (day: string, n: number) => new Date(new Date(day + 'T00:00:00Z').getTime() + n * 86400000).toISOString().slice(0, 10);
@@ -26,7 +27,7 @@ export function SinceLesson({ snaps, lang, today, areaName, who }: { snaps: Reco
       </div>
       {/* PM §6.23: never "0 minutes · 0 practice days" — the effort line waits for the first practice after the lesson */}
       {s.minutes > 0 && <p className="pt-sub" data-since-sum={`${s.minutes}/${s.days}`}>
-        {he ? `${s.minutes} דקות · ${s.days} ימי אימון` : `${s.minutes} minutes · ${s.days} practice days`}
+        {he ? `${countNoun(s.minutes, 'דקות', 'he')} · ${s.days} ימי אימון` : `${countNoun(s.minutes, 'minutes', 'en')} · ${s.days} practice days`}
       </p>}
       {s.rows.length ? (
         <table className="pt-table since-table">
