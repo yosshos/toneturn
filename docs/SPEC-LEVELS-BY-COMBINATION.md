@@ -1,6 +1,6 @@
 # SPEC — Levels by combination: every sub-area level = the axis's own grade × concurrent axes × two-sided tempo (v1, 2026-12-14)
 
-Doc status: draft — v1, the owner-approved change to the level definitions (2026-12-14): every level of every sub-area in every course gets three components (the axis's own grade, the number of other axes active in the same take, and a fast target with a slow floor), each row cited against ABRSM, Trinity and RCM technical work, sight-reading and performance requirements or marked [I]; the exact promotion rules that change (R1–R7) and everything kept; grading, feedback and load-weighted credit of a multi-axis take (one verdict per axis, conjunctive clean, lines by severity, a miss under load never lowers a skill proven alone); the two-way link between Repertoire and the other sub-areas (variants of learned pieces: offer, take, report, history, tempo record per piece per axis set; By key never serves them); migration code sites; L0 / L8 / monotonicity / independence sims; mockup `docs/mock-piece-variants.html`; spec-check round 1 applied; docs only, 4 owner questions (2026-12-14)
+Doc status: draft — v1, owner answered all 4 questions with the defaults and added the beyond-L8 combination records §13a (2026-12-14); the owner-approved change to the level definitions (2026-12-14): every level of every sub-area in every course gets three components (the axis's own grade, the number of other axes active in the same take, and a fast target with a slow floor), each row cited against ABRSM, Trinity and RCM technical work, sight-reading and performance requirements or marked [I]; the exact promotion rules that change (R1–R7) and everything kept; grading, feedback and load-weighted credit of a multi-axis take (one verdict per axis, conjunctive clean, lines by severity, a miss under load never lowers a skill proven alone); the two-way link between Repertoire and the other sub-areas (variants of learned pieces: offer, take, report, history, tempo record per piece per axis set; By key never serves them); migration code sites; L0 / L8 / monotonicity / independence sims; mockup `docs/mock-piece-variants.html`; spec-check round 1 applied; docs only, 4 owner questions (2026-12-14)
 
 Docs only. This spec changes no app code.
 
@@ -997,6 +997,18 @@ The skill map does **not** change shape (no new sub-area), so it needs no mockup
    *עברית:* ההצעה ביצירה שנלמדה: שורה אחת, וריאציה אחת בכל פעם. "אחרת" מציגה עד 3, ו"לא עכשיו" מסתירה עד האימון הבא. לעולם לא באמצע הריצה של המאמן. תחושת סווינג יכולה להתחיל כבר מ־♩60 (היום ♩90), כך שהמינואט מתחיל מתחת לטמפו שלכם. ברירת מחדל: כן.
 
 ---
+
+
+## 13a. Owner answers (2026-12-14) and the beyond-Level-8 combinations
+
+- **Q1–Q4:** all four defaults accepted as written.
+- **Owner addition.** Rank stays closed at 8. Larger combinations go in the open beyond zone of `SPEC-BEYOND-L8.md`, so a learner past Level 8 keeps growing in every area.
+  - Combinations at the research ceiling are records there: L8+ holds 3 to 4 concurrent axes without an improv rule, or the rule + 2 with one (`RESEARCH-CONCURRENT-AXES-2026-12-14.md`).
+  - Each record is a personal best per area: the largest clean combination (axes count, then tempo against the plain tempo) played clean in 2 sessions.
+  - The records never feed the 0–8 rank.
+  - Time-feel axes still enter one at a time there.
+  - The load budget (`SPEC-VARIATION-LOAD.md`) for a learner at Level 8 in the credited areas rises to this ceiling, so the engine offers such combinations as challenges.
+- **Build:** the beyond-zone record type in SPEC-BEYOND-L8 gains `combo: { axes, tempoRatio }`. One record engine; no second table.
 
 ## 14. Red-team findings (round 1, 2026-12-14)
 
