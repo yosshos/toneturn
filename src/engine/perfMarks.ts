@@ -63,7 +63,7 @@ export function hairNotation(bars: number, crossesLine: boolean, level = 8): 'ha
 
 export interface PerfSpans {
   dyn: { i: number; text: Dyn }[];
-  hair: { a: number; b: number; kind: 'cresc' | 'dim'; /** Runs on past the line's end. */ open?: boolean; /** Drawn as words (hairNotation). */ text?: 'words' | 'poco' }[];
+  hair: { a: number; b: number; kind: 'cresc' | 'dim'; /** Runs on past the line's end. */ open?: boolean; /** Drawn as words (hairNotation). */ text?: 'words' | 'poco'; /** Goes on from the line before: its dashes only, the words were written there. */ cont?: boolean }[];
   slur: { a: number; b: number }[];
   /** `cont`: begins where the span before ends (a pedal change: a notch, no new "Ped."). `open`: goes on past the line. */
   ped: { a: number; b: number; cont?: boolean; open?: boolean }[];
@@ -96,7 +96,7 @@ function runs<T>(items: readonly (ItemPerf | undefined)[], get: (p: ItemPerf | u
  * A line's marks. `openEnd`: what the line's last item is under goes on into the next line (a hairpin, a pedal) — drawn
  * to the staff's end. `prevClef`: the clef the line begins in (a clef change at item 0 is the line's own clef, not drawn).
  */
-export function perfSpans(items: readonly (ItemPerf | undefined)[], o: { lineClef?: Clef2; openEnd?: { hair?: boolean; ped?: boolean } } = {}): PerfSpans {
+export function perfSpans(items: readonly (ItemPerf | undefined)[], o: { lineClef?: Clef2; openEnd?: { hair?: boolean; ped?: boolean; /** The hairpin under the line's first item came in from the line before. */ hairIn?: boolean } } = {}): PerfSpans {
   const s: PerfSpans = { dyn: [], hair: [], slur: [], ped: [], ott: [], art: [], ferm: [], clef: [] };
   items.forEach((p, i) => {
     if (!p) return;
@@ -108,10 +108,11 @@ export function perfSpans(items: readonly (ItemPerf | undefined)[], o: { lineCle
   const last = items.length - 1;
   for (const r of runs(items, (p) => (p?.hair ? `${p.hair}|${p.hairSeg ?? 0}` : undefined))) {
     const open = !!o.openEnd?.hair && r.b === last;
+    const cont = !!o.openEnd?.hairIn && items.slice(0, r.a).every((q) => !q || q.rest || !q.hair);
     const w = items.slice(r.a, r.b + 1).find((p) => p?.hairText)?.hairText;
-    // one notation rule (hairNotation): words for a long change or one that crosses the line's end
-    const text = w ?? (open ? 'words' : undefined);
-    s.hair.push({ a: r.a, b: r.b, kind: r.v.split('|')[0] as 'cresc' | 'dim', ...(open ? { open: true } : {}), ...(text ? { text } : {}) });
+    // one notation rule (hairNotation): words for a long change or one that crosses a line break (both lines' parts)
+    const text = w ?? (open || cont ? 'words' : undefined);
+    s.hair.push({ a: r.a, b: r.b, kind: r.v.split('|')[0] as 'cresc' | 'dim', ...(open ? { open: true } : {}), ...(text ? { text } : {}), ...(cont ? { cont: true } : {}) });
   }
   // a slur needs two items on the line
   for (const r of runs(items, (p) => p?.slur)) if (r.b > r.a) s.slur.push({ a: r.a, b: r.b });
@@ -282,7 +283,7 @@ export interface PerfLayout {
   art: { kind: 'stac' | 'accent' | 'ten'; x: number; y: number; below: boolean; box: Box }[];
   ferm: { x: number; y: number; box: Box }[];
   dyn: { x: number; y: number; text: Dyn; size: number; box: Box }[];
-  hair: { x0: number; x1: number; y: number; h: number; kind: 'cresc' | 'dim'; box: Box; /** Words in place of the wedge (hairNotation). */ text?: string; size?: number }[];
+  hair: { x0: number; x1: number; y: number; h: number; kind: 'cresc' | 'dim'; box: Box; /** Words in place of the wedge (hairNotation). */ text?: string; size?: number; /** The words' dashes going on from the line before (no words). */ cont?: boolean }[];
   slur: { x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; box: Box; pts: [number, number][] }[];
   ped: { x0: number; x1: number; y: number; text: boolean; cont: boolean; hook: boolean; size: number; box: Box }[];
   ott: { x0: number; x1: number; y: number; text: string; up: boolean; hook: boolean; size: number; box: Box }[];
@@ -431,8 +432,8 @@ export function layoutPerf(items: readonly ItemGeo[], staff: StaffGeo, s: PerfSp
       }
       const hh = 0.95 * sp;
       const y = base - 0.3 * dynSize;
-      const words = h.text ? `${h.kind}.${h.text === 'poco' ? ' poco a poco' : ''}` : undefined;
-      L.hair.push({ x0, x1, y, h: hh, kind: h.kind, box: { x: x0, y: y - hh / 2, w: x1 - x0, h: hh }, ...(words ? { text: words, size: 0.75 * dynSize } : {}) });
+      const words = h.text && !h.cont ? `${h.kind}.${h.text === 'poco' ? ' poco a poco' : ''}` : undefined;
+      L.hair.push({ x0, x1, y, h: hh, kind: h.kind, box: { x: x0, y: y - hh / 2, w: x1 - x0, h: hh }, ...(words ? { text: words, size: 0.75 * dynSize } : {}), ...(h.cont ? { cont: true } : {}) });
     }
     for (const k of all) inkBot[k] = Math.max(inkBot[k], base + 0.25 * dynSize);
   }

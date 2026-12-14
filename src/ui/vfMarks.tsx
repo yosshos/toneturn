@@ -80,6 +80,12 @@ export function drawPerf(svg: SVGSVGElement | null, L: PerfLayout, sp: number, k
     const open = h.kind === 'cresc' ? h.x1 : h.x0;
     const shut = h.kind === 'cresc' ? h.x0 : h.x1;
     const grp = el('g', { 'data-perf': h.kind });
+    if (h.cont) {
+      // "cresc. - - -" going on from the line before: its dashes only
+      grp.append(el('line', { x1: n2(h.x0), y1: n2(h.y), x2: n2(h.x1), y2: n2(h.y), stroke: INK, 'stroke-width': n2(0.1 * sp), 'stroke-dasharray': `${n2(0.6 * sp)} ${n2(0.6 * sp)}` }));
+      g.append(box(grp, h.box));
+      continue;
+    }
     if (h.text) {
       // the words of a long change (hairNotation): "cresc." then a dashed line to the span's end
       const size = h.size ?? 1.3 * sp;

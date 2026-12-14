@@ -143,3 +143,17 @@ describe('the legend lists exactly the marks shown', () => {
     expect(vf).toMatch(/kinds\.map/);
   });
 });
+
+describe('a loudness change across a line break (hairNotation: words on both lines)', () => {
+  const cr = (n: number, seg = 0): ItemPerf[] => Array.from({ length: n }, () => ({ hair: 'cresc' as const, hairSeg: seg }));
+  it('the line it starts on writes "cresc." and runs to the end; the next line carries its dashes only', () => {
+    const a = perfSpans(cr(4), { openEnd: { hair: true } }).hair;
+    expect(a).toEqual([{ a: 0, b: 3, kind: 'cresc', open: true, text: 'words' }]);
+    const b = perfSpans(cr(4), { openEnd: { hairIn: true } }).hair;
+    expect(b).toEqual([{ a: 0, b: 3, kind: 'cresc', text: 'words', cont: true }]);
+  });
+  it('a hairpin of its own on the next line (another segment) stays a hairpin', () => {
+    const b = perfSpans([...cr(2, 1)], {}).hair;
+    expect(b[0].text).toBeUndefined();
+  });
+});
