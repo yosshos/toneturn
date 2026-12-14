@@ -100,7 +100,7 @@ describe('tiers and rotation', () => {
   it('the engine rotates it: the least-used axis first; the split counts as one axis over every key', () => {
     const splits = axesFor(d, 5).filter((a) => a.kind === 'split');
     const ctx = (use: VaryCtx['use'], n: number): VaryCtx => ({
-      itemId: d.itemId, hist: ['straight', 'straight'], had: { lens: 1, lick: 1 }, seed: n, lenses: [], lick: null, axes: splits, use, tier: 5,
+      itemId: d.itemId, hist: ['straight', 'straight'], had: { expr: 1, lick: 1 }, seed: n, expr: [], lick: null, axes: splits, use,
       take: { kind: 'main', stage: null, stageInfo: { kind: 'speed' } }, acquired: true, since: 9,
     });
     let seen = 0;

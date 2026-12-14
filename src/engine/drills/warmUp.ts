@@ -13,6 +13,7 @@
 //   'loosen') is still stored as no measured cell, but no coach plays one now.
 // Pure.
 
+import { isExprId, migrateExprId } from './expr';
 import type { ItemState, TakeMetrics } from './types';
 import { localDayOf } from '../localDay';
 import { isCold } from '../measureSession';
@@ -71,8 +72,9 @@ export function warmRedoOf(m: TakeMetrics, bpm: number, npb: number, round?: str
   return warmRedoBpm(m, bpm, npb);
 }
 
-/** Is this a variation's own item id (a dynamics lens or an axis variation: variation.ts, variationAxes.ts axisVarSuffix)? */
-export const isVariationItemId = (id: string): boolean => /:(lens|feel|reg|rhy|split|col)-/.test(id);
+/** Is this a variation's own item id (an expression combination, expr.ts `:x-`, a stored id of the old layers read
+ *  through migrateExprId; or an axis variation, variationAxes.ts axisVarSuffix)? */
+export const isVariationItemId = (id: string): boolean => isExprId(migrateExprId(id)) || /:(reg|rhy|split|col)-/.test(id);
 
 /**
  * Last time's finishing tempo:the tempo of the item's last clean working take on its last session day (ItemState.endBpm,
@@ -81,8 +83,7 @@ export const isVariationItemId = (id: string): boolean => /:(lens|feel|reg|rhy|s
  */
 export function endTempo(st: ItemState | undefined, now: number = Date.now()): { day: string; bpm: number; at?: string } | null {
   if (!st) return null;
-  // a variation's own item (variation.ts ':lens-' ids, variationAxes.ts axisVarSuffix ':feel-' / ':reg-' / ':rhy-' /
-  // ':split-' / ':col-') is never measured: its takes are one-off variations (coach.ts coldOkOf: never coldOk), it never
+  // a variation's own item (expr.ts ':x-' ids, variationAxes.ts axisVarSuffix ':reg-' / ':rhy-' / ':split-' / ':col-') is never measured: its takes are one-off variations (coach.ts coldOkOf: never coldOk), it never
   // passes, it only varies the practice (the old-item fallback below had made it due every day)
   if (st.itemId && isVariationItemId(st.itemId)) return null;
   if (st.endBpm && st.endBpm.bpm > 0) return st.endBpm;

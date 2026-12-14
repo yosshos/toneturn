@@ -15,7 +15,7 @@ import { RULE_NAME, ruleCheck } from '../improvRules';
 import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
 import { analyzeTouch, measureSwing, pianoTouch, swingBand } from './touch';
-import { gradeAxes } from './axisGrade';
+import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { steadyOffset } from '../latency';
@@ -1103,7 +1103,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-VARIATIONS v2 §5.1 / SPEC-LEVELS-BY-COMBINATION §6A.2 (R7): a variation take's axes, one verdict each; a missed
   // measured axis is a factor over the clean limit, so the take is clean only when the notes, the tempo and every axis are met
   const axes = drill.goal.expr?.length ? gradeAxes(drill, perNote, cal, { mic: opts.mic, pedal: opts.pedal, swing: swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd } : null, drift: touch.report.drift ?? null }) : undefined;
-  for (const v of axes ?? []) if (v.n === 1 && !v.ok) touch.factors.push({ sev: 1 + Math.max(0.05, v.sev), en: v.line.en, he: v.line.he });
+  for (const v of axes ?? [])
+    if (v.n === 1 && !v.ok) {
+      const { got, aim } = lineAim(v.line);
+      touch.factors.push({ sev: 1 + Math.max(0.05, v.sev), en: got.en, he: got.he, ...(aim ? { aim } : {}) });
+    }
   // The piano by microphone on a touch goal it can hear (micTouch.ts) but without the sound's energy: not measured.
   if (opts.mic && !opts.frames && micTouchGoal(drill)) touch.factors.push({ sev: 2, en: MT.micFew.en, he: MT.micFew.he });
 

@@ -124,8 +124,8 @@ function gradeLoud(v: ExprValue, c: Ctx): AxisVerdict {
   const line: T2 = ok
     ? { en: `${lvl}: average ${m}, in ${Math.round(lo)}–${Math.round(hi)}.`, he: `${lvl}: ממוצע ${m}, בתוך ${Math.round(lo)}–${Math.round(hi)}.` }
     : m > hi
-      ? { en: `Too loud for ${lvl}: average ${m}, aim under ${Math.round(hi)}.`, he: `חזק מדי ל־${lvl}: ממוצע ${m}, היעד מתחת ל־${Math.round(hi)}.` }
-      : { en: `Too soft for ${lvl}: average ${m}, aim over ${Math.round(lo)}.`, he: `חלש מדי ל־${lvl}: ממוצע ${m}, היעד מעל ${Math.round(lo)}.` };
+      ? { en: `Too loud for ${lvl}: velocity ${m}, aim ${Math.round(lo)}–${Math.round(hi)}.`, he: `חזק מדי ל־${lvl}: עוצמה ${m}, היעד ${Math.round(lo)}–${Math.round(hi)}.` }
+      : { en: `Too soft for ${lvl}: velocity ${m}, aim ${Math.round(lo)}–${Math.round(hi)}.`, he: `חלש מדי ל־${lvl}: עוצמה ${m}, היעד ${Math.round(lo)}–${Math.round(hi)}.` };
   return { ...base, ok, n: 1, m, sev, line };
 }
 
@@ -202,7 +202,8 @@ function gradeShape(v: ExprValue, c: Ctx): AxisVerdict {
   let ln: T2;
   if (worst.ok) ln = { en: `${cap(name.en)}: met (${verb.en} ${rise}, aim ${needR} or more).`, he: `${name.he}: הושג (${verb.he}${rise}, היעד ${needR} לפחות).` };
   else if (!worst.startOk) ln = { en: `${cap(name.en)}: started at ${worst.start}, aim a ${from} start.`, he: `${name.he}: התחיל ב־${worst.start}, היעד התחלה ב־${from}.` };
-  else if (rise <= 0) ln = { en: `${cap(name.en)}: no change heard yet, aim ${needR} or more.`, he: `${name.he}: עוד לא נשמע שינוי, היעד ${needR} לפחות.` };
+  // nothing rose: name the level it stayed at (a measured value, never a bare zero)
+  else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near velocity ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
   else if (worst.r2 < AXIS_THRESH.shapeR2) ln = { en: `${cap(name.en)} uneven: steadiness ${worst.r2.toFixed(2)}, aim ${AXIS_THRESH.shapeR2.toFixed(2)} or more.`, he: `${name.he} לא אחיד: יציבות ${worst.r2.toFixed(2)}, היעד ${AXIS_THRESH.shapeR2.toFixed(2)} לפחות.` };
   else ln = { en: `${cap(name.en)}: ${verb.en} ${rise}, aim ${needR} or more.`, he: `${name.he}: ${verb.he}${rise}, היעד ${needR} לפחות.` };
   return { ...base, ok: worst.ok, n: 1, m: rise, sev: worst.sev, line: ln };
@@ -394,6 +395,12 @@ export function gradeAxes(drill: Drill, per: NoteResult[], cal: DrillCalibration
 
 /** R7 (conjunctive): every measured axis met. (Notes and tempo are the take's own verdict; analyzeTouch makes each
  *  missed axis a factor over the clean limit, so `verdict === 'clean'` already holds all three.) */
+/** A verdict line split into what was measured and its target (the coach's one line, missWhy: "got; aim …"). */
+export function lineAim(l: T2): { got: T2; aim?: T2 } {
+  const e = /^(.*?)[,;] aim (.+?)\.?$/.exec(l.en);
+  const h = /^(.*?)[,;] היעד (.+?)\.?\)?$/.exec(l.he);
+  return e && h ? { got: { en: e[1], he: h[1] }, aim: { en: e[2], he: h[2] } } : { got: l };
+}
 export const axesMet = (vs: readonly AxisVerdict[]): boolean => vs.every((v) => v.n === 0 || v.ok);
 
 /**

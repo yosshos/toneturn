@@ -68,7 +68,18 @@ export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: Exp
   // without a goal a musical default — the phrase rising to its highest note and settling after it, the bar's downbeat
   // leaning a little, the left hand under the right.
   const marked = d.notes.some((n) => n.dynMark);
-  if (marked) return (n) => accent(n.dynMark ? MARK_VEL[n.dynMark] : 0.6)(n);
+  if (marked) {
+    // a written hairpin (a piece's, an expression combination's) swells across its run: a crescendo from its mark up about
+    // two levels, a diminuendo down to its mark (or from a loud mark down)
+    const share = hairShares(d.notes);
+    return (n) => {
+      const base = n.dynMark ? MARK_VEL[n.dynMark] : 0.6;
+      const s = share.get(n);
+      if (!n.hair || s === undefined) return accent(base)(n);
+      const v = n.hair === 'cresc' ? base + HAIR_SWING * s : base >= 0.7 ? base - HAIR_SWING * s : base + HAIR_SWING * (1 - s);
+      return accent(Math.max(0.2, Math.min(0.95, v)))(n);
+    };
+  }
   const tops = new Map<number, number>();
   for (const n of d.notes) tops.set(n.beat, Math.max(tops.get(n.beat) ?? -1, n.pitch));
   if (g === 'voicing') return (n) => accent(n.pitch === tops.get(n.beat) ? 0.74 : 0.46)(n);
@@ -76,6 +87,30 @@ export function demoVelocity(d: Pick<Drill, 'notes' | 'goal' | 'spec'>): (n: Exp
 }
 
 const MARK_VEL: Record<NonNullable<ExpNote['dynMark']>, number> = { pp: 0.3, p: 0.4, mp: 0.5, mf: 0.6, f: 0.82, ff: 0.92 };
+/** How far a written hairpin moves the demo (about p to f). */
+const HAIR_SWING = 0.42;
+/** Each hairpin note's place in its run, 0 at the start to 1 at the end (per hand; a run = consecutive onsets with one
+ *  hairpin kind and segment). */
+function hairShares(notes: readonly ExpNote[]): Map<ExpNote, number> {
+  const out = new Map<ExpNote, number>();
+  for (const h of ['R', 'L', undefined] as const) {
+    const ns = notes.filter((n) => n.hand === h).slice().sort((a, b) => a.beat - b.beat);
+    let run: ExpNote[] = [];
+    const flush = () => {
+      const bs = [...new Set(run.map((n) => n.beat))];
+      for (const n of run) out.set(n, bs.length > 1 ? bs.indexOf(n.beat) / (bs.length - 1) : 1);
+      run = [];
+    };
+    for (const n of ns) {
+      const key = n.hair ? `${n.hair}|${n.hairSeg ?? 0}` : '';
+      const prev = run[run.length - 1];
+      if (run.length && (!key || `${prev.hair}|${prev.hairSeg ?? 0}` !== key)) flush();
+      if (key) run.push(n);
+    }
+    flush();
+  }
+  return out;
+}
 /** The no-goal shape: an arc of ±0.06 around mf to the phrase's highest onset, +0.05 on a bar's downbeat, +0.02 on a beat,
  *  −0.06 for the left hand when both hands play; accents stand out as before. Stays inside 0.46–0.74. */
 const DEFAULT_METER = 4;
@@ -101,11 +136,12 @@ export function demoTimeline(d: Drill, bpm: number): DemoTimeline {
   const b = Math.max(DEMO_MIN_BPM, bpm);
   const at = (beat: number) => expTimeMs(d, beat, b) / 1000;
   const vel = demoVelocity(d);
-  const hold = (d.goal.articulation ?? d.spec.articulation) === 'staccato' ? DEMO_STACCATO : DEMO_LEGATO;
+  const stacAll = (d.goal.articulation ?? d.spec.articulation) === 'staccato';
+  const hold = (n: ExpNote) => (stacAll || n.stac ? DEMO_STACCATO : DEMO_LEGATO);
   const notes: DemoNote[] = d.notes.map((n) => ({
     midi: n.pitch,
     start: at(n.beat),
-    duration: Math.max(0.08, (at(n.beat + n.dur) - at(n.beat)) * hold),
+    duration: Math.max(0.08, (at(n.beat + n.dur) - at(n.beat)) * hold(n)),
     velocity: vel(n),
     beat: n.beat,
     dur: n.dur,

@@ -53,7 +53,7 @@ describe('T12: the multi-axis verdict', () => {
     expect(m.verdict).not.toBe('clean');
     const fb = axisFeedback(m.axes!);
     expect(fb.lines.map((x) => x.axis)).toEqual(['loud-shape']);
-    expect(fb.lines[0].line.en).toMatch(/aim \d+ or more/);
+    expect(fb.lines[0].line.en).toMatch(/velocity \d+, aim a change of \d+ or more/);
     expect(fb.lines[0].line.he).toMatch(/היעד/);
     expect(fb.met.map((x) => x.axis)).toEqual(['artic']);
   });

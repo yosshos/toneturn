@@ -22,7 +22,6 @@ import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
-import { crossesBeat, figureCell, hasTripletOnsets } from './crossRhythm';
 import { STD_LADDER } from './bassNiche2';
 import { linkReady } from './switchFamily';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
@@ -313,65 +312,7 @@ export function pickWeekKey(idx: KeyIndex, group: FacetGroup, items: Record<stri
   return ms.slice().sort((a, b) => a.m.mastery - b.m.mastery)[0].r;
 }
 
-/**
- * Dynamics as a lens (owner 2026-11-21): any single-line exercise (a scale, an arpeggio, a finger pattern) played with
- * a shape or a touch the take then measures — crescendo out and diminuendo back, accents every 4th, even piano, even
- * forte, staccato. The lens is its own item (the id gets a suffix), so its progress is kept apart; MIDI measures it
- * (the microphone can't hear velocity — the take says so, as for the control family).
- */
-export type Lens = 'none' | 'cresc' | 'accent4' | 'even-p' | 'even-f' | 'staccato';
-export const LENSES: Lens[] = ['none', 'cresc', 'accent4', 'even-p', 'even-f', 'staccato'];
-export const LENS_NAME: Record<Lens, { en: string; he: string }> = {
-  none: { en: 'As written', he: 'כמו שכתוב' },
-  cresc: { en: 'Crescendo out, diminuendo back', he: 'קרשנדו בעלייה, דימינואנדו בירידה' },
-  accent4: { en: 'Accent every 4th', he: 'הטעמה כל 4' },
-  'even-p': { en: 'Even piano', he: 'פיאנו אחיד' },
-  'even-f': { en: 'Even forte', he: 'פורטה אחיד' },
-  staccato: { en: 'Staccato', he: 'סטקטו' },
-};
-/** The lens chips' short names (the full name is the tooltip and the take's title). */
-export const LENS_SHORT: Record<Lens, { en: string; he: string }> = {
-  none: { en: 'As written', he: 'כמו שכתוב' },
-  cresc: { en: 'Cresc.', he: 'קרשנדו' },
-  accent4: { en: 'Accents', he: 'הטעמות' },
-  'even-p': { en: 'p', he: 'p' },
-  'even-f': { en: 'f', he: 'f' },
-  staccato: { en: 'Staccato', he: 'סטקטו' },
-};
-const LENS_ROLES = new Set(['scale', 'arpeggio', 'pattern']);
-/** Owner 2026-12-06 (the variation layer): the harmonised scale's single-line kinds take a lens too — note by note, broken
- *  3rds, triads and 7th chords arpeggiated (k-sharm hl-line / hl-3b / hl-ta / hl-7a); its block and drop forms never. */
-const LENS_HARM_KINDS = new Set(['hl-line', 'hl-3b', 'hl-ta', 'hl-7a']);
-const lensRole = (d: Drill, role: string): boolean => LENS_ROLES.has(role) || (d.spec.family === 'k-sharm' && LENS_HARM_KINDS.has(d.spec.kind));
-
-/**
- * A drill through a lens; unchanged for 'none', for chords and for items with their own dynamics already. `keepId`: the
- * coach's takes stay on the item (it follows the item's climb), a crescendo take counting as a take of the item.
- */
-export function withLens(d: Drill, lens: Lens, keepId = false): Drill {
-  if (lens === 'none') return d;
-  const fc = keyFacet(d);
-  if (!fc || !lensRole(d, fc.role) || d.spec.dynamics || d.goal.dynamics) return d;
-  // one note at a time only (a lens on block chords would grade the wrong thing)
-  const beats = new Map<number, number>();
-  for (const n of d.notes) beats.set(n.beat, (beats.get(n.beat) ?? 0) + 1);
-  if ([...beats.values()].some((c) => c > 2)) return d;
-  // AUDIT-KEY-SESSION-FLOW #4: an accent every 4th note on a figure grouped in 3s (a triad arpeggio, a triplet line, the
-  // groups-of-3 scale) is a cross-accent - a cross-rhythm, not a dynamics lens: the item stays as written
-  if (lens === 'accent4' && (crossesBeat(figureCell(d), 4) || hasTripletOnsets(d) || Math.round(d.spec.perBeat ?? 0) === 3)) return d;
-  const name = LENS_NAME[lens];
-  const steps = [...beats.keys()].sort((a, b) => a - b);
-  const notes = lens === 'accent4' ? d.notes.map((n) => (steps.indexOf(n.beat) % 4 === 0 ? { ...n, accent: true } : n)) : d.notes;
-  const dynamics = lens === 'staccato' ? undefined : lens;
-  return {
-    ...d,
-    itemId: keepId ? d.itemId : `${d.itemId}:lens-${lens}`,
-    notes,
-    spec: { ...d.spec, ...(dynamics ? { dynamics } : { articulation: 'staccato' as const }) },
-    goal: { ...d.goal, ...(dynamics ? { dynamics } : { articulation: 'staccato' as const }) },
-    title: { en: `${d.title.en} · ${name.en}`, he: `${d.title.he} · ${name.he}` },
-  };
-}
+// (the dynamics lens of 2026-11-21 is the expression-axis table now: expr.ts, SPEC-VARIATIONS v2)
 
 /**
  * The key's continuous session as a coach ladder (owner 2026-11-22, docs/SPEC-KEY-SESSION.md): the scale at the

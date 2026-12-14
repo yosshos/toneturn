@@ -88,19 +88,19 @@ describe('key of the week', () => {
   });
 });
 
-describe('dynamics as a lens', () => {
-  it('a scale through each lens is its own item with the goal the take measures; chords stay as they are', async () => {
-    const { withLens } = await import('../src/engine/drills/keyIndex');
+describe('expression axes on a key item (expr.ts, SPEC-VARIATIONS v2)', () => {
+  it('a scale with each value is its own item with the goal the take measures; chords stay as they are', async () => {
+    const { materialOf, withExpr } = await import('../src/engine/drills/expr');
     const scale = ALL.find((d) => d.title.en === 'C major · 2 oct · RH')!;
-    const c = withLens(scale, 'cresc');
-    expect(c.itemId).toBe(`${scale.itemId}:lens-cresc`);
-    expect(c.goal.dynamics).toBe('cresc');
-    const a = withLens(scale, 'accent4');
+    const m = materialOf(scale, 'scale');
+    const c = withExpr(scale, [{ axis: 'loud-shape', value: 'hairpin', from: 'p', lv: 4 }], m)!;
+    expect(c.itemId).toBe(`${scale.itemId}:x-lshape-hairpin-p`);
+    expect(c.goal.expr?.[0].value).toBe('hairpin');
+    const a = withExpr(scale, [{ axis: 'accent', value: 'every-4' }], m)!;
     expect(a.notes.filter((n) => n.accent).length).toBeGreaterThan(3);
-    expect(withLens(scale, 'staccato').goal.articulation).toBe('staccato');
-    expect(withLens(scale, 'none')).toBe(scale);
+    expect(withExpr(scale, [{ axis: 'artic', value: 'staccato' }], m)!.notes.every((n) => n.stac)).toBe(true);
     const cad = ALL.find((d) => d.spec.family === 'cadences')!;
-    expect(withLens(cad, 'cresc')).toBe(cad);
+    expect(withExpr(cad, [{ axis: 'loud-shape', value: 'cresc', from: 'p', lv: 4 }], materialOf(cad))).toBeNull();
   });
 });
 

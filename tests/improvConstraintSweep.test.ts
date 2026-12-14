@@ -55,7 +55,7 @@ function session(level: number, o: { harris?: boolean; use?: Partial<Record<Axis
     sim.visits++;
     const weak: Partial<Record<AxisId, number>> = {};
     for (const [a, [x, n]] of Object.entries(kept) as [AxisId, [number, number]][]) weak[a] = x / n;
-    const v = pickVariation({ itemId: d.itemId, hist: h.slice(0, -1), had: { lens: 0, lick: 0 }, seed: o.seed ?? 7, lenses: [], lick: null, axes: axesFor(d, undefined, { acquired: true }), use, weak, tier: d.goal.stage!.level, take: mainTake, acquired: true, share: 'improv', level: d.goal.stage!.level, prevCombo, hadSlots });
+    const v = pickVariation({ itemId: d.itemId, hist: h.slice(0, -1), had: { expr: 0, lick: 0 }, seed: o.seed ?? 7, expr: [], lick: null, axes: axesFor(d, undefined, { acquired: true }), use, weak, take: mainTake, acquired: true, share: 'improv', level: d.goal.stage!.level, prevCombo, hadSlots });
     if (!v) continue;
     const built = variationDrill(d, v, { id: 'x', level: 1, title: d.title, specs: [] } as never, 0, h.length);
     expect(built, d.itemId).not.toBeNull();
@@ -94,15 +94,15 @@ describe('B11e: one table, one selector', () => {
     }
   });
   it('the shared selector favours the weakest axis too (Drills as well): equal use, the lower success wins', () => {
-    const base = { itemId: 'x', hist: ['straight', 'straight'], had: { lens: 1, lick: 1 }, seed: 1, lenses: ['cresc' as const], lick: null, axes: [{ kind: 'feel' } as AxisVar], take: mainTake, acquired: true, since: 9 };
+    const base = { itemId: 'x', hist: ['straight', 'straight'], had: { expr: 1, lick: 1 }, seed: 1, expr: [{ axis: 'loud-shape' as const, value: 'cresc', from: 'p' as const }], lick: null, axes: [{ kind: 'reg', dir: 'up' } as AxisVar], take: mainTake, acquired: true, since: 9 };
     // find a seed where the draw does not land on its straight third
     let seed = 1;
     while (!pickVariation({ ...base, seed })) seed++;
-    const pick = (weak: Partial<Record<AxisId, number>>) => pickVariation({ ...base, seed, use: { dynamics: 3, feel: 3 }, weak });
-    expect(pick({ dynamics: 0.2, feel: 0.9 })).toMatchObject({ kind: 'lens' });
-    expect(pick({ dynamics: 0.9, feel: 0.2 })).toMatchObject({ kind: 'axis', v: { kind: 'feel' } });
+    const pick = (weak: Partial<Record<AxisId, number>>) => pickVariation({ ...base, seed, use: { dynamics: 3, register: 3 }, weak });
+    expect(pick({ dynamics: 0.2, register: 0.9 })).toMatchObject({ kind: 'expr' });
+    expect(pick({ dynamics: 0.9, register: 0.2 })).toMatchObject({ kind: 'axis', v: { kind: 'reg' } });
     // no success evidence: the least used, as before
-    expect(pickVariation({ ...base, seed, use: { dynamics: 5, feel: 1 } })).toMatchObject({ kind: 'axis', v: { kind: 'feel' } });
+    expect(pickVariation({ ...base, seed, use: { dynamics: 5, register: 1 } })).toMatchObject({ kind: 'axis', v: { kind: 'reg' } });
   });
   it('the stack grows with the level: 1 constraint, 2 from L4, 3 from L6', () => {
     for (const [L, n] of [[2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [7, 3], [8, 3]] as const) {

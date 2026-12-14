@@ -18,7 +18,7 @@ import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
-import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, ladderFocus, keySession, LENS_NAME, LENS_SHORT, LENSES, measure, ROLE_ORDER, withLens, type KeyEntry, type KeyIndex, type Lens } from '../engine/drills/keyIndex';
+import { AEOLIAN_FROM_TIER, cleanAt, currentEntry, groupsOf, keyCeilings, keyLadder, ladderFocus, keySession, measure, ROLE_ORDER, type KeyEntry, type KeyIndex } from '../engine/drills/keyIndex';
 import { keyName, keysInOrder } from '../engine/drills/generate';
 import { Icon } from './icons';
 import { keyFacts, keyQuiz, minorModesOn } from '../engine/keyTheory';
@@ -245,23 +245,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   const rows = idx.pages[root][g];
   // the lit rung's row opens with the page (SPEC-PATH-TODAY-PRACTICE 3.1)
   const [open, setOpen] = useState<FacetRole | 'lang' | null>(() => (rung ? ROLE_ORDER.find((r) => (rows[r] ?? []).some((e) => e.level.id === rung.id)) ?? null : null));
-  // Dynamics as a lens (owner 2026-11-21): the session and every single-line exercise through a touch, remembered here.
-  const [lens, setLensState] = useState<Lens>(() => {
-    try {
-      return (localStorage.getItem('toneturn.lens') as Lens | null) ?? 'none';
-    } catch {
-      return 'none';
-    }
-  });
-  const setLens = (l: Lens) => {
-    setLensState(l);
-    try {
-      localStorage.setItem('toneturn.lens', l);
-    } catch {
-      /* fine */
-    }
-  };
-  const run = (q: Drill[]) => onRun(q.map((d) => withLens(d, lens)));
+  const run = (q: Drill[]) => onRun(q);
   const session = keySession(idx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0);
   // the coach over the key's ladder: the scale at the player's tier, then 3rds, triads and 7ths along the whole scale
   // phase 7: the guitar and the bass have their own ladders (drums: no keys)
@@ -343,16 +327,6 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
           {he ? `לתרגל את הסולם הזה · ${practiseMin} דק׳` : `Practise this key · ${practiseMin} min`}
         </button>
       ) : null}
-      <div className="kp-lens">
-        <small>{he ? 'עדשת דינמיקה' : 'Dynamics lens'}</small>
-        <div className="chips" role="radiogroup" aria-label={he ? 'עדשת דינמיקה' : 'Dynamics lens'}>
-          {LENSES.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={lens === l} className={`chip ${lens === l ? 'on' : ''}`} onClick={() => setLens(l)} data-lens={l} title={LENS_NAME[l][lang]}>
-              {LENS_SHORT[l][lang]}
-            </button>
-          ))}
-        </div>
-      </div>
       <p className="field-hint kp-legend" dir="auto">
         {he ? '♩ הטמפו הנקי הגבוה · דיוק · סטיית קצב' : '♩ best clean tempo · accuracy · timing spread'}
       </p>

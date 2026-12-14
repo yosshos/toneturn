@@ -8,6 +8,7 @@
 // An axis is `built` when the engine has a transform for it (axesFor offers it on the drills it fits); the rest are listed
 // with the reason they are held, so the table stays the one place that says what varies and what does not yet. Pure.
 
+import { exprMark, isExprId, parseExpr, type ExprValue } from './expr';
 import type { Drill, ItemState } from './types';
 import { generate } from './generate';
 import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDrills';
@@ -89,10 +90,12 @@ export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id)
 // ───────────────────────────── the transforms of the built axes (lens and lick live in keyIndex / variation) ─────────────────────────────
 
 /** An axis variation beyond the lenses and licks: its own item id (suffix), so the plain item's ladder never sees it. */
-export type AxisVar = { kind: 'feel' } | { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number } | { kind: 'con'; id: ConId };
-export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'con' ? conById(v.id).axis : v.kind === 'feel' ? 'feel' : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
-export const axisVarMark = (v: AxisVar): string => (v.kind === 'con' ? `con:${v.id}` : v.kind === 'feel' ? 'feel:swing' : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
-export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-${v.id}` : v.kind === 'feel' ? ':feel-swing' : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
+export type AxisVar = { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number } | { kind: 'con'; id: ConId };
+/** The selector axis of one expression value (expr.ts): Touch lengths, the time axes ('feel'), the rest dynamics. */
+export const exprAxisId = (v: ExprValue): AxisId => (v.axis === 'artic' || v.axis === 'artic-shape' || v.axis === 'pedal' ? 'touch' : v.axis === 'swing' || v.axis === 'click' || v.axis === 'slow' ? 'feel' : 'dynamics');
+export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'con' ? conById(v.id).axis : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
+export const axisVarMark = (v: AxisVar): string => (v.kind === 'con' ? `con:${v.id}` : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
+export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-${v.id}` : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
 
 // ───────────────────────────── improvisation constraints (B11, owner 2026-12-13) ─────────────────────────────
 // docs/REVIEW-IMPROV-LADDER-2026-12-13.md §5.3–§5.4, memory improv-constraint-variety: every improvisation round gets a
@@ -196,16 +199,8 @@ const onsetSizes = (d: Drill): number[] => {
   for (const n of d.notes) m.set(n.beat, (m.get(n.beat) ?? 0) + 1);
   return [...m.values()];
 };
-// (a written or lensed dynamics shape stays: feel and register stack on it)
 const singleLine = (d: Drill): boolean => d.notes.length > 4 && onsetSizes(d).every((c) => c <= 2);
-const FEEL_FAMILIES = /^(k-sharm|scales|k-keylick|k-modes|k-bebop|harris|k-harrisline|jazz)$/;
 
-/** Swung 8ths: a straight single line of 8ths (onsets on the half beats, some on the "and"), not swung already. */
-function feelOk(d: Drill): boolean {
-  if (d.spec.swing || !singleLine(d) || !FEEL_FAMILIES.test(d.spec.family)) return false;
-  const fr = d.notes.map((n) => Math.round((n.beat % 1) * 1000) / 1000);
-  return fr.every((f) => f === 0 || f === 0.5) && fr.some((f) => f === 0.5) && (d.spec.perBeat ?? 2) === 2;
-}
 /** An octave away: the right hand an octave up, the left an octave down, while every note stays inside C2–C7. */
 function regDir(d: Drill): 'up' | 'down' | null {
   if (!singleLine(d) || d.spec.kind === 'octaves') return null;
@@ -299,7 +294,6 @@ export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } = {})
     return constraintsFor(g, { harris, licks: !!d.goal.improv?.licks?.length, acquired: o.acquired }).map((c) => ({ kind: 'con', id: c.id }));
   }
   if (tier !== undefined && tier >= SPLIT_FROM_TIER) out.push(...splitsFor(d));
-  if (feelOk(d)) out.push({ kind: 'feel' });
   const r = regDir(d);
   if (r) out.push({ kind: 'reg', dir: r });
   if (d.spec.kind === 'scale' && !d.spec.variant && !d.spec.perBeat && (d.spec.motion ?? 'parallel') === 'parallel' && singleLine(d)) out.push({ kind: 'rhy', variant: 'dotted' });
@@ -312,7 +306,6 @@ export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean } = {})
 const conVarName = (v: AxisVar, level = 0): T2 => conName(stageConstraint((v as { id: ConId }).id, level));
 const NAME: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   con: (v) => conVarName(v),
-  feel: () => ({ en: 'Swing', he: 'סווינג' }),
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: '8va', he: 'אוקטבה למעלה' } : { en: '8vb', he: 'אוקטבה למטה' }),
   rhy: (v) => ((v as { variant: string }).variant === 'dotted' ? { en: 'Dotted', he: 'מנוקד' } : { en: 'Reverse dotted', he: 'מנוקד הפוך' }),
   colour: () => ({ en: '♯9', he: '♯9' }),
@@ -327,7 +320,6 @@ const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
     const n = conVarName(v);
     return { en: n.en.charAt(0).toLowerCase() + n.en.slice(1), he: n.he };
   },
-  feel: () => ({ en: 'swung 8ths', he: 'שמיניות בסווינג' }),
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: 'an octave higher', he: 'אוקטבה גבוה יותר' } : { en: 'an octave lower', he: 'אוקטבה נמוך יותר' }),
   rhy: () => ({ en: 'in dotted rhythm', he: 'בריתמוס מנוקד' }),
   colour: () => ({ en: 'the dominant with its ♯9', he: 'הדומיננט עם ה־♯9' }),
@@ -360,8 +352,6 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
       const sc = stageConstraint(v.id, g.level);
       return { ...d, itemId: `${d.itemId}${suffix}`, goal: { ...d.goal, stage: { ...g, constraints: [...(g.constraints ?? []), sc] } } };
     }
-    case 'feel':
-      return feelOk(d) ? titled({ ...d, spec: { ...d.spec, swing: true } }) : null;
     case 'reg': {
       if (regDir(d) !== v.dir) return null;
       const sh = v.dir === 'up' ? 12 : -12;
@@ -408,9 +398,8 @@ export function axisUse(items: Record<string, ItemState>): Partial<Record<AxisId
   for (const [id, st] of Object.entries(items)) {
     const n = st?.takes ?? st?.history?.length ?? 0;
     if (!n) continue;
-    if (id.includes(':lens-staccato')) add('touch', n);
-    else if (id.includes(':lens-')) add('dynamics', n);
-    if (id.includes(':feel-')) add('feel', n);
+    // an expression combination counts once for each of its axes (a stacked take practises each)
+    for (const a of new Set(parseExpr(id).map(exprAxisId))) add(a, n);
     if (id.includes(':reg-')) add('register', n);
     if (id.includes(':rhy-')) add('rhythm', n);
     if (id.includes(':col-')) add('colour', n);
@@ -440,6 +429,14 @@ export function axisWeak(items: Record<string, ItemState>): Partial<Record<AxisI
   };
   for (const [id, st] of Object.entries(items)) {
     if (!st) continue;
+    // an expression combination: each value's own verdicts (ItemState.ax, axisGrade applyAxes), never the take's
+    if (st.ax && isExprId(id)) {
+      for (const v of parseExpr(id)) {
+        const r = st.ax[exprMark(v)];
+        if (r && r[1] > 0) add(exprAxisId(v), r[0], r[1]);
+      }
+      continue;
+    }
     if (st.con) {
       for (const [cid, [ok, n]] of Object.entries(st.con)) {
         const c = CONSTRAINTS.find((x) => x.id === cid);
@@ -452,9 +449,7 @@ export function axisWeak(items: Record<string, ItemState>): Partial<Record<AxisI
     if (!n) continue;
     const ok = ch.reduce((a, x) => a + (x?.clean ?? 0), 0);
     const axes = new Set<AxisId>();
-    if (id.includes(':lens-staccato')) axes.add('touch');
-    else if (id.includes(':lens-')) axes.add('dynamics');
-    if (id.includes(':feel-')) axes.add('feel');
+    for (const v of parseExpr(id)) axes.add(exprAxisId(v));
     if (id.includes(':reg-')) axes.add('register');
     if (id.includes(':rhy-')) axes.add('rhythm');
     if (id.includes(':col-')) axes.add('colour');

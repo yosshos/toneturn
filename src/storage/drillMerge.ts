@@ -3,6 +3,7 @@
 // moment; a ceiling (the lowest missed challenge) takes the lower of two recent ones and goes once the clean tempo
 // passed it. Merging is idempotent: an item merged with itself, or with a copy it already holds, comes out the same.
 
+import { migrateExprId } from '../engine/drills/expr';
 import type { ItemState } from '../engine/drills/types';
 import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
 import { localDayOf } from '../engine/localDay';
@@ -222,10 +223,18 @@ function sorted(x: unknown): unknown {
 
 /** Remote rows merged into the local items: the new map and the ids that changed here. */
 export function mergeItems(local: Record<string, ItemState>, remote: ItemState[]): { items: Record<string, ItemState>; changed: string[] } {
-  const items = { ...local };
+  const items: Record<string, ItemState> = {};
   const changed: string[] = [];
-  for (const r of remote) {
-    if (!r || typeof r.itemId !== 'string') continue;
+  // the old lens / feel ids move to their expression-axis ids (expr.ts OLD_EXPR_IDS), local and remote alike
+  for (const [id0, x] of Object.entries(local)) {
+    const id = migrateExprId(id0);
+    const y = id === id0 ? x : { ...x, itemId: id };
+    items[id] = items[id] ? mergeItem(items[id], y) : y;
+    if (id !== id0) changed.push(id);
+  }
+  for (const r0 of remote) {
+    if (!r0 || typeof r0.itemId !== 'string') continue;
+    const r = migrateExprId(r0.itemId) === r0.itemId ? r0 : { ...r0, itemId: migrateExprId(r0.itemId) };
     const cur = items[r.itemId];
     const next = cur ? mergeItem(cur, r) : r;
     if (!cur || !sameItem(cur, next)) {

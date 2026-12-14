@@ -747,14 +747,6 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .bk-chip-sw.now { background: var(--c2-acc); box-shadow: 0 0 0 1.5px var(--card), 0 0 0 2.5px var(--c2-acc); }
 .bk-chip-sw.waiting { box-shadow: inset 0 0 0 1px var(--line-strong); }
 .bk-credit { margin: 8px 0 0; font-size: 13px; color: var(--ink); }
-/* the dynamics lens on the key ENTRY: one compact row under the key round (owner review 2026-12-13) */
-.chips.bk-lens { flex-wrap: wrap; gap: 4px; margin: 0; justify-content: flex-start; }
-/* owner Q6 2026-12-14 (one screen at 390 × 844): in the session frame the lens is one row of chips that slides sideways
-   when it is wider than the screen, faded at its far edge (the mockup's chip row) */
-.sf-extra .chips.bk-lens { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-mask-image: linear-gradient(to var(--fade, right), #000 88%, transparent); mask-image: linear-gradient(to var(--fade, right), #000 88%, transparent); }
-.sf[dir='rtl'] .sf-extra .chips.bk-lens { --fade: left; }
-.sf-extra .chips.bk-lens .chip { flex: none; }
-.chips.bk-lens .chip { min-height: 30px; padding: 3px 10px; font-size: 13px; }
 .kp-bar { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 12%, transparent); overflow: hidden; }
 .kp-bar i { display: block; height: 100%; background: var(--purple); border-radius: 2px; }
 .key-page { display: grid; gap: 8px; }
@@ -797,9 +789,6 @@ svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; co
 .kk-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .kk-opts .chip.right { background: var(--purple); border-color: var(--purple); color: var(--paper); opacity: 1; }
 .kk-opts .chip.wrong { border-color: var(--pink); text-decoration: line-through; opacity: 1; }
-.kp-lens { display: grid; gap: 4px; }
-.kp-lens small { color: var(--ink-soft); font-size: 12px; }
-.kp-lens .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* Phase 6 (SPEC-EAR-AND-READING §8a): presentation by mastery on the take screen, and the hub's channel line. */
 .fs-card { gap: 10px; }

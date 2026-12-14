@@ -13,7 +13,8 @@ import { coachAfter, coachStart, coachTake, missLine, type CoachState } from '..
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
-import { withLens } from '../src/engine/drills/keyIndex';
+import { materialOf, withExpr, type ExprValue } from '../src/engine/drills/expr';
+const withX = (d: Drill, v: ExprValue): Drill => withExpr(d, [v], materialOf(d)) ?? d;
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { createElement } from 'react';
@@ -67,7 +68,7 @@ describe('owner rule 2026-12-11: every non-pass verdict names a measured value a
       }
       if (!d?.notes?.length || d.sung || d.write || d.listen) continue;
       // every loudness lens a family can take is graded too (the owner's "soft and even" was a lens)
-      const ds = [d, withLens(d, 'even-p'), withLens(d, 'cresc'), withLens(d, 'even-f')].filter((x, k, a) => a.indexOf(x) === k);
+      const ds = [d, withX(d, { axis: 'loud', value: 'p' }), withX(d, { axis: 'loud-shape', value: 'hairpin', from: 'p', lv: 4 }), withX(d, { axis: 'loud', value: 'f' })].filter((x, k, a) => a.indexOf(x) === k);
       for (const dd of ds)
         for (const [who, p] of Object.entries(PLAYERS)) {
           const bpm = dd.startBpm || 60;
@@ -92,8 +93,8 @@ describe('owner rule 2026-12-11: every non-pass verdict names a measured value a
     let spec = null as null | (typeof fam.levels)[number]['specs'][number];
     for (const l of fam.levels) for (const s of l.specs) if (!spec && String(s.kind) === 'scale' && s.hands === 'RL' && (s.octaves ?? 1) === 2) spec = s;
     const d0 = generate({ ...spec!, key: 9 } as never);
-    const d = withLens(d0, 'even-p');
-    expect(d.goal.dynamics).toBe('even-p');
+    const d = withX(d0, { axis: 'loud', value: 'p' });
+    expect(d.goal.expr?.[0]).toMatchObject({ axis: 'loud', value: 'p' });
     // every note p (50), the LH F♯ 24 % over the hand's level (62) every time
     const p = play(d, 80, { vel: (i) => (d.notes[i].hand === 'L' && pc(d.notes[i].pitch) === 6 ? 62 : 50) });
     const m = analyzeTake(d, 80, p);

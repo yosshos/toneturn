@@ -21,8 +21,12 @@ import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
 import { axesFor, axisUse, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
+import { exprCandidates, materialOf, parseExpr, plainOfExpr } from './expr';
+import { comboRoom, comboStart, kCap, loadIn, masteredValues, slowFloor } from './load';
+import { keyFacet } from './keyFacet';
+import type { PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
-import { lensesFor, nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
+import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
@@ -66,6 +70,10 @@ const missOf = (t: { stage: string | null; bpm: number; drill: { itemId: string 
   t.stage === null ? { miss: { id: t.drill.itemId, bpm: t.bpm } } : t.stage === 'quarters' ? { miss: { id: t.drill.itemId, bpm: QUARTERS_BPM, quarters: true } } : {};
 
 export interface CoachState {
+  /** The learner's working level per piano sub-area (SPEC-VARIATION-LOAD: the expression axes open, and the count cap
+   *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
+   *  for every sub-area (the seam until the level rules R3/R4 land). */
+  subW?: Partial<Record<PianoSubId, number>>;
   /** §3.7: own slower takes in a row on one item (practice only: the coach holds, so it says how to move on). */
   ownSlow?: { id: string; n: number; /** nothing else to rotate to (one key of distinct material, the closing) */ stuck?: true };
   family: FamilyId;
@@ -328,7 +336,7 @@ export interface CoachTake {
   afterVoid?: boolean;
   /** Owner 2026-12-06 (variation.ts): a variation take — the plain item (`item`) through a dynamics lens or with an approach
    *  lick, on its own item; never a pass, cold or ceiling take of the plain item. */
-  variation?: { kind: 'lens' | 'lick' | 'axis'; name: T2; mark: string; item: string };
+  variation?: { kind: 'expr' | 'lick' | 'axis'; name: T2; mark: string; item: string };
 }
 
 const levelOf = (fam: FamilyDef, id: string): LevelDef => fam.levels.find((l) => l.id === id) ?? fam.levels[0];
@@ -438,7 +446,7 @@ export const sessionStartOf = (c: Pick<CoachState, 'startedAt' | 'clockShift' | 
 export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now = Date.now(), bg: CoachBackground = {}): CoachState {
   const c = coachStartCore(fam0, items, order, now, bg);
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
-  return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { lens: 0, lick: 0 } } } : c;
+  return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
 }
 
 function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order: Order, now: number, bg: CoachBackground): CoachState {
@@ -1997,13 +2005,31 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // the hand split rotates from content tier 3 (owner 2026-12-08: T0–T2 the natural split only)
   const ctier = contentTier(take.level.id, take.spec) ?? itemTier(pd);
   const stageCtx = stageG ? { share: 'improv' as const, level: stageG.level, prevCombo: mem.lastCon, hadSlots: mem.slots } : {};
-  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, lenses: stageG ? [] : lensesFor(pd), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), tier: stageG ? stageG.level : itemTier(pd), take: info, acquired, off, ...stageCtx });
+  // the expression combination (SPEC-VARIATIONS v2, SPEC-VARIATION-LOAD): the values open at the learner's level of each
+  // sub-area, stacked while the load model has room; its first tempo from the load model (never above the plain take)
+  const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
+  const role = keyFacet(pd)?.role;
+  const tierW = itemTier(pd);
+  const subW = (sub: PianoSubId) => c0.subW?.[sub] ?? tierW;
+  const W: Partial<Record<PianoSubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
+  const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
+  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm });
+  const wMin = Math.min(...Object.values(W).map((x) => x ?? 0));
+  const v = pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => kCap(wMin) > S.length && comboRoom(S, x, li), exprW: wMin, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axesFor(pd, ctier, { acquired: strict }), use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx });
   const built = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built) return done;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
-  const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
   const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
-  const tp = varyTempo(built.drill, varyFirst(built.drill, v, straight, items), per);
+  let nps0: number;
+  if (v.kind === 'expr') {
+    // the combination's own start: ρ̂ × COMBO_START × the plain tempo, inside the start band, never above it; under the
+    // musical floor the combination is not offered on this base (the plain take goes on)
+    const npb = Math.max(0.25, notesPerBeat(built.drill));
+    const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
+    if (!st) return done;
+    nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
+  } else nps0 = varyFirst(built.drill, v, straight, items);
+  const tp = varyTempo(built.drill, nps0, per);
   const mark = varyMark(v);
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;

@@ -340,6 +340,25 @@ export const plainOfExpr = (id: string): string => {
 };
 export const isExprId = (id: string): boolean => id.includes(':x-');
 
+/** The ids of the old layers (the dynamics lens `:lens-<lens>`, the swing feel `:feel-swing`), one map to their values
+ *  in this table: a stored item keeps its takes under the new id (drillMerge.mergeItems renames on the way in). */
+export const OLD_EXPR_IDS: Readonly<Record<string, string>> = {
+  ':lens-cresc': ':x-lshape-hairpin-p',
+  ':lens-accent4': ':x-acc-every-4',
+  ':lens-even-p': ':x-loud-p',
+  ':lens-even-f': ':x-loud-f',
+  ':lens-staccato': ':x-artic-staccato',
+  ':feel-swing': ':x-swing-triplet',
+};
+/** An item id with the old suffixes renamed (the `:x-` suffixes sorted, as comboId writes them); other ids unchanged. */
+export function migrateExprId(id: string): string {
+  if (!id.includes(':lens-') && !id.includes(':feel-')) return id;
+  let out = id;
+  for (const [a, b] of Object.entries(OLD_EXPR_IDS)) out = out.split(a).join(b);
+  const xs = out.match(/:x-[a-z0-9-]+/g) ?? [];
+  return out.replace(/(:x-[a-z0-9-]+)+/, [...xs].sort().join(''));
+}
+
 // ───────────────────────────── names (VAR §6.2) ─────────────────────────────
 
 /** A value's name ("staccato", "crescendo from p"); `parts` keeps the dynamic letters apart for their own <bdi>. */
@@ -431,16 +450,16 @@ export function hairSegments(d: Drill, h: 'R' | 'L', level: number, role?: strin
   } else parts = [os.map((_, k) => k)];
   const out: number[][] = [];
   for (const p of parts) {
-    const segs: number[][] = [];
-    let cur: number[] = [];
-    for (const k of p) {
-      if (cur.length && !underCaps([...cur, k])) {
-        segs.push(cur);
-        cur = [];
-      }
-      cur.push(k);
+    // the fewest spans under the caps, of about equal length (never a long span and a stub)
+    let segs: number[][] = [p];
+    for (let n = 1; n <= p.length; n++) {
+      const t0 = beatOf(p[0]);
+      const tot = lenBeats(p);
+      const cut: number[][] = Array.from({ length: n }, () => []);
+      for (const k of p) cut[Math.min(n - 1, Math.floor(((beatOf(k) - t0) / tot) * n + 1e-9))].push(k);
+      segs = cut.filter((x) => x.length);
+      if (segs.every(underCaps)) break;
     }
-    if (cur.length) segs.push(cur);
     // a span short of a minimum joins the one before it (or after it) when that stays under the caps
     for (let q = 0; q < segs.length; q++) {
       if (meetsMin(segs[q]) || segs.length === 1) continue;
