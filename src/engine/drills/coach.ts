@@ -1319,7 +1319,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // thinner click; a miss with a thinner click → one level back.
   let thinBack: T2 | null = null;
   if (c.thin) c.thin = { ...c.thin, hold: false };
-  const plain = { ...take.drill, click: undefined, gap: undefined };
+  // (only a click the thinning itself put on the drill is stripped to find the plain drill: a drill with a click mode of its own — a
+  // comp played with the click on 2 and 4 — is not thinnable, exactly as coachTake judges it, so the ladder never steps
+  // and announces "now the click only on 1 and 3" for a take that comes back identical)
+  const plain = take.thin ? { ...take.drill, click: undefined, gap: undefined } : take.drill;
   if (c.thin && take.kind === 'main' && take.stage === null && !take.warm && !take.challenge && !c0.probe && thinnable(plain)) {
     const lad = thinLadder(c.thin);
     const lv = thinLv(c0, plain);
