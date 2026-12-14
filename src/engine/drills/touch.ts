@@ -735,7 +735,7 @@ const barOf = (drill: Drill, beat: number): number => (drill.barBase ?? 1) + Mat
  * unmarked note that stands that far above its own neighbours, at about the accents' level, is an accent where none is
  * written. Graded on the accent levels and variants (accent3/4, groups of 3/4, the moving accent); soft elsewhere.
  */
-function accentsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): TouchReport['accents'] {
+function accentsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, dynMarks: boolean): TouchReport['accents'] {
   const graded = drill.goal.dynamics === 'accent3' || drill.goal.dynamics === 'accent4' || ['groups3', 'groups4', 'accent-shift'].includes(drill.spec.variant ?? '');
   const need = Math.max(8, 0.1 * span);
   let ok = 0;
@@ -778,7 +778,7 @@ function accentsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
     });
   }
   if (!total) return undefined;
-  const cap = (s: number) => (graded ? s : Math.min(drill.goal.marks ? 1.4 : 0.9, s));
+  const cap = (s: number) => (graded ? s : Math.min(dynMarks ? 1.4 : 0.9, s));
   const share = ok / total;
   const allowed = Math.max(1, Math.round(0.1 * plainN));
   if (share < 0.8) add({ id: 'accents', ok: false, text: MT.accentsMissed(total - ok, total), why: MT.whyAccents, aim: { en: `80% of ${total}`, he: `80% מתוך ${total}` } }, cap(1 + (0.8 - share) / 0.2), 'accent-miss', missMarks);
@@ -1046,9 +1046,13 @@ function melodyOf(drill: Drill, per: NoteResult[], span: number, add: Adder): To
 
 type Adder = (line: TouchLine, sev: number, tag: string | string[] | null, marks: { i: number; mark: TouchMark }[]) => void;
 
+/** The lines that grade a written mark (R5: the sight verdict reads the worst of them). */
+const MARK_LINES: ReadonlySet<string> = new Set(['stac', 'slur', 'zones', 'hair', 'accents', 'melody', 'subito']);
 export interface TouchResult {
   report: TouchReport;
   factors: TouchFactor[];
+  /** R5: the worst graded written mark (severity), when the drill grades its marks. */
+  marksSev?: number;
   /** Chord spread: median (ms) and its severity (B4), null without chords. */
   chordMedian: number | null;
   /** Owner 2026-12-11: the velocities for the graph under the staff (loudness goals, MIDI). */
@@ -1065,8 +1069,10 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   const factors: TouchFactor[] = [];
   const tags: string[] = [];
   const control: number[] = [];
+  let marksSev = 0;
   const add: Adder = (line, sev, tag, ms) => {
     lines.push(line);
+    if (MARK_LINES.has(line.id)) marksSev = Math.max(marksSev, sev);
     marks.push(...ms);
     if (tag) tags.push(...(Array.isArray(tag) ? tag : [tag]));
     if (sev > 0) factors.push({ sev, en: line.text.en, he: line.text.he, ...(line.aim ? { aim: line.aim } : {}) });
@@ -1077,25 +1083,29 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   const velOk = pianoTouch(drill, opts.mic) && per.some((r) => r.played && r.played.vel !== 64);
   const releaseOk = pianoTouch(drill, opts.mic) && per.some((r) => r.played?.off !== null && r.played?.off !== undefined);
   const g = drill.goal;
+  // SPEC-LEVELS-BY-COMBINATION R5: which written marks this take grades — every one (`true`, pieces), articulation only
+  // (`'artic'`, reading at Level 3), or articulation plus the dynamics on a calibrated velocity map only (`'calibrated'`,
+  // reading from Level 4: REP §2.8, a raw velocity is not a dynamic until the keyboard's map is known)
+  const dynMarks = g.marks === true || (g.marks === 'calibrated' && !!opts.velMap?.length);
   if (velOk) {
     // §2.8: a score's marks (pieces) on the keyboard's own percentile scale when its velocity map is ready
-    const norm = g.marks && opts.velMap && opts.velMap.length ? opts.velMap : null;
+    const norm = dynMarks && opts.velMap && opts.velMap.length ? opts.velMap : null;
     const perM = norm ? per.map((r) => (r.played ? { ...r, played: { ...r.played, vel: velPct(norm, r.played.vel) } } : r)) : per;
     const spanM = norm ? 100 : span;
     if (g.dynamics === 'cresc' || g.dynamics === 'dim-cresc') report.shape = shapeOf(drill, per, span, add);
-    if (g.dynamics === 'terraced' || (g.marks && drill.notes.some((n) => n.dynMark))) zonesOf(drill, g.dynamics === 'terraced' ? per : perM, cal, g.dynamics === 'terraced' ? span : spanM, add, g.dynamics !== 'terraced');
-    if (g.marks && drill.notes.some((n) => n.hair)) hairpinsOf(drill, perM, spanM, add);
+    if (g.dynamics === 'terraced' || (dynMarks && drill.notes.some((n) => n.dynMark))) zonesOf(drill, g.dynamics === 'terraced' ? per : perM, cal, g.dynamics === 'terraced' ? span : spanM, add, g.dynamics !== 'terraced');
+    if (dynMarks && drill.notes.some((n) => n.hair)) hairpinsOf(drill, perM, spanM, add);
     if (g.dynamics?.startsWith('even-')) levelOf(drill, per, cal, span, add);
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
     if (g.dynamics !== 'voicing' && !g.expr?.length) {
-      const a = accentsOf(drill, perM, spanM, add);
+      const a = accentsOf(drill, perM, spanM, add, dynMarks);
       if (a) report.accents = a;
     }
     if (drill.notes.some((n) => n.sub)) subitoOf(drill, perM, spanM, add);
     if (g.model) modelOf(drill, per, span, add);
-    if (g.marks) {
+    if (dynMarks) {
       const m = melodyOf(drill, perM, spanM, add);
       if (m) report.melody = m;
     }
@@ -1158,7 +1168,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   }
   if (control.length) report.control = mean(control);
   if (tags.length) report.tags = tags;
-  return { report, factors, chordMedian: ch.median, ...(velOk ? velDiagOf(drill, per, cal, marks) : {}) };
+  return { report, factors, chordMedian: ch.median, ...(velOk ? velDiagOf(drill, per, cal, marks) : {}), ...(g.marks ? { marksSev } : {}) };
 }
 
 /**
