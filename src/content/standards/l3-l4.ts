@@ -209,13 +209,19 @@ export const LEVELS_3_4: Body[] = [
     tempo: { lo: 150, hi: 150, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 3,
     levelBasis: 'rule',
+    checkLog: 'B2 probe 2026-12-14: two recordings in the Weimar Jazz Database (Chet Baker 1954, David Liebman 1996) give all 32 bars and agree with each other and with jazzstandards.com on bars 1-16 (jazzstandards.com: I, III7, vi, I7, IV, iv, I, then II7 V7) except bar 10, kept in `variants`. In the last 8 bars the two recordings agree on bars 25, 27, 31 and 32 but not on 26 and 28-30; jazzstandards.com agrees with Liebman on bars 29-30 only, and says nothing of bar 28. A core chord is in conflict (bar 28), and the third source asked for (a Joe Pass transcription page) answered 403. The base is not completed; bars 1-16 stay as held and the record stays legacy.',
+    variants: [{ bars: [10, 10], base: 'Db7', alt: 'Fm7b5 Bb7', sources: ['Chet Baker 1954 (Db7)', 'David Liebman 1996 (Fm7b5 Bb7)'] }],
+    sources: [
+      { family: 'published-analysis', cite: 'jazzstandards.com, There Will Never Be Another You, musical analysis (roman-numeral reading of bars 1-16 and of the ending)', url: 'https://jazzstandards.com/compositions-0/therewillneverbeanotheryou.htm', checked: '2026-12-14', agrees: 'base' },
+      { family: 'recording-analysis', cite: 'Weimar Jazz Database, Chet Baker, There Will Never Be Another You (2), 1954-02-15, synopsis solo75: chord changes bars 1-24', url: 'https://jazzomat.hfm-weimar.de/dbformat/synopsis/solo75.html', checked: '2026-12-14', agrees: 'base' },
+      { family: 'recording-analysis', cite: 'Weimar Jazz Database, David Liebman, There Will Never Be Another You, 1996-01-05, synopsis solo114: chord changes bars 1-32', url: 'https://jazzomat.hfm-weimar.de/dbformat/synopsis/solo114.html', checked: '2026-12-14', agrees: 'base' },
+    ],
     sections: [
       { label: 'A', text: 'Ebmaj7 | Ebmaj7 | Dm7b5 | G7 | Cm7 | Cm7 | Bbm7 | Eb7' },
       { label: 'B', text: 'Abmaj7 | Db7 | Ebmaj7 | Cm7 | F7 | F7 | Fm7 | Bb7' },
     ],
     order: ['A', 'B'],
     status: 'legacy',
-    sources: [],
     listen: 'never-another',
   },
   {
