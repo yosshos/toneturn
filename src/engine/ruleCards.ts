@@ -48,6 +48,11 @@ export interface CardOpt {
   clave?: '23' | '32';
   /** quote-head: the tune's melody (beats, MIDI). */
   melody?: { beat: number; midi: number }[];
+  /**
+   * B11d (REVIEW-IMPROV-LADDER §5.3 item 5): the device duties' window, N bars (default 4) or 'chord' (every new chord).
+   * N falls with the level: 8 at L2–5, 4 at L6, 2 at L7, every chord at L8 (constraintParams in variationAxes.ts).
+   */
+  every?: number | 'chord';
   /** B11c density contrast: bars per block (1:1, 2:2), the onsets a dense bar needs, and (L6+) an unbroken eighth line. */
   density?: { block: 1 | 2; dense: number; unbroken?: boolean };
 }
@@ -178,9 +183,19 @@ const barsOf = (ctx: CardCtx, ns: CNote[]): number => {
 const barOf = (ctx: CardCtx, b: number): number => Math.floor(b / ctx.meter + 1e-6);
 const ivs = (ns: CNote[]): number[] => ns.slice(1).map((n, i) => Math.round(n.midi) - Math.round(ns[i].midi));
 
-/** Count cards: each 4-bar window with notes needs one hit (a hit is the beat where the device ends). */
+/** Count cards: each window with notes needs one hit (a hit is the beat where the device ends). The window is 4 bars,
+ *  or the duty's N bars (opt.every), or each new chord ('chord'). */
 function perWindow(ctx: CardCtx, ns: CNote[], hits: number[]): CardCheck {
-  const win = 4 * ctx.meter;
+  if (ctx.opt?.every === 'chord') {
+    const items: { ok: boolean; beat: number }[] = [];
+    for (const s of changes(ctx)) {
+      const end = s.at + s.beats;
+      if (!ns.some((n) => n.beat >= s.at - 0.25 && n.beat < end - 0.25)) continue;
+      items.push({ ok: hits.some((b) => b >= s.at - 0.25 && b < end - 0.25), beat: s.at });
+    }
+    return tally(items);
+  }
+  const win = (typeof ctx.opt?.every === 'number' && ctx.opt.every > 0 ? ctx.opt.every : 4) * ctx.meter;
   const used = new Set(ns.map((n) => Math.floor(n.beat / win + 1e-6)));
   const got = new Set(hits.map((b) => Math.floor(b / win + 1e-6)));
   let ok = 0;
@@ -557,13 +572,8 @@ const CARDS: CardDef[] = [
     level: 3,
     diff: 1460,
     pass: 0.75,
-    check: (ctx) => {
-      const win = 4 * ctx.meter;
-      const withNotes = new Set(line(ctx).map((n) => Math.floor(n.beat / win + EPS)));
-      const hit = new Set(lickHits(ctx, poolOf(ctx)).map((h) => Math.floor(h.beat / win + EPS)));
-      const miss = [...withNotes].filter((w) => !hit.has(w)).map((w) => w * win);
-      return { ok: [...withNotes].filter((w) => hit.has(w)).length, total: withNotes.size, miss };
-    },
+    // (B11d: the window is the duty's N bars when a constraint sets it; 4 otherwise)
+    check: (ctx) => perWindow(ctx, line(ctx), lickHits(ctx, poolOf(ctx)).map((h) => h.beat)),
   },
   {
     // SPEC-LICKS-IN-IMPROV §2: one lick the app picks (due for review, or the newest), at least once a chorus over its chord
@@ -1372,6 +1382,35 @@ const CARDS: CardDef[] = [
     },
   },
 
+  // ---- B11d: device duties every N bars (opt.every; REVIEW §5.3 item 5, owner device duties [A])
+  {
+    id: 'chrom-below',
+    fam: 'vocab',
+    name: { en: 'A half step below a chord tone', he: 'חצי טון מתחת לצליל אקורד' },
+    how: { en: 'Once every 4 bars: a half step below a chord tone, then the chord tone on the beat.', he: 'פעם בכל 4 תיבות: חצי טון מתחת לצליל אקורד, ואז צליל האקורד על הפעמה.' },
+    level: 2,
+    diff: 1250,
+    pass: 0.75,
+    check: (ctx) => {
+      const ns = line(ctx);
+      const hits: number[] = [];
+      ns.forEach((T, i) => {
+        const p = ns[i - 1];
+        if (p && onBeat(T.beat) && isChordTone(ctx, T) && linked(p, T) && Math.round(T.midi) - Math.round(p.midi) === 1) hits.push(T.beat);
+      });
+      return perWindow(ctx, ns, hits);
+    },
+  },
+  {
+    id: 'enclose-any',
+    fam: 'vocab',
+    name: { en: 'Enclose a chord tone', he: 'כיתור של צליל אקורד' },
+    how: { en: 'Once every 4 bars: an enclosure (notes above and below) into a chord tone on the beat.', he: 'פעם בכל 4 תיבות: כיתור (צלילים מעל ומתחת) אל צליל אקורד על הפעמה.' },
+    level: 3,
+    diff: 1400,
+    pass: 0.75,
+    check: (ctx) => perWindow(ctx, line(ctx), (['enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed'] as EncId[]).flatMap((id) => encHits(ctx, id))),
+  },
 ];
 
 /** Onset groups (notes within 0.08 beat sound together). */

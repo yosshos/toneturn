@@ -36,7 +36,9 @@ export type ShapeRule = 'octave' | 'fifth' | 'short-phrases' | 'long-lines' | 'r
   | 'motif-dev' | 'repeat-vary' | 'end-guide' | 'chrom-up' | 'full-range' | 'fall-chord'
   | 'clave-even' | 'clave-ponche';
 /** The drilled vocabulary (rule cards). */
-export type VocabRule = 'harris' | 'pivot' | 'enc-ab' | 'enc-ba' | 'enc-step' | 'enc-bebop' | 'enc-delayed' | 'approach' | 'triad-pair' | 'pent-super' | 'use-lick' | 'lick-every-4' | 'todays-lick' | 'lick-new-key' | 'lick-varied' | 'lick-three' | 'guide-target' | 'quote-head' | 'target-ct' | 'inside' | 'active';
+export type VocabRule = 'harris' | 'pivot' | 'enc-ab' | 'enc-ba' | 'enc-step' | 'enc-bebop' | 'enc-delayed' | 'approach' | 'triad-pair' | 'pent-super' | 'use-lick' | 'lick-every-4' | 'todays-lick' | 'lick-new-key' | 'lick-varied' | 'lick-three' | 'guide-target' | 'quote-head' | 'target-ct' | 'inside' | 'active'
+  // B11d: the device duties every N bars
+  | 'chrom-below' | 'enclose-any';
 /** Touch (MIDI velocity) and instrument rules (rule cards). */
 export type ExtraRule = 'ghost' | 'accent-off' | 'one-string' | 'double-stops' | 'octaves' | 'imply-roots' | 'lh-shells'
   // B11b: the right hand's texture (arpeggios, block chords, dyads, inversions)
@@ -58,7 +60,7 @@ export const NOTE_RULES: NoteRule[] = ['one-note', 'two-notes', 'three-notes', '
 export const INTERVAL_RULES: IntervalRule[] = ['steps', 'chromatic', 'thirds', 'fourths', 'sixths', 'leaps', 'wide', 'small', 'recover', 'zigzag', 'no-repeats', 'skip-step', 'skip-step-rev'];
 export const RHYTHM_RULES: RhythmRule[] = ['quarters', 'half-notes', 'eighths', 'triplets', 'quarter-triplets', 'dotted', 'sixteenths', 'offbeats', 'start-and', 'start-two', 'no-one', 'same-rhythm', 'one-on', 'space', 'sparse', 'bars-2', 'rest-bar', 'call-response', 'displace', 'double-bar', 'behind', 'ahead', 'samba-phrase', 'clave-two-side', 'clave-stroke', 'density-contrast'];
 export const SHAPE_RULES: ShapeRule[] = ['fifth', 'octave', 'full-range', 'short-phrases', 'long-lines', 'rise', 'fall', 'fall-chord', 'arch', 'motif', 'motif-dev', 'repeat-vary', 'end-chord-tone', 'end-guide', 'chrom-up', 'peak-once', 'clave-even', 'clave-ponche'];
-export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head'];
+export const VOCAB_RULES: VocabRule[] = ['inside', 'active', 'target-ct', 'guide-target', 'approach', 'harris', 'enc-ab', 'enc-ba', 'enc-step', 'enc-bebop', 'enc-delayed', 'pivot', 'triad-pair', 'pent-super', 'use-lick', 'lick-every-4', 'todays-lick', 'lick-new-key', 'lick-varied', 'lick-three', 'quote-head', 'chrom-below', 'enclose-any'];
 export const EXTRA_RULES: ExtraRule[] = ['ghost', 'accent-off', 'imply-roots', 'lh-shells', 'one-string', 'double-stops', 'octaves', 'arpeggio', 'block-triads', 'block-7ths', 'dyad-3rds', 'dyad-6ths', 'dyad-4ths', 'dyad-mixed', 'inversions'];
 /** Rule ids checked by a rule card (ruleCards.ts) rather than by checkRules' own code. */
 export const isCardRule = (r: string): boolean => r in RULE_CARDS;

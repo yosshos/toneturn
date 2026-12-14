@@ -94,6 +94,8 @@ describe('B11b: texture and dyads', () => {
   });
 });
 
+const M7 = [0, 3, 7, 10];
+const DOM = [0, 4, 7, 10];
 /** A bar of n even onsets from bar b (scale notes from C5). */
 const bar = (b: number, n: number): N[] => Array.from({ length: n }, (_, i) => [b * 4 + (i * 4) / n, [72, 74, 76, 77, 79, 77, 76, 74][i % 8], Math.min(0.9, 4 / n)] as N);
 
@@ -118,3 +120,28 @@ describe('B11c: density contrast', () => {
   });
 });
 
+describe('B11d: device duties every N bars', () => {
+  // a chord tone on the beat reached from a half step below, in bar `b` (D minor 7 chart: C♯ to D)
+  const duty = (b: number): N[] => [[b * 4 + 0.5, 61, 0.45], [b * 4 + 1, 62, 0.45], [b * 4 + 1.5, 65, 0.45], [b * 4 + 2, 69, 0.45]];
+  const DM = (bars: number) => [S(0, bars * 4, 2, M7)];
+  const filler = (b: number): N[] => [[b * 4, 69, 0.9], [b * 4 + 2, 65, 0.9]];
+  it('N is a parameter: a hit every 8 bars keeps N = 8, not N = 4', () => {
+    const notes = [...duty(0), ...[1, 2, 3, 4, 5, 6, 7].flatMap(filler), ...duty(8), ...[9, 10, 11, 12, 13, 14, 15].flatMap(filler)];
+    expect(kept('chrom-below', ctx(notes, DM(16), { every: 8 }))).toBe(true);
+    expect(kept('chrom-below', ctx(notes, DM(16)))).toBe(false);
+    expect(checkCard('chrom-below', ctx(notes, DM(16), { every: 4 })).total).toBe(4);
+  });
+  it('every chord (L8): a hit in each new chord span', () => {
+    const spans = [S(0, 4, 2, M7), S(4, 4, 7, DOM), S(8, 8, 0, MAJ7)];
+    // D (C♯→D), G7: F♯→G... B (A♯→B), C: B→C
+    const each: N[] = [[0.5, 61, 0.45], [1, 62, 0.45], [4.5, 70, 0.45], [5, 71, 0.45], [8.5, 71, 0.45], [9, 72, 0.45]];
+    expect(kept('chrom-below', ctx(each, spans, { every: 'chord' }))).toBe(true);
+    expect(kept('chrom-below', ctx(each.slice(0, 2), spans, { every: 'chord' }))).toBe(true); // only spans with notes count
+    expect(kept('chrom-below', ctx([...each.slice(0, 2), [5, 74, 1], [9, 76, 1]], spans, { every: 'chord' }))).toBe(false);
+  });
+  it('any enclosure counts for the enclosure duty', () => {
+    const enc: N[] = [[0, 63, 0.45], [0.5, 61, 0.45], [1, 62, 0.45]];
+    expect(kept('enclose-any', ctx(enc, DM(4)))).toBe(true);
+    expect(kept('enclose-any', ctx(filler(0), DM(4)))).toBe(false);
+  });
+});
