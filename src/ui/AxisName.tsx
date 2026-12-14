@@ -2,11 +2,11 @@
 // `<bdi dir="ltr" lang="en" translate="no" data-axis="<course>:<axis>">`, in every locale (the screen translator never
 // touches it). The only reader of the axis table's `name` (G6). `def` renders the one-line definition instead.
 
-import { axisOf } from '../engine/axes';
+import { areaDef } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
 
 export function AxisName({ course, axis, className }: { course: CourseId; axis: string; className?: string }) {
-  const a = axisOf(course, axis);
+  const a = areaDef(course, axis);
   return (
     <bdi dir="ltr" lang="en" translate="no" className={`axis-name notranslate ${className ?? ''}`.trim()} data-axis={`${course}:${axis}`}>
       {a?.name ?? axis}
@@ -16,10 +16,10 @@ export function AxisName({ course, axis, className }: { course: CourseId; axis: 
 
 /** The axis's definition (en / he; other locales translate it at the screen). */
 export function axisDef(course: CourseId, axis: string, lang: 'he' | 'en'): string {
-  return axisOf(course, axis)?.def[lang] ?? '';
+  return areaDef(course, axis)?.def[lang] ?? '';
 }
 
 /** The English name as plain text, for places a <bdi> cannot go (an SVG <text>, an aria-label). Never translated. */
 export function axisNameText(course: CourseId, axis: string): string {
-  return axisOf(course, axis)?.name ?? axis;
+  return areaDef(course, axis)?.name ?? axis;
 }

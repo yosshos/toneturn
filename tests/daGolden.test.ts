@@ -30,6 +30,11 @@
 // minutes (SPEC-SKILLS-FIX §3.2 improvSplit, as written for a course with improv cells); 67 (`gen` only): the technique /
 // comping cells' pool grew by the stage rungs, so the week's picks shifted (confirmed: with the stage rungs left out of
 // ladderRungsOf the old plans return); no guitar / bass case moved. Not clock-dependent (checked at three dates).
+// Re-recorded 2026-12-14 for SPEC-SKILLS-FIX K2 (re-applied on today's code; the plan reads the one area map, on
+// purpose): piano's Touch replaces `tone` and Solo piano is its own area (DA §3.3's share, no longer folded into Comping);
+// guitar's Rhythm & groove splits into Time and Comping and Chord-melody leaves Harmony; bass `groove` is Time; cells
+// follow the rank (`cellAxis` → `areaOf`: advanced-12 / -13 are Touch, k-reharm-7 / jazz-8 Solo piano). 794 of 1,270
+// cases changed (bass 384, guitar 410, keys 128 — `gen` / `tested`). (`defaultHostOf` is gone: hosts are the map's.)
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -89,7 +94,7 @@ function learners(course: string, inst: 'piano' | 'guitar' | 'bass'): Learner[] 
   const base = (report: string, extra: Partial<Settings> = {}) => (c: string, focus: { main: string; also: string[] }) => ({ courseStart: { [c]: { report } }, drillStart: {}, styleFocus: { [c]: focus }, ...extra }) as unknown as Settings;
   const fams = families(inst);
   const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
-  // a generated learner: ~6 % of the beginner's matrix closed (daHome.test's generator)
+  // a generated learner: ~6 % of the beginner's matrix closed (planHoming.test's generator)
   const gen: Record<string, ItemState> = {};
   {
     const s = base('bit')(course, { main: 'jazz', also: [] });

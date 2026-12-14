@@ -7,8 +7,6 @@
 import type { CourseId } from './courses';
 import type { CoverLog, DoseQuota } from './dailyAllocation';
 import { addDays, weekNeedOf, type WeekRange } from './streak';
-import { COURSE_SECTIONS } from './courseSections';
-import { AXES } from './axes';
 
 export interface StripInput {
   log: CoverLog;
@@ -117,20 +115,4 @@ export function lastWeekDose(kind: 'time' | 'touch', fed: number, n: number): Do
   if (n <= 0 || fed <= 0) return null;
   const k = Math.min(n, fed);
   return { kind, state: k >= n ? 'done' : 'count', k, n };
-}
-
-/**
- * A DA area (a course section id) → its skill-map row (an axes.ts id): the same id when it exists, else the axis
- * sharing the most families (piano 'tone' → Touch, bass 'groove' → Time & groove, guitar 'rhythm' → its larger share).
- */
-export function skillAreaOf(course: CourseId | string, section: string): string | null {
-  const axes = AXES[course as CourseId] ?? [];
-  if (axes.some((a) => a.id === section)) return section;
-  const fams = new Set(COURSE_SECTIONS[course as CourseId]?.find((s) => s.id === section)?.families ?? []);
-  let best: { id: string; n: number } | null = null;
-  for (const a of axes) {
-    const n = a.families.filter((f) => fams.has(f)).length;
-    if (n > 0 && (!best || n > best.n)) best = { id: a.id, n };
-  }
-  return best?.id ?? null;
 }

@@ -3,7 +3,7 @@
 // render in `<span data-name>`, numbers in `<bdi dir="ltr">`), "Next up" wording, family headers, tier numerals and
 // dates. No emoji, no metal words, never "x / y" or "x of y" in rendered text (B1, B2).
 
-import { axisOf } from './axes';
+import { areaDef } from './areaMap';
 import { courseOf, type CourseId } from './courses';
 import { LEVEL_WORDS, levelLabel } from './levelLabel';
 import { activeLocale } from '../i18n/translate';
@@ -92,7 +92,7 @@ export const courseName = (c: string, lang: Lang): string => {
     return c;
   }
 };
-const axisName = (course: string, area: string): string => axisOf(course as CourseId, area)?.name ?? area;
+const axisName = (course: string, area: string): string => areaDef(course as CourseId, area)?.name ?? area;
 
 /** The badge's name as plain text (aria-labels, share files, the "Also" line). Composed names use only the axis
  *  name, `levelLabel()` and `LEVEL_WORDS` (D9). */

@@ -75,10 +75,10 @@ export const TECH_SUBS: Readonly<Record<CourseId, readonly string[]>> = {
 };
 /** A.1 by family (family ids are unique across instruments: piano unprefixed / k-, guitar g-, bass b- and g-bass). */
 const FAM_SUB: Readonly<Record<string, string>> = {
-  // piano
-  'k-first': 'scales', scales: 'scales', 'k-modes': 'scales', 'k-mmhm': 'scales', arpeggios: 'arpeggios', fingers: 'independence', advanced: 'independence', 'k-indep': 'independence',
+  // piano (SKILLS-FIX §2.2 rules 2 and 7: k-switch and the all-3rds k-sharm / g-harm levels are scale technique)
+  'k-first': 'scales', scales: 'scales', 'k-modes': 'scales', 'k-mmhm': 'scales', 'k-switch': 'scales', 'k-sharm': 'scales', arpeggios: 'arpeggios', fingers: 'independence', advanced: 'independence', 'k-indep': 'independence',
   // guitar
-  'g-first': 'scales', 'g-scales': 'scales', 'g-arps': 'arpeggios', 'g-picking': 'picking', 'g-fingerstyle': 'picking', 'g-flamenco': 'picking', 'g-fretting': 'fretting', 'g-legato': 'fretting', 'g-lead': 'fretting',
+  'g-first': 'scales', 'g-scales': 'scales', 'g-harm': 'scales', 'g-arps': 'arpeggios', 'g-picking': 'picking', 'g-fingerstyle': 'picking', 'g-flamenco': 'picking', 'g-fretting': 'fretting', 'g-legato': 'fretting', 'g-lead': 'fretting',
   // bass
   'b-first': 'scales', 'b-scale': 'scales', 'b-up-scales': 'scales', 'b-pluck': 'plucking', 'b-pick': 'plucking', 'b-slap': 'plucking', 'g-bass': 'plucking', 'b-up-pizz': 'plucking', 'b-up-arco': 'plucking', 'b-fret': 'fretting', 'b-length': 'fretting', 'b-legato': 'fretting', 'b-ext': 'fretting', 'b-up-pos': 'fretting',
 };

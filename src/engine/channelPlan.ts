@@ -35,7 +35,7 @@ export const courseOfInstrument = (inst: Instrument | undefined): (typeof RATED_
 
 /**
  * The player's channel profile with the course's self-ratings as the prior. `families`: the course's own families
- * (courseSections.courseFamilies) — another instrument's takes never count (AUDIT-SKILL-MAP F7).
+ * (areaMap.courseFamilies) — another instrument's takes never count (AUDIT-SKILL-MAP F7).
  */
 export function profileOf(items: Record<string, ItemState>, self?: ChannelSelf, families?: ReadonlySet<string>): { ear: number | null; reading: number | null } {
   return channelProfile(items, self ?? {}, families);

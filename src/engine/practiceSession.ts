@@ -6,6 +6,8 @@
 // - Today's run and today's edits belong to the day AND the course: switching course mid-day keeps each apart.
 
 import type { CourseId } from './courses';
+import { legacyAreaId } from './areaMap';
+import { COURSE_DEFS } from './registry';
 import type { DomainId } from './rating';
 import type { Block, BlockTarget, WorkoutRun } from './workout2';
 import { weekStart } from './practiceTime';
@@ -172,7 +174,27 @@ export const legacyRunSlotKey = (day: string): string => `workout:${day}`;
  * run without a course is the active course's: it was started there).
  */
 export function pickRun(keyed: WorkoutRun | null | undefined, legacy: WorkoutRun | null | undefined, course: CourseId): WorkoutRun | null {
-  if (keyed && (!keyed.course || keyed.course === course)) return keyed;
-  if (legacy && (!legacy.course || legacy.course === course)) return { ...legacy, course };
+  if (keyed && (!keyed.course || keyed.course === course)) return runInAreaIds(keyed, course);
+  if (legacy && (!legacy.course || legacy.course === course)) return runInAreaIds({ ...legacy, course }, course);
   return null;
+}
+
+/**
+ * SKILLS-FIX §2.4: a run saved before K2 names DA section ids in its focus and its blocks' `target.axis` (keys `tone`,
+ * guitar `rhythm`, bass `groove`): read in area ids (`legacyAreaId`; a split id reads as its first area). Only the plan's
+ * axis values are mapped (a focus target `key:…` / `rung:…` and 'plan' pass through); only the drill courses.
+ */
+export function runInAreaIds(r: WorkoutRun, course: CourseId): WorkoutRun {
+  if (!COURSE_DEFS[course]?.drills) return r; // Ear / Voice: no retired section ids (drums: groove / styles → grooves)
+  const one = (id: string): string => legacyAreaId(course, id)[0];
+  let changed = false;
+  const blocks = r.blocks.map((b) => {
+    const t = b.target as BlockTarget & { axis?: string };
+    if (typeof t.axis !== 'string' || one(t.axis) === t.axis) return b;
+    changed = true;
+    return { ...b, target: { ...t, axis: one(t.axis) } as BlockTarget };
+  });
+  const focus = r.focus && !r.focus.includes(':') && one(r.focus) !== r.focus ? one(r.focus) : r.focus;
+  if (focus !== r.focus) changed = true;
+  return changed ? { ...r, blocks, ...(focus !== undefined ? { focus } : {}) } : r;
 }

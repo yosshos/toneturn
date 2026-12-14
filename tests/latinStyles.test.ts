@@ -13,7 +13,7 @@ import { bandBass, bandHits, bandStyleOf } from '../src/engine/drills/bassBand';
 import { drillDrumHits } from '../src/engine/drills/bandTimeline';
 import { generateBass } from '../src/engine/drills/bass';
 import { tuningById } from '../src/engine/fretboard';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { familyDesc } from '../src/engine/areaMap';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { strandsFor } from '../src/engine/drills/levelTest';
@@ -81,7 +81,7 @@ describe('the families', () => {
   it('wired: sections (skill map), step glyphs, badges per level, path steps, level test', () => {
     for (const f of FAMS) {
       const course = f.startsWith('k-') ? 'keys' : 'guitar';
-      expect(COURSE_SECTIONS[course]!.filter((s) => s.families.includes(f)).length, f).toBe(1);
+      expect(familyDesc(course, f)?.area, f).toBeTruthy();
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
     }

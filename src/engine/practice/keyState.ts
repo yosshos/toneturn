@@ -40,7 +40,7 @@ import { localDayOf } from '../localDay';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import type { AxisRankCore } from '../axisRank';
 import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, type FocusLike, type PianoAreaId, type PianoSubId } from '../subAreas';
-import { axesOf } from '../axes';
+import { areasOf } from '../areaMap';
 import type { CourseId } from '../courses';
 import { stepsOfSub } from '../subAreaLevels';
 import { D4_EAR_FAMILIES, READ_FAMILIES } from '../drills/channel';
@@ -329,7 +329,7 @@ const HAS_KEY_SETS = new Map<string, boolean>();
 export function hasKeySets(course: CourseId): boolean {
   let v = HAS_KEY_SETS.get(course);
   if (v === undefined) {
-    v = axesOf(course).some((a) => a.families.some((f) => familySubs(f).length > 0));
+    v = areasOf(course).some((a) => a.families.some((f) => familySubs(f).length > 0));
     HAS_KEY_SETS.set(course, v);
   }
   return v;

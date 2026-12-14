@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { STRINGS } from '../src/i18n/strings';
 import { AREA_NAME } from '../src/engine/ranks';
 import { SUB_BY_ID } from '../src/engine/taxonomy';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { areasOf } from '../src/engine/areaMap';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder } from '../src/ui/drillAreas';
 import { practicePlaces } from '../src/ui/navRegistry';
 import { buildIndex } from '../src/ui/CommandPalette';
@@ -21,8 +21,7 @@ const WORD = /Technique|טכניק/;
  */
 const ALLOWED: Record<string, { n: number; why: string }> = {
   'src/engine/dailyAllocation.ts': { n: 3, why: 'the coach tilt lines name the Technique and Improvisation areas (the narrow area)' },
-  'src/engine/axes.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes)' },
-  'src/engine/courseSections.ts': { n: 6, why: 'the narrow skill-map area name (keys, guitar, bass; drums call it Rudiments)' },
+  'src/engine/areaMap.ts': { n: 3, why: 'the narrow skill-map area name (SPEC-SKILL-MAP v7 axes, the one area map)' },
   'src/ui/ProgressOverTime.tsx': { n: 2, why: 'the Technique area series of the over-time chart' },
   'src/ui/ClassicalLibrary.tsx': { n: 4, why: 'the library\'s technique tag filter (what a piece trains), not the container' },
   'src/ui/EtudesCard.tsx': { n: 2, why: 'études map to a technique family (the narrow area)' },
@@ -94,7 +93,7 @@ describe('Drills / תרגילים: the container never says Technique', () => {
       expect(b.en).not.toMatch(WORD);
       expect(b.he).not.toMatch(WORD);
     }
-    expect(COURSE_SECTIONS.drums?.[0].name).toEqual({ en: 'Rudiments', he: 'רודימנטים' });
+    expect(areasOf('drums')[0].name).toBe('Rudiments');
   });
 
   it('the topic chips are the skill-map areas', () => {

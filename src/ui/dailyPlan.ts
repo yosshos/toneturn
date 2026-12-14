@@ -12,7 +12,7 @@ import type { FamilyDef } from '../engine/drills/generate';
 import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
-import { COURSE_SECTIONS, sectionOfFamily } from '../engine/courseSections';
+import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { focusOf, improvStyleFor } from '../engine/styleFocus';
 import { improvSplit } from '../engine/improvEvidence';
@@ -27,9 +27,9 @@ import {
   daTiltOf,
   daTiltPlan,
   type DaTilt,
+  coverInAreaIds,
   daSupported,
   daysLeftOf,
-  defaultHostOf,
   doseQuota,
   VOICE_DA_ON,
   dosesOwed,
@@ -54,7 +54,6 @@ import {
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
-import { homeAxisOf } from '../engine/daHome';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
@@ -64,15 +63,21 @@ import { sourcesFromRows } from '../engine/axisWrite';
 import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
 import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
-import { axisOf as voiceAxisDef } from '../engine/axes';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
 import { nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 
 const COVER_KEY = 'toneturn.daCover';
+/** SKILLS-FIX §2.4: the cover log's id version (2 = area ids); a log without it was written in DA section ids. */
+const COVER_IDS_KEY = 'toneturn.daCover.ids';
 export function loadCover(): CoverLog {
   try {
-    return JSON.parse(localStorage.getItem(COVER_KEY) ?? '{}') ?? {};
+    const raw: CoverLog = JSON.parse(localStorage.getItem(COVER_KEY) ?? '{}') ?? {};
+    if (localStorage.getItem(COVER_IDS_KEY) === '2') return raw;
+    // read once in area ids and written back (drums' current `reading` must never be split again)
+    const log = coverInAreaIds(raw);
+    saveCover(log);
+    return log;
   } catch {
     return {};
   }
@@ -80,6 +85,7 @@ export function loadCover(): CoverLog {
 export function saveCover(c: CoverLog): void {
   try {
     localStorage.setItem(COVER_KEY, JSON.stringify(c));
+    localStorage.setItem(COVER_IDS_KEY, '2');
   } catch {
     /* fine: the plan still builds without the week's record */
   }
@@ -92,7 +98,7 @@ export interface DaPlan {
   blocks: Block[];
   pace: Pace;
   group: StyleGroup;
-  /** Today's areas (section ids) in session order, and the coverable areas waiting for a later day. */
+  /** Today's areas (area ids, areaMap.ts) in session order, and the coverable areas waiting for a later day. */
   axes: string[];
   waiting: string[];
   /** The plan is below the course's recommended minimum (DA §5.4): the minimum line shows. */
@@ -139,39 +145,21 @@ export interface Ctx {
   voice?: { vocal?: Progress['vocal']; axisRows?: Progress['axisRows']; mic: boolean };
 }
 
-/** An area's name for the screens (the course section's name). */
-export function axisName(course: CourseId | string | undefined, axis: string, lang: 'en' | 'he'): string {
-  if (axis === 'repertoire') return lang === 'he' ? 'רפרטואר' : 'Repertoire';
-  // voice has no course sections: its area names come from axes.ts (SPEC-VOICE-2 §4.1)
-  return COURSE_SECTIONS[course as CourseId]?.find((x) => x.id === axis)?.name[lang] ?? (course === 'voice' ? voiceAxisDef('voice', axis)?.name : undefined) ?? axis;
+/** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
+ *  Hebrew it is its own LTR isolate (FSI … PDI, the plain-text <bdi>: block labels are strings inside Hebrew lines). */
+export function axisName(course: CourseId | string | undefined, axis: string, lang?: 'en' | 'he'): string {
+  const name = areaName(course as CourseId, axis);
+  return lang === 'he' ? `\u2068${name}\u2069` : name;
 }
 
 const CHAIN_INSTS: Record<CourseId, LadderInst | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', ear: null, voice: null, drums: null };
 
-/**
- * The DA axis (course section) → the progress-model areas that measure it, where the ids differ (the rest are the same
- * id). The plan reads every area's tier from the one engine (progressView.courseAreas: the axis rank, the Reading
- * fresh-attempt rank, the Repertoire piece rank), never from a second scale ("no two layers", owner 2026-11-30).
- */
-const DA_AREAS: Record<CourseId, Record<string, string[]>> = {
-  keys: { tone: ['touch'] },
-  guitar: { rhythm: ['time', 'comping'] },
-  bass: { groove: ['time'] },
-  ear: {},
-  voice: {},
-  drums: {},
-};
-
-/** Today's tier of every DA axis of an instrument course: the measured area level (null = no level yet). An axis two
- *  areas measure takes the lower measured one (the lag then gives it the minutes). */
-export function daAreaTiers(course: CourseId, rows: readonly Pick<AreaRow, 'area' | 'level'>[], axisIds: readonly string[]): Record<string, number | null> {
+/** Today's tier of every DA area of a course: its measured area level from the one engine (progressView.courseAreas: the
+ *  axis rank, the Reading fresh-attempt rank, the Repertoire piece rank; null = no level yet). The plan's areas are the
+ *  rank's areas (SKILLS-FIX §2.2), so no second scale ("no two layers", owner 2026-11-30). */
+export function daAreaTiers(rows: readonly Pick<AreaRow, 'area' | 'level'>[], axisIds: readonly string[]): Record<string, number | null> {
   const lvl = new Map(rows.map((r) => [r.area as string, r.level]));
-  const out: Record<string, number | null> = {};
-  for (const id of axisIds) {
-    const ls = (DA_AREAS[course][id] ?? [id]).map((a) => lvl.get(a)).filter((x): x is number => typeof x === 'number');
-    out[id] = ls.length ? Math.min(...ls) : null;
-  }
-  return out;
+  return Object.fromEntries(axisIds.map((id) => [id, lvl.get(id) ?? null]));
 }
 
 /**
@@ -182,9 +170,9 @@ export function daAreaTiers(course: CourseId, rows: readonly Pick<AreaRow, 'area
  */
 export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts'> & { day?: string }, opts: { jazz: boolean; tier: number; fams: FamilyDef[]; /** The levels the selector's catalogue holds (the matrix shape): the chain skips levels not in it (§15.3.1 "available"). */ inShape?: ReadonlySet<string> }): { learner: OfferLearner; areaTier: Record<string, number | null> } {
   const inst = CHAIN_INSTS[c.course] ?? BOUNDARY_DEFAULTS.chainInstDefault;
-  const secs = COURSE_SECTIONS[c.course] ?? [];
+  const ids = areasOf(c.course).map((a) => a.id);
   const rows = courseAreas(c.course, { ...sourcesOf({ drillItems: c.items }), ...(c.day ? { now: Date.parse(`${c.day}T12:00:00Z`) } : {}) });
-  const areaTier = daAreaTiers(c.course, rows, [...secs.map((s) => s.id), 'repertoire']);
+  const areaTier = daAreaTiers(rows, ids);
   // the rungs of the ladder by id, both rows (their opening tier = the interim content tier)
   const rungs = new Map<string, { min: number; jazz?: boolean; fam: string; id: string }>();
   for (const g of ['major', 'minor'] as const) for (const r of [...ladderRungs(g, inst), ...laterRungs(g, inst)]) if (!rungs.has(rungIdOf(r))) rungs.set(rungIdOf(r), { min: r.min, ...(r.jazz ? { jazz: true } : {}), fam: r.fam, id: r.id });
@@ -196,9 +184,9 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
     const l = famLevels.get(fam)?.find((x) => x.id === id);
     return l ? styleRungTier(l) : 0;
   };
-  const areaOfFam = (fam: string): string => (fam === 'licks' ? 'improv' : homeAxisOf(c.course, fam, '') ?? sectionOfFamily(c.course, fam)?.id ?? 'technique');
+  const areaOfFam = (fam: string, levelId: string): string => areaOf(c.course, fam, levelId) ?? 'technique';
   const areas: OfferLearner['areas'] = {};
-  for (const sec of secs) areas[sec.id] = { level: areaTier[sec.id] ?? null, placed: null, ceiling: opts.tier };
+  for (const id of ids) areas[id] = { level: areaTier[id] ?? null, placed: null, ceiling: opts.tier };
   const learner: OfferLearner = {
     course: c.course,
     areas,
@@ -209,7 +197,7 @@ export function daLearner(c: Pick<Ctx, 's' | 'ds' | 'items' | 'course' | 'starts
     // round 15: the interim ceiling applies to key rungs and library licks only; a hub level (the Time / Touch doses,
     // the sight dose) gets no new ceiling — it keeps its family's existing floor (the current level), so areaOf is ''
     tierOf: (it: OfferItem) => (it.kind === 'rung' ? levelTier(it.fam, it.levelId) : it.kind === 'lick' ? Math.max(0, (it.level ?? 1)) : 0),
-    areaOf: (it: OfferItem) => (it.kind === 'rung' ? areaOfFam(it.fam) : it.kind === 'lick' ? 'improv' : ''),
+    areaOf: (it: OfferItem) => (it.kind === 'rung' ? areaOfFam(it.fam, it.levelId) : it.kind === 'lick' ? 'improv' : ''),
     // §15.3.1 default chain: the nearest lower level of the family that is available here (in the selector's
     // catalogue: the matrix shape), with tier ≥ this one's − 1; a level whose lower levels are all outside it is a root
     chainOf: (it: OfferItem) => {
@@ -277,19 +265,27 @@ export function cellItem(cell: MatrixCell, inst: LadderInst, licks: { id: string
   return { kind: 'rung', inst, fam, levelId: id, root: cell.root, group: cell.group, ...(tag ? { tag } : {}) };
 }
 
-/** The area a matrix cell is homed in (daHome.ts: SM §3 family axis, LEVEL_HOME, the 3rds refinement); null = not planned. */
+/** The families whose cells are by-ear work themselves (a hear-and-continue cell of any other family is not planned). */
+const BY_EAR_FAMILY = /-(ear|phrase)$/;
+/**
+ * The area a matrix cell is homed in: the area map's (`areaOf`: the family's area, its LEVEL_HOME move, the 3rds rows),
+ * so the plan's area is the rank's (SKILLS-FIX §2.2). Null = not planned: a Repertoire family (its block is the piece),
+ * and the cell rule of rule 8 — a hear-and-continue cell (an ear spec, block R) of a family that is not by-ear work.
+ */
 export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
   const it = cellItem(cell, CHAIN_INSTS[course] ?? BOUNDARY_DEFAULTS.chainInstDefault, []);
   if (it.kind === 'lick') return 'improv';
   if (it.kind !== 'rung') return null;
-  const sp = cell.level.specs[0] as { kind?: string; ear?: string } | undefined;
-  return homeAxisOf(course, it.fam, it.levelId, String(sp?.kind ?? ''), !!sp?.ear || cell.block === 'R');
+  const sp = cell.level.specs[0] as { ear?: string } | undefined;
+  if ((!!sp?.ear || cell.block === 'R') && !BY_EAR_FAMILY.test(it.fam)) return null;
+  const area = areaOf(course, it.fam, it.levelId);
+  return area === null || area === 'repertoire' ? null : area;
 }
 /** The family of a matrix cell (block G licks: 'licks'). */
 export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
-const WARM_ROTATION: Record<CourseId, string[] | null> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'rhythm'], bass: ['lines', 'groove'], ear: null, voice: null, drums: null };
+const WARM_ROTATION: Record<CourseId, string[] | null> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'comping'], bass: ['lines', 'time'], ear: null, voice: null, drums: null };
 
 /**
  * SPEC-VOICE-2 §4.4 (O3): one course's candidate source for the daily plan. `daPlan` is generic over it: it reads the
@@ -371,12 +367,13 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
   const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
-  const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.tone ?? -1) >= 3 };
+  const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
+  const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
     areaTiers: () => areaTier,
     candidates: () => cands,
-    hostOf: defaultHostOf,
+    hostOf,
     coverable: (id: string, host: string): boolean => {
       if (!c.input) return false;
       if (host === 'matrix') return cands.some((x) => x.axis === id && x.offered && !x.cool && x.s < 2);
@@ -388,7 +385,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     learner: () => learner,
     warmAxis: WARM_ROTATION[c.course]!, // matrixSource runs only for a course with a chain instrument, so a row
     segmentTarget: (axis, m, pick) => {
-      const host = defaultHostOf(axis);
+      const host = hostOf(axis);
       if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };
       if (host === 'repertoire') {
         // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
@@ -531,7 +528,7 @@ export function vocalSource(c: Ctx): DaSource | null {
   });
   const open = (axis: string) => cands.filter((x) => x.axis === axis && x.offered && !x.cool && x.s < 2);
   const dueSongs = () => cands.filter((x) => x.axis === 'repertoire' && x.offered && x.s === 2 && !!x.due && x.due <= c.day);
-  const hostOf = (axis: string): AxisHost => (axis === 'reading' ? 'sight' : axis === 'improv' ? 'improv' : axis === 'repertoire' ? 'repertoire' : 'matrix');
+  const hostOf = (axis: string): AxisHost => daHostOf('voice', axis);
   const games = (axis: string) => Object.keys(VOICE_GAME_AXIS).filter((g) => VOICE_GAME_AXIS[g] === axis && canOffer({ kind: 'game', game: g, stage: 1 }, plainLearner('voice'), ctx('workout.game')).ok);
   const dayNo = Math.floor(now / DAY_MS);
   return {
@@ -611,7 +608,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   });
   const side = ['improv', 'repertoire'];
   const order = sessionOrder(alloc, { side, lag, share: Object.fromEntries(axes.map((a) => [a.id, a.share])) });
-  // 0.151.1: every block picks only items homed in its own area (daHome.ts); no exercise or family appears in two
+  // 0.151.1: every block picks only items homed in its own area (cellAxis: the area map); no exercise or family appears in two
   // blocks; an area with nothing allowed drops its block and gives its minutes to the next lagging area
   type Planned = { id: string; target: BlockTarget; minutes: number; axis?: string };
   const plan: Planned[] = [];
@@ -650,7 +647,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
     }
     if (line.kind === 'review') plan.push({ id: 'da-review', target: { kind: 'warmup' }, minutes: line.minutes });
     else if (line.kind === 'dose-time') plan.push({ id: 'da-time', target: { kind: 'family', family: DOSE_FAMILY.time, levels: timeLv, axis: 'time' }, minutes: line.minutes });
-    else if (line.kind === 'dose-touch') plan.push({ id: 'da-touch', target: { kind: 'family', family: DOSE_FAMILY.touch, levels: touchLv, axis: 'tone' }, minutes: line.minutes });
+    else if (line.kind === 'dose-touch') plan.push({ id: 'da-touch', target: { kind: 'family', family: DOSE_FAMILY.touch, levels: touchLv, axis: 'touch' }, minutes: line.minutes });
     else if (line.kind === 'concept') plan.push({ id: 'da-concept', target: { kind: 'path', gated: true }, minutes: line.minutes });
     else {
       const ax = axes.find((a) => a.id === line.axis);
@@ -749,7 +746,7 @@ export function practisedAxes(r: { blocks: Block[]; used: Record<string, number>
 export function blockAxis(b: Block): string | null {
   const t = b.target;
   if (t.kind === 'rung' && t.axis) return t.axis;
-  if (t.kind === 'family' && t.axis) return t.axis === 'time' ? 'dose-time' : t.axis === 'tone' ? 'dose-touch' : t.axis;
+  if (t.kind === 'family' && t.axis) return t.axis === 'time' ? 'dose-time' : t.axis === 'touch' ? 'dose-touch' : t.axis;
   if (t.kind === 'improv') return t.mode === 'repertoire' ? 'repertoire' : 'improv';
   if (t.kind === 'rubato' && t.cells?.length) return 'warm';
   // voice (SPEC-VOICE-2 §4.4): the vocal warm-up never counts toward Range's weekly count (DA rule 1)

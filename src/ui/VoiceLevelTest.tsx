@@ -10,12 +10,12 @@ import type { VoiceTestMode } from './VoiceTimed';
 import { SIMULATED } from './services';
 import { setRecScreenKind } from './recKeep';
 import { Icon } from './icons';
-import { axisOfFamily } from '../engine/axes';
+import { rankAreaOf } from '../engine/areaMap';
 import { axisNameText } from './AxisName';
 
 /** SPEC-DESIGN-PASS §6.9: a section is named by its skill area (English, as on Progress). */
 const voiceArea = (family: string): ReactNode => {
-  const ax = axisOfFamily('voice', family);
+  const ax = rankAreaOf('voice', family);
   return ax ? (
     <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
       {axisNameText('voice', ax)}

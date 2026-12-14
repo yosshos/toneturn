@@ -12,7 +12,7 @@ import type { PathView } from '../src/engine/path';
 import { promote, readyAtOf, retryWait } from '../src/engine/promotion';
 import { COLD_GAP_H, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { courseAreas } from '../src/engine/progressView';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { areasOf } from '../src/engine/areaMap';
 import { families } from '../src/engine/drills/plan';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
@@ -55,8 +55,9 @@ describe('rr-one-layer: no planner or screen reads the old section ranks', () =>
     const pieces = threeLearned();
     for (const c of ['keys', 'guitar', 'bass'] as CourseId[]) {
       const rows = courseAreas(c, { items: {}, pieces: c === 'keys' ? pieces : [], now: Date.parse(DAY(5)) });
-      const ids = [...(COURSE_SECTIONS[c] ?? []).map((s) => s.id), 'repertoire'];
-      const t = daAreaTiers(c, rows, ids);
+      const ids = areasOf(c).map((a) => a.id);
+      expect(ids).toContain('repertoire');
+      const t = daAreaTiers(rows, ids);
       for (const r of rows) if (ids.includes(r.area)) expect(t[r.area], `${c} ${r.area}`).toBe(r.level);
       if (c === 'keys') expect(t.repertoire).toBe(3);
     }

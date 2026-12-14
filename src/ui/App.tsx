@@ -1,4 +1,4 @@
-import { COURSE_SECTIONS, courseFamilies } from '../engine/courseSections';
+import { courseFamilies } from '../engine/areaMap';
 import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
@@ -5528,7 +5528,7 @@ export function App() {
             // IA 2026-12-07: the course's theory lessons sit in the same one list (no card of its own look).
             <>
               {PROGRESS_LINKS.map((e) => <Fragment key={e.id}>{progressLink[e.id]}</Fragment>)}
-              {COURSE_SECTIONS[s.activeCourse ?? 'ear'] && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
+              {courseFamilies(s.activeCourse ?? 'ear') && <CourseLearnCard lang={s.uiLang} course={s.activeCourse ?? 'ear'} learned={s.learned} onOpen={() => go('learned')} />}
             </>
           }
           overview={

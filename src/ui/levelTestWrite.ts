@@ -17,7 +17,7 @@ import { RECAL } from '../engine/placement';
 import { strandsFor } from '../engine/drills/levelTest';
 import { voiceStrands } from '../engine/voiceLevelTest';
 import type { VoiceRange } from '../engine/vocal';
-import { axesOf } from '../engine/axes';
+import { areasOf } from '../engine/areaMap';
 import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
@@ -212,7 +212,7 @@ export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean
     /* no level source */
   }
   const out: RetestArea[] = [];
-  for (const ax of axesOf(course)) {
+  for (const ax of areasOf(course)) {
     const r = placed[ax.id];
     if (!retestable(r) || !can.has(ax.id) || !r || 'gone' in r) continue;
     if (course === 'ear') {
@@ -235,7 +235,7 @@ export function retestOffer(p: Progress, course: CourseId, cs: { offerSnoozeUnti
   let v = { areas: [] as string[], down: false };
   try {
     const cand = retestAreasOf(p, course, o);
-    const areas = retestDue(cs, cand, { testsAt: p.testsAt?.[course], lastTestXpAt: p.lastTestXpAt?.[course] }, today, axesOf(course).map((a) => a.id));
+    const areas = retestDue(cs, cand, { testsAt: p.testsAt?.[course], lastTestXpAt: p.lastTestXpAt?.[course] }, today, areasOf(course).map((a) => a.id));
     const first = cand.find((a) => a.area === areas[0]);
     v = { areas, down: !!first && !(first.up !== null && first.up >= first.placed + 2) };
   } catch {

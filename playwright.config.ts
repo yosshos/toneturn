@@ -17,8 +17,8 @@ if (!process.env.PW_RUN_DIR) {
   }
 }
 
-/** Every Drills hub group id (skill-map areas, course sections, repertoire, more): all opened with "Show all". */
-const DRILL_GROUPS_ALL = ['byear', 'chordmelody', 'comping', 'coord', 'expression', 'form', 'groove', 'grooves', 'harmony', 'improv', 'lines', 'melody', 'other', 'pitch', 'range', 'reading', 'repertoire', 'rhythm', 'solo', 'styles', 'technique', 'theory', 'time', 'tone', 'touch'];
+/** Every Drills hub group id (the area map's areas, repertoire, more): all opened with "Show all". */
+const DRILL_GROUPS_ALL = ['byear', 'chordmelody', 'comping', 'coord', 'expression', 'form', 'grooves', 'harmony', 'improv', 'lines', 'melody', 'other', 'pitch', 'range', 'reading', 'repertoire', 'rhythm', 'solo', 'technique', 'theory', 'time', 'touch'];
 
 // Browser E2E with real Chromium. Microphone capture uses Chromium's fake device;
 // speech recognition is NOT exercised for real — voice flows run in the labelled simulator (?sim=1).

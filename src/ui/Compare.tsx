@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { avatarUrl, type FriendRow, type Pin } from '../cloud/social';
 import type { DuelRow } from '../cloud/compete';
 import { duelRecord, type ShareStats } from '../engine/stats';
-import { axesOf } from '../engine/axes';
+import { areasOf } from '../engine/areaMap';
 import { courseOf, COURSE_IDS, type CourseId } from '../engine/courses';
 import { v2CourseLevel } from '../engine/courseSocial';
 import { defOfKey } from '../engine/badgeCatalog';
@@ -46,7 +46,7 @@ export function friendCourseView(f: Pick<FriendRow, 'course_levels'>, course: Co
   const rec = f.course_levels?.[course];
   if (!rec || typeof rec !== 'object') return null;
   const level = v2CourseLevel(f.course_levels, course);
-  const axes = axesOf(course).filter((a) => !a.repertoire);
+  const axes = areasOf(course).filter((a) => !a.repertoire);
   const lv = (id: string) => {
     const x = rec.a?.[id]?.l;
     return typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 8 ? x : null;

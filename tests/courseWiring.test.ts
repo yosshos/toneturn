@@ -27,7 +27,6 @@ import { courseHasProgress, LADDER, PERSONAL_GOALS, PROMISE, REAL_MUSIC, TASTES 
 import { JAZZ_WORKOUT_GAMES, WORKOUT_GAMES } from '../src/engine/workout2';
 import { COURSE_GAMES, COURSE_NAV, COURSE_ROWS, JAZZ_ROWS } from '../src/ui/courseRows';
 import { COURSE_PLACE_TX } from '../src/ui/navRegistry';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
 import { COURSE_SUB } from '../src/engine/courseSocial';
 import { feedsGroove } from '../src/engine/analysis/groove';
 import { instrumentOf, phraseInstrument, type KeyInstrument } from '../src/engine/analysis/keyMastery';
@@ -408,12 +407,10 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'content/openers.ts', name: 'TOP_UNIT_FAMILIES', keys: staticKeys('content/openers.ts', 'TOP_UNIT_FAMILIES'), decl: { ear: na('no technique families'), voice: na('voice tops are vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no top units yet') } },
   { file: 'engine/badgeCatalog.ts', name: 'LICK_INST', keys: staticKeys('engine/badgeCatalog.ts', 'LICK_INST'), decl: { ear: na('no licks'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no pitched licks') } },
   { file: 'engine/courses.ts', name: 'THEORY_SHARED_LESSONS', keys: runtimeKeys(THEORY_SHARED_LESSONS), decl: { ear: na('owns these lessons'), voice: na('VOICE_SHARED_LESSONS instead'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no shared harmony lessons') } },
-  { file: 'engine/courseSections.ts', name: 'COURSE_SECTIONS', keys: runtimeKeys(COURSE_SECTIONS), decl: { ear: na('Ear areas are its skills, not sections'), voice: na('voice areas come from axes.ts (SPEC-VOICE-2 §4.1)'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SUB', keys: runtimeKeys(COURSE_SUB), decl: { ear: na('no technique sub-skill'), voice: na('voice ranks by vocal tier'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SETS', keys: staticKeys('engine/courseSocial.ts', 'COURSE_SETS'), decl: { ear: ALL, voice: ALL, keys: na('an instrument course keeps every set'), guitar: na('an instrument course keeps every set'), bass: na('an instrument course keeps every set'), drums: ALL } },
   { file: 'engine/registry/owner.ts', name: 'drillPrefix', keys: () => COURSE_IDS.filter((c) => familyOwner({ family: 'x' }, { legacy: 'drillPrefix', course: c }) !== null), decl: { ear: na('no families'), voice: na('vocalPassed instead'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseStart.ts', name: 'JAZZ_WELL', keys: staticKeys('engine/courseStart.ts', 'JAZZ_WELL'), decl: { ear: na('Ear jazz tastes are JAZZ_TASTES'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no jazz taste for drums yet') } },
-  { file: 'engine/daHome.ts', name: 'FAMILY_HOME', keys: staticKeys('engine/daHome.ts', 'FAMILY_HOME'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource homes its own items'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
   { file: 'engine/pathBonus.ts', name: 'PLAYS', keys: staticKeys('engine/pathBonus.ts', 'PLAYS'), decl: { ear: na('plays nothing'), voice: na('sung steps, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/workout2.ts', name: 'JAZZ_WORKOUT_GAMES', keys: runtimeKeys(JAZZ_WORKOUT_GAMES), decl: { ear: ALL, voice: na('no jazz workout games for voice yet'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no jazz games for drums yet') } },
   { file: 'ui/Arcade.tsx', name: 'COURSE_BLURB', keys: staticKeys('ui/Arcade.tsx', 'COURSE_BLURB'), decl: { ear: na('shared words'), voice: na('shared words'), keys: na('KEYS_TX instead'), guitar: ALL, bass: ALL, drums: na('DRUMS_BLURB instead') } },
@@ -678,6 +675,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseCompare', file: 'engine/areaMap.ts', to: 1, why: "SKILLS-FIX §2.2 rule 9 (K2): Ear's rank area is per topic level (EAR_TIER), not per family; rankAreaOf names the course once" },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */

@@ -3,7 +3,7 @@ import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, etudesFor, libraryFor, load
 import { ETUDE_FAMILIES, TAG_FAMILY, admit, etudeFamilyOf, licenceOf, metaErrors, rightsCheck, type LibraryMeta } from '../src/engine/library/schema';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { checkPiece, checkVoiceFill, errorsOf } from '../src/engine/library/validate';
-import { COURSE_SECTIONS } from '../src/engine/courseSections';
+import { areaDef } from '../src/engine/areaMap';
 import { MAIN_STYLES, STYLE_COURSES } from '../src/engine/styles';
 import { focusFromPicks, togglePick } from '../src/engine/styleFocus';
 import { browseLibrary, nearestLevel } from '../src/engine/library/browse';
@@ -96,7 +96,7 @@ describe('the rights rule', () => {
 });
 
 describe('études: linked to a technique family in the Technique area', () => {
-  const techFams = COURSE_SECTIONS.keys!.find((s) => s.id === 'technique')!.families as string[];
+  const techFams = areaDef('keys', 'technique')!.families;
   it('every étude family is a keys Technique family', () => {
     for (const f of ETUDE_FAMILIES) expect(techFams, f).toContain(f);
     // SPEC-REPERTOIRE-READING §2.9 (b): Alberti feeds Solo piano (accomp) and voicing Touch (control), by the drills' own

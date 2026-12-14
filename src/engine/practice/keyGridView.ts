@@ -15,7 +15,7 @@
 
 import { keyPassedAt, keyState, requiredKeys, type KeyLearner, type KeyState } from './keyState';
 import { keyId, type KeyRef } from './keySets';
-import { axisName } from '../axes';
+import { areaName as axisName } from '../areaMap';
 import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../subAreas';
 import type { KeyRoundState } from './keyRound';
 
