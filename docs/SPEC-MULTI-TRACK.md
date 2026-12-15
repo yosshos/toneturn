@@ -1,22 +1,25 @@
-# SPEC-MULTI-TRACK v0.1 (2026-12-15): a course with 1, 2 or 3 chosen tracks, in every surface
+# SPEC-MULTI-TRACK v0.2 (2026-12-15): a course with 1, 2 or 3 chosen tracks, in every surface
 
-Doc status: draft — v0.1 for owner review: the code inventory of every surface that reads a course, area or sub-area level or a track; the N-track design per surface; the learning organisation (workout, level test, placement, path, spiral, debrief, badges, teacher); the engine and data consequences, the build order and the new T4 scope of SPEC-TRACKS; 8 owner questions (2026-12-15)
+Doc status: draft — v0.2 records the owner answers of 2026-12-15 (Q1 main and secondary tracks in pick order, display order and first lead only; Q2 open until the mockup; Q3, Q4, Q6, Q7 approved; Q5 in principle; Q8 no "keep both?" prompt, rebalance instead); v0.1 for owner review: the code inventory of every surface that reads a course, area or sub-area level or a track; the N-track design per surface; the learning organisation (workout, level test, placement, path, spiral, debrief, badges, teacher); the engine and data consequences, the build order and the new T4 scope of SPEC-TRACKS; 8 owner questions (2026-12-15)
 
 Docs only. No app code, no mockup (mockups follow the owner's review of this text). Builds on SPEC-TRACKS v0.5 (**TR**: S shared core, V per-track cells, O track-only areas, a level per track, §3 display, §4 add/remove, §5 what reads the track), SPEC-SOLO-PIANO v0.4 (**SOLO**) §1. Related: SPEC-SKILL-MAP (**SM**), SPEC-LEVEL-TEST (**LT**), SPEC-DAILY-ALLOCATION (**DA**), SPEC-PRACTICE-BY-SUBAREA (**PBS**), SPEC-LEVELS-BY-COMBINATION (**LBC**), SPEC-STANDARDS-LIBRARY (**STD**), SPEC-BADGES, SPEC-SOCIAL, SPEC-DIAGNOSTIC-FEEDBACK (**DF**), SPEC-PROGRESS-MODEL (**PM**). Code read at `redesign-v2` a521dd166.
 
-**Decided before this spec (not asked again):** tracks are equal, no main track, a level per track (TR §1, §3); TR Q1 Latin required in Jazz from L3; TR Q2 classical period variety 2 periods from L3, 3 from L5; TR Q3 electives ≤ 20 % of jazz-styled content; a classical-only learner's path hides the jazz levels; XP is track-neutral (TR §5); the teacher may suggest tracks and the student approves (TR §5); the interim display (the higher track) is replaced by this spec.
+**Owner answers 2026-12-15 (v0.2):** Q1 main + secondary tracks in pick order (§2.0 rule 1, §2.9); Q2 open: the owner decides between table and tabs after the mockup (§2.1 keeps both); Q3 lead track rotating: approved (§3.1); Q4 ladder per track: approved, inside the progress screen (§2.3); Q5 long level test split: yes in principle, the length rule is set when the level test is built (§3.2); Q6 friends, league and class see all tracks: approved (§2.7, §2.8); Q7 level-up badge once per track: approved (§3.7); Q8 no "keep both tracks?" prompt: the engine rebalances and never asks (§3.1). §6 lists the answers.
+
+**Decided before this spec (not asked again):** tracks are equal in level rules and in time (V and O minutes equal over the week), a level per track (TR §1, §3). **Owner 2026-12-15 (Q1):** the learner has a **main track and secondary track(s)**, in the order picked; "main" changes **only** the display order and which track opens the lead rotation, never a level rule, a pass rule or the minutes (§2.0 rule 1); TR Q1 Latin required in Jazz from L3; TR Q2 classical period variety 2 periods from L3, 3 from L5; TR Q3 electives ≤ 20 % of jazz-styled content; a classical-only learner's path hides the jazz levels; XP is track-neutral (TR §5); the teacher may suggest tracks and the student approves (TR §5); the interim display (the higher track) is replaced by this spec.
 
 ## תקציר בעברית
 
+- **מסלול ראשי ומשניים (החלטת הבעלים 2026-12-15):** לפי סדר הבחירה. הראשי רק מוצג ראשון ופותח את סבב ההובלה; הזמן, כללי הרמה וההתקדמות שווים לכל המסלולים.
 - **כל מסך שמראה רמה מקבל את אותה תשובה ממנוע אחד:** רמת הליבה המשותפת, ורמה לכל מסלול. במסלול אחד אין שינוי במראה. בשניים או שלושה: "פסנתר: קלאסי 5 · ג׳אז 3", בלי ממוצע ובלי "הגבוה מביניהם".
-- **מפת הכישורים:** טבלה, תחום בכל שורה ומסלול בכל עמודה. תחומים משותפים (טכניקה, מגע) מופיעים פעם אחת לרוחב כל העמודות. תחום של מסלול אחד (ליווי, אלתור) מופיע רק בעמודה שלו. שלוש עמודות נכנסות ב־390 פיקסלים.
+- **מפת הכישורים (פתוח, הבעלים יחליט אחרי המוקאפ):** טבלה, תחום בכל שורה ומסלול בכל עמודה. תחומים משותפים (טכניקה, מגע) מופיעים פעם אחת לרוחב כל העמודות. תחום של מסלול אחד (ליווי, אלתור) מופיע רק בעמודה שלו. שלוש עמודות נכנסות ב־390 פיקסלים.
 - **"מוחזק על ידי":** כשהליבה המשותפת עוצרת מסלול, המסך אומר מה עוצר ומה חסר ("ג׳אז היה 4; סולמות ברמה 3 מחזיקים אותו").
-- **האימון היומי:** הליבה המשותפת בכל אימון. בכל אימון מסלול אחר מוביל, ומאזן שבועי שומר על חלוקה שווה. מסלול שהוזנח מוביל באימון הבא.
-- **מבחן הרמה:** החלקים המשותפים פעם אחת, אחר כך כל מסלול. אם המבחן ארוך מדי, המסלול השני נשמר להמשך.
+- **האימון היומי:** הליבה המשותפת בכל אימון. בכל אימון מסלול אחר מוביל, ומאזן שבועי שומר על חלוקה שווה. מסלול שהוזנח מוביל באימון הבא. אף פעם לא שואלים "להשאיר את שני המסלולים?" ואף פעם לא מסירים לבד.
+- **מבחן הרמה:** החלקים המשותפים פעם אחת, אחר כך כל מסלול. אם המבחן ארוך מדי, המסלול השני נשמר להמשך (אושר עקרונית; כלל האורך ייקבע כשנבנה המבחן).
 - **מסלול חדש:** מקבל את הליבה המשותפת ואת מה שכבר עבר, ומבחן קצר רק לחלקים שלו. הסרת מסלול מסתירה אותו ושומרת הכול.
-- **הדרך (Path):** סולם לכל מסלול עם מתג בראש המסך. צעדים משותפים נספרים פעם אחת בשניהם.
-- **תגים, ליגות, רצף:** נקודות ניסיון ורצף לא תלויים במסלול. תג רמת קורס ניתן פעם אחת, והוא מציין את המסלול.
-- **8 שאלות לבעלים בסוף (§6),** כל אחת עם ברירת מחדל.
+- **הדרך:** אין מסך דרך נפרד; הדרך היא תצוגה בתוך מסך ההתקדמות. שם: סולם לכל מסלול עם מתג מסלול. צעדים משותפים נספרים פעם אחת בשניהם.
+- **תגים, ליגות, רצף:** נקודות ניסיון ורצף לא תלויים במסלול. תג עליית רמה ניתן פעם לכל מסלול (לכל מסלול רמה משלו).
+- **8 השאלות נענו ב־2026-12-15 (§6);** רק שאלה 2 (מפת הכישורים) פתוחה עד המוקאפ.
 
 ## 0. The rule in one paragraph
 
@@ -87,7 +90,7 @@ The course record today is `tracksOf(settings, course)` (`src/engine/styleFocus.
 
 ### 2.0 Shared presentation rules (every surface)
 
-1. **Track order: a fixed course order** (piano: Classical, Jazz; guitar: Classical, Jazz, Rock …), the order of the course's track registry. *Option B:* the learner's pick order. *Recommended A:* tracks are equal (TR §1), so no order should imply a main track; a fixed order keeps a teacher's or friend's view comparable and keeps columns in the same place every day. The **track that leads today's session** (§3.1) is marked instead, where it matters (Today, the workout).
+1. **Track order: main track first, then the secondary track(s), in the order the learner picked them** (owner Q1, 2026-12-15). The main track is the learner's own mark; it sets **only** (a) the display order on every surface (columns, chips, lines, debrief, friends, teacher) and (b) which track opens the lead rotation (§3.1). It never changes a level rule, a pass rule, the S cap, the minutes ledger or progress. The learner changes it in the course settings "Tracks" row (§2.9). The **track that leads today's session** (§3.1) is marked separately, where it matters (Today, the workout). A friend's or student's tracks are shown in that person's own order.
 2. **The level of a track** is written "Classical · Level 5" in full, "Classical 5" in short form. **A course with tracks** is "Piano: Classical 5 · Jazz 3". One track: "Piano: Level 5", exactly as today.
 3. **Hebrew and isolates:** track names are translated (קלאסי, ג׳אז), like style names today; area names stay English, each in its own `<bdi>`. Each "track + level" pair is its own unit; the separator `·` sits **outside** any isolate, so no isolate holds a list. A track name never shares an isolate with an area name.
 4. **The S cap ("held by").** When a track's uncapped level is above its shown level, the surface says what holds it, in DF's form, never a bare "not yet": "Jazz is ready for Level 4. Scales (shared) at Level 3 holds it: 4 keys left." The measured value and the target come from the held sub-area's own next-level line (PM `nextLevelLine`).
@@ -97,7 +100,9 @@ The course record today is `tracksOf(settings, course)` (`src/engine/styleFocus.
 
 ### 2.1 Skill map (S4) and progress (S5, S6)
 
-**Option A (recommended): one table, an area per row, a track per column.**
+**Open (owner Q2, 2026-12-15): the owner decides between A and B after seeing the mockup (`docs/mock-multi-track.html`). Both stay specified.**
+
+**Option A: one table, an area per row, a track per column.**
 
 ```
 Piano                       Classical      Jazz
@@ -120,20 +125,24 @@ Legend: shared = counts in every track · only in = one track's area · (held) =
 - Tapping a cell opens the **area screen for that track** (S6): S sub-areas once at the top ("Shared"), then that track's V and O sub-areas, with a small switch to the other track's column. An S-only area opens with no switch.
 - **Radar:** one track at a time, with a segmented switch (Classical | Jazz), default = the track that leads today. Two or three overlaid polygons over different axis sets (O axes exist in one track only) mislead. The S axes are drawn identically in each.
 - **A one-track learner's other-track areas** (E5) sit in a closed section under the table, "Areas outside your track", with any level earned there (access stays open; they never count). Nothing changes for them otherwise.
+- **Track header link:** the track header row (the column titles in A, the tab row in B) carries a small "Change" link (HE "שינוי") that opens the course settings "Tracks" row (§2.9). App-chrome size (memory `minimal-app-buttons`), not a button.
 - **The hero card (S5):** "Piano: Classical 5 · Jazz 3" with one ABRSM hint per track (TR §3: classical grades for Classical; ABRSM Jazz piano grades exist only up to Grade 5, so above Level 5 the Jazz hint is left out rather than invented); the week line names rises per track ("Jazz · Harmony rose to Level 3").
 - **`MyStyles`** (`SkillMap.tsx:537`) becomes the electives block inside the Jazz column's area screen (electives live inside Jazz, TR §1), not a separate style list.
 
-**Option B: tabs** (Both | Classical | Jazz). Each tab is today's single-track map; "Both" is the table of A. *Why not:* the owner's question is "what does my skill map look like with two tracks": a tab hides one track at a time, and the S core looks duplicated in two tabs. A is one look at everything; B is kept as the fallback from 4 tracks (§2.0 rule 7).
+**Option B: tabs** (Both | Classical | Jazz). Each tab is today's single-track map; "Both" is the table of A. *Against B:* a tab hides one track at a time, and the S core looks duplicated in two tabs. *For B:* each tab is today's known map, with no narrow columns. Whichever the owner picks, B stays the fallback from 4 tracks (§2.0 rule 7).
 
 ### 2.2 Home / Today (S1) and the course opener (S2)
 
 - **Today:** no level line (as today). The workout card names the lead track in one short line: "Today: Jazz leads · shared core 10 min". One track: no line.
 - **Course opener** (animated): the course title, then one line per chosen track with its level, in track order. First visit: the track picker (§2.9) is the opener's last page.
 
-### 2.3 Path (S3)
+### 2.3 Path (S3): a ladder per track inside the progress screen (owner Q4: approved)
 
-**Option A (recommended): a ladder per track, one switch.** The path screen has a track switch at the top (no switch with one track). Each ladder holds the S steps and that track's V and O steps; an S step done once is ticked in every ladder (one record, PM "one engine"). A classical-only learner's ladder already hides jazz levels (decided); this is the same filter per track.
-**Option B:** one interleaved path, alternating track units. *Why not:* the path is the level ladder (PM), and levels are per track; an interleaved path cannot show "Jazz 3 → 4". The interleaving lives in the daily workout (§3.1), where it belongs.
+**There is no standalone Path screen.** The route `'path'` redirects to `'skills'` and opens the progress screen's overview tab ("What's next", `src/ui/App.tsx:1850`); the path is a view inside the progress/skills screen. The per-track ladder lives in that view:
+- The view gets the same **track switch** as the rest of the progress screen (no switch with one track), in track order (§2.0 rule 1), default = the track that leads today. Switching the track here switches it for the whole progress screen (one state, not one per view).
+- Each ladder holds the S steps and that track's V and O steps; an S step done once is ticked in every ladder (one record, PM "one engine"). A classical-only learner's ladder already hides jazz levels (decided); this is the same filter per track.
+- "Where it sits" from an item page and every way back to the path land on this view **with the item's track selected** (`itemTrack`, E6; S items keep the current track).
+- One interleaved path (alternating track units) is rejected: levels are per track, so a mixed ladder cannot show "Jazz 3 → 4". The interleaving lives in the daily workout (§3.1).
 
 ### 2.4 By topic, By key, the key page (S7–S9)
 
@@ -153,17 +162,22 @@ The bar names the level the item counts toward: an S item shows the shared level
 ### 2.7 Profile, Me, friends, league, compare, Classical library (S13, S14, S16, S20)
 
 - **Chips (Me, Profile, course switcher):** two lines inside the chip when the course has more than one track ("Piano" / "Classical 5 · Jazz 3"); text must fit (memory `text-fits-buttons`); 3 tracks wrap to a third line, never shrink below the minimum size.
-- **Friends and the league row:** a friend's chosen tracks and their levels, short form. See Q6.
+- **Friends and the league row:** a friend's chosen tracks and their levels, short form, in that friend's track order (owner Q6: approved).
 - **Compare:** one column per track.
 - **Classical library "your level"** (`ClassicalLibrary.tsx:142`) reads the Classical track (an item surface, §0); the standards library reads Jazz. A learner without that track sees the library at the S level plus any earned items, with no "your level" line.
 
 ### 2.8 Teacher (S15)
 
-The student card shows "Piano: Classical 5 · Jazz 3" and per-track area chips; the teacher may suggest adding or removing a track; the student approves (TR §5). A student's removed track is not shown (its records are kept, §3.5). Homework assigned from a V item carries its track.
+The student card shows all the student's tracks, "Piano: Classical 5 · Jazz 3" in the student's track order (owner Q6: approved), and per-track area chips; the teacher may suggest adding or removing a track; the student approves (TR §5). A student's removed track is not shown (its records are kept, §3.5). Homework assigned from a V item carries its track.
 
 ### 2.9 Track choice: onboarding, course start and settings (S2, S17, S21)
 
-- **One picker** (course start and course settings): "What do you want to play on the piano?" with the course's tracks as toggles (1 to N, at least one), then the optional "Songs & grooves (pop & rock)" switch (TR §1), then Jazz electives (inside Jazz only). It writes `Settings.courseTracks` (never `Settings.track`, the intake path). Style chips stay only for courses without a track table.
+- **One picker** (course start and course settings): "What do you want to play on the piano?" with the course's tracks as toggles (1 to N, at least one), then the optional "Songs & grooves (pop & rock)" switch (TR §1), then Jazz electives (inside Jazz only). It writes `Settings.courseTracks` (never `Settings.track`, the intake path) as an **ordered list: the first entry is the main track**, the rest are secondary in pick order. Style chips stay only for courses without a track table.
+- **Course settings "Tracks" row** (designer decision, owner Q1): one row that opens the picker above plus a "Main track" choice among the chosen tracks (shown only with 2+ tracks). Reachable from course settings and from the "Change" link on the skill-map track header (§2.1). Under the main-track choice, one line:
+  - EN: "Main track: shown first and leads first. Time stays equal; levels and progress don't change."
+  - HE: "המסלול הראשי: מוצג ראשון ומוביל ראשון. הזמן נשאר שווה, והרמות וההתקדמות לא משתנות."
+  - The line is helper text, not a button: it wraps (two lines at 390 px in both languages), never truncates. Where an English track name appears inside Hebrew text (a track with no Hebrew name yet), it sits in its own `<bdi>`; no isolate holds the list of tracks.
+  - Changing the main track takes effect from the next session (the current session's lead is not changed mid-session) and changes nothing stored except the order.
 - **Adding** shows one line on what happens: "Jazz starts from your shared core (Level 4) and what you have already passed in it. A short check can place you higher." **Removing** shows: "Classical is hidden. Everything you earned stays and comes back if you add it again."
 - **The style taster** (S18) tastes the other track for a one-track learner and the electives inside Jazz (TR §5).
 
@@ -176,16 +190,20 @@ Streak: track-neutral, no change. What's new: one small entry (memory `whats-new
 ### 3.1 Daily workout composition (DA)
 
 - **S minutes** in every session, as today (DA's shares for S sub-areas; doses for Time and Touch unchanged).
-- **V and O minutes** follow a **lead track** per session. *Option A (recommended):* the lead track takes about 70 % of the session's V and O minutes and the other track(s) the rest; the lead rotates each session (round-robin over 2 or 3 tracks, extending memory `lead-rotation-rule`). *Option B:* every session splits V and O minutes equally. *Why A:* a classical piece or a standard needs a block of time to reach a clean run; equal halves of a 20-minute session leave about 5 minutes for each track's repertoire, and two style switches per session cost warm-up. The weekly split stays equal through the ledger (next point).
+- **V and O minutes** follow a **lead track** per session (owner Q3: approved). *Option A (chosen):* the lead track takes about 70 % of the session's V and O minutes and the other track(s) the rest; the lead rotates each session (round-robin over 2 or 3 tracks, extending memory `lead-rotation-rule`). The rotation **opens with the main track** (first session after the tracks are chosen, and after a change of main) and then follows track order; this is the main track's only effect on the workout. *Option B:* every session splits V and O minutes equally. *Why A:* a classical piece or a standard needs a block of time to reach a clean run; equal halves of a 20-minute session leave about 5 minutes for each track's repertoire, and two style switches per session cost warm-up. The weekly split stays equal through the ledger (next point).
 - **The balance ledger per track** (DA's ledger gets a track key): minutes of V and O per track over the last 7 sessions. The track furthest below its equal share leads the next session, overriding the rotation.
-- **A neglected track** (the learner skips its segments or ends sessions early when it leads): after 3 lead sessions without its segments, one plain line on Today: "Jazz hasn't had practice for 3 sessions. Keep both tracks?" with "Keep" and "Pause Jazz". Pausing = removing (§3.5), reversible. No automatic removal. See Q8.
+- **A neglected track** (the learner skips its segments or ends sessions early when it leads; owner Q8, 2026-12-15): **never ask, never auto-remove.** No "keep both tracks?" prompt (it invites dropping a goal). Instead:
+  - the engine keeps rebalancing: the ledger above makes the neglected track lead the next session, again and again until its share recovers;
+  - **swap today's lead in one tap:** the workout card's lead line ("Today: Jazz leads") carries a small "Swap" action that makes the next track in order lead this session, with no question and no warning; the ledger records the minutes actually played, so the swapped-out track leads again soon;
+  - the **weekly summary** shows each track's minutes as information only (§3.6), phrased positively with the next goal in that track ("Next in Classical: …", the track's `nextLevelLine`), never a zero, a "0 min", a "missed" or a guilt line;
+  - removal happens only by the learner, in the course settings "Tracks" row (§2.9, §3.5).
 - **Electives** take ≤ 20 % of jazz-styled minutes inside Jazz (decided). **Latin** from L3 and **period variety** are requirements of the level gates (decided), and the plan picks them through the existing gap logic; this spec adds nothing there.
 - **N = 3:** the same rule; the lead takes 60 % and the other two 20 % each.
 
 ### 3.2 Level test (LT)
 
-- **Order:** S sections once (hands, touch, pulse and meter, melodic ear, reading below L4), then each track's V and O sections, in track order. A section that is V is run once per track with that track's material (chords: classical cadences, then ii–V–I).
-- **Length cap:** the test plan estimates its length before it starts. If the S part plus all tracks would exceed **25 minutes** (Q5), the test runs S plus the first track, and the next track waits as a "Continue the test: Jazz" card that resumes where it stopped (memory `never-lose-progress`).
+- **Order:** S sections once (hands, touch, pulse and meter, melodic ear, reading below L4), then each track's V and O sections, in track order (main first). A section that is V is run once per track with that track's material (chords: classical cadences, then ii–V–I).
+- **Length cap** (owner Q5: yes in principle; **the final length rule is set when the level test is built**, 25 minutes is the working value): the test plan estimates its length before it starts. If the S part plus all tracks would exceed the cap, the test runs S plus the first track, and the next track waits as a "Continue the test: Jazz" card that resumes where it stopped (memory `never-lose-progress`).
 - **Fix now (E12):** `strandsFor(inst, 'both')` gives jazz sections to a classical-only learner. The sections must come from the tracks (S strands + each chosen track's strands), with the Comping-classical section filed as Solo (LT v2.13 note).
 - **Result screen** (S12): the §2.1 table, filled with the test's placements; the "lower my start" control per area row stays, per track.
 
@@ -205,12 +223,12 @@ Hidden from every person surface (§0). Records, badges and the stored track hig
 
 ### 3.6 Goals
 
-The weekly goal stays one goal in minutes, track-neutral. The week summary shows minutes per track as a split bar with a legend (no per-track goal; a per-track goal would penalise the lead rotation's short weeks).
+The weekly goal stays one goal in minutes, track-neutral. The week summary shows minutes per track as a split bar with a legend, as information only (no per-track goal; a per-track goal would penalise the lead rotation's short weeks). Under it, one positive line per track with that track's next goal ("Next in Classical: …"); a track with no minutes this week gets only its next-goal line, never a zero or a guilt line (§3.1, memory `no-discouraging-zeros`).
 
 ### 3.7 Badges, leagues, XP
 
 - **XP and leagues:** track-neutral (decided). One weekly league per course (memory `leagues-per-course`).
-- **Level badges** (E13): `LevelUp` gets a `track` field. *Recommended:* the course-level badge ("Piano Level 5") is earned **once per course**, by the first track to reach the level, and its fact names that track; the area badges are earned once per area, in whichever track. This keeps the badge catalogue's 78 definitions and does not double badges for a two-track learner (Q7).
+- **Level badges** (E13): `LevelUp` gets a `track` field. **Owner Q7 (approved): a level-up badge per track**, since each track has its own level: "Piano · Jazz · Level 5" and "Piano · Classical · Level 5" are two badges, each naming its track. An area level badge follows the row it is about: an S area once (one row, counts in every track), a mixed or O area once per track row. The catalogue keeps its definitions; the badge instance is keyed by track (absent track = S or a course without tracks), so a one-track learner sees no change.
 
 ## 4. Data and engine consequences
 
@@ -234,21 +252,21 @@ The stored `courseHW` (today the higher track's) goes to the track whose own maj
 
 ### 4.4 Build order (tasks)
 
-1. **MT1 engine:** per-track high-water, `LevelUp.track`, remove the higher-of rule (§4.1 items 1, 3, 4); migration (§4.2). Tests: a track's shown level never drops; S rise releases a held track; one-track learner unchanged (goldens).
-2. **MT2 picker:** `Settings.courseTracks` writer; course start, settings, add/remove lines (§2.9). Style chips leave the piano.
+1. **MT1 engine:** ordered `Settings.courseTracks` (first = main; order only), per-track high-water, `LevelUp.track`, remove the higher-of rule (§4.1 items 1, 3, 4); migration (§4.2). Tests: a track's shown level never drops; S rise releases a held track; one-track learner unchanged (goldens).
+2. **MT2 picker:** `Settings.courseTracks` writer; course start, the settings "Tracks" row with the main-track choice and its line, add/remove lines, the skill-map "Change" link (§2.9). Style chips leave the piano.
 3. **MT3 shared UI parts:** `TrackLevelsLine` (the pairs, isolates per pair, short and full form), `TrackTable` (≤ 3 columns, S merged, O single, legend), the held-by line. Mockups first (owner), then build.
 4. **MT4 person surfaces:** hero, chips (Me, Profile, switcher), compare, friends, teacher, `course_levels` v3.
-5. **MT5 area surfaces:** skill map table, radar switch, area screen per track, By topic rows, exercise level bar.
-6. **MT6 item surfaces:** By key lead track, Classical library and standards "your level", path ladder per track.
-7. **MT7 workout:** lead track, ledger per track, neglect line (§3.1).
-8. **MT8 level test:** sections from tracks (fixes E12), length cap and resume, track-only placement check.
-9. **MT9 debrief, level-up, badges** (§2.6, §3.7); what's new entry.
+5. **MT5 area surfaces:** skill map (table or tabs, owner picks after the mockup), radar switch, area screen per track, By topic rows, exercise level bar.
+6. **MT6 item surfaces:** By key lead track, Classical library and standards "your level", path ladder per track inside the progress screen (§2.3).
+7. **MT7 workout:** lead track opening with the main, ledger per track, one-tap lead swap, weekly per-track minutes with next goals; no neglect prompt (§3.1, §3.6).
+8. **MT8 level test:** sections from tracks (fixes E12), length rule (set at build) and resume, track-only placement check.
+9. **MT9 debrief, level-up, badges per track** (§2.6, §3.7); what's new entry.
 10. **MT10 sweeps:** a principle test that no screen reads `courseView(...).level` or `courseLevelsOf` for a course with tracks (all go through `trackLevels`); E16 leftover checked and removed if dead. Screenshots per CLAUDE.md (Hebrew and English, 390 and 1280) for 1, 2 and 3 tracks (3 with a test fixture course).
 
 ### 4.5 What changes in SPEC-TRACKS
 
 - **T4** now means this spec's MT1–MT10 (was: "the UI for two levels, the held-by cap and the area rows per track").
-- **§3 Display** points here; "a two-track learner sees both" stays, and the order is the fixed course order (§2.0), not "the first track".
+- **§3 Display** points here; "a two-track learner sees both" stays, and the order is main track first, then secondary tracks in pick order (§2.0 rule 1); "main" is display order and first lead only.
 - **§4** gains the track-only placement check (§3.3) and "pause = remove".
 - **§5** gains rows: path (ladder per track), debrief and level-up (track named), the social payload (v3), the exercise level bar, the Classical and standards libraries.
 - **§6** adds the per-track high-water and `LevelUp.track`; notes the `Settings.track` name clash.
@@ -257,13 +275,13 @@ The stored `courseHW` (today the higher track's) goes to the track whose own maj
 
 The same engine and the same components: a course declares its tracks and its scope table (TR §7). Guitar (classical, jazz, maybe rock) or drums (jazz, groove) get the table, the picker, the lead rotation and the per-track test with no new screen code. Ear has no tracks and is drawn as one implicit track. A future course with 4+ tracks switches the table to tabs (§2.0 rule 7).
 
-## 6. Owner questions (each with a default)
+## 6. Owner answers (2026-12-15)
 
-1. **Track order on screens:** fixed course order (Classical, then Jazz) or the order you picked them? *Default: fixed order:* tracks are equal, and columns stay in the same place.
-2. **Skill map with two tracks:** one table with a column per track (A) or a tab per track (B)? *Default: A:* both tracks and the shared core in one look.
-3. **Daily workout:** one track leads each session (about 70 % of the track minutes, rotating, equal over the week) or an equal split in every session? *Default: lead track:* repertoire needs a block of time.
-4. **Path:** a ladder per track with a switch, or one mixed path? *Default: a ladder per track:* levels are per track.
-5. **Level test length:** above 25 minutes, test the second track in a later sitting? *Default: yes, 25 minutes, resumable.*
-6. **What friends, the league and a class see:** all your tracks with levels, or only your highest? *Default: all tracks (short form):* no number that hides a track.
-7. **Course-level badge with two tracks:** once per course (first track to reach it) or once per track? *Default: once per course,* naming the track: no doubled badges.
-8. **A track you skip:** after 3 skipped lead sessions, ask once "Keep both tracks?" *Default: yes, ask once, never remove by itself.*
+1. **Track order:** a main track and secondary track(s), in the order picked. "Main" changes only the display order and which track opens the lead rotation; tracks stay equal in level rules and time. Changed in the course settings "Tracks" row, also from the skill-map "Change" link (§2.0 rule 1, §2.9).
+2. **Skill map with two tracks:** **open**; the owner decides between the table (A) and tabs (B) after the mockup (§2.1).
+3. **Daily workout:** a rotating lead track, equal over the week: approved (§3.1).
+4. **Path:** a ladder per track with a switch: approved; it lives in the progress screen's path view, as there is no Path screen (§2.3).
+5. **Level test length:** a long test splits the next track into a later sitting: yes in principle; the length rule is set when the level test is built (§3.2).
+6. **What friends, the league and a class see:** all tracks with levels: approved (§2.7, §2.8).
+7. **Level-up badge:** one per track, each track has its own level: approved (§3.7).
+8. **A track you skip:** never ask "keep both tracks?", never auto-remove; the engine rebalances, the learner can swap today's lead in one tap, the weekly summary shows minutes per track positively with each track's next goal; removal only in settings (§3.1, §3.6).
