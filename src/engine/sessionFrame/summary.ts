@@ -191,7 +191,7 @@ export function gameFrame(g: GameInput): Frame {
 const W = {
   title: { en: 'Daily workout', he: 'האימון היומי' },
   done: { en: 'Practice done', he: 'האימון הושלם' },
-  week: { en: 'This week', he: 'השבוע' },
+  week: { en: 'This week, min', he: 'השבוע, דק׳' },
   momentum: { en: 'Momentum', he: 'מומנטום' },
   days: { en: 'Days', he: 'ימים' },
 } as const;
