@@ -964,9 +964,7 @@ function PlanView({ lang, head, l, items, onSave }: { lang: Lang; head: Head; l:
       <div className="enc-card-soft row enc-ladderline">
         <small className="t3 grow">
           {he ? 'בלי קצב ← רבעים ← ' : 'Free → quarters → '}
-          <bdi dir="ltr">
-            ♩{rungs[0]} … ♩{rungs[rungs.length - 1]}
-          </bdi>
+          <bdi dir="ltr">♩{rungs[0]}</bdi> … <bdi dir="ltr">♩{rungs[rungs.length - 1]}</bdi>
         </small>
         <span className="enc-pill">
           <bdi dir="ltr">{rungs.length + 2}</bdi> {he ? 'שלבים' : 'steps'}

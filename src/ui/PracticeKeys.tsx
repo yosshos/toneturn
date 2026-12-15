@@ -290,7 +290,7 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
           {ceilings.slice(0, 3).map((c, i) => (
             <span key={c.rung}>
               {i > 0 ? ' · ' : ''}
-              {c.title[lang]} <bdi dir="ltr">♩{c.bpm}/{c.target}</bdi>
+              {c.title[lang]} <bdi dir="ltr">♩{c.bpm}</bdi>/<bdi dir="ltr">{c.target}</bdi>
             </span>
           ))}
         </p>

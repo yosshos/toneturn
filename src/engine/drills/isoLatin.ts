@@ -16,17 +16,21 @@ export const tempoMark = (bpm: number, lang: 'en' | 'he', form: '' | ' ' | ' = '
   return lang === 'he' ? `${LRI}${t}${PDI}` : t;
 };
 /**
- * Every BARE tempo in a Hebrew string ("♩92", "♩ = 92"; "♩ 2" stays: a symbol and a count) as one left-to-right isolate (tempoMark's form), the catch-all
+ * Every BARE tempo in a Hebrew string ("♩92", "♩ = 92", "♩ 92"; "1 ♩ 2" stays: a symbol and a count) as one left-to-right isolate (tempoMark's form), the catch-all
  * behind <BidiText>: a tempo that reached the screen without its isolate showed "92♩" (the neutral ♩ took the Hebrew
- * side). Tempos already inside an LRI / FSI isolate are left alone; text without Hebrew letters is not touched. Idempotent.
+ * side). Tempos already inside an LRI / FSI isolate are left alone; text without Hebrew letters is not touched, unless
+ * `rtl` says the page itself reads right to left (a bare "♩52" alone in a Hebrew screen's chip or value has no Hebrew letter
+ * to say so, and showed "52♩" all the same). Idempotent.
  */
-export const isoTempos = (he: string): string =>
-  he.includes('♩') && /[֐-׿]/.test(he)
+export const isoTempos = (he: string, rtl = false): string =>
+  he.includes('♩') && (rtl || /[֐-׿]/.test(he))
     ? he
         .split(/([⁦⁨][^⁩]*⁩)/)
-        .map((part, i) => (i % 2 ? part : part.replace(/♩(?: ?= ?)?\d+/g, (m) => `${LRI}${m}${PDI}`)))
+        .map((part, i) => (i % 2 ? part : part.replace(/(?<!\d )♩(?: ?= ?| )?(?:\d+(?:\.\d+)?|—)/g, (m) => `${LRI}${m}${PDI}`)))
         .join('')
     : he;
+/** True when the page itself reads right to left (the app sets <html dir="rtl"> for Hebrew); false outside a browser. */
+export const rtlPage = (): boolean => typeof document !== 'undefined' && document.documentElement?.dir === 'rtl';
 /** WORD JOINER (no line break on either side) and NO-BREAK SPACE. */
 const WJ = '\u2060';
 const NBSP = '\u00A0';

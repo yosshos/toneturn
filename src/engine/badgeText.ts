@@ -195,7 +195,14 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
           if (j > 0) out.push({ t: 'text', s: ' + ' });
           out.push({ t: 'name', s: axisLabel(a, lang) });
         });
-      else out.push({ t: NAME_KEYS.has(k) ? 'name' : NUM_KEYS.has(k) ? 'num' : 'text', s: v });
+      else if (NUM_KEYS.has(k) && m.index! > last && out[out.length - 1]?.t === 'text' && /♩ ?$/.test(out[out.length - 1].s)) {
+        // a tempo ("♩{bpm}") is ONE isolate that starts with the note: the ♩ outside the number's own isolate showed "92♩" in
+        // a Hebrew line (owner 2026-12-15); the note moves into the number's segment, one tempo per segment (never a list)
+        const note = out.pop()!;
+        const at = note.s.search(/♩ ?$/);
+        if (at > 0) out.push({ t: 'text', s: note.s.slice(0, at) });
+        out.push({ t: 'num', s: `${note.s.slice(at)}${v}` });
+      } else out.push({ t: NAME_KEYS.has(k) ? 'name' : NUM_KEYS.has(k) ? 'num' : 'text', s: v });
       last = m.index! + m[0].length;
     }
     if (last < piece.length) out.push({ t: 'text', s: piece.slice(last) });

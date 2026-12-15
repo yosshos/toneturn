@@ -38,7 +38,7 @@ describe('badge words', () => {
     const d = def('F04', 'F');
     const parts = factParts(d, { item: 'C major', bpm: 72, date: '2026-12-03' }, 'en', new Date('2026-12-05'));
     expect(parts.find((p) => p.t === 'name')?.s).toBe('C major');
-    expect(parts.find((p) => p.t === 'num')?.s).toBe('72');
+    expect(parts.find((p) => p.t === 'num')?.s).toBe('♩72'); // a tempo is ONE segment that starts with the note (a Hebrew line showed "72♩" when the note stood outside the number's isolate)
     expect(factText(d, { item: 'C major', bpm: 72, date: '2026-12-03' }, 'en', new Date('2026-12-05'))).toBe('C major · ♩72 · 3 Dec');
     expect(factText(d, { item: 'C major', date: '2026-12-03' }, 'en', new Date('2026-12-05'))).toBe('C major · 3 Dec');
     expect(dateText('2025-01-02', 'en', new Date('2026-12-05'))).toBe('2 Jan 2025');
