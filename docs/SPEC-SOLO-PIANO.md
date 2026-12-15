@@ -478,7 +478,7 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 6. **Gates:** `gatingSubs` unchanged. Comping still never counts in Classical. The opening rule (§2.2) is an offer-gate clamp only.
 7. **DA:** the moved steps carry their minutes to their new sub-area's share (one weighting system, TR T3).
 8. **The owner's accounts** (no other users): earned records keep their ids; levels are recomputed. Before switching, run the sim on the owner's account and show the level changes per area (Comping and Improv both lose steps).
-9. **Amendments this needs** (flagged, not made here):
+9. **Amendments this needs** (made 2026-12-15, merge of 9a5958a61: EVIDENCE-RULE v1.1, STANDARDS-LIBRARY v1.3, PIANO-DEPTH v1.1, group D v1.1, TRACKS v0.5, LEVELS-BY-COMBINATION v1.2, DAILY-ALLOCATION v16.8, LEVEL-TEST v2.13, VARIATION-STEPS v1.2, SKILL-MAP v7.1):
    - SPEC-TRACKS §2 (the Solo row: `lefthand` V + `melodychords` V; the Classical cell lists the §3.3 patterns).
    - SPEC-EVIDENCE-RULE §1: the `solo` profile and the `solo:` record. It must say the record comes only from realisation sources (§5.4) and never from a written piece, including a §1 item 2 "written piece" run of any texture.
    - SPEC-STANDARDS-LIBRARY §12: item 2 "the melody plus comping" reworded to "the melody over the player's own LH" (§1.4.5); the lead-sheet take credits Solo by §5.4; a written PD arrangement is a Repertoire piece only (no Solo, no standard marked learned).
