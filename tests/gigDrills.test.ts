@@ -322,7 +322,7 @@ describe('wiring (everything connects)', () => {
       expect(MINI_LESSONS[l!.id]?.id).toMatch(/^gig-/);
     }
     const places = (xs: { rungs: { places: Record<string, number> }[] }[]) => xs.flatMap((s) => s.rungs).some((r) => Object.keys(r.places).some((k) => /-gig$/.test(k)));
-    expect(places(pianoStrands('jazz') as never)).toBe(true);
+    expect(places(pianoStrands(['jazz']) as never)).toBe(true);
     expect(places(guitarStrands() as never)).toBe(true);
     expect(places(bassStrands() as never)).toBe(true);
   });

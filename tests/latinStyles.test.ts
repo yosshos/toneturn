@@ -84,7 +84,7 @@ describe('the families', () => {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
     }
-    const levels = [...strandsFor('piano', 'both'), ...strandsFor('piano', 'classical'), ...strandsFor('guitar', 'both')].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical']), ...strandsFor('guitar', ['classical', 'jazz'])].flatMap((s) => s.rungs.map((r) => r.level));
     for (const id of ['k-brazil-3', 'k-montuno-6', 'g-brazil-5', 'g-guajeo-4']) expect(levels, id).toContain(id);
   });
 });
@@ -277,7 +277,7 @@ describe('cha-cha-chá, mambo, bolero (STYLE-AFROCUBAN §2.5–2.7)', () => {
     expect(UNIT_LESSON['tech:k-montuno-19']).toBe('style-bolero');
     expect(DRUM_STYLES.find((s) => s.id === 'cha')!.band).toBe('chacha');
     expect(STYLE_POOL[2]).toContain('cha');
-    const levels = [...strandsFor('piano', 'both'), ...strandsFor('piano', 'classical')].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical'])].flatMap((s) => s.rungs.map((r) => r.level));
     expect(levels).toContain('k-montuno-14');
   });
 });

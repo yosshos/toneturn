@@ -211,8 +211,8 @@ import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { StyleChips } from './StyleChips';
-import { focusOf, withFocus } from '../engine/styleFocus';
-import type { StyleId } from '../engine/styles';
+import { focusOf, TRACK_IDS, tracksOf, withFocus } from '../engine/styleFocus';
+import type { StyleId, TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
 import { MiniLessonPlayer } from './MiniLesson';
@@ -1100,6 +1100,7 @@ export function Drills({ starts, tested = false, lang, settings, onSettings, ite
           ds={ds}
           noJazz={!!settings.activeCourse && !jazzOpenIn(settings, settings.activeCourse)}
           mainStyle={focusOf(settings, courseOfInstrument(ds.instrument)).main}
+          tracks={tracksOf(settings, courseOfInstrument(ds.instrument)).tracks}
           cal={calOf(settings)}
           items={items}
           onTake={onTake}
@@ -4420,7 +4421,7 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
   );
 }
 
-type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null) => void; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId };
+type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null) => void; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[] };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
 function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
   // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the
@@ -4484,7 +4485,7 @@ const PIANO_TEST_TX = {
 };
 
 /** The playing level test: sections of real levels, adaptive, one take per step (docs/SPEC-LEVEL-TEST.md). */
-function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, mainStyle, legacyStarts, report }: LevelTestProps & { bassTuning?: string }) {
+function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, mainStyle, tracks, legacyStarts, report }: LevelTestProps & { bassTuning?: string }) {
   const tx = PIANO_TEST_TX[lang];
   const inst = ds.instrument ?? 'piano';
   const course = courseOfInstrument(ds.instrument);
@@ -4514,7 +4515,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // and every piano level the course path teaches (the jazz pianist's core scales and arpeggios, R8)
     if (inst === 'piano') for (const id of pathPianoLevels(ds)) shown.add(id);
     // SPEC-STYLE-FOCUS §2: the test checks everything the course covers — no emphasis drops the jazz strand
-    return strandsFor(inst, 'both', { mic: byMic && inst === 'piano', upright: bassTuning === 'upright' || bassTuning === 'bass-fretless', ...(mainStyle ? { style: mainStyle } : {}) })
+    return strandsFor(inst, tracks ?? TRACK_IDS, { mic: byMic && inst === 'piano', upright: bassTuning === 'upright' || bassTuning === 'bass-fretless', ...(mainStyle ? { style: mainStyle } : {}) })
       .map((x) => ({
         ...x,
         rungs: x.rungs
@@ -4537,7 +4538,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       }))
       .filter((x) => x.rungs.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, inst, ds.emphasis, bassTuning, kit, noJazz, mainStyle]);
+  }, [cat, inst, tracks, bassTuning, kit, noJazz, mainStyle]);
   const [started, setStarted] = useState(false);
   const [si, setSi] = useState(0);
   const [st, setSt] = useState<StrandState>(() => startState(strands[0]?.rungs.length ?? 0));

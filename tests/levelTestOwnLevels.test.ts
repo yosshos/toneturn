@@ -20,8 +20,8 @@ describe('k-switch levels 1–7 are placed by the piano test', () => {
   it('every k-switch level is placed by some step of some piano setup (starts, and own records for the top)', () => {
     const fam = familyById('k-switch')!;
     const placed = new Set<string>();
-    for (const emph of ['classical', 'jazz', 'both'] as const)
-      for (const x of strandsFor('piano', emph))
+    for (const [, tracks] of [['classical', ['classical']], ['jazz', ['jazz']], ['both', ['classical', 'jazz']]] as const)
+      for (const x of strandsFor('piano', tracks))
         for (const rg of x.rungs) {
           const st = rg.places['k-switch'];
           if (st) for (const id of testedLevelIds(fam.levels, st, techDifficulty)) placed.add(id);
@@ -31,7 +31,7 @@ describe('k-switch levels 1–7 are placed by the piano test', () => {
     expect(fam.levels.map((l) => l.id).filter((id) => !placed.has(id))).toEqual([]);
   });
   it('a step\'s k-switch place never falls along the hands section (cumulative)', () => {
-    const hands = strandsFor('piano', 'both').find((x) => x.id === 'hands')!;
+    const hands = strandsFor('piano', ['classical', 'jazz']).find((x) => x.id === 'hands')!;
     let prev = 0;
     for (const rg of hands.rungs) {
       const v = rg.places['k-switch'] ?? 0;
@@ -42,7 +42,7 @@ describe('k-switch levels 1–7 are placed by the piano test', () => {
 });
 
 describe('per-level placed records (the jazz waltz, k-comp-8)', () => {
-  const meter = strandsFor('piano', 'both').find((x) => x.rungs.some((r) => r.level === 'k-comp-8'))!;
+  const meter = strandsFor('piano', ['classical', 'jazz']).find((x) => x.rungs.some((r) => r.level === 'k-comp-8'))!;
   const i = meter.rungs.findIndex((r) => r.level === 'k-comp-8');
   const fam = familyById('k-comp')!;
   it('the family start the step names places the patterns, never the waltz nor free comping', () => {

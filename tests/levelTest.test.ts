@@ -14,11 +14,11 @@ const run = (n: number, answer: (i: number) => Verdict) => {
 };
 
 describe('level test sections', () => {
-  for (const emph of ['classical', 'jazz', 'both'] as const)
+  for (const [emph, tracks] of [['classical', ['classical']], ['jazz', ['jazz']], ['both', ['classical', 'jazz']]] as const)
     it(`every step of the ${emph} piano test is a real level that generates in its key`, () => {
       const cat = families('piano');
       // the test as shown (strandsFor): rungs on levels hidden until verified are left out
-      for (const st of strandsFor('piano', emph))
+      for (const st of strandsFor('piano', tracks))
         for (const r of st.rungs) {
           const lv = cat.flatMap((f) => f.levels).find((l) => l.id === r.level);
           expect(lv, r.level).toBeTruthy();
@@ -36,7 +36,7 @@ describe('level test sections', () => {
   for (const inst of ['guitar', 'bass', 'drums'] as const)
     it(`every step of the ${inst} test is a real level that generates`, () => {
       const cat = families(inst);
-      for (const st of strandsFor(inst, 'both', { upright: inst === 'bass' }))
+      for (const st of strandsFor(inst, ['classical', 'jazz'], { upright: inst === 'bass' }))
         for (const r of st.rungs) {
           const lv = cat.flatMap((f) => f.levels).find((l) => l.id === r.level);
           expect(lv, r.level).toBeTruthy();
@@ -77,7 +77,7 @@ describe('level test sections', () => {
   });
 
   it('places families from the hardest clean step; an almost edge one below', () => {
-    const hands = pianoStrands('both')[0];
+    const hands = pianoStrands(['classical', 'jazz'])[0];
     const { s } = run(5, (i) => (i <= 2 ? 'clean' : 'not'));
     expect(strandPlaces(hands, s).scales).toBe(5);
     const e = run(5, (i) => (i === 1 ? 'almost' : 'not'));

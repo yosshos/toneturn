@@ -47,7 +47,7 @@ describe('the level test places the new levels', () => {
   const fam = (id: string) => catalog().find((f) => f.id === id)!;
   /** The levels of `family` the hardest rung naming it in the piano test marks done. */
   const provenBy = (family: string) => {
-    const rungs = pianoStrands('both').flatMap((s) => s.rungs).filter((r) => r.places[family as keyof typeof r.places] !== undefined);
+    const rungs = pianoStrands(['classical', 'jazz']).flatMap((s) => s.rungs).filter((r) => r.places[family as keyof typeof r.places] !== undefined);
     const top = Math.max(...rungs.map((r) => r.places[family as keyof typeof r.places]!));
     const max = Math.max(...fam(family).levels.map((l) => l.level));
     return testedLevelIds(fam(family).levels, Math.min(max, top), techDifficulty);
@@ -57,13 +57,13 @@ describe('the level test places the new levels', () => {
     for (const n of [8, 9, 10]) expect(provenBy('k-theory').has(`k-theory-${n}`), `k-theory-${n}`).toBe(true);
   });
   it('the jazz waltz is a meter step: it proves the comping levels up to the two-bar patterns, never free comping', () => {
-    const meter = pianoStrands('both').find((s) => s.id === 'meter')!;
+    const meter = pianoStrands(['classical', 'jazz']).find((s) => s.id === 'meter')!;
     const r = meter.rungs.find((x) => x.level === 'k-comp-8')!;
     expect(r).toBeDefined();
     const t = testedLevelIds(fam('k-comp').levels, r.places['k-comp'], techDifficulty);
     expect(t.has('k-comp-6')).toBe(true);
     expect(t.has('k-comp-7')).toBe(false);
-    // the classical test has the meter section too: the step is filtered there when k-comp is not shown
-    expect(pianoStrands('classical').find((s) => s.id === 'meter')!.rungs.some((x) => x.level === 'k-comp-8')).toBe(true);
+    // the jazz waltz is a jazz-track step: a classical-only learner's meter section does not hold it
+    expect(pianoStrands(['classical']).find((s) => s.id === 'meter')!.rungs.some((x) => x.level === 'k-comp-8')).toBe(false);
   });
 });

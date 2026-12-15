@@ -29,10 +29,10 @@ function paths(n: number): { offered: Set<number>; ends: Set<number> } {
 
 const COURSE = { piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' } as const;
 const CASES: [string, keyof typeof COURSE, Strand[]][] = (['piano', 'guitar', 'bass', 'drums'] as const).flatMap((inst) => [
-  [inst, inst, strandsFor(inst, 'both')] as [string, keyof typeof COURSE, Strand[]],
-  ...(inst === 'piano' ? [['piano mic', inst, strandsFor(inst, 'both', { mic: true })] as [string, keyof typeof COURSE, Strand[]]] : []),
-  ...(inst === 'bass' ? [['bass upright', inst, strandsFor(inst, 'both', { upright: true })] as [string, keyof typeof COURSE, Strand[]]] : []),
-  ...STYLE_IDS.map((st) => [`${inst} ${st}`, inst, strandsFor(inst, 'both', { style: st }).filter((x) => x.id === 'style')] as [string, keyof typeof COURSE, Strand[]]),
+  [inst, inst, strandsFor(inst, ['classical', 'jazz'])] as [string, keyof typeof COURSE, Strand[]],
+  ...(inst === 'piano' ? [['piano mic', inst, strandsFor(inst, ['classical', 'jazz'], { mic: true })] as [string, keyof typeof COURSE, Strand[]]] : []),
+  ...(inst === 'bass' ? [['bass upright', inst, strandsFor(inst, ['classical', 'jazz'], { upright: true })] as [string, keyof typeof COURSE, Strand[]]] : []),
+  ...STYLE_IDS.map((st) => [`${inst} ${st}`, inst, strandsFor(inst, ['classical', 'jazz'], { style: st }).filter((x) => x.id === 'style')] as [string, keyof typeof COURSE, Strand[]]),
 ]);
 
 describe('every step of every section is reachable, and every tier it covers can be the result', () => {

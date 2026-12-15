@@ -329,7 +329,7 @@ describe('tonality, tiers, levels, wiring', () => {
   });
 
   it('the LINES rows: HS2 then HS3 after k-hlfast-1, placing harris 29; no existing harris value changes; harris non-decreasing', () => {
-    const lines = strandsFor('piano', 'both').find((s) => s.id === 'lines')!.rungs;
+    const lines = strandsFor('piano', ['classical', 'jazz']).find((s) => s.id === 'lines')!.rungs;
     const at = lines.findIndex((r) => r.level === 'k-hlfast-1');
     expect(lines.slice(at + 1).map((r) => [r.level, r.key, r.spec, r.places.harris])).toEqual([
       ['harris-28', 0, 0, 29],

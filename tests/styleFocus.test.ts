@@ -367,7 +367,7 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
     const lv = new Set(pathPianoLevels());
     const piano = new Set(catalog().map((f) => f.id));
     for (const { l } of styledLevels().filter(({ f }) => piano.has(f.id))) expect(lv.has(l.id), l.id).toBe(true);
-    expect(strandsFor('piano', 'both').length).toBe(strandsFor('piano', 'jazz').length);
+    expect(strandsFor('piano', ['classical', 'jazz']).length).toBe(strandsFor('piano', ['jazz']).length);
   });
   it('the workout: block H feeds today\'s technique; the improvisation block carries today\'s style', () => {
     const view = buildPath({ ...courseInput({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });

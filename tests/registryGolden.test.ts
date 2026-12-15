@@ -206,9 +206,9 @@ function part4(): Rows {
   const out: Rows = {};
   for (const c of [...COURSE_IDS, 'sax']) out[`instrumentOfCourse|${c}`] = safe(() => instrumentOfCourse(c as never) ?? null);
   for (const i of ['piano', 'guitar', 'bass', 'drums'] as const)
-    for (const emph of ['both', 'classical', 'jazz'] as const)
+    for (const [emph, tracks] of [['both', ['classical', 'jazz']], ['classical', ['classical']], ['jazz', ['jazz']]] as const)
       for (const upright of [false, true])
-        out[`strands|${i}|${emph}|upright=${upright}`] = safe(() => strandsFor(i, emph, { upright }).map((s) => `${s.id}: ${familiesOfStrand(s).join(',')} | ${s.rungs.map((r) => `${r.level}@${r.key}`).join(' ')}`));
+        out[`strands|${i}|${emph}|upright=${upright}`] = safe(() => strandsFor(i, tracks, { upright }).map((s) => `${s.id}: ${familiesOfStrand(s).join(',')} | ${s.rungs.map((r) => `${r.level}@${r.key}`).join(' ')}`));
   return out;
 }
 

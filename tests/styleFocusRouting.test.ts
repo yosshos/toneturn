@@ -210,11 +210,11 @@ describe('the level test: one short check in the main style (§4)', () => {
     expect(Object.keys(st.rungs[0].places)).toEqual(['k-brazil']);
     expect(st.title.he).toContain('ברזילאי');
     expect(styleStrand('piano', 'jazz')).toBeNull();
-    const all = strandsFor('piano', 'both', { style: 'afrocuban' });
+    const all = strandsFor('piano', ['classical', 'jazz'], { style: 'afrocuban' });
     expect(all.at(-1)!.id).toBe('style');
     // the hidden montuno line levels never come into the check (only ponchando / songo, verified)
     expect(all.at(-1)!.rungs.every((r) => verifiedLevel(r.level))).toBe(true);
-    expect(strandsFor('drums', 'both', { style: 'brazil' }).some((x) => x.id === 'style')).toBe(true);
+    expect(strandsFor('drums', ['classical', 'jazz'], { style: 'brazil' }).some((x) => x.id === 'style')).toBe(true);
   });
 });
 

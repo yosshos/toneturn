@@ -20,7 +20,7 @@ const KEPT: Record<string, PianoSubId> = {
   'k-reharm-1': 'build', 'k-reharm-3': 'build', 'k-reharm-8': 'build', 'k-reharm-10': 'build', 'k-reharm-22': 'build',
   'k-reharm-2': 'connect', 'k-reharm-6': 'connect', 'k-reharm-9': 'connect', 'k-reharm-11': 'connect', 'k-reharm-12': 'connect',
   'k-reharm-13': 'connect', 'k-reharm-14': 'connect', 'k-reharm-15': 'connect', 'k-reharm-17': 'connect', 'k-reharm-19': 'connect',
-  'k-reharm-20': 'connect', 'k-reharm-5': 'comping', 'k-reharm-21': 'comping', 'k-reharm-7': 'lefthand', 'k-vl-8': 'connect',
+  'k-reharm-20': 'connect', 'k-reharm-5': 'comping', 'k-reharm-21': 'comping', 'k-reharm-7': 'comping', /* SPEC-SOLO-PIANO 1.3 row 2: walking bass + RH voicings, no melody */ 'k-vl-8': 'connect',
   'k-tune-6': 'melodychords',
 };
 

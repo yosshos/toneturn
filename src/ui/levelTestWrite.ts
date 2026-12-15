@@ -16,6 +16,8 @@ import { earAxisOf, earCurrentRating, earPlacedRecords, earPracticeTier, earPrio
 import { RECAL } from '../engine/placement';
 import { strandsFor } from '../engine/drills/levelTest';
 import { voiceStrands } from '../engine/voiceLevelTest';
+import { TRACK_IDS } from '../engine/styleFocus';
+import type { TrackId } from '../engine/styles';
 import type { VoiceRange } from '../engine/vocal';
 import { areasOf } from '../engine/areaMap';
 import { PLACEMENT_ORDER } from '../engine/placement';
@@ -185,10 +187,10 @@ export function earTestPriors(p: Progress, rated: Partial<Record<string, number>
 }
 
 /** §5.3: the areas this setup's sections can measure (Touch only with MIDI; voice only with a range). */
-function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange | null }): Set<string> {
+function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange | null; tracks?: readonly TrackId[] }): Set<string> {
   const out = new Set<string>();
   if (course === 'ear') return new Set(EAR_AXES);
-  const strands = course === 'voice' ? (o.range ? voiceStrands(o.range) : []) : instrumentOfCourse(course) ? strandsFor(instrumentOfCourse(course)!, 'both') : [];
+  const strands = course === 'voice' ? (o.range ? voiceStrands(o.range) : []) : instrumentOfCourse(course) ? strandsFor(instrumentOfCourse(course)!, o.tracks ?? TRACK_IDS) : [];
   for (const x of strands) x.rungs.forEach((_, i) => {
     const a = areaOfRung(course, x, i);
     if (a && !(o.byMic && a === 'touch')) out.add(a);
@@ -201,7 +203,7 @@ function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange
  * setup can measure. Instruments and voice: up = the shown level (current form is not built: down = null). Ear: the
  * internal ratings' tier since the last set (`earPracticeTier`), with the Ear level.
  */
-export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean; range?: VoiceRange | null; ratings?: Partial<Record<string, number>> }): RetestArea[] {
+export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean; range?: VoiceRange | null; tracks?: readonly TrackId[]; ratings?: Partial<Record<string, number>> }): RetestArea[] {
   const placed = placedRecsOf(p.axisRows, course);
   const can = testableAreas(course, o);
   const level: Partial<Record<string, number | null>> = {};
@@ -229,8 +231,8 @@ let RETEST_MEMO: { key: unknown[]; v: { areas: string[]; down: boolean } } | nul
  * §5.3: the re-test card's areas for the active course (memoised on the inputs it reads; computed only for a tested
  * course). `down`: the named area is offered because practice sits 2+ tiers below.
  */
-export function retestOffer(p: Progress, course: CourseId, cs: { offerSnoozeUntil?: string; retestOfferAt?: string } | undefined, today: string, o: { byMic: boolean; range?: VoiceRange | null; ratings?: Partial<Record<string, number>> }): { areas: string[]; down: boolean } {
-  const key = [p.axisRows, p.drillItems, p.ratingEvents, p.testsAt, p.lastTestXpAt, course, cs?.offerSnoozeUntil, cs?.retestOfferAt, today, o.byMic, o.range];
+export function retestOffer(p: Progress, course: CourseId, cs: { offerSnoozeUntil?: string; retestOfferAt?: string } | undefined, today: string, o: { byMic: boolean; range?: VoiceRange | null; tracks?: readonly TrackId[]; ratings?: Partial<Record<string, number>> }): { areas: string[]; down: boolean } {
+  const key = [p.axisRows, p.drillItems, p.ratingEvents, p.testsAt, p.lastTestXpAt, course, cs?.offerSnoozeUntil, cs?.retestOfferAt, today, o.byMic, o.range, o.tracks?.join()];
   if (RETEST_MEMO && RETEST_MEMO.key.length === key.length && RETEST_MEMO.key.every((x, i) => x === key[i])) return RETEST_MEMO.v;
   let v = { areas: [] as string[], down: false };
   try {

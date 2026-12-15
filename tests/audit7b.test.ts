@@ -380,6 +380,6 @@ describe('wiring (everything connects)', () => {
     expect(JAZZ_LADDER_FAMILIES).toEqual(expect.arrayContaining(['g-jblues', 'b-walk', 'v-jazz1']));
     expect(GLYPHS[FAMILY_GLYPH['g-jblues']]).toBeDefined();
     expect(Object.entries(FAMILY_GLYPH).filter(([k, x]) => k !== 'g-jblues' && x === FAMILY_GLYPH['g-jblues'])).toEqual([]);
-    expect(strandsFor('guitar', 'both').flatMap((s) => s.rungs.map((r) => r.level))).toContain('g-jblues-2');
+    expect(strandsFor('guitar', ['classical', 'jazz']).flatMap((s) => s.rungs.map((r) => r.level))).toContain('g-jblues-2');
   });
 });

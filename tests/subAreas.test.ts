@@ -77,9 +77,16 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-first': [7, 8, 9, 10, 11],
     harris: [1, 25, 26],
     // SPEC-REHARM v2 §2: k-reharm-18 moved to Reharm (Harmony), where axisOfFamily has it
-    'k-reharm': [21],
+    // SPEC-SOLO-PIANO 1.3 (the step table moves; the live rank follows in the promotion chunk): accomp-6 and k-reharm-7 to Comping, the LH-alone comp steps
+    // (voicings, k-ctx-3, k-souljazz, k-brazil, k-montuno-19) to Solo lefthand, voicings-17 to Solo melodychords, jazz-8 to Improv lines
+    accomp: [6],
+    'k-reharm': [7, 21],
+    'k-brazil': [1, 10],
+    'k-montuno': [19],
+    'k-souljazz': [1, 2, 3, 4, 5, 6, 7],
+    voicings: [11, 14, 17],
     'k-theory': [1, 4, 6, 7, 8, 9, 10],
-    jazz: [3, 4, 5],
+    jazz: [3, 4, 5, 8],
     'k-vocab': [1, 10],
     'k-indep': [7, 12],
     'k-sharm': [27, 28, 29, 30, 45, 46],

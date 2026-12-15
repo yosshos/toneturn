@@ -223,7 +223,7 @@ describe('wiring', () => {
     for (const id of ['solo-rules', 'solo-duo', 'solo-chorus']) expect(/[֐-׿]/.test(MINI_LESSONS[id].title.he)).toBe(true);
   });
   it('the level tests place the new families', () => {
-    const levels = [...pianoStrands('jazz'), ...guitarStrands(), ...bassStrands()].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...pianoStrands(['jazz']), ...guitarStrands(), ...bassStrands()].flatMap((s) => s.rungs.map((r) => r.level));
     for (const id of ['k-ctx-2', 'k-solo-4', 'g-ctx-1', 'g-solo-3', 'b-ctx-1', 'b-solo-1']) expect(levels).toContain(id);
   });
   it('all levels run in all 12 keys', () => {
