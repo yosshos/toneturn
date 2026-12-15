@@ -1,5 +1,5 @@
-# SPEC-CROSS-MODULE-CREDIT: practice anywhere counts toward today's plan (v2, 2026-12-14)
-Doc status: canonical — v2, approved by the owner with the mockup and all 4 defaults; Q3 changed: the off-plan note shows to anyone with a daily goal set; the sounding floor and the per-cell cap set from real take data (§2.4a) (2026-12-14)
+# SPEC-CROSS-MODULE-CREDIT: practice anywhere counts toward today's plan (v2.1, 2026-12-15)
+Doc status: canonical — v2, approved by the owner with the mockup and all 4 defaults; Q3 changed: the off-plan note shows to anyone with a daily goal set; the sounding floor and the per-cell cap set from real take data (§2.4a); v2.1: §7's farming test reads the built cap, 3.5 × B ÷ n (2026-12-15)
 
 Spec and mockup only; no app code here. Every `file:function` reference was read on `redesign-v2` at c8fd3b36f.
 Mockup: `docs/mock-cross-credit.html` (`?lang=en|he`, `?view=phone|desktop`).
@@ -251,7 +251,7 @@ Hebrew rules: English names (areas, pieces, keys as letters) each in their own `
 | File | What it pins |
 |---|---|
 | `tests/dayCreditMatch.test.ts` | every row of §2.2: a match per target kind; `key` off-plan when no block holds the cell; a cell held by a weakest-first block counts (rule 2); game ↔ non-game never cross; course isolation; room order (rule 5) |
-| `tests/dayCreditClamp.test.ts` | min(B, Σ) per block; surplus never fills another block or shortens the rest; the idle guard on wall time caps a sitting at E ÷ 0.3; a take under the sounding minimum credits nothing; one cell gives at most 2 × B ÷ n (farming); sub-minute shows "under 1 min"; constants read from the module, never hardcoded |
+| `tests/dayCreditClamp.test.ts` | min(B, Σ) per block; surplus never fills another block or shortens the rest; the idle guard on wall time caps a sitting at E ÷ 0.3; a take under the sounding minimum credits nothing; one cell gives at most 3.5 × B ÷ n (`CELL_CAP_SHARE`, farming); sub-minute shows "under 1 min"; constants read from the module, never hardcoded |
 | `tests/dayCreditMerge.test.ts` | two devices: union of keys, the whole row with the larger `ms` per key; a replay stops at B; earlier `created` wins creation, higher `rev` wins edits (a goal change on device A survives device B's older plan); stable block ids (moving a block keeps its credit); a removed block's credit becomes surplus; adoption rebuilds `WorkoutRun` with `at` at the first block with room |
 | `tests/dayCreditEnsure.test.ts` | the first credit builds the plan from the pre-take state; the plan equals what Today shows for the same state; no daily length → no plan, no note |
 | `tests/dayCreditSummary.test.ts` | the summary model: never a 0-minute row; ≤ 4 rows + "+n more"; done before partial; Left order; the off-plan line only for workout users; strings in both languages pass the bdi and no-list-in-isolate guards |
