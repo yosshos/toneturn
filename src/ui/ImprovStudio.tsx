@@ -5,6 +5,7 @@
 //   Trading 4s   — you play four bars, the app answers with your idea developed; three rounds.
 // Input: a MIDI keyboard, or the on-screen keys.
 import { useEffect, useRef, useState } from 'react';
+import { useTakeClock } from './useTakeClock';
 import { IMPROV_LEVELS, parseChart } from '../engine/charts';
 import { styledBacking } from '../engine/styleBand';
 import type { BandStyle } from '../engine/band';
@@ -215,6 +216,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const open = useRef(new Map<number, number>());
   const beatS = 60 / bpm;
   useEffect(() => () => ctl.current?.abort(), []);
+  const clock = useTakeClock();
 
   const noteOn = (m: number, at = performance.now()) => {
     if (!t0.current) return;
@@ -236,17 +238,17 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     setTimeout(() => noteOff(m), 250);
   };
 
-  /** Play events; t0 = when beat 0 (after `countBeats`) is heard. Resolves when done. */
+  /** Play events on the one take clock (SPEC-CHART-PLAYER §1.4); t0 = when beat 0 (after `countBeats`) is heard. Resolves
+   *  when done (false when stopped). */
   const run = async (events: NoteEvent[], length: number, countBeats: number) => {
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;
-    await piano.unlock();
     notes.current = [];
     open.current.clear();
-    t0.current = performance.now() + 60 + countBeats * beatS * 1000;
-    await piano.play(events, length, c.signal).catch(() => {});
-    return !c.signal.aborted;
+    t0.current = 0;
+    const z = await clock.play({ bpm, events, length, zeroBeat: countBeats, beats: length / beatS - countBeats, onZero: (perf) => (t0.current = perf) });
+    return z !== null && !c.signal.aborted;
   };
 
   const chartOf = () => {
@@ -465,6 +467,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
 
   const stop = () => {
     ctl.current?.abort();
+    clock.stop();
     setRunning(false);
   };
 

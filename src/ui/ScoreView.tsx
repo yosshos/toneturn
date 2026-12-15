@@ -19,7 +19,8 @@ import { cursorPos, scoreFitWidth, sysScrollTop, type ScoreGeometry } from '../e
 import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 import { ChartLegend, ChordChart } from './ChordChart';
-import { chartCells } from '../engine/drills/chartCells';
+import { useClockBeat } from './useTakeClock';
+import { chartCells, type ChartCell } from '../engine/drills/chartCells';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -66,6 +67,15 @@ const MARK: Record<Exclude<NoteMark, undefined>, string> = { ok: '#0b7a6d', earl
 export type ScoreViewProps = Parameters<typeof StaffScore>[0] & {
   /** SPEC-CHART-PLAYER §1.2: a chart take's per-bar result (piece bar index), when it has no note marks. */
   barMarks?: Readonly<Record<number, 'ok' | 'bad'>>;
+  /** Chart layout: the cells' content when the screen adds its own lines (the scale rotation's scales, a hidden sheet),
+   *  one a bar of the piece; the grid, cursor, paging and legend stay ScoreView's. */
+  cells?: readonly ChartCell[];
+  /** Chart layout: what the ✓ tab means on this chart (the legend names it). */
+  okLabel?: string;
+  /** Chart layout: data attributes on the chart. */
+  attrs?: Record<string, string | number | undefined>;
+  /** Chart layout: 'all' shows every bar (an editor's whole chart, idle); default pages by the cursor (8 / 16 bars). */
+  pageBars?: 'all';
 };
 
 /**
@@ -92,28 +102,12 @@ function useWideChart(): boolean {
 
 /** The chart layout: cursorBeat → the strip and its underline (by the bars' real lengths), rangeFrom/To → the loop,
  *  activeBar → sel, marks (or barMarks) → the corner tabs, width → the page (8 bars / 16 bars), the legend under it. */
-function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, rangeFrom, rangeTo, marks, barMarks, onBar, lang = 'en' }: ScoreViewProps) {
+function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, rangeFrom, rangeTo, marks, barMarks, onBar, lang = 'en', cells: given, okLabel, attrs, pageBars }: ScoreViewProps) {
   const wide = useWideChart();
   const last = Math.min(piece.bars.length - 1, to ?? piece.bars.length - 1);
   const meter = piece.chart?.meter ?? piece.bars[0]?.sig[0] ?? 4;
-  const [srcBeat, setSrcBeat] = useState<number | null>(null);
-  useEffect(() => {
-    if (!cursorSource) return;
-    let id = 0;
-    let shown = NaN;
-    const tick = () => {
-      const b = cursorSource();
-      // a render per 1/16 beat at most (the underline's step), none while idle
-      const q = b === null ? NaN : Math.floor(b * 16) / 16;
-      if (!(q === shown || (Number.isNaN(q) && Number.isNaN(shown)))) {
-        shown = q;
-        setSrcBeat(b === null ? null : q);
-      }
-      id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [cursorSource]);
+  // the one clock's beat (a render per 1/16 beat at most: the underline's step), none while idle
+  const srcBeat = useClockBeat(cursorSource);
   const q = cursorSource ? srcBeat : cursorBeat ?? null;
   // real onsets (§1.3): the bar holding the beat, and how far into its own length
   let beat = -1;
@@ -128,7 +122,7 @@ function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, 
     }
   }
   const cells = useMemo(() => {
-    const base = chartCells(piece).slice(from, last + 1);
+    const base = (given ?? chartCells(piece)).slice(from, last + 1);
     const tabs = new Map<number, 'ok' | 'bad'>();
     if (marks)
       for (const [n, m] of marks) {
@@ -141,17 +135,17 @@ function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, 
       const k = tabs.get(from + i);
       return k ? { ...c, tab: { kind: k, rules: [] } } : c;
     });
-  }, [piece, from, last, marks, barMarks]);
+  }, [piece, from, last, marks, barMarks, given]);
   // the page (8 bars on a phone, 16 on a desk): the one holding the cursor, else the loop, else the chosen bar
-  const per = wide ? 16 : 8;
+  const per = pageBars === 'all' ? Math.max(4, Math.ceil(cells.length / 4) * 4) : wide ? 16 : 8;
   const curBar = beat >= 0 ? from + Math.floor(beat / meter + 1e-6) : rangeFrom ?? activeBar ?? from;
   const p0 = Math.floor(Math.max(0, curBar - from) / per) * per;
   const page = cells.slice(p0, p0 + per);
   const loop: [number, number] | null = rangeFrom !== undefined && rangeTo !== undefined && rangeTo >= rangeFrom ? [rangeFrom - from - p0, rangeTo - from - p0] : null;
   return (
     <div className="score-chart" data-score-layout="chart" data-page={from + p0}>
-      <ChordChart cells={page} meter={meter} beat={beat >= 0 ? beat - p0 * meter : -1} first={from + p0} lang={lang} loop={loop} sel={activeBar !== null && activeBar !== undefined ? activeBar - from - p0 : null} onBar={onBar ? (i) => onBar(from + p0 + i) : undefined} maxRows={Math.ceil(per / 4)} nums wide={wide} />
-      <ChartLegend cells={page} loop={loop && loop[1] >= 0 && loop[0] < page.length ? loop : null} lang={lang} />
+      <ChordChart cells={page} meter={meter} beat={beat >= 0 ? beat - p0 * meter : -1} first={from + p0} lang={lang} loop={loop} sel={activeBar !== null && activeBar !== undefined ? activeBar - from - p0 : null} onBar={onBar ? (i) => onBar(from + p0 + i) : undefined} maxRows={Math.ceil(per / 4)} nums wide={wide} attrs={attrs} />
+      <ChartLegend cells={page} loop={loop && loop[1] >= 0 && loop[0] < page.length ? loop : null} lang={lang} okLabel={okLabel} />
     </div>
   );
 }

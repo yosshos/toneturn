@@ -2,6 +2,7 @@
 // along. Charts are kept in the settings (synced with the profile). Templates are free progressions, not songs.
 
 import { Icon } from './icons';
+import { useClockBeat, useTakeClock } from './useTakeClock';
 import type { NoteEvent } from '../engine/lesson';
 import { debrief } from '../engine/improvCoach';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -28,7 +29,8 @@ import { OfficialEmbed } from './OfficialEmbed';
 import { POP_STARTER, PD_TUNES } from '../content/realMusic';
 import { tuneChart, tuneIdOfChart } from '../engine/realTunes';
 import { referenceOf } from '../content/references';
-import { ChordChart } from './ChordChart';
+import { ScoreView } from './ScoreView';
+import { chartPieceOfBars } from '../engine/drills/chartCells';
 import { KeepButton } from './encore/bits';
 import { keepPhrase } from '../engine/encore/takeSource';
 import { keepChartTake } from './recKeep';
@@ -96,7 +98,7 @@ const TX = {
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, onComp, chartLearner }: { /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its "chords on time" rate and channel. */ onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
+export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, chartLearner }: { /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const mine = settings.myCharts ?? [];
@@ -131,7 +133,6 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
         }}
         onBack={close}
         onImprov={onImprov}
-        onComp={onComp}
         best={settings.challengeBest}
         onDrill={onDrill}
         vocab={vocab ? { ...vocab, today: (open.lick ? vocab.pool.find((l) => l.id === open.lick) : null) ?? vocab.today } : undefined}
@@ -257,7 +258,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onComp, onCoach }: { /** A standard: open its coached take. */ onCoach?: () => void; onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onCoach }: { /** A standard: open its coached take. */ onCoach?: () => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
@@ -297,7 +298,12 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   // SPEC-PRACTICE-IA-3 §8: a long lead sheet on a phone turns every 8 bars by the playhead
   const [phone] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 600px)').matches);
   const [playing, setPlaying] = useState(false);
-  const [beat, setBeat] = useState(-1);
+  // SPEC-CHART-PLAYER §1.4: the one take clock (band, t0, cursor); the screen owns no timer. `clockMap`: the chart bar
+  // the clock's beat 0 is (a loop's first bar) and the beats a pass (the cursor wraps on a repeat)
+  const clock = useTakeClock();
+  const clockBeat = useClockBeat(clock.beatSource, 1);
+  const clockMap = useRef({ base: 0, loopBeats: 1 });
+  const beat = clockBeat === null || clockBeat < 0 ? -1 : clockMap.current.base + (Math.floor(clockBeat) % Math.max(1, clockMap.current.loopBeats));
   // COURSE-FEEDBACK-UI slice 3: a loop of bars (lilac hatching). Play plays just those bars; Stop keeps the loop; the
   // clear button or a long press on the chart clears it. `pick`: choosing the loop (null = off, -1 = the first bar next).
   const [loop, setLoop] = useState<[number, number] | null>(null);
@@ -311,8 +317,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
 
   const stop = () => {
     ctl.current?.abort();
+    clock.stop();
     setPlaying(false);
-    setBeat(-1);
   };
   // Listen back (0.56): the last take over the same band — MIDI notes replayed, or the microphone's sound itself.
   type Take = { events: NoteEvent[]; length: number; t0: number; notes?: PlayedNote[]; audio?: AudioBuffer; offset?: number };
@@ -381,27 +387,16 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const src = loop ? sliceChart(parsed, loop[0], loop[1], meter) : parsed;
     const base = loop ? Math.min(loop[0], loop[1]) * meter : 0;
     const loopBeats = src.bars * meter;
+    clockMap.current = { base, loopBeats };
     // Two passes per render keeps each scheduled block short; keep going until Stop.
     let first = true;
     while (!c.signal.aborted) {
       const loops = Math.max(1, Math.ceil(32 / loopBeats));
       const b = chartBacking(src, style, bpm, loops, meter, { countIn: first, drums });
       if (first && head && !loop) b.events.push(...headEvents(b.startBeat));
-      const t0 = performance.now() + 120;
-      // A timer, not animation frames: it keeps running with the screen off or the tab in the background.
-      const timer = setInterval(() => {
-        if (c.signal.aborted) return clearInterval(timer);
-        const x = (performance.now() - t0) / beatMs - b.startBeat;
-        setBeat(x >= 0 ? base + (Math.floor(x) % loopBeats) : -1);
-      }, 40);
       first = false;
-      try {
-        await piano.play(b.events, b.length - 0.4, c.signal);
-      } catch {
-        clearInterval(timer);
-        break;
-      }
-      clearInterval(timer);
+      const z = await clock.play({ bpm, events: b.events, length: b.length - 0.4, zeroBeat: b.startBeat, beats: loops * loopBeats + beatMs / 1000 });
+      if (z === null) break;
     }
   };
   // Improvise (SPEC-0.48): one pass through the chart (two if it is short) with the microphone; the first bar is for
@@ -426,12 +421,12 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const t0 = (b.startBeat + headBeats) * beatS;
     const listenFrom = t0 + meter * beatS;
     const loopBeats = parsed.bars * meter;
-    const start = performance.now() + 120;
-    const timer = setInterval(() => {
-      if (c.signal.aborted) return clearInterval(timer);
-      const x = (performance.now() - start) / 1000 / beatS - b.startBeat;
-      setBeat(x >= 0 ? Math.floor(x) % loopBeats : -1);
-    }, 40);
+    clockMap.current = { base: 0, loopBeats };
+    // the solo's beat 0 (perf ms) on the one clock: the band's beat 0 plus the head's chorus
+    const soloZero = () => {
+      const z = clock.zeroNow();
+      return z === null ? null : z + headBeats * beatS * 1000;
+    };
     let frames: SungFrame[] = [];
     const midiNotes: PlayedNote[] = [];
     const useMidi = keysByMidi(); // SPEC-INPUT-SOURCE: the one input decision
@@ -441,16 +436,20 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     } else if (useMidi) {
       const open = new Map<number, number>();
       const vel = new Map<number, number>();
-      const t0perf = start + t0 * 1000;
-      // the lick marks while playing: the notes so far, looked at once a second (no sound, no popup)
-      const live = vocab?.pool.length
-        ? setInterval(() => {
-            const r = takeUses({ pool: vocab.pool, notes: midiNotes.filter((n) => n.start >= meter * beatS - 0.05).map((n) => ({ beat: n.start / beatS, midi: Math.round(n.midi) })), spans: spansOfChart(parsed, meter, parsed.bars * loops), session: 'live', tol: vocab.tol, meter });
-            if (r.uses.length) setLiveBars(new Set(r.uses.map((u) => Math.floor(u.beat / meter + 1e-6) % Math.max(1, parsed.bars))));
-          }, 1000)
-        : null;
+      // the lick marks while playing: the notes so far, looked at once a second at most, on a note (no timer, no sound,
+      // no popup)
+      let lookedAt = 0;
+      const lookLive = (at: number) => {
+        if (!vocab?.pool.length || at - lookedAt < 1000) return;
+        lookedAt = at;
+        const r = takeUses({ pool: vocab.pool, notes: midiNotes.filter((n) => n.start >= meter * beatS - 0.05).map((n) => ({ beat: n.start / beatS, midi: Math.round(n.midi) })), spans: spansOfChart(parsed, meter, parsed.bars * loops), session: 'live', tol: vocab.tol, meter });
+        if (r.uses.length) setLiveBars(new Set(r.uses.map((u) => Math.floor(u.beat / meter + 1e-6) % Math.max(1, parsed.bars))));
+      };
       const off = midi.onNote((m, on, at, v) => {
-        const t = (at - t0perf) / 1000;
+        const z = soloZero();
+        if (z === null) return;
+        const t = (at - z) / 1000;
+        lookLive(at);
         if (on) {
           open.set(m, t);
           vel.set(m, v);
@@ -460,9 +459,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           open.delete(m);
         }
       });
-      await piano.play(b.events, b.length, c.signal).catch(() => {});
+      await clock.play({ bpm, events: b.events, length: b.length, zeroBeat: b.startBeat, beats: (loops * parsed.bars * meter + headBeats) });
       off();
-      if (live) clearInterval(live);
       lastTake.current = { events: b.events, length: b.length, t0, notes: midiNotes };
       setHasTake(true);
     } else {
@@ -470,7 +468,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       const buf: SungFrame[] = [];
       const rec = await recorder();
       const backingAt = piano.heardTime((piano.context?.currentTime ?? 0) + 0.06);
-      void piano.play(b.events, b.length, c.signal).catch(() => {});
+      void clock.play({ bpm, events: b.events, length: b.length, zeroBeat: b.startBeat, beats: (loops * parsed.bars * meter + headBeats) });
       const r = await new BrowserPitchCapture().sing({
         signal: c.signal,
         maxMs: b.length * 1000,
@@ -500,10 +498,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         }
       }
     }
-    clearInterval(timer);
+    clock.stop();
     const aborted = c.signal.aborted && !SIMULATED;
     setPlaying(false);
-    setBeat(-1);
     setImprov('idle');
     if (aborted) return;
     const pcsAt = (bt: number) => {
@@ -552,33 +549,26 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
     const compLoops = loopBeats < 24 ? 2 : 1;
     const b = chartBacking(parsed, style, bpm, 1 + compLoops, meter, { countIn: true, drums });
     const beatS = 60 / bpm;
-    const start = performance.now() + 120;
-    const t0perf = start + b.startBeat * beatS * 1000;
-    const timer = setInterval(() => {
-      if (c.signal.aborted) return clearInterval(timer);
-      const x = (performance.now() - t0perf) / 1000 / beatS;
-      setBeat(x >= 0 ? Math.floor(x) % loopBeats : -1);
-      setComp(x >= loopBeats - 0.5 ? 'comp' : 'listen');
-    }, 40);
+    clockMap.current = { base: 0, loopBeats };
     const onsets: { beat: number; midi: number }[] = [];
     const off = midi.onNote((m, on, at) => {
-      if (on) onsets.push({ beat: (at - t0perf) / 1000 / beatS - loopBeats, midi: m });
+      const z = clock.zeroNow();
+      if (on && z !== null) onsets.push({ beat: (at - z) / 1000 / beatS - loopBeats, midi: m });
     });
-    await piano.play(b.events, b.length, c.signal).catch(() => {});
+    await clock.play({ bpm, events: b.events, length: b.length, zeroBeat: b.startBeat, beats: (1 + compLoops) * loopBeats });
     off();
-    clearInterval(timer);
     const aborted = c.signal.aborted;
     setPlaying(false);
-    setBeat(-1);
     setComp('off');
     if (aborted) return;
     const r = compOnTime(onsets.filter((n) => n.beat >= -0.6), spansOfChart(parsed, meter, parsed.bars * compLoops), meter);
     const channel = revealedRef.current ? 'page-known' : 'ear-fresh';
     setCompRes({ ok: r.ok, total: r.total, rate: r.rate, channel });
-    if (onsets.length >= 2) onComp?.(r.rate, bpm, channel);
   };
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   const cur = beat >= 0 ? chordAtBeat(parsed, meter, beat) : null;
+  // comping by ear: the band's chorus is for listening, then the player comps (read off the one clock)
+  const compNow = comp === 'listen' && clockBeat !== null && clockBeat >= parsed.bars * meter - 0.5 ? 'comp' : comp;
   // Reference recordings: the practice key follows the chart's transposition (its first root against the standard's).
   const stdRef = referenceOf(chart.std);
   const stdEntry = chart.std ? standardById(chart.std) : undefined;
@@ -587,6 +577,8 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
   const r1 = firstRootPc(text);
   const practiceKey = stdRef ? { ...stdRef.appKey, pc: r0 !== null && r1 !== null ? (((stdRef.appKey.pc + r1 - r0) % 12) + 12) % 12 : stdRef.appKey.pc } : undefined;
   const barChords = Array.from({ length: parsed.bars }, (_, i) => parsed.chords.filter((c) => c.bar === i));
+  // the chart as a chart piece: the bar grid ScoreView draws and times (the parsed chart's chords a bar)
+  const jamPiece = chartPieceOfBars(barChords.map((cs) => cs.map((c) => c.sym).join(' ')), meter);
   // phase 4: where today's lick fits (marked before the take) and where my licks were found (after it)
   const lickCard = rules.vocab === 'todays-lick' || rules.vocab === 'lick-every-4' || rules.vocab === 'use-lick' || rules.vocab === 'lick-new-key' || rules.vocab === 'lick-varied' || rules.vocab === 'lick-three';
   const today = vocab?.today ?? null;
@@ -637,18 +629,20 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
         onPointerUp={() => press.current !== null && clearTimeout(press.current)}
         onPointerLeave={() => press.current !== null && clearTimeout(press.current)}
       >
-        <ChordChart
-          loop={loop ? [Math.min(...loop), Math.max(...loop)] : null}
+        {/* SPEC-CHART-PLAYER §1.2: the one notation engine draws the chart (ScoreView layout 'chart'): the bar grid, the
+            cursor on the clock's beat, the loop and the legend; this screen adds its cells' lines (rules, scales, licks) */}
+        <ScoreView
+          piece={jamPiece}
+          cursorBeat={beat >= 0 ? beat : null}
+          rangeFrom={loop ? Math.min(...loop) : undefined}
+          rangeTo={loop ? Math.max(...loop) : undefined}
+          pageBars={playing ? undefined : 'all'}
           cells={barChords.map((cs, i) => ({
-            chord: (hideSheet && playing) || (comp !== 'off' && !revealed) ? null : cs.map((c) => c.sym).join(' ') || null,
+            chord: (hideSheet && playing) || (compNow !== 'off' && !revealed) ? null : cs.map((c) => c.sym).join(' ') || null,
             ...(rulesRep && !playing && rulesRep.bars.some((_x, j) => j % parsed.bars === i) ? { tab: { kind: rulesRep.bars.some((x, j) => j % parsed.bars === i && x.breaks > 0) ? ('bad' as const) : ('ok' as const), rules: [] } } : {}),
             ...(foundBars.has(i) ? { lick: 'found' as const } : fitBars.has(i) && !playing ? { lick: 'fits' as const } : {}),
             ...(rules.note === 'scale' && cs[0] ? { note: scales[i] || cs.length === 1 ? MODE_NAMES[scales[i] ?? autoScale(cs[0].iv)][lang].replace(/ \(.*\)$/, '') : rx.auto, noteSet: !!scales[i] } : {}),
           }))}
-          meter={meter}
-          beat={beat}
-          maxRows={playing ? (phone ? 2 : 4) : Math.max(1, Math.ceil(parsed.bars / 4))}
-          page={playing && phone}
           lang={lang}
           onBar={
             pick !== null && !playing
@@ -723,17 +717,30 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           </button>
         ))}
       </div>
+      {!chart.level && (
+        <p className="field-hint ch-jam-note" data-chart-jam-note="1">
+          {lang === 'he' ? 'ג׳אם: בטמפו שלכם, בלי מאמן, לא נספר להתקדמות.' : 'Jam: your own tempo, no coach, not counted toward progress.'}
+        </p>
+      )}
       <div className="ch-ctrls">
-        <span className="ch-step" dir="ltr">
-          <small>{tx.tempo}</small>
-          <button className="icon-btn" onClick={() => setBpm((b) => Math.max(40, b - 4))} aria-label="−">
-            <Icon k="minus" />
-          </button>
-          <b dir="ltr">{bpm}</b>
-          <button className="icon-btn" onClick={() => setBpm((b) => Math.min(260, b + 4))} aria-label="+">
-            <Icon k="plus" />
-          </button>
-        </span>
+        {/* SPEC-CHART-PLAYER Q4: Jam keeps the player's own tempo (no coach, no credit); an improvisation level's chart is a
+            credited stage and plays at the level's tempo (no free stepper) */}
+        {chart.level ? (
+          <span className="ch-step" data-chart-tempo={bpm}>
+            <small>{tx.tempo}</small> <bdi dir="ltr">♩{bpm}</bdi>
+          </span>
+        ) : (
+          <span className="ch-step ch-jam" dir="ltr" data-chart-jam="1">
+            <small>{lang === 'he' ? 'ג׳אם' : 'Jam'}</small>
+            <button className="icon-btn" onClick={() => setBpm((b) => Math.max(40, b - 4))} aria-label="−">
+              <Icon k="minus" />
+            </button>
+            <b dir="ltr">{bpm}</b>
+            <button className="icon-btn" onClick={() => setBpm((b) => Math.min(260, b + 4))} aria-label="+">
+              <Icon k="plus" />
+            </button>
+          </span>
+        )}
         <span className="ch-step">
           <small>{tx.key}</small>
           <button className="icon-btn" onClick={() => (setText((t) => transposeChart(t, -1)), setMelody((ms) => ms.map((n) => ({ ...n, m: n.m - 1 }))))} aria-label="♭" data-chart-down="1">
@@ -759,9 +766,9 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
               {beat < meter ? ix.listen : ix.now}
             </p>
           )}
-          {comp !== 'off' && (
-            <p className="vocal-cue" aria-live="assertive" data-chart-comp={comp}>
-              {comp === 'listen' ? (lang === 'he' ? 'מקשיבים למהלך' : 'Listen to the changes') : lang === 'he' ? 'עכשיו מלווים' : 'Now comp'}
+          {compNow !== 'off' && (
+            <p className="vocal-cue" aria-live="assertive" data-chart-comp={compNow}>
+              {compNow === 'listen' ? (lang === 'he' ? 'מקשיבים למהלך' : 'Listen to the changes') : lang === 'he' ? 'עכשיו מלווים' : 'Now comp'}
               {!revealed && (
                 <button className="btn ghost small" onClick={() => (setRevealed(true), (revealedRef.current = true))} data-chart-comp-reveal="1">
                   {lang === 'he' ? 'להציג את האקורדים' : 'Show the chords'}

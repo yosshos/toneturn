@@ -7,7 +7,7 @@
 //
 // Pure and deterministic. guitar.ts imports this file: guitar.ts helpers are only called inside functions.
 
-import { keyLabel, moved, standardHome } from '../stdKey';
+import { keyLabel, moved, recordHome } from '../stdKey';
 import type { Drill, DrillSpec, FamilyId, LevelExamTag } from './types';
 import type { SpecTemplate } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
@@ -707,7 +707,7 @@ function genImpro2(s: DrillSpec, tu: Tuning): Drill {
         prev = m;
       }
       // The key is an offset from the lead sheet (0 = as written): the title names the key it lands in.
-      const tonic = moved(standardHome(std.id), key);
+      const tonic = moved(recordHome(std), key);
       const kl = keyLabel(tonic);
       return { ...finish(s, tu, evs, { title: t(`Chord-scale lines over ${std.title.en} (first 8 bars), a chord tone on every change · ${kl}`, `קווי סולם-אקורד על ${std.title.en} (8 התיבות הראשונות), צליל אקורד בכל החלפה · ${kl}`), bpm: 80, evenness: false, goal: { chordTonesOnBeats: true }, keySig: 'C' }), tonic };
     }

@@ -7,7 +7,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { parseChart } from '../src/engine/charts';
-import { transposeTextIn, moved, standardHome } from '../src/engine/stdKey';
+import { transposeTextIn, moved, recordHome } from '../src/engine/stdKey';
 import { STANDARDS, chartText, isStudyForm } from '../src/engine/standardsLib';
 import { tuneLevelOf } from '../src/engine/standardsLib/level';
 import { CANON } from '../src/content/standards/canon';
@@ -49,7 +49,7 @@ for (const e of STANDARDS) {
   const lv = tuneLevelOf(e);
   if (!isStudyForm(e) && !PARTIAL.has(e.id) && Math.abs(lv - e.level) > 1) flag(e.id, `tuneLevelOf ${lv}, level ${e.level}`);
   for (let k = 1; k < 12; k++) {
-    const t = transposeTextIn(text, k, moved(standardHome(e.id), k));
+    const t = transposeTextIn(text, k, moved(recordHome(e), k));
     if (/[A-G](##|bb)/.test(t.replace(/\b([A-G])b(?=b)/g, '$1bb'))) flag(e.id, `double accidental in key +${k}`);
   }
 }
