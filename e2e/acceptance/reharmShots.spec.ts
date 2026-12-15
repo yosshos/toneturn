@@ -3,7 +3,7 @@ import { boot, seed, takeNow, type TakeInfo } from './kit';
 
 // SPEC-REHARM v2 screenshots (docs/reharm-shots/, never committed): a rule take (rb-root, the first rule) with the
 // chords played under the melody (diatonic triads on the melody note; one chromatic) — then its feedback: the rule, the chord read per
-// bar, the legend. Run: ACC_PORT=5291 npx playwright test -c e2e/acceptance/acceptance.config.ts reharmShots
+// bar, the legend (the skill map row is not reached by a seeded learner with no progress). Run: ACC_PORT=5291 npx playwright test -c e2e/acceptance/acceptance.config.ts reharmShots
 const OUT = 'docs/reharm-shots';
 
 for (const lang of ['en', 'he'] as const)
@@ -66,18 +66,3 @@ for (const lang of ['en', 'he'] as const)
       await page.screenshot({ path: `${OUT}/result-${lang}-${w}.png` });
     });
 
-// the skill map's Harmony row (Build, Connect, Reharm)
-for (const lang of ['en', 'he'] as const)
-  test(`reharm skill map ${lang} 390`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await boot(page);
-    await seed(page, { lang, talk: false });
-    await page.goto('/?unlock=all#/skills');
-    await page.waitForTimeout(4000);
-    const h = page.getByText(/^(Harmony|הרמוניה)/).first();
-    await h.scrollIntoViewIfNeeded().catch(() => {});
-    await h.click().catch(() => {});
-    await page.waitForTimeout(1200);
-    await page.getByText(/^(Reharm|הרמון מחדש)/).first().scrollIntoViewIfNeeded().catch(() => {});
-    await page.screenshot({ path: `${OUT}/skills-${lang}-390.png` });
-  });
