@@ -810,7 +810,7 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
   it('the level test never marks 6c done: no piano strand’s lines start proves it (by number or by rating), nor 6f, 6g, 8f', () => {
     const fam = improvStageFamily();
     const starts = new Set<number>();
-    for (const emphasis of ['jazz', 'both', 'classical'] as const)
+    for (const emphasis of [['jazz'], ['classical', 'jazz'], ['classical']] as const)
       for (const mic of [false, true])
         for (const s of pianoStrands(emphasis, { mic }))
           for (const r of s.rungs) {

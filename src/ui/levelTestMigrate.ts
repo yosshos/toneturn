@@ -19,6 +19,7 @@ import { migrateEarPlacedTier, type EarSet } from '../engine/earPlacedTier';
 import { PLACEMENT_EVIDENCE } from '../engine/placement';
 import { familiesOfStrand, instrumentOfCourse, migratePlacedTier } from '../engine/testPlacement';
 import { voiceStrands } from '../engine/voiceLevelTest';
+import { tracksOf, type TrackSettings } from '../engine/styleFocus';
 import { axisStoreRow, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import { PROGRESS_EPOCH, type Progress, type Settings } from '../storage/progress';
 import { dayNumber, daysOf, daysRows, startsRows } from '../storage/testRows';
@@ -29,7 +30,7 @@ const COURSES: CourseId[] = ['keys', 'guitar', 'bass', 'drums', 'voice'];
 const FLAG = 'toneturn.levelTestMigrated.v1';
 
 /** The rows the migration adds (pure); null when there is nothing to add. */
-export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStart' | 'voiceRange'>, today: string): Record<string, AxisRow> | null {
+export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStart' | 'voiceRange'> & TrackSettings, today: string): Record<string, AxisRow> | null {
   const legacy = s.drillStart ?? {};
   let rows: Record<string, AxisRow> = {};
   // 1. the legacy starts as bases
@@ -48,7 +49,7 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
     } else {
       const inst = instrumentOfCourse(c);
       if (!inst) continue;
-      strands = strandsFor(inst, 'both');
+      strands = strandsFor(inst, tracksOf(s, c).tracks);
     }
     const own = new Set(strands.flatMap(familiesOfStrand));
     const mine = Object.fromEntries(Object.entries(starts).filter(([f]) => own.has(f)));

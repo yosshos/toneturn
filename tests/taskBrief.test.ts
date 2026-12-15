@@ -112,7 +112,7 @@ describe('task brief in the level test', () => {
     expect(sectionMode('hands')).toBeUndefined();
   });
   it('every section of the piano test opens with a brief before its first step', () => {
-    const strands = strandsFor('piano', 'both').filter((s) => s.rungs.length);
+    const strands = strandsFor('piano', ['classical', 'jazz']).filter((s) => s.rungs.length);
     let last: string | null = null;
     const seen = new Set<string>();
     for (const st of strands) {

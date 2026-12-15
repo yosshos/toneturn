@@ -10,7 +10,7 @@ import { earTestRows, levelTestRows, placedStepIds, writeLevelTest, type LevelTe
 import { LevelTestSummary } from '../src/ui/LevelTestSummary';
 import type { Run } from '../src/engine/testPlacement';
 
-const chords = strandsFor('piano', 'both').find((x) => x.id === 'chords')!;
+const chords = strandsFor('piano', ['jazz']).find((x) => x.id === 'chords')!;
 function run(x: Strand, takes: [number, Verdict][]): Run {
   let s: StrandState = startState(x.rungs.length, takes[0][0]);
   for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);

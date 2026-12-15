@@ -25,7 +25,7 @@ import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRow
 import { earPlacedRecords, earPlacedTiers, earPriors, earTierAnchor, earTierOfRating, earTiers, EAR_AXES, earSetsOfRow, type EarSet } from '../src/engine/earPlacedTier';
 import { axesOf } from '../src/engine/axes';
 
-const piano = strandsFor('piano', 'both');
+const piano = strandsFor('piano', ['jazz']);
 const strand = (id: string): Strand => piano.find((x) => x.id === id)!;
 const facts = (f: Partial<KnownFacts> = {}): KnownFacts => ({ level: {}, placed: {}, starts: {}, ...f });
 /** A section run from verdicts on given steps (in order). */
@@ -53,8 +53,10 @@ describe('§3 the start', () => {
     const tiers = strand('comp').rungs.map((_, i) => rungTier(strand('comp'), i)!);
     // the one content-tier table (2026-12-09): two comp rungs at T3 / T4 where the interim note-rate rule said T8
     // (CALIBRATION-PIANO-GRADES §5.2, 2026-12-12: the plagal / deceptive cadence rungs 2 → 4)
-    expect(tiers).toEqual([1, 4, 3, 5, 3, 4, 6, 3, 4, 2, 4, 4, 3, 3, 4, 4]);
-    expect(tiers[sectionStart(tiers, 2)]).toBe(1);
+    // Since the Solo split (owner definitions 2026-12-15) the jazz Comping section holds only the Comping-area steps
+    // (the LH patterns are the Solo section): voicings-6, k-organ-1, k-pop-3, the Latin and gospel steps
+    expect(tiers).toEqual([4, 5, 3, 2, 4, 4, 3]);
+    expect(tiers[sectionStart(tiers, 2)]).toBe(2);
     expect(tiers[sectionStart(tiers, 4)]).toBe(3);
   });
   it('measured facts beat priors; a gone record is ignored; "well" is T2 only without facts', () => {
@@ -90,7 +92,9 @@ describe('§3 the start', () => {
 });
 
 describe('§4 placedTier', () => {
-  const chords = strand('chords'); // harmony 0,2,2,4,6,6,6,7,7,8 (CALIBRATION-PIANO-GRADES §5.2: was 0,2,2,3,6,6,7,7,7,8)
+  // The ten Chords steps these tier checks were written on (cadences-1 first). The built section follows the learner's
+  // tracks (a jazz-only learner has no classical-tagged cadences-1), so the checks pin the steps, not the built section.
+  const chords: Strand = { ...strand('chords'), rungs: ['cadences-1', 'voicings-2', 'voicings-3', 'voicings-4', 'voicings-9', 'k-ctone-3', 'k-keys-7', 'k-harm-4', 'k-sharm-37', 'k-sharm-30'].map((level) => ({ level, key: 0, places: {} })) }; // harmony 0,2,2,4,6,6,6,7,7,8 (CALIBRATION-PIANO-GRADES §5.2: was 0,2,2,3,6,6,7,7,7,8)
   const reading = strand('reading'); // reading 1,2,3,3,5,6,8,8
   it('lt-placed-tier-median: lower median over the sections that proved something', () => {
     // one section proving T4 → 4 (its 4th step: Level 4 since the calibration, was 3)

@@ -132,7 +132,7 @@ describe('prerequisites and the level test (§2.1, §6.5)', () => {
     expect(EXPLICIT_FAMILIES.has('k-switch')).toBe(true);
   });
   it('the hands strand places k-switch from its row on, never lower on a later row', () => {
-    const hands = pianoStrands('both').find((s) => s.id === 'hands')!;
+    const hands = pianoStrands(['classical', 'jazz']).find((s) => s.id === 'hands')!;
     const i = hands.rungs.findIndex((r) => r.level === 'k-switch-2');
     expect(i).toBeGreaterThan(0);
     let last = 0;

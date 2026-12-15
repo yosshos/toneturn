@@ -554,7 +554,7 @@ describe('wiring', () => {
       expect(MINI_LESSONS[UNIT_LESSON[`tech:${f}`]], f).toBeDefined();
     }
     const rungs = (ss: { rungs: { level: string }[] }[]) => ss.flatMap((s) => s.rungs.map((r) => r.level));
-    expect(rungs(pianoStrands('jazz'))).toContain('k-tpair-6');
+    expect(rungs(pianoStrands(['jazz']))).toContain('k-tpair-6');
     expect(rungs(guitarStrands())).toContain('g-tpair-4');
     expect(rungs(bassStrands())).toContain('b-tpair-2');
     const tags = (kind: string, hands: 'R' | 'RL', option: number) => {

@@ -332,7 +332,7 @@ import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
-import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
+import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, tracksOf, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
@@ -5344,7 +5344,7 @@ export function App() {
   const csOffer = offerDue(cStart, csSessions, levelTested(activeC, progress.testsDone, Object.keys(startsNow())), localDay(new Date()));
   // SPEC-LEVEL-TEST §5.3 / SPEC-PLACEMENT §9.4: the re-test card (a tested course; never beside the first offer)
   const csRetest = !csOffer && levelTested(activeC, progress.testsDone, Object.keys(startsNow()))
-    ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
+    ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, tracks: tracksOf(s, activeC).tracks, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
     : null;
   const retestCard = csRetest && csRetest.areas.length > 0 ? (
     <RetestCard

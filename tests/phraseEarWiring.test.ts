@@ -156,7 +156,7 @@ describe('phrases by ear: wiring', () => {
     expect(ml.title.en).toBe('Learning lines by ear');
     for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(UNIT_LESSON[`tech:${f}`]).toBe('phrase-by-ear');
     for (const inst of ['piano', 'guitar', 'bass'] as const) {
-      const ear = strandsFor(inst, 'both').find((s) => s.id === 'ear')!;
+      const ear = strandsFor(inst, ['classical', 'jazz']).find((s) => s.id === 'ear')!;
       expect(ear.rungs.some((r) => r.level.includes('-phrase-')), inst).toBe(true);
     }
     expect(inBassTrack('b-phrase', 'jazz')).toBe(true);

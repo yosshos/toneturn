@@ -408,10 +408,10 @@ describe('wiring', () => {
     }
   });
   it('the level tests reach the new families', () => {
-    const g = strandsFor('guitar', 'both').flatMap((s) => s.rungs);
+    const g = strandsFor('guitar', ['classical', 'jazz']).flatMap((s) => s.rungs);
     expect(g.some((r) => r.level === 'g-speed-1')).toBe(true);
     expect(g.some((r) => r.level === 'g-hlfast-1')).toBe(true);
-    const d = strandsFor('drums', 'both').flatMap((s) => s.rungs);
+    const d = strandsFor('drums', ['classical', 'jazz']).flatMap((s) => s.rungs);
     for (const id of ['d-pas-1', 'd-linear-1', 'd-chapin-1']) expect(d.some((r) => r.level === id), id).toBe(true);
   });
   it('the new families join their courses’ paths', () => {

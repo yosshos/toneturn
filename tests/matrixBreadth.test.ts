@@ -208,7 +208,7 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
     for (let n = 16; n <= 20; n++) expect(steps.has(`tech:k-keylick-${n}`), `k-keylick-${n}`).toBe(true);
     const diff = stepCatalogue().filter((s) => /^tech:k-keylick-\d+$/.test(s.id)).sort((a, b) => Number(a.id.split('-').pop()) - Number(b.id.split('-').pop())).map((s) => s.difficulty);
     for (let i = 1; i < diff.length; i++) expect(diff[i]).toBeGreaterThanOrEqual(diff[i - 1]);
-    const strands: Record<LadderInst, ReturnType<typeof guitarStrands>> = { piano: pianoStrands('jazz'), guitar: guitarStrands(), bass: bassStrands() };
+    const strands: Record<LadderInst, ReturnType<typeof guitarStrands>> = { piano: pianoStrands(['jazz']), guitar: guitarStrands(), bass: bassStrands() };
     for (const inst of INSTS) {
       const fams = families(inst);
       for (const r of [0, 6])

@@ -38,7 +38,7 @@ function shownStrands(s: Setup): Strand[] {
   const shown = new Set(shownFamilies(settings).flatMap((f) => f.levels.map((l) => l.id)));
   if (s.inst === 'piano') for (const id of pathPianoLevels(s.ds)) shown.add(id);
   // SPEC-STYLE-FOCUS §2: the app runs the whole test ('both') whatever the old emphasis
-  return strandsFor(s.inst, 'both', { upright })
+  return strandsFor(s.inst, ['classical', 'jazz'], { upright })
     .map((st) => ({ ...st, rungs: st.rungs.filter((r) => shown.has(r.level)) }))
     .filter((st) => st.rungs.length > 0);
 }

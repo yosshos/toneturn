@@ -78,7 +78,7 @@ describe('the guitar test has the modes in position', () => {
     const t = testedLevelIds(fam('g-scales').levels, hands.rungs[i].places['g-scales'], techDifficulty);
     for (const n of [13, 14, 15]) expect(t.has(`g-scales-${n}`), `g-scales-${n}`).toBe(true);
     expect(t.has('g-scales-7')).toBe(false); // grade 8
-    expect(strandsFor('guitar', 'both').find((s) => s.id === 'hands')!.rungs.some((r) => r.level === 'g-scales-15')).toBe(true);
+    expect(strandsFor('guitar', ['classical', 'jazz']).find((s) => s.id === 'hands')!.rungs.some((r) => r.level === 'g-scales-15')).toBe(true);
   });
   it('every rung of guitar and bass proves its own level when it names its family', () => {
     const bad: string[] = [];
@@ -94,7 +94,7 @@ describe('the guitar test has the modes in position', () => {
     expect(bad).toEqual([]);
   });
   it('the keys reading rung k-read 10 proves k-read 10 (k-read runs to 15 since 0.97)', () => {
-    const rd = pianoStrands('both').find((s) => s.id === 'reading')!.rungs.find((r) => r.level === 'k-read-10')!;
+    const rd = pianoStrands(['classical', 'jazz']).find((s) => s.id === 'reading')!.rungs.find((r) => r.level === 'k-read-10')!;
     expect(rd.places['k-read']).toBe(11);
   });
 });

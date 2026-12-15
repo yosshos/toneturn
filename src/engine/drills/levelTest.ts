@@ -5,9 +5,12 @@
 import type { DrillSettings, FamilyId } from './types';
 type T2 = { en: string; he: string };
 import { families } from './plan';
-import { styleOfLevel, STYLE_TEXT, type StyleId } from '../styles';
+import { styleOfLevel, STYLE_TEXT, type StyleId, type TrackId } from '../styles';
+import { itemInTrack } from '../tracks';
+import { SUB_AREA, subOf } from '../subAreas';
+import { contentTier } from '../contentTier';
 
-export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'reading' | 'ear' | 'reharm' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
+export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'solo' | 'reading' | 'ear' | 'reharm' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
 export type Verdict = 'clean' | 'almost' | 'not';
 
 /** One step of a section: a level of the catalogue, in a chosen key, and the start levels it proves when passed. */
@@ -34,6 +37,7 @@ export const STRAND_TITLE: Record<StrandId, T2> = {
   touch: { en: 'Touch and dynamics', he: 'מגע ודינמיקה' },
   chords: { en: 'Chords', he: 'אקורדים' },
   comp: { en: 'Comping', he: 'ליווי' },
+  solo: { en: 'Solo piano', he: 'פסנתר סולו' },
   reharm: { en: 'Reharm by rule', he: 'הרמון מחדש לפי כלל' },
   reading: { en: 'Reading', he: 'קריאה' },
   ear: { en: 'Ear at the keys', he: 'אוזן על הקלידים' },
@@ -188,6 +192,8 @@ const COMP_JAZZ: Rung[] = [
   r('k-nola-2', 0, { 'k-brazil': 4, 'k-montuno': 7, 'k-gospel': 6, 'k-souljazz': 3, 'k-nola': 3 }),
   r('k-nola-7', 5, { 'k-brazil': 4, 'k-montuno': 7, 'k-gospel': 6, 'k-souljazz': 3, 'k-nola': 8 }),
 ];
+// The classical pool of the comp / Solo steps; its steps are filed by the one step table (pianoStrands), never as a
+// classical Comping section (owner 2026-12-15: comping is two hands and jazz only).
 const COMP_CLASSICAL: Rung[] = [
   r('accomp-1', 0, { accomp: 2, control: 4 }),
   r('control-7', 7, { 'k-first': 11, accomp: 3, control: 8 }),
@@ -279,22 +285,55 @@ const METER: Rung[] = [
   r('k-comp-8', 2, { 'k-first': 11, 'k-rhythm': 7, 'k-odd': 4, 'k-comp': 7 }, undefined, ['k-comp-8']),
 ];
 
-/** The piano test by emphasis: hands, chords, comping, reading, ear, rhythm & meter (all), and jazz lines (jazz / both). */
-export function pianoStrands(emphasis: DrillSettings['emphasis'], o: { mic?: boolean } = {}): Strand[] {
-  const jazz = emphasis !== 'classical';
-  const out: Strand[] = [
-    { id: 'hands', title: STRAND_TITLE.hands, rungs: HANDS },
-    { id: 'touch', title: STRAND_TITLE.touch, rungs: o.mic ? TOUCH_MIC : TOUCH },
-    { id: 'chords', title: STRAND_TITLE.chords, rungs: jazz ? CHORDS_JAZZ : CHORDS_CLASSICAL },
-    { id: 'comp', title: STRAND_TITLE.comp, rungs: jazz ? COMP_JAZZ : COMP_CLASSICAL },
-    ...(o.mic ? [] : [{ id: 'reharm' as const, title: STRAND_TITLE.reharm, rungs: REHARM }]),
-    { id: 'reading', title: STRAND_TITLE.reading, rungs: READING },
-    // Progressions by ear (k-ear 10+): the jazz ear's top step — a ii–V–I played back as shells.
-    { id: 'ear', title: STRAND_TITLE.ear, rungs: jazz ? [...EAR, r('k-ear-10', 2, { 'k-ear': 11 })] : EAR },
-    { id: 'meter', title: STRAND_TITLE.meter, rungs: METER },
-  ];
-  if (jazz) out.push({ id: 'lines', title: STRAND_TITLE.lines, rungs: LINES });
+/** The steps of two lists of one section, once each, in rising content tier (the first list keeps its own order). */
+function mergeRungs(a: Rung[], b: Rung[]): Rung[] {
+  const out = [...a];
+  const tier = (x: Rung): number => contentTier(x.level) ?? 0;
+  for (const x of b) {
+    if (out.some((y) => y.level === x.level)) continue;
+    const at = out.findIndex((y) => tier(y) > tier(x));
+    out.splice(at < 0 ? out.length : at, 0, x);
+  }
   return out;
+}
+
+/**
+ * The piano test follows the learner's chosen tracks (SPEC-TRACKS; the one record is tracksOf): a step is in the test
+ * when it counts in at least one chosen track (tracks.ts itemInTrack: shared steps once, a track's own V / O steps for
+ * that track). A section with no step left is not asked, so a classical-only learner never meets the jazz Comping or
+ * Jazz lines sections, and a jazz-only learner no classical-only chord step. Where the sections differ by track (Chords)
+ * the lists of the chosen tracks are merged. The comp steps are filed by the one step table (STEP_SUB, SPEC-SOLO-PIANO
+ * 1.1 / 1.3): a step whose sub-area is in the Solo area is a Solo piano step; the rest of the jazz list is Comping. There
+ * is no classical Comping section: Comping is two hands and jazz only, left-hand patterns are Solo.
+ */
+export function pianoStrands(tracks: readonly TrackId[], o: { mic?: boolean } = {}): Strand[] {
+  const has = (t: TrackId): boolean => tracks.includes(t);
+  const mine = (rungs: Rung[]): Rung[] => rungs.filter((x) => tracks.some((t) => itemInTrack(x.level, t)));
+  const inSolo = (x: Rung): boolean => {
+    const sub = subOf(x.level);
+    return !!sub && SUB_AREA[sub].area === 'solo';
+  };
+  const chords = mine(has('jazz') && has('classical') ? mergeRungs(CHORDS_JAZZ, CHORDS_CLASSICAL) : has('jazz') ? CHORDS_JAZZ : CHORDS_CLASSICAL);
+  const pool = mine(has('jazz') ? (has('classical') ? mergeRungs(COMP_JAZZ, COMP_CLASSICAL) : COMP_JAZZ) : COMP_CLASSICAL);
+  // without the jazz track there is no Comping section at all: what is left of the pool is Solo
+  const solo = pool.filter((x) => !has('jazz') || inSolo(x));
+  const comp = has('jazz') ? pool.filter((x) => !inSolo(x)) : [];
+  const ear = mine(has('jazz') ? [...EAR, r('k-ear-10', 2, { 'k-ear': 11 })] : EAR);
+  const out: Strand[] = [
+    { id: 'hands', title: STRAND_TITLE.hands, rungs: mine(HANDS) },
+    { id: 'touch', title: STRAND_TITLE.touch, rungs: mine(o.mic ? TOUCH_MIC : TOUCH) },
+    { id: 'chords', title: STRAND_TITLE.chords, rungs: chords },
+    { id: 'comp', title: STRAND_TITLE.comp, rungs: comp },
+    { id: 'solo', title: STRAND_TITLE.solo, rungs: solo },
+    ...(o.mic ? [] : [{ id: 'reharm' as const, title: STRAND_TITLE.reharm, rungs: mine(REHARM) }]),
+    { id: 'reading', title: STRAND_TITLE.reading, rungs: mine(READING) },
+    // Progressions by ear (k-ear 10+): the jazz ear's top step — a ii–V–I played back as shells.
+    { id: 'ear', title: STRAND_TITLE.ear, rungs: ear },
+    { id: 'meter', title: STRAND_TITLE.meter, rungs: mine(METER) },
+    // Jazz lines is a jazz-track section: a classical-only learner is not asked it, even for its shared steps
+    ...(has('jazz') ? [{ id: 'lines' as const, title: STRAND_TITLE.lines, rungs: mine(LINES) }] : []),
+  ];
+  return out.filter((x) => x.rungs.length > 0);
 }
 
 // ------------------------------------------------------------------ guitar (0.81)
@@ -710,8 +749,8 @@ export function styleStrand(instrument: NonNullable<DrillSettings['instrument']>
 }
 
 /** The sections of an instrument's test; with a main style (not jazz), its short check last (SPEC-STYLE-FOCUS §4). */
-export function strandsFor(instrument: NonNullable<DrillSettings['instrument']>, emphasis: DrillSettings['emphasis'], o: { mic?: boolean; upright?: boolean; style?: StyleId } = {}): Strand[] {
-  const core = instrument === 'guitar' ? guitarStrands() : instrument === 'bass' ? bassStrands() : instrument === 'drums' ? drumStrands() : pianoStrands(emphasis, o);
+export function strandsFor(instrument: NonNullable<DrillSettings['instrument']>, tracks: readonly TrackId[], o: { mic?: boolean; upright?: boolean; style?: StyleId } = {}): Strand[] {
+  const core = instrument === 'guitar' ? guitarStrands() : instrument === 'bass' ? bassStrands() : instrument === 'drums' ? drumStrands() : pianoStrands(tracks, o);
   const st = o.style ? styleStrand(instrument, o.style) : null;
   const all = st ? [...core, st] : core;
   // Hidden until verified (verifiedContent.ts): a rung whose level is not in the catalogue any more is left out; the

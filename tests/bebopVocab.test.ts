@@ -356,10 +356,10 @@ describe('wiring', () => {
   });
   it('level test: the lines, jazz and walking sections place the new families', () => {
     const places = (ss: ReturnType<typeof pianoStrands>) => ss.flatMap((s) => s.rungs.flatMap((r) => Object.keys(r.places)));
-    expect(places(pianoStrands('jazz'))).toContain('k-vocab');
+    expect(places(pianoStrands(['jazz']))).toContain('k-vocab');
     expect(places(guitarStrands())).toContain('g-bebop');
     expect(places(bassStrands())).toContain('b-bebop');
-    expect(pianoStrands('jazz').flatMap((s) => s.rungs.map((r) => r.level))).toContain('k-vocab-5');
+    expect(pianoStrands(['jazz']).flatMap((s) => s.rungs.map((r) => r.level))).toContain('k-vocab-5');
   });
   it('takes rate improvising vocabulary, Barry Harris lines, and time by the click', () => {
     const tags = (spec: Parameters<typeof generate>[0]) => {

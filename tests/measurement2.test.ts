@@ -420,7 +420,7 @@ const MIC_NO = { quiet: 'Too quiet to measure the loudness', fast: 'Too fast to 
 describe('the level test: a touch section by microphone, inferred places flagged', () => {
   it('by microphone the touch section has only steps a phone can measure, each in its own item', () => {
     const cat = families('piano');
-    const touch = strandsFor('piano', 'both', { mic: true }).find((s) => s.id === 'touch')!;
+    const touch = strandsFor('piano', ['classical', 'jazz'], { mic: true }).find((s) => s.id === 'touch')!;
     expect(touch.rungs.length).toBeGreaterThanOrEqual(3);
     for (const r of touch.rungs) {
       const lv = cat.flatMap((f) => f.levels).find((l) => l.id === r.level)!;
@@ -429,7 +429,7 @@ describe('the level test: a touch section by microphone, inferred places flagged
       expect(micUnmeasurable(d), r.level).toEqual([]);
     }
     // MIDI keeps its own section
-    expect(strandsFor('piano', 'both').find((s) => s.id === 'touch')!.rungs.map((r) => r.level)).toContain('control-6');
+    expect(strandsFor('piano', ['classical', 'jazz']).find((s) => s.id === 'touch')!.rungs.map((r) => r.level)).toContain('control-6');
   });
   it('control comes from the touch section when it ran: a hands step no longer lifts it', () => {
     const f = finishPlaces([{ strand: 'hands', places: { scales: 8, control: 7 } }, { strand: 'touch', places: { control: 4 } }]);

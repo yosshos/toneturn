@@ -93,7 +93,7 @@ describe('the families', () => {
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
       expect(MINI_LESSONS[UNITS[`tech:${f}`]], f).toBeTruthy();
     }
-    const levels = [...strandsFor('piano', 'both'), ...strandsFor('piano', 'classical'), ...strandsFor('guitar', 'both'), ...strandsFor('bass', 'both')].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical']), ...strandsFor('guitar', ['classical', 'jazz']), ...strandsFor('bass', ['classical', 'jazz'])].flatMap((s) => s.rungs.map((r) => r.level));
     for (const id of ['k-gospel-5', 'k-souljazz-2', 'k-nola-2', 'k-odd-3', 'g-soul-2', 'b-soul-1', 'b-nola-1']) expect(levels, id).toContain(id);
   });
 });
