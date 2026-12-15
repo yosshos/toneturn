@@ -5,7 +5,7 @@
 // visual cue are the drill runner's — with an improvisation goal:
 //   • the lead sheet: the stage's form transposed to the key (Roman-numeral charts, Trinity's chord lists for unseen
 //     charts, a standard's changes only), repeated for the choruses, with logical half-bar substitutions from Level 5
-//     (rotation.ts insertSubs; solo choruses only, standards included: subsAllowed) and a scale per chord that rotates take by take (rotation.ts assignScales; never on a
+//     (harmony/variant.ts applyVariant with the tier's device set; solo choruses only, standards included: subsAllowed) and a scale per chord that rotates take by take (rotation.ts assignScales; never on a
 //     Barry Harris stage: Harris rejected modes, memory rbi-rotation);
 //   • the left hand's part written and graded by chord sets: a role (drone, root, shells, rootless, quartal, a bass line)
 //     on a rhythm that rises with the level (whole notes, half notes, Charleston, anticipations, a pool per chorus);
@@ -21,9 +21,10 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
-import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, insertSubs, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
+import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
 import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
 import { COMP_HITS, voiceAll } from '../drills/chartDrills';
 import type { StageGoal } from './stageMeasure';
@@ -470,7 +471,7 @@ export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: numb
   let h: HarmonySpan[] = harmonyOf(form.spans, key, form.meter);
   const grp = groupOf(form.std);
   const level = stagePlayLevel(st);
-  if (subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = insertSubs(h, rotTierOf(level), key, form.meter);
+  if (subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = applyVariant(h, tierDevices(rotTierOf(level)), `T${rotTierOf(level)}` as VariantDensity, key, form.meter);
   return { formClass, h };
 }
 

@@ -1259,6 +1259,13 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
 }
 
+/** SPEC-CHART-PLAYER §4: the piano course's Comping row as the chart player reads it (its shown level and the sticky
+ *  passes): the shared key engine and the variant gate take their input from it. */
+export function compingLearner(src: ProgressSources): { level: number | null; passes: AxisPass[] } | null {
+  const row = courseView('keys', src).areas.find((r) => r.area === 'comping');
+  return row ? { level: row.level, passes: row.persist?.passes ?? [] } : null;
+}
+
 /**
  * §3.3 the promotion round on offer for an Ear area, inside an Ear session only. Without the trial / round stores (before
  * TV pass 2 / phase E) nothing is ever offered (`kind: 'none'`).

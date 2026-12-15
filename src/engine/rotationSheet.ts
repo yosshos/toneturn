@@ -5,7 +5,8 @@
 
 import { parseChart, type ChartStyle, type ParsedChart } from './charts';
 import { spansOfChart } from './ruleCards';
-import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, insertSubs, keyAreas, subRootName, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
+import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, keyAreas, subRootName, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
+import { applyVariant, tierDevices, type VariantDensity } from './harmony/variant';
 import { MODE_FAMILY, MODE_NAMES, MODE_STEPS, type ModeId } from './modes';
 import type { RatingEvent } from './rating';
 
@@ -64,7 +65,7 @@ export function scaleShort(m: ModeId, lang: 'en' | 'he'): string {
 
 /** The rotation tiers. T4: scales every 2 bars and half-whole over V7 → minor (§1 item 2); T5: a scale per chord. */
 export type RbiTier = 1 | 2 | 3 | 4 | 5;
-/** T4/T5 open now that their substitution content exists (insertSubs: the T4 related ii, ♭VI7, tritone turnaround and
+/** T4/T5 open now that their substitution content exists (applyVariant: the T4 related ii, ♭VI7, tritone turnaround and
  *  minor-key subs, the T5 Coltrane cycle, under the density cap; REVIEW-IMPROV-LADDER B8, AUDIT-IMPROV-FINAL item 4). */
 export const RBI_SUBS_T45 = true;
 export const RBI_TOP: RbiTier = RBI_SUBS_T45 ? 5 : 3;
@@ -161,7 +162,7 @@ export interface RotationSheet {
 
 /**
  * The sheet for a chart at a tier: one window of rotation per chorus at T1–2, every 4 bars at T3 (assignScales); the
- * subs a tier opens (insertSubs). `choruses` defaults to enough for 8 bars (at least 2, so the rotation is heard) and
+ * subs a tier opens (applyVariant with the tier's device set). `choruses` defaults to enough for 8 bars (at least 2, so the rotation is heard) and
  * 1 for a long form.
  */
 export function buildRotationSheet(chart: string | ParsedChart, o: { tier: number; stats?: ModeStats; seed?: number; tonic?: number; choruses?: number; meter?: number }): RotationSheet | null {
@@ -174,7 +175,7 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
   const bars = p.bars;
   const choruses = o.choruses ?? (bars >= 16 ? 1 : Math.max(2, Math.ceil(8 / bars)));
   const spans = spansOfChart(p, meter, bars);
-  const h = insertSubs(harmonyOf(spans, tonic, meter), o.tier, tonic, meter);
+  const h = applyVariant(harmonyOf(spans, tonic, meter), tierDevices(o.tier), `T${o.tier}` as VariantDensity, tonic, meter);
   const plan = assignScales(h, o.tier, meter, bars, choruses, o.stats ?? {}, o.seed ?? 1);
   const symAt = (beat: number): string => {
     const b = beat % (bars * meter);
@@ -196,7 +197,7 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
     let rootName = rootOfSym(sym) ?? FLAT[mod(s.root)];
     let same: SheetCell['same'];
     if (s.sub) {
-      // a sub's root by its letter from the chord it leads to (insertSubs' SubSpell: the passing ♯I°7 raised, the
+      // a sub's root by its letter from the chord it leads to (the sub's SubSpell: the passing ♯I°7 raised, the
       // tritone sub a ♭II, the backdoor's ♭VII7), that chord spelled as the chart spells it
       const name = mod(s.sub.root) === mod(s.root) ? rootName : subRootName(s.sub, chartName);
       sub = { sym: `${name}${subSuffix(s.sub.iv)}`, label: s.sub.label };

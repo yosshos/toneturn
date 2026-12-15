@@ -3,6 +3,8 @@
 // a corner tab (teal ✓ kept; pink with the numbers of the rules broken there) and the note really landed on.
 
 import type { Drill, TakeMetrics } from './types';
+import type { Piece, PieceChord } from '../piece/score';
+import { scaleShort, type RotationSheet } from '../rotationSheet';
 import { TARGET_CARDS, autoScale, targetPcs } from '../ruleCards';
 import { MODE_STEPS } from '../modes';
 
@@ -21,6 +23,8 @@ export interface ChartCell {
   target?: string;
   /** After the take: kept (ok) or broken (bad), with the 1-based numbers of the rules broken in this bar. */
   tab?: { kind: 'ok' | 'bad' | 'changed'; rules: number[] };
+  /** SPEC-CHART-PLAYER §2.6: the variant changed this bar's chords from the base (a purple corner beside any result tab). */
+  changed?: boolean;
   /** After the take, target rules: the note landed on at the bar's change, and whether it was a target. */
   landed?: { name: string; hit: boolean } | null;
   /** While the take runs: a dot per note played in the bar (chord tone / tension / outside). */
@@ -57,14 +61,43 @@ export function barTargets(drill: Drill): (string | null)[] {
   return out;
 }
 
-/** The chart's cells for a drill, with the take's per-bar result when there is one. */
-export function chartCells(drill: Drill, m?: Pick<TakeMetrics, 'improv' | 'landings'> | null): ChartCell[] {
+/**
+ * A drill's chart as a chart piece (SPEC-CHART-PLAYER §1.1): `drill.piece` when the drill carries one, else its bar
+ * symbols as chords (a bar with none = '%'). Never re-parses a text of its own.
+ */
+export function drillChartPiece(drill: Drill): Piece {
+  if (drill.piece?.layout === 'chart') return drill.piece;
+  const meter = drill.meter || 4;
   const chart = drill.chart ?? [];
-  const targets = barTargets(drill);
-  const cards = drill.goal.improv?.cards ?? [];
-  return chart.map((chord, i) => {
-    const role = drill.listen ? (bandBar(drill, i) ? 'band' : 'you') : undefined;
-    const cell: ChartCell = { chord, ...(role ? { role } : {}) };
+  const chords: PieceChord[] = [];
+  chart.forEach((bar, i) => {
+    const toks = (bar ?? '').split(/\s+/).filter(Boolean);
+    toks.forEach((sym, k) => chords.push({ bar: i, at: (k * meter) / toks.length, dur: meter / toks.length, sym }));
+  });
+  return {
+    title: '',
+    bars: chart.map((_, i) => ({ number: String(i + 1), start: i * meter, beats: meter, sig: [meter, 4] as [number, number] })),
+    notes: [],
+    fifths: 0,
+    source: 'chart',
+    layout: 'chart',
+    chords,
+  };
+}
+
+/**
+ * The chart's cells, one a bar (SPEC-CHART-PLAYER §1.2: the one cell builder): the chord symbols from `Piece.chords`, the
+ * purple corner on a bar the variant changed, and, with the drill the piece belongs to, its ear roles and rule targets,
+ * with the take's per-bar result when there is one (`m`).
+ */
+export function chartCells(piece: Piece, m?: Pick<TakeMetrics, 'improv' | 'landings'> | null, drill?: Drill): ChartCell[] {
+  const syms = piece.bars.map((_, i) => (piece.chords ?? []).filter((c) => c.bar === i).map((c) => c.sym).join(' '));
+  const changed = new Set(piece.chart?.variant.changed ?? []);
+  const targets = drill ? barTargets(drill) : [];
+  const cards = drill?.goal.improv?.cards ?? [];
+  return syms.map((chord, i) => {
+    const role = drill?.listen ? (bandBar(drill, i) ? 'band' : 'you') : undefined;
+    const cell: ChartCell = { chord, ...(role ? { role } : {}), ...(changed.has(i) ? { changed: true } : {}) };
     if (role !== 'band' && targets[i]) cell.target = targets[i]!;
     if (m && role !== 'band' && cards.length) {
       const rules = (m.improv ?? []).filter((c) => c.bars?.includes(i)).map((c) => cards.indexOf(c.card) + 1).filter((k) => k > 0);
@@ -74,6 +107,25 @@ export function chartCells(drill: Drill, m?: Pick<TakeMetrics, 'improv' | 'landi
       if (judged) cell.tab = { kind: rules.length ? 'bad' : 'ok', rules };
     }
     return cell;
+  });
+}
+
+/** A drill's cells: its chart piece, its roles and targets, the take's result (chartCells on drillChartPiece). */
+export const drillCells = (drill: Drill, m?: Pick<TakeMetrics, 'improv' | 'landings'> | null): ChartCell[] => chartCells(drillChartPiece(drill), m, drill);
+
+/**
+ * The scale-rotation sheet's cells (SPEC-CHART-PLAYER §1.9 row 1, extracted from ScaleRotation's LeadSheet): one cell a
+ * bar of the chorus — the sounding chords (a substitution replaces the chord as written), the scale under each chord
+ * (`note`), the purple corner on a bar that holds a substitution.
+ */
+export function rotationCells(sheet: Pick<RotationSheet, 'bars' | 'cells'>, chorus: number, lang: 'en' | 'he'): ChartCell[] {
+  return Array.from({ length: sheet.bars }, (_, b) => {
+    const cs = sheet.cells.filter((c) => c.chorus === chorus && c.bar === b);
+    return {
+      chord: cs.map((c) => (c.sub ? c.sub.sym : c.sym)).join(' '),
+      note: cs.map((c) => `${c.rootName} ${scaleShort(c.mode, lang)}`).join(' · '),
+      ...(cs.some((c) => c.sub) ? { changed: true } : {}),
+    };
   });
 }
 

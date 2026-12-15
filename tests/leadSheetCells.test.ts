@@ -4,10 +4,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { sheetPage } from '../src/ui/ScaleRotation';
-import { buildRotationSheet } from '../src/engine/rotationSheet';
+import { buildRotationSheet } from '../src/engine/rotationSheet';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { genImprovStage } from '../src/engine/improv/stageGen';
-import { chartCells } from '../src/engine/drills/chartCells';
+import { drillCells } from '../src/engine/drills/chartCells';
 import { prettyChord } from '../src/engine/drills/chartCells';
 
 const ui = readFileSync('src/ui/ScaleRotation.tsx', 'utf8');
@@ -109,7 +109,7 @@ describe('the shared chord chart: a bar of several chords wraps, never an ellips
         for (let key = 0; key < 12; key++) {
           for (const salt of [undefined, 'a', 'b', 'c']) {
             const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key, hands: 'RL', option: i, ...(minor ? { minor: true } : {}), ...(st.feel === 'swing' ? { swing: true } : {}), salt });
-            const cells = chartCells(d);
+            const cells = drillCells(d);
             const sig = cells.map((c) => `${c.chord}|${c.target ?? ''}`).join(';');
             if (seen.has(sig)) continue;
             seen.add(sig);

@@ -6,6 +6,8 @@
 // corner tab per bar (teal ✓ kept, pink with the numbers of the rules broken there) and, for target rules, the note
 // landed on under the chord. A reharmonised bar: a purple corner tab. While a rule-card take runs: a 6 px dot per note
 // played under the bar (ink = chord tone, lilac = tension, dashed = outside). With `onBar` every bar is a button.
+// SPEC-CHART-PLAYER §1.2, §5: a bar the take's variant changed carries the purple corner beside its result tab; `nums`
+// puts the bar number at the bottom right (the feedback line names the bar); ChartLegend names the marks in use.
 
 import type { ChartCell } from '../engine/drills/chartCells';
 import { prettyChord } from '../engine/drills/chartCells';
@@ -32,7 +34,11 @@ const ROLE_NAME: Record<Lang, Record<'chord' | 'tension' | 'outside', string>> =
   he: { chord: 'צליל אקורד', tension: 'טנשן', outside: 'מחוץ' },
 };
 
-export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, size = 'full', loop, lang, attrs, onBar, sel, page = false }: {
+export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, size = 'full', loop, lang, attrs, onBar, sel, page = false, nums = false, wide = false }: {
+  /** SPEC-CHART-PLAYER §5 item 7: the bar number at the bottom right of each cell. */
+  nums?: boolean;
+  /** The chart fills its column (1280 px: 16 bars a page) instead of the 560 px reading width. */
+  wide?: boolean;
   /** Turn whole pages (maxRows rows at a time) by the playhead instead of sliding row by row (a long lead sheet on a phone: 8 bars a page). */
   page?: boolean;
   cells: ChartCell[];
@@ -66,7 +72,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
   const start = page ? Math.floor(curRow / Math.max(1, maxRows)) * Math.max(1, maxRows) : Math.max(0, Math.min(rows.length - maxRows, curRow - (maxRows > 2 ? 1 : 0)));
   const slashes = Math.min(meter, 7);
   return (
-    <div className={`chord-chart ${size} ${onBar ? 'tappable' : ''}`} dir="ltr" role="group" aria-label={he ? 'דף אקורדים' : 'Chord chart'} data-chord-chart={cells.length} {...attrs}>
+    <div className={`chord-chart ${size} ${onBar ? 'tappable' : ''}${wide ? ' wide' : ''}`} dir="ltr" role="group" aria-label={he ? 'דף אקורדים' : 'Chord chart'} data-chord-chart={cells.length} {...attrs}>
       {rows.slice(start, start + maxRows).map((r, ri) => (
         <ol key={start + ri} className="cc-row">
           {r.map((i) => {
@@ -74,7 +80,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
             const now = i === cur;
             const inLoop = !!loop && i >= loop[0] && i <= loop[1];
             const chords = c.chord ? c.chord.split(/\s+/).filter(Boolean) : [];
-            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}`;
+            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.changed && c.tab?.kind !== 'changed' ? (he ? ', אקורד ששונה' : ', chord changed') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}`;
             const tap = onBar
               ? {
                   role: 'button',
@@ -91,6 +97,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                     {c.tab.kind === 'ok' ? '✓' : c.tab.kind === 'changed' ? '' : c.tab.rules.join('·') || '✕'}
                   </span>
                 )}
+                {c.changed && c.tab?.kind !== 'changed' && <span className={`cc-tab changed${c.tab ? ' two' : ''}`} aria-hidden="true" data-tab="changed" />}
                 {c.chord !== undefined && (
                   <bdi className="cc-chord" dir="ltr">
                     {c.chord
@@ -122,12 +129,41 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                     ))}
                   </span>
                 )}
+                {nums && (
+                  <span className="cc-num" aria-hidden="true">
+                    {first + i + 1}
+                  </span>
+                )}
                 {now && <i className="cc-progress" style={{ width: `${Math.round(progress * 100)}%` }} aria-hidden="true" />}
               </li>
             );
           })}
         </ol>
       ))}
+    </div>
+  );
+}
+
+const LEGEND: Record<Lang, { title: string; now: string; loop: string; changed: string; ok: string; bad: string }> = {
+  en: { title: 'Marks', now: 'Yellow strip: the bar now', loop: 'Hatching: the loop', changed: 'Purple corner: chord changed from the base', ok: 'Teal ✓: bar clean', bad: 'Pink ✕: bar missed' },
+  he: { title: 'סימנים', now: 'פס צהוב: התיבה עכשיו', loop: 'קווקוו: הלופ', changed: 'פינה סגולה: אקורד ששונה מהבסיס', ok: '✓ טורקיז: תיבה נקייה', bad: '✕ ורוד: תיבה עם טעות' },
+};
+
+/** SPEC-CHART-PLAYER §5 item 3 (memory symbol-legend): the chart's marks in use, each with its swatch. The cursor strip
+ *  is always named (it is the take's now-cue); the loop, the purple corner and the result tabs only when on screen. */
+export function ChartLegend({ cells, loop, lang }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang }) {
+  const t = LEGEND[lang];
+  const changed = cells.some((c) => c.changed || c.tab?.kind === 'changed');
+  const ok = cells.some((c) => c.tab?.kind === 'ok');
+  const bad = cells.some((c) => c.tab?.kind === 'bad');
+  return (
+    <div className="cc-legend" data-chart-legend={[loop ? 'loop' : '', changed ? 'changed' : '', ok ? 'ok' : '', bad ? 'bad' : ''].filter(Boolean).join(' ')}>
+      <span className="cc-lg-title">{t.title}</span>
+      <span><i className="cc-sw now" aria-hidden="true" />{t.now}</span>
+      {loop && <span><i className="cc-sw loop" aria-hidden="true" />{t.loop}</span>}
+      {changed && <span><i className="cc-sw cc-swt changed" aria-hidden="true" />{t.changed}</span>}
+      {ok && <span><i className="cc-sw cc-swt ok" data-g="✓" aria-hidden="true" />{t.ok}</span>}
+      {bad && <span><i className="cc-sw cc-swt bad" data-g="✕" aria-hidden="true" />{t.bad}</span>}
     </div>
   );
 }

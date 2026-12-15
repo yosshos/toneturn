@@ -3,7 +3,11 @@
 // sub spelled from the chord it leads to, and the guide tones moving by step into what follows.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { chordPcs, harmonyOf, insertSubs, menuFor, qualityOf, subCap, subFits, subRootName, type HarmonySpan } from '../src/engine/rotation';
+import { chordPcs, harmonyOf, menuFor, qualityOf, subCap, subFits, subRootName, type HarmonySpan } from '../src/engine/rotation';
+import { applyVariant, tierDevices, type VariantDensity } from '../src/engine/harmony/variant';
+/** The tier subs through the one wrap (SPEC-CHART-PLAYER §2.2): applyVariant with the tier's device set. */
+const insertSubs = (h: HarmonySpan[], t: number, tonic: number, meter = 4) => applyVariant(h, tierDevices(t), `T${t}` as VariantDensity, tonic, meter);
+
 import { parseChart, CHART_TEMPLATES, IMPROV_LEVELS } from '../src/engine/charts';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { genImprovStage, rotTierOf, stageForm, stageHarmony, subsAllowed } from '../src/engine/improv/stageGen';
@@ -234,17 +238,17 @@ describe('subs in the solo choruses of standards from Level 5, never on a head (
       expect(d.notes.filter((n) => n.hand === 'R'), st.code).toEqual([]);
     }
   });
-  it('the head and melody engines never insert subs (only the stage generator and the studio sheet call insertSubs)', () => {
+  it('the head and melody engines never insert subs (only the stage generator, the studio sheet and the ladder call applyVariant)', () => {
     const callers: string[] = [];
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
         const f = `${dir}/${e.name}`;
         if (e.isDirectory()) walk(f);
-        else if (/\.(ts|tsx)$/.test(e.name) && /insertSubs\(/.test(readFileSync(f, 'utf8'))) callers.push(f);
+        else if (/\.(ts|tsx)$/.test(e.name) && /applyVariant\(|subsWith\(/.test(readFileSync(f, 'utf8'))) callers.push(f);
       }
     };
     walk('src');
-    expect(callers.sort()).toEqual(['src/engine/improv/stageGen.ts', 'src/engine/rotation.ts', 'src/engine/rotationSheet.ts']);
+    expect(callers.sort()).toEqual(['src/engine/harmony/variant.ts', 'src/engine/improv/stageGen.ts', 'src/engine/rotation.ts', 'src/engine/rotationSheet.ts']);
   });
   it('standards’ stages from Level 5 (not Harris) take subs; Harris standards and lower levels take none', () => {
     // through the harmony itself: the standard's changes at the stage's tier gain subs in the solo choruses

@@ -78,7 +78,7 @@ import { familyDirect, useHubCards } from './hubCards';
 import { runSliced } from './idleWork';
 import { KeyMap12 } from './KeyMap12';
 import { liveMarksOn, type LiveMarksPref, type LiveTake } from '../engine/drills/liveGrade';
-import { chartCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
+import { drillCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
 import { ChordChart } from './ChordChart';
 import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
@@ -417,7 +417,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   const tradeModel = !isGuitarDrill(drill) && result ? drill.goal.free?.model : undefined;
   // Slice 8: a rule-card take's result is the chart — a corner tab per bar (kept / the rules broken) and the note landed
   // on under each chord — in place of the landings staff; the model line stays one tap away.
-  const ruleChart = result && drill.goal.improv && drill.chart?.length ? <ChordChart cells={chartCells(drill, result)} meter={drill.meter || 4} lang={lang} maxRows={4} size="compact" loop={loop} attrs={{ 'data-rule-chart': 1 }} /> : null;
+  const ruleChart = result && drill.goal.improv && drill.chart?.length ? <ChordChart cells={drillCells(drill, result)} meter={drill.meter || 4} lang={lang} maxRows={4} size="compact" loop={loop} attrs={{ 'data-rule-chart': 1 }} /> : null;
   if (tradeModel?.length)
     return (
       <>
@@ -4107,7 +4107,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {res.m.improv &&
             res.m.improv.length > 0 &&
             (() => {
-              const rk = drill.goal.improv && drill.chart?.length ? rulesKept(chartCells(takeDrill, res.m)) : null;
+              const rk = drill.goal.improv && drill.chart?.length ? rulesKept(drillCells(takeDrill, res.m)) : null;
               const cards = drill.goal.improv?.cards ?? [];
               return (
                 <p className="drill-rh" data-improv-cards={res.m.improv.filter((c) => c.pass).length} {...(rk ? { 'data-rules-kept': `${rk.kept}/${rk.of}` } : {})}>
