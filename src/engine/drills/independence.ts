@@ -8,6 +8,7 @@
 //
 // All limits are GUESSES run in shadow (SOLO_LIMITS): the take's verdict never reads them; the pass rules stay frozen.
 import { FSI, LRI, PDI } from './isoLatin';
+import { countNoun } from '../plural';
 import type { NoteResult } from './types';
 
 const EPS = 1e-6;
@@ -231,7 +232,7 @@ export function barsText(bars: readonly number[]): T2 {
     const last = b[b.length - 1];
     return { en: `bars ${head.join(', ')} and ${last}`, he: `בתיבות ${head.map(bdi).join(', ')} ו־${bdi(last)}` };
   }
-  return { en: `${b.length} bars, from bar ${b[0]}`, he: `ב־${bdi(b.length)} תיבות, מתיבה ${bdi(b[0])}` };
+  return { en: `${countNoun(b.length, 'bars', 'en')}, from bar ${b[0]}`, he: `${countNoun(b.length, 'תיבות', 'he', 'ב')}, מתיבה ${bdi(b[0])}` };
 }
 
 /** The area's name as the line says it (English inside its own isolate in Hebrew). */
@@ -290,7 +291,7 @@ export function soloLine(ind: Independence, sh: SoloShadow, opts: { counts?: boo
   const tail = opts.counts ? { en: ` Counts for ${SOLO_NAME}.`, he: ` נספר עבור ${bdi(SOLO_NAME)}.` } : { en: '', he: '' };
   return {
     id: 'clean',
-    en: `Both hands independent in ${ind.steadyBars} of ${ind.bars} bars.${tail.en}`,
-    he: `הידיים עצמאיות ב־${bdi(ind.steadyBars)} מתוך ${bdi(ind.bars)} תיבות.${tail.he}`,
+    en: `Both hands independent in ${ind.steadyBars} of ${countNoun(ind.bars, 'bars', 'en')}.${tail.en}`,
+    he: `הידיים עצמאיות ב־${bdi(ind.steadyBars)} מתוך ${countNoun(ind.bars, 'תיבות', 'he')}.${tail.he}`,
   };
 }
