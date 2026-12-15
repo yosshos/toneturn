@@ -28,7 +28,7 @@ import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practi
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
-import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, type PianoSubId } from '../engine/subAreas';
+import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, subTrackFor, type PianoSubId } from '../engine/subAreas';
 import { progressStores, useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
@@ -305,10 +305,11 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
 }
 
 /** The key-based sub-areas that gate at the level their area works towards (the key page's header reads them all), in
- *  the shown track (SPEC-TRACKS T2: the learner's first until T4). */
+ *  every chosen track (SPEC-MULTI-TRACK §2.4: each row reads its own track, subTrackFor). */
 const gatingSubs = (levelOf: (s: PianoSubId) => number) => {
-  const track = progressStores().track;
-  return SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id, track) !== null && aheadOf(s.id, levelOf(s.id), track) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
+  const st = progressStores();
+  const tracks = st.tracks ?? (st.track ? [st.track] : undefined);
+  return SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id, subTrackFor(s.id, tracks)) !== null && aheadOf(s.id, levelOf(s.id), subTrackFor(s.id, tracks)) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
 };
 
 /** §4.5 the key page's header: what the key's state (its weakest required sub-area) means, in one short line. */

@@ -40,8 +40,10 @@ export function tilesOf(list: EarnedBadge[]): Tile[] {
   const m = new Map<string, EarnedBadge[]>();
   for (const e of list) {
     let g = `${e.def.id}:${e.inst ?? ''}`;
-    if (e.def.id === 'L02') g = `L02:${(e.inst ?? '').split(':').slice(0, 2).join(':')}`;
-    if (e.def.id === 'L03') g = `L03:${(e.inst ?? '').split(':')[0]}`;
+    // one tile per area / course and per track (SPEC-MULTI-TRACK §3.7: the track is the instance's last segment)
+    const p = (e.inst ?? '').split(':');
+    if (e.def.id === 'L02') g = `L02:${p[0]}:${p[1]}:${p[3] ?? ''}`;
+    if (e.def.id === 'L03') g = `L03:${p[0]}:${p[2] ?? ''}`;
     const a = m.get(g) ?? [];
     a.push(e);
     m.set(g, a);

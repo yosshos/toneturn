@@ -14,7 +14,7 @@ import { LineIcon } from './LineIcon';
 import { subKeyLine } from './subKeyLine';
 import { AheadTag } from './AheadTag';
 import { LEVEL_WORDS, levelLabel } from '../engine/levelLabel';
-import { aheadOf, type PianoSubId } from '../engine/subAreas';
+import { aheadOf, subTrackFor, type PianoSubId } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
 
 type Lang = 'en' | 'he';
@@ -232,7 +232,9 @@ export function TopicTree(p: TopicTreeProps) {
     const shown = folded ? s.exercises.slice(0, TREE_ROWS_SHOWN) : s.exercises;
     // owner 2026-12-14: a sub-area the next level does not need yet is faint, "from Level 6" (aheadOf); its rows stay open;
     // an unknown level makes no claim (as isAbove)
-    const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1, progressStores().track);
+    // SPEC-MULTI-TRACK §2.4: each row reads its own track among the chosen ones (an O row its track), not only the first
+    const st = progressStores();
+    const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1, subTrackFor(s.id as PianoSubId, st.tracks ?? (st.track ? [st.track] : undefined)));
     if (ahead !== null) marks.add('ahead');
     const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: learner, items: p.items, lang }) : null;
     return (

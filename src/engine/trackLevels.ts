@@ -20,16 +20,13 @@
 import type { CourseId } from './courses';
 import { majorityLevel, topOf } from './progressModel';
 import { courseView, type AreaRow, type ProgressSources } from './progressView';
-import { firstLevelOf, SUB_AREAS, SUB_SCOPE, type PianoSubId } from './subAreas';
+import { firstLevelOf, sharedAreaIds, type PianoSubId } from './subAreas';
 import type { TrackId } from './styles';
 import { hasTracks, itemTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 
 /** The areas whose every sub-area is S (§2): their row is the same in every track. */
-export const sharedAreas = (): string[] => {
-  const areas = [...new Set(SUB_AREAS.map((s) => s.area))];
-  return areas.filter((a) => SUB_AREAS.filter((s) => s.area === a).every((s) => SUB_SCOPE[s.id].kind === 'S'));
-};
+export const sharedAreas = sharedAreaIds;
 
 export interface SharedLevel {
   /** The S level (null: no level in the shared core yet). */

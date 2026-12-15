@@ -176,3 +176,32 @@ describe('MT1: the one engine call (§0)', () => {
     expect(capByShared(4, 4, 2)).toBe(4);
   });
 });
+
+describe('MT1: By key and By topic read every chosen track (§2.4)', () => {
+  it('an O row reads its own chosen track; other rows the main; Comping gates for a Classical-main learner who also plays Jazz', async () => {
+    const { subTrackFor, firstLevelOf } = await import('../src/engine/subAreas');
+    expect(subTrackFor('comping', ['classical', 'jazz'])).toBe('jazz');
+    expect(subTrackFor('comping', ['classical'])).toBe('classical');
+    expect(subTrackFor('scales', ['classical', 'jazz'])).toBe('classical');
+    expect(firstLevelOf('comping', subTrackFor('comping', ['classical', 'jazz']))).not.toBeNull();
+    expect(firstLevelOf('comping', subTrackFor('comping', ['classical']))).toBeNull();
+  });
+  it('no screen reads only the first track for its ahead / gating marks', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['src/ui/ByKey.tsx', 'src/ui/TopicTree.tsx']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/aheadOf\([^)]*progressStores\(\)\.track\)/);
+  });
+});
+
+describe('MT1: N tracks, every course, by data (§4.1 item 5, §5)', () => {
+  it('the tracked courses come from the course registry; each has a scope table; the others none', async () => {
+    const { COURSE_DEFS, COURSE_IDS } = await import('../src/engine/registry');
+    const { TRACK_COURSES, courseTrackIds } = await import('../src/engine/styles');
+    const { scopeTableOf, SUB_SCOPE } = await import('../src/engine/subAreas');
+    expect([...TRACK_COURSES]).toEqual(COURSE_IDS.filter((c) => COURSE_DEFS[c].tracks.length > 0));
+    for (const c of COURSE_IDS) expect(scopeTableOf(c) !== null, c).toBe(TRACK_COURSES.includes(c));
+    // today's one table is the piano's: a second course with tracks must bring its own table (subAreas.ts scopeTableOf)
+    expect(TRACK_COURSES.length, 'a second course with tracks: add its scope table to scopeTableOf').toBe(1);
+    expect(scopeTableOf(TRACK_COURSES[0])).toBe(SUB_SCOPE);
+    expect([...courseTrackIds(TRACK_COURSES[0])].sort()).toEqual(['classical', 'jazz']);
+  });
+});

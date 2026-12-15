@@ -132,6 +132,25 @@ describe('levels (L)', () => {
     expect(keys(p)).toEqual(expect.arrayContaining(['L01:keys:technique', 'L02:keys:technique:1', 'L02:keys:technique:2', 'L03:keys:1']));
     expect(keys(p)).not.toContain('L03:keys:0');
   });
+  it('SPEC-MULTI-TRACK §3.7: a level-up badge per track, each naming its track; a shared area once', async () => {
+    const at = '2026-12-05T10:00:00.000Z';
+    const ups = [
+      { id: 'keys:jazz:*:5', course: 'keys' as const, area: '*', from: 4, to: 5, at, day: '2026-12-05', track: 'jazz' },
+      { id: 'keys:classical:*:5', course: 'keys' as const, area: '*', from: 4, to: 5, at, day: '2026-12-05', track: 'classical' },
+      { id: 'keys:jazz:harmony:2', course: 'keys' as const, area: 'harmony', from: 1, to: 2, at, day: '2026-12-05', track: 'jazz' },
+      { id: 'keys:technique:2', course: 'keys' as const, area: 'technique', from: 1, to: 2, at, day: '2026-12-05' },
+    ];
+    const p: Progress = { ...emptyProgress(), axisRows: { [levelLogRowId('keys')]: { kind: 'levels', ups } } };
+    const k = keys(p);
+    expect(k).toEqual(expect.arrayContaining(['L03:keys:5:jazz', 'L03:keys:5:classical', 'L02:keys:harmony:2:jazz', 'L02:keys:technique:2']));
+    expect(k).not.toContain('L03:keys:5');
+    expect(k).not.toContain('L02:keys:harmony:2:classical');
+    const { badgeName } = await import('../src/engine/badgeText');
+    const l3 = BADGE_DEFS.find((d) => d.id === 'L03')!;
+    expect(badgeName({ def: l3, inst: 'keys:5:jazz' }, 'en')).toMatch(/· Jazz · /);
+    expect(badgeName({ def: l3, inst: 'keys:5:classical' }, 'he')).toMatch(/· קלאסי · /);
+    expect(badgeName({ def: l3, inst: 'keys:5' }, 'en')).not.toMatch(/Jazz|Classical/);
+  });
 });
 
 describe('engine invariants (B8, B10)', () => {

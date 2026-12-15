@@ -455,6 +455,9 @@ const ALL = 'all' as const;
 const S = (s: Spec): Spec => s;
 const units = (u: (Dated | null)[]): Measure => ({ t: 'units', units: u.filter((x): x is Dated => !!x) });
 const single = (hit: Dated | null): Measure => ({ t: 'single', hit });
+/** SPEC-MULTI-TRACK §3.7: a level-up's track as the last instance segment (none: an S area or a course without tracks). */
+const trackSeg = (u: { track?: string }): string => (u.track ? `:${u.track}` : '');
+const sameTrack = (u: { track?: string }, track: string | undefined): boolean => (u.track ?? '') === (track ?? '');
 
 /** An instance per course for the given courses. */
 const perCourse = (courses: CourseId[]) => () => courses;
@@ -579,33 +582,35 @@ const SPECS: Spec[] = [
         .map((r) => comboUnit(r, {})))) }),
 
   // ---------------------------------------------------------------- L · Levels (6)
+  // SPEC-MULTI-TRACK §3.7 (owner Q7): a level-up of a track (LevelUp.track) is its own badge instance, the track last in
+  // the instance (`keys:5:jazz`); an S area or a course without tracks has none, so a one-track learner sees no change
   S({ id: 'L01', slug: 'first-steps', family: 'L', courses: ALL, hidden: true, tiers: null, feed: 'never', source: 'area', name: 'composed', fact: { en: '{date}', he: '{date}' },
-    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= 0 && u.from < 0).map((u) => `${u.course}:${u.area}`))],
+    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= 0 && u.from < 0).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
     measure: (c, inst) => {
-      const [course, area] = (inst ?? '').split(':');
-      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && u.to >= 0 && u.from < 0).map((u) => ({ at: u.at }))));
+      const [course, area, track] = (inst ?? '').split(':');
+      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && sameTrack(u, track) && u.to >= 0 && u.from < 0).map((u) => ({ at: u.at }))));
     } }),
   S({ id: 'L02', slug: 'area-level', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: 'composed', fact: { en: '{date}', he: '{date}' },
     instances: (c) => {
       const out = new Set<string>();
-      for (const u of c.levelUps) if (u.area !== '*') for (let n = Math.max(1, u.from + 1); n <= u.to; n++) out.add(`${u.course}:${u.area}:${n}`);
+      for (const u of c.levelUps) if (u.area !== '*') for (let n = Math.max(1, u.from + 1); n <= u.to; n++) out.add(`${u.course}:${u.area}:${n}${trackSeg(u)}`);
       return [...out];
     },
     measure: (c, inst) => {
-      const [course, area, n] = (inst ?? '').split(':');
+      const [course, area, n, track] = (inst ?? '').split(':');
       const lv = Number(n);
-      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && u.to >= lv && u.from < lv).map((u) => ({ at: u.at }))));
+      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && sameTrack(u, track) && u.to >= lv && u.from < lv).map((u) => ({ at: u.at }))));
     } }),
   S({ id: 'L03', slug: 'course-level', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: 'composed', fact: { en: '{date}', he: '{date}' },
     instances: (c) => {
       const out = new Set<string>();
-      for (const u of c.levelUps) if (u.area === '*') for (let n = Math.max(1, u.from + 1); n <= u.to; n++) out.add(`${u.course}:${n}`);
+      for (const u of c.levelUps) if (u.area === '*') for (let n = Math.max(1, u.from + 1); n <= u.to; n++) out.add(`${u.course}:${n}${trackSeg(u)}`);
       return [...out];
     },
     measure: (c, inst) => {
-      const [course, n] = (inst ?? '').split(':');
+      const [course, n, track] = (inst ?? '').split(':');
       const lv = Number(n);
-      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === '*' && u.to >= lv && u.from < lv).map((u) => ({ at: u.at }))));
+      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === '*' && sameTrack(u, track) && u.to >= lv && u.from < lv).map((u) => ({ at: u.at }))));
     } }),
   S({ id: 'L04', slug: 'every-area-1', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: 'composed', fact: { en: '{course} · {date}', he: '{course} · {date}' },
     instances: () => BADGE_COURSES,
@@ -622,11 +627,11 @@ const SPECS: Spec[] = [
       return single({ at: dates.sort().pop()!, fact: { course } });
     } }),
   S({ id: 'L05', slug: 'area-peak', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: { en: 'Area Peak', he: 'פסגת תחום' }, fact: { en: '{area} · {date}', he: '{area} · {date}' },
-    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= (u.course === 'voice' ? 7 : 8)).map((u) => `${u.course}:${u.area}`))],
+    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= (u.course === 'voice' ? 7 : 8)).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
     measure: (c, inst) => {
-      const [course, area] = (inst ?? '').split(':');
+      const [course, area, track] = (inst ?? '').split(':');
       const top = course === 'voice' ? 7 : 8;
-      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && u.to >= top).map((u) => ({ at: u.at, fact: { area } }))));
+      return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && sameTrack(u, track) && u.to >= top).map((u) => ({ at: u.at, fact: { area } }))));
     } }),
   S({ id: 'L06', slug: 'two-courses', family: 'L', courses: ALL, hidden: false, tiers: [2, 3], type: 'count', feed: 'never', source: 'area', unit: 'courses', name: { en: 'Two Courses', he: 'שני קורסים' }, fact: { en: '{n} courses · {date}', he: '{n} קורסים · {date}' },
     supply: () => 6,
