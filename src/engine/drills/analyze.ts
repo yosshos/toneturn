@@ -27,6 +27,7 @@ import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
+import { twoHandsOn } from '../registry';
 import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
@@ -1712,7 +1713,7 @@ export function soloIndependence(
   b: { handsAbs: number | null; cvL: number | null; sdLim: number; handsLim: number; lhSlots?: LhOnset[] },
 ): Independence | null {
   if (opts.rubato || opts.voice || drill.untimed || drill.rubatoOnly || drill.sung || !(bpm > 0)) return null;
-  if (drill.itemId.startsWith('piece:') || drillInst(drill) !== 'piano') return null;
+  if (drill.itemId.startsWith('piece:') || !twoHandsOn(drillInst(drill))) return null;
   const hasL = !!b.lhSlots?.length || drill.notes.some((n) => n.hand === 'L');
   const hasR = drill.notes.some((n) => n.hand === 'R') || drill.freeAbove !== undefined;
   if (!hasL || !hasR) return null;

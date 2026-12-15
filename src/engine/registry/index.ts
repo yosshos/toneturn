@@ -192,6 +192,12 @@ export function keyboardPiecesIn(course: CourseId): boolean {
   return !!inst && INSTRUMENT_DEFS[inst].kind === 'keyboard' && INSTRUMENT_DEFS[inst].piece !== null;
 }
 
+/** Two hands on keys (SPEC-SOLO-PIANO §5.1): the instrument kind is keyboard. */
+export function twoHandsOn(inst: string): boolean {
+  const d = (INSTRUMENT_DEFS as Record<string, { kind: string } | undefined>)[inst];
+  return !!d && d.kind === 'keyboard';
+}
+
 /** A stored piece's instrument: pieces saved before the instrument field are piano pieces (one default, here). */
 export function pieceInstOf(sp: { readonly instrument?: string | null }): string {
   return sp.instrument ? sp.instrument : 'piano';
