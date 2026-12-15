@@ -1,8 +1,8 @@
 {
- "version": "1.3",
+ "version": "1.4",
  "spec": "docs/SPEC-VARIATION-LOAD.md §18",
- "generated": "2026-12-14",
- "note": "Reconciled piano compatibility matrix (25 sub-areas + 15 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a).",
+ "generated": "2026-12-15",
+ "note": "Reconciled piano compatibility matrix (26 sub-areas + 18 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a).",
  "values": {
   "yes": "combines in one take",
   "no": "never in one take (why)",
@@ -178,6 +178,10 @@
   },
   {
    "id": "connect",
+   "group": "harmony"
+  },
+  {
+   "id": "reharm",
    "group": "harmony"
   },
   {
@@ -362,6 +366,27 @@
    "slot": "other",
    "countsInK": true,
    "countsInKreq": true
+  },
+  {
+   "id": "voicing",
+   "credits": "build",
+   "slot": "voicing",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "comp-rhythm",
+   "credits": "comping",
+   "slot": "comp-rhythm",
+   "countsInK": true,
+   "countsInKreq": true
+  },
+  {
+   "id": "solo-texture",
+   "credits": "melodychords",
+   "slot": "texture",
+   "countsInK": true,
+   "countsInKreq": false
   }
  ],
  "cells": [
@@ -8803,6 +8828,1612 @@
     "E§9.4"
    ],
    "only": "memory is a run mode of a learned piece",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "from": 2,
+   "only": ">= 6 chord onsets a direction",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:accent",
+   "v": "only",
+   "from": 4,
+   "only": "turn-top / turn-bottom only",
+   "src": [
+    "SPEC-REHARM §8",
+    "VAR §7"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:artic",
+   "v": "from",
+   "from": 2,
+   "only": "staccato / legato chords; never with a pedal-down value",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "why": "chord streams have no single length line [I]",
+   "src": [
+    "A §8.1"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:balance",
+   "v": "from",
+   "from": 4,
+   "only": "rh-over: the learner's melody over the chords (from L4 the learner plays the melody)",
+   "src": [
+    "SPEC-REHARM §7.1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:pedal",
+   "v": "from",
+   "from": 4,
+   "rule": "changes>=4",
+   "only": "one change per chord",
+   "src": [
+    "SPEC-PEDAL §6.2"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:swing",
+   "v": "only",
+   "from": 5,
+   "only": "with a comp-rhythm value of 8ths only",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:click",
+   "v": "from",
+   "from": 0,
+   "only": "timed steps (S4+); sparse values by the Pulse level",
+   "src": [
+    "SPEC-REHARM §5"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:place",
+   "v": "from",
+   "from": 5,
+   "only": "MIDI; chord onsets against the learner's on-beat baseline",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:slow",
+   "v": "yes",
+   "only": "practice record at the Pulse floor",
+   "src": [
+    "VL §9.5"
+   ],
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:hand-split",
+   "v": "from",
+   "from": 3,
+   "only": "voiced chords of 3+ notes; counts in K, never k_req",
+   "src": [
+    "A §6"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:licks",
+   "v": "no",
+   "why": "improvisation material; the rule fixes the chord choice, not a line",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:constraints",
+   "v": "link",
+   "only": "improvising over the rule's chords credits Lines",
+   "src": [
+    "SPEC-REHARM §11.1"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:reg-rhy-col",
+   "v": "only",
+   "from": 1,
+   "only": "register only (the voicing an octave up / down); no credit",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:voicing",
+   "v": "from",
+   "from": 2,
+   "only": "the shape's Build level opens it (shell L2, rootless L4, drop 2 L5, drop 3 L6, quartal L5)",
+   "credit": "build",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:comp-rhythm",
+   "v": "from",
+   "from": 3,
+   "only": "COMP_HITS values only: four L3, charleston L5, anticip / reverse / garland L6",
+   "credit": "comping",
+   "src": [
+    "SPEC-REHARM §8"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "axis:solo-texture",
+   "v": "from",
+   "from": 5,
+   "only": "melody on top over an LH pattern or two-hand voicing; counts in K, never k_req",
+   "credit": "melodychords",
+   "src": [
+    "SPEC-REHARM §8",
+    "owner Q3 v1"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:scales",
+   "v": "no",
+   "why": "no shared take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:arpeggios",
+   "v": "no",
+   "why": "no shared take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:fingers",
+   "v": "no",
+   "why": "no shared take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:hands",
+   "v": "no",
+   "why": "via the hand-split axis only",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:build",
+   "v": "prereq",
+   "only": "the rule's chord types at Build L first (serving order)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:connect",
+   "v": "prereq",
+   "only": "the rule's device as a progression at Connect L first (serving order)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:dynamics",
+   "v": "via",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:articulation",
+   "v": "via",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:balance",
+   "v": "via",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:pedal",
+   "v": "via",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:pulse",
+   "v": "mat",
+   "from": 3,
+   "credit": "pulse",
+   "only": "a Time item on a rule's chords credits Pulse only",
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "from": 5,
+   "credit": "subdivision",
+   "only": "through swing",
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "why": "v2: 3/4, 2/4, 6/8 tunes only",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:comping",
+   "v": "link",
+   "only": "comp-rhythm axis credits Comping; comping a reharm chart in the chart player credits Comping",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:lefthand",
+   "v": "no",
+   "why": "LH patterns ride only inside solo-texture, which credits Melody with chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:melodychords",
+   "v": "link",
+   "only": "solo-texture credits it; Melody with chords L-1 before S2 (serving order)",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:lines",
+   "v": "link",
+   "only": "improvisation over the rule's chords credits Lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "why": "no shared take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:melodic",
+   "v": "no",
+   "why": "no shared take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:harmonic",
+   "v": "link",
+   "only": "reharm-spot, ct-degree, func-color credit Harmony by ear",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:transpose",
+   "v": "no",
+   "why": "a new key is a new item, not a transposition take",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:sing",
+   "v": "only",
+   "from": 2,
+   "credit": "sing",
+   "only": "sing the melody while playing the chords",
+   "load": "prior"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:reading",
+   "v": "no",
+   "why": "the melody is shown; reading is not measured",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:pieces",
+   "v": "link",
+   "from": 8,
+   "only": "rb-chorale comparison; playing the chorale credits Pieces",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:memory",
+   "v": "no",
+   "why": "fresh material",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:scales",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:arpeggios",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:fingers",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:hands",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:build",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:dynamics",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:articulation",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:pulse",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:lines",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:comp-rhythm",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "axis:solo-texture",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:scales",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:arpeggios",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:fingers",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:hands",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:build",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:dynamics",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:articulation",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:pulse",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:lines",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "axis:solo-texture",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:scales",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:arpeggios",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:fingers",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:hands",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:build",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:connect",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:dynamics",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:articulation",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:pulse",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:subdivision",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:comping",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:lefthand",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:melodychords",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:lines",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:vocabulary",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:harmonic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:sing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:reading",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:pieces",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:loud",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:loud-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:accent",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:artic",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:balance",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:pedal",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:swing",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:click",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:place",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:slow",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:licks",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:constraints",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "axis:reg-rhy-col",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
    "load": "none"
   }
  ],
