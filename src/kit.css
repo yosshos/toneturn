@@ -438,10 +438,6 @@
 }
 .drills-test-row { margin-top: 14px; }
 /* §6.6 the session end: Stat3 for the week, the momentum line under it, a 12 px spacer above the sticky actions */
-.se-stat3 .k-stats { margin: 0; }
-.se-stat3 .se-mline { margin: 6px 0 0; }
-:root:root .session-end .se-more { padding-bottom: 12px; }
-:root:root .session-end .se-actions .k-btn { width: 100%; }
 /* §6.7 the piece coach title: 2-line clamp at 20 px, a 13 px meta line */
 .pc-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 /* under 360 px the portrait gives its width to the title (the composer is named in the line below) */

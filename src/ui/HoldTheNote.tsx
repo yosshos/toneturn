@@ -15,7 +15,7 @@ import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { Sym, WhyLine } from './NewGameBits';
 
@@ -270,10 +270,7 @@ export function HoldTheNote({ lang, settings, saved, onSave, onExit, onResult, b
   if (phase === 'over' && run) {
     const r = holdResult(run);
     return (
-      <main className={`panel-screen g2 ng hn ${calm ? 'g2-calm' : ''}`} data-game="holdnote" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        <RushResultCard lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} onAgain={() => begin(false)} onBack={back} />
-      </main>
+      <GameDebrief title={tx.title} data={{ 'data-game': 'holdnote', 'data-phase': 'over' }} lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} onAgain={() => begin(false)} onBack={back} />
     );
   }
 

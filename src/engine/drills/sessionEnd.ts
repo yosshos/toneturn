@@ -39,6 +39,8 @@ export interface DrillSumTake extends CoreTake {
   why?: T2;
   /** SPEC-SESSION-FRAME §3.2: a challenge take (the frame names only a clean one: "challenge passed"). */
   chal?: boolean;
+  /** SPEC-SESSION-FRAME §3.3: the item's level target (♩), for a list run's map (licks, Encore); absent = none known. */
+  target?: number;
 }
 
 export interface DrillSummary {

@@ -138,7 +138,7 @@
   "src/ui/Recordings.tsx": {
     "set-card": 3
   },
-  "src/ui/SessionEnd.tsx": {
+  "src/ui/MomentumTile.tsx": {
     "tc-card": 1
   },
   "src/ui/SinceLesson.tsx": {

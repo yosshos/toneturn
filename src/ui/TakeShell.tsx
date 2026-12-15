@@ -17,7 +17,7 @@ import type { MeasuredInput } from './instCapture';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { ACTIVITY_CLEAN_SCORE, activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
@@ -198,6 +198,40 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
   const takeClick = item ? (cfg.click?.(item) ?? null) : null;
   const notice = takeClick ? clickNotice(takeClick) : null;
 
+  // a take game without a score card: its accuracy and the takes, on the same frame
+  if (phase === 'over' && final && !cfg.card)
+    return (
+      <GameDebrief
+        title={tx(cfg.tx.title, lang)}
+        data={{ 'data-game': cfg.game, 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={0}
+        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        note={run?.takes.length ? run.takes.map((x) => `${x}%`).join(' · ') : null}
+        againLabel={tx(TX.playAgain, lang)}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+  if (phase === 'over' && final && cfg.card && run)
+    return (
+      <GameDebrief
+        title={tx(cfg.tx.title, lang)}
+        data={{ 'data-game': cfg.game, 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={final.score}
+        best={best}
+        newBest={final.score > 0 && final.score > (best ?? 0)}
+        right={run.takes.filter((x) => x >= TAKE_PASS).length}
+        wrong={run.takes.filter((x) => x < TAKE_PASS).length}
+        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 inst-game ${cfg.className} ${calm ? 'g2-calm' : ''}`} data-game={cfg.game} data-phase={phase}>
       <G2Head title={tx(cfg.tx.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -314,39 +348,6 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
         </>
       )}
 
-      {phase === 'over' && final && cfg.card && run && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={final.score}
-          best={best}
-          newBest={final.score > 0 && final.score > (best ?? 0)}
-          right={run.takes.filter((x) => x >= TAKE_PASS).length}
-          wrong={run.takes.filter((x) => x < TAKE_PASS).length}
-          stats={[{ label: tx(TX.accuracy, lang), value: <span dir="ltr">{final.detail.accuracy}%</span> }]}
-          onAgain={() => ((autoFirst.current = true), begin(false))}
-          onBack={back}
-        />
-      )}
-      {phase === 'over' && final && !cfg.card && (
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx(TX.over, lang)}</h2>
-          <p className="inst-final">
-            <span>{tx(TX.accuracy, lang)}</span> <b dir="ltr">{final.detail.accuracy}%</b>
-          </p>
-          <p className="g2-dim" dir="ltr">
-            {run?.takes.map((x) => `${x}%`).join(' · ')}
-          </p>
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => ((autoFirst.current = true), begin(false))}>
-              {tx(TX.playAgain, lang)}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx(TX.back, lang)}
-            </button>
-          </div>
-        </section>
-      )}
     </main>
   );
 }

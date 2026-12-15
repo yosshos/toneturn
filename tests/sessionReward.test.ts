@@ -1,6 +1,6 @@
 // SPEC-PRACTICE-SESSION §5 / §6: the end screen's content — milestones (one big, two small, only what was reached), the
 // ring and totals, the stretch split, the ONE graph by priority (never a falling line), the raise-the-goal question; and
-// the SessionEnd component rendered from it.
+// the workout's end on the one session frame (WorkoutDebrief) rendered from it.
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -9,7 +9,7 @@ import type { SessionRecord, SessionTotals } from '../src/engine/practiceSession
 import { chooseGraph, headlineLine, milestonesOf, milestoneText, pickMilestones, raiseGoalAsk, risingTail, runningBest, sessionReward, tomorrowText, type Milestone, type RewardInput } from '../src/engine/sessionReward';
 import { streakState } from '../src/engine/streak';
 import { momentum } from '../src/engine/momentum';
-import { SessionEnd } from '../src/ui/SessionEnd';
+import { WorkoutDebrief } from '../src/ui/session/WorkoutDebrief';
 
 const TODAY = '2026-11-24'; // a Tuesday; the week starts 2026-11-23
 const M = 60000;
@@ -195,7 +195,7 @@ describe('the reward', () => {
   });
 });
 
-describe('SessionEnd renders', () => {
+describe('the workout debrief (the one session frame) renders', () => {
   const reward = sessionReward(
     input({
       totalsBefore: { finished: 9, totalMs: 4.9 * 3600000, longestMs: 40 * M },
@@ -209,9 +209,10 @@ describe('SessionEnd renders', () => {
   const mo = momentum({ days: 2, daysGoal: 5, minutes: 40, minutesGoal: 150, gains: { records: 2 }, trailing: [] });
   for (const lang of ['he', 'en'] as const) {
     it(`in ${lang}: headline, milestone, rings, totals, graph, actions; no emoji, no "!"`, () => {
-      const html = renderToStaticMarkup(h(SessionEnd, { lang, reward, momentum: mo, onShare: () => {}, onDone: () => {}, feedback: h('div', { className: 'fb' }, 'fb') }));
+      const html = renderToStaticMarkup(h(WorkoutDebrief, { lang, reward, momentum: mo, onShare: () => {}, onDone: () => {}, feedback: h('div', { className: 'fb' }, 'fb') }));
       expect(html).toContain('data-session-end="30"');
-      expect(html).toContain('>30</b>'); // the minutes, final at once on the server
+      expect(html).toContain('data-session-frame="exit"');
+      expect(html).toContain(lang === 'he' ? '30 דק׳' : '30 min'); // the minutes, the lead's small line
       expect(html).toContain('data-milestone="hours"');
       expect(html).toContain('data-milestone="sessions"');
       expect(html).toContain('data-week-ring="30/150"');

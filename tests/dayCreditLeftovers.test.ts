@@ -110,15 +110,15 @@ describe('the ONE off-plan note at every module\'s session end', () => {
   it('drills, the piece coach, Licks and Encore, Ear and path lessons render the shared SessionOffNote (no per-module copy)', () => {
     expect(src('src/ui/Drills.tsx')).toMatch(/<SessionOffNote module="drills"/);
     expect(src('src/ui/Pieces.tsx')).toMatch(/<SessionOffNote module="piece"/);
-    expect(src('src/ui/SessionExit.tsx')).toMatch(/<SessionOffNote module="licks"/);
-    expect(src('src/ui/Recap.tsx')).toMatch(/<SessionOffNote module="ear"/);
+    expect(src('src/ui/session/ListDebrief.tsx')).toMatch(/<SessionOffNote module="licks"/);
+    expect(src('src/ui/session/LessonDebrief.tsx')).toMatch(/<SessionOffNote module="ear"/);
     // every sitting the note reads is one a take writes
     const all = src('src/ui/App.tsx') + src('src/ui/dayCreditStore.ts');
     for (const m of ['drills', 'licks', 'piece', 'ear']) expect(all, m).toMatch(new RegExp(`sittingOf\\(([^)]*'${m}'|'${m}')`));
     // no second note component
     expect(src('src/ui/CrossCredit.tsx').match(/export function \w*Note\b/g)).toEqual(['export function OffPlanNote', 'export function SessionOffNote']);
   });
-  it('licks and Encore takes are their own sitting (their SessionExit shows their note)', () => {
+  it('licks and Encore takes are their own sitting (their ListDebrief shows their note)', () => {
     expect(src('src/ui/App.tsx')).toMatch(/const lick = !inRun && \(dayHost\.current\.route === 'licks' \|\| dayHost\.current\.route === 'encore'\)/);
   });
   it('"Go to D♭ major": the action calls the app\'s go-to with the line, and the note is closed first', async () => {
@@ -231,9 +231,10 @@ describe('voice, games, the studio and reading: the one credit and the one note'
   it('the voice sessions and the shared game result end with the one SessionOffNote; leaving closes the sitting', () => {
     for (const f of ['src/ui/Vocal.tsx', 'src/ui/VoiceTimed.tsx']) {
       expect(src(f), f).toMatch(/<SessionOffNote module="voice"/);
-      expect(src(f), f).toMatch(/onClick=\{\(\) => \(endSitting\('voice'\), onExit\(\)\)\}/);
+      expect(src(f), f).toMatch(/const done = \(\) => \(endSitting\('voice'\), onExit\(\)\);/);
+      expect(src(f), f).toMatch(/onDone=\{done\}/);
     }
-    const g = src('src/ui/GameResult.tsx');
+    const g = src('src/ui/session/GameDebrief.tsx');
     expect(g).toMatch(/<SessionOffNote module="game"/);
     expect(g.match(/endSitting\('game'\)/g)?.length).toBe(2);
     // every sitting these notes read is one a take writes

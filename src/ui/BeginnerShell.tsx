@@ -26,7 +26,7 @@ import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, InputPick, WhyLine } from './NewGameBits';
 
@@ -304,28 +304,27 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
   if (phase === 'over' && final && run) {
     const w = whyOf(lastLap);
     return (
-      <main className={cls} data-game={cfg.game} data-phase="over">
-        <G2Head title={t(cfg.title)} backLabel={t(TX.back)} onBack={back} />
-        {w && <WhyLine lang={lang} ok={false} line={<IsoMix text={w.line} />} why={w.why} />}
-        <RushResultCard
-          lang={lang}
-          heading={t(TX.over)}
-          score={final.score}
-          best={best}
-          newBest={record}
-          right={final.detail.right}
-          wrong={final.detail.wrong}
-          stats={[
-            { label: t(TX.accuracy), value: <span dir="ltr">{final.detail.accuracy}%</span> },
-            { label: t(TX.laps), value: <span dir="ltr">{final.detail.passed}/{final.detail.laps}</span> },
-          ]}
-          onAgain={() => {
-            autoStart.current = true;
-            begin(false);
-          }}
-          onBack={back}
-        />
-      </main>
+      <GameDebrief
+        title={t(cfg.title)}
+        data={{ 'data-game': cfg.game, 'data-phase': 'over' }}
+        extra={w && <WhyLine lang={lang} ok={false} line={<IsoMix text={w.line} />} why={w.why} />}
+        lang={lang}
+        heading={t(TX.over)}
+        score={final.score}
+        best={best}
+        newBest={record}
+        right={final.detail.right}
+        wrong={final.detail.wrong}
+        stats={[
+          { label: t(TX.accuracy), value: `${final.detail.accuracy}%` },
+          { label: t(TX.laps), value: `${final.detail.passed}/${final.detail.laps}` },
+        ]}
+        onAgain={() => {
+          autoStart.current = true;
+          begin(false);
+        }}
+        onBack={back}
+      />
     );
   }
 

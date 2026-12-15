@@ -40,7 +40,7 @@ import { inputState, keysByMidi } from '../../speech/inputSource';
 import { saveTake } from '../../storage/recordings';
 import { PianoRoll, type RollNote } from './PianoRoll';
 import { EncoreRun, type EncoreTakeFn } from './EncoreRun';
-import { SessionExit, exitLog, type ExitLog } from '../SessionExit';
+import { ListDebrief, exitLog, type ExitLog } from '../session/ListDebrief';
 import { isTeacherPhrase, phraseInstOf } from '../../engine/encore/assign';
 import { ShareButton } from './Challenge';
 import { CHALLENGES_ON } from '../../cloud/challenges';
@@ -170,12 +170,7 @@ export function EncoreScreen(p: EncoreProps) {
         setEnding(null);
         a();
       };
-      return (
-        <main className="drills-screen enc-screen" data-encore="end" data-phrase={l.id}>
-          {head(<Bi text={T(l.name, lang)} />, undefined, done)}
-          <SessionExit lang={lang} log={exit.current} course={INST === 'piano' ? 'keys' : null} items={items} sub={INST === 'piano' ? 'vocabulary' : null} onDone={done} module="encore" />
-        </main>
-      );
+      return <ListDebrief lang={lang} title={{ en: T(l.name, 'en'), he: T(l.name, 'he') }} log={exit.current} course={INST === 'piano' ? 'keys' : null} items={items} sub={INST === 'piano' ? 'vocabulary' : null} onDone={done} module="encore" data={{ 'data-encore': 'end', 'data-phrase': l.id }} />;
     }
     if (l) {
       const leave = () => {

@@ -23,7 +23,7 @@ import { PLAYER_COLORS } from '../engine/match';
 import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
-import { GameCeleArt } from './GameCele';
+import { GameDebrief } from './session/GameDebrief';
 import { isTypingTarget } from './typingTarget';
 
 type Mode = 'solo' | 'duel' | 'online';
@@ -337,23 +337,20 @@ function SoloRun({ t, settings, topics, level, tier, perMs, best, bestKey, resum
 
   if (over)
     return (
-      <main className="recap scoreboard gs-over" key="over">
-        <GameCeleArt good={score > 0} best={!!over.best} />
-        <p className="eyebrow">{t.trueFalse}</p>
-        <h1>{t.gameOver}</h1>
-        <p className="big-score">
-          <b dir="ltr">{score}</b>
-          <small>{over.best ? t.newPeak : `${t.personalBest}: ${Math.max(best, score)}`}</small>
-        </p>
-        <div className="recap-actions">
-          <button className="btn primary take-btn take-btn-lg" onClick={onAgain}>
-            {t.rematch}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {t.home}
-          </button>
-        </div>
-      </main>
+      <GameDebrief
+        key="over"
+        lang={lang}
+        title={t.trueFalse}
+        heading={t.gameOver}
+        score={score}
+        best={Math.max(best, score)}
+        newBest={!!over.best}
+        againLabel={t.rematch}
+        onAgain={onAgain}
+        backLabel={t.home}
+        onBack={onExit}
+        data={{ 'data-scoreboard': '1', 'data-game': 'truefalse', 'data-phase': 'over' }}
+      />
     );
 
   return (
@@ -445,30 +442,33 @@ function DuelRun({ t, settings, topics, level, onExit, onAgain }: { t: Strings; 
   if (round >= DUEL_ROUNDS) {
     const w = scores[0] === scores[1] ? null : scores[0] > scores[1] ? 0 : 1;
     return (
-      <main className="recap scoreboard gs-over" key="over">
-        <GameCeleArt good best={w !== null} />
-        <p className="eyebrow">{t.trueFalse}</p>
-        <h1>{w === null ? t.tie : `${t.winner}: ${names[w]}`}</h1>
-        <ol className="board">
-          {[0, 1].map((p) => (
-            <li key={p} style={{ ['--pc' as string]: PLAYER_COLORS[p] }}>
-              <span className="dot" aria-hidden="true" />
-              <span className="pname">{names[p]}</span>
-              <span className="pbest" dir="ltr">
-                {scores[p]}
-              </span>
-            </li>
-          ))}
-        </ol>
-        <div className="recap-actions">
-          <button className="btn primary take-btn take-btn-lg" onClick={onAgain}>
-            {t.rematch}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {t.home}
-          </button>
-        </div>
-      </main>
+      <GameDebrief
+        key="over"
+        lang={lang}
+        title={t.trueFalse}
+        heading={w === null ? t.tie : `${t.winner}: ${names[w]}`}
+        score={0}
+        againLabel={t.rematch}
+        onAgain={onAgain}
+        backLabel={t.home}
+        onBack={onExit}
+        data={{ 'data-scoreboard': '1', 'data-game': 'truefalse', 'data-phase': 'over' }}
+        extra={
+          <section className="sf-card sf-block">
+            <ol className="board">
+              {[0, 1].map((p) => (
+                <li key={p} className={w === p ? 'win' : ''} style={{ ['--pc' as string]: PLAYER_COLORS[p] }}>
+                  <span className="dot" aria-hidden="true" />
+                  <span className="pname">{names[p]}</span>
+                  <span className="pbest">
+                    <bdi dir="ltr">{scores[p]}</bdi>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        }
+      />
     );
   }
   const half = (p: number) => (

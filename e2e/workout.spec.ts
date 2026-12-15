@@ -108,7 +108,7 @@ test.describe('the session end screen', () => {
     });
     await page.goto('/?unlock#/workoutrun');
     await page.getByRole('button', { name: 'End workout' }).click();
-    const end = page.locator('main.session-end');
+    const end = page.locator('main[data-session-end]');
     await expect(end).toBeVisible();
     await expect(end).toHaveAttribute('data-session-end', '12');
     await expect(end.locator('[data-week-ring]')).toBeVisible();
@@ -118,7 +118,7 @@ test.describe('the session end screen', () => {
     await expect(end.locator('[data-feedback="right"]')).toHaveAttribute('aria-checked', 'true');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(376);
     await end.locator('[data-se-done]').click();
-    await expect(page.locator('main.session-end')).toHaveCount(0);
+    await expect(page.locator('main[data-session-end]')).toHaveCount(0);
     expect(new URL(page.url()).hash).toMatch(/^#?\/?(home)?$/);
   });
 });

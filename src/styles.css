@@ -1828,54 +1828,11 @@ p, h1, h2, h3, li, button, small, b, label { overflow-wrap: break-word; hyphens:
 .answers > *, .seg > *, .perf-controls > *, .modes-levels > *, .theme-grid > *, .learned-grid > * { min-width: 0; }
 
 /* Fluency (0.36): section score, pace goal, time you can see. */
-.fluency-score {
-  display: grid;
-  justify-items: center;
-  line-height: 1;
-  margin: 4px 0 -4px;
-}
-.fluency-score b {
-  font-size: clamp(3.2rem, 14vw, 4.6rem);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #fff 10%, var(--gold));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: scorePop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-}
-.fluency-score.s3 b {
-  filter: drop-shadow(0 0 18px rgba(255, 201, 77, 0.55));
-}
-.fluency-score small {
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: 0.75rem;
-  margin-top: 4px;
-}
 @keyframes scorePop {
   from {
     transform: scale(0.4);
     opacity: 0;
   }
-}
-.pace-line {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
-}
-.pace-goal,
-.pace-lacks {
-  display: block;
-}
-.pace-lacks {
-  font-size: 0.85rem;
-  opacity: 0.85;
-  margin-top: 2px;
-}
-.pace-goal b {
-  color: var(--gold);
 }
 .recap-pts {
   font-variant-numeric: tabular-nums;

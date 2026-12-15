@@ -47,7 +47,7 @@ import { hasFingering } from '../../engine/drills/ownFingering';
 import { FingerKeys } from '../OwnFingering';
 import { NewBestTempo, newBestOf } from '../studio/NewBestTempo';
 import { HF_OFF, hfShown, hfStep, useHandsFree } from '../handsFree';
-import { sumTakeOf } from '../SessionExit';
+import { sumTakeOf } from '../session/ListDebrief';
 import type { DrillSumTake } from '../../engine/drills/sessionEnd';
 import { T } from './bits';
 
@@ -67,7 +67,7 @@ export function EncoreRun({
   onNextKey,
   onSum,
 }: {
-  /** The session's end screen (SessionExit): each take as the shared summary keeps it, with its XP. */
+  /** The session's end screen (ListDebrief, the one session frame): each take as the shared summary keeps it, with its XP. */
   onSum?: (t: DrillSumTake, xp: number) => void;
   lang: Lang;
   settings: Settings;

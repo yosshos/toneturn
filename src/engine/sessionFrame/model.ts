@@ -64,6 +64,20 @@ export interface FrameToday {
   done?: boolean;
   /** The first session on the material: its new units' slowest clean tempo ("First 4 bars clean · at ♩52"). */
   first?: { bpm: number } | null;
+  /** A module without a tempo target (workout, lesson, game): its own headline segments (at most 3), in place of §6. */
+  head?: Bi[];
+  /** …and its own small line, in place of the effort line. */
+  small?: Bi | null;
+}
+
+/** One number of a module without a tempo target (score, accuracy, minutes this week): the facts card's cells. */
+export interface FrameFact {
+  id: string;
+  label: Bi;
+  /** The number as shown ("12 / 30", "94%", "♩120"): an LTR isolate. */
+  value: string;
+  /** A small line under the number ("▲ 12 on last week"). */
+  note?: Bi;
 }
 
 /** One of today's 1–2 goals (§4.4 item 5): ENTRY `todo`; EXIT met / partly met, with the reached value. */
@@ -74,7 +88,7 @@ export interface FrameGoal {
 }
 
 export interface Frame {
-  module: 'piece' | 'key' | 'topic' | 'lick' | 'encore' | 'voice';
+  module: 'piece' | 'key' | 'topic' | 'lick' | 'encore' | 'voice' | 'workout' | 'lesson' | 'game';
   mode: 'entry' | 'exit';
   title: Bi;
   /** The chart title: "Whole piece at ♩112", "A major at level target". */
@@ -83,7 +97,11 @@ export interface Frame {
   target: number | null;
   /** Grid: row / column keys with their words (absent: the key itself); `ltr` = the columns read left to right in both
    *  languages (By topic's keys, in the circle of fifths), else the grid follows the page (By key's hands). */
-  layout: { kind: 'bars'; per: number } | { kind: 'grid'; rows: string[]; cols: string[]; rowLabels?: Bi[]; colLabels?: Bi[]; ltr?: boolean };
+  layout: { kind: 'bars'; per: number } | { kind: 'grid'; rows: string[]; cols: string[]; rowLabels?: Bi[]; colLabels?: Bi[]; ltr?: boolean } | { kind: 'none' };
+  /** `none` layout (no tempo target, no unit ladder): the module's numbers in one facts card where the chart sits. */
+  facts?: FrameFact[];
+  /** The lead's kicker instead of "Today's result" (a game: "Result"). */
+  kicker?: Bi;
   units: FrameUnit[];
   /** Past sessions, oldest first (EXIT includes today), the last 30 at most (numbers continue). */
   sessions: FrameSession[];
@@ -153,6 +171,7 @@ const nounOf = (noun: 'bars' | 'items', n: number, lang: Lang): string => {
 export function frameHeadline(t: FrameToday, lang: Lang, o: { noun?: 'bars' | 'items'; target?: number | null } = {}): string[] {
   const he = lang === 'he';
   const noun = o.noun ?? 'bars';
+  if (t.head?.length) return t.head.map((x) => x[lang]).filter(Boolean).slice(0, 3);
   if (t.done) return he ? ['היצירה נלמדה', `כולה נקייה ב־♩${o.target ?? ''}`.trim()] : ['Piece learned', `all of it clean at ♩${o.target ?? ''}`.trim()];
   if (t.first && t.newUnits > 0 && !t.tempo) {
     const n = t.newUnits;
@@ -178,6 +197,7 @@ export function frameHeadline(t: FrameToday, lang: Lang, o: { noun?: 'bars' | 'i
 /** §4.4 the EXIT small line: "26 min · 19 takes · 12 clean" — the closest take instead of "0 clean" (MIDI), nothing on
  *  the microphone; a day-streak line (§4.4) replaces the clean count when given. No part is ever a zero. */
 export function effortLine(t: FrameToday, lang: Lang, streak?: string | null): string {
+  if (t.small !== undefined) return t.small ? t.small[lang] : '';
   const he = lang === 'he';
   const e = t.effort;
   const parts: string[] = [];

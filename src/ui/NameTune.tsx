@@ -1,5 +1,6 @@
 // Name That Tune (spec AE §8): hear the opening of a known song, pick the title among 4. Faster = more points.
 
+import { GameDebrief } from './session/GameDebrief';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { isTuneSave, makeRounds, MAX_SCORE, openingSlice, ROUNDS, roundPoints, songEvents, type TuneSave } from '../engine/nameTune';
 import { minorMutation, tuneById, tuneCatalogue } from '../engine/pdTunes';
@@ -136,6 +137,9 @@ export function NameTune({ lang, saved, onSave, onExit, onResult, best, tier: ti
   const shown = phase === 'feedback' && game ? rounds[game.round - 1] : round;
   const title = (id: string) => tuneById(id)?.title[lang] ?? id;
 
+  // the game's end: the one session frame (engine unification wave 1)
+  if (phase === 'over' && game)
+    return <GameDebrief lang={lang} title={tx.title} heading={tx.over} score={game.score} best={best} newBest={!!best && game.score > best} stats={[{ key: 'max', label: lang === 'he' ? 'מתוך' : 'Out of', value: MAX_SCORE }]} onAgain={() => begin(false)} onBack={onExit} data={{ 'data-game': 'name-tune', 'data-phase': 'over' }} />;
   return (
     <main className="panel-screen g2 g2-tune" data-game="name-tune" data-phase={phase}>
       <G2Head
@@ -210,22 +214,6 @@ export function NameTune({ lang, saved, onSave, onExit, onResult, best, tier: ti
         </section>
       )}
 
-      {phase === 'over' && game && (
-        <section className="g2-card g2-over">
-          <h2>{tx.over}</h2>
-          <p className="g2-big" dir="ltr">
-            {game.score}
-            <small> / {MAX_SCORE}</small>
-          </p>
-          {!!best && game.score > best && <p className="g2-best">{tx.newBest}</p>}
-          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
-            {tx.again}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {tx.back}
-          </button>
-        </section>
-      )}
     </main>
   );
 }

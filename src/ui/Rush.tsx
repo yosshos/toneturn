@@ -38,7 +38,7 @@ import { NoteStaff } from './NoteViews';
 import { G2Head, prefersCalm } from './Flight';
 import { piano } from './services';
 import { TierChips } from './TierChips';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { InputCheck } from './InputCheck';
 import { startTier, tierAllowed, tierDef, type DynName, type TierInfo } from '../engine/gameTiers';
 import { judgeStrum } from '../engine/chordFinder';
@@ -445,24 +445,23 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
   // ------------------------------------------------------------------ results
   if (stage === 'over' && st) {
     return (
-      <main className={`rush rush-over ${calm ? 'calm' : ''}`}>
-        <G2Head title={title} backLabel={tx(T.back, lang)} onBack={exit} />
-        <RushResultCard
-          lang={lang}
-          heading={tx(streak ? T.caseClosed : rounds ? T.tenDone : T.timeUp, lang)}
-          score={st.score}
-          best={best}
-          newBest={!!newBest}
-          right={st.right}
-          wrong={st.wrong}
-          stats={[
-            { label: tx(T.maxCombo, lang), value: st.maxCombo },
-            { label: tx(T.reached, lang), value: st.level },
-          ]}
-          onAgain={startNew}
-          onBack={exit}
-        />
-      </main>
+      <GameDebrief
+        title={title}
+        data={{ 'data-game': 'rush', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(streak ? T.caseClosed : rounds ? T.tenDone : T.timeUp, lang)}
+        score={st.score}
+        best={best}
+        newBest={!!newBest}
+        right={st.right}
+        wrong={st.wrong}
+        stats={[
+          { label: tx(T.maxCombo, lang), value: st.maxCombo },
+          { label: tx(T.reached, lang), value: st.level },
+        ]}
+        onAgain={startNew}
+        onBack={exit}
+      />
     );
   }
 

@@ -24,7 +24,7 @@ import '../encore.css';
 import { studioText, sfill } from '../i18n/studioText';
 import { Icon } from './icons';
 import { WeeklyRingTile } from './PlaceCharts';
-import { MomentumTile } from './SessionEnd';
+import { MomentumTile } from './MomentumTile';
 import type { Momentum } from '../engine/momentum';
 import { intlTag } from '../i18n/translate';
 import { dailyMinutesOf } from '../engine/practiceSession';

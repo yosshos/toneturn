@@ -197,8 +197,6 @@
 :root:root .rush-pop { font-family: var(--font); font-weight: 650; } /* rush.css */
 :root:root .rush-burst { font-family: var(--font); font-weight: 650; } /* rush.css */
 :root:root .rush-lvlup { font-family: var(--font); font-weight: 650; } /* rush.css */
-:root:root .rush-final b { font-family: var(--font); font-weight: 650; } /* rush.css */
-:root:root .rush-stats dd { font-family: var(--font); font-weight: 650; } /* rush.css */
 :root:root .note-detail .nd-name { font-family: var(--font); font-weight: 650; } /* singlane.css */
 :root:root .sr-note { font-family: var(--font); font-weight: 650; } /* singlane.css */
 :root:root .take-card .take-score b { font-family: var(--font); font-weight: 650; } /* singlane.css */

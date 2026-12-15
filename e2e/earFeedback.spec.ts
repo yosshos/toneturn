@@ -62,7 +62,7 @@ async function openTopic(page: Page, lang: 'en' | 'he', topic: string, level: nu
  */
 async function missOne(page: Page, lang: 'en' | 'he') {
   for (let k = 0; k < 30; k++) {
-    if (await page.locator('main.recap').isVisible().catch(() => false)) await openTopic(page, lang, 'basics-highlow', 1);
+    if (await page.locator('main[data-recap]').isVisible().catch(() => false)) await openTopic(page, lang, 'basics-highlow', 1);
     const btn = page.locator('.answers .answer').nth(k % 2 ? -1 : 0);
     await expect(btn).toBeEnabled({ timeout: 20_000 });
     const pick = (await btn.getAttribute('data-answer')) ?? '';
@@ -88,7 +88,7 @@ async function missOne(page: Page, lang: 'en' | 'he') {
     if (res === 'reveal') return pick;
     // right: on to the next question (or the recap)
     await Promise.race([
-      page.locator('main.recap').waitFor({ timeout: 6000 }),
+      page.locator('main[data-recap]').waitFor({ timeout: 6000 }),
       page.locator('.answers .answer:not(.is-right)').first().waitFor({ timeout: 6000 }),
     ]).catch(() => {});
     await page.waitForTimeout(300);
@@ -141,12 +141,12 @@ for (const lang of ['en', 'he'] as const) {
     if (lang === 'he') expect(await latinLeft(page, '.feedback, .replay-pair')).toEqual([]);
     // finish quickly: Continue, then skip the rest
     await page.locator('[data-continue]').click();
-    for (let i = 0; i < 30 && !(await page.locator('main.recap').isVisible().catch(() => false)); i++) {
+    for (let i = 0; i < 30 && !(await page.locator('main[data-recap]').isVisible().catch(() => false)); i++) {
       const skip = page.locator('.controls .ctl-btn').nth(1);
       await skip.click({ timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(400);
     }
-    await expect(page.locator('main.recap')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('main[data-recap]')).toBeVisible({ timeout: 20_000 });
     // the streak does not cover the recap
     await page.waitForTimeout(1200);
     await expect(page.locator('[data-streak-sheet]')).toHaveCount(0);

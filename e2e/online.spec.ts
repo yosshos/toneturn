@@ -28,14 +28,14 @@ test.describe('online rooms', () => {
     for (let r = 0; r < 5; r++) {
       await expect(page.locator('main.online-play.stage-answering')).toBeVisible({ timeout: 30_000 });
       await page.locator('.answer').first().dispatchEvent('pointerdown');
-      await expect(page.locator('main.online-play.stage-reveal, main.room-over')).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator('main.online-play.stage-reveal, main[data-room-over]')).toBeVisible({ timeout: 30_000 });
       if (r === 0) {
         await expect(page.locator('.answer.right')).toHaveCount(1);
         await expect(page.locator('.room-board li')).toHaveCount(3);
         await page.screenshot({ path: 'test-results/online-reveal.png' });
       }
     }
-    await expect(page.getByRole('heading', { name: 'Final standings' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sf-headline]', { hasText: 'Final standings' })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.podium .step')).toHaveCount(3);
     await page.screenshot({ path: 'test-results/online-over.png' });
   });

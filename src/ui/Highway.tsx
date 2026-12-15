@@ -47,7 +47,7 @@ import { startTier, tierDef, type DynName, type TierInfo } from '../engine/gameT
 import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
-import { GameCeleArt } from './GameCele';
+import { GameDebrief } from './session/GameDebrief';
 import { isTypingTarget } from './typingTarget';
 
 /** A tier sets the level of each song chip (its levels in turn), the tempo and the pitch lanes (GAMES_TIERS_PLAN). */
@@ -878,83 +878,65 @@ export function Highway({
   if (stage === 'over' && result) {
     const r = result.sum;
     return (
-      <main className="recap g3 hw-over" data-game="highway" data-phase="over">
-        <G2Head title={tx(T.title)} backLabel={tx(T.exit)} onBack={onExit} game="highway" />
-        <GameCeleArt good={r.accuracy >= LAYER_PASS} best={r.fullCombo || !!result.best} />
-        <p className="eyebrow">
-          {tx(T.title)} · <bdi dir="ltr">R{song.opts.level}</bdi> · {tx(T.song)} <bdi dir="ltr">{song.opts.song}</bdi>
-        </p>
-        {/* The big number carries the "Accuracy" label; the heading only says something when there is news. */}
-        {(r.fullCombo || result.best) && <h1>{r.fullCombo ? tx(T.fullCombo) : tx(T.newBest)}</h1>}
-        <p className="big-score">
-          <small>{tx(T.accuracy)}</small>
-          <b dir="ltr">{r.accuracy}%</b>
-        </p>
-        <ul className="g3-stats">
-          <li className="perfect">
-            {tx(T.perfect)} <bdi dir="ltr">{r.perfect}</bdi>
-          </li>
-          <li className="good">
-            {tx(T.good)} <bdi dir="ltr">{r.good}</bdi>
-          </li>
-          <li className="miss">
-            {tx(T.miss)} <bdi dir="ltr">{r.miss}</bdi>
-          </li>
-          <li>
-            {tx(T.maxCombo)} <bdi dir="ltr">{r.maxCombo}</bdi>
-          </li>
-          <li>
-            <bdi dir="ltr">{r.points}</bdi> {tx(T.points)}
-          </li>
-          {r.meanOffsetMs !== null && Math.abs(r.meanOffsetMs) >= 20 && (
-            <li>
-              <bdi dir="ltr">{Math.abs(r.meanOffsetMs)} ms</bdi> {tx(r.meanOffsetMs < 0 ? T.early : T.late)}
-            </li>
-          )}
-          <li>
-            {tx(T.best)} <bdi dir="ltr">{bests[song.id] ?? r.accuracy}%</bdi>
-          </li>
-        </ul>
-        <div className="recap-actions">
-          {song.opts.mode === 'kit' && song.opts.kitLayer && song.opts.kitLayer < kitLayers(song.opts.level) && r.accuracy >= LAYER_PASS && (
-            <button
-              className="btn primary take-btn take-btn-lg"
-              data-next-layer="1"
-              onClick={() => {
-                const nl = song.opts.kitLayer! + 1;
-                const o = { ...song.opts, kitLayer: nl };
-                setOpts(o);
-                const s2 = highwaySong(o);
-                void start(0, newRun(s2), s2);
-              }}
-            >
-              {tx(T.layerNext)} {tx(song.opts.kitLayer + 1 === kitLayers(song.opts.level) ? T.layerAll : song.opts.kitLayer + 1 === 2 ? T.layer2 : T.layer3)}
+      <GameDebrief
+        lang={lang}
+        title={tx(T.title)}
+        heading={r.fullCombo ? tx(T.fullCombo) : `${tx(T.accuracy)} ${r.accuracy}%`}
+        score={r.points}
+        newBest={!!result.best}
+        stats={[
+          { label: tx(T.accuracy), value: `${r.accuracy}%`, key: 'acc' },
+          { label: tx(T.perfect), value: r.perfect, key: 'perfect' },
+          { label: tx(T.good), value: r.good, key: 'good' },
+          { label: tx(T.miss), value: r.miss, key: 'miss' },
+          { label: tx(T.maxCombo), value: r.maxCombo, key: 'combo' },
+          ...(r.meanOffsetMs !== null && Math.abs(r.meanOffsetMs) >= 20 ? [{ label: tx(r.meanOffsetMs < 0 ? T.early : T.late), value: `${Math.abs(r.meanOffsetMs)} ms`, key: 'offset' }] : []),
+          { label: tx(T.best), value: `${bests[song.id] ?? r.accuracy}%`, key: 'best' },
+        ]}
+        note={`R${song.opts.level} · ${tx(T.song)} ${song.opts.song}`}
+        onAgain={() => void start(0, newRun(song), song)}
+        againLabel={tx(T.again)}
+        backLabel={tx(T.exit)}
+        onBack={onExit}
+        data={{ 'data-game': 'highway', 'data-phase': 'over' }}
+        extra={
+          <div className="sf-row-acts">
+            {song.opts.mode === 'kit' && song.opts.kitLayer && song.opts.kitLayer < kitLayers(song.opts.level) && r.accuracy >= LAYER_PASS && (
+              <button
+                type="button"
+                className="sf-btn ghost"
+                data-next-layer="1"
+                onClick={() => {
+                  const nl = song.opts.kitLayer! + 1;
+                  const o = { ...song.opts, kitLayer: nl };
+                  setOpts(o);
+                  const s2 = highwaySong(o);
+                  void start(0, newRun(s2), s2);
+                }}
+              >
+                {tx(T.layerNext)} {tx(song.opts.kitLayer + 1 === kitLayers(song.opts.level) ? T.layerAll : song.opts.kitLayer + 1 === 2 ? T.layer2 : T.layer3)}
+              </button>
+            )}
+            {song.opts.song < SONGS_PER_LEVEL && (
+              <button
+                type="button"
+                className="sf-btn ghost"
+                onClick={() => {
+                  const o = withLayer(withTier({ ...song.opts, song: song.opts.song + 1, kitLayer: undefined }, song.opts.tier), false);
+                  setOpts(o);
+                  const s = highwaySong(o);
+                  void start(0, newRun(s), s);
+                }}
+              >
+                {tx(T.next)}
+              </button>
+            )}
+            <button type="button" className="sf-btn ghost" onClick={() => setStage('setup')}>
+              {tx(T.back)}
             </button>
-          )}
-          <button className={`btn ${song.opts.mode === 'kit' && song.opts.kitLayer && song.opts.kitLayer < kitLayers(song.opts.level) && r.accuracy >= LAYER_PASS ? '' : 'primary take-btn take-btn-lg'}`} onClick={() => void start(0, newRun(song), song)}>
-            {tx(T.again)}
-          </button>
-          {song.opts.song < SONGS_PER_LEVEL && (
-            <button
-              className="btn"
-              onClick={() => {
-                const o = withLayer(withTier({ ...song.opts, song: song.opts.song + 1, kitLayer: undefined }, song.opts.tier), false);
-                setOpts(o);
-                const s = highwaySong(o);
-                void start(0, newRun(s), s);
-              }}
-            >
-              {tx(T.next)}
-            </button>
-          )}
-          <button className="btn ghost" onClick={() => setStage('setup')}>
-            {tx(T.back)}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {tx(T.exit)}
-          </button>
-        </div>
-      </main>
+          </div>
+        }
+      />
     );
   }
 

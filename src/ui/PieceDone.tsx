@@ -6,7 +6,6 @@
 
 import type { ReactNode } from 'react';
 import { TitleText } from './BidiText';
-import { GameCeleArt } from './GameCele';
 import { ComposerPortrait } from './ComposerPortrait';
 import { Button, Card, Row, Rows } from './kit';
 import { levelWord } from './RepShelf';
@@ -109,7 +108,6 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
   return (
     <section className="pd-done" data-piece-done="1" dir={he ? 'rtl' : 'ltr'}>
       <div className="pd-cele" role="status" data-piece-cele={full ? 'full' : 'learned'} data-piece-cele-both={both ? '1' : undefined}>
-        <GameCeleArt good best />
         <h2 className="pd-cele-title">{full ? (he ? 'היצירה נלמדה במלואה' : 'Fully learned') : he ? 'היצירה נלמדה' : 'Piece learned'}</h2>
         <p className="pd-cele-piece" dir="auto">
           <Name text={title} />

@@ -15,9 +15,9 @@ import { G2Head, prefersCalm } from './Flight';
 import { KeysPad } from './Instrument';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
-import { TierStage } from './TierStage';
+import { stageOfTier } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Input = 'midi' | 'touch';
@@ -173,6 +173,25 @@ export function VoicingSprint({ lang, settings, saved, onSave, onExit, onResult,
   };
   const marks = fb && !fb.ok ? fb.show.map((m) => ({ m, tone: 'answer' })) : held.map((m) => ({ m, tone: fb ? (fb.ok ? 'ok' : 'wrong') : 'mine' }));
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'voicingsprint', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={final.score}
+        best={best}
+        newBest={final.score > 0 && final.score > (best ?? 0)}
+        right={final.detail.right}
+        wrong={final.detail.wrong}
+        stats={[{ label: tx(TX.level, lang), value: final.detail.tier ? (stageOfTier(final.detail.tier) ?? final.detail.level) : final.detail.level }]}
+        note={final.detail.input === 'touch' ? tx(TX.touchNote, lang) : undefined}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 inst-game vsprint ${calm ? 'g2-calm' : ''}`} data-game="voicingsprint" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -265,21 +284,6 @@ export function VoicingSprint({ lang, settings, saved, onSave, onExit, onResult,
         </>
       )}
 
-      {phase === 'over' && final && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={final.score}
-          best={best}
-          newBest={final.score > 0 && final.score > (best ?? 0)}
-          right={final.detail.right}
-          wrong={final.detail.wrong}
-          stats={[{ label: tx(TX.level, lang), value: final.detail.tier ? <TierStage tier={final.detail.tier} lang={lang} /> : final.detail.level }]}
-          note={final.detail.input === 'touch' ? tx(TX.touchNote, lang) : undefined}
-          onAgain={() => begin(false)}
-          onBack={back}
-        />
-      )}
     </main>
   );
 }

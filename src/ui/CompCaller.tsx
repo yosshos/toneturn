@@ -41,9 +41,9 @@ import { useClockBeat, useTakeClock } from './useTakeClock';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
-import { TierStage } from './TierStage';
+import { TierStage, stageOfTier } from './TierStage';
 import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
@@ -292,6 +292,28 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     return parts.join(' · ');
   };
 
+  if (phase === 'over' && run)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'compcaller', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={compResult(run, input).score}
+        best={prevBest.current}
+        newBest={compResult(run, input).score > 0 && compResult(run, input).score > prevBest.current}
+        right={run.ok}
+        wrong={run.asked - run.ok}
+        stats={[
+          { label: tx(TX.accuracy, lang), value: `${compResult(run, input).detail.accuracy}%`, key: 'acc' },
+          { label: tx(TX.level, lang), value: stageOfTier(run.tier) ?? '', key: 'lv' },
+        ]}
+        note={input === 'touch' ? tx(TX.touchNote, lang) : undefined}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 inst-game ng cc ${calm ? 'g2-calm' : ''}`} data-game="compcaller" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -435,24 +457,6 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
         </>
       )}
 
-      {phase === 'over' && run && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={compResult(run, input).score}
-          best={prevBest.current}
-          newBest={compResult(run, input).score > 0 && compResult(run, input).score > prevBest.current}
-          right={run.ok}
-          wrong={run.asked - run.ok}
-          stats={[
-            { label: tx(TX.accuracy, lang), value: <span dir="ltr">{compResult(run, input).detail.accuracy}%</span>, key: 'acc' },
-            { label: tx(TX.level, lang), value: <TierStage tier={run.tier} lang={lang} />, key: 'lv' },
-          ]}
-          note={input === 'touch' ? tx(TX.touchNote, lang) : undefined}
-          onAgain={() => begin(false)}
-          onBack={back}
-        />
-      )}
     </main>
   );
 }

@@ -1,6 +1,7 @@
 // Melody Puzzle (spec AE §8): hear a melody (cadence first), put note tiles into slots — drag, tap-to-place or
 // keyboard. Replays cost points. Solo game: the host app persists `saved` (the current puzzle) and results.
 
+import { GameDebrief } from './session/GameDebrief';
 import '../games3.css';
 import { G2Head } from './Flight';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
@@ -379,35 +380,26 @@ export function MelodyPuzzle({
   }
 
   // ------------------------------------------------------------- done
+  // the game's end on the one session frame (engine unification wave 1): the stage reached and its blurb are its facts
   if (stage === 'done' && st) {
     return (
-      <main className="recap g3 mp-done">
-        <p className="eyebrow">{tx(T.title)}</p>
-        <h1>{tx(T.over)}</h1>
-        <p className="big-score">
-          <small>{tx(T.score)}</small>
-          <b dir="ltr">{st.score}</b>
-          <small>{tx(T.points)}</small>
-        </p>
-        <p className="field-hint">
-          {tx(T.reached)} <bdi dir="ltr">{st.topLevel}</bdi> · {tx(LEVEL_BLURB[st.topLevel])}
-        </p>
-        <div className="recap-actions">
-          <button
-            className="btn primary take-btn take-btn-lg"
-            onClick={() => {
-              const s = fresh((Date.now() ^ (Math.random() * 1e9)) >>> 0, st.topLevel, labels);
-              begin(s);
-              onSave(s);
-            }}
-          >
-            {tx(T.playAgain)}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {tx(T.exit)}
-          </button>
-        </div>
-      </main>
+      <GameDebrief
+        lang={lang}
+        title={tx(T.title)}
+        heading={tx(T.over)}
+        score={st.score}
+        stats={[{ key: 'reached', label: tx(T.reached), value: st.topLevel }]}
+        note={tx(LEVEL_BLURB[st.topLevel])}
+        againLabel={tx(T.playAgain)}
+        backLabel={tx(T.exit)}
+        onAgain={() => {
+          const s = fresh((Date.now() ^ (Math.random() * 1e9)) >>> 0, st.topLevel, labels);
+          begin(s);
+          onSave(s);
+        }}
+        onBack={onExit}
+        data={{ 'data-game': 'melody-puzzle', 'data-phase': 'done' }}
+      />
     );
   }
 

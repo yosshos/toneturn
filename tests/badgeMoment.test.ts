@@ -45,14 +45,14 @@ describe('where the badge moment shows', () => {
     expect(app).toContain('badgeHostAt(route, { sessionEnd: sessionEnded, lessonResult })');
     expect(app).toContain('badges: s.cleanView ? null : sessionBadges');
     expect(app).toContain('badgeCardShows(route, { sessionEnd: sessionEnded, lessonResult, hold: roundOn }) && <BadgeCard');
-    const se = readFileSync('src/ui/SessionEnd.tsx', 'utf8');
+    const se = readFileSync('src/ui/session/WorkoutDebrief.tsx', 'utf8');
     expect(se).toContain('shelfLine(restBadges, lang)');
     expect(se).toContain('<BadgeCard badge={badges.badge}');
     expect(se).toContain('alsoBadges={luBadges.map');
   });
 
-  it('remount: once shown, the host clears the moment, so a new SessionEnd mount gets no card (review fix)', () => {
-    const se = readFileSync('src/ui/SessionEnd.tsx', 'utf8');
+  it('remount: once shown, the host clears the moment, so a new workout debrief mount gets no card (review fix)', () => {
+    const se = readFileSync('src/ui/session/WorkoutDebrief.tsx', 'utf8');
     // the host clears its state when the screen reports the moment shown
     expect(app).toContain('onBadgesShown: () => {');
     expect(app).toMatch(/onBadgesShown: \(\) => \{[\s\S]{0,400}?setSessionBadges\(null\);/);
