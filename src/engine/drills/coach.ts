@@ -25,7 +25,8 @@ import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exp
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
 import { STEP_MAX } from './tempoRule';
-import { comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
+import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
+import { arcStartRec, noteArcStart } from './tempoArc';
 import { TF } from './placement';
 import { keyFacet } from './keyFacet';
 import { subOf, type PianoSubId } from '../subAreas';
@@ -2058,7 +2059,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
       // the combination's own tempo record (SPEC-VARIATION-LOAD §5.4): its own re-entry (LOAD Q4's band is for a new one)
       nps0 = (startBpm(items, built.drill, itemTargetBpm(built.drill)) * npb) / 60;
     } else {
-      const st = comboStart(v.c, li, (straight * 60) / npb, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
+      const baseBpm = (straight * 60) / npb;
+      const st = comboStart(v.c, li, baseBpm, { floorBpm: slowFloor(subW('pulse')) ?? undefined });
+      // SPEC-TEMPO-ARC Phase 3 in SHADOW (Q4): the arc's start, min(trough, expected), noted for this take's detail row
+      const ar = arcStartRec(st, built.drill, { expectedBpm: comboRho(v.c, li) * baseBpm, baseBpm, targetBpm: (li.base.targetNps * 60) / npb, firstContact: true, slowAxis: v.c.some((x) => x.axis === 'slow') });
+      if (ar) noteArcStart(built.drill.itemId, ar);
       if (!st) return done;
       nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
     }
