@@ -174,7 +174,10 @@ let LIB: Map<string, LibPiece> | null = null;
 function lib(): Map<string, LibPiece> {
   if (LIB) return LIB;
   LIB = new Map();
+  // the simulated learner holds the Classical track (src below): the jazz roots shelf counts in Jazz (SPEC-TRACKS §2), so
+  // this learner does not practise it (its records would never reach the Classical level the truth is compared with)
   for (const it of libraryFor('piano')) {
+    if (it.period === 'jazz-roots') continue;
     const f = PIECE_FACTS[it.id];
     if (!f) continue;
     LIB.set(libraryPieceId(it.id), { id: it.id, exId: 'rep:' + libraryPieceId(it.id), level: labelOf(it).level, cls: charClassOf(it), bars: Math.max(1, f.b), model: modelOfTable(f.d) });
@@ -313,7 +316,7 @@ export function simulateRR(l: RRLearner, o: RROpts): RRResult {
   const res: Partial<RRResult> = { noEvidenceRise: 0, fullBar: 0, nullAfterLearn: 0 };
   const endDay = l.backDay !== undefined ? l.backDay + 14 : o.weeks * 7;
   let practiceDays = new Set<number>();
-  const src = (day: number): ProgressSources => ({ items, pieces: pieces.map((p) => p.sp), axis: store, now: DAY0 + day * 86_400_000 + 20 * 3_600_000 });
+  const src = (day: number): ProgressSources => ({ items, pieces: pieces.map((p) => p.sp), axis: store, track: 'classical', now: DAY0 + day * 86_400_000 + 20 * 3_600_000 });
   const view = (day: number) => {
     const r = repertoireArea(COURSE, src(day));
     const rr = readingArea(COURSE, src(day));

@@ -132,7 +132,7 @@ const libPieces = (level: number) => libraryFor('piano').filter((it) => labelOf(
  *  (a performance run: the §4.2 promotion round's evidence). */
 // (owner 2026-12-13, the one-performance rule: one clean run learns a piece; `perf` adds a later cold run, the round)
 const learnedPiece = (libId: string, u = 1, d0 = 0, perf = true): RepPieceLike => ({ id: libraryPieceId(libId), libId, instrument: 'piano', plan: planOf([run(d0, u, { cold: true }), ...(perf ? [run(d0 + 3, u, { cold: true })] : [])]) });
-const repRow = (pieces: RepPieceLike[], c: CourseId = 'keys') => courseAreas(c, { items: {}, pieces, now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!;
+const repRow = (pieces: RepPieceLike[], c: CourseId = 'keys') => courseAreas(c, { items: {}, pieces, track: 'classical', now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!;
 
 /** Up to n pieces of a level meeting the wanted spread of keys and classes. */
 function pick(level: number, n: number, ok: (xs: ReturnType<typeof libPieces>) => boolean) {
@@ -286,11 +286,11 @@ describe('§4.2 the Repertoire promotion round (one performance run, the shared 
     // each practice day is a qualifying session: 3 runs (SPEC-AREA-MEASURE v1.3 RT1)
     const prac = (d: number) => [0, 1, 2].map((m) => run(d, 0.5, { cold: m === 0, from: 0, to: 3, at: new Date(Date.parse(DAY(d)) + m * 60_000).toISOString() }));
     const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, ...prac(5), ...prac(6), ...prac(7), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
-    expect(courseAreas('keys', { items: {}, pieces: later, now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
+    expect(courseAreas('keys', { items: {}, pieces: later, track: 'classical', now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
   });
   it('a stored promoted high-water is never taken back by a missing round', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const axis = { passes: () => [], rankHW: () => 3, shownHW: () => 3, barHW: () => null, placedTier: () => null, courseHW: () => null } as never;
-    expect(courseAreas('keys', { items: {}, pieces: ps, axis, now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
+    expect(courseAreas('keys', { items: {}, pieces: ps, axis, track: 'classical', now: Date.parse(DAY(5)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
   });
 });
