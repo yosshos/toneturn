@@ -1139,6 +1139,9 @@ export interface TakeMetrics {
   /** Owner 2026-12-13 (latency.ts latencyNudge): this take and the one before agreed on a steady offset, so the route's
    *  stored latency was moved by `ms` (from → to); shown once. Set by the take screen, never by the grader. */
   latNudge?: { ms: number; from: number; to: number };
+  /** SPEC-SOLO-PIANO §5.2 (SHADOW until the 2027-01-08 review): the two-role independence check (I1–I4) of a piano take
+   *  whose plan holds an LH part and an RH part (drills/independence.ts). Nothing in the verdict reads it. */
+  indep?: import('./independence').Independence;
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;

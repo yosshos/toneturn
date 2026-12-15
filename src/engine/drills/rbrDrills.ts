@@ -17,7 +17,7 @@
 import type { Drill, DrillSpec, ExpNote, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
-import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
+import { expTimeMs, npsOf, soloIndependence, tempoBand, thresholds } from './analyze';
 import { RBR_BY_ID, RBR_RULES, gradeRule, rbrOfStep, rbrStepId, solveRule, rbHolds, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
 import { SONGBOOK, songChords, songNotes, type SongDef } from '../../content/songbook';
 import { rootName, sharpKey } from '../commonTone';
@@ -349,7 +349,11 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
     return { exp: e, played: pl, dev: k >= 0 ? devs[k] : null, ok: k >= 0 ? gr.slots[k].ok : !!pl };
   });
   const vels = played.map((p) => p.vel);
+  // SPEC-SOLO-PIANO §5.4 (shadow): a harmonize take holds both roles — the player's chords at their slots under the melody.
+  // The independence check reads their onsets only, never the chord choice (SP4: the rule's grade above never reads it)
+  const indep = soloIndependence(drill, bpm, perNote, played, { rubato }, { handsAbs: null, cvL: null, sdLim: th.sd, handsLim: th.hands, lhSlots: g.at.map((b, k) => ({ beat: b, t: T[k], on: onsets[k] })) });
   return {
+    ...(indep ? { indep } : {}),
     bpm,
     nps,
     accuracy,

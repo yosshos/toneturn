@@ -28,6 +28,9 @@ import { readingExercises, useReadingSources } from './useReadingSources';
 import { stageScaleLine, withLickPool } from '../engine/improv/stageGen';
 import { stageChips, stageShadowRecord } from '../engine/improv/stageMeasure';
 import { StageShadowChips } from './StageShadowChips';
+import { SoloShadowLine } from './SoloShadowLine';
+import { soloReadingOf, soloShadowRecord } from '../engine/soloEvidence';
+import { logSoloShadow } from '../storage/soloShadow';
 import { StageConstraintChips, StageConstraintEntry } from './StageConstraintChips';
 import { axisDrill, type ConId } from '../engine/drills/variationAxes';
 import { withCloser } from '../engine/improv/closer';
@@ -2833,6 +2836,12 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     if (sk.recordTakeAnalysis) void recordTakeAnalysis(drill, m, bpm, own).then(() => refreshProfile(undefined, undefined, { ...items, ...local.current })).catch(() => {});
     // B2 / B3 (shadow): an improvisation stage's new measures, logged for the 2027-01-08 review; they never touch the verdict
     if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString()));
+    // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check of a Solo take, logged for the 2027-01-08 review with
+    // the `solo:` record it would write; it never touches the verdict
+    if (sk.recordTakeAnalysis && m.indep) {
+      const sr = soloReadingOf(drill, m);
+      if (sr) logSoloShadow(soloShadowRecord(sr, drill.itemId, { verdict: m.verdict, bpm: m.bpm || bpm }, new Date().toISOString()));
+    }
     // SPEC-PRACTICE-INTELLIGENCE P1 (shadow mode): the take's tendencies, kept on the device; a coach session pools them
     // §5.3: a known rung's first takes of the day are its cold open (no tendencies); a review at a reached tempo counts
     const ksNow = coachRef.current?.ks;
@@ -4158,6 +4167,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           {res.m.stage && drill.goal.stage && <StageShadowChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} />}
           {/* B11 (shadow until the 2027-01-08 review): the round's constraints, each with its result, after the legend */}
           {res.m.stage?.constraints?.length && drill.goal.stage ? <StageConstraintChips m={res.m.stage} g={drill.goal.stage} bpm={res.m.bpm || bpm} lang={lang} /> : null}
+          {/* SPEC-SOLO-PIANO §5.5 (shadow until the 2027-01-08 review): the two-role independence line of a Solo take, after the legend */}
+          {(() => {
+            const sr = res.m.indep ? soloReadingOf(drill, res.m) : null;
+            return sr ? <SoloShadowLine r={sr} lang={lang} /> : null;
+          })()}
           {/* Siskind / MTNA rubric (phraseOrg.ts): phrasing and note choice of an improvised take, one line; the tip only at the two unacceptable ends. */}
           {res.m.phraseOrg && (
             <p className="drill-rh" data-phrase-band={res.m.phraseOrg.band} data-note-band={res.m.phraseOrg.noteBand ?? undefined}>

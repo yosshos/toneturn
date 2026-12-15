@@ -30,6 +30,7 @@ import { specOnNeck } from '../registry/owner';
 import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
+import { independenceOf, roleTakeOf, type Independence, type LhOnset, type RhOnset } from './independence';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -1633,6 +1634,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const l = touch.report.lines.find((x) => x.id === 'pedal');
     if (l) why = l.text;
   }
+  // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check, on the onsets matched above (never the pitches)
+  const indep = soloIndependence(drill, bpm, perNote, played0, opts, { handsAbs, cvL: cv.L, sdLim: th.sd, handsLim: th.hands });
 
   return {
     bpm,
@@ -1691,7 +1694,31 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(pedalOut ? { pedal: pedalOut } : {}),
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),
     ...(swm ? { switch: swm } : {}),
+    ...(indep ? { indep } : {}),
   };
+}
+
+/**
+ * SPEC-SOLO-PIANO §5.1–§5.2: the independence check of a piano take whose plan holds an LH part and an RH part (written, or
+ * the free right hand above the split), timed. Never a written piece (`piece:`, §1.4: a written piece run credits
+ * Repertoire only), an untimed take, the voice, guitar or bass. Shadow: nothing in the verdict reads it. Pure.
+ */
+export function soloIndependence(
+  drill: Drill,
+  bpm: number,
+  per: readonly NoteResult[],
+  played0: readonly PlayedNote[],
+  opts: Pick<AnalyzeOpts, 'rubato' | 'voice'>,
+  b: { handsAbs: number | null; cvL: number | null; sdLim: number; handsLim: number; lhSlots?: LhOnset[] },
+): Independence | null {
+  if (opts.rubato || opts.voice || drill.untimed || drill.rubatoOnly || drill.sung || !(bpm > 0)) return null;
+  if (drill.itemId.startsWith('piece:') || drillInst(drill) !== 'piano') return null;
+  const hasL = !!b.lhSlots?.length || drill.notes.some((n) => n.hand === 'L');
+  const hasR = drill.notes.some((n) => n.hand === 'R') || drill.freeAbove !== undefined;
+  if (!hasL || !hasR) return null;
+  const freeRh: RhOnset[] | undefined = drill.freeAbove !== undefined ? played0.filter((p) => p.pitch >= drill.freeAbove!).map((p) => ({ beat: Math.max(0, beatAtMs(drill, p.on, bpm)), on: p.on })) : undefined;
+  const rt = roleTakeOf(per, { meter: drill.meter || 4, beats: drill.beats, beatMs: 60000 / bpm, handsAbs: b.handsAbs, cvL: b.cvL, sdLim: b.sdLim, handsLim: b.handsLim, ...(b.lhSlots ? { lhSlots: b.lhSlots } : {}), ...(freeRh ? { freeRh } : {}) });
+  return rt ? independenceOf(rt) : null;
 }
 
 /** A take whose stage goal asks a time feel (behind / ahead / on the beat), or the session's on-the-beat baseline take
