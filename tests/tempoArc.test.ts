@@ -221,11 +221,11 @@ describe('combination start (§5.5, Q4)', () => {
 
 describe('the material (§2) and the one sources', () => {
   it('κ of a tagged class is its instrument\'s factor from tierBounds (the one source), not the features', () => {
-    const arp = drill([0, 0.25, 0.5, 0.75].map((beat, i) => ({ beat, pitch: [60, 64, 67, 72][i] })), { spec: { family: 'arpeggios', kind: 'arp-maj', key: 'C', octaves: 1, hands: 'R' } as Drill['spec'] });
+    const arp = drill([0, 0.25, 0.5, 0.75].map((beat, i) => ({ beat, pitch: [60, 64, 67, 72][i] })), { spec: { family: 'arpeggios', kind: 'arp-maj', key: 'C', octaves: 1, hands: 'R' } as unknown as Drill['spec'] });
     expect(kappaOf(arp, 'piano')).toEqual({ kappa: 1 / ARPEGGIO_FACTOR.piano, src: 'arp' });
     expect(kappaOf(arp, 'guitar').kappa).toBe(1 / ARPEGGIO_FACTOR.guitar);
     expect(kappaOf(arp, 'bass').kappa).toBe(1);
-    const oct = drill([{ beat: 0 }], { spec: { family: 'advanced', kind: 'octaves', key: 'C', octaves: 1, hands: 'R' } as Drill['spec'] });
+    const oct = drill([{ beat: 0 }], { spec: { family: 'advanced', kind: 'octaves', key: 'C', octaves: 1, hands: 'R' } as unknown as Drill['spec'] });
     expect(kappaOf(oct, 'piano').kappa).toBe(1 / OCTAVE_FACTOR.piano);
   });
   it('the leap weight is fitted to the arpeggio anchor: x = 0.167 → 1/0.78', () => {
