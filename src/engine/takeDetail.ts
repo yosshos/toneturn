@@ -18,6 +18,7 @@ import { SWING_BPM, SWING_FLOOR_BPM, SWING_RATIO } from './drills/expr';
 import { itemTargetBpm } from './drills/plan';
 import { notesPerBeat } from './drills/analyze';
 import { CHAL_NPS_REF } from './challenge';
+import { soloReadingOf, soloShadowRecord } from './soloEvidence';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -196,6 +197,14 @@ function stageShadowDetail(drill: Drill, m: TakeMetrics): { ss?: { code: string;
   return r ? { ss: { code: r.code, level: r.level, feel: r.feel, items: r.items } } : {};
 }
 
+/** A Solo take's independence shadow for the take's detail (`so`), or nothing (not a Solo take). */
+function soloDetail(drill: Drill, m: TakeMetrics): { so?: Omit<ReturnType<typeof soloShadowRecord>, 'at' | 'item' | 'bpm' | 'verdict'> } {
+  const r = m.indep ? soloReadingOf(drill, m) : null;
+  if (!r) return {};
+  const { at: _a, item: _i, bpm: _b, verdict: _v, ...so } = soloShadowRecord(r, drill.itemId, m, '');
+  return { so };
+}
+
 /**
  * SPEC-TEMPO-ARC Phase 2 (owner 2026-12-15, Q1–Q4: SHADOW): what the one tempo arc would choose beside what the app does
  * on this take — the next tempo (tempoStep with its own share vs the arc's), D and its branch, κ / n̄ / g, the trough, the
@@ -255,6 +264,8 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     // B2 / B3 (shadow until the 2027-01-08 review): an improvisation stage's density / eighths / gap / bars / swing against
     // the level's targets: `ss` = { code, level, feel, items: [{ id, v, t, ok, of? }] } (the row's verdict and tempo are its own)
     ...stageShadowDetail(drill, m),
+    // SPEC-SOLO-PIANO §5.2 (shadow until the 2027-01-08 review): a Solo take's I1–I4 and the `solo:` record it would write
+    ...soloDetail(drill, m),
     ...arcDetail(drill, m, c.bpm),
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
