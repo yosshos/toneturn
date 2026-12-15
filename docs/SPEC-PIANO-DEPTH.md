@@ -1,6 +1,6 @@
-# SPEC: Piano sub-area depth (v1, 2026-12-14)
+# SPEC: Piano sub-area depth (v1.1, 2026-12-15)
 
-Doc status: draft — v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
+Doc status: draft — v1.1 (2026-12-15) aligns with SPEC-SOLO-PIANO v0.4: Comping is jazz only (Q13 superseded), PD rags and stride scores are Repertoire examples, Q12 reopened as an owner question; v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
 
 The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply as Touch, Time and Pedal:
 - the level range;
@@ -56,8 +56,8 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 | Time | pulse | L0 → L8; beyond: records | yes | **@0, @1** (tap-along player), **@3–@7** (P-steps), `bar2` / `bar4` click values | SPEC-TIME-DEPTH |
 | Time | subdivision | **L2** → L8 | yes | **@3, @5, @7, @8** (S-steps; duplets in the renderer); 9/8 at L6 | SPEC-TIME-DEPTH |
 | Time | oddmeter | **L6** → L8 | yes | 5/8 (O6.1); classical L6–7 odd meters | SPEC-TIME-DEPTH |
-| Comping | comping | **L2** jazz / pop, **L5** classical → L8; beyond: organ, substitutes, triad pairs | yes | L3 thin (C3.3, C3.4); classical accompaniment L5–8 (Q3 of D); montuno / Basie held [U] | D §D1 |
-| Solo piano | lefthand | L0 → L8; beyond: stride at tempo, two-feel + 10ths | yes | LH under a PD melody at L0, L3 (`k-lh-18/19`); waltz bass; shell stride; ballad lane drill; stride PD scores after the check | D §D2 |
+| Comping | comping | **L2** jazz / pop → L8 (no classical lane: Comping is jazz only, SOLO v0.4 §0); beyond: organ, substitutes, triad pairs | yes | L3 thin (C3.3, C3.4); classical accompaniment withdrawn (Q13 superseded; the material is Solo piano); montuno / Basie held [U] | D §D1 |
+| Solo piano | lefthand | L0 → L8; beyond: stride at tempo, two-feel + 10ths | yes | LH under a PD melody at L0, L3 (`k-lh-18/19`); waltz bass; shell stride; ballad lane drill; PD rags / stride scores are Repertoire examples of the stride pattern, never Solo material (SOLO v0.4 §1.4) | D §D2 |
 | Solo piano | melodychords | **L2** → L8; beyond: `k-tex-10…20`, planing | yes | PD heads verified: 0 served today; `k-tex` / `k-harm` source audit; L3 step `k-tex-21` | D §D3 |
 | Improvisation | lines | L0 → L8; beyond: trading fours, Coltrane, outside, bebop ♩240+ | yes | RIL open items (I1, I2, I8, D1–D7, B11n), owned by RIL | D §D4 |
 | Improvisation | vocabulary | **L2** → L8; beyond: Coltrane matrix, approach licks into every degree | yes | PBS §5.4 re-tiers; Bergonzi-type cells [U]; unverified Harris hidden | D §D5 |
@@ -87,7 +87,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 | A | Technique: scales, arpeggios, fingers, hands (and the `hand-split` axis). Harmony & voicings: build, connect | `piano-depth/A-technique-harmony.md` (v1) |
 | B | Touch: dynamics (with loud-shape, accent), articulation (with artic-shape), balance. Pedal → SPEC-PEDAL | `piano-depth/B-touch.md` (v0) |
 | C | Time: pulse, subdivision, odd meters (with swing, click, place, slow) | `SPEC-TIME-DEPTH.md` (v1) |
-| D | Comping; Solo piano: left-hand patterns, melody with chords; Improvisation: lines, vocabulary | `piano-depth/D-comping-solo-improv.md` (v1) |
+| D | Comping; Solo piano: left-hand patterns, melody with chords; Improvisation: lines, vocabulary | `piano-depth/D-comping-solo-improv.md` (v1.1) |
 | E | By ear: melodic, harmonic, transposition, sing; Sight-reading; Repertoire: pieces, memory | `piano-depth/E-ear-reading-repertoire.md` (v1) |
 | Pedal | Touch · pedal and the `pedal` axis | `SPEC-PEDAL.md` (v1.1) |
 | Matrix | every pair of the above | `SPEC-VARIATION-LOAD.md` §18; `piano-depth/matrix.json` |
@@ -128,10 +128,10 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 11. **Improvisation rules at Levels 1–2.** **Default:** at Levels 1–2 the rule is the take's only rule. Two rules together come from Level 3.
     - ברמות 1–2 האילוץ הוא הכלל היחיד של הטייק (ברירת מחדל), ושני כללים יחד רק מרמה 3?
-12. **Comp-and-solo credit.** **Default:** the take passes as an Improvisation stage, and its left-hand part also writes a Comping record.
-    - בשלבי ליווי וסולו, יד שמאל נרשמת גם ל־<bdi>Comping</bdi> והטייק עובר כשלב אלתור (ברירת מחדל)?
-13. **Comping in a classical focus (from Level 5).** **Default:** accompaniment patterns under the chords of public-domain melodies, read from chord symbols; no figured bass.
-    - ליווי במיקוד קלאסי מרמה 5 = דפוסי ליווי מתחת לאקורדים של מנגינות ברשות הציבור, בלי בס ממוספר (ברירת מחדל)?
+12. **Comp-and-solo credit (reopened 2026-12-15, open).** The 2026-12-14 default (the left-hand part also writes a Comping record) conflicts with the owner's definitions of 2026-12-15: Comping is two hands with no melody, and an LH under an RH improvisation is Solo piano (SPEC-SOLO-PIANO v0.4 §0, §5.4). **Recommended default:** the take passes as an Improvisation stage and its left-hand part writes a Solo piano evidence record, never a Comping record. Reason: one pianist with the LH under an RH line is Solo by definition 2.
+    - בשלבי ליווי וסולו (יד שמאל מתחת לאלתור ביד ימין) הטייק עובר כשלב אלתור, ויד שמאל נרשמת ל־<bdi>Solo piano</bdi> ולא ל־<bdi>Comping</bdi> (ברירת מחדל מומלצת)?
+13. **Comping in a classical focus (from Level 5).** **Superseded 2026-12-15** by the owner's definitions: Comping is jazz only and Classical has no Comping. The approved material (accompaniment patterns under the chords of public-domain melodies, no figured bass) is Solo piano realisation (SPEC-SOLO-PIANO v0.4 §3.3–§3.4, §5.4).
+    - בוטל: אין <bdi>Comping</bdi> במסלול הקלאסי; דפוסי ליווי מתחת למנגינות ברשות הציבור שייכים ל־<bdi>Solo piano</bdi>.
 
 **Group E: By ear, Reading, Repertoire**
 
@@ -157,7 +157,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 21. **The swing floor.** The app's rule never offers swing under ♩90. One spec proposed ♩60, which would allow slow swing on ballads and pieces. **Answered (2026-12-14): ♩60.** The owner already approved this in SPEC-LEVELS-BY-COMBINATION Q4 (swing feel may start as slow as ♩60, so a learned piece can start below its tempo). The ♩90 rule is superseded; the matrix and VAR §7 use ♩60.
     - רצפת הסווינג: להשאיר <bdi>♩90</bdi> (ברירת מחדל), או להוריד ל־<bdi>♩60</bdi> כדי לאפשר סווינג איטי בבלדות וביצירות?
-22. **A left-hand variant on lead-sheet tunes (V-LH).** Your rule says a piece variant credits only Touch or Time. This variant would credit Solo piano · left hand. **Default: not offered;** left-hand patterns stay in their own drills.
+22. **A left-hand variant on lead-sheet tunes (V-LH).** Your rule says a piece variant credits only Touch or Time. This variant would credit Solo piano · left hand. **Default: not offered;** left-hand patterns stay in their own drills. (Since SPEC-SOLO-PIANO v0.4 §5.4 a lead-sheet head over the player's own LH already writes a Solo record; this question is only whether a separate V-LH variant is offered.)
     - וריאציית יד שמאל על לחנים מגיליון מובילים: לפי הכלל שלך וריאציה של יצירה נזקפת רק ל־<bdi>Touch</bdi> או ל־<bdi>Time</bdi>. ברירת מחדל: לא להציע אותה.
 23. **Pedal in improvisation** on the Level 6 ballad stages, graded against the chart's chords. **Default: not in the first version;** added later only with your OK.
     - פדל באלתור בשלבי הבלדה של רמה 6: ברירת מחדל: לא בגרסה הראשונה, ורק באישורך.

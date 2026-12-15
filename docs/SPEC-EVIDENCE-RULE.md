@@ -1,6 +1,6 @@
-# SPEC-EVIDENCE-RULE v1.0 (2026-12-15): one evidence rule for drills, pieces and tunes
+# SPEC-EVIDENCE-RULE v1.1 (2026-12-15): one evidence rule for drills, pieces and tunes
 
-Doc status: canonical — the owner's uniform rule for what counts as evidence for a cell, for every kind of material (2026-12-15)
+Doc status: canonical — v1.1 adds the Solo piano realisation take and its `solo:` record (SPEC-SOLO-PIANO v0.4 §1.4, §5.4); the owner's uniform rule for what counts as evidence for a cell, for every kind of material (2026-12-15)
 
 ## 0. The rule (owner 2026-12-15)
 
@@ -26,10 +26,16 @@ The piece profile's 95 % is not an exception: a whole piece run is 200–600 not
    - The coach path almost always supplies (b) on its own.
    - This replaces the earlier "one run is enough" reading (owner 2026-12-15, corrected the same day).
    - A piece is one item in the sub-area, never the whole sub-area.
+   - A written piece of any texture credits Repertoire and Touch only, never Solo piano (item 4).
 3. **Jazz standard, improvisation and reharm:** one chorus over the form, graded by that sub-area's own grader. Improv: the constraint is met (memory `improv-constraint-variety`). Reharm: the rules hold (SPEC-REHARM v2, the `rbr` rules).
    - "Clean" is a profile in the same verdict engine, like the Harris profile, with its threshold set when the grader is built.
    - Clean choruses in 2 separate sessions credit the cell at the tune's level. Two different tunes of the same level count, and are preferred because they show transfer.
    - For sub-areas whose only material is repertoire, the tune simply supplies the takes; the rule does not change.
+4. **Solo piano realisation take (SPEC-SOLO-PIANO v0.4 §1.4, §5.4; owner 2026-12-15):** a take in which the player chose the accompaniment notes. A melody given and the LH added (harmonize takes; a PD folk tune or pre-1930 song over an LH pattern the player picks); chords given and the player comps and improvises a little; an improvisation stage with an LH role; a standard's head from a lead sheet over the player's own LH.
+   - It writes one `solo:<sourceId>:<tier>` record under the `solo` profile: clean as material and the two-role independence check (SOLO §5.2–§5.3). `subOf` reads it as Solo · `melodychords`; it goes on the same passLog / cell path as the R1 `cell:` records (no new store).
+   - **The record comes only from realisation sources.** A written piece run (item 2) never writes it, whatever its texture: a classical piece, counterpoint (Bach inventions), a PD rag or stride score, a written jazz arrangement. Those credit Repertoire (and Touch by item 2) only. Phrasing or touch alone never makes a take Solo.
+   - Evidence is the same rule: clean realisation takes in 2 separate sessions credit the record at the source's level. One source is one item, so it can never pass the sub-area alone (E4).
+   - The lead-sheet standard is the only take that credits two areas: its `solo:` record and the standard's Repertoire item (SPEC-STANDARDS-LIBRARY §12).
 
 ## 2. Build
 
@@ -39,6 +45,7 @@ The piece profile's 95 % is not an exception: a whole piece run is 200–600 not
   - the cell credits when entries from 2 sessions exist and the piece is fully learned;
   - no new store: reuse the passLog/cell path; no threshold changes.
 - **Improv and reharm choruses on standards:** with SPEC-STANDARDS-LIBRARY §12, after the standards build.
+- **Solo realisation records (item 4):** with SPEC-SOLO-PIANO §7; no written-piece path writes them.
 
 ## 3. Tests
 
@@ -46,3 +53,4 @@ The piece profile's 95 % is not an exception: a whole piece run is 200–600 not
 - **E2:** the credit never exceeds the piece's level, and moves no level by itself without the sub-area rule.
 - **E3:** a drill cell is unchanged (golden).
 - **E4:** a piece is one item, so the sub-area pass is still computed by `passByAverage`.
+- **E5:** a written piece run of any texture (counterpoint and a PD written jazz arrangement included) writes no `solo:` record; a realisation take writes one, at the source's level; a lead-sheet standard writes its `solo:` record and its Repertoire item.
