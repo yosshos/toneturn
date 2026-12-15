@@ -38,7 +38,7 @@ import { useCourseView } from './courseProgress';
 import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords, SubName } from './AreaProgress';
+import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
@@ -329,7 +329,6 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaR
         a.level !== null &&
         a.level < a.top && (
           <small className="sm-hint">
-            <SubName sub={b.sub} lang={lang} />
             {b.have > 0 ? <LevelText k="toNext" lang={lang} vars={{ have: b.have, need: b.need, n: b.next }} /> : <LevelText k={left === 1 ? 'toNext1' : 'toNextK'} lang={lang} vars={{ k: left, n: b.next }} />}
           </small>
         )

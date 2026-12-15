@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { STEP_SUB, SUB_AREA, SUB_AREAS, gatingSubs, type PianoSubId } from '../src/engine/subAreas';
 import { keyTableOf } from '../src/engine/practice/keySets';
-import { TWO_BEST_AREAS, contentAt, keyCoverage, keySubsOf, requiredKeys, subMeasurable, type PassLike } from '../src/engine/practice/keyState';
+import { contentAt, keyCoverage, keySubsOf, requiredKeys, subMeasurable, type PassLike } from '../src/engine/practice/keyState';
 import { KNOWN_EMPTY } from '../src/engine/subAreaLevels';
 import { RBR_RULES } from '../src/engine/reharm';
 import { contentTier } from '../src/engine/contentTier';
@@ -94,9 +94,9 @@ describe('D1: the one gate needs every gating sub-area with content at L (G-R14)
     // with Reharm covered too: ready
     expect(keyCoverage('harmony', L, [...passes, ...cover('reharm', L)]).ok).toBe(true);
   });
-  it('another area: a gating sub-area with no pass blocks too; Technique (2nd-best rule) keeps its own', () => {
+  it('every area, Technique included (owner 2026-12-15): a gating sub-area with no pass blocks', () => {
     const L = 3;
-    const areas = [...new Set(SUB_AREAS.map((s) => s.area))].filter((a) => a !== 'harmony' && !TWO_BEST_AREAS.has(a));
+    const areas = [...new Set(SUB_AREAS.map((s) => s.area))].filter((a) => a !== 'harmony');
     const area = areas.find((a) => keySubsOf(a, L).filter((s) => requiredKeys(s, L).length).length > 1)!;
     expect(area).toBeTruthy();
     const subs = keySubsOf(area, L).filter((s) => requiredKeys(s, L).length);
@@ -104,9 +104,11 @@ describe('D1: the one gate needs every gating sub-area with content at L (G-R14)
     const c = keyCoverage(area, L, rest.flatMap((s) => cover(s, L)));
     expect(c.ok, area).toBe(false);
     expect(c.subs.find((s) => s.sub === skip)!.missing.length).toBe(requiredKeys(skip, L).length);
-    // Technique: its level is the 2nd-best sub-area (SPEC-AREA-MEASURE §3.3), so a sub-area never played stays out
+    // Technique too: a sub-area never played blocks its level, like every other area's
     const t = keySubsOf('technique', L).filter((s) => requiredKeys(s, L).length);
-    expect(keyCoverage('technique', L, t.slice(1).flatMap((s) => cover(s, L))).ok).toBe(true);
+    expect(t.length).toBeGreaterThan(1);
+    expect(keyCoverage('technique', L, t.slice(1).flatMap((s) => cover(s, L))).ok).toBe(false);
+    expect(keyCoverage('technique', L, t.flatMap((s) => cover(s, L))).ok).toBe(true);
   });
   it('mic-only: Reharm is not required (not measured)', () => {
     const L = 4;

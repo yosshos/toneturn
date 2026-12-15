@@ -109,13 +109,3 @@ export function techSubOf(course: CourseId, exerciseId: string): string {
   return subs[subs.length - 1];
 }
 
-/** The sub-area names (the bar names the one holding the rank back, §3.3). */
-export const TECH_SUB_NAME: Readonly<Record<string, { en: string; he: string }>> = {
-  scales: { en: 'Scales', he: 'סולמות' },
-  arpeggios: { en: 'Arpeggios', he: 'ארפג׳יו' },
-  independence: { en: 'Independence', he: 'עצמאות ידיים' },
-  picking: { en: 'Picking hand', he: 'יד פורטת' },
-  plucking: { en: 'Plucking hand', he: 'יד פורטת' },
-  fretting: { en: 'Fretting hand', he: 'יד לוחצת' },
-  rudiments: { en: 'Rudiments', he: 'רודימנטים' },
-};

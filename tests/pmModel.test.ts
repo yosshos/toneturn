@@ -1,7 +1,7 @@
 // docs/SPEC-PROGRESS-MODEL.md v12.18 §2 (phase 1 engine) and SPEC-SKILL-MAP §4.3–§4.5 (Stage A core): G5 model rules.
 import { describe, expect, it } from 'vitest';
 import { areaRecOf, areaShown, barView, courseLevel, courseLevelsPayload, gradeHint, isCounted, levelUpRewards, levelUpsFor, majorityLevel, majorityNeed, mergeCourseHW, mergeHW, mergeLevelUps, nextCourseHW, placedMarker, seedCourseHW, type AreaLevel, type LevelUp } from '../src/engine/progressModel';
-import { axisRankStageA, instrumentAreaLevel, mergePassRecords, techniqueRank, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
+import { axisRankStageA, instrumentAreaLevel, mergePassRecords, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 
 describe('§2.3 course level: the majority rule (G5)', () => {
   it('the §2.3 table', () => {
@@ -199,10 +199,7 @@ describe('Stage A axis rank core (SM §4.3–§4.5)', () => {
     expect(r.status).toBe('material-top');
     expect(r.bar).toBeNull();
   });
-  it('technique = 2nd-best sub-area; sticky passes merge by (exercise, key) keeping the earliest', () => {
-    expect(techniqueRank([4, 2, 3])).toBe(3);
-    expect(techniqueRank([4, null])).toBeNull();
-    expect(techniqueRank([5])).toBe(5);
+  it('sticky passes merge by (exercise, key) keeping the earliest', () => {
     expect(mergePassRecords([p('a', 1, 0, 5)], [p('a', 1, 0, 3), p('a', 1, 1, 9)]).map((x) => x.at)).toEqual([3, 9]);
   });
   it('instrumentAreaLevel: the row shows max(shownHW, rank) and keeps the placement hollow', () => {

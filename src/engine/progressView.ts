@@ -19,17 +19,17 @@
 // Technique sub-areas, high-water null).
 
 import { areasOf, keepStoredPass, LEVEL_HOME, primaryArea, rankAreaOf, type AreaDef } from './areaMap';
-import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, techniqueCore, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
+import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
-import { stageAPasses, warmEvidenceOf, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
+import { stageAPasses, warmEvidenceOf, type AverageRule, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
 import { blockPasses, blockRoundItems, type BlockItem } from './improvEvidence';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type DrillSpec, type FamilyId, type ItemState } from './drills/types';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { levelOfExercise, rungBpm, rungId, rungTiersOf, techSubOf, TECH_SUBS } from './techniqueAreas';
+import { levelOfExercise, rungBpm, rungId, rungTiersOf, techSubOf } from './techniqueAreas';
 import { coldFreshSince, coldTakesOf, composeColdRound, validComposition, type ColdCand } from './areaRound';
 import { PASS_SHARE } from './drills/ladder';
 import { absentTwinStates, statePassIn } from './practice/passUnion';
@@ -57,7 +57,7 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, joinChecks, slowChecks, slowItemsOf, subComboScope, TECH_SUB_SCOPE, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA } from './subAreas';
@@ -188,7 +188,7 @@ export interface AreaRound {
   /** When the served tier became ready (ms): the planner's tie-break (oldest first, §1.2). */
   readyAt?: number | null;
   /** cold-takes: the candidates and the composition rule the reader checks (`validComposition`). Set when served. */
-  pool?: { cands: RoundPoolCand[]; keyed: boolean; needSubs: string[]; band: boolean };
+  pool?: { cands: RoundPoolCand[]; keyed: boolean; band: boolean };
   /** unseen-blocks (§3.4): the 3 block items in held-out keys (improvEvidence.ts `blockRoundItems`). Set when served. */
   blocks?: BlockItem[];
 }
@@ -407,7 +407,6 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let slows: SlowItem[] | null = null;
   const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
   const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
-  const techChecks = (sub: string) => (lbc && TECH_SUB_SCOPE[sub] ? comboChecks({ kind: 'material', subs: new Set(TECH_SUB_SCOPE[sub]) }, comboEv) : {});
   const subChecks = (sub: PianoSubId) => (lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {});
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
@@ -437,6 +436,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       return ((k % 12) + 12) % 12;
     };
     const itemsOf = Object.fromEntries(played.map((m) => [m.st.itemId, m.st]));
+    // owner 2026-12-15: the one sub-area pass by average (passByAverage.ts) in every drill area and course: the area's
+    // sub-areas (the piano's, Technique's on the other instruments, else the area itself) and the exercises they hold
+    const groupOf = (id: string): string => pianoSubOf(id) ?? (isTech ? techSubOf(course, id) : axis.id);
+    const universe = instrumentExercises(course, axis);
+    const avgRule = (rung?: number): AverageRule => ({ groupOf, universe: universe.filter((e) => (rung === undefined ? !e.id.includes('#r') : e.id.endsWith(`#r${rung}`))) });
     const passes = stageAPasses(
       itemsOf,
       (st) => {
@@ -445,6 +449,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       },
       axis.id,
       items,
+      avgRule(),
     );
     for (const p of xferAll) if (rankAreaOf(course, xferFamily(p.exerciseId) ?? '') === axis.id) passes.push(p);
     // SPEC-SKILLS-FIX §3.1 rule 4–5: the studio's block takes, through the fresh pass test, as transfer-weighted `blk:`
@@ -465,6 +470,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
             },
             axis.id,
             items,
+            avgRule(t),
           ),
         );
     }
@@ -506,25 +512,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const placed = stored?.placedTier(course, axis.id) ?? null;
     const hw = stored?.rankHW(course, axis.id) ?? null;
     const barHW = stored?.barHW(course, axis.id) ?? null;
-    let ready: AxisRankCore;
     let readyAt: (t: number) => number | null = (t) => readyAtOf(all, t);
-    let needSubs: string[] = [];
-    const subOf = (id: string) => techSubOf(course, id);
-    const subs = isTech ? TECH_SUBS[course].filter((sub) => exs.some((e) => subOf(e.id) === sub)) : [];
-    if (isTech && subs.length) {
-      // §3.3 each sub-area ranked on its own; Technique = the 2nd-best sub-area (techniqueRank)
-      const subCores = subs.map((sub) => {
-        const inSub = (id: string) => subOf(id) === sub;
-        return { sub, core: subAreaCore(exs, all, inSub, { placedTier: placed, courseTop: top, started, ...techChecks(sub) }), sp: all.filter((p) => inSub(p.exerciseId)) };
-      });
-      ready = techniqueCore(subCores, hw, top, started);
-      // §3.3 the round takes ≥ 1 from each of the two highest sub-areas (the second is the one holding the rank)
-      needSubs = [...subCores].sort((a, b) => (b.core.rank ?? -1) - (a.core.rank ?? -1)).slice(0, 2).map((c) => c.sub);
-      readyAt = (t) => {
-        const ats = subCores.map((c) => readyAtOf(c.sp, t)).filter((x): x is number => x !== null).sort((a, b) => a - b);
-        return subCores.length === 1 ? (ats[0] ?? null) : (ats[1] ?? null);
-      };
-    } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
+    // owner 2026-12-15: Technique ranks like every area (no 2nd-best sub-area); its sub-areas gate through D1 below
+    let ready: AxisRankCore = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based gating sub-area with content at the level (D1, SPEC-REHARM v2 §3.1: no "takes part" exemption); a
     // sub-area the learner's input cannot measure is not required (G-R19) — practice/keyState.ts, the one gate
@@ -553,7 +543,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       for (const p of all) passed.set(p.exerciseId, Math.max(passed.get(p.exerciseId) ?? -1, p.tier));
       const keyed = exs.some((e) => e.keys > 1);
       const recs = closedRecords(records, sessions, src.now ?? Date.now());
-      const comp = { passed, keyed, subOf, needSubs: needSubs.length > 1 ? needSubs : [], ...(gated ? { keyOk: roundKeyOk } : {}) };
+      const comp = { passed, keyed, ...(gated ? { keyOk: roundKeyOk } : {}) };
       const validate = (rec: RoundRecord, xs: readonly RoundTake[]) => rec.kind !== 'cold-takes' || validComposition(xs, rec.t, comp);
       const pin: PromotionIn = { ready: ready.rank, hw, readyAt, tries: (t, after) => recordTries(recs, t, after, validate), sessions, fresh: coldFreshSince(takes, sessions) };
       pr = promote(pin);
@@ -575,7 +565,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         // MASTERED combinations (R6). Ready on cells that are not mastered yet left fewer than 3 candidates: a round never
         // served, "Level t ready" forever. So the round is composed from what exists: when the mastered ones do not make a
         // valid round, the combination items whose cell holds the tier are offered as the missing candidates (never blocked).
-        const composes = (cs: RoundPoolCand[]) => composeColdRound(cs, t, { passed: new Map(cs.map((c) => [c.exerciseId, c.tier] as [string, number])), keyed, needSubs: [] }) !== null;
+        const composes = (cs: RoundPoolCand[]) => composeColdRound(cs, t, { passed: new Map(cs.map((c) => [c.exerciseId, c.tier] as [string, number])), keyed }) !== null;
         let poolCands: RoundPoolCand[] = [];
         if (served && kind === 'cold-takes') {
           poolCands = poolAt(false);
@@ -587,7 +577,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         roundOf = {
           ...g,
           readyAt: readyAt(t),
-          ...(served && kind === 'cold-takes' ? { pool: { cands: poolCands, keyed, needSubs: comp.needSubs, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
+          ...(served && kind === 'cold-takes' ? { pool: { cands: poolCands, keyed, band: BAND_AREAS.has(axis.id) && t >= BAND_FROM } } : {}),
           ...(served && kind === 'unseen-blocks' ? { blocks: blockRoundItems(t, src.improv?.improvLog(course) ?? [], records, now) } : {}),
         };
       }

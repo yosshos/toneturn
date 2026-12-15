@@ -344,14 +344,15 @@ export function comboSource(scope: ComboScope, o: { mic?: boolean } = {}): boole
   }
   return false;
 }
-/** The R3 scope of a piano area (its rank is the area's, so one combination in any of these sub-areas meets it);
- *  Technique ranks by sub-area (one scope each). Build, By ear, Reading and Repertoire: n/a (COMBO_NA). */
+/** The R3 scope of a piano area (its rank is the area's, so one combination in any of these sub-areas meets it;
+ *  Technique too since owner 2026-12-15). Build, By ear, Reading and Repertoire: n/a (COMBO_NA). */
 export const AREA_COMBO_SCOPE: Readonly<Record<string, ComboScope>> = {
   touch: { kind: 'credited', subs: new Set<PianoSubId>(['dynamics', 'articulation', 'balance', 'pedal']) },
   time: { kind: 'credited', subs: new Set<PianoSubId>(['pulse', 'subdivision', 'oddmeter']) },
   harmony: { kind: 'material', subs: new Set<PianoSubId>(['connect']) },
   comping: { kind: 'material', subs: new Set<PianoSubId>(['comping']) },
   solo: { kind: 'material', subs: new Set<PianoSubId>(['lefthand', 'melodychords']) },
+  technique: { kind: 'material', subs: new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands']) },
 };
 /** Improvisation's concurrency is its constraint stack (variation.ts pickConstraints, K's improvisation column), not a
  *  `:x-` combination: the stage takes carry no expression value (coach.ts: no candidates on a stage take), so R3 is
@@ -370,8 +371,6 @@ export function comboChecks(scope: ComboScope | null, ev: { combos: () => readon
   if (!scope || !comboSource(scope, { mic: ev.mic })) return {};
   return { conditions: ['combo'], tierChecks: { combo: { source: (t) => t >= COMBO_FROM, met: (t) => comboMet(t, ev.combos(), scope) } } };
 }
-/** Keys Technique's rank sub-areas (techniqueAreas.ts TECH_SUBS) as piano sub-areas. */
-export const TECH_SUB_SCOPE: Readonly<Record<string, readonly PianoSubId[]>> = { scales: ['scales'], arpeggios: ['arpeggios'], independence: ['fingers', 'hands'] };
 
 // ───────────────────────────── R4: the `slow` condition in Time ─────────────────────────────
 

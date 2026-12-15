@@ -17,7 +17,6 @@ import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
 import { localDay } from '../storage/progress';
-import { TECH_SUB_NAME } from '../engine/techniqueAreas';
 import { AxisName, axisDef } from './AxisName';
 import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
@@ -204,16 +203,6 @@ export function KeysDoneLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
   );
 }
 
-/** SPEC-AREA-MEASURE §3.3: the Technique sub-area that holds the rank back, before its count ("Independence: 2 of 3"). */
-export function SubName({ sub, lang }: { sub?: string; lang: Lang }) {
-  const n = sub ? TECH_SUB_NAME[sub] : undefined;
-  return n ? (
-    <span className="ar-sub" data-tech-sub={sub}>
-      {n[lang === 'he' ? 'he' : 'en']}:{' '}
-    </span>
-  ) : null;
-}
-
 /** "Not started yet" / "Started" / "No level yet" (SM §8.3): an area with no level never shows "0". */
 export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang): string {
   const he = lang === 'he';
@@ -260,15 +249,8 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
           ) : r.bar && r.level !== null ? (
             <span className="ar-next">
               {r.bar.have > 0 ? <LevelText k="nextLevel" lang={lang} vars={{ n: r.bar.next }} /> : <LevelText k={left === 1 ? 'nextLevelEx1' : 'nextLevelEx'} lang={lang} vars={{ n: r.bar.next, k: left }} />}
-              {r.bar.have === 0 && r.bar.sub && TECH_SUB_NAME[r.bar.sub] && (
-                <span className="ar-sub" data-tech-sub={r.bar.sub}>
-                  {' · '}
-                  {TECH_SUB_NAME[r.bar.sub][lang === 'he' ? 'he' : 'en']}
-                </span>
-              )}
               {r.bar.have > 0 && (
                 <span className="ar-cnt">
-                  <SubName sub={r.bar.sub} lang={lang} />
                   <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
                 </span>
               )}
@@ -278,7 +260,6 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
             // beside "Started" read as nothing counted
             <span className="ar-next">
               <span className="ar-cnt">
-                <SubName sub={r.bar.sub} lang={lang} />
                 <LevelText k="exOf" lang={lang} vars={{ n: r.bar.have, m: r.bar.need }} />
               </span>
             </span>

@@ -26,7 +26,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | D3 | **One level structure: ready → promotion round → level**, through `promote()` (promotion.ts) in every area of every course, Ear included. Only the round *content* differs, chosen from a registry of five round kinds | §2.4, §4 |
 | D4 | **One retry rule:** after the k-th failed round at (area, tier) the next round counts only after 3·2^(k−1) practice sessions in that area, plus fresh evidence. This is Ear's harness-tested growing cooldown, now counted in sessions everywhere; it replaces the flat 3 days of promotion.ts | §2.5 |
 | D5 | **Tiers come only from `contentTierOf`** (instruments), `voiceTierOf` (voice), `EAR_TIER` (Ear), REP §2.4 (pieces) and REP §3.3 (reading). `itemTier` stops being read by any rank (fixes progressView.ts:108, :166) | §3.3 |
-| D6 | **Technique ranks like SM says:** nps rungs are exercises (pass at `rungBpm`), each sub-area is ranked on its own, the area takes the 2nd-best sub-area (`techniqueRank`, axisRank.ts:224, finally called), and its round draws from the two top sub-areas | §3.3 |
+| D6 | **Technique ranks like SM says:** nps rungs are exercises (pass at `rungBpm`). ~~each sub-area is ranked on its own, the area takes the 2nd-best sub-area (`techniqueRank`), and its round draws from the two top sub-areas~~ **Superseded by the owner 2026-12-15:** Technique ranks like every area (one tier test over its exercises, D1 requires every gating sub-area, the round is the ordinary cold-takes round); `techniqueRank` / `techniqueCore` / `needSubs` are deleted | §3.3 |
 | D7 | **"Clean" has a per-level table** for every take kind (§3.2): timing tightens with the exercise's level (`tierTiming(contentTier)`), notes stay exact on short items, long items allow one recovered slip per 32 written notes | §3.2 |
 | D8 | **By ear moves to fresh first-contact attempts**, exactly as Sight-reading did (P0 of REP). A memorised phrase never counts | §3.4 |
 | D9 | **Improvisation needs unseen evidence:** `improvLog` is built, unseen block takes become fresh passes, a `transfer` condition requires one from Level 2, and a repeated identical line never counts twice | §3.5 |
@@ -43,7 +43,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 |---|---|---|---|
 | A1 | Drill areas read `itemTier` (a tempo-derived tier) for exercises and passes, although SM §4.3 forbids it and names `contentTierOf` | progressView.ts:108 (`familyExercises`), :166 (`stageAPasses` resolver) | §3.3: `contentTierOf(levelId, option)`; a test forbids `itemTier` in any rank path |
 | A2 | Scale and arpeggio nps rungs are not exercises; `rungBpm` does not exist in the code | SM §4.3; no `rungBpm` in src | §3.3 rung exercises |
-| A3 | The 2nd-best sub-area rule is not applied; `techniqueRank` has no caller | axisRank.ts:224 | §3.3 |
+| A3 | ~~The 2nd-best sub-area rule is not applied~~ (rule removed, owner 2026-12-15) | axisRank.ts | §3.3 |
 | A4 | One clean definition for every level: the `timed` profile needs 100 % of the notes and 0 extra notes everywhere, and the timing limit follows the *player's* tier, not the exercise's | analyze.ts:93; tierBounds.ts:45 | §3.2 per-level table |
 | A5 | Drill areas, Time, Touch, Comping, Improvisation and By ear rise with no promotion round; only Repertoire and Reading have one | progressView.ts:174 vs :252, :304 | §2.4 |
 | A6 | By ear passes on the plain tempo rule (`itemPass`), so a phrase memorised over 20 takes passes. `ear-fresh` takes are tallied, but their first take is never recorded (ladder.ts:313 stores `t0/c0/b0` for `page-sight` only) | progressView.ts:161–174; ladder.ts:313 | §3.4 |
@@ -661,9 +661,9 @@ sets only the hollow Placed marker and the entry ceiling). Ear replaces items 1�
   and G → scales ready at 3.
 - *Independence*: `fingers-7` (T3), `fingers-8` (T4 level, topLadder.ts:293; a level, not a rung), `k-indep-2` (T3) in C and F → independence ready at 3.
 - *Arpeggios*: only T1 passes → ready at 1.
-- 2nd best of {3, 3, 1} = 3 → **Technique ready at 3**. The bar shows "Level 3 ready · a 2-minute check confirms it".
-- The round (a later session): three cold takes, from scales and independence, ≥ 2 clean and none "not" → **Level 3**.
-- Had independence stood at 2, the bar would say "Next: Level 3 · Independence: 1 of 3 exercises".
+- ~~2nd best of {3, 3, 1} = 3 → Technique ready at 3~~ (owner 2026-12-15: removed). Under D1 the arpeggios stand at 1, so Technique waits at the sub-area with the fewest passes until arpeggios reach 3 (or pass by average, §3.3).
+- The round (a later session): three cold takes of three different passed exercises, ≥ 2 clean and none "not" (owner 2026-12-15: from any sub-area).
+- (the old line "Independence: 1 of 3 exercises" is gone with the 2nd-best rule.)
 
 ### 2.4 Ready → round → level (one module)
 
@@ -747,7 +747,7 @@ A not-measured area is outside the course majority (`isCounted`), has no radar p
 
 | Area (courses) | Evidence unit | Take → tier | Pass | Area condition | Round kind |
 |---|---|---|---|---|---|
-| Technique / Rudiments (all instruments) | drill pass; nps rung = own exercise | `contentTierOf`; rung → its rung tier | drill pass at target / `rungBpm` | `subArea` (2nd best; drums one sub-area) | cold-takes |
+| Technique / Rudiments (all instruments) | drill pass; nps rung = own exercise | `contentTierOf`; rung → its rung tier | drill pass at target / `rungBpm` | none (Technique ranks like every area, owner 2026-12-15; D1 requires every gating sub-area) | cold-takes |
 | Harmony & voicings, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves, Fills & form | drill pass | `contentTierOf` | drill pass | none (Chord-melody `opens-later`) | cold-takes |
 | Comping | drill pass | `contentTierOf` | drill pass | `band` | cold-takes (one take with the band when a source and route exist) |
 | Time / Time & groove | drill pass of time families + cell pass | `contentTierOf`; cells T2–T3 | drill pass; cell pass | `band` | cold-takes |
@@ -789,8 +789,8 @@ pass and the round agree.
 | `rungBpm` (new) | `rungBpm(d, t) = wholeBpm(rungTargetNps(t, inst, factor) × 60 / notesPerBeat(d), itemTargetBpm(d))` (SM §4.3; `rungTargetNps` stages.ts:106; `wholeBpm` ladder.ts:196). The rung passes by `itemPass(st, start, rungBpm(d, t))` on the cell's main item |
 | Pass entries that count | full click, no lens, not a band take (SM §4.3, A.3), and comparable input. passLog entries gain `click`, `lens`, `src` tags (§5); untagged older entries count as full click and no lens; their `src` is inferred from the device's input history (device-settings: a MIDI input connected on that device at that time → `midi`; only a microphone → `mic`), else `unknown`, which counts everywhere except Touch (v1.3) |
 | Sub-areas | SM Appendix A.1 (piano scales / arpeggios / independence; guitar scales / arpeggios / picking hand / fretting hand; bass scales / plucking hand / fretting hand; drums one). Each sub-area runs `axisRankStageA` on its own exercises; transfer records (REP §2.9) count in their sub-area at 0.5 weight in current form only |
-| Area ready | `techniqueRank(subReadyTiers)`: the 2nd-best sub-area's ready tier; one sub-area → that one. The bar names the sub-area that holds it back |
-| Round | cold-takes: ≥ 1 take from each of the two highest sub-areas (the second of them is the one holding the rank); the third from a third sub-area ready at ≥ t if there is one, else from either of the two |
+| Area ready | owner 2026-12-15: the one tier test over all of Technique's exercises, like every area; D1 (keyState `keyCoverage`) requires every gating sub-area with content at the level. No 2nd-best rule, no `techniqueRank`. **Pass by average (owner 2026-12-15, every area):** A sub-area counts as **passed at a level** when (a) every item in it has passed (the item pass rule, unchanged), or (b) the sub-area's average score at that level is >= 90 and no item in it is below 80. The score is the scale the level views draw: an item's best clean tempo as a share of its target, 0-100 (itemStatus `tempoShare`). One function (`src/engine/passByAverage.ts`) serves every area and course; an exercise of the sub-area at that level with no played item counts as an item at 0. |
+| Round | cold-takes: 3 different passed exercises like every area (owner 2026-12-15: the two-top-sub-areas composition is gone) |
 | Untiered exercise (v1.3) | `contentTierOf` returns `undefined` for an unknown id (contentTier.ts:432–444). Such an exercise is **excluded from rank** (its records count for nothing until it has a tier) and listed by `untieredAudit()`; `am-tiered` asserts that list is empty for every counted family. Derived tiers are allowed only where documented: rung tiers (`rungTiers`), `familyAggregate` inside `contentTierOf`, REP §3.3's reading tier. Never `itemTier` |
 | Other drill-content areas | the same minus sub-areas: Harmony & voicings, Solo piano, Chord-melody, Lines & harmony, Coordination, Grooves, Fills & form |
 
@@ -1082,7 +1082,7 @@ and is checked in §7.2 together with readiness (the round is the second filter,
 | `am-mem-one-engine` (v1.2) | grep guard: only `freshWeight` computes w and only `probePick` re-serves old reading / ear items; no module keeps its own re-read scheduler |
 | `am-not-measured` | a microphone-only piano learner: Touch is `not-measured`, no radar point, outside the majority; a later MIDI level stays |
 | `am-band` | Comping and Time apply the band step where a band-capable exercise sits in t's range; a speaker route shows the display waiver and never lifts `rankHW` |
-| `am-subarea` | Technique = 2nd-best sub-area on piano, guitar, bass; drums = its one sub-area |
+| `am-subarea` | owner 2026-12-15: Technique ranks like every area; D1 blocks the level while a gating sub-area has no pass (tests/areaMeasureTechnique, tests/passByAverage) |
 | `am-character` | two untagged pieces never meet the character condition |
 | `am-legacy` | voice legacy records never make a tier above the migration snapshot ready |
 | `am-no-zero`, `am-no-full-bar`, `am-never-falls` | no area row renders "0" after practice; bars ≤ 92 % below the top; no shown level falls across the migration or a failed round / refresh |
@@ -1110,7 +1110,7 @@ and is checked in §7.2 together with readiness (the round is the second filter,
 | **per-learner memory (v1.2)**, 400 learners, true θ ~ N(0, 0.5²), the real `probePick` / `memEstimate` / `freshWeight` and caps, 12 weeks | (g) RMSE of R̂_u (θ̂) over Δ ∈ 1–90 d falls in every 4-week window, and at week 12 is ≤ 0.85 × week 0 for `mem:read` and `mem:byear` (≤ 0.80 × for learners with \|θ\| ≥ 0.5) and ≤ 0.75 × for `mem:ear` (**a guess**: extrapolated from the 8-probes-a-week toy run, 0.70 ×; no Ear-specific simulation yet, it is run in M9); (h) credit safety: over all probes, P(w > 1 − R_true + 0.1) ≤ 5 %; (i) the §1.2 gates (a)–(f) still pass with per-learner credit, including a memoriser with a true slow-forgetting θ = +0.5 a sandbagger who scores probes at π − 0.2, and (v1.3) a smart sandbagger who scores probes at π ± 0.05 (no memory shown, so θ̂ runs low): none reaches the level faster than the fresh-only learner, and the last one's credit never exceeds the θ_c = 0 curve before m is fitted; (j) probes are ≤ 20 % of each mode's served items in every week |
 | line repeater (improvisation) | Improvisation held at Level 1 without unseen blocks |
 | speed on easy material | Technique not above the content tier of what was passed (regression of A1) |
-| one-sub-area pianist (scales only) | Technique held by the 2nd sub-area |
+| one-sub-area pianist (scales only) | Technique held by the sub-areas with no pass (D1, owner 2026-12-15) |
 | borderline learner (true cold clean p 0.5) | readiness + cold-takes round: false promotion < 10 % in any 365-day window (Ear's gate, applied to every round kind) |
 | ready learner (p 0.85) | ≥ 90 % promoted within 14 days of ready |
 | mic pianist; speaker-only comper; legacy singer | not-measured Touch; display waiver; no new tier from legacy |

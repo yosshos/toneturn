@@ -1,5 +1,6 @@
 // SPEC-AREA-MEASURE M1 (§3.3, §4, D5): the Technique group — content tiers in every rank path, nps rungs as exercises at
-// rungBpm, sub-areas ranked separately (Technique = the 2nd best), and the cold-takes promotion round.
+// rungBpm, the sub-areas (Technique is ranked like every area since owner 2026-12-15; D1 gates its sub-areas), and the cold-takes
+// promotion round.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
@@ -41,7 +42,7 @@ describe('am-one-engine (§3.3, D5): the rank paths read content tiers, never th
   });
 });
 
-describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd best', () => {
+describe('am-subarea (§3.3, owner 2026-12-15): Technique ranks like every area; every gating sub-area is required (D1)', () => {
   it('A.1 sub-areas: piano 3, guitar 4, bass 3, drums one', () => {
     expect(TECH_SUBS.keys).toEqual(['scales', 'arpeggios', 'independence']);
     expect(TECH_SUBS.guitar).toEqual(['scales', 'arpeggios', 'picking', 'fretting']);
@@ -53,11 +54,15 @@ describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd b
     expect(techSubOf('guitar', 'g-legato-1')).toBe('fretting');
     expect(techSubOf('bass', 'b-slap-1')).toBe('plucking');
   });
-  it('one strong sub-area alone does not lift Technique; a second one at the same tier does', () => {
+  it('Scales and Arpeggios alone do not lift Technique: the Independence sub-areas (fingers, hands) block (D1, no 2nd-best rule)', () => {
     expect(tech(only('scales')).level).toBeNull();
-    const both = tech(PIANO_ITEMS);
-    expect(both.level).toBe(2);
-    expect(both.bar?.sub).toBeTruthy(); // the bar names the sub-area that holds Technique back
+    const noIndep = Object.fromEntries(Object.entries(PIANO_ITEMS).filter(([, st]) => !['fingers', 'k-indep', 'k-keyx'].includes(String(st.family))));
+    const blocked = tech(noIndep);
+    expect(blocked.level ?? 0).toBeLessThan(2);
+    expect(blocked.round).toBeUndefined();
+    const all = tech(PIANO_ITEMS);
+    expect(all.level).toBe(2);
+    expect(all.bar).not.toHaveProperty('sub'); // no sub-area rank any more: Technique is ranked like every area
   });
   it('without the announced round record the ready tier waits: Level 0 shown, Level 2 ready (the tier it is ready for)', () => {
     // SKILLS-FIX §1.6 (B1, Q2): the items' cold takes alone (the old log-read round) are no try any more
@@ -67,24 +72,24 @@ describe('am-subarea (§3.3): sub-areas ranked separately, Technique = the 2nd b
   });
 });
 
-describe('the cold-takes round (§4; SKILLS-FIX §1.6): a record of 3 different passed exercises, ≥ 1 at exactly t, 2 keys, 2 sub-areas, ≥ 2 clean, none not', () => {
+describe('the cold-takes round (§4; SKILLS-FIX §1.6): a record of 3 different passed exercises, ≥ 1 at exactly t, 2 keys, ≥ 2 clean, none not', () => {
   const at = T0 + 48 * H;
   const take = (id: string, tier: number, key: number, verdict: Verdict = 'clean', dt = 0) => ({ exerciseId: id, tier, key, at: at + dt, verdict });
   const rec = (t: number, takes: ReturnType<typeof take>[]): RoundRecord => ({ id: `r${t}`, course: 'keys', area: 'technique', t, kind: 'cold-takes', deviceId: 'd', startedAt: at, status: 'passed', retry: false, shown: false, takes });
   const passed = new Map([['scales-4', 2], ['scales-5', 2], ['arpeggios-4', 2], ['arpeggios-5', 3]]);
-  const subOf = (id: string) => (id.startsWith('scales') ? 'scales' : 'arpeggios');
-  const o = { passed, keyed: true, subOf, needSubs: ['scales', 'arpeggios'] };
+  const o = { passed, keyed: true };
   const v = (r: RoundRecord, xs: readonly RoundTake[]) => validComposition(xs, r.t, o);
   it('passes with 3 counted takes, 2 of them clean and none not; fails with 1 clean or with a not', () => {
     expect(recordTries([rec(2, [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'almost', 1), take('scales-5', 2, 0, 'clean', 2)])], 2, T0, v)).toEqual([{ at: at + 2, pass: true, t: 2 }]);
     expect(roundPasses('cold-takes', [take('scales-4', 2, 0, 'almost'), take('arpeggios-4', 2, 5, 'almost', 1), take('scales-5', 2, 0, 'clean', 2)])).toBe(false);
     expect(roundPasses('cold-takes', [take('scales-4', 2, 0), take('arpeggios-4', 2, 5, 'not', 1), take('scales-5', 2, 0, 'clean', 2)])).toBe(false);
   });
-  it('the same exercise twice, one key or one sub-area is no valid composition (the record is skipped)', () => {
+  it('the same exercise twice or one key is no valid composition (the record is skipped)', () => {
     expect(recordTries([rec(2, [take('scales-4', 2, 0), take('scales-4', 2, 5, 'clean', 1), take('arpeggios-4', 2, 5, 'clean', 2)])], 2, T0, v)).toEqual([]);
     expect(recordTries([rec(2, [take('scales-4', 2, 0), take('arpeggios-4', 2, 0, 'clean', 1), take('scales-5', 2, 0, 'clean', 2)])], 2, T0, v)).toEqual([]);
     const p3 = new Map([...passed, ['scales-6', 2]]);
-    expect(validComposition([take('scales-4', 2, 0), take('scales-5', 2, 5, 'clean', 1), take('scales-6', 2, 7, 'clean', 2)], 2, { ...o, passed: p3 })).toBe(false);
+    // (owner 2026-12-15: no two-sub-areas rule; three scales in three keys are a valid round)
+    expect(validComposition([take('scales-4', 2, 0), take('scales-5', 2, 5, 'clean', 1), take('scales-6', 2, 7, 'clean', 2)], 2, { ...o, passed: p3 })).toBe(true);
   });
   it('one take must be exactly the round tier; takes before `after` never count; an unpassed exercise never counts', () => {
     const p = new Map([...passed, ['scales-6', 3]]);

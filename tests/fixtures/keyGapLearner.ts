@@ -1,5 +1,5 @@
 // A piano learner for the named next-level gap (owner 2026-12-12, chunk B7a): Technique held at Level 3, every Level 4
-// key passed in scales, and Level 4 arpeggios passed in every required key except G and D major (which passed at Level
+// key passed in scales, fingers and hands, and Level 4 arpeggios passed in every required key except G and D major (which passed at Level
 // 3). Stored records only (the axis store's technique passes), as the app keeps them; shared by tests/keySets.test.ts
 // and e2e/keyGaps.spec.ts.
 import '../../src/engine/topics';
@@ -32,5 +32,10 @@ export const KEY_GAP_PASSES: AxisPass[] = [
   ...cover('scales', 4, undefined, T0 + DAY),
   ...cover('arpeggios', 3),
   ...cover('arpeggios', 4, gOrD, T0 + 2 * DAY),
+  // owner 2026-12-15 (D1 for Technique too): the Independence sub-areas stand at Level 4 as well
+  ...cover('fingers', 3),
+  ...cover('fingers', 4, undefined, T0 + DAY),
+  ...cover('hands', 3),
+  ...cover('hands', 4, undefined, T0 + DAY),
 ];
 export const KEY_GAP_HW = 3;

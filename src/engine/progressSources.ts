@@ -22,6 +22,8 @@
 import { entryCounts } from './credit';
 import { resultKind } from './resultKind';
 import { itemPass } from './drills/ladder';
+import { bestBpmOf } from './drills/itemStatus';
+import { itemScore, subAreaPassed } from './passByAverage';
 import { statePassIn } from './practice/passUnion';
 import { itemHandOf } from './practice/passHand';
 import type { ItemState } from './drills/types';
@@ -113,14 +115,35 @@ export type ExerciseResolver = (st: ItemState) => { exerciseId: string; tier: nu
  * that completed the pass. Entries tagged thinned-click, lens or band (credit.ts `entryCounts`) are left out; untagged ones
  * count as full click, no lens, MIDI.
  */
+/**
+ * Owner 2026-12-15 (passByAverage.ts): the sub-area pass by average. `groupOf` names an exercise's sub-area (an area
+ * without sub-areas: the area itself); `universe` lists the exercises the sub-areas hold (an exercise with no played item
+ * is an item at score 0, so a sub-area never passes by average while one of its exercises is untouched). Absent = the
+ * item pass alone (Sight-reading, By ear and Repertoire pass by their own fresh-attempt tests, not by item scores).
+ */
+export interface AverageRule {
+  groupOf: (exerciseId: string) => string;
+  universe: readonly { id: string; tier: number; available: boolean }[];
+}
+
 /** `all`: every item (Q12, practice/passUnion.ts): an item passed by its identical twins' evidence counts as passed. */
-export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver, area?: string, all: Record<string, ItemState> = items): AxisPass[] {
+export function stageAPasses(items: Record<string, ItemState>, resolve: ExerciseResolver, area?: string, all: Record<string, ItemState> = items, avg?: AverageRule): AxisPass[] {
   const out = new Map<string, AxisPass>();
+  // the sub-area pass by average: every resolved item, passed or not, with its score
+  const seen: { group: string; tier: number; exerciseId: string; passed: boolean; score: number; rec: AxisPass }[] = [];
   for (const st0 of Object.values(items)) {
     // SPEC-AREA-MEASURE §3A: only full-click, lens-free, non-band (Touch: MIDI) entries count toward a rank pass, one gate
     const st = st0.passLog?.some((e) => !entryCounts(e, area)) ? { ...st0, passLog: st0.passLog.filter((e) => entryCounts(e, area)) } : st0;
     const r = resolve(st);
-    if (!r || !statePassIn(all, st, r.startBpm, r.targetBpm).target) continue;
+    if (!r) continue;
+    const passed = statePassIn(all, st, r.startBpm, r.targetBpm).target;
+    if (avg) {
+      // owner 2026-12-15: the record an item gets if its sub-area passes by average (dated at its last take)
+      const hand0 = st.hands ?? itemHandOf(st.itemId) ?? 'RL';
+      const at0 = Date.parse(st.last);
+      seen.push({ group: avg.groupOf(r.exerciseId), tier: r.tier, exerciseId: r.exerciseId, passed, score: itemScore(bestBpmOf(st), r.targetBpm), rec: { exerciseId: r.exerciseId, tier: r.tier, key: r.key, at: Number.isFinite(at0) ? at0 : 0, hand: hand0, avg: true } });
+    }
+    if (!passed) continue;
     const log = [...(st.passLog ?? (st.history ?? []).map((h) => ({ at: h.at, bpm: h.bpm })))].sort((a, b) => (a.at < b.at ? -1 : 1));
     let done: string | null = null;
     for (let k = 1; k <= log.length && !done; k++) if (itemPass({ ...st, passLog: log.slice(0, k) }, r.startBpm, r.targetBpm).target) done = log[k - 1].at;
@@ -130,6 +153,20 @@ export function stageAPasses(items: Record<string, ItemState>, resolve: Exercise
     const key = `${r.exerciseId}|${r.key}|${hand}`;
     const cur = out.get(key);
     if (!cur || at < cur.at) out.set(key, { exerciseId: r.exerciseId, tier: r.tier, key: r.key, at, hand });
+  }
+  if (avg) {
+    const groups = new Map<string, typeof seen>();
+    for (const x of seen) (groups.get(`${x.group}|${x.tier}`) ?? groups.set(`${x.group}|${x.tier}`, []).get(`${x.group}|${x.tier}`)!).push(x);
+    const touched = new Set(seen.map((x) => x.exerciseId));
+    for (const e of avg.universe) if (e.available && !touched.has(e.id)) (groups.get(`${avg.groupOf(e.id)}|${e.tier}`) ?? []).push({ group: '', tier: e.tier, exerciseId: e.id, passed: false, score: 0, rec: null as never });
+    for (const xs of groups.values()) {
+      if (subAreaPassed(xs) !== 'average') continue;
+      for (const x of xs) {
+        if (x.passed || !x.rec) continue;
+        const key = `${x.rec.exerciseId}|${x.rec.key}|${x.rec.hand}`;
+        if (!out.has(key)) out.set(key, x.rec);
+      }
+    }
   }
   return [...out.values()].sort((a, b) => a.at - b.at);
 }

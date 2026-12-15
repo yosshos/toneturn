@@ -17,7 +17,7 @@ Doc status: canonical — owns the skill-map axes; read with SPEC-PROGRESS-MODEL
 
 | # | Decision | Where |
 |---|---|---|
-| D1 | Every axis except Technique is ranked by **content tier**, not speed | §4 |
+| D1 | Every axis is ranked by **content tier**, not speed (Technique too since owner 2026-12-15: no 2nd-best sub-area rule; a gating sub-area with no pass blocks the area level, SPEC-REHARM D1) | §4 |
 | D2 | Piano Comping splits into **Comping** and **Solo piano**; guitar gets **Chord-melody** | §2, §3 |
 | D3 | Tunes, licks and pieces leave rank; a **Repertoire** list sits beside it | §7 |
 | D4 | **Time** has its own measure, never a share of other axes | §5.1 |
@@ -443,7 +443,7 @@ interface TierEntry { tier: number; basis: 'rung' | `syllabus:${string}` | `anch
 | Rungs inside content axes | `b-chord` rows and `g-harm-1` count once at their home content tier on their own axis; their nps steps are not exercises anywhere |
 | Full click only | `passLog` entries carry a tag: `click` (thinned, none, drums, band) and `lens` (§5.2). Path stars, the matrix, snapshots and plateau read every entry as today. **Only full-click, lens-free entries count toward a rank pass.** Entries written before the tag (thinning since 0.145.7) carry none and **count as full click** |
 | **Sticky pass record** | when a rank pass first holds, `stageAPass[course]` stores `{exerciseId, tier, key, at, src}` (synced). Rank, `entryCeiling`, the H pick ("lowest unpassed"), the bar's `have` and the expanded row read the records, never a re-derivation from the 60-entry `passLog`, so a passed exercise never reverts (voice evidence, §4.4, is stored the same way) |
-| Rank | the **2nd-best sub-area's** rank, in Stage A and Stage B (sub-areas in A.1). One sub-area (drums): that one |
+| Rank | **owner 2026-12-15: like every area.** The 2nd-best sub-area rule is gone. Technique ranks by the one tier test over all its exercises, and D1 applies: every gating sub-area with content at the level must have its pass (a sub-area with no pass blocks the level). The sub-areas are in A.1. **Pass by average, one rule in all areas (owner 2026-12-15):** A sub-area counts as **passed at a level** when (a) every item in it has passed (the item pass rule, unchanged), or (b) the sub-area's average score at that level is >= 90 and no item in it is below 80. The score is the scale the level views draw: an item's best clean tempo as a share of its target, 0-100 (itemStatus `tempoShare`). One function (`src/engine/passByAverage.ts`) serves every area and course; an exercise of the sub-area at that level with no played item counts as an item at 0. |
 | Bar | names the sub-area that holds the rank back: "Independence: 1 of 3 exercises" / "Independence: 1 מתוך 3 תרגילים"; the expanded row lists each sub-area's rank. When the path shows ✓ but the only clean takes were thinned: "one more take with the full click" / "עוד נגינה אחת עם קליק מלא" |
 | Not read | `playerTier` (tiers.ts:79), `itemTier` (tiers.ts:63) |
 
@@ -894,7 +894,7 @@ Each phase: `npx tsc -b` before commit, its tests green, independent spec-only r
 
 Written against SPEC-HOLISTIC-2 v19, to land with v20 (H21 = N1L, owner 2026-11-29: the non-tempo correction needs ≥ 24 cold attempts on ≥ 8 offered days with a clean share < 30 %).
 
-**A.1 §1.10 area table, replaced:** "The areas per instrument are the ranked skill-map axes of SPEC-SKILL-MAP §2. Technique has sub-areas; Technique rank = the 2nd-best sub-area's rank (one sub-area: that one). Ear areas are not ranked (SPEC-EAR-INTELLIGENCE)."
+**A.1 §1.10 area table, replaced:** "The areas per instrument are the ranked skill-map axes of SPEC-SKILL-MAP §2. Technique has sub-areas, and ranks like every area (owner 2026-12-15: the 2nd-best sub-area rule was removed; D1 applies to it). Ear areas are not ranked (SPEC-EAR-INTELLIGENCE)."
 
 | Instrument | Areas (axes) | Technique sub-areas (every Technique family) | Old areas |
 |---|---|---|---|
@@ -1022,7 +1022,7 @@ Section numbers in Appendices C–F refer to the version each was written agains
 | 8 | N1L only on non-tempo axes; Technique uses §1.3's tempo-area rule (§3.8 M5) |
 | 9 | guitar / bass sight supply has no generator: unseen items only, generator as content work C5; `sightDrill` gains a salt (§5.3, §6.5) |
 | 10 | `opens-later` is used by Chord-melody only (§4.5) |
-| 11 | Technique ranks by the 2nd-best sub-area in Stage A too (§4.3) |
+| 11 | ~~Technique ranks by the 2nd-best sub-area in Stage A too (§4.3)~~ - removed, owner 2026-12-15: Technique ranks like every area |
 | 12 | logs live in `ax:` rows (§4.8, superseding the v4 "progress blob"), caps 200 each, each row ≤ 24 KB |
 | 13 | voice scat chord-tone checks exist (`scatChart`, voiceGrade.ts:542) for guide / landing / approach / tensions; `motif`, `scale` feed form only, `trade` is coverage (§2.5) |
 

@@ -99,21 +99,17 @@ describe('rf-compose-same (§1.3, §1.6): what the planner serves is what the re
       const pick = (k: number) => Math.floor(r() * k);
       const t = 1 + pick(5);
       const keyed = r() < 0.7;
-      const subsOn = r() < 0.4;
-      const subs = ['a', 'b', 'c'];
       const nEx = 1 + pick(8);
-      const cands: (ColdCand & { sub: string })[] = [];
+      const cands: ColdCand[] = [];
       const passed = new Map<string, number>();
       for (let e = 0; e < nEx; e++) {
         const id = `ex${e}`;
         const tier = Math.max(0, t - 1 + pick(3));
         passed.set(id, tier);
-        const sub = subs[pick(3)];
         const nk = keyed ? 1 + pick(3) : 1;
-        for (let k = 0; k < nk; k++) cands.push({ exerciseId: id, tier, key: keyed ? pick(12) : null, last: r() < 0.2 ? null : T0 - pick(30) * DAY, sub });
+        for (let k = 0; k < nk; k++) cands.push({ exerciseId: id, tier, key: keyed ? pick(12) : null, last: r() < 0.2 ? null : T0 - pick(30) * DAY });
       }
-      const subOf = (id: string) => cands.find((c) => c.exerciseId === id)!.sub;
-      const o: ColdRoundOpts = { passed, keyed, ...(subsOn ? { subOf, needSubs: ['a', 'b'] } : {}) };
+      const o: ColdRoundOpts = { passed, keyed };
       const got = composeColdRound(cands, t, o);
       // the composer finds a round whenever one exists (brute force over every triple of the candidates)
       let exists = false;
@@ -217,7 +213,7 @@ function rowOf(area: string, o: { level: number | null; t: number; readyAt?: num
   const cands: RoundPoolCand[] = Array.from({ length: o.nEx ?? 3 }, (_, i) => ({ ...base, exerciseId: `${area}-ex${i}`, levelId: `${area}-ex${i}`, family: area, tier: o.t, key: [0, 5, 7, 2][i % 4], last: null, exLast: null }));
   return {
     course: o.course ?? 'keys', area, level: o.level, counted: o.counted ?? true, top: 8, status: 'ranked', bar: null,
-    round: { tier: o.t, kind: 'cold-takes', retryIn: null, countsNow: o.countsNow ?? true, readyAt: o.readyAt ?? T0 - DAY, pool: { cands, keyed: true, needSubs: [], band: false } },
+    round: { tier: o.t, kind: 'cold-takes', retryIn: null, countsNow: o.countsNow ?? true, readyAt: o.readyAt ?? T0 - DAY, pool: { cands, keyed: true, band: false } },
   } as unknown as AreaRow;
 }
 
@@ -288,13 +284,12 @@ describe('rf-supply (§1.2): a round is served only when it can be completed now
     const c = nextRound([row], ctxOf({ claimed: new Set(['scales']) }), sess());
     for (const it of c?.items ?? []) expect((it as Extract<RoundItem, { kind: 'drill' }>).levelId.startsWith('scales')).toBe(false);
   });
-  it('a served round keeps ≥ 2 keys, ≥ 1 item at exactly t and both Technique sub-areas, at the exercise target tempo', () => {
+  it('a served round keeps ≥ 2 keys, ≥ 1 item at exactly t, at the exercise target tempo', () => {
     const row = tech(PIANO_ITEMS, [], T0);
     const c = nextRound([row], ctxOf(), sess())!;
     const ds = c.items as Extract<RoundItem, { kind: 'drill' }>[];
     expect(new Set(ds.map((d) => d.key)).size).toBeGreaterThanOrEqual(2);
     expect(ds.some((d) => d.tier === 2)).toBe(true);
-    expect(new Set(ds.map((d) => d.levelId.replace(/-\d+$/, '')))).toEqual(new Set(['scales', 'arpeggios']));
     for (const d of ds) expect(d.bpm).toBe(PIANO_ITEMS[d.itemId]?.targetBpm ?? d.bpm);
   });
 });
