@@ -617,7 +617,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
-  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
+  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });
   return rows;
 }
 

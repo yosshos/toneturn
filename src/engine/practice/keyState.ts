@@ -81,6 +81,8 @@ export interface KeyLearner {
   now: number;
   /** G-R19: the learner plays by microphone only (a sub-area it cannot measure is never required nor listed as left). */
   micOnly?: boolean;
+  /** SPEC-TRACKS T2: the track the keys are read for (its required keys; `passes` already hold only its records). */
+  track?: TrackLike;
 }
 
 export type KeyState = 'req-passed' | 'req-not-yet' | 'req-fading' | 'opt-passed' | 'opt-not-yet';
@@ -418,8 +420,8 @@ export function keyFading(sub: PianoSubId, key: KeyRef, level: number, l: KeyLea
  * (or higher) items in that key, any route. A key-free sub-area has no required keys.
  */
 export function keyState(sub: PianoSubId, key: KeyRef, learner: KeyLearner, level: number): KeyState {
-  const req = requiredKeys(sub, level).some((k) => keyId(k) === keyId(key));
-  const passed = keyPassedAt(sub, key, level, learner.passes) !== null;
+  const req = requiredKeys(sub, level, learner.track).some((k) => keyId(k) === keyId(key));
+  const passed = keyPassedAt(sub, key, level, learner.passes, learner.track) !== null;
   if (!req) return passed ? 'opt-passed' : 'opt-not-yet';
   if (!passed) return 'req-not-yet';
   return keyFading(sub, key, level, learner) ? 'req-fading' : 'req-passed';
@@ -450,7 +452,7 @@ export function keyStateOver(subs: readonly PianoSubId[], key: KeyRef, learner: 
  * with weight 1 + days since the last pass (a forgetting signal); without it, deterministically by staleness.
  */
 export function roundKeys(sub: PianoSubId, level: number, learner: KeyLearner, rand?: () => number): KeyRef[] {
-  const req = requiredKeys(sub, level);
+  const req = requiredKeys(sub, level, learner.track);
   const n = roundKeyCount(req.length);
   const covered = req.map((k) => ({ k, last: keyLastAt(sub, k, level, learner) })).filter((x) => x.last !== null) as { k: KeyRef; last: number }[];
   covered.sort((a, b) => a.last - b.last || a.k.pc - b.k.pc || Number(a.k.minor) - Number(b.k.minor));
