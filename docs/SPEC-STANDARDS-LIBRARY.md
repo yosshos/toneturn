@@ -328,7 +328,7 @@ The build order (§5) is by level, not by this list.
 ### 2.6 Rights
 
 - **Chord progressions are not copyrightable**, and the owner ruled all standards usable as chord charts (2026-11-27). Titles and composer names identify a work and are not protected expression.
-- **No melody, no lyrics, ever** (T5). This holds even for the US-PD tunes. Body and Soul (1930), Star Dust and What Is This Thing Called Love? (1929), Sweet Georgia Brown (1925), Lady Be Good (1924) and Softly (1928) are PD as compositions under US law, and **from v1.5 (owner 2026-12-15) they may link their period-sheet melody** under §14.8 (verified US PD, a per-tune verification line, the fake book agreeing, never composed); chords only otherwise.
+- **No melody, no lyrics, ever** (T5). This holds even for the US-PD tunes. Body and Soul (1930), Star Dust and What Is This Thing Called Love? (1929), Sweet Georgia Brown (1925), Lady Be Good (1924) and Softly (1928) are PD as compositions under US law, and **from v1.5 (owner 2026-12-15) they may link their period-sheet melody** under §14.8 (verified US PD, a per-tune verification line, two families agreeing (the freedjazz sheet and the period sheet), never composed); chords only otherwise.
 - **Risk 1: copying a fake book's arrangement.** A commercial fake book's specific reharmonisation, voicing or layout is the editor's selection. The base takes only the changes **two families agree on** (§1.3), which keeps it to the common skeleton (facts). We never copy a single book's choices wholesale, and we never store its passing chords as base.
 - **Risk 2: unlicensed sources.** The original bootleg Real Book (1970s) is an infringing publication. It is **never a source**. The iRb corpus (iReal Pro charts) stays research only (`STANDARDS_LEGAL.md` row), and community charts never verify alone (§4.2).
 - **Risk 3: credit disputes.** Four, Tune Up and Solar are credited to Davis but disputed (Vinson; Chuck Wayne for Solar). The record gives the credit as printed on the first publication, with a `yearBasis` note. Credits are text, not a legal risk.
@@ -964,20 +964,22 @@ As in classical: the `memory` sub-area (`subAreas.ts:106`, required at L8, optio
     notice: string;            // the copyright notice as printed on the period sheet, or 'none'
     renewal?: string;          // renewal entry when known (matters only for 1929–1963 works; not needed ≤ 1930)
     periodSheet: string;       // the source of the notes: the period sheet (IMSLP / Library of Congress / a university collection), URL
-    fakeBookAgrees: string;    // the second source: the owner's fake book (owner 2026-12-15) agrees on every bar, or the bars that differ
+    leadSheetAgrees: string;   // the second family: the freedjazz.org typeset lead sheet (owner 2026-12-15, q101) agrees on every bar, or the bars that differ
     checked: string;           // ISO date
   }
   ```
-- **Never composed.** The melody is transcribed from the period sheet; the fake book must agree; a bar where they disagree takes the period sheet's reading and is listed. A Claude-composed or reconstructed melody is never accepted ([[no-claude-composed-music]]).
+- **Never composed.** The melody is transcribed from the period sheet; the freedjazz.org lead sheet must agree (two families agree: the freedjazz sheet and the period sheet; the owner's private fake book is not a source); a bar where they disagree takes the period sheet's reading and is listed. A Claude-composed or reconstructed melody is never accepted ([[no-claude-composed-music]]).
 - **A later arrangement is not the source.** A post-1930 edition of a PD tune (a fake book's layout, a later verse or ending) is never copied; only the notes the period sheet prints.
 
 **The conflict, resolved.** Three places say a standard never carries a melody; they now read as the rule above:
 
 | Place | Today | Becomes |
 |---|---|---|
-| `src/content/heads.ts:66-71` | `CHART_BASIS` "a standard never carries a melody"; the PD jazz-age standards carry changes only | "a standard carries a melody only when it is verified US PD (§14.8), from the period sheet, the fake book agreeing; chords only otherwise". The four Tier 1A jazz-age charts get their melody only through the verification line, one at a time |
+| `src/content/heads.ts:66-71` | `CHART_BASIS` "a standard never carries a melody"; the PD jazz-age standards carry changes only | "a standard carries a melody only when it is verified US PD (§14.8), from the period sheet, the freedjazz sheet agreeing; chords only otherwise". The four Tier 1A jazz-age charts get their melody only through the verification line, one at a time |
 | this spec §1.1 ("No melody, ever"), §2.6 ("no PD exception"), §13.1 ("the melody never enters the record") | absolute | amended in place to point here (v1.5) |
 | `tests/standardsLibrary.test.ts` T5 (`KEYS` = `melody`, `notes`, `head`, `lyrics`, `pitches`; schema declares none) | bans a `melody` key | **T5′:** `notes`, `head`, `lyrics`, `pitches` stay banned at any depth; `melody` is allowed only as `{ headId, verification }`, only when `verification.firstPublished ≤ pdCutoff(today)` (1930 now, 1931 from 2027-01-01), the `headId` resolves to a PD head, and every verification field is non-empty; `schema.ts` may declare `melody?` of that type only. The chord-density and triad-run checks stay as they are (they guard the chord text, not the link) |
+
+**Status 2026-12-16 (content pass, owner q101).** The second family is freedjazz.org's own typeset lead sheet (`.mscz`/PDF, public domain, 52 tunes); the first is the period sheet (archive.org / IMSLP / LoC). The check was run on 2 tunes: What Is This Thing Called Love? (32 refrain bars agree; one tie missing in freedjazz) and I Got Rhythm (bars 1-30 agree; the period sheet prints a 34-bar form with a 2-bar tag, freedjazz a 32-bar form with a 4-bar tag: the form is an owner decision). Neither is linked: only `rhythm-full` has a record. IMSLP files sit behind a bot check and are not fetched; freedjazz has no sheet for St. Louis Blues, Indiana, Whispering or Love for Sale. Details per tune: `melodyCheck` in `pdCandidates.ts`.
 
 **Code and test changes (B11, build later):**
 1. `schema.ts`: add `melody?: { headId; verification: PdVerification }` and `PdVerification`.

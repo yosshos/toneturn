@@ -80,7 +80,7 @@ function melodyProblems(m: { headId: string; verification: object }, date: Date 
   const out: string[] = [];
   const v = m.verification as Record<string, unknown>;
   if (typeof v.firstPublished !== 'number' || v.firstPublished > pdCutoff(date)) out.push(`first published ${String(v.firstPublished)} is after the cut-off ${pdCutoff(date)}`);
-  for (const f of ['notice', 'periodSheet', 'fakeBookAgrees', 'checked']) if (typeof v[f] !== 'string' || !(v[f] as string).trim()) out.push(`verification.${f} is empty`);
+  for (const f of ['notice', 'periodSheet', 'leadSheetAgrees', 'checked']) if (typeof v[f] !== 'string' || !(v[f] as string).trim()) out.push(`verification.${f} is empty`);
   const h = HEADS.find((x) => x.id === m.headId);
   if (!h || h.licence.kind === 'chart-only') out.push(`headId ${m.headId} is not a public-domain head`);
   return out;
@@ -132,7 +132,7 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
     }
   });
   it("T5' negative cases (fixed clock): a 1931 melody fails before 2027-01-01 and passes from it; an empty field or an unknown head fails; the cut-off moves each 1 January", () => {
-    const ok = { headId: 'hard-times', verification: { firstPublished: 1930, notice: 'none', periodSheet: 'https://example.org/sheet', fakeBookAgrees: 'all bars', checked: '2026-12-16' } };
+    const ok = { headId: 'hard-times', verification: { firstPublished: 1930, notice: 'none', periodSheet: 'https://example.org/sheet', leadSheetAgrees: 'all bars', checked: '2026-12-16' } };
     const before = new Date('2026-12-31T12:00:00Z'), after = new Date('2027-01-01T12:00:00Z');
     expect(pdCutoff(before)).toBe(1930);
     expect(pdCutoff(after)).toBe(1931);
