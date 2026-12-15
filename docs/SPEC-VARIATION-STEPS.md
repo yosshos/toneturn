@@ -1,6 +1,6 @@
-# SPEC-VARIATION-STEPS v1.1 (2026-12-14): the step down after misses, and the next improvisation axes
+# SPEC-VARIATION-STEPS v1.2 (2026-12-15): the step down after misses, and the next improvisation axes
 
-Doc status: canonical — v1.1 adds two improvisation amendments from piano-depth D (last section; D Q1 default); v1, owner-approved 2026-12-14 with all 4 defaults (§18): the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module; floor trigger 2 misses everywhere; a broken improvisation rule counts as a step-down miss only) and the next pack of improvisation axes, incl. time feel from L4 with a ±30 ms steadiness limit, improvisation only until the 2027-01-08 review (2026-12-14)
+Doc status: canonical — v1.2 rewords one hand-roles item to the owner's Comping definition (SPEC-SOLO-PIANO v0.4 §0); v1.1 adds two improvisation amendments from piano-depth D (last section; D Q1 default); v1, owner-approved 2026-12-14 with all 4 defaults (§18): the step-down after misses (mirror of the streak→challenge rule, one counter, one ladder, every module; floor trigger 2 misses everywhere; a broken improvisation rule counts as a step-down miss only) and the next pack of improvisation axes, incl. time feel from L4 with a ±30 ms steadiness limit, improvisation only until the 2027-01-08 review (2026-12-14)
 
 It records two owner decisions of 2026-12-14 (memory `step-down-after-misses`), the owner's addition of the same day on the time-feel baseline, and how both fit the code as it is on `redesign-v2` at 980f33dae.
 
@@ -548,7 +548,7 @@ Today an improvisation take reaches `measureStage` inside `analyzeTakeCore` (ana
 ## 11. The pack after (list only)
 
 1. **Melody paraphrase:** the head with rhythmic and ornamental changes. It needs the head's melody in the stage goal (`needs: 'melody'`, like `quote-head`). Public-domain heads only (memory `us-copyright-law`).
-2. **Hand roles:** RH in octaves; LH solo (the RH comps).
+2. **Hand roles:** RH in octaves; LH solo over RH chords (an Improv take; one-hand chords are not Comping, SPEC-SOLO-PIANO v0.4 §0).
 3. **Ornaments** in the line: grace notes, turns, trills (the piece coach's ornament measure is the model; memory `ornaments-two-marks`).
 4. **Outside playing at L7–8:** side-slips and superimposed keys. The `side-slip` and `tritone-sub` cards exist as studio rules.
 

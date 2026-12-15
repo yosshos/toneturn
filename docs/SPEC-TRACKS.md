@@ -1,6 +1,6 @@
-# SPEC-TRACKS v0.4 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
+# SPEC-TRACKS v0.5 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
 
-Doc status: canonical — owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
+Doc status: canonical — v0.5 states the Solo row as two V sub-areas and the who-chose-the-notes line (SPEC-SOLO-PIANO v0.4); owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
 
 Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SPEC-STYLE-FOCUS (SF), which covered styles as weights only.
 
@@ -41,7 +41,8 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 | Harmony · connecting | V | cadences, voice leading, secondary dominants | ii–V–I, guide tones |
 | Harmony · harmonize / reharm | V (owner 2026-12-15) | functional harmonization of a melody (chorale style) | reharmonization; ladders in SPEC-HARMONIZE |
 | Comping | O | — | yes (bass + voicings, two-hand voicings) |
-| Solo · left-hand role under a melody or line | V | Alberti, waltz, broken chords, march bass (**content gap**) | shells, rootless, stride |
+| Solo · `lefthand` (LH patterns alone: the preparation) | V | the classical LH pattern ladder L0–L8 (SOLO §3.3: block, broken, Alberti, waltz, march, …) | roots, bass lines, shells, rootless, stride (SOLO §4.2) |
+| Solo · `melodychords` (an LH pattern the player realises under a melody or RH line; written pieces credit Repertoire only, SOLO §1.4) | V | PD folk tunes and pre-1930 songs over a chosen pattern (SOLO §3.4); harmonize takes | lead-sheet heads and improvisation over the player's own LH |
 | Improvisation | O | — | yes |
 | By ear · melodic, transposition | S | | |
 | By ear · harmonic | V | functional progressions | ii–V, blues |

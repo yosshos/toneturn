@@ -1,6 +1,6 @@
-# SPEC-PIANO-DEPTH · Group D — Comping; Solo piano (left-hand patterns, melody with chords); Improvisation (lines, vocabulary) (v1, 2026-12-14)
+# SPEC-PIANO-DEPTH · Group D — Comping; Solo piano (left-hand patterns, melody with chords); Improvisation (lines, vocabulary) (v1.1, 2026-12-15)
 
-Doc status: approved draft — v1, the owner approved all defaults of §D8 on 2026-12-14; group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
+Doc status: approved draft — v1.1 (2026-12-15) aligns group D with SPEC-SOLO-PIANO v0.4 and the owner's final definitions: Comping is two hands and jazz only (the classical lane and Q3 superseded), PD rags and stride scores are Repertoire examples and never Solo material, Q2 (comp-and-solo credit) reopened as an owner question; v1, the owner approved all defaults of §D8 on 2026-12-14; group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
 
 Docs only. This spec changes no app code and no other spec. The amendments it needs are listed in §9.
 
@@ -27,14 +27,14 @@ Docs only. This spec changes no app code and no other spec. The amendments it ne
 
 ## 0. Summary
 
-1. **Range.** `comping` gates from L2 (L5 in a classical focus), `lefthand` from L0, `melodychords` from L2, `lines` from L0, `vocabulary` from L2 (subAreas.ts:90–94). All five run to L8 and have a beyond-Level-8 zone (LBC §13a: records, no rank).
+1. **Range.** `comping` gates from L2 (jazz only: no classical lane since 2026-12-15, SPEC-SOLO-PIANO v0.4 §0), `lefthand` from L0, `melodychords` from L2, `lines` from L0, `vocabulary` from L2 (subAreas.ts:90–94). All five run to L8 and have a beyond-Level-8 zone (LBC §13a: records, no rank).
 2. **Level tables.** The own grade of each sub-area is its **material** (LBC §2.1: material-owned), unchanged from CAL §3.14–3.18 and PBS §5.3–§5.4, made concrete per level and joined with the per-part standard table of RJS §1.2. k_req follows LBC §2.2 (0 at L0–3, 1 at L4–7, 2 at L8); the improvisation cap follows VL §4.1 (rule only to L2, rule + 1 at L3–5, rule + 2 at L6–8).
 3. **In-level ladders.** Every level of every sub-area has an ordered step list (§D1.3 … §D5.3). Each step names what changes and what opens the next.
 4. **Combination.** One pairwise table (§D6) of the five rows against all 21 other piano sub-areas and axes the owner listed, plus the 5 × 5 block inside group D. Load costs are VL's priors (all **guess**) plus the **design ratios** the stage tempo targets already imply (§D6.3).
 5. **Measurement.** The verdicts stay as built: `gradeComp` (compCaller.ts:175), the `keysDuo` chord sets, the stage measures (`stageMeasure`, PBS §5.2), `lickDetect`. New checks (voice-leading motion, doubled pitch class, melody on top, rhythm variety, the LH long note) are **feedback lines and shadow logs only**.
-6. **Pieces.** Standards: changes for every tune; a **melody** only for the US-PD heads (published 1930 or earlier, each checked) and the user's own uploads (memory `jazz-standards-levels`, owner 12-13). Classical: PD left-hand textures (Alberti, waltz bass, broken chords) from the catalogue for `lefthand`, and lead-sheet realisation for classical comping.
+6. **Pieces.** Standards: changes for every tune; a **melody** only for the US-PD heads (published 1930 or earlier, each checked) and the user's own uploads (memory `jazz-standards-levels`, owner 12-13). Classical: PD pieces with left-hand textures (Alberti, waltz bass, broken chords) from the catalogue are Repertoire examples of the `lefthand` patterns; a PD melody the player realises over an LH pattern is Solo piano (SPEC-SOLO-PIANO v0.4 §1.4, §3.4), and there is no classical comping.
 7. **Resolution gate.** No pass rule moves (memory `pass-rule-freeze`): item pass, RECORD_MIN, RECORD_SHARE, COMP_PASS, the stage pass, the lick match shares, the improvisation score rows of AM §3.5 stay frozen. Constraint takes stay in shadow until the 2027-01-08 review (owner Q12, 12-14). `churn.py` was not run (docs only, nothing in its scope changes).
-8. **Learner-facing delta of what would be built:** about 14 new content steps (comping L3, L6 behind-a-soloist, unseen comp charts; LH ballad steps; PD-melody heads), the feedback lines, and the credit split of comp-and-solo takes (Q2). No level is harder than today.
+8. **Learner-facing delta of what would be built:** about 14 new content steps (comping L3, L6 behind-a-soloist, unseen comp charts; LH ballad steps; PD-melody heads), the feedback lines, and the credit of comp-and-solo takes (Q2, reopened 2026-12-15). No level is harder than today.
 
 ---
 
@@ -74,7 +74,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 
 ### D1.1 Range
 
-- **First gate:** L2 in a jazz or pop focus; **L5 in a classical focus** (`firstClassical`, subAreas.ts:90; CAL §2: no board asks for comping before ABRSM Jazz Performance G6, RCM lead-sheet realisation is an L5 option [V-repo CAL §3.14]).
+- **First gate:** L2 in a jazz or pop focus. **No classical gate** (owner 2026-12-15: Comping is two hands and jazz only, SPEC-SOLO-PIANO v0.4 §0; `firstClassical`, subAreas.ts:90, is removed by SPEC-TRACKS).
 - **Last level:** L8. **Beyond L8:** organ comping (`k-organ-4…11`), comping with substitutes (`k-sharm-30`), triad-pair comping (`k-tpair-12`), side-slip comping (`k-reharm-21`), ballad comping with the brothers (`k-ctx-13`), free comping at ♩240+.
 - Below the first gate: no comping content (L0–1); the LH under improvisation stages is the `lines` item's own part (§1.3).
 
@@ -92,7 +92,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 | 8 | **free comping**: the rhythm pattern varies per chorus, density and register answer the line; band styles at L8 (`k-montuno-10…12`, `k-brazil-14`, `k-gospel-13/14`); brothers comping (`k-ctx-3`); comp a head at tempo (`k-tune-4/5`) | **2** · 4 | ×0.80 · as L7 | RJS §1.2 L8 [A]; ABRSM Perf G8 [V-repo] |
 | 8+ | beyond-zone records (LBC §13a): the 8+ steps of §D1.1; k = 2 at higher tempo ratios; k = 3 only once D-T10 shows material that holds it | 2 (3 later) · 4 | ×0.80 | RCA ceiling 3–4 |
 
-**Classical focus (first gate L5) [I + V-repo]:** L5 = an accompaniment pattern under a PD melody's chords read from symbols (block → broken → Alberti → waltz), RCM L5 lead-sheet realisation [V-repo]; L6–8 = the same with secondary dominants and a key change, plus the classical cadence formulas already in `connect`. **No figured bass** (owner canon Q1: rule of the octave as a written progression only). Trinity Piano Accompanying G5–8 stays [U] (CAL §2) and is not a basis. See Q3.
+**Classical focus: superseded 2026-12-15.** Comping is jazz only (SPEC-SOLO-PIANO v0.4 §0). The lane below is kept as a record; its material (accompaniment patterns under a PD melody's chords, no figured bass) is Solo piano realisation: the patterns SOLO §3.3, the melodies §3.4, the credit §5.4. *Former text:* L5 = an accompaniment pattern under a PD melody's chords read from symbols (block → broken → Alberti → waltz), RCM L5 lead-sheet realisation [V-repo]; L6–8 = the same with secondary dominants and a key change, plus the classical cadence formulas already in `connect`. **No figured bass** (owner canon Q1: rule of the octave as a written progression only). Trinity Piano Accompanying G5–8 stays [U] (CAL §2) and is not a basis. See Q3.
 
 **Monotonic** (LBC §2.5): voicing, rhythm and form scope only grow; k_req and r are non-decreasing; no slow floor. Test D-T1.
 
@@ -153,7 +153,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 - **Axes that combine** (detail and every ✗ in §D6): `loud`, `loud-shape` (≥ 6 chord attacks), `balance top` (L3), `artic` (short stabs vs held, L4), `pedal` (straight / ballad only, L4), `click`, `slow` (ballad), `swing` only on running-8th comp patterns.
 - **Conflicts:** beat-tied `accent` patterns (the comp rhythm already is the emphasis pattern); `place` (improvisation-only in v1, VS Q4); `artic-shape`; pedal × swing.
 - **Load:** VL priors; the comp-and-solo design ratio 0.83–0.88 (§D6.3).
-- **Improvisation constraints that use it:** none directly. A comp-and-solo stage (6e, 7f) is a `lines` take whose LH part is comping material (Q2 for the credit).
+- **Improvisation constraints that use it:** none directly. A comp-and-solo stage (6e, 7f) is a `lines` take whose LH part is comping material; by the owner's 2026-12-15 definitions an LH under an RH line is Solo piano, not Comping (Q2, reopened, for the credit).
 
 ### D1.5 Measurement and feedback
 
@@ -181,7 +181,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 - **Heads to comp under (C7.4):** only the US-PD heads, each checked against period sheet music before it is served (RJS §4: e.g. Bye Bye Blackbird 1926 (g), Ain't Misbehavin' 1929 (g), Honeysuckle Rose 1929 (g), I Got Rhythm 1930, Sweet Georgia Brown 1925 (g), Body and Soul 1930 (g)), or the learner's own upload.
 - **Piece variants:** none new. LBC §6.2's variants credit Touch and Time; a comping chorus is not an axis.
 - **Piece coach:** does not coach comping (no score to coach). The "Perform the standard" composite (RJS §1.3 item 5) credits its comping chorus to Comping.
-- **Classical:** the classical-focus L5+ content (§D1.2) uses PD melodies' chords only (hymn and folk tunes, Saints).
+- **Classical:** none (Comping is jazz only since 2026-12-15). The former classical-focus content (accompaniment under PD hymn and folk tunes' chords) is Solo piano realisation (SPEC-SOLO-PIANO v0.4 §3.4).
 
 ### D1.7 Where it is served
 
@@ -189,7 +189,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 |---|---|
 | By key | yes, K_I(L) (key-based); the step's chart transposed to K |
 | By topic | Comping tree (PBS Appendix B), the §D1.3 order |
-| Daily workout | the jazz/pop focus share; classical focus from L5 |
+| Daily workout | the jazz/pop focus share (no classical share) |
 | Path | the comping nodes of the jazz and pop courses |
 | Level test | whole levels, plain takes, no combinations (VS §2.7) |
 | Rounds | cold takes as AM §2.4; one take with the band when the route exists (AM §3.8); a round at t ≥ 4 may draw a mastered combination item (LBC R3) |
@@ -205,7 +205,7 @@ A take is in **one** role for each hand. That is the reason behind every ✗ ins
 | unseen chart (L5) | PBS §5.5 W1 chart generator (Trinity chord lists) |
 | montuno / guajeo pitches | [U] until checked against published pedagogy (memory `harris-answers-2026-11-23`); the steps stay as built, the copy names no tradition claim |
 | Basie / push-off rhythms | held [U] (compCaller.ts:12) |
-| classical accompaniment L5–8 | Q3 |
+| classical accompaniment L5–8 | withdrawn 2026-12-15 (Comping is jazz only); the material is Solo piano (SOLO v0.4 §3.3–§3.4) |
 | comping in 5/4 or 7/4 | none; not offered (§D6 `oddmeter` △) |
 
 ### D1.9 Sources
@@ -216,7 +216,7 @@ CAL §3.14 (ABRSM Jazz G1–5 none, Jazz Performance G6–8 comping voicing, RCM
 
 | # | File | Proves |
 |---|---|---|
-| D-T1 | `tests/groupDLevels.test.ts` | §D1.2–§D5.2 as data: scope monotone, k_req and r per LBC, classical first gate 5 |
+| D-T1 | `tests/groupDLevels.test.ts` | §D1.2–§D5.2 as data: scope monotone, k_req and r per LBC, no classical gate |
 | D-C1 | `tests/compingLadder.test.ts` | §D1.3 order: one tier per id; step n + 1 only after step n's first clean take; every gating level 2–8 has ≥ 2 steps after the new ids land |
 | D-C2 | `tests/compingFeedback.test.ts` | each §D1.5 line from synthetic takes (leap, A/B repeat, doubled 3rd, late), the frozen `gradeComp` verdict unchanged on every existing fixture |
 | D-C3 | `tests/compingLearner.sim.test.ts` | a strong player finishes a level's steps in 2 sessions; a learner who always plays A forms is named `ab-same` in ≥ 95 % of flagged takes; mic learners get no R3 |
@@ -290,8 +290,8 @@ CAL §3.14 (ABRSM Jazz G1–5 none, Jazz Performance G6–8 comping voicing, RCM
 
 ### D2.6 Pieces
 
-- **Classical (PD, catalogue):** Alberti — Kuhlau Sonatina Op. 20/1 (rows 46, 56), Clementi Op. 36 (catalogue); waltz bass — Schubert Ländler and Chopin waltzes (catalogue); broken-chord LH — Burgmüller Op. 100 (rows 21, 47–49). The piece coach coaches the LH as part of the score (unchanged). LBC §6.3 already lists V-bal on Alberti.
-- **Jazz:** stride and ragtime LH in PD rags (Joplin, catalogue). James P. Johnson *Carolina Shout* and Waller *Handful of Keys* are (g) 1925 / 1929 and need the record check before any score is imported.
+- **Classical (PD, catalogue):** Alberti — Kuhlau Sonatina Op. 20/1 (rows 46, 56), Clementi Op. 36 (catalogue); waltz bass — Schubert Ländler and Chopin waltzes (catalogue); broken-chord LH — Burgmüller Op. 100 (rows 21, 47–49). The piece coach coaches the LH as part of the score (unchanged). These are Repertoire examples of the patterns: a piece run credits Repertoire and Touch only, never Solo (SPEC-SOLO-PIANO v0.4 §1.4). LBC §6.3 already lists V-bal on Alberti.
+- **Jazz (Repertoire examples, not Solo material; SPEC-SOLO-PIANO v0.4 §1.4):** PD rags (Joplin, catalogue) show the stride and ragtime LH. A run of a written rag or stride score credits Repertoire only (a piece in the jazz / ragtime column), never `lefthand`; only an LH the player realises from the chords writes Solo evidence. James P. Johnson *Carolina Shout* and Waller *Handful of Keys* are (g) 1925 / 1929 and need the record check before any score is imported.
 - **Standards:** the solo-piano LH under a PD head (melodychords) or under a solo (lines); the standard's LH part per RJS §1.1.
 - **Piece variant (proposal, amendment §9):** **V-LH** "another left hand" on a learned lead-sheet tune only: the same chords with the next pattern of §D2.3 (shells → shell-stride → walking → 10ths). Credits Solo piano · left hand at the pattern's tier. Not on classical scores (the written LH is the piece).
 
@@ -308,7 +308,7 @@ By key (K_H(L)), By topic (Solo piano tree), daily workout (jazz/pop solo share;
 | shell-stride | generated texture — `k-nola-10` |
 | ballad lane as a drill | `k-lh-20` on the ballad charts' changes (Misty / My Funny Valentine as changes only; Georgia 1930, Star Dust 1929 (g) as PD heads after the check) |
 | LH in odd meters | none; not offered |
-| stride PD scores | Joplin in the catalogue; Johnson / Waller after the (g) check |
+| stride PD scores (Repertoire examples only, SOLO v0.4 §1.4) | Joplin in the catalogue; Johnson / Waller after the (g) check; they credit Repertoire, not `lefthand` |
 
 ### D2.9 Sources
 
@@ -618,7 +618,7 @@ D-V1 `tests/vocabLadder.test.ts` (v → k → u order per level; u counts only p
 
 | Row ↓ / col → | comping | lefthand | melodychords | lines | vocabulary |
 |---|---|---|---|---|---|
-| **comping** | — | ✗ band role vs solo-piano role: the LH does one job (§1.3) | ✗ same: a head with its own chords is solo piano | ✓ from L6: comp-and-solo 6e (shells) / 7f (rootless); design ratio **0.83** (6e) / **0.88** (7f); credit Q2 | ✓ via lines (a lick inside a comp-and-solo take), within the cap |
+| **comping** | — | ✗ band role vs solo-piano role: the LH does one job (§1.3) | ✗ same: a head with its own chords is solo piano | ✓ from L6: comp-and-solo 6e (shells) / 7f (rootless); design ratio **0.83** (6e) / **0.88** (7f); credit Q2 (reopened: the LH under an RH line is Solo by the 2026-12-15 definitions) | ✓ via lines (a lick inside a comp-and-solo take), within the cap |
 | **lefthand** | | — | ✓ that **is** solo piano: LH pattern under the head (melodychords credits; the LH pattern is its scope) | ✓ the stage's LH part; the ballad lane in 6f / 8c; stride under a solo beyond L8 | ✓ via lines |
 | **melodychords** | | | — | ✓ head → solo → head ("Perform the standard"); `k-tune-11…15` embellish then solo (L7) | △ fills in the melody's rests (MC4.2) may use the learner's licks [I] |
 | **lines** | | | | — | ✓ `use-lick` cards (L2+), `duty-lick` (L5) |
@@ -672,14 +672,14 @@ Logged per take, never read by a verdict: `vl-leap`, `ab-same`, `doubled`, `rhyt
 
 ---
 
-## D8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default
+## D8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default (2026-12-15: Q2 reopened, Q3 superseded by the owner's definitions)
 
 1. **Improvisation constraints at Levels 1–2.** The research cap says "the rule only" up to Level 2, but the built rotation already offers one constraint from Level 1 (steps only, chord tones only, rhythm on one note). Default: at Levels 1–2 the constraint **is** the take's one rule (the stage's other cards are logged, not asked), so both hold; two rules together from Level 3.
    - עברית: ברמות 1–2 האילוץ הוא הכלל היחיד של הטייק (ברירת מחדל), ושני כללים יחד רק מרמה 3?
-2. **Comp-and-solo credit.** In the comp-and-solo stages (6e, 7f) the left hand comps while the right hand solos. Default: the take still passes as an Improvisation stage, and its left-hand part also writes a Comping record (one record per part, as for standards).
-   - עברית: בשלבי ליווי וסולו, יד שמאל נרשמת גם ל־<bdi>Comping</bdi> והטייק עובר כשלב אלתור (ברירת מחדל)?
-3. **Comping in a classical focus (from Level 5).** No board defines it. Default: accompaniment patterns (block, broken, Alberti, waltz) under the chords of public-domain melodies, read from chord symbols; no figured bass.
-   - עברית: ליווי במיקוד קלאסי מרמה 5 = דפוסי ליווי מתחת לאקורדים של מנגינות ברשות הציבור, בלי בס ממוספר (ברירת מחדל)?
+2. **Comp-and-solo credit (reopened 2026-12-15, open).** In the comp-and-solo stages (6e, 7f) the left hand plays shells or rootless voicings while the right hand solos. The 2026-12-14 default (the left-hand part also writes a Comping record) conflicts with the owner's definitions of 2026-12-15: Comping is two hands with no melody, and an LH under an RH improvisation is Solo piano (SPEC-SOLO-PIANO v0.4 §0, §5.4). **Recommended default:** the take passes as an Improvisation stage and its left-hand part writes a Solo piano evidence record (`solo:<stageId>:<tier>`), never a Comping record. Reason: one pianist with the LH under an RH line is Solo by definition 2.
+   - עברית: בשלבי ליווי וסולו (יד שמאל מתחת לאלתור ביד ימין) הטייק עובר כשלב אלתור, ויד שמאל נרשמת ל־<bdi>Solo piano</bdi> ולא ל־<bdi>Comping</bdi> (ברירת מחדל מומלצת)?
+3. **Comping in a classical focus (from Level 5).** **Superseded 2026-12-15** by the owner's definitions: Comping is jazz only and Classical has no Comping. The approved material (accompaniment patterns under the chords of public-domain melodies, no figured bass) is Solo piano realisation (SPEC-SOLO-PIANO v0.4 §3.3–§3.4, §5.4).
+   - עברית: בוטל: אין <bdi>Comping</bdi> במסלול הקלאסי; דפוסי ליווי מתחת למנגינות ברשות הציבור שייכים ל־<bdi>Solo piano</bdi>.
 
 ---
 
@@ -690,14 +690,14 @@ Logged per take, never read by a verdict: `vl-leap`, `ab-same`, `doubled`, `rhyt
 - **SPEC-VARIATIONS §3.3:** the comping rows (beat-tied `accent` ✗; `artic` △ L4; `balance top` △ L3; `swing` only with 8th pairs); `lefthand` pedal ✗ on stride / boogie / walking; `melodychords` × `accent` ✗.
 - **SPEC-VARIATION-STEPS §8 / `CONSTRAINTS`:** the L1–2 constraint rule of Q1; a subdivision (triplet / double-time) constraint entry before it is offered.
 - **SPEC-PEDAL §6.3:** pedal × improvisation becomes △ from L6 on ballad stages (6f, 8c), graded against the chart's known changes (proposal; v1 stays ✗).
-- **SPEC-LEVELS-BY-COMBINATION §4.9:** the concrete rows of §D1.2–§D5.2; the comp-and-solo credit split (Q2); §6.2 gains **V-LH** (lead-sheet tunes only, credits Solo piano · left hand).
+- **SPEC-LEVELS-BY-COMBINATION §4.9:** the concrete rows of §D1.2–§D5.2; the comp-and-solo credit (Q2, reopened 2026-12-15); §6.2 gains **V-LH** (lead-sheet tunes only, credits Solo piano · left hand).
 - **SPEC-PRACTICE-BY-SUBAREA §5.3:** the in-level order (given → q → u) and the B10 stages (4e, 6f, 6g, 8f; 6c beyond) restated in the table.
-- **CALIBRATION-PIANO-GRADES §3.14–3.17:** the new step ids and the classical comping rows (Q3).
+- **CALIBRATION-PIANO-GRADES §3.14–3.17:** the new step ids (the classical comping rows of Q3 withdrawn 2026-12-15: Comping is jazz only).
 - **SPEC-AREA-MEASURE §3.8:** comping feedback measures (shadow), the `COMP_WIN`-derived ms line.
 - **subAreaLevels.ts:** no KNOWN_EMPTY row changes; comping@3 is thin as built (2 steps) and grows with `k-comp-9/10`.
 - **stageLadder / RIL:** no change from this spec (RIL's B-list owns I1, I2, I8, D1–D7).
 
-**Differences from LBC §4.9** (listed per CLAUDE.md): comping k_req and the band condition unchanged, with ordered ladders and a classical lane; lefthand gains the ballad lane (owner Q20) and V-LH; melodychords names the PD-head rule; lines and vocabulary restate the improvisation cap and add the in-level order. No mockup is needed for this doc; the feedback lines and V-LH are display changes and wait for a mockup (Hebrew + English, 390 px) before any build.
+**Differences from LBC §4.9** (listed per CLAUDE.md): comping k_req and the band condition unchanged, with ordered ladders (the classical lane withdrawn 2026-12-15); lefthand gains the ballad lane (owner Q20) and V-LH; melodychords names the PD-head rule; lines and vocabulary restate the improvisation cap and add the in-level order. No mockup is needed for this doc; the feedback lines and V-LH are display changes and wait for a mockup (Hebrew + English, 390 px) before any build.
 
 ---
 

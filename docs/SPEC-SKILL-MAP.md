@@ -1,5 +1,5 @@
-# Skill map: axes ranked by content, Time on its own measure, Repertoire beside rank (v7, 2026-11-29)
-Doc status: canonical — owns the skill-map axes; read with SPEC-PROGRESS-MODEL §13 A-SM-1…9, which win where they differ (2026-11-30)
+# Skill map: axes ranked by content, Time on its own measure, Repertoire beside rank (v7.1, 2026-12-15)
+Doc status: canonical — v7.1 (2026-12-15) re-files four §3.6 rows by SPEC-SOLO-PIANO v0.4 §1.3; owns the skill-map axes; read with SPEC-PROGRESS-MODEL §13 A-SM-1…9, which win where they differ (2026-11-30)
 
 **Inputs.** docs/AUDIT-SKILL-MAP.md, docs/RESEARCH-SKILL-TAXONOMY.md, docs/RESEARCH-SKILL-TERMS-I18N.md, SPEC-HOLISTIC-2 v19 §1 (v20 direction: REVIEW-HOLISTIC-round20, N1L adopted as H21), RESEARCH-TOP-TIERS v13, docs/REVIEW-SKILL-MAP-round1.md, -round2.md, -round3.md, -round4.md (all not clean), docs/AUDIT-FRESH-ITEMS.md (novelty rule R1–R5) and docs/SPEC-DAILY-ALLOCATION.md v1 (DA: the daily time split, under review). v7 aligns §5.3 and §6 with the two new documents (§0.6). File:line references were checked against `redesign-v2` at 061d9acc (0.149.1) on 2026-11-29. The workout numbers in §6.2 come from running the real `suggestWorkout` (workout2.ts:226) over 10–45 minutes × reviews due, in a throw-away script.
 
@@ -322,11 +322,11 @@ Levels whose content belongs to another axis move to another family **for axis, 
 | Level | Code title | From → to | Axis |
 |---|---|---|---|
 | control-11, control-12 | Sight-reading: five-finger melodies / wider range | control → k-read | Sight-reading |
-| voicings-11 | Comping rhythms: Charleston, reverse, anticipations, Red Garland (generate.ts:6416) | voicings → k-comp | Comping |
-| voicings-14 | Comping rhythms on standards (generate.ts:6419) | voicings → k-comp | Comping |
-| voicings-17 | Left hand comps, right hand improvises (generate.ts:6422) | voicings → k-comp | Comping |
+| voicings-11 | Comping rhythms: Charleston, reverse, anticipations, Red Garland (generate.ts:6416) | voicings → k-comp | Solo piano (Solo piano · `lefthand` since SPEC-SOLO-PIANO v0.4 §1.3: LH-only) |
+| voicings-14 | Comping rhythms on standards (generate.ts:6419) | voicings → k-comp | Solo piano (Solo piano · `lefthand` since SPEC-SOLO-PIANO v0.4 §1.3: LH-only) |
+| voicings-17 | Left hand comps, right hand improvises (generate.ts:6422) | voicings → k-comp | Solo piano (`melodychords` since SPEC-SOLO-PIANO v0.4 §1.3: an LH under an RH line) |
 | k-reharm-5 | Modal comping over a pedal (generate.ts:6436) | k-reharm → k-comp | Comping |
-| k-reharm-7 | Solo piano: walking bass, 10ths, two-feel (generate.ts:6438) | k-reharm → k-tex | Solo piano |
+| k-reharm-7 | Solo piano: walking bass, 10ths, two-feel (generate.ts:6438) | k-reharm → k-tex | Comping (since SPEC-SOLO-PIANO v0.4 §1.3: walking bass + RH voicings, no melody) |
 | harris-9, -10, -13 | 6th-dim / minor 6th-dim block chords; diminished moves | harris → k-sixdim | Harmony & voicings |
 | jazz-8 | Locked hands (Shearing block chords) | jazz → k-tex | Solo piano |
 | d-first-5 | a basic rock beat (drumFirst.ts:5) | d-first → d-rock | Grooves |

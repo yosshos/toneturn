@@ -1,6 +1,6 @@
-# SPEC — the playing level test (v2.12, 2026-12-01; first built 0.80, owner 2026-11-13)
+# SPEC — the playing level test (v2.13, 2026-12-15; first built 0.80, owner 2026-11-13)
 
-Doc status: canonical — instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-12-01)
+Doc status: canonical — v2.13 notes which built Comping sections are Solo piano by SPEC-SOLO-PIANO v0.4; instrument and voice level-test rules: search, start point, drillStart and placedTier, re-tests, Placed steps, the durable ✓ (2026-12-01)
 
 **Status.** v2.12: owner decision 2026-12-01 (no review round needed): a level test's row keeps the streak (§7). v2.11: review round 11 (docs/REVIEW-LEVEL-TEST-round11.md) was **CLEAN**; v2.11 is its minor-note pass
 (m1–m5), with no structural change; §4.2.0 of SPEC-TEACHER-VIEW v32.3 (`6c57558e`, unchanged from v32.2) is
@@ -842,6 +842,8 @@ The mechanics are canonical elsewhere; this section lists what applies to each t
 | Reading (`k-read`, AUDIT-6 Stage B) | k-read-1 · 3 · 5 · 6 · 8 · 10 · 12 · 14 (graded sight-reading, levelTest.ts:192–201) |
 | Ear at the keys | k-ear-1 · k-ear-2 · k-ear-4 melody · k-ear-5 bass line · k-ear-6 progression |
 | Jazz lines (jazz/both) | harris-1 · harris-7 · k-bebop-1 · k-bebop-4 |
+
+**By SPEC-SOLO-PIANO v0.4 (owner definitions 2026-12-15):** Comping is two hands and jazz only, and every LH pattern is Solo piano. So the built "Comping — classical" section (Alberti, melody over Alberti, accomp-3) and the LH-only steps of "Comping — jazz/both" (`voicings-11`, `voicings-14`, `accomp-3` stride; SOLO §1.3) test Solo piano. The sections are renamed and re-filed when SOLO §7 is built; this table describes levelTest.ts as built.
 
 Without MIDI, steps a microphone can't measure (loudness, release, pedal) are left out. In the piano course,
 "find my level" opens this test from every entry point (0.79.1).
