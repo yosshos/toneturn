@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.211.0',
+    date: '2026-12-15',
+    en: ['Reharm by rule: 42 new steps in Harmony, each with a clear rule, its own icon and lesson', 'Every session ends on one shared summary screen', 'Chart, scale rotation, comping and improv studio share one take clock', 'Pieces: a clean whole run marks the piece learned; takes fill the screen', 'Pass rule: a sub-area also passes with an average of 90 and no item below 80, in every area'],
+    he: ['ריהרמוניזציה לפי כלל: 42 שלבים חדשים בהרמוניה, לכל אחד כלל ברור, סמל ושיעור', 'כל אימון נגמר במסך סיכום אחד משותף', 'לידשיט, סבב סולמות, ליווי וסטודיו האלתור על שעון טייק אחד', 'יצירות: ריצה נקייה שלמה מסמנת את היצירה כנלמדה, והטייק ממלא את המסך', 'כלל מעבר: תת-תחום עובר גם בממוצע 90 בלי פריט מתחת ל-80, בכל התחומים'],
+  },
+  {
     version: '0.210.0',
     date: '2026-12-15',
     en: ['Learned pieces now offer a variant: play it with swing, staccato, a crescendo and more, with its own record', 'Voice, studio and sight reading now fill the matching block of the daily workout', 'The workout screen shows what you already did today', 'Tempos now read correctly in Hebrew everywhere'],
