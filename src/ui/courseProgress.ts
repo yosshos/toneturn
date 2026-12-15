@@ -114,7 +114,8 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   let g: SubGates | null = null;
   const lefts: KeysLeft[] = [];
   try {
-    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
+    // the gates read the first track's own rows (not the interim higher-of display rows)
+    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), tracks: undefined, ...(now !== undefined ? { now } : {}) });
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     for (const r of v.areas) {
@@ -125,7 +126,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placed: p });
     // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
     for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
-      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
+      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, tracks: undefined, ...(now !== undefined ? { now } : {}) });
       const subT = new Map<PianoSubId, number | null>();
       const areaT = new Map<string, number | null>();
       for (const r of vt.areas) {

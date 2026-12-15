@@ -15,7 +15,7 @@
 
 import { axisReaders, axisStoreRow, axisStoreRowId, levelUpRow, type AxisRow, type AxisStoreRow } from '../storage/axisRows';
 import { isCounted, LEVEL_UP_XP, levelUpRewards, levelUpsFor, nextCourseHW, seedCourseHW, topOf, type CourseHW, type LevelUp } from './progressModel';
-import { courseView, type ProgressSources } from './progressView';
+import { courseView, trackRowsOf, type AreaRow, type ProgressSources } from './progressView';
 import { capByShared, sharedLevel } from './trackLevels';
 import { hasTracks } from './tracks';
 import type { AxisPass } from './axisRank';
@@ -43,6 +43,8 @@ export interface AxisWriteInput {
   silent?: boolean;
   /** SPEC-TRACKS T2: the piano track whose rows are stored (the learner's first; T4 stores one per track). */
   track?: ProgressSources['track'];
+  /** The interim higher-of display rule (progressView `tracks`): the stored levels follow what the screens show. */
+  tracks?: ProgressSources['tracks'];
 }
 
 export interface AxisWriteResult {
@@ -59,9 +61,9 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute' | 'track'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute' | 'track' | 'tracks'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), ...(i.track ? { track: i.track } : {}), deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), ...(i.track ? { track: i.track } : {}), ...(i.tracks ? { tracks: i.tracks } : {}), deviceId: i.deviceId, now: i.now.getTime() };
 }
 
 /** §2.8 / §10.1: what one course's session end stores. */
@@ -96,10 +98,15 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
     if (a.bar) barHW[a.area] = { next: a.bar.next, into: a.bar.into };
   }
   const gated = !!i.improvGated;
-  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course, outOfTrack: !!a.outOfTrack })).map((a) => a.level);
+  const countedIn = (rows: readonly AreaRow[]) => rows.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course, outOfTrack: !!a.outOfTrack })).map((a) => a.level);
+  const counted = countedIn(view.areas);
   const prevHW: CourseHW | null = store?.courseHW ?? null;
   const top = topOf(i.course);
-  let next = first ? { hw: seedCourseHW(counted, top), rose: false, from: null } : nextCourseHW(prevHW, counted, rose, top);
+  // SPEC-TRACKS interim display rule: with two tracks the course level is the higher of the tracks' own majorities
+  const lists = trackRowsOf(view.areas)?.map(countedIn) ?? [counted];
+  let next = lists
+    .map((c) => (first ? { hw: seedCourseHW(c, top), rose: false, from: null } : nextCourseHW(prevHW, c, rose, top)))
+    .reduce((a, b) => ((b.hw.l ?? -1) > (a.hw.l ?? -1) ? b : a));
   // SPEC-TRACKS §3: the S level caps the track — a rise above it is held there (trackLevels.ts capByShared); a course
   // level already stored never drops
   if (hasTracks(i.course) && next.hw.l !== null) {

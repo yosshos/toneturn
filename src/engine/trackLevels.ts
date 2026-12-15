@@ -91,7 +91,7 @@ export function trackLevels(course: CourseId, src: ProgressSources, tracks: read
     return { course, shared: { level: null, area: null, heldBy: null }, tracks: v.level.level === null && !tracks.length ? [] : [{ track: tracks[0] ?? 'jazz', level: v.level.level, uncapped: v.level.level, heldBy: null, areas: v.areas }] };
   }
   const views = tracks.map((t, i) => {
-    const v = courseView(course, { ...src, track: t, ...(i === 0 ? {} : { axis: recordsOnly(src.axis) }) });
+    const v = courseView(course, { ...src, track: t, tracks: undefined, ...(i === 0 ? {} : { axis: recordsOnly(src.axis) }) });
     // the first track shows its stored high-water (as today); the second its majority over its own rows
     const counted = v.areas.filter((a) => a.counted).map((a) => a.level);
     const own = i === 0 ? v.level.level ?? v.level.computed : majorityLevel(counted, undefined, topOf(course));

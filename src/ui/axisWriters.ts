@@ -134,7 +134,7 @@ export async function writeAxisSession(course: CourseId, opts: { improvGated?: b
   const now = new Date();
   const takes = takesOf(p);
   const silent = opts.silent || (course !== 'ear' && silentByTakes(seedMarks()[course], takes));
-  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, blockRoute: progressStores().blockRoute, deviceId: axisDeviceId(), now, day: localDay(now), silent, pieces: progressStores().pieces ?? null, track: progressStores().track });
+  const result = axisSessionWrite({ course, rows: p.axisRows, items: p.drillItems, vocalPassed: p.vocal?.passed, vocalTakes: p.vocal?.takes, improvGated: opts.improvGated, blockRoute: progressStores().blockRoute, deviceId: axisDeviceId(), now, day: localDay(now), silent, pieces: progressStores().pieces ?? null, track: progressStores().track, tracks: progressStores().tracks });
   if (course !== 'ear') setSeedMark(course, takes);
   let next = p;
   if (Object.keys(result.rows).length) next = await store.recordAxisRows(result.rows);

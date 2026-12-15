@@ -14,7 +14,7 @@ import { repStateOf, withRep } from '../src/engine/piece/repState';
 import { repCtxOf, type RepPieceLike } from '../src/engine/repertoireArea';
 import { axisSessionWrite, sourcesFromRows } from '../src/engine/axisWrite';
 import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
-import { readingArea, repertoireArea } from '../src/engine/progressView';
+import { courseView, readingArea, repertoireArea } from '../src/engine/progressView';
 import { libraryFor } from '../src/content/classicalLibrary';
 import { labelOf } from '../src/content/library/pieceLabels';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
@@ -69,6 +69,30 @@ describe('teacher marks never reach the stored high-waters (§2.10, §7.2 "undo 
     expect(levelOf(rows, pieces, 15)).toBe(before);
     expect(axisReaders(rows).rankHW('keys', 'repertoire')).toBe(hwBefore);
     expect(axisReaders(rows).passes('keys', 'repertoire').every((p) => p.src !== 'teacher' && p.tier <= Math.max(...pieces.map((sp) => sp.plan.rep?.tierHW ?? -1)))).toBe(true);
+  });
+});
+
+describe('SPEC-TRACKS interim display rule (until T4): the higher of the two track levels is shown', () => {
+  it('a classical piece practised by a jazz-first two-track learner raises the shown Repertoire level (and its stored high-water)', () => {
+    const pieces = learnedPieces();
+    const both = ['jazz', 'classical'] as const;
+    const w = (rows: Record<string, AxisRow> | undefined, d: number, tracks?: readonly ('jazz' | 'classical')[]) =>
+      mergeAxisRows(rows, axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), day: at(d).slice(0, 10), track: 'jazz', ...(tracks ? { tracks } : {}) }).rows)!;
+    const shown = (rows: Record<string, AxisRow> | undefined, d: number, tracks?: readonly ('jazz' | 'classical')[]) =>
+      repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track: 'jazz', ...(tracks ? { tracks } : {}) }))!.row.level;
+    // the Jazz track alone does not count the library pieces (they are Classical Repertoire)
+    let jazzOnly = w(undefined, 6);
+    jazzOnly = w(jazzOnly, 7);
+    expect(shown(jazzOnly, 7)).toBeNull();
+    // the same learner with both tracks: the Classical level shows, and the store keeps it
+    let rows = w(undefined, 6, both);
+    rows = w(rows, 7, both);
+    const classical = repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'classical' }))!.row.level;
+    expect(classical).not.toBeNull();
+    expect(shown(rows, 7, both)).toBe(classical);
+    expect(axisReaders(rows).shownHW('keys', 'repertoire')).toBe(classical);
+    // and the course screen's row (courseView, the rows every screen reads) is the higher one before any store too
+    expect(courseView('keys', sourcesFromRows({ rows: undefined, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'jazz', tracks: both })).areas.find((a) => a.area === 'repertoire')!.level).toBe(repertoireArea('keys', sourcesFromRows({ rows: undefined, pieces, deviceId: 'dev', now: new Date(at(7, 20)), track: 'classical' }))!.row.level);
   });
 });
 

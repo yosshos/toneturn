@@ -120,6 +120,11 @@ export interface ProgressSources {
    *  another track's O sub-areas only is not counted). Absent = the default track. Every screen passes the learner's
    *  first track until T4 (trackLevels.ts gives both). */
   track?: TrackId;
+  /** SPEC-TRACKS interim display rule until T4 (coordinator 2026-12-15): with two tracks, each area row shown is the
+   *  higher of the two tracks' rows (a counted row before an uncounted one; a tie keeps the first track's), and the
+   *  course level the higher of the two tracks' majorities. Display only: each track's rows stay as they are
+   *  (`trackRowsOf`); the key-session gates read one track at a time. */
+  tracks?: readonly TrackId[];
 }
 
 /** One row plus what the row screens need beyond `AreaLevel`. */
@@ -1209,7 +1214,24 @@ function earRows(src: ProgressSources): AreaRow[] {
  *  the rows it was read for (courses with sub-area key sets only). */
 const ROWS_LEARNER = new WeakMap<readonly AreaRow[], KeyLearner>();
 
+const TRACK_ROWS = new WeakMap<readonly AreaRow[], AreaRow[][]>();
+/** The rows of each track a shown (higher-of) row set was merged from, in the learner's order; undefined for one track. */
+export const trackRowsOf = (areas: readonly AreaRow[]): AreaRow[][] | undefined => TRACK_ROWS.get(areas);
+const shownRank = (r: AreaRow | undefined): number => (!r ? -3 : !r.counted ? -2 + (r.level ?? -1) / 100 : (r.level ?? -1));
+
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
+  const ts = src.tracks;
+  if (ts && ts.length > 1 && hasTracks(course)) {
+    const per = ts.map((t) => courseAreas(course, { ...src, track: t, tracks: undefined }));
+    const out = per[0].map((r) => per.slice(1).reduce((best, rows) => {
+      const x = rows.find((y) => y.area === r.area);
+      return shownRank(x) > shownRank(best) ? x! : best;
+    }, r));
+    const l = ROWS_LEARNER.get(per[0]);
+    if (l) ROWS_LEARNER.set(out, l);
+    TRACK_ROWS.set(out, per);
+    return out;
+  }
   const k = rowsOf(course);
   const raw = k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
   const out = raw.map(nextLevelLine);
@@ -1270,8 +1292,15 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
   const interim = areas.length > 0 && areas.every((a) => a.interim);
   const stored: CourseHW | null = src.axis?.courseHW(course) ?? null;
-  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
-  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
+  const countedIn = (rows: readonly AreaRow[]) => rows.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
+  const counted = countedIn(areas);
+  // the interim rule: the higher of the tracks' majorities (each over its own counted rows)
+  const majority = (): number | null => {
+    const per = trackRowsOf(areas);
+    const ls = (per ?? [areas]).map((rows) => countedIn(rows)).filter((c) => c.length).map((c) => majorityLevel(c.map((a) => a.level), undefined, topOf(course)));
+    return ls.reduce<number | null>((m, x) => (x !== null && (m === null || x > m) ? x : m), null);
+  };
+  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majority(), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
 }
