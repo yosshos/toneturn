@@ -15,6 +15,8 @@ import { REFERENCES, NO_REFERENCE } from '../src/content/references';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { isUsPublicDomain, pdCutoff } from '../src/engine/copyright';
 import { PD_CANDIDATES } from '../src/content/standards/pdCandidates';
+import { DIFFICULTY_ORDER } from '../src/content/standards/difficultyOrder';
+import { orderByLevel, orderable, spearmanHarmVsLevel } from '../src/engine/standardsLib/order';
 import { HEADS } from '../src/content/heads';
 import { scanFeeds } from '../scripts/standardsFeeds';
 
@@ -223,6 +225,23 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
       }
       if (!isStudyForm(e)) expect(e.listen === null, e.id).toBe(!has);
     }
+  });
+});
+
+describe('standards library: the order inside a level (spec 14.9, B12)', () => {
+  it('the stored order is current (run npm run standards-check -- --order), complete, sorted by D_tune within each level, and each record sits at its own level', () => {
+    expect(DIFFICULTY_ORDER).toEqual(orderByLevel());
+    const ids = Object.values(DIFFICULTY_ORDER).flat().map((r) => r.id);
+    expect([...ids].sort()).toEqual(orderable().map((e) => e.id).sort());
+    for (const [lv, rows] of Object.entries(DIFFICULTY_ORDER)) {
+      rows.forEach((r, i) => {
+        expect(standardById(r.id)!.level, r.id).toBe(Number(lv));
+        if (i) expect(r.d, r.id).toBeGreaterThanOrEqual(rows[i - 1].d);
+      });
+    }
+  });
+  it('S6 the harmonic score follows the level: Spearman >= 0.7 over the records [P]', () => {
+    expect(spearmanHarmVsLevel()).toBeGreaterThanOrEqual(0.7);
   });
 });
 
