@@ -4,6 +4,7 @@
 // learner's level or one step up, each with why it fits (engine/piece/whatNext.ts over the Repertoire ladder's shelf);
 // a quiet "Keep it in my repertoire" (a light review now and then, never a gate); and "Continue practice". Design kit.
 
+import type { ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { GameCeleArt } from './GameCele';
 import { ComposerPortrait } from './ComposerPortrait';
@@ -41,7 +42,42 @@ export function nextWhyText(w: NextWhy, lang: Lang): string {
   return he ? `מוסיפה צבע חדש · ${step}` : `Something new · ${step}`;
 }
 
-export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, onOrnaments, next, kept, onOpen, onKeep, onContinue, onSummary }: {
+/** "What next": 2–3 library picks at the learner's level or one step up, each with why it fits (the celebration and the
+ *  learned page share it). */
+export function PieceNextCard({ next, lang, onOpen }: { next: PieceDoneNext[]; lang: Lang; onOpen: (libId: string) => void }) {
+  if (!next.length) return null;
+  const he = lang === 'he';
+  return (
+    <Card flush title={he ? 'מה הלאה' : 'What next'} caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'} className="pd-next" data-piece-next={next.length}>
+      <Rows>
+        {next.map((n) => (
+          <Row
+            key={n.id}
+            icon={<ComposerPortrait k={n.composerKey} size={40} />}
+            name={
+              <span dir="auto">
+                <TitleText text={n.title[lang]} />
+              </span>
+            }
+            hint={
+              <>
+                <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
+                <span className="rs-fills" data-piece-next-why={n.id}>
+                  {nextWhyText(n.why, lang)}
+                </span>
+              </>
+            }
+            onClick={() => onOpen(n.id)}
+            className="lb-row"
+            data-piece-next-pick={n.id}
+          />
+        ))}
+      </Rows>
+    </Card>
+  );
+}
+
+export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, onOrnaments, next, variants, kept, onOpen, onKeep, onContinue, onSummary }: {
   lang: Lang;
   title: string;
   composer?: string;
@@ -57,6 +93,8 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
   /** Learned but not fully: "Add the ornaments" (the add-ornaments step, then the whole run with them). */
   onOrnaments?: () => void;
   next: PieceDoneNext[];
+  /** SPEC-LEVELS-BY-COMBINATION §6.4: the variant offer line (and the Variants row), under the learned line, above What next. */
+  variants?: ReactNode;
   /** The piece is in the repertoire's maintenance list (kept). */
   kept: boolean;
   onOpen: (libId: string) => void;
@@ -92,34 +130,8 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
           </div>
         )}
       </div>
-      {next.length > 0 && (
-        <Card flush title={he ? 'מה הלאה' : 'What next'} caption={he ? 'ברמה שלכם או צעד אחד מעל' : 'At your level or one step up'} className="pd-next" data-piece-next={next.length}>
-          <Rows>
-            {next.map((n) => (
-              <Row
-                key={n.id}
-                icon={<ComposerPortrait k={n.composerKey} size={40} />}
-                name={
-                  <span dir="auto">
-                    <TitleText text={n.title[lang]} />
-                  </span>
-                }
-                hint={
-                  <>
-                    <Name text={surname(n.composer[lang])} /> · {levelWord(n.level, lang)}
-                    <span className="rs-fills" data-piece-next-why={n.id}>
-                      {nextWhyText(n.why, lang)}
-                    </span>
-                  </>
-                }
-                onClick={() => onOpen(n.id)}
-                className="lb-row"
-                data-piece-next-pick={n.id}
-              />
-            ))}
-          </Rows>
-        </Card>
-      )}
+      {variants}
+      <PieceNextCard next={next} lang={lang} onOpen={onOpen} />
       <div className="pd-more">
         {onOrnaments && (
           <Button size="sm" variant="ghost" onClick={onOrnaments} data-piece-add-orn="1">

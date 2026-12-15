@@ -339,13 +339,16 @@ function gradeSwing(v: ExprValue, c: Ctx): AxisVerdict {
   const x = c.swing.ratio;
   const out = x < lo ? lo - x : x > hi ? x - hi : 0;
   const ok = out === 0;
-  const f = (n: number) => n.toFixed(2);
-  const band = `${f(lo)}–${f(hi)}`;
+  // the long 8th's share of the beat, in per cent (mockup docs/mock-piece-variants.html: "long 8ths at 64% of the beat
+  // (aim 62–72%)"); each number and range in its own LTR isolate in Hebrew
+  const f = (n: number) => `${Math.round(n * 100)}%`;
+  const band = `${Math.round(lo * 100)}\u2060–\u2060${Math.round(hi * 100)}%`; // word joiners: the range never breaks at its dash
+  const iso = (t: string) => `${LRI}${t}${PDI}`;
   const line: T2 = ok
-    ? { en: `Swing: met (${f(x)}).`, he: `סווינג: הושג (${f(x)}).` }
+    ? { en: `Swing held: long 8ths at ${f(x)} of the beat (aim ${band}).`, he: `הסווינג נשמר: השמינית הארוכה ${iso(f(x))} מהפעמה (יעד ${iso(band)}).` }
     : x < lo
-      ? { en: `8ths almost even (${f(x)}), aim ${band}.`, he: `השמיניות כמעט שוות (${f(x)}), היעד ${band}.` }
-      : { en: `Swing too heavy (${f(x)}), aim ${band}.`, he: `סווינג כבד מדי (${f(x)}), היעד ${band}.` };
+      ? { en: `8ths almost even: the long one ${f(x)} of the beat, aim ${band}.`, he: `השמיניות כמעט שוות: הארוכה ${iso(f(x))} מהפעמה, היעד ${iso(band)}.` }
+      : { en: `Swing too heavy: the long 8th ${f(x)} of the beat, aim ${band}.`, he: `סווינג כבד מדי: השמינית הארוכה ${iso(f(x))} מהפעמה, היעד ${iso(band)}.` };
   return { ...base, ok, n: 1, m: Math.round(x * 100) / 100, sev: out / AXIS_THRESH.swingTol, line };
 }
 

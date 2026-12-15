@@ -256,10 +256,16 @@ function PerfIcon({ k }: { k: PerfKind }) {
 }
 
 /** The marks' key: a small "Marks" chip by the score opens the list of the marks this score shows (en / he). */
-export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean; /** A variation take (SPEC-VARIATIONS v2 mockup): the legend open under the staff with its title line, no chip. */ titled?: boolean }) {
+export function PerfLegend({ kinds, lang, open: open0 = false, titled = false, extra = [] }: { kinds: readonly PerfKind[]; lang: Lang; open?: boolean; /** A variation take (SPEC-VARIATIONS v2 mockup): the legend open under the staff with its title line, no chip. */ titled?: boolean; /** Marks drawn outside the engraving (a piece variant's swing sign, LBC §6.4), after the engraved ones. */ extra?: readonly { k: string; icon: import('react').ReactNode; label: string }[] }) {
   const [open, setOpen] = useState(open0);
-  if (!kinds.length) return null;
+  if (!kinds.length && !extra.length) return null;
   const he = lang === 'he';
+  const more = extra.map((x) => (
+    <li key={`x-${x.k}`} className="perf-legend-item" data-perf-kind={x.k}>
+      {x.icon}
+      <span>{x.label}</span>
+    </li>
+  ));
   if (titled)
     return (
       <div className="perf-legend titled" data-perf-legend={kinds.join(' ')}>
@@ -271,6 +277,7 @@ export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }:
               <span>{he ? LABEL[k].he : LABEL[k].en}</span>
             </li>
           ))}
+          {more}
         </ul>
       </div>
     );
@@ -279,7 +286,7 @@ export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }:
       <button type="button" className="perf-legend-chip" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
         {he ? 'סימנים' : 'Marks'}
         <span className="perf-legend-count" aria-hidden="true">
-          {kinds.length}
+          {kinds.length + extra.length}
         </span>
       </button>
       {open && (
@@ -290,6 +297,7 @@ export function PerfLegend({ kinds, lang, open: open0 = false, titled = false }:
               <span>{he ? LABEL[k].he : LABEL[k].en}</span>
             </li>
           ))}
+          {more}
         </ul>
       )}
     </div>

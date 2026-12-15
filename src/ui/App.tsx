@@ -239,6 +239,7 @@ import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
+import { drillXp } from '../engine/drills/events';
 import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
 import { axesOf, daTiltLine, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
@@ -4014,6 +4015,7 @@ export function App() {
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
   // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
   // not only the piece store's load.
+  const pieceVariantIn = useMemo(() => (settings?.activeCourse === 'keys' ? { W: pianoGatesOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) ?? {}, items: progress.drillItems ?? {}, midi: !!s.midiInput, mic: !s.midiInput } : undefined), [progress.drillItems, settings?.activeCourse, s.midiInput]); // eslint-disable-line react-hooks/exhaustive-deps
   const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
   const [storedPieces, setStoredPieces] = useState<StoredPiece[]>([]);
   const pieceLinks: PieceLinkOf[] = useMemo(() => pieceLinksOf(storedPieces, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach), [storedPieces, today, settings?.activeCourse, pieceReach]);
@@ -6334,6 +6336,10 @@ export function App() {
           openId={engineArg(location.hash)}
           onDrill={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openPieceDrill : undefined}
           linkReach={pieceReach}
+          // SPEC-LEVELS-BY-COMBINATION §6.4: a learned piece's variant offer reads the sub-area levels and the records;
+          // its take's pv: record is saved like any drill item (XP, the take count, the badges)
+          variantIn={pieceVariantIn}
+          onVariantTake={(st, m) => void take(st, [], drillXp(m), { verdict: m.verdict, hands: st.hands, cv: [m.cvR, m.cvL].filter((x): x is number => x !== null).reduce<number | null>((a, x) => Math.max(a ?? 0, x), null), ...(m.bpm ? { bpm: m.bpm } : {}) })}
           onLibrary={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openClassical : undefined}
           // SPEC-BADGES B7: the From-memory whole-piece run writes the `piece:` facts (R03)
           onByHeart={(id, bars, bpm) => void store.recordPieceMemory(id, bars, bpm).then(setProgress)}

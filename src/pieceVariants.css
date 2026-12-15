@@ -1,0 +1,56 @@
+/* SPEC-LEVELS-BY-COMBINATION §6.4–§6.6: a learned piece's variants (mockup docs/mock-piece-variants.html). App tokens only. */
+.pv-status { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.pv-status b { font-weight: 500; }
+.pv-offer { border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.pv-offer-line { display: flex; align-items: center; gap: 10px; color: var(--accent); }
+.pv-offer-txt { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: var(--ink); }
+.pv-pill { flex: none; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.pv-offer-small { font-size: 13px; color: var(--ink-soft); margin: 6px 0 0; }
+.pv-offer-links { display: flex; gap: 18px; margin-top: 8px; font-size: 14px; }
+.pv-offer-links .link { color: var(--accent); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.pv-offer-links .link.dim { color: var(--ink-dim); }
+.pv-h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
+.pv-marks { display: flex; gap: 10px; align-items: center; justify-content: flex-start; }
+.pv-mk { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; box-sizing: border-box; color: var(--accent); }
+.pv-mk.full { background: var(--accent); color: #fff; }
+.pv-mk.ring { border: 2px solid var(--accent); }
+.pv-played { font-size: 14px; color: var(--ink-soft); margin: 8px 0 0; }
+.pv-legend { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-soft); }
+.pv-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pv-legend .pv-lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.pv-legend .pv-glyph { color: var(--ink); }
+.pv-lg-dot { width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; flex: none; }
+.pv-lg-dot.full { background: var(--accent); }
+.pv-lg-dot.ring { border: 2px solid var(--accent); }
+
+/* the take */
+.pv-take { display: flex; flex-direction: column; min-height: 100%; }
+.pv-head .pv-combo { display: block; margin-top: 2px; font-size: 15px; color: var(--accent); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-body { display: flex; flex-direction: column; gap: 12px; padding: 0 14px 14px; flex: 1; min-height: 0; }
+.pv-main, .pv-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pv-staff .score-view { max-height: 38vh; }
+.pv-sign-row { display: flex; justify-content: flex-start; margin: -4px 0 -6px; color: var(--ink); }
+.pv-goal { display: flex; flex-direction: column; gap: 4px; font-size: 15px; margin: 0; }
+.pv-count { font-size: 13px; color: var(--ink-soft); }
+.pv-okbox { border-radius: 14px; padding: 10px 12px; background: color-mix(in srgb, var(--ok) 12%, var(--card)); color: color-mix(in srgb, var(--ok) 40%, var(--ink)); /* readable-contrast: the green darkened toward the ink */ font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+.pv-credit { font-size: 13px; color: var(--ink-soft); }
+.pv-slip { font-size: 14px; color: var(--ink); margin: 6px 0 0; }
+.pv-stays { font-size: 13px; color: var(--ink-soft); padding: 0 4px; margin: 6px 0 0; }
+.pv-report { display: flex; flex-direction: column; }
+.pv-cta { display: flex; gap: 10px; }
+.pv-cta .btn { flex: 1; min-height: 48px; }
+.pv-cta .pv-back { flex: 0 1 auto; }
+/* before the take the shared take's own Start is the main button; Back to the piece is the small secondary under it */
+.pv-cta.pre { order: 3; }
+.pv-cta.pre .btn { min-height: 36px; flex: 0 1 auto; }
+.pv-take-ctl { display: flex; flex-direction: column; }
+@media (min-width: 900px) {
+  .pv-body { flex-direction: row; align-items: flex-start; gap: 18px; padding: 4px 28px 24px; }
+  .pv-main { flex: 1.6; }
+  .pv-side { flex: 1; }
+  .pv-head .pv-combo { font-size: 17px; }
+  .pv-staff .score-view { max-height: 62vh; }
+  .pv-learned-cols { display: flex; gap: 18px; align-items: flex-start; }
+  .pv-learned-cols > .pv-col-main { flex: 1.6; min-width: 0; }
+  .pv-learned-cols > .pv-col-side { flex: 1; min-width: 0; }
+}

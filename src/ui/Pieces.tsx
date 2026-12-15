@@ -20,7 +20,14 @@ import { SyllabusSource } from './SyllabusTag';
 import { pieceStageSummary as coachStageSummary } from '../engine/piece/stageSummary';
 const LRI = '\u2066';
 const PDI = '\u2069';
-import { PieceDone, type PieceDoneNext } from './PieceDone';
+import { PieceDone, PieceNextCard, type PieceDoneNext } from './PieceDone';
+import { LearnedLine, VariantHistory, VariantOfferCard, VariantTake } from './PieceVariants';
+import { pieceVariantOffer, playedVariants, variantDrill, type VariantOffer, type VariantPiece } from '../engine/piece/pieceVariants';
+import { applyTake, newItem } from '../engine/drills/ladder';
+import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
+import type { ItemState } from '../engine/drills/types';
+import type { PianoSubId } from '../engine/subAreas';
+import { runOk } from '../engine/piece/coach';
 import { styleWeight } from '../engine/styleFocus';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
 import { OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
@@ -621,7 +628,16 @@ export function gateLine(g: BpsGate | null, p: Piece, lang: 'en' | 'he', why?: s
   }
 }
 
-export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onMySong, onByHeart, onPieceRun, onRates, onDrill, linkReach }: { settings: Settings; /** The learner's reach (drillLink.drillReach): a passage link never opens a stage past it. */ linkReach?: DrillReach; /** SPEC-REPERTOIRE-READING §2.9 (c): a passage's drill, one tap (the level, the passage's key and mode). */ onDrill?: (levelId: string, key: number, minor: boolean) => void; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** SPEC-MYSONG-IMPORT P2: My song, the one home of the learner's own scores and recordings (its import button). */ onMySong?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
+/** SPEC-LEVELS-BY-COMBINATION §6.4: what the variant offer reads of the learner (the keys course only). */
+export interface VariantIn {
+  /** Working level per sub-area (courseProgress keySubGates). */
+  W: Partial<Record<PianoSubId, number>>;
+  items: Record<string, ItemState>;
+  midi: boolean;
+  mic: boolean;
+}
+
+export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLibrary, onMySong, onByHeart, onPieceRun, onRates, onDrill, linkReach, variantIn, onVariantTake }: { /** §6.4 the learner's sub-area levels and records (a learned piece's variant offer). */ variantIn?: VariantIn; /** §6.7 a variant take's `pv:` record, as written (the host saves it like any drill item). */ onVariantTake?: (st: ItemState, m: TakeMetrics) => void; settings: Settings; /** The learner's reach (drillLink.drillReach): a passage link never opens a stage past it. */ linkReach?: DrillReach; /** SPEC-REPERTOIRE-READING §2.9 (c): a passage's drill, one tap (the level, the passage's key and mode). */ onDrill?: (levelId: string, key: number, minor: boolean) => void; /** The learner-rate book changed (Settings.learnerRates, synced: never-lose-progress). */ onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; onBack: () => void; /** SPEC-SESSION-SUMMARY §9.3 (P06): a piece's day run that beat its record (3 days or more). */ onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void; /** SPEC-BADGES B7: a clean whole-piece run from memory at the target tempo (the `piece:` badge facts). */ onByHeart?: (pieceId: string, bars: number, bpm: number) => void; /** The classical library screen. */ onLibrary?: () => void; /** SPEC-MYSONG-IMPORT P2: My song, the one home of the learner's own scores and recordings (its import button). */ onMySong?: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; /** S-146: the XP and the day streak the session books (shown on the summary). */ reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; /** Opened on one piece (Repertoire's piece page): its practice opens at once and Back returns there. */ openId?: string | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   // the course's instrument: new pieces get its adapter; its library is listed (piece/instrument.ts)
@@ -694,7 +710,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
   };
   const cur = pieces?.find((p) => p.id === open);
   // (keyed by the piece: the what-next panel opens another piece straight from this one, with its own fresh state)
-  if (cur) return <PiecePractice key={cur.id} settings={settings} sp={cur} pieceName={(id) => { const x = pieces?.find((q) => q.id === id); return (x?.libId ? libraryItem(x.libId)?.title[lang] : undefined) ?? x?.piece.title ?? id; }} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} onOpenLib={(libId) => void openShelfPiece(libId, null, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))} />;
+  if (cur) return <PiecePractice key={cur.id} settings={settings} sp={cur} pieceName={(id) => { const x = pieces?.find((q) => q.id === id); return (x?.libId ? libraryItem(x.libId)?.title[lang] : undefined) ?? x?.piece.title ?? id; }} onSave={update} onBack={() => (openId && (open === openId || fresh) ? onBack() : setOpen(null))} onMinutes={onMinutes} reward={reward} onByHeart={onByHeart} onPieceRun={onPieceRun} onRates={onRates} onDrill={onDrill} linkReach={linkReach} variantIn={variantIn} onVariantTake={onVariantTake} onOpenLib={(libId) => void openShelfPiece(libId, null, lang).then((id) => (id ? loadPieces().then((ps) => (setPieces(ps), setOpen(id))) : undefined))} />;
 
   if (setup)
     return (
@@ -1006,7 +1022,7 @@ function StageStrip({ now, lang, inst, named = true }: { now: StageId; lang: 'en
   );
 }
 
-function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib, pieceName }: { settings: Settings; /** A stored piece's title by its id (the off-plan note names today's piece). */ pieceName?: (id: string) => string; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
+function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onPieceRun, onRates, onDrill, linkReach, onOpenLib, pieceName, variantIn, onVariantTake }: { variantIn?: VariantIn; onVariantTake?: (st: ItemState, m: TakeMetrics) => void; settings: Settings; /** A stored piece's title by its id (the off-plan note names today's piece). */ pieceName?: (id: string) => string; linkReach?: DrillReach; /** Owner 2026-12-13: open a library piece (the what-next panel's picks), this session closed first. */ onOpenLib?: (libId: string) => void; onDrill?: (levelId: string, key: number, minor: boolean) => void; onRates?: (f: (book: RateBook | undefined) => RateBook | undefined) => void; sp: StoredPiece; onSave: (sp: StoredPiece) => void; onBack: () => void; /** `at`: when the minutes were practised (the session's last take) — they, their XP and the streak day land on that day. */ onMinutes: (minutes: number, cleanReps: number, at?: Date, /** The session's first take (ISO): its activity record's and row's id. */ sessionStart?: string) => void; reward?: (minutes: number, cleanReps: number) => { xp: number; streak: number }; onByHeart?: (pieceId: string, bars: number, bpm: number) => void; onPieceRun?: (pieceId: string, days: number, at: string, title: { en: string; he: string }) => void }) {
   const lang = settings.uiLang;
   const he = lang === 'he';
   const tx = TX[lang];
@@ -1173,7 +1189,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   // owner 2026-12-13: the what-next panel's 2–3 library pieces (engine/piece/whatNext.ts over the Repertoire ladder's shelf
   // — the existing selection — and the style focus); never a learned piece, this piece or its excerpt / full twin
   const nextPicks = useMemo((): PieceDoneNext[] => {
-    if (!doneNow) return [];
+    if (!doneNow && !plan.done) return [];
     const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
     const libInst = lib?.instrument ?? pieceInstOfInstrument(inst.id);
     if (!libInst) return [];
@@ -1194,7 +1210,31 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       const it = libraryItem(n.id);
       return it ? [{ id: n.id, title: it.title, composer: it.composer, composerKey: it.composerKey, level: n.level, why: n.why }] : [];
     });
-  }, [doneNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [doneNow, plan.done]); // eslint-disable-line react-hooks/exhaustive-deps
+  // SPEC-LEVELS-BY-COMBINATION §6.4–§6.7: a learned piece's variants (the keys course): the offer, the history, the take.
+  // The take writes only its own pv: record (the host saves it); the plan, the bar progress and the maintenance stay as they are.
+  const [pvLocal, setPvLocal] = useState<Record<string, ItemState>>({});
+  const [variant, setVariant] = useState<VariantOffer | null>(null);
+  const [pvLast, setPvLast] = useState<TakeMetrics | null>(null);
+  const vp = useMemo((): VariantPiece | null => (variantIn && inst.id === 'piano' && plan.done ? { key: sp.libId ?? sp.id, piece: pFull, ...(lib?.style ? { style: lib.style } : {}), timing: lib?.timing ?? 'strict', ...(lib?.technique ? { technique: lib.technique } : {}), learned: plan.done, target: plan.target, learnedBpm: plan.target } : null), [!!variantIn, inst.id, plan.done, plan.target, sp.libId, sp.id, pFull]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pvItems = useMemo(() => ({ ...(variantIn?.items ?? {}), ...pvLocal }), [variantIn?.items, pvLocal]);
+  const pvLearner = useMemo(() => (variantIn ? { W: variantIn.W, items: pvItems, mic: variantIn.mic, midi: variantIn.midi, now: Date.now() } : null), [variantIn, pvItems]);
+  const pvOffers = useMemo(() => (vp && pvLearner ? pieceVariantOffer(vp, pvLearner) : []), [vp, pvLearner]);
+  const pvPlayed = useMemo(() => (vp ? playedVariants(pvItems, vp.key, plan.target) : []), [vp, pvItems, plan.target]);
+  const pvDrill = useMemo(() => (variant && vp ? variantDrill(vp, variant) : null), [variant, vp]);
+  /** The learned run's date (the status line): the first whole clean run at the target. */
+  const learnedAt = useMemo(() => (plan.done ? plan.log.find((x) => x.from === 0 && (x.to ?? -1) >= pFull.bars.length - 1 && runOk(x) && x.tempo >= plan.target)?.at : undefined), [plan.done, plan.log, plan.target, pFull.bars.length]);
+  const variantTake = (m: TakeMetrics) => {
+    if (!variant || !pvDrill || !vp || !pvLearner) return;
+    const st0 = pvItems[variant.recordId] ?? newItem(pvDrill);
+    const st = applyTake(st0, m, variant.bpm, new Date().toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: variant.ceil }).state;
+    setPvLocal((x) => ({ ...x, [st.itemId]: st }));
+    setPvLast(m);
+    onVariantTake?.(st, m);
+    // the next take's tempo from the variant's own record (VL §5.2: the same climb as any combination)
+    const next = pieceVariantOffer(vp, { ...pvLearner, items: { ...pvItems, [st.itemId]: st } }, 20).find((o) => o.recordId === variant.recordId);
+    if (next && next.bpm !== variant.bpm) setVariant(next);
+  };
   const hasMidi = midi.devices.length > 0;
   const src = inst.srcOf(hasMidi, guitarInputPref());
   /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
@@ -2029,6 +2069,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       {flow.memory.earned ? (he ? 'שוב מהזיכרון' : 'From memory again') : he ? 'לנסות מהזיכרון' : 'Try from memory'}
     </Button>
   );
+  // SPEC-LEVELS-BY-COMBINATION §6.4: the learned page's offer line and the Variants row (never during a coach run: only
+  // on the learned page and the learned celebration, never between takes)
+  const pvVariants = vp ? (
+    <>
+      <VariantOfferCard offers={pvOffers} pieceKey={vp.key} lang={lang} onPlay={(o) => (setPvLast(null), setVariant(o))} />
+      <VariantHistory played={pvPlayed} lang={lang} />
+    </>
+  ) : null;
+  // §6.4 the variant take: its own screen (the section, its marks and legend, the shared take, the report)
+  if (variant && pvDrill && vp)
+    return <VariantTake lang={lang} title={lib ? lib.title[lang] : pFull.title} piece={pFull} drill={pvDrill} offer={variant} cal={cal} onBack={() => (setVariant(null), setPvLast(null))} onTake={variantTake} last={pvLast} />;
   // owner 2026-12-13 (the one-performance rule): the piece just learned — the celebration and what comes next
   const donePanel = doneNow && (
     <PieceDone
@@ -2042,6 +2093,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       marks={(pending.current?.pl ?? plan).bps?.orn?.bars.length ? (pending.current?.pl ?? plan) : null}
       onOrnaments={ornamentsOpen(pending.current?.pl ?? plan) ? addOrn : undefined}
       next={nextPicks}
+      variants={pvVariants}
       kept={keptInRepertoire(pending.current?.pl ?? plan)}
       onOpen={(libId) => {
         closeOut();
@@ -2105,9 +2157,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       {donePanel ? (
         donePanel
       ) : !task || !drill ? (
+        <div className={vp ? 'pv-learned-cols' : undefined} data-pv-learned-page={vp ? '1' : undefined}>
+        <div className={vp ? 'pv-col-main' : undefined}>
+        {vp && <LearnedLine tempo={plan.target} at={learnedAt} lang={lang} />}
+        {pvVariants}
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}
-          <p>{tx.done}</p>
+          {!vp && <p>{tx.done}</p>}
           {/* owner 2026-12-13 (ornaments: two marks): both marks of a piece with ornaments, their legend, and the way on */}
           {plan.done && !!plan.bps?.orn?.bars.length && (
             <>
@@ -2139,6 +2195,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {memoryBtn}
         </section>
+        </div>
+        {vp && nextPicks.length > 0 && (
+          <div className="pv-col-side">
+            <PieceNextCard next={nextPicks} lang={lang} onOpen={(libId) => (closeOut(), onOpenLib ? onOpenLib(libId) : onBack())} />
+          </div>
+        )}
+        </div>
       ) : (
         <>
           {/* owner 2026-12-05: every take starts by itself, so a clear way out — a big Pause inside the exercise
