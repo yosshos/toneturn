@@ -7,7 +7,8 @@
 //   • `STEP_SUB[levelId]`: every shown piano drill step → exactly ONE sub-area (823 steps; tests/subAreas.test.ts).
 //   • `subOf(stepOrExerciseId)`: a step's sub-area (a rung `<levelId>#r<t>` reads its level; an `xfer:<family>:<tier>`
 //     record reads its family when the whole family sits in one sub-area); undefined = not a piano drill step.
-//   • `firstLevelOf(sub, focus)`, `gatingSubs(level, focus)`: the sub-areas a promotion to `level` needs.
+//   • `SUB_SCOPE` (SPEC-TRACKS §2: S / V / O per sub-area), `scopeOf`, `subInTrack`.
+//   • `firstLevelOf(sub, track)`, `gatingSubs(level, track)`: the sub-areas a promotion to `level` needs in a track.
 // The step lists and the learner's level in a sub-area are in subAreaLevels.ts (they read contentTier and axisRank).
 //
 // No two layers (B0 decision). STEP_SUB is the one step → sub-area table; a step's area is SUB_AREA[sub].area. The live
@@ -17,8 +18,7 @@
 // a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
 // The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
 
-import type { StyleFocus } from './styleFocus';
-import type { StyleId } from './styles';
+import type { TrackId } from './styles';
 import { stageNumsOf } from './improv/stageLadder';
 import { AXIS_INFO, type ExprAxis } from './drills/expr';
 
@@ -44,10 +44,9 @@ export type SubKeyKind = 'key' | 'free' | 'fresh' | 'outside';
 export interface SubAreaDef {
   id: PianoSubId;
   area: PianoAreaId;
-  /** The first level whose promotion needs it (null: never required). Below it the steps are practice and credit. */
+  /** The first level whose promotion needs it (null: never required). Below it the steps are practice and credit. An O
+   *  sub-area (SUB_SCOPE) is never required in the other track (SPEC-TRACKS §3). */
   first: number | null;
-  /** The first level in a classical style focus, where it differs (comping: CALIBRATION-PIANO-GRADES §8.5, SPEC Q5). */
-  firstClassical?: number;
   keyKind: SubKeyKind;
   /** False = credit only at every level, never part of a gate (`sing`, AUDIT-BY-EAR §7.3). */
   gates: boolean;
@@ -83,8 +82,9 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
   // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
   S('reharm', 'harmony', 1, 'key', 'Reharm', 'הרמון מחדש', { roundFree: true }),
-  // SPEC Q5: L2 in a jazz or pop focus (every non-classical main style), L5 in a classical focus
-  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { firstClassical: 5 }),
+  // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
+  // first level, L5, is gone with the style focus)
+  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי'),
   S('lefthand', 'solo', 0, 'key', 'Left-hand patterns', 'דפוסי יד שמאל'),
   S('melodychords', 'solo', 2, 'key', 'Melody with chords', 'מנגינה עם אקורדים'),
   S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
@@ -215,42 +215,108 @@ export function subOf(id: string): PianoSubId | undefined {
 
 // ------------------------------------------------------------------------------------------------ gates
 
-/** A style focus, or its main style. Classical = the main style is classical. */
-export type FocusLike = StyleFocus | StyleId | null | undefined;
-const isClassical = (f: FocusLike): boolean => (typeof f === 'string' ? f : f?.main) === 'classical';
+// ------------------------------------------------------------------------------------------------ scope (SPEC-TRACKS §2)
 
-/** The first level whose promotion needs the sub-area in this focus (null = never required). */
-export function firstLevelOf(sub: PianoSubId, focus?: FocusLike): number | null {
+/** SPEC-TRACKS §2 scope kinds: S = shared (one level, counts for both tracks); V = one skill, material by track (a level
+ *  per track, from the items of that track's tags; `shared` items count for both); O = one track only. */
+export type ScopeKind = 'S' | 'V' | 'O';
+export interface SubScope {
+  kind: ScopeKind;
+  /** A V sub-area that is S below this level (§2: Building S to L2, Sight-reading S to L3). */
+  sBelow?: number;
+  /** An O sub-area's track. */
+  track?: TrackId;
+}
+/** THE piano scope table (SPEC-TRACKS v0.2 §2, owner 2026-12-15), one row per sub-area. Data only: a row the owner
+ *  changes is a one-line change here (e.g. Reharm as V: `reharm: { kind: 'V' }`, with classical harmonization and jazz
+ *  reharm as its two columns — the step tags then say which item is which). Touch's piece evidence follows the track's
+ *  repertoire (repertoireArea), its measures are S. `sing` never gates; it is S like the rest of By ear's melodic side. */
+export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
+  scales: { kind: 'S' },
+  arpeggios: { kind: 'S' },
+  fingers: { kind: 'S' },
+  hands: { kind: 'S' },
+  dynamics: { kind: 'S' },
+  balance: { kind: 'S' },
+  articulation: { kind: 'S' },
+  pedal: { kind: 'S' },
+  pulse: { kind: 'S' },
+  subdivision: { kind: 'V' },
+  oddmeter: { kind: 'S' },
+  build: { kind: 'V', sBelow: 3 },
+  connect: { kind: 'V' },
+  reharm: { kind: 'O', track: 'jazz' },
+  comping: { kind: 'O', track: 'jazz' },
+  lefthand: { kind: 'V' },
+  melodychords: { kind: 'V' },
+  vocabulary: { kind: 'O', track: 'jazz' },
+  lines: { kind: 'O', track: 'jazz' },
+  melodic: { kind: 'S' },
+  harmonic: { kind: 'V' },
+  transpose: { kind: 'S' },
+  sing: { kind: 'S' },
+  reading: { kind: 'V', sBelow: 4 },
+  pieces: { kind: 'V' },
+  memory: { kind: 'S' },
+};
+
+/** The scope kind of a sub-area at a level (a V row with `sBelow` is S under it). */
+export function scopeOf(sub: PianoSubId, level: number): ScopeKind {
+  const s = SUB_SCOPE[sub];
+  return s.sBelow !== undefined && level < s.sBelow ? 'S' : s.kind;
+}
+/** Does the sub-area count in this track at all (S and V: yes; O: only in its own track)? */
+export const subInTrack = (sub: PianoSubId, track: TrackId): boolean => SUB_SCOPE[sub].kind !== 'O' || SUB_SCOPE[sub].track === track;
+/** Does an area count in this track: it holds an S or V sub-area, or an O sub-area of the track (§3: Comping and
+ *  Improvisation, O-jazz, never count in Classical)? An area with no piano sub-area (other courses) always counts. */
+export const areaInTrack = (area: string, track: TrackId): boolean => {
+  const subs = SUB_AREAS.filter((s) => s.area === area);
+  return !subs.length || subs.some((s) => subInTrack(s.id, track));
+};
+/** The S sub-areas (the shared core, §2), in SUB_AREAS order. */
+export const sharedSubs = (): PianoSubId[] => SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'S').map((s) => s.id);
+
+// ------------------------------------------------------------------------------------------------ gates
+
+/** The learner's track for a gate (SPEC-TRACKS §3). Absent = the default track (jazz, as the default course record). */
+export type TrackLike = TrackId | null | undefined;
+export const DEFAULT_TRACK: TrackId = 'jazz';
+const trackOr = (t: TrackLike): TrackId => t ?? DEFAULT_TRACK;
+
+/** The first level whose promotion needs the sub-area in this track (null = never required: `sing`, or an O sub-area of
+ *  the other track). */
+export function firstLevelOf(sub: PianoSubId, track?: TrackLike): number | null {
   const d = SUB_AREA[sub];
-  if (!d.gates) return null;
-  return isClassical(focus) && d.firstClassical !== undefined ? d.firstClassical : d.first;
+  if (!d.gates || !subInTrack(sub, trackOr(track))) return null;
+  return d.first;
 }
 
 /** Owner 2026-12-14, the one "not required yet" rule: a sub-area whose first required level is above `next` (the level
  *  the learner is heading for: the area level + 1, or the waiting round's tier) is AHEAD. Its steps stay open and their
  *  credit counts, but it is never a gap or a missing item, and every list of sub-areas marks it "from Level N" (ui/AheadTag).
  *  Returns that first level, or null (required already, or never required: `sing`). */
-export function aheadOf(sub: PianoSubId, next: number, focus?: FocusLike): number | null {
-  const f = firstLevelOf(sub, focus);
+export function aheadOf(sub: PianoSubId, next: number, track?: TrackLike): number | null {
+  const f = firstLevelOf(sub, track);
   return f !== null && f > next ? f : null;
 }
 
 /** An area's ahead sub-areas for the level `next`, in SUB_AREAS order, each with the level it starts to be required. */
-export function aheadSubs(area: PianoAreaId | string, next: number, focus?: FocusLike): { sub: PianoSubId; first: number }[] {
+export function aheadSubs(area: PianoAreaId | string, next: number, track?: TrackLike): { sub: PianoSubId; first: number }[] {
   return SUB_AREAS.flatMap((s) => {
     if (s.area !== area) return [];
-    const first = aheadOf(s.id, next, focus);
+    const first = aheadOf(s.id, next, track);
     return first === null ? [] : [{ sub: s.id, first }];
   });
 }
 
-/** The sub-areas a promotion to `level` needs (gating, first level ≤ level), in SUB_AREAS order. Comping from L2 (L5 in a
- *  classical focus), odd meters from L6, transposition from L1, harmonic by ear from L3, memory at L8; `sing` never.
+/** The sub-areas a promotion to `level` needs in a track (SPEC-TRACKS §3: the S sub-areas, the track's V cells and its O
+ *  sub-areas; gating, first level ≤ level), in SUB_AREAS order. Comping from L2 (jazz only), odd meters from L6,
+ *  transposition from L1, harmonic by ear from L3, memory at L8; `sing` never.
  *  SPEC Q15 (an empty sub-area × level cell is not required until content exists) is the promotion chunk's filter: it
  *  knows the non-drill content (passages, variants, improvisation stages, memory runs); subAreaLevels.ts KNOWN_EMPTY. */
-export function gatingSubs(level: number, focus?: FocusLike): PianoSubId[] {
+export function gatingSubs(level: number, track?: TrackLike): PianoSubId[] {
   return SUB_AREAS.filter((s) => {
-    const f = firstLevelOf(s.id, focus);
+    const f = firstLevelOf(s.id, track);
     return f !== null && f <= level;
   }).map((s) => s.id);
 }

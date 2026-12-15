@@ -16,6 +16,8 @@
 import { axisReaders, axisStoreRow, axisStoreRowId, levelUpRow, type AxisRow, type AxisStoreRow } from '../storage/axisRows';
 import { isCounted, LEVEL_UP_XP, levelUpRewards, levelUpsFor, nextCourseHW, seedCourseHW, topOf, type CourseHW, type LevelUp } from './progressModel';
 import { courseView, type ProgressSources } from './progressView';
+import { capByShared, sharedLevel } from './trackLevels';
+import { hasTracks } from './tracks';
 import type { AxisPass } from './axisRank';
 import type { CourseId } from './courses';
 import type { ItemState } from './drills/types';
@@ -39,6 +41,8 @@ export interface AxisWriteInput {
   day: string;
   /** Treat this write as a silent seed (no level-ups, no XP). */
   silent?: boolean;
+  /** SPEC-TRACKS T2: the piano track whose rows are stored (the learner's first; T4 stores one per track). */
+  track?: ProgressSources['track'];
 }
 
 export interface AxisWriteResult {
@@ -55,9 +59,9 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute' | 'track'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), ...(i.track ? { track: i.track } : {}), deviceId: i.deviceId, now: i.now.getTime() };
 }
 
 /** §2.8 / §10.1: what one course's session end stores. */
@@ -92,10 +96,16 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
     if (a.bar) barHW[a.area] = { next: a.bar.next, into: a.bar.into };
   }
   const gated = !!i.improvGated;
-  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course })).map((a) => a.level);
+  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course, outOfTrack: !!a.outOfTrack })).map((a) => a.level);
   const prevHW: CourseHW | null = store?.courseHW ?? null;
   const top = topOf(i.course);
-  const next = first ? { hw: seedCourseHW(counted, top), rose: false, from: null } : nextCourseHW(prevHW, counted, rose, top);
+  let next = first ? { hw: seedCourseHW(counted, top), rose: false, from: null } : nextCourseHW(prevHW, counted, rose, top);
+  // SPEC-TRACKS §3: the S level caps the track — a rise above it is held there (trackLevels.ts capByShared); a course
+  // level already stored never drops
+  if (hasTracks(i.course) && next.hw.l !== null) {
+    const capped = capByShared(next.hw.l, sharedLevel(view.areas).level, prevHW?.l ?? null);
+    if (capped !== next.hw.l) next = capped !== null && capped > (prevHW?.l ?? -1) ? { hw: { l: capped, nLast: counted.length }, rose: !first, from: prevHW?.l ?? null } : { hw: prevHW ?? { l: capped, nLast: counted.length }, rose: false, from: prevHW?.l ?? null };
+  }
   const ups = silent ? [] : levelUpsFor({ course: i.course, before, after, courseBefore: prevHW?.l ?? null, courseAfter: next.rose ? next.hw.l : (prevHW?.l ?? null), at: i.now.toISOString(), day: i.day });
   const storeRow: Omit<AxisStoreRow, 'kind'> = {
     ...(Object.keys(shownHW).length ? { shownHW } : {}),

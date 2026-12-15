@@ -107,10 +107,10 @@ describe('no two layers: STEP_SUB against the live area map', () => {
 });
 
 describe('gates', () => {
-  it('first levels and focus (SPEC Q5, CALIBRATION §8.5, AUDIT-BY-EAR §6.1)', () => {
+  it('first levels and tracks (SPEC Q5, CALIBRATION §8.5, AUDIT-BY-EAR §6.1, SPEC-TRACKS §2: Comping is O-jazz)', () => {
     expect(firstLevelOf('comping', 'jazz')).toBe(2);
-    expect(firstLevelOf('comping', { main: 'pop', also: [] })).toBe(2);
-    expect(firstLevelOf('comping', { main: 'classical', also: ['jazz'] })).toBe(5);
+    expect(firstLevelOf('comping')).toBe(2);
+    expect(firstLevelOf('comping', 'classical')).toBeNull();
     expect(firstLevelOf('oddmeter')).toBe(6);
     expect(firstLevelOf('transpose')).toBe(1);
     expect(firstLevelOf('harmonic')).toBe(3);
@@ -118,12 +118,11 @@ describe('gates', () => {
     expect(firstLevelOf('sing')).toBeNull();
     expect(SUB_AREA.sing.gates).toBe(false);
   });
-  it('gatingSubs grows by level and focus; sing never gates', () => {
+  it('gatingSubs grows by level and track; sing never gates', () => {
     expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'build', 'connect', 'lefthand', 'lines', 'melodic', 'reading', 'pieces']);
     expect(gatingSubs(1, 'jazz')).toEqual(expect.arrayContaining(['hands', 'balance', 'transpose']));
     expect(gatingSubs(2, 'jazz')).toContain('comping');
-    expect(gatingSubs(4, 'classical')).not.toContain('comping');
-    expect(gatingSubs(5, 'classical')).toContain('comping');
+    for (let L = 0; L <= 8; L++) for (const o of ['comping', 'reharm', 'lines', 'vocabulary'] as const) expect(gatingSubs(L, 'classical')).not.toContain(o);
     expect(gatingSubs(5, 'jazz')).not.toContain('oddmeter');
     expect(gatingSubs(6, 'jazz')).toContain('oddmeter');
     expect(gatingSubs(7, 'jazz')).not.toContain('memory');

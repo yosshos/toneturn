@@ -28,6 +28,8 @@ export interface ProgressStores {
   deviceId?: string;
   /** The stored pieces (ui/pieceProgress.ts): the Repertoire area's evidence (SPEC-REPERTOIRE-READING §2.6). */
   pieces?: readonly RepPieceLike[] | null;
+  /** SPEC-TRACKS T2: the piano track the screens rank (the learner's first; App registers it from the course record). */
+  track?: import('../engine/styles').TrackId;
 }
 
 let STORES: ProgressStores = {};

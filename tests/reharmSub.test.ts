@@ -34,11 +34,10 @@ describe('the Reharm sub-area (SPEC-REHARM v2 §3.1)', () => {
     expect(keyTableOf('reharm')).toBe('H');
     expect(SUB_AREAS.findIndex((x) => x.id === 'reharm')).toBe(SUB_AREAS.findIndex((x) => x.id === 'connect') + 1);
   });
-  it('gates from L1, not at L0 (Q1)', () => {
-    for (const focus of ['jazz', 'classical'] as const) {
-      expect(gatingSubs(0, focus)).not.toContain('reharm');
-      for (let L = 1; L <= 8; L++) expect(gatingSubs(L, focus), `L${L} ${focus}`).toContain('reharm');
-    }
+  it('gates from L1, not at L0 (Q1); O-jazz (SPEC-TRACKS §2): never in the Classical track', () => {
+    expect(gatingSubs(0, 'jazz')).not.toContain('reharm');
+    for (let L = 1; L <= 8; L++) expect(gatingSubs(L, 'jazz'), `L${L} jazz`).toContain('reharm');
+    for (let L = 0; L <= 8; L++) expect(gatingSubs(L, 'classical'), `L${L} classical`).not.toContain('reharm');
   });
   it('every level L1–L8 has content and required keys; KNOWN_EMPTY holds no reharm cell', () => {
     for (let L = 1; L <= 8; L++) {
