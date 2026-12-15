@@ -380,55 +380,9 @@
 }
 
 /* ---------- results ---------- */
-.rush-result {
-  align-items: center;
-  text-align: center;
-}
-.rush-final {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-}
-.rush-final span {
-  color: var(--ink-dim);
-}
-.rush-final b {
-  font-family: var(--display);
-  font-size: 3.4rem;
-  color: var(--gold);
-  line-height: 1.1;
-}
-.rush-newbest {
-  margin: 0;
-  color: var(--gold);
-  font-weight: 800;
-}
-.rush-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-}
-.rush-stats div {
-  background: var(--card-2);
-  border-radius: 14px;
-  padding: 8px 4px;
-}
-.rush-stats dt {
-  font-size: 0.75rem;
-  color: var(--ink-dim);
-}
-.rush-stats dd {
-  margin: 0;
-  font-family: var(--display);
-  font-size: 1.5rem;
-}
 
 @media (max-width: 480px) {
-  .rush-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+
   .rush-hud b {
     font-size: 1.25rem;
   }

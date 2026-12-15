@@ -7,7 +7,7 @@ async function playRound(page: Page, picks: number[]) {
   for (const [player, i] of picks.entries()) {
     await page.locator(`.duel-half.p${player} .answer`).nth(i).dispatchEvent('pointerdown');
   }
-  await expect(page.locator('main.tournament.stage-reveal, main.recap')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('main.tournament.stage-reveal, main[data-scoreboard]')).toBeVisible({ timeout: 15_000 });
 }
 
 test.describe('tournament', () => {
@@ -33,7 +33,7 @@ test.describe('tournament', () => {
     await page.screenshot({ path: 'test-results/duel-reveal.png' });
     for (let r = 1; r < 5; r++) await playRound(page, [0, 1]);
 
-    await expect(page.locator('main.recap.scoreboard')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('main[data-scoreboard]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.board li')).toHaveCount(2);
     await expect(page.locator('.board')).toContainText('Dana');
     await page.screenshot({ path: 'test-results/duel-over.png' });
@@ -51,7 +51,7 @@ test.describe('tournament', () => {
     await page.getByRole('button', { name: /Play/ }).click();
     for (let r = 0; r < 5; r++) await playRound(page, [0]);
 
-    await expect(page.getByRole('heading', { name: 'Game over' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sf-headline]', { hasText: 'Game over' })).toBeVisible({ timeout: 30_000 });
     const card = page.locator('.share-card');
     await expect(card).toHaveText(/^The 7th Sense Daily \d{4}-\d{2}-\d{2}\n[🟩🟨⬜]{5} {2}[\d,]+ pts$/u);
     const text = await card.textContent();

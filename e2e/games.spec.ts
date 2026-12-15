@@ -64,8 +64,8 @@ test.describe('memory games', () => {
     await page.screenshot({ path: 'test-results/echo-chain-play.png' });
     await repeatTurn(page, 3);
     await repeatTurn(page, 4, true);
-    await expect(page.getByRole('heading', { name: 'Game over' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.big-score b')).toHaveText('3');
+    await expect(page.locator('[data-sf-headline]', { hasText: 'Game over' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sf-fact="longest"] dd')).toHaveText('3');
     await page.screenshot({ path: 'test-results/echo-chain-over.png' });
     await page.getByRole('button', { name: 'Home' }).click();
     await page.locator('.tab[data-tab="arcade"]').click();
@@ -88,7 +88,7 @@ test.describe('memory games', () => {
     await repeatTurn(page, 2); // Dana
     await expect(page.locator('.player-chips li.now')).toContainText('Omer', { timeout: 20_000 });
     await repeatTurn(page, 2, true); // Omer fails
-    await expect(page.getByRole('heading', { name: /Dana/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sf-headline]', { hasText: 'Dana' })).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.board li.win')).toContainText('Dana');
     await page.screenshot({ path: 'test-results/echo-chain-scoreboard.png' });
     await page.getByRole('button', { name: /Rematch/ }).click();
@@ -108,8 +108,9 @@ test.describe('memory games', () => {
     await expect(page.locator('.turn-banner')).toHaveText(/Your turn/, { timeout: 30_000 });
     await expect(page.locator('.tap-pad.kick')).toHaveClass(/live/);
     await expect(page.locator('.tap-pad.snare')).toHaveClass(/live/);
-    await expect(page.getByRole('heading', { name: 'Game over' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.big-score b')).toHaveText('0');
+    await expect(page.locator('[data-sf-headline]', { hasText: 'Game over' })).toBeVisible({ timeout: 30_000 });
+    // no discouraging zero: a game without a chain shows no "Longest 0" fact
+    await expect(page.locator('[data-sf-fact="longest"]')).toHaveCount(0);
   });
 
   test('Beat Echo (kick & snare): tapping each hit on its drum passes a round', async ({ page }) => {

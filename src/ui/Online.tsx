@@ -2,7 +2,7 @@ import { Icon } from './icons';
 import { shareOut } from '../engine/shareLinks';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
-import { GameCeleArt } from './GameCele';
+import { GameDebrief } from './session/GameDebrief';
 import { PlayerSafety, QuickMessages } from './Community';
 import { effectivePrivacy } from '../engine/privacy';
 import { BingoHost } from './BingoHost';
@@ -518,11 +518,20 @@ function RoomScreen({ t, settings, backend, roomId, onExit }: { t: Strings; sett
 
   if (v.phase === 'over') {
     const top = v.standings.slice(0, 3);
+    const me = v.standings.find((x) => x.userId === s.me);
     return (
-      <main className="recap scoreboard room-over gs-over" key="over">
-        <GameCeleArt good best={top[0]?.userId === s.me} />
-        <p className="eyebrow">{t.online}</p>
-        <h1>{t.finalStandings}</h1>
+      <GameDebrief
+        key="over"
+        lang={lang}
+        title={t.online}
+        heading={t.finalStandings}
+        score={me?.points ?? 0}
+        stats={me ? [{ label: lang === 'he' ? 'מקום' : 'Place', value: me.rank, key: 'rank' }] : []}
+        backLabel={t.home}
+        onBack={onExit}
+        data={{ 'data-scoreboard': '1', 'data-room-over': '1' }}
+        extra={
+          <section className="sf-card sf-block">
         <div className="podium">
           {[top[1], top[0], top[2]].map((p, i) =>
             p ? (
@@ -536,12 +545,9 @@ function RoomScreen({ t, settings, backend, roomId, onExit }: { t: Strings; sett
         </div>
         <Board t={t} standings={v.standings} me={s.me} lang={lang} />
         <QuickMessages lang={lang} ctx="room" id={s.id} stage="after" canMessage={canMessage} compact />
-        <div className="recap-actions">
-          <button className="btn ghost" onClick={onExit}>
-            {t.home}
-          </button>
-        </div>
-      </main>
+          </section>
+        }
+      />
     );
   }
 

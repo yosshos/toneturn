@@ -11,7 +11,7 @@ import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { WhyLine } from './NewGameBits';
 import { IsoMix } from './Iso';
 
@@ -245,10 +245,7 @@ export function ChangesCrossword({ lang, settings, saved, onSave, onExit, onResu
   if (phase === 'over' && run) {
     const r = cwResult(run);
     return (
-      <main className={`panel-screen g2 ng cw ${calm ? 'g2-calm' : ''}`} data-game="crossword" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        <RushResultCard lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} stats={[{ label: tx.accuracy, value: <span dir="ltr">{r.detail.accuracy}%</span> }]} onAgain={() => begin(false)} onBack={back} />
-      </main>
+      <GameDebrief title={tx.title} data={{ 'data-game': 'crossword', 'data-phase': 'over' }} lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} stats={[{ label: tx.accuracy, value: `${r.detail.accuracy}%` }]} onAgain={() => begin(false)} onBack={back} />
     );
   }
 

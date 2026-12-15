@@ -233,7 +233,7 @@ describe('voice, games, the studio and reading: the one credit and the one note'
       expect(src(f), f).toMatch(/<SessionOffNote module="voice"/);
       expect(src(f), f).toMatch(/onClick=\{\(\) => \(endSitting\('voice'\), onExit\(\)\)\}/);
     }
-    const g = src('src/ui/GameResult.tsx');
+    const g = src('src/ui/session/GameDebrief.tsx');
     expect(g).toMatch(/<SessionOffNote module="game"/);
     expect(g.match(/endSitting\('game'\)/g)?.length).toBe(2);
     // every sitting these notes read is one a take writes

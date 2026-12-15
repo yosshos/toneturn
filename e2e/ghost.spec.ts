@@ -5,9 +5,9 @@ async function playRun(page: import('@playwright/test').Page) {
   for (let r = 0; r < 5; r++) {
     await expect(page.locator('main.tournament.stage-answering')).toBeVisible({ timeout: 30_000 });
     await page.locator('.duel-half.p0 .answer').first().dispatchEvent('pointerdown');
-    await expect(page.locator('main.tournament.stage-reveal, main.recap')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('main.tournament.stage-reveal, main[data-scoreboard]')).toBeVisible({ timeout: 20_000 });
   }
-  await expect(page.locator('main.recap.scoreboard')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('main[data-scoreboard]')).toBeVisible({ timeout: 30_000 });
 }
 
 test('Ghost race: the first run sets the ghost, the next run races it', async ({ page }) => {

@@ -14,7 +14,7 @@ import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, InputPick, JAZZ_CLICK, Sym, WhyLine, bandEvents, clickTimeline, defaultInput, instOf } from './NewGameBits';
 import { clickNotice } from '../engine/drills/timeline';
@@ -262,28 +262,27 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
     const c = miss ? lap.chords[miss.i] : null;
     const [g3, g7] = c ? guideNames(c) : ['', ''];
     return (
-      <main className={`panel-screen g2 ng gtr ${calm ? 'g2-calm' : ''}`} data-game="guidetone" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        {c && <WhyLine lang={lang} ok={false} line={<IsoMix text={miss!.got !== null ? tx.wrongNote(NOTE[miss!.got % 12], c.sym) : tx.missed(c.sym)} />} why={tx.why(c.sym, g3, g7)} />}
-        <RushResultCard
-          lang={lang}
-          heading={tx.over}
-          score={final.score}
-          best={best}
-          newBest={record}
-          right={final.detail.right}
-          wrong={final.detail.wrong}
-          stats={[
-            { label: tx.laps, value: <span dir="ltr">{final.detail.laps}</span> },
-            { label: tx.tempo, value: <span dir="ltr">♩ {final.detail.bpm}</span> },
-          ]}
-          onAgain={() => {
-            autoStart.current = true;
-            begin(false);
-          }}
-          onBack={back}
-        />
-      </main>
+      <GameDebrief
+        title={tx.title}
+        data={{ 'data-game': 'guidetone', 'data-phase': 'over' }}
+        extra={c && <WhyLine lang={lang} ok={false} line={<IsoMix text={miss!.got !== null ? tx.wrongNote(NOTE[miss!.got % 12], c.sym) : tx.missed(c.sym)} />} why={tx.why(c.sym, g3, g7)} />}
+        lang={lang}
+        heading={tx.over}
+        score={final.score}
+        best={best}
+        newBest={record}
+        right={final.detail.right}
+        wrong={final.detail.wrong}
+        stats={[
+          { label: tx.laps, value: final.detail.laps },
+          { label: tx.tempo, value: `♩${final.detail.bpm}` },
+        ]}
+        onAgain={() => {
+          autoStart.current = true;
+          begin(false);
+        }}
+        onBack={back}
+      />
     );
   }
 

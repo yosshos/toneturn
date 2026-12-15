@@ -11,7 +11,7 @@ import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, WhyLine } from './NewGameBits';
 import { RhythmCircle, type SlotMark } from './RhythmCircle';
@@ -311,10 +311,7 @@ export function EuclidGame({ lang, settings, saved, onSave, onExit, onResult, be
   if (phase === 'over' && run) {
     const r = euclidResult(run);
     return (
-      <main className={`panel-screen g2 ng eu ${calm ? 'g2-calm' : ''}`} data-game="euclid" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        <RushResultCard lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} onAgain={() => begin(false)} onBack={back} />
-      </main>
+      <GameDebrief title={tx.title} data={{ 'data-game': 'euclid', 'data-phase': 'over' }} lang={lang} heading={tx.over} score={r.score} best={best} newBest={record} right={r.detail.right} wrong={r.detail.wrong} onAgain={() => begin(false)} onBack={back} />
     );
   }
 

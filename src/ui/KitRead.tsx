@@ -10,10 +10,10 @@ import { startTier, tierAllowed, tierDef, type DynName } from '../engine/gameTie
 import type { GameScreenProps } from './gameProps';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
 import { KitStaff } from './KitStaff';
-import { TierStage } from './TierStage';
+import { stageOfTier } from './TierStage';
 
 export { KitStaff };
 
@@ -154,6 +154,27 @@ export function KitRead({ lang, settings, saved, onSave, onExit, onResult, best,
   const item = run && phase === 'play' ? (fb ? fb.item : kitItemOf(run)) : null;
   const secs = run ? Math.ceil(run.timeLeftMs / 1000) : KIT_RUN_MS / 1000;
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'kitread', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={final.score}
+        best={best}
+        newBest={final.score > 0 && final.score > (best ?? 0)}
+        right={final.detail.right}
+        wrong={final.detail.wrong}
+        stats={[
+          { label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` },
+          { label: tx(TX.level, lang), value: final.detail.tier ? (stageOfTier(final.detail.tier) ?? final.detail.level) : final.detail.level },
+        ]}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 kitread ${calm ? 'g2-calm' : ''}`} data-game="kitread" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -230,23 +251,6 @@ export function KitRead({ lang, settings, saved, onSave, onExit, onResult, best,
         </>
       )}
 
-      {phase === 'over' && final && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={final.score}
-          best={best}
-          newBest={final.score > 0 && final.score > (best ?? 0)}
-          right={final.detail.right}
-          wrong={final.detail.wrong}
-          stats={[
-            { label: tx(TX.accuracy, lang), value: <span dir="ltr">{final.detail.accuracy}%</span> },
-            { label: tx(TX.level, lang), value: final.detail.tier ? <TierStage tier={final.detail.tier} lang={lang} /> : final.detail.level },
-          ]}
-          onAgain={() => begin(false)}
-          onBack={back}
-        />
-      )}
     </main>
   );
 }

@@ -18,8 +18,8 @@ import { useBriefGate } from './TaskBrief';
 import { taskBriefOf } from '../engine/drills/taskBrief';
 import { DEFAULT_CAL, DrillScore, drillSettingsOf } from './Drills';
 import { G2Head } from './Flight';
-import { GameCeleArt } from './GameCele';
-import { TierStage } from './TierStage';
+import { GameDebrief } from './session/GameDebrief';
+import { TierStage, stageOfTier } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -135,56 +135,47 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
     const tempo = tempoReached(rounds, scores);
     const shareCode = encodeGrooveCode({ seed: play.seed, points: mine });
     return (
-      <main className="panel-screen dg-screen go-screen" data-groove-off="end" data-game="groove-off" data-phase="over">
-        {head}
-        <section className="set-card dg-end" data-go-total={total}>
-          <GameCeleArt good={theirs ? w !== -1 : true} best={w === 1} />
-          {theirs ? (
-            <>
-              <p className="dg-big" dir="ltr">
-                {total} : {theirs.reduce((a, b) => a + b, 0)}
-              </p>
-              <p className="go-verdict" data-go-winner={w}>
-                {w === 1 ? tx(TX.win) : w === -1 ? tx(TX.lose) : tx(TX.tie)}
-              </p>
-            </>
-          ) : (
-            <p className="dg-big" dir="ltr">
-              {total}
-            </p>
-          )}
-          <p className="field-hint">
-            <TierStage tier={seedTier(play.seed)} lang={lang} word /> · {tx(TX.tempo)} <bdi dir="ltr">{tempo ? `♩${tempo}` : '—'}</bdi>
-          </p>
-          {play.duelId ? (
-            <p className="field-hint">{sent ? tx(TX.sent) : '…'}</p>
-          ) : (
-            (
-              <div className="go-code">
-                <small className="field-hint">{play.reply ? tx(TX.reply) : tx(TX.send)}</small>
-                <div className="go-code-row">
-                  <code dir="ltr" data-go-code={shareCode}>
-                    {shareCode}
-                  </code>
-                  <button
-                    className="btn small ghost"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(shareCode).then(() => setCopied(true), () => undefined);
-                    }}
-                  >
-                    {copied ? tx(TX.copied) : tx(TX.copy)}
-                  </button>
-                </div>
-              </div>
-            )
-          )}
-          <div className="dg-actions">
-            <button className="btn primary" onClick={() => setPlay(null)}>
-              {tx(TX.again)}
-            </button>
-          </div>
-        </section>
-      </main>
+      <GameDebrief
+        lang={lang}
+        title={tx(TX.title)}
+        heading={theirs ? (w === 1 ? tx(TX.win) : w === -1 ? tx(TX.lose) : tx(TX.tie)) : tempo ? `${tx(TX.tempo)} ♩${tempo}` : tx(TX.title)}
+        score={total}
+        stats={[
+          ...(theirs ? [{ label: tx(TX.them), value: theirs.reduce((a, b) => a + b, 0), key: 'them' }] : []),
+          { label: lang === 'he' ? 'שלב' : 'Stage', value: stageOfTier(seedTier(play.seed)) ?? '', key: 'stage' },
+          { label: tx(TX.tempo), value: tempo ? `♩${tempo}` : '', key: 'tempo' },
+        ]}
+        againLabel={tx(TX.again)}
+        onAgain={() => setPlay(null)}
+        onBack={onExit}
+        data={{ 'data-groove-off': 'end', 'data-game': 'groove-off', 'data-phase': 'over', 'data-go-total': String(total), 'data-go-winner': w === null ? undefined : String(w) }}
+        extra={
+          <section className="sf-card sf-block">
+              {play.duelId ? (
+                <p className="field-hint">{sent ? tx(TX.sent) : '…'}</p>
+              ) : (
+                (
+                  <div className="go-code">
+                    <small className="field-hint">{play.reply ? tx(TX.reply) : tx(TX.send)}</small>
+                    <div className="go-code-row">
+                      <code dir="ltr" data-go-code={shareCode}>
+                        {shareCode}
+                      </code>
+                      <button
+                        className="btn small ghost"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(shareCode).then(() => setCopied(true), () => undefined);
+                        }}
+                      >
+                        {copied ? tx(TX.copied) : tx(TX.copy)}
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+          </section>
+        }
+      />
     );
   }
 

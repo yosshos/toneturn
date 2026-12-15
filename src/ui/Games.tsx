@@ -23,7 +23,7 @@ import { startTier, tierDef, type DynName, type TierInfo } from '../engine/gameT
 import { midi as midiInput } from '../speech/midi';
 import { Icon } from './icons';
 import { G2Head } from './Flight';
-import { GameCeleArt } from './GameCele';
+import { GameDebrief } from './session/GameDebrief';
 import { FeedbackMark } from './FeedbackMark';
 import { isTypingTarget } from './typingTarget';
 
@@ -403,7 +403,7 @@ export function GameScreen({
   const cur = m.players[m.turn];
   const multi = m.players.length > 1;
 
-  if (v.stage === 'over') return <Scoreboard t={t} v={v} onRematch={() => c.rematch()} onChangePlayers={onChangePlayers} onHome={onExit} />;
+  if (v.stage === 'over') return <Scoreboard t={t} lang={lang} v={v} onRematch={() => c.rematch()} onChangePlayers={onChangePlayers} onHome={onExit} />;
 
   return (
     <main className={`game kind-${v.kind} stage-${v.stage}`} style={{ ['--pc' as string]: cur.color }}>
@@ -658,48 +658,51 @@ function ResultLine({ v, t }: { v: GameView; t: Strings }) {
   );
 }
 
-function Scoreboard({ t, v, onRematch, onChangePlayers, onHome }: { t: Strings; v: GameView; onRematch: () => void; onChangePlayers: () => void; onHome: () => void }) {
+/** The match's end on the one session frame: solo = the longest run as the score; a match = the ranking (the winner is
+ *  named in the headline, so the list needs no mark of its own). */
+function Scoreboard({ t, lang, v, onRematch, onChangePlayers, onHome }: { t: Strings; lang: 'en' | 'he'; v: GameView; onRematch: () => void; onChangePlayers: () => void; onHome: () => void }) {
   const m = v.match;
   const solo = m.players.length === 1;
+  const unit = v.kind === 'melody' ? t.notes : t.beats;
   const ranked = m.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.best - a.best || b.points - a.points);
   return (
-    <main className="recap scoreboard gs-over">
-      <GameCeleArt good best={!solo || m.players[0].best > 0} />
-      <p className="eyebrow">{v.kind === 'melody' ? t.echoChain : t.beatEcho}</p>
-      <h1>{solo ? t.gameOver : m.winners.length > 1 ? t.tie : `${t.winner}: ${m.players[m.winners[0]].name}`}</h1>
-      {solo ? (
-        <p className="big-score">
-          <small>{t.longest}</small>
-          <b>{m.players[0].best}</b>
-          <small>{v.kind === 'melody' ? t.notes : t.beats}</small>
-        </p>
-      ) : (
-        <ol className="board">
-          {ranked.map((p, k) => (
-            <li key={p.i} className={m.winners.includes(p.i) ? 'win' : ''} style={{ ['--pc' as string]: p.color }}>
-              <span className="rank">{k + 1}</span>
-              <span className="dot" aria-hidden="true" />
-              <span className="pname">{p.name}</span>
-              <span className="pbest">
-                {p.best} <small>{v.kind === 'melody' ? t.notes : t.beats}</small>
-              </span>
-              {m.winners.includes(p.i) && <span className="crown">{m.winners.length > 1 ? '=' : '★'}</span>}
-            </li>
-          ))}
-        </ol>
-      )}
-      <div className="recap-actions">
-        <button className="btn primary take-btn take-btn-lg" onClick={onRematch}>
-          {t.rematch}
-        </button>
-        <button className="btn" onClick={onChangePlayers}>
-          {t.changePlayers}
-        </button>
-        <button className="btn ghost" onClick={onHome}>
-          {t.home}
-        </button>
-      </div>
-    </main>
+    <GameDebrief
+      lang={lang}
+      title={v.kind === 'melody' ? t.echoChain : t.beatEcho}
+      heading={solo ? t.gameOver : m.winners.length > 1 ? t.tie : `${t.winner}: ${m.players[m.winners[0]].name}`}
+      score={0}
+      stats={solo ? [{ label: `${t.longest} · ${unit}`, value: m.players[0].best, key: 'longest' }] : []}
+      againLabel={t.rematch}
+      backLabel={t.home}
+      onAgain={onRematch}
+      onBack={onHome}
+      data={{ 'data-scoreboard': '1' }}
+      extra={
+        <>
+          {!solo && (
+            <section className="sf-card sf-block">
+              <ol className="board">
+                {ranked.map((p, k) => (
+                  <li key={p.i} className={m.winners.includes(p.i) ? 'win' : ''} style={{ ['--pc' as string]: p.color }}>
+                    <span className="rank">{k + 1}</span>
+                    <span className="dot" aria-hidden="true" />
+                    <span className="pname">{p.name}</span>
+                    <span className="pbest">
+                      <bdi dir="ltr">{p.best}</bdi> <small>{unit}</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+          <div className="sf-row-acts">
+            <button type="button" className="sf-btn ghost" onClick={onChangePlayers}>
+              {t.changePlayers}
+            </button>
+          </div>
+        </>
+      }
+    />
   );
 }
 

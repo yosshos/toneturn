@@ -1,7 +1,7 @@
 import { Icon } from './icons';
 import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
-import { GameCeleArt } from './GameCele';
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { LevelStatsLine } from './LevelStats';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -489,53 +489,46 @@ export function TournamentPlay({
     const tie = duel && v.standings[0].points === v.standings[1].points && v.standings[0].totalTimeMs === v.standings[1].totalTimeMs;
     const text = shareDay ? shareText(shareDay, v.results, winner.points, lang) : '';
     return (
-      <main className="recap scoreboard gs-over" key="over">
-        <GameCeleArt good best={!duel || !tie} />
-        <p className="eyebrow">{ghost ? t.ghostRace : duel ? t.duel : t.dailyChallenge}</p>
-        <h1>{duel ? (tie ? t.tie : `${t.winner}: ${players[winner.player]}`) : t.gameOver}</h1>
-        {overNote && <p className="ghost-note">{overNote}</p>}
-        {duel ? (
-          <ol className="board">
-            {v.standings.map((s, k) => (
-              <li key={s.player} className={k === 0 && !tie ? 'win' : ''} style={{ ['--pc' as string]: PLAYER_COLORS[s.player] }}>
-                <span className="rank">{k + 1}</span>
-                <span className="dot" aria-hidden="true" />
-                <span className="pname">{players[s.player]}</span>
-                <span className="pbest" dir="ltr">
-                  {s.points.toLocaleString(intlTag(lang))} <small>{t.points}</small>
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <>
-            <p className="big-score">
-              <b dir="ltr">{winner.points.toLocaleString(intlTag(lang))}</b>
-              <small>
-                {winner.correct}/{v.rounds} · {t.points}
-              </small>
-            </p>
-            {text && (
-              <>
-                <pre className="share-card" dir="ltr">
-                  {text}
-                </pre>
-                <ShareButton t={t} text={text} lang={lang} />
-              </>
-            )}
-          </>
-        )}
-        <div className="recap-actions">
-          {onRematch && (
-            <button className="btn primary take-btn take-btn-lg" onClick={onRematch}>
-              {t.rematch}
-            </button>
-          )}
-          <button className="btn ghost" onClick={onExit}>
-            {t.home}
-          </button>
-        </div>
-      </main>
+      <GameDebrief
+        key="over"
+        lang={lang}
+        title={ghost ? t.ghostRace : duel ? t.duel : t.dailyChallenge}
+        heading={duel ? (tie ? t.tie : `${t.winner}: ${players[winner.player]}`) : t.gameOver}
+        score={duel ? 0 : winner.points}
+        right={duel ? undefined : winner.correct}
+        wrong={duel ? undefined : v.rounds - winner.correct}
+        note={overNote ?? null}
+        againLabel={t.rematch}
+        onAgain={onRematch ?? undefined}
+        backLabel={t.home}
+        onBack={onExit}
+        data={{ 'data-scoreboard': '1' }}
+        extra={
+          duel ? (
+            <section className="sf-card sf-block">
+              <ol className="board">
+                {v.standings.map((s, k) => (
+                  <li key={s.player} className={k === 0 && !tie ? 'win' : ''} style={{ ['--pc' as string]: PLAYER_COLORS[s.player] }}>
+                    <span className="rank">{k + 1}</span>
+                    <span className="dot" aria-hidden="true" />
+                    <span className="pname">{players[s.player]}</span>
+                    <span className="pbest">
+                      <bdi dir="ltr">{s.points.toLocaleString(intlTag(lang))}</bdi> <small>{t.points}</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : text ? (
+            <section className="sf-card sf-block">
+              <pre className="share-card" dir="ltr">
+                {text}
+              </pre>
+              <ShareButton t={t} text={text} lang={lang} />
+            </section>
+          ) : null
+        }
+      />
     );
   }
 

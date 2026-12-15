@@ -13,9 +13,9 @@ import type { GameScreenProps } from './gameProps';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { SetupSheet } from './SetupSheet';
-import { TierStage } from './TierStage';
+import { TierStage, stageOfTier } from './TierStage';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -154,6 +154,28 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
   const line = verdict ? (verdict.ok ? `${tx(TX.right, lang)} · +${verdict.gained}` : verdict.got > 0 ? tx(TX.part, lang) : tx(TX.wrong, lang)) : '';
   const whyText = verdict?.why ? (typeof verdict.why === 'string' ? verdict.why : verdict.why[lang]) : '';
 
+  if (phase === 'over' && run)
+    return (
+      <GameDebrief
+        title={tx(cfg.title, lang)}
+        data={{ 'data-game': cfg.game, 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={run.score}
+        best={prevBest.current}
+        newBest={run.score > 0 && run.score > prevBest.current}
+        right={run.right}
+        wrong={run.wrong}
+        stats={[
+          { label: tx(TX.accuracy, lang), value: `${run.parts.total ? Math.round((100 * run.parts.right) / run.parts.total) : 0}%`, key: 'acc' },
+          { label: tx(TX.level, lang), value: stageOfTier(run.tier) ?? '', key: 'lv' },
+        ]}
+        note={run.input === 'touch' && cfg.touchNote ? tx(cfg.touchNote, lang) : undefined}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 ng ${cfg.className} ${calm ? 'g2-calm' : ''}`} data-game={cfg.game} data-phase={phase === 'play' && verdict ? 'reveal' : phase}>
       <G2Head title={tx(cfg.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -256,24 +278,6 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
         </>
       )}
 
-      {phase === 'over' && run && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={run.score}
-          best={prevBest.current}
-          newBest={run.score > 0 && run.score > prevBest.current}
-          right={run.right}
-          wrong={run.wrong}
-          stats={[
-            { label: tx(TX.accuracy, lang), value: <span dir="ltr">{run.parts.total ? Math.round((100 * run.parts.right) / run.parts.total) : 0}%</span>, key: 'acc' },
-            { label: tx(TX.level, lang), value: <TierStage tier={run.tier} lang={lang} />, key: 'lv' },
-          ]}
-          note={run.input === 'touch' && cfg.touchNote ? tx(cfg.touchNote, lang) : undefined}
-          onAgain={() => begin(false)}
-          onBack={back}
-        />
-      )}
     </main>
   );
 }

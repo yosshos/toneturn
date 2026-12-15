@@ -19,8 +19,8 @@ import { kitKind, type KitProfile } from '../engine/drumKit';
 import { ZONE_NAME, zonesFor, zonesOf, type StickZones } from '../engine/rudimentRush';
 import { rushTopBpm } from '../engine/drumRecords';
 import { G2Head } from './Flight';
-import { GameCeleArt } from './GameCele';
-import { TierStage } from './TierStage';
+import { GameDebrief } from './session/GameDebrief';
+import { TierStage, stageOfTier } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -173,33 +173,26 @@ export function DrumGame({ game, lang, settings, onExit, onResult, best, tier: t
     );
   if (phase === 'end') {
     const sum = runSummary(tier, scores);
+    const top = game === 'rudiment-rush' ? rushTopBpm(rushBpms) : 0;
     return (
-      <main className="panel-screen dg-screen" data-drum-game={game} data-game={game} data-phase="over">
-        <G2Head title={tx(DRUM_GAME_NAME[game])} backLabel={tx(TX.back)} onBack={onExit} game={game} />
-        <section className="set-card dg-end" data-dg-score={sum.score}>
-          <GameCeleArt good={sum.detail.right * 2 >= sum.detail.rounds} best={game === 'rudiment-rush' && rushTopBpm(rushBpms) > (bestBpmAtStart ?? 0)} />
-          <p className="dg-big" dir="ltr">
-            {sum.detail.right}/{sum.detail.rounds}
-          </p>
-          <p className="field-hint">
-            {tx(TX.passed)} · <TierStage tier={tier} lang={lang} word /> · <bdi dir="ltr">{sum.score}</bdi>
-          </p>
-          {game === 'rudiment-rush' && rushTopBpm(rushBpms) > 0 && (
-            <p className="field-hint" data-rush-top={rushTopBpm(rushBpms)}>
-              {tx(TX.bestTempo)} <bdi dir="ltr">♩{rushTopBpm(rushBpms)}</bdi>
-              {rushTopBpm(rushBpms) > (bestBpmAtStart ?? 0) ? ` · ${tx(TX.newRecord)}` : ''}
-            </p>
-          )}
-          <div className="dg-actions">
-            <button className="btn primary" onClick={restart}>
-              {tx(TX.again)}
-            </button>
-            <button className="btn ghost" onClick={onExit}>
-              {tx(TX.done)}
-            </button>
-          </div>
-        </section>
-      </main>
+      <GameDebrief
+        lang={lang}
+        title={tx(DRUM_GAME_NAME[game])}
+        heading={`${tx(TX.passed)} ${sum.detail.right}/${sum.detail.rounds}`}
+        score={sum.score}
+        right={sum.detail.right}
+        wrong={sum.detail.rounds - sum.detail.right}
+        stats={[
+          { label: lang === 'he' ? 'שלב' : 'Stage', value: stageOfTier(tier) ?? '', key: 'stage' },
+          { label: tx(TX.bestTempo), value: top > 0 ? `♩${top}` : '', key: 'tempo' },
+        ]}
+        note={top > (bestBpmAtStart ?? 0) ? tx(TX.newRecord) : null}
+        againLabel={tx(TX.again)}
+        backLabel={tx(TX.done)}
+        onAgain={restart}
+        onBack={onExit}
+        data={{ 'data-drum-game': game, 'data-game': game, 'data-phase': 'over', 'data-dg-score': String(sum.score), 'data-rush-top': top > 0 ? String(top) : undefined }}
+      />
     );
   }
   return (

@@ -245,26 +245,6 @@
   font-size: 0.85rem;
   margin: 0;
 }
-.g3-stats {
-  list-style: none;
-  padding: 0;
-  margin: 0 auto 16px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  max-width: 420px;
-}
-.g3-stats li {
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  font-size: 0.9rem;
-}
-.g3-stats li.perfect { border-color: var(--accent); }
-.g3-stats li.good { border-color: var(--ok); }
-.g3-stats li.miss { border-color: var(--bad); }
 
 /* Calm variant (reduced motion): no shake, no pop, no glow pulse. */
 .hw-play.calm .hw-road,

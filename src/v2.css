@@ -1742,8 +1742,8 @@
   .play-hero small
 ) { color: var(--gold-ink); }
 /* Games fix (AUDIT-GAMES #12): game numbers and headers are ink or purple, never mustard. */
-:root[data-theme='light'] :is(.big-score, .big-score b, .chain-count b, .daily-stats span, .g2-best, .g2-big.ok, .ghost-me b, .half-score, .rush-best, .rush-burst, .rush-combo em, .rush-lvl b, .rush-newbest, .rush-target b, .tf-score, .t-countdown) { color: var(--purple); }
-:root[data-theme='light'] :is(.daily-date, .g2-hud-mini, .rush-final b) { color: var(--ink); }
+:root[data-theme='light'] :is(.big-score, .big-score b, .chain-count b, .daily-stats span, .g2-best, .g2-big.ok, .ghost-me b, .half-score, .rush-best, .rush-burst, .rush-combo em, .rush-lvl b, .rush-target b, .tf-score, .t-countdown) { color: var(--purple); }
+:root[data-theme='light'] :is(.daily-date, .g2-hud-mini) { color: var(--ink); }
 
 :root[data-theme='light'] .good { color: var(--mint-deep); }
 

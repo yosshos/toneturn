@@ -14,9 +14,9 @@ import { G2Head, prefersCalm } from './Flight';
 import { CentsNeedle } from './HarmonyHold';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
-import { RushResultCard } from './GameResult';
+import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
-import { TierStage } from './TierStage';
+import { stageOfTier } from './TierStage';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -202,6 +202,24 @@ export function SingInterval({ lang, settings, saved, onSave, onExit, onResult, 
   };
 
   const st = view?.st;
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'singinterval', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={siResult(final).score}
+        best={best}
+        newBest={siResult(final).score > 0 && siResult(final).score > (best ?? 0)}
+        right={final.right}
+        wrong={final.wrong}
+        stats={[{ label: tx(TX.level, lang), value: final.tier ? (stageOfTier(final.tier) ?? final.level) : final.level }]}
+        onAgain={() => void begin(false)}
+        onBack={() => (stop(), onExit())}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 vgame ${calm ? 'g2-calm' : ''}`} data-game="singinterval" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -289,20 +307,6 @@ export function SingInterval({ lang, settings, saved, onSave, onExit, onResult, 
         </>
       )}
 
-      {phase === 'over' && final && (
-        <RushResultCard
-          lang={lang}
-          heading={tx(TX.over, lang)}
-          score={siResult(final).score}
-          best={best}
-          newBest={siResult(final).score > 0 && siResult(final).score > (best ?? 0)}
-          right={final.right}
-          wrong={final.wrong}
-          stats={[{ label: tx(TX.level, lang), value: final.tier ? <TierStage tier={final.tier} lang={lang} /> : final.level }]}
-          onAgain={() => void begin(false)}
-          onBack={() => (stop(), onExit())}
-        />
-      )}
     </main>
   );
 }
