@@ -675,9 +675,6 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
-  { ratchet: 'partialRecord', file: 'engine/badgeCatalog.ts', to: 2, why: 'SPEC-BADGES §12.3/§12.7 (owner O6, 2026-12-14): D09 Combinations tiers by each instrument\'s axis supply (keys, drums I–IV; guitar, bass I–II)' },
-  { ratchet: 'courseKeyedLiteral', file: 'engine/badgeCatalog.ts', to: 19, why: 'the same D09_TIERS table (one row per instrument, decided by the spec)' },
-  { ratchet: 'courseListLiteral', file: 'engine/badgeCatalog.ts', to: 29, why: 'SPEC-BADGES §12.3: D10 Rule Plus courses and its perCourse twin (keys, guitar, bass: the improvisation stages)' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */
