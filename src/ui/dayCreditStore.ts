@@ -7,10 +7,11 @@
 // mounted) takes are still logged, matched against the stored plan if there is one.
 
 import { localDayOf } from '../engine/localDay';
-import { addTake, creditDay, factKey, itemShape, matchTake, planOf, usedOf, withPlan, type DayCreditDay, type DayPlan, type DayProgress, type OffLine, type PlanMatch, type TakeFact } from '../engine/dayCredit';
+import { addTake, creditDay, factKey, itemShape, lastSoundingAt, matchTake, planOf, usedOf, withPlan, type DayCreditDay, type DayPlan, type DayProgress, type OffLine, type PlanMatch, type TakeFact } from '../engine/dayCredit';
 import { dayCreditRowId } from '../storage/axisRows';
 import { onTakeEnd, type Progress, type TakeEnd } from '../storage/progress';
 import { domainOf } from '../engine/rating';
+import { voiceAxisOf } from '../engine/voiceTier';
 import type { SkillId } from '../engine/lesson';
 import { activeSince } from './activity';
 import type { CourseId } from '../engine/courses';
@@ -30,6 +31,8 @@ export interface DayCreditHost {
   goTo?(l: OffLine): void;
   /** A daily goal is set (the off-plan note's audience, owner Q3 2026-12-14). */
   goalSet?(): boolean;
+  /** The app's progress now (the resume rule reads the day records, §3). */
+  progress?(): Pick<Progress, 'axisRows'>;
 }
 let host: DayCreditHost | null = null;
 export const setDayCreditHost = (h: DayCreditHost | null): void => {
@@ -40,6 +43,12 @@ export const setDayCreditHost = (h: DayCreditHost | null): void => {
 export const dayCreditOf = (p: Pick<Progress, 'axisRows'> | null | undefined, day: string): DayCreditDay | undefined => {
   const r = p?.axisRows?.[dayCreditRowId(day)];
   return r?.kind === 'dayc' ? r.day : undefined;
+};
+/** §3 resume rule: the last sounding take on a course's instrument (or voice) in any module, today or yesterday (null:
+ *  none, or no app host). The workout's warm-up after a break is measured from it, so outside practice keeps it warm. */
+export const lastSoundingOf = (course: CourseId, now = Date.now()): number | null => {
+  const p = host?.progress?.();
+  return p ? lastSoundingAt([dayCreditOf(p, localDayOf(now)), dayCreditOf(p, localDayOf(now - 86400000))], course) : null;
 };
 /** Today's plan record of a course and its progress from the log. */
 export function dayProgressOf(p: Pick<Progress, 'axisRows'> | null | undefined, course: CourseId, day: string): { plan: DayPlan; progress: DayProgress } | null {
@@ -159,6 +168,12 @@ const activeFor = (module: string, now: number): number => {
   }
 };
 
+/** §2.3: a voice session's level as the fact's `vocal` (level ref and its area; the warm-up sings Range items). */
+export const vocalOf = (level: number | 'warmup' | undefined): NonNullable<TakeFact['vocal']> => {
+  if (level === 'warmup') return { axis: 'range' };
+  const axis = typeof level === 'number' ? voiceAxisOf(level) : undefined;
+  return typeof level === 'number' ? { ...(axis ? { axis } : {}), ref: level } : {};
+};
 /** §2.3: a store writer's take end as a fact (null: not practice toward a plan — the off-app log, a tool). */
 export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isPathStep'>, now = Date.now()): TakeFact | null {
   if (e.kind === 'game') {
@@ -169,7 +184,8 @@ export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isP
   const r = e.r;
   const course = (r.course ?? h.course()) as CourseId;
   const ms = r.durationMs ?? activeFor(e.kind, now);
-  if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: {}, activeMs: ms, soundingMs: ms };
+  // the level sung names the voice block it fills: its area (axis) and its ref; the warm-up is the Range area
+  if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: vocalOf(e.level), activeMs: ms, soundingMs: ms };
   // the piece coach credits each take itself (`pieceTakeFact`), so its booked session minutes (`log:piece`) are not a
   // second fact; the other `log:` rows are the off-app practice log
   if (r.lessonId.startsWith('log:')) return null;

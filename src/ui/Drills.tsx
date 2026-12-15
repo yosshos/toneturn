@@ -2,7 +2,7 @@
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
 import { SessionOffNote } from './CrossCredit';
-import { endSitting, noteAudience } from './dayCreditStore';
+import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
 import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
 import { RUN_TITLE_STEPS, titleLen } from './titleFit';
 import { Bar, Row, RowIcon, Rows } from './kit';
@@ -2105,7 +2105,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const lookedIds = useRef<Set<string>>(new Set());
   const afterVoid = useRef<string | null>(null);
   // The practice coach: its state, the take it asks for, its line after a take, pause, and the session's end.
-  const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0, Date.now(), { warmUp: !!autoEnd }) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
+  const coachRef = useRef<CoachState | null>(coach ? (saved0 ? resumedState(saved0, Date.now(), { warmUp: !!autoEnd, lastSounding: lastSoundingOf(drillCourseOf(ds.instrument) as CourseId) }) : coachStart(coach, items, ds.keyOrder, Date.now(), coachBg)) : null);
   const freeOk = (d: Drill) => !noRubatoFor(d, atTarget || !!round);
   const [cTake, setCTake] = useState<CoachTake | null>(() => (coach && coachRef.current ? coachTake(coach, coachRef.current, items, ds.keyOrder, freeOk) : null));
   // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — marks above / below the coach's ask, kept until "Coach's tempo";
@@ -3611,7 +3611,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
           void piano.unlock();
           tts.unlock();
           // a resumed run: the time on the intro is not counted either (its clocks move on to now)
-          if (saved0) coachRef.current = resumedState(saved0, Date.now(), { warmUp: !!autoEnd });
+          if (saved0) coachRef.current = resumedState(saved0, Date.now(), { warmUp: !!autoEnd, lastSounding: lastSoundingOf(drillCourseOf(ds.instrument) as CourseId) });
           setCStarted(true);
           // the frame's ENTRY: the item the plan starts on (EXIT's goal row answers it)
           cFocus.current = [cTake.drill.itemId];

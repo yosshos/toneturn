@@ -64,6 +64,11 @@ describe('the entry summary', () => {
     const s = summaryOf(pl, creditDay(pl, d.log), 'en', { ...opts(), name: (id) => id });
     expect(s.rows).toHaveLength(4);
     expect(s.more).toBe(2);
+    // the workout screen (where "+2 more" leads) lists every row
+    const full = summaryOf(pl, creditDay(pl, d.log), 'en', { ...opts(), name: (id) => id, full: true });
+    expect(full.rows.map((r) => r.id)).toEqual(s.rows.map((r) => r.id).concat(full.rows.slice(4).map((r) => r.id)));
+    expect(full.rows).toHaveLength(6);
+    expect(full.more).toBe(0);
     expect(s.left!.items).toHaveLength(2);
     expect(s.left!.more).toBe(4);
     expect(minText(20000, 'en')).toBe(CC.en.under1);

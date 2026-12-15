@@ -75,7 +75,7 @@ const xpOnly = isXpOnly;
  * reading, path steps, the piece coach's session minutes —, the voice trainer, every game). One listener
  * (ui/dayCreditStore.ts) turns each into a TakeFact for the one credit function; a writer never credits a block itself.
  */
-export type TakeEnd = { kind: 'result'; r: LessonResult } | { kind: 'vocal'; r: LessonResult; takes: number } | { kind: 'game'; game: string; detail: Record<string, unknown>; tool: boolean };
+export type TakeEnd = { kind: 'result'; r: LessonResult } | { kind: 'vocal'; r: LessonResult; takes: number; /** The vocal level sung (its ref), or the warm-up. */ level?: number | 'warmup' } | { kind: 'game'; game: string; detail: Record<string, unknown>; tool: boolean };
 const TAKE_END: ((e: TakeEnd) => void)[] = [];
 export const onTakeEnd = (f: (e: TakeEnd) => void): (() => void) => {
   TAKE_END.push(f);
@@ -1948,9 +1948,9 @@ export class ProgressStore {
    * Vocal technique session (spec P): the result (XP, streak, Vocal technique ratings) plus the local
    * per-item bests, passed level and per-metric history. Idempotent per session id.
    */
-  async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number> } = {}, now = new Date()): Promise<Progress> {
+  async recordVocal(r: LessonResult, takes: VocalTake[], opts: { passedLevel?: number | null; rangeMap?: Record<string, number>; /** The level sung (SPEC-CROSS-MODULE-CREDIT §2.3: the voice block's axis and ref). */ level?: number | 'warmup' } = {}, now = new Date()): Promise<Progress> {
     const r1 = await this.withCourse(r.uid ? r : { ...r, ...resultTag() });
-    takeEnded({ kind: 'vocal', r: r1, takes: takes.length });
+    takeEnded({ kind: 'vocal', r: r1, takes: takes.length, ...(opts.level !== undefined ? { level: opts.level } : {}) });
     let wrote = false;
     const next = await this.updateBadged({ device: installId(), now }, (p) => {
       if (p.applied.includes(`complete:${r.sessionId}`)) return p;

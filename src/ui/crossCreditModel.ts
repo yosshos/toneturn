@@ -121,7 +121,7 @@ export interface Summary {
  * §3: the entry summary. `name` gives a block's label (Workout.tsx blockLabel); `goalSet`: a daily length is set (the
  * off-plan line's audience, Q3).
  */
-export function summaryOf(plan: DayPlan, p: DayProgress, lang: Lang, o: { name: (id: string) => string; goalSet: boolean; pieceName: (id: string) => string }): Summary {
+export function summaryOf(plan: DayPlan, p: DayProgress, lang: Lang, o: { name: (id: string) => string; goalSet: boolean; pieceName: (id: string) => string; /** The workout screen: every done and partial row (the card folds past 4 into "+n more", which opens it). */ full?: boolean }): Summary {
   const tx = CC[lang];
   const byId = new Map(p.blocks.map((b) => [b.id, b]));
   const credited = p.blocks.filter((b) => b.credited > 0);
@@ -145,8 +145,8 @@ export function summaryOf(plan: DayPlan, p: DayProgress, lang: Lang, o: { name: 
     head: p.credited >= 60000 ? (allDone ? fill(tx.all, { t: Math.round(p.total / 60000) }) : `${tx.head} ${fill(tx.of, { c: Math.round(p.credited / 60000), t: Math.round(p.total / 60000) })}`) : null,
     allDone,
     allFrom: allDone && modules.length ? fill(tx.allFrom, { modules: joinList(modules) }) : null,
-    rows: rows.slice(0, 4),
-    more: Math.max(0, rows.length - 4),
+    rows: o.full ? rows : rows.slice(0, 4),
+    more: o.full ? 0 : Math.max(0, rows.length - 4),
     bar: plan.blocks.map((b) => ({ mark: byId.get(b.id)!.state, share: b.minutes })),
     left: leftItems.length ? { items: leftItems.slice(0, 2), more: Math.max(0, leftItems.length - 2) } : null,
     off: o.goalSet && offMs >= 60000 && off0 ? { what: whatParts(off0, lang, o.pieceName), min: minText(off0.ms, lang), target: targetParts(off0.planTarget, lang, o.pieceName) } : null,

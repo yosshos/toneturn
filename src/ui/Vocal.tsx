@@ -92,6 +92,8 @@ import { MT } from '../i18n/measureText';
 import { abortableSleep, createStaffLatch } from '../game/staffLatch';
 import { loadVF } from './vexflowLoad';
 import { ReportButton } from './ReportProblem';
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 import { sungCountIn } from '../engine/singPulse';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -1344,7 +1346,7 @@ function VocalSession({
     const takes = Object.values(best.current).map((b) => b.take);
     const rangeItem = items.find((it) => it.kind === 'range');
     const rangeMap = rangeItem ? Object.fromEntries(itemTargets(rangeItem, range).map((m, k) => [String(m), rangeScores.current[k] ?? 0])) : undefined;
-    if (rated.length) onProgress(await store.recordVocal(r, takes, { passedLevel: passed && typeof level === 'number' ? level : null, rangeMap }));
+    if (rated.length) onProgress(await store.recordVocal(r, takes, { passedLevel: passed && typeof level === 'number' ? level : null, rangeMap, level }));
     setSummary({ score: mean, passed, ...(meanOk && !passed ? { oneMore: true } : {}) });
     setPhase('summary');
     piano.cue(passed || level === 'warmup' ? 'complete' : 'correct');
@@ -1503,7 +1505,9 @@ function VocalSession({
           <div className="big-score">{Math.round(summary.score * 100)}%</div>
           {level !== 'warmup' && <p>{summary.passed ? t.vocalLevelPassed : summary.oneMore ? t.vocalLevelOneMore : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) })}</p>}
         </section>
-        <button className="btn primary take-btn take-btn-lg" onClick={onExit}>
+        {/* SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting) */}
+        <SessionOffNote module="voice" lang={settings.uiLang === 'en' ? 'en' : 'he'} show={noteAudience()} />
+        <button className="btn primary take-btn take-btn-lg" onClick={() => (endSitting('voice'), onExit())}>
           {t.vocalDone}
         </button>
       </main>

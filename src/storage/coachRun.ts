@@ -135,16 +135,18 @@ export function clearCoachRun(key: string, day = localDayOf()): void {
  * (is a finishing tempo from an earlier session) read `sessionStartOf`, the real start, never the moved clock. A copy —
  * the saved one is left as it is.
  * `warmUp` (the daily workout's runs, owner 2026-12-14): after a cold break since the last take the state is armed with the
- * one declared warm-up (coach.ts resumeWarm) before the take the run was about to ask for.
+ * one declared warm-up (coach.ts resumeWarm) before the take the run was about to ask for. The break is measured from
+ * the later of the run's own last take and `lastSounding`, the last sounding take on the course's instrument in any
+ * module (SPEC-CROSS-MODULE-CREDIT §3: 20 min of Drills just now means no warm-up; a tap-answer game does not count).
  */
-export function resumedState(v: CoachSave, now = Date.now(), opts: { warmUp?: boolean } = {}): CoachState {
+export function resumedState(v: CoachSave, now = Date.now(), opts: { warmUp?: boolean; lastSounding?: number | null } = {}): CoachState {
   const away = Math.max(0, now - v.savedAt);
   const s = JSON.parse(JSON.stringify(v.state)) as CoachState;
   // the clock moves on (budgets count the time played) but the session's real start stays knowable: sessionStartOf
   s.clockShift = (s.clockShift ?? (s.seed !== undefined ? s.startedAt - s.seed : 0)) + away;
   s.startedAt += away;
   if (s.ks) s.ks.visitAt += away;
-  if (opts.warmUp && isCold(lastTakeOf(v), now) && v.takes > 0) s.resumeWarm = {};
+  if (opts.warmUp && isCold(Math.max(lastTakeOf(v), opts.lastSounding ?? 0), now) && v.takes > 0) s.resumeWarm = {};
   return s;
 }
 

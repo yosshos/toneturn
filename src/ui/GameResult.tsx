@@ -5,6 +5,8 @@ import '../rush.css';
 import type { ReactNode } from 'react';
 import { G2Head } from './Flight';
 import { GameCeleArt } from './GameCele';
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 
 type Lang = 'en' | 'he';
 
@@ -77,11 +79,14 @@ export function RushResultCard({ lang, heading, score, best, newBest, right, wro
         ))}
       </dl>
       {note ? <p className="g2-dim">{note}</p> : null}
+      {/* SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at a game's end. A game outside a game block is free play
+          (reason game-only), so the engine gives it no line and nothing shows; Again or Back closes the sitting. */}
+      <SessionOffNote module="game" lang={lang} show={noteAudience()} />
       <div className="g2-row">
-        <button className="btn primary" onClick={onAgain} data-result-again="1">
+        <button className="btn primary" onClick={() => (endSitting('game'), onAgain())} data-result-again="1">
           {againLabel ?? T.again[lang]}
         </button>
-        <button className="btn ghost" onClick={onBack}>
+        <button className="btn ghost" onClick={() => (endSitting('game'), onBack())}>
           {T.back[lang]}
         </button>
       </div>
