@@ -68,6 +68,73 @@ export function summaryFrame(o: SummaryInput): Frame {
   };
 }
 
+// ---------------------------------------------------------------- a verdict: passed / almost / not yet
+
+export type VerdictKind = 'passed' | 'almost' | 'open';
+
+const V = {
+  level: {
+    passed: { en: 'Passed', he: 'עברתם' },
+    almost: { en: 'Almost passed', he: 'כמעט עברתם' },
+    open: { en: 'Not passed yet', he: 'עוד לא עברתם' },
+  },
+  puzzle: {
+    passed: { en: 'Solved', he: 'נפתר' },
+    almost: { en: 'Almost solved', he: 'כמעט נפתר' },
+    open: { en: 'Not solved', he: 'לא נפתר' },
+  },
+} as const satisfies Record<string, Record<VerdictKind, Bi>>;
+
+/** The lead's kicker over a verdict: it says the verdict itself, so "What changed today" never sits above a not-yet. One
+ *  rule for every module that ends on a pass mark (a voice set, a puzzle). `noun`: what is passed ("Passed" / "Solved"). */
+export const verdictKicker = (v: VerdictKind, noun: keyof typeof V = 'level'): Bi => V[noun][v];
+
+const SV = {
+  score: { en: 'Score', he: 'ציון' },
+  need: { en: 'needed', he: 'נדרש' },
+  oneMore: { en: 'one more different item clean', he: 'עוד תרגיל שונה אחד נקי' },
+  warmup: { en: 'Warm-up done', he: 'החימום הושלם' },
+  bestCounts: { en: 'The best take of each item counts', he: 'הטייק הטוב ביותר בכל תרגיל נספר' },
+} as const;
+
+export interface SetVerdictInput {
+  /** The set's mean score 0..1 and the pass mark 0..1. */
+  score: number;
+  need: number;
+  passed: boolean;
+  /** The score is reached but one more different item must be clean (a sparse level). */
+  oneMore?: boolean;
+}
+
+/** A voice set's verdict as the lead's parts (never a bare "not yet": the measured score and the pass mark are the
+ *  headline; a score of 0 is not shown). */
+export function setVerdict(v: SetVerdictInput): { kind: VerdictKind; kicker: Bi; head: Bi[] } {
+  const kind: VerdictKind = v.passed ? 'passed' : v.oneMore ? 'almost' : 'open';
+  const pct = Math.round(v.score * 100);
+  const need = Math.round(v.need * 100);
+  const head: Bi[] = [];
+  if (pct > 0) head.push({ en: `${SV.score.en} ${pct}%`, he: `${SV.score.he} ${pct}%` });
+  head.push(kind === 'almost' ? SV.oneMore : { en: `${need}% ${SV.need.en}`, he: `${SV.need.he} ${need}%` });
+  return { kind, kicker: verdictKicker(kind), head };
+}
+
+export interface VoiceSetInput extends SetVerdictInput {
+  title: Bi;
+  /** A warm-up has no pass mark: "Warm-up done". */
+  warmup?: boolean;
+  /** The rest note under the headline (SPEC-VOICE-2 rest advice); null = none. */
+  rest?: Bi | null;
+}
+
+/** A voice set's EXIT (Vocal and VoiceTimed share it): the verdict's kicker and its measured score against the pass mark
+ *  as the headline, the rest note as the small line. */
+export function voiceSetFrame(v: VoiceSetInput): Frame {
+  if (v.warmup) return summaryFrame({ module: 'voice', title: v.title, head: [SV.warmup], small: v.rest ?? null, facts: facts([fact('score', SV.score, `${Math.round(v.score * 100)}%`)]) });
+  const r = setVerdict(v);
+  // a not-yet says how the set is scored (the best take of each item), unless a rest note has the line
+  return summaryFrame({ module: 'voice', title: v.title, kicker: r.kicker, head: r.head, small: v.rest ?? (r.kind === 'open' ? SV.bestCounts : null) });
+}
+
 // ---------------------------------------------------------------- games
 
 const G = {

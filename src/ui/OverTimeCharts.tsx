@@ -355,22 +355,25 @@ export function PracticeCalendar({ days, color, lang, weeks = 12, today }: { day
   for (let k = 0; k < weeks; k++) cols.push(Array.from({ length: 7 }, (_, i) => new Date(start.getTime() + (k * 7 + i) * 86400000).toISOString().slice(0, 10)));
   const max = Math.max(1, ...Object.values(days));
   const n = Object.values(days).filter((m) => m > 0).length;
+  // "1 practice day" / "יום אימון אחד" (never "1 practice days")
+  const nDays = n === 0 ? '' : lang === 'he' ? (n === 1 ? 'יום אימון אחד' : `${n} ימי אימון`) : `${n} practice ${n === 1 ? 'day' : 'days'}`;
   return (
     <div className="pt-chart" dir="ltr" data-calendar={n}>
-      <div className="pt-cal" role="img" aria-label={lang === 'he' ? `${n} ימי אימון` : `${n} practice days`}>
+      <div className="pt-cal" role="img" aria-label={nDays}>
         {cols.map((c, k) => (
           <span key={k} className="pt-calcol">
             {c.map((d) => {
               const m = days[d] ?? 0;
               const fut = d > today;
-              const t = `${fmtDay(d, lang)}: ${Math.round(m)} ${lang === 'he' ? 'דק׳' : 'min'}`;
+              // a day without practice is just its date (no "0 min"); the minutes are read in the page's direction
+              const t = m > 0 ? `${fmtDay(d, lang)}: ${Math.round(m)} ${lang === 'he' ? 'דק׳' : 'min'}` : fmtDay(d, lang);
               return <i key={d} title={t} onPointerEnter={() => setHover(t)} onPointerDown={() => setHover(t)} style={{ background: fut ? 'transparent' : m > 0 ? `color-mix(in oklab, ${color} ${Math.round(25 + (m / max) * 75)}%, var(--card))` : 'var(--line)' }} />;
             })}
           </span>
         ))}
       </div>
-      <div className="pt-hovertable" role="status">
-        {hover ?? <small>{lang === 'he' ? `${n} ימי אימון` : `${n} practice days`}</small>}
+      <div className="pt-hovertable" role="status" dir={lang === 'he' ? 'rtl' : 'ltr'}>
+        {hover ?? <small>{nDays}</small>}
       </div>
     </div>
   );

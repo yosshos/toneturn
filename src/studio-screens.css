@@ -1836,59 +1836,8 @@ html[data-motion='reduced'] .wk-sh { animation: none; }
 .wk-sh-st.st-closed::before { background: var(--teal, var(--mint)); }
 .wk-sh-st.st-due::before { background: var(--orange, #d9822b); }
 
-/* ================================================================ the practice session's end screen (SPEC-PRACTICE-SESSION §5)
-/* the big milestone: the celebration moment as a Paper sheet (tonal layers, an edge below, no outline) */
-:root:root .se-big {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--ss-r);
-  background: var(--ss-tint);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ss-tint) 70%, var(--ink) 30%);
-  animation: se-rise 420ms ease-out both;
-}
-:root:root .se-big-art {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  display: grid;
-  place-items: center;
-  background: var(--ss-surface);
-  box-shadow: var(--ss-sh-s);
-}
-:root:root .se-big p {
-  margin: 0;
-  font: 600 1.05rem/1.3 var(--font);
-  color: var(--ink);
-}
-@keyframes se-rise {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: none; }
-}
-html[data-motion='reduced'] .se-big {
-  animation: none;
-}
-:root:root .se-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-:root:root .se-chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--ss-surface);
-  box-shadow: var(--ss-sh-s);
-  font: 500 0.8rem/1.25 var(--font);
-  color: var(--ink);
-}
+/* the daily workout's end screen blocks (milestone, chips, totals, graph, raise-the-goal) live in session/frame.css, on the
+   the frame's tokens; only the Momentum ring below stays here: Today's Momentum tile draws it too. */
 :root:root .se-ring {
   position: relative;
   flex: none;
@@ -1910,90 +1859,6 @@ html[data-motion='reduced'] .se-big {
 :root:root .se-arc-week { stroke: var(--hue-instrument, var(--purple, #6250d6)); }
 :root:root .se-arc-persist { stroke: var(--ss-done); }
 :root:root .se-arc-progress { stroke: var(--hue-instrument, var(--purple, #6250d6)); }
-/* a phone: two cards side by side leave ~60 px beside a 64 px ring ("Momentum" ran 9 px past the card at 390 px), so the
-   ring sits above its caption */
-:root:root .se-stretch {
-  margin: 0;
-  font: 500 0.85rem/1.35 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .se-totals {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--ss-surface);
-  box-shadow: var(--ss-sh-s);
-  color: var(--ink);
-  text-align: start;
-  font: inherit;
-  cursor: pointer;
-}
-:root:root .se-totals:disabled {
-  cursor: default;
-}
-:root:root .se-totals span {
-  display: grid;
-  gap: 2px;
-}
-:root:root .se-totals small {
-  font: 500 0.72rem/1.2 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .se-totals b {
-  font: 600 0.92rem/1.2 var(--font);
-  font-variant-numeric: tabular-nums;
-}
-:root:root .se-graph {
-  padding: 12px;
-  border-radius: 16px;
-  background: var(--ss-surface);
-  box-shadow: var(--ss-sh-s);
-}
-:root:root .se-graph h2 {
-  margin: 0 0 8px;
-  font: 600 0.88rem/1.3 var(--font);
-  color: var(--ink);
-}
-:root:root .se-bar { fill: color-mix(in srgb, var(--hue-instrument, #6250d6) 45%, var(--ss-surface)); }
-:root:root .se-bar-today { fill: var(--hue-instrument, #6250d6); }
-:root:root .se-graph-key {
-  display: block;
-  margin-top: 4px;
-  font: 500 0.72rem/1.2 var(--font);
-  color: var(--ss-muted);
-}
-:root:root .se-tomorrow {
-  margin: 0;
-  font: 500 0.9rem/1.35 var(--font);
-  color: var(--ink);
-}
-:root:root .se-raise {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: var(--ss-tint);
-}
-:root:root .se-raise p {
-  margin: 0;
-  display: grid;
-  gap: 2px;
-  font: 500 0.88rem/1.3 var(--font);
-  color: var(--ink);
-}
-:root:root .se-raise small {
-  color: var(--ss-muted);
-}
-:root:root .se-raise > div {
-  display: flex;
-  gap: 6px;
-}
 /* SPEC-PRACTICE-SESSION §11.3: the take's stretch band, one small line under the verdict */
 :root:root .drill-band {
   margin: 4px 0 0;

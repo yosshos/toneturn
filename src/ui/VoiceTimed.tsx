@@ -6,7 +6,7 @@ import '../voicecourse.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { SessionFrame } from './session/SessionFrame';
-import { fact, facts, summaryFrame } from '../engine/sessionFrame/summary';
+import { voiceSetFrame } from '../engine/sessionFrame/summary';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { piano, SIMULATED, store } from './services';
 import { noteLabel } from './Vocal';
@@ -235,19 +235,11 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
     } else void finishLevel();
   };
 
-  // the set's end on the one session frame (engine unification wave 1): the verdict (never a bare "not yet": it names the
-  // pass mark) as the headline, the set's score as the fact, the rest note as the small line
+  // the set's end on the one session frame (engine unification wave 1): the verdict as the lead's kicker (never a bare
+  // "not yet") and the measured score against the pass mark as the headline (voiceSetFrame, shared with Vocal), the rest
+  // note as the small line
   if (phase === 'summary' && summary) {
-    const pct = Math.round(summary.score * 100);
-    const verdict = summary.passed ? VT.levelPassed : summary.oneMore ? VT.levelOneMore : { en: fill(VT.levelNotYet.en, { need: Math.round(lvDef.pass * 100) }), he: fill(VT.levelNotYet.he, { need: Math.round(lvDef.pass * 100) }) };
-    const strip = (s: string) => s.replace(/\.$/, '');
-    const frame = summaryFrame({
-      module: 'voice',
-      title: { en: title, he: title },
-      head: [{ en: strip(verdict.en), he: strip(verdict.he) }],
-      small: summary.rest ? { en: summary.rest, he: summary.rest } : null,
-      facts: facts([pct > 0 && fact('score', { en: 'Score', he: 'ציון' }, `${pct}%`)]),
-    });
+    const frame = voiceSetFrame({ title: { en: title, he: title }, score: summary.score, need: lvDef.pass, passed: summary.passed, oneMore: summary.oneMore, rest: summary.rest ? { en: summary.rest, he: summary.rest } : null });
     const done = () => (endSitting('voice'), onExit());
     return (
       <SessionFrame

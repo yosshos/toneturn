@@ -5,9 +5,8 @@ import { eligible, stepCatalogue, PACE_ABOVE_MEDIAN, PACE_BELOW } from '../src/e
 import { SPARSE_CHECK_RANGES, SPARSE_LEVELS, SPARSE_LISTED, SPARSE_MIN_ITEMS, sparsePassOk, sungContent, vocalLevelByRef } from '../src/engine/voiceFamilies';
 import { DEFAULT_RANGE, itemFits, itemTargets, TIMED_KINDS, type VocalItem, type VoiceRange } from '../src/engine/vocal';
 import { sessionEarItem } from '../src/engine/voiceEar';
-import { STRINGS } from '../src/i18n/strings';
-import { VT } from '../src/content/voiceCourseText';
 import { sessionKeyItem, VOICE_TOP_FAMILIES } from '../src/engine/voiceTop';
+import { setVerdict } from '../src/engine/sessionFrame/summary';
 import { courseBase, walkPath } from './helpers/flowWalk';
 
 describe('sparse levels (§4.2, AUD F1.4)', () => {
@@ -97,9 +96,10 @@ describe('sparse levels (§4.2, AUD F1.4)', () => {
     for (const n of [2213, 2221, 2223]) expect(onePasses.has(n), String(n)).toBe(true);
   });
   it('the summary names the real reason when the score is reached but the sparse rule is not (en, he)', () => {
-    for (const lang of ['en', 'he'] as const) expect(STRINGS[lang].vocalLevelOneMore.length, lang).toBeGreaterThan(5);
-    expect(VT.levelOneMore.en).toMatch(/one more different item/);
-    expect(VT.levelOneMore.he.length).toBeGreaterThan(5);
+    const v = setVerdict({ score: 0.74, need: 0.7, passed: false, oneMore: true });
+    expect(v.kind).toBe('almost');
+    expect(v.head.map((x) => x.en)).toEqual(['Score 74%', 'one more different item clean']);
+    expect(v.head[1].he.length).toBeGreaterThan(5);
   });
 });
 

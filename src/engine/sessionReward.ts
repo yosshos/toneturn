@@ -238,6 +238,21 @@ export function hm(ms: number, lang: 'he' | 'en'): string {
   return h ? (r ? `${h} ${hu} ${r} ${mu}` : `${h} ${hu}`) : `${r} ${mu}`;
 }
 
+/** The end screen's totals row: each number once. The week is the facts card's "This week" (against the goal), so the row
+ *  holds only the month and the year, and each only when it holds more than the span before it (a first week has the
+ *  same minutes in the week, the month and the year: they are one fact). Whole minutes, as shown. */
+export function totalsCells(t: { weekMs: number; monthMs: number; yearMs: number }): { k: 'month' | 'year'; ms: number }[] {
+  const out: { k: 'month' | 'year'; ms: number }[] = [];
+  let seen = minOf(t.weekMs);
+  for (const [k, ms] of [['month', t.monthMs], ['year', t.yearMs]] as const) {
+    if (minOf(ms) > seen) {
+      out.push({ k, ms });
+      seen = minOf(ms);
+    }
+  }
+  return out;
+}
+
 export function milestoneText(m: Milestone): T2 {
   switch (m.kind) {
     case 'hours':
