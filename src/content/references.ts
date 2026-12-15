@@ -108,6 +108,16 @@ export const REFERENCES: Record<string, StandardRef> = Object.fromEntries(
     // ---- bebop / post-bop
     tune('solar', 'Solar', [{ artist: 'Miles Davis', album: "Walkin'", year: 1954, key: MIN(0), sure: 'verified' }]),
     tune('ladybird', 'Lady Bird', [{ artist: 'Tadd Dameron & Fats Navarro', album: 'The Fabulous Fats Navarro (Blue Note)', year: 1948, key: MAJ(0), sure: 'likely', q: 'Lady Bird Tadd Dameron Fats Navarro' }]),
+    // ---- added in the 2026-12-16 gap fill (chords only)
+    tune('gut-bucket-blues', 'Gut Bucket Blues', [{ artist: 'Louis Armstrong and his Hot Five', album: 'Gut Bucket Blues (Okeh 78)', year: 1925, key: MAJ(0), sure: 'verified', q: 'Gut Bucket Blues Louis Armstrong Hot Five' }]),
+    tune('really-the-blues', 'Really the Blues', [{ artist: 'Mezz Mezzrow and Tommy Ladnier (Sidney Bechet)', album: 'Really the Blues (Victor 78)', year: 1938, key: MAJ(10), sure: 'verified', q: 'Really the Blues Sidney Bechet 1938' }]),
+    tune('impressions', 'Impressions', [{ artist: 'John Coltrane', album: 'Impressions', year: 1961, key: { pc: 2, minor: true, mode: DORIAN }, sure: 'verified' }]),
+    tune('joy-spring', 'Joy Spring', [{ artist: 'Clifford Brown-Max Roach Quintet', album: 'Clifford Brown and Max Roach (EmArcy)', year: 1954, key: MAJ(5), sure: 'verified' }]),
+    tune('donna-lee', 'Donna Lee', [{ artist: 'Charlie Parker', album: 'Donna Lee (Savoy 78)', year: 1947, key: MAJ(8), sure: 'verified' }]),
+    tune('groovin-high', 'Groovin\' High', [{ artist: 'Dizzy Gillespie and Charlie Parker', album: "Groovin' High (Guild 78)", year: 1945, key: MAJ(3), sure: 'likely', q: "Groovin' High Dizzy Gillespie Charlie Parker" }]),
+    tune('confirmation', 'Confirmation', [{ artist: 'Michael Brecker', album: 'Three Quartets', year: 1981, key: MAJ(5), sure: 'verified' }]),
+    tune('cherokee', 'Cherokee', [{ artist: 'Wynton Marsalis', album: 'Marsalis Standard Time, Vol. 1', year: 1986, key: MAJ(10), sure: 'verified' }]),
+    tune('countdown', 'Countdown', [{ artist: 'John Coltrane', album: 'Giant Steps', year: 1959, key: MAJ(10), sure: 'verified' }]),
     // ---- Coltrane
     tune('giant', 'Giant Steps', [GIANT]),
     tune('giant-slow', 'Giant Steps', [GIANT]),

@@ -46,4 +46,13 @@ export const FEEDS: Record<string, DrillLink[]> = {
   'coltrane-subs': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'bass', use: 'src/engine/drills/bassNiche2.ts' }, { area: 'improv', use: 'src/engine/improv/stageLadder.ts' }, { area: 'repertoire', use: 'src/engine/repertoire.ts' }],
   'ballad-cliche': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'bass', use: 'src/engine/drills/bassNiche2.ts' }],
   'ballad-backcycle': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'bass', use: 'src/engine/drills/bassNiche2.ts' }, { area: 'improv', use: 'src/engine/improv/stageLadder.ts' }],
+  'gut-bucket-blues': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'really-the-blues': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'impressions': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'joy-spring': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'donna-lee': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'groovin-high': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'confirmation': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'cherokee': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'chart-drills', use: 'src/engine/drills/harrisLineDrills.ts' }, { area: 'engine', use: 'src/engine/harrisLines.ts' }],
+  'countdown': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'games', use: 'src/engine/topicsAdvGames.ts' }, { area: 'engine', use: 'src/game/roomController.ts' }, { area: 'engine', use: 'src/game/tournamentController.ts' }, { area: 'ui', use: 'src/ui/Online.tsx' }, { area: 'ui', use: 'src/ui/Tournament.tsx' }],
 };
