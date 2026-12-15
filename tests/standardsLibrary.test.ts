@@ -144,7 +144,7 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
     expect(melodyProblems({ ...ok, headId: 'no-such-head' }, before).length).toBeGreaterThan(0);
     expect(melodyProblems({ ...ok, headId: 'corner-bench' }, before).length).toBeGreaterThan(0); // a chart-only head is not a PD melody
   });
-  it('PD candidates: every row names its year and source; a candidate is eligible exactly when its year is within pdCutoff, and no record carries a melody yet', () => {
+  it('PD candidates: every row names its year and source; a candidate is eligible exactly when its year is within pdCutoff, and a record carries a melody exactly where its candidate row says linked', () => {
     const day = new Date('2026-12-16T12:00:00Z');
     for (const c of PD_CANDIDATES) {
       expect(c.basis.length, c.id).toBeGreaterThan(20);
@@ -153,7 +153,7 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
     }
     expect(PD_CANDIDATES.filter((c) => !isUsPublicDomain(c.firstPublished, day)).map((c) => c.id)).toEqual(['all-of-me', 'just-friends', 'out-of-nowhere']);
     expect(isUsPublicDomain(1931, new Date('2027-01-01T00:00:00Z'))).toBe(true);
-    expect(STANDARD_RECORDS.filter((r) => r.melody).length).toBe(PD_CANDIDATES.filter((c) => c.melody !== 'none').length);
+    expect(STANDARD_RECORDS.filter((r) => r.melody).map((r) => r.id).sort()).toEqual(PD_CANDIDATES.filter((c) => c.melody === 'linked').map((c) => c.id).sort());
   });
   it('T10 the legacy ratchet: only the first library may be legacy, and the list only shrinks', () => {
     const legacy = STANDARD_RECORDS.filter((r) => r.status === 'legacy').map((r) => r.id);
@@ -203,9 +203,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(22);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(23);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(52);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(51);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();

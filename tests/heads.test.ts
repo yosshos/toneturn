@@ -44,7 +44,7 @@ function perfect(d: Drill, bpm: number): PlayedNote[] {
 
 describe('heads: the library and its licences', () => {
   it('every head is a source-tagged public-domain tune (melody) or a chord chart only (a standard)', () => {
-    for (const h of HEADS) expect(['pd-worldwide', 'pd-folk', 'chart-only'], h.id).toContain(h.licence.kind);
+    for (const h of HEADS) expect(['pd-worldwide', 'pd-folk', 'pd-us', 'chart-only'], h.id).toContain(h.licence.kind);
   });
   it('PD heads: listed in STANDARDS_LEGAL §2.1, every composer died 1955 or earlier, published 1930 or earlier', () => {
     const pd = HEADS.filter((h) => h.licence.kind === 'pd-worldwide');
@@ -58,7 +58,8 @@ describe('heads: the library and its licences', () => {
     }
   });
   it('no head carries a US-only or protected standard', () => {
-    for (const h of HEADS) expect(NOT_ALLOWED.test(h.title.en), h.id).toBe(false);
+    // the two exceptions are the verified US-public-domain standards (SPEC-STANDARDS-LIBRARY 14.8), whose head says so (pd-us)
+    for (const h of HEADS) expect(h.licence.kind === 'pd-us' ? false : NOT_ALLOWED.test(h.title.en), h.id).toBe(false);
   });
   it('the chord-only charts cover the standard forms: AABA, ABAC, blues, minor, ballad; none carries a melody', () => {
     const orig = HEADS.filter((h) => h.licence.kind === 'chart-only' && !h.licence.pd);

@@ -10,6 +10,8 @@ import { REAL_TUNES } from '../src/content/realMusic';
 import { VOICE_SONGS } from '../src/content/voiceSongs';
 import { levelDrills } from '../src/engine/drills/plan';
 import { catalog } from '../src/engine/drills/generate';
+import { STANDARD_RECORDS, chartText } from '../src/engine/standardsLib';
+import { isUsPublicDomain } from '../src/engine/copyright';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 
 const ALLOWED = 'owner-allowed-2026-11-27';
@@ -18,7 +20,7 @@ describe('melody sources', () => {
   it('a standard (chord chart) never carries a melody; a head with a melody carries a pd source published 1930 or earlier', () => {
     for (const h of HEADS) {
       const l = h.licence;
-      expect(['pd-worldwide', 'pd-folk', 'chart-only'], h.id).toContain(l.kind);
+      expect(['pd-worldwide', 'pd-folk', 'pd-us', 'chart-only'], h.id).toContain(l.kind);
       if (l.kind === 'chart-only') {
         expect(h.melody, `${h.id}: a standard never carries a melody`).toBeUndefined();
         expect(isStandard(h), h.id).toBe(true);
@@ -29,7 +31,7 @@ describe('melody sources', () => {
       expect(h.melody, `${h.id}: a melody-less tune is a standard`).toBeTruthy();
       expect(l.published, h.id).toBeLessThanOrEqual(1930);
       expect(l.source.length, h.id).toBeGreaterThan(5);
-      if (l.kind === 'pd-worldwide') expect(l.composers.length, h.id).toBeGreaterThan(0);
+      if (l.kind === 'pd-worldwide' || l.kind === 'pd-us') expect(l.composers.length, h.id).toBeGreaterThan(0);
       else expect(l.credit.length, h.id).toBeGreaterThan(0);
     }
     expect(HEADS.map((h) => h.id).filter((x) => /pending-owner/.test(JSON.stringify(HEADS.find((h) => h.id === x)))), 'no pending-owner ledger').toEqual([]);
@@ -50,6 +52,19 @@ describe('melody sources', () => {
       expect(t.rights.kind, t.id).toBe('pd-composition');
       if (t.melody.from === 'head') expect(headById(t.melody.id)?.melody, t.id).toBeTruthy();
       else expect(SONGBOOK.find((s) => s.id === t.melody!.id && !s.pattern), t.id).toBeTruthy();
+    }
+  });
+  it('a US-public-domain standard head (pd-us) is linked from a verified record that carries its verification line, reads that record\'s chords, and is public domain today', () => {
+    const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
+    expect(pdUs.length).toBeGreaterThanOrEqual(2);
+    for (const h of pdUs) {
+      const rec = STANDARD_RECORDS.find((r) => r.melody?.headId === h.id);
+      expect(rec, `${h.id}: a record links this head`).toBeTruthy();
+      expect(rec!.id, h.id).toBe(h.id);
+      expect(rec!.status, h.id).toBe('verified');
+      expect(h.chords, h.id).toBe(chartText(rec!));
+      expect(isUsPublicDomain(rec!.melody!.verification.firstPublished), h.id).toBe(true);
+      expect(h.licence.kind === 'pd-us' && h.licence.published, h.id).toBe(rec!.melody!.verification.firstPublished);
     }
   });
   it('the exercises serve a melody only from a tune with a source', () => {

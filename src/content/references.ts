@@ -82,6 +82,9 @@ export const REFERENCES: Record<string, StandardRef> = Object.fromEntries(
     tune('rhythm-full', 'Oleo', [OLEO], 'form'),
     tune('rhythm-a', 'Oleo', [OLEO], 'form'),
     tune('rhythm-bridge', 'Oleo', [OLEO], 'form'),
+    // ---- US public-domain tunes with a melody (2026-12-16); the keys of these recordings are not sourced, so 'uncertain'
+    tune('i-got-rhythm-1930', 'I Got Rhythm', [{ artist: 'Ella Fitzgerald', album: 'Ella Fitzgerald Sings the George and Ira Gershwin Song Book', year: 1959, key: MAJ(10), sure: 'uncertain' }]),
+    tune('what-is-this-thing-called-love', 'What Is This Thing Called Love?', [{ artist: 'Clifford Brown and Max Roach', album: 'Clifford Brown and Max Roach (EmArcy)', year: 1955, key: MAJ(0), sure: 'uncertain' }]),
     // ---- swing standards
     tune('autumn', 'Autumn Leaves', [{ artist: 'Cannonball Adderley', album: "Somethin' Else", year: 1958, key: MIN(7), sure: 'verified' }]),
     tune('fly', 'Fly Me to the Moon', [{ artist: 'Frank Sinatra & Count Basie', album: 'It Might as Well Be Swing', year: 1964, key: MAJ(0), sure: 'likely', q: 'Fly Me to the Moon Frank Sinatra Count Basie' }]),

@@ -1,13 +1,16 @@
 // The harmonic difficulty of a standard's base skeleton, and the order inside a level (SPEC-STANDARDS-LIBRARY v1.5 section 14.9).
 // [P] Every weight below is a proposal, not calibrated: the order only decides the offer order (By topic, By key), never a pass
 // (pass-rule-freeze). It reuses the piece scale (700 + 90 L, `levelOfD`), the 4-bar window with hop 2 and the 80th percentile
-// of the piece engine, and keyAreas of rotation.ts; the melodic score D_mel (PD tunes only) is `pieceD` of the head and exists
-// only once a melody is linked (none yet), so today every tune is ordered by D_harm.
+// of the piece engine, and keyAreas of rotation.ts; the melodic score D_mel (PD tunes only) is `pieceD` of the linked head (a
+// melody Piece built from the head's notes), so a tune with a linked melody is ordered by max(D_mel, D_harm) and every other tune by D_harm.
 
 import { parseChart } from '../charts';
 import { spansOfChart } from '../ruleCards';
 import { keyAreas } from '../rotation';
-import { p80 } from '../piece/pieceDifficulty';
+import { p80, pieceD, windowsOf } from '../piece/pieceDifficulty';
+import type { Piece } from '../piece/score';
+import { headById, type Head } from '../../content/heads';
+import { parseMelody } from '../heads';
 import { chartText, type StandardEntry } from './index';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -107,5 +110,27 @@ export function harmD(e: StandardEntry): number {
   return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), targetBpm(e));
 }
 
-/** The order key (spec 14.9): D_mel exists only for a PD tune with a linked melody (none yet), so D_harm. */
-export const tuneD = (e: StandardEntry): number => harmD(e);
+/** The melody of a head as a piece (one hand, 4/4): the input of the piece engine's windows. */
+export function melodyPiece(h: Head): Piece {
+  const ns = parseMelody(h.melody ?? '').notes;
+  const nBars = h.chords.split('|').length;
+  const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][((h.home.key % 12) + 12) % 12];
+  return {
+    title: h.title.en,
+    bars: Array.from({ length: nBars }, (_, i) => ({ number: String(i + 1), start: i * 4, beats: 4, sig: [4, 4] as [number, number] })),
+    notes: ns.map((n) => ({ midi: n.pitch, start: n.beat, dur: n.dur, bar: Math.min(nBars - 1, Math.floor(n.beat / 4 + 1e-9)), hand: 'R' as const })),
+    fifths,
+    source: 'musicxml',
+  };
+}
+
+/** D_mel (spec 14.9): the piece engine's D at u = 1 over the 4-bar windows of the linked melody, at the target tempo; null without a melody. */
+export function melodyD(e: StandardEntry): number | null {
+  const link = 'melody' in e ? e.melody : undefined;
+  const h = link ? headById(link.headId) : undefined;
+  if (!h || !h.melody) return null;
+  return pieceD(windowsOf(melodyPiece(h), targetBpm(e)), 1);
+}
+
+/** The order key (spec 14.9): max(D_mel, D_harm) for a tune with a linked PD melody, D_harm otherwise; ties by form length, then id. */
+export const tuneD = (e: StandardEntry): number => Math.max(melodyD(e) ?? 0, harmD(e));
