@@ -236,7 +236,7 @@ import { pianoViewOf } from './drillSettings';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
-import { barOfBeat, drillBars, LOOP_MAX, LOOP_PASSES, loopBpm, sliceDrill } from '../engine/drills/slice';
+import { barOfBeat, drillBars, LOOP_MAX, LOOP_PASSES, loopBpm, sliceDrill, touchBars } from '../engine/drills/slice';
 import { reachedOf } from '../engine/drills/reached';
 // Voice leading (AUDIT-CONTENT-THEORY §ה.2): the chord symbols + first voicing, the voices as lanes, the stage lessons.
 import { VoiceLeadLessons, VoiceLeadScore } from './VoiceLeadScore';
@@ -3767,7 +3767,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // item slower (about −10 %) or the worst bar looped — never played by themselves; ignored, the session flows on
     // (asides loop the take just played: not offered once the screen shows the next take — cAhead)
     const cBars = res && !res.voided && !stage && !cAhead && cLine && cLine.clean === false && !cLine.end && cLine.spot === undefined ? drillBars(takeDrill).length : 0;
-    const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m)) : null;
+    const cWorst = cBars > 1 && res ? worstBar(barMarks(takeDrill, res.m), touchBars(takeDrill, res.m)) : null;
     const asideEl = cBars ? (
       <span className="coach-aside" data-coach-aside="1">
         {/* S-100: at the item's start tempo nothing is slower — no "Slower" that would loop the same tempo */}
@@ -3961,7 +3961,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   if (loopEl) return loopEl;
   // The error map of the last take (one cell a bar) and the bars Loop plays: the picked ones, or the worst bar.
   const bm = res ? barMarks(takeDrill, res.m) : [];
-  const wb = worstBar(bm);
+  const bt = res ? touchBars(takeDrill, res.m) : undefined;
+  const wb = worstBar(bm, bt);
   const loopSel: [number, number] | null = sel ?? (wb !== null ? [wb, wb] : null);
   const pickBar = (i: number) => setSel((cur) => (cur && cur[0] === cur[1] && cur[0] !== i ? [Math.min(cur[0], i), Math.max(cur[0], i)] : [i, i]));
   return (
@@ -4074,7 +4075,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       {!res && writing && drill.drumWrite && <DrumWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withDrumWrite(writing.m, g, drill), writing.p))} />}
       {res && (
         <>
-          {!res.voided && <ErrorMap marks={bm} sel={loopSel} onPick={pickBar} lang={lang} />}
+          {!res.voided && <ErrorMap marks={bm} touch={bt} sel={loopSel} onPick={pickBar} lang={lang} />}
           {bandEl}
           <TakeReview drill={drill} cal={cal}
             foldMore={!!res.m.stage && !!drill.goal.stage}

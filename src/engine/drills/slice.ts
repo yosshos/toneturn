@@ -2,7 +2,7 @@
 // drums and band re-based to beat 0, so the take engine plays and measures just those bars (count-in = one bar, as
 // always). Pure. Loop takes are practice: the slice has its own item id and never moves the item's ladder.
 
-import type { Drill } from './types';
+import type { Drill, TakeMetrics } from './types';
 import { barBeats, baseMeter, timeMapOf } from './timeline';
 import { slowerBpm } from './tempoRule';
 
@@ -18,6 +18,13 @@ export function barOfBeat(drill: Drill, beat: number): number {
   const bars = drillBars(drill);
   for (let i = bars.length - 1; i >= 0; i--) if (beat >= bars[i].start - 1e-6) return i;
   return 0;
+}
+
+/** Per bar of the drill: a written mark (articulation, dynamic, hairpin, accent …) was missed in it — read from the take's failed touch lines. */
+export function touchBars(drill: Drill, m: Pick<TakeMetrics, 'touch'>): boolean[] {
+  const out = drillBars(drill).map(() => false);
+  for (const [a, b] of m.touch?.spans ?? []) for (let i = barOfBeat(drill, a); i <= barOfBeat(drill, b); i++) out[i] = true;
+  return out;
 }
 
 const inRange = (b: number, a: number, z: number) => b >= a - 1e-6 && b < z - 1e-6;

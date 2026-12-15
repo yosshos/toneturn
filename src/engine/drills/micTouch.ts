@@ -234,6 +234,6 @@ function release(hs: Heard[], fs: EnvFrame[], floor: number, goal: 'legato' | 's
         : { line: { id: 'legato', ok: false, text: MT.micLegatoGap(bad.length), why: MT.whyMicLegato }, sev, tag: 'mic-legato', marks }
       : okShare >= 0.8
         ? { line: { id: 'stac', ok: true, text: MT.stacOk }, sev, tag: null, marks: [] }
-        : { line: { id: 'stac', ok: false, text: MT.stacLong(bad.length), why: MT.whyMicStac }, sev, tag: 'stac', marks };
+        : { line: { id: 'stac', ok: false, text: MT.stacLong(shares.length - bad.length, shares.length), why: MT.whyMicStac, aim: MT.stacAim(shares.length - bad.length, shares.length, false) }, sev, tag: 'stac', marks };
   return { lines: [line], report: { held: shares } };
 }

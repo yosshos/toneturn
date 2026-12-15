@@ -151,6 +151,10 @@
 .em-cell.wrong i { background: var(--pink); }
 .em-cell.missed i { background: var(--card); border-style: dashed; }
 .em-cell.empty i { background: var(--card-2); border-color: var(--line-strong); }
+.em-cell.touch i { background-image: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--outline) 55%, transparent) 3px 5px); }
+.em-cell.ok.touch i { background-color: var(--fb-almost); }
+.em-legend { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+.em-sw { flex: none; width: 18px; height: 10px; border: 1px solid var(--outline); border-radius: 3px; background: var(--fb-almost) repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--outline) 55%, transparent) 3px 5px); }
 .em-cell small { font-size: 10px; line-height: 1; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .em-cell.sel i { outline: 3px solid var(--ink-c); outline-offset: 1px; }
 .em-cell.sel small { color: var(--ink); font-weight: 700; }

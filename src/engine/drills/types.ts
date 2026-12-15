@@ -1030,6 +1030,10 @@ export interface TouchReport {
   lines: TouchLine[];
   /** Note-level marks for the staff (index into drill.notes). */
   marks: { i: number; mark: TouchMark }[];
+  /** Owner 2026-12-15: the beats [from, to] where a written mark (or a held length, a release, the pedal) was missed — only the
+   *  lines that failed. The bar strip flags the bars they fall in (slice.ts touchBars), so a take named "Almost" for its
+   *  staccato never shows an all-green strip. */
+  spans?: [number, number][];
   /** Crescendo / diminuendo fit per half (the hand graded; both hands with `hands`). */
   shape?: { up: { slope: number; r2: number; range: number } | null; down: { slope: number; r2: number; range: number } | null; peakOff: number; jump: number; hands?: { corr: number | null; diff: number } };
   /** Per finger (hand + finger): velocity relative to the hand, mean onset offset relative to the hand (ms), notes. */

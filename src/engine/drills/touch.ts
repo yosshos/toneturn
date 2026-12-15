@@ -298,7 +298,7 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
   const base = drill.barBase ?? 1;
   const where = (z: (typeof zones)[number]): L | null => (drill.goal.dynamics === 'terraced' ? null : barsLabel(base + Math.floor(z.from / meter + 1e-6), base + Math.floor(z.to / meter + 1e-6)));
   const meds: (number | null)[] = [];
-  let worst: { sev: number; line: TouchLine; marks: { i: number; mark: TouchMark }[] } | null = null;
+  let worst: { sev: number; line: TouchLine; marks: { i: number; mark: TouchMark }[]; span: [number, number] } | null = null;
   for (const z of zones) {
     const vs = z.idx.filter((i) => !drill.notes[i].accent && per[i]?.played).map((i) => per[i].played!.vel);
     if (vs.length < 2) {
@@ -313,13 +313,13 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
     const [lo, hi] = dynBand(z.d, cal);
     const out = m < lo ? lo - m : m > hi ? m - hi : 0;
     const sev = out === 0 ? 0.5 : 1 + out / (0.1 * span);
-    if (out > 0 && (!worst || sev > worst.sev)) worst = { sev, line: { id: 'zones', ok: false, text: MT.zoneMiss(where(z), z.d, levelOfVel(m, cal)), why: MT.whyZone, aim: { en: `${Math.round(lo)}–${Math.round(hi)}`, he: `${Math.round(lo)}–${Math.round(hi)}` } }, marks: [] };
+    if (out > 0 && (!worst || sev > worst.sev)) worst = { sev, line: { id: 'zones', ok: false, text: MT.zoneMiss(where(z), z.d, levelOfVel(m, cal)), why: MT.whyZone, aim: { en: `${Math.round(lo)}–${Math.round(hi)}`, he: `${Math.round(lo)}–${Math.round(hi)}` } }, marks: [], span: [z.from, z.to] };
     // inside a zone: no crescendo of its own (terraced, not a ramp)
     if (drill.goal.dynamics === 'terraced' && vs.length >= 4) {
       const f = fit(vs.map((v, k) => [k, v] as [number, number]));
       if (f && Math.abs(f.range) > 0.25 * span) {
         const s = Math.abs(f.range) / (0.25 * span);
-        if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text: { en: `${MT.zoneDrift.en}: ${Math.round(Math.abs(f.range))}`, he: `${MT.zoneDrift.he}: ${Math.round(Math.abs(f.range))}` }, why: MT.whyZone, aim: { en: `under ${Math.round(0.25 * span)}`, he: `מתחת ל־${Math.round(0.25 * span)}` } }, marks: [] };
+        if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text: { en: `${MT.zoneDrift.en}: ${Math.round(Math.abs(f.range))}`, he: `${MT.zoneDrift.he}: ${Math.round(Math.abs(f.range))}` }, why: MT.whyZone, aim: { en: `under ${Math.round(0.25 * span)}`, he: `מתחת ל־${Math.round(0.25 * span)}` } }, marks: [], span: [z.from, z.to] };
       }
     }
   }
@@ -336,10 +336,10 @@ function zonesOf(drill: Drill, per: NoteResult[], cal: DrillCalibration | undefi
       const at = soft ? where(zones[k]) : null;
       const text0 = at ? MT.zoneStep(at, zones[k].d, zones[k - 1].d, want < 0) : MT.zoneFlat;
       const text = { en: `${text0.en} (step ${Math.round(step)})`, he: `${text0.he} (מדרגה ${Math.round(step)})` };
-      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text, why: MT.whyZone, aim: { en: `step ${Math.round(0.1 * span)}+`, he: `מדרגה ${Math.round(0.1 * span)}+` } }, marks: [{ i: zones[k].idx[0], mark: 'jump' }] };
+      if (!worst || s > worst.sev) worst = { sev: s, line: { id: 'zones', ok: false, text, why: MT.whyZone, aim: { en: `step ${Math.round(0.1 * span)}+`, he: `מדרגה ${Math.round(0.1 * span)}+` } }, marks: [{ i: zones[k].idx[0], mark: 'jump' }], span: [zones[k].from, zones[k].to] };
     }
   }
-  if (worst) add(worst.line, soft ? Math.min(1.4, worst.sev) : worst.sev, 'zones', worst.marks);
+  if (worst) add(worst.line, soft ? Math.min(1.4, worst.sev) : worst.sev, 'zones', worst.marks, worst.span);
   else add({ id: 'zones', ok: true, text: MT.zonesOk([...new Set(zones.map((z) => z.d))].join(' → ')) }, 0.5, null, []);
 }
 
@@ -371,7 +371,7 @@ function hairpinsOf(drill: Drill, per: NoteResult[], span: number, add: Adder): 
     }
   }
   if (!judged) return;
-  if (bad) add({ id: 'hair', ok: false, text: MT.hairMiss(barsLabel(base + Math.floor(bad.r.from / meter + 1e-6), base + Math.floor(bad.r.to / meter + 1e-6)), bad.r.dir === 'cresc'), why: MT.whyHair, aim: { en: 'the written way', he: 'בכיוון הכתוב' } }, Math.min(1.4, bad.sev), 'hair', []);
+  if (bad) add({ id: 'hair', ok: false, text: MT.hairMiss(barsLabel(base + Math.floor(bad.r.from / meter + 1e-6), base + Math.floor(bad.r.to / meter + 1e-6)), bad.r.dir === 'cresc'), why: MT.whyHair, aim: { en: 'the written way', he: 'בכיוון הכתוב' } }, Math.min(1.4, bad.sev), 'hair', [], [bad.r.from, bad.r.to]);
   else add({ id: 'hair', ok: true, text: MT.hairOk }, 0.5, null, []);
 }
 
@@ -565,11 +565,11 @@ function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) 
   });
   if (sN >= 2) {
     const sh = sOk / sN;
-    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk } : { id: 'stac', ok: false, text: MT.stacLong(sN - sOk), why: MT.whyStac, aim: { en: `80% of ${sN} short`, he: `80% מתוך ${sN} קצרים` } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
+    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk } : { id: 'stac', ok: false, text: MT.stacLong(sOk, sN), why: MT.whyStac, aim: MT.stacAim(sOk, sN) }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
   }
   if (lN >= 2) {
     const sh = lOk / lN;
-    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk } : { id: 'slur', ok: false, text: MT.slurGap(lN - lOk), why: MT.whySlur, aim: { en: `80% of ${lN} joined`, he: `80% מתוך ${lN} מחוברים` } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
+    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk } : { id: 'slur', ok: false, text: MT.slurGap(lOk, lN), why: MT.whySlur, aim: MT.slurAim(lOk, lN) }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
   }
 }
 
@@ -1044,10 +1044,13 @@ function melodyOf(drill: Drill, per: NoteResult[], span: number, add: Adder): To
 
 // ───────────────────────────── the report ─────────────────────────────
 
-type Adder = (line: TouchLine, sev: number, tag: string | string[] | null, marks: { i: number; mark: TouchMark }[]) => void;
+type Adder = (line: TouchLine, sev: number, tag: string | string[] | null, marks: { i: number; mark: TouchMark }[], span?: [number, number]) => void;
 
 /** The lines that grade a written mark (R5: the sight verdict reads the worst of them). */
 const MARK_LINES: ReadonlySet<string> = new Set(['stac', 'slur', 'zones', 'hair', 'accents', 'melody', 'subito']);
+/** The lines whose miss the bar strip shows (REP / owner 2026-12-15): the written marks above, and the lengths, releases, pedal
+ *  and voicing a score or a drill writes. A failed one names the beats it missed (its note marks, or a span of beats). */
+const STRIP_LINES: ReadonlySet<string> = new Set([...MARK_LINES, 'lengths', 'release', 'pedal', 'voicing']);
 export interface TouchResult {
   report: TouchReport;
   factors: TouchFactor[];
@@ -1070,15 +1073,20 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   const tags: string[] = [];
   const control: number[] = [];
   let marksSev = 0;
-  const add: Adder = (line, sev, tag, ms) => {
+  const spans: [number, number][] = [];
+  const add: Adder = (line, sev, tag, ms, span) => {
     lines.push(line);
+    if (!line.ok && STRIP_LINES.has(line.id)) {
+      for (const m of ms) if (drill.notes[m.i]) spans.push([drill.notes[m.i].beat, drill.notes[m.i].beat]);
+      if (span) spans.push(span);
+    }
     if (MARK_LINES.has(line.id)) marksSev = Math.max(marksSev, sev);
     marks.push(...ms);
     if (tag) tags.push(...(Array.isArray(tag) ? tag : [tag]));
     if (sev > 0) factors.push({ sev, en: line.text.en, he: line.text.he, ...(line.aim ? { aim: line.aim } : {}) });
     if (['cresc', 'dim', 'hands-dyn', 'zones', 'hair', 'level', 'creep', 'lengths', 'release', 'stac', 'slur', 'pedal', 'voicing', 'accents', 'subito', 'una-corda', 'melody', 'legato'].includes(line.id)) control.push(line.ok ? 1 : Math.max(0, 1 - Math.max(0, sev - 0.5) / 1.5));
   };
-  const report: TouchReport = { lines, marks };
+  const report: TouchReport = { lines, marks, spans };
   const span = velSpan(cal);
   const velOk = pianoTouch(drill, opts.mic) && per.some((r) => r.played && r.played.vel !== 64);
   const releaseOk = pianoTouch(drill, opts.mic) && per.some((r) => r.played?.off !== null && r.played?.off !== undefined);
@@ -1168,6 +1176,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   }
   if (control.length) report.control = mean(control);
   if (tags.length) report.tags = tags;
+  if (!spans.length) delete report.spans;
   return { report, factors, chordMedian: ch.median, ...(velOk ? velDiagOf(drill, per, cal, marks) : {}), ...(g.marks ? { marksSev } : {}) };
 }
 

@@ -17,7 +17,7 @@ import { SESSION_MIN } from '../../engine/drills/coach';
 import { chalLabel } from '../../engine/challenge';
 import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rubato';
 import { passCents } from '../../engine/vocal';
-import { loopBpm, sliceDrill } from '../../engine/drills/slice';
+import { loopBpm, sliceDrill, touchBars } from '../../engine/drills/slice';
 import { notesPerBeat } from '../../engine/drills/analyze';
 import { slowerBpm } from '../../engine/drills/tempoRule';
 import { RUN_LINES } from '../../engine/drills/coachPhrases';
@@ -303,7 +303,7 @@ export function EncoreRun({
   }
 
   const bm = res && res.stage === 'tempo' ? barMarks(takeDrill, res.m) : [];
-  const wb = worstBar(bm);
+  const wb = worstBar(bm, res && res.stage === 'tempo' ? touchBars(takeDrill, res.m) : undefined);
   // the next key not passed; else stay
   const nextAfter = () => onNextKey(nextKeyOf(), hand);
   return (
