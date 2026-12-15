@@ -159,7 +159,11 @@ function CoachDebrief({ lang, c, fam }: { lang: Lang; c: CoachState; fam: Family
 }
 
 /** SPEC-VARIATION-LOAD §2: the coach's per-sub-area working levels are the piano sub-area gates (one source). */
-const subWOf = (g: Partial<Record<string, number>> | undefined): Pick<CoachBackground, 'subW'> => (g ? { subW: g as CoachBackground['subW'] } : {});
+const subWOf = (g: import('../engine/practice/subGate').SubGates | undefined): Pick<CoachBackground, 'subW'> => {
+  if (!g) return {};
+  const { byTrack: _t, ...plain } = g;
+  return { subW: plain as CoachBackground['subW'] };
+};
 
 export function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1, starts: Starts = {}, tested = false): CoachBackground {
   const inst = ds.instrument ?? 'piano';

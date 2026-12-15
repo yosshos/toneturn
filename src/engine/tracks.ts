@@ -132,6 +132,17 @@ export function itemInTrack(exerciseId: string, track: TrackId): boolean {
   return t === null || t === track;
 }
 
+/** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a
+ *  V item at its own track's sub-area level (subGate.ts gateOf), the offer gate reads its track's area (offer/gate.ts). */
+export function itemTrack(exerciseId: string): TrackId | null {
+  const it = itemTrackTag(exerciseId);
+  if (!it || !it.sub) return it ? trackOfTag(it.tag) : null;
+  const kind = scopeOf(it.sub, it.level);
+  if (kind === 'S') return null;
+  if (kind === 'O') return SUB_SCOPE[it.sub].track ?? null;
+  return trackOfTag(it.tag);
+}
+
 // ---------------------------------------------------------------- the weights (§3 time split, §9 Q3; task T3)
 
 /** §9 Q3 default (owner 2026-12-15): the electives take up to 20 % of the jazz-styled content. */

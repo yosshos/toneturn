@@ -6,6 +6,7 @@
 // learner's memo so `assertOffered` can check a selector's output.
 
 import type { CourseId } from '../courses';
+import type { TrackId } from '../styles';
 import type { LevelDef } from '../drills/generate';
 import type { ItemState } from '../drills/types';
 import { edgeMet, edgesInto, familyOrderMode, type EdgeLearner, type NodeId, type PrereqEdge } from './graph';
@@ -50,6 +51,12 @@ export interface OfferArea {
 export interface OfferLearner extends EdgeLearner {
   course: CourseId;
   areas: Record<string, OfferArea>;
+  /** SPEC-TRACKS §3, §5: the areas per track of a learner with tracks (the piano). A V or O item (`trackOf`) is offered at
+   *  its own track's area; an S or shared item at the highest of the learner's tracks (the S rows are the same in each).
+   *  Absent = `areas` for every item. */
+  areasByTrack?: Partial<Record<TrackId, Record<string, OfferArea>>>;
+  /** The track of an item (null = S / shared); with `areasByTrack`. */
+  trackOf?: (item: OfferItem) => TrackId | null;
   items: Record<string, ItemState>;
   ticked: ReadonlySet<string>;
   available: (n: NodeId) => boolean;
@@ -198,6 +205,17 @@ const ctxOf = (item: OfferItem, learner: OfferLearner) => ({
   ...(learner.steps ? { steps: learner.steps } : {}),
 });
 
+/** SPEC-TRACKS §3, §5: the area an item is offered at — a V or O item's own track's, an S / shared item's highest. */
+function areaFor(item: OfferItem, learner: OfferLearner): OfferArea | undefined {
+  const area = learner.areaOf(item);
+  const by = learner.areasByTrack;
+  if (!by) return learner.areas[area];
+  const t = learner.trackOf?.(item) ?? null;
+  if (t) return by[t]?.[area] ?? learner.areas[area];
+  const xs = Object.values(by).map((x) => x?.[area]).filter((x): x is OfferArea => !!x);
+  return xs.length ? xs.reduce((m, x) => (x.ceiling > m.ceiling ? x : m)) : learner.areas[area];
+}
+
 /**
  * §15.2: ok in mode 'plan' = (0) available ∧ (a) tier ≤ ceiling ∧ (b) every edge met. 'browse', 'teacher', 'test'
  * waive (a) and (b) (labelled); 'retained' (items already entered) passes once its explicit edges are met.
@@ -207,8 +225,7 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   if (ctx.mode === 'retained' && !ctx.e4) throw new Error('canOffer: a retained offer needs its e4 kind (due-closed, q17 or entered)');
   const node = nodeOf(item);
   const tier = learner.tierOf(item);
-  const area = learner.areaOf(item);
-  const a = learner.areas[area];
+  const a = areaFor(item, learner);
   // OG-2 interim: no ceiling where none is known; the learner's own captured licks are exempt (owner default)
   const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
   const beyond = tier > ceiling;
@@ -251,7 +268,7 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
 function planOk(item: OfferItem, learner: OfferLearner, pre?: { node: NodeId; edges: readonly PrereqEdge[] }): boolean {
   const node = pre?.node ?? nodeOf(item);
   if (!pre && !learner.available(node)) return false;
-  const a = learner.areas[learner.areaOf(item)];
+  const a = areaFor(item, learner);
   const ceiling = item.kind === 'lick' && item.own ? Infinity : (a?.ceiling ?? Infinity);
   if (learner.tierOf(item) > ceiling) return false;
   const key = keyOf(item);

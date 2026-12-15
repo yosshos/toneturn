@@ -14,7 +14,7 @@ import type { Progress } from '../storage/progress';
 import { subGatesFrom, type SubGates } from '../engine/practice/subGate';
 import { keySuggestRank } from '../engine/practice/keyRound';
 import type { KeysLeft } from '../engine/practice/keyState';
-import type { PianoAreaId, PianoSubId } from '../engine/subAreas';
+import { SUB_AREAS, SUB_SCOPE, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
 
 export interface ProgressStores {
   axis?: AxisStore | null;
@@ -30,6 +30,8 @@ export interface ProgressStores {
   pieces?: readonly RepPieceLike[] | null;
   /** SPEC-TRACKS T2: the piano track the screens rank (the learner's first; App registers it from the course record). */
   track?: import('../engine/styles').TrackId;
+  /** All the learner's piano tracks (the key session opens a V item at its own track's sub-area level). */
+  tracks?: readonly import('../engine/styles').TrackId[];
 }
 
 let STORES: ProgressStores = {};
@@ -121,6 +123,18 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
       for (const [k, x] of Object.entries(r.subs ?? {})) sub.set(k as PianoSubId, x ?? null);
     }
     g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placed: p });
+    // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
+    for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
+      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
+      const subT = new Map<PianoSubId, number | null>();
+      const areaT = new Map<string, number | null>();
+      for (const r of vt.areas) {
+        areaT.set(r.def.id, r.level);
+        for (const [k, x] of Object.entries(r.subs ?? {})) subT.set(k as PianoSubId, x ?? null);
+      }
+      const gt = subGatesFrom({ subLevel: (s) => subT.get(s), areaLevel: (a: PianoAreaId) => areaT.get(a), placed: p });
+      g.byTrack = { ...(g.byTrack ?? {}), [t]: Object.fromEntries(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'V').map((s) => [s.id, gt[s.id]])) };
+    }
   } catch {
     g = null;
   }
