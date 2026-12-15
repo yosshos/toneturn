@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Settings } from '../storage/progress';
 import type { StandardEntry } from '../engine/standardsLib';
 import { pieceFromChart, pieceChartSlice } from '../engine/piece/fromChart';
-import { initPlan, nextTask, recordRep, recordSpotFree, type PlanState, type Task } from '../engine/piece/coach';
+import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState, type Task } from '../engine/piece/coach';
+import { adoptBalanced } from '../engine/piece/balanced';
 import { chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
 import { noteIn } from '../engine/stdKey';
 import { chartTakeKey, homeOfKey } from '../engine/piece/chartKeys';
@@ -154,7 +155,13 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   }, [lv.level, seed]);
   const [showBase, setShowBase] = useState(false);
   const piece = useMemo(() => pieceFromChart({ kind: 'std', entry }, { key, variant: { kind: 'ladder', step: showBase ? 'V0' : step, seed }, part: 'comp', bpm: entry.bpm }), [entry, key.key, key.minor, step, seed, showBase]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [plan, setPlan] = useState<PlanState>(() => demo?.plan ?? loadPlan(entry.id) ?? initPlan(piece, { target: entry.bpm }, day, `chart:${entry.id}`));
+  const [plan, setPlan] = useState<PlanState>(() => {
+    if (demo?.plan) return demo.plan;
+    // the piece coach's own frame, as Pieces runs it: the scheduler adopted, today's session opened (a new session ≥ 2 h
+    // after the last take)
+    const base = loadPlan(entry.id) ?? initPlan(piece, { target: entry.bpm }, day, `chart:${entry.id}`);
+    return startDay(adoptBalanced(base, piece, `chart:${entry.id}`), day, { now: new Date() });
+  });
   useEffect(() => {
     if (demo) return;
     try {
