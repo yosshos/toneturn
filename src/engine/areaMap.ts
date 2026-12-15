@@ -167,6 +167,7 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     'k-sixdim': { area: 'harmony' },
     'k-reharm': { area: 'harmony' },
     'k-ctone': { area: 'harmony' },
+    'k-rbr': { area: 'harmony' },
     'k-mediant': { area: 'harmony' },
     'k-cadlib': { area: 'harmony' },
     'k-dimcol': { area: 'harmony' },

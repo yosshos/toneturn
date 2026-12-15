@@ -116,6 +116,7 @@ export function keyTableOf(sub: PianoSubId): KeyKind | null {
   switch (sub) {
     case 'build':
     case 'connect':
+    case 'reharm':
     case 'lefthand':
     case 'melodychords':
     case 'melodic':

@@ -15,9 +15,9 @@ const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
 
 describe('sub-area ids', () => {
-  it('25 sub-areas in the ten piano areas, ids unique, names en + he', () => {
-    expect(SUB_AREAS).toHaveLength(25);
-    expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(25);
+  it('26 sub-areas in the ten piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm)', () => {
+    expect(SUB_AREAS).toHaveLength(26);
+    expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(26);
     const areas = AXES.keys.map((a) => a.id);
     for (const s of SUB_AREAS) {
       expect(areas, s.id).toContain(s.area);
@@ -31,7 +31,7 @@ describe('sub-area ids', () => {
   it('key kinds follow SPEC §3.1 (transpose key-based, AUDIT-BY-EAR §4.9)', () => {
     const kind = (k: string) => SUB_AREAS.filter((s) => s.keyKind === k).map((s) => s.id);
     // B3b (owner 2026-12-12): Sight-reading and melody / harmony by ear are key-based with fresh content (`fresh`)
-    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'lefthand', 'melodychords', 'vocabulary', 'lines', 'melodic', 'harmonic', 'transpose', 'reading']);
+    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'reharm', 'comping', 'lefthand', 'melodychords', 'vocabulary', 'lines', 'melodic', 'harmonic', 'transpose', 'reading']);
     expect(SUB_AREAS.filter((s) => s.fresh).map((s) => s.id)).toEqual(['melodic', 'harmonic', 'reading']);
     expect(kind('free')).toEqual(['dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'subdivision', 'oddmeter']);
     expect(kind('fresh')).toEqual(['sing']);
@@ -42,7 +42,8 @@ describe('sub-area ids', () => {
 describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
     // 839 drill steps (807 + B10's 16 + SPEC-PIANO-DEPTH's new steps: k-indep-14, control-28…30, k-pedal-4…7, k-rhythm-8…15) + the improvisation stages (B5: SPEC §5.2, stages come on top of §6.2's drill steps)
-    expect(shown).toHaveLength(849 + STAGES.length);
+    // + SPEC-REHARM v2: 42 k-rbr rule steps (k-rbr-43, the chorale, waits for G-R8)
+    expect(shown).toHaveLength(849 + 42 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());
@@ -75,7 +76,8 @@ describe('no two layers: STEP_SUB against the live area map', () => {
   const PENDING = fam({
     'k-first': [7, 8, 9, 10, 11],
     harris: [1, 25, 26],
-    'k-reharm': [18, 21],
+    // SPEC-REHARM v2 §2: k-reharm-18 moved to Reharm (Harmony), where axisOfFamily has it
+    'k-reharm': [21],
     'k-theory': [1, 4, 6, 7, 8, 9, 10],
     jazz: [3, 4, 5],
     'k-vocab': [1, 10],
@@ -126,7 +128,7 @@ describe('gates', () => {
     expect(gatingSubs(6, 'jazz')).toContain('oddmeter');
     expect(gatingSubs(7, 'jazz')).not.toContain('memory');
     const all = gatingSubs(8, 'jazz');
-    expect(all).toHaveLength(24);
+    expect(all).toHaveLength(25);
     expect(all).not.toContain('sing');
   });
 });

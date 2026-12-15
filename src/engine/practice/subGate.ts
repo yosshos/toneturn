@@ -87,8 +87,9 @@ export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: s
 }
 
 /** Is the group a key-based piano sub-area that takes part in the key round (§3.1)? The fresh ones (reading, by ear:
- *  key-based since B3b) keep their own rotation in the fresh slot and never hold a round open (§3.4). */
-export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key' && !SUB_AREA[g as PianoSubId].fresh;
+ *  key-based since B3b) keep their own rotation in the fresh slot and never hold a round open (§3.4); nor does Reharm
+ *  (`roundFree`, SPEC-REHARM v2 §11.1). */
+export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key' && !SUB_AREA[g as PianoSubId].fresh && !SUB_AREA[g as PianoSubId].roundFree;
 
 /**
  * The gate per sub-area from the progress view (§3.3): the sub-area's level when it has evidence, else one under its

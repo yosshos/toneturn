@@ -526,8 +526,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
       };
     } else ready = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: placed, courseTop: top, started, barHW, ...areaChecks(axis.id) });
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
-    // each key-based sub-area that takes part (practice/keyState.ts, the one gate; courses without key sets pass through)
-    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf() }) : null;
+    // each key-based gating sub-area with content at the level (D1, SPEC-REHARM v2 §3.1: no "takes part" exemption); a
+    // sub-area the learner's input cannot measure is not required (G-R19) — practice/keyState.ts, the one gate
+    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf(), micOnly: !!src.micOnly }) : null;
     if (gated) {
       ready = gated.ready;
       readyAt = gated.readyAt;
@@ -593,8 +594,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }
     const counted = !axis.repertoire && !(axis.id === 'improv' && axis.gated && src.improvGated);
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
-    // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read)
-    const keys = gated && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }) : undefined;
+    // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read); D1: an area with
+    // no counted pass yet gets none (its gate blocks, but a key list for work never begun is noise)
+    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }) : undefined;
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);

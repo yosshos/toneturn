@@ -9,6 +9,7 @@ import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './ty
 import { freeGraces } from './grace';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
 import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
+import { analyzeRbrTake } from './rbrDrills';
 import { changeAcc, FREE_PAUSE, measureSwitches, stretchSwitches, switchAcc, SWITCH_ALMOST, switchWhy } from './switchMeasure';
 
 /** Clean free-time takes before the item moves into time. */
@@ -112,6 +113,8 @@ export function analyzeFree(drill: Drill, played: PlayedNote[]): TakeMetrics {
   if (drill.goal.vl) return analyzeVoiceLeadTake(drill, drill.startBpm, played, { rubato: true });
   // One note, many chords (your own chords): each chord when ready (ctFreeAnalyze.ts).
   if (drill.goal.ct) return analyzeHeldChoiceTake(drill, drill.startBpm, played, { rubato: true });
+  // Reharm by rule: the chords fill the slots in order, each when ready (rbrDrills.ts).
+  if (drill.goal.rbr) return analyzeRbrTake(drill, drill.startBpm, played, { rubato: true });
   const E = expectedGroups(drill);
   const P = playedGroups(played);
   const n = E.length;

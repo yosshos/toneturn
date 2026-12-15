@@ -26,7 +26,9 @@ export interface PairCell {
 }
 
 /** A matrix side: `axis:<id>` or `sub:<id>`. The axis ids are the JSON's (balance, pedal: the axis of the same name). */
-export type MatrixAxis = 'loud' | 'loud-shape' | 'accent' | 'artic' | 'artic-shape' | 'balance' | 'pedal' | 'swing' | 'click' | 'place' | 'slow' | 'hand-split' | 'licks' | 'constraints' | 'reg-rhy-col';
+export type MatrixAxis = 'loud' | 'loud-shape' | 'accent' | 'artic' | 'artic-shape' | 'balance' | 'pedal' | 'swing' | 'click' | 'place' | 'slow' | 'hand-split' | 'licks' | 'constraints' | 'reg-rhy-col'
+  // SPEC-REHARM v2 §10: the three axes of a rule take (their own graders are not built yet: every cell but §10's is `no`)
+  | 'voicing' | 'comp-rhythm' | 'solo-texture';
 
 const toCell = (r: RawCell): PairCell => ({ a: r[0], b: r[1], v: r[2] as PairValue, ...(r[3] !== null ? { from: r[3] } : {}), ...(r[4] !== null ? { credit: r[4] } : {}), ...(r[5] !== null ? { rule: r[5] } : {}), ...(r[6] ? { watch: true as const } : {}), load: r[7] });
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
