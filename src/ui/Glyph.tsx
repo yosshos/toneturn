@@ -1118,6 +1118,19 @@ Object.assign(GLYPHS, {
       <path d="M14 -6 V-12 M14 -6 L19 -2 M11 -21 H17" {...sw} strokeWidth={2.4} />
     </>
   ),
+  // SPEC-REHARM v2: reharm by rule — a ruler along the top, two different chords under it that both keep the rule.
+  rbr: (
+    <>
+      <path d="M-24 -24 H24 V-15 H-24 Z" {...sw} strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M-16 -24 V-19 M-8 -24 V-19 M0 -24 V-19 M8 -24 V-19 M16 -24 V-19" stroke={I} strokeWidth={1.6} />
+      {head(-12, 18, 5, 3.6)}
+      {head(-12, 8, 5, 3.6)}
+      {head(-12, -2, 5, 3.6)}
+      {head(12, 14, 5, 3.6)}
+      {head(12, 4, 5, 3.6)}
+      {head(12, -6, 5, 3.6)}
+    </>
+  ),
   reharmspot: (
     <>
       {head(-16, 10, 5.5, 4)}
