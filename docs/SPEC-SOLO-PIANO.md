@@ -1,6 +1,6 @@
-# SPEC-SOLO-PIANO v0.3 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire
+# SPEC-SOLO-PIANO v0.4 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire by who chose the notes
 
-Doc status: draft — v0.3 for owner review: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
+Doc status: draft — v0.4 for owner review: the owner decided the Solo / Repertoire line (who chose the notes: a written piece of any texture credits Repertoire only; a realisation by rules credits Solo; a jazz standard from a lead sheet credits both), which replaces the v0.3 §1.4 rules and answers Q7 and Q8; the texture field (G3) and the min(piece level, LH level + 2) rule are withdrawn. v0.3: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
 
 Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**), SPEC-HARMONIZE v0.3 (**HZ**), SPEC-EVIDENCE-RULE v1.0 (**EV**) and the audit `docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md` (**AUD**). It reuses the group-D depth spec `docs/piano-depth/D-comping-solo-improv.md` (**PD-D**, part of SPEC-PIANO-DEPTH v1) where that still fits the owner's definitions. Code read at `redesign-v2` cb6e62891: `src/engine/subAreas.ts` (`SUB_AREAS`, `STEP_SUB`, `SUB_SCOPE`), `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`), `src/engine/drills/generate.ts` (the `accomp` family, `:7884-7918`), `src/engine/drills/latinStyles.ts` (`k-montuno`, `k-brazil`), `src/engine/drills/gigDrills.ts` (`k-gig`), `src/content/songbook.ts`, `src/content/heads.ts`, `src/content/library/{mutopia,pdmx,scanChecked}.ts` (piece levels and technique tags, read 2026-12-15).
 
@@ -15,8 +15,9 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 - **סולם יד שמאל קלאסי עשיר:** 33 תבניות מרמה 0 עד רמה 8. לכל תבנית: רמה, צירי קושי, האקורדים שהיא צריכה, ויצירות מהספרייה שמשתמשות בה.
 - **רמות 0–3 בקלאסי:** שירי עם ושירים פופולריים ישנים (שפורסמו בארה״ב לפני 1930), מעל תבניות יד שמאל קלאסיות. 47 מועמדים.
 - **גרסה 0.3:** הבעלים אישר את 6 השאלות. בשאלה 1 הוא בחר לבנות כל אחת מ־11 דמויות הליווי של יד ימין בשתי צורות: צורת ליווי (בס ביד שמאל ויד ימין בדמות) וצורת סולו (הדמות ביד שמאל, מתחת למנגינה או לאלתור). הטבלה ב־§1.5.
-- **סולו מול רפרטואר (§1.4):** רפרטואר שואל אם אתם יודעים את היצירה הזאת. סולו שואל אם שתי הידיים עושות שתי עבודות בבת אחת. טייק אחד כותב שתי רשומות, כל תחום לפי האות שלו, בלי ספירה כפולה.
-- 2 שאלות חדשות (7 ו־8), לכל אחת ברירת מחדל (§9).
+- **סולו מול רפרטואר (§1.4, גרסה 0.4, החלטת הבעלים):** הקו הוא מי בחר את התווים. יצירה כתובה, בכל מרקם (גם קונטרפונקט וגם עיבוד ג׳אז כתוב), נזקפת לרפרטואר בלבד. ליווי שהנגן בונה בעצמו לפי כללים נזקף לסולו בלבד. סטנדרט ג׳אז מליד־שיט נזקף לשניהם: הכרת השיר לרפרטואר, והליווי שהנגן בחר לסולו.
+- יצירות כתובות עדיין מקדמות את הסולו בעקיפין: הן תפקיד יד ימין בכלל הפתיחה.
+- שאלות 7 ו־8 נענו בהחלטה הזאת (§9). שדה המרקם וכלל הרמה של גרסה 0.3 בוטלו.
 
 ## 0. The owner's definitions (final, 2026-12-15 [A])
 
@@ -26,6 +27,14 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 4. **Solo is a separate area:** V sub-areas with a level per track. Its own signal is **two-role independence** (§5.2). Every other signal credits its own area: the melody → Repertoire / Touch; the chord choice → Harmony; the RH improvisation → Improv.
 
 **v0.1 is withdrawn where it conflicts:** its Q1 (move `lefthand` to the Comping area), its §1.1 row "LH alone → Comping", and its §2.1 jazz row (LH role read from the Comping area).
+
+### 0.2 Changes in v0.4 (owner decision 2026-12-15 [A])
+
+1. **The Solo / Repertoire line is who chose the notes** (§1.4, rewritten). A **written** piece of any texture (melody + accompaniment, counterpoint, Bach inventions, a PD written jazz arrangement) credits **Repertoire only**, never Solo; it still feeds Solo through the opening rule (Repertoire as the RH role, §2.1). An **unwritten realisation by rules** (a melody given, the player adds the LH; chords given, the player comps and improvises a little; a folk tune over an LH pattern the player picks; harmonize takes) credits **Solo**, not Repertoire. A **jazz standard from a lead sheet** credits both: the tune is marked learned in Repertoire · standards, the player's own accompaniment writes Solo.
+2. **Withdrawn:** the v0.3 §1.4.3 texture table, the texture field (G3) as a Solo trigger (nothing else needs it, so G3 is withdrawn), and the §1.4.4 rule "Solo record level = min(piece level, LH pattern level + 2)".
+3. **Q7 and Q8 answered** by this decision (§9): counterpoint is a written piece (Repertoire only); a written jazz arrangement is a written piece (Repertoire only, no standard marked learned, no Solo).
+4. **Applied through the spec:** §1.1 (a written-piece row), §3.2 (Solo items at L6–L8 are realisations, not whole written pieces), §3.3 (the library column is "Repertoire examples", not Solo credit), §3.4, §5.1, §5.4 (the piece-run row removed; a lead-sheet comp-and-improvise row added), §6.1, §6.3, §7, tests SP6, SP11, SP12.
+5. **Other specs that still need the line** are listed in §7 item 9 (flagged, not edited).
 
 ### 0.1 Changes in v0.3 (owner answers 2026-12-15)
 
@@ -47,6 +56,8 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 | An LH bass + RH voicings, or two-hand voicings; no melody | **Comping · `comping`** (jazz only) |
 | An RH line; the LH rests, holds a drone or doubles the line | Improv (`lines` / `vocabulary`) |
 | The melody alone | Repertoire (the head or the piece) |
+| A **written** piece or arrangement, any texture, both hands read from the score | **Repertoire only** (the piece); never Solo (§1.4) |
+| An accompaniment the player **realises** by rules (from a melody or from chords) under an RH melody or line | **Solo · `melodychords`** by a `solo:` record (§1.4, §5.4); not Repertoire |
 | A voicing played in whole notes through a progression, with no comp rhythm and no form | Harmony (`build` / `connect`), unchanged [P] |
 
 **The boundary rule [P].** The last row keeps Harmony's chord drills where they are: a voicing becomes Comping when it carries a comp rhythm on a form, with both hands. A drill step's point decides its row: a step built to train the **combination** of roles (title and grading name both hands) is Solo; an improvisation **stage** built to train an RH rule, with the LH as support, stays Improv and writes Solo evidence (§5.4; Q2).
@@ -93,62 +104,48 @@ A take that holds both roles may also credit other areas, each on its own signal
 - **`k-montuno-6, 8, 15, 17`** (the LH doubles the montuno figure) and `k-montuno-7, 9, 11, 16, 18` (anticipated and band versions, both hands): two-hand harmonic figures with no melody; they stay Comping as (b).
 - **Improvisation stages** (60 of 63 hold an LH role, AUD §1.1): they stay Improv items; the take writes Solo evidence (§5.4; Q2).
 
-### 1.4 Solo piano vs Repertoire (owner asked for a clear line, 2026-12-15)
+### 1.4 Solo piano vs Repertoire: who chose the notes (owner decision 2026-12-15 [A], v0.4)
 
-A whole piece with a melody and its harmony, classical or jazz, counts for **Repertoire and for Solo**. The two areas ask different questions of the same take, so each reads its own signal.
+v0.3's §1.4 (a texture field decides; Solo record level = min(piece level, LH pattern level + 2)) is withdrawn. **The line is who chose the notes.**
 
-**1.4.1 What each asks**
+**1.4.1 The rule**
 
-| | Repertoire | Solo piano |
-|---|---|---|
-| The question | "Do you know **this** piece?" | "Can the two hands do two jobs at once?" |
-| The item | the piece (or the standard) itself | one item **per source**: a piece, a drill step, a harmonize rule, an improv stage, a tune (§5.4) |
-| What is read | notes, rhythm, tempo, ornaments, touch; **learned** = one clean whole run at target (memory `piece-learned-one-run`); **fully learned** adds the ornaments (memory `ornaments-two-marks`) | **independence only**: I1–I4 (§5.2), on a take that is clean as material |
-| The level | the piece's level (library `level`) | the level of §1.4.4 |
-| Passing the sub-area | the Repertoire sub-area's own rule (EV) | all items, or mean ≥ 90 with no item < 80 (§2.3); **one piece can never pass a Solo sub-area alone**: several sources are needed (EV E4) |
+| The take | Who chose the accompaniment notes | Repertoire | Solo piano |
+|---|---|---|---|
+| A **written piece**, any texture: melody + accompaniment (Clementi Op. 36/1 i, *La Candeur*), counterpoint (Bach inventions, minuets with a melodic bass), the melody in the LH, three layers (Mendelssohn Op. 19/1) | the composer | **yes**: the piece | **no** |
+| A **written PD jazz arrangement** (a rag, a PD stride or song arrangement) | the arranger | **yes**: a piece in the jazz / ragtime column; it does not mark a standard learned | **no** |
+| **Realisation by rules**: given a melody, the player adds the LH / accompaniment (§3.4 material, HZ harmonize takes); a folk tune over an LH pattern the player picks; given chords, the player comps and improvises a little | the player | no | **yes**: a `solo:` record (§5.4) |
+| A **jazz standard from a lead sheet**: the lead sheet gives the melody and the chords; the voicings, the LH pattern, the comp rhythm and the melody's phrasing are the player's own | the player (the tune itself is given) | **yes**: knowing the tune (melody, form, changes) is marked learned in Repertoire · standards (STANDARDS §12) | **yes**: a `solo:<tuneId>:<tier>` record at the LH role the plan assigns |
 
-**1.4.2 One take, two records, no double count**
+The lead-sheet standard is the **only** take that credits both areas.
 
-- One take of a piece writes the **Repertoire item** (the piece) and, if the piece emits Solo evidence (1.4.3), a **`solo:<sourceId>:<tier>` record** (§5.4). Touch cells are written as today (EV §1.2).
-- Each area reads its own signal. Repertoire never reads I1–I4; Solo never reads wrong notes, ornaments or tempo except through the **material-clean precondition** (§5.3).
-- **A take that is not clean as material credits nothing to Solo.** A clean take with a failed independence check still credits Repertoire (the notes were right); the Solo line names what failed (§5.5).
-- The same take never counts twice inside one area: one piece = one Repertoire item and at most one Solo record per level.
+**1.4.2 Why**
 
-**1.4.3 Which pieces emit Solo evidence**
+- **The owner's reasoning [A]:** the Solo skill is realising a texture yourself, choosing the accompaniment and keeping it going under a melody or a line. A written piece hands both hands their notes; it trains reading and playing those notes, not that choice.
+- **Interpretation is not realisation.** The phrasing, touch and shaping of a written piece stay Repertoire / Touch. Phrasing alone does not make a take Solo; choosing the accompaniment notes does. (In a lead-sheet standard the melody's phrasing is the player's too, but the Solo record rests on the accompaniment the player built.)
+- **The classical analogue:** keyboard-harmony and figured-bass realisation tests are examined apart from the prepared pieces. The LCME Keyboard Harmony Test asks for I–V, then I–IV–V, then **an unseen melody with LH chords (G4–5)** as its own test, not as a piece [V-repo HZ §3.1]. A realised accompaniment is the Solo skill; a prepared piece is Repertoire.
+- **The jazz analogue:** the ABRSM Jazz Piano Performance Grades from 2026 ask at G6–8 for an "accompaniment realised from the chord sequence" [V-repo HZ §4.1]; the realisation, not a written arrangement, is what is examined.
 
-Only pieces whose **texture field (G3)** says melody + accompaniment:
+**1.4.3 How written pieces still feed Solo**
 
-| Texture (G3) | Example | Solo evidence? |
-|---|---|---|
-| `lh: <pattern #>`, `melody: 'rh'` (an LH pattern from §3.3 or §4.2 under an RH melody) | Clementi Op. 36/1 i (Alberti), *La Candeur* (broken chords) | **yes** |
-| `melody: 'lh'` or `'shared'` (the melody in the LH under RH chords, or passed between the hands; §3.3 patterns 19, 31) | Burgmüller *Ballade* Op. 100/15; Mendelssohn Op. 19/1 | **yes** |
-| the melody alone (one hand) | a five-finger tune played RH alone | no: Repertoire only |
-| the hands in unison or in octaves (the LH doubles the melody) | a unison passage piece | no: by definition 3 a doubling LH is not a second job |
-| two independent melodic voices (counterpoint) | Bach inventions; minuets with a melodic bass | **open: Q7** (default: yes, classical column) |
-| **no texture field yet** | every library piece today | no (SP6); the piece credits Repertoire only until its texture is hand-checked |
+- **Through the opening rule only (§2.1):** Repertoire · `pieces` at t is the classical RH role (and Repertoire · standards for jazz). Learning written pieces opens Solo levels sooner; the Solo item itself is earned only by realisation takes.
+- **As examples of the LH patterns:** the library pieces in §3.3 are the Repertoire examples of each pattern (the learner hears and plays the pattern in real music), never Solo credit.
 
-A piece's texture is hand-checked against the score at import (G3); it is never inferred from the title or the tags alone.
+**1.4.4 One take, its records, no double count**
 
-**1.4.4 The Solo record's level**
-
-- **Current rule (v0.2 §5.4):** the record is written at the **piece's level**.
-- **Check against the opening rule (§2.1):** the record at t counts toward Solo t, and Solo t opens only when the learner's `lefthand` column is ≥ t and the RH role is ≥ t. So a piece cannot open Solo by itself; the LH ladder still has to be climbed. The two rules do not contradict each other.
-- **Where they disagree:** a piece's level is set mostly by its hardest hand. When the LH pattern sits well below the piece (fast RH scales over a slow Alberti), the piece's level over-states the two-role load; when the LH pattern sits above the piece (rare; a library level that under-rates a wide LH), it under-states it. The texture field names the **hardest LH pattern the piece uses** (§3.3 number, so its level is known).
-- **Recommended rule [P]:** **Solo record level = min(piece level, LH pattern level + 2).**
-  - *Why min:* Solo measures the combination. A harder RH over an easy LH is real extra load on independence, but bounded: two levels above the LH pattern is the most a harder RH can add [P: the bound is a guess, checked in shadow with the I1–I4 thresholds, Q6].
-  - *Why not the pattern level alone:* it would ignore the RH load, which is half of what Solo measures, and push every Alberti piece to L2.
-  - *Why not the piece level alone:* a virtuoso RH over a held bass would credit a high Solo level with almost no LH work.
-  - *Never above the piece:* a record above the piece's own level would credit the piece for more than it holds.
-  - Examples (library levels [V], pattern numbers from §3.3 [P until G3]): Clementi Op. 36/1 i, 3, Alberti (#7, L2) → min(3, 4) = **3**; Mozart K. 545 i, 5, Alberti with inversions (#14, L4) → **5**; Chopin Op. 28/4, 5 (#23, L5) → **5**; Mendelssohn Op. 19/6, 6 (#24, L6) → **6**; a hypothetical L5 piece over a plain I–V Alberti (#7, L2) → **4**.
-- The same rule serves jazz written arrangements (1.4.5). For a jazz lead sheet the level is the LH role the plan assigns (1.4.5).
+- A **written piece run** writes its Repertoire item and its Touch cells (EV §1.2), never a `solo:` record, whatever its texture. No texture field is needed.
+- A **realisation take** writes one `solo:<sourceId>:<tier>` record (§5.4) at the source's level (the rule's, the stage's, the LH role's), and no Repertoire item. The lead-sheet standard also writes the standard's Repertoire item.
+- Each area reads its own signal. Solo reads only I1–I4 (§5.2) on a take that is clean as material (§5.3); Repertoire never reads I1–I4.
+- **A take that is not clean as material credits nothing to Solo.** A realisation take with a failed independence check credits nothing to Solo; the Solo line names what failed (§5.5).
+- One source = at most one Solo record per level; one source can never pass a Solo sub-area alone (EV E4).
 
 **1.4.5 Jazz: a lead sheet realised by the player vs a fixed written arrangement**
 
 | | Lead-sheet realisation (the player builds the LH from the chords and plays the PD melody or improvises) | Fixed written arrangement (a PD score: a rag, a PD stride or song arrangement) |
 |---|---|---|
 | What the player does | chooses or is assigned an LH role from the jazz `lefthand` column (roots → shells → rootless → stride, §4.2) and plays the head over it | reads every note of both hands |
-| Repertoire | the **standard** (STANDARDS §12): *learned* = the melody over the player's own LH in one clean run at target, at the level whose keys, LH role and feel the plan sets; *fully learned* adds an improvised chorus | a **piece** in the Repertoire pieces sub-area (the jazz / ragtime column), as a classical piece is; it does **not** mark a standard learned (default, Q8) |
-| Solo | a `solo:<tuneId>:<tier>` record **at the level of the LH role the plan assigned** (the per-level standard already carries it; memory `jazz-standards-levels`) | a `solo:<pieceId>:<tier>` record by the texture field and the §1.4.4 rule, as a classical piece |
+| Repertoire | the **standard** (STANDARDS §12): *learned* = the melody over the player's own LH in one clean run at target, at the level whose keys, LH role and feel the plan sets; *fully learned* adds an improvised chorus | a **piece** in the Repertoire pieces sub-area (the jazz / ragtime column), as a classical piece is; it does **not** mark a standard learned |
+| Solo | a `solo:<tuneId>:<tier>` record **at the level of the LH role the plan assigned** (the per-level standard already carries it; memory `jazz-standards-levels`) | **none** (a written piece) |
 | Comping | **none.** The pianist playing the head over the LH is Solo (definition 2). Comping is credited only by a take with no melody: the chorus comped with both hands behind the band or a play-along | none |
 | Improv | the improvised chorus: an Improv item; its LH role writes Solo evidence (Q2, approved) | none (nothing is improvised) |
 | Harmony | only a reharmonised chorus credits Harmony · reharm (its chord choice) | none |
@@ -158,9 +155,9 @@ A piece's texture is hand-checked against the score at import (G3); it is never 
 **1.4.6 Checked against the owner's definitions (§0)**
 
 - *Comping = two hands, jazz only:* no piece run and no head-over-LH take credits Comping; Classical never credits Comping. ✓
-- *An LH pattern, alone or under a melody or RH improvisation = Solo:* every row above that credits Solo has an LH pattern under an RH melody or line. ✓
-- *Improv = the RH, the LH resting or doubling:* a unison or doubling LH emits no Solo evidence (1.4.3); an improvised chorus over an LH role stays an Improv item and writes Solo evidence (Q2). ✓
-- *Solo's own signal is independence; every other signal credits its own area:* 1.4.2. ✓
+- *An LH pattern, alone or under a melody or RH improvisation = Solo:* read with v0.4, an LH pattern the **player** places under a melody or line is Solo; a written LH pattern is the composer's and credits the piece (Repertoire). ✓
+- *Improv = the RH, the LH resting or doubling:* an improvised chorus over an LH role stays an Improv item and writes Solo evidence (Q2). ✓
+- *Solo's own signal is independence; every other signal credits its own area:* 1.4.4. ✓
 
 ### 1.5 The 11 RH comp figures in two forms (owner 2026-12-15, Q1)
 
@@ -236,38 +233,40 @@ Below a sub-area's first gating level, "acquired" reads the sub-area's own level
 - **Wikipedia, "Barcarolle"** [V]: https://en.wikipedia.org/wiki/Barcarolle. "Almost invariably in 6/8 metre at a moderate tempo"; names Mendelssohn's three Venetian Gondola Songs (Opp. 19, 30, 62).
 - **Wikipedia, "Ground bass"** [V]: https://en.wikipedia.org/wiki/Ground_bass. A repeating bass line under variations; links Pachelbel's Canon.
 - **Wikipedia, "Habanera (music)"** [V]: https://en.wikipedia.org/wiki/Habanera_(music). The tango bass took the habanera rhythm (dotted quarter + three eighths); Joplin's *Solace* (1909) "is considered a habanera".
-- **The app's own library** [V, read 2026-12-15]: piece levels and technique tags in `src/content/library/*.ts` (the "Library pieces" column). A piece listed for a pattern is placed by its title and tags; the pattern itself is checked against the score at build (G3) [P].
+- **The app's own library** [V, read 2026-12-15]: piece levels and technique tags in `src/content/library/*.ts` (the "Library pieces" column). A piece listed for a pattern is placed by its title and tags; the pattern itself is checked against the score when the pattern's step is built (G1) [P]. These pieces are Repertoire examples of the patterns and level evidence only; as written pieces they never credit Solo (§1.4).
 - **Not found:** no source opened places murky bass, drum bass, the polka bass, the tremolo accompaniment or the "LH melody under RH chords" texture at a grade. Their levels are [P].
 
 Level mapping as HZ §3.2: Grade N ≈ Level N [P]; RCM levels by content.
 
 ### 3.2 The ladder L0–L8 (roles)
 
+The Solo item at every level is a **realisation** (§1.4): the player places the level's LH pattern under a PD melody from its chords. The library pieces in the Sources column place the level; they credit Repertoire only.
+
 | L | LH role (`lefthand`, classical column; §3.3 in full) | RH role (Repertoire, classical) | Solo item at L (`melodychords`, classical) | Sources |
 |---|---|---|---|---|
 | 0 | held notes, held 5th / drone, in five-finger position | a five-finger melody | a folk tune over held LH notes (§3.4) | Alfred Units 3–6 [V order]; RCM Prep A [V] |
-| 1 | block I and V(7); open-5th bass; a stepwise quarter-note bass (minuet texture) | a melody in position, one hand moving | folk tune over block I–V7; minuet two-part texture | Alfred Unit 11 [V]; LCME G1 [V-repo]; library minuets L1 [V] |
+| 1 | block I and V(7); open-5th bass; a stepwise quarter-note bass (minuet texture) | a melody in position, one hand moving | folk tune over block I–V7 the player places | Alfred Unit 11 [V]; LCME G1 [V-repo]; library minuets L1 [V] |
 | 2 | broken chords; Alberti on I–V; drum bass | a phrased melody with dynamics | folk / oldie over broken chords or Alberti (gate) | Alfred Units 11–12 [V]; Hutchinson §14.3 [V]; *La Candeur* L2 [V] |
 | 3 | waltz bass; Alberti on I–IV–V and minor; march / oom-pah; ground bass | a wider-range legato melody | folk / oldie over waltz, march or Alberti; harmonize with I–IV–V (HZ `rb-I-IV-V`) | Alfred Unit 12 [V]; Clementi 36/1, Kuhlau 20/1 iii L3 [V] |
 | 4 | patterns in inversions; Alberti in triplets; polka; Baroque running-8ths bass; LH melody under RH chords; chorale block | ornaments, articulation contrast | an unseen melody with LH chords (LCME G4–5); melody over any L≤4 pattern | LCME G4–5 [V-repo]; Beethoven Anh. 5/2, Kuhlau 20/1 i L4 [V] |
 | 5 | arpeggiated over an octave (6/4 arpeggio) with pedal; broken octaves; habanera; drum bass with a moving inner voice | cantabile over a moving bass | melody over arpeggiated LH with pedal | Hutchinson §14.3.1 [V]; MyMusicTheory [V]; Mozart K. 545 i–ii L5, Chopin Op. 28/4 L5 [V] |
-| 6 | barcarolle 6/8; nocturne LH; wide waltz at tempo; passacaglia variations | rubato, ornamented | a whole short piece of this texture | Mendelssohn Op. 19/6, 30/6 L6, Chopin Op. 69/2 L6 [V] |
-| 7 | wide arpeggios (10th+); tremolo; ostinato pedal; melody and accompaniment in one hand (`melacc`) | a melody in an inner voice or the LH | three layers across two hands | Mendelssohn Op. 19/1, Chopin Op. 28/15, Liszt *Consolation* 4 L7 [V] |
-| 8 | the full Romantic texture; murky bass at tempo | a singing line voiced inside chords | a whole three-layer piece at tempo | Beethoven Op. 13 i, Schubert D. 899/3, Liszt *Consolation* 3 L8 [V] |
+| 6 | barcarolle 6/8; nocturne LH; wide waltz at tempo; passacaglia variations | rubato, ornamented | a PD melody over a barcarolle, nocturne or wide-waltz LH the player realises from its chords | Mendelssohn Op. 19/6, 30/6 L6, Chopin Op. 69/2 L6 [V] |
+| 7 | wide arpeggios (10th+); tremolo; ostinato pedal; melody and accompaniment in one hand (`melacc`) | a melody in an inner voice or the LH | a PD melody over wide arpeggios or an ostinato pedal the player realises; the melody in the LH under realised RH chords | Mendelssohn Op. 19/1, Chopin Op. 28/15, Liszt *Consolation* 4 L7 [V] |
+| 8 | the full Romantic texture; murky bass at tempo | a singing line voiced inside chords | a three-layer realisation of a PD melody from its chords at tempo | Beethoven Op. 13 i, Schubert D. 899/3, Liszt *Consolation* 3 L8 [V] |
 
 ### 3.3 The classical LH pattern ladder (owner 2026-12-15: much richer)
 
 **Axes for every pattern** (within a level, in this order): **T** tempo (the tempo arc D(b), SPEC-TEMPO-ARC), **S** span (5th → octave → 10th → 2 octaves), **K** key (the level's key set K(L), major before minor), **H** harmonic rhythm (one chord in 2 bars → 1 a bar → 2 a bar), **Pd** pedal (none → one change a bar → per harmony → syncopated legato pedal; Touch · `pedal` gates from L4). A pattern enters at its level on the easiest value of each axis; its harder values are the within-level ladder and the rungs above (`PIANO_SUB_RUNGS`).
 
-**Harmony needs** = the HZ rules (v0.3 ids) or Harmony · `build` content that must be open before the pattern is offered (§2.1). **Library pieces** = PD pieces in the repo library whose LH uses the pattern, with the library's own level.
+**Harmony needs** = the HZ rules (v0.3 ids) or Harmony · `build` content that must be open before the pattern is offered (§2.1). **Melody to realise (Solo)** = PD melodies the player puts over the pattern from their chords (§3.4); these takes credit Solo. **Repertoire examples** = PD written pieces in the repo library whose LH uses the pattern, with the library's own level; they credit Repertoire only (§1.4), never Solo.
 
-| # | Pattern | L | Axes at entry → top | Pedal | Harmony needs | Melody over it (Solo) | Library pieces (level) | Source |
+| # | Pattern | L | Axes at entry → top | Pedal | Harmony needs | Melody to realise (Solo) | Repertoire examples (level; not Solo) | Source |
 |---|---|---|---|---|---|---|---|---|
 | 1 | single held notes (tonic, dominant) | 0 | 5th span, 1 chord / 2 bars | none | `rb-root` | five-finger folk tunes (§3.4) | Behr *In May* (0) | Alfred Units 3–6 [V]; level [P] |
 | 2 | held 5th / drone (bagpipe bass) | 0 | held → re-struck each bar | none | intervals (build L0) | *Au clair de la lune*, *Frère Jacques* | *Musette* in D Anh. 126 (1) | RCM Prep A [V]; level [P] |
 | 3 | open-5th bass on 1 and 3 ("horn" 5ths) | 1 | per bar → per half bar | none | `rb-fifth` | *Twinkle*, *Mary* | — | [P] |
 | 4 | **block chords** I, V(7), close position | 1 | 1 chord / 2 bars → 1 a bar | none | `rb-third`, `rb-fifth`; V7 in its five-finger shape (build) | *Mary*, *Hot Cross Buns*, *Yonatan* | Tchaikovsky *Old French Song* Op. 39/16 (3) | Alfred Unit 11 [V]; RCM L1 [V]; LCME G1 [V-repo] |
-| 5 | stepwise quarter-note bass (two-part minuet texture, continuo-like) | 1 | quarters → with leaps of a 5th / octave | none | `rb-I-V` (implied) | — (the piece is the material) | Minuets Anh. 114, 116, 113 (1); Handel *Menuet* (1) | library levels [V]; level [P] |
+| 5 | stepwise quarter-note bass (two-part minuet texture, continuo-like) | 1 | quarters → with leaps of a 5th / octave | none | `rb-I-V` (implied) | — (no realisation item yet; the written pieces are Repertoire) | Minuets Anh. 114, 116, 113 (1); Handel *Menuet* (1) | library levels [V]; level [P] |
 | 6 | **broken chords** 1-3-5, 1-5-8 | 2 | quarters → 8ths; within an octave | none | `rb-I-V` | *London Bridge*, *Row, Row* | *La Candeur* Op. 100/1 (2); Little Prelude BWV 924, 939 (2) | Alfred Unit 11 [V]; Hutchinson §14.3.1 [V] |
 | 7 | **Alberti 1-5-3-5** on I–V | 2 | 8ths, I–V | none | `rb-I-V`; triads | *Yankee Doodle*, *Alouette* | Clementi Op. 36/1 i (3) | Alfred Unit 12 [V]; Hutchinson §14.3.2 [V] |
 | 8 | drum bass (repeated chords in 8ths) | 2 | repeated triad → repeated dyad with moving bass | none | `rb-I-V` | *Saints*, *Clementine* | — | [P] |
@@ -279,14 +278,14 @@ Level mapping as HZ §3.2: Grade N ≈ Level N [P]; RCM levels by content.
 | 14 | patterns in **inversions** (block, broken, Alberti with I6, V6/5) | 4 | root position → smoothest bass | none | **`rb-inv6`** (L4, S in HZ v0.3) | *Amazing Grace*, *Auld Lang Syne* | Beethoven Sonatina in F Anh. 5/2 i (4) | RCM L1–4 inversions [V]; HZ `rb-inv6` [V-repo] |
 | 15 | Alberti in triplets (12/8 or 3/4 triplet 8ths) | 4 | triplets at the slow floor | none | `rb-inv6` | *Greensleeves* | — | [P] |
 | 16 | polka bass (fast 2/4 bass–chord) | 4 | march → polka tempo | none | `rb-I-IV-V` | *Cucaracha* | — | [P] |
-| 17 | Baroque running-8ths bass | 4 | stepwise 8ths → with broken-chord leaps | none | `rb-diatonic` | — (the piece is the material) | Little Prelude in F (4); Bach bourrées (5–6) | library levels [V]; level [P] |
+| 17 | Baroque running-8ths bass | 4 | stepwise 8ths → with broken-chord leaps | none | `rb-diatonic` | — (no realisation item yet; the written pieces are Repertoire) | Little Prelude in F (4); Bach bourrées (5–6) | library levels [V]; level [P] |
 | 18 | chorale-style block LH (two or three voices) | 4 | block → with passing notes | none → per harmony | `rb-diatonic`, `rb-inv6` | hymn tunes: *Joy to the World*, *Good King Wenceslas* | Tchaikovsky *Morning Prayer* Op. 39/1 (2); Bach chorale settings BWV 510, 512 (1–2) | library levels [V]; level [P] |
 | 19 | LH melody under RH chords | 4 | short LH phrase → a whole section | none | `rb-I-IV-V` | the same folk tune, hands swapped | Burgmüller *Ballade* Op. 100/15 (4) (check the score) | [P] |
 | 20 | **arpeggiated** over an octave (the 6/4 arpeggio, prelude figure) | 5 | octave → 10th; 1 chord a bar | **one change a bar** | `rb-v7-inv` (L5, S in HZ v0.3), `rb-cad64` | *Beautiful Dreamer*, *Brahms Lullaby* | Mozart K. 545 ii (5); Chopin Op. 28/7 (5) | Hutchinson §14.3.1 [V]; MyMusicTheory [V]; RCM L5 [V] |
 | 21 | broken octaves (LH octave alternation) | 5 | quarters → 8ths | none | — (the bass line) | *Musette*-type dance tunes | *Musette* Anh. 126 (1, slow form) | [P] |
 | 22 | habanera / tango bass | 5 | habanera rhythm on I–V | none → per bar | `rb-v7-inv` | *La Paloma* (Yradier, Spanish, 1860s) [P] | — (Joplin *Solace*, a habanera, in the rag library at L5) | Wikipedia "Habanera (music)" [V]; level [P] |
 | 23 | drum bass with a moving inner voice | 5 | one moving voice → chromatic voice leading | per harmony | `rb-v7-inv`, `rb-nct` | — | Chopin Prelude Op. 28/4 (5) | library [V]; level [P] |
-| 24 | **barcarolle** 6/8 arpeggio | 6 | octave → 10th; per bar | per harmony | `rb-minor`, `rb-predom` | — (the piece is the material) | Mendelssohn *Venetian Gondola Songs* Op. 19/6, 30/6 (6) | Wikipedia "Barcarolle" [V]; library [V] |
+| 24 | **barcarolle** 6/8 arpeggio | 6 | octave → 10th; per bar | per harmony | `rb-minor`, `rb-predom` | — (no realisation item yet; the written pieces are Repertoire) | Mendelssohn *Venetian Gondola Songs* Op. 19/6, 30/6 (6) | Wikipedia "Barcarolle" [V]; library [V] |
 | 25 | nocturne LH (wide broken chord, bass + 10th) | 6 | 10th → 2 octaves | per harmony, legato | `rb-predom`, `rb-v7-inv` | — | Liszt *Consolation* 1 (6); Schumann *Träumerei* (6) | library [V]; level [P] |
 | 26 | waltz with wide leaps at tempo | 6 | octave leap → 2-octave leap | per bar | `rb-minor` | — | Chopin Waltz Op. 69/2 (6); Mazurka Op. 33/1 (6) | library [V] |
 | 27 | passacaglia: variations over a ground | 6 | the ground in the LH, variations above | none → per harmony | `rb-minor` | — | — | Wikipedia "Ground bass" [V]; level [P] |
@@ -321,9 +320,9 @@ Left out: the 7 songbook entries credited "Original, written for The 7th Sense (
 
 **To add (16, US-published popular songs, year [P] until checked at import):** *Camptown Races* (Foster, 1850), *Old Folks at Home* (Foster, 1851), *Jeanie with the Light Brown Hair* (Foster, 1854), *Beautiful Dreamer* (Foster, 1864), *Aura Lee* (Poulton, 1861), *When Johnny Comes Marching Home* (1863), *Home on the Range* (1873), *After the Ball* (Harris, 1892), *Daisy Bell* (Dacre, 1892), *The Sidewalks of New York* (1894), *In the Good Old Summertime* (1902), *Meet Me in St. Louis, Louis* (1904), *Take Me Out to the Ball Game* (1908), *Shine On, Harvest Moon* (1908), *By the Light of the Silvery Moon* (1909), *Let Me Call You Sweetheart* (1910).
 
-**Existing PD arrangements in the library at L0–L3 with a melody over an LH pattern** [V: library levels]: Behr *In May* (0), *Musette* Anh. 126 (1), the Anna Magdalena minuets (1–2), March Anh. 127 (2), Tchaikovsky *Morning Prayer* (2) and *Wooden Soldiers* (2), Burgmüller *La Candeur* (2), Tchaikovsky *Old French Song* (3), Clementi Op. 36/1 (3), Kuhlau Op. 20/1 iii (3). They credit Solo once the texture field (G3) marks them.
+**Existing PD arrangements in the library at L0–L3 with a melody over an LH pattern** [V: library levels]: Behr *In May* (0), *Musette* Anh. 126 (1), the Anna Magdalena minuets (1–2), March Anh. 127 (2), Tchaikovsky *Morning Prayer* (2) and *Wooden Soldiers* (2), Burgmüller *La Candeur* (2), Tchaikovsky *Old French Song* (3), Clementi Op. 36/1 (3), Kuhlau Op. 20/1 iii (3). They are written pieces: they credit Repertoire only (§1.4) and serve as Repertoire examples of the L0–L3 patterns; they feed Solo only through the opening rule (§2.1).
 
-**Total: 47 tune candidates** (31 in the repo + 16 to add) and 11 library pieces.
+**Total: 47 tune candidates** for Solo realisation (31 in the repo + 16 to add); the 11 library pieces are Repertoire examples.
 
 ## 4. The jazz ladder
 
@@ -373,7 +372,7 @@ Chords-only (copyrighted) tunes give Solo **only an improvised RH over the LH**;
 
 ### 5.1 What one take is
 
-As EV §1: a drill take, a whole piece run, or one chorus over the form. The Solo grader runs on any take whose plan holds both roles (§1.1).
+As EV §1: a drill take, a realisation take (a harmonize take, a PD melody over an LH the player builds, a standard's head over the player's own LH), or one chorus over the form. The Solo grader runs on any take whose plan holds both roles **and** whose accompaniment the player realised (§1.1, §1.4). A written piece run is a Repertoire take only.
 
 ### 5.2 The independence check (the Solo signal)
 
@@ -386,7 +385,7 @@ All on onsets the engine already has (`analyze.ts`). RH-active windows = beats i
 | I3 | **LH hesitation** | LH `gap` marks (IOI ratio > 1.5) that start within ⅛ beat of an RH onset | ratio built (`analyze.ts:846-856`); the per-hand count **new** |
 | I4 | **Cross-hand rhythm** | at shared onsets: `handsAbs` / `handsMean` (built, `analyze.ts:871-884`); at non-shared onsets: each hand's deviation from the grid, so an RH syncopation that drags the LH onto it is caught | shared built; non-shared **new** |
 
-**Solo-clean** = I1 = 0 dropped LH onsets in RH-active windows (a drill) or ≤ a small count per 32 bars (a piece run or chorus), I2 ≤ a ratio, I3 ≤ a count, I4 within the item's timing window. All numbers are **guesses** run in shadow until the 2027-01-08 review (Q6, approved); the pass rules stay frozen.
+**Solo-clean** = I1 = 0 dropped LH onsets in RH-active windows (a drill) or ≤ a small count per 32 bars (a whole realisation run or chorus), I2 ≤ a ratio, I3 ≤ a count, I4 within the item's timing window. All numbers are **guesses** run in shadow until the 2027-01-08 review (Q6, approved); the pass rules stay frozen.
 
 ### 5.3 What it never reads
 
@@ -397,12 +396,14 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 | Take | Solo (`melodychords`) | Other areas, each on its own signal |
 |---|---|---|
 | A Solo drill step (`k-tex`, `k-harm`, new classical steps) | the item itself | Touch cells by the variation axes (R1, unchanged) |
-| A piece run (classical piece, PD written jazz arrangement) whose texture field says melody + accompaniment (§1.4.3) | a Solo evidence record at min(piece level, LH pattern level + 2) (§1.4.4; new record kind, below) | Repertoire item; Touch (EV §1.2) |
-| A harmonize take (HZ items, melody + LH chords) | a Solo evidence record at the rule's level | Harmony · reharm item (the chord choice) |
+| A harmonize take (HZ items, melody + LH chords) | a Solo evidence record at the rule's level (new record kind, below) | Harmony · reharm item (the chord choice) |
+| A PD melody (folk tune, pre-1930 song, §3.4) over an LH pattern the player picks and places from its chords | a Solo evidence record at the pattern's level (or the item itself when it is a drill step) | none (not a piece) |
+| A lead-sheet take: the player comps from the chords and improvises a little over them | a Solo evidence record at the level of the LH role | Improv item if a stage is set; never Comping (one pianist, an LH under an RH line) |
 | An improvisation stage with an LH role | a Solo evidence record at the stage level | Improv item (the RH rule) |
-| A standard's head over the player's own LH (STANDARDS §12; §1.4.5) | a Solo evidence record at the level of the assigned LH role | Repertoire (standards) item |
+| A standard's head over the player's own LH (STANDARDS §12; §1.4.5) | a Solo evidence record at the level of the assigned LH role | Repertoire (standards) item: the only take that credits both |
+| A written piece run, any texture (classical piece, counterpoint, PD written jazz arrangement) | **none** (§1.4) | Repertoire item; Touch (EV §1.2) |
 
-**The record kind [P]:** `solo:<sourceId>:<tier>`, read by `subOf` as `melodychords`, written like the R1 `cell:` records into the same passLog / cell path (no new store, as EV §2). It is one Solo **item** per source (a piece, a rule, a stage, a tune), so a single piece can never pass the sub-area alone (EV E4).
+**The record kind [P]:** `solo:<sourceId>:<tier>`, read by `subOf` as `melodychords`, written like the R1 `cell:` records into the same passLog / cell path (no new store, as EV §2). It is one Solo **item** per source (a rule, a stage, a tune, a lead sheet), so a single source can never pass the sub-area alone (EV E4). No written piece is a source.
 
 ### 5.5 Feedback lines (diagnostic, never a bare not-yet)
 
@@ -417,18 +418,18 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 
 ### 6.1 Solo · `melodychords` by content tier, after §1.3
 
-| Tier | Jazz drill steps | Classical drill steps | Cross-credit sources (§5.4) |
+| Tier | Jazz drill steps | Classical drill steps | Cross-credit realisation sources (§5.4) |
 |---|---|---|---|
-| 0–1 | — | — | classical library L0–L1 (no texture tag yet); `control-28` (T1) |
-| 2 | `k-tex-1` | — | `control-29`; *La Candeur*, Little Preludes BWV 924 / 939 (L2); HZ `rb-I-V` |
-| 3 | `k-tex-2` | — | Clementi 36/1, Kuhlau 20/1 iii (L3); HZ `rb-I-IV-V` |
-| 4 | `k-tex-3/4`, `k-bebop-7` | — | `control-7` (melody over Alberti); Beethoven Anh. 5/2, Kuhlau 20/1 i (L4); Joplin *School of Ragtime* (L4) |
-| 5 | `k-tex-5`, `k-harm-13`, `k-solo-11`, `k-pop-6` (after G7) | — | Mozart K. 545 i–ii (L5); rags (L5) |
-| 6 | `k-tex-6`, `k-harm-2`, `k-solo-12`, `k-bebop-11` | — | Beethoven 49/2 i, Mendelssohn Op. 19/6, 30/6 (L6); rags (L6) |
-| 7 | `k-tex-7/8/9`, `k-harm-3/4/9`, `voicings-17`, `k-tune-11…15`, `k-tpair-3/7` (tiers read at build) | — | Mendelssohn Op. 19/1, Liszt *Consolation* 4 (L7); rags (L7) |
-| 8 | `accomp-16`, `accomp-18`, `k-harm-5…8, 10…12`, `k-tex-10, 12…17, 19, 20`, `k-tune-6`, `k-tpair-10` | — | *Maple Leaf Rag*, Schubert D. 899/3 (L8) |
+| 0–1 | — | — | `control-28` (T1); §3.4 folk tunes over held / block LH (G2) |
+| 2 | `k-tex-1` | — | `control-29`; HZ `rb-I-V` |
+| 3 | `k-tex-2` | — | HZ `rb-I-IV-V` |
+| 4 | `k-tex-3/4`, `k-bebop-7` | — | `control-7` (melody over Alberti); HZ `rb-inv6` |
+| 5 | `k-tex-5`, `k-harm-13`, `k-solo-11`, `k-pop-6` (after G7) | — | HZ `rb-v7-inv`; lead-sheet heads over the assigned LH role |
+| 6 | `k-tex-6`, `k-harm-2`, `k-solo-12`, `k-bebop-11` | — | HZ rules at L6; lead-sheet heads |
+| 7 | `k-tex-7/8/9`, `k-harm-3/4/9`, `voicings-17`, `k-tune-11…15`, `k-tpair-3/7` (tiers read at build) | — | HZ rules at L7; lead-sheet heads |
+| 8 | `accomp-16`, `accomp-18`, `k-harm-5…8, 10…12`, `k-tex-10, 12…17, 19, 20`, `k-tune-6`, `k-tpair-10` | — | HZ rules at L8; lead-sheet heads |
 
-`jazz-8`, `k-harm-1`, `k-gig-4/6/8` leave (§1.3). Other cross-credit material: 60 of 63 improvisation stages, the 7 served PD heads, the songbook PD songs (§3.4).
+`jazz-8`, `k-harm-1`, `k-gig-4/6/8` leave (§1.3). Other cross-credit material: 60 of 63 improvisation stages, the 7 served PD heads, the songbook PD songs (§3.4). Library pieces and rags (written) credit Repertoire only (§1.4); v0.3 listed them here.
 
 ### 6.2 Solo · `lefthand` by tier, after §1.3
 
@@ -452,7 +453,7 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 |---|---|
 | **G1** the classical LH column: 32 of the 33 §3.3 patterns have no step | new steps in the `accomp` family, generated from a chord list (the song's or a progression's) and the pattern's figure; tagged `classical`; append-only ids (`accomp-19…`; PD-D §D2.8 already planned `accomp-19` waltz bass) |
 | **G2** classical `melodychords` steps at every level | §3.4 material: a PD melody over the §3.3 pattern of its level; never app-composed |
-| **G3** a texture field in the library | `texture: { lh: <pattern #>, melody: 'rh' \| 'lh' \| 'shared' }` per piece, hand-checked against the score, so a piece run can emit Solo evidence; until then no piece credits Solo |
+| **G3** (withdrawn in v0.4) | no texture field: written pieces never credit Solo (§1.4), and nothing else needs it |
 | **G4** jazz `melodychords` at L0–L1 | head over held roots and root–5th on the 7 served PD heads (new `k-tex` steps, append-only) |
 | **G5** the 16 popular songs of §3.4 | melody + chords into `SONGBOOK` from a first-edition PD scan, year checked; `credit` names the edition |
 | **G6** the Solo grader (§5.2 I1–I4) | the per-hand split and windows in `analyze.ts`; shadow first |
@@ -472,12 +473,17 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
    - `k-pop-6` → `melodychords` (after G7); `k-solo-11/12`, `k-bebop-7/11`, `k-tune-11…15`, `k-tpair-3/7` → `melodychords`.
 4. **`accomp-10`:** its bossa variant is removed (the step id stays).
 4a. **The §1.5 figures (22 new ids, append-only):** `k-montuno`: `comping` gains 21…29; `lefthand: [19, 30…34]`; `melodychords: [35…39]`. `k-harrisline`: `comping: [8, 9, 36]`; `lefthand: [37]`; `melodychords: [38]`. `k-harrisline-8` keeps its id and its sub-area; its step template's `hands` is corrected from `'R'` to `'RL'` to match its generator.
-4b. **The texture field (G3)** gains `melody: 'counterpoint'` if Q7 is approved as the default, and names the piece's hardest LH pattern (§1.4.4).
+4b. **No texture field** (v0.4: G3 withdrawn). No library piece emits a `solo:` record; the record is written only by realisation sources (§5.4).
 5. **Tags:** unchanged except new classical steps (`classical`). Pop Solo items get an `optional: 'pop'` field (not a track tag): they credit Solo in either track and are never required (TR §1) [P].
 6. **Gates:** `gatingSubs` unchanged. Comping still never counts in Classical. The opening rule (§2.2) is an offer-gate clamp only.
 7. **DA:** the moved steps carry their minutes to their new sub-area's share (one weighting system, TR T3).
 8. **The owner's accounts** (no other users): earned records keep their ids; levels are recomputed. Before switching, run the sim on the owner's account and show the level changes per area (Comping and Improv both lose steps).
-9. **Amendments this needs** (not made here): SPEC-TRACKS §2 (the Solo row: `lefthand` V + `melodychords` V; the Classical cell lists the §3.3 patterns); SPEC-EVIDENCE-RULE §1 (the `solo` profile and the `solo:` record); SPEC-STANDARDS-LIBRARY §12 (head + comping credits Solo by §5.4; "the melody plus comping" reworded to "the melody over the player's own LH", §1.4.5; a written arrangement does not mark a standard learned, Q8); PD-D §D2–D3 (superseded here for `lefthand` and `melodychords`). `tests/subAreas.test.ts` pins the moved steps.
+9. **Amendments this needs** (flagged, not made here):
+   - SPEC-TRACKS §2 (the Solo row: `lefthand` V + `melodychords` V; the Classical cell lists the §3.3 patterns).
+   - SPEC-EVIDENCE-RULE §1: the `solo` profile and the `solo:` record. It must say the record comes only from realisation sources (§5.4) and never from a written piece, including a §1 item 2 "written piece" run of any texture.
+   - SPEC-STANDARDS-LIBRARY §12: item 2 "the melody plus comping" reworded to "the melody over the player's own LH" (§1.4.5); the lead-sheet take credits Solo by §5.4; a written PD arrangement is a Repertoire piece only (no Solo, no standard marked learned).
+   - SPEC-PIANO-DEPTH (row Solo · `lefthand`, "stride PD scores after the check") and PD-D §D2 (stride and ragtime LH in PD rags as Solo material, `D-comping-solo-improv.md:294`, `:311`): written rags and stride scores are Repertoire only; their LH can only be a Repertoire example of the §4.2 pattern. PD-D §D2–D3 are superseded here for `lefthand` and `melodychords`; SPEC-PIANO-DEPTH Q12 (a comp-and-solo take's LH writes a Comping record) conflicts with definition 2 and §5.4.
+   - `tests/subAreas.test.ts` pins the moved steps.
 
 ## 8. Tests (for the build)
 
@@ -486,13 +492,13 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 - **SP3** opening: a `melodychords` item at t is offered by default only when both roles are acquired at t; a `lefthand` item only when its chords are open (§2.1); every item stays playable; a clean take before opening counts once it opens.
 - **SP4** no double count: a harmonize take never moves Solo by its chord choice, and never moves Harmony by I1–I4.
 - **SP5** a classical-only learner reaches Solo L2 with no jazz item and no Comping item (sim).
-- **SP6** a piece without the texture field emits no Solo record.
+- **SP6** a written piece run, any texture (melody + accompaniment, counterpoint, LH melody, a PD written jazz arrangement), writes its Repertoire item and no `solo:` record.
 - **SP7** no §3.3 pattern at L names an HZ rule above L (a data test over the pattern table).
 - **SP8** every §3.4 song has a PD credit with a year before 1930, and no `Original, written for` credit.
 - **SP9** goldens of every other sub-area unchanged.
 - **SP10** §1.5: every Comping-form step has an LH bass part and the RH figure; every Solo-form `lefthand` step has no RH part; every Solo-form `melodychords` step has the figure in the LH and an RH melody or line; the octave figures (montuno, cha-cha octaves) are never served in drop 2 / drop 3.
-- **SP11** §1.4.4: a piece record is written at min(piece level, LH pattern level + 2), never above the piece; a piece with `melody` alone, in unison, or no texture field writes no Solo record.
-- **SP12** §1.4.5: a written arrangement of a standard never sets the standard's *learned* mark (Q8 default); a head-over-LH take never writes a Comping record.
+- **SP11** §1.4.4: a realisation take (harmonize, a PD melody over an LH the player places, a lead-sheet comp-and-improvise take) writes one `solo:` record at the source's level and no Repertoire item; a take not clean as material writes no `solo:` record.
+- **SP12** §1.4.5: a lead-sheet standard take writes both the standard's Repertoire item and a `solo:<tuneId>` record at the assigned LH role (the only take that credits both); a written PD jazz arrangement writes a Repertoire piece only, never a `solo:` record and never the standard's *learned* mark; a head-over-LH take never writes a Comping record.
 
 ## 9. Owner questions (each with a default)
 
@@ -514,9 +520,11 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 6. **Measurement and opening:** the Solo-clean thresholds (I1–I4) run in shadow until the 2027-01-08 review; until then a `melodychords` item uses the material clean alone. Opening clamps default offers only; a clean take before opening counts when it opens. *Default: yes.*
    - ספי העצמאות בצל עד 8 בינואר, והפתיחה משפיעה רק על ההצעות? ברירת מחדל: כן.
    - **Owner 2026-12-15: approved.**
-7. **Counterpoint and Solo (new, open).** Do contrapuntal pieces, two independent voices (Bach inventions; minuets with a melodic bass; §3.3 patterns 5 and 17), count for Solo independence, and in which column? *Default: yes, in the classical column only.* The texture field gets `melody: 'counterpoint'`; the take writes a `melodychords` record by the §1.4.4 rule; I1–I4 read the LH exactly as under a melody (an LH that stops or wavers when the RH moves fails). Reason: keeping two voices going at once is the purest form of the two-jobs question, and §3.3 already places the melodic bass (5, 17) in the classical LH ladder. The alternative (Repertoire only) leaves the Baroque core of the classical library outside Solo.
+7. **Counterpoint and Solo (answered 2026-12-15).** Do contrapuntal pieces, two independent voices (Bach inventions; minuets with a melodic bass; §3.3 patterns 5 and 17), count for Solo independence, and in which column? *Default: yes, in the classical column only.* The texture field gets `melody: 'counterpoint'`; the take would have written a `melodychords` record by the v0.3 min rule (withdrawn); I1–I4 read the LH exactly as under a melody (an LH that stops or wavers when the RH moves fails). Reason: keeping two voices going at once is the purest form of the two-jobs question, and §3.3 already places the melodic bass (5, 17) in the classical LH ladder. The alternative (Repertoire only) leaves the Baroque core of the classical library outside Solo.
    - יצירות בקונטרפונקט (שני קולות עצמאיים, כמו אינבנציות של באך): נספרות לעצמאות בסולו? ברירת מחדל: כן, רק בעמודה הקלאסית.
-8. **Jazz: lead sheet vs written arrangement (new, open; §1.4.5).** *Default:* a **lead-sheet realisation** (the player's own LH from the chords + the PD melody) credits Repertoire · standards (*learned*) and Solo at the level of the LH role the plan assigns; a **fixed written arrangement** (a PD score) credits Repertoire as a **piece** and Solo by the texture field and the §1.4.4 rule, and does **not** mark the standard learned. Neither credits Comping. Reason: a standard is learned per level by realising it (keys, LH role, reharm, feel; memory `jazz-standards-levels`); reading a fixed score shows the piece, not the realisation.
+   - **Answered by the owner's decision 2026-12-15 (§1.4), not the default:** a contrapuntal piece is a written piece and credits **Repertoire only**, never Solo. No `melody: 'counterpoint'` field; patterns 5 and 17 stay in the LH ladder as patterns, with their pieces as Repertoire examples.
+8. **Jazz: lead sheet vs written arrangement (answered 2026-12-15; §1.4.5).** *Default:* a **lead-sheet realisation** (the player's own LH from the chords + the PD melody) credits Repertoire · standards (*learned*) and Solo at the level of the LH role the plan assigns; a **fixed written arrangement** (a PD score) credits Repertoire as a **piece** and (v0.3, withdrawn) Solo by the texture field, and does **not** mark the standard learned. Neither credits Comping. Reason: a standard is learned per level by realising it (keys, LH role, reharm, feel; memory `jazz-standards-levels`); reading a fixed score shows the piece, not the realisation.
    - ג׳אז: תווים מלאים של עיבוד נספרים כיצירה ולא מסמנים את הסטנדרט כנלמד, וליד־שיט שהנגן ממלא בעצמו נספר לסטנדרט ולסולו? ברירת מחדל: כן.
+   - **Answered by the owner's decision 2026-12-15 (§1.4):** the lead-sheet half as the default (Repertoire · standards learned + Solo at the assigned LH role; the only case crediting both). The written arrangement differs from the default: it is a written piece, Repertoire only, **no** Solo record and no standard marked learned.
 
 **Open in SPEC-HARMONIZE (pointer only; not edited here):** HZ v0.3 **Q6** (inversions shared: `rb-inv6` L4 and `rb-v7-inv` L5 count for both tracks; §3.3 patterns 14, 15, 18, 20, 22, 23 depend on it) and HZ v0.2 **Q3–Q5** (`rb-seventh` jazz only; the jazz spread of HZ §4.3; four voices graded from L7). Their answers are recorded in SPEC-HARMONIZE.
