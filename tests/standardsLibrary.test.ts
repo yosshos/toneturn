@@ -13,6 +13,11 @@ import { CANON } from '../src/content/standards/canon';
 import { FEEDS } from '../src/content/standards/feeds';
 import { REFERENCES, NO_REFERENCE } from '../src/content/references';
 import { STAGES } from '../src/engine/improv/stageLadder';
+import { isUsPublicDomain, pdCutoff } from '../src/engine/copyright';
+import { PD_CANDIDATES } from '../src/content/standards/pdCandidates';
+import { DIFFICULTY_ORDER } from '../src/content/standards/difficultyOrder';
+import { orderByLevel, orderable, spearmanHarmVsLevel } from '../src/engine/standardsLib/order';
+import { HEADS } from '../src/content/heads';
 import { scanFeeds } from '../scripts/standardsFeeds';
 
 /** The 45 ids of the first library (the old STANDARD_CHANGES). They sit inside stored item ids and never change. */
@@ -70,6 +75,17 @@ describe('standards library: ids and parsing (T1-T3)', () => {
   });
 });
 
+/** The guard of spec 14.8 for one melody link: a PD head, a first publication no later than pdCutoff(date), every verification field filled. */
+function melodyProblems(m: { headId: string; verification: object }, date: Date = new Date()): string[] {
+  const out: string[] = [];
+  const v = m.verification as Record<string, unknown>;
+  if (typeof v.firstPublished !== 'number' || v.firstPublished > pdCutoff(date)) out.push(`first published ${String(v.firstPublished)} is after the cut-off ${pdCutoff(date)}`);
+  for (const f of ['notice', 'periodSheet', 'fakeBookAgrees', 'checked']) if (typeof v[f] !== 'string' || !(v[f] as string).trim()) out.push(`verification.${f} is empty`);
+  const h = HEADS.find((x) => x.id === m.headId);
+  if (!h || h.licence.kind === 'chart-only') out.push(`headId ${m.headId} is not a public-domain head`);
+  return out;
+}
+
 describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
   it('T4 a verified record has 2 sources from 2 families, neither a community chart; every source is dated and cited', () => {
     for (const r of STANDARD_RECORDS) {
@@ -85,17 +101,20 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
       }
     }
   });
-  it('T5 no melody: no melody-like key at any depth, none declared in schema.ts, and no bar holds a run of melody-like chords', () => {
-    const KEYS = ['melody', 'notes', 'head', 'lyrics', 'pitches'];
+  it("T5' no notes: no notes-like key at any depth, `melody` only as a verified public-domain link, none declared in schema.ts beyond that, and no bar holds a run of melody-like chords", () => {
+    const KEYS = ['notes', 'head', 'lyrics', 'pitches'];
     const hits: string[] = [];
-    const scan = (o: unknown, path: string) => {
-      if (Array.isArray(o)) o.forEach((x, i) => scan(x, `${path}[${i}]`));
-      else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (KEYS.includes(k)) hits.push(`${path}.${k}`); scan(v, `${path}.${k}`); }
+    const scan = (o: unknown, path: string, top: string) => {
+      if (Array.isArray(o)) o.forEach((x, i) => scan(x, `${path}[${i}]`, top));
+      else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (KEYS.includes(k) || (k === 'melody' && path !== top)) hits.push(`${path}.${k}`); scan(v, `${path}.${k}`, top); }
     };
-    for (const e of STANDARDS) scan(e, e.id);
+    for (const e of STANDARDS) scan(e, e.id, e.id);
     expect(hits).toEqual([]);
+    // a `melody` link is allowed only when it passes the guard on today's date
+    for (const e of STANDARDS) if ('melody' in e && e.melody) expect(melodyProblems(e.melody), `${e.id} melody`).toEqual([]);
     const schema = readFileSync('src/content/standards/schema.ts', 'utf8');
     for (const k of KEYS) expect(new RegExp(`^\\s*${k}\\??\\s*:`, 'm').test(schema), `schema declares ${k}`).toBe(false);
+    expect(schema.match(/^\s*melody\??\s*:.*$/gm)!.map((l) => l.trim())).toEqual(['melody?: PdMelodyLink;']);
     for (const e of STANDARDS) {
       const p = parseChart(chartText(e), e.meter);
       const per = new Map<number, number>();
@@ -111,6 +130,30 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
         expect(run, `${e.id} a run of plain triads a step apart at chord ${i + 1}`).toBeLessThan(4);
       });
     }
+  });
+  it("T5' negative cases (fixed clock): a 1931 melody fails before 2027-01-01 and passes from it; an empty field or an unknown head fails; the cut-off moves each 1 January", () => {
+    const ok = { headId: 'hard-times', verification: { firstPublished: 1930, notice: 'none', periodSheet: 'https://example.org/sheet', fakeBookAgrees: 'all bars', checked: '2026-12-16' } };
+    const before = new Date('2026-12-31T12:00:00Z'), after = new Date('2027-01-01T12:00:00Z');
+    expect(pdCutoff(before)).toBe(1930);
+    expect(pdCutoff(after)).toBe(1931);
+    expect(melodyProblems(ok, before)).toEqual([]);
+    const y31 = { ...ok, verification: { ...ok.verification, firstPublished: 1931 } };
+    expect(melodyProblems(y31, before).length).toBeGreaterThan(0);
+    expect(melodyProblems(y31, after)).toEqual([]);
+    expect(melodyProblems({ ...ok, verification: { ...ok.verification, periodSheet: ' ' } }, before).length).toBeGreaterThan(0);
+    expect(melodyProblems({ ...ok, headId: 'no-such-head' }, before).length).toBeGreaterThan(0);
+    expect(melodyProblems({ ...ok, headId: 'corner-bench' }, before).length).toBeGreaterThan(0); // a chart-only head is not a PD melody
+  });
+  it('PD candidates: every row names its year and source; a candidate is eligible exactly when its year is within pdCutoff, and no record carries a melody yet', () => {
+    const day = new Date('2026-12-16T12:00:00Z');
+    for (const c of PD_CANDIDATES) {
+      expect(c.basis.length, c.id).toBeGreaterThan(20);
+      expect(c.checked, c.id).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(isUsPublicDomain(c.firstPublished, day), c.id).toBe(c.firstPublished <= 1930);
+    }
+    expect(PD_CANDIDATES.filter((c) => !isUsPublicDomain(c.firstPublished, day)).map((c) => c.id)).toEqual(['all-of-me', 'just-friends', 'out-of-nowhere']);
+    expect(isUsPublicDomain(1931, new Date('2027-01-01T00:00:00Z'))).toBe(true);
+    expect(STANDARD_RECORDS.filter((r) => r.melody).length).toBe(PD_CANDIDATES.filter((c) => c.melody !== 'none').length);
   });
   it('T10 the legacy ratchet: only the first library may be legacy, and the list only shrinks', () => {
     const legacy = STANDARD_RECORDS.filter((r) => r.status === 'legacy').map((r) => r.id);
@@ -160,9 +203,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(20);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(22);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(54);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(52);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();
@@ -182,6 +225,23 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
       }
       if (!isStudyForm(e)) expect(e.listen === null, e.id).toBe(!has);
     }
+  });
+});
+
+describe('standards library: the order inside a level (spec 14.9, B12)', () => {
+  it('the stored order is current (run npm run standards-check -- --order), complete, sorted by D_tune within each level, and each record sits at its own level', () => {
+    expect(DIFFICULTY_ORDER).toEqual(orderByLevel());
+    const ids = Object.values(DIFFICULTY_ORDER).flat().map((r) => r.id);
+    expect([...ids].sort()).toEqual(orderable().map((e) => e.id).sort());
+    for (const [lv, rows] of Object.entries(DIFFICULTY_ORDER)) {
+      rows.forEach((r, i) => {
+        expect(standardById(r.id)!.level, r.id).toBe(Number(lv));
+        if (i) expect(r.d, r.id).toBeGreaterThanOrEqual(rows[i - 1].d);
+      });
+    }
+  });
+  it('S6 the harmonic score follows the level: Spearman >= 0.7 over the records [P]', () => {
+    expect(spearmanHarmVsLevel()).toBeGreaterThanOrEqual(0.7);
   });
 });
 

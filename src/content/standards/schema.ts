@@ -1,6 +1,7 @@
-// The standards library schema (SPEC-STANDARDS-LIBRARY v1.1 §1). Types only. One record per tune: its facts, its plain
-// chord skeleton, and where the facts came from. CHORDS ONLY: there is no field here for a melody, notes, a head,
-// lyrics or pitches (see the T5 test), and a test fails if one is ever added (owner 2026-12-14).
+// The standards library schema (SPEC-STANDARDS-LIBRARY v1.5 §1). Types only. One record per tune: its facts, its plain
+// chord skeleton, and where the facts came from. CHORDS ONLY, with one exception (owner 2026-12-15, spec 14.8): a tune first
+// published in the US no later than pdCutoff() may carry `melody`, a LINK to a public-domain head with its verification line.
+// There is no field for notes, a head, lyrics or pitches, and the T5' test fails if one is ever added.
 
 import type { ChartStyle } from '../../engine/charts';
 
@@ -68,6 +69,27 @@ export interface HomeKey {
   mode?: Bi;
 }
 
+/** The verification line of a public-domain melody (spec 14.8): one per tune, every field non-empty. */
+export interface PdVerification {
+  /** The year of first US publication. */
+  firstPublished: number;
+  /** The copyright notice as printed on the period sheet, or 'none'. */
+  notice: string;
+  /** The renewal entry when known (matters only for 1929-1963 works). */
+  renewal?: string;
+  /** The source of the notes: the period sheet (IMSLP, Library of Congress, a university collection), URL. */
+  periodSheet: string;
+  /** The second source: the fake book agrees on every bar, or the bars that differ. */
+  fakeBookAgrees: string;
+  /** ISO date. */
+  checked: string;
+}
+/** The link from a record to its public-domain head in src/content/heads.ts. The record never holds the notes. */
+export interface PdMelodyLink {
+  headId: string;
+  verification: PdVerification;
+}
+
 export interface StandardRecord {
   /** Stable. The 45 ids of the first library are kept for ever: they sit inside stored item ids. */
   id: string;
@@ -115,6 +137,8 @@ export interface StandardRecord {
   verifiedBy?: string;
   verifiedOn?: string;
   feeds: DrillLink[];
+  /** A link to a verified US public-domain melody (spec 14.8); absent for every record without one. */
+  melody?: PdMelodyLink;
   /** references.ts id (recordings), or null for a generic form with no original. */
   listen: string | null;
 }
