@@ -44,6 +44,8 @@ const FILLED: Record<string, string[]> = {
 const EMPTY_BEFORE = 46;
 /** Cells SPEC-PIANO-DEPTH (owner 2026-12-14) filled after B10: tests/pianoDepthCells.test.ts pins their steps. */
 const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8'];
+/** Cells emptied later by an approved re-tier: SPEC-LEVELS-BY-COMBINATION R2 moved control-2 (portato) to L5. */
+const LATER_EMPTIED = ['articulation@1'];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 
 describe('B10: the filled cells', () => {
@@ -77,7 +79,7 @@ describe('B10: the filled cells', () => {
     });
 
   it('the known-empty list drops by exactly the filled cells, and none of them is still listed', () => {
-    expect(Object.keys(KNOWN_EMPTY)).toHaveLength(EMPTY_BEFORE - Object.keys(FILLED).length - LATER_FILLED.length);
+    expect(Object.keys(KNOWN_EMPTY)).toHaveLength(EMPTY_BEFORE - Object.keys(FILLED).length - LATER_FILLED.length + LATER_EMPTIED.length);
     for (const cell of LATER_FILLED) expect(KNOWN_EMPTY[cell], cell).toBeUndefined();
     for (const cell of Object.keys(FILLED)) expect(KNOWN_EMPTY[cell], cell).toBeUndefined();
   });
