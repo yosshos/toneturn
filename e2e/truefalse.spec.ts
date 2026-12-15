@@ -77,7 +77,7 @@ test.describe('Truth or Bluff', () => {
     await page.getByRole('button', { name: /Play/ }).click();
     await expect(page.locator('.duel-half.p0.flip')).toBeVisible();
     await expect(page.locator('.duel-half .tf-half-text')).toHaveCount(2);
-    for (let r = 0; r < 40 && !(await page.locator('main.recap').isVisible()); r++) {
+    for (let r = 0; r < 40 && !(await page.locator('main[data-recap]').isVisible()); r++) {
       const t0 = page.locator('.duel-half.p0 [data-answer="true"]:not([disabled])');
       const f1 = page.locator('.duel-half.p1 [data-answer="false"]:not([disabled])');
       if (await t0.isVisible()) await t0.dispatchEvent('pointerdown');

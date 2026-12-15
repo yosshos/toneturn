@@ -58,7 +58,7 @@ import { courseInstrument, noteViewsOf } from './noteViewPref';
 import { rhythmByPerformance } from '../engine/rhythmEcho';
 import { StrumChoice } from './StrumChoice';
 import { ChordPlayChoice } from './ChordPlayChoice';
-import { Recap } from './Recap';
+import { LessonDebrief } from './session/LessonDebrief';
 import { AiExplain } from './AiExplain';
 import { LiveRhythmStaff, RhythmStaff, useRhythmNow } from './RhythmStaff';
 import { readClick } from '../engine/clicks';
@@ -446,7 +446,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
       : undefined;
     return (
       <>
-        <Recap covered={!!streakThen} t={t} view={v} settings={settings} onReplay={(i) => ctrl.replayQuestion(i)} onCompare={(i) => ctrl.compareQuestion(i)} onAgain={gate(onAgain)} onHome={gate(onExit)} onNext={onNext && gate(onNext)} nextLabel={nextLabel} secondary={secondary && { label: secondary.label, open: gate(secondary.open) }} stepOpen={stepOpen && { open: gate(stepOpen.open) }} rating={change} xpTotals={xpTotals} playerName={playerName ?? null} drill={drillOpen} />
+        <LessonDebrief covered={!!streakThen} t={t} view={v} settings={settings} onReplay={(i) => ctrl.replayQuestion(i)} onCompare={(i) => ctrl.compareQuestion(i)} onAgain={gate(onAgain)} onHome={gate(onExit)} onNext={onNext && gate(onNext)} nextLabel={nextLabel} secondary={secondary && { label: secondary.label, open: gate(secondary.open) }} stepOpen={stepOpen && { open: gate(stepOpen.open) }} rating={change} xpTotals={xpTotals} playerName={playerName ?? null} drill={drillOpen} />
         {streakMoment && streakThen && (
           <StreakAfterSheet
             t={t}
