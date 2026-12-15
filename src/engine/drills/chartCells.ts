@@ -4,7 +4,7 @@
 
 import type { Drill, TakeMetrics } from './types';
 import type { Piece, PieceChord } from '../piece/score';
-import { scaleShort, type RotationSheet } from '../rotationSheet';
+import { FAM_TAG, scaleShort, type RotationSheet } from '../rotationSheet';
 import { TARGET_CARDS, autoScale, targetPcs } from '../ruleCards';
 import { MODE_STEPS } from '../modes';
 
@@ -31,6 +31,9 @@ export interface ChartCell {
   dots?: NoteRole[];
   /** A small line under the chord (the chart player's bar scale). */
   note?: string;
+  /** The scale rotation: the scale under each chord of the bar, in its family's colour with the family's tag (drawn in
+   *  place of `note`). */
+  scales?: { root: string; name: string; tag: string; fam: string }[];
   /** The note was chosen by the player (a bar scale set by hand), not the default. */
   noteSet?: boolean;
   /** SPEC-LICKS-IN-IMPROV §4 (phase 4): a lick of mine was found in this bar (after the take), or today's lick fits here
@@ -67,8 +70,11 @@ export function barTargets(drill: Drill): (string | null)[] {
  */
 export function drillChartPiece(drill: Drill): Piece {
   if (drill.piece?.layout === 'chart') return drill.piece;
-  const meter = drill.meter || 4;
-  const chart = drill.chart ?? [];
+  return chartPieceOfBars(drill.chart ?? [], drill.meter || 4);
+}
+
+/** Bars of chord symbols (a bar's chords split it evenly) as a chart piece: the bar grid ScoreView draws and times. */
+export function chartPieceOfBars(chart: readonly (string | null | undefined)[], meter: number): Piece {
   const chords: PieceChord[] = [];
   chart.forEach((bar, i) => {
     const toks = (bar ?? '').split(/\s+/).filter(Boolean);
@@ -124,6 +130,7 @@ export function rotationCells(sheet: Pick<RotationSheet, 'bars' | 'cells'>, chor
     return {
       chord: cs.map((c) => (c.sub ? c.sub.sym : c.sym)).join(' '),
       note: cs.map((c) => `${c.rootName} ${scaleShort(c.mode, lang)}`).join(' · '),
+      scales: cs.map((c) => ({ root: c.rootName, name: scaleShort(c.mode, lang), tag: FAM_TAG[c.fam][lang], fam: c.fam })),
       ...(cs.some((c) => c.sub) ? { changed: true } : {}),
     };
   });

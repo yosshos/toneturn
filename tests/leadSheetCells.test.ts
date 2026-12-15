@@ -3,11 +3,10 @@
 // shows 4 bars a page (2 rows of 2) so a half-bar cell keeps its chord and, below it, its scale; bars run left to right.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { sheetPage } from '../src/ui/ScaleRotation';
 import { buildRotationSheet } from '../src/engine/rotationSheet';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { genImprovStage } from '../src/engine/improv/stageGen';
-import { drillCells } from '../src/engine/drills/chartCells';
+import { drillCells, rotationCells } from '../src/engine/drills/chartCells';
 import { prettyChord } from '../src/engine/drills/chartCells';
 
 const ui = readFileSync('src/ui/ScaleRotation.tsx', 'utf8');
@@ -15,25 +14,23 @@ const css = readFileSync('src/rotation.css', 'utf8');
 const ccCss = readFileSync('src/feedback.css', 'utf8');
 const ccUi = readFileSync('src/ui/ChordChart.tsx', 'utf8');
 
-describe('the lead sheet cells', () => {
-  it('a narrow sheet with split bars pages by 4 bars in 2 columns; wide or one chord a bar keeps 8 in 4', () => {
-    const split = buildRotationSheet('Dm7 | G7 | Cmaj7 | Cmaj7', { tier: 5, seed: 1, choruses: 1 })!.cells;
-    const plain = buildRotationSheet('Dm7 | G7 | Cmaj7 | Cmaj7', { tier: 1, seed: 1, choruses: 1 })!.cells;
-    expect(sheetPage(358, split)).toEqual({ bars: 4, cols: 2 });
-    expect(sheetPage(880, split)).toEqual({ bars: 8, cols: 4 });
-    expect(sheetPage(358, plain)).toEqual({ bars: 8, cols: 4 });
-    expect(sheetPage(0, split)).toEqual({ bars: 8, cols: 4 }); // before the first measure
+describe('the lead sheet is the one chart (SPEC-CHART-PLAYER §1.9 row 1)', () => {
+  it('ScaleRotation draws its sheet through ScoreView with rotationCells: no grid, page or cell builder of its own', () => {
+    expect(ui).toMatch(/<ScoreView piece=\{sheetPiece\} cells=\{sheetCells\}/);
+    expect(ui).toMatch(/rotationCells\(sheet, chorusNow, lang\)/);
+    expect(ui).not.toMatch(/export function LeadSheet|export function sheetPage|className=\{`rs-sheet|ResizeObserver/);
+    expect(css).not.toMatch(/\.rs-sheet\[data-rs-cols\]|\.rs-sheet\.two/);
   });
-  it('one chord name a cell: the sub replaces the chord (its kind in the tooltip), no second chord line', () => {
-    const sheet = ui.slice(ui.indexOf('export function LeadSheet'), ui.indexOf('export function ScaleStrip'));
-    expect(sheet).toContain('<ChordSym sym={c.sub ? c.sub.sym : c.sym} />');
-    expect(sheet).not.toContain('className="rs-sub');
-    expect(sheet).toContain('dir="ltr" role="table"');
-  });
-  it('the chord name and the scale name wrap, never an ellipsis, in the rotation sheet', () => {
-    expect(css).toMatch(/\.rs-sheet\[data-rs-cols\] \.rs-sym \{[^}]*text-overflow: clip/);
-    expect(css).toMatch(/\.rs-sheet\[data-rs-cols\] \.rs-cell \.rs-scale \.rs-name \{[^}]*text-overflow: clip/);
-    expect(css).toMatch(/\.rs-sheet\.two \{ grid-template-columns: repeat\(2/);
+  it('one chord name a cell (the sub replaces the chord), its scale under it in the family colour with the tag', () => {
+    const sheet = buildRotationSheet('Dm7 | G7 | Cmaj7 | Cmaj7', { tier: 5, seed: 1, choruses: 1 })!;
+    const cells = rotationCells(sheet, 0, 'en');
+    cells.forEach((c, b) => {
+      const cs = sheet.cells.filter((x) => x.chorus === 0 && x.bar === b);
+      expect(c.chord).toBe(cs.map((x) => (x.sub ? x.sub.sym : x.sym)).join(' '));
+      expect(c.scales?.map((x) => x.fam)).toEqual(cs.map((x) => x.fam));
+    });
+    expect(ccUi).toMatch(/className=\{`cc-scale fam-\$\{x\.fam\}`\}/);
+    expect(ccCss).toMatch(/\.cc-sname \{[^}]*overflow-wrap: anywhere/);
   });
 });
 

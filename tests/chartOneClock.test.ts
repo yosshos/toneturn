@@ -1,8 +1,8 @@
-// SPEC-CHART-PLAYER T2 (guard, partial): the coached chart take runs on the one take clock (useTakeClock: the drill
-// take's playTimeline count-in and click) and draws through the one notation engine (ScoreView layout 'chart'), with no
-// timer of its own. The older chart screens still own timers (chunk 2 moves them onto the clock): their counts may only
-// go down.
-import { readFileSync } from 'node:fs';
+// SPEC-CHART-PLAYER T2 (guard): the chart screens run on the one take clock (useTakeClock: the drill take's playTimeline
+// count-in and click, or a band with its own count-in on the same t0) and own no timer; the coached take draws through the
+// one notation engine (ScoreView layout 'chart').
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const src = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -28,8 +28,32 @@ describe('one clock, one renderer for the chart take (T2)', () => {
     expect(s).toMatch(/props\.piece\.layout === 'chart' \? <ChartScore/);
     expect(s).toMatch(/<ChartLegend\b/);
   });
-  it('the older chart screens hold no more timers than at the split (a ratchet until chunk 2)', () => {
-    const DEBT: Record<string, number> = { 'src/ui/Charts.tsx': 4, 'src/ui/ScaleRotation.tsx': 2, 'src/ui/CompCaller.tsx': 1, 'src/ui/ImprovStudio.tsx': 0 };
-    for (const [f, n] of Object.entries(DEBT)) expect(timers(src(f)), f).toBeLessThanOrEqual(n);
+  it('Charts, ScaleRotation, CompCaller and ImprovStudio own no timer and no t0: they run on the one take clock', () => {
+    for (const f of ['src/ui/Charts.tsx', 'src/ui/ScaleRotation.tsx', 'src/ui/CompCaller.tsx', 'src/ui/ImprovStudio.tsx']) {
+      const s = src(f);
+      expect(timers(s), f).toBe(0);
+      expect(s, f).toMatch(/useTakeClock\(\)/);
+      // no own beat 0 from "now + a lead": the clock sets it (onZero / zeroNow)
+      expect(s, f).not.toMatch(/performance\.now\(\) \+ (60|120)\b/);
+    }
+  });
+  it('a chart is drawn only through ScoreView: no ChordChart render in a chart screen (the drill frame and the reharm studio are the listed rest)', () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : n.endsWith('.tsx') ? [join(dir, n).replace(/\\/g, '/')] : []));
+    // SPEC-CHART-PLAYER §1.9 row 1: ScoreView is the chart's renderer; these draw a drill's card, not a chart screen
+    const REST = new Set(['src/ui/ScoreView.tsx', 'src/ui/ChordChart.tsx', 'src/ui/Drills.tsx', 'src/ui/DrillTake.tsx', 'src/ui/ReharmStudio.tsx']);
+    const left = files('src/ui').filter((f) => !REST.has(f) && /<ChordChart\b/.test(src(f)));
+    expect(left).toEqual([]);
+  });
+  it('no two layers (§1.9): the rotation lead sheet, the id key table, Jam credit and the free stepper on a credited chart are gone', () => {
+    const rot = src('src/ui/ScaleRotation.tsx');
+    expect(rot).not.toMatch(/function LeadSheet|function sheetPage|setBpm\(\(x\) => Math\.(max|min)/);
+    expect(src('src/engine/stdKey.ts')).not.toMatch(/standardHome/);
+    const charts = src('src/ui/Charts.tsx');
+    expect(charts).not.toMatch(/onComp\b/);
+    // the stepper is Jam's only (a level's chart plays at its tempo)
+    expect(charts).toMatch(/chart\.level \? \(\s*<span className="ch-step" data-chart-tempo/);
+    const app = src('src/ui/App.tsx');
+    expect(app).not.toMatch(/lessonId: 'chart-comp'/);
+    expect(app).toMatch(/if \(!level\) return;/);
   });
 });

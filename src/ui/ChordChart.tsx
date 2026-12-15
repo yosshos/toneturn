@@ -109,7 +109,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                       : '%'}
                   </bdi>
                 )}
-                {size === 'full' && !c.landed && !c.target && !c.role && !c.note && !c.dots?.length && <span className="cc-slash" aria-hidden="true">{'/ '.repeat(slashes).trim()}</span>}
+                {size === 'full' && !c.landed && !c.target && !c.role && !c.note && !c.scales && !c.dots?.length && <span className="cc-slash" aria-hidden="true">{'/ '.repeat(slashes).trim()}</span>}
                 {c.landed !== undefined ? (
                   <small className={`cc-sub ${c.landed ? (c.landed.hit ? 'hit' : 'miss') : 'rest'}`}>{c.landed ? <bdi dir="ltr">{c.landed.name}</bdi> : '—'}</small>
                 ) : c.target ? (
@@ -118,6 +118,18 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                   </small>
                 ) : c.role ? (
                   <small className="cc-sub role">{c.role === 'band' ? (he ? 'הקשבה' : 'Listen') : he ? 'אתם' : 'You'}</small>
+                ) : c.scales?.length ? (
+                  <small className="cc-sub cc-scales" data-scales={c.scales.map((x) => x.fam).join(' ')}>
+                    {c.scales.map((x, k) => (
+                      <span key={k} className={`cc-scale fam-${x.fam}`} title={`${x.root} ${x.name}`}>
+                        <span className="cc-ftag">{x.tag}</span>
+                        <span className="cc-sname">
+                          <bdi dir="ltr">{x.root}</bdi>
+                          {c.scales!.length === 1 ? ` ${x.name}` : ''}
+                        </span>
+                      </span>
+                    ))}
+                  </small>
                 ) : c.note ? (
                   <small className={`cc-sub ${c.noteSet ? 'set' : ''}`}>{c.note}</small>
                 ) : null}
@@ -151,8 +163,8 @@ const LEGEND: Record<Lang, { title: string; now: string; loop: string; changed: 
 
 /** SPEC-CHART-PLAYER §5 item 3 (memory symbol-legend): the chart's marks in use, each with its swatch. The cursor strip
  *  is always named (it is the take's now-cue); the loop, the purple corner and the result tabs only when on screen. */
-export function ChartLegend({ cells, loop, lang }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang }) {
-  const t = LEGEND[lang];
+export function ChartLegend({ cells, loop, lang, okLabel }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang; /** What the ✓ tab means on this chart (the scale rotation: a colour note played). */ okLabel?: string }) {
+  const t = { ...LEGEND[lang], ...(okLabel ? { ok: okLabel } : {}) };
   const changed = cells.some((c) => c.changed || c.tab?.kind === 'changed');
   const ok = cells.some((c) => c.tab?.kind === 'ok');
   const bad = cells.some((c) => c.tab?.kind === 'bad');

@@ -37,6 +37,7 @@ import type { NoteEvent } from '../engine/lesson';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard } from './instCapture';
+import { useClockBeat, useTakeClock } from './useTakeClock';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
@@ -118,8 +119,10 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
   const [input, setInput] = useState<Input>(() => (settings.midiInput ? 'midi' : settings.activeCourse === 'guitar' ? 'mic' : 'touch'));
   const [phase, setPhase] = useState<Phase>('setup');
   const [run, setRun] = useState<CompSave | null>(null);
-  const [pos, setPos] = useState<number>(-1); // the eighth now (from bar 1), −1 = none
-  const [beat, setBeat] = useState(-1);
+  // SPEC-CHART-PLAYER §1.4: the one take clock (count-in, click, band, cursor); the screen owns no timer
+  const clock = useTakeClock();
+  const clockBeat = useClockBeat(clock.cursorSource, 2);
+  const ciNow = useRef(0);
   const [out, setOut] = useState<ReturnType<typeof gradeComp> | null>(null);
   const [armAt, setArmAt] = useState(0);
   const acRef = useRef<AbortController | null>(null);
@@ -130,8 +133,9 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
   const stop = () => {
     acRef.current?.abort();
     acRef.current = null;
+    clock.stop();
   };
-  useEffect(() => stop, []);
+  useEffect(() => stop, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const idx = run ? Math.max(0, run.takes.length - (phase === 'review' || phase === 'over' ? 1 : 0)) : 0;
   const item = run ? compItem(run.seed, idx, run.level) : null;
@@ -146,32 +150,13 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     setPhase('ready');
   };
 
-  const followFrom = (start: () => number, it: CompItem, sig: AbortSignal) => {
-    const e = 60_000 / it.bpm / 2;
-    const id = window.setInterval(() => {
-      const ms = performance.now() - start();
-      setPos(ms < 0 ? -1 : Math.min(it.chords.length * 8, Math.floor(ms / e)));
-    }, 25);
-    sig.addEventListener('abort', () => clearInterval(id), { once: true });
-    return () => clearInterval(id);
-  };
-
   const hear = async () => {
     if (!item) return;
     stop();
     const ac = new AbortController();
     acRef.current = ac;
     setPhase('hear');
-    try {
-      await piano.unlock();
-      const ev = bandEvents(item, true, 0);
-      const t0 = performance.now() + 60;
-      const end = followFrom(() => t0, item, ac.signal);
-      await piano.play(ev, (item.chords.length * 4 * 60) / item.bpm + 0.6, ac.signal).finally(end);
-    } catch {
-      /* stopped */
-    }
-    setPos(-1);
+    await clock.play({ bpm: item.bpm, events: bandEvents(item, true, 0), length: (item.chords.length * 4 * 60) / item.bpm + 0.6, zeroBeat: 0, beats: item.chords.length * 4 });
     if (acRef.current === ac) setPhase('ready');
   };
 
@@ -233,31 +218,23 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     }
     if (sig.aborted) return;
     setPhase('count');
-    const beatSec = 60 / item.bpm;
     const bars = item.chords.length;
-    const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-    // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
-    const ci = countInAt(item.bpm);
-    for (let k = 0; k < ci; k++) clicks.push({ t: k * beatSec, accent: k % 4 === 0, count: true });
-    for (let k = 0; k < bars * 4; k++) clicks.push({ t: (ci + k) * beatSec, accent: k % 4 === 0, soft: k % 4 !== 0 });
-    origin.current = performance.now() + 120 + ci * beatSec * 1000;
-    const end = followFrom(() => origin.current, item, sig);
-    const tl = piano.playTimeline({ clicks, wood: [], responseAt: ci * beatSec, responseEnd: (ci + bars * 4) * beatSec + 0.4 }, sig, (i) => setBeat(i < ci ? i : -1), (perf) => {
-      origin.current = perf;
-      setArmAt(perf);
-      setPhase('play');
+    // the one time engine's count-in (a bar, two when a beat is slower than 1 s), the click and the walking bass under
+    // the take: the one take clock
+    ciNow.current = countInAt(item.bpm);
+    origin.current = performance.now() + 1e9;
+    const z = await clock.run({
+      bpm: item.bpm,
+      beats: bars * 4,
+      meter: 4,
+      band: bandEvents(item, false, 0),
+      onZero: (perf) => {
+        origin.current = perf;
+        setArmAt(perf);
+        setPhase('play');
+      },
     });
-    // the walking bass under the take, scheduled to line up with the click (play starts 0.06 s after "now", the click 0.12 s)
-    void piano.play(bandEvents(item, false, 0.06 + ci * beatSec), 0.06 + (ci + bars * 4) * beatSec + 0.3, sig).catch(() => {});
-    try {
-      await tl;
-    } catch {
-      end();
-      return;
-    }
-    end();
-    setPos(-1);
-    setBeat(-1);
+    if (z === null || sig.aborted) return;
     setArmAt(0);
     stop();
     // grade
@@ -294,6 +271,9 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     onExit();
   };
   const done = run ? compOver(run) : false;
+  // the eighth now (from bar 1), −1 = none; the count dots: the count-in beats heard so far
+  const pos = clockBeat === null || !item ? -1 : Math.min(item.chords.length * 8, Math.floor(clockBeat * 2));
+  const beat = clock.counting === null ? -1 : ciNow.current - clock.counting;
   const curBar = pos >= 0 ? Math.floor(pos / 8) : -1;
   const shownBar = curBar >= 0 ? Math.min(curBar, (item?.chords.length ?? 1) - 1) : 0;
   const avg = run && run.takes.length ? Math.round(run.takes.reduce((a, b) => a + b, 0) / run.takes.length) : null;

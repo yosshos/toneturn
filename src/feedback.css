@@ -597,3 +597,9 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .chart-take.wide .cc-chord { font-size: 21px; }
 .chart-take.wide .cc-bar.multi .cc-chord { font-size: 18px; }
 .chart-take .cc-bar.multi .cc-chord { font-size: 14px; }
+/* SPEC-CHART-PLAYER §1.9 row 1: the scale rotation drawn by the one chart: each chord's scale under it, its family's
+   colour and tag (rotation.css .fam-*), the name beside the tag when the bar has one chord (text fits its cell) */
+.cc-sub.cc-scales { display: flex; flex-wrap: wrap; gap: 2px 4px; white-space: normal; }
+.cc-scale { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.cc-ftag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.62rem; font-weight: 700; line-height: 1.45; }
+.cc-sname { font-size: 0.64rem; color: var(--ink-soft); white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }

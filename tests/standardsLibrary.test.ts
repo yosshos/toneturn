@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseChart } from '../src/engine/charts';
-import { moved, standardHome, transposeTextIn } from '../src/engine/stdKey';
+import { moved, recordHome, transposeTextIn } from '../src/engine/stdKey';
 import { STANDARDS, STANDARD_RECORDS, chartText, isStudyForm, standardById } from '../src/engine/standardsLib';
 import { tuneLevelOf } from '../src/engine/standardsLib/level';
 import { tuneIsRequired, tuneKeyOrder, tuneKeyTarget } from '../src/engine/standardsLib/keys';
@@ -125,7 +125,7 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
     for (const e of STANDARDS) {
       const text = chartText(e);
       for (let k = 0; k < 12; k++) {
-        const t = transposeTextIn(text, k, moved(standardHome(e.id), k));
+        const t = transposeTextIn(text, k, moved(recordHome(e), k));
         expect(parseChart(t, e.meter).errors, `${e.id} +${k}`).toEqual([]);
         expect(/[A-G](##|bb)/.test(t), `${e.id} +${k} double accidental`).toBe(false);
       }

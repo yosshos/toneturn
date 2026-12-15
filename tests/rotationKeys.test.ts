@@ -152,7 +152,7 @@ describe('5. from memory: the next-scale chip stays while playing; only the shee
   it('the chip is not hidden by the memory switch', () => {
     const ui = src('ui/ScaleRotation.tsx');
     expect(ui).not.toMatch(/chip && !\(memory && running\)/);
-    expect(ui).toMatch(/hidden=\{memory && running\}/);
+    expect(ui).toMatch(/const hidden = memory && running;/);
   });
 });
 
