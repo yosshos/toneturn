@@ -211,7 +211,7 @@ export function rbrFamily(): FamilyDef {
     keys: KEYS,
     tempo: rbTempo(r.level),
   }));
-  return { id: 'k-rbr', title: t2('Reharm by rule', 'הרמון מחדש לפי כלל'), style: 'jazz', levels };
+  return { id: 'k-rbr', title: t2('Reharm by rule', 'הרמון מחדש לפי כלל'), levels };
 }
 
 /** The stage and pinned tune a take's salt carries (`rbr:<stage>:<tune|->:<rest>`); no salt = S4 on the item seed. */

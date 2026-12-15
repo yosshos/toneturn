@@ -477,7 +477,6 @@ export function keysSoloFamily(): FamilyDef {
   return {
     id: 'k-solo',
     title: t('Solo by the rules', 'סולו לפי כללים'),
-    style: 'jazz',
     levels: [
       JT(1, 'Improvise: guide tones on the changes', 'אלתור: צלילים מנחים בהחלפות', imp([0, 1]), [80, 150]),
       JT(2, 'Improvise: approach every chord', 'אלתור: גישה לכל אקורד', imp([2, 3]), [80, 160]),
@@ -569,13 +568,13 @@ function guitarDuo(s: DrillSpec, tu: Tuning, key: number, op: number): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** The guitar family (the jazz add-on): grades 6–8. */
 export function guitarSoloFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const v = (kind: string, option: number): SpecTemplate => ({ family: 'g-solo', kind, hands: 'R', instrument: 'guitar', swing: true, option });
   const imp = (ops: number[]) => ops.map((o) => v('sl-imp', o));
   const IM = 'improvised 8ths';
-  return fam('g-solo', 'Solo by the rules', 'סולו לפי כללים', 'jazz', ['jazz'], [
+  return fam('g-solo', 'Solo by the rules', 'סולו לפי כללים', ['jazz'], [
     LT('g-solo', 1, 'Improvise: guide tones on the changes', 'אלתור: צלילים מנחים בהחלפות', imp([0, 1]), SOLO_KEYS, [80, 150], IM, 6),
     LT('g-solo', 2, 'Improvise: approach every chord', 'אלתור: גישה לכל אקורד', imp([2, 3]), SOLO_KEYS, [80, 160], IM, 6),
     LT('g-solo', 3, 'Improvise by Barry Harris’s rules', 'אלתור לפי החוקים של בארי האריס', imp([4, 5]), SOLO_KEYS, [80, 160], IM, 7),

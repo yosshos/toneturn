@@ -2582,10 +2582,9 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
   const RD = sp('g-reading');
   const I = sp('g-impro');
   const B = sp('g-bass');
-  const fam = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[], instruments: ('guitar' | 'bass')[] = ['guitar']): GuitarFamilyDef => ({
+  const fam = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[], instruments: ('guitar' | 'bass')[] = ['guitar']): GuitarFamilyDef => ({
     id,
     title: t(en, he),
-    style,
     genres,
     instruments,
     levels,
@@ -2605,7 +2604,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     // AUDIT-6 Stage B (guitarFirst.ts): the first steps (grade 0) and one original riff per grade (1–5).
     guitarFirstFamily(),
     guitarRiffFamily(),
-    fam('g-fretting', 'Fretting hand', 'יד לוחצת', 'classical', ['all'], [
+    fam('g-fretting', 'Fretting hand', 'יד לוחצת', ['all'], [
       L('g-fretting', 1, 'Chromatic 1-2-3-4, fret 5 → 1', 'כרומטי 1-2-3-4, סריג 5 ← 1', [F('spider', { option: 0 })], POS_5_TO_1),
       L('g-fretting', 2, 'Finger permutations (1243, 1324, 1342 …)', 'תמורות אצבעות (1243, 1324, 1342 …)', range(5, 1).map((o) => F('spider', { option: o })), [9]),
       L('g-fretting', 3, 'Spider (two-string crossing)', 'עכביש (מעבר בין שני מיתרים)', [F('cross')], POS_5_TO_1),
@@ -2613,7 +2612,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-fretting', 5, 'All 24 permutations in 16ths', 'כל 24 התמורות בשש-עשריות', range(24).map((o) => F('spider', { option: o, perBeat: 4 })), [9]),
       L('g-fretting', 6, 'Stretches', 'מתיחות', [F('stretch', { stretch: true })], [0, 11, 9]),
     ]),
-    fam('g-picking', 'Picking', 'פריטה', 'classical', ['all'], [
+    fam('g-picking', 'Picking', 'פריטה', ['all'], [
       L('g-picking', 1, 'Alternate picking on one string', 'פריטה מתחלפת על מיתר אחד', [P('single-string'), P('single-string', { option: 2 })], POS_5_TO_1),
       L('g-picking', 2, 'String crossing: outside, inside and pedal point', 'מעבר מיתרים: חיצוני, פנימי וצליל עוגב', [P('cross', { option: 0 }), P('cross', { option: 1 }), P('pedal'), P('pedal', { perBeat: 4 })], POS_5_TO_1),
       L('g-picking', 3, 'Scales 3 notes per string, alternate / economy', 'סולמות 3 צלילים במיתר, מתחלפת / חסכונית', [P('3nps', { option: 0, perBeat: 3, stretch: true }), P('3nps-economy', { option: 0, perBeat: 3, stretch: true }), P('3nps', { option: 4, perBeat: 3, stretch: true }), P('3nps-economy', { option: 1, perBeat: 3, stretch: true })], GKEYS_MAJOR),
@@ -2622,7 +2621,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-picking', 6, 'Sweep picking: 3-string and 5-string', 'סוויפ: 3 ו-5 מיתרים', [P('sweep3'), P('sweep5'), P('sweep5', { minor: true }), P('sweep3', { minor: true })], GKEYS_MAJOR, ['rock', 'metal']),
       L('g-picking', 7, 'Hybrid and chicken picking, banjo roll', 'פריטה היברידית, צ׳יקן פיקינג, רול בנג׳ו', [P('hybrid'), P('chicken'), P('banjo')], [7, 9, 4, 2, 0], ['country']),
     ]),
-    fam('g-legato', 'Legato', 'לגאטו', 'classical', ['all'], [
+    fam('g-legato', 'Legato', 'לגאטו', ['all'], [
       L('g-legato', 1, 'Hammer-ons, every finger pair', 'הקשות, כל זוג אצבעות', range(6).map((o) => LG('hammer', { option: o })), POS_5_TO_1),
       L('g-legato', 2, 'Pull-offs, every finger pair', 'משיכות, כל זוג אצבעות', range(6).map((o) => LG('pull', { option: o })), POS_5_TO_1),
       L('g-legato', 3, 'Trills', 'טרילים', range(6).map((o) => LG('trill', { option: o })), [9, 2]),
@@ -2630,7 +2629,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-legato', 5, 'Legato 3 notes per string', 'לגאטו 3 צלילים במיתר', [0, 1, 4].map((o) => LG('3nps-legato', { option: o, stretch: true })), GKEYS_MAJOR),
       L('g-legato', 6, 'Two-hand tapping', 'טאפינג בשתי ידיים', [LG('tap', { minor: true }), LG('tap'), LG('tap-arp')], [9, 4, 2, 7], ['rock', 'metal']),
     ]),
-    fam('g-scales', 'Scales', 'סולמות', 'classical', ['all'], [
+    fam('g-scales', 'Scales', 'סולמות', ['all'], [
       L('g-scales', 1, 'Minor pentatonic, box 1', 'פנטטוני מינור, תיבה 1', [S('penta', { position: 1, minor: true })], 'minor'),
       L('g-scales', 2, 'Pentatonic boxes 2–5', 'תיבות פנטטוני 2–5', [2, 3, 4, 5].map((b) => S('penta', { position: b, minor: true })), 'minor'),
       L('g-scales', 3, 'Blues scale and major pentatonic', 'סולם בלוז ופנטטוני מז׳ור', [S('blues'), S('penta', { position: 1, minor: false })], 'major'),
@@ -2653,14 +2652,14 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-scales', 20, 'Harmonic-minor modes in position', 'המודוסים של מינור הרמוני במצב', [17, 18, 19, 20, 21, 22].map((m) => S('mode', { option: m })), 'major'),
       L('g-scales', 21, 'Diminished whole–half and bebop dominant in position', 'מוקטן שלם–חצי וביבופ דומיננטי במצב', [23, 24].map((m) => S('mode', { option: m })), 'major'),
     ]),
-    fam('g-arps', 'Arpeggios', 'ארפג׳יו', 'classical', ['all'], [
+    fam('g-arps', 'Arpeggios', 'ארפג׳יו', ['all'], [
       L('g-arps', 1, 'Major and minor triads, root on 6 and 5', 'משולשים מז׳ור ומינור, שורש על 6 ו-5', [A('triad', { position: 6 }), A('triad', { position: 5 }), A('triad', { position: 6, minor: true }), A('triad', { position: 5, minor: true })], 'major'),
       L('g-arps', 2, 'Triads in the 5 CAGED shapes', 'משולשים ב-5 צורות CAGED', range(5).map((p) => A('caged-arp', { position: p })), 'major'),
       L('g-arps', 3, 'Triad inversions on string sets', 'היפוכי משולש על קבוצות מיתרים', range(4).map((p) => A('inversions', { position: p })), 'major'),
       L('g-arps', 4, '7th arpeggios, root on 6 and 5', 'ארפג׳יו ספטאקורד, שורש על 6 ו-5', [0, 1, 2, 3].flatMap((o) => [A('seventh', { option: o, position: 6 }), A('seventh', { option: o, position: 5 })]), CYC4),
       L('g-arps', 5, 'Diminished 7th, altered-dominant and ii–V–I arpeggios', 'ארפג׳יו מוקטן, דומיננטה אלטרד ו-ii–V–I', [A('seventh', { option: 4, position: 6 }), A('iivi-arp'), A('seventh', { option: 4, position: 5 }), ...[5, 6, 7, 8].map((o) => A('seventh', { option: o, position: 6 })), A('seventh', { option: 7, position: 5 }), A('seventh', { option: 8, position: 5 })], CYC4, ['jazz', 'rock', 'blues']),
     ]),
-    fam('g-chords', 'Chords and changes', 'אקורדים והחלפות', 'classical', ['all'], [
+    fam('g-chords', 'Chords and changes', 'אקורדים והחלפות', ['all'], [
       L('g-chords', 1, 'Open chords: every string rings', 'אקורדים פתוחים: כל מיתר מצלצל', range(8).map((o) => C('chord-check', { option: o })), [0]),
       L('g-chords', 2, 'One-minute changes (1 strum per bar)', 'החלפות בדקה (פריטה אחת לתיבה)', range(10).map((o) => C('one-minute', { option: o, perBeat: 0.25 })), [0]),
       L('g-chords', 3, 'Faster changes; 7th, sus and add9 chords', 'החלפות מהירות; ספטאקורדים, sus ו-add9', [...range(5).map((o) => C('one-minute', { option: o, perBeat: 0.5 })), ...range(11).map((o) => C('chord-check', { option: o, position: 7 })), ...range(6).map((o) => C('chord-check', { option: o, position: 4 }))], [0]),
@@ -2669,7 +2668,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-chords', 6, 'Barre changes and triad inversions', 'החלפות ברה והיפוכי משולש', [C('barre-changes'), C('triad-inv'), C('triad-inv', { minor: true })], GKEYS_MAJOR),
       L('g-chords', 7, 'CAGED chords up the neck', 'אקורדי CAGED במעלה הצוואר', [C('caged-chords')], GKEYS_MAJOR),
     ]),
-    fam('g-rhythm', 'Rhythm guitar', 'גיטרה קצבית', 'classical', ['pop', 'rock', 'funk', 'reggae', 'country', 'latin', 'jazz', 'metal', 'blues'], [
+    fam('g-rhythm', 'Rhythm guitar', 'גיטרה קצבית', ['pop', 'rock', 'funk', 'reggae', 'country', 'latin', 'jazz', 'metal', 'blues'], [
       L('g-rhythm', 1, 'Quarters, down-up 8ths and the waltz', 'רבעים, שמיניות למטה-למעלה וואלס', [R('quarters'), R('eighths'), R('waltz')], [7, 0, 2], ['pop', 'rock', 'country']),
       L('g-rhythm', 2, 'D, DU, UDU, palm-muted 8ths and picked arpeggios', 'D, DU, UDU, שמיניות מושתקות וארפג׳יו בפריטה', [R('old-faithful'), R('rock8'), R('arp-pick')], [7, 0, 2, 9, 4], ['pop', 'rock']),
       L('g-rhythm', 3, 'Blues shuffle and country boom-chick', 'שאפל בלוז וקאנטרי בום-צ׳יק', [R('shuffle'), R('boom-chick')], [9, 4, 7, 2, 0], ['blues', 'country', 'rock']),
@@ -2678,7 +2677,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-rhythm', 6, 'Bossa nova, clave and four to the bar', 'בוסה נובה, קלאווה וארבע לתיבה', [R('bossa'), R('freddie'), R('clave')], CYC4.slice(0, 6), ['latin', 'jazz']),
       L('g-rhythm', 7, 'Metal gallop and chugs (drop D)', 'גאלופ וצ׳אגים במטאל (Drop D)', [R('gallop'), R('chug')], [2, 4, 7, 9], ['metal']),
     ]),
-    fam('g-lead', 'Lead techniques', 'טכניקות סולו', 'classical', ['rock', 'blues', 'metal', 'pop', 'country', 'funk'], [
+    fam('g-lead', 'Lead techniques', 'טכניקות סולו', ['rock', 'blues', 'metal', 'pop', 'country', 'funk'], [
       L('g-lead', 1, 'Slides and natural harmonics', 'החלקות והרמוניקים טבעיים', [E('slides'), E('harmonics'), E('slides', { option: 1 }), E('slides', { option: 2 }), E('harmonics', { option: 1 }), E('harmonics', { option: 2 })], GKEYS_MINOR.slice(0, 5)),
       L('g-lead', 2, 'Half-step bends to pitch', 'כיפופי חצי טון לגובה', [E('bend', { option: 1 })], GKEYS_MINOR.slice(0, 6)),
       L('g-lead', 3, 'Whole-step bends to pitch', 'כיפופי טון שלם לגובה', [E('bend', { option: 2 })], GKEYS_MINOR.slice(0, 6)),
@@ -2687,7 +2686,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-lead', 6, 'Double stops in 3rds and 6ths', 'צלילים כפולים בטרצות ובסקסטות', [E('double-stops', { option: 0 }), E('double-stops', { option: 1 })], GKEYS_MAJOR.slice(0, 6)),
       L('g-lead', 7, 'B.B. King box and 1½-step bends', 'הקופסה של בי.בי. קינג וכיפופי טון וחצי', [E('bb-box'), E('bend', { option: 3 })], BLUES_KEYS),
     ]),
-    fam('g-fingerstyle', 'Fingerstyle', 'פריטת אצבעות', 'classical', ['fingerstyle', 'classical', 'country', 'pop'], [
+    fam('g-fingerstyle', 'Fingerstyle', 'פריטת אצבעות', ['fingerstyle', 'classical', 'country', 'pop'], [
       L('g-fingerstyle', 1, 'Thumb bass and p-i-m-a', 'בס אגודל ו-p-i-m-a', [FS('thumb'), FS('pima', { option: 0 })], [0, 7, 9]),
       L('g-fingerstyle', 2, 'Basic arpeggio patterns', 'תבניות ארפג׳יו בסיסיות', [1, 2, 3].map((o) => FS('pima', { option: o })), [0, 7, 9, 4, 2]),
       L('g-fingerstyle', 3, 'Giuliani-style right-hand patterns', 'תבניות יד ימין בסגנון ג׳וליאני', range(5, 4).map((o) => FS('pima', { option: o })), [0, 9, 4]),
@@ -2695,14 +2694,14 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-fingerstyle', 5, 'Rest stroke and free stroke scales; slurs (ligados); campanella', 'סולמות במכה נשענת וחופשית; לגאדו; קמפנלה', [...range(4).map((o) => FS('scale-stroke', { option: o })), FS('ligado', { option: 0 }), FS('ligado', { option: 1 }), FS('campanella')], GKEYS_MAJOR, ['classical', 'fingerstyle']),
       L('g-fingerstyle', 6, 'Tremolo p-a-m-i', 'טרמולו p-a-m-i', [FS('tremolo')], [9, 4, 0], ['classical']),
     ]),
-    fam('g-flamenco', 'Flamenco', 'פלמנקו', 'classical', ['flamenco'], [
+    fam('g-flamenco', 'Flamenco', 'פלמנקו', ['flamenco'], [
       L('g-flamenco', 1, 'Four-stroke rasgueado', 'ראסגאדו בארבע מכות', [FL('rasgueado'), FL('rasgueado', { option: 1 })], [4, 9]),
       L('g-flamenco', 2, 'Triplet rasgueado', 'ראסגאדו בטריולות', [FL('rasg-triplet')], [4, 9]),
       L('g-flamenco', 3, 'Picado', 'פיקאדו', [FL('picado'), FL('picado', { option: 1 })], [4, 9, 11]),
       L('g-flamenco', 4, 'Alzapúa', 'אלסאפואה', [FL('alzapua')], [4, 9]),
       L('g-flamenco', 5, 'Compás: soleá, bulería, seguiriya, rumba', 'קומפאס: סולאה, בולריאה, סגיריה, רומבה', [FL('compas'), FL('compas', { option: 1 }), FL('compas', { option: 2 }), FL('compas', { option: 3 })], [4, 9]),
     ]),
-    fam('g-jazz', 'Jazz guitar', 'גיטרת ג׳אז', 'jazz', ['jazz', 'latin'], [
+    fam('g-jazz', 'Jazz guitar', 'גיטרת ג׳אז', ['jazz', 'latin'], [
       L('g-jazz', 1, 'Shell voicings ii–V–I, four to the bar and comping rhythms', 'שלדים ii–V–I, ארבע לתיבה ומקצבי ליווי', [J('shells', { option: 0 }), J('shells', { option: 1 }), J('comp', { option: 0, swing: true }), J('comp', { option: 1, swing: true })], CYC4),
       L('g-jazz', 2, 'Drop-2 inversions (maj7, 7, m7, m7♭5) on three string sets', 'היפוכי דרופ 2 (maj7, 7, m7, m7♭5) על שלוש קבוצות מיתרים', [...range(4).map((o) => J('drop2', { option: o })), ...range(4).flatMap((o) => [J('drop2', { option: o, position: 1 }), J('drop2', { option: o, position: 2 })])], CYC4),
       L('g-jazz', 3, 'Drop-3 ii–V–I', 'ii–V–I בדרופ 3', [J('drop3')], CYC4),
@@ -2724,7 +2723,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     ]),
     // AUDIT-7 #2: the jazz entry below 1000 (grades 1–3, placed by audit7Placement.ts), over the 12-bar blues in all 12
     // keys: a blues head, shells four to the bar, guide tones, the Charleston (guitarJazzStart.ts).
-    fam('g-jblues', 'Jazz on the blues', 'ג׳אז על הבלוז', 'jazz', ['jazz', 'blues'], [
+    fam('g-jblues', 'Jazz on the blues', 'ג׳אז על הבלוז', ['jazz', 'blues'], [
       LT('g-jblues', 1, 'A blues head: the riff, the riff over IV, the answer', 'נושא בלוז: הריף, הריף על IV, התשובה', [JB('blues-head')], CYC4, [70, 120], 'quarters', 1),
       LT('g-jblues', 2, 'Shells on a blues, four to the bar', 'שלדים על בלוז, ארבע לתיבה', [JB('blues-shells')], CYC4, [70, 130], 'quarters', 2),
       LT('g-jblues', 3, 'Guide tones on a blues: 3rds and 7ths', 'צלילים מנחים על בלוז: טרצות וספטימות', [JB('blues-guide', { option: 0 }), JB('blues-guide', { option: 1 })], CYC4, [60, 110], 'halves', 2),
@@ -2732,7 +2731,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     ]),
     // THEORY_PLAY (TP-1…TP-5): theory you play on the neck — rootless on two string sets, So What, Giant Steps, upper
     // structures, triad pairs, pentatonic / triad-pair lines, line clichés (the jazz add-on).
-    fam('g-theory', 'Theory you play', 'תאוריה בביצוע', 'jazz', ['jazz'], [
+    fam('g-theory', 'Theory you play', 'תאוריה בביצוע', ['jazz'], [
       LT('g-theory', 1, 'Rootless voicings on strings 5–2 and 4–1: ii–V–I, major and minor', 'קולות בלי שורש על מיתרים 5–2 ו־4–1: ii–V–I, מז׳ור ומינור', range(4).map((o) => TG('tp-rootless', { option: o, swing: true })), CYC4, [70, 120], 'halves', 8),
       LT('g-theory', 2, 'Quartal voicings: So What and 4ths up the dorian scale', 'קולות קוורטליים: So What וקוורטות בסולם הדורי', [TG('tp-quartal', { option: 0, swing: true }), TG('tp-quartal', { option: 1 })], [2, 9, 4, 7, 0, 5], [80, 140], 'halves', 8),
       LT('g-theory', 3, 'Giant Steps, bars 1–8: shells and drop-2', 'Giant Steps, תיבות 1–8: שלדים ודרופ 2', [TG('tp-giant', { option: 0, swing: true }), TG('tp-giant', { option: 1, swing: true })], [0, 5, 10], [60, 140], 'halves', 9),
@@ -2742,7 +2741,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       LT('g-theory', 7, 'Line clichés, minor and major', 'ליין קלישה, מינור ומז׳ור', [TG('tp-cliche', { option: 0 }), TG('tp-cliche', { option: 1 })], CYC4, [60, 100], 'halves', 7),
     ]),
     // Barry Harris on the neck (GUITAR_DEEPENING §4.2, barry.ts): the jazz add-on.
-    fam('g-harris', 'Barry Harris on guitar', 'בארי האריס בגיטרה', 'jazz', ['jazz'], [
+    fam('g-harris', 'Barry Harris on guitar', 'בארי האריס בגיטרה', ['jazz'], [
       LT('g-harris', 1, '6th-diminished scales in two positions', 'סולמות שש-מוקטן בשני מצבים', range(4).map((o) => H('sixdim-scale', { option: o, swing: true })), CYC4, [80, 160], 'swing 8ths', 6),
       LT('g-harris', 2, 'The scale of chords: the 6 chord and the diminished, drop-2', 'סולם האקורדים: אקורד ה-6 והמוקטן, דרופ 2', range(3).map((o) => H('sixdim-chords', { option: o })), CYC4, [80, 160], 'quarters', 7),
       LT('g-harris', 3, 'The dominant scale with the half-step rules', 'סולם הדומיננטה עם חוקי חצי הטון', range(7).map((o) => H('dom-scale', { option: o, swing: true })), CYC4, [80, 160], 'swing 8ths', 7),
@@ -2760,7 +2759,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     ]),
     // AUDIT-SCALES (owner 2026-11-14): every scale harmonized up and down the neck — lines, 3rds, triads, 7ths, drop 2 /
     // drop 3 on every string set — and Barry Harris borrowing (the borrowing levels are in the jazz add-on).
-    fam('g-harm', 'Scale harmonization on the neck', 'הרמוניזציה של סולמות על הצוואר', 'classical', ['all'], guitarHarmLevels().map((lv) => (lv.level >= 10 ? { ...lv, addOn: 'jazz' as const } : lv))),
+    fam('g-harm', 'Scale harmonization on the neck', 'הרמוניזציה של סולמות על הצוואר', ['all'], guitarHarmLevels().map((lv) => (lv.level >= 10 ? { ...lv, addOn: 'jazz' as const } : lv))),
     // Barry Harris lines (BARRY-HARRIS-METHOD Part D): the chromatic scale, outlines, 5-4-3-2, the important arpeggios,
     // seven down, the rules, upbeats, compose a line — all 12 keys (harrisLineDrills.ts).
     guitarHarrisLineFamily(LT, fam),
@@ -2770,7 +2769,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     guitarColorFamily(LT, fam),
     // Triad pairs, deep (owner 2026-11-16): string sets, the hexatonic, comping, ii–V–I, side-slip — all 12 keys.
     guitarTpairFamily(LT, fam),
-    fam('g-reading', 'Reading by position', 'קריאה לפי מצבים', 'classical', ['all'], [
+    fam('g-reading', 'Reading by position', 'קריאה לפי מצבים', ['all'], [
       L('g-reading', 1, 'Position I, strings 1–3', 'מצב I, מיתרים 1–3', [RD('position', { position: 1, option: 1 })], [0]),
       L('g-reading', 2, 'Position I, all strings', 'מצב I, כל המיתרים', [RD('position', { position: 1 })], [0, 7, 5]),
       L('g-reading', 3, 'Positions II and V', 'מצבים II ו-V', [RD('position', { position: 2 }), RD('position', { position: 5 })], [0, 7, 2, 5]),
@@ -2778,7 +2777,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       L('g-reading', 5, 'Positions IX and XII', 'מצבים IX ו-XII', [RD('position', { position: 9 }), RD('position', { position: 12, perBeat: 2 })], GKEYS_MAJOR),
     ]),
     // The guitarist's ear (GUITAR_DEEPENING §3): call and response, answered on the guitar (core).
-    fam('g-ear', "The guitarist's ear", 'השמיעה של הגיטריסט', 'classical', ['all'], [
+    fam('g-ear', "The guitarist's ear", 'השמיעה של הגיטריסט', ['all'], [
       LT('g-ear', 1, 'Find the tonic', 'למצוא את הטוניקה', [GE('tonic')], GKEYS_MAJOR, [70, 90], 'whole notes', 1),
       LT('g-ear', 2, 'Melodic recall: one bar', 'זיכרון מלודי: תיבה אחת', range(3).map((o) => GE('melodic1', { option: o })), GKEYS_MINOR.slice(0, 8), [75, 90], 'quarters / 8ths', 2),
       LT('g-ear', 3, 'Melodic recall: two bars over the drums', 'זיכרון מלודי: שתי תיבות מעל התופים', range(4).map((o) => GE('melodic2', { option: o })), GKEYS_MAJOR, [80, 90], 'quarters / 8ths', 4),
@@ -2795,7 +2794,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       { ...LT('g-ear', 12, 'Eight bars by ear: secondaries (drop 3), tritone subs and the backdoor (drop 2)', 'שמונה תיבות בשמיעה: משניות (דרופ 3), תחליפי טריטון ודלת אחורית (דרופ 2)', [GE('prog-secinv', { position: 2 }), GE('prog-subs', { position: 1 })], GKEYS_MAJOR, [60, 90], 'chords', 9), addOn: 'jazz' as const },
       { ...LT('g-ear', 13, 'Altered dominants (drop 2) and a 12-bar jazz blues, comped', 'דומיננטות אלטרד (דרופ 2) ובלוז ג׳אז של 12 תיבות, בקומפינג', [GE('prog-altered', { option: 0, position: 1 }), GE('prog-altered', { option: 1, position: 1 }), GE('prog-blues', { option: 0, position: 0 }), GE('prog-blues', { option: 1, position: 0 })], GKEYS_MAJOR, [70, 110], 'chords', 9), addOn: 'jazz' as const },
     ]),
-    fam('g-impro', 'Improvising: target notes', 'אלתור: צלילי מטרה', 'jazz', ['blues', 'rock', 'jazz', 'all'], [
+    fam('g-impro', 'Improvising: target notes', 'אלתור: צלילי מטרה', ['blues', 'rock', 'jazz', 'all'], [
       L('g-impro', 1, 'Roots on beat 1: blues, minor blues, ii–V–I, a standard', 'שורשים על 1: בלוז, בלוז מינורי, ii–V–I, סטנדרט', [I('targets-root'), I('targets-root', { option: 1 }), I('targets-root', { option: 2 }), I('targets-root', { option: 3 })], BLUES_KEYS),
       L('g-impro', 2, '3rds on beat 1 through the forms', 'טרצות על 1 לאורך הצורות', [I('targets-third'), I('targets-third', { option: 1 }), I('targets-third', { option: 2 }), I('targets-third', { option: 3 })], BLUES_KEYS),
       L('g-impro', 3, 'Chord-tone arpeggios through the form', 'ארפג׳יו צלילי אקורד לאורך הצורה', [I('targets-arp'), I('targets-arp', { option: 1 }), I('targets-arp', { option: 2 }), I('targets-arp', { option: 3 })], BLUES_KEYS),
@@ -2837,7 +2836,6 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
       'g-bass',
       'Bass guitar',
       'גיטרה בס',
-      'classical',
       ['all'],
       [
         L('g-bass', 1, 'Chromatic 1-2-3-4 and finger permutations', 'כרומטי 1-2-3-4 ותמורות אצבעות', [B('spider', { option: 0 }), B('spider', { option: 1 }), B('spider', { option: 3 })], POS_5_TO_1),

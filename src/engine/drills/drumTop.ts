@@ -131,7 +131,6 @@ export function drumTopFamilies(): DrumFamilyDef[] {
   return DRUM_TOP_FAMILIES.map((id) => ({
     id,
     title: TITLES[id],
-    style: 'classical' as const,
     genres: ['all' as const],
     instruments: ['drums' as const],
     levels: ROWS[id].map(([name, en, he, tempo, sub, mic], i): DrumLevelDef => ({

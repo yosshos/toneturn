@@ -945,7 +945,7 @@ export function allDrumFamilies(): DrumFamilyDef[] {
     sub,
     mic,
   });
-  const fam = (id: DrumFamilyId, en: string, he: string, levels: DrumLevelDef[]): DrumFamilyDef => ({ id, title: t(en, he), style: 'classical', genres: ['all'], instruments: ['drums'], levels });
+  const fam = (id: DrumFamilyId, en: string, he: string, levels: DrumLevelDef[]): DrumFamilyDef => ({ id, title: t(en, he), genres: ['all'], instruments: ['drums'], levels });
   return [
     // AUDIT-6 Stage B: the first steps (drumFirst.ts), ~700–880 on the path.
     drumFirstFamily(),

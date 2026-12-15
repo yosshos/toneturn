@@ -1046,7 +1046,7 @@ export function pianoScaleHarmFamily(): FamilyDef {
   LV('Rootless A and B in the left hand on every degree: major and the modes', 'A ו־B בלי שורש ביד שמאל על כל דרגה: מז׳ור והמודוסים', hl('rl', M, { hands: 'L' }), [40, 80], 1460);
   LV('Block 9th chords on every degree: major and the modes', 'אקורדי נונה בבלוק על כל דרגה: מז׳ור והמודוסים', hl('9b', M, { hands: 'RL' }), [40, 72], 1580);
   LV('Block 9th chords: harmonic and melodic minor', 'אקורדי נונה בבלוק: מינור הרמוני ומלודי', hl('9b', MIN, { hands: 'RL' }), [40, 72], 1600);
-  return { id: 'k-sharm', title: t('Scale harmonization and borrowing', 'הרמוניזציה של סולמות והשאלה'), style: 'both', levels };
+  return { id: 'k-sharm', title: t('Scale harmonization and borrowing', 'הרמוניזציה של סולמות והשאלה'), levels };
 }
 
 export function guitarHarmLevels(): GuitarLevelDef[] {

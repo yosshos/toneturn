@@ -110,7 +110,6 @@ export function guitarMeterFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Meter & cross-rhythm', 'משקל ופולי-ריתמוס'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['guitar'],
     levels: [

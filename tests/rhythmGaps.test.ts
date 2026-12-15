@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { TOPIC_TAGS } from '../src/engine/taxonomy';
+import { trackOfLevel } from '../src/engine/styles';
 import { CELLS, onsetBeats, readTimeline, totalBeats, type Rhythm } from '../src/engine/rhythm';
 import { applyClicks, gradeLanes } from '../src/engine/clicks';
 import { CROSS, METRIC, metricRatio } from '../src/engine/topicsRhythmGaps';
@@ -112,7 +113,7 @@ describe('k-rhythm (keys) and g-meter (guitar)', () => {
   it('every item generates with notes, both families have a step glyph, a path step and a skill tag', () => {
     expect(KR.levels.length).toBe(25); // 1–7 the audit's, 8–15 SPEC-TIME-DEPTH §3.3 (the Subdivision steps), 16–25 its Pulse steps
     expect(GM.levels.length).toBe(6);
-    expect(KR.style).toBe('both');
+    for (const lv of KR.levels) expect(trackOfLevel(lv, KR), lv.id).toBe('shared');
     expect((GM as { addOn?: string }).addOn).toBeUndefined();
     for (const lv of [...KR.levels, ...GM.levels])
       for (const d of levelDrills(lv, 'fifths-up')) {

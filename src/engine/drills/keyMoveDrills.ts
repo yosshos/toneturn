@@ -418,7 +418,7 @@ export function pianoKeyMoveFamily(): FamilyDef {
       tempo,
     };
   });
-  return { id: fam, title: t('Key changes', 'מעברי סולם'), style: 'jazz', levels };
+  return { id: fam, title: t('Key changes', 'מעברי סולם'), levels };
 }
 
 /** The RSL-style grade of each guitar level (path order: grade, then level). */
@@ -440,7 +440,7 @@ export function guitarKeyMoveFamily(): GuitarFamilyDef {
     );
     return { id: `${fam}-${i + 1}`, level: i + 1, title: t(lv.en, lv.he), specs, keys: KM_KEYS, tempo, sub: line ? 'swung 8ths' : 'one voicing a chord', grade: G_GRADE[i] };
   });
-  return { id: fam, title: t('Key changes on the neck', 'מעברי סולם על הצוואר'), style: 'jazz', genres: ['jazz'], instruments: ['guitar'], levels };
+  return { id: fam, title: t('Key changes on the neck', 'מעברי סולם על הצוואר'), genres: ['jazz'], instruments: ['guitar'], levels };
 }
 
 /** b-keys: the line under each move, the turnarounds and the bridge (jazz track). */
@@ -459,7 +459,7 @@ export function bassKeyMoveFamily(): GuitarFamilyDef {
       sub: line ? '8ths' : 'quarters',
     };
   });
-  return { id: fam, title: t('Key changes on the bass', 'מעברי סולם בבס'), style: 'jazz', genres: ['all'], instruments: ['bass'], levels };
+  return { id: fam, title: t('Key changes on the bass', 'מעברי סולם בבס'), genres: ['all'], instruments: ['bass'], levels };
 }
 
 /** Every key-move level id → the kinds it runs (tests, lessons). */

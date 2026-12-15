@@ -825,13 +825,13 @@ const famOf = (id: FamilyId, rows: Row[], from = 1): LevelDef[] =>
     return { id: `${id}-${from + i}`, level: from + i, title: t(r.en, r.he), specs: r.ops.map((o) => ({ family: id, kind: r.kind, hands: r.hands ?? 'RL', option: o, tempo: tempo[0] })), keys: CL_KEYS, tempo };
   });
 export function ctoneFamily(): FamilyDef {
-  return { id: 'k-ctone', title: t('One note, many chords', 'צליל אחד, הרבה אקורדים'), style: 'jazz', levels: famOf('k-ctone', CT_ROWS) };
+  return { id: 'k-ctone', title: t('One note, many chords', 'צליל אחד, הרבה אקורדים'), levels: famOf('k-ctone', CT_ROWS) };
 }
 export function mediantFamily(): FamilyDef {
-  return { id: 'k-mediant', title: t('Chromatic mediants', 'מדיאנטות כרומטיות'), style: 'jazz', levels: famOf('k-mediant', MD_ROWS) };
+  return { id: 'k-mediant', title: t('Chromatic mediants', 'מדיאנטות כרומטיות'), levels: famOf('k-mediant', MD_ROWS) };
 }
 export function organFamily(): FamilyDef {
-  return { id: 'k-organ', title: t('Organ comping', 'ליווי באורגן'), style: 'jazz', levels: famOf('k-organ', ORG_ROWS) };
+  return { id: 'k-organ', title: t('Organ comping', 'ליווי באורגן'), levels: famOf('k-organ', ORG_ROWS) };
 }
 /** The new k-reharm levels (appended to the family in generate.ts). */
 export const colorReharmLevels = (): LevelDef[] => famOf('k-reharm', RH_ROWS, RH_FIRST);
@@ -1213,7 +1213,7 @@ export function genGuitarColor(s: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** Guitar rows: [kind, options, grade, en, he, sub]. */
 export const GCT_ROWS: { kind: string; ops: number[]; grade: number; en: string; he: string; sub: string; keys?: number[]; also?: { kind: string; ops: number[] }[] }[] = [
   { kind: 'gct-tri', ops: [0, 1], grade: 6, en: 'One note on string 1, six triads under it', he: 'צליל אחד על מיתר 1, שישה משולשים מתחתיו', sub: 'one chord a bar' },
@@ -1248,10 +1248,10 @@ export const GCOL_ROWS: { kind: string; ops: number[]; grade: number; en: string
 const gFam = (id: FamilyId, rows: typeof GCT_ROWS, LT: LTFn) =>
   rows.map((r, i) => LT(id, i + 1, r.en, r.he, [{ kind: r.kind, ops: r.ops }, ...(r.also ?? [])].flatMap((k) => k.ops.map((o) => ({ family: id, kind: k.kind, hands: 'R' as const, instrument: 'guitar' as const, option: o, tempo: 60 }))), r.keys ?? CL_KEYS, [60, 100], r.sub, r.grade));
 export function guitarCtoneFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
-  return fam('g-ctone', 'One note, many chords on guitar', 'צליל אחד, הרבה אקורדים בגיטרה', 'jazz', ['jazz'], gFam('g-ctone', GCT_ROWS, LT));
+  return fam('g-ctone', 'One note, many chords on guitar', 'צליל אחד, הרבה אקורדים בגיטרה', ['jazz'], gFam('g-ctone', GCT_ROWS, LT));
 }
 export function guitarColorFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
-  return fam('g-color', 'Colour harmony on guitar', 'הרמוניית צבע בגיטרה', 'jazz', ['jazz'], gFam('g-color', GCOL_ROWS, LT));
+  return fam('g-color', 'Colour harmony on guitar', 'הרמוניית צבע בגיטרה', ['jazz'], gFam('g-color', GCOL_ROWS, LT));
 }
 
 // ───────────────────────────── bass: b-counter ─────────────────────────────

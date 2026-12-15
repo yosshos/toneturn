@@ -141,7 +141,6 @@ export function keysVocabFamily(): FamilyDef {
   return {
     id: 'k-vocab',
     title: t('Bebop vocabulary', 'שפת הביבופ'),
-    style: 'jazz',
     levels: [
       JT(1, 'Swing 8ths with the click on 2 and 4', 'שמיניות סווינג עם קליק על 2 ו-4', [v('v-time', 0), v('v-time', 1)], [70, 140]),
       JT(2, 'Chromatic approach notes', 'צלילי גישה כרומטיים', lead([0, 1, 2, 3]), [60, 120]),
@@ -206,13 +205,13 @@ export function genGuitarVocab(s: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** The guitar family (the jazz add-on): grades 3 (the swing on-ramp) to 8. */
 export function guitarVocabFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const v = (kind: string, option: number): SpecTemplate => ({ family: 'g-bebop', kind, hands: 'R', instrument: 'guitar', swing: true, option });
   const vs = (kind: string, ops: number[]) => ops.map((o) => v(kind, o));
   const SW = 'swing 8ths';
-  return fam('g-bebop', 'Bebop on guitar', 'ביבופ בגיטרה', 'jazz', ['jazz'], [
+  return fam('g-bebop', 'Bebop on guitar', 'ביבופ בגיטרה', ['jazz'], [
     LT('g-bebop', 1, 'Swing 8ths with the click on 2 and 4', 'שמיניות סווינג עם קליק על 2 ו-4', vs('v-time', [0, 1]), CYC4, [70, 140], SW, 3),
     LT('g-bebop', 2, 'Chromatic approach notes', 'צלילי גישה כרומטיים', vs('v-lead', [0, 1, 2, 3, 4, 5, 6, 7]), CYC4, [60, 120], SW, 5),
     LT('g-bebop', 3, 'Enclosures: chromatic, scale step, double chromatic', 'כיתורים: כרומטי, צעד בסולם, כרומטי כפול', vs('v-lead', [8, 9, 11, 12, 14, 15]), CYC4, [60, 130], SW, 5),

@@ -1224,7 +1224,7 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
   if (back) steps.push({ ...back, id: `${back.id}-again`, title: { en: `${back.title.en}: again, from your best tempo`, he: `${back.title.he}: שוב, מהטמפו הכי טוב שלך` } });
   steps.forEach((l, k) => (l.level = k + 1));
   if (steps.length < 2) return null;
-  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels: steps };
+  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, levels: steps };
 }
 
 /** A gated rung of the key with its group (B3: its sub-area on the piano, its block elsewhere). */

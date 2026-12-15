@@ -308,7 +308,6 @@ export function guitarProgFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Prog and fusion', 'פרוג ופיוז׳ן'),
-    style: 'jazz',
     genres: ['rock', 'metal', 'jazz'],
     instruments: ['guitar'],
     addOn: 'prog',

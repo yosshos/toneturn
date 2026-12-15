@@ -141,7 +141,6 @@ export function bassRiffFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Bass riffs by grade', 'ריפים לבס לפי כיתה'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['bass'],
     levels: [
@@ -161,7 +160,6 @@ export function bassFeelFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Feels: two, half-time, broken, ballad, stop-time', 'תחושות: שתיים, חצי זמן, שבורה, בלדה, סטופ־טיים'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['bass'],
     levels: [

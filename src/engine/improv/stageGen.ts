@@ -697,7 +697,6 @@ export function improvStageFamily(): FamilyDef {
   return {
     id: STAGE_FAMILY as FamilyId,
     title: { en: 'The improvisation ladder', he: 'סולם האלתור' },
-    style: 'both',
     levels: STAGES.map((st, i): LevelDef => ({ id: stageStepId(i), level: i + 1, title: st.name, specs: specsOf(st, i), keys: ALL12, tempo: st.tempo })),
   };
 }

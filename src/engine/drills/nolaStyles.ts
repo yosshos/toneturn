@@ -103,7 +103,6 @@ export function keysNolaFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Stride and boogie-woogie', 'סטרייד ובוגי-ווגי'),
-    style: 'both',
     styleId: 'neworleans',
     levels: [
       L(1, 'Stride, single bass: I–VI7–II7–V7', 'סטרייד, בס בודד: I–VI7–II7–V7', [sp(ST('nola-p1', 'stride-single'))], [70, 110]),
@@ -133,7 +132,6 @@ export function bassNolaFamily(L0: BLFn, fam: BFamFn): GuitarFamilyDef {
       L(4, 'With the trad band', 'עם להקת הטראד', [sp('bn-band', 0)], [100, 180]),
       L(5, 'The tuba role under the second line', 'תפקיד הטובה מתחת לסקנד ליין', [sp('bn-band', 1)], [90, 120]),
     ]),
-    style: 'both',
     styleId: 'neworleans',
   };
 }

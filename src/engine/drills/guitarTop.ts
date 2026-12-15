@@ -66,7 +66,7 @@ const G12 = [7, 9, 4, 2, 0, 5, 10, 3, 8, 1, 6, 11];
 const opt = (idx: number, phrase = 0): number => idx * 16 + phrase;
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 
 const sp = (family: GuitarTopFamily, kind: string, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: family as FamilyId, kind, hands: 'R', instrument: 'guitar', ...o });
 
@@ -144,7 +144,7 @@ const JAZZ: GuitarTopFamily[] = ['g-cmarr', 'g-solojazz', 'g-hlfast'];
 export function guitarTopFamilies(LT: LTFn, fam: GFamFn): GuitarFamilyDef[] {
   return GUITAR_TOP_FAMILIES.map((id) => {
     const levels = ROWS[id]().map(([en, he, specs, keys, tempo, sub, grade], i) => LT(id, i + 1, en, he, specs, keys, tempo, sub, grade));
-    const f = fam(id as FamilyId, TITLES[id].en, TITLES[id].he, JAZZ.includes(id) ? 'jazz' : 'classical', JAZZ.includes(id) ? ['jazz'] : id === 'g-speed' ? ['rock', 'metal', 'all'] : ['all'], levels);
+    const f = fam(id as FamilyId, TITLES[id].en, TITLES[id].he, JAZZ.includes(id) ? ['jazz'] : id === 'g-speed' ? ['rock', 'metal', 'all'] : ['all'], levels);
     return JAZZ.includes(id) ? { ...f, addOn: 'jazz' as const } : f;
   });
 }

@@ -531,7 +531,6 @@ export function keysCtxFamily(): FamilyDef {
   return {
     id: 'k-ctx',
     title: t('Jazz in context', 'ג׳אז בהקשר'),
-    style: 'jazz',
     levels: [
       JT(1, 'The brothers: arpeggio, then a half step into I', 'האחים: ארפג׳יו, ואז חצי טון אל I', vs('cx-bro', [0, 1, 2, 3]), [60, 120]),
       JT(2, 'A brother replaces the V: lines', 'אח מחליף את ה־V: קווים', vs('cx-bro-line', [0, 1, 2, 3]), [70, 140]),
@@ -608,14 +607,14 @@ export function genGuitarCtx(s: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** The guitar family (the jazz add-on): grades 6–8. */
 export function guitarCtxFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const v = (kind: string, option: number): SpecTemplate => ({ family: 'g-ctx', kind, hands: 'R', instrument: 'guitar', swing: true, option });
   const vs = (kind: string, ops: number[]) => ops.map((o) => v(kind, o));
   const SW = 'swing 8ths';
   const CP = 'comping';
-  return fam('g-ctx', 'Jazz in context', 'ג׳אז בהקשר', 'jazz', ['jazz'], [
+  return fam('g-ctx', 'Jazz in context', 'ג׳אז בהקשר', ['jazz'], [
     LT('g-ctx', 1, 'A brother replaces the V: lines', 'אח מחליף את ה־V: קווים', [...vs('cx-bro', [0, 1, 2, 3]), ...vs('cx-bro-line', [0, 1, 2, 3])], CTX_KEYS, [60, 130], SW, 6),
     LT('g-ctx', 2, 'A brother replaces the V: drop-2 comping', 'אח מחליף את ה־V: ליווי דרופ 2', vs('cx-bro-comp', [0, 1, 2, 3, 4]), CTX_KEYS, [60, 120], CP, 6),
     LT('g-ctx', 3, 'All four brothers in turn', 'ארבעת האחים בתורם', vs('cx-bro-all', [0, 1]), CTX_KEYS, [70, 140], SW, 7),

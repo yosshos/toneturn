@@ -660,7 +660,6 @@ export function keysGospelFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Gospel piano', 'פסנתר גוספל'),
-    style: 'both',
     styleId: 'soul',
     levels: [
       L(1, 'IV/I over the tonic and the repeated plagal', 'IV/I מעל הטוניקה והפלגלית החוזרת', [sp('gs-plagal', 0), sp('gs-plagal', 1)], [60, 90]),
@@ -688,7 +687,6 @@ export function keysSoulJazzFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Soul-jazz comping', 'ליווי סול-ג׳אז'),
-    style: 'both',
     styleId: 'soul',
     levels: [
       L(1, 'The Charleston in guide tones: I7–IV7', 'צ׳רלסטון בצלילים מנחים: I7–IV7', [sp(SJ_CHART('sj-vamp', 'guide'))], [80, 120]),
@@ -703,13 +701,13 @@ export function keysSoulJazzFamily(): FamilyDef {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 
 export function guitarSoulFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const sp = (kind: string, option = 0): SpecTemplate => ({ family: 'g-soul', kind, hands: 'R', instrument: 'guitar', option, ...(kind === 'gsj-funk' || (kind === 'gsj-band' && option === 1) ? {} : { swing: true }) });
   const L = (level: number, en: string, he: string, specs: SpecTemplate[], tempo: [number, number], sub: string, grade: number): GuitarLevelDef => ({ ...LT('g-soul', level, en, he, specs, KEYS, tempo, sub, grade), style: 'soul' });
   return {
-    ...fam('g-soul', 'Soul-jazz and funk guitar', 'גיטרת סול-ג׳אז ופאנק', 'jazz', ['funk', 'jazz'], [
+    ...fam('g-soul', 'Soul-jazz and funk guitar', 'גיטרת סול-ג׳אז ופאנק', ['funk', 'jazz'], [
       L(1, 'The Charleston in guide tones: I7–IV7', 'צ׳רלסטון בצלילים מנחים: I7–IV7', [sp('gsj-guide', 0)], [80, 120], 'Charleston', 4),
       L(2, 'The soul-jazz blues in guide tones', 'בלוז הסול-ג׳אז בצלילים מנחים', [sp('gsj-guide', 1)], [80, 130], 'Charleston', 5),
       L(3, 'Drop 2 behind the organ', 'דרופ 2 מאחורי האורגן', [sp('gsj-drop2')], [80, 130], 'Charleston', 5),
@@ -717,7 +715,6 @@ export function guitarSoulFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
       L(5, 'Funk: i m7 – IV9', 'פאנק: i m7 – IV9', [sp('gsj-funk', 1)], [70, 105], '16ths', 6),
       L(6, 'Soul-jazz and funk with the band', 'סול-ג׳אז ופאנק עם הלהקה', [sp('gsj-band', 0), sp('gsj-band', 1)], [90, 130], 'Charleston / 16ths', 6),
     ]),
-    style: 'both',
     styleId: 'soul',
   };
 }
@@ -737,7 +734,6 @@ export function bassSoulFamily(L0: BLFn, fam: BFamFn): GuitarFamilyDef {
       L(5, 'Funk: the i m7 – IV7 vamp', 'פאנק: וואמפ i m7 – IV7', [sp('bs-funk', { option: 1, perBeat: 4, minor: true })], [75, 105], '16ths'),
       L(6, 'Soul-jazz and funk with the band', 'סול-ג׳אז ופאנק עם הלהקה', [sp('bs-band', { option: 0, swing: true }), sp('bs-band', { option: 1, perBeat: 4, minor: true })], [85, 130], 'swung 8ths / 16ths'),
     ]),
-    style: 'both',
     styleId: 'soul',
   };
 }

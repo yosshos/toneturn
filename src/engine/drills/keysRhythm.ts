@@ -491,7 +491,6 @@ export function keysRhythmFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Rhythm & meter', 'קצב ומשקל'),
-    style: 'both',
     levels: [
       L(1, 'Hands in time: 8ths, triplets, 16ths over the beat', 'ידיים בזמן: שמיניות, טריולות ושש-עשריות מעל הפעמה', [K('kr-sub', 0, 66), K('kr-sub', 1, 56), K('kr-sub', 2, 50)], [0, 7, 5], [50, 90]),
       L(2, '3 against 2 and 4 against 3', '3 נגד 2 ו-4 נגד 3', [K('kr-poly', 0, 44), K('kr-poly', 1, 40)], [0, 7, 5], [40, 72]),

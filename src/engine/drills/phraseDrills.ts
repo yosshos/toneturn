@@ -118,7 +118,6 @@ export function keysPhraseFamily(): FamilyDef {
   return {
     id: 'k-phrase',
     title: t('Phrases by ear', 'משפטים בשמיעה'),
-    style: 'jazz',
     levels: PHRASE_KINDS.map((kind, i): LevelDef => ({
       id: `k-phrase-${i + 1}`,
       level: i + 1,
@@ -154,7 +153,7 @@ export function genGuitarPhrase(s0: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** RSL-equivalent grade of each guitar level (the guitar path orders by grade). */
 export const G_PHRASE_GRADE = [6, 6, 7, 7, 8, 8, 9, 9];
 /** The guitar family (the jazz add-on): grades 6 to 9. */
@@ -163,7 +162,6 @@ export function guitarPhraseFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
     'g-phrase',
     'Phrases by ear on guitar',
     'משפטים בשמיעה בגיטרה',
-    'jazz',
     ['jazz'],
     PHRASE_KINDS.map((kind, i) => LT('g-phrase', i + 1, PHRASE_LEVEL_NAME[i].en, PHRASE_LEVEL_NAME[i].he, levelSpecs('g-phrase', kind, { instrument: 'guitar' }), PHRASE_KEYS, PHRASE_TEMPO[i], PHRASE_SWING[kind] ? 'swing 8ths' : '8ths', G_PHRASE_GRADE[i])),
   );
