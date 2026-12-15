@@ -28,7 +28,7 @@ import { LevelMark } from '../LevelMark';
 import { LevelText } from '../LevelText';
 import { AxisName } from '../AxisName';
 import { RoundEndRowSlot } from '../RoundBrief';
-import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../../engine/sessionReward';
+import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, totalsCells, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../../engine/sessionReward';
 import { countNoun } from '../../engine/plural';
 import { SessionFrame } from './SessionFrame';
 
@@ -36,7 +36,6 @@ type Lang = 'he' | 'en';
 
 const S = {
   min: { he: 'דק׳', en: 'min' },
-  week: { he: 'השבוע', en: 'This week' },
   month: { he: 'החודש', en: 'This month' },
   year: { he: 'השנה', en: 'This year' },
   totals: { he: 'סיכומים', en: 'Totals' },
@@ -192,6 +191,7 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
   const restBadges = badges ? shelfRest(badges, shownBadges) : 0;
   const [raised, setRaised] = useState(false);
   const ring = r.ring;
+  const totals = totalsCells(r.totals);
   const frame = workoutFrame({
     minutes: r.minutes,
     parts: r.parts,
@@ -258,20 +258,17 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
       }
       extra={
         <>
-          <button type="button" className="se-totals" onClick={onTotals} disabled={!onTotals} aria-label={S.totals[lang]}>
-            {(
-              [
-                ['week', r.totals.weekMs],
-                ['month', r.totals.monthMs],
-                ['year', r.totals.yearMs],
-              ] as const
-            ).map(([k, ms]) => (
-              <span key={k}>
-                <small>{S[k][lang]}</small>
-                <b>{hm(ms, lang)}</b>
-              </span>
-            ))}
-          </button>
+          {/* each number once: the week is the facts card's; the month and the year show only when they hold more */}
+          {totals.length > 0 && (
+            <button type="button" className="sf-card se-totals" onClick={onTotals} disabled={!onTotals} aria-label={S.totals[lang]} data-se-totals={totals.map((c) => c.k).join(' ')}>
+              {totals.map(({ k, ms }) => (
+                <span key={k}>
+                  <small>{S[k][lang]}</small>
+                  <b>{hm(ms, lang)}</b>
+                </span>
+              ))}
+            </button>
+          )}
           <Graph g={r.graph} lang={lang} />
           {r.raiseGoal && onRaiseGoal && !raised && (
             <section className="se-raise">

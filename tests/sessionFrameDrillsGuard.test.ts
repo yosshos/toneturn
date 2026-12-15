@@ -10,7 +10,8 @@ const css = ['src/path.css', 'src/drills.css', 'src/studio-screens.css'].map((p)
 
 describe('drills ENTRY / EXIT: the session frame only', () => {
   it('the coach run renders the frame for both ends', () => {
-    expect(drills.match(/<SessionFrame\b/g)?.length).toBe(2);
+    // the coach run's ENTRY and EXIT, and the list run's end (one frame, mode="exit"): three, never a second layer
+    expect(drills.match(/<SessionFrame\b/g)?.length).toBe(3);
     expect(drills).toContain('mode="entry"');
     expect(drills).toContain('mode="exit"');
     expect(drills).toMatch(/drillFrame\(\{ module: cs\.ks \? 'key' : 'topic'/);

@@ -38,10 +38,6 @@ export const VT = {
   loopNote: { en: 'Loops are practice: only a whole take counts for the level.', he: 'חזרות הן תרגול: רק טייק שלם נחשב לשלב.' },
   recital: { en: 'One pass, no loops — the take is kept.', he: 'מעבר אחד, בלי חזרות — הטייק נשמר.' },
   needEvery: { en: 'Every phrase at {p}% or more passes.', he: 'כל משפט ב־{p}% ומעלה — עוברים.' },
-  levelPassed: { en: 'Level passed.', he: 'השלב עבר.' },
-  levelNotYet: { en: 'Not yet — {need}% passes this level.', he: 'עוד לא — {need}% מעבירים את השלב.' },
-  // SPEC-VOICE-2 §4.2: the score is there, the sparse rule is not
-  levelOneMore: { en: 'Score reached — one more different item clean to pass.', he: 'הציון הושג — עוד תרגיל שונה אחד נקי כדי לעבור.' },
   keyOnly: { en: 'You hear the key once, then sing alone.', he: 'שומעים את הסולם פעם אחת, ואז שרים לבד.' },
   feel: {
     on: { en: 'On top of the beat', he: 'על הפעמה' },
