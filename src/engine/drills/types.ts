@@ -517,6 +517,8 @@ export interface Drill {
   sungTolCents?: number;
   /** Songs (songDrills.ts): chord names per bar, shown above the staff as a chart. */
   chart?: string[];
+  /** SPEC-CHART-PLAYER §1.1: a chart drill's chart as a chart piece (pieceFromChart), when the drill was built from one. */
+  piece?: import('../piece/score').Piece;
   /** A long item (a whole head): the staff and the chart show two lines at a time, with a pager (one phone screen). */
   paged?: boolean;
   /**

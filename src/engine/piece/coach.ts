@@ -433,7 +433,8 @@ export function planSeed(p: Piece, o: CoachOpts, day: string): PlanState {
   const start = o.startPct ?? 0.55;
   const beats = p.bars.reduce((a, b) => a + b.beats, 0);
   const onsets = new Set(p.notes.map((n) => `${n.bar}:${Math.round(n.start * 48)}`)).size;
-  const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : undefined;
+  // SPEC-CHART-PLAYER §1.1 step 6: a chart with no expected notes (a free part) has its stage's line density
+  const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : p.chart?.npb;
   const barFloor = barFloors(p, segs, o.target);
   const chunks: Chunk[] = segs.map((s, i) => ({
     id: `c${i}`,
