@@ -65,9 +65,10 @@ describe('§9.3 end-of-session review: who sees it', () => {
   it('the run screen shows it only on the end pages (coach end, list end), gated by reviewShown(calibOn, …)', () => {
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');
     expect(src).toContain('reviewShown(calibOn, revRows) ? <DiagReview');
-    // two places: the coach session's end page and the list run's end page — never on a take or a review mid-run
+    // two places, both on the one session frame: the coach session's end page ({revEl} in its exit) and the list run's end
+    // (the frame's `extra` on the run-end exit) — never on a take or a review mid-run
     expect(src.match(/\{revEl\}/g)?.length).toBe(1);
-    expect(src.match(/\{listEnd && revEl\}/g)?.length).toBe(1);
+    expect(src.match(/extra=\{listEnd \? revEl : undefined\}/g)?.length).toBe(1);
     const coachEnd = src.slice(src.indexOf("'data-coach-end': '1'"), src.indexOf('details={'));
     expect(coachEnd).toContain('{revEl}');
   });
