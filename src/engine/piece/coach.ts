@@ -8,6 +8,7 @@
 // truth, the log the one history. Pure: every function takes the plan state and returns a new one plus what happened.
 
 import type { Piece } from './score';
+import { chartBarDifficulty } from './chartTake';
 import { musicalFloor, passageNoteValue } from '../drills/tempoRule';
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
@@ -82,6 +83,11 @@ export interface RepResult {
   /** Owner 2026-12-13 (ornaments: two marks): every ornament sign in the take's bars, graded (ornTake.ts: left out,
    *  clean, or rough). Never part of the take's own verdict; absent when the bars hold no sign. */
   orn?: OrnGrade[];
+  /** SPEC-CHART-PLAYER §3.2: the take's own verdict, read before repVerdict (a chart take's `timed` verdict, never the
+   *  piece profile's: routing a chart through the piece coach must not loosen "clean"). Absent: repVerdict. */
+  verdict?: Verdict;
+  /** SPEC-CHART-PLAYER §1.6: a chart take's fault kinds per bar, the take key and the variant step and seed (logged). */
+  chart?: { cf?: Record<number, import('./chartTake').ChartFault[]>; key?: number; step?: string; seed?: number };
 }
 
 export interface RepLog {
@@ -124,6 +130,12 @@ export interface RepLog {
   orn?: boolean;
   /** Owner 2026-12-13: every ornament of the take's bars was played clean. */
   ornOk?: boolean;
+  /** SPEC-CHART-PLAYER §1.6: a chart take's fault kinds per bar (feedback and the shadow log; troubleOf reads `be`). */
+  cf?: Record<number, import('./chartTake').ChartFault[]>;
+  /** SPEC-CHART-PLAYER §1.6, §2.4: the take key (tonic pc), the variant step and its seed (a reload resumes the same chart). */
+  key?: number;
+  step?: string;
+  seed?: number;
 }
 
 /** One first-contact read of a passage (§3.1, §3.4): clean = notes ≥ 85 % with no stop; `tier` = the passage's reading
@@ -362,6 +374,8 @@ export function withFloors(s: PlanState, p: Piece): PlanState {
 
 /** Per-bar difficulty at the target tempo: notes per second, chord size, leaps, both hands. */
 export function barDifficulty(p: Piece, target: number): number[] {
+  // SPEC-CHART-PLAYER §1.6: a chart's own a priori difficulty (attacks, changes, jumps a second), on the same scale
+  if (p.layout === 'chart') return chartBarDifficulty(p, target);
   return p.bars.map((b, i) => {
     const ns = p.notes.filter((n) => n.bar === i);
     if (!ns.length) return 0;
@@ -713,7 +727,7 @@ function weakPart(s: PlanState, task: Pick<Task, 'from' | 'to'>, res: RepResult)
 export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, gate?: { fullRun?: boolean }): { state: PlanState; events: CoachEvent[] } {
   const s = clone(st);
   const ev: CoachEvent[] = [];
-  const clean = repVerdict(res) === 'clean';
+  const clean = (res.verdict ?? repVerdict(res)) === 'clean';
   // (2026-12-08: the wrong notes per bar too, whenever the take knew them — §5 Q8)
   const be = res.barErrors ? Object.fromEntries(Object.entries(res.barErrors).filter(([, n]) => n > 0)) : null;
   // SPEC-REPERTOIRE-READING §5: the span, cold (the first take of the piece in a session: ≥ COLD_GAP_H after its last,
@@ -743,7 +757,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const ornTask = !!task.bps?.orn;
   const ornOk = allOrnamentsClean(res.orn);
   const fullNow = !s.full && !!res.orn?.length && ornOk && !!s.bps && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}) }].slice(-2000);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}), ...(res.chart?.cf && Object.keys(res.chart.cf).length ? { cf: res.chart.cf } : {}), ...(res.chart?.key !== undefined ? { key: res.chart.key } : {}), ...(res.chart?.step ? { step: res.chart.step } : {}), ...(res.chart?.seed !== undefined ? { seed: res.chart.seed } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
   if (task.kind === 'review') {
     // the review state's run (SPEC-PRACTICE-LOOP §1.2): the schedule moves; its evidence lands in the one scheduler state

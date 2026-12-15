@@ -546,7 +546,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && repVerdict(res) === 'almost' ? { almost: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
