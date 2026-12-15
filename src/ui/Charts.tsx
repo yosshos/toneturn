@@ -75,6 +75,8 @@ export interface MyChart {
 import { firstRootPc } from './chartRoot';
 import { ReportButton } from './ReportProblem';
 import { STANDARDS, STANDARD_GROUPS, standardById, type StandardGroup, chartText } from '../engine/standardsLib';
+import { ChartTake } from './ChartTake';
+import type { PassLike } from '../engine/practice/keyState';
 export { firstRootPc };
 
 const RX = {
@@ -94,22 +96,27 @@ const TX = {
 
 const newId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, onComp }: { /** SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its "chords on time" rate and channel. */ onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
+export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, onMixer, initial, vocab, onComp, chartLearner }: { /** SPEC-CHART-PLAYER §4: the learner's Comping level and passes (the coached take's keys and variants). */ chartLearner?: () => { level: number | null; passes: readonly PassLike[] } | null; /** SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its "chords on time" rate and channel. */ onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; /** The lick pool and today's lick (phase 4). */ vocab?: VocabCtx; settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void; onMixer?: () => void; initial?: () => MyChart | null }) {
   const lang = settings.uiLang;
   const tx = TX[lang];
   const mine = settings.myCharts ?? [];
   const [open, setOpen] = useState<MyChart | null>(() => initial?.() ?? null);
   // Opened on a piece (Repertoire's piece page, Improvise, a teacher's assignment): its Back returns there (phase 3).
   const [direct] = useState(() => !!open);
+  /** SPEC-CHART-PLAYER §5: a standard's coached take (the hard-bar loop on the one piece coach). */
+  const [coached, setCoached] = useState(false);
   const close = () => (direct ? onBack() : setOpen(null));
   const addSheets = (sheets: LeadSheet[]) => {
     const made: MyChart[] = sheets.map((l) => ({ id: newId(), title: l.title === 'Untitled' ? tx.untitled : l.title, text: l.text, style: l.meter === 3 ? 'waltz' : l.style ? (irealStyle(l.style) as ChartStyle) : 'swing', bpm: l.bpm && l.bpm > 30 ? l.bpm : 120, ...(l.melody ? { melody: l.melody.map((n) => ({ b: n.beat, d: n.dur, m: n.midi })) } : {}) }));
     onChange({ myCharts: [...made, ...mine].slice(0, 120) });
     if (made.length === 1) setOpen(made[0]);
   };
+  const coachStd = open?.std ? standardById(open.std) : undefined;
+  if (open && coached && coachStd) return <ChartTake lang={lang} entry={coachStd} settings={settings} learner={chartLearner} onBack={() => setCoached(false)} />;
   if (open)
     return (
       <ChartPlayer
+        onCoach={coachStd ? () => setCoached(true) : undefined}
         lang={lang}
         capture={improvCaptureOpts(settings)}
         chart={open}
@@ -250,7 +257,7 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
   );
 }
 
-function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onComp }: { onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
+function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, onDrill, best, capture, vocab, onComp, onCoach }: { /** A standard: open its coached take. */ onCoach?: () => void; onComp?: (rate: number, bpm: number, channel: 'ear-fresh' | 'page-known') => void; vocab?: VocabCtx; best?: Record<string, number>; /** BASS_NICHE_PLAN J3b: the bass's low-register capture in the bass course (E1 = 41 Hz). */ capture?: { minHz: number; fftSize: number } | null; lang: 'en' | 'he'; chart: MyChart; saved: boolean; onSave: (c: MyChart) => void; onDelete: () => void; onBack: () => void; onImprov?: (score: number, bpm: number, chords: number, level?: string, challenge?: string, /** The take's channel: the lead sheet in view (page, known) or hidden (from memory). */ channel?: 'page-known' | 'unaided', /** The played notes of a chart-player take (beats from the chart's first beat), for the block writer. */ take?: { notes: { beat: number; midi: number; dur: number }[]; text: string; bars: number; midi: boolean }) => void; onDrill?: (kind: string, stride: boolean) => void }) {
   const tx = TX[lang];
   const ix = IMP[lang];
   const [headphones, setHeadphones] = useHeadphones();
@@ -611,6 +618,11 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
                 }
           }
         />
+      )}
+      {onCoach && (
+        <button type="button" className="btn small ghost ch-coach" onClick={() => (stop(), onCoach())} data-chart-coach="1">
+          {lang === 'he' ? 'תרגול עם מאמן: התיבות הקשות' : 'Coached practice: the hard bars'}
+        </button>
       )}
       {tuneIdOfChart(chart.id) && <OfficialEmbed id={tuneIdOfChart(chart.id)!} title={chart.title} lang={lang} />}
       {/* COURSE-FEEDBACK-UI §4.7: the shared chord chart — four bars a row, the bar being played lit (lemon strip and an

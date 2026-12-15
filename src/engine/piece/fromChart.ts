@@ -7,7 +7,7 @@
 // the transposition by `key − orig`, spelled by key (stdKey.ts) → bars with form boundaries and chords with their
 // HarmonySpan metadata (rotation.ts harmonyOf) → the expected part's notes → npb, never undefined.
 
-import { parseChart, type ChartStyle } from '../charts';
+import { parseChart, parseChord, type ChartChordEv, type ChartStyle, type ParsedChart } from '../charts';
 import { harmonyOf, type ChordSpan } from '../rotation';
 import { transposeTextIn, type Home } from '../stdKey';
 import { chartText, standardById, type StandardEntry } from '../standardsLib';
@@ -128,3 +128,22 @@ export function pieceFromChart(src: ChartSource, o: ChartPieceOpts): Piece {
 
 /** A chart piece's bars as chord-symbol text, one string a bar ('' = no chord of its own). */
 export const barSymbols = (p: Piece): string[] => p.bars.map((_, i) => (p.chords ?? []).filter((c) => c.bar === i).map((c) => c.sym).join(' '));
+
+/** Bars `from`–`to` of a chart piece as a parsed chart re-based to bar 0 (the band's input: charts.ts chartBacking), from
+ *  Piece.chords — no second parse of the text. A bar with no chord of its own takes the chord sounding into it. */
+export function pieceChartSlice(p: Piece, from: number, to: number): ParsedChart {
+  const chords = [...(p.chords ?? [])].sort((a, b) => a.bar - b.bar || a.at - b.at);
+  const meterQ = (b: number) => p.bars[b]?.beats ?? 4;
+  const out: ChartChordEv[] = [];
+  for (let b = from; b <= to; b++) {
+    const own = chords.filter((c) => c.bar === b);
+    const list = own.length && own[0].at <= 1e-6 ? own : [...[...chords].reverse().filter((c) => c.bar < b).slice(0, 1).map((c) => ({ ...c, bar: b, at: 0 })), ...own];
+    list.forEach((c, k) => {
+      const pc = parseChord(c.sym);
+      if (!pc) return;
+      const endAt = list[k + 1]?.at ?? meterQ(b);
+      out.push({ root: pc.root, iv: pc.iv, bass: pc.bass, sym: c.sym, beats: endAt - c.at, bar: b - from, at: c.at });
+    });
+  }
+  return { chords: out, bars: to - from + 1, errors: [] };
+}

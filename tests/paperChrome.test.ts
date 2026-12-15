@@ -129,6 +129,7 @@ const CONTROL = /[▶■✕‹›⋯⌫↻❚⏹⏮⏭＋⬇⏸⏵⏺↺]/;
  */
 const ALLOW: [RegExp, RegExp][] = [
   [/ChordChart\.tsx$/, /c\.tab\.kind === 'ok' \? '✓'/], // the chord-tab check result is a word-like mark in the chart
+  [/ChordChart\.tsx$/, /^\s*(en|he): \{ title: |data-g="✕"/], // the chart legend names the result tab's own ✕ mark (SPEC-CHART-PLAYER §5)
   [/Instrument\.tsx$/, /^\s*✕\s*$/], // a muted string, drawn as SVG <text> on the chord box
   [/VoiceLeadScore\.tsx$/, /const MARK = /], // the score legend marks
 ];

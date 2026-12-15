@@ -10,6 +10,7 @@ import { parseChord } from '../charts';
 import { qualityOf } from '../rotation';
 import { gradeHits, RHYTHMS, type CompAttack, type HitSpec, type RhythmId } from '../compCaller';
 import { noteIn, type Home } from '../stdKey';
+import { countNoun } from '../plural';
 
 /** A fault on a chart bar (§1.6). */
 export type ChartFault = 'voicing' | 'late' | 'early' | 'missed-change' | 'rule';
@@ -135,30 +136,37 @@ export function chartFeedback(f: FeedbackIn, lang: 'en' | 'he'): Seg[] {
   const he = lang === 'he';
   const aim = Math.round((f.win * 60000) / f.bpm);
   const nx = f.next ? range(f.next[0], f.next[1]) : range(Math.max(1, f.bar - 1), f.bar);
+  const one = !!f.next && f.next[0] === f.next[1];
+  const barsEn = one ? 'bar ' : 'bars ';
+  const barsHe = one ? 'תיבה ' : 'תיבות ';
   const tempo = `♩${Math.round(f.bpm)}`;
-  if (f.fault === 'clean') return he ? [tx(`כל ${f.bars ?? 0} התיבות על האקורדים · `), iso(tempo)] : [tx(`All ${f.bars ?? 0} bars on the changes · `), iso(tempo)];
+  if (f.fault === 'clean') {
+    const n = Math.max(1, f.bars ?? 1);
+    if (n === 1) return he ? [tx(`תיבה ${f.bar} על האקורדים · `), iso(tempo)] : [tx(`Bar ${f.bar} on the changes · `), iso(tempo)];
+    return he ? [tx(`כל ${n} התיבות על האקורדים · `), iso(tempo)] : [tx(`All ${countNoun(n, 'bars', 'en')} on the changes · `), iso(tempo)];
+  }
   if (f.fault === 'voicing' && f.mic)
-    return he ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(': הווייסינג לא נמדד במיקרופון. הבא: תיבות '), iso(nx), tx(' שוב.')] : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(': voicing not measured on the microphone. Next: bars '), iso(nx), tx(' again.')];
+    return he ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(`: הווייסינג לא נמדד במיקרופון. הבא: ${barsHe}`), iso(nx), tx(' שוב.')] : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(`: voicing not measured on the microphone. Next: ${barsEn}`), iso(nx), tx(' again.')];
   if (f.fault === 'voicing') {
     const m = f.missing ?? { tone: '3rd' as const, name: '' };
     const toneHe = m.tone === '3rd' ? 'הטרצה' : 'הספטימה';
     return he
-      ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(`: חסרה ${toneHe} (`), iso(m.name), tx('). הבא: תיבות '), iso(nx), tx(' בלי קליק.')]
-      : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(`: the ${m.tone} (`), iso(m.name), tx(') was missing. Next: bars '), iso(nx), tx(' without the click.')];
+      ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(`: חסרה ${toneHe} (`), iso(m.name), tx(`). הבא: ${barsHe}`), iso(nx), tx(' בלי קליק.')]
+      : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(`: the ${m.tone} (`), iso(m.name), tx(`) was missing. Next: ${barsEn}`), iso(nx), tx(' without the click.')];
   }
   if (f.fault === 'late' || f.fault === 'early') {
     const ms = Math.round(Math.abs(f.ms ?? 0));
     return he
-      ? [tx(`תיבה ${f.bar} ב־`), iso(tempo), tx(`: האקורד נכנס ${f.fault === 'late' ? 'באיחור' : 'מוקדם'} של `), iso(`${ms} ms`), tx(' (יעד: עד '), iso(`${aim} ms`), tx('). הבא: לופ על תיבות '), iso(nx), tx('.')]
-      : [tx(`Bar ${f.bar} at `), iso(tempo), tx(`: the change came ${ms} ms ${f.fault} (aim within ${aim} ms). Next: loop bars `), iso(nx), tx('.')];
+      ? [tx(`תיבה ${f.bar} ב־`), iso(tempo), tx(`: האקורד נכנס ${f.fault === 'late' ? 'באיחור' : 'מוקדם'} של `), iso(`${ms} ms`), tx(' (יעד: עד '), iso(`${aim} ms`), tx(`). הבא: לופ על ${barsHe}`), iso(nx), tx('.')]
+      : [tx(`Bar ${f.bar} at `), iso(tempo), tx(`: the change came ${ms} ms ${f.fault} (aim within ${aim} ms). Next: loop ${barsEn}`), iso(nx), tx('.')];
   }
   if (f.fault === 'missed-change')
     return he
-      ? [tx(`תיבה ${f.bar}: ההחלפה ל־`), iso(pretty(f.sym)), tx(' עברה בלי אקורד (יעד: אקורד בכל החלפה). הבא: תיבות '), iso(nx), tx(' בלי קליק.')]
-      : [tx(`Bar ${f.bar}: the change to `), iso(pretty(f.sym)), tx(' got no chord (aim: a chord on every change). Next: bars '), iso(nx), tx(' without the click.')];
+      ? [tx(`תיבה ${f.bar}: ההחלפה ל־`), iso(pretty(f.sym)), tx(` עברה בלי אקורד (יעד: אקורד בכל החלפה). הבא: ${barsHe}`), iso(nx), tx(' בלי קליק.')]
+      : [tx(`Bar ${f.bar}: the change to `), iso(pretty(f.sym)), tx(` got no chord (aim: a chord on every change). Next: ${barsEn}`), iso(nx), tx(' without the click.')];
   return he
-    ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(': כלל השלב לא נשמר (יעד: צליל אקורד בפעמה חזקה). הבא: תיבות '), iso(nx), tx(' שוב.')]
-    : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(": the stage's rule broke (aim: a chord tone on a strong beat). Next: bars "), iso(nx), tx(' again.')];
+    ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(`: כלל השלב לא נשמר (יעד: צליל אקורד בפעמה חזקה). הבא: ${barsHe}`), iso(nx), tx(' שוב.')]
+    : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(`: the stage's rule broke (aim: a chord tone on a strong beat). Next: ${barsEn}`), iso(nx), tx(' again.')];
 }
 /** The line as HTML (tests, plain renders): isolates as <bdi dir="ltr">. */
 export const segHtml = (s: Seg[]): string => s.map((x) => (x.iso ? `<bdi dir="ltr">${x.t}</bdi>` : x.t)).join('');
@@ -278,4 +286,28 @@ export function gradeChartComp(p: Piece, from: number, to: number, rhythm: Rhyth
     }
   }
   return { hits, marks: g.marks, barMarks, changes, faults, clean: ok === hits.length && g.extras === 0, acc: hits.length ? ok / hits.length : 1, extras: g.extras, worst };
+}
+
+/**
+ * An untimed pass on the chart (the coach's spot pass with no click, recordSpotFree): the changes in order, each taking
+ * the next attack after the one before; right when (MIDI) its guide tones sound. Timing is not judged. `acc` = share right.
+ */
+export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: CompAttack[]): { acc: number; barMarks: Record<number, 'ok' | 'bad'>; worst: { bar: number; sym: string; missing?: { tone: '3rd' | '7th'; pc: number } } | null } {
+  const changes = chartCompHits(p, from, to, 'charleston').filter((h) => h.change);
+  const seq = [...attacks].sort((a, b) => a.beat - b.beat);
+  const barMarks: Record<number, 'ok' | 'bad'> = {};
+  for (let b = from; b <= to; b++) barMarks[b] = 'ok';
+  let i = 0;
+  let ok = 0;
+  let worst: ReturnType<typeof gradeChartUntimed>['worst'] = null;
+  for (const h of changes) {
+    const a = seq[i++];
+    const miss = a ? chartGuide(h.sym).find((g) => a.pcs && !a.pcs.includes(g.pc)) : undefined;
+    if (a && !miss) ok++;
+    else {
+      barMarks[h.pbar] = 'bad';
+      worst ??= { bar: h.pbar, sym: h.sym, ...(miss ? { missing: { tone: miss.tone, pc: miss.pc } } : {}) };
+    }
+  }
+  return { acc: changes.length ? ok / changes.length : 1, barMarks, worst };
 }

@@ -5,7 +5,7 @@ import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
-import { courseView } from '../engine/progressView';
+import { courseView, compingLearner } from '../engine/progressView';
 import { RoundResultLine } from './FreshRound';
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
@@ -6671,6 +6671,15 @@ export function App() {
             return (lv ?? (ref ? chartOfPiece(ref, s.uiLang, s.myCharts) : null)) as MyChart | null;
           }}
           settings={s}
+          chartLearner={() => {
+            // SPEC-CHART-PLAYER §4: the Comping row of the piano course (its level and sticky passes: keys and variants)
+            // (dev builds only: a stored learner for design screenshots, stripped from production)
+            if (import.meta.env.DEV) {
+              const dev = localStorage.getItem('tt.dev.chartLearner');
+              if (dev) return JSON.parse(dev) as { level: number; passes: [] };
+            }
+            return compingLearner({ ...sourcesOf(progress), now: Date.now() });
+          }}
           onChange={updateSettings}
           onBack={() => backToRep(() => go(toolFrom.current))}
           onMixer={openMixer}
