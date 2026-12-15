@@ -1,6 +1,6 @@
-# SPEC-HARMONIZE v0.2 (2026-12-15): Harmony · reharm as a V sub-area, one skill (chords under a given melody) with a classical and a jazz ladder over a shared base, re-validated level by level against exam syllabi and method books
+# SPEC-HARMONIZE v0.3 (2026-12-15): Harmony · reharm as a V sub-area, one skill (chords under a given melody) with a classical and a jazz ladder over a shared base, re-validated level by level against exam syllabi and method books; inversions shared
 
-Doc status: draft — v0.2 for owner review: the owner approved v0.1 (§2 shared base, classical ladder, jazz ladder, within-level order) and the spread of jazz L8, and asked for a second validation against real curricula before it is final; v0.2 checks every rule's level against ABRSM, RCM and Trinity theory, a keyboard-harmony test and two textbooks (classical), and against RSL theory, the ABRSM jazz syllabus, Berklee course orders, Levine and Aebersold (jazz); 14 rule level changes and 4 moved-step level changes, 1 track change, the jazz L5–L8 spread with planing, quartal and constant structure at 8+, `RBR_ORDER` redone, 5 owner questions (2026-12-15)
+Doc status: draft — v0.3 for owner review: v0.2 (every rule re-validated against ABRSM, RCM, Trinity, LCME, Kostka, Aldwell & Schachter, RSL, ABRSM Jazz, Berklee, Levine, Aebersold; 14 rule and 4 moved-step level changes; `rb-seventh` jazz only; the jazz spread; `RBR_ORDER`) plus v0.3: jazz teaching uses inversions in harmonizing (slash chords, stepwise bass: Levine *Jazz Theory Book* ch. 5, Berklee Online *Music Theory 101* and *301*, the Berklee reharm course, RSL G5), so `rb-inv6` and `rb-v7-inv` become shared, `rb-cad64` stays classical; totals, base, ladders and `RBR_ORDER` fixed; 6 owner questions (2026-12-15)
 
 Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style focus, §2.1 counts, the levels of the rules and moved steps listed in §1) and asks for one row change in SPEC-TRACKS v0.4 §2 (already made there by the owner's decision). Research of record: `docs/RESEARCH-REHARM-2026-12-14.md` (**RR §n**). Code read at `redesign-v2` cb6e62891: `src/engine/reharmRules.ts` (`RBR_RULES`, `RbRule`), `src/engine/drills/rbrDrills.ts`, `src/engine/drills/rbrCycle.ts`, `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`).
 
@@ -31,6 +31,23 @@ Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style 
 7. **`rb-sight`** params drop `rb-constant` (now 8+); its card reads "a rule of L6–L8".
 8. **v0.1 Q3** (a modulation rule at L7) is answered by the sources: `rb-free-mod` itself moves to L7.
 
+### 0.2 Changes in v0.3 (2026-12-15, owner asked: do jazz harmonizers use inversions?)
+
+**Verdict: confirmed.** Jazz teaching uses inversions when it harmonizes, written as slash chords over a moving bass:
+- **Levine, *The Jazz Theory Book*, Sher 1995, contents** [V] (https://www.ejazzlines.com/mc_files/2/shjtb.pdf, p. iii): "Chapter Five: Slash Chords", p. 103, in Part I, before improvisation and reharmonization. The subsections are not shown in the sample.
+- **Berklee Online, *Music Theory 101*** lesson list [V] (https://online.berklee.edu/courses/music-theory-101): lesson 8 "Triad Inversions" (with "Bass/Chord Theory"); lesson 10 "Inversions and Voice Leading of Seventh Chords"; lesson 11 "Using the Lead Sheet".
+- **Berklee Online, *Music Theory 301*** lesson list [V] (https://online.berklee.edu/courses/music-theory-301-advanced-melody-harmony-rhythm): lesson 3 "Root Motion/Bass Lines"; lesson 11 "Slash Chords"; lesson 12 "Bass Pedals".
+- **Berklee Online, *Reharmonization Techniques*** lesson 8, "Working from the Bottom Line: Bass Line Reharmonization": "Descending Stepwise Bass Lines", "Ascending Stepwise Bass Lines" [V] (https://online.berklee.edu/courses/reharmonization-techniques). Lesson 10 "Line Cliche Reharmonization" does not name inversions in its sub-topics.
+- **RSL Popular Music Theory** G5: inversions [V, §4.1].
+- **thejazzpianosite, "Slash Chords"** [V] (https://www.thejazzpianosite.com/jazz-piano-lessons/jazz-chords/slash-chords/): the triad over the bass may be in any inversion; slash chords give "a bass line that often moves chromatically" (paraphrase).
+- The Berklee College *Harmony 1* page was not found (404); not used.
+
+**What changes:**
+1. **`rb-inv6` (k-rbr-44, L4): C → S.** Its check (≥ 2 first-inversion slots, a smoother bass) is the jazz I–I/3–IV and the stepwise slash-chord bass. RSL G5 and *Music Theory 101* put inversions within one level of L4.
+2. **`rb-v7-inv` (k-rbr-14, L5): C → S.** Stepwise bass at cadences with V7 in inversion is the jazz bass-line reharmonization of Berklee reharm lesson 8 and *Music Theory 301* lesson 3.
+3. **`rb-cad64` stays C.** The cadential 6/4 is a classical voice-leading formula; no jazz source opened names it.
+4. Totals (§1), the base (§2), the ladders (§3.4, §4.4), the spread (§4.3), `RBR_ORDER` (§5.3), the counts (§6) and the tags (§7) follow. No level changes.
+
 ## 1. Inventory: the 43 rules, their level and track
 
 `RBR_RULES` holds **43** rules, `k-rbr-1…43` (step = index + 1, append only). 42 are served; `rb-chorale` (`k-rbr-43`) waits for the chorale edition check (G-R8). Today's `style` field: 13 `classical`, 6 `both`, 24 `jazz`. **Track:** **S** shared base (counts for both tracks), **C** classical, **J** jazz. **8+** = beyond Level 8: a record, never gating (stored as `level: 9`). **L** is the v0.2 level; a changed level shows as old → new.
@@ -50,7 +67,7 @@ Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style 
 | 11 | `rb-ninth` | 5 | the note = the 9th | jazz | **J** | RSL G6 |
 | 12 | `rb-sixth` | 5 | the note = the 6th / 13th of a tonic chord | jazz | **J** | RSL G6 |
 | 13 | `rb-secdom` | 5 | at least one secondary dominant | classical | **J** | Berklee *Harmony 2* lesson 2 |
-| 14 | `rb-v7-inv` | 5 | I, IV, V7, ii, vi with inversions; stepwise bass at cadences | classical | **C** | median 5 |
+| 14 | `rb-v7-inv` | 5 | I, IV, V7, ii, vi with inversions; stepwise bass at cadences | classical | C → **S** (v0.3) | median 5; jazz: stepwise bass lines (§0.2) |
 | 15 | `rb-eleven` | 6 | the note = the 11th or ♯11 | jazz | **J** | RSL G7 |
 | 16 | `rb-iiV` | 6 → **5** | insert a ii–V | jazz | **J** | Berklee *Harmony 2* lesson 4 |
 | 17 | `rb-tritone` | 6 | a tritone substitute | jazz | **J** | HR-213; Aebersold Vol. 16 |
@@ -81,7 +98,7 @@ Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style 
 | 42 | `rb-sight` | 8+ | a rule of L6–L8 at sight, in tempo | jazz | **J** | params lose `rb-constant` |
 | 43 | `rb-chorale` | 8+ | a chorale in four voices; Bach after | classical | **C** | Trinity G8; RCM ARCT; waits |
 
-**Totals:** S 10 (`k-rbr-1…7, 10, 20, 23`), C 7 (`14, 18, 24, 27, 28, 38, 43`), J 26 (the rest). New rules (§3.5, §4.4): 8 C (`k-rbr-44…51`), 1 J (`k-rbr-52`).
+**Totals:** S 11 (`k-rbr-1…7, 10, 14, 20, 23`), C 6 (`18, 24, 27, 28, 38, 43`), J 26 (the rest). New rules (§3.5, §4.4): 1 S (`k-rbr-44`, `rb-inv6`, v0.3), 7 C (`k-rbr-45…51`), 1 J (`k-rbr-52`).
 
 **The moved steps (REHARM §2), given forms of a rule:** `k-ctone-1` (given form of `rb-135`) → **S**; every other moved step stays **J**. Three change level (§4.3): `k-reharm-4` 8 → 6, `k-ctone-6` 8 → 7 (the given form of `rb-bass-chrom`, L7), `k-theory-5` 8 → 7 (the given form of `rb-cliche`, L7); `k-reharm-18` (planing) 8 → 8+.
 
@@ -95,11 +112,12 @@ What both traditions share. Every item here is S: one level, counting for both t
 | **Tonic and dominant, then subdominant** | `rb-I-V` L2, `rb-I-IV-V` L3 | §3.3 rows 4 and 6 |
 | **Cadences** | `rb-cadence` L3 (V–I, IV–I, x–V) | §3.3 row 7 |
 | **Diatonic substitutes** (ii, iii, vi for I, IV, V) | `rb-diatonic` L4 | §3.3 row 10 |
+| **Inversions for a smoother bass** (classical first inversion; jazz slash chords, I–I/3–IV) | `rb-inv6` L4 (v0.3) | §3.3; §0.2 |
 | **Harmonic rhythm** | not a rule: a within-level axis (§5, A2). One slot a bar to L3, two a bar in 4/4 from L4 (`slotsOfTune`, `per`) | RCM Level 7 "maintaining a harmonic rhythm of one chord per measure" [V] |
 
 **Not in the base any more:** `rb-seventh` (the note as the 7th of a diatonic 7th chord). The classical boards teach 7th chords on every degree at Grade 7 (§3.3 row 8); jazz meets them at RSL Grade 4. It stays at L3 for jazz. The classical learner meets 7ths through V7 (`rb-v7-inv`, L5) and ii7 (`rb-predom`, L6), as all three boards do.
 
-**Why the base ends at L4.** Below L5 the two traditions ask for the same thing on the same material (diatonic triads, functional progressions, phrase-end cadences). From L5 they diverge (classical: inversions, the cadential 6/4, voice leading; jazz: colour tones, inserted dominants). Two later rules stay shared because both traditions use the device as is: `rb-mi` and `rb-pedal` (L7).
+**Why the base ends at L4.** Below L5 the two traditions ask for the same thing on the same material (diatonic triads, functional progressions, phrase-end cadences). From L5 they diverge (classical: the cadential 6/4, non-chord tones, voice leading; jazz: colour tones, inserted dominants). Three later rules stay shared because both traditions use the device as is: `rb-v7-inv` (L5, stepwise bass with V7 inversions; v0.3) and `rb-mi`, `rb-pedal` (L7). The base itself now includes inversions (`rb-inv6`, L4; v0.3).
 
 ## 3. The classical ladder L0–L8
 
@@ -195,8 +213,8 @@ New rules are **bold** with their step (§3.5). Changed levels in *italics*. Ord
 | 1 | `rb-third` S, `rb-fifth` S | RCM L1 "root, third, fifth" [V] |
 | 2 | `rb-135` S (+ `k-ctone-1` S), *`rb-I-V` S* | Trinity G3, RCM L3, LCME G1 [V]; ABRSM G4 [V] |
 | 3 | *`rb-I-IV-V` S*, `rb-cadence` S | Trinity G3–4, RCM L4–L6, LCME G3 [V]; ABRSM G4–5 [V] |
-| 4 | `rb-diatonic` S, **`rb-inv6` C (k-rbr-44)** | ABRSM G5, Trinity G5, RCM L5–7 [V]; Kostka ch. 7–8 [V] |
-| 5 | `rb-v7-inv` C, **`rb-cad64` C (k-rbr-45)**, ***`rb-nct` C (k-rbr-47)*** | ABRSM G5–6, Trinity G4–5, RCM L7–9 [V]; Kostka ch. 9, 11, 13 [V] |
+| 4 | `rb-diatonic` S, **`rb-inv6` S (k-rbr-44; C → S in v0.3)** | ABRSM G5, Trinity G5, RCM L5–7 [V]; Kostka ch. 7–8 [V] |
+| 5 | `rb-v7-inv` S (v0.3), **`rb-cad64` C (k-rbr-45)**, ***`rb-nct` C (k-rbr-47)*** | ABRSM G5–6, Trinity G4–5, RCM L7–9 [V]; Kostka ch. 9, 11, 13 [V] |
 | 6 | `rb-minor` C, **`rb-predom` C (k-rbr-46)** | ABRSM G6, Trinity G6–7, RCM L9 [V]; A&S ch. 5 [V] |
 | 7 | `rb-per-note` C, `rb-bass-step` C, `rb-pedal` S, **`rb-dim7` C (k-rbr-48)**, `rb-secdom-all` C, *`rb-free-mod` C*, `rb-mi` S, **`rb-neap` C (k-rbr-49)** | ABRSM G6–8, Trinity G6–8, RCM L9–ARCT [V]; Kostka ch. 12–22 [V]; A&S ch. 13–18 [V] |
 | 8 | **`rb-aug6` C (k-rbr-50)**, **`rb-satb` C (k-rbr-51)** | ABRSM G8, Trinity G8, RCM ARCT [V]; Kostka ch. 23–24 [V] |
@@ -209,7 +227,7 @@ New rules are **bold** with their step (§3.5). Changed levels in *italics*. Ord
 
 ### 3.5 The new classical rules (checks on the existing `RbRule` shape)
 
-Unchanged from v0.1 except `rb-nct`'s level (5, was 6).
+Unchanged from v0.1 except `rb-nct`'s level (5, was 6). v0.3: `rb-inv6` (44) is now shared (§0.2); its check is unchanged, and the jazz serve labels its chords as slash chords (I/3).
 
 | Step | Id | L | Rule | Check (mod 12, REHARM §4.1 notation) |
 |---|---|---|---|---|
@@ -291,8 +309,8 @@ An **item** is a rule or a moved step. `k-tune-7…10` (one task on four heads) 
 
 | L | v0.1 items | v0.2 items | In | Out |
 |---|---|---|---|---|
-| 4 | 3 | 4 | `rb-func-sub` (new) | — |
-| 5 | 4 | 6 | `rb-iiV`, `rb-pdim`, `rb-rotate` | `rb-func-sub` |
+| 4 | 3 | 4 (5 in v0.3) | `rb-func-sub` (new); v0.3: `rb-inv6` (S) | — |
+| 5 | 4 | 6 (7 in v0.3) | `rb-iiV`, `rb-pdim`, `rb-rotate`; v0.3: `rb-v7-inv` (S) | `rb-func-sub` |
 | 6 | 5 | 8 | `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub`, `k-reharm-4` | `rb-iiV` |
 | 7 | 9 | 9 | `k-ctone-6`, `k-theory-5` (each beside its rule) | `rb-pdim`, `rb-rotate` |
 | 8 | 20 (17 counting `k-tune-7…10` as one) | 7 (10 steps) | — | `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub`, `k-reharm-4`, `k-ctone-6`, `k-theory-5`, `rb-constant`, `rb-plane`, `rb-quartal`, `k-reharm-18` |
@@ -317,8 +335,8 @@ An **item** is a rule or a moved step. `k-tune-7…10` (one task on four heads) 
 |---|---|---|
 | 0–2 | the shared base (§2) | as §3.4 |
 | 3 | `rb-I-IV-V` S, `rb-cadence` S, `rb-seventh` J | RSL G3–4 [V] |
-| 4 | `rb-diatonic` S, **`rb-func-sub` J (k-rbr-52)**, `rb-1357` J (+ `k-ctone-2`) | RSL G3–4 [V]; Berklee reharm lesson 4 [V] |
-| 5 | `rb-sixth`, `rb-ninth`, `rb-secdom`, `rb-iiV`, `rb-pdim`, `rb-rotate` | RSL G6 [V]; *Harmony 2* lessons 2–4 [V]; reharm lesson 2 [V] |
+| 4 | `rb-diatonic` S, **`rb-inv6` S (v0.3)**, **`rb-func-sub` J (k-rbr-52)**, `rb-1357` J (+ `k-ctone-2`) | RSL G3–5 [V]; Berklee reharm lesson 4 [V]; Berklee *Music Theory 101* lessons 8, 10 [V] |
+| 5 | `rb-sixth`, `rb-ninth`, `rb-secdom`, `rb-iiV`, `rb-v7-inv` S (v0.3), `rb-pdim`, `rb-rotate` | Berklee reharm lesson 8, *Music Theory 301* lesson 3 [V]; RSL G6 [V]; *Harmony 2* lessons 2–4 [V]; reharm lesson 2 [V] |
 | 6 | `rb-eleven`, `rb-tritone`, `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub` (+ `k-ctone-3`, `k-reharm-23`, `k-reharm-4`) | RSL G7 [V]; *Harmony 2* lesson 5, HR-213 [V]; Aebersold Vol. 16 [V] |
 | 7 | `rb-colour13`, `rb-mi` S, `rb-pedal` S, `rb-bass-chrom`, `rb-cliche` (+ `k-ctone-4`, `k-ctone-6`, `k-theory-5`, `k-reharm-24`) | RSL G7–8 [V]; reharm lessons 8, 10 [V]; HR-214 [V] |
 | 8 | `rb-colour-fix`, `rb-tt11`, `rb-ust` (+ `k-reharm-16`, `k-ctone-5`, `k-ctone-7`, `k-tune-7…10`) | RSL G8 [V]; Levine *Piano Book* ch. 14 [V RR]; Levine ch. 14 title [V] |
@@ -366,8 +384,8 @@ Read left to right. New rules in **bold**.
 | 1 | `rb-third` → `rb-fifth` | same |
 | 2 | `k-ctone-1` → `rb-135` → `rb-I-V` | same |
 | 3 | `rb-I-IV-V` → `rb-cadence` | `rb-seventh` → `rb-I-IV-V` → `rb-cadence` |
-| 4 | `rb-diatonic` → **`rb-inv6`** | `k-ctone-2` → `rb-1357` → `rb-diatonic` → **`rb-func-sub`** |
-| 5 | `rb-v7-inv` → **`rb-cad64`** → **`rb-nct`** | `rb-sixth` → `rb-ninth` → `rb-rotate` → `rb-secdom` → `rb-iiV` → `rb-pdim` |
+| 4 | `rb-diatonic` → **`rb-inv6`** | `k-ctone-2` → `rb-1357` → `rb-diatonic` → **`rb-inv6`** → **`rb-func-sub`** |
+| 5 | `rb-v7-inv` → **`rb-cad64`** → **`rb-nct`** | `rb-sixth` → `rb-ninth` → `rb-rotate` → `rb-secdom` → `rb-iiV` → `rb-v7-inv` → `rb-pdim` |
 | 6 | **`rb-predom`** → `rb-minor` | `rb-eleven` → `k-ctone-3` → `rb-tritone` → `rb-backcycle` → `rb-chrom-iiV` → `rb-dimsub` → `k-reharm-23` → `k-reharm-4` |
 | 7 | `rb-per-note` → `rb-bass-step` → `rb-pedal` → **`rb-dim7`** → `rb-secdom-all` → `rb-free-mod` → `rb-mi` → **`rb-neap`** | `k-ctone-4` → `rb-colour13` → `rb-mi` → `rb-pedal` → `k-ctone-6` → `rb-bass-chrom` → `k-theory-5` → `rb-cliche` → `k-reharm-24` |
 | 8 | **`rb-aug6`** → **`rb-satb`** | `rb-colour-fix` → `rb-tt11` → `rb-ust` → `k-reharm-16` → `k-ctone-5` → `k-ctone-7` → `k-tune-7…10` |
@@ -391,8 +409,8 @@ Rules a track has per level (S + own track; moved steps in brackets). ≥ 2 rule
 | 1 | 2 | 2 |
 | 2 | 2 (+1) | 2 (+1) |
 | 3 | 2 | 3 |
-| 4 | 2 | 3 (+1) |
-| 5 | 3 | 6 |
+| 4 | 2 | 4 (+1) |
+| 5 | 3 | 7 |
 | 6 | 2 | 5 (+3) |
 | 7 | 8 | 5 (+4) |
 | 8 | 2 | 3 (+4, one of them `k-tune-7…10`) |
@@ -405,8 +423,8 @@ Rules a track has per level (S + own track; moved steps in brackets). ≥ 2 rule
 ## 7. Migration (ids never change)
 
 - **Tags (styles.ts `TRACK_OF_LEVEL`):** the family row `k-rbr: 'jazz'` stays as the default; step rows override it:
-  - `...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 10, 20, 23], 'shared')` (v0.1 had 8 too; `rb-seventh` is jazz now);
-  - `...each('k-rbr', [14, 18, 24, 27, 28, 38, 43, 44, 45, 46, 47, 48, 49, 50, 51], 'classical')`;
+  - `...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 10, 14, 20, 23, 44], 'shared')` (v0.1 had 8 too; `rb-seventh` is jazz now; v0.3 adds 14 and 44);
+  - `...each('k-rbr', [18, 24, 27, 28, 38, 43, 45, 46, 47, 48, 49, 50, 51], 'classical')`;
   - jazz by the family default: `8, 9, 11–13, 15–17, 19, 21, 22, 25, 26, 29–37, 39–42, 52`;
   - `...each('k-ctone', [1], 'shared')` (the given form of `rb-135`).
 - **Levels (`RbRule.level`):** `rb-I-V` 2, `rb-I-IV-V` 3, `rb-iiV` 5, `rb-pdim` 5, `rb-rotate` 5, `rb-backcycle` 6, `rb-chrom-iiV` 6, `rb-dimsub` 6, `rb-free-mod` 7, `rb-constant` 9, `rb-plane` 9, `rb-quartal` 9; new rules as §3.5 and §4.5 (`rb-nct` 5, `rb-func-sub` 4).
@@ -435,3 +453,5 @@ v0.1's 8 questions were approved with their defaults (owner, 2026-12-15); v0.1 Q
    - הפיזור של רמה 8 בג׳אז, כמו בטבלה? ברירת מחדל: כן.
 5. **Four voices graded from L7** (the `satb` voicing), not L8. **Default: yes.**
    - בדיקת ארבעה קולות מרמה 7? ברירת מחדל: כן.
+6. **Inversions shared (v0.3):** `rb-inv6` (L4) and `rb-v7-inv` (L5) count for both tracks; in jazz they are served as slash chords over a stepwise bass. `rb-cad64` stays classical. **Default: yes.**
+   - היפוכים משותפים לשני המסלולים (בג׳אז: אקורדי לוכסן מעל בס בצעדים)? ברירת מחדל: כן.
