@@ -270,6 +270,43 @@ export function comboCells(items: Record<string, ItemState | undefined>, resolve
   return out.sort((a, b) => a.at - b.at || (a.exerciseId < b.exerciseId ? -1 : 1));
 }
 
+// ───────────────────────────── SPEC-EVIDENCE-RULE §2: direct-tier evidence ─────────────────────────────
+
+/** §0: a skill counts when shown clean in this many separate sessions (≥ COLD_GAP_H apart, memory `sessions-not-days`). */
+export const EVIDENCE_SESSIONS = 2;
+/** The value a direct-tier cell is keyed by (`cell:<axis>:piece:<pieceKey>`): one cell per piece and sub-area. */
+export const PIECE_CELL_VALUE = 'piece';
+/**
+ * One unit of direct-tier evidence, beside `comboTier`: material that owns its marks (a piece: `exprOpen` is null, so a
+ * combination grade never reaches it) is credited at its own level. `sessions`: one evidence entry per session (its time,
+ * ms; sessions are counted on the material's own takes by the caller); `gate`: when the material's own completion
+ * condition first held (a piece: fully learned, v:2), null while it does not.
+ */
+export interface DirectUnit {
+  id: string;
+  sub: PianoSubId;
+  tier: number;
+  sessions: readonly number[];
+  gate: number | null;
+}
+/**
+ * §1.2 / §2: the cell records of direct-tier units — a unit credits its cell at its own tier once it has evidence entries
+ * from EVIDENCE_SESSIONS sessions and its gate holds, dated when the later of the two came true. No threshold is read here:
+ * what makes an entry clean is the material's own verdict. A unit listed twice keeps its highest tier, then the earliest.
+ */
+export function directCells(units: readonly DirectUnit[]): CellRecord[] {
+  const best = new Map<string, CellRecord>();
+  for (const u of units) {
+    if (u.gate === null || !Number.isFinite(u.gate) || !Number.isFinite(u.tier)) continue;
+    const xs = u.sessions.filter(Number.isFinite).sort((a, b) => a - b);
+    if (xs.length < EVIDENCE_SESSIONS) continue;
+    const rec: CellRecord = { exerciseId: u.id, tier: clampL(u.tier), key: null, at: Math.max(xs[EVIDENCE_SESSIONS - 1], u.gate), sub: u.sub };
+    const cur = best.get(u.id);
+    if (!cur || rec.tier > cur.tier || (rec.tier === cur.tier && rec.at < cur.at)) best.set(u.id, rec);
+  }
+  return [...best.values()].sort((a, b) => a.at - b.at || (a.exerciseId < b.exerciseId ? -1 : 1));
+}
+
 // ───────────────────────────── R3: the `combo` area condition ─────────────────────────────
 
 /** One combination item of the learner (a `:x-` id) with its base, its clean takes (history, warm-ups left out) and the

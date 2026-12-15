@@ -11,10 +11,13 @@
 
 import type { Hand, NoteResult, TouchLine, TouchReport } from '../drills/types';
 import type { Piece } from './score';
-import { MUSIC_GATE_FROM_LEVEL } from './stages';
+import { MUSIC_FROM, MUSIC_GATE_FROM_LEVEL } from './stages';
 import { melodyTexture } from '../drills/touch';
 import { chunkDrill } from './toDrill';
 import { countNoun } from '../plural';
+import { AXIS_INFO, type ExprAxis } from '../drills/expr';
+import { sessionsOf } from '../measureSession';
+import type { PianoSubId } from '../subAreas';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -160,6 +163,42 @@ export function touchItems(p: Piece, level: number | null | undefined, voicing: 
     }
   }
   return { ids: [...ids], bars: [...bars].sort((a, b) => a - b) };
+}
+
+// ---------------------------------------------------------------- Touch evidence (SPEC-EVIDENCE-RULE §1.2, §2)
+
+/** The expression axis a touch line shows (its Touch sub-area is the axis's, expr.ts AXIS_INFO): the dynamics lines, the
+ *  accents, the lengths, the pedal, the melody over the accompaniment. */
+const LINE_AXIS: Readonly<Record<string, ExprAxis>> = { zones: 'loud', hair: 'loud', subito: 'loud', 'hands-dyn': 'loud', accents: 'accent', stac: 'artic', slur: 'artic', pedal: 'pedal', melody: 'balance', voicing: 'balance' };
+/** The Touch sub-area a touch line counts in, or null (a line no Touch sub-area holds). */
+export const touchLineSub = (id: string): PianoSubId | null => (LINE_AXIS[id] ? AXIS_INFO[LINE_AXIS[id]].sub : null);
+/** The axis a sub-area's piece cell is keyed by (the first line axis of that sub-area). */
+export function touchSubAxis(sub: PianoSubId): ExprAxis | null {
+  for (const a of Object.values(LINE_AXIS)) if (AXIS_INFO[a].sub === sub) return a;
+  return null;
+}
+
+/** What the evidence reads of a plan: its target and its takes. */
+export interface EvidencePlan {
+  target: number;
+  log: readonly { at: string; tempo: number; clean: boolean; tOk?: boolean; fc?: boolean }[];
+}
+/** §1.2 (b): a take is Touch evidence when it is clean and every touch line of the piece's level passed on it (RepLog.tOk,
+ *  MIDI only), in the music stage or a whole run — at or above the music stage's share of the target (stages.ts
+ *  MUSIC_FROM, the stage's own bound; a whole run at the target is above it). A first-contact read never counts. */
+export const isTouchEvidence = (plan: Pick<EvidencePlan, 'target'>, e: EvidencePlan['log'][number]): boolean => e.tOk === true && e.clean && !e.fc && e.tempo >= MUSIC_FROM * plan.target - 1e-9;
+/**
+ * §2: the piece's Touch evidence entries — one per session (the sessions of every take of the piece, a new one after
+ * ≥ COLD_GAP_H without a take: measureSession.ts) that held an evidence take, at that take's time (ms). Pure.
+ */
+export function touchEvidence(plan: EvidencePlan): number[] {
+  const out: number[] = [];
+  for (const s of sessionsOf(plan.log)) {
+    const hit = s.find((e) => isTouchEvidence(plan, e));
+    const at = hit ? Date.parse(hit.at) : NaN;
+    if (Number.isFinite(at)) out.push(at);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- copy (§6)

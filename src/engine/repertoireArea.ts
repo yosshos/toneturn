@@ -24,6 +24,9 @@ import type { PlanState } from './piece/coach';
 import type { Piece } from './piece/score';
 import { pieceInstrument } from './piece/instrument';
 import { localDayOf } from './localDay';
+import { cellId, PIECE_CELL_VALUE, type DirectUnit } from './levelReq';
+import { touchEvidence, touchLineSub, touchSubAxis } from './piece/touchLayer';
+import type { PianoSubId } from './subAreas';
 
 export { pieceInstOfCourse };
 
@@ -150,6 +153,35 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
     if (!cur || p.at < cur.at) m.set(k, p);
   }
   return [...m.values()];
+}
+
+// ---------------------------------------------------------------- Touch from pieces (SPEC-EVIDENCE-RULE §1.2, §2)
+
+/**
+ * The direct-tier Touch evidence of the course's pieces (levelReq.ts directCells reads it): per piece, one unit for each
+ * Touch sub-area its level's touch items fall in (a piece is one item there, never the whole sub-area), at the piece's
+ * credited level (its Repertoire tier: a hint discounted by δ, never above the level its touch lines were graded at), with
+ * its evidence entries (one per session, touchLayer.ts touchEvidence) and its gate: fully learned with every layer (v:2).
+ */
+export function pieceTouchUnits(course: CourseId, pieces: readonly RepPieceLike[], now?: string): DirectUnit[] {
+  const inst = pieceInstOfCourse(course);
+  if (!inst) return [];
+  const out: DirectUnit[] = [];
+  for (const sp of pieces) {
+    const touch = sp.plan.touch;
+    if (pieceInstrument(sp.instrument).id !== inst || !touch?.bars.length || !sp.plan.log?.length) continue;
+    const ctx = repCtxOf(sp, now);
+    if (ctx.level === null) continue;
+    const tier = Math.min(clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), typeof touch.lv === 'number' ? clampTier(touch.lv) : 8);
+    const full = sp.plan.full?.v === 2 ? Date.parse(sp.plan.full.at) : NaN;
+    const sessions = touchEvidence(sp.plan);
+    const subs = new Set(touch.ids.map(touchLineSub).filter((x): x is PianoSubId => x !== null));
+    for (const sub of subs) {
+      const axis = touchSubAxis(sub);
+      if (axis) out.push({ id: cellId({ axis, value: PIECE_CELL_VALUE }, pieceKeyOf(sp)), sub, tier, sessions, gate: Number.isFinite(full) ? full : null });
+    }
+  }
+  return out;
 }
 
 export interface RepAreaInputs {

@@ -35,7 +35,7 @@ import { PASS_SHARE } from './drills/ladder';
 import { absentTwinStates, statePassIn } from './practice/passUnion';
 import type { CourseId } from './courses';
 import { D4_EAR_FAMILIES, READ_FAMILIES } from './drills/channel';
-import { pieceInstOfCourse, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
+import { pieceInstOfCourse, pieceTouchUnits, repAreaInputs, transferPasses, type RepPieceLike } from './repertoireArea';
 import { xferFamily } from './library/transfer';
 import { mergeRepPasses } from './axisRank';
 import { freshCount, freshReadingAttempts, readingPassRecords, type FreshChannel, type ReadingAttempt } from './measure/readingRank';
@@ -57,7 +57,7 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA } from './subAreas';
@@ -392,10 +392,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const drillAxes = areasOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
-  // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8)
+  // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
+  // SPEC-EVIDENCE-RULE §2 the direct-tier Touch cells of fully learned pieces (beside comboTier: a piece owns its marks)
   let cells: CellRecord[] | null = null;
+  const skipSub = (s: PianoSubId) => SUB_AREA[s].area === 'touch' && !!src.micOnly;
   const cellsOf = (area: string): AxisPass[] =>
-    (cells ??= comboCells(items, comboBaseOf, { skipSub: (s) => SUB_AREA[s].area === 'touch' && !!src.micOnly }))
+    (cells ??= [...comboCells(items, comboBaseOf, { skipSub }), ...directCells(pieceTouchUnits(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString()).filter((u) => !skipSub(u.sub)))])
       .filter((c) => SUB_AREA[c.sub].area === area)
       .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
   // R3: the learner's combination items, read once. Only a course with the Touch area (the expression axes' home) serves
