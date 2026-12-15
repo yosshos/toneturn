@@ -1,0 +1,628 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Standards: fake-book check</title><style>
+@page{size:A4;margin:12mm}
+body{font-family:system-ui,"Segoe UI",Arial,sans-serif;font-size:13px;line-height:1.4;color:#111;margin:0 auto;max-width:900px;padding:12px}
+h1{font-size:20px;margin:0 0 6px}
+.intro{border:1px solid #888;padding:8px 10px;margin:8px 0 14px;border-radius:6px}
+.intro p{margin:4px 0}
+.card{border:1px solid #444;border-radius:6px;padding:8px 10px;margin:0 0 12px;break-inside:avoid;page-break-inside:avoid}
+.card h2{font-size:15px;margin:0 0 4px;display:flex;gap:8px;justify-content:space-between;direction:ltr}
+.meta{direction:ltr;text-align:left;font-size:12px;margin:0 0 4px;color:#222}
+.chk{direction:ltr;text-align:left;font-size:12px;margin:0 0 6px}
+.chk b{background:#eee;padding:0 4px}
+.note{color:#333}
+.grid{direction:ltr;display:grid;grid-template-columns:34px repeat(4,1fr);gap:0;border-top:1px solid #999;border-left:1px solid #999}
+.grid div{border-right:1px solid #999;border-bottom:1px solid #999;padding:3px 5px;min-height:20px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.grid .lab{font-weight:700;background:#f2f2f2;font-family:inherit}
+.grid .rep{grid-column:2 / span 4;color:#444;font-style:italic;font-family:inherit}
+.grid .bn{color:#666;font-size:10px;margin-inline-end:3px}
+.mark{direction:ltr;text-align:left;margin-top:6px;font-size:12px;display:flex;gap:10px;align-items:flex-end}
+.box{display:inline-block;width:14px;height:14px;border:1.5px solid #000;vertical-align:-2px}
+.line{flex:1;border-bottom:1px solid #000;height:18px}
+.cards{display:block}
+@media print{body{max-width:none;padding:0}.card{margin-bottom:8px}}
+@media(max-width:480px){.grid div{font-size:12px;padding:2px 3px}.grid{grid-template-columns:26px repeat(4,1fr)}}
+</style></head><body>
+<h1>בדיקת פייק בוק <bdi>Standards fake-book check</bdi></h1>
+<div class="intro"><p dir="rtl">הוראות. בודקים את התרשימים שלנו מול הפייק בוק שלך. לכל שיר יש כרטיס עם האקורדים שיש לנו, תיבה אחר תיבה. כתוב רק את מספר התיבה ואת האקורד שבפייק בוק, ורק היכן שהוא שונה מאצלנו. אם הכול זהה, סמן &#10003;. שיר שאין בפייק בוק - מותר לדלג עליו. תחת &quot;לבדוק&quot; מופיעות התיבות שהמקורות שלנו חלוקים עליהן; אם כתוב &quot;כל התרשים&quot;, אין עדיין מקור שני ויש לעבור על הכול.</p><p dir="ltr" lang="en">Instructions. Check our charts against your fake book. Each tune has a card with the chords we hold, bar by bar. Write only the bar number and the fake book&#x27;s chord, and only where it differs from ours. If everything matches, tick the &#10003;. A tune that is not in your fake book is fine: skip it. &quot;Check&quot; lists the bars our sources disagree on; &quot;whole chart&quot; means we have no second source yet, so go through all of it.</p></div>
+<p dir="ltr" style="text-align:left">Cards: 20</p>
+
+<section class="card">
+<h2><span>1. Cantaloupe Island</span><span>Level 1</span></h2>
+<p class="meta">Form 16 bars held &middot; Key we hold: <b>F minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Fm7</div>
+<div><span class="bn">2</span>Fm7</div>
+<div><span class="bn">3</span>Fm7</div>
+<div><span class="bn">4</span>Fm7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>D♭7</div>
+<div><span class="bn">6</span>D♭7</div>
+<div><span class="bn">7</span>D♭7</div>
+<div><span class="bn">8</span>D♭7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>Dm7</div>
+<div><span class="bn">10</span>Dm7</div>
+<div><span class="bn">11</span>Dm7</div>
+<div><span class="bn">12</span>Dm7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Fm7</div>
+<div><span class="bn">14</span>Fm7</div>
+<div><span class="bn">15</span>Fm7</div>
+<div><span class="bn">16</span>Fm7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>2. Autumn Leaves</span><span>Level 2</span></h2>
+<p class="meta">Form AABC, 32 bars held &middot; Key we hold: <b>G minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>bars 27–28 / תיבות 27–28</b> <span class="note">- Gm7 G♭7 | Fm7 E7 (ours) against Gm7 C7 | Fm7 B♭7</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">Gm7 G♭7 | Fm7 E7 (אצלנו) מול Gm7 C7 | Fm7 B♭7</span></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Cm7</div>
+<div><span class="bn">2</span>F7</div>
+<div><span class="bn">3</span>B♭maj7</div>
+<div><span class="bn">4</span>E♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Am7♭5</div>
+<div><span class="bn">6</span>D7♭9</div>
+<div><span class="bn">7</span>Gm6</div>
+<div><span class="bn">8</span>Gm6</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 9&ndash;16)</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>Am7♭5</div>
+<div><span class="bn">18</span>D7♭9</div>
+<div><span class="bn">19</span>Gm6</div>
+<div><span class="bn">20</span>Gm6</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>Cm7</div>
+<div><span class="bn">22</span>F7</div>
+<div><span class="bn">23</span>B♭maj7</div>
+<div><span class="bn">24</span>E♭maj7</div>
+<div class="lab">C</div>
+<div><span class="bn">25</span>Am7♭5</div>
+<div><span class="bn">26</span>D7♭9</div>
+<div><span class="bn">27</span>Gm7 G♭7</div>
+<div><span class="bn">28</span>Fm7 E7</div>
+<div class="lab"></div>
+<div><span class="bn">29</span>Am7♭5</div>
+<div><span class="bn">30</span>D7♭9</div>
+<div><span class="bn">31</span>Gm6</div>
+<div><span class="bn">32</span>Gm6</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>3. Fly Me to the Moon</span><span>Level 2</span></h2>
+<p class="meta">Form ABAB&#x27;, 8 bars held (partial: A section only) &middot; Key we hold: <b>C major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Am7</div>
+<div><span class="bn">2</span>Dm7</div>
+<div><span class="bn">3</span>G7</div>
+<div><span class="bn">4</span>Cmaj7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Fmaj7</div>
+<div><span class="bn">6</span>Bm7♭5</div>
+<div><span class="bn">7</span>E7♭9</div>
+<div><span class="bn">8</span>Am7 A7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>4. Maiden Voyage</span><span>Level 2</span></h2>
+<p class="meta">Form AABA, 32 bars held &middot; Key we hold: <b>D major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>D7sus4</div>
+<div><span class="bn">2</span>D7sus4</div>
+<div><span class="bn">3</span>D7sus4</div>
+<div><span class="bn">4</span>D7sus4</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>F7sus4</div>
+<div><span class="bn">6</span>F7sus4</div>
+<div><span class="bn">7</span>F7sus4</div>
+<div><span class="bn">8</span>F7sus4</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 9&ndash;16)</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>E♭7sus4</div>
+<div><span class="bn">18</span>E♭7sus4</div>
+<div><span class="bn">19</span>E♭7sus4</div>
+<div><span class="bn">20</span>E♭7sus4</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>C♯m7</div>
+<div><span class="bn">22</span>C♯m7</div>
+<div><span class="bn">23</span>C♯m7</div>
+<div><span class="bn">24</span>C♯m7</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 25&ndash;32)</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>5. Song for My Father</span><span>Level 2</span></h2>
+<p class="meta">Form AAB, 8 bars held (partial: A section only) &middot; Key we hold: <b>F minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Fm7</div>
+<div><span class="bn">2</span>Fm7</div>
+<div><span class="bn">3</span>E♭7</div>
+<div><span class="bn">4</span>E♭7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>D♭7</div>
+<div><span class="bn">6</span>C7</div>
+<div><span class="bn">7</span>Fm7</div>
+<div><span class="bn">8</span>Fm7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>6. Blue Bossa</span><span>Level 3</span></h2>
+<p class="meta">Form AB, 16 bars held &middot; Key we hold: <b>C minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>bars 12–13 / תיבות 12–13</b> <span class="note">- Not decided in any source.</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">לא הוכרעו באף מקור.</span></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Cm7</div>
+<div><span class="bn">2</span>Cm7</div>
+<div><span class="bn">3</span>Fm7</div>
+<div><span class="bn">4</span>Fm7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Dm7♭5</div>
+<div><span class="bn">6</span>G7alt</div>
+<div><span class="bn">7</span>Cm7</div>
+<div><span class="bn">8</span>Cm7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>E♭m7</div>
+<div><span class="bn">10</span>A♭7</div>
+<div><span class="bn">11</span>D♭maj7</div>
+<div><span class="bn">12</span>D♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Dm7♭5</div>
+<div><span class="bn">14</span>G7alt</div>
+<div><span class="bn">15</span>Cm7</div>
+<div><span class="bn">16</span>Dm7♭5 G7alt</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>7. Misty</span><span>Level 3</span></h2>
+<p class="meta">Form AABA, 8 bars held (partial: A section only) &middot; Key we hold: <b>E♭ major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>E♭maj7</div>
+<div><span class="bn">2</span>B♭m7 E♭7</div>
+<div><span class="bn">3</span>A♭maj7</div>
+<div><span class="bn">4</span>A♭m7 D♭7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>E♭maj7 Cm7</div>
+<div><span class="bn">6</span>Fm7 B♭7</div>
+<div><span class="bn">7</span>Gm7 C7</div>
+<div><span class="bn">8</span>Fm7 B♭7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>8. Satin Doll</span><span>Level 3</span></h2>
+<p class="meta">Form AABA, 32 bars held &middot; Key we hold: <b>C major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Dm7 G7</div>
+<div><span class="bn">2</span>Dm7 G7</div>
+<div><span class="bn">3</span>Em7 A7</div>
+<div><span class="bn">4</span>Em7 A7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Am7 D7</div>
+<div><span class="bn">6</span>A♭m7 D♭7</div>
+<div><span class="bn">7</span>Cmaj7</div>
+<div><span class="bn">8</span>Cmaj7</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 9&ndash;16)</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>Gm7</div>
+<div><span class="bn">18</span>C7</div>
+<div><span class="bn">19</span>Fmaj7</div>
+<div><span class="bn">20</span>Fmaj7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>Am7</div>
+<div><span class="bn">22</span>D7</div>
+<div><span class="bn">23</span>Dm7</div>
+<div><span class="bn">24</span>G7</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 25&ndash;32)</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>9. Take the A Train</span><span>Level 3</span></h2>
+<p class="meta">Form AABA, 32 bars held &middot; Key we hold: <b>C major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A1</div>
+<div><span class="bn">1</span>C6</div>
+<div><span class="bn">2</span>C6</div>
+<div><span class="bn">3</span>D7♯11</div>
+<div><span class="bn">4</span>D7♯11</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Dm7</div>
+<div><span class="bn">6</span>G7</div>
+<div><span class="bn">7</span>C6</div>
+<div><span class="bn">8</span>Dm7 G7</div>
+<div class="lab">A2</div>
+<div><span class="bn">9</span>C6</div>
+<div><span class="bn">10</span>C6</div>
+<div><span class="bn">11</span>D7♯11</div>
+<div><span class="bn">12</span>D7♯11</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Dm7</div>
+<div><span class="bn">14</span>G7</div>
+<div><span class="bn">15</span>C6</div>
+<div><span class="bn">16</span>C6</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>Fmaj7</div>
+<div><span class="bn">18</span>Fmaj7</div>
+<div><span class="bn">19</span>Fmaj7</div>
+<div><span class="bn">20</span>Fmaj7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>D7</div>
+<div><span class="bn">22</span>D7</div>
+<div><span class="bn">23</span>Dm7</div>
+<div><span class="bn">24</span>G7</div>
+<div class="lab">A2</div><div class="rep">A2 again - as bars 9–16 (bars 25&ndash;32)</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>10. There Will Never Be Another You</span><span>Level 3</span></h2>
+<p class="meta">Form ABAC, 16 bars held (partial: First half only) &middot; Key we hold: <b>E♭ major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>bar 10 / תיבה 10</b> <span class="note">- Bars 26 and 28–30 also disagree between recordings; we hold only bars 1–16.</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">תיבות 26 ו-28 עד 30 גם שנויות במחלוקת בהקלטות; אצלנו רק תיבות 1 עד 16.</span></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>E♭maj7</div>
+<div><span class="bn">2</span>E♭maj7</div>
+<div><span class="bn">3</span>Dm7♭5</div>
+<div><span class="bn">4</span>G7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Cm7</div>
+<div><span class="bn">6</span>Cm7</div>
+<div><span class="bn">7</span>B♭m7</div>
+<div><span class="bn">8</span>E♭7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>A♭maj7</div>
+<div><span class="bn">10</span>D♭7</div>
+<div><span class="bn">11</span>E♭maj7</div>
+<div><span class="bn">12</span>Cm7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>F7</div>
+<div><span class="bn">14</span>F7</div>
+<div><span class="bn">15</span>Fm7</div>
+<div><span class="bn">16</span>B♭7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>11. Lady Bird</span><span>Level 4</span></h2>
+<p class="meta">Form AB, 16 bars held &middot; Key we hold: <b>C major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b> <span class="note">- Turnaround not checked against any source.</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">תיבות הסיום (turnaround) לא נבדקו מול אף מקור.</span></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Cmaj7</div>
+<div><span class="bn">2</span>Cmaj7</div>
+<div><span class="bn">3</span>Fm7</div>
+<div><span class="bn">4</span>B♭7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Cmaj7</div>
+<div><span class="bn">6</span>Cmaj7</div>
+<div><span class="bn">7</span>B♭m7</div>
+<div><span class="bn">8</span>E♭7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>A♭maj7</div>
+<div><span class="bn">10</span>A♭maj7</div>
+<div><span class="bn">11</span>Am7</div>
+<div><span class="bn">12</span>D7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Dm7</div>
+<div><span class="bn">14</span>G7</div>
+<div><span class="bn">15</span>Cmaj7 E♭7</div>
+<div><span class="bn">16</span>A♭maj7 D♭7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>12. My Funny Valentine</span><span>Level 4</span></h2>
+<p class="meta">Form AABA&#x27;, 8 bars held (partial: A section only) &middot; Key we hold: <b>C minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b> <span class="note">- Our A section is the minor line; the fake book may write the bass line differently. We hold no bridge.</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">ה-A שלנו הוא הקו המינורי; ייתכן שבפייק בוק הבס כתוב אחרת. אין אצלנו גשר.</span></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Cm</div>
+<div><span class="bn">2</span>Cm(maj7)</div>
+<div><span class="bn">3</span>Cm7</div>
+<div><span class="bn">4</span>Cm6</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>A♭maj7</div>
+<div><span class="bn">6</span>Fm7</div>
+<div><span class="bn">7</span>Dm7♭5</div>
+<div><span class="bn">8</span>G7♭9</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>13. Rhythm changes in B♭</span><span>Level 4</span></h2>
+<p class="meta">Form AABA (rhythm changes), 32 bars held &middot; Key we hold: <b>B♭ major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>bars 5–8, 13–16, 29–32 / תיבות 5–8, 13–16, 29–32</b> <span class="note">- A section, bars 5–8: ours is B♭ B♭7 | E♭ Edim7; the other reading is Fm7 B♭7 | E♭maj7 A♭7</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">בקטע A, תיבות 5 עד 8: אצלנו B♭ B♭7 | E♭ Edim7; הקריאה האחרת Fm7 B♭7 | E♭maj7 A♭7</span></p>
+<div class="grid">
+<div class="lab">A1</div>
+<div><span class="bn">1</span>B♭ G7</div>
+<div><span class="bn">2</span>Cm7 F7</div>
+<div><span class="bn">3</span>B♭ G7</div>
+<div><span class="bn">4</span>Cm7 F7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>B♭ B♭7</div>
+<div><span class="bn">6</span>E♭ Edim7</div>
+<div><span class="bn">7</span>B♭ G7</div>
+<div><span class="bn">8</span>Cm7 F7</div>
+<div class="lab">A2</div>
+<div><span class="bn">9</span>B♭ G7</div>
+<div><span class="bn">10</span>Cm7 F7</div>
+<div><span class="bn">11</span>B♭ G7</div>
+<div><span class="bn">12</span>Cm7 F7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>B♭ B♭7</div>
+<div><span class="bn">14</span>E♭ Edim7</div>
+<div><span class="bn">15</span>Cm7 F7</div>
+<div><span class="bn">16</span>B♭</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>D7</div>
+<div><span class="bn">18</span>D7</div>
+<div><span class="bn">19</span>G7</div>
+<div><span class="bn">20</span>G7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>C7</div>
+<div><span class="bn">22</span>C7</div>
+<div><span class="bn">23</span>F7</div>
+<div><span class="bn">24</span>F7</div>
+<div class="lab">A2</div><div class="rep">A2 again - as bars 9–16 (bars 25&ndash;32)</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>14. Solar</span><span>Level 4</span></h2>
+<p class="meta">Form 12 bars held &middot; Key we hold: <b>C minor</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Cm(maj7)</div>
+<div><span class="bn">2</span>Cm(maj7)</div>
+<div><span class="bn">3</span>Gm7</div>
+<div><span class="bn">4</span>C7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Fmaj7</div>
+<div><span class="bn">6</span>Fmaj7</div>
+<div><span class="bn">7</span>Fm7</div>
+<div><span class="bn">8</span>B♭7</div>
+<div class="lab"></div>
+<div><span class="bn">9</span>E♭maj7</div>
+<div><span class="bn">10</span>E♭m7 A♭7</div>
+<div><span class="bn">11</span>D♭maj7</div>
+<div><span class="bn">12</span>Dm7♭5 G7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>15. The Girl from Ipanema</span><span>Level 4</span></h2>
+<p class="meta">Form AABA, 40 bars held &middot; Key we hold: <b>F major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Fmaj7</div>
+<div><span class="bn">2</span>Fmaj7</div>
+<div><span class="bn">3</span>G7</div>
+<div><span class="bn">4</span>G7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Gm7</div>
+<div><span class="bn">6</span>G♭7</div>
+<div><span class="bn">7</span>Fmaj7</div>
+<div><span class="bn">8</span>G♭7</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 9&ndash;16)</div>
+<div class="lab">B</div>
+<div><span class="bn">17</span>G♭maj7</div>
+<div><span class="bn">18</span>G♭maj7</div>
+<div><span class="bn">19</span>B7</div>
+<div><span class="bn">20</span>B7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>F♯m7</div>
+<div><span class="bn">22</span>F♯m7</div>
+<div><span class="bn">23</span>D7</div>
+<div><span class="bn">24</span>D7</div>
+<div class="lab">C</div>
+<div><span class="bn">25</span>Gm7</div>
+<div><span class="bn">26</span>Gm7</div>
+<div><span class="bn">27</span>E♭7</div>
+<div><span class="bn">28</span>E♭7</div>
+<div class="lab"></div>
+<div><span class="bn">29</span>Am7</div>
+<div><span class="bn">30</span>D7♭9</div>
+<div><span class="bn">31</span>Gm7</div>
+<div><span class="bn">32</span>C7♭9</div>
+<div class="lab">A</div><div class="rep">A again - as bars 1–8 (bars 33&ndash;40)</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>16. Tune Up</span><span>Level 4</span></h2>
+<p class="meta">Form AB, 16 bars held &middot; Key we hold: <b>D major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Em7</div>
+<div><span class="bn">2</span>A7</div>
+<div><span class="bn">3</span>Dmaj7</div>
+<div><span class="bn">4</span>Dmaj7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Dm7</div>
+<div><span class="bn">6</span>G7</div>
+<div><span class="bn">7</span>Cmaj7</div>
+<div><span class="bn">8</span>Cmaj7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>Cm7</div>
+<div><span class="bn">10</span>F7</div>
+<div><span class="bn">11</span>B♭maj7</div>
+<div><span class="bn">12</span>E♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Em7</div>
+<div><span class="bn">14</span>A7</div>
+<div><span class="bn">15</span>Dmaj7</div>
+<div><span class="bn">16</span>Em7 A7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>17. All the Things You Are</span><span>Level 5</span></h2>
+<p class="meta">Form AABA&#x27;, 36 bars held &middot; Key we hold: <b>A♭ major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>bars 17–24 / תיבות 17–24</b> <span class="note">- The bridge: a source gives it with different bar numbers.</span><br><span class="note" dir="rtl" lang="he" style="display:block;text-align:right">הגשר: מקור אחד נותן אותו במספרי תיבות אחרים.</span></p>
+<div class="grid">
+<div class="lab">A1</div>
+<div><span class="bn">1</span>Fm7</div>
+<div><span class="bn">2</span>B♭m7</div>
+<div><span class="bn">3</span>E♭7</div>
+<div><span class="bn">4</span>A♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>D♭maj7</div>
+<div><span class="bn">6</span>G7</div>
+<div><span class="bn">7</span>Cmaj7</div>
+<div><span class="bn">8</span>Cmaj7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>Cm7</div>
+<div><span class="bn">10</span>Fm7</div>
+<div><span class="bn">11</span>B♭7</div>
+<div><span class="bn">12</span>E♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>A♭maj7</div>
+<div><span class="bn">14</span>Am7♭5 D7</div>
+<div><span class="bn">15</span>Gmaj7</div>
+<div><span class="bn">16</span>Gmaj7</div>
+<div class="lab">C</div>
+<div><span class="bn">17</span>Am7</div>
+<div><span class="bn">18</span>D7</div>
+<div><span class="bn">19</span>Gmaj7</div>
+<div><span class="bn">20</span>Gmaj7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>F♯m7♭5</div>
+<div><span class="bn">22</span>B7</div>
+<div><span class="bn">23</span>Emaj7</div>
+<div><span class="bn">24</span>C7♯5</div>
+<div class="lab">A2</div>
+<div><span class="bn">25</span>Fm7</div>
+<div><span class="bn">26</span>B♭m7</div>
+<div><span class="bn">27</span>E♭7</div>
+<div><span class="bn">28</span>A♭maj7</div>
+<div class="lab"></div>
+<div><span class="bn">29</span>D♭maj7</div>
+<div><span class="bn">30</span>D♭m7</div>
+<div><span class="bn">31</span>Cm7</div>
+<div><span class="bn">32</span>Bdim7</div>
+<div class="lab">D</div>
+<div><span class="bn">33</span>B♭m7</div>
+<div><span class="bn">34</span>E♭7</div>
+<div><span class="bn">35</span>A♭maj7</div>
+<div><span class="bn">36</span>Gm7♭5 C7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>18. Have You Met Miss Jones?</span><span>Level 5</span></h2>
+<p class="meta">Form AABA, 8 bars held (partial: Bridge only) &middot; Key we hold: <b>F major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>B♭maj7</div>
+<div><span class="bn">2</span>A♭m7 D♭7</div>
+<div><span class="bn">3</span>G♭maj7</div>
+<div><span class="bn">4</span>Em7 A7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Dmaj7</div>
+<div><span class="bn">6</span>A♭m7 D♭7</div>
+<div><span class="bn">7</span>G♭maj7</div>
+<div><span class="bn">8</span>Gm7 C7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>19. Stella by Starlight</span><span>Level 5</span></h2>
+<p class="meta">Form ABCD, 32 bars held &middot; Key we hold: <b>B♭ major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Em7♭5</div>
+<div><span class="bn">2</span>A7</div>
+<div><span class="bn">3</span>Cm7</div>
+<div><span class="bn">4</span>F7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Fm7</div>
+<div><span class="bn">6</span>B♭7</div>
+<div><span class="bn">7</span>E♭maj7</div>
+<div><span class="bn">8</span>A♭7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>B♭maj7</div>
+<div><span class="bn">10</span>Em7♭5 A7</div>
+<div><span class="bn">11</span>Dm7</div>
+<div><span class="bn">12</span>B♭m7 E♭7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Fmaj7</div>
+<div><span class="bn">14</span>Em7♭5 A7</div>
+<div><span class="bn">15</span>Am7♭5</div>
+<div><span class="bn">16</span>D7</div>
+<div class="lab">C</div>
+<div><span class="bn">17</span>G7♯5</div>
+<div><span class="bn">18</span>G7♯5</div>
+<div><span class="bn">19</span>Cm7</div>
+<div><span class="bn">20</span>Cm7</div>
+<div class="lab"></div>
+<div><span class="bn">21</span>A♭7</div>
+<div><span class="bn">22</span>A♭7</div>
+<div><span class="bn">23</span>B♭maj7</div>
+<div><span class="bn">24</span>B♭maj7</div>
+<div class="lab">D</div>
+<div><span class="bn">25</span>Em7♭5</div>
+<div><span class="bn">26</span>A7</div>
+<div><span class="bn">27</span>Dm7♭5</div>
+<div><span class="bn">28</span>G7</div>
+<div class="lab"></div>
+<div><span class="bn">29</span>Cm7♭5</div>
+<div><span class="bn">30</span>F7</div>
+<div><span class="bn">31</span>B♭maj7</div>
+<div><span class="bn">32</span>B♭maj7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+<section class="card">
+<h2><span>20. Giant Steps</span><span>Level 8</span></h2>
+<p class="meta">Form 16 bars held &middot; Key we hold: <b>B major</b> &middot; 4/4</p>
+<p class="chk">Check these bars / לבדוק: <b>whole chart / כל התרשים</b></p>
+<div class="grid">
+<div class="lab">A</div>
+<div><span class="bn">1</span>Bmaj7 D7</div>
+<div><span class="bn">2</span>Gmaj7 B♭7</div>
+<div><span class="bn">3</span>E♭maj7</div>
+<div><span class="bn">4</span>Am7 D7</div>
+<div class="lab"></div>
+<div><span class="bn">5</span>Gmaj7 B♭7</div>
+<div><span class="bn">6</span>E♭maj7 F♯7</div>
+<div><span class="bn">7</span>Bmaj7</div>
+<div><span class="bn">8</span>Fm7 B♭7</div>
+<div class="lab">B</div>
+<div><span class="bn">9</span>E♭maj7</div>
+<div><span class="bn">10</span>Am7 D7</div>
+<div><span class="bn">11</span>Gmaj7</div>
+<div><span class="bn">12</span>C♯m7 F♯7</div>
+<div class="lab"></div>
+<div><span class="bn">13</span>Bmaj7</div>
+<div><span class="bn">14</span>Fm7 B♭7</div>
+<div><span class="bn">15</span>E♭maj7</div>
+<div><span class="bn">16</span>C♯m7 F♯7</div>
+</div>
+<div class="mark"><span><span class="box"></span> &#10003; same</span><span>Different (bar: chord):</span><span class="line"></span></div>
+</section>
+</body></html>
