@@ -95,8 +95,12 @@ describe('Q13 coverage: Level N ready needs one pass in every key of the set', (
     expect(g.ready.rank).toBe(0);
     expect(g.readyAt(0)).toBe(T0 + 3 * DAY);
   });
-  it('a sub-area with no pass at the level is left to the breadth rule; the stored high-water never falls', () => {
-    expect(keyCoverage('harmony', 0, [pass('cadences-1', 0, C), pass('cadences-1', 0, G), pass('cadences-1', 0, F)]).ok).toBe(true);
+  it('D1 (SPEC-REHARM v2 §3.1): a gating sub-area with no pass at the level blocks too; the stored high-water never falls', () => {
+    const conn = [pass('cadences-1', 0, C), pass('cadences-1', 0, G), pass('cadences-1', 0, F)];
+    const c = keyCoverage('harmony', 0, conn);
+    expect(c.ok).toBe(false);
+    expect(c.subs.filter((s) => s.missing.length).map((s) => s.sub)).toEqual(['build']);
+    expect(keyCoverage('harmony', 0, [...conn, pass('k-sharm-7', 0, C), pass('k-sharm-7', 0, G), pass('k-sharm-7', 0, F)]).ok).toBe(true);
     const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(2), hw: 1, readyAt: () => T0, passes: [pass('cadences-1', 2, C)] });
     expect(g.ready.rank).toBe(1);
   });
@@ -162,7 +166,8 @@ describe('§4.4 key state and §4.5–§4.6 lines', () => {
     expect(keyState('connect', maj(C), l, 0)).toBe('req-fading');
   });
   it("what's left names the missing and fading keys per sub-area", () => {
-    const l: KeyLearner = { passes: [pass('cadences-1', 0, C), pass('cadences-1', 0, G)], evidence: [{ exerciseId: 'cadences-1', tier: 0, key: G, passAts: [T0], cold: [{ at: T0 + DAY, clean: false }] }], now: T0 + 2 * DAY };
+    const build = [C, G, F].map((k) => pass('k-sharm-7', 0, k));
+    const l: KeyLearner = { passes: [...build, pass('cadences-1', 0, C), pass('cadences-1', 0, G)], evidence: [{ exerciseId: 'cadences-1', tier: 0, key: G, passAts: [T0], cold: [{ at: T0 + DAY, clean: false }] }], now: T0 + 2 * DAY };
     const left = keysLeft('harmony', 0, l);
     expect(left.subs).toEqual([{ sub: 'connect', left: [maj(F)], fading: [maj(G)] }]);
     expect([left.left, left.fading]).toEqual([1, 1]);
@@ -193,7 +198,9 @@ describe('owner 2026-12-12: what is left for the next level, named exactly, with
     const rows = courseAreas('keys', { items: {}, axis: stub, now: T0 + 30 * DAY });
     const tech = rows.find((a) => a.area === 'technique')!;
     expect(tech.level).toBe(3);
-    expect(keyGaps(rows).map((g) => [g.sub, g.level, g.keys.map(keyLabel).join(' ')])).toEqual([['arpeggios', 4, 'G D']]);
+    // D1: an area that shares these records (Melodic, Level 0) now names its never-played sub-area too; Technique's gap stays
+    expect(keyGaps(rows).filter((g) => g.area === 'technique').map((g) => [g.sub, g.level, g.keys.map(keyLabel).join(' ')])).toEqual([['arpeggios', 4, 'G D']]);
+    expect(keyGaps(rows).map((g) => g.sub)).toEqual(['arpeggios', 'melodic']);
   });
   it('closest gap first, at most 3 shown, then "+n more"', () => {
     const left = (sub: PianoSubId, keys: KeyRef[]) => ({ area: 'x', keys: { left: { level: 5, subs: [{ sub, left: keys, fading: [] }], left: keys.length, fading: 0 } } });

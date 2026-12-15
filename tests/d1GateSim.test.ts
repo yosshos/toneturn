@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { courseAreas, keyLearnerOf } from '../src/engine/progressView';
-import { hasKeySets, keyPassedAt, keySubsOf, requiredKeys, takesPart } from '../src/engine/practice/keyState';
+import { TWO_BEST_AREAS, hasKeySets, keyCoverage, keyPassedAt, keySubsOf, requiredKeys, takesPart } from '../src/engine/practice/keyState';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import type { ItemState } from '../src/engine/drills/types';
 import type { AxisPass } from '../src/engine/axisRank';
@@ -52,8 +52,12 @@ describe('D1 gate sim (SPEC-REHARM v2 §3.1, G-R14) on the owner data shape', ()
         .filter((x) => x.required.length)
         .map((x) => ({ ...x, missing: x.required.filter((k) => keyPassedAt(x.sub, k, L, learner.passes) === null), part: takesPart(x.sub, L, learner.passes) }));
       const okOld = subs.filter((x) => x.part).every((x) => !x.missing.length);
-      const now = { ok: subs.every((x) => !x.missing.length) };
-      const newly = subs.filter((x) => !x.part && x.missing.length).map((x) => `${x.sub} ${x.missing.length}/${x.required.length}`);
+      // Technique keeps its own rule (the 2nd-best sub-area, SPEC-AREA-MEASURE §3.3): D1 stops there
+      const after = TWO_BEST_AREAS.has(r.area) ? subs.filter((x) => x.part) : subs;
+      const now = { ok: after.every((x) => !x.missing.length) };
+      // the one gate agrees with the sim's "after"
+      expect(keyCoverage(r.area, L, learner.passes).ok, r.area).toBe(now.ok);
+      const newly = after.filter((x) => !x.part && x.missing.length).map((x) => `${x.sub} ${x.missing.length}/${x.required.length}`);
       if (okOld !== now.ok) changed++;
       out.push(`${r.area.padEnd(12)} L${r.level ?? '-'} → L${L}: before ${okOld ? 'ready' : 'blocked'}, after ${now.ok ? 'ready' : 'blocked'}${newly.length ? ` (now required: ${newly.join(', ')})` : ''}`);
       // the shown level is the stored high-water or above: D1 never lowers it

@@ -11,9 +11,11 @@
 //
 //   • `requiredKeys(sub, L)`: the keys of K_sub(L) that the sub-area's level-L content offers (a step offers its own key
 //     list; a fixed-key tune offers its key). No level-L content = nothing required (SPEC Q15).
-//   • `keyCoverage(area, L, passes)` (Q13): for every key-based sub-area of the area that gates at L and TAKES PART at L
-//     (has a pass at ≥ L, so the round could ask for it), one pass in every required key. Sub-areas with no pass at L
-//     stay under the existing breadth rule. Adds a coverage condition only: no threshold, check count or pass constant.
+//   • `keyCoverage(area, L, passes)` (Q13): for every key-based sub-area of the area that gates at L and has content at L
+//     (requiredKeys non-empty; SPEC Q15's empty cells offer none), one pass in every required key. D1 (owner 2026-12-15,
+//     SPEC-REHARM v2 §3.1 / G-R14): a gating sub-area with NO pass at L blocks too — the old "takes part" exemption let an
+//     area turn ready without one of its sub-areas; it is gone for every area. Adds a coverage condition only: no
+//     threshold, check count or pass constant.
 //     G-R19 (SPEC-REHARM v2 §11.2): a sub-area the learner's input cannot measure (Reharm on a microphone) is not required.
 //   • `keyGatedReady(...)`: the ready tier capped to the highest tier whose coverage holds, and readyAt(t) moved to the
 //     time the last required key was covered (the round still has to come in a later session).
@@ -276,7 +278,10 @@ function keyLastAt(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): 
  *  inside the one gate, for every area: such a sub-area is "not measured" for a mic-only learner and never required. */
 export const MIC_UNMEASURED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['reharm']);
 export const subMeasurable = (sub: PianoSubId, micOnly?: boolean): boolean => !(micOnly && MIC_UNMEASURED.has(sub));
-/** Does the sub-area take part at L: a counted pass of its content at ≥ L (the round could ask for it)? */
+/** D1 stops at an area whose level is by its own approved rule NOT every sub-area: Technique = the 2nd-best sub-area
+ *  (SPEC-AREA-MEASURE §3.3). There a sub-area with no pass at L still stays under that rule (owner question, build report). */
+export const TWO_BEST_AREAS: ReadonlySet<string> = new Set(['technique']);
+/** Does the sub-area take part at L: a counted pass of its content at ≥ L? */
 export const takesPart = (sub: PianoSubId, level: number, passes: readonly PassLike[]): boolean => recsOf(passes, sub).some((r) => r.tier >= level);
 
 /** The key-based sub-areas of an area that a promotion to L can need (gating, first level ≤ L). */
@@ -301,13 +306,13 @@ export interface Coverage {
   subs: SubCoverage[];
 }
 
-/** Q13: one pass in every required key of every key-based sub-area of the area that takes part at L (and that the
+/** Q13 + D1: one pass in every required key of every key-based gating sub-area of the area with content at L (that the
  *  learner's input can measure, G-R19). */
 export function keyCoverage(area: PianoAreaId | string, level: number, passes: readonly PassLike[], focus?: FocusLike, o: { micOnly?: boolean } = {}): Coverage {
   const subs: SubCoverage[] = [];
   for (const sub of keySubsOf(area, level, focus)) {
     if (!subMeasurable(sub, o.micOnly)) continue;
-    if (!takesPart(sub, level, passes)) continue;
+    if (TWO_BEST_AREAS.has(area) && !takesPart(sub, level, passes)) continue;
     const required = requiredKeys(sub, level);
     if (!required.length) continue;
     const passed: KeyRef[] = [];
@@ -491,7 +496,7 @@ export interface KeysLeft {
 }
 
 /** §4.5 "Level N ready: 2 required keys left in scales (F♯, A♭), 1 fading in lines (E♭)" — the data, for the sub-areas
- *  of the area that take part at N (exactly the ones the readiness gate reads). */
+ *  of the area the readiness gate reads at N (D1: every gating sub-area with content at N). */
 export function keysLeft(area: PianoAreaId | string, level: number, learner: KeyLearner, focus?: FocusLike): KeysLeft {
   const cov = keyCoverage(area, level, learner.passes, focus, { micOnly: learner.micOnly });
   const subs = cov.subs

@@ -4,14 +4,11 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { STEP_SUB, SUB_AREA, SUB_AREAS, gatingSubs, type PianoSubId } from '../src/engine/subAreas';
 import { keyTableOf } from '../src/engine/practice/keySets';
-import { contentAt, keyCoverage, keySubsOf, requiredKeys, subMeasurable, type PassLike } from '../src/engine/practice/keyState';
+import { TWO_BEST_AREAS, contentAt, keyCoverage, keySubsOf, requiredKeys, subMeasurable, type PassLike } from '../src/engine/practice/keyState';
 import { KNOWN_EMPTY } from '../src/engine/subAreaLevels';
 import { RBR_RULES } from '../src/engine/reharm';
 import { contentTier } from '../src/engine/contentTier';
 import { isKeyBasedSub } from '../src/engine/practice/subGate';
-
-// D1 (the gate without the "takes part" exemption) lands in its own commit; these cases run once it is on
-const D1 = false;
 
 const MOVED = [
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => `k-ctone-${n}`),
@@ -86,7 +83,7 @@ function cover(sub: PianoSubId, L: number): PassLike[] {
 }
 
 describe('D1: the one gate needs every gating sub-area with content at L (G-R14), mic-only aside (G-R19)', () => {
-  it.skipIf(!D1)('Harmony: Build and Connect covered, Reharm never played → not ready, Reharm named', () => {
+  it('Harmony: Build and Connect covered, Reharm never played → not ready, Reharm named', () => {
     const L = 4;
     const others = keySubsOf('harmony', L).filter((s) => s !== 'reharm' && requiredKeys(s, L).length);
     const passes = others.flatMap((s) => cover(s, L));
@@ -97,14 +94,19 @@ describe('D1: the one gate needs every gating sub-area with content at L (G-R14)
     // with Reharm covered too: ready
     expect(keyCoverage('harmony', L, [...passes, ...cover('reharm', L)]).ok).toBe(true);
   });
-  it.skipIf(!D1)('another area (Technique): a gating sub-area with no pass blocks too', () => {
+  it('another area: a gating sub-area with no pass blocks too; Technique (2nd-best rule) keeps its own', () => {
     const L = 3;
-    const subs = keySubsOf(SUB_AREA.scales.area, L).filter((s) => requiredKeys(s, L).length);
-    expect(subs.length).toBeGreaterThan(1);
+    const areas = [...new Set(SUB_AREAS.map((s) => s.area))].filter((a) => a !== 'harmony' && !TWO_BEST_AREAS.has(a));
+    const area = areas.find((a) => keySubsOf(a, L).filter((s) => requiredKeys(s, L).length).length > 1)!;
+    expect(area).toBeTruthy();
+    const subs = keySubsOf(area, L).filter((s) => requiredKeys(s, L).length);
     const [skip, ...rest] = subs;
-    const c = keyCoverage(SUB_AREA.scales.area, L, rest.flatMap((s) => cover(s, L)));
-    expect(c.ok).toBe(false);
+    const c = keyCoverage(area, L, rest.flatMap((s) => cover(s, L)));
+    expect(c.ok, area).toBe(false);
     expect(c.subs.find((s) => s.sub === skip)!.missing.length).toBe(requiredKeys(skip, L).length);
+    // Technique: its level is the 2nd-best sub-area (SPEC-AREA-MEASURE §3.3), so a sub-area never played stays out
+    const t = keySubsOf('technique', L).filter((s) => requiredKeys(s, L).length);
+    expect(keyCoverage('technique', L, t.slice(1).flatMap((s) => cover(s, L))).ok).toBe(true);
   });
   it('mic-only: Reharm is not required (not measured)', () => {
     const L = 4;
