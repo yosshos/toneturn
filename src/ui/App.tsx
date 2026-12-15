@@ -172,7 +172,7 @@ import { CrossCreditSummary } from './CrossCredit';
 import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
-import { shownTracks } from '../engine/tracks';
+import { hasTracks, shownTracks } from '../engine/tracks';
 import { dayRowsOf, ledgerFromDays } from '../engine/leadTrack';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
@@ -333,7 +333,7 @@ import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
-import { focusOf, improvStyleFor, logStyleMinutes, migrateStyleFocus, picksOf, styleWeight, tracksOf, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
+import { focusOf, improvStyleFor, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, picksOf, styleWeight, tracksOf, weakAreaOf, weightedFocus, withFocus } from '../engine/styleFocus';
 import type { StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
@@ -570,6 +570,8 @@ export function App() {
   if (settings && progressStores().blockRoute !== blockRouteNow) registerProgressStores({ blockRoute: blockRouteNow });
   // SPEC-TRACKS T2: every screen ranks the piano on the learner's first track until T4 shows both (engine/trackLevels.ts)
   const tracksNow = settings ? shownTracks(settings) : undefined;
+  // SPEC-MULTI-TRACK §2.3: two or more tracks on the active course — "What's next" is one card per track (ProgressOverview)
+  const tracksMulti = !!settings && hasTracks(settings.activeCourse) && (tracksNow?.length ?? 0) > 1;
   if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores({ track: tracksNow?.[0], tracks: tracksNow });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
@@ -1449,8 +1451,12 @@ export function App() {
   // they stay read-only for one version.
   useEffect(() => {
     if (!settings) return;
-    const m = migrateStyleFocus(settings, settings.courses?.length ? settings.courses : ['ear']);
-    if (m) updateSettings({ styleFocus: m });
+    const cs = settings.courses?.length ? settings.courses : (['ear'] as CourseId[]);
+    const m = migrateStyleFocus(settings, cs);
+    // SPEC-MULTI-TRACK §4.2: the course record is written once from the focus mapping (Settings.courseTracks, read by the
+    // picker), so it stops depending on the style focus; never Settings.track (the intake path)
+    const ct = migrateCourseTracks({ ...settings, ...(m ? { styleFocus: m } : {}) }, cs);
+    if (m || ct) updateSettings({ ...(m ? { styleFocus: m } : {}), ...(ct ? { courseTracks: ct } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!settings, settings?.courses?.join(',')]);
   // SPEC-STYLE-FOCUS §3: a teacher's focus suggestion among the student's assignments (signed in, on Home).
@@ -5983,7 +5989,7 @@ export function App() {
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
           promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
-          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} units={cStage === 'done' ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
+          next={<>{cStage === 'done' && <CourseGoalCard course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).
             // 2026-12-04: the rows and their order are the registry's (the side menu's Progress lists the same).

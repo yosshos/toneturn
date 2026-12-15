@@ -43,7 +43,8 @@ import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
 import { AheadRows, barHasAhead, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
-import { progressStores } from './courseProgress';
+import { progressStores, useTrackLevels } from './courseProgress';
+import { isMulti, TrackRadars, TrackTable } from './TrackParts';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
  *  labels and levels (distance from the centre = the measured level, radarValue), then one card of area rows (the
@@ -88,6 +89,10 @@ export function SkillMap({
   // SM §2.6: Improvisation on Voice and Ear shows when a style with improvisation is on (display only, no locks)
   const gated = (course === 'ear' || course === 'voice') && !jazzOn;
   const view = useCourseView(course, progress, gated);
+  // SPEC-MULTI-TRACK §2.1 (option A, owner 2026-12-16): two or more tracks — the table (a column per track) and one radar
+  // per track replace the one-shape radar; one track looks exactly as before
+  const tv = useTrackLevels(course, progress);
+  const multi = isMulti(tv);
   const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
   const items = progress.drillItems ?? {};
   const [open, setOpen] = useState<string | null>(null);
@@ -132,7 +137,17 @@ export function SkillMap({
   return (
     <div className="skillmap k-skills" data-skillmap-course={course} aria-label={t.skillMap}>
       {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
-      {!(course === 'ear' && !anyLevel) && (
+      {multi && (
+        <>
+          <Card className="sm-track-card">
+            <TrackTable view={tv} lang={lang} onArea={pick} onChange={openTracksSetting} />
+          </Card>
+          <Card className="sm-radar-card sm-track-radars">
+            <TrackRadars view={tv} lang={lang} />
+          </Card>
+        </>
+      )}
+      {!multi && !(course === 'ear' && !anyLevel) && (
         <Card className="sm-radar-card">
           <LevelRadar view={view} areas={areas} lang={lang} onPick={pick} selected={open} labels />
           <p className="k-note sm-radar-note">
@@ -269,12 +284,22 @@ export function SkillMap({
           );
         })}
       </div>
-      {styleFocus && <MyStyles course={course} focus={styleFocus} items={progress.drillItems} lang={lang} />}
+      {styleFocus && !multi && <MyStyles course={course} focus={styleFocus} items={progress.drillItems} lang={lang} />}
       <Rows>
         <Row icon={<RowIcon k="find" />} name={<LevelText k="findLevel" lang={lang} />} hint={he ? 'בדיקה קצרה לכל קורס' : 'A short test per course'} onClick={() => onPlacement()} data-sm-find="1" />
       </Rows>
     </div>
   );
+}
+
+/** §2.1 the track header's "Change" link: the course settings' Tracks row (Settings → Learning, scrolled to the picker). */
+export function openTracksSetting(): void {
+  try {
+    sessionStorage.setItem('toneturn.openTracks', '1');
+  } catch {
+    /* private mode */
+  }
+  location.hash = '/settings/learning';
 }
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the

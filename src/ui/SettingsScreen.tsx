@@ -14,7 +14,9 @@ import { REGISTRATIONS } from '../audio/organ';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { courseOf, JAZZ_FOCUS_COURSES, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
-import { focusOf, withFocus } from '../engine/styleFocus';
+import { focusOf, tracksOf, withFocus } from '../engine/styleFocus';
+import { hasTracks } from '../engine/styles';
+import { TrackPicker } from './TrackPicker';
 import { StyleChips } from './StyleChips';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
@@ -225,7 +227,13 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
         {(s.courses?.length ? s.courses : (['ear'] as CourseId[])).filter((c) => JAZZ_FOCUS_COURSES.includes(c)).map((c) => (
           <div key={c} className="field-col" data-style-focus-course={c}>
             <b>{courseOf(c).short[lang]}</b>
-            <StyleChips course={c} lang={lang} focus={focusOf(s, c)} onChange={(f) => onChange({ styleFocus: withFocus(s, c, f) })} title={false} />
+            {/* SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks has its Tracks row (the ordered record, first = main);
+                the style chips stay only for courses without a track table */}
+            {hasTracks(c) ? (
+              <TrackPicker course={c} lang={lang} value={tracksOf(s, c)} onChange={(r) => onChange({ courseTracks: { ...(s.courseTracks ?? {}), [c]: r } })} />
+            ) : (
+              <StyleChips course={c} lang={lang} focus={focusOf(s, c)} onChange={(f) => onChange({ styleFocus: withFocus(s, c, f) })} title={false} />
+            )}
           </div>
         ))}
       </div>
