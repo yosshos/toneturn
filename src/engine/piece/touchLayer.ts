@@ -14,6 +14,7 @@ import type { Piece } from './score';
 import { MUSIC_GATE_FROM_LEVEL } from './stages';
 import { melodyTexture } from '../drills/touch';
 import { chunkDrill } from './toDrill';
+import { countNoun } from '../plural';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -204,7 +205,7 @@ export function touchFeedback(l: TouchLine, p: Pick<Piece, 'bars'>, from: number
   if (l.id === 'stac' && n) {
     const need = passNeed(n.of);
     if (n.ok > 0) return he ? `${name}: ${n.ok} מתוך ${n.of} קצרים${b ? `, ${barsText(p, b[0], b[1], 'he', true)} מוחזקים` : ''}; היעד ${need} מתוך ${n.of}.` : `${name}: ${n.ok} of ${n.of} short${b ? `, ${barsText(p, b[0], b[1], 'en')} held` : ''}; aim ${need} of ${n.of}.`;
-    return he ? `${name}: ${b ? `הנקודות ${barsText(p, b[0], b[1], 'he', true)} הוחזקו` : `כל ${n.of} הנקודות הוחזקו`}; היעד: לשחרר כל אחת אחרי חצי מהתו.` : `${name}: ${b ? `the dots in ${barsText(p, b[0], b[1], 'en')} were held` : `all ${n.of} dots were held`}; aim: lift each one half way.`;
+    return he ? `${name}: ${b ? `הנקודות ${barsText(p, b[0], b[1], 'he', true)} הוחזקו` : `כל הנקודות הוחזקו`}; היעד: לשחרר כל אחת אחרי חצי מהתו.` : `${name}: ${b ? `the dots in ${barsText(p, b[0], b[1], 'en')} were held` : `every dot was held`}; aim: lift each one half way.`;
   }
   if (l.id === 'slur' && n) {
     const need = passNeed(n.of);
@@ -214,8 +215,8 @@ export function touchFeedback(l: TouchLine, p: Pick<Piece, 'bars'>, from: number
   if (l.id === 'melody' && n) {
     const share = typeof level === 'number' && level >= MUSIC_GATE_FROM_LEVEL ? melodyNeed(level) : 0.75;
     const need = passNeed(n.of, share);
-    if (n.ok > 0) return he ? `המנגינה מעל הליווי: ${n.ok} מתוך ${n.of} תיבות${b ? `, ${barsText(p, b[0], b[1], 'he', true)} באותה עוצמה` : ''}; היעד ${need} מתוך ${n.of}.` : `Melody above the accompaniment: ${n.ok} of ${n.of} bars${b ? `, ${barsText(p, b[0], b[1], 'en')} level with it` : ''}; aim ${need} of ${n.of}.`;
-    return he ? `המנגינה הייתה בעוצמת הליווי ${b ? barsText(p, b[0], b[1], 'he', true) : `בכל ${n.of} התיבות`}; היעד: המנגינה מעליו.` : `The melody sat level with the accompaniment in ${b ? barsText(p, b[0], b[1], 'en') : `all ${n.of} bars`}; aim: the melody above.`;
+    if (n.ok > 0) return he ? `המנגינה מעל הליווי: ${n.ok} מתוך ${countNoun(n.of, 'תיבות', 'he')}${b ? `, ${barsText(p, b[0], b[1], 'he', true)} באותה עוצמה` : ''}; היעד ${need} מתוך ${n.of}.` : `Melody above the accompaniment: ${n.ok} of ${countNoun(n.of, 'bars', 'en')}${b ? `, ${barsText(p, b[0], b[1], 'en')} level with it` : ''}; aim ${need} of ${n.of}.`;
+    return he ? `המנגינה הייתה בעוצמת הליווי ${b ? barsText(p, b[0], b[1], 'he', true) : `בכל התיבות`}; היעד: המנגינה מעליו.` : `The melody sat level with the accompaniment in ${b ? barsText(p, b[0], b[1], 'en') : `every bar`}; aim: the melody above.`;
   }
   // the other printed lines: their own measured text, where, and the aim (never a bare "not yet")
   const where = b ? (he ? `, ${barsText(p, b[0], b[1], 'he', true)}` : `, ${barsText(p, b[0], b[1], 'en')}`) : '';
