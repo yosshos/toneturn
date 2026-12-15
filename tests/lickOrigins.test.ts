@@ -13,7 +13,8 @@ describe('lick origins', () => {
     expect(FLAGGED).toEqual([]);
   });
   it('retired licks are no longer served and have no origin', () => {
-    expect(RETIRED_LICKS).toEqual(['barry-trip']);
+    expect(RETIRED_LICKS).toEqual([]);
+    expect(LICKS.find((l) => l.id === 'barry-trip')?.ctx).toBe('dominant');
     for (const id of RETIRED_LICKS) { expect(LICKS.some((l) => l.id === id)).toBe(false); expect(LICK_ORIGINS[id]).toBeUndefined(); }
   });
 });

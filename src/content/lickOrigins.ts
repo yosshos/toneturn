@@ -32,6 +32,7 @@ export const LICK_ORIGINS: Record<string, LickOrigin> = {
   'blues-trip': { kind: 'pattern', rule: 'the blues-grace cell b3-3 continued up to the 5th in triplets, then the blues scale b7-1-b7-5; on the IV the cell reversed (3-b3) down to its root' },
   'barry-arp-scale': { kind: 'device', rule: 'Harris: the arpeggio up from the 3rd, the scale down' },
   'barry-pivot': { kind: 'device', rule: 'Harris: up the arpeggio to the 9th, the pivot back down' },
+  'barry-trip': { kind: 'pattern', rule: 'a triplet upper-neighbour turn on the root of V7 (5-6-5), then the scale down with chord tones on beats 2-4 (7th, 5th, 3rd), resolving up the I6 arpeggio; diatonic only. Owner 2026-12-15: not a Harris figure' },
   'enc-third': { kind: 'device', rule: 'a chromatic enclosure of the 3rd' },
   'enc-root': { kind: 'device', rule: 'a chromatic enclosure of the root of V' },
   'enc-double': { kind: 'device', rule: 'the double chromatic enclosure' },
@@ -53,8 +54,8 @@ export const LICK_ORIGINS: Record<string, LickOrigin> = {
   'sty-br-inner': { kind: 'sourced', rule: "Jobim's inner-voice chromatic line (Cosgrove; the Wave chart)" },
 };
 
-/** Retired from serving (2026-12-15): ids kept so stored records stay valid. barry-trip sat in the Barry Harris family but no verifiable Harris source exists for the figure (owner: Harris only when verified). */
-export const RETIRED_LICKS = ['barry-trip'];
+/** Retired from serving: ids kept so stored records stay valid. (barry-trip was restored 2026-12-15 as a plain diatonic pattern, owner.) */
+export const RETIRED_LICKS: string[] = [];
 
 /** Licks whose rule origin is unclear (owner 2026-11-27: flag them). They stay until the owner decides; none may be added. */
 export const FLAGGED = Object.entries(LICK_ORIGINS).filter(([, o]) => o.kind === 'flag').map(([id]) => id);

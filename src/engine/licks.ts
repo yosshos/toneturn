@@ -201,6 +201,8 @@ export const LICKS: Lick[] = [
   L('min-enclose', 'minor-251', 3, 'Enclose the 3rd of V', 'להקיף את הטרצה של V', MINOR_II_V_I, '8 7 5 2 0 2 5 8 | 12 10 11q 8 7 5 4 | 3q 2q 0h'),
   // ── dominant ──
   L('dom-arp9', 'dominant', 1, 'Up to the 9th, down to the 3rd', 'עד הנונה, ובחזרה לטרצה', V_I, '-1 2 5 9 7 5 2 -1 | 0w'),
+  // owner 2026-12-15: not a Barry Harris figure; a plain diatonic line for the low levels (the id is kept for stored records)
+  L('barry-trip', 'dominant', 1, 'Triplet turn on the root, chord tones on the beats', 'טריולה סביב השורש, צלילי אקורד על הפעמות', V6, '7t 9t 7t 5 4 2 0 -1q | 0q 4q 9h'),
   L('dom-bebop', 'dominant', 2, 'The bebop scale from the root', 'סולם הביבופ מהשורש', V_I, '7 6 5 4 2 0 -1 -3 | -5q -1q 4h'),
   L('dom-enclose', 'dominant', 3, 'Enclose the 3rd and the 5th', 'להקיף את הטרצה ואת הקווינטה', V_I, '0 -2 -1q 5 3 2q | 0q 4q 7h'),
   L('dom-turn', 'dominant', 4, 'Triplet turn, then down', 'סיבוב בטריולה, ואז למטה', V_I, '7t 9t 7t 5 4 2 0 -1q | 0w'),
