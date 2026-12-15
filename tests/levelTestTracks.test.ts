@@ -15,7 +15,8 @@ describe('level test: sections follow the chosen tracks', () => {
     const s = ids(['classical']);
     expect(s).not.toContain('comp');
     expect(s).not.toContain('lines');
-    expect(s).not.toContain('reharm');
+    // SPEC-HARMONIZE v0.3: harmonize has a shared base and a classical ladder, so a classical-only learner meets it (jazz-only rules stay out, below).
+    expect(s).toContain('reharm');
     expect(s).toContain('solo');
     for (const x of strandsFor('piano', ['classical'])) for (const r of x.rungs) expect(area(r.level), r.level).not.toBe('comping');
   });
