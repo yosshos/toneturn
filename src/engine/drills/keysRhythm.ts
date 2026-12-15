@@ -370,9 +370,10 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const listen = pdNotes(p)
         .filter((x) => x.start < end - 1e-9)
         .map((x) => ({ beat: r6(x.start), dur: r6(Math.min(x.dur, end - x.start)), midi: [x.midi], inst: 'piano' as const }));
-      const title = t(`Tap the beat: ${p.title.en} (${tp.bars} bars)`, `הקישו על הפעמה: ${p.title.he} (${tp.bars} תיבות)`);
+      // (the bar count is one unit: a no-break space keeps "(8 bars)" on one line in both languages)
+      const title = t(`Tap the beat: ${p.title.en} (${tp.bars}\u00a0bars)`, `הקישו על הפעמה: ${p.title.he} (${tp.bars}\u00a0תיבות)`);
       const d0 = done({ ...s, hands: 'R' }, n, title, 80, { evenness: true, hands: false }, m);
-      const d = { ...d0, keySig: SIG[mod(p.tonic, 12)], listen: { notes: listen, windows: [], ask: t('Tap the beat on one key while the piece plays.', 'הקישו על הפעמה בקליד אחד בזמן שהיצירה מתנגנת.') } };
+      const d = { ...d0, keySig: SIG[mod(p.tonic, 12)], listen: { notes: listen, windows: [], ask: t('The app plays the piece; you tap the beat on one key.', 'האפליקציה מנגנת את היצירה; אתם מקישים את הפעמה בקליד אחד.') } };
       return m === 4 ? d : withBarPlan(d, [[`${m}/4`, tp.bars]]);
     }
     case 'kr-beat': {
@@ -388,7 +389,7 @@ export function genKeysRhythm(s: DrillSpec): Drill {
         for (let bar = 0; bar < bars - 1; bar++) FIG[bar % 2].forEach((k, i) => n.add(bar * 4 + i, 1, h, [deg(base, k)]));
         n.add((bars - 1) * 4, 4, h, [base]);
         const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
-        return done({ ...s, hands: h }, n, tk(`The beat: quarters on five fingers, ${hn.en}, ${bars} bars`, `הפעמה: רבעים על חמש אצבעות, ${hn.he}, ${bars} תיבות`, key), 60, { evenness: true, hands: false });
+        return done({ ...s, hands: h }, n, tk(`Five-finger quarters, ${hn.en}, ${bars}\u00a0bars`, `רבעים על חמש אצבעות, ${hn.he}, ${bars}\u00a0תיבות`, key), 60, { evenness: true, hands: false });
       }
       // P1.2: quarters, then halves, on a one-octave scale, hands together (8 bars and the closing note)
       let at = 0;
@@ -400,7 +401,7 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0]) both(1, k);
       for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) both(2, k);
       both(4, 7);
-      return done(s, n, tk('The beat: quarters, then halves, one octave hands together', 'הפעמה: רבעים ואז חצאים, אוקטבה אחת בשתי ידיים', key), 60, { evenness: true, hands: true });
+      return done(s, n, tk('Quarters, then halves, hands together', 'רבעים ואז חצאים, בשתי ידיים', key), 60, { evenness: true, hands: true });
     }
     case 'kr-rests': {
       // P2.1: a scale line in quarters with rests of 1–2 beats; each entry after a rest falls on the beat
@@ -420,7 +421,7 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       BARS.forEach((bar, bi) => bar.forEach((on, b) => on && n.add(bi * 4 + b, 1, h, [deg(base, LINE[i++ % LINE.length])])));
       n.add(BARS.length * 4, 4, h, [base]);
       const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
-      return done({ ...s, hands: h }, n, tk(`Rests counted: a scale line, back in on the beat, ${hn.en}`, `סופרים את השתיקות: קו סולם, חוזרים בדיוק על הפעמה, ${hn.he}`, key), 60, { evenness: false, hands: false });
+      return done({ ...s, hands: h }, n, tk(`Rests counted: scale line, ${hn.en}`, `סופרים שתיקות: קו סולם, ${hn.he}`, key), 60, { evenness: false, hands: false });
     }
     case 'kr-prog':
     case 'kr-tempo': {
@@ -439,12 +440,14 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       n.add(degs.length * 4, 4, 'R', rhs[degs.length]);
       if (s.kind === 'kr-prog') {
         const k: ThinClick = op % 2 ? '24' : '13';
-        const nm = k === '24' ? t('the click on 2 and 4', 'הקליק על 2 ו־4') : t('the click on 1 and 3', 'הקליק על 1 ו־3');
-        const d = done(s, n, tk(`Half-note chords with ${nm.en}: ${prog.name}`, `אקורדים בחצאים עם ${nm.he}: ${prog.name}`, key), 60, { evenness: true, hands: true });
+        const nm = k === '24' ? t('click on 2 and 4', 'קליק על 2 ו־4') : t('click on 1 and 3', 'קליק על 1 ו־3');
+        // (the progression never breaks at its dashes: word joiners keep "I–vi–IV–V" on one line)
+        const pn = prog.name.replace(/–/g, '\u2060–\u2060');
+        const d = done(s, n, tk(`Half-note chords, ${nm.en}: ${pn}`, `אקורדים בחצאים, ${nm.he}: ${pn}`, key), 60, { evenness: true, hands: true });
         return withClick(d, k);
       }
-      const nm = op % 2 ? t('rit., a tempo, then accel.', 'האטה, חזרה לטמפו, ואז האצה') : t('a rit. over the last 2 bars', 'האטה בשתי התיבות האחרונות');
-      const d = done(s, n, tk(`The click follows the tempo: ${nm.en}`, `הקליק הולך עם הטמפו: ${nm.he}`, key), 60, { evenness: true, hands: true });
+      const nm = op % 2 ? t('rit., a tempo, accel.', 'האטה, חזרה לטמפו, האצה') : t('a rit. at the end', 'האטה בסוף');
+      const d = done(s, n, tk(`Chords, ${nm.en}`, `אקורדים, ${nm.he}`, key), 60, { evenness: true, hands: true });
       return withBarPlan(d, [['4/4', degs.length + 1]], TEMPO_PLANS[op % 2]);
     }
     case 'kr-sparse': {
@@ -458,8 +461,8 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       }
       n.add(sp.bars * 4, 4, 'R', [T]);
       n.add(sp.bars * 4, 4, 'L', [B]);
-      const say = { one: t('the click on 1 only', 'הקליק רק על 1'), gap: t('a bar with the click, a bar without', 'תיבה עם קליק ותיבה בלי'), bar2: t('the click on 1 every 2 bars', 'הקליק על 1 כל 2 תיבות'), bar4: t('the click on 1 every 4 bars', 'הקליק על 1 כל 4 תיבות') }[sp.click as 'one' | 'gap' | 'bar2' | 'bar4'];
-      const d = done(s, n, tk(`Keep the beat with ${say.en}: scale in 8ths, ${sp.bars} bars`, `שומרים על הפעמה עם ${say.he}: סולם בשמיניות, ${sp.bars} תיבות`, key), 60, { evenness: true, hands: true });
+      const say = { one: t('click on 1 only', 'קליק רק על 1'), gap: t('click every other bar', 'קליק בתיבה כן, בתיבה לא'), bar2: t('click on 1 every 2\u00a0bars', 'קליק על 1 כל 2\u00a0תיבות'), bar4: t('click on 1 every 4\u00a0bars', 'קליק על 1 כל 4\u00a0תיבות') }[sp.click as 'one' | 'gap' | 'bar2' | 'bar4'];
+      const d = done(s, n, tk(`Scale in 8ths, ${say.en}`, `סולם בשמיניות, ${say.he}`, key), 60, { evenness: true, hands: true });
       return withClick(d.beats > 32 ? { ...d, paged: true } : d, sp.click);
     }
     case 'kr-mod': {

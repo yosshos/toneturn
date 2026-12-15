@@ -75,6 +75,9 @@ export interface TaskBrief {
   glyph?: BriefGlyph;
   /** Why it starts at this tempo (the player's own data), under the how line. */
   why?: T2;
+  /** A play-along (the app plays all through the take, the player's part shown: a tap-along on a piece): what the app
+   *  plays and what the player does, one line (the item's own `listen.ask`). */
+  plays?: T2;
 }
 
 /** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */
@@ -341,5 +344,7 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const fresh = ctx.stage ? parts.filter((p) => motion.has(p.en) || !said('en').includes(p.en.toLowerCase()) || !said('he').includes(p.he)) : parts;
   const how: T2 = { en: fresh.map((p) => p.en).join(' · '), he: fresh.map((p) => p.he).join(' · ') };
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
-  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
+  // a play-along: the app plays through the whole take (no call-and-response windows) while the player's part is shown
+  const plays = drill.listen && !drill.listen.windows.length && drill.show !== 'none' ? drill.listen.ask : undefined;
+  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
 }
