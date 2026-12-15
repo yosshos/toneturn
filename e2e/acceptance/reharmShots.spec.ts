@@ -45,11 +45,11 @@ for (const lang of ['en', 'he'] as const)
         const evs: { at: number; d: number[] }[] = [];
         notes.forEach((n, i) => {
           // the diatonic triad on the melody note in C (rb-root: the melody is the root of a chord of the key); slot 2 a
-          // chromatic chord (A major under A: outside the key) so one bar shows the broken mark
+          // augmented triad (never a chord of a major key) so one bar shows the broken mark
           const pc = n.pitch % 12;
           const r = n.pitch - 24;
           const third = i === 1 ? 4 : [2, 4, 9, 11].includes(pc) ? 3 : 4;
-          const fifth = pc === 11 ? 6 : 7;
+          const fifth = i === 1 ? 8 : pc === 11 ? 6 : 7;
           const chord = [r, r + third, r + fifth, n.pitch];
           const on = timed ? info!.zero! + (n.due ?? 0) + info!.latencyMs : (t += 900);
           for (const p of chord) evs.push({ at: on, d: [0x90, p, 76] }, { at: on + 600, d: [0x80, p, 0] });
@@ -64,10 +64,20 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-rbr-row]').first().waitFor({ timeout: 30_000 }).catch(() => {});
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${OUT}/result-${lang}-${w}.png` });
-      // the skill map with the Harmony area (Build, Connect, Reharm)
-      await page.goto('/?unlock=all#/skills');
-      await page.waitForTimeout(2500);
-      await page.getByText(/^(Harmony|הרמוניה)/).first().click().catch(() => {});
-      await page.waitForTimeout(800);
-      await page.screenshot({ path: `${OUT}/skills-${lang}-${w}.png`, fullPage: true });
     });
+
+// the skill map's Harmony row (Build, Connect, Reharm)
+for (const lang of ['en', 'he'] as const)
+  test(`reharm skill map ${lang} 390`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await boot(page);
+    await seed(page, { lang, talk: false });
+    await page.goto('/?unlock=all#/skills');
+    await page.waitForTimeout(4000);
+    const h = page.getByText(/^(Harmony|הרמוניה)/).first();
+    await h.scrollIntoViewIfNeeded().catch(() => {});
+    await h.click().catch(() => {});
+    await page.waitForTimeout(1200);
+    await page.getByText(/^(Reharm|הרמון מחדש)/).first().scrollIntoViewIfNeeded().catch(() => {});
+    await page.screenshot({ path: `${OUT}/skills-${lang}-390.png` });
+  });
