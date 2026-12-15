@@ -29,7 +29,7 @@ import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
 import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, type PianoSubId } from '../engine/subAreas';
-import { useCourseView } from './courseProgress';
+import { progressStores, useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
 import { Icon } from './icons';
@@ -304,9 +304,12 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
   );
 }
 
-/** The key-based sub-areas that gate at the level their area works towards (the key page's header reads them all). */
-const gatingSubs = (levelOf: (s: PianoSubId) => number) =>
-  SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id) !== null && aheadOf(s.id, levelOf(s.id)) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
+/** The key-based sub-areas that gate at the level their area works towards (the key page's header reads them all), in
+ *  the shown track (SPEC-TRACKS T2: the learner's first until T4). */
+const gatingSubs = (levelOf: (s: PianoSubId) => number) => {
+  const track = progressStores().track;
+  return SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id, track) !== null && aheadOf(s.id, levelOf(s.id), track) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
+};
 
 /** §4.5 the key page's header: what the key's state (its weakest required sub-area) means, in one short line. */
 export function KeyPageLine({ course, items, keyRef, lang }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; items: Record<string, ItemState>; keyRef: KeyRef; lang: Lang }) {

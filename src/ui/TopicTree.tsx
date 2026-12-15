@@ -4,6 +4,7 @@
 // sub-area and row names follow the UI language, their Latin runs in <bdi>. Every mark shown has its legend (owner rule):
 // the level range, "above your level" and "L8+".
 
+import { progressStores } from './courseProgress';
 import { countNoun } from '../engine/plural';
 import type { ReactNode } from 'react';
 import { FSI, PDI } from '../engine/drills/isoLatin';
@@ -231,7 +232,7 @@ export function TopicTree(p: TopicTreeProps) {
     const shown = folded ? s.exercises.slice(0, TREE_ROWS_SHOWN) : s.exercises;
     // owner 2026-12-14: a sub-area the next level does not need yet is faint, "from Level 6" (aheadOf); its rows stay open;
     // an unknown level makes no claim (as isAbove)
-    const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1);
+    const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1, progressStores().track);
     if (ahead !== null) marks.add('ahead');
     const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: learner, items: p.items, lang }) : null;
     return (
