@@ -777,7 +777,7 @@ Each Role of a tune has one card. It shows two numbers:
      - Comp: the comping voicing type, density and rhythm (the Comping ladder, PD-D §D1);
      - Improvise: the improvisation rule (the stage's level, PD-D §D4);
      - Solo piano: the LH pattern (SOLO §4.2, jazz column).
-   - **Capped by the learner's level in that area** (Comping, Improv or Solo, on the Jazz track). The cap is read when the card is shown, so the card rises when the area level rises [P].
+   - **Capped by the learner's level in that area** (Comping, Improv or Solo, on the Jazz track). The cap applies when the take is played: a take at level L needs the area open at L. The card shows the level of the take played and rises only from a new take at a higher level, never from an area level rising on its own (a card says what was played on this tune).
    - **Clean** = one clean run of the whole form at target by the Role's grader (as a piece is learned in one run, memory `piece-learned-one-run`). The area item's own credit follows SPEC-EVIDENCE-RULE unchanged (clean in 2 separate sessions).
 2. **Top clean tempo:** the fastest clean take in that Role, at any level.
 
