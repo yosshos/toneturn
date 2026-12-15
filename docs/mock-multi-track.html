@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: a course with 1, 2 or 3 tracks (SPEC-MULTI-TRACK v0.1)</title>
+<title>Mockup: a course with 1, 2 or 3 tracks (SPEC-MULTI-TRACK v0.3)</title>
 <style>
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
@@ -117,7 +117,6 @@ bdi { unicode-bidi: isolate; }
 .tt .span::before { content: ''; position: absolute; inset: 7px 4px; border-radius: 10px; background: var(--c2-soft); }
 .nc { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; box-sizing: border-box; }
 .span .nc { background: var(--card); box-shadow: 0 0 0 1px var(--line-strong); }
-.nc.only { background: var(--card); border: 1.5px dashed var(--c2-acc); }
 .capi { color: var(--c2-acc); display: inline-grid; }
 .held { margin: 10px 0 0; padding: 9px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--ink-soft); display: flex; gap: 8px; align-items: flex-start; }
 .held .capi { margin-top: 2px; }
@@ -126,8 +125,6 @@ bdi { unicode-bidi: isolate; }
 .lg span { display: inline-flex; align-items: center; gap: 5px; }
 .lg .t { width: 100%; font-size: 11.5px; color: var(--ink-dim); }
 .lg .sw-band { width: 22px; height: 12px; border-radius: 4px; background: var(--c2-soft); flex: none; }
-.lg .sw-only { width: 12px; height: 12px; border-radius: 50%; border: 1.5px dashed var(--c2-acc); box-sizing: border-box; flex: none; }
-.lg .sw-blank { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line-strong); box-sizing: border-box; flex: none; }
 .lg .sw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c2-acc); flex: none; }
 .lg .sw-c { width: 12px; height: 12px; border-radius: 3px; flex: none; }
 
@@ -180,27 +177,28 @@ bdi { unicode-bidi: isolate; }
 .st .t small { display: block; color: var(--ink-dim); font-size: 12.5px; line-height: 1.4; }
 .st .min { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; flex: none; }
 
-/* ── path ladder */
-.lvh { display: flex; align-items: baseline; gap: 8px; margin: 10px 2px 6px; }
-.lvh b { font-size: 15px; font-weight: 600; }
-.lvh small { font-size: 12.5px; color: var(--ink-dim); }
-.lvh .end { margin-inline-start: auto; }
-.lad { position: relative; padding-inline-start: 4px; }
-.ps { display: flex; align-items: center; gap: 12px; padding: 5px 0; position: relative; }
-.ps::before { content: ''; position: absolute; inset-inline-start: 15px; top: -6px; bottom: -6px; width: 2px; background: var(--line-strong); z-index: 0; }
-.ps:first-child::before { top: 50%; }
-.ps:last-child::before { bottom: 50%; }
-.pn { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; position: relative; z-index: 1; box-sizing: border-box; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--ink-dim); }
-.pn.done { background: var(--c2-acc); color: #fff; box-shadow: none; }
-.pn.now { background: var(--card); box-shadow: inset 0 0 0 3px var(--c2-acc); color: var(--c2-acc); }
-.ps .t { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 12px; }
-.ps.sh .t { background: var(--c2-soft); }
-.ps .t b { display: block; font-weight: 500; font-size: 14px; line-height: 1.3; }
-.ps .t small { display: block; color: var(--ink-dim); font-size: 12px; }
-.ps.now .t b { color: var(--c2-acc); font-weight: 600; }
-.lvc { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); font-size: 14px; margin: 6px 0; }
-.lvc small { color: var(--ink-dim); font-size: 12.5px; margin-inline-start: auto; white-space: nowrap; }
-.lg .sw-n { width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box; flex: none; }
+/* ── What's next (Progress overview): a column per track, the same table language as TrackTable */
+.wn-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.wn-h b { font-size: 16px; font-weight: 600; flex: 1; }
+.wn { display: grid; column-gap: 8px; }
+.wn > div { min-width: 0; }
+.wn .h { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 0 6px; border-bottom: 1px solid var(--line); }
+.wn .h b { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.wn .h small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.wn .shr { position: relative; margin: 8px 0 2px; padding: 7px 10px; border-radius: 10px; background: var(--c2-soft); text-align: center; }
+.wn .col { display: flex; flex-direction: column; gap: 0; padding: 4px 0 0; }
+.wn .stp { padding: 6px 2px; border-bottom: 1px solid var(--line); }
+.wn .stp:last-child { border-bottom: 0; }
+.wn .stp b, .wn .shr b { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.3; }
+.wn .stp small, .wn .shr small { display: block; font-size: 12px; color: var(--ink-dim); line-height: 1.3; }
+.wn .need { margin: 6px 0 0; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.wn .need b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; }
+/* ── radars: one per track, side by side at 1280, stacked at 390 */
+.rdr { display: flex; flex-direction: column; gap: 6px; }
+.rdr.row { flex-direction: row; }
+.rdr > div { flex: 1; min-width: 0; }
+.rdr .rt { font-size: 14px; font-weight: 600; text-align: center; margin: 0; }
+.rdr .rt small { font-weight: 400; color: var(--ink-dim); font-size: 12.5px; }
 
 /* ── tune Roles */
 .chip { display: inline-flex; flex-direction: column; align-items: center; padding: 5px 12px; border-radius: 12px; background: var(--c2-acc); color: #fff; flex: none; line-height: 1.15; }
@@ -223,7 +221,7 @@ bdi { unicode-bidi: isolate; }
 </style>
 </head>
 <body>
-<div class="bar"><b>SPEC-MULTI-TRACK v0.1 · mockup</b><span>a course with 1, 2 or 3 tracks</span><span class="sp"></span>
+<div class="bar"><b>SPEC-MULTI-TRACK v0.3 · mockup</b><span>a course with 1, 2 or 3 tracks</span><span class="sp"></span>
   <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
   <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
   <button class="go" id="present">Present</button></div>
@@ -331,8 +329,7 @@ function table(c, o = {}) {
     } else {
       for (const t of c.tracks) {
         const v = r.v[t];
-        const only = r.o === t;
-        h += `<div class="c${last}">${v === undefined ? '' : `<span class="nc${only ? ' only' : ''}">${v}</span>`}</div>`;
+        h += `<div class="c${last}">${v === undefined ? '' : `<span class="nc">${v}</span>`}</div>`;
       }
     }
   });
@@ -343,25 +340,25 @@ function table(c, o = {}) {
 }
 function heldLine(c) {
   const hd = c.held;
+  // owner 2026-12-16: "Classical ready for 6, held at 5 by Technique · scales"
   return `<div class="held">${capI(14)}<span>${T(
-    `<b>${TN(hd.track)} is ready for Level ${c.lv[hd.track].u}.</b> ${A(hd.area)} · ${hd.sub[0]} (shared) at Level ${hd.at} holds it: ${hd.left} keys left.`,
-    `<b>${TN(hd.track)} מוכן לרמה ${c.lv[hd.track].u}.</b> ${A(hd.area)} · ${hd.sub[1]} (משותף) ברמה ${hd.at} מחזיק אותו: נשארו ${hd.left} סולמות.`)}</span></div>`;
+    `<b>${TN(hd.track)} is ready for Level ${c.lv[hd.track].u}, held at ${hd.at} by ${A(hd.area)} · ${hd.sub[0]}</b> (shared): ${hd.left} keys left.`,
+    `<b>${TN(hd.track)} מוכן לרמה ${c.lv[hd.track].u}, ומוחזק ב־${hd.at} על ידי ${A(hd.area)} · ${hd.sub[1]}</b> (משותף): נשארו ${hd.left} סולמות.`)}</span></div>`;
 }
 function tableLegend(c) {
-  const hasOnly = c.rows.some((r) => r.o);
-  const hasBlank = c.rows.some((r) => r.v && !r.o && c.tracks.some((t) => r.v[t] === undefined));
-  const onlyT = hasOnly ? TN(c.rows.find((r) => r.o).o) : '';
+  // an area outside a track leaves that track's cell empty: not a mark, so no legend item
   return `<div class="lg"><span class="t">${T('Marks', 'סימנים')}</span>
     <span><i class="sw-band"></i>${T('Counts in every track', 'נספר בכל המסלולים')}</span>
-    ${hasOnly ? `<span><i class="sw-only"></i>${T(`Only in ${onlyT}`, `רק ב${onlyT}`)}</span>` : ''}
-    ${hasBlank ? `<span><i class="sw-blank"></i>${T('Empty: not part of that track', 'ריק: לא חלק מהמסלול הזה')}</span>` : ''}
     ${c.held ? `<span>${capI(12)}${T('Held by the shared core', 'מוחזק על ידי הליבה המשותפת')}</span>` : ''}</div>`;
 }
 
 // ───────────────────────────────── 1 · Skill map
-function radar(c, track, size = 250) {
+// One radar per track (owner 2026-12-16): only that track's own areas are axes (an area outside the track is
+// not an axis there, so no zero spike); the shared areas are drawn the same in each. No switch.
+function radar(c, track, size = 220, fs = 12) {
   const rows = c.rows.filter((r) => r.s !== undefined || r.v[track] !== undefined);
-  const N = rows.length, R = size / 2 - 46, cx = size / 2, cy = size / 2;
+  const N = rows.length, R = size / 2 - 30, cx = size / 2, cy = size / 2;
+  const pad = Math.max(...rows.map((r) => r.a.replace(' & voicings', '').length + 2)) * fs * 0.56 + 4; // room for the longest label
   const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / N; return [cx + Math.cos(a) * R * v / 8, cy + Math.sin(a) * R * v / 8]; };
   let g = '';
   for (const ring of [2, 4, 6, 8]) g += `<polygon points="${rows.map((_, i) => pt(i, ring).join(',')).join(' ')}" fill="none" stroke="#ebe4f5" stroke-width="1"/>`;
@@ -369,57 +366,49 @@ function radar(c, track, size = 250) {
   const val = (r) => (r.s !== undefined ? r.s : r.v[track]);
   g += `<polygon points="${rows.map((r, i) => pt(i, val(r)).join(',')).join(' ')}" fill="rgba(109,40,217,.16)" stroke="#6d28d9" stroke-width="2"/>`;
   rows.forEach((r, i) => {
-    const [x, y] = pt(i, 10.4);
+    const [x, y] = pt(i, 9.3);
     const anchor = Math.abs(x - cx) < 6 ? 'middle' : x > cx ? 'start' : 'end';
-    g += `<text x="${x}" y="${y + 4}" text-anchor="${anchor}" direction="ltr" font-size="11" fill="#3b2a5c">${r.a.replace(' & voicings', '')} ${val(r)}</text>`;
+    const dy = Math.abs(x - cx) < 6 ? (y < cy ? -2 : fs - 2) : fs / 3;
+    g += `<text x="${x}" y="${y + dy}" text-anchor="${anchor}" direction="ltr" font-size="${fs}" fill="#3b2a5c">${r.a.replace(' & voicings', '')} <tspan font-weight="700" fill="#6d28d9">${val(r)}</tspan></text>`;
   });
-  return `<svg class="radar" width="${size + 130}" height="${size}" viewBox="-65 0 ${size + 130} ${size}">${g}</svg>`;
+  return `<svg class="radar" width="100%" viewBox="${-pad} -6 ${size + 2 * pad} ${size + 12}" style="max-width:${size + 2 * pad}px">${g}</svg>`;
 }
+// the radars block: one titled radar per track, in track order; row = side by side (1280), else stacked (390)
+function radars(c, o = {}) {
+  return `<div class="rdr${o.row ? ' row' : ''}">${c.tracks.map((t) => `<div><p class="rt"><bdi>${TN(t)}</bdi> <small>${LV(c.lv[t].l)}</small></p>${radar(c, t, o.size, o.fs)}</div>`).join('')}</div>
+    <p class="line" style="margin-top:6px;text-align:center">${sharedNote(c)}</p>`;
+}
+function sharedNote(c) {
+  const s = c.rows.filter((r) => r.s !== undefined).map((r) => A(r.a));
+  if (s.length === 1) return T(`${s[0]} is shared: the same in each radar.`, `${s[0]} משותף: אותו דבר בכל רדאר.`);
+  return T(`${s[0]} and ${s[1]} are shared: the same in each radar.`, `${s[0]} ו־${s[1]} משותפים: אותו דבר בכל רדאר.`);
+}
+function mapTop(c) { return `<div class="top"><div class="ttl"><h2>${T('Skill map', 'מפת המיומנויות')}</h2></div>${cchip(c)}</div>`; }
 function p_mapA() {
   const c = P2;
-  return `<div class="top"><div class="ttl"><h2>${T('Skill map', 'מפת המיומנויות')}</h2></div>${cchip(c)}</div>
-  <div class="body">
-    <div class="card">${table(c)}</div>
-    <div class="card"><div class="c2-tabs" style="margin:0 0 4px">${c.tracks.map((t) => `<span class="${t === 'jazz' ? 'on' : ''}">${TN(t)}</span>`).join('')}</div>
-      <p class="line" style="text-align:center">${T('Radar: one track at a time. Jazz leads today.', 'רדאר: מסלול אחד בכל פעם. ג׳אז מוביל היום.')}</p></div>
-  </div>${nav('progress')}`;
+  return `${mapTop(c)}<div class="body"><div class="card">${table(c)}</div></div>${nav('progress')}`;
 }
-function d_mapA() {
+// the same screen scrolled down: the radars, stacked
+function p_mapA_r() {
   const c = P2;
-  return `${side('progress')}<div class="main"><div style="display:flex;align-items:center;gap:12px;margin:0 0 12px"><div class="c2-title" style="margin:0;flex:1">${T('Skill map', 'מפת המיומנויות')}</div>${cchip(c)}</div>
-    <div class="dcols" style="grid-template-columns:1.25fr 1fr">
-      <div class="card" style="padding:14px 18px">${table(c, { aw: 190 })}</div>
-      <div class="card" style="padding:14px 18px"><div class="c2-tabs">${c.tracks.map((t) => `<span class="${t === 'jazz' ? 'on' : ''}">${TN(t)}</span>`).join('')}</div>
-        ${radar(c, 'jazz', 270)}
-        <p class="line" style="margin-top:6px">${T('The radar shows one track at a time; the shared areas (Technique, Touch) are drawn the same in each. Default: the track that leads today.', 'הרדאר מראה מסלול אחד בכל פעם; התחומים המשותפים מצוירים אותו דבר בכל מסלול. ברירת המחדל: המסלול שמוביל היום.')}</p></div>
-    </div></div>`;
+  return `${mapTop(c)}<div class="body"><div class="card" style="padding:12px 10px">${radars(c, { size: 230, fs: 12.5 })}</div></div>${nav('progress')}`;
 }
-// Option B: a tab per track (Both | Classical | Jazz); the Classical tab
-function p_mapB() {
-  const c = P2;
-  const one = { ...c, tracks: ['classical'], rows: c.rows.filter((r) => r.s !== undefined || r.v.classical !== undefined) };
-  let rows = '';
-  one.rows.forEach((r, i) => {
-    const sh = r.s !== undefined;
-    rows += `<div class="r" style="${sh ? 'background:var(--c2-soft);margin:0 -12px;padding:6px 12px;border-bottom-color:#fff' : ''}"><div class="t"><b>${A(r.a)}</b></div><span class="nc" style="${sh ? 'background:#fff' : ''}">${sh ? r.s : r.v.classical}</span></div>`;
-  });
-  return `<div class="top"><div class="ttl"><h2>${T('Skill map', 'מפת המיומנויות')}</h2></div>${cchip(c)}</div>
-  <div class="body">
-    <div class="c2-tabs"><span>${T('Both', 'שניהם')}</span><span class="on">${TN('classical')}</span><span>${TN('jazz')}</span></div>
-    <div class="card" style="padding:4px 12px 10px"><div class="lvh" style="margin:6px 0 4px"><b>${TN('classical')} · ${LV(5)}</b>${capI(14)}<small class="end">${K('≈ ABRSM 5')}</small></div>${rows}
-    ${heldLine(c)}
-    <div class="lg"><span class="t">${T('Marks', 'סימנים')}</span><span><i class="sw-band"></i>${T('Shared: the same in the Jazz tab', 'משותף: אותו דבר בלשונית ג׳אז')}</span><span>${capI(12)}${T('Held by the shared core', 'מוחזק על ידי הליבה המשותפת')}</span></div></div>
-  </div>${nav('progress')}`;
+// 1280: the table on top (compact rows), the radars side by side in one row below it
+function d_map(c) {
+  return `${side('progress')}<div class="main"><div style="display:flex;align-items:center;gap:12px;margin:0 0 10px"><div class="c2-title" style="margin:0;flex:1">${T('Skill map', 'מפת המיומנויות')}</div>${cchip(c)}</div>
+    <div class="card" style="padding:8px 18px;margin-bottom:10px">${table(c, { aw: 200, cmp: true })}</div>
+    <div class="card" style="padding:8px 14px;margin:0">${radars(c, { row: true, size: 160, fs: 12 })}</div></div>`;
 }
+const d_mapA = () => d_map(P2);
 function p_map3() {
   const c = G3;
-  return `<div class="top"><div class="ttl"><h2>${T('Skill map', 'מפת המיומנויות')}</h2></div>${cchip(c)}</div>
-  <div class="body">
-    <div class="card">${table(c)}</div>
-    <div class="card"><div class="c2-tabs" style="margin:0 0 4px">${c.tracks.map((t) => `<span class="${t === 'rock' ? 'on' : ''}">${TN(t)}</span>`).join('')}</div>
-      <p class="line" style="text-align:center">${T('Radar: one track at a time. Rock leads today.', 'רדאר: מסלול אחד בכל פעם. רוק מוביל היום.')}</p></div>
-  </div>${nav('progress')}`;
+  return `${mapTop(c)}<div class="body"><div class="card">${table(c)}</div></div>${nav('progress')}`;
 }
+function p_map3_r() {
+  const c = G3;
+  return `${mapTop(c)}<div class="body"><div class="card" style="padding:8px 10px">${radars(c, { size: 160, fs: 12 })}</div></div>${nav('progress')}`;
+}
+const d_map3 = () => d_map(G3);
 
 // ───────────────────────────────── 2 · Progress header (hero) for 1, 2, 3 tracks
 function hero(c, wk) {
@@ -535,61 +524,56 @@ function p_testResume() {
   </div>${nav('today')}`;
 }
 
-// ───────────────────────────────── 5 · Path: a ladder per track, one switch
-const LAD = {
-  jazz: { done: 2, cur: 3, hint: 'ABRSM Jazz 3', steps: [
-    ['done', 1, 'Technique in 6 keys', 'טכניקה ב־6 סולמות', 'Technique'],
-    ['done', 0, 'Shells in the left hand', 'שלדים ביד שמאל', 'Solo piano'],
-    ['done', 0, 'ii–V–I in major, 7 keys', 'ii–V–I במז׳ור, 7 סולמות', 'Harmony & voicings'],
-    ['done', 1, 'Melody by ear, 2 bars', 'מנגינה מהשמיעה, 2 תיבות', 'By ear'],
-    ['now', 0, 'Bossa comping', 'ליווי בוסה', 'Comping'],
-    ['', 0, 'Blues lines, 2 keys', 'קווים על בלוז, 2 סולמות', 'Improvisation'],
-    ['', 0, 'A tune at Level 3', 'שיר ברמה 3', 'Repertoire'],
-  ], next: 8 },
-  classical: { done: 4, cur: 5, hint: 'ABRSM 5', steps: [
-    ['done', 1, 'Technique in 6 keys', 'טכניקה ב־6 סולמות', 'Technique'],
-    ['done', 0, 'Waltz bass, 5 keys', 'בס של ואלס, 5 סולמות', 'Solo piano'],
-    ['done', 0, 'Cadences with inversions', 'קדנצות בהיפוכים', 'Harmony & voicings'],
-    ['done', 1, 'Melody by ear, 2 bars', 'מנגינה מהשמיעה, 2 תיבות', 'By ear'],
-    ['done', 0, 'A Romantic piece', 'יצירה רומנטית', 'Repertoire'],
-    ['done', 0, 'Sight-reading, 2 parts', 'קריאה מהדף, 2 קולות', 'Sight-reading'],
-    ['', 1, 'Technique in all 12 keys', 'טכניקה בכל 12 הסולמות', 'Technique'],
-  ], next: 9 },
+// ───────────────────────────────── 5 · What's next (Progress overview): a column per track, no switch
+// There is no Path screen (IA 2026-12-07: route 'path' → Progress overview "What's next"). Owner 2026-12-16:
+// the next 2–3 steps per track side by side, plus what the next level needs, in the table language.
+const NEXT = {
+  piano: {
+    shared: ['Scales: 3 keys left', 'סולמות: נשארו 3', 'Technique'],
+    classical: { steps: [['A Romantic piece', 'יצירה רומנטית', 'Repertoire'], ['Sight-reading, 3 parts', 'קריאה מהדף, 3 קולות', 'Sight-reading'], ['Melody by ear, 4 bars', 'מנגינה מהשמיעה, 4 תיבות', 'By ear']],
+      need: ['Scales to Level 6 (shared): 3 keys left', 'סולמות לרמה 6 (משותף): נשארו 3'] },
+    jazz: { steps: [['Bossa comping, 3 keys', 'ליווי בוסה, 3 סולמות', 'Comping'], ['Blues lines, 2 keys', 'קווים על בלוז, 2 סולמות', 'Improvisation'], ['A tune at Level 4', 'שיר ברמה 4', 'Repertoire']],
+      need: ['3 more areas at Level 4', 'עוד 3 תחומים ברמה 4'] },
+  },
+  guitar: {
+    shared: ['Arpeggios: 2 keys left', 'ארפג׳ים: נשארו 2', 'Technique'],
+    classical: { steps: [['A Tárrega study', 'אטיוד של טארגה', 'Repertoire'], ['Chord-melody, 2 keys', 'מלודיה באקורדים, 2 סולמות', 'Chord-melody']],
+      need: ['2 more areas at Level 4', 'עוד 2 תחומים ברמה 4'] },
+    jazz: { steps: [['Shells, 4 keys', 'שלדים, 4 סולמות', 'Comping'], ['Blues lines, 1 key', 'קווים על בלוז, סולם 1', 'Improvisation']],
+      need: ['4 more areas at Level 3', 'עוד 4 תחומים ברמה 3'] },
+    rock: { steps: [['Riffs at Level 5', 'ריפים ברמה 5', 'Repertoire'], ['Pentatonic box 2', 'פנטטוני, תבנית 2', 'Improvisation']],
+      need: ['3 more areas at Level 5', 'עוד 3 תחומים ברמה 5'] },
+  },
 };
-function stepTitle(e, h) {
-  // keys and Roman numerals inside a step name get their own LTR isolate
-  const s = T(e, h);
-  return s.replace(/ii–V–I/g, (m) => K(m));
-}
-function ladder(t) {
-  const L = LAD[t];
-  let h = `<div class="lvc">${svg('check', 16, '', 2.4)}<span>${LV(L.done)}</span><small>${T('done', 'הושלמה')}</small></div>`;
-  const left = L.steps.filter((s) => s[0] !== 'done').length;
-  h += `<div class="lvh"><b>${LV(L.cur)}</b><small>${K('≈ ' + L.hint)}</small><small class="end">${left === 1 ? T('1 step left', 'נשאר צעד אחד') : T(`${left} steps left`, `נשארו ${left} צעדים`)}</small></div><div class="lad">`;
-  for (const [st, sh, e, hh, area] of L.steps) {
-    const node = st === 'done' ? svg('check', 16, '', 2.6) : st === 'now' ? '' : '';
-    h += `<div class="ps${sh ? ' sh' : ''}${st === 'now' ? ' now' : ''}"><span class="pn ${st}">${node}</span><div class="t"><b>${stepTitle(e, hh)}</b><small>${A(area)}</small></div></div>`;
+function whatsNext(c) {
+  const D = NEXT[c.course];
+  const n = c.tracks.length;
+  const isHeld = (t) => c.held && c.held.track === t;
+  let h = `<div class="wn-h"><b>${T("What's next", 'מה הלאה')}</b></div><div class="wn" style="grid-template-columns:repeat(${n}, minmax(0, 1fr))">`;
+  for (const t of c.tracks) h += `<div class="h"><b>${TN(t)}</b><small>${LV(c.lv[t].l)}${isHeld(t) ? capI(12) : ''}</small></div>`;
+  h += `<div class="shr" style="grid-column:1 / -1"><b>${T(D.shared[0], D.shared[1])}</b><small>${A(D.shared[2])}</small></div>`;
+  for (const t of c.tracks) h += `<div class="col">${D[t].steps.map(([e, hh, a]) => `<div class="stp"><b>${T(e, hh)}</b><small>${A(a)}</small></div>`).join('')}</div>`;
+  for (const t of c.tracks) {
+    const to = isHeld(t) ? c.lv[t].u : c.lv[t].l + 1;
+    h += `<div class="need"><b>${T(`For Level ${to}`, `לרמה ${to}`)}</b>${T(D[t].need[0], D[t].need[1])}</div>`;
   }
-  h += `</div><div class="lvc"><span>${LV(L.cur + 1)}</span><small>${T(`${L.next} steps`, `${L.next} צעדים`)}</small>${svg('down', 16)}</div>`;
+  h += '</div>';
+  h += `<div class="lg"><span class="t">${T('Marks', 'סימנים')}</span><span><i class="sw-band"></i>${T('Counts in every track', 'נספר בכל המסלולים')}</span>${c.held ? `<span>${capI(12)}${T('Held by the shared core', 'מוחזק על ידי הליבה המשותפת')}</span>` : ''}</div>`;
   return h;
 }
-function pathLegend() {
-  return `<div class="lg" style="margin:8px 2px 0"><span class="t">${T('Marks', 'סימנים')}</span>
-    <span><i class="sw-n" style="background:var(--c2-acc)"></i>${T('Done', 'הושלם')}</span>
-    <span><i class="sw-n" style="box-shadow:inset 0 0 0 2.5px var(--c2-acc)"></i>${T('Now', 'עכשיו')}</span>
-    <span><i class="sw-n" style="box-shadow:inset 0 0 0 1.5px var(--line-strong)"></i>${T('Ahead', 'בהמשך')}</span>
-    <span><i class="sw-band"></i>${T('Shared: done once, ticked in both', 'משותף: נעשה פעם אחת, מסומן בשניהם')}</span></div>`;
+function p_next(c) {
+  return `<div class="top"><div class="ttl"><h2>${T('Progress', 'התקדמות')}</h2></div>${cchip(c)}</div>
+  <div class="body"><div class="card">${whatsNext(c)}</div></div>${nav('progress')}`;
 }
-function p_path() {
-  return `<div class="top"><div class="ttl"><h2>${T('Path', 'הדרך')}</h2></div>${cchip(P2)}</div>
-  <div class="body"><div class="c2-tabs"><span>${TN('classical')} ${5}</span><span class="on">${TN('jazz')} ${3}</span></div>
-    ${ladder('jazz')}${pathLegend()}</div>${nav('practice')}`;
+const p_next2 = () => p_next(P2);
+const p_next3 = () => p_next(G3);
+function d_next(c, wk) {
+  return `${side('progress')}<div class="main"><div style="display:flex;align-items:center;gap:12px;margin:0 0 12px"><div class="c2-title" style="margin:0;flex:1">${T('Progress', 'התקדמות')}</div>${cchip(c)}</div>
+    <div class="dcols" style="grid-template-columns:1fr 1.3fr"><div>${hero(c, WEEK[wk])}</div>
+    <div class="card" style="padding:14px 18px">${whatsNext(c)}</div></div></div>`;
 }
-function d_path() {
-  return `${side('practice')}<div class="main"><div style="display:flex;align-items:center;gap:12px;margin:0 0 6px"><div class="c2-title" style="margin:0;flex:1">${T('Path', 'הדרך')}</div>${cchip(P2)}</div>
-    <div class="dcols" style="grid-template-columns:1fr 1fr;flex:none">${['classical', 'jazz'].map((t) => `<div><div class="c2-gt" style="font-size:15px;color:var(--ink);margin:4px 4px 0">${TN(t)}</div>${ladder(t)}</div>`).join('')}</div>
-    ${pathLegend()}</div>`;
-}
+const d_next2 = () => d_next(P2, 'piano2');
+const d_next3 = () => d_next(G3, 'guitar3');
 
 // ───────────────────────────────── 6 · A jazz tune: three Roles cards and the tune chip
 function roleCard(t, [name, does, lvl, tempo, nx]) {
@@ -648,18 +632,14 @@ const TUNES = TUNE_SRC;
 
 // ───────────────────────────────── contexts (slides)
 const CTX = [
-  { t: ['1 · Skill map, option A: a column per track', '1 · מפת המיומנויות, אפשרות A: עמודה לכל מסלול'],
-    why: ['Piano, Classical 5 · Jazz 3. Technique and Touch are shared: one cell across both columns. Comping and Improvisation sit under Jazz only. The shared core (Level 5) holds Classical at 5: the line under the table names what holds it and how much is left.',
-      'פסנתר, קלאסי 5 · ג׳אז 3. Technique ו־Touch משותפים: תא אחד לרוחב שתי העמודות. Comping ו־Improvisation רק תחת ג׳אז. הליבה המשותפת (רמה 5) מחזיקה את קלאסי ב־5: השורה מתחת לטבלה אומרת מה מחזיק ומה נשאר.'],
-    frames: [['phone', p_mapA], ['desk', d_mapA]] },
-  { t: ['1 · Skill map, option B: a tab per track', '1 · מפת המיומנויות, אפשרות B: לשונית לכל מסלול'],
-    why: ['Tabs Both | Classical | Jazz; the Classical tab is open. Each tab is today\'s one-track list. The shared rows repeat in every tab (tinted), and the other track is out of sight.',
-      'לשוניות שניהם | קלאסי | ג׳אז; לשונית קלאסי פתוחה. כל לשונית היא הרשימה של היום למסלול אחד. השורות המשותפות חוזרות בכל לשונית (ברקע צבוע), והמסלול השני מוסתר.'],
-    frames: [['phone', p_mapB]] },
-  { t: ['1 · Option A with 3 tracks at 390 px', '1 · אפשרות A עם 3 מסלולים ב־390'],
-    why: ['A test fixture: Guitar, Classical 3 · Jazz 2 · Rock 4 (guitar\'s real table is not approved yet). Three track columns fit the phone; an area outside a track leaves its cell empty, never a dash or a zero.',
-      'נתוני בדיקה: גיטרה, קלאסי 3 · ג׳אז 2 · רוק 4 (הטבלה האמיתית של גיטרה עוד לא אושרה). שלוש עמודות נכנסות בטלפון; תחום שלא שייך למסלול משאיר תא ריק, לא קו ולא אפס.'],
-    frames: [['phone', p_map3]] },
+  { t: ['1 · Skill map: a column per track (option A, decided)', '1 · מפת המיומנויות: עמודה לכל מסלול (אפשרות A, הוחלט)'],
+    why: ['Piano, Classical 5 · Jazz 3. Technique and Touch are shared: one cell across both columns. Comping and Improvisation are not part of Classical: their Classical cells are empty, in the normal style (an empty cell is not a mark). The shared core (Level 5) holds Classical at 5: the line under the table names what holds it and how much is left. Below the table (scrolled on the phone): one radar per track, each with only its own areas as axes, stacked at 390 and side by side at 1280. No switch.',
+      'פסנתר, קלאסי 5 · ג׳אז 3. Technique ו־Touch משותפים: תא אחד לרוחב שתי העמודות. Comping ו־Improvisation לא שייכים לקלאסי: התאים שלהם בעמודת קלאסי ריקים, בסגנון הרגיל (תא ריק אינו סימן). הליבה המשותפת (רמה 5) מחזיקה את קלאסי ב־5: השורה מתחת לטבלה אומרת מה מחזיק ומה נשאר. מתחת לטבלה (בגלילה בטלפון): רדאר לכל מסלול, רק עם התחומים שלו, אחד מתחת לשני ב־390 וזה לצד זה ב־1280. בלי מתג.'],
+    frames: [['phone', p_mapA], ['phone', p_mapA_r], ['desk', d_mapA]] },
+  { t: ['1 · Skill map with 3 tracks', '1 · מפת המיומנויות עם 3 מסלולים'],
+    why: ['A test fixture: Guitar, Classical 3 · Jazz 2 · Rock 4 (guitar\'s real table is not approved yet). Three track columns fit the phone; an area outside a track leaves its cell empty, never a dash or a zero. Three radars, each with its own areas: stacked at 390, side by side at 1280.',
+      'נתוני בדיקה: גיטרה, קלאסי 3 · ג׳אז 2 · רוק 4 (הטבלה האמיתית של גיטרה עוד לא אושרה). שלוש עמודות נכנסות בטלפון; תחום שלא שייך למסלול משאיר תא ריק, לא קו ולא אפס. שלושה רדארים, לכל אחד התחומים שלו: אחד מתחת לשני ב־390, זה לצד זה ב־1280.'],
+    frames: [['phone', p_map3], ['phone', p_map3_r], ['desk', d_map3]] },
   { t: ['2 · Progress header: 1, 2 and 3 tracks', '2 · כותרת ההתקדמות: 1, 2 ו־3 מסלולים'],
     why: ['One track: the hero as today (big number, ABRSM hint). Two or three tracks: one block per track in the fixed course order, each with its own hint (Jazz hint only up to Level 5; Rock has none). The week line names the track of each rise. The course chip in the header shows the short form.',
       'מסלול אחד: הכותרת כמו היום (מספר גדול, רמז ABRSM). שניים או שלושה: גוש לכל מסלול בסדר הקבוע של הקורס, ולכל אחד רמז משלו (בג׳אז רק עד רמה 5; ברוק אין). שורת השבוע אומרת לאיזה מסלול שייכת כל עלייה. שבב הקורס בכותרת מראה את הצורה הקצרה.'],
@@ -672,16 +652,16 @@ const CTX = [
     why: ['The shared part once, then Classical, then Jazz. The whole test is over 25 minutes, so Jazz waits for the next sitting. Later, Today shows "Continue the test: Jazz", which resumes where it stopped.',
       'החלק המשותף פעם אחת, אחר כך קלאסי, ואחר כך ג׳אז. המבחן כולו ארוך מ־25 דקות, ולכן ג׳אז מחכה לפעם הבאה. אחר כך מסך היום מראה "להמשיך את המבחן: ג׳אז", שממשיך מאיפה שעצר.'],
     frames: [['phone', p_testIntro], ['phone', p_testResume]] },
-  { t: ['5 · Path: a ladder per track', '5 · הדרך: סולם לכל מסלול'],
-    why: ['One switch at the top (Classical 5 | Jazz 3). Each ladder holds the shared steps and its own track\'s steps. A shared step is done once and ticked in both ladders (tinted). On desktop both ladders sit side by side.',
-      'מתג אחד בראש המסך (קלאסי 5 | ג׳אז 3). בכל סולם הצעדים המשותפים והצעדים של המסלול שלו. צעד משותף נעשה פעם אחת ומסומן בשני הסולמות (ברקע צבוע). במחשב שני הסולמות זה לצד זה.'],
-    frames: [['phone', p_path], ['desk', d_path]] },
+  { t: ['5 · What\'s next: a column per track', '5 · מה הלאה: עמודה לכל מסלול'],
+    why: ['There is no Path screen: route \'path\' opens the Progress overview. Its "What\'s next" section has a column per track, side by side, no switch: the next shared step spans the columns (the shared band), then each track\'s next 2 or 3 steps, then what its next level needs. A held track names what holds it. At 1280 it sits beside the hero.',
+      'אין מסך דרך: הנתיב \'path\' פותח את סקירת ההתקדמות. בחלק "מה הלאה" עמודה לכל מסלול, זו לצד זו, בלי מתג: הצעד המשותף הבא לרוחב העמודות (הפס המשותף), אחר כך 2 או 3 הצעדים הבאים של כל מסלול, ואז מה חסר לרמה הבאה שלו. מסלול מוחזק אומר מה מחזיק אותו. ב־1280 החלק הזה ליד כותרת ההתקדמות.'],
+    frames: [['phone', p_next2], ['phone', p_next3], ['desk', d_next2], ['desk', d_next3]] },
   { t: ['6 · A jazz tune: three Roles and the tune level', '6 · שיר ג׳אז: שלושה תפקידים ורמת השיר'],
     why: ['Each Role card: the highest level played clean at its target tempo, and the top clean tempo. The tune chip is the lowest open Role (outlined). Autumn Leaves: the melody is protected, so Solo piano improvises. St. Louis Blues: Solo piano just opened, has no number yet, and the chip stays where it was.',
       'בכל כרטיס תפקיד: הרמה הגבוהה שנוגנה נקי בטמפו היעד שלה, והטמפו הנקי הגבוה. שבב השיר הוא התפקיד הנמוך מבין הפתוחים (במסגרת). Autumn Leaves: המנגינה מוגנת, ולכן ב־Solo piano מאלתרים. St. Louis Blues: התפקיד Solo piano נפתח עכשיו, עוד בלי מספר, והשבב נשאר במקומו.'],
     frames: [['phone', () => p_tune('autumn')], ['phone', () => p_tune('stlouis')], ['desk', d_tune]] },
 ];
-const DIFF = `<div class="ctx"><h2>Differences from the spec text</h2><ol class="diff"><li>Held example: the spec's table holds Jazz 3 by Scales at Level 3 while Classical is 5, which the S cap cannot produce (the S level caps both tracks). Here the shared core (Technique 5, Touch 6, so S = 5) holds Classical (ready for 6) at 5.</li><li>Area names are the app's (areaMap.ts): 'Harmony & voicings', not 'Harmony'; it wraps to two lines in the 104 px column on the phone.</li><li>Progress hero: one block per track (big number, own ABRSM hint), not one text line; the short form 'Piano: Classical 5 · Jazz 3' sits in a two-line course chip in the header of every course screen; the week lines and the held-by line sit inside the hero card.</li><li>Radar: on the phone only its track switch shows under the table (the polygon is below the fold); at 1280 the radar card sits beside the table, default = the lead track.</li><li>Path at 1280: both ladders side by side, no switch. Shared steps are tinted (the same band as the table's shared rows). The Path is titled 'הדרך' (the spec's Hebrew summary); the app today calls Path 'מסלול', the same word as track: a clash to settle.</li><li>Three tracks are shown on a guitar test fixture (Classical, Jazz, Rock). Areas in 2 of 3 tracks leave an empty cell, with a legend item 'Empty: not part of that track' (not in the spec's mark list).</li><li>One track: the table keeps one column headed 'Level', with no legend (no marks).</li><li>Daily workout: segments grouped Shared core / lead track / other track, with colour dots that match a 'Minutes this week' split bar (§3.6) shown on Today, and a reason line for the lead.</li><li>Level test: section times are samples (12 + 10 + 11 min); the later part carries a 'Next sitting' tag; the resume card on Today has done / next marks and a 'Later' button.</li><li>Tune: the chip is a filled pill in the header ('Tune · Level 2'); an outline marks the Role(s) that set it; a second sample (St. Louis Blues, PD melody) shows a Role with no clean take and the chip held where it was.</li><li>Option B shows the Classical tab with the shared rows tinted and the ABRSM hint in the tab header.</li></ol></div>`;
+const DIFF = `<div class="ctx"><h2>Differences from the spec text (v0.3)</h2><ol class="diff"><li>Area names are the app's (areaMap.ts): 'Harmony & voicings', not 'Harmony'; it wraps to two lines in the 104 px column on the phone.</li><li>Progress hero: one block per track (big number, own ABRSM hint), not one text line; the short form 'Piano: Classical 5 · Jazz 3' sits in a two-line course chip in the header of every course screen; the week lines and the held-by line sit inside the hero card.</li><li>Radars: on the phone they sit below the table (shown as a second, scrolled frame). Each radar is titled with its track and level; the line under them names the shared areas.</li><li>Three tracks are shown on a guitar test fixture (Classical, Jazz, Rock). At 1280 the 3-track skill map puts the table on top (compact rows) and the three radars in one row below.</li><li>One track: the table keeps one column headed 'Level', with no legend (no marks).</li><li>What's next: the phone frames show the Progress overview scrolled to the section. Step names and their counts are samples; 'For Level N' uses the held track's ready-for level (Classical: Level 6).</li><li>Daily workout: segments grouped Shared core / lead track / other track, with colour dots that match a 'Minutes this week' split bar (§3.6) shown on Today, and a reason line for the lead.</li><li>Level test: section times are samples (12 + 10 + 11 min); the later part carries a 'Next sitting' tag; the resume card on Today has done / next marks and a 'Later' button.</li><li>Tune: the chip is a filled pill in the header ('Tune · Level 2'); an outline marks the Role(s) that set it; a second sample (St. Louis Blues, PD melody) shows a Role with no clean take and the chip held where it was.</li></ol></div>`;
 const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .'%-]*[A-Za-z0-9♯♭%]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
 const FR = [];
 for (const c of CTX) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
