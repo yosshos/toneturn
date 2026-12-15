@@ -13,6 +13,9 @@ const pre = (p: L, x: L): L => ({ en: p.en + x.en, he: p.he + x.he });
 /** Bars a–b as a label (one bar: "Bar 5"). */
 export const barsLabel = (a: number, b: number): L => (a === b ? { en: `Bar ${a}`, he: `תיבה ${a}` } : { en: `Bars ${a}–${b}`, he: `תיבות ${a}–${b}` });
 
+/** How many of n a share-of-80 % pass needs (staccato, slurs). */
+const passNeed = (n: number): number => Math.ceil(0.8 * n - 1e-9);
+
 export const MT = {
   // ---- crescendo / diminuendo halves (G2, E1–E3) ----
   crescOk: { en: 'Crescendo smooth', he: 'קרשנדו חלק' },
@@ -89,9 +92,13 @@ export const MT = {
   whyLengths: { en: 'Hold each long note to its full value.', he: 'להחזיק כל צליל ארוך עד סוף הערך שלו.' },
   whyRelease: { en: 'Lift the key right on the rest.', he: 'להרים את הקליד בדיוק במנוחה.' },
   stacOk: { en: 'Staccato short', he: 'הסטקטו קצר' },
-  stacLong: (n: number): L => ({ en: `Staccato too long (${n})`, he: `סטקטו ארוך מדי (${n})` }),
+  // Owner 2026-12-15: measured against the target, plainly — how many were short enough out of how many, and what the pass
+  // needs (80 % of them, each cut under 60 % of the gap). None passing is never a "0 of n": "all n", and the aim.
+  stacLong: (ok: number, n: number): L => (ok > 0 ? { en: `Staccato too long: only ${ok} of ${n} short enough`, he: `סטקטו ארוך מדי: רק ${ok} מתוך ${n} קצרים דיו` } : { en: `Staccato too long: all ${n} notes`, he: `סטקטו ארוך מדי: כל ${n} הצלילים` }),
+  stacAim: (ok: number, n: number, cut = true): L => (ok > 0 ? { en: `${passNeed(n)} of ${n}${cut ? ', each under 60% of the gap' : ' short'}`, he: `${passNeed(n)} מתוך ${n}${cut ? ', כל אחד מתחת ל־60% מהמרווח' : ' קצרים'}` } : { en: cut ? 'short, under 60% of the gap' : 'short', he: cut ? 'קצר, מתחת ל־60% מהמרווח' : 'קצר' }),
   slurOk: { en: 'Slurs joined', he: 'הלגאטו מחובר' },
-  slurGap: (n: number): L => ({ en: `Gaps under the slur (${n})`, he: `רווחים בתוך הלגאטו (${n})` }),
+  slurGap: (ok: number, n: number): L => (ok > 0 ? { en: `Gaps under the slur: only ${ok} of ${n} joined`, he: `רווחים בתוך הלגאטו: רק ${ok} מתוך ${n} מחוברים` } : { en: `Gaps under the slur: all ${n} joins`, he: `רווחים בתוך הלגאטו: כל ${n} החיבורים` }),
+  slurAim: (ok: number, n: number): L => (ok > 0 ? { en: `${passNeed(n)} of ${n}, each held until the next note sounds`, he: `${passNeed(n)} מתוך ${n}, כל צליל מוחזק עד שהבא נשמע` } : { en: 'joined, each held until the next note sounds', he: 'מחוברים, כל צליל מוחזק עד שהבא נשמע' }),
   whyStac: { en: 'Off the key at once, half the note or less.', he: 'לעזוב את הקליד מיד, חצי מהתו או פחות.' },
   whySlur: { en: 'Hold each key until the next one sounds.', he: 'להחזיק כל קליד עד שהבא נשמע.' },
   // ---- tempo and swing (G5, B2) ----

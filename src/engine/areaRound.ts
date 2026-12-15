@@ -125,6 +125,10 @@ export function composeColdRound<C extends ColdCand>(cands: readonly C[], t: num
   // the learner's pick keeps its place even past the cap
   const head = o.first ? pool.filter((c) => c.exerciseId === o.first) : [];
   const xs = [...head, ...pool.filter((c) => c.exerciseId !== o.first)].slice(0, Math.max(CANDS_MAX, head.length + ROUND_TAKES));
+  // the cut never drops the exercises at exactly t: a valid round holds ≥ 1 of them, and the most rested candidates (the
+  // order above) can all sit above t when an area has many passed exercises there (a Touch round at Level 2 for a learner
+  // holding passes at 4–8: its one tier-2 cell was cut and no round could be composed)
+  if (!xs.some((c) => c.tier === t)) xs.push(...pool.filter((c) => c.tier === t && !xs.includes(c)).slice(0, 2 * KEYS_PER_EX));
   const ok = (ys: readonly C[]) => validComposition(ys, t, o);
   let items: C[] | null = null;
   const n = xs.length;

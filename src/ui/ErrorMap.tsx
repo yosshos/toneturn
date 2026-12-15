@@ -17,24 +17,33 @@ export function barMarks(drill: Drill, m: TakeMetrics): NoteMark[] {
   return per.map((xs) => worstMark(xs));
 }
 
-/** The bar to loop by default: the first bar with the worst mark (null when every bar is right). */
-export function worstBar(marks: NoteMark[]): number | null {
+/**
+ * The bar to loop by default: the first bar with the worst mark (null when every bar is right). `touch` (touchBars): the
+ * bars where a written mark was missed — offered when no note was wrong or off the beat.
+ */
+export function worstBar(marks: NoteMark[], touch?: boolean[]): number | null {
   for (const w of ['missed', 'wrong', 'late', 'early'] as const) {
     const i = marks.indexOf(w);
     if (i >= 0) return i;
   }
-  return null;
+  const t = touch ? touch.indexOf(true) : -1;
+  return t >= 0 ? t : null;
 }
 
-export function ErrorMap({ marks, sel, onPick, lang }: { marks: NoteMark[]; sel: [number, number] | null; onPick: (bar: number) => void; lang: Lang }) {
+/** The legend of the hatched cells (owner 2026-12-15: every set of marks has a legend). */
+const LEGEND = { en: 'Hatched: a written mark missed (staccato, dynamics, accent)', he: 'מקווקו: סימן כתוב שהוחמץ (סטקטו, עוצמה, הדגשה)' };
+
+export function ErrorMap({ marks, touch, sel, onPick, lang }: { marks: NoteMark[]; /** Per bar: a written mark was missed in it (touchBars). A cell keeps its note colour and is hatched. */ touch?: boolean[]; sel: [number, number] | null; onPick: (bar: number) => void; lang: Lang }) {
   if (marks.length < 2) return null;
+  const anyTouch = !!touch?.some(Boolean);
   return (
+    <>
     <ol className="error-map" dir="ltr" aria-label={lang === 'he' ? 'מפת טעויות לפי תיבה' : 'mistakes by bar'} data-error-map={marks.length} style={{ ['--n' as string]: Math.min(marks.length, 16) }}>
       {marks.map((mk, i) => {
         const on = sel !== null && i >= sel[0] && i <= sel[1];
         return (
           <li key={i}>
-            <button className={`em-cell ${mk ?? 'empty'} ${on ? 'sel' : ''}`} onClick={() => onPick(i)} aria-pressed={on} aria-label={`${lang === 'he' ? 'תיבה' : 'Bar'} ${i + 1}${mk && mk !== 'ok' ? ` · ${mk}` : ''}`} data-bar={i} data-bar-mark={mk ?? ''}>
+            <button className={`em-cell ${mk ?? 'empty'} ${touch?.[i] ? 'touch' : ''} ${on ? 'sel' : ''}`} onClick={() => onPick(i)} aria-pressed={on} aria-label={`${lang === 'he' ? 'תיבה' : 'Bar'} ${i + 1}${mk && mk !== 'ok' ? ` · ${mk}` : ''}${touch?.[i] ? ` · ${lang === 'he' ? 'סימן כתוב הוחמץ' : 'written mark missed'}` : ''}`} data-bar={i} data-bar-mark={mk ?? ''} {...(touch?.[i] ? { 'data-bar-touch': '1' } : {})}>
               <i aria-hidden="true" />
               <small>{i + 1}</small>
             </button>
@@ -42,5 +51,12 @@ export function ErrorMap({ marks, sel, onPick, lang }: { marks: NoteMark[]; sel:
         );
       })}
     </ol>
+    {anyTouch && (
+      <p className="em-legend" data-error-map-legend="1">
+        <i className="em-sw" aria-hidden="true" />
+        {LEGEND[lang]}
+      </p>
+    )}
+    </>
   );
 }
