@@ -1,7 +1,9 @@
 // Heads: one uniform tune schema (docs/AUDIT-DEPTH-3.md §3; owner decisions 2026-11-14 and 2026-12-14).
 //
-// A STANDARD is a chord chart: form + changes + style (feel) + tempo. It never carries a melody (`licence.kind` is
-// 'chart-only'); the app stores the changes of standard practice, which are not protected, and nothing of the tune.
+// A STANDARD is a chord chart: form + changes + style (feel) + tempo (`licence.kind` is 'chart-only'); the app stores the
+// changes of standard practice, which are not protected. It carries a melody only when it is verified US public domain
+// (first published no later than pdCutoff(), src/engine/copyright.ts), from the period sheet, the fake book agreeing
+// (SPEC-STANDARDS-LIBRARY 14.8, owner 2026-12-15); no such head has been added yet.
 // The melody field exists only for tunes that may carry one, and only with a source (tests/melodySources.test.ts):
 //   · 'pd-worldwide' / 'pd-folk': public domain in the US, published 1930 or earlier, with the print or library file it
 //     was checked against (a folk song, a spiritual, Foster, a traditional tune; src/content/folkHeads.ts builds the
@@ -63,12 +65,13 @@ const FOLK_FIRST: Head[] = [
 ];
 
 // ───────────────────────────── chord charts (no melody) ─────────────────────────────
-// 2026-12-14 owner decision: a standard is form + changes + style + tempo, and never a melody. The five heads the app
-// wrote are chord charts of a standard form; the four jazz-age standards of the public-domain list (1917–1929) carry
-// their changes only. Chords are not protected; a melody is never approximated.
+// 2026-12-14 owner decision, amended 2026-12-15: a standard is form + changes + style + tempo, with a melody only when it is
+// verified US public domain (14.8). The five heads the app wrote are chord charts of a standard form; the jazz-age standards
+// of the public-domain list (1917–1929) carry their changes only until verified. Chords are not protected; a melody is
+// never approximated or composed.
 
-const CHART_BASIS = 'A standard: the changes of standard practice; a standard never carries a melody (owner 2026-12-14)';
-const PD_SRC = 'docs/research/STANDARDS_LEGAL.md §2.1 (Tier 1A); changes only, no melody (a standard never carries one)';
+const CHART_BASIS = 'A standard: the changes of standard practice; a standard carries a melody only when it is verified US public domain (SPEC-STANDARDS-LIBRARY 14.8), from the period sheet, the fake book agreeing; chords only otherwise';
+const PD_SRC = 'docs/research/STANDARDS_LEGAL.md §2.1 (Tier 1A); changes only until its melody is verified per SPEC-STANDARDS-LIBRARY 14.8';
 const chartOnly = (pd?: { composers: { name: string; died: number }[]; published: number; source: string }): HeadLicence => ({ kind: 'chart-only', basis: CHART_BASIS, ...(pd ? { pd } : {}) });
 
 // AABA, 32 bars, F major, medium swing.
