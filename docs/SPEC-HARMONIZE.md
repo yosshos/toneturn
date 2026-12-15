@@ -447,11 +447,11 @@ v0.1's 8 questions were approved with their defaults (owner, 2026-12-15); v0.1 Q
    - הבסיס המשותף מוקדם ממבחני התיאוריה בכתב, אבל תואם למבחן ההרמוניה במקלדת. להשאיר כך (חוץ משני הכללים שעלו ברמה אחת)? ברירת מחדל: כן.
 2. **`rb-diatonic` stays at L4** (written boards: 6; RCM and Kostka: 4). **Default: yes.** **Owner 2026-12-15: approved.**
    - שש המשולשים של הסולם נשארים ברמה 4? ברירת מחדל: כן.
-3. **`rb-seventh` becomes jazz only.** Classical meets 7th chords through V7 (L5) and ii7 (L6), as all three boards do. **Default: yes.**
+3. **`rb-seventh` becomes jazz only.** Classical meets 7th chords through V7 (L5) and ii7 (L6), as all three boards do. **Default: yes.** **Owner 2026-12-15: approved.**
    - ספטימה על כל דרגה רק בג׳אז? ברירת מחדל: כן.
-4. **The jazz spread of §4.3**, with `k-tune-7…10` counted as one item. **Default: yes.**
+4. **The jazz spread of §4.3**, with `k-tune-7…10` counted as one item. **Default: yes.** **Owner 2026-12-15: approved.**
    - הפיזור של רמה 8 בג׳אז, כמו בטבלה? ברירת מחדל: כן.
-5. **Four voices graded from L7** (the `satb` voicing), not L8. **Default: yes.**
+5. **Four voices graded from L7** (the `satb` voicing), not L8. **Default: yes.** **Owner 2026-12-15: approved.**
    - בדיקת ארבעה קולות מרמה 7? ברירת מחדל: כן.
-6. **Inversions shared (v0.3):** `rb-inv6` (L4) and `rb-v7-inv` (L5) count for both tracks; in jazz they are served as slash chords over a stepwise bass. `rb-cad64` stays classical. **Default: yes.**
+6. **Inversions shared (v0.3):** `rb-inv6` (L4) and `rb-v7-inv` (L5) count for both tracks; in jazz they are served as slash chords over a stepwise bass. `rb-cad64` stays classical. **Default: yes.** **Owner 2026-12-15: approved.**
    - היפוכים משותפים לשני המסלולים (בג׳אז: אקורדי לוכסן מעל בס בצעדים)? ברירת מחדל: כן.
