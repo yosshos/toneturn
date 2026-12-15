@@ -426,7 +426,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             <i aria-hidden="true" />
             <span className="lb-radio-tx">
               <span>{lv === undefined ? (he ? 'כל הרמות' : 'All levels') : dotJoin([T.level(lv), hintOf(lv)])}</span>
-              {lv !== undefined && lv === yourLevel && <Pill>{T.your}</Pill>}
+              {lv !== undefined && lv === yourLevel && <Pill data-your-level={yourLevel ?? undefined}>{T.your}</Pill>}
             </span>
             <small className="k-num">{n}</small>
           </button>
@@ -555,7 +555,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
                 <span className="lb-lv-tx">
                   <b>
                     {T.level(lv)}
-                    {lv === yourLevel && <Pill>{T.your}</Pill>}
+                    {lv === yourLevel && <Pill data-your-level={yourLevel ?? undefined}>{T.your}</Pill>}
                   </b>
                   <small>{hint}</small>
                 </span>

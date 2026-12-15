@@ -20,6 +20,7 @@ import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { courseLevelsOf, trackLevelsOf } from './courseProgress';
 import { hasTracks } from '../engine/tracks';
+import { courseTrackIds, TRACK_COURSES } from '../engine/styles';
 import type { TrackLevelsView } from '../engine/trackLevels';
 import { payloadTrackView } from '../engine/peopleTracks';
 import { TrackPairs, isMulti, trackPairsText } from './TrackParts';
@@ -402,14 +403,13 @@ function CourseFriends({ rows, course, myLevel, myTracks, lang, settings, you, o
                     <span className="fr-top">
                       <b className="fr-name">{r.name}</b>
                       {mine && <small className="fr-you">{you}</small>}
-                      {isMulti(tv) ? (
-                        <small className="fr-trk" data-fr-tracks={tv.tracks.map((x) => x.track).join(',')} aria-label={trackPairsText(tv, lang)}>
-                          <TrackPairs view={tv} lang={lang} />
-                        </small>
-                      ) : (
-                        r.level !== null && <LevelName n={r.level} lang={lang} className="fr-level" />
-                      )}
+                      {!isMulti(tv) && r.level !== null && <LevelName n={r.level} lang={lang} className="fr-level" />}
                     </span>
+                    {isMulti(tv) && (
+                      <small className="fr-trk" data-fr-tracks={tv.tracks.map((x) => x.track).join(',')} aria-label={trackPairsText(tv, lang)}>
+                        <TrackPairs view={tv} lang={lang} />
+                      </small>
+                    )}
                   </button>
                 </li>
               );
@@ -425,11 +425,19 @@ function CourseFriends({ rows, course, myLevel, myTracks, lang, settings, you, o
 const DEMO = import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).has('demoFriends');
 const demo = (user_id: string, name: string, relation: FriendRow['relation'], week_xp: number | null, streak: number | null, share: FriendRow['share'] = 'activity'): FriendRow => ({ user_id, name, relation, share, week_xp, total_xp: week_xp === null ? null : week_xp * 6, streak, best_melody: null, best_rhythm: null });
 const DEMO_USER = { id: 'demo', name: 'Demo' } as unknown as CloudUser;
+/** A demo friend with two tracks in the first course that has tracks (SPEC-MULTI-TRACK §2.7), in their own order. */
+const demoTracks = (): Record<string, unknown> => {
+  const c = TRACK_COURSES[0];
+  if (!c) return {};
+  const [a, b] = courseTrackIds(c);
+  return { [c]: { l: 5, a: { technique: { l: 4 }, harmony: { l: 5 } }, s: 4, t: { [a]: { l: 5, a: { technique: { l: 4 }, harmony: { l: 5 }, repertoire: { l: 5 } } }, [b]: { l: 3, a: { technique: { l: 4 }, harmony: { l: 3 }, improv: { l: 2 } } } }, o: [b, a] } };
+};
 const demoRows = (): FriendRow[] => [
   demo('me', 'DorianShredder11', 'me', 420, 3),
   { ...demo('a', 'CodaFox42', 'friend', 610, 12), avatar_icon: 'guitar', avatar_color: '#c9733a', country: 'IL', duets: 2, course_levels: { guitar: { l: 3, a: { technique: { l: 3 } } } } },
   { ...demo('b', 'Mixolydia', 'friend', null, null, 'levels'), avatar_icon: 'mic', country: 'FR', course_levels: { voice: { l: 2, a: {} } } },
   demo('c', 'BlueNoteBenjamin_TheLongName', 'friend', null, null, 'nothing'),
+  { ...demo('f', 'LydianLou', 'friend', 380, 5), avatar_icon: 'piano', country: 'GB', course_levels: demoTracks() as FriendRow['course_levels'] },
   demo('d', 'Allegra', 'incoming', null, null, null),
   demo('e', 'Ostinato7', 'outgoing', null, null, null),
 ];

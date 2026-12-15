@@ -285,8 +285,8 @@
 .fr2 .fr-board-note { margin: -4px 0 6px; }
 .fr2 .fr-unranked { margin-top: 6px; border-top: 1px solid var(--line); }
 .fr2 .fr-level { margin-inline-start: auto; flex: none; font-weight: 600; }
-/* SPEC-MULTI-TRACK §2.7: a person's tracks in short form, at the row's end; a pair never splits, the list wraps */
-.fr-trk { margin-inline-start: auto; flex: 0 1 auto; min-width: 0; text-align: end; font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--ink-soft, var(--ink)); }
+/* SPEC-MULTI-TRACK §2.7: a person's tracks in short form, a line under the name; a pair never splits, the list wraps */
+.fr-trk { display: block; font-size: 0.8rem; font-weight: 600; line-height: 1.3; color: var(--ink-soft, var(--ink)); }
 .friend-card .fc-head { display: flex; align-items: center; gap: 12px; }
 .friend-card .fc-head h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .friend-card .fc-level { display: grid; gap: 8px; margin-top: 12px; }
@@ -299,7 +299,7 @@
 .friend-card .fc-trk-line { margin: 0 0 8px; font-size: 0.9rem; line-height: 1.4; }
 .friend-card .fc-trk-grid { display: grid; align-items: center; }
 .friend-card .fc-trk-row { display: contents; }
-.friend-card .fc-trk-grid > span, .friend-card .fc-trk-row > span { min-height: 32px; display: flex; align-items: center; border-bottom: 1px solid var(--line); min-width: 0; font-size: 0.86rem; }
+.friend-card .fc-trk-grid > span:not(.fc-trk-row), .friend-card .fc-trk-row > span { min-height: 32px; display: flex; align-items: center; border-bottom: 1px solid var(--line); min-width: 0; font-size: 0.86rem; }
 .friend-card .fc-trk-grid .h0, .friend-card .fc-trk-grid .h { color: var(--ink-dim); font-size: 0.8rem; }
 .friend-card .fc-trk-grid .h, .friend-card .fc-trk-grid .c { justify-content: center; font-variant-numeric: tabular-nums; }
 .friend-card .fc-trk-grid .c { font-weight: 700; }
