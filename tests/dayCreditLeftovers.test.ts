@@ -241,3 +241,23 @@ describe('voice, games, the studio and reading: the one credit and the one note'
     expect(src('src/ui/dayCreditStore.ts')).toMatch(/sittingOf\('game', e\.game\)/);
   });
 });
+
+describe('§3 the day summary on the workout screen', () => {
+  it('the editor shows the full summary above the plan, with no Continue (Today\'s card keeps it); "+n more" leads there', () => {
+    const app = src('src/ui/App.tsx');
+    expect(app).toMatch(/full: summaryOf\(dp\.plan, dp\.progress, he \? 'he' : 'en', \{ \.\.\.o, full: true \}\)/);
+    expect(app).toMatch(/dayDone=\{creditSums \? <CrossCreditSummary sum=\{creditSums\.full\} lang=\{s\.uiLang\} title=\{null\} \/> : null\}/);
+    expect(app).toMatch(/onMore=\{\(\) => go\('workout'\)\}/);
+    expect(src('src/ui/Workout.tsx')).toMatch(/onTemplate=\{onTemplate\} lang=\{lang\} \/>\s*\{dayDone\}\s*<h2 className="st-sec-h">\{sx\.duration\}/);
+  });
+  it('the screen variant: no title, no button; the head line, the rows, Left, the legend', async () => {
+    const { CrossCreditSummary } = await import('../src/ui/CrossCredit');
+    const sum = { head: 'Already done today: 20 of 30 min', allDone: false, allFrom: null, rows: [{ id: 'a', mark: 'done' as const, name: 'Scales', from: 'from Drills', min: '10 min', done: true }], more: 0, bar: [{ mark: 'done' as const, share: 10 }, { mark: 'todo' as const, share: 20 }], left: { items: ['20 min improvisation'], more: 0 }, off: null, extra: null, continueMin: 20 };
+    const html = renderToStaticMarkup(createElement(CrossCreditSummary, { sum, lang: 'en', title: null }));
+    expect(html).toContain('data-cc-screen="workout"');
+    expect(html).not.toContain('<h3');
+    expect(html).not.toContain('data-cc-continue');
+    expect(html).toContain('data-cc-legend="1"');
+    expect(html).toContain('aria-label="Already done today: 20 of 30 min"');
+  });
+});

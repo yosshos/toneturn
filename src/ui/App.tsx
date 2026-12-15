@@ -4530,13 +4530,16 @@ export function App() {
   };
   /** SPEC-CROSS-MODULE-CREDIT §3: the entry summary — credit from outside the workout on today's plan, before Start
    *  (no time booked inside the run yet). */
-  const creditSum = useMemo(() => {
+  const creditSums = useMemo(() => {
     const dp = dayProgressOf(progress, wCourse, today);
     if (!dp || dp.progress.outside < 60000 || dp.progress.blocks.some((b) => b.from.includes('workout'))) return null;
     const he = s.uiLang === 'he';
     const byId = new Map(dp.plan.blocks.map((b) => [b.id, b]));
-    return summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', { name: (id) => (byId.get(id) ? blockLabel(t, byId.get(id)!.target, s.uiLang, id) : id), goalSet: goalIsSet(s), pieceName: (id) => pieceTitle(id, s.uiLang) ?? id.replace(/^lib:/, '') });
+    const o = { name: (id: string) => (byId.get(id) ? blockLabel(t, byId.get(id)!.target, s.uiLang, id) : id), goalSet: goalIsSet(s), pieceName: (id: string) => pieceTitle(id, s.uiLang) ?? id.replace(/^lib:/, '') };
+    // the card (at most 4 rows, "+n more") and the workout screen (every row: "+n more" opens it)
+    return { card: summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', o), full: summaryOf(dp.plan, dp.progress, he ? 'he' : 'en', { ...o, full: true }) };
   }, [progress.axisRows, wCourse, today, s.uiLang, s.dailyMinutes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const creditSum = creditSums?.card ?? null;
   const dayHost = useRef({ plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s), goTo: goToPlan });
   dayHost.current = { plan: dayPlanOf, refresh: refreshRunFromLog, course: wCourse as CourseId, path: pathView, route: route as string, goal: goalIsSet(s), goTo: goToPlan };
   useEffect(() => {
@@ -6253,6 +6256,8 @@ export function App() {
           onCtx={setWctx}
           leadsTo={leadsLine}
           subs={workoutSubs}
+          // SPEC-CROSS-MODULE-CREDIT §3: what is already done today from outside the workout, every row (before Start)
+          dayDone={creditSums ? <CrossCreditSummary sum={creditSums.full} lang={s.uiLang} title={null} /> : null}
           addOptions={{
             suggested: subPriorities({ ratings: ratingsOf(progress), subs: foldSubs(progress.ratingEvents ?? []), track: s.track ?? null, priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, voice: s.mode === 'voice', now: new Date() })
               .slice(0, 12)

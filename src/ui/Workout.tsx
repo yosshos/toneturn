@@ -848,7 +848,10 @@ export function WorkoutEditor({
   templateAt,
   today,
   onTemplate,
+  dayDone,
 }: {
+  /** SPEC-CROSS-MODULE-CREDIT §3: today's practice from outside the workout (the summary with every row), above the plan. */
+  dayDone?: React.ReactNode;
   /** W6: when the default in use was saved (null: no default); with `today`, older than 30 days asks to refresh it. */
   templateAt?: string | null;
   today?: string;
@@ -926,6 +929,7 @@ export function WorkoutEditor({
         <h1>{tx.title}</h1>
       </header>
       <TemplateStaleAsk templateAt={templateAt} today={today} onTemplate={onTemplate} lang={lang} />
+      {dayDone}
       <h2 className="st-sec-h">{sx.duration}</h2>
       <section className="wk-total-bar" aria-label={tx.total}>
         <div className="wk-chips" role="group">
