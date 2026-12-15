@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: a course with 1, 2 or 3 tracks (SPEC-MULTI-TRACK v0.3)</title>
+<title>Mockup: a course with 1, 2 or 3 tracks (SPEC-MULTI-TRACK v0.4)</title>
 <style>
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
@@ -177,22 +177,31 @@ bdi { unicode-bidi: isolate; }
 .st .t small { display: block; color: var(--ink-dim); font-size: 12.5px; line-height: 1.4; }
 .st .min { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; flex: none; }
 
-/* ── What's next (Progress overview): a column per track, the same table language as TrackTable */
-.wn-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
-.wn-h b { font-size: 16px; font-weight: 600; flex: 1; }
-.wn { display: grid; column-gap: 8px; }
-.wn > div { min-width: 0; }
-.wn .h { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 0 6px; border-bottom: 1px solid var(--line); }
-.wn .h b { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-.wn .h small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
-.wn .shr { position: relative; margin: 8px 0 2px; padding: 7px 10px; border-radius: 10px; background: var(--c2-soft); text-align: center; }
-.wn .col { display: flex; flex-direction: column; gap: 0; padding: 4px 0 0; }
-.wn .stp { padding: 6px 2px; border-bottom: 1px solid var(--line); }
-.wn .stp:last-child { border-bottom: 0; }
-.wn .stp b, .wn .shr b { display: block; font-size: 13.5px; font-weight: 500; line-height: 1.3; }
-.wn .stp small, .wn .shr small { display: block; font-size: 12px; color: var(--ink-dim); line-height: 1.3; }
-.wn .need { margin: 6px 0 0; padding: 7px 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
-.wn .need b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; }
+/* ── What's next (Progress overview, v0.4): one card per track, Do next first, then what the next level needs */
+.nx { padding: 12px 12px 10px; }
+.nx-h { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 8px; }
+.nx-h b { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; }
+.nx-h small { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.nx-held { margin: 0 2px 8px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.nx-do { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: var(--c2-soft); box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.scr[dir='rtl'] .nx-do { padding: 10px 12px 10px 10px; }
+.nx-do .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nx-do .t small { font-size: 11.5px; font-weight: 600; color: var(--c2-acc); }
+.nx-do .t b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.nx-do .t span { font-size: 12.5px; color: var(--ink-soft); }
+.nx-do .t .tg { margin-top: 3px; }
+.nx-go { flex: none; background: var(--c2-acc); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.nx-need { margin: 10px 2px 0; }
+.nx-need .nh { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 2px; }
+.nx-need .nr { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.nx-need .nr:last-of-type { border-bottom: 0; }
+.nx-need .nr .t { flex: 1; min-width: 0; }
+.nx-need .nr .t b { display: block; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.nx-need .nr .t small { display: block; font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.nx-need .nr .lv { flex: none; font-size: 13px; font-weight: 600; color: var(--c2-acc); font-variant-numeric: tabular-nums; }
+.nx-also { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.nx-have { display: flex; gap: 6px; align-items: flex-start; margin: 8px 2px 0; padding: 7px 0 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.nx-have svg { color: var(--c2-acc); flex: none; margin-top: 1px; }
 /* ── radars: one per track, side by side at 1280, stacked at 390 */
 .rdr { display: flex; flex-direction: column; gap: 6px; }
 .rdr.row { flex-direction: row; }
@@ -221,7 +230,7 @@ bdi { unicode-bidi: isolate; }
 </style>
 </head>
 <body>
-<div class="bar"><b>SPEC-MULTI-TRACK v0.3 · mockup</b><span>a course with 1, 2 or 3 tracks</span><span class="sp"></span>
+<div class="bar"><b>SPEC-MULTI-TRACK v0.4 · mockup</b><span>a course with 1, 2 or 3 tracks</span><span class="sp"></span>
   <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
   <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
   <button class="go" id="present">Present</button></div>
@@ -524,56 +533,89 @@ function p_testResume() {
   </div>${nav('today')}`;
 }
 
-// ───────────────────────────────── 5 · What's next (Progress overview): a column per track, no switch
-// There is no Path screen (IA 2026-12-07: route 'path' → Progress overview "What's next"). Owner 2026-12-16:
-// the next 2–3 steps per track side by side, plus what the next level needs, in the table language.
+// ───────────────────────────────── 5 · What's next (Progress overview): one card per track (v0.4, owner 2026-12-16)
+// One question: "what is required of me next?". A card per track, main track first: an optional held sentence,
+// ONE "Do next" row with Start, then what the next level needs (only the areas that get the player there), then
+// one positive line for the areas already there. A shared area sits in every card where it blocks, tagged.
+// Data follow the skill map (P2, G3) and PM §2.3 (course level = the highest level a strict majority of areas reach).
+// Row: [area, what (en, he), now, needed, left (en, he), shared?]
 const NEXT = {
   piano: {
-    shared: ['Scales: 3 keys left', 'סולמות: נשארו 3', 'Technique'],
-    classical: { steps: [['A Romantic piece', 'יצירה רומנטית', 'Repertoire'], ['Sight-reading, 3 parts', 'קריאה מהדף, 3 קולות', 'Sight-reading'], ['Melody by ear, 4 bars', 'מנגינה מהשמיעה, 4 תיבות', 'By ear']],
-      need: ['Scales to Level 6 (shared): 3 keys left', 'סולמות לרמה 6 (משותף): נשארו 3'] },
-    jazz: { steps: [['Bossa comping, 3 keys', 'ליווי בוסה, 3 סולמות', 'Comping'], ['Blues lines, 2 keys', 'קווים על בלוז, 2 סולמות', 'Improvisation'], ['A tune at Level 4', 'שיר ברמה 4', 'Repertoire']],
-      need: ['3 more areas at Level 4', 'עוד 3 תחומים ברמה 4'] },
+    classical: { to: 6, held: true,
+      doNext: ['Technique', ['scales', 'סולמות'], ['3 keys left (9 of 12 clean)', 'נשארו 3 סולמות (9 מתוך 12 נקיים)'], true],
+      need: [['Technique', ['scales', 'סולמות'], 5, 6, ['3 keys', '3 סולמות'], true]],
+      count: 1, also: [], have: ['Touch', 'Time', 'Harmony & voicings', 'Solo piano', 'Sight-reading', 'Repertoire'] },
+    jazz: { to: 4,
+      doNext: ['Comping', ['bossa voicings', 'קולות בוסה'], ['3 keys left (9 of 12 clean)', 'נשארו 3 סולמות (9 מתוך 12 נקיים)']],
+      need: [['Comping', ['bossa voicings', 'קולות בוסה'], 3, 4, ['3 keys', '3 סולמות']],
+        ['Repertoire', ['tunes at Level 4', 'שירים ברמה 4'], 3, 4, ['2 tunes', '2 שירים']],
+        ['Harmony & voicings', ['rootless voicings', 'קולות בלי שורש'], 3, 4, ['2 keys', '2 סולמות']]],
+      count: 3, also: ['Solo piano', 'By ear', 'Sight-reading'], have: ['Technique', 'Touch', 'Time'] },
   },
   guitar: {
-    shared: ['Arpeggios: 2 keys left', 'ארפג׳ים: נשארו 2', 'Technique'],
-    classical: { steps: [['A Tárrega study', 'אטיוד של טארגה', 'Repertoire'], ['Chord-melody, 2 keys', 'מלודיה באקורדים, 2 סולמות', 'Chord-melody']],
-      need: ['2 more areas at Level 4', 'עוד 2 תחומים ברמה 4'] },
-    jazz: { steps: [['Shells, 4 keys', 'שלדים, 4 סולמות', 'Comping'], ['Blues lines, 1 key', 'קווים על בלוז, סולם 1', 'Improvisation']],
-      need: ['4 more areas at Level 3', 'עוד 4 תחומים ברמה 3'] },
-    rock: { steps: [['Riffs at Level 5', 'ריפים ברמה 5', 'Repertoire'], ['Pentatonic box 2', 'פנטטוני, תבנית 2', 'Improvisation']],
-      need: ['3 more areas at Level 5', 'עוד 3 תחומים ברמה 5'] },
+    classical: { to: 4,
+      doNext: ['Repertoire', ['a Tárrega study', 'אטיוד של טארגה'], ['1 piece left (2 of 3 clean)', 'נשארה יצירה 1 (2 מתוך 3 נקיות)']],
+      need: [['Repertoire', ['pieces at Level 4', 'יצירות ברמה 4'], 3, 4, ['1 piece', 'יצירה 1']],
+        ['Chord-melody', ['melody over chords', 'מנגינה מעל אקורדים'], 3, 4, ['2 keys', '2 סולמות']]],
+      count: 2, also: ['Time', 'Harmony & voicings', 'By ear'], have: ['Technique', 'Sight-reading'] },
+    jazz: { to: 3,
+      doNext: ['Comping', ['shell voicings', 'קולות שלד'], ['4 keys left (8 of 12 clean)', 'נשארו 4 סולמות (8 מתוך 12 נקיים)']],
+      need: [['Comping', ['shell voicings', 'קולות שלד'], 2, 3, ['4 keys', '4 סולמות']],
+        ['Improvisation', ['blues lines', 'קווים על בלוז'], 2, 3, ['1 key', 'סולם 1']],
+        ['Repertoire', ['tunes at Level 3', 'שירים ברמה 3'], 2, 3, ['1 tune', 'שיר 1']]],
+      count: 3, also: ['Time', 'Harmony & voicings', 'Chord-melody', 'Sight-reading'], have: ['Technique', 'By ear'] },
+    rock: { to: 5,
+      doNext: ['Technique', ['arpeggios', 'ארפג׳יו'], ['2 keys left (10 of 12 clean)', 'נשארו 2 סולמות (10 מתוך 12 נקיים)'], true],
+      need: [['Technique', ['arpeggios', 'ארפג׳יו'], 4, 5, ['2 keys', '2 סולמות'], true],
+        ['Time', ['shuffle feel', 'תחושת שאפל'], 4, 5, ['2 grooves', '2 גרובים']],
+        ['Comping', ['riffs', 'ריפים'], 4, 5, ['3 keys', '3 סולמות']],
+        ['By ear', ['riffs by ear', 'ריפים מהשמיעה'], 4, 5, ['2 riffs', '2 ריפים']],
+        ['Repertoire', ['songs at Level 5', 'שירים ברמה 5'], 4, 5, ['2 songs', '2 שירים']]],
+      count: 5, also: [], have: [] },
   },
 };
-function whatsNext(c) {
-  const D = NEXT[c.course];
-  const n = c.tracks.length;
-  const isHeld = (t) => c.held && c.held.track === t;
-  let h = `<div class="wn-h"><b>${T("What's next", 'מה הלאה')}</b></div><div class="wn" style="grid-template-columns:repeat(${n}, minmax(0, 1fr))">`;
-  for (const t of c.tracks) h += `<div class="h"><b>${TN(t)}</b><small>${LV(c.lv[t].l)}${isHeld(t) ? capI(12) : ''}</small></div>`;
-  h += `<div class="shr" style="grid-column:1 / -1"><b>${T(D.shared[0], D.shared[1])}</b><small>${A(D.shared[2])}</small></div>`;
-  for (const t of c.tracks) h += `<div class="col">${D[t].steps.map(([e, hh, a]) => `<div class="stp"><b>${T(e, hh)}</b><small>${A(a)}</small></div>`).join('')}</div>`;
-  for (const t of c.tracks) {
-    const to = isHeld(t) ? c.lv[t].u : c.lv[t].l + 1;
-    h += `<div class="need"><b>${T(`For Level ${to}`, `לרמה ${to}`)}</b>${T(D[t].need[0], D[t].need[1])}</div>`;
+// a list of English area names: each name its own isolate, the separator outside every isolate
+const names = (xs) => xs.map((x) => `<span class="nw">${A(x)}</span>`).join(SEP);
+const sharedTag = (c) => `<span class="tag">${c.tracks.length === 2 ? T('Shared · counts for both', 'משותף · נספר בשניהם') : T('Shared · counts for all', 'משותף · נספר בכולם')}</span>`;
+function nextCard(c, t) {
+  const D = NEXT[c.course][t];
+  const to = D.to;
+  let h = `<div class="card nx"><div class="nx-h"><b>${TN(t)} · ${T('next:', 'הבא:')} ${LV(to)}</b><small>${T('now', 'עכשיו')} ${LV(c.lv[t].l)}</small></div>`;
+  if (D.held) {
+    const H = c.held;
+    h += `<p class="nx-held">${T(`${TN(t)} is ready for Level ${to} once scales reach ${to}: 3 keys left.`, `${TN(t)} מוכן לרמה ${to} כשהסולמות יגיעו ל־${to}: נשארו 3 סולמות.`)}</p>`;
   }
-  h += '</div>';
-  h += `<div class="lg"><span class="t">${T('Marks', 'סימנים')}</span><span><i class="sw-band"></i>${T('Counts in every track', 'נספר בכל המסלולים')}</span>${c.held ? `<span>${capI(12)}${T('Held by the shared core', 'מוחזק על ידי הליבה המשותפת')}</span>` : ''}</div>`;
-  return h;
+  const [da, dw, dl, ds] = D.doNext;
+  h += `<div class="nx-do"><div class="t"><small>${T('Do next', 'הצעד הבא')}</small><b>${A(da)} · ${T(dw[0], dw[1])}</b><span>${T(dl[0], dl[1])}</span>${ds ? `<span class="tg">${sharedTag(c)}</span>` : ''}</div><span class="nx-go">${T('Start', 'להתחיל')}</span></div>`;
+  const all = D.also.length === 0 && D.count === D.need.length;
+  const head = D.count === 1 ? T(`For Level ${to}: 1 more area at ${to}`, `לרמה ${to}: עוד תחום 1 ברמה ${to}`)
+    : all && !D.have.length ? T(`For Level ${to}: these ${D.count} areas at ${to}`, `לרמה ${to}: ${D.count} התחומים האלה ברמה ${to}`)
+      : T(`For Level ${to}: ${D.count} more areas at ${to}`, `לרמה ${to}: עוד ${D.count} תחומים ברמה ${to}`);
+  // a held track whose only missing area is the Do next: the held sentence and Do next already say it all
+  const onlyDo = D.held && D.need.length === 1 && D.need[0][0] === da;
+  if (!onlyDo) h += `<div class="nx-need"><div class="nh">${head}</div>`;
+  if (!onlyDo) h += D.need.map(([a, w, now, nd, left, s]) => `<div class="nr"><div class="t"><b>${A(a)}</b><small>${T(w[0], w[1])}: ${T(`${left[0]} left`, `נשארו ${left[1]}`)}${s ? ` ${sharedTag(c)}` : ''}</small></div><span class="lv">${K(he ? `${nd} ← ${now}` : `${now} → ${nd}`)}</span></div>`).join('');
+  if (!onlyDo && D.also.length) h += `<p class="nx-also">${T('Or, in place of one of them:', 'או, במקום אחד מהם:')} ${names(D.also)}</p>`;
+  if (!onlyDo) h += '</div>';
+  if (D.have.length) h += `<p class="nx-have">${svg('check', 14, '', 2.4)}<span>${T(`Already at Level ${to}:`, `כבר ברמה ${to}:`)} ${names(D.have)}</span></p>`;
+  return h + '</div>';
 }
-function p_next(c) {
+const usesShared = (c) => c.tracks.some((t) => NEXT[c.course][t].need.some((r) => r[5]));
+const nextLegend = (c) => (usesShared(c) ? `<div class="lg" style="margin:2px 4px 0"><span class="t">${T('Marks', 'סימנים')}</span><span>${sharedTag(c)}${T('one area for every track: one practice counts in each', 'תחום אחד לכל המסלולים: תרגול אחד נספר בכל אחד')}</span></div>` : '');
+function p_next(c, off = 0) {
   return `<div class="top"><div class="ttl"><h2>${T('Progress', 'התקדמות')}</h2></div>${cchip(c)}</div>
-  <div class="body"><div class="card">${whatsNext(c)}</div></div>${nav('progress')}`;
+  <div class="body"><div style="transform:translateY(-${off}px)"><div class="c2-gt" style="margin-top:4px">${T("What's next", 'מה הלאה')}</div>${c.tracks.map((t) => nextCard(c, t)).join('')}${nextLegend(c)}</div></div>${nav('progress')}`;
 }
 const p_next2 = () => p_next(P2);
 const p_next3 = () => p_next(G3);
-function d_next(c, wk) {
+const p_next3b = () => p_next(G3, 520);
+function d_next(c) {
   return `${side('progress')}<div class="main"><div style="display:flex;align-items:center;gap:12px;margin:0 0 12px"><div class="c2-title" style="margin:0;flex:1">${T('Progress', 'התקדמות')}</div>${cchip(c)}</div>
-    <div class="dcols" style="grid-template-columns:1fr 1.3fr"><div>${hero(c, WEEK[wk])}</div>
-    <div class="card" style="padding:14px 18px">${whatsNext(c)}</div></div></div>`;
+    <div class="c2-gt" style="margin:0 2px 8px">${T("What's next", 'מה הלאה')}</div>
+    <div class="dcols" style="grid-template-columns:repeat(${c.tracks.length}, minmax(0, 1fr));flex:none">${c.tracks.map((t) => `<div>${nextCard(c, t)}</div>`).join('')}</div>${nextLegend(c)}</div>`;
 }
-const d_next2 = () => d_next(P2, 'piano2');
-const d_next3 = () => d_next(G3, 'guitar3');
+const d_next2 = () => d_next(P2);
+const d_next3 = () => d_next(G3);
 
 // ───────────────────────────────── 6 · A jazz tune: three Roles cards and the tune chip
 function roleCard(t, [name, does, lvl, tempo, nx]) {
@@ -652,16 +694,16 @@ const CTX = [
     why: ['The shared part once, then Classical, then Jazz. The whole test is over 25 minutes, so Jazz waits for the next sitting. Later, Today shows "Continue the test: Jazz", which resumes where it stopped.',
       'החלק המשותף פעם אחת, אחר כך קלאסי, ואחר כך ג׳אז. המבחן כולו ארוך מ־25 דקות, ולכן ג׳אז מחכה לפעם הבאה. אחר כך מסך היום מראה "להמשיך את המבחן: ג׳אז", שממשיך מאיפה שעצר.'],
     frames: [['phone', p_testIntro], ['phone', p_testResume]] },
-  { t: ['5 · What\'s next: a column per track', '5 · מה הלאה: עמודה לכל מסלול'],
-    why: ['There is no Path screen: route \'path\' opens the Progress overview. Its "What\'s next" section has a column per track, side by side, no switch: the next shared step spans the columns (the shared band), then each track\'s next 2 or 3 steps, then what its next level needs. A held track names what holds it. At 1280 it sits beside the hero.',
-      'אין מסך דרך: הנתיב \'path\' פותח את סקירת ההתקדמות. בחלק "מה הלאה" עמודה לכל מסלול, זו לצד זו, בלי מתג: הצעד המשותף הבא לרוחב העמודות (הפס המשותף), אחר כך 2 או 3 הצעדים הבאים של כל מסלול, ואז מה חסר לרמה הבאה שלו. מסלול מוחזק אומר מה מחזיק אותו. ב־1280 החלק הזה ליד כותרת ההתקדמות.'],
-    frames: [['phone', p_next2], ['phone', p_next3], ['desk', d_next2], ['desk', d_next3]] },
+  { t: ['5 · What\'s next: one card per track (v0.4)', '5 · מה הלאה: כרטיס לכל מסלול (v0.4)'],
+    why: ['One question: what is required of me next? A card per track, main track first (stacked at 390, side by side at 1280). Each card: its next level in the title; one highlighted Do next row with Start; then only the areas that get the player to that level (now → needed and what is left), "or, in place of one of them" when other areas one step away would do; then one line for the areas already there. A shared area (Technique) sits in each card where it blocks, tagged; no shared band. A held track opens with one sentence: Classical is ready for 6 once scales reach 6.',
+      'שאלה אחת: מה נדרש ממני עכשיו? כרטיס לכל מסלול, המסלול הראשי ראשון (אחד מתחת לשני ב־390, זה לצד זה ב־1280). בכל כרטיס: הרמה הבאה בכותרת; שורה מודגשת אחת "הצעד הבא" עם כפתור; אחר כך רק התחומים שמביאים לרמה הזאת (עכשיו → נדרש, ומה נשאר), ו"או, במקום אחד מהם" כשתחומים אחרים במרחק צעד אחד מתאימים; ושורה אחת לתחומים שכבר שם. תחום משותף (Technique) מופיע בכל כרטיס שבו הוא עוצר, עם תווית; אין פס משותף. מסלול מוחזק נפתח במשפט אחד: קלאסי מוכן ל־6 כשהסולמות יגיעו ל־6.'],
+    frames: [['phone', p_next2], ['phone', p_next3], ['phone', p_next3b], ['desk', d_next2], ['desk', d_next3]] },
   { t: ['6 · A jazz tune: three Roles and the tune level', '6 · שיר ג׳אז: שלושה תפקידים ורמת השיר'],
     why: ['Each Role card: the highest level played clean at its target tempo, and the top clean tempo. The tune chip is the lowest open Role (outlined). Autumn Leaves: the melody is protected, so Solo piano improvises. St. Louis Blues: Solo piano just opened, has no number yet, and the chip stays where it was.',
       'בכל כרטיס תפקיד: הרמה הגבוהה שנוגנה נקי בטמפו היעד שלה, והטמפו הנקי הגבוה. שבב השיר הוא התפקיד הנמוך מבין הפתוחים (במסגרת). Autumn Leaves: המנגינה מוגנת, ולכן ב־Solo piano מאלתרים. St. Louis Blues: התפקיד Solo piano נפתח עכשיו, עוד בלי מספר, והשבב נשאר במקומו.'],
     frames: [['phone', () => p_tune('autumn')], ['phone', () => p_tune('stlouis')], ['desk', d_tune]] },
 ];
-const DIFF = `<div class="ctx"><h2>Differences from the spec text (v0.3)</h2><ol class="diff"><li>Area names are the app's (areaMap.ts): 'Harmony & voicings', not 'Harmony'; it wraps to two lines in the 104 px column on the phone.</li><li>Progress hero: one block per track (big number, own ABRSM hint), not one text line; the short form 'Piano: Classical 5 · Jazz 3' sits in a two-line course chip in the header of every course screen; the week lines and the held-by line sit inside the hero card.</li><li>Radars: on the phone they sit below the table (shown as a second, scrolled frame). Each radar is titled with its track and level; the line under them names the shared areas.</li><li>Three tracks are shown on a guitar test fixture (Classical, Jazz, Rock). At 1280 the 3-track skill map puts the table on top (compact rows) and the three radars in one row below.</li><li>One track: the table keeps one column headed 'Level', with no legend (no marks).</li><li>What's next: the phone frames show the Progress overview scrolled to the section. Step names and their counts are samples; 'For Level N' uses the held track's ready-for level (Classical: Level 6).</li><li>Daily workout: segments grouped Shared core / lead track / other track, with colour dots that match a 'Minutes this week' split bar (§3.6) shown on Today, and a reason line for the lead.</li><li>Level test: section times are samples (12 + 10 + 11 min); the later part carries a 'Next sitting' tag; the resume card on Today has done / next marks and a 'Later' button.</li><li>Tune: the chip is a filled pill in the header ('Tune · Level 2'); an outline marks the Role(s) that set it; a second sample (St. Louis Blues, PD melody) shows a Role with no clean take and the chip held where it was.</li></ol></div>`;
+const DIFF = `<div class="ctx"><h2>Differences from the spec text (v0.4)</h2><ol class="diff"><li>Area names are the app's (areaMap.ts): 'Harmony & voicings', not 'Harmony'; it wraps to two lines in the 104 px column on the phone.</li><li>Progress hero: one block per track (big number, own ABRSM hint), not one text line; the short form 'Piano: Classical 5 · Jazz 3' sits in a two-line course chip in the header of every course screen; the week lines and the held-by line sit inside the hero card.</li><li>Radars: on the phone they sit below the table (shown as a second, scrolled frame). Each radar is titled with its track and level; the line under them names the shared areas.</li><li>Three tracks are shown on a guitar test fixture (Classical, Jazz, Rock). At 1280 the 3-track skill map puts the table on top (compact rows) and the three radars in one row below.</li><li>One track: the table keeps one column headed 'Level', with no legend (no marks).</li><li>What's next (v0.4): the frames show the Progress overview scrolled to the section (the hero sits above it at 390 and 1280); the 3-track phone needs a second, scrolled frame. The checklist lists only the areas that reach the next level under the majority rule (PM §2.3), closest first, and 'Or, in place of one of them' names the other areas one step away; an area below the next level that is not needed (Classical piano: By ear 5) is not listed. Sub-skill names and counts are samples. The card title carries 'now Level N' at its end. The 'Already at' line is left out when no area is there yet (Rock).</li><li>Daily workout: segments grouped Shared core / lead track / other track, with colour dots that match a 'Minutes this week' split bar (§3.6) shown on Today, and a reason line for the lead.</li><li>Level test: section times are samples (12 + 10 + 11 min); the later part carries a 'Next sitting' tag; the resume card on Today has done / next marks and a 'Later' button.</li><li>Tune: the chip is a filled pill in the header ('Tune · Level 2'); an outline marks the Role(s) that set it; a second sample (St. Louis Blues, PD melody) shows a Role with no clean take and the chip held where it was.</li></ol></div>`;
 const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .'%-]*[A-Za-z0-9♯♭%]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
 const FR = [];
 for (const c of CTX) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
