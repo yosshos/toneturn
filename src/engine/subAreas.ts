@@ -227,9 +227,10 @@ export interface SubScope {
   /** An O sub-area's track. */
   track?: TrackId;
 }
-/** THE piano scope table (SPEC-TRACKS v0.2 §2, owner 2026-12-15), one row per sub-area. Data only: a row the owner
- *  changes is a one-line change here (e.g. Reharm as V: `reharm: { kind: 'V' }`, with classical harmonization and jazz
- *  reharm as its two columns — the step tags then say which item is which). Touch's piece evidence follows the track's
+/** THE piano scope table (SPEC-TRACKS v0.3 §2, owner 2026-12-15), one row per sub-area. Data only: a row the owner
+ *  changes is a one-line change here (v0.3 made Harmony · reharm V this way: the step tags say which item is which — the
+ *  k-rbr steps are jazz until SPEC-HARMONIZE tags each rule; a track with no item in a V cell yet is not held by it, the
+ *  Q15 empty-cell rule, because the key gate and the bar count only the sub-areas with content at the level). Touch's piece evidence follows the track's
  *  repertoire (repertoireArea), its measures are S. `sing` never gates; it is S like the rest of By ear's melodic side. */
 export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   scales: { kind: 'S' },
@@ -245,7 +246,7 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   oddmeter: { kind: 'S' },
   build: { kind: 'V', sBelow: 3 },
   connect: { kind: 'V' },
-  reharm: { kind: 'O', track: 'jazz' },
+  reharm: { kind: 'V' }, // v0.3 (owner 2026-12-15): harmonize a melody — classical functional / chorale, jazz reharm (SPEC-HARMONIZE)
   comping: { kind: 'O', track: 'jazz' },
   lefthand: { kind: 'V' },
   melodychords: { kind: 'V' },

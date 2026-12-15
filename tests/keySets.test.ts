@@ -112,7 +112,7 @@ describe('Q13 coverage: Level N ready needs one pass in every key of the set', (
   it('end to end through the one area row (progressView): C + G is not ready, C + G + F is', () => {
     const stub = (ps: AxisPass[]) => ({ passes: (_c: string, area: string) => (area === 'harmony' ? ps : []), rankHW: () => null, shownHW: () => null, barHW: () => null, placedTier: () => null, courseHW: () => null }) as never;
     const two: AxisPass[] = [pass('cadences-1', 0, C), pass('cadences-1', 0, G), pass('k-sharm-7', 0, C), pass('k-sharm-7', 0, G), pass('k-sharm-8', 0, C), pass('k-sharm-8', 0, G)];
-    const row = (ps: AxisPass[]) => courseAreas('keys', { items: {}, axis: stub(ps), now: T0 + 10 * DAY }).find((a) => a.area === 'harmony')!;
+    const row = (ps: AxisPass[]) => courseAreas('keys', { items: {}, axis: stub(ps), now: T0 + 10 * DAY, track: 'classical' }).find((a) => a.area === 'harmony')!;
     expect(row(two).level).toBeNull();
     expect(row(two).bar?.missing).toEqual(['key']);
     expect(row([...two, pass('cadences-1', 0, F), pass('k-sharm-7', 0, F)]).level).toBe(0);

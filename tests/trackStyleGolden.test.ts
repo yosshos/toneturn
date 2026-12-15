@@ -1,9 +1,10 @@
-// SPEC-TRACKS v0.2 T1 (owner 2026-12-15): tagging every piano step with its track changes NOTHING yet — gates, levels,
-// weights and offers are T2 and T3. This golden pins the two style readers the tag will later replace, for owner-like
-// learners: every step's style (styleOfLevel, all four catalogues) and, per learner, styleWeight and pathStyleRank of
-// every style (a step's weight / path rank is its style's). Recorded on 3321a7197, BEFORE the T1 change (the legacy
-// FamilyDef.style values removed, the track tables added), so it proves T1 left both readers unchanged.
-// Regenerate only on an owner-approved change of weights (T3), never to make a change pass:
+// SPEC-TRACKS (owner 2026-12-15): this golden pins the two style readers for owner-like learners: every step's style
+// (styleOfLevel, all four catalogues) and, per learner, styleWeight and pathStyleRank of every style on the piano (a
+// step's weight / path rank is its style's). T1 recorded it on 3321a7197 (60/30/10, proving T1 changed nothing); T3
+// regenerated it once, deliberately, for the owner-approved track split (§3: each chosen track an equal share, electives
+// up to 20 % of the jazz content, a track or elective not chosen 0, pop at the largest track share; path rank 0 for a
+// chosen track's content, 2 for a chosen elective, −1 for no weight).
+// Regenerate only on an owner-approved change of weights, never to make a change pass:
 //   TRACK_GOLDEN_WRITE=1 npx vitest run tests/trackStyleGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -40,13 +41,13 @@ function snapshot() {
   for (const [name, s] of Object.entries(LEARNERS)) {
     const f = focusOf(s, COURSE);
     const row: Record<string, [number, number]> = {};
-    for (const st of [null, ...STYLE_IDS] as (StyleId | null)[]) row[st ?? '-'] = [Math.round(styleWeight(s, COURSE, st, DAY) * 1e9) / 1e9, pathStyleRank(f, st)];
+    for (const st of [null, ...STYLE_IDS] as (StyleId | null)[]) row[st ?? '-'] = [Math.round(styleWeight(s, COURSE, st, DAY) * 1e9) / 1e9, pathStyleRank(f, st, COURSE)];
     learners[name] = row;
   }
   return { steps, learners };
 }
 
-describe('SPEC-TRACKS T1: style readers unchanged', () => {
+describe('SPEC-TRACKS: style readers pinned (T1 unchanged, T3 the track split)', () => {
   const now = snapshot();
   if (process.env.TRACK_GOLDEN_WRITE) writeFileSync(FILE, JSON.stringify(now, null, 1) + '\n');
   const gold = existsSync(FILE) ? (JSON.parse(readFileSync(FILE, 'utf8')) as ReturnType<typeof snapshot>) : null;

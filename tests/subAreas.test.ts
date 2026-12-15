@@ -122,7 +122,7 @@ describe('gates', () => {
     expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'build', 'connect', 'lefthand', 'lines', 'melodic', 'reading', 'pieces']);
     expect(gatingSubs(1, 'jazz')).toEqual(expect.arrayContaining(['hands', 'balance', 'transpose']));
     expect(gatingSubs(2, 'jazz')).toContain('comping');
-    for (let L = 0; L <= 8; L++) for (const o of ['comping', 'reharm', 'lines', 'vocabulary'] as const) expect(gatingSubs(L, 'classical')).not.toContain(o);
+    for (let L = 0; L <= 8; L++) for (const o of ['comping', 'lines', 'vocabulary'] as const) expect(gatingSubs(L, 'classical')).not.toContain(o);
     expect(gatingSubs(5, 'jazz')).not.toContain('oddmeter');
     expect(gatingSubs(6, 'jazz')).toContain('oddmeter');
     expect(gatingSubs(7, 'jazz')).not.toContain('memory');

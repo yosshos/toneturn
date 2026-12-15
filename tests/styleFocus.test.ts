@@ -106,22 +106,30 @@ describe('the migration from the six old settings (§6)', () => {
 });
 
 describe('one weight function (§4, §8.3)', () => {
-  it('main ~60 %, also ~30 %, the rest ~10 % and never zero; core content is not weighted', () => {
-    const s = { styleFocus: { keys: C('brazil', ['afrocuban']) } };
-    expect(styleWeight(s, 'keys', 'brazil')).toBeCloseTo(0.6);
-    expect(styleWeight(s, 'keys', 'afrocuban')).toBeCloseTo(0.3);
-    const rest = stylesFor('keys').filter((x) => x !== 'brazil' && x !== 'afrocuban');
-    const restSum = rest.reduce((n, x) => n + styleWeight(s, 'keys', x), 0);
+  it('main ~60 %, also ~30 %, the rest ~10 % and never zero; core content is not weighted (courses without tracks; SPEC-TRACKS T3 moved the piano to the track split)', () => {
+    const s = { styleFocus: { guitar: C('brazil', ['afrocuban']) } };
+    expect(styleWeight(s, 'guitar', 'brazil')).toBeCloseTo(0.6);
+    expect(styleWeight(s, 'guitar', 'afrocuban')).toBeCloseTo(0.3);
+    const rest = stylesFor('guitar').filter((x) => x !== 'brazil' && x !== 'afrocuban');
+    const restSum = rest.reduce((n, x) => n + styleWeight(s, 'guitar', x), 0);
     expect(restSum).toBeCloseTo(0.1);
-    for (const x of rest) expect(styleWeight(s, 'keys', x), x).toBeGreaterThan(0);
-    expect(styleWeight(s, 'keys', null)).toBe(1);
+    for (const x of rest) expect(styleWeight(s, 'guitar', x), x).toBeGreaterThan(0);
+    expect(styleWeight(s, 'guitar', null)).toBe(1);
     // no "also": its share goes to main; the rest keeps its 10 %
     expect(tierShares(C('jazz'), ['jazz', 'brazil'])).toEqual({ main: 0.9, also: 0, rest: 0.1 });
     // a style turned down comes up less, never zero; a tasted, liked one more
     const t = answerTaste(tasted(undefined, 'soul', '2026-11-01'), 'pop', 'never', '2026-11-01');
     const s2 = { ...s, styleTaste: t };
-    expect(styleWeight(s2, 'keys', 'pop', '2026-11-02')).toBeGreaterThan(0);
-    expect(styleWeight(s2, 'keys', 'pop', '2026-11-02')).toBeLessThan(styleWeight(s2, 'keys', 'soul', '2026-11-02'));
+    expect(styleWeight(s2, 'guitar', 'pop', '2026-11-02')).toBeGreaterThan(0);
+    expect(styleWeight(s2, 'guitar', 'pop', '2026-11-02')).toBeLessThan(styleWeight(s2, 'guitar', 'soul', '2026-11-02'));
+  });
+  it('the piano: one track all, two tracks half each, an elective inside Jazz, a track not chosen 0 (SPEC-TRACKS §3, T3)', () => {
+    const s = { styleFocus: { keys: C('brazil', ['soul']) } };
+    expect(styleWeight(s, 'keys', 'brazil')).toBeCloseTo(0.8);
+    expect(styleWeight(s, 'keys', 'jazz')).toBeCloseTo(0.8);
+    expect(styleWeight(s, 'keys', 'soul')).toBeCloseTo(0.2);
+    expect(styleWeight(s, 'keys', 'classical')).toBe(0);
+    expect(styleWeight(s, 'keys', null)).toBe(1);
   });
   it('the day\'s slots average 60/30/10 over the weeks; the rest is never starved', () => {
     const tot = { main: 0, also: 0, rest: 0 };
@@ -138,17 +146,29 @@ describe('one weight function (§4, §8.3)', () => {
     expect(tot.also / n).toBeGreaterThan(0.2);
     expect(tot.rest / n).toBeGreaterThan(0.04);
   });
-  it('improvisation: the band and the tune in the main style in about 60 % of sessions', () => {
-    const s = { styleFocus: { keys: C('brazil', ['soul']) } };
+  it('improvisation: the band and the tune in the main style in about 60 % of sessions (courses without tracks)', () => {
+    const s = { styleFocus: { guitar: C('brazil', ['soul']) } };
     const by: Record<string, number> = {};
     for (let d = 0; d < 365; d++) {
-      const x = improvStyleFor(s, 'keys', addDays('2026-01-01', d));
+      const x = improvStyleFor(s, 'guitar', addDays('2026-01-01', d));
       by[x] = (by[x] ?? 0) + 1;
     }
     expect(by.brazil / 365).toBeGreaterThan(0.5);
     expect(by.brazil / 365).toBeLessThan(0.72);
     expect(by.soul / 365).toBeGreaterThan(0.18);
     expect(365 - by.brazil - by.soul).toBeGreaterThan(10); // the rest gets its share too
+  });
+  it('the piano improvises in its Jazz track by the track split: the elective about 20 %, no pop, no classical', () => {
+    const s = { styleFocus: { keys: C('brazil', ['soul']) } };
+    const by: Record<string, number> = {};
+    for (let d = 0; d < 365; d++) {
+      const x = improvStyleFor(s, 'keys', addDays('2026-01-01', d));
+      by[x] = (by[x] ?? 0) + 1;
+    }
+    expect(by.pop ?? 0).toBe(0);
+    expect(by.classical ?? 0).toBe(0);
+    expect((by.soul ?? 0) / 365).toBeGreaterThan(0.03);
+    expect((by.soul ?? 0) / 365).toBeLessThan(0.15);
   });
   it('a classical main style plays repertoire in the improvisation share; the workout block carries today\'s style', () => {
     expect(improvMode('keys', undefined, 'classical')).toBe('repertoire');

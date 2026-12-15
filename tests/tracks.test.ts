@@ -15,27 +15,37 @@ import { PIANO_AXIS, PIANO_ITEMS, levelIdx, passItems } from './pmFixtures';
 
 const now = Date.UTC(2026, 11, 15, 12);
 
+/** A learner with functional cadences (Harmony · connecting, classical) and nothing jazz in Harmony. */
+const CADENCE_ITEMS = { ...passItems('cadences', 0, 999), ...passItems('cadences', 1, 999), ...passItems('cadences', 2, 999), ...passItems('k-sharm', levelIdx('k-sharm', 'k-sharm-7'), 999) };
+
 describe('T2: the §2 scope table is data', () => {
-  it('one row per sub-area; the O rows are Reharm, Comping and Improvisation, all jazz', () => {
+  it('one row per sub-area; the O rows are Comping and Improvisation, all jazz; Reharm is V (v0.3)', () => {
     expect(Object.keys(SUB_SCOPE).sort()).toEqual(SUB_AREAS.map((s) => s.id).sort());
-    expect(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'O').map((s) => [s.id, SUB_SCOPE[s.id].track])).toEqual([['reharm', 'jazz'], ['comping', 'jazz'], ['vocabulary', 'jazz'], ['lines', 'jazz']]);
+    expect(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'O').map((s) => [s.id, SUB_SCOPE[s.id].track])).toEqual([['comping', 'jazz'], ['vocabulary', 'jazz'], ['lines', 'jazz']]);
+    expect(SUB_SCOPE.reharm.kind).toBe('V');
     expect(sharedSubs()).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'oddmeter', 'melodic', 'transpose', 'sing', 'memory']);
   });
   it('Building is S to L2 and V from L3; Sight-reading S to L3 and V from L4', () => {
     expect([scopeOf('build', 2), scopeOf('build', 3)]).toEqual(['S', 'V']);
     expect([scopeOf('reading', 3), scopeOf('reading', 4)]).toEqual(['S', 'V']);
   });
-  it('Reharm as V is a one-row change (owner question pending): the table drives the gates', () => {
-    const row = SUB_SCOPE.reharm as { kind: string; track?: string };
-    const keep = { ...row };
+  it('a row is a one-line change: the table alone drives the gates (Reharm O ⇄ V)', () => {
+    const keep = { ...SUB_SCOPE.reharm };
+    expect(firstLevelOf('reharm', 'classical')).toBe(1);
+    expect(gatingSubs(1, 'classical')).toContain('reharm');
     try {
-      (SUB_SCOPE as Record<string, unknown>).reharm = { kind: 'V' };
-      expect(firstLevelOf('reharm', 'classical')).toBe(1);
-      expect(gatingSubs(1, 'classical')).toContain('reharm');
+      (SUB_SCOPE as Record<string, unknown>).reharm = { kind: 'O', track: 'jazz' };
+      expect(firstLevelOf('reharm', 'classical')).toBeNull();
+      expect(gatingSubs(1, 'classical')).not.toContain('reharm');
     } finally {
       (SUB_SCOPE as Record<string, unknown>).reharm = keep;
     }
-    expect(firstLevelOf('reharm', 'classical')).toBeNull();
+  });
+  it('the Q15 empty cell: Reharm has no classical item yet, so a classical learner is not held by it', () => {
+    const v = courseView('keys', { items: CADENCE_ITEMS, now, track: 'classical' }).areas.find((a) => a.area === 'harmony')!;
+    expect(v.bar?.missing ?? []).not.toContain('reharm');
+    expect(itemInTrack('k-rbr-3', 'classical')).toBe(false);
+    expect(itemInTrack('k-rbr-3', 'jazz')).toBe(true);
   });
 });
 
@@ -53,7 +63,7 @@ describe('T2: firstClassical is gone', () => {
   it('gating per track: S + the track V + the track O', () => {
     const j = gatingSubs(8, 'jazz');
     const c = gatingSubs(8, 'classical');
-    expect(j.filter((s) => !c.includes(s)).sort()).toEqual(['comping', 'lines', 'reharm', 'vocabulary']);
+    expect(j.filter((s) => !c.includes(s)).sort()).toEqual(['comping', 'lines', 'vocabulary']);
     expect(c.every((s) => j.includes(s))).toBe(true);
     expect([areaInTrack('comping', 'classical'), areaInTrack('improv', 'classical'), areaInTrack('solo', 'classical'), areaInTrack('comping', 'jazz')]).toEqual([false, false, true, true]);
     expect(subInTrack('lines', 'classical')).toBe(false);
@@ -72,9 +82,6 @@ describe('T2: which item counts in which track', () => {
     expect([itemTrack('cadences-1'), itemTrack('scales-1'), itemTrack('k-comp-1'), itemTrack('k-sharm-9')]).toEqual(['classical', null, 'jazz', null]);
   });
 });
-
-/** A learner with functional cadences (Harmony · connecting, classical) and nothing jazz in Harmony. */
-const CADENCE_ITEMS = { ...passItems('cadences', 0, 999), ...passItems('cadences', 1, 999), ...passItems('cadences', 2, 999), ...passItems('k-sharm', levelIdx('k-sharm', 'k-sharm-7'), 999) };
 
 describe('T2: two tracks give two levels', () => {
   it('cadence passes count in Classical Harmony and not in Jazz Harmony', () => {
@@ -171,6 +178,9 @@ describe('T3: one weighting system', () => {
     expect(styleWeight(s, 'keys', 'brazil')).toBe(0.5);
     expect(styleWeight(s, 'keys', 'soul')).toBe(0);
     expect(styleWeight(s, 'keys', null)).toBe(1);
+    // v0.3: no pop elective — pop is low-level material in both tracks, weighed as shared content
+    expect(styleWeight(s, 'keys', 'pop')).toBe(0.5);
+    expect(styleWeight({ styleFocus: { keys: { main: 'classical' as const, also: [] } } }, 'keys', 'pop')).toBe(1);
     expect(offeredWeights(s, 'keys', ['jazz', 'classical'])).toEqual({ jazz: 0.5, classical: 0.5 });
   });
   it('DA area shares: the mean of the tracks columns (S shared, V and O half each)', () => {
@@ -183,8 +193,9 @@ describe('T3: one weighting system', () => {
     expect(two.comping).toBeCloseTo(8);
     expect(two.improv).toBeCloseTo(10);
     expect(two.repertoire).toBeCloseTo(12.5);
-    // no pop track on the piano: a pop pick is the jazz side
+    // no pop track on the piano (v0.3): a pop main is the default track, a pop "also" adds none (as tracksFromFocus)
     expect(axesOf('keys', 'pop')).toEqual(axesOf('keys', 'jazz'));
+    expect(axesOf('keys', 'classical', ['pop'])).toEqual(axesOf('keys', 'classical'));
   });
   it('path rank: a chosen track is core; a chosen elective in style units; an unchosen side is not pushed', () => {
     const f = { main: 'jazz' as const, also: ['classical' as const, 'soul' as const] };

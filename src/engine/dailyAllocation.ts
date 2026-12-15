@@ -175,14 +175,15 @@ export interface AxisDef {
  * - A course with tracks (the piano, SPEC-TRACKS §3, T3: the one weighting system): the learner's tracks share the
  *   minutes equally — each area's share is the mean of its tracks' columns, so the S areas' minutes are shared and the
  *   V and O minutes split half and half between two tracks (Comping and Improvisation, O-jazz, get half the jazz column;
- *   Repertoire half the classical one). No pop track on the piano: a pop pick is the jazz side's on-ramp.
+ *   Repertoire half the classical one). No pop track on the piano (v0.3): a pop main reads as the default track, as in
+ *   tracksFromFocus, and the area map's pop column is unused there.
  * - Other courses (no track table yet, §7): 70 % the main style's group + 30 % the mean of the "also" groups (DA §3.3).
  */
 export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost): AxisDef[] {
   if (!daSupported(course)) return [];
   const tracked = hasTracks(course);
-  const side = (g: StyleGroup): StyleGroup => (tracked && g === 'pop' ? 'jazz' : g);
-  const groups = [...new Set([main, ...also].map(side))];
+  // the tracks as tracksFromFocus reads them: a pop main is the default (jazz) track, a pop "also" adds none
+  const groups = [...new Set([main === 'pop' ? 'jazz' : main, ...also.filter((g) => g !== 'pop')])];
   const others = [...new Set(also.filter((g) => g !== main))];
   return areasOf(course)
     .map((a): AxisDef => {
