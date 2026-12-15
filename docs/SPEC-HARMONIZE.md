@@ -1,186 +1,334 @@
-# SPEC-HARMONIZE v0.1 (2026-12-15): Harmony · reharm as a V sub-area, one skill (chords under a given melody) with a classical and a jazz ladder over a shared base
+# SPEC-HARMONIZE v0.2 (2026-12-15): Harmony · reharm as a V sub-area, one skill (chords under a given melody) with a classical and a jazz ladder over a shared base, re-validated level by level against exam syllabi and method books
 
-Doc status: draft — v0.1 for owner review: the owner's decision of 2026-12-15 (Harmony · reharm becomes a V sub-area under SPEC-TRACKS v0.4) worked out: inventory of the 43 `k-rbr` rules with a track each, the shared base L0–L4, a classical ladder (sourced on ABRSM theory, Kostka & Payne, Aldwell & Schachter, a Norton tonal-harmony text) and a jazz ladder (Levine, Felts, Berklee Online, Open Studio), the within-level order on existing mechanisms, 9 new rules, the tag migration, 8 owner questions (2026-12-15)
+Doc status: draft — v0.2 for owner review: the owner approved v0.1 (§2 shared base, classical ladder, jazz ladder, within-level order) and the spread of jazz L8, and asked for a second validation against real curricula before it is final; v0.2 checks every rule's level against ABRSM, RCM and Trinity theory, a keyboard-harmony test and two textbooks (classical), and against RSL theory, the ABRSM jazz syllabus, Berklee course orders, Levine and Aebersold (jazz); 14 rule level changes and 4 moved-step level changes, 1 track change, the jazz L5–L8 spread with planing, quartal and constant structure at 8+, `RBR_ORDER` redone, 5 owner questions (2026-12-15)
 
-Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style focus, §2.1 counts) and asks for one row change in SPEC-TRACKS v0.4 §2 (Q8). Research of record: `docs/RESEARCH-REHARM-2026-12-14.md` (**RR §n**). Code read at `redesign-v2` b76ee8be1: `src/engine/reharmRules.ts` (`RBR_RULES`, `RbRule`), `src/engine/drills/rbrDrills.ts`, `src/engine/drills/rbrCycle.ts`, `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`).
+Docs only. This spec changes no app code. It amends SPEC-REHARM v2 (§4.5 style focus, §2.1 counts, the levels of the rules and moved steps listed in §1) and asks for one row change in SPEC-TRACKS v0.4 §2 (already made there by the owner's decision). Research of record: `docs/RESEARCH-REHARM-2026-12-14.md` (**RR §n**). Code read at `redesign-v2` cb6e62891: `src/engine/reharmRules.ts` (`RBR_RULES`, `RbRule`), `src/engine/drills/rbrDrills.ts`, `src/engine/drills/rbrCycle.ts`, `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`).
 
-**Tags.** **[V]** = verified, with a URL or exact bibliographic data, read on the date shown. **[V RR]** = verified in RR on 2026-12-14 (URL there and repeated here). **[P]** = a proposal of this spec (no source claims it). Nothing here cites a source that was not opened.
+**Tags.** **[V]** = verified: the page or file was opened on 2026-12-15 and the URL or exact bibliographic data is given. **[V RR]** = verified in RR on 2026-12-14 (URL there). **[P]** = a proposal of this spec, or a claim from a page that could not be opened (said so each time). Nothing here cites a source as [V] that was not opened.
 
 ## תקציר בעברית
 
-- <bdi>Reharm</bdi> הופך לתת־תחום עם רמה לכל מסלול: אותה מיומנות (לבחור אקורדים מתחת למנגינה נתונה), חומר שונה לכל מסלול.
-- **בסיס משותף ברמות 0–4:** צליל המנגינה כשורש, טרצה, קווינטה וספטימה; טוניקה, סובדומיננטה ודומיננטה; קדנצות; ששת המשולשים של הסולם. מעבר בבסיס נספר לשני המסלולים.
-- **קלאסי מרמה 5:** היפוכים, קדנצה עם <bdi>6/4</bdi>, מינור, דומיננטות משניות, נפוליטני, סקסטה מוגדלת, ארבעה קולות. הסדר נבדק מול <bdi>ABRSM</bdi> וספרי הרמוניה.
-- **ג׳אז מרמה 5:** צלילי צבע, <bdi>ii–V</bdi>, תחליף טריטון, אקורדים שאולים, מבנה קבוע, קוורטות. הסדר נבדק מול <bdi>Levine</bdi> ו־<bdi>Berklee</bdi>.
-- **בתוך רמה:** הכללים מסודרים מהקל לקשה; לכל כלל: צליל, משפט, שיר שלם, טמפו, וריאציות. מנגינות קלות (פחות כרומטיות, פחות אקורדים בתיבה, קצרות) קודם.
-- **חסרים:** 8 כללים קלאסיים חדשים וכלל ג׳אז אחד. המספרים של התרגילים הקיימים לא משתנים.
-- 8 שאלות, לכל אחת ברירת מחדל (§8).
+- בדקנו שוב כל כלל מול תוכניות לימוד אמיתיות. בקלאסי: <bdi>ABRSM</bdi>, <bdi>RCM</bdi>, <bdi>Trinity</bdi>, מבחן הרמוניה במקלדת של <bdi>LCME</bdi>, ושני ספרי הרמוניה. בג׳אז: <bdi>RSL</bdi>, <bdi>ABRSM Jazz</bdi>, קורסים של <bdi>Berklee</bdi>, <bdi>Levine</bdi> ו־<bdi>Aebersold</bdi>.
+- **קלאסי:** <bdi>I–V</bdi> עולה מרמה 1 לרמה 2. <bdi>I–IV–V</bdi> עולה מרמה 2 לרמה 3. צלילים מעטרים יורדים מרמה 6 לרמה 5. מודולציה יורדת מרמה 8 לרמה 7. ספטימה על כל דרגה נשארת בג׳אז בלבד, כי בקלאסי היא מגיעה רק בכיתה 7.
+- **ג׳אז:** רמה 8 התפזרה. בכל רמה יש עכשיו עד 9 פריטים. מבנה קבוע, הזזה מקבילה (<bdi>planing</bdi>) וקוורטות עברו ל־<bdi>8+</bdi>, תיעוד שלא חוסם התקדמות.
+- **סתירה אחת שנשארת:** מבחני התיאוריה בכתב מלמדים את הבסיס (<bdi>I–IV–V</bdi>, קדנצות, שש המשולשים) מאוחר יותר מאיתנו, בשנה עד שנתיים. מבחן ההרמוניה במקלדת, שבודק בדיוק את המשימה שלנו, מתאים לסדר שלנו. ברירת המחדל: להשאיר.
+- 5 שאלות, לכל אחת ברירת מחדל (§8).
 
-## 0. The decision and what it changes
+## 0. The decision and what v0.2 adds
 
-- **Owner, 2026-12-15:** Harmony · reharm is a **V** sub-area (SPEC-TRACKS §2: same skill, material by track, a level per track). The skill: harmonize or reharmonize a given melody. Classical material: functional harmonization, chorale style. Jazz material: reharmonization. Open: whether the two share a base.
-- **Answer (this spec): yes, they share a base, L0–L4** (§2). The base is S inside the V sub-area, exactly as Harmony · building is "S to L2, V from L3" (TRACKS §2). Two shared rules sit higher (L7), where both traditions use the same device (§1).
-- **What it replaces:**
-  - TRACKS §2 row "Harmony · reharm: O, jazz only" (Q8);
-  - REHARM §4.5 "style focus decides the serving order": the track decides what is required and offered (TRACKS §3), so `RbRule.style` becomes a second layer beside the track tag and is removed (§7, memory `no-two-layers`);
-  - T1's tag `k-rbr: 'jazz'` for the whole family (styles.ts:248), which made every rule jazz-only.
-- **Unchanged:** every step id, every rule's `level`, the rule checks, the pass rules (frozen), the S1–S5 cycle (REHARM §5–§6), the variation engine (REHARM §8, VL).
+- **Owner, 2026-12-15:** Harmony · reharm is a **V** sub-area (SPEC-TRACKS §2). The skill: harmonize or reharmonize a given melody. Classical material: functional harmonization, chorale style. Jazz material: reharmonization. v0.1 approved: the shared base L0–L4 (§2), the classical ladder (§3), the jazz ladder (§4), the within-level order (§5). Also approved: spread jazz L8, with the experimental devices (planing, quartal, constant structure) above L8 as a record that never gates. Before it is final: validate the ladders again against real curricula, level by level.
+- **What v0.2 does:** §3.3 and §4.2 check each rule against every source that names its concept, record the grade where each source introduces it, and flag a rule whose level is more than one level from the consensus. §4.3 is the spread. §5.3 is the new `RBR_ORDER`.
+- **Unchanged from v0.1:** every step id, the rule checks, the pass rules (frozen), the S1–S5 cycle (REHARM §5–§6), the variation engine (REHARM §8, VL), the tag migration mechanism (§7), the 9 new rules (two of them at a new level).
 
-## 1. Inventory: the 43 rules, their level and proposed track
+### 0.1 Changes from v0.1
 
-`RBR_RULES` holds **43** rules, `k-rbr-1…43` (step = index + 1, append only). 42 are served; `rb-chorale` (`k-rbr-43`) waits for the chorale edition check (G-R8). Today's `style` field: 13 `classical`, 6 `both`, 24 `jazz`. **Track** below: **S** shared base (counts for both tracks), **C** classical, **J** jazz. L9 = beyond Level 8 (a record, never gating).
+1. **Classical sources added:** RCM Theory Syllabus 2016 (Levels 1–10, ARCT) [V]; Trinity Theory of Music G1–8 [V]; Aldwell & Schachter's table of contents re-read in the Concise 6th edition [V]. ABRSM G1–8 re-read [V].
+2. **Jazz sources added:** RSL Popular Music Theory G1–8 [V]; ABRSM Jazz Piano syllabus (no harmony list per grade) [V]; Berklee Online *Harmony 2* lesson list [V]; Berklee College HR-213 and HR-214 descriptions [V]; Aebersold Vol. 16 [V]; Levine *Jazz Theory Book* contents re-read [V]. The Berklee Online *Reharmonization Techniques* lesson list was re-read: its order differs from RR's summary (diminished 7ths come second, line cliché tenth) (§4.1).
+3. **Level changes, classical side** (§3.3): `rb-I-V` 1 → 2, `rb-I-IV-V` 2 → 3 (both S, so jazz moves too), `rb-nct` (new) 6 → 5, `rb-free-mod` 8 → 7. The `voicing` value `satb` opens at L7, not L8.
+4. **Track change:** `rb-seventh` S → **J** (level 3 kept). Every classical board puts 7th chords on every degree at Grade 7 (§3.3).
+5. **Level changes, jazz side** (§4.3): `rb-func-sub` (new) 5 → 4, `rb-iiV` 6 → 5, `rb-pdim` 7 → 5, `rb-rotate` 7 → 5, `rb-backcycle` 8 → 6, `rb-chrom-iiV` 8 → 6, `rb-dimsub` 8 → 6, `k-reharm-4` 8 → 6, `k-ctone-6` 8 → 7, `k-theory-5` 8 → 7. To **8+** (record, never gates): `rb-constant`, `rb-plane`, `rb-quartal`, `k-reharm-18`.
+6. **Flagged and kept:** `rb-diatonic` L4 (the written-theory median is 6; RCM and Kostka support 4), and the shared base as a whole, which is 1–2 grades earlier than the written-theory boards (Q1).
+7. **`rb-sight`** params drop `rb-constant` (now 8+); its card reads "a rule of L6–L8".
+8. **v0.1 Q3** (a modulation rule at L7) is answered by the sources: `rb-free-mod` itself moves to L7.
 
-| Step | Rule id | L | Asks for | style today | Track | Why |
+## 1. Inventory: the 43 rules, their level and track
+
+`RBR_RULES` holds **43** rules, `k-rbr-1…43` (step = index + 1, append only). 42 are served; `rb-chorale` (`k-rbr-43`) waits for the chorale edition check (G-R8). Today's `style` field: 13 `classical`, 6 `both`, 24 `jazz`. **Track:** **S** shared base (counts for both tracks), **C** classical, **J** jazz. **8+** = beyond Level 8: a record, never gating (stored as `level: 9`). **L** is the v0.2 level; a changed level shows as old → new.
+
+| Step | Rule id | L | Asks for | style today | Track | Why (details §3.3, §4.2) |
 |---|---|---|---|---|---|---|
-| 1 | `rb-root` | 0 | melody note = the root of a diatonic triad | both | **S** | chord-tone choice (§2) |
+| 1 | `rb-root` | 0 | melody note = the root of a diatonic triad | both | **S** | chord-tone choice |
 | 2 | `rb-third` | 1 | the note = the 3rd | both | **S** | chord-tone choice |
 | 3 | `rb-fifth` | 1 | the note = the 5th | both | **S** | chord-tone choice |
-| 4 | `rb-I-V` | 1 | only I and V, root in the bass | classical | **S** | function T–D; LCME G1 [V RR] |
+| 4 | `rb-I-V` | 1 → **2** | only I and V, root in the bass | classical | **S** | median of the boards 2.5 |
 | 5 | `rb-135` | 2 | root, 3rd or 5th; a new triad each time | both | **S** | chord-tone choice |
-| 6 | `rb-I-IV-V` | 2 | only I, IV, V | classical | **S** | T–S–D; SJSU proficiency [V RR] |
-| 7 | `rb-cadence` | 3 | I, IV, V; a cadence at each phrase end | classical | **S** | cadences (§2) |
-| 8 | `rb-seventh` | 3 | the note = the 7th of a diatonic 7th chord | both | **S** | diatonic 7ths are both tracks' material (Kostka Part III; Levine) |
-| 9 | `rb-1357` | 4 | any chord tone of a 7th chord, any root | both | **J** | any-root (chromatic) 7th chords around one note is the jazz "all chords that hold this note" drill (RR §2.2 [V RR]) |
-| 10 | `rb-diatonic` | 4 | the six diatonic triads, ii / iii / vi at least once | classical | **S** | diatonic substitution, both tracks |
-| 11 | `rb-ninth` | 5 | the note = the 9th | jazz | **J** | colour tone |
-| 12 | `rb-sixth` | 5 | the note = the 6th / 13th of a tonic chord | jazz | **J** | colour tone |
-| 13 | `rb-secdom` | 5 | at least one secondary dominant | classical | **J** | see Q2: classical sources put applied chords after the whole diatonic vocabulary (§3), jazz adds dominants early (Felts [V RR]) |
-| 14 | `rb-v7-inv` | 5 | I, IV, V7, ii, vi with inversions; stepwise bass at cadences | classical | **C** | ABRSM G5 inversions [V] |
-| 15 | `rb-eleven` | 6 | the note = the 11th or ♯11 | jazz | **J** | |
-| 16 | `rb-iiV` | 6 | insert a ii–V | jazz | **J** | |
-| 17 | `rb-tritone` | 6 | a tritone substitute | jazz | **J** | |
-| 18 | `rb-minor` | 6 | minor key: i, iv, V, V7, VI, iiø, inversions; cadence | classical | **C** | ABRSM G6 "any key" [V] |
-| 19 | `rb-colour13` | 7 | 13, ♭9, ♯9 or ♭13 of a dominant | jazz | **J** | |
-| 20 | `rb-mi` | 7 | a chord borrowed from the parallel minor | jazz | **S** | mode mixture is classical too (Kostka ch. 21, Norton ch. 29 [V]) and jazz (Felts "modal interchange" [V RR]) |
-| 21 | `rb-pdim` | 7 | a passing °7 | jazz | **J** | |
-| 22 | `rb-cliche` | 7 | line cliché | jazz | **J** | |
-| 23 | `rb-pedal` | 7 | pedal point | classical | **S** | jazz source LJS [V RR]; classical pedal point [P] (no classical text opened) |
-| 24 | `rb-per-note` | 7 | a chord for every melody note | classical | **C** | chorale harmonic rhythm [P] |
-| 25 | `rb-rotate` | 7 | the held note changes role on every chord | jazz | **J** | |
-| 26 | `rb-bass-chrom` | 7 | chromatic bass | jazz | **J** | Berklee Online "bass-line reharm" [V RR] |
+| 6 | `rb-I-IV-V` | 2 → **3** | only I, IV, V | classical | **S** | median 3.5 |
+| 7 | `rb-cadence` | 3 | I, IV, V; a cadence at each phrase end | classical | **S** | median 4 |
+| 8 | `rb-seventh` | 3 | the note = the 7th of a diatonic 7th chord | both | S → **J** | classical boards: G7; RSL: G4 |
+| 9 | `rb-1357` | 4 | any chord tone of a 7th chord, any root | both | **J** | RSL G4 |
+| 10 | `rb-diatonic` | 4 | the six diatonic triads, ii / iii / vi at least once | classical | **S** | flagged, kept (Q2) |
+| 11 | `rb-ninth` | 5 | the note = the 9th | jazz | **J** | RSL G6 |
+| 12 | `rb-sixth` | 5 | the note = the 6th / 13th of a tonic chord | jazz | **J** | RSL G6 |
+| 13 | `rb-secdom` | 5 | at least one secondary dominant | classical | **J** | Berklee *Harmony 2* lesson 2 |
+| 14 | `rb-v7-inv` | 5 | I, IV, V7, ii, vi with inversions; stepwise bass at cadences | classical | **C** | median 5 |
+| 15 | `rb-eleven` | 6 | the note = the 11th or ♯11 | jazz | **J** | RSL G7 |
+| 16 | `rb-iiV` | 6 → **5** | insert a ii–V | jazz | **J** | Berklee *Harmony 2* lesson 4 |
+| 17 | `rb-tritone` | 6 | a tritone substitute | jazz | **J** | HR-213; Aebersold Vol. 16 |
+| 18 | `rb-minor` | 6 | minor key: i, iv, V, V7, VI, iiø, inversions; cadence | classical | **C** | median 6 |
+| 19 | `rb-colour13` | 7 | 13, ♭9, ♯9 or ♭13 of a dominant | jazz | **J** | RSL G7–8 |
+| 20 | `rb-mi` | 7 | a chord borrowed from the parallel minor | jazz | **S** | classical median 8; jazz earlier |
+| 21 | `rb-pdim` | 7 → **5** | a passing °7 | jazz | **J** | Berklee reharm lesson 2 |
+| 22 | `rb-cliche` | 7 | line cliché | jazz | **J** | Berklee reharm lesson 10 |
+| 23 | `rb-pedal` | 7 | pedal point | classical | **S** | classical median 6; HR-214 |
+| 24 | `rb-per-note` | 7 | a chord for every melody note | classical | **C** | chorale tasks, median 6–7 |
+| 25 | `rb-rotate` | 7 → **5** | the held note changes role on every chord | jazz | **J** | [P] held-note strand |
+| 26 | `rb-bass-chrom` | 7 | chromatic bass | jazz | **J** | Berklee reharm lesson 8 |
 | 27 | `rb-bass-step` | 7 | stepwise bass, one direction | classical | **C** | [P] |
-| 28 | `rb-secdom-all` | 7 | a V7 before every diatonic target | classical | **C** | ABRSM G7 level of chromatic chords [V]; LCME G7 V/V [V RR] |
-| 29 | `rb-backcycle` | 8 | ≥ 3 dominants round the cycle | jazz | **J** | |
-| 30 | `rb-chrom-iiV` | 8 | ii–Vs down by half steps | jazz | **J** | |
-| 31 | `rb-tt11` | 8 | melody = ♯11 of a tritone sub | jazz | **J** | |
-| 32 | `rb-constant` | 8 | constant structure | jazz | **J** | |
-| 33 | `rb-plane` | 8 | planing | jazz | **J** | |
-| 34 | `rb-colour-fix` | 8 | one colour role for the phrase | jazz | **J** | |
-| 35 | `rb-dimsub` | 8 | °7 for a dominant | jazz | **J** | |
-| 36 | `rb-quartal` | 8 | quartal chords | jazz | **J** | |
-| 37 | `rb-ust` | 8 | upper structures | jazz | **J** | |
-| 38 | `rb-free-mod` | 8 | free diatonic, one modulation to a close key | classical | **C** | LCME G8 [V RR] |
-| 39 | `rb-coltrane` | 9 | Coltrane substitution | jazz | **J** | Levine ch. 15 [V RR] |
-| 40 | `rb-cycle-tune` | 9 | a whole tune round the cycle | jazz | **J** | |
-| 41 | `rb-negative` | 9 | negative harmony | jazz | **J** | |
-| 42 | `rb-sight` | 9 | an L8 rule at sight, in tempo | jazz | **J** | its `params` are jazz rules plus `rb-free-mod`; Q3 adds no classical sight rule in v0.1 |
-| 43 | `rb-chorale` | 9 | a chorale in four voices; Bach after | classical | **C** | Riemenschneider [V RR]; waits |
+| 28 | `rb-secdom-all` | 7 | a V7 before every diatonic target | classical | **C** | median 8 |
+| 29 | `rb-backcycle` | 8 → **6** | ≥ 3 dominants round the cycle | jazz | **J** | *Harmony 2* lesson 5; Aebersold Vol. 16 |
+| 30 | `rb-chrom-iiV` | 8 → **6** | ii–Vs down by half steps | jazz | **J** | Aebersold Vol. 16; reharm lesson 7 |
+| 31 | `rb-tt11` | 8 | melody = ♯11 of a tritone sub | jazz | **J** | RSL G8 |
+| 32 | `rb-constant` | 8 → **8+** | constant structure | jazz | **J** | experimental (owner) |
+| 33 | `rb-plane` | 8 → **8+** | planing | jazz | **J** | experimental (owner) |
+| 34 | `rb-colour-fix` | 8 | one colour role for the phrase | jazz | **J** | [P] |
+| 35 | `rb-dimsub` | 8 → **6** | °7 for a dominant | jazz | **J** | HR-213 "diminished patterns" |
+| 36 | `rb-quartal` | 8 → **8+** | quartal chords | jazz | **J** | experimental (owner) |
+| 37 | `rb-ust` | 8 | upper structures | jazz | **J** | RSL G8; Levine *Piano Book* ch. 14 |
+| 38 | `rb-free-mod` | 8 → **7** | free diatonic, one modulation to a close key | classical | **C** | median 6.5 |
+| 39 | `rb-coltrane` | 8+ | Coltrane substitution | jazz | **J** | Levine ch. 15; Aebersold Vol. 16 |
+| 40 | `rb-cycle-tune` | 8+ | a whole tune round the cycle | jazz | **J** | |
+| 41 | `rb-negative` | 8+ | negative harmony | jazz | **J** | |
+| 42 | `rb-sight` | 8+ | a rule of L6–L8 at sight, in tempo | jazz | **J** | params lose `rb-constant` |
+| 43 | `rb-chorale` | 8+ | a chorale in four voices; Bach after | classical | **C** | Trinity G8; RCM ARCT; waits |
 
-**Totals:** S 11 (`k-rbr-1…8, 10, 20, 23`), C 7 (`14, 18, 24, 27, 28, 38, 43`), J 25 (the rest). Of today's 13 `classical` rules, 5 become S (`k-rbr-4, 6, 7, 10, 23`), 1 becomes J (`k-rbr-13`) and 7 stay C. Of the 6 `both` rules, 5 become S and `rb-1357` becomes J. Of the 24 `jazz` rules, `rb-mi` becomes S and 23 stay J.
+**Totals:** S 10 (`k-rbr-1…7, 10, 20, 23`), C 7 (`14, 18, 24, 27, 28, 38, 43`), J 26 (the rest). New rules (§3.5, §4.4): 8 C (`k-rbr-44…51`), 1 J (`k-rbr-52`).
 
-**The moved steps (REHARM §2), given forms of a rule:** `k-ctone-1` (given form of `rb-135`) → **S**; every other moved step (`k-ctone-2…7`, `k-reharm-4, -16, -18, -23, -24`, `k-tune-7…10`, `k-theory-5`) stays **J** (their families are jazz in styles.ts; each is a jazz device or a jazz voicing).
+**The moved steps (REHARM §2), given forms of a rule:** `k-ctone-1` (given form of `rb-135`) → **S**; every other moved step stays **J**. Three change level (§4.3): `k-reharm-4` 8 → 6, `k-ctone-6` 8 → 7 (the given form of `rb-bass-chrom`, L7), `k-theory-5` 8 → 7 (the given form of `rb-cliche`, L7); `k-reharm-18` (planing) 8 → 8+.
 
 ## 2. The shared base (L0–L4)
 
-What both traditions share, and where it lives. Every item here is S: one level, counting for both tracks.
+What both traditions share. Every item here is S: one level, counting for both tracks.
 
 | Concept | Where in the base | Source |
 |---|---|---|
-| **A chord whose tones hold the melody note** (the note as root, 3rd, 5th, 7th) | `rb-root` L0, `rb-third` / `rb-fifth` L1, `rb-135` L2 (+ `k-ctone-1`), `rb-seventh` L3 | classical: "each soprano note can be the root, 3rd or 5th of three triads" [V RR, Iowa State open text ch. 11.1, https://iastate.pressbooks.pub/comprehensivemusicianship/?p=413]; jazz: "all the chords where that note is an acceptable harmony" [V RR, https://www.thejazzpianosite.com/?p=396] |
-| **Tonic, subdominant and dominant function** | `rb-I-V` L1, `rb-I-IV-V` L2 | ABRSM Theory G4: "triads (root position) on the tonic, subdominant and dominant" [V]; SJSU proficiency "harmonize a simple melody at sight using I, IV, and V" [V RR, https://sjsu.edu/music/current-students/piano-proficiency-exam.php]; Berklee Online "tonic / subdominant / dominant substitution" [V RR, https://online.berklee.edu/courses/reharmonization-techniques] |
-| **Cadences** | `rb-cadence` L3 (V–I, IV–I, x–V) | ABRSM G5: "perfect, plagal and imperfect cadences" [V] |
-| **Diatonic substitutes** (ii, iii, vi for I, IV, V) | `rb-diatonic` L4 | Kostka & Payne ch. 7 "Harmonic Progression" holds "Harmonizing a Simple Melody" [V RR]; Felts "simple substitution, diatonic approach" [V RR] |
-| **Harmonic rhythm** | not a rule: a within-level axis (§5, A2). The base keeps today's grid: one slot a bar to L3, two a bar in 4/4 from L4 (`slotsOfTune`, `per`) | [P] |
+| **A chord whose tones hold the melody note** (root, 3rd, 5th) | `rb-root` L0, `rb-third` / `rb-fifth` L1, `rb-135` L2 (+ `k-ctone-1`) | RCM Level 1 "triad structure: root, third, fifth" [V]; Iowa State open text ch. 11.1 [V RR]; thejazzpianosite "all the chords where that note is an acceptable harmony" [V RR] |
+| **Tonic and dominant, then subdominant** | `rb-I-V` L2, `rb-I-IV-V` L3 | §3.3 rows 4 and 6 |
+| **Cadences** | `rb-cadence` L3 (V–I, IV–I, x–V) | §3.3 row 7 |
+| **Diatonic substitutes** (ii, iii, vi for I, IV, V) | `rb-diatonic` L4 | §3.3 row 10 |
+| **Harmonic rhythm** | not a rule: a within-level axis (§5, A2). One slot a bar to L3, two a bar in 4/4 from L4 (`slotsOfTune`, `per`) | RCM Level 7 "maintaining a harmonic rhythm of one chord per measure" [V] |
 
-**Why the base ends at L4.** Below L5 the two traditions ask for the same thing on the same material (diatonic triads and 7ths, functional progressions, phrase-end cadences); from L5 they diverge (classical: inversions, the cadential 6/4, voice leading; jazz: colour tones, inserted dominants). It matches the shared Harmony · building rows in `TRACK_OF_LEVEL` (plain triads and 7ths shared from L3). Two later rules are shared because both traditions use the device as is: `rb-mi` and `rb-pedal` (L7).
+**Not in the base any more:** `rb-seventh` (the note as the 7th of a diatonic 7th chord). The classical boards teach 7th chords on every degree at Grade 7 (§3.3 row 8); jazz meets them at RSL Grade 4. It stays at L3 for jazz. The classical learner meets 7ths through V7 (`rb-v7-inv`, L5) and ii7 (`rb-predom`, L6), as all three boards do.
+
+**Why the base ends at L4.** Below L5 the two traditions ask for the same thing on the same material (diatonic triads, functional progressions, phrase-end cadences). From L5 they diverge (classical: inversions, the cadential 6/4, voice leading; jazz: colour tones, inserted dominants). Two later rules stay shared because both traditions use the device as is: `rb-mi` and `rb-pedal` (L7).
 
 ## 3. The classical ladder L0–L8
 
 ### 3.1 The sources (all opened 2026-12-15 unless marked RR)
 
-- **ABRSM Music Theory syllabus from 2020, Grades 1–5** [V]: https://www.abrsm.org/sites/default/files/2023-09/music-theory-syllabus-outline-grades-1-5-from-2020.pdf. G4 item 4: root-position triads on tonic, subdominant and dominant. G5 item 4: "the root position (a), 1st inversion (b) and 2nd inversion (c) forms of the tonic, supertonic, subdominant and dominant chords"; "the choice of suitable chords at cadential points of a simple melody in the major key of C, G, D or F"; perfect, plagal and imperfect cadences.
+- **ABRSM Music Theory syllabus from 2020, Grades 1–5** [V]: https://www.abrsm.org/sites/default/files/2023-09/music-theory-syllabus-outline-grades-1-5-from-2020.pdf.
+  - G1: tonic triads (root position) of C, G, D, F major.
+  - G4: "Triads (root position) on the tonic, subdominant and dominant notes"; in minor keys, the harmonic form of the scale.
+  - G5: "root position (a), 1st inversion (b) and 2nd inversion (c)" of the tonic, supertonic, subdominant and dominant chords; "the choice of suitable chords at cadential points of a simple melody"; perfect, plagal and imperfect cadences.
 - **ABRSM Music Theory syllabus from 2020, Grades 6–8** [V]: https://www.abrsm.org/sites/default/files/2023-09/theory-syllabus-sheet-2020-g6-8.pdf.
-  - G6: 5/3, 6/3 and 6/4 chords on any degree of major or minor; V7 in all inversions; the supertonic 7th in root position and first inversion; "principles of modulation"; cadences; passing, auxiliary, appoggiatura, changing notes; "indication of suitable chords for the accompaniment of a diatonic melody of about eight bars in any key" or a figured bass to a given melody; "writing specified chords for voices in four parts or for keyboard".
-  - G7: all diatonic secondary 7th chords and inversions; "the Neapolitan sixth and the diminished seventh chords"; suspensions.
-  - G8: "all standard diatonic and chromatic chords".
-- **Kostka & Payne, *Tonal Harmony*, 6th ed., McGraw-Hill 2009**, table of contents [V]: https://highered.mheducation.com/sites/0073401358/information_center_view0/table_of_contents.html. Order: ch. 5–6 voice leading and root-position part writing, 7 Harmonic Progression, 8 first inversion, 9 second inversion, 10 Cadences, Phrases and Periods, 11–12 non-chord tones, 13 V7, 14 II7 and VII7, 15 other diatonic 7ths, 16–17 Secondary Functions, 18–19 modulation, 21 Mode Mixture, 22 Neapolitan, 23–24 Augmented Sixth.
-- ***Concise Introduction to Tonal Harmony*, 3rd ed., W. W. Norton**, table of contents [V]: https://seagull.wwnorton.com/conciseharmony3/toc. Authors are not shown on that page; the attribution to Burstein & Straus is [P] (from memory, not verified). Order: ch. 9 I and V, 11 I6 and V6, 14 Approaching the Dominant: IV, ii6, ii6/5, 15 Embellishing V: Cadential 6/4, 17 viio7, 25 Applied Dominants of V, 26 Other Applied Chords, 27 Modulation to the Dominant Key, 28 Closely Related Keys, 29 Modal Mixture, 30 ♭II6: The Neapolitan Sixth, 31 Augmented Sixth Chords.
-- **Aldwell & Schachter, *Harmony and Voice Leading*, 3rd ed., Harcourt Brace 2002**, chapter numbers as assigned in MIT OCW 21M.301 (Spring 2005) readings [V]: https://ocw.mit.edu/courses/music-and-theater-arts/21m-301-harmony-and-counterpoint-i-spring-2005/readings/. Order: ch. 6 root-position tonic and dominant, 7 first inversion, 8 inversions of V7, 9 preparing the dominant, 10 the cadential six-four, 11–13 IV, VI, II7 / IV7, 25 applied dominants, 26 diatonic modulation. Chapter titles are not on that page; the topics are the lecture names.
-- **Piston, *Harmony*:** no table of contents could be opened (searched 2026-12-15). **Not used.**
-- **LCME Piano 2026, Keyboard Harmony Test** [V RR]: https://lcme.uwl.ac.uk/media/gplj3uwq/lcme-piano-2026-keyboard-harmony-tests-sample-tests.pdf. I–V (G1) → I–IV–V, 8 bars (G3) → unseen melody with LH chords (G4–5) → minor, inversions (G6–7) → free diatonic with modulation (G8).
-- **Riemenschneider (ed.), *371 Harmonized Chorales and 69 Chorale Melodies with Figured Bass*, G. Schirmer 1941** [V RR]: https://imslp.org/wiki/371_Harmonized_Chorales_and_69_Chorale_Melodies_(Bach,_Johann_Sebastian).
+  - G6: 5/3, 6/3 and 6/4 chords on any degree of major or minor; the dominant 7th in all inversions; the supertonic 7th in root position and first inversion; "the principles of modulation"; passing notes, auxiliary notes, appoggiaturas; "suitable chords for the accompaniment of a diatonic melody of about eight bars in any key"; chords "for voices in four parts or for keyboard" above a given bass.
+  - G7: "all diatonic secondary seventh chords and their inversions"; "The Neapolitan sixth and the diminished seventh chords"; suspensions.
+  - G8: "all standard diatonic and chromatic chords" (secondary dominants, augmented sixths and mixture are not named; they fall under this line).
+- **Trinity College London, *Theory of Music Syllabus*, Written exams Grades 1–8, from 2009**, online edition 16 August 2017 [V]: copy at https://www.newschool.ie/wp-content/uploads/2018/01/Theory-of-Music-Syllabus-2009.pdf (third-party host; Trinity's own page https://www.trinitycollege.com/resource/?id=2886 was not opened).
+  - G1: tonic triad. G2: first inversion of tonic triads. G3: dominant triads; second inversion of tonic triads; "Recognising a perfect cadence"; tonic chords in four parts for SATB.
+  - G4: subdominant triads; plagal cadence; dominant 7th chords; "unaccented passing notes"; I, IV, V in four parts.
+  - G5: supertonic triads; imperfect cadences; accented passing notes; I, ii, IV, V, V7 in root, first and second inversion in four parts; "Concept of modulation".
+  - G6: chords on every degree (harmonic and melodic minor) in four parts; diminished 7th chords; pedal points on tonic and dominant; perfect, plagal, imperfect and interrupted cadences; labelling a chorale phrase.
+  - G7: "secondary 7ths"; "pre-cadential chord progressions"; modulation turning points through pivot chords; suspensions; tierce de Picardie; Phrygian cadence.
+  - G8: "the Neapolitan 6th, augmented 6th chords (Italian, French and German), secondary dominants, borrowed chords from the tonic minor key"; "an effective modulation through a pivot chord"; harmonising two chorale phrases (modulation normally necessary).
+- **The Royal Conservatory, *Theory Syllabus, 2016 Edition*** [V]: https://files.rcmusic.com/sites/default/files/files/S44_TheorySyl_2016_ONLINE_RCM_V2_F.PDF.
+  - Level 1: "triad structure: root, third, fifth". Level 3: tonic and dominant triads. Level 4: tonic, subdominant and dominant triads. Level 5: I, IV, V in root position and inversions.
+  - Level 6: authentic and half cadences in major and minor; dominant 7th (root position); chord symbols "for the implied harmonies of a melody, using root-position I, IV or i, iv, and V".
+  - Level 7: dominant 7th inversions; vii°7 in minor (root position); "melodic passing and neighbor tones (unaccented only), within a harmonic context of I, IV, and V"; one chord per measure.
+  - Level 8: plagal cadence; cadences "in keyboard style and chorale style"; "identification of cluster chords, quartal chords, and polychords".
+  - Level 9 Harmony: SATB and keyboard style; triads in root position and first inversion; cadential, passing and neighbour 6/4; V7 and ii7 with inversions; V(7) of V; pedal points on tonic and dominant; passing, neighbour, appoggiatura, suspension; modulation to the dominant; chorale harmonization in four parts.
+  - Level 10 Harmony & Counterpoint: all triads and diatonic 7ths in all inversions; vii°7 and viiø7; applied V(7), vii°7 "of all diatonic major and minor chords"; sequences; modulation to closely related keys.
+  - ARCT Harmony & Counterpoint: Neapolitan; augmented sixths (It, Fr, Ger); "chords derived from modal mixture"; common-tone dim7; modulation to any key; Bach chorale style.
+- **Kostka & Payne, *Tonal Harmony*, 6th ed., McGraw-Hill 2009**, table of contents [V]: https://highered.mheducation.com/sites/0073401358/information_center_view0/table_of_contents.html. Order: ch. 5–6 voice leading, 7 Harmonic Progression (with "Harmonizing a Simple Melody"), 8 first inversion, 9 second inversion (cadential six-four), 10 cadences, 11–12 non-chord tones (ch. 12 holds "The Pedal Point"), 13 V7, 14 II7 and VII7, 15 other diatonic 7ths, 16–17 secondary functions, 18–19 modulation, 21 mode mixture, 22 Neapolitan, 23–24 augmented sixth.
+- **Cadwallader & Samarotto, *Harmony and Voice Leading: A Concise Sixth Edition*, Routledge** (the Aldwell & Schachter text; the page lists the year as 2027, so the book may not be out yet), table of contents [V]: https://www.routledge.com/Harmony-and-Voice-Leading-A-Concise-Sixth-Edition/Cadwallader-Samarotto/p/book/9781032944043. Order: 2 I, V, V7; 3 I6, V6, vii°6; 4 inversions of V7; 5 leading to V: the intermediate chords; 6 the cadential 6/4; 7 vi, IV, IV6; 8 V as a key area; 9 III and VII; 11–12 diatonic sequences; 13 leading-tone 7th chords; **14 mixture; 15 applied V and VII**; 17 diatonic modulation; 18 the Phrygian II (Neapolitan); 19 augmented sixth chords.
+- **Norton, *Concise Introduction to Tonal Harmony*, 3rd ed.**, table of contents [V]: https://seagull.wwnorton.com/conciseharmony3/toc (order as v0.1; authors not shown there).
+- **LCME Piano 2026, Keyboard Harmony Test** [V RR]: https://lcme.uwl.ac.uk/media/gplj3uwq/lcme-piano-2026-keyboard-harmony-tests-sample-tests.pdf. I–V (G1) → I–IV–V, 8 bars (G3) → unseen melody with LH chords (G4–5) → minor, inversions (G6–7) → free diatonic with modulation (G8). The only source that tests the app's own task (play chords under a melody at the keyboard).
+- **Riemenschneider (ed.), *371 Harmonized Chorales*, G. Schirmer 1941** [V RR]: https://imslp.org/wiki/371_Harmonized_Chorales_and_69_Chorale_Melodies_(Bach,_Johann_Sebastian).
+- **Piston, *Harmony*:** no table of contents opened. **Not used.**
 
-**What the sources agree on (the order the ladder follows):** I–V → I–IV–V → cadences → inversions and the cadential 6/4 → the pre-dominant (ii6, ii6/5) and V7 → non-chord tones in the melody → minor → applied (secondary) chords → modulation → mixture → Neapolitan → augmented sixths → four-part writing throughout at the top. The three textbooks place applied chords **after** the whole diatonic vocabulary and before modulation; ABRSM places the Neapolitan and dim7 at G7 and "all chromatic chords" at G8. **Level ≈ ABRSM grade** is the app's own hint (memory `progress-model-decisions`), so ABRSM G5–G8 anchor L5–L8 [P for the mapping, V for the grade contents].
+### 3.2 How a source's grade maps to our Level
 
-### 3.2 The ladder
+- **ABRSM, Trinity, LCME:** Grade N ≈ Level N (the app's own hint, memory `progress-model-decisions`) [P].
+- **RCM:** its levels do not count like ABRSM grades. Mapping by content [P]: Level 1–2 → 1, Level 3 → 2, Level 4–5 → 3, Level 6–7 → 4, Level 8 → 5, Level 9 Harmony → 6, Level 10 Harmony & Counterpoint → 7, ARCT → 8. The anchors: RCM Level 8 ends where ABRSM G5 ends (inversions, cadences, I–IV–V under a melody); RCM 9 / 10 / ARCT hold the vocabulary of ABRSM G6 / G7 / G8 (V7 and ii7; all diatonic 7ths and dim7; all chromatic chords).
+- **Textbooks** give an order, not a grade. They are used to check the order inside the ladder, not the level.
+- **Consensus** = the median of the mapped grades where each board **introduces** the concept the rule asks for (ABRSM, Trinity, RCM, plus LCME where it names it). **Flag** = the rule's level differs from the consensus by more than 1.
 
-New rules are **bold** with their proposed step (§6). Order within the level is §5.2.
+### 3.3 Rule by rule
 
-| L | Rules (S = shared, C = classical) | Anchor |
+Grades are the mapped Level (§3.2); RCM shows its own level in brackets. "—" = the source does not name it.
+
+| Rule (v0.1 L) | ABRSM | Trinity | RCM | LCME | Textbook order | Median | Verdict |
+|---|---|---|---|---|---|---|---|
+| `rb-root` (0) | 1 | 1 | 1 (L1) | — | — | 1 | ok (−1) |
+| `rb-third`, `rb-fifth` (1) | 1 | 1 | 1 (L1) | — | — | 1 | ok |
+| `rb-135` (2) | 1 | 1 | 1 (L1) | — | Kostka ch. 7 | 1 | ok (+1) |
+| `rb-I-V` (1) | 4 | 3 | 2 (L3) | 1 | A&S ch. 2 first | 2.5 | **flag → 2** |
+| `rb-I-IV-V` (2) | 4 | 4 | 3 (L4) | 3 | | 3.5 | **flag → 3** |
+| `rb-cadence` (3) | 5 | 3 | 4 (L6) | — | Kostka ch. 10 | 4 | ok (−1) |
+| `rb-seventh` (3), every degree | 7 | 7 | 7 (L10) | — | Kostka ch. 15 | 7 | **flag: −4 → jazz only** |
+| `rb-diatonic` (4) | 6 (G5 ii only) | 6 (G5 ii only) | 4 (L7) | — | Kostka ch. 7; A&S ch. 7, 9 | 6 | **flag, kept** (Q2) |
+| `rb-inv6` (4) | 5 | 5 | 3 (L5) | 6 | Kostka ch. 8; A&S ch. 3 | 5 | ok (−1) |
+| `rb-v7-inv` (5) | 6 | 5 | 4 (L7) | 6 | A&S ch. 4; Kostka ch. 13 | 5.5 | ok |
+| `rb-cad64` (5) | 5 | 5 | 6 (L9) | — | Kostka ch. 9; A&S ch. 6 | 5 | ok |
+| `rb-minor` (6), full vocabulary | 6 | 6 | 6 (L9) | 6 | | 6 | ok |
+| `rb-predom` (6) | 6 (ii7 G6) | 7 | 6 (L9) | — | A&S ch. 5 | 6 | ok |
+| `rb-nct` (6) | 6 | 4 | 4 (L7) | — | Kostka ch. 11 | 4 | **flag → 5** |
+| `rb-per-note` (7) | — | 6 (chorale) | 6 (L9 chorale) | — | | 6 | ok (+1) |
+| `rb-bass-step` (7) | — | — | — | — | | — | [P], no source |
+| `rb-pedal` (7) | — | 6 | 6 (L9) | — | Kostka ch. 12 | 6 | ok (+1) |
+| `rb-mi` (7) | 8 | 8 | 8 (ARCT) | — | A&S ch. 14 (before applied); Kostka ch. 21 (after modulation) | 8 | ok (−1) |
+| `rb-secdom-all` (7) | 8 | 8 | 7 (L10) | 7 (V/V) | Kostka ch. 16–17 | 7.5 | ok |
+| `rb-dim7` (7) | 7 | 6 | 7 (L10) | — | A&S ch. 13; Kostka ch. 14 | 7 | ok |
+| `rb-neap` (7) | 7 | 8 | 8 (ARCT) | — | Kostka ch. 22 | 8 | ok (−1) |
+| `rb-free-mod` (8) | 6 | 5 (concept), 8 (pivot) | 6 (L9) | 8 | A&S ch. 17; Kostka ch. 18 | 6.5 | **flag → 7** |
+| `rb-aug6` (8) | 8 | 8 | 8 (ARCT) | — | Kostka ch. 23 | 8 | ok |
+| `rb-satb` (8): 4 voices + modulation | 6 (4 parts) | 8 (chorale + modulation) | 7 (L10) | — | | 7 | ok (+1) |
+| `rb-chorale` (8+) | — | 8 | 8 (ARCT, Bach) | — | Riemenschneider | 8 | ok (8+ is a record) |
+
+**What moved, and why:**
+- **`rb-I-V` 1 → 2, `rb-I-IV-V` 2 → 3.** Trinity and RCM place the dominant triad at G3 / L3, and the subdominant one level later; ABRSM has both at G4. Only LCME (G1, G3) is earlier. One level up puts both rules within 1 of every board but ABRSM. `rb-cadence` stays at L3, now beside `rb-I-IV-V`, as Trinity G3 (perfect cadence) and RCM L6 do.
+- **`rb-seventh` → jazz only (L3).** The rule asks for the 7th of *any* diatonic 7th chord. All three boards put 7th chords on every degree at Grade 7. Jazz meets them first (RSL G4, §4.2), so the rule keeps L3 on the jazz ladder only.
+- **`rb-nct` 6 → 5.** Trinity (G4) and RCM (Level 7) both bring unaccented passing and neighbour notes inside I–IV–V. Kostka has them right after the cadential 6/4 (ch. 11 after ch. 9), so L5 follows `rb-cad64`.
+- **`rb-free-mod` 8 → 7.** ABRSM G6 ("principles of modulation") and RCM Level 9 (modulation to the dominant) introduce it; Trinity G8 and LCME G8 ask for it in full. v0.1 kept it at L8 and offered a modulation rule at L7 (old Q3); the sources move the rule itself. `rb-satb` (the same task in four voices) stays at L8.
+- **The `voicing` value `satb`** (four voices graded, any rule) opens at **L7**, not L8. Every board brings four-part writing well before G8 (Trinity G3, ABRSM G6, RCM Level 9). L7 leaves one level after `outer` (L6) for the voice-leading check (Q4 of v0.1) to settle.
+
+**Flagged and kept:**
+- **`rb-diatonic` (L4).** ABRSM and Trinity reach ii at G5 and every degree at G6; RCM puts triads on any degree at Level 7 (mapped 4). Kostka's "Harmonizing a Simple Melody" uses the whole diatonic set in ch. 7, before inversions (ch. 8). Moving it to L5 would empty the jazz L4 floor and push `rb-func-sub` up. Default: keep (Q2).
+- **The base as a whole.** Against the written-theory boards, the S rules sit 1–2 grades early. The one source that tests the same task at the keyboard (LCME) agrees with the base. The written boards also test notation in many keys, not choice by ear (Q1).
+
+### 3.4 The ladder
+
+New rules are **bold** with their step (§3.5). Changed levels in *italics*. Order within the level is §5.3.
+
+| L | Rules (S = shared, C = classical) | Curricula (grade where each introduces it) |
 |---|---|---|
-| 0 | `rb-root` S | [P] (practice level, REHARM Q1) |
-| 1 | `rb-third` S, `rb-fifth` S, `rb-I-V` S | LCME G1 [V RR] |
-| 2 | `rb-135` S (+ `k-ctone-1` S), `rb-I-IV-V` S | LCME G3 / SJSU [V RR] |
-| 3 | `rb-seventh` S, `rb-cadence` S | ABRSM G5 cadences [V]; Kostka ch. 10 [V] |
-| 4 | `rb-diatonic` S, **`rb-inv6` C (k-rbr-44)** | ABRSM G5 "1st inversion (b)" [V]; Kostka ch. 8 [V]; A&S ch. 7 [V]; Norton ch. 11 [V] |
-| 5 | `rb-v7-inv` C, **`rb-cad64` C (k-rbr-45)** | ABRSM G5 "2nd inversion (c)" and cadential points [V]; Kostka ch. 9 [V]; A&S ch. 10 [V]; Norton ch. 15 [V] |
-| 6 | `rb-minor` C, **`rb-predom` C (k-rbr-46)**, **`rb-nct` C (k-rbr-47)** | ABRSM G6: any key, supertonic 7th, melodic decoration [V]; Kostka ch. 11–14 [V]; A&S ch. 9, 12 [V]; Norton ch. 14 [V] |
-| 7 | `rb-per-note` C, `rb-bass-step` C, `rb-pedal` S, `rb-mi` S, `rb-secdom-all` C, **`rb-dim7` C (k-rbr-48)**, **`rb-neap` C (k-rbr-49)** | ABRSM G7 "Neapolitan sixth and diminished seventh" [V]; Kostka ch. 16–17, 21–22 [V]; Norton ch. 25–26, 29–30 [V]; LCME G7 V/V [V RR] |
-| 8 | `rb-free-mod` C, **`rb-aug6` C (k-rbr-50)**, **`rb-satb` C (k-rbr-51)** | ABRSM G8 "all standard chromatic chords", G6 four parts [V]; Kostka ch. 18, 23–24 [V]; Norton ch. 27–28, 31 [V]; LCME G8 [V RR] |
-| 8+ | `rb-chorale` C (waits G-R8) | Riemenschneider [V RR] |
+| 0 | `rb-root` S | ABRSM G1, Trinity G1, RCM L1 [V] |
+| 1 | `rb-third` S, `rb-fifth` S | RCM L1 "root, third, fifth" [V] |
+| 2 | `rb-135` S (+ `k-ctone-1` S), *`rb-I-V` S* | Trinity G3, RCM L3, LCME G1 [V]; ABRSM G4 [V] |
+| 3 | *`rb-I-IV-V` S*, `rb-cadence` S | Trinity G3–4, RCM L4–L6, LCME G3 [V]; ABRSM G4–5 [V] |
+| 4 | `rb-diatonic` S, **`rb-inv6` C (k-rbr-44)** | ABRSM G5, Trinity G5, RCM L5–7 [V]; Kostka ch. 7–8 [V] |
+| 5 | `rb-v7-inv` C, **`rb-cad64` C (k-rbr-45)**, ***`rb-nct` C (k-rbr-47)*** | ABRSM G5–6, Trinity G4–5, RCM L7–9 [V]; Kostka ch. 9, 11, 13 [V] |
+| 6 | `rb-minor` C, **`rb-predom` C (k-rbr-46)** | ABRSM G6, Trinity G6–7, RCM L9 [V]; A&S ch. 5 [V] |
+| 7 | `rb-per-note` C, `rb-bass-step` C, `rb-pedal` S, **`rb-dim7` C (k-rbr-48)**, `rb-secdom-all` C, *`rb-free-mod` C*, `rb-mi` S, **`rb-neap` C (k-rbr-49)** | ABRSM G6–8, Trinity G6–8, RCM L9–ARCT [V]; Kostka ch. 12–22 [V]; A&S ch. 13–18 [V] |
+| 8 | **`rb-aug6` C (k-rbr-50)**, **`rb-satb` C (k-rbr-51)** | ABRSM G8, Trinity G8, RCM ARCT [V]; Kostka ch. 23–24 [V] |
+| 8+ | `rb-chorale` C (waits G-R8) | Trinity G8, RCM ARCT [V]; Riemenschneider [V RR] |
 
-**Where the app departs from a source (each [P]):**
-- `rb-seventh` (L3, shared) comes before ABRSM's V7 (G6). The app's Harmony · building teaches diatonic 7ths at L3 for both tracks, and the rule only asks for the note as a 7th, not for its resolution.
-- Modulation sits at L8 (`rb-free-mod`, LCME G8), while ABRSM G6 asks for "principles of modulation" and the textbooks place it before mixture and the Neapolitan. Q3 offers a modulation-to-the-dominant rule at L7 as an option; the default keeps L8.
-- The three textbooks start four-part writing at once (Kostka ch. 5–6); the app delays the 4-voice check to L8 (`rb-satb`) because the keyboard task (LCME, SJSU, ABRSM G6 "or for keyboard") is chords plus melody, and voice leading is logged, not graded, below that (REHARM §4.1).
+**Where the app still departs from a source (each [P]):**
+- The base is earlier than the written boards (above; Q1).
+- Mixture (`rb-mi`, L7) is one level before ABRSM, Trinity and RCM (all 8). A&S puts mixture before applied chords; Kostka puts it after modulation. Shared with jazz, where it comes earlier (§4.2).
+- The textbooks start four-part writing at once; the app grades four voices from L7 (the `satb` voicing) and in a rule at L8 (`rb-satb`), because the keyboard task (LCME, ABRSM G6 "or for keyboard") is chords plus melody.
 
-### 3.3 The new classical rules (checks on the existing `RbRule` shape)
+### 3.5 The new classical rules (checks on the existing `RbRule` shape)
+
+Unchanged from v0.1 except `rb-nct`'s level (5, was 6).
 
 | Step | Id | L | Rule | Check (mod 12, REHARM §4.1 notation) |
 |---|---|---|---|---|
 | 44 | `rb-inv6` | 4 | I, ii, IV, V, vi; at least two chords in first inversion, the bass smoother than root position | chord ∈ the five; ≥ 2 slots with B = the chord's 3rd; `inv: true` |
 | 45 | `rb-cad64` | 5 | a cadential 6/4 at the final cadence: I6/4 – V(7) – I | slots e−2, e−1, e: I with B = R + 7, then V or V7 over the same bass, then I root position; the 6/4 on a strong slot |
 | 46 | `rb-predom` | 6 | every cadence's V is approached by IV, ii6 or ii6/5 | at each phrase end x–V–I or x–V: x ∈ {IV, ii with B = its 3rd, ii7 with B = its 3rd} |
-| 47 | `rb-nct` | 6 | a melody with passing and auxiliary notes: harmonize strong notes only; weak notes outside the chord must be passing or auxiliary | strong notes: the base check; each weak note not in the slot's chord moves by step in and by step out (same direction = passing, return = auxiliary). Uses the existing meter-aware strong notes (REHARM §7.1); material: tunes with weak-beat steps |
+| 47 | `rb-nct` | **5** | a melody with passing and auxiliary notes: harmonize strong notes only; weak notes outside the chord must be passing or auxiliary | strong notes: the base check; each weak note not in the slot's chord moves by step in and by step out (same direction = passing, return = auxiliary). Meter-aware strong notes (REHARM §7.1) |
 | 48 | `rb-dim7` | 7 | minor key: the leading-tone diminished 7th resolving to i at least once | q = dim7 with pcs ⊇ {key − 1}; next chord i (any inversion); `mode: 'minor'` |
 | 49 | `rb-neap` | 7 | minor key: the Neapolitan sixth before V at least once | chord = major triad on key + 1 with B = its 3rd; next V, V7 or I6/4–V |
 | 50 | `rb-aug6` | 8 | an augmented sixth (Italian, French or German, named at the start) before V | pcs = {key + 8, key, key + 6} (+ key + 2 Fr, + key + 3 Ger); B = key + 8; next V or I6/4; `params: ['it', 'fr', 'ger']` |
-| 51 | `rb-satb` | 8 | the rule `rb-free-mod` in four voices (keyboard or SATB): no parallel 5ths or 8ves, the leading tone rises at V–I in an outer voice, voices within an octave of each other above the bass | `rb-free-mod`'s check + a **new voice-leading check** (Q4). The pitch assignment of 4 voices comes from the played cluster (lowest = bass, highest = melody, the two inner by pitch) |
+| 51 | `rb-satb` | 8 | the rule `rb-free-mod` in four voices (keyboard or SATB): no parallel 5ths or 8ves, the leading tone rises at V–I in an outer voice, voices within an octave of each other above the bass | `rb-free-mod`'s check + a **new voice-leading check** (v0.1 Q4). Four voices read from the played cluster (lowest = bass, highest = melody, the two inner by pitch) |
 
-**Material:** the songbook's PD tunes, filtered by the existing solvability test (REHARM §9). `rb-dim7`, `rb-neap` need minor tunes; `rb-aug6` needs a cadence with a ♭6̂–5̂ in the bass, so a tune enters only if the solver finds one. Chorale melodies stay behind G-R8.
+**Material:** the songbook's PD tunes, filtered by the existing solvability test (REHARM §9). `rb-dim7`, `rb-neap` need minor tunes; `rb-aug6` needs a cadence with ♭6̂–5̂ in the bass. Chorale melodies stay behind G-R8.
 
 ## 4. The jazz ladder L0–L8
 
-### 4.1 The sources
+### 4.1 The sources (opened 2026-12-15 unless marked RR)
 
-- **Levine, *The Jazz Theory Book*, Sher 1995**, Part III "Reharmonization" (p. 257): ch. 13 Basic Reharmonization (p. 259), ch. 14 Advanced Reharmonization (p. 303), ch. 15 Coltrane Changes (p. 351), ch. 16 Three Reharmonizations (p. 371) [V RR, https://www.ejazzlines.com/mc_files/2/shjtb.pdf]. Subsection topics of ch. 13–14: **not seen** [I in RR]. What is verified: basic before advanced, and Coltrane changes last.
-- **Levine, *The Jazz Piano Book*, Sher 1989**: ch. 6 Tritone Substitution (p. 37), ch. 14 Upper Structures [V RR, https://www.ejazzlines.com/wp-files/2/shjpb.pdf].
-- **Felts, *Reharmonization Techniques*, Berklee Press 2002**, publisher blurb: "simple substitution, diatonic approach, adding dominant and subdominant chords", harmonic displacement, modal interchange [V RR, https://www.guitarcenter.com/Berklee-Press/Reharmonization-Techniques-Book.gc]. Order of the blurb list only.
-- **Berklee Online, "Reharmonization Techniques"** (Rochinski) lesson list: tonic / subdominant / dominant substitution; diatonic, dominant, chromatic and parallel approach chords; bass-line reharm; line cliché; blues reharm; modal reharm [V RR, https://online.berklee.edu/courses/reharmonization-techniques].
-- **Open Studio** (opened 2026-12-15) [V, titles only]:
-  - *Solo Piano Basics: Ballads* (Jeremy Siskind), first section "Reharmonization": Reharm Devices, Reharm Games, Reharm on Misty. https://www.openstudiojazz.com/courses/solo-piano-basics-ballads/
-  - *Jazz Piano Method* (Peter Martin) lists the lessons "All About Reharmonization" and "10 Levels of Reharm Voicings". https://www.openstudiojazz.com/courses/jazz-piano-method/?lesson=524278
-  - The lesson contents are behind the membership and were **not seen**. Open Studio therefore confirms that reharm is taught as devices plus games, and as levels of voicings, but **gives no verifiable order**. No rung below cites it for an order.
+**Exam syllabi with a grade per item:**
+- **RSL (Rockschool), *Popular Music Theory Syllabus Guide 2015–2018*, Debut–Grade 8** [V]: https://cloud.rslawards.com/file/download/Rockschool-Popular-Music-Theory-Syllabus-2015-18.pdf. Harmony per grade: G3 "harmonised major scales, including diatonic chords", chord charts from Roman numerals; G4 "Naming chords: maj7, min7, dom7, m7b5"; G5 inversions; G6 "6th, sus 2 & 4, diatonic chords including maj 9th, min 9th and dom 9th"; G7 "Chord identification: diatonic 11 and 13"; G8 "Understanding chords: extended and altered". No reharmonization device is named at any grade. A 2015–18 guide; a later edition was not found.
+- **ABRSM, *Music Performance Grades: Jazz Piano*, syllabus from 2026** [V]: https://www.abrsm.org/sites/default/files/2025-09/Jazz%20Piano%20Performance%20Grades%20Syllabus%20from%202026.pdf. Repertoire only. Grades 6–8 play from a lead sheet with "accompaniment realised from the chord sequence" and "suitable jazz vocabulary and comping voicing". **No harmony list per grade**, so it places no rule.
+- **LCME Jazz Piano Grades syllabus 2016** [V]: https://lcme.uwl.ac.uk/media/l2ikj2zw/jazz-grades-syllabus-2016.pdf. Generic marking criteria ("chord symbols observed correctly"); no harmony list per grade. Places no rule.
+- **AMEB Contemporary Popular Music:** a search snippet says the keyboard syllabus was withdrawn from 2021 in favour of Rockschool; **not opened**, not used.
+- **No jazz exam syllabus with reharmonization devices per grade was found.** The jazz ladder therefore rests on RSL for chord vocabulary and on method **orders** for devices.
 
-**What the sources support:** substitution of the same function first (Berklee, Felts) → adding dominants and ii–Vs (Felts; Levine ch. 13 is "basic") → approach chords, tritone subs (Levine *Piano Book* ch. 6) → bass-line devices, line cliché (Berklee) → modal interchange (Felts lists it after the dominant work) → non-tertian / modal reharm, constant structure (Berklee's last item "modal reharm" [V RR]; Schmeling *Berklee Today* 2001 [V RR]) → Coltrane changes last (Levine ch. 15). The colour-tone role rules (9 → 13 → 11 → altered) follow the tension order of HARMONY-REHARM §2 [V RR] and are [P] as a level order.
+**Method and course orders:**
+- **Berklee Online, *Harmony 2*** lesson list [V]: https://online.berklee.edu/courses/harmony-2. 2 Harmonic Function and Secondary Dominants; 3 Secondary Dominants and Guide Tones; 4 Related II's, Tensions and Secondary Dominants; 5 Extended Dominants, Deceptive Resolutions and Tensions; 6–7 Minor Key Harmony; 8 Modal Interchange; 10 Blues.
+- **Berklee College, HR-213 *Harmony 3 for Entering Students*** [V]: https://college.berklee.edu/node/2473286. Combines Harmony 2 and 3: secondary and extended dominants, modal interchange, minor-key harmony, substitute dominants, diminished patterns, modulation.
+- **Berklee College, HR-214 *Harmony 4 for Entering Students*** [V]: https://college.berklee.edu/node/2473291. Deceptive resolutions, contiguous dominants, modal interchange, pedal point and ostinato, modal harmony, hybrid voicings with constant structures.
+- **Berklee Online, *Reharmonization Techniques*** lesson list, re-read [V]: https://online.berklee.edu/courses/reharmonization-techniques. "Level 4 (Advanced)", prerequisite *Music Theory 201*. 1 What Is Reharmonization?; 2 Reharmonization of Diminished 7th Chords; 3 Reharmonizing Turnarounds; 4 Tonic for Tonic, Subdominant for Subdominant; 5 Dominant for Dominant and Axis System; 6 Diatonic and Dominant Approaches; 7 Chromatic and Parallel Approaches; 8 Bass Line Reharmonization; 9 Expanded Substitution, Approach and Key Area Techniques; 10 Tonicization and Line Cliché Reharmonization; 11 Blues Form Reharmonization; 12 Modal Reharmonization. (RR's summary of this list left out lessons 2–3.)
+- **Levine, *The Jazz Theory Book*, Sher 1995**, contents [V]: https://www.ejazzlines.com/mc_files/2/shjtb.pdf. Ch. 2 The Major Scale and the II-V-I Progression (p. 15); Part III Reharmonization: ch. 13 Basic Reharmonization (p. 259), ch. 14 Advanced Reharmonization (p. 303), Coltrane Changes (p. 351), Three Reharmonizations (p. 371). The subsections of ch. 13–14 are **not shown** in the sample; no device is placed by them.
+- **Levine, *The Jazz Piano Book*, Sher 1989**: ch. 6 Tritone Substitution, ch. 14 Upper Structures [V RR].
+- **Aebersold, *Jamey Aebersold Jazz* Vol. 16, *Turnarounds, Cycles & II/V7s*** [V]: https://www.jazzbooks.com/jazz/product/V16ES. Level "Intermediate/Advanced"; prerequisite "Volume 3 - The ii/V7/I Progression". Tracks: turnarounds, cycles of dominants, ii/V7 "Descending and Ascending", "Tritone Substitutions and IV/bVII/I", "Coltrane Changes".
+- **Felts, *Reharmonization Techniques*, Berklee Press 2002:** the chapter list (simple substitution, diatonic approach, …, line clichés, diminished 7th chords, modal reharmonization, hybrid voicings, constant structure patterns) comes from a library-catalogue **search snippet**; the catalogue page returned 403 and was **not opened**. Used for order only, as [P].
+- **Open Studio:** titles only (v0.1); no order. Not used for any level.
 
-### 4.2 The ladder
+### 4.2 Rule by rule
 
-| L | Rules (S = shared, J = jazz) | Anchor |
+RSL grade ≈ Level [P]. The other sources give an order; "early / mid / late" is the device's place in that order.
+
+| Rule (v0.1 L) | RSL grade | Order sources | Verdict |
+|---|---|---|---|
+| `rb-seventh` (3), now J | 4 | Levine ch. 2 (II–V–I first) | ok (−1) |
+| `rb-1357` (4) | 4 | | ok |
+| `rb-diatonic` (4), S | 3 | Berklee reharm lesson 4; Felts ch. 1 [P] | ok (+1) |
+| `rb-func-sub` new (5) | 3–4 (diatonic 7ths) | Berklee reharm lesson 4 "Tonic for Tonic, Subdominant for Subdominant"; Felts "simple substitution" first [P] | **→ 4** (diatonic only; beside `rb-diatonic`) |
+| `rb-sixth`, `rb-ninth` (5) | 6 | | ok (−1) |
+| `rb-secdom` (5) | — | *Harmony 2* lesson 2, the first chromatic topic | ok |
+| `rb-iiV` (6) | — | *Harmony 2* lesson 4 (right after secondary dominants); Aebersold Vol. 3 is the prerequisite of Vol. 16 | **→ 5** |
+| `rb-pdim` (7) | — | reharm lesson 2 (second of 12); HR-213 "diminished patterns" | **→ 5** |
+| `rb-eleven` (6) | 7 | | ok (−1) |
+| `rb-tritone` (6) | — | HR-213 (Harmony 3); reharm lesson 5; Aebersold Vol. 16; Levine *Piano Book* ch. 6 | ok |
+| `rb-backcycle` (8) | — | *Harmony 2* lesson 5 "Extended Dominants"; HR-214 "contiguous dominants"; Aebersold Vol. 16 "Cycles" | **→ 6** |
+| `rb-chrom-iiV` (8) | — | Aebersold Vol. 16 "II/V7 Descending and Ascending" with the tritone subs; reharm lesson 7 chromatic approaches | **→ 6** |
+| `rb-dimsub` (8) | — | HR-213 "diminished patterns" beside substitute dominants; reharm lesson 2 | **→ 6** |
+| `rb-colour13` (7) | 7 (13), 8 (altered) | | ok |
+| `rb-mi` (7), S | — | *Harmony 2* lesson 8 (with secondary dominants); HR-214 again | ok for the S compromise; jazz alone would place it at 5–6 |
+| `rb-bass-chrom` (7) | — | reharm lesson 8 | ok |
+| `rb-pedal` (7), S | — | HR-214 (Harmony 4) | ok |
+| `rb-cliche` (7) | — | reharm lesson 10; HR-213 / Felts after the approach chords [P] | ok |
+| `rb-rotate` (7) | — | none | [P] **→ 5** (spread) |
+| `rb-tt11` (8) | 8 (altered) | | ok |
+| `rb-colour-fix` (8) | 8 | | ok |
+| `rb-ust` (8) | 8 (altered) | Levine *Piano Book* ch. 14 (late) | ok |
+| `rb-constant`, `rb-plane`, `rb-quartal` (8) | — | reharm lesson 12 "Modal Reharmonization" (last); HR-214 "constant structures" (Harmony 4, last); Felts last chapter [P] | **→ 8+** (owner) |
+| `rb-coltrane` (8+) | — | Levine: Coltrane Changes after ch. 14; Aebersold Vol. 16 (last tracks) | ok |
+
+**RSL places no jazz rule more than one level from its grade.** No jazz source gives a grade for a device, so the device moves below follow order evidence, not a grade.
+
+**What the jazz sources contradict:**
+- **Extended dominants come early in Berklee's core.** *Harmony 2* teaches them in lesson 5, right after secondary dominants and related ii's. v0.1 had `rb-backcycle` at L8; it moves to L6. Aebersold keeps cycles in an "Intermediate/Advanced" volume beside tritone subs, which also fits L6.
+- **Modal interchange comes early in Berklee's core** (*Harmony 2* lesson 8). `rb-mi` stays at L7 because it is shared, and the classical boards put mixture at G8.
+- **Passing diminished chords come early in the Berklee reharm course** (lesson 2). They also need the dominant logic (°7 = rootless V7♭9), so they go to L5 beside `rb-secdom`.
+- **RCM Theory Level 8** asks for "identification of … quartal chords" (mapped L5). That is recognition, not harmonizing a melody with them, so it does not argue against 8+.
+
+### 4.3 The spread (owner: ≤ about 8 items per level per track; experimental to 8+)
+
+An **item** is a rule or a moved step. `k-tune-7…10` (one task on four heads) counts as one item [P].
+
+| L | v0.1 items | v0.2 items | In | Out |
+|---|---|---|---|---|
+| 4 | 3 | 4 | `rb-func-sub` (new) | — |
+| 5 | 4 | 6 | `rb-iiV`, `rb-pdim`, `rb-rotate` | `rb-func-sub` |
+| 6 | 5 | 8 | `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub`, `k-reharm-4` | `rb-iiV` |
+| 7 | 9 | 9 | `k-ctone-6`, `k-theory-5` (each beside its rule) | `rb-pdim`, `rb-rotate` |
+| 8 | 20 (17 counting `k-tune-7…10` as one) | 7 (10 steps) | — | `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub`, `k-reharm-4`, `k-ctone-6`, `k-theory-5`, `rb-constant`, `rb-plane`, `rb-quartal`, `k-reharm-18` |
+| 8+ | 4 | 8 | `rb-constant`, `rb-plane`, `rb-quartal`, `k-reharm-18` | — |
+
+**Each move and its ground:**
+- `rb-iiV` 6 → 5: Berklee *Harmony 2* lesson 4, right after secondary dominants (lesson 2) [V]; Aebersold Vol. 3 (ii–V–I) is the prerequisite of Vol. 16 [V].
+- `rb-pdim` 7 → 5: Berklee reharm lesson 2 [V]; HR-213 "diminished patterns" [V].
+- `rb-rotate` 7 → 5: [P]. A role rule on one held note, the next step after `k-ctone-2` (L4, "one note, seven 7th chords"). Its roles are chord tones (`Q: TERTIAN`), so no colour tone is needed.
+- `rb-backcycle` 8 → 6: Berklee *Harmony 2* lesson 5 "Extended Dominants" [V]; HR-214 "contiguous dominants" [V]; Aebersold Vol. 16 cycles [V]. It needs 3+ slots (A7), so it follows `rb-iiV` (L5), not beside it.
+- `rb-chrom-iiV` 8 → 6: Aebersold Vol. 16 groups descending ii–Vs with tritone subs [V]; reharm lesson 7 chromatic approaches [V]. It follows `rb-tritone` in the same level.
+- `rb-dimsub` 8 → 6: HR-213 lists "diminished patterns" beside substitute dominants [V].
+- `k-reharm-4` 8 → 6: its devices (tritone subs, backdoor, passing dim, added ii–V) are all at L5–L6 now. It closes L6 as the combination task.
+- `k-ctone-6` 8 → 7 and `k-theory-5` 8 → 7: each is the given form of an L7 rule (`rb-bass-chrom`, `rb-cliche`). A given step sits right before its rule (REHARM §2).
+- `rb-constant`, `rb-plane`, `rb-quartal`, `k-reharm-18` → 8+: the owner's decision. The sources place them last: Berklee reharm lesson 12 and HR-214 (the last core harmony course) [V], Felts' last chapter [P].
+- **Kept at L8:** `rb-colour-fix`, `rb-tt11`, `rb-ust` (RSL G8 "extended and altered" [V]; Levine *Piano Book* ch. 14 [V RR]), `k-reharm-16` (the sus reharm), `k-ctone-5`, `k-ctone-7` (the held-note strand's top), `k-tune-7…10` (whole heads, the top of A5).
+- **Gate check (REHARM §6):** Harmony promotion keys on moved steps. L6 now also has `k-reharm-4`, L7 has `k-ctone-6` and `k-theory-5`; L8 loses `k-reharm-18`. The REHARM §3 list changes with them; the area rank reads the new levels.
+
+### 4.4 The ladder
+
+| L | Rules (S = shared, J = jazz) and moved steps | Curricula / order |
 |---|---|---|
-| 0–3 | the shared base (§2) | as §3.2 |
-| 4 | `rb-diatonic` S, `rb-1357` J (+ `k-ctone-2` J) | RR §2.2 [V RR] |
-| 5 | `rb-sixth` J, `rb-ninth` J, **`rb-func-sub` J (k-rbr-52)**, `rb-secdom` J | Berklee "tonic / subdominant / dominant substitution" first [V RR]; Felts "simple substitution … adding dominant" [V RR] |
-| 6 | `rb-eleven` J, `rb-iiV` J, `rb-tritone` J (+ `k-ctone-3`, `k-reharm-23`) | Levine ch. 13 "basic" [V RR title]; Levine *Piano Book* ch. 6 [V RR] |
-| 7 | `rb-colour13`, `rb-rotate`, `rb-mi` S, `rb-pedal` S, `rb-bass-chrom`, `rb-cliche`, `rb-pdim` (+ `k-ctone-4`, `k-reharm-24`) | Berklee: approach chords → bass-line reharm → line cliché [V RR]; Felts: modal interchange [V RR] |
-| 8 | `rb-colour-fix`, `rb-tt11`, `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub`, `rb-constant`, `rb-plane`, `rb-quartal`, `rb-ust` (+ `k-ctone-5/6/7`, `k-reharm-4/16/18`, `k-theory-5`, `k-tune-7…10`) | Levine ch. 14 "advanced" [V RR title]; Berklee "modal reharm" last [V RR]; Levine *Piano Book* ch. 14 [V RR] |
-| 8+ | `rb-cycle-tune`, `rb-coltrane`, `rb-negative`, `rb-sight` | Levine ch. 15 [V RR] |
+| 0–2 | the shared base (§2) | as §3.4 |
+| 3 | `rb-I-IV-V` S, `rb-cadence` S, `rb-seventh` J | RSL G3–4 [V] |
+| 4 | `rb-diatonic` S, **`rb-func-sub` J (k-rbr-52)**, `rb-1357` J (+ `k-ctone-2`) | RSL G3–4 [V]; Berklee reharm lesson 4 [V] |
+| 5 | `rb-sixth`, `rb-ninth`, `rb-secdom`, `rb-iiV`, `rb-pdim`, `rb-rotate` | RSL G6 [V]; *Harmony 2* lessons 2–4 [V]; reharm lesson 2 [V] |
+| 6 | `rb-eleven`, `rb-tritone`, `rb-backcycle`, `rb-chrom-iiV`, `rb-dimsub` (+ `k-ctone-3`, `k-reharm-23`, `k-reharm-4`) | RSL G7 [V]; *Harmony 2* lesson 5, HR-213 [V]; Aebersold Vol. 16 [V] |
+| 7 | `rb-colour13`, `rb-mi` S, `rb-pedal` S, `rb-bass-chrom`, `rb-cliche` (+ `k-ctone-4`, `k-ctone-6`, `k-theory-5`, `k-reharm-24`) | RSL G7–8 [V]; reharm lessons 8, 10 [V]; HR-214 [V] |
+| 8 | `rb-colour-fix`, `rb-tt11`, `rb-ust` (+ `k-reharm-16`, `k-ctone-5`, `k-ctone-7`, `k-tune-7…10`) | RSL G8 [V]; Levine *Piano Book* ch. 14 [V RR]; Levine ch. 14 title [V] |
+| 8+ | `rb-constant`, `rb-plane`, `rb-quartal` (+ `k-reharm-18`), `rb-cycle-tune`, `rb-coltrane`, `rb-negative`, `rb-sight` | reharm lesson 12, HR-214 [V]; Levine Coltrane Changes [V] |
 
-### 4.3 The new jazz rule
+### 4.5 The new jazz rule
 
 | Step | Id | L | Rule | Check |
 |---|---|---|---|---|
-| 52 | `rb-func-sub` | 5 | the given chords shown; replace at least two by another chord of the same function that holds the melody note (I → iii7 or vi7; IV → ii7; V7 → viiø7) | `needsOrig: true`; for ≥ 2 slots, chord ≠ orig and function(chord) = function(orig) by the table; base check on m |
+| 52 | `rb-func-sub` | **4** | the given chords shown; replace at least two by another diatonic chord of the same function that holds the melody note (I → iii7 or vi7; IV → ii7; V7 → viiø7) | `needsOrig: true`; for ≥ 2 slots, chord ≠ orig and function(chord) = function(orig) by the table; base check on m |
 
 ## 5. The difficulty order within a level
 
@@ -190,7 +338,7 @@ New rules are **bold** with their proposed step (§6). Order within the level is
 |---|---|---|
 | **A1 melody chromaticism** | strong melody notes outside the key ÷ strong notes | 0 → any |
 | **A2 harmonic-rhythm density** | slots a bar | 1 a bar → 2 a bar → every beat → every note (`rb-per-note`) |
-| **A3 voices** | how many voices are graded | chord + melody (today) → outer voices graded (bass line) → 4 voices graded (`rb-satb`, `rb-chorale`); in jazz the `voicing` axis (shell → rootless → drop 2 → drop 3 → quartal) |
+| **A3 voices** | how many voices are graded | chord + melody → outer voices graded (`outer`, L6) → 4 voices graded (`satb`, **L7**; `rb-satb`, `rb-chorale`); in jazz the `voicing` axis (shell → rootless → drop 2 → drop 3 → quartal) |
 | **A4 key distance** | the key | the level's K_H(L) in its existing order (C, G, F first, then by accidentals) |
 | **A5 form length** | the material | note → cell → 4-bar phrase → whole melody (8–32 bars) → unseen tune at sight |
 | **A6 mode** | major or minor | major → minor (rules with `mode: 'both'`) |
@@ -200,13 +348,13 @@ New rules are **bold** with their proposed step (§6). Order within the level is
 
 | Axis | Mechanism that already exists | What this spec adds |
 |---|---|---|
-| A7 (+ A1 by the rule's vocabulary) | the serve order of the level's steps | **data:** a per-track teaching-order list `RBR_ORDER: Record<TrackId, string[]>`, read like `PIANO_SUB_RUNGS` ("teaching order inside each block = the order written here", subRungs.ts). It breaks ties inside a level only; the offer gate, the level and the pass rules are untouched |
+| A7 (+ A1 by the rule's vocabulary) | the serve order of the level's steps | **data:** a per-track teaching-order list `RBR_ORDER: Record<TrackId, string[]>`, read like `PIANO_SUB_RUNGS` (subRungs.ts). It breaks ties inside a level only; the offer gate, the level and the pass rules are untouched |
 | A5 | REHARM §5 stages S1 → S3 (`scopeOf`, `rbrStage`) | nothing |
 | tempo | S4, the one tempo engine (`rbTempo(level)`) | nothing |
 | A4 | key = a new item (rule × key), K_H(L) (keySets.ts) | nothing |
 | A6 | the tune filter `rbTunes` by `mode` | serve major tunes first when the rule allows both [P] |
-| A1, A2, A5 inside a stage | the tune pick in `rbrMaterial` (seeded today) | **a static prior** to sort the usable tunes: d(t) = 2·(chromatic strong notes ÷ strong notes) + (slots a bar − 1) + log2(bars ÷ 8). Weights are guesses [P]. S2 / S3 take the easiest unused tune; S4's "fresh tune" the next one |
-| A3, and every axis at S5 | the variation engine and the load model (VL §2–§4: `exprOpen`, `kCap`, budget B, one new axis a take); material load μ (VL §3.3) once a base has a tempo record | the classical values of the existing `voicing` axis: `outer` (melody + bass graded) and `satb` (4 voices graded), opening by the Reharm classical level (L6 and L8). No new axis |
+| A1, A2, A5 inside a stage | the tune pick in `rbrMaterial` (seeded today) | **a static prior** to sort the usable tunes: d(t) = 2·(chromatic strong notes ÷ strong notes) + (slots a bar − 1) + log2(bars ÷ 8). Weights are guesses [P] |
+| A3, and every axis at S5 | the variation engine and the load model (VL §2–§4) | the classical values of the existing `voicing` axis: `outer` (L6) and `satb` (**L7**, was L8). No new axis |
 
 ### 5.3 The teaching order per level (the `RBR_ORDER` data)
 
@@ -215,73 +363,75 @@ Read left to right. New rules in **bold**.
 | L | Classical | Jazz |
 |---|---|---|
 | 0 | `rb-root` | `rb-root` |
-| 1 | `rb-third` → `rb-fifth` → `rb-I-V` | same |
-| 2 | `k-ctone-1` → `rb-135` → `rb-I-IV-V` | same |
-| 3 | `rb-seventh` → `rb-cadence` | same |
-| 4 | `rb-diatonic` → **`rb-inv6`** | `k-ctone-2` → `rb-1357` → `rb-diatonic` |
-| 5 | `rb-v7-inv` → **`rb-cad64`** | `rb-sixth` → `rb-ninth` → **`rb-func-sub`** → `rb-secdom` |
-| 6 | **`rb-predom`** → **`rb-nct`** → `rb-minor` | `rb-eleven` → `k-ctone-3` → `k-reharm-23` → `rb-iiV` → `rb-tritone` |
-| 7 | `rb-per-note` → `rb-bass-step` → `rb-pedal` → `rb-secdom-all` → `rb-mi` → **`rb-dim7`** → **`rb-neap`** | `k-ctone-4` → `rb-colour13` → `rb-rotate` → `rb-mi` → `rb-pedal` → `rb-bass-chrom` → `rb-cliche` → `rb-pdim` → `k-reharm-24` |
-| 8 | `rb-free-mod` → **`rb-aug6`** → **`rb-satb`** | `rb-colour-fix` → `rb-tt11` → `rb-backcycle` → `rb-chrom-iiV` → `rb-dimsub` → `k-reharm-4` → `k-reharm-16` → `rb-constant` → `k-reharm-18` → `rb-plane` → `rb-quartal` → `rb-ust` → `k-ctone-5` → `k-ctone-6` → `k-ctone-7` → `k-theory-5` → `k-tune-7…10` |
-| 8+ | `rb-chorale` | `rb-cycle-tune` → `rb-coltrane` → `rb-negative` → `rb-sight` |
+| 1 | `rb-third` → `rb-fifth` | same |
+| 2 | `k-ctone-1` → `rb-135` → `rb-I-V` | same |
+| 3 | `rb-I-IV-V` → `rb-cadence` | `rb-seventh` → `rb-I-IV-V` → `rb-cadence` |
+| 4 | `rb-diatonic` → **`rb-inv6`** | `k-ctone-2` → `rb-1357` → `rb-diatonic` → **`rb-func-sub`** |
+| 5 | `rb-v7-inv` → **`rb-cad64`** → **`rb-nct`** | `rb-sixth` → `rb-ninth` → `rb-rotate` → `rb-secdom` → `rb-iiV` → `rb-pdim` |
+| 6 | **`rb-predom`** → `rb-minor` | `rb-eleven` → `k-ctone-3` → `rb-tritone` → `rb-backcycle` → `rb-chrom-iiV` → `rb-dimsub` → `k-reharm-23` → `k-reharm-4` |
+| 7 | `rb-per-note` → `rb-bass-step` → `rb-pedal` → **`rb-dim7`** → `rb-secdom-all` → `rb-free-mod` → `rb-mi` → **`rb-neap`** | `k-ctone-4` → `rb-colour13` → `rb-mi` → `rb-pedal` → `k-ctone-6` → `rb-bass-chrom` → `k-theory-5` → `rb-cliche` → `k-reharm-24` |
+| 8 | **`rb-aug6`** → **`rb-satb`** | `rb-colour-fix` → `rb-tt11` → `rb-ust` → `k-reharm-16` → `k-ctone-5` → `k-ctone-7` → `k-tune-7…10` |
+| 8+ | `rb-chorale` | `k-reharm-18` → `rb-constant` → `rb-plane` → `rb-quartal` → `rb-cycle-tune` → `rb-coltrane` → `rb-negative` → `rb-sight` |
 
-**Why this order (by axis):** inside a level, a role rule on a single note (A5 note, A7 named role) before a vocabulary rule on a phrase; a closed diatonic set before chromatic chords (A1); 2-chord relations before 3–4-chord relations (A7: `rb-iiV` and `rb-backcycle` need 3–4 slots); major-only rules before minor (A6: `rb-minor`, `rb-dim7`, `rb-neap` last in their level where they share it); density last in the classical L7 head (`rb-per-note` first, because it is the A2 step the later L7 rules run on); 4 voices graded last (A3: `rb-satb`); the moved given steps right before the rule they are the given form of (REHARM §2), whole heads (`k-tune-7…10`) last (A5).
+**Why this order:**
+- **Within a level:** a role rule on a single note (A5 note, A7 named role) before a vocabulary rule on a phrase. A closed diatonic set before chromatic chords (A1). 2-chord relations before 3–4-chord relations (A7: `rb-backcycle` after `rb-iiV` and `rb-tritone`). A moved given step right before the rule it is the given form of (REHARM §2). Combination tasks (`k-reharm-23`, `k-reharm-4`, `k-reharm-24`) and whole heads (`k-tune-7…10`) last (A5).
+- **Classical L5:** the textbook order (A&S ch. 4 → 6; Kostka ch. 9 → 11): V7 inversions, then the cadential 6/4, then non-chord tones.
+- **Classical L7:** the textbook order (A&S ch. 13 → 15 → 17 → 18; Kostka ch. 14 → 16 → 18 → 21 → 22): the leading-tone dim7, then applied chords, then modulation, then mixture, then the Neapolitan. It runs after the A2 step (`rb-per-note`) and the bass rules. v0.1 put the minor-only rules last (A6); the textbook order wins here, because `rb-dim7` is part of the diatonic minor vocabulary in both books.
+- **Jazz L5–L6:** Berklee *Harmony 2* order (secondary dominants → related ii's → extended dominants), then HR-213 (substitute dominants, diminished patterns).
 
 **A two-track learner** gets both lists. A shared rule appears in both and is served once; its pass counts in both tracks (TRACKS §2 S).
 
-## 6. Gaps: how many new rules
+## 6. Rules per level per track
 
-Rules a track has per level, before and after (S + own track; moved steps not counted; ≥ 2 per level from L1 is REHARM §4.5's floor, kept per track).
+Rules a track has per level (S + own track; moved steps in brackets). ≥ 2 rules per level from L1 is REHARM §4.5's floor, kept per track. ≤ about 8 items is the owner's cap (§4.3).
 
-| L | Classical now | Classical after | Jazz now | Jazz after |
-|---|---|---|---|---|
-| 0 | 1 | 1 | 1 | 1 |
-| 1 | 3 | 3 | 3 | 3 |
-| 2 | 2 | 2 | 2 | 2 |
-| 3 | 2 | 2 | 2 | 2 |
-| 4 | **1** | 2 (+ `rb-inv6`) | 2 | 2 |
-| 5 | **1** | 2 (+ `rb-cad64`) | 3 | 4 (+ `rb-func-sub`) |
-| 6 | **1** | 3 (+ `rb-predom`, `rb-nct`) | 3 | 3 |
-| 7 | 5 | 7 (+ `rb-dim7`, `rb-neap`) | 7 | 7 |
-| 8 | **1** | 3 (+ `rb-aug6`, `rb-satb`) | 9 | 9 |
-| 8+ | 0 served (`rb-chorale` waits) | 0 served | 4 | 4 |
+| L | Classical | Jazz |
+|---|---|---|
+| 0 | 1 | 1 |
+| 1 | 2 | 2 |
+| 2 | 2 (+1) | 2 (+1) |
+| 3 | 2 | 3 |
+| 4 | 2 | 3 (+1) |
+| 5 | 3 | 6 |
+| 6 | 2 | 5 (+3) |
+| 7 | 8 | 5 (+4) |
+| 8 | 2 | 3 (+4, one of them `k-tune-7…10`) |
+| 8+ | 1 waiting (`rb-chorale`) | 7 (+1) |
 
-- **Classical:** 4 levels below the floor (L4, L5, L6, L8) and two textbook topics with no rule (Neapolitan, dim7 at ABRSM G7). **8 new rules**, `k-rbr-44…51`. One needs a new check function (`rb-satb`'s voice leading, Q4); the other 7 use the existing `slot` / `pair` / `seq` predicates.
-- **Jazz:** no level below the floor. **1 new rule** (`k-rbr-52`, `rb-func-sub`) fills the first item on both jazz syllabi (Berklee, Felts), which no rule covers. L7 and L8 are deep (7 and 9 rules + 11 moved steps); the order of §5.3 carries them.
-- **Total: 9 new rules**, appended `k-rbr-44…52`.
+- **Classical:** every level from L1 has ≥ 2; L7 holds 8 (the chromatic vocabulary of ABRSM G7–8 and RCM L10–ARCT). Moving `rb-free-mod` down leaves L8 with 2 rules, as ABRSM G8 and RCM ARCT hold two new chord families (augmented sixths, and the full chorale) beyond L7.
+- **Jazz:** every level from L1 has ≥ 2 rules; no level holds more than 9 items.
+- **New rules:** still 9 (`k-rbr-44…52`).
 
 ## 7. Migration (ids never change)
 
 - **Tags (styles.ts `TRACK_OF_LEVEL`):** the family row `k-rbr: 'jazz'` stays as the default; step rows override it:
-  - `...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 8, 10, 20, 23], 'shared')`;
+  - `...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 10, 20, 23], 'shared')` (v0.1 had 8 too; `rb-seventh` is jazz now);
   - `...each('k-rbr', [14, 18, 24, 27, 28, 38, 43, 44, 45, 46, 47, 48, 49, 50, 51], 'classical')`;
-  - jazz by the family default: `9, 11–13, 15–17, 19, 21, 22, 25, 26, 29–37, 39–42, 52`;
+  - jazz by the family default: `8, 9, 11–13, 15–17, 19, 21, 22, 25, 26, 29–37, 39–42, 52`;
   - `...each('k-ctone', [1], 'shared')` (the given form of `rb-135`).
-- **`RbRule.style` is removed** (one layer: the track tag, as T1 removed `FamilyDef.style`). REHARM §4.5's serve-order rule is replaced by TRACKS §3 (offers by track level) and §5.3 here. `tests/trackTags.test.ts` gains: every `k-rbr` step has a tag; every level L1–L8 has ≥ 2 rules per track (S + own).
-- **SPEC-TRACKS §2 row:** "Harmony · reharm | O | — | yes" → "Harmony · reharm | S to L4, V from L5 | functional harmonization (chorale style) | reharmonization" (Q8; TRACKS v0.3 when approved).
-- **Levels:** stored per track for the V cells, once for the S cells (TRACKS §6). A pass on an S rule counts in both tracks' Reharm level.
-- **Records:** no users (memory `no-active-users`); the owner's accounts keep every pass. A pass on `rb-secdom` (now J) no longer counts for a classical-only learner; a pass on `rb-I-V`, `rb-cadence`, `rb-diatonic` (now S) now counts for jazz too. Shown levels never drop (memory `never-lose-progress`; TRACKS §4).
-- **A two-track learner** sees "Reharm: Classical N · Jazz M" on the Harmony area (TRACKS §3 display) and gets both ladders (§5.3); minutes for V items split equally (TRACKS §3).
-- **Build order (when approved):** tags and the `style` removal → `RBR_ORDER` + the tune prior → `rb-inv6`, `rb-cad64`, `rb-predom`, `rb-nct` (classical L4–L6 floor) → `rb-func-sub` → `rb-dim7`, `rb-neap`, `rb-aug6` → the voice-leading check + `rb-satb` and the `voicing` values `outer` / `satb`.
-- **Tests (related files only, UTC and local time):** `tests/trackTags.test.ts`, `tests/trackStyleGolden.test.ts`, the reharm rule tests of REHARM §13.1 (each new rule: a solvable PD tune exists in its key set, a correct take passes, one named wrong take fails with its line), `tests/specsIndex.test.ts`.
+- **Levels (`RbRule.level`):** `rb-I-V` 2, `rb-I-IV-V` 3, `rb-iiV` 5, `rb-pdim` 5, `rb-rotate` 5, `rb-backcycle` 6, `rb-chrom-iiV` 6, `rb-dimsub` 6, `rb-free-mod` 7, `rb-constant` 9, `rb-plane` 9, `rb-quartal` 9; new rules as §3.5 and §4.5 (`rb-nct` 5, `rb-func-sub` 4).
+- **Levels of the moved steps (family step tables):** `k-reharm-4` 6, `k-ctone-6` 7, `k-theory-5` 7, `k-reharm-18` 9 (8+). REHARM §2.1's count table and §3 promotion list follow.
+- **`rb-sight`:** `params` drop `rb-constant`; the card says "a rule of L6–L8" [P].
+- **`RbRule.style` is removed** (one layer: the track tag). `tests/trackTags.test.ts` gains: every `k-rbr` step has a tag; every level L1–L8 has ≥ 2 rules per track (S + own); no level has more than 9 items per track.
+- **SPEC-TRACKS §2 row:** Harmony · reharm is V (done there, owner 2026-12-15); the base L0–L4 is S inside it.
+- **Levels stored:** per track for the V cells, once for the S cells (TRACKS §6). A pass on an S rule counts in both tracks' Reharm level.
+- **Records:** no users (memory `no-active-users`); the owner's accounts keep every pass. A rule that moves up (`rb-I-V`, `rb-I-IV-V`, the three 8+ rules) keeps its passes; shown levels never drop (memory `never-lose-progress`; TRACKS §4).
+- **Build order (when approved):** tags, levels and the `style` removal → `RBR_ORDER` + the tune prior → `rb-inv6`, `rb-cad64`, `rb-nct`, `rb-predom` (classical L4–L6) → `rb-func-sub` → `rb-dim7`, `rb-neap`, `rb-aug6` → the voice-leading check, `rb-satb`, and the `voicing` values `outer` / `satb`.
+- **Tests (related files only, UTC and local time):** `tests/trackTags.test.ts`, `tests/trackStyleGolden.test.ts`, the reharm rule tests of REHARM §13.1 (each new rule: a solvable PD tune exists in its key set, a correct take passes, one named wrong take fails with its line), `tests/subAreas.test.ts` (moved-step levels), `tests/specsIndex.test.ts`.
 
-**Holes this draft knows of:** the voice-leading check (Q4) has no spec yet beyond §3.3; the tune prior's weights are guesses with no calibration plan beyond the owner's accounts; the classical side of `rb-pedal`, `rb-per-note` and `rb-bass-step` has no opened source; `rb-sight` stays jazz-only. Spec-check (the 22 items) not run on v0.1.
+**Holes this draft knows of:** the voice-leading check (v0.1 Q4) has no spec yet beyond §3.5; the tune prior's weights are guesses; `rb-bass-step` and `rb-rotate` have no source; the RCM-to-Level mapping and "RSL grade ≈ Level" are this spec's own [P]; Levine's ch. 13–14 subsections and Felts' contents were not seen. Spec-check (the 22 items) not run on v0.2.
 
 ## 8. Owner questions (each with a default)
 
-1. **A shared base L0–L4.** Both tracks share Reharm L0–L4 (chord tones, I–IV–V, cadences, the six triads); a pass there counts in both. **Default: yes.**
-   - בסיס משותף ברמות 0–4, ומעבר בו נספר לשני המסלולים? ברירת מחדל: כן.
-2. **Secondary dominants split by track.** `rb-secdom` (L5) becomes jazz; classical reaches secondary dominants at L7 (`rb-secdom-all`), where ABRSM and the textbooks put them. Levels and ids do not change. **Default: yes.**
-   - דומיננטה משנית: בג׳אז ברמה 5, בקלאסי ברמה 7 (כמו ב־<bdi>ABRSM</bdi>)? ברירת מחדל: כן.
-3. **A modulation rule at classical L7** (to the dominant, by a pivot chord), before the free modulation of L8. **Default: no, not in v0.1** (L7 already has 7 rules; LCME puts modulation at G8).
-   - כלל מודולציה לדומיננטה ברמה 7 בקלאסי? ברירת מחדל: לא, בינתיים.
-4. **A voice-leading check for 4 voices** (no parallel 5ths or 8ves, leading tone rises in an outer voice, spacing), counting only in `rb-satb` and `rb-chorale`; elsewhere it stays feedback only. **Default: yes.**
-   - בדיקת הובלת קולות בארבעה קולות, שנספרת רק בכללי ארבעת הקולות? ברירת מחדל: כן.
-5. **Reharm required in the Classical track** from Level 1, as REHARM D1 made it required for everyone. **Default: yes.**
-   - הרמון מנגינה חובה גם במסלול הקלאסי, מרמה 1? ברירת מחדל: כן.
-6. **`rb-mi` (borrowed chord) and `rb-pedal` (pedal point) shared at L7.** **Default: yes.**
-   - אקורד שאול וצליל עוגב משותפים לשני המסלולים ברמה 7? ברירת מחדל: כן.
-7. **The 9 new rules (8 classical, 1 jazz)** in the build order of §7, classical L4–L6 first. **Default: yes.**
-   - 9 כללים חדשים, קודם הקלאסיים של רמות 4–6? ברירת מחדל: כן.
-8. **Amend SPEC-TRACKS §2:** Harmony · reharm from "O, jazz only" to "S to L4, V from L5". **Default: yes, as TRACKS v0.3.**
-   - לעדכן את טבלת המסלולים: הרמון מנגינה משותף עד רמה 4, ולפי מסלול מרמה 5? ברירת מחדל: כן.
+v0.1's 8 questions were approved with their defaults (owner, 2026-12-15); v0.1 Q3 is replaced by the `rb-free-mod` move.
+
+1. **The shared base stays earlier than the written theory exams.** ABRSM, Trinity and RCM teach I–IV–V, cadences and the six triads 1–2 grades later than our L2–L4. The keyboard-harmony test (LCME), which checks the same task as ours, agrees with our order. v0.2 moves only `rb-I-V` and `rb-I-IV-V` up by one. **Default: keep the rest.**
+   - הבסיס המשותף מוקדם ממבחני התיאוריה בכתב, אבל תואם למבחן ההרמוניה במקלדת. להשאיר כך (חוץ משני הכללים שעלו ברמה אחת)? ברירת מחדל: כן.
+2. **`rb-diatonic` stays at L4** (written boards: 6; RCM and Kostka: 4). **Default: yes.**
+   - שש המשולשים של הסולם נשארים ברמה 4? ברירת מחדל: כן.
+3. **`rb-seventh` becomes jazz only.** Classical meets 7th chords through V7 (L5) and ii7 (L6), as all three boards do. **Default: yes.**
+   - ספטימה על כל דרגה רק בג׳אז? ברירת מחדל: כן.
+4. **The jazz spread of §4.3**, with `k-tune-7…10` counted as one item. **Default: yes.**
+   - הפיזור של רמה 8 בג׳אז, כמו בטבלה? ברירת מחדל: כן.
+5. **Four voices graded from L7** (the `satb` voicing), not L8. **Default: yes.**
+   - בדיקת ארבעה קולות מרמה 7? ברירת מחדל: כן.
