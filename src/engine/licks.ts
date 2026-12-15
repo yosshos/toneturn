@@ -214,7 +214,6 @@ export const LICKS: Lick[] = [
   // ── Barry Harris ──
   L('barry-arp-scale', 'barry', 2, 'Arpeggio up from the 3rd, scale down', 'ארפג׳ מהטרצה למעלה, סולם למטה', V6, '-1 2 5 9 7 6 5 4 | 2 0 -1 -3 -5h'),
   L('barry-pivot', 'barry', 3, 'Up to the 9th, the pivot back down', 'עד הנונה, ומשם חזרה למטה', V6, '-5 -1 2 5 9 7 5 2 | 4q 0q 9h'),
-  L('barry-trip', 'barry', 4, 'Triplet from the root, chord tones on the beats', 'טריולה מהשורש, צלילי אקורד על הפעמות', V6, '7t 9t 7t 5 4 2 0 -1q | 0q 4q 9h'),
   // ── enclosures ──
   L('enc-third', 'enclosure', 1, 'Above, below, the 3rd', 'מלמעלה, מלמטה, הטרצה', [[0, 'maj7', 4]], '5 3 4h 7q'),
   L('enc-root', 'enclosure', 2, 'Enclose the root of V', 'להקיף את השורש של V', V_I, '9 6 7q 5 2 -1 1 | 0w'),
