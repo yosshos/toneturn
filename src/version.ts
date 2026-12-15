@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.210.0',
+    date: '2026-12-15',
+    en: ['Learned pieces now offer a variant: play it with swing, staccato, a crescendo and more, with its own record', 'Voice, studio and sight reading now fill the matching block of the daily workout', 'The workout screen shows what you already did today', 'Tempos now read correctly in Hebrew everywhere'],
+    he: ['יצירה שנלמדה מציעה עכשיו גרסה: לנגן אותה בסווינג, בסטקטו, בקרשנדו ועוד, עם שיא משלה', 'קול, סטודיו וקריאה מהדף ממלאים עכשיו את החלק המתאים באימון היומי', 'מסך האימון מראה מה כבר עשיתם היום', 'הטמפו מוצג נכון בעברית בכל מקום'],
+  },
+  {
     version: '0.209.0',
     date: '2026-12-15',
     en: ['New badges: combinations, rule plus, expression range, a new expression per axis, with one card per session', 'Reading: missed staccato, dynamics and accents now mark their bars, with a plain measured line and the target', 'Levels now ask for combinations from Level 4 in touch and time', 'New piano steps: hands, balance and voice leading at Level 1, pedal at Levels 5 and 6, more subdivision steps', '16ths now start at Level 3; the C major scale hands together and in contrary motion at Level 1', 'Melody drills now use public domain folk tunes; jazz standards are chord charts only'],
