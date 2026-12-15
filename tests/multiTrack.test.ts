@@ -205,3 +205,21 @@ describe('MT1: N tracks, every course, by data (§4.1 item 5, §5)', () => {
     expect([...courseTrackIds(TRACK_COURSES[0])].sort()).toEqual(['classical', 'jazz']);
   });
 });
+
+describe('MT4 data: course_levels v3 (§4.3)', () => {
+  it('a course with tracks sends s and t (main first); l / a stay the higher track for v2 readers; one track: no t', async () => {
+    const { courseLevelsPayloadOf, registerProgressStores } = await import('../src/ui/courseProgress');
+    registerProgressStores({ track: 'jazz', tracks: ['jazz', 'classical'] });
+    const p = courseLevelsPayloadOf(['keys'], { drillItems: ITEMS, vocal: undefined }).keys;
+    expect(Object.keys(p.t ?? {})).toEqual(['jazz', 'classical']);
+    const ls = Object.values(p.t!).map((x) => x.l ?? -1);
+    expect(p.l ?? -1).toBe(Math.max(...ls));
+    expect('s' in p || p.t!.jazz.l === undefined).toBe(true);
+    registerProgressStores({ track: 'jazz', tracks: ['jazz'] });
+    const one = courseLevelsPayloadOf(['keys'], { drillItems: ITEMS, vocal: undefined }).keys;
+    expect(Object.keys(one.t ?? {})).toEqual(['jazz']);
+    registerProgressStores({ track: undefined, tracks: undefined });
+    const none = courseLevelsPayloadOf(['keys'], { drillItems: ITEMS, vocal: undefined }).keys;
+    expect(none.t).toBeUndefined();
+  });
+});

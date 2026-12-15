@@ -399,12 +399,37 @@ export function areaRecOf(a: AreaLevel): AreaRec {
 }
 
 /** `course_levels` v2: `{ [course]: { l?, u?, a: { [axis]: AreaRec } } }` (§2.10). Counted and uncounted areas alike. */
-export function courseLevelsPayload(courses: { course: CourseId; level: number | null; lastUp?: string | null; areas: AreaLevel[] }[]): Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> {
-  const out: Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> = {};
+/** One course's (or one track's) `{ l?, u?, a }`. */
+export interface LevelRec {
+  l?: number;
+  u?: string;
+  a: Record<string, AreaRec>;
+}
+/** `course_levels` v3 per course (SPEC-MULTI-TRACK §4.3): v2's `{ l?, u?, a }` (a course with tracks: the higher track's,
+ *  for old app versions only), plus `s` (the S level) and `t` (each track's own record, in the learner's order). */
+export interface CourseLevelRecV3 extends LevelRec {
+  s?: number;
+  t?: Record<string, LevelRec>;
+}
+export interface PayloadCourse {
+  course: CourseId;
+  level: number | null;
+  lastUp?: string | null;
+  areas: AreaLevel[];
+  /** A course with tracks: the S level and each track's own (in the learner's order). */
+  shared?: number | null;
+  tracks?: { track: string; level: number | null; lastUp?: string | null; areas: AreaLevel[] }[];
+}
+const levelRec = (level: number | null, lastUp: string | null | undefined, areas: readonly AreaLevel[]): LevelRec => {
+  const a: Record<string, AreaRec> = {};
+  for (const ar of areas) a[ar.area] = areaRecOf(ar);
+  return { ...(level !== null ? { l: level } : {}), ...(lastUp ? { u: lastUp.slice(0, 10) } : {}), a };
+};
+export function courseLevelsPayload(courses: PayloadCourse[]): Record<string, CourseLevelRecV3> {
+  const out: Record<string, CourseLevelRecV3> = {};
   for (const c of courses) {
-    const a: Record<string, AreaRec> = {};
-    for (const ar of c.areas) a[ar.area] = areaRecOf(ar);
-    out[c.course] = { ...(c.level !== null ? { l: c.level } : {}), ...(c.lastUp ? { u: c.lastUp.slice(0, 10) } : {}), a };
+    const t = c.tracks?.length ? Object.fromEntries(c.tracks.map((x) => [x.track, levelRec(x.level, x.lastUp, x.areas)])) : null;
+    out[c.course] = { ...levelRec(c.level, c.lastUp, c.areas), ...(c.shared != null ? { s: c.shared } : {}), ...(t ? { t } : {}) };
   }
   return out;
 }

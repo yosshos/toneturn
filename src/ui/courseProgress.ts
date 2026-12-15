@@ -6,7 +6,9 @@
 
 import { useMemo } from 'react';
 import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
-import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
+import { courseLevelsPayload, type CourseLevelRecV3, type PayloadCourse } from '../engine/progressModel';
+import { trackLevels } from '../engine/trackLevels';
+import { hasTracks } from '../engine/tracks';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
 import type { RepPieceLike } from '../engine/repertoireArea';
@@ -92,13 +94,23 @@ export function courseLevelsOf(courses: CourseId[], progress: Pick<Progress, 'dr
 /** PM §2.10 `course_levels` v2, the payload friends, Compare and the teacher read: `{ [course]: { l?, u?, a: { [axis]:
  *  AreaRec } } }`. A course with no level source yet (Ear §3.6 interim) is omitted, never sent as a level. Replaces the
  *  old pp–ff names (courseSocial.courseLevels), which the v2 readers show as no level. */
-export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> {
-  const rows = [];
+export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, CourseLevelRecV3> {
+  const rows: PayloadCourse[] = [];
+  const riseOf = (ups: readonly { area: string; at: string }[]) => ups.filter((u) => u.area === '*').reduce<string | null>((m, u) => (!m || u.at > m ? u.at : m), null);
   for (const c of courses) {
-    const v = courseView(c, sourcesOf(progress));
+    const src = sourcesOf(progress);
+    const v = courseView(c, src);
     if (v.interim) continue;
-    const rise = v.levelUps.filter((u) => u.area === '*').reduce<string | null>((m, u) => (!m || u.at > m ? u.at : m), null);
-    rows.push({ course: c, level: v.level.level, lastUp: rise, areas: v.areas });
+    // SPEC-MULTI-TRACK §4.3 (v3): a course with tracks sends each track (trackLevels, the one engine call) and the S
+    // level; `l` / `a` stay the higher track's for v2 readers
+    const ts = hasTracks(c) && STORES.tracks?.length ? trackLevels(c, src, STORES.tracks) : null;
+    if (ts && ts.tracks.length) {
+      const per = ts.tracks.map((x) => ({ track: x.track, level: x.level, lastUp: riseOf(courseView(c, { ...src, track: x.track }).levelUps), areas: x.areas }));
+      const top = per.reduce((a, b) => ((b.level ?? -1) > (a.level ?? -1) ? b : a));
+      rows.push({ course: c, level: top.level, lastUp: top.lastUp, areas: top.areas, shared: ts.shared.level, tracks: per });
+      continue;
+    }
+    rows.push({ course: c, level: v.level.level, lastUp: riseOf(v.levelUps), areas: v.areas });
   }
   return courseLevelsPayload(rows);
 }
