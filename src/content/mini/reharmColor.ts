@@ -612,7 +612,7 @@ export const LESSONS: MiniLesson[] = [
   {
     id: 'reharm-by-rule',
     area: 'harmony',
-    emoji: '≈',
+    emoji: 'rbr',
     title: { en: 'Reharm by a rule', he: 'הרמון מחדש לפי כלל' },
     takeaway: {
       en: 'A reharm rule says what the melody note must be in each new chord. Any chord that keeps the rule is right.',

@@ -194,6 +194,9 @@ export const MT = {
   brightness: { en: 'Brightness change', he: 'שינוי בהירות' },
   // ---- the review ----
   touchHead: { en: 'Touch', he: 'מגע' },
+  // the touch lines' legend: the filled dot / the ring
+  touchOk: { en: 'On target', he: 'ביעד' },
+  touchMiss: { en: 'Off target', he: 'מחוץ ליעד' },
   why: { en: 'Why?', he: 'למה?' },
 } as const;
 

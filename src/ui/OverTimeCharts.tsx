@@ -359,7 +359,8 @@ export function PracticeCalendar({ days, color, lang, weeks = 12, today }: { day
   const nDays = n === 0 ? '' : lang === 'he' ? (n === 1 ? 'יום אימון אחד' : `${n} ימי אימון`) : `${n} practice ${n === 1 ? 'day' : 'days'}`;
   return (
     <div className="pt-chart" dir="ltr" data-calendar={n}>
-      <div className="pt-cal" role="img" aria-label={nDays}>
+      {/* Hebrew: the weeks hug the start (right) edge of the card, as the text above them does */}
+      <div className="pt-cal" role="img" aria-label={nDays} style={lang === 'he' ? { justifyContent: 'flex-end' } : undefined}>
         {cols.map((c, k) => (
           <span key={k} className="pt-calcol">
             {c.map((d) => {

@@ -12,7 +12,7 @@ function Line({ l, lang }: { l: TouchLine; lang: Lang }) {
   const [open, setOpen] = useState(false);
   return (
     <li className={`tl-line ${l.ok ? 'ok' : 'miss'}`} data-touch={l.id} data-touch-ok={l.ok ? '1' : '0'}>
-      <i className="tl-mark" aria-hidden="true" />
+      <i className="tch-mark" aria-hidden="true" />
       <span className="tl-text" dir="auto">
         {isoTempo(l.text[lang])}
       </span>
@@ -48,6 +48,21 @@ export function TouchLines({ t, lang, max = 6, missesOnly = false }: { t: TouchR
           <Line key={`${l.id}:${l.text.en}`} l={l} lang={lang} />
         ))}
       </ul>
+      {/* every set of marks has a legend: the filled dot and the ring, in the take view's legend pattern (shape + ink word) */}
+      <p className="mark-legend tch-legend" data-touch-legend={ls.some((l) => l.ok) && ls.some((l) => !l.ok) ? 'both' : ls.some((l) => !l.ok) ? 'miss' : 'ok'}>
+        {ls.some((l) => l.ok) && (
+          <span className="ml-item">
+            <i className="tch-mark tch-ok" aria-hidden="true" />
+            {MT.touchOk[lang]}
+          </span>
+        )}
+        {ls.some((l) => !l.ok) && (
+          <span className="ml-item">
+            <i className="tch-mark tch-miss" aria-hidden="true" />
+            {MT.touchMiss[lang]}
+          </span>
+        )}
+      </p>
     </section>
   );
 }

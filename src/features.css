@@ -1577,7 +1577,16 @@
 .mini-player, .mini-celebrate { width: min(560px, 100%); background: var(--bg-2); border-radius: 28px; padding: 18px 18px 14px; display: grid; gap: 12px; box-shadow: 0 20px 60px #0008; }
 .mini-head { display: flex; gap: 12px; align-items: center; }
 .mini-head h2 { margin: 2px 0 0; font-size: 1.3rem; }
-.mini-head small { color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+.mini-head small { display: block; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .72rem; }
+/* the kicker stays on ONE line at every width ("Quick lesson · about a minute" wrapped at 390 px): the text column may shrink, the
+   icon tile gives a little room on phones, the type tightens; a longer translation is cut with an ellipsis, never wrapped */
+.mini-head > div:not(.mini-emoji) { min-width: 0; }
+.mini-head small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 460px) {
+  .mini-head { gap: 10px; }
+  .mini-emoji { width: 46px; height: 46px; flex: none; }
+  .mini-head small { letter-spacing: .02em; font-size: .68rem; }
+}
 .mini-emoji { font-size: 2.2rem; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; background: var(--card); }
 .mini-progress { display: flex; gap: 6px; }
 .mini-progress span { flex: 1; height: 6px; border-radius: 3px; background: var(--card-2); transition: background .3s; }
