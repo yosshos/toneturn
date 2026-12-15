@@ -8,6 +8,8 @@ import type { RepResult } from './coach';
 import type { Piece } from './score';
 import { parseChord } from '../charts';
 import { qualityOf } from '../rotation';
+import { gradeHits, RHYTHMS, type CompAttack, type HitSpec, type RhythmId } from '../compCaller';
+import { noteIn, type Home } from '../stdKey';
 
 /** A fault on a chart bar (§1.6). */
 export type ChartFault = 'voicing' | 'late' | 'early' | 'missed-change' | 'rule';
@@ -160,3 +162,120 @@ export function chartFeedback(f: FeedbackIn, lang: 'en' | 'he'): Seg[] {
 }
 /** The line as HTML (tests, plain renders): isolates as <bdi dir="ltr">. */
 export const segHtml = (s: Seg[]): string => s.map((x) => (x.iso ? `<bdi dir="ltr">${x.t}</bdi>` : x.t)).join('');
+
+// ───────────────────────────── grading a comping take on the chart (§3.1) ─────────────────────────────
+
+/** The guide tones a chart chord needs (§3.1): its 3rd (a sus chord's 4th) and its 7th (a 6 chord's 6th); a triad, the 3rd. */
+export function chartGuide(sym: string): { pc: number; tone: '3rd' | '7th' }[] {
+  const c = parseChord(sym);
+  if (!c) return [];
+  const iv = c.iv.map((x) => x % 12);
+  const third = iv.includes(4) ? 4 : iv.includes(3) ? 3 : iv.includes(5) ? 5 : 4;
+  const sev = iv.includes(10) ? 10 : iv.includes(11) ? 11 : iv.includes(9) ? 9 : null;
+  return [{ pc: mod(c.root + third), tone: '3rd' as const }, ...(sev !== null ? [{ pc: mod(c.root + sev), tone: '7th' as const }] : [])];
+}
+
+/** A chart hit: the matcher's spec plus the chord it sounds (piece bar, symbol) and whether it is the chord's first hit. */
+export interface ChartHit extends HitSpec {
+  /** The piece bar of the chord the hit sounds (an anticipation belongs to the next bar's chord). */
+  pbar: number;
+  sym: string;
+  change: boolean;
+}
+
+/**
+ * The expected hits of bars `from`–`to` in a comping rhythm (compCaller RHYTHMS): the pattern's places in each bar by its
+ * real length, an anticipation (`next`) sounding the next bar's first chord, and a hit on every change the pattern does
+ * not reach (a bar with two chords). Beats from bar `from`; `bar` of each hit is relative to `from` (the matcher's bars).
+ */
+export function chartCompHits(p: Piece, from: number, to: number, rhythm: RhythmId): ChartHit[] {
+  const chords = [...(p.chords ?? [])].sort((a, b) => a.bar - b.bar || a.at - b.at);
+  const at0 = p.bars[from]?.start ?? 0;
+  const sounding = (bar: number, at: number) => {
+    let c = chords[0];
+    for (const x of chords) if (x.bar < bar || (x.bar === bar && x.at <= at + 1e-6)) c = x;
+    return c;
+  };
+  const hits: ChartHit[] = [];
+  const seen = new Set<object>();
+  const pat = RHYTHMS[rhythm];
+  for (let b = from; b <= to; b++) {
+    const bar = p.bars[b];
+    const places = pat[(b - from) % pat.length];
+    for (const h of places) {
+      if (h.at >= bar.beats - 1e-6) continue;
+      if (h.next && b === to) continue;
+      const c = h.next ? sounding(b + 1, 0) : sounding(b, h.at);
+      if (!c) continue;
+      hits.push({ beat: bar.start - at0 + h.at, bar: c.bar - from, pbar: c.bar, sym: c.sym, guide: chartGuide(c.sym).map((g) => g.pc), change: false });
+    }
+    // a change the pattern does not reach gets a hit on its own beat
+    for (const c of chords.filter((x) => x.bar === b)) {
+      const end = chords.find((x) => x.bar > c.bar || (x.bar === c.bar && x.at > c.at));
+      const endBeat = end ? p.bars[end.bar].start + end.at - at0 : Infinity;
+      const own = bar.start - at0 + c.at;
+      if (!hits.some((h) => h.sym === c.sym && h.pbar === c.bar && h.beat >= own - 1 - 1e-6 && h.beat < endBeat)) hits.push({ beat: own, bar: c.bar - from, pbar: c.bar, sym: c.sym, guide: chartGuide(c.sym).map((g) => g.pc), change: false });
+    }
+  }
+  hits.sort((a, b) => a.beat - b.beat);
+  // the first hit of each chord is its change (an anticipation is the next bar's first chord)
+  for (const h of hits) {
+    const c = sounding(h.pbar, Math.max(0, h.beat + at0 - p.bars[h.pbar].start));
+    if (!seen.has(c)) {
+      seen.add(c);
+      h.change = true;
+    }
+  }
+  return hits;
+}
+
+/** One graded chart take (MIDI attacks, or onsets without pitch from a microphone / taps). */
+export interface ChartCompTake {
+  hits: ChartHit[];
+  marks: ('ok' | 'chord' | 'miss')[];
+  /** Per piece bar of the take: every hit ok. */
+  barMarks: Record<number, 'ok' | 'bad'>;
+  changes: ChangeSeen[];
+  faults: ReturnType<typeof chartFaults>;
+  /** All hits ok and no extra attack: the `timed` profile's clean (accuracy 1.0, timing kept). */
+  clean: boolean;
+  acc: number;
+  extras: number;
+  /** The worst fault's feedback facts (first in bar order among the worst bar's faults); null on a clean take. */
+  worst: { bar: number; sym: string; fault: ChartFault; ms?: number; missing?: { tone: '3rd' | '7th'; name: string } } | null;
+}
+
+/** Grade a comping take on bars `from`–`to` through the one matcher (compCaller gradeHits) and write its faults (§1.6). */
+export function gradeChartComp(p: Piece, from: number, to: number, rhythm: RhythmId, attacks: CompAttack[], o: { win: number; bpm: number; key: Home }): ChartCompTake {
+  const hits = chartCompHits(p, from, to, rhythm);
+  const span = (p.bars[to].start + p.bars[to].beats) - p.bars[from].start;
+  const g = gradeHits(hits, attacks, { win: o.win, span, bars: to - from + 1 });
+  const nearest = (beat: number, lim: number) => {
+    let best: CompAttack | null = null;
+    for (const a of attacks) if (Math.abs(a.beat - beat) <= lim && (!best || Math.abs(a.beat - beat) < Math.abs(best.beat - beat))) best = a;
+    return best;
+  };
+  const changes: ChangeSeen[] = hits.map((h, k) => {
+    const n = nearest(h.beat, 1);
+    return { bar: h.pbar, change: h.change, mark: g.marks[k], near: n ? n.beat - h.beat : null };
+  });
+  const faults = chartFaults(changes, { win: o.win });
+  const barMarks: Record<number, 'ok' | 'bad'> = {};
+  g.barMarks.forEach((m, i) => (barMarks[from + i] = faults.be[from + i] ? 'bad' : m));
+  const ok = g.marks.filter((m) => m === 'ok').length;
+  let worst: ChartCompTake['worst'] = null;
+  if (faults.errorBar !== null) {
+    const bar = faults.errorBar;
+    const fault = faults.cf[bar][0];
+    const k = hits.findIndex((h, i) => h.pbar === bar && h.change && changes[i].mark !== 'ok');
+    const h = hits[Math.max(0, k)];
+    worst = { bar, sym: h.sym, fault };
+    if (fault === 'late' || fault === 'early') worst.ms = Math.abs(changes[k]?.near ?? 0) * (60000 / o.bpm);
+    if (fault === 'voicing') {
+      const a = nearest(h.beat, o.win);
+      const miss = chartGuide(h.sym).find((x) => !a?.pcs?.includes(x.pc));
+      if (miss) worst.missing = { tone: miss.tone, name: noteIn(miss.pc, o.key).replace('#', '♯').replace(/([A-G])b/, '$1♭') };
+    }
+  }
+  return { hits, marks: g.marks, barMarks, changes, faults, clean: ok === hits.length && g.extras === 0, acc: hits.length ? ok / hits.length : 1, extras: g.extras, worst };
+}

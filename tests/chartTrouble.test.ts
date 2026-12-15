@@ -4,7 +4,8 @@
 // Constants are read from coach.ts and compCaller.ts.
 import { describe, expect, it } from 'vitest';
 import { initPlan, nextTask, recordRep, recordSpotFree, troubleBars, troubleOf, CLEAN_ACC, repVerdict, barDifficulty, segment, type PlanState, type Task } from '../src/engine/piece/coach';
-import { chartFaults, chartRepResult, type ChangeSeen } from '../src/engine/piece/chartTake';
+import { chartCompHits, chartFaults, chartRepResult, gradeChartComp, type ChangeSeen } from '../src/engine/piece/chartTake';
+import { gradeComp, compItem } from '../src/engine/compCaller';
 import { COMP_WIN } from '../src/engine/compCaller';
 import { pieceFromChart } from '../src/engine/piece/fromChart';
 import { STANDARDS } from '../src/engine/standardsLib';
@@ -93,5 +94,34 @@ describe('the hard-bar coach on a chart (T7)', () => {
     const d = barDifficulty(p, 160);
     expect(d[6]).toBeGreaterThan(d[0] + 1);
     expect(segment(p, 160).some((c) => c.spot && c.from <= 6 && c.to >= 6)).toBe(true);
+  });
+
+  it('a comping take on the chart grades through the one matcher: a missing 3rd in bar 8 is a voicing fault named in the key', () => {
+    const p = pieceFromChart({ kind: 'text', src: 'txt:t', title: 't', text: 'Am7 | D7 | Gmaj7 | Cmaj7 | F#m7b5 | B7 | Em6 | Bm7b5 E7b9', orig: { key: 4, minor: true } }, { key: { key: 4, minor: true }, variant: { kind: 'ladder', step: 'V0' }, part: 'comp', bpm: 112 });
+    const hits = chartCompHits(p, 0, 7, 'charleston');
+    // bar 8 has two changes: Charleston reaches Bm7b5 (beat 1) and its "and of 2"; E7b9 on beat 3 gets its own hit
+    expect(hits.filter((h) => h.pbar === 7).map((h) => [h.beat, h.sym, h.change])).toEqual([[28, 'Bm7b5', true], [29.5, 'Bm7b5', false], [30, 'E7b9', true]]);
+    const attacks = hits.map((h) => ({ beat: h.beat + 0.05, pcs: h.sym === 'E7b9' ? [2] : h.guide }));
+    const g = gradeChartComp(p, 0, 7, 'charleston', attacks, { win: COMP_WIN, bpm: 112, key: { key: 4, minor: true } });
+    expect(g.clean).toBe(false);
+    expect(g.faults.cf).toEqual({ 7: ['voicing'] });
+    expect(g.barMarks[6]).toBe('ok');
+    expect(g.barMarks[7]).toBe('bad');
+    expect(g.worst).toEqual({ bar: 7, sym: 'E7b9', fault: 'voicing', missing: { tone: '3rd', name: 'G♯' } });
+    // a late change: 0.45 beat after its place
+    const late = gradeChartComp(p, 0, 7, 'charleston', hits.map((h) => ({ beat: h.beat + (h.pbar === 5 ? 0.45 : 0), pcs: h.guide })), { win: COMP_WIN, bpm: 96, key: { key: 4, minor: true } });
+    expect(late.faults.cf[5]).toContain('late');
+    expect(Math.round(late.worst!.ms!)).toBe(Math.round(0.45 * 625));
+    // every change on time with its guide tones: clean (the timed profile: all hits, no extras)
+    expect(gradeChartComp(p, 0, 7, 'charleston', hits.map((h) => ({ beat: h.beat, pcs: h.guide })), { win: COMP_WIN, bpm: 112, key: { key: 4, minor: true } }).clean).toBe(true);
+  });
+
+  it('Comp Caller grades as before through the shared matcher', () => {
+    for (let i = 0; i < 6; i++) {
+      const it = compItem(99, i, 1 + (i % 6));
+      const g = gradeComp(it, [{ beat: 0.05, pcs: [] }, { beat: 1.5 }, { beat: 4.6 }, { beat: 9 }]);
+      expect(g.marks.length).toBeGreaterThan(0);
+      expect(g.barMarks.length).toBe(it.chords.length);
+    }
   });
 });

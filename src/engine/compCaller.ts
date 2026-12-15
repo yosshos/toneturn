@@ -173,7 +173,25 @@ export const COMP_WIN = 0.2;
  * Attacks that match no hit are extras. Score = (ok − ½ × extras) / hits, 0–100.
  */
 export function gradeComp(it: CompItem, attacks: CompAttack[], win = COMP_WIN): { marks: ('ok' | 'chord' | 'miss')[]; barMarks: ('ok' | 'bad')[]; extras: number; score: number; offsets: (number | null)[] } {
-  const hits = compHitsOf(it);
+  const hits = compHitsOf(it).map((h) => ({ beat: h.beat, bar: h.bar, guide: guideTones(h.chord) }));
+  return gradeHits(hits, attacks, { win, span: it.chords.length * 4, bars: it.chords.length });
+}
+
+/** An expected comping hit (SPEC-CHART-PLAYER §3.1): its place (beats from the take's first bar), its bar and the guide
+ *  tones its chord needs (pitch classes). Comp Caller's items and chart takes grade through the one matcher below. */
+export interface HitSpec {
+  beat: number;
+  bar: number;
+  guide: number[];
+}
+
+/**
+ * The one comping matcher: each expected hit takes the nearest unused attack within `win` beats; 'ok' when on time and
+ * (MIDI) every guide tone sounds, 'chord' when on time with the wrong chord, 'miss' when no attack came. Attacks that
+ * match no hit inside the take's span are extras. Score = (ok − ½ × extras) / hits, 0–100.
+ */
+export function gradeHits(hits: readonly HitSpec[], attacks: CompAttack[], o: { win: number; span: number; bars: number }): { marks: ('ok' | 'chord' | 'miss')[]; barMarks: ('ok' | 'bad')[]; extras: number; score: number; offsets: (number | null)[] } {
+  const win = o.win;
   const used = new Set<number>();
   const offsets: (number | null)[] = [];
   const marks = hits.map((h) => {
@@ -195,17 +213,15 @@ export function gradeComp(it: CompItem, attacks: CompAttack[], win = COMP_WIN): 
     const a = attacks[bi];
     offsets.push(a.beat - h.beat);
     if (a.pcs && a.pcs.length) {
-      const g = guideTones(h.chord);
-      if (!g.every((p) => a.pcs!.includes(p))) return 'chord' as const;
+      if (!h.guide.every((p) => a.pcs!.includes(p))) return 'chord' as const;
     }
     return 'ok' as const;
   });
   // attacks before the count-in ends or after the chart are ignored (not extras)
-  const span = it.chords.length * 4;
-  const extras = attacks.filter((a, k) => !used.has(k) && a.beat > -win && a.beat < span).length;
+  const extras = attacks.filter((a, k) => !used.has(k) && a.beat > -win && a.beat < o.span).length;
   const ok = marks.filter((m) => m === 'ok').length;
   const score = Math.max(0, Math.min(100, Math.round((100 * (ok - 0.5 * extras)) / Math.max(1, hits.length))));
-  const barMarks = it.chords.map((_, bar) => (hits.every((h, k) => h.bar !== bar || marks[k] === 'ok') ? ('ok' as const) : ('bad' as const)));
+  const barMarks = Array.from({ length: o.bars }, (_, bar) => (hits.every((h, k) => h.bar !== bar || marks[k] === 'ok') ? ('ok' as const) : ('bad' as const)));
   return { marks, barMarks, extras, score, offsets };
 }
 
