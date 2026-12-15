@@ -47,8 +47,10 @@ function learnedPieces(): RepPieceLike[] {
     return sp;
   });
 }
-const write = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => mergeAxisRows(rows, axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), day: at(d).slice(0, 10) }).rows)!;
-const levelOf = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)) }))!.row.level;
+// SPEC-TRACKS T2: library pieces of a period are Classical Repertoire, so the level is the Classical track's (in the
+// Jazz track, the default, they do not count — on purpose, §3)
+const write = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => mergeAxisRows(rows, axisSessionWrite({ course: 'keys', rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), day: at(d).slice(0, 10), track: 'classical' }).rows)!;
+const levelOf = (rows: Record<string, AxisRow> | undefined, pieces: RepPieceLike[], d: number) => repertoireArea('keys', sourcesFromRows({ rows, pieces, deviceId: 'dev', now: new Date(at(d, 20)), track: 'classical' }))!.row.level;
 
 describe('teacher marks never reach the stored high-waters (§2.10, §7.2 "undo restores")', () => {
   it('Confirm level raises the shown level live; after the undo the level and the stored rank are the measured ones', () => {
