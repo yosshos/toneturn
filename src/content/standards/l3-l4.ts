@@ -56,7 +56,7 @@ export const LEVELS_3_4: Body[] = [
       { label: 'B', text: 'D7 | D7 | G7 | G7 | C7 | C7 | F7 | F7' },
     ],
     order: ['A1', 'A2', 'B', 'A2'],
-    checkLog: 'B3 2026-12-15: Wikipedia (Rhythm changes) gives the jazz A section as Bb G7 | Cm7 F7 | Bb G7 | Cm7 F7 | Fm7 Bb7 | Ebmaj7 Ab7 | Dm7 G7 | Cm7 F7 and the bridge D7 D7 G7 G7 C7 C7 F7 F7: the bridge agrees, bars 5-8 of the A differ from the plainer Bb Bb7 | Eb Edim7 held here (passing). The period sheet (IMSLP, I Got Rhythm, Warner Bros 1930, PD in the US) could not be fetched: IMSLP answered with a human-verification page, which is not bypassed. One family, so legacy.',
+    checkLog: 'B4 2026-12-15: period sheet read bar by bar (IMSLP 1012534, Warner Bros. Music Corp. / T.B. Harms 1930, PD US; the Gershwin Song Book file was not used). Refrain in Bb, printed chord symbols. A: Bb Bb6 | Cm7 F7 | Bb6 Edim | Cm7 F7 | Bb Bb6 | Cm7 F7 Ebm6 | Bb F7 | Bb C#dim F7; A2 the same with bar 8 on Bb; bridge D7 Am7 | Fm6 D9 | G D+5 | G9 G7 | C7 Gm7 | Ebm6 C9 | C7b5 | F7 C7 F7; last A as A2 then a 4-bar tag (Bb Fm | G7 | C7 F7 | Bb), 34 bars as printed. Second family: Wikipedia (Rhythm changes), the jazz reading. Agree: A bars 1-4 and 8 (I, ii-V, I, ii-V), the bridge cycle D7 G7 C7 F7 (two bars each, the sheet adds passing minors and 9ths), 32-bar AABA. Core conflict: A bars 5-6, the sheet has Bb then Cm7 F7 (tonic, no IV chord), the jazz reading has I7 to IV (Bb7 | Eb); and bar 7, the sheet Bb F7, the jazz reading a ii-V. The base is not completed, the A bars 5-8 held here are the jazz practice reading. Stays legacy; a third source (a recording analysis with bars) is needed to decide.',
     status: 'legacy',
     sources: [],
     listen: 'rhythm-full',
