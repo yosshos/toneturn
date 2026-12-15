@@ -16,19 +16,21 @@
 //     the key round (fresh items keep their own rotation, §3.4) — `FRESH_GROUP`.
 
 import { contentTier } from '../contentTier';
-import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, type FocusLike, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subInTrack, type PianoAreaId, type PianoSubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
+import type { TrackId } from '../styles';
 
-/** The gate level per sub-area (absent sub-areas: the caller's tier). */
-export type SubGates = Partial<Record<PianoSubId, number>>;
+/** The gate level per sub-area (absent sub-areas: the caller's tier). SPEC-TRACKS §3, §5: `byTrack` holds a V sub-area's
+ *  level in each of the learner's tracks (a V item opens at its own track's level; S and O items read the plain row). */
+export type SubGates = Partial<Record<PianoSubId, number>> & { byTrack?: Partial<Record<TrackId, Partial<Record<PianoSubId, number>>>> };
 
 /** §3.3: a step opens up to this many levels above the gate (the stretch) … */
 export const GATE_STRETCH = 1;
 /** … and stays offered for review down to this many below it. */
 export const GATE_REVIEW = 2;
 
-/** The gate level of a sub-area: the gates' value, else the caller's tier. */
-export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number): number => Math.max(0, gates?.[sub] ?? tier);
+/** The gate level of a sub-area: the gates' value (a V item's: its track's), else the caller's tier. */
+export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number, track?: TrackId | null): number => Math.max(0, (track ? gates?.byTrack?.[track]?.[sub] : undefined) ?? gates?.[sub] ?? tier);
 
 /** The content levels a sub-area has (0–8, 9 = beyond Level 8), ascending. */
 const LEVELS = new Map<PianoSubId, number[]>();
@@ -45,9 +47,12 @@ export interface SubWindow {
   hi: number;
 }
 
-/** The levels open in a sub-area at a gate level, or null while it waits below its first level. */
-export function subWindow(sub: PianoSubId, gate: number, focus?: FocusLike): SubWindow | null {
-  const first = firstLevelOf(sub, focus) ?? SUB_AREA[sub].first ?? 0;
+/** The levels open in a sub-area at a gate level, or null while it waits below its first level. With a track (SPEC-TRACKS
+ *  §3, §5): an O sub-area of no chosen track is not offered by default (it stays open by choice, never pushed). */
+export function subWindow(sub: PianoSubId, gate: number, tracks?: readonly TrackId[]): SubWindow | null {
+  const mine = tracks?.find((t) => subInTrack(sub, t));
+  if (tracks && !mine) return null;
+  const first = firstLevelOf(sub, mine) ?? SUB_AREA[sub].first ?? 0;
   let hi = gate + GATE_STRETCH;
   if (hi < first) return null;
   const levels = contentLevelsOf(sub);
@@ -106,4 +111,4 @@ export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null |
 }
 
 /** A short signature of the gates (cache keys). */
-export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') : '');
+export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') : '');

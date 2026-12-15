@@ -71,13 +71,21 @@ describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () =
     expect(streakTargetOf(presetPace('keys', 'jazz', '3x'))).toBe(5);
     expect(streakTargetOf(presetPace('keys', 'jazz', '1x'))).toBe(3);
   });
-  it('style groups and the 70 / 30 blend', () => {
+  it('style groups; the piano splits its tracks equally (SPEC-TRACKS §3, T3), other courses keep the 70 / 30 blend', () => {
     expect(styleGroupOf('brazil')).toBe('jazz');
     expect(styleGroupOf('classical')).toBe('classical');
     expect(styleGroupOf('metal')).toBe('pop');
-    const blended = axesOf('keys', 'jazz', ['classical']);
-    expect(blended.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.3 * 25);
-    expect(blended.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.7 * 18 + 0.3 * 22);
+    // piano, two tracks: each area is the mean of the two columns (was 70 % main + 30 % also)
+    const both = axesOf('keys', 'jazz', ['classical']);
+    expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 25);
+    expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 18 + 0.5 * 22);
+    expect(axesOf('keys', 'classical', ['jazz'])).toEqual(both);
+    // guitar has no track table yet (§7): 70 / 30
+    const g = axesOf('guitar', 'jazz', ['classical']);
+    const gj = axesOf('guitar', 'jazz');
+    const gc = axesOf('guitar', 'classical');
+    expect(g.length).toBeGreaterThan(3);
+    for (const a of g) expect(a.share, a.id).toBeCloseTo(0.7 * (gj.find((x) => x.id === a.id)?.share ?? 0) + 0.3 * (gc.find((x) => x.id === a.id)?.share ?? 0));
   });
 });
 

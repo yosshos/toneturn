@@ -18,6 +18,7 @@ import { keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './k
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subWindow } from '../practice/subGate';
+import { tracksFromFocus } from '../tracks';
 import { keyRoundState, roundKeyOf } from '../practice/keyRound';
 import { freshPick, type FreshKind } from '../practice/freshSlot';
 import type { FacetGroup } from './keyFacet';
@@ -723,7 +724,7 @@ function closerLevels(fams: FamilyDef[], root: number, minor: boolean, t: number
     const ll = mk(plain.i, 'lick', vocab.lvl.title);
     if (ll) out.push(ll);
   }
-  const w = subWindow('lines', linesLevel, opts.focus);
+  const w = subWindow('lines', linesLevel, opts.focus ? tracksFromFocus(opts.focus).tracks : undefined);
   const ids: string[] = [];
   if (w)
     STAGES.forEach((st, i) => {

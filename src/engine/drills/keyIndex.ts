@@ -19,6 +19,7 @@ import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
 import { styleTier, type StyleFocus, type StyleTier } from '../styleFocus';
+import { itemTrack, tracksFromFocus } from '../tracks';
 import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
@@ -702,8 +703,8 @@ export type OpenKeyOpts = {
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, focus?: StyleFocus): number | null {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
   if (r.block === 'R' || !sub) return null;
-  const g = gateOf(gates, sub, tier);
-  const w = subWindow(sub, g, focus);
+  const g = gateOf(gates, sub, tier, itemTrack(r.id));
+  const w = subWindow(sub, g, focus ? tracksFromFocus(focus).tracks : undefined);
   if (!w) return -1;
   const lvl = rungLevelOf(r);
   const until = openUntil(r);
@@ -719,7 +720,7 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
 export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, focus?: StyleFocus): boolean {
   const sub = STEP_SUB[r.id] as PianoSubId | undefined;
   if (r.block === 'R' || !sub || (r.block === 'S' && !r.mode)) return false;
-  const w = subWindow(sub, gateOf(gates, sub, tier), focus);
+  const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), focus ? tracksFromFocus(focus).tracks : undefined);
   return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;
 }
 

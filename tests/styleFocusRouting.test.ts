@@ -34,23 +34,23 @@ import '../src/engine/topics';
 const C = (main: StyleFocus['main'], also: StyleFocus['also'] = []): StyleFocus => ({ main, also });
 
 describe('styleWeight is THE weight everywhere (§4, §9.2)', () => {
-  it('offered weights: 60 / 30 / 10, the rest by taste (liked ×2, declined ×0.4), never zero', () => {
-    const s = { styleFocus: { keys: C('brazil', ['afrocuban']) }, styleTaste: { by: { soul: { tasted: '2026-11-01', answer: 'later' as const }, pop: { answer: 'never' as const, declinedUntil: '2027-05-01' } } } };
-    const w = offeredWeights(s, 'keys', stylesFor('keys', { main: true }), '2026-11-23');
+  it('offered weights: 60 / 30 / 10, the rest by taste (liked ×2, declined ×0.4), never zero (courses without tracks: bass; SPEC-TRACKS T3 moved the piano to the track split)', () => {
+    const s = { styleFocus: { bass: C('brazil', ['afrocuban']) }, styleTaste: { by: { soul: { tasted: '2026-11-01', answer: 'later' as const }, pop: { answer: 'never' as const, declinedUntil: '2027-05-01' } } } };
+    const w = offeredWeights(s, 'bass', stylesFor('bass', { main: true }), '2026-11-23');
     expect(w.brazil).toBeCloseTo(0.6);
     expect(w.afrocuban).toBeCloseTo(0.3);
     expect(w.soul!).toBeGreaterThan(w.neworleans!);
     expect(w.pop!).toBeLessThan(w.neworleans!);
     expect(w.pop!).toBeGreaterThan(0);
     // the full weights agree with styleWeight
-    const wf = weightedFocus(s, 'keys', '2026-11-23');
-    for (const x of stylesFor('keys')) expect(wf.w![x]).toBeCloseTo(styleWeight(s, 'keys', x, '2026-11-23'));
+    const wf = weightedFocus(s, 'bass', '2026-11-23');
+    for (const x of stylesFor('bass')) expect(wf.w![x]).toBeCloseTo(styleWeight(s, 'bass', x, '2026-11-23'));
   });
-  it('the improvisation pick draws by it: ~60 % main over a year, a liked style more often than a declined one', () => {
-    const s = { styleFocus: { keys: C('brazil', ['afrocuban']) }, styleTaste: { by: { soul: { tasted: '2026-01-01', answer: 'later' as const }, pop: { answer: 'never' as const, declinedUntil: '2030-01-01' } } } };
+  it('the improvisation pick draws by it: ~60 % main over a year, a liked style more often than a declined one (courses without tracks: bass; SPEC-TRACKS T3 moved the piano to the track split)', () => {
+    const s = { styleFocus: { bass: C('brazil', ['afrocuban']) }, styleTaste: { by: { soul: { tasted: '2026-01-01', answer: 'later' as const }, pop: { answer: 'never' as const, declinedUntil: '2030-01-01' } } } };
     const n: Record<string, number> = {};
     for (let d = 0; d < 1000; d++) {
-      const x = improvStyleFor(s, 'keys', addDays('2026-01-01', d));
+      const x = improvStyleFor(s, 'bass', addDays('2026-01-01', d));
       n[x] = (n[x] ?? 0) + 1;
     }
     expect(n.brazil / 1000).toBeGreaterThan(0.5);
@@ -58,33 +58,40 @@ describe('styleWeight is THE weight everywhere (§4, §9.2)', () => {
     expect(n.afrocuban / 1000).toBeGreaterThan(0.2);
     expect(n.soul ?? 0).toBeGreaterThan(n.pop ?? 0);
   });
-  it('block H: a weighted focus draws the rest tier by taste — a declined style comes up less than a liked one', () => {
+  it('block H on the piano draws by the track split (SPEC-TRACKS T3): a jazz learner gets the Jazz track and the shared pop on-ramp, never classical or an elective not chosen; a chosen elective about its share', () => {
     const cells = keyMatrix(catalog(), 5, {}, { focus: C('jazz'), groups: ['major'], day: '2026-11-23' });
-    const rest = [...new Set(cells.filter((c) => c.block === 'H' && c.tier === 'rest').map((c) => c.style!))];
-    expect(rest.length).toBeGreaterThanOrEqual(2);
-    const [liked, declined] = rest;
-    const s = { styleFocus: { keys: C('jazz') }, styleTaste: { by: { [liked]: { tasted: '2026-10-01', answer: 'later' as const }, [declined]: { answer: 'never' as const, declinedUntil: '2030-01-01' } } } };
-    let nl = 0, nd = 0;
-    for (let d = 0; d < 200; d++) {
-      const day = addDays('2026-01-01', d);
-      for (const c of pickStyleCells(cells, weightedFocus(s, 'keys', day), 40, day)) {
-        if (c.style === liked) nl++;
-        if (c.style === declined) nd++;
+    const styles = new Set(cells.filter((c) => c.block === 'H').map((c) => c.style!));
+    expect(styles.size).toBeGreaterThanOrEqual(2);
+    const count = (s: { styleFocus: Record<string, StyleFocus> }) => {
+      const n: Record<string, number> = {};
+      for (let d = 0; d < 200; d++) {
+        const day = addDays('2026-01-01', d);
+        for (const c of pickStyleCells(cells, weightedFocus(s, 'keys', day), 6, day)) n[c.style!] = (n[c.style!] ?? 0) + 1;
       }
+      return n;
+    };
+    const j = count({ styleFocus: { keys: C('jazz') } });
+    expect(j.classical ?? 0).toBe(0);
+    for (const e of ['soul', 'neworleans']) expect(j[e] ?? 0, e).toBe(0);
+    if (styles.has('soul')) {
+      const e = count({ styleFocus: { keys: C('jazz', ['soul']) } });
+      expect(e.soul ?? 0).toBeGreaterThan(0);
     }
-    expect(nl).toBeGreaterThan(nd);
-    expect(nd).toBeGreaterThan(0);
   });
   it("today's lick prefers the focus styles", () => {
     const a = { ...LICKS[0], id: 'a-jazz' } as Lick;
     const b = { ...LICKS[1], id: 'b-bossa', style: 'brazil' } as Lick;
-    const s = { styleFocus: { keys: C('brazil') } };
+    const s = { styleFocus: { bass: C('brazil') } };
     expect(todaysLick([a, b], undefined, {})?.id).toBe('a-jazz');
-    expect(todaysLick([a, b], undefined, {}, new Date(), (l) => styleWeight(s, 'keys', l.style ?? 'jazz'))?.id).toBe('b-bossa');
+    expect(todaysLick([a, b], undefined, {}, new Date(), (l) => styleWeight(s, 'bass', l.style ?? 'jazz'))?.id).toBe('b-bossa');
   });
   it('the place leads with the heaviest style it has content for', () => {
-    expect(heaviestStyle({ styleFocus: { keys: C('brazil', ['soul']) } }, 'keys', ['jazz', 'soul'])).toBe('soul');
-    expect(heaviestStyle({ styleFocus: { keys: C('brazil') } }, 'keys', ['jazz', 'brazil'])).toBe('brazil');
+    expect(heaviestStyle({ styleFocus: { bass: C('brazil', ['soul']) } }, 'bass', ['jazz', 'soul'])).toBe('soul');
+    expect(heaviestStyle({ styleFocus: { bass: C('brazil') } }, 'bass', ['jazz', 'brazil'])).toBe('brazil');
+    // the piano (SPEC-TRACKS T3): Latin is inside Jazz, an elective weighs less than its track, equal tracks tie to the first
+    expect(heaviestStyle({ styleFocus: { keys: C('brazil', ['soul']) } }, 'keys', ['soul', 'jazz'])).toBe('jazz');
+    expect(heaviestStyle({ styleFocus: { keys: C('jazz', ['classical']) } }, 'keys', ['classical', 'jazz'])).toBe('jazz');
+    expect(heaviestStyle({ styleFocus: { keys: C('classical', ['jazz']) } }, 'keys', ['jazz', 'classical'])).toBe('classical');
   });
 });
 
@@ -132,18 +139,20 @@ describe('drums: the style block is grooves by tempo, 60/30/10 (§5)', () => {
 
 describe('Repertoire follows the main style (§4, §9.4)', () => {
   it('"your nth <style> piece" when the main style has pieces; jazz keeps the road to the standards', () => {
-    const keys = repertoireFor('keys');
+    const keys = repertoireFor('guitar'); // a course without tracks (SPEC-TRACKS T3 moved the piano to the track split)
     const styled = keys.find((it) => repItemStyle(it) && repItemStyle(it) !== 'jazz');
     expect(styled).toBeTruthy();
     const st = repItemStyle(styled!)!;
-    const g = repGoalFor('keys', {}, { styleFocus: { keys: C(st) } });
+    const g = repGoalFor('guitar', {}, { styleFocus: { guitar: C(st) } });
     expect(g.id).toBe(`style-${st}`);
     expect(g.title.en).toContain('first');
     expect(repItemStyle(g.next!)).toBe(st);
     const learned = { [keys.filter((it) => repItemStyle(it) === st)[0].id]: { best: 1, completions: 1 } };
-    const g2 = repGoalFor('keys', learned as never, { styleFocus: { keys: C(st) } });
+    const g2 = repGoalFor('guitar', learned as never, { styleFocus: { guitar: C(st) } });
     if (keys.filter((it) => repItemStyle(it) === st).length > 1) expect(g2.title.en).toContain('second');
-    expect(repGoalFor('keys', {}, { styleFocus: { keys: C('jazz') } }).id).toBe('first-standard');
+    expect(repGoalFor('guitar', {}, { styleFocus: { guitar: C('jazz') } }).id).toBe('first-standard');
+    // the piano: Latin is inside Jazz (SPEC-TRACKS §1), so a bossa main keeps the Jazz road to the standards
+    expect(repGoalFor('keys', {}, { styleFocus: { keys: C('brazil') } }).id).toBe('first-standard');
     expect(styleGoalTitle('brazil', 3)).toEqual({ en: 'Your third Brazilian piece', he: 'היצירה השלישית שלכם בסגנון ברזילאי' });
   });
   it('repertoire minutes per style feed the > 20 % trigger', () => {

@@ -18,7 +18,7 @@
 //   • `courseBar`: one segment per area, one cell per required sub-area, for the next course level.
 //   • `paceLine`: sessions to the next level from the learner's own level-ups (median sessions per level, see there).
 
-import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type FocusLike, type PianoSubId } from '../subAreas';
+import { aheadOf, aheadSubs, firstLevelOf, SUB_AREA, SUB_AREAS, type TrackLike, type PianoSubId } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
 import { contentAt, keyMissingHand, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
 import type { OneHand } from './passHand';
@@ -76,19 +76,19 @@ const PIECES_PER_LEVEL = 3;
 /** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
  *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
  *  Empty for a course without sub-areas (`subs` absent), an area not started yet (no bar to hang rows on) and at the top level. */
-export function aheadOfRow(row: { area: string; level: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, focus?: FocusLike): { sub: PianoSubId; first: number }[] {
+export function aheadOfRow(row: { area: string; level: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, track?: TrackLike): { sub: PianoSubId; first: number }[] {
   if (row.levelBar) return row.levelBar.ahead;
   if (!row.subs || row.status === 'not-started') return [];
-  return aheadSubs(row.area, row.round?.tier ?? (row.level ?? -1) + 1, focus);
+  return aheadSubs(row.area, row.round?.tier ?? (row.level ?? -1) + 1, track);
 }
 
 /** The sub-areas of an area the next level requires, in SUB_AREAS order (Q15 empty cells and key-less content out). */
-export function requiredSubs(area: string, next: number, focus?: FocusLike): PianoSubId[] {
+export function requiredSubs(area: string, next: number, track?: TrackLike): PianoSubId[] {
   return SUB_AREAS.filter((s) => {
     if (s.area !== area || s.keyKind === 'outside') return false;
-    if (firstLevelOf(s.id, focus) === null || aheadOf(s.id, next, focus) !== null) return false;
+    if (firstLevelOf(s.id, track) === null || aheadOf(s.id, next, track) !== null) return false;
     if (KNOWN_EMPTY[`${s.id}@${Math.min(8, next)}`]) return false;
-    if (s.keyKind === 'key' && !requiredKeys(s.id, Math.min(8, next)).length) return false;
+    if (s.keyKind === 'key' && !requiredKeys(s.id, Math.min(8, next), track).length) return false;
     return true;
   }).map((s) => s.id);
 }
@@ -112,27 +112,27 @@ function subPassedAt(sub: PianoSubId, level: number, passes: readonly PassLike[]
 }
 
 const count = (segs: readonly BarSeg[], m: BarMark) => segs.reduce((n, s) => n + s.cells.filter((c) => c.mark === m).length, 0);
-function finish(area: string, level: number | null, next: number, segs: BarSeg[], round: boolean, focus?: FocusLike): AreaBar {
+function finish(area: string, level: number | null, next: number, segs: BarSeg[], round: boolean, track?: TrackLike): AreaBar {
   // never full below the top: everything ready and the level not there yet → the check stays open
   if (segs.length && segs.every((s) => s.cells.every((c) => c.mark !== 'left')) && (level ?? -1) < next) segs.push({ id: 'check', sub: null, kind: 'check', why: round ? 'round' : 'more', cells: [{ id: 'check', mark: 'left', at: null }] });
-  return { area, level, next, segs, ahead: aheadSubs(area, next, focus), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
+  return { area, level, next, segs, ahead: aheadSubs(area, next, track), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
 }
 
 /**
  * An instrument area's bar to `next` (piano sub-areas). `learner`: the course's counted records (every area's: a
  * sub-area's steps can sit on another area's row) and the review evidence. `round`: a ready tier waits for its round.
  */
-export function areaBar(o: { area: string; level: number | null; next: number; learner: KeyLearner; round?: boolean; focus?: FocusLike }): AreaBar {
+export function areaBar(o: { area: string; level: number | null; next: number; learner: KeyLearner; round?: boolean; track?: TrackLike }): AreaBar {
   const L = Math.min(8, o.next);
   const segs: BarSeg[] = [];
-  for (const sub of requiredSubs(o.area, o.next, o.focus)) {
+  for (const sub of requiredSubs(o.area, o.next, o.track)) {
     if (SUB_AREA[sub].keyKind === 'key') {
-      const cells = requiredKeys(sub, L).map((key): BarCell => {
+      const cells = requiredKeys(sub, L, o.track).map((key): BarCell => {
         const st = keyState(sub, key, o.learner, L);
         const mark: BarMark = st === 'req-passed' ? 'ready' : st === 'req-fading' ? 'fading' : 'left';
         // per-hand tracking: a left key whose other hand passed names the hand it still misses
-        const hand = mark === 'left' ? keyMissingHand(sub, key, L, o.learner.passes) : null;
-        return { id: keyId(key), key, mark, at: keyPassedAt(sub, key, L, o.learner.passes), target: gapTarget(sub, L, key, hand), ...(hand ? { hand } : {}) };
+        const hand = mark === 'left' ? keyMissingHand(sub, key, L, o.learner.passes, o.track) : null;
+        return { id: keyId(key), key, mark, at: keyPassedAt(sub, key, L, o.learner.passes, o.track), target: gapTarget(sub, L, key, hand), ...(hand ? { hand } : {}) };
       });
       segs.push({ id: sub, sub, kind: 'keys', cells });
     } else {
@@ -140,7 +140,7 @@ export function areaBar(o: { area: string; level: number | null; next: number; l
       segs.push({ id: sub, sub, kind: 'one', cells: [{ id: sub, mark: at === null ? 'left' : 'ready', at, target: subTarget(sub, L) }] });
     }
   }
-  return finish(o.area, o.level, o.next, segs, !!o.round, o.focus);
+  return finish(o.area, o.level, o.next, segs, !!o.round, o.track);
 }
 
 /**

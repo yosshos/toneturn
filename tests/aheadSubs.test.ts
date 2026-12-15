@@ -27,9 +27,10 @@ describe('aheadOf: the one "not required yet" rule', () => {
     for (let next = 0; next <= 5; next++) expect(aheadOf('oddmeter', next)).toBe(6);
     for (let next = 6; next <= 8; next++) expect(aheadOf('oddmeter', next)).toBeNull();
   });
-  it('a classical focus moves Comping to Level 5; Sing & play is never required, so never "from Level N"', () => {
+  it('Comping is O-jazz (SPEC-TRACKS §2): never "from Level N" in Classical; Sing & play is never required either', () => {
+    expect(aheadOf('comping', 1)).toBe(2);
     expect(aheadOf('comping', 3)).toBeNull();
-    expect(aheadOf('comping', 3, 'classical')).toBe(5);
+    expect(aheadOf('comping', 1, 'classical')).toBeNull();
     expect(aheadOf('sing', 0)).toBeNull();
   });
   it('aheadSubs lists an area in SUB_AREAS order with each first level', () => {

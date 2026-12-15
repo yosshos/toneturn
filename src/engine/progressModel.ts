@@ -43,6 +43,9 @@ export interface AreaLevel {
   basis: 'warm' | 'cold' | 'ear-round';
   /** ISO time of the last level-up of this area, if any. */
   lastUp: string | null;
+  /** SPEC-TRACKS §2–§3: the area holds only O sub-areas of another track (Comping, Improvisation in Classical): it never
+   *  counts toward this track's level. */
+  outOfTrack?: true;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -102,6 +105,8 @@ export interface CountedInput {
   gated?: boolean;
   /** The course: Repertoire counts where the course has a piece source (SPEC-REPERTOIRE-READING Q1: piano, guitar). */
   course?: CourseId;
+  /** SPEC-TRACKS §3: an area of another track's O sub-areas only never counts in this track. */
+  outOfTrack?: boolean;
 }
 /**
  * §2.3 counted areas: the v7 axes minus `not-measured`, `opens-later`, a gated Improvisation and a placed-only area (until
@@ -112,6 +117,7 @@ export function isCounted(a: CountedInput): boolean {
   if (a.area === 'repertoire' && !(a.course && pieceInstOfCourse(a.course))) return false;
   if (a.status === 'not-measured' || a.status === 'opens-later' || a.status === 'placed-only') return false;
   if (a.area === 'improv' && a.gated) return false;
+  if (a.outOfTrack) return false;
   return true;
 }
 
@@ -183,9 +189,9 @@ export interface CourseLevelView {
 }
 
 /** §2.3 everything a course hero needs. `practised`: any practice in the course (for the M8 fallback). */
-export function courseLevel(areas: Pick<AreaLevel, 'area' | 'status' | 'level'>[], hw: CourseHW | null, opts: { practised: boolean; gatedImprov?: boolean; top?: number }): CourseLevelView {
+export function courseLevel(areas: Pick<AreaLevel, 'area' | 'status' | 'level' | 'outOfTrack'>[], hw: CourseHW | null, opts: { practised: boolean; gatedImprov?: boolean; top?: number }): CourseLevelView {
   const top = opts.top ?? LEVEL_TOP;
-  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: opts.gatedImprov, course: (a as { course?: CourseId }).course }));
+  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: opts.gatedImprov, course: (a as { course?: CourseId }).course, outOfTrack: !!a.outOfTrack }));
   const levels = counted.map((a) => a.level);
   const computed = majorityLevel(levels, undefined, top);
   const level = hw?.l ?? null;

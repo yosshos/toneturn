@@ -60,7 +60,9 @@ import { REP_PREFIX } from './piece/repState';
 import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
-import { SUB_AREA } from './subAreas';
+import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
+import { hasTracks, itemInTrack } from './tracks';
+import type { TrackId } from './styles';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
@@ -114,6 +116,15 @@ export interface ProgressSources {
    *  outside the majority) unless a MIDI level was earned before. */
   micOnly?: boolean;
   now?: number;
+  /** SPEC-TRACKS §3 (T2): the track the piano's rows rank (only the records and exercises that count in it; an area of
+   *  another track's O sub-areas only is not counted). Absent = the default track. Every screen passes the learner's
+   *  first track until T4 (trackLevels.ts gives both). */
+  track?: TrackId;
+  /** SPEC-TRACKS interim display rule until T4 (coordinator 2026-12-15): with two tracks, each area row shown is the
+   *  higher of the two tracks' rows (a counted row before an uncounted one; a tie keeps the first track's), and the
+   *  course level the higher of the two tracks' majorities. Display only: each track's rows stay as they are
+   *  (`trackRowsOf`); the key-session gates read one track at a time. */
+  tracks?: readonly TrackId[];
 }
 
 /** One row plus what the row screens need beyond `AreaLevel`. */
@@ -194,11 +205,11 @@ export interface AreaRound {
 }
 
 /** The level bar of a row (courses with key sets only): to the waiting round's tier, else the shown level + 1. */
-function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'>, waiting: number | null, learner: KeyLearner): AreaBar | undefined {
+function levelBarOf(course: CourseId, row: Pick<AreaRow, 'area' | 'level' | 'top' | 'status'>, waiting: number | null, learner: KeyLearner, track?: TrackId | null): AreaBar | undefined {
   if (!hasKeySets(course) || row.status === 'not-measured' || (row.level !== null && row.level >= row.top)) return undefined;
   const next = waiting ?? (row.level ?? -1) + 1;
   if (next > 8) return undefined;
-  const b = areaBar({ area: row.area, level: row.level, next, learner, round: waiting !== null });
+  const b = areaBar({ area: row.area, level: row.level, next, learner, round: waiting !== null, track });
   return b.segs.length ? b : undefined;
 }
 
@@ -212,10 +223,10 @@ export interface AreaKeys {
 }
 
 /** The key lines of an area for its next level, or undefined when there is nothing to say. */
-function areaKeys(area: string, target: number, learner: KeyLearner): AreaKeys | undefined {
+function areaKeys(area: string, target: number, learner: KeyLearner, track?: TrackId | null): AreaKeys | undefined {
   if (target > 8) return undefined;
-  const left = keysLeft(area, target, learner);
-  const done = target < 8 ? alreadyDoneNext(area, target, learner.passes) : [];
+  const left = keysLeft(area, target, learner, track);
+  const done = target < 8 ? alreadyDoneNext(area, target, learner.passes, track) : [];
   return left.subs.length || done.length ? { level: target, left, done } : undefined;
 }
 
@@ -390,8 +401,13 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const evidence = new Map<string, ReturnType<typeof axisEvidence>>();
   const evidenceOf = (axis: AreaDef) => evidence.get(axis.id) ?? evidence.set(axis.id, axisEvidence(axis)).get(axis.id)!;
   const drillAxes = areasOf(course).filter((a) => a.id !== 'reading' && a.id !== 'byear' && !a.repertoire);
+  // SPEC-TRACKS §3 (T2): the track these rows rank (the piano; none elsewhere). Its level reads only the exercises and
+  // records that count in it (the S sub-areas, its own V items and `shared` ones, its O sub-areas); what the session
+  // writer stores (persist) stays the whole evidence, so no record is ever lost by a track
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const inT = (id: string): boolean => !track || itemInTrack(id, track);
   let coursePasses: AxisPass[] | null = null;
-  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all));
+  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).filter((p) => inT(p.exerciseId)));
   // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
   // SPEC-EVIDENCE-RULE §2 the direct-tier Touch cells of fully learned pieces (beside comboTier: a piece owns its marks)
   let cells: CellRecord[] | null = null;
@@ -415,14 +431,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let subLv: Map<PianoSubId, number | null> | null = null;
   const subLevelsOf = (): Map<PianoSubId, number | null> => {
     if (subLv) return subLv;
-    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs);
+    const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => inT(e.id));
     const passes = coursePassesOf();
     subLv = new Map(SUB_AREAS.map((s) => [s.id, passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
-  const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)));
+  const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)).filter((e) => inT(e.exerciseId)));
   function axisEvidence(axis: AreaDef) {
     const mine = byAxis.get(axis.id);
     const isTech = axis.id === 'technique';
@@ -508,7 +524,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const rows = areasOf(course).map((axis): AreaRow => {
     if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
-    const { mine, played, passes, exs, all, persistPasses } = evidenceOf(axis);
+    const ev = evidenceOf(axis);
+    const { mine, played, persistPasses } = ev;
+    const exs = track ? ev.exs.filter((e) => inT(e.id)) : ev.exs;
+    const all = track ? ev.all.filter((p) => inT(p.exerciseId)) : ev.all;
+    const passes = track ? ev.passes.filter((p) => inT(p.exerciseId)) : ev.passes;
+    const outOfTrack = !!track && !areaInTrack(axis.id, track);
     const started = !!mine;
     const isTech = axis.id === 'technique';
     const placed = stored?.placedTier(course, axis.id) ?? null;
@@ -520,7 +541,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // SPEC-PRACTICE-BY-SUBAREA §4.3 / Q13: "Level N ready" also needs one pass in every key of the level's key set in
     // each key-based gating sub-area with content at the level (D1, SPEC-REHARM v2 §3.1: no "takes part" exemption); a
     // sub-area the learner's input cannot measure is not required (G-R19) — practice/keyState.ts, the one gate
-    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf(), micOnly: !!src.micOnly }) : null;
+    const gated = hasKeySets(course) ? keyGatedReady({ course, area: axis.id, ready, hw, readyAt, passes: coursePassesOf(), track, micOnly: !!src.micOnly }) : null;
     if (gated) {
       ready = gated.ready;
       readyAt = gated.readyAt;
@@ -588,7 +609,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, counted);
     // §4.5–§4.6 the key lines for the level the learner works towards (the same coverage the gate read); D1: an area with
     // no counted pass yet gets none (its gate blocks, but a key list for work never begun is noise)
-    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }) : undefined;
+    const keys = gated && all.length && !axis.repertoire ? areaKeys(axis.id, pr?.waiting ?? (core.rank ?? -1) + 1, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), micOnly: !!src.micOnly }, track) : undefined;
     const playedEx = new Set((mine ?? []).map((m) => m.levelId));
     const waiting = (mine ?? []).filter((m) => {
       const tgt = itemTargetBpm(m.drill);
@@ -597,11 +618,11 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }).length;
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
-    const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured, def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
-  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() });
+  if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });
   return rows;
 }
 
@@ -737,7 +758,10 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const PREFIX = spec.prefix;
   // the levels whose takes can be first contact (a fresh family); a level moved home here from another family (a
   // rhythm-reading control level) is never met fresh, so it is no exercise of this rank
-  const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')));
+  // SPEC-TRACKS §3: on the piano, the track's levels only (Sight-reading V from Level 4, harmony by ear V)
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const inT = (id: string): boolean => !track || itemInTrack(id, track);
+  const levels = instrumentExercises(course, axis).filter((e) => spec.families.has(e.id.replace(/-\d+$/, '')) && inT(e.id));
   const byLevel = new Map(levels.map((e) => [e.id, e]));
   // §3.1 sources 2–3 (P5): library excerpts and a piece's first read join the item attempts (Sight-reading only)
   const itemAtts = readingAttemptsOf(course, items, axis.id as FreshArea);
@@ -759,7 +783,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   // only the area's records count (the prefix: READING_PASS ones written before stay, sticky); an item-tempo pass stored
   // before the prefix (a plain level id) is ignored
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
-  const all = mergePassRecords(storedPasses, passes);
+  const all = mergePassRecords(storedPasses, passes).filter((p) => inT(p.exerciseId));
   // the secondary pool is an exercise at a tier once the learner has its record there (it never widens an empty tier)
   const poolEx: AxisExercise[] = [...new Set(all.filter((p) => p.exerciseId.startsWith(PREFIX + POOL_ID + '-')).map((p) => p.tier))].map((t) => ({ id: `${PREFIX}${POOL_ID}-${t}`, tier: t, keys: 0, available: true }));
   const exs: AxisExercise[] = all.length ? [...levels.map((e) => ({ ...e, id: PREFIX + e.id })), ...poolEx] : [];
@@ -768,7 +792,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const ready0 = axisRankStageA({ exercises: exs, passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null });
   // SPEC-PRACTICE-BY-SUBAREA Q13 / SPEC-SIGHT-READING-LADDER §3.4 / §9.2: the key gate of every key-based sub-area —
   // reading K_R(L), melody and harmony by ear K_E(L), transposition K_T(L)
-  const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all });
+  const gated = keyGatedReady({ course, area: axis.id, ready: ready0, hw, readyAt: (t) => readyAtOf(all, t), passes: all, track });
   const ready = gated.ready;
   // SPEC-SIGHT-READING-LADDER §3.4 / AUDIT-BY-EAR §4.8 the promotion round (practice/freshRound.ts; the interim "4 fresh
   // takes in one sitting, ≥ 3 clean" is gone): 2–3 keys sampled from the level's set, stalest first, one fresh stage-c take
@@ -788,8 +812,8 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const core = promotedCore(ready, pr);
   const { row } = instrumentAreaLevel(course, axis.id, core, stored?.shownHW(course, axis.id) ?? null, top, null, true);
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
-  const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }) : undefined;
-  const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() });
+  const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }, track) : undefined;
+  const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() }, track);
   return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
 }
 
@@ -1096,9 +1120,13 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const shownHW = stored?.shownHW(course, axis.id) ?? null;
   // the one pipeline (tier test → round → shown level) over a set of records; `tierOf` = the piece tier the round reads
+  // SPEC-TRACKS §2 (T2): Repertoire · pieces is V — the classical pieces count in Classical, the standards and the jazz
+  // roots shelf (rags, stride) in Jazz; an own piece with no period counts in both. The stored records stay whole.
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
   const derive = (recs: AxisPass[], tierOf: (s: RepState) => number | null) => {
-    const all = mergeRepPasses(storedPasses, recs);
-    const ready = axisRankStageA({ exercises: all.length ? inp.exercises : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
+    const all = mergeRepPasses(storedPasses, recs).filter(repIn);
+    const ready = axisRankStageA({ exercises: all.length ? inp.exercises.filter(repIn) : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
     // §4.2 the promotion round: one performance run of a learned piece credited at ≥ the ready tier
     const tries = (t: number, after: number): RoundTry[] =>
       inp.pieces
@@ -1186,7 +1214,24 @@ function earRows(src: ProgressSources): AreaRow[] {
  *  the rows it was read for (courses with sub-area key sets only). */
 const ROWS_LEARNER = new WeakMap<readonly AreaRow[], KeyLearner>();
 
+const TRACK_ROWS = new WeakMap<readonly AreaRow[], AreaRow[][]>();
+/** The rows of each track a shown (higher-of) row set was merged from, in the learner's order; undefined for one track. */
+export const trackRowsOf = (areas: readonly AreaRow[]): AreaRow[][] | undefined => TRACK_ROWS.get(areas);
+const shownRank = (r: AreaRow | undefined): number => (!r ? -3 : !r.counted ? -2 + (r.level ?? -1) / 100 : (r.level ?? -1));
+
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
+  const ts = src.tracks;
+  if (ts && ts.length > 1 && hasTracks(course)) {
+    const per = ts.map((t) => courseAreas(course, { ...src, track: t, tracks: undefined }));
+    const out = per[0].map((r) => per.slice(1).reduce((best, rows) => {
+      const x = rows.find((y) => y.area === r.area);
+      return shownRank(x) > shownRank(best) ? x! : best;
+    }, r));
+    const l = ROWS_LEARNER.get(per[0]);
+    if (l) ROWS_LEARNER.set(out, l);
+    TRACK_ROWS.set(out, per);
+    return out;
+  }
   const k = rowsOf(course);
   const raw = k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
   const out = raw.map(nextLevelLine);
@@ -1247,8 +1292,15 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
   const interim = areas.length > 0 && areas.every((a) => a.interim);
   const stored: CourseHW | null = src.axis?.courseHW(course) ?? null;
-  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course }));
-  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
+  const countedIn = (rows: readonly AreaRow[]) => rows.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
+  const counted = countedIn(areas);
+  // the interim rule: the higher of the tracks' majorities (each over its own counted rows)
+  const majority = (): number | null => {
+    const per = trackRowsOf(areas);
+    const ls = (per ?? [areas]).map((rows) => countedIn(rows)).filter((c) => c.length).map((c) => majorityLevel(c.map((a) => a.level), undefined, topOf(course)));
+    return ls.reduce<number | null>((m, x) => (x !== null && (m === null || x > m) ? x : m), null);
+  };
+  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majority(), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
 }

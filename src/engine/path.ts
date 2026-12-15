@@ -990,7 +990,7 @@ export function eligible(s: PathStep, inp: Pick<PathInput, 'packs' | 'plays' | '
 export function momentInput<T extends Partial<Pick<PathInput, 'ladderHidden' | 'styleFocus'>>>(x: PathStep, inp: T): T {
   const ref = x.ladder?.ref;
   const h = inp.ladderHidden;
-  if (!ref || !h || !inp.styleFocus || pathStyleRank(inp.styleFocus, ladderStyleOf(ref)) >= 0) return inp;
+  if (!ref || !h || !inp.styleFocus || pathStyleRank(inp.styleFocus, ladderStyleOf(ref), (inp as { course?: CourseId }).course) >= 0) return inp;
   const i = h.indexOf(ref);
   return i < 0 ? inp : { ...inp, ladderHidden: [...h.slice(0, i), ...h.slice(i + 1)] };
 }
@@ -1496,7 +1496,7 @@ export function buildPath(inp: PathInput): PathView {
    * band (PAST_FIRST_STEPS) so the first steps keep pace with the rest.
    */
   // SPEC-STYLE-FOCUS §4: a styled level's place — 1 the main style, 2 an "also" style, 0 core (jazz included), −1 other.
-  const styleRank = (s: PathStep | undefined): number => (inp.styleFocus && s?.ladder ? pathStyleRank(inp.styleFocus, ladderStyleOf(s.ladder.ref)) : 0);
+  const styleRank = (s: PathStep | undefined): number => (inp.styleFocus && s?.ladder ? pathStyleRank(inp.styleFocus, ladderStyleOf(s.ladder.ref), inp.course) : 0);
   /**
    * SPEC-VOICE-2 §4.2 (AUD F1.2), beginner pacing, voice only: below rating 1100 v-breath and v-scale bring a new level
    * at most every other unit (their last unit, from the frozen units and the units built here); a `vocal:*` step 200 or

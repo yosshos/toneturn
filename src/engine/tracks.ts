@@ -1,0 +1,100 @@
+// SPEC-TRACKS v0.2 (owner 2026-12-15), tasks T2 + T3: the piano course record (one or two equal tracks, plus the jazz
+// electives), which item counts in which track, and the one weighting system. Pure.
+//
+// API:
+//   • `CourseTracks`, `tracksOf(settings, course)`: the course record. A stored record (`Settings.courseTracks`) wins;
+//     until the T4 track picker writes one, it is read from the style focus (§6 migration): a classical main gives
+//     ['classical'], a jazz / Latin / jazz-elective main ['jazz']; the other side present in "also" adds its track second;
+//     soul and New Orleans picks are the jazz electives. `firstTrack` is the track every screen shows until T4.
+//   • `itemTrackTag(exerciseId)`, `itemInTrack(exerciseId, track)`: which records and exercises a track level reads
+//     (§3: the S sub-areas, the track's V cells — its own tags and `shared` — and its O sub-areas).
+//   • The weights (§3 "time split", T3): `trackShares` (S shared; V and O split equally between two tracks; electives up to
+//     ELECTIVE_SHARE of the jazz-styled content) and `trackStyleWeight` (the weight of a style's content on the piano).
+
+import { catalog } from './drills/generate';
+import { contentTier } from './contentTier';
+import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
+import { scopeOf, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
+import { tracksOf, type TrackSettings } from './styleFocus';
+
+// the course record and the weights live with the focus they are read from (styleFocus.ts), re-exported here
+/** The tracks the progress stores show (the course with tracks — today the piano only, TRACK_COURSES; the first is the
+ *  shown level until T4). Data-driven, so the app shell holds no course literal for it. */
+export const shownTracks = (s: TrackSettings): TrackId[] | undefined => (TRACK_COURSES.length ? tracksOf(s, TRACK_COURSES[0]).tracks : undefined);
+export { TRACK_COURSES, hasTracks } from './styles';
+export { ELECTIVE_SHARE, TRACK_IDS, firstTrack, normTracks, tagWeight, trackShares, trackStyleWeight, tracksFromFocus, tracksOf, type CourseTracks, type CourseTracksMap, type TrackSettings } from './styleFocus';
+
+// ---------------------------------------------------------------- which item counts in which track (§3)
+
+let STEP_TAG: Map<string, TrackTag> | null = null;
+/** The track tag of a piano drill step (styles.ts trackOfLevel over the catalogue; undefined = not a piano step). */
+export function stepTrackTag(levelId: string): TrackTag | undefined {
+  if (!STEP_TAG) {
+    STEP_TAG = new Map();
+    for (const f of catalog()) for (const l of f.levels) {
+      const t = trackOfLevel(l, f);
+      if (t) STEP_TAG.set(l.id, t);
+    }
+  }
+  return STEP_TAG.get(levelId);
+}
+const familyTag = (fam: string): TrackTag | null => {
+  const f = catalog().find((x) => x.id === fam);
+  if (!f) return null;
+  const st = styleOfFamily(f);
+  return TRACK_OF_FAMILY[fam] ?? (st ? TRACK_OF_STYLE[st] ?? null : null);
+};
+
+const RUNG = /#r(\d+)$/;
+const PREFIXES = ['read:', 'ear:'];
+
+/**
+ * The tag an exercise or pass record counts under, and the level its scope is read at. `cell:` records (a Touch or Time
+ * measure of a combination take) are shared (§2: Touch's measures are S; the Time cells are measures, not material);
+ * `blk:` records (unseen improvisation blocks) are Improvisation, O-jazz; an `xfer:` record takes its family's tag.
+ */
+export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: PianoSubId | undefined; level: number } | null {
+  if (exerciseId.startsWith('cell:')) return { tag: 'shared', sub: undefined, level: 0 };
+  if (exerciseId.startsWith('blk:')) return { tag: 'jazz', sub: 'lines', level: 0 };
+  if (exerciseId.startsWith('xfer:')) {
+    const [fam, tier] = exerciseId.slice(5).split(':');
+    const tag = familyTag(fam);
+    return tag ? { tag, sub: subOf(exerciseId), level: Number(tier) || 0 } : null;
+  }
+  let id = exerciseId;
+  for (const p of PREFIXES) if (id.startsWith(p)) id = id.slice(p.length);
+  const rung = RUNG.exec(id);
+  const base = rung ? id.slice(0, rung.index) : id;
+  const tag = stepTrackTag(base);
+  if (!tag) return null;
+  return { tag, sub: subOf(base), level: rung ? Number(rung[1]) : (contentTier(base) ?? 0) };
+}
+
+/**
+ * Does an exercise (or a pass record of it) count in a track's level? S sub-areas: always. O: only in its own track.
+ * V: an item of the track's tags or `shared`. Anything that is not a tagged piano item (other instruments, pieces, unknown
+ * ids) counts as today.
+ */
+export function itemInTrack(exerciseId: string, track: TrackId): boolean {
+  const it = itemTrackTag(exerciseId);
+  if (!it) return true;
+  if (it.sub) {
+    const kind = scopeOf(it.sub, it.level);
+    if (kind === 'S') return true;
+    if (kind === 'O') return SUB_SCOPE[it.sub].track === track;
+  }
+  const t = trackOfTag(it.tag);
+  return t === null || t === track;
+}
+
+/** The track a V or O item belongs to (null: it counts for both — an S item or a `shared` one). The key session opens a
+ *  V item at its own track's sub-area level (subGate.ts gateOf), the offer gate reads its track's area (offer/gate.ts). */
+export function itemTrack(exerciseId: string): TrackId | null {
+  const it = itemTrackTag(exerciseId);
+  if (!it || !it.sub) return it ? trackOfTag(it.tag) : null;
+  const kind = scopeOf(it.sub, it.level);
+  if (kind === 'S') return null;
+  if (kind === 'O') return SUB_SCOPE[it.sub].track ?? null;
+  return trackOfTag(it.tag);
+}
+

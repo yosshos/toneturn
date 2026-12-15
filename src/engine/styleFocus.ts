@@ -5,7 +5,7 @@
 // guarantee, the 6-month look, the >20 % trigger).
 
 import type { CourseId } from './courses';
-import { GUITAR_ADDON_STYLES, MAIN_STYLES, STYLE_COURSES, isStyleId, stylesFor, type StyleId } from './styles';
+import { DEFAULT_TRACK, GUITAR_ADDON_STYLES, hasTracks, JAZZ_ELECTIVES, MAIN_STYLES, STYLE_COURSES, TRACK_OF_STYLE, trackOfTag, isStyleId, stylesFor, type JazzElective, type StyleId, type TrackId, type TrackTag } from './styles';
 import { courseIdAlternation } from './registry/owner';
 /** focus:<course>:<styles>: every course (§2.2.2). */
 const FOCUS_REF_RE = new RegExp(`^focus:(${courseIdAlternation()}):([a-z+]+)$`);
@@ -107,6 +107,99 @@ export function migrateStyleFocus(s: FocusSettings, courses: CourseId[]): StyleF
 /** Set one course's focus. */
 export const withFocus = (s: FocusSettings, course: CourseId, f: StyleFocus): StyleFocusMap => ({ ...(s.styleFocus ?? {}), [course]: normFocus(course, f) });
 
+// ---------------------------------------------------------------- SPEC-TRACKS (owner 2026-12-15): the piano course record (§6) and the weights (§3, T3)
+
+export const TRACK_IDS: readonly TrackId[] = ['classical', 'jazz'];
+
+export interface CourseTracks {
+  /** One or two, in the learner's order (the first is shown until T4). Both are equal (§1): no main track. */
+  tracks: TrackId[];
+  /** The jazz electives (§1): weights inside Jazz, never required. */
+  electives: JazzElective[];
+}
+/** Keyed like the style focus it replaces on the piano (the same per-course map, StyleFocusMap). */
+export type CourseTracksMap = { [C in keyof StyleFocusMap]?: CourseTracks };
+export interface TrackSettings extends FocusSettings {
+  courseTracks?: CourseTracksMap;
+}
+
+const JAZZ_SIDE: readonly StyleId[] = ['jazz', 'brazil', 'afrocuban', 'soul', 'neworleans'];
+const ELECTIVE_OF_STYLE: Partial<Record<StyleId, JazzElective>> = { soul: 'soul', neworleans: 'nola' };
+
+/** A record made valid: known tracks, no repeats, at least one (the default jazz); electives known, no repeats. */
+export function normTracks(r: Partial<CourseTracks> | null | undefined): CourseTracks {
+  const tracks = [...new Set((r?.tracks ?? []).filter((t): t is TrackId => (TRACK_IDS as readonly string[]).includes(t)))];
+  const electives = [...new Set((r?.electives ?? []).filter((e): e is JazzElective => (JAZZ_ELECTIVES as readonly string[]).includes(e)))];
+  return { tracks: tracks.length ? tracks : [DEFAULT_TRACK], electives };
+}
+
+/** §6 migration: the record a piano style focus maps to. */
+export function tracksFromFocus(f: StyleFocus): CourseTracks {
+  const side = (s: StyleId): TrackId | null => (s === 'classical' ? 'classical' : JAZZ_SIDE.includes(s) ? 'jazz' : null);
+  const first = side(f.main) ?? DEFAULT_TRACK;
+  const tracks: TrackId[] = [first];
+  for (const s of f.also) {
+    const t = side(s);
+    if (t && !tracks.includes(t)) tracks.push(t);
+  }
+  const electives = [f.main, ...f.also].map((s) => ELECTIVE_OF_STYLE[s]).filter((e): e is JazzElective => !!e);
+  return normTracks({ tracks, electives });
+}
+
+/** The course record: the stored one, else the style focus's mapping (§6). Courses without tracks get the default. */
+export function tracksOf(s: TrackSettings, course: CourseId): CourseTracks {
+  const stored = s.courseTracks?.[course];
+  if (stored) return normTracks(stored);
+  if (!hasTracks(course)) return normTracks(null);
+  return tracksFromFocus(focusOf(s, course));
+}
+/** The track every screen shows until T4 (the learner's first). */
+export const firstTrack = (s: TrackSettings, course: CourseId): TrackId => tracksOf(s, course).tracks[0];
+
+// ---------------------------------------------------------------- the weights (§3 time split, §9 Q3; task T3)
+
+/** §9 Q3 default (owner 2026-12-15): the electives take up to 20 % of the jazz-styled content. */
+export const ELECTIVE_SHARE = 0.2;
+
+/**
+ * The share of the styled content each track tag gets on the piano (§3): every chosen track an equal part (one track:
+ * all; two: half each — S content is shared and never weighted, `shared` = 1). Inside Jazz the chosen electives share
+ * ELECTIVE_SHARE equally (none chosen: 0) and the rest is jazz (Latin jazz is a required part of Jazz, so it is jazz
+ * content). A track not chosen gets 0: its content stays open (§1, no locks) and the taster brings it (§5).
+ */
+export function trackShares(r: CourseTracks): { classical: number; jazz: number; electives: Partial<Record<JazzElective, number>> } {
+  const per = 1 / r.tracks.length;
+  const jazzPart = r.tracks.includes('jazz') ? per : 0;
+  const el = r.tracks.includes('jazz') ? r.electives : [];
+  const elShare = el.length ? jazzPart * ELECTIVE_SHARE : 0;
+  return {
+    classical: r.tracks.includes('classical') ? per : 0,
+    jazz: jazzPart - elShare,
+    electives: Object.fromEntries(el.map((e) => [e, elShare / el.length])),
+  };
+}
+
+/** The weight of a track tag's content (null = untagged / shared: 1, never weighted). */
+export function tagWeight(r: CourseTracks, tag: TrackTag | null): number {
+  if (!tag || tag === 'shared') return 1;
+  const sh = trackShares(r);
+  if (tag === 'classical') return sh.classical;
+  if (tag === 'jazz' || tag === 'jazz:latin') return sh.jazz;
+  return sh.electives[tag.slice(5) as JazzElective] ?? 0;
+}
+
+/** The weight of a style's content on a course with tracks (the style's track tag). v0.3 (owner 2026-12-15): no pop
+ *  track and no pop elective — pop and rock are low-level material in both tracks, so a style without a track tag (pop)
+ *  draws like a chosen track's own content (the largest track share: never ahead of it in a draw, never starved); its
+ *  Comping steps carry their own `jazz` tag, which decides what each track requires. */
+export function trackStyleWeight(r: CourseTracks, style: StyleId | null): number {
+  if (!style) return 1;
+  const tag = TRACK_OF_STYLE[style];
+  if (tag) return tagWeight(r, tag);
+  const sh = trackShares(r);
+  return Math.max(sh.classical, sh.jazz, ...Object.values(sh.electives).map((x) => x ?? 0));
+}
+
 // ---------------------------------------------------------------- the weights (§4)
 
 export type StyleTier = 'main' | 'also' | 'rest';
@@ -148,6 +241,8 @@ const restFactor = (taste: StyleTaste | undefined, s: StyleId, today?: string): 
  */
 export function styleWeight(s: FocusSettings, course: CourseId, style: StyleId | null, today?: string): number {
   if (!style) return 1;
+  // SPEC-TRACKS §3 (T3): on a course with tracks the one weighting system is the track split (trackShares)
+  if (hasTracks(course)) return trackStyleWeight(tracksOf(s, course), style);
   const f = focusOf(s, course);
   const all = stylesFor(course);
   const sh = tierShares(f, all);
@@ -211,7 +306,9 @@ export function allocateSlots(n: number, shares: Record<StyleTier, number>, seed
  */
 export function improvStyleFor(s: FocusSettings, course: CourseId, day: string, offered: StyleId[] = stylesFor(course, { main: true })): StyleId {
   const f = focusOf(s, course);
-  // THE weight (styleWeight): 60 / 30 / 10 over the styles offered, the rest by taste (liked ×2, declined ×0.4)
+  // THE weight (styleWeight): 60 / 30 / 10 over the styles offered, the rest by taste (liked ×2, declined ×0.4); on a
+  // course with tracks the track split, over the styles a track holds (pop is no improvisation style there, v0.3)
+  if (hasTracks(course)) offered = offered.filter((x) => !!TRACK_OF_STYLE[x]);
   const w = offeredWeights(s, course, offered, day);
   return drawStyle(offered, (a) => w[a] ?? 0, seedOf(`${day}|improv|${course}`)) ?? f.main;
 }
@@ -222,6 +319,10 @@ export function improvStyleFor(s: FocusSettings, course: CourseId, day: string, 
  * taste (§9.2: tasted and liked ×2, turned down ×0.4, never zero).
  */
 export function offeredWeights(s: FocusSettings, course: CourseId, offered: StyleId[], today?: string): Partial<Record<StyleId, number>> {
+  if (hasTracks(course)) {
+    const r = tracksOf(s, course);
+    return Object.fromEntries(offered.map((x) => [x, trackStyleWeight(r, x)]));
+  }
   const f = focusOf(s, course);
   const sh = tierShares(f, offered);
   const out: Partial<Record<StyleId, number>> = {};
@@ -236,17 +337,22 @@ export function offeredWeights(s: FocusSettings, course: CourseId, offered: Styl
 }
 
 /** A focus that carries THE weights (styleWeight over every style of the course): the workout's style block (H) draws by them. */
-export type WeightedFocus = StyleFocus & { w?: Partial<Record<StyleId, number>> };
+export type WeightedFocus = StyleFocus & { w?: Partial<Record<StyleId, number>>; /** SPEC-TRACKS T3: the weights alone decide
+ *  every slot (the track split; no main / also / rest tiers). */ byWeight?: true };
 export function weightedFocus(s: FocusSettings, course: CourseId, today?: string): WeightedFocus {
   const f = focusOf(s, course);
-  return { ...f, w: Object.fromEntries(stylesFor(course).map((x) => [x, styleWeight(s, course, x, today)])) };
+  return { ...f, w: Object.fromEntries(stylesFor(course).map((x) => [x, styleWeight(s, course, x, today)])), ...(hasTracks(course) ? { byWeight: true as const } : {}) };
 }
 
 /** The style a place should lead with among those it has content for: the heaviest by styleWeight (main first). */
 export function heaviestStyle(s: FocusSettings, course: CourseId, available: StyleId[], today?: string): StyleId | null {
   if (!available.length) return null;
   const w = offeredWeights(s, course, available, today);
-  return [...available].sort((a, b) => (w[b] ?? 0) - (w[a] ?? 0))[0];
+  // SPEC-TRACKS (T3): equal tracks tie — the learner's first track leads (the one every screen shows until T4), its
+  // core style before its sub-styles
+  const first = hasTracks(course) ? tracksOf(s, course).tracks[0] : null;
+  const lead = (x: StyleId): number => (!first ? 0 : x === first ? 2 : TRACK_OF_STYLE[x] && trackOfTag(TRACK_OF_STYLE[x]!) === first ? 1 : 0);
+  return [...available].sort((a, b) => (w[b] ?? 0) - (w[a] ?? 0) || lead(b) - lead(a))[0];
 }
 
 /** The order a place opens on: the main style first, then the "also" styles (Repertoire tab, Improvise band, Licks filter). */
@@ -265,7 +371,18 @@ export const isStyleUnit = (n: number, every = STYLE_UNIT_EVERY): boolean => n >
  * Which styled ladder levels the path may push (§4): the main style's (in style units), then the "also" styles' (later,
  * once the main style has none ready); the rest stay open in Practice and are not pushed. The jazz core is never styled.
  */
-export const pathStyleRank = (f: StyleFocus, s: StyleId | null): number => (s === null || s === 'jazz' ? 0 : s === f.main ? 1 : f.also.includes(s) ? 2 : -1);
+export const pathStyleRank = (f: StyleFocus, s: StyleId | null, course?: CourseId): number => {
+  // SPEC-TRACKS §1, §3 (T3): on a course with tracks a chosen track's content is core in that track (0, both tracks
+  // equal), a chosen jazz elective comes in style units (2), anything with no weight is not pushed (−1)
+  if (course && hasTracks(course)) {
+    if (s === null) return 0;
+    const r = tracksFromFocus(f);
+    if (trackStyleWeight(r, s) <= 0) return -1;
+    const tag = TRACK_OF_STYLE[s];
+    return tag && tag !== 'jazz' && tag !== 'jazz:latin' && tag !== 'classical' ? 2 : 0;
+  }
+  return s === null || s === 'jazz' ? 0 : s === f.main ? 1 : f.also.includes(s) ? 2 : -1;
+};
 
 // ---------------------------------------------------------------- exposure (§9)
 
