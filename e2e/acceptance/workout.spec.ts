@@ -41,7 +41,7 @@ async function nextOrHandover(page: Page, after: number, ms = 90_000): Promise<'
     // a free-time take waiting behind its brief (a new kind of task): the first note starts it, so it counts as armed
     if (await page.evaluate(() => !!(window as unknown as { __ttPending?: unknown }).__ttPending)) return 'take';
     if (await page.locator('[data-between]').count()) return 'between';
-    if (await page.locator('main.session-end, [data-plus5-offer]').count()) return 'end';
+    if (await page.locator('main[data-session-end], [data-plus5-offer]').count()) return 'end';
     if (await page.locator('[data-wk-go]').count()) return 'run';
     await page.waitForTimeout(60);
   }
@@ -62,7 +62,7 @@ async function playBlock(page: Page, block: string, out: Played[], after: number
     const t0 = Date.now();
     while (Date.now() - t0 < 20_000) {
       const cur = await takeNow(page);
-      if (cur && (cur.id !== take.id || cur.ended) && (await page.locator('[data-coach="result"], [data-coach-end], [data-between], main.session-end').count()) > 0) break;
+      if (cur && (cur.id !== take.id || cur.ended) && (await page.locator('[data-coach="result"], [data-coach-end], [data-between], main[data-session-end]').count()) > 0) break;
       await page.waitForTimeout(80);
     }
     await page.waitForTimeout(300);
@@ -211,10 +211,10 @@ test(`daily workout from Today: warm-up and a drill block hands-free, reload, re
   const endBtn = page.getByRole('button', { name: /End workout/ });
   await endBtn.first().waitFor({ timeout: 30_000 });
   await endBtn.first().click();
-  const end = page.locator('main.session-end');
+  const end = page.locator('main[data-session-end]');
   await end.waitFor({ timeout: 20_000 });
   await page.waitForTimeout(800);
-  const endTx = await textOf(page, 'main.session-end');
+  const endTx = await textOf(page, 'main[data-session-end]');
   const endMin = await end.getAttribute('data-session-end');
   const endShot = await shot(page, `wk-end-${TAG}`);
   const overflowEnd = await verticalOverflow(page);

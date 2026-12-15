@@ -115,3 +115,81 @@ export function gameFrame(g: GameInput): Frame {
     next: g.next ?? null,
   });
 }
+
+// ---------------------------------------------------------------- the daily workout
+
+const W = {
+  title: { en: 'Daily workout', he: 'האימון היומי' },
+  done: { en: 'Practice done', he: 'האימון הושלם' },
+  week: { en: 'This week', he: 'השבוע' },
+  momentum: { en: 'Momentum', he: 'מומנטום' },
+  days: { en: 'Days', he: 'ימים' },
+} as const;
+
+export interface WorkoutInput {
+  minutes: number;
+  /** What was done (sessionReward parts): the headline after "Practice done", at most two. */
+  parts: readonly Bi[];
+  ring: { nowMin: number; goalMin: number; upMin: number | null; days: number };
+  momentum?: number | null;
+  /** Tomorrow's line ("Tomorrow: 30 min · starts with …"). */
+  next?: Bi | null;
+}
+
+/** SPEC-PRACTICE-SESSION §5 in the one frame: "Practice done" and what was done, the minutes, the week against the goal,
+ *  Momentum and the practice days as facts, tomorrow as the Next line. */
+export function workoutFrame(w: WorkoutInput): Frame {
+  return summaryFrame({
+    module: 'workout',
+    title: W.title,
+    head: [W.done, ...w.parts.slice(0, 2)],
+    small: w.minutes > 0 ? { en: `${w.minutes} min`, he: `${w.minutes} דק׳` } : null,
+    facts: facts([
+      { id: 'week', label: W.week, value: `${w.ring.nowMin} / ${w.ring.goalMin}`, ...(w.ring.upMin ? { note: { en: `▲ ${w.ring.upMin} on last week`, he: `▲ ${w.ring.upMin} יותר משבוע שעבר` } } : {}) },
+      w.momentum != null && fact('momentum', W.momentum, w.momentum),
+      fact('days', W.days, w.ring.days),
+    ]),
+    next: w.next ?? null,
+  });
+}
+
+// ---------------------------------------------------------------- a path / Ear lesson
+
+export interface LessonInput {
+  title: Bi;
+  /** "Lesson complete" (the lesson's own words). */
+  done: Bi;
+  /** The fluency score 0–100 and its stars (0–3). */
+  score: number;
+  stars: number;
+  /** Right the first time, of the questions. */
+  firstTry: number;
+  total: number;
+  xp: number;
+  /** The median answer time (ms), null = none. */
+  medianMs: number | null;
+  labels: { score: Bi; stars: Bi; accuracy: Bi; xp: Bi; time: Bi };
+  /** The pace goal and what lacked ("Pace goal 2.0s · 4/5 on pace"); null = none. */
+  small?: Bi | null;
+}
+
+/** A lesson's EXIT: "Lesson complete" and its score as the headline, the score, stars, right-first-time, XP and the
+ *  answer time as facts. A zero score or XP is not shown (no discouraging zeros); the first-try share is shown only when
+ *  something was right. */
+export function lessonFrame(l: LessonInput): Frame {
+  const head: Bi[] = [l.done];
+  if (l.score > 0) head.push({ en: `${l.labels.score.en} ${l.score}`, he: `${l.labels.score.he} ${l.score}` });
+  return summaryFrame({
+    module: 'lesson',
+    title: l.title,
+    head,
+    small: l.small ?? null,
+    facts: facts([
+      fact('score', l.labels.score, l.score),
+      l.stars > 0 && fact('stars', l.labels.stars, `${l.stars} / 3`),
+      l.firstTry > 0 && fact('accuracy', l.labels.accuracy, `${l.firstTry}/${l.total}`),
+      l.xp > 0 && fact('xp', l.labels.xp, `+${l.xp}`),
+      l.medianMs !== null && fact('time', l.labels.time, `${(l.medianMs / 1000).toFixed(1)}s`),
+    ]),
+  });
+}

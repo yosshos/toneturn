@@ -80,7 +80,7 @@ const ITEM_MAIN: Record<WayIn, { en: string; he: string }> = {
 import { lickImprovChart, lickInRepertoire, TODAYS_LICK_RULES } from '../engine/lickImprov';
 import type { MyChart, VocabCtx } from './Charts';
 import { ReportButton } from './ReportProblem';
-import { SessionExit, exitLog, sumTakeOf, type ExitLog } from './SessionExit';
+import { ListDebrief, exitLog, sumTakeOf, type ExitLog } from './session/ListDebrief';
 import type { DrillSumTake } from '../engine/drills/sessionEnd';
 import { localDayOf } from '../engine/localDay';
 import { standardById, chartText } from '../engine/standardsLib';
@@ -163,7 +163,7 @@ const lickTitle = (l: Lick, d: Drill) => {
   return { en: `${l.name.en} · ${k}`, he: `${l.name.he} · ${k}` };
 };
 
-export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, review, sub = 'vocab', byEar = false, hearFrom, earNote, debrief, noShare = false, onSum }: { /** The session's end screen (SessionExit): each take as the shared summary keeps it, with its XP. */ onSum?: (t: DrillSumTake, xp: number) => void; lang: Lang; settings: Settings; l: (d: Drill) => Lick; inst: LickInstrument; queue: Drill[]; items: Record<string, ItemState>; onTake: TakeFn; onEnd: (takes: number, clean: number, reviews: { lick: string; pass: boolean }[]) => void; review?: boolean; sub?: 'vocab' | 'transcribe'; /** By ear (owner 2026-11-14): the notes hidden until the first take; revealing them early gives less credit. */ byEar?: boolean; /** Phase 8, transpose by ear: what "Listen" plays (the lick in another key) instead of the drill itself. */ hearFrom?: (d: Drill) => Drill; /** A line over the hidden notes ("heard in E♭ — play it in A♭"). */ earNote?: React.ReactNode; /** Phase 8, the combined sentence: the debrief under the result (which part was recognised). */ debrief?: (m: TakeMetrics) => React.ReactNode; /** No share (a generated sentence is not a lick of the player's). */ noShare?: boolean }) {
+export function LickRun({ lang, settings, l, inst, queue, items, onTake, onEnd, review, sub = 'vocab', byEar = false, hearFrom, earNote, debrief, noShare = false, onSum }: { /** The session's end screen (ListDebrief, the one session frame): each take as the shared summary keeps it, with its XP. */ onSum?: (t: DrillSumTake, xp: number) => void; lang: Lang; settings: Settings; l: (d: Drill) => Lick; inst: LickInstrument; queue: Drill[]; items: Record<string, ItemState>; onTake: TakeFn; onEnd: (takes: number, clean: number, reviews: { lick: string; pass: boolean }[]) => void; review?: boolean; sub?: 'vocab' | 'transcribe'; /** By ear (owner 2026-11-14): the notes hidden until the first take; revealing them early gives less credit. */ byEar?: boolean; /** Phase 8, transpose by ear: what "Listen" plays (the lick in another key) instead of the drill itself. */ hearFrom?: (d: Drill) => Drill; /** A line over the hidden notes ("heard in E♭ — play it in A♭"). */ earNote?: React.ReactNode; /** Phase 8, the combined sentence: the debrief under the result (which part was recognised). */ debrief?: (m: TakeMetrics) => React.ReactNode; /** No share (a generated sentence is not a lick of the player's). */ noShare?: boolean }) {
   const ds = drillSettingsOf(settings);
   const cal = calOf(settings);
   // owner 2026-11-25: the list's place is kept for the day (the same licks opened again continue at this one)
@@ -646,12 +646,7 @@ export function LickTrainerScreen({ lang, settings, items, onSettings, onTake, o
       setEnding(null);
       a();
     };
-    return (
-      <main className="drills-screen lk-screen" data-licks="end">
-        {head(ending.title, done)}
-        <SessionExit lang={lang} log={exit.current} course={inst === 'piano' ? 'keys' : null} items={itemsNow} sub={inst === 'piano' ? 'vocabulary' : null} onDone={done} module="lick" />
-      </main>
-    );
+    return <ListDebrief lang={lang} title={{ en: ending.title, he: ending.title }} log={exit.current} course={inst === 'piano' ? 'keys' : null} items={itemsNow} sub={inst === 'piano' ? 'vocabulary' : null} onDone={done} module="lick" data={{ 'data-licks': 'end' }} />;
   }
   if (view.k === 'earRun') {
     const r = view.run;

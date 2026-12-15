@@ -225,7 +225,7 @@ import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
 import { blockLabel, setLabelCourse, WorkoutCard, WorkoutEditor, WorkoutRunScreen, type DaCardInfo } from './Workout';
-import type { SessionEndProps } from './SessionEnd';
+import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { addSession, creditLive, skippedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, validateTemplate, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
@@ -560,7 +560,7 @@ export function App() {
   }, [progressReady]);
   useEffect(() => snapRec.current?.schedule(), [progress, settings?.lickBook, settings?.rotationStats, settings?.pathFacts]);
   // PM phase E0: the progress screens read the `ax:` rows (registered before this render's screens read them); the axis
-  // write (high-waters, course level, level-up log) seeds at load and runs at each session end (SessionEnd, the Ear round)
+  // write (high-waters, course level, level-up log) seeds at load and runs at each session end (the workout debrief, the Ear round)
   registerFromProgress(progress);
   // SPEC-SKILLS-FIX §3.1 rule 6: a device that has had a MIDI input is a block route (the improvisation round from
   // Level 2 is the announced unseen-blocks check here)
@@ -4184,7 +4184,7 @@ export function App() {
    * after it, the ledger's week / month / year, the streak, the week ring and Momentum, today's main item as the graph,
    * tomorrow's length, and the one-time "raise the goal" question.
    */
-  const sessionEndOf = (r: WorkoutRun): Omit<SessionEndProps, 'lang' | 'feedback'> => {
+  const sessionEndOf = (r: WorkoutRun): Omit<WorkoutDebriefProps, 'lang' | 'feedback'> => {
     const he = s.uiLang === 'he';
     const course = (r.course ?? wCourse) as CourseId;
     const rec0 = sessionRecordOf(r, { course });
@@ -4394,7 +4394,7 @@ export function App() {
     const ms = lastPlanTake.current && now - lastPlanTake.current < SITTING_GAP_MS ? Math.max(own, activeSince(lastPlanTake.current, now)) : own;
     lastPlanTake.current = now;
     const inRun = drillFrom.current === 'workout';
-    // Licks and Encore run through the same take path; their own session end (SessionExit) shows their note
+    // Licks and Encore run through the same take path; their own session end (ListDebrief, the one session frame) shows their note
     const lick = !inRun && (dayHost.current.route === 'licks' || dayHost.current.route === 'encore');
     // a reading family's take read at sight (its first contact) is a Reading take: it fills the sight block (§2.3); its
     // session end is still the Drills one, so it keeps the drills sitting
