@@ -62,6 +62,7 @@ import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
 import { hasTracks, itemInTrack } from './tracks';
+import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
@@ -117,14 +118,10 @@ export interface ProgressSources {
   micOnly?: boolean;
   now?: number;
   /** SPEC-TRACKS §3 (T2): the track the piano's rows rank (only the records and exercises that count in it; an area of
-   *  another track's O sub-areas only is not counted). Absent = the default track. Every screen passes the learner's
-   *  first track until T4 (trackLevels.ts gives both). */
+   *  another track's O sub-areas only is not counted) and, SPEC-MULTI-TRACK §4.1, the track's own stored high-waters.
+   *  Absent = the default track. A course with tracks has one view per track: trackLevels.ts gives them all (the
+   *  interim higher-of rule is gone, MT1). */
   track?: TrackId;
-  /** SPEC-TRACKS interim display rule until T4 (coordinator 2026-12-15): with two tracks, each area row shown is the
-   *  higher of the two tracks' rows (a counted row before an uncounted one; a tie keeps the first track's), and the
-   *  course level the higher of the two tracks' majorities. Display only: each track's rows stay as they are
-   *  (`trackRowsOf`); the key-session gates read one track at a time. */
-  tracks?: readonly TrackId[];
 }
 
 /** One row plus what the row screens need beyond `AreaLevel`. */
@@ -395,7 +392,6 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   }
   // SPEC-REPERTOIRE-READING §2.9 (b): clean technique passages inside piece runs, as transfer records on their family's axis
   const xferAll = transferPasses(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString());
-  const stored = src.axis ?? null;
   // the drill areas' evidence (memoised: SPEC-PRACTICE-BY-SUBAREA Q13 key coverage reads every area's records, since a
   // sub-area's steps can sit on another area's row until the promotion chunk moves the rank to sub-areas)
   const evidence = new Map<string, ReturnType<typeof axisEvidence>>();
@@ -405,6 +401,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // records that count in it (the S sub-areas, its own V items and `shared` ones, its O sub-areas); what the session
   // writer stores (persist) stays the whole evidence, so no record is ever lost by a track
   const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  // SPEC-MULTI-TRACK §4.1: the track's own stored high-waters (trackStore.ts)
+  const stored = axisForTrack(src.axis, course, track);
   const inT = (id: string): boolean => !track || itemInTrack(id, track);
   let coursePasses: AxisPass[] | null = null;
   const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).filter((p) => inT(p.exerciseId)));
@@ -779,7 +777,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   // the secondary pool (REP §3.1 sources 2-3: a piece's first read, library excerpts) keeps its key-free records: they add
   // breadth at their R tier, never a key of the key gate (a key-free record covers no key, keyState.ts)
   const passes = [...ev.passes, ...readingPassRecords(attempts.filter(isPoolAttempt), levelOfAttempt, undefined, practice)];
-  const stored = src.axis ?? null;
+  const stored = axisForTrack(src.axis, course, track);
   // only the area's records count (the prefix: READING_PASS ones written before stay, sticky); an item-tempo pass stored
   // before the prefix (a plain level id) is ignored
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith(PREFIX));
@@ -1113,7 +1111,7 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const top = topOf(course);
   const now = new Date(src.now ?? Date.now()).toISOString();
   const inp = given ?? repAreaInputs(course, src.pieces ?? [], now);
-  const stored = src.axis ?? null;
+  const stored = axisForTrack(src.axis, course, hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null);
   // a teacher's record is never stored (§2.10: read live, so an undo takes it away); one stored before this is dropped
   const storedPasses = (stored?.passes(course, axis.id) ?? []).filter((p) => p.exerciseId.startsWith('rep:') && p.src !== 'teacher');
   const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || storedPasses.length > 0 || inp.passes.length > 0;
@@ -1214,24 +1212,7 @@ function earRows(src: ProgressSources): AreaRow[] {
  *  the rows it was read for (courses with sub-area key sets only). */
 const ROWS_LEARNER = new WeakMap<readonly AreaRow[], KeyLearner>();
 
-const TRACK_ROWS = new WeakMap<readonly AreaRow[], AreaRow[][]>();
-/** The rows of each track a shown (higher-of) row set was merged from, in the learner's order; undefined for one track. */
-export const trackRowsOf = (areas: readonly AreaRow[]): AreaRow[][] | undefined => TRACK_ROWS.get(areas);
-const shownRank = (r: AreaRow | undefined): number => (!r ? -3 : !r.counted ? -2 + (r.level ?? -1) / 100 : (r.level ?? -1));
-
 export function courseAreas(course: CourseId, src: ProgressSources): AreaRow[] {
-  const ts = src.tracks;
-  if (ts && ts.length > 1 && hasTracks(course)) {
-    const per = ts.map((t) => courseAreas(course, { ...src, track: t, tracks: undefined }));
-    const out = per[0].map((r) => per.slice(1).reduce((best, rows) => {
-      const x = rows.find((y) => y.area === r.area);
-      return shownRank(x) > shownRank(best) ? x! : best;
-    }, r));
-    const l = ROWS_LEARNER.get(per[0]);
-    if (l) ROWS_LEARNER.set(out, l);
-    TRACK_ROWS.set(out, per);
-    return out;
-  }
   const k = rowsOf(course);
   const raw = k === 'ear' ? earRows(src) : k === 'voice' ? voiceRows(src) : instrumentRows(course, src);
   const out = raw.map(nextLevelLine);
@@ -1291,18 +1272,14 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const areas = courseAreas(course, src);
   const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
   const interim = areas.length > 0 && areas.every((a) => a.interim);
-  const stored: CourseHW | null = src.axis?.courseHW(course) ?? null;
-  const countedIn = (rows: readonly AreaRow[]) => rows.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
-  const counted = countedIn(areas);
-  // the interim rule: the higher of the tracks' majorities (each over its own counted rows)
-  const majority = (): number | null => {
-    const per = trackRowsOf(areas);
-    const ls = (per ?? [areas]).map((rows) => countedIn(rows)).filter((c) => c.length).map((c) => majorityLevel(c.map((a) => a.level), undefined, topOf(course)));
-    return ls.reduce<number | null>((m, x) => (x !== null && (m === null || x > m) ? x : m), null);
-  };
-  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majority(), nLast: counted.length } : null);
+  // SPEC-MULTI-TRACK §4.1: one track's view (its own stored course high-water, its own level-ups and the S ones)
+  const track: TrackId | null = hasTracks(course) ? (src.track ?? DEFAULT_TRACK) : null;
+  const stored: CourseHW | null = axisForTrack(src.axis, course, track)?.courseHW(course) ?? null;
+  const counted = areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && src.improvGated, course, outOfTrack: !!a.outOfTrack }));
+  const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
-  return { course, areas, level, derived: !stored && !interim, interim, levelUps: src.levelUps?.levelUps(course) ?? [] };
+  const ups = (src.levelUps?.levelUps(course) ?? []).filter((u) => !u.track || u.track === track);
+  return { course, areas, level, derived: !stored && !interim, interim, levelUps: ups };
 }
 
 /** SPEC-CHART-PLAYER §4: the piano course's Comping row as the chart player reads it (its shown level and the sticky

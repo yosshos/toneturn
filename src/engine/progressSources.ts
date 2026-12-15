@@ -188,12 +188,23 @@ export interface EarRoundStore {
   rounds(area?: EarArea): EarRound[];
   summaries(): EarRoundSummary[];
 }
+/** SPEC-MULTI-TRACK §4.1: one track's high-waters inside `ax:<course>:store` (merge max per key, like the course-wide ones). */
+export interface TrackHW {
+  rankHW?: Record<string, number>;
+  shownHW?: Record<string, number>;
+  barHW?: Record<string, { next: number; into: number }>;
+  courseHW?: CourseHW;
+}
 /** `ax:<course>:store` (SM §4.8; merge max per key; `placedTier` by LT's `mergePlaced`). */
 export interface AxisStore {
   rankHW(course: CourseId, area: string): number | null;
   shownHW(course: CourseId, area: string): number | null;
   barHW(course: CourseId, area: string): { next: number; into: number } | null;
   courseHW(course: CourseId): CourseHW | null;
+  /** SPEC-MULTI-TRACK §4.1 item 1: one track's own high-waters (`ax:<course>:store.tracks[track]`). `undefined` = the store
+   *  has no track section at all (written before MT1: the course-wide high-waters stand until the next write migrates
+   *  them); `null` = sections exist but none for this track (a track added later starts from its records). */
+  trackHW?(course: CourseId, track: string): TrackHW | null | undefined;
   placedTier(course: CourseId, area: string): number | null;
   passes(course: CourseId, area: string): AxisPass[];
   /** SKILLS-FIX §1.6 the announced round records of an instrument or voice area (`ax:<course>:log:round:<area>`, union by

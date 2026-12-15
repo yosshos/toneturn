@@ -29,7 +29,7 @@ import { compactRounds, markCold, mergeEarTrials, mergeRounds, retainTrials, RET
 import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } from '../engine/progressModel';
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
-import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
+import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog, TrackHW } from '../engine/progressSources';
 import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
 import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 import { mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
@@ -47,6 +47,9 @@ export interface AxisStoreRow {
   courseHW?: CourseHW;
   passes?: Record<string, AxisPass[]>;
   placedTier?: Record<string, PlacedRec>;
+  /** SPEC-MULTI-TRACK §4.1 item 1: each track's own high-waters (a course with tracks). The course-wide `shownHW` /
+   *  `courseHW` above stay the higher track's, for old app versions only (§4.3); new readers read the track's own. */
+  tracks?: Record<string, TrackHW>;
 }
 export type AxisRow =
   | { kind: 'trials'; trials: EarTrial[] }
@@ -76,9 +79,23 @@ const maxMap = (a: Record<string, number> | undefined, b: Record<string, number>
   return out;
 };
 const barRank = (x: { next: number; into: number }) => x.next + Math.max(0, Math.min(1, x.into));
+const mergeBars = (a: Record<string, { next: number; into: number }> | undefined, b: Record<string, { next: number; into: number }> | undefined): Record<string, { next: number; into: number }> => {
+  const out = { ...(a ?? {}) };
+  for (const [k, v] of Object.entries(b ?? {})) if (!out[k] || barRank(v) > barRank(out[k])) out[k] = v;
+  return out;
+};
+/** One track's high-waters merged like the course-wide ones (max per key; the higher course high-water). */
+function mergeTrackHW(a: TrackHW | undefined, b: TrackHW | undefined): TrackHW {
+  const rankHW = maxMap(a?.rankHW, b?.rankHW);
+  const shownHW = maxMap(a?.shownHW, b?.shownHW);
+  const barHW = mergeBars(a?.barHW, b?.barHW);
+  const courseHW = mergeCourseHW(a?.courseHW, b?.courseHW);
+  return { ...(rankHW ? { rankHW } : {}), ...(shownHW ? { shownHW } : {}), ...(Object.keys(barHW).length ? { barHW } : {}), ...(courseHW ? { courseHW } : {}) };
+}
 function mergeStore(a: AxisStoreRow, b: AxisStoreRow): AxisStoreRow {
-  const barHW = { ...(a.barHW ?? {}) };
-  for (const [k, v] of Object.entries(b.barHW ?? {})) if (!barHW[k] || barRank(v) > barRank(barHW[k])) barHW[k] = v;
+  const barHW = mergeBars(a.barHW, b.barHW);
+  const tracks: Record<string, TrackHW> = {};
+  for (const t of new Set([...Object.keys(a.tracks ?? {}), ...Object.keys(b.tracks ?? {})])) tracks[t] = mergeTrackHW(a.tracks?.[t], b.tracks?.[t]);
   const passes: Record<string, AxisPass[]> = { ...(a.passes ?? {}) };
   for (const [k, v] of Object.entries(b.passes ?? {})) passes[k] = mergePassRecords(passes[k] ?? [], v);
   const placedTier: Record<string, PlacedRec> = { ...(a.placedTier ?? {}) };
@@ -94,6 +111,7 @@ function mergeStore(a: AxisStoreRow, b: AxisStoreRow): AxisStoreRow {
     ...(courseHW ? { courseHW } : {}),
     ...(Object.keys(passes).length ? { passes } : {}),
     ...(Object.keys(placedTier).length ? { placedTier } : {}),
+    ...(Object.keys(tracks).length ? { tracks } : {}),
   };
 }
 
@@ -206,6 +224,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     shownHW: (c, a) => store(c)?.shownHW?.[a] ?? null,
     barHW: (c, a) => store(c)?.barHW?.[a] ?? null,
     courseHW: (c) => store(c)?.courseHW ?? null,
+    trackHW: (c, t) => {
+      const ts = store(c)?.tracks;
+      return ts && Object.keys(ts).length ? (ts[t] ?? null) : undefined;
+    },
     placedTier: (c, a) => placedT(store(c)?.placedTier?.[a]),
     passes: (c, a) => store(c)?.passes?.[a] ?? [],
     levelUps: (c) => {
@@ -282,6 +304,16 @@ export function cleanAxisRow(x: unknown): AxisRow | null {
       const barHW = objOf<{ next: number; into: number }>(x.barHW, (e) => isObj(e) && typeof e.next === 'number' && typeof e.into === 'number');
       const passes = objOf<AxisPass[]>(x.passes, (e) => Array.isArray(e));
       const placedTier = objOf<PlacedRec>(x.placedTier, (e) => isObj(e));
+      const okBar = (e: unknown) => isObj(e) && typeof e.next === 'number' && typeof e.into === 'number';
+      const tracks = isObj(x.tracks)
+        ? Object.fromEntries(Object.entries(x.tracks).filter(([, e]) => isObj(e)).map(([t, e]): [string, TrackHW] => {
+            const o = e as Record<string, unknown>;
+            const tr = numMap(o.rankHW);
+            const ts = numMap(o.shownHW);
+            const tb = objOf<{ next: number; into: number }>(o.barHW, okBar);
+            return [t, { ...(tr ? { rankHW: tr } : {}), ...(ts ? { shownHW: ts } : {}), ...(tb ? { barHW: tb } : {}), ...(isObj(o.courseHW) ? { courseHW: o.courseHW as unknown as CourseHW } : {}) }];
+          }))
+        : null;
       r = {
         kind: 'store',
         ...(rankHW ? { rankHW } : {}),
@@ -290,6 +322,7 @@ export function cleanAxisRow(x: unknown): AxisRow | null {
         ...(isObj(x.courseHW) ? { courseHW: x.courseHW as unknown as CourseHW } : {}),
         ...(passes ? { passes } : {}),
         ...(placedTier ? { placedTier } : {}),
+        ...(tracks && Object.keys(tracks).length ? { tracks } : {}),
       };
       break;
     }

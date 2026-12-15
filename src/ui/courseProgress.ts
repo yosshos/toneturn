@@ -46,7 +46,9 @@ export const progressStores = (): ProgressStores => STORES;
 
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...STORES };
+  // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
+  const { tracks: _tracks, ...stores } = STORES;
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores };
 }
 
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
@@ -114,8 +116,8 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   let g: SubGates | null = null;
   const lefts: KeysLeft[] = [];
   try {
-    // the gates read the first track's own rows (not the interim higher-of display rows)
-    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), tracks: undefined, ...(now !== undefined ? { now } : {}) });
+    // the gates read the main track's own rows; every other track's V gates below (byTrack)
+    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     for (const r of v.areas) {
@@ -126,7 +128,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placed: p });
     // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
     for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
-      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, tracks: undefined, ...(now !== undefined ? { now } : {}) });
+      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
       const subT = new Map<PianoSubId, number | null>();
       const areaT = new Map<string, number | null>();
       for (const r of vt.areas) {

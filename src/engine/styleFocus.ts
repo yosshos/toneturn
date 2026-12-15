@@ -112,7 +112,10 @@ export const withFocus = (s: FocusSettings, course: CourseId, f: StyleFocus): St
 export const TRACK_IDS: readonly TrackId[] = ['classical', 'jazz'];
 
 export interface CourseTracks {
-  /** One or two, in the learner's order (the first is shown until T4). Both are equal (§1): no main track. */
+  /** One or more, in the learner's order (SPEC-MULTI-TRACK §2.0 rule 1, owner 2026-12-15): the first is the MAIN track,
+   *  the rest are secondary in pick order. "Main" sets only the display order and which track opens the lead rotation
+   *  (§3.1); the tracks stay equal in level rules, pass rules, the S cap, time and progress. Stored as
+   *  `Settings.courseTracks` — never `Settings.track`, which is the intake path (Onboarding). */
   tracks: TrackId[];
   /** The jazz electives (§1): weights inside Jazz, never required. */
   electives: JazzElective[];
@@ -153,8 +156,29 @@ export function tracksOf(s: TrackSettings, course: CourseId): CourseTracks {
   if (!hasTracks(course)) return normTracks(null);
   return tracksFromFocus(focusOf(s, course));
 }
-/** The track every screen shows until T4 (the learner's first). */
+/** The learner's main track (the first in the record, §2.0 rule 1). */
 export const firstTrack = (s: TrackSettings, course: CourseId): TrackId => tracksOf(s, course).tracks[0];
+export const mainTrack = firstTrack;
+
+/** §2.9 "Main track": make a chosen track the main one; the others keep their pick order. Nothing else changes. */
+export function withMainTrack(r: CourseTracks, t: TrackId): CourseTracks {
+  if (!r.tracks.includes(t)) return r;
+  return { ...r, tracks: [t, ...r.tracks.filter((x) => x !== t)] };
+}
+
+/** §2.9 the picker's toggle: add a track at the end (pick order) or remove one; at least one stays (the last can't go). */
+export function toggleTrack(r: CourseTracks, t: TrackId): CourseTracks {
+  if (r.tracks.includes(t)) return r.tracks.length > 1 ? normTracks({ ...r, tracks: r.tracks.filter((x) => x !== t) }) : r;
+  return normTracks({ ...r, tracks: [...r.tracks, t] });
+}
+
+/** SPEC-MULTI-TRACK §4.2: the courses with tracks whose record is still read from the style focus — the map to persist
+ *  once as `Settings.courseTracks`, so the record stops depending on the focus (null: nothing to write). */
+export function migrateCourseTracks(s: TrackSettings, courses: readonly CourseId[]): CourseTracksMap | null {
+  const add: CourseTracksMap = {};
+  for (const c of courses) if (hasTracks(c) && !s.courseTracks?.[c]) add[c] = tracksOf(s, c);
+  return Object.keys(add).length ? { ...(s.courseTracks ?? {}), ...add } : null;
+}
 
 // ---------------------------------------------------------------- the weights (§3 time split, §9 Q3; task T3)
 

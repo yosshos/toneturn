@@ -14,11 +14,14 @@
 // write is the silent seed like any course's (the one-time legacy records are merged before it, ui/voiceLegacy.ts).
 
 import { axisReaders, axisStoreRow, axisStoreRowId, levelUpRow, type AxisRow, type AxisStoreRow } from '../storage/axisRows';
-import { isCounted, LEVEL_UP_XP, levelUpRewards, levelUpsFor, nextCourseHW, seedCourseHW, topOf, type CourseHW, type LevelUp } from './progressModel';
-import { courseView, trackRowsOf, type AreaRow, type ProgressSources } from './progressView';
-import { capByShared, sharedLevel } from './trackLevels';
+import { isCounted, LEVEL_UP_XP, levelUpRewards, levelUpsFor, mergeCourseHW, mergeLevelUps, nextCourseHW, seedCourseHW, topOf, type CourseHW, type LevelUp } from './progressModel';
+import { courseView, type CourseViewModel, type ProgressSources } from './progressView';
+import { capByShared, sharedAreas, sharedLevel } from './trackLevels';
 import { hasTracks } from './tracks';
-import type { AxisPass } from './axisRank';
+import { axisWithHW, recordsOnly } from './trackStore';
+import { DEFAULT_TRACK, type TrackId } from './styles';
+import type { TrackHW } from './progressSources';
+import { mergePassRecords, type AxisPass } from './axisRank';
 import type { CourseId } from './courses';
 import type { ItemState } from './drills/types';
 import type { VoiceTakeLike } from './voicePasses';
@@ -41,10 +44,10 @@ export interface AxisWriteInput {
   day: string;
   /** Treat this write as a silent seed (no level-ups, no XP). */
   silent?: boolean;
-  /** SPEC-TRACKS T2: the piano track whose rows are stored (the learner's first; T4 stores one per track). */
+  /** SPEC-TRACKS T2: the learner's track when `tracks` is absent (one track). */
   track?: ProgressSources['track'];
-  /** The interim higher-of display rule (progressView `tracks`): the stored levels follow what the screens show. */
-  tracks?: ProgressSources['tracks'];
+  /** SPEC-MULTI-TRACK §4.1: the learner's tracks in their order (main first); each gets its own stored high-waters. */
+  tracks?: readonly TrackId[];
 }
 
 export interface AxisWriteResult {
@@ -61,21 +64,21 @@ export interface AxisWriteResult {
 const EMPTY: AxisWriteResult = { rows: {}, ups: [], xp: [], seeded: false };
 
 /** The sources of one course from the stored rows (the screens get the same through courseProgress.ts). */
-export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute' | 'track' | 'tracks'>): ProgressSources {
+export function sourcesFromRows(i: Pick<AxisWriteInput, 'rows' | 'items' | 'vocalPassed' | 'vocalTakes' | 'improvGated' | 'deviceId' | 'now' | 'pieces' | 'blockRoute' | 'track'>): ProgressSources {
   const r = axisReaders(i.rows);
-  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), ...(i.track ? { track: i.track } : {}), ...(i.tracks ? { tracks: i.tracks } : {}), deviceId: i.deviceId, now: i.now.getTime() };
+  return { items: i.items ?? {}, vocalPassed: i.vocalPassed ?? [], vocalTakes: i.vocalTakes ?? [], improvGated: i.improvGated, pieces: i.pieces ?? null, axis: r, earTrials: r, earRounds: r, levelUps: r, improv: r, ...(i.blockRoute ? { blockRoute: true } : {}), ...(i.track ? { track: i.track } : {}), deviceId: i.deviceId, now: i.now.getTime() };
 }
 
-/** §2.8 / §10.1: what one course's session end stores. */
-export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
-  const src = sourcesFromRows(i);
-  const view = courseView(i.course, src);
-  if (view.interim) return EMPTY;
-  const stored = i.rows?.[axisStoreRowId(i.course)];
-  const store = stored && stored.kind === 'store' ? (stored as AxisStoreRow) : null;
-  const first = !store || (!store.shownHW && !store.courseHW);
-  const silent = first || !!i.silent;
-
+/** One track's (or a course without tracks') derivation over its view and its previous high-waters. */
+interface Derived {
+  shownHW: Record<string, number>;
+  rankHW: Record<string, number>;
+  barHW: Record<string, { next: number; into: number }>;
+  passes: Record<string, AxisPass[]>;
+  courseHW: CourseHW;
+  ups: LevelUp[];
+}
+function derive(i: AxisWriteInput, view: CourseViewModel, prevShown: Record<string, number> | undefined, prevHW: CourseHW | null, o: { first: boolean; silent: boolean; track?: TrackId }): Derived {
   const shownHW: Record<string, number> = {};
   const rankHW: Record<string, number> = {};
   const barHW: Record<string, { next: number; into: number }> = {};
@@ -84,7 +87,7 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
   const after: Record<string, number | null> = {};
   let rose = false;
   for (const a of view.areas) {
-    const prev = store?.shownHW?.[a.area] ?? null;
+    const prev = prevShown?.[a.area] ?? null;
     before[a.area] = prev;
     // the level to store: the row's, or its own `persist.shown` (Repertoire without a teacher's live mark, §2.10)
     const lvl = a.persist && a.persist.shown !== undefined ? a.persist.shown : a.level;
@@ -98,28 +101,94 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
     if (a.bar) barHW[a.area] = { next: a.bar.next, into: a.bar.into };
   }
   const gated = !!i.improvGated;
-  const countedIn = (rows: readonly AreaRow[]) => rows.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course, outOfTrack: !!a.outOfTrack })).map((a) => a.level);
-  const counted = countedIn(view.areas);
-  const prevHW: CourseHW | null = store?.courseHW ?? null;
+  const counted = view.areas.filter((a) => isCounted({ area: a.area, status: a.status, gated: a.area === 'improv' && gated, course: i.course, outOfTrack: !!a.outOfTrack })).map((a) => a.level);
   const top = topOf(i.course);
-  // SPEC-TRACKS interim display rule: with two tracks the course level is the higher of the tracks' own majorities
-  const lists = trackRowsOf(view.areas)?.map(countedIn) ?? [counted];
-  let next = lists
-    .map((c) => (first ? { hw: seedCourseHW(c, top), rose: false, from: null } : nextCourseHW(prevHW, c, rose, top)))
-    .reduce((a, b) => ((b.hw.l ?? -1) > (a.hw.l ?? -1) ? b : a));
-  // SPEC-TRACKS §3: the S level caps the track — a rise above it is held there (trackLevels.ts capByShared); a course
-  // level already stored never drops
+  let next = o.first ? { hw: seedCourseHW(counted, top), rose: false, from: null } : nextCourseHW(prevHW, counted, rose, top);
+  // SPEC-TRACKS §3: the S level caps the track — a rise above it is held there (trackLevels.ts capByShared); a level
+  // already stored never drops
   if (hasTracks(i.course) && next.hw.l !== null) {
     const capped = capByShared(next.hw.l, sharedLevel(view.areas).level, prevHW?.l ?? null);
-    if (capped !== next.hw.l) next = capped !== null && capped > (prevHW?.l ?? -1) ? { hw: { l: capped, nLast: counted.length }, rose: !first, from: prevHW?.l ?? null } : { hw: prevHW ?? { l: capped, nLast: counted.length }, rose: false, from: prevHW?.l ?? null };
+    if (capped !== next.hw.l) next = capped !== null && capped > (prevHW?.l ?? -1) ? { hw: { l: capped, nLast: counted.length }, rose: !o.first, from: prevHW?.l ?? null } : { hw: prevHW ?? { l: capped, nLast: counted.length }, rose: false, from: prevHW?.l ?? null };
   }
-  const ups = silent ? [] : levelUpsFor({ course: i.course, before, after, courseBefore: prevHW?.l ?? null, courseAfter: next.rose ? next.hw.l : (prevHW?.l ?? null), at: i.now.toISOString(), day: i.day });
+  const ups = o.silent ? [] : levelUpsFor({ course: i.course, before, after, courseBefore: prevHW?.l ?? null, courseAfter: next.rose ? next.hw.l : (prevHW?.l ?? null), at: i.now.toISOString(), day: i.day, ...(o.track ? { track: o.track, sharedAreas: sharedAreas() } : {}) });
+  return { shownHW, rankHW, barHW, passes, courseHW: next.hw, ups };
+}
+
+const nonEmpty = <T,>(m: Record<string, T> | undefined): Record<string, T> | undefined => (m && Object.keys(m).length ? m : undefined);
+const sectionOf = (d: Derived): TrackHW => ({ ...(nonEmpty(d.shownHW) ? { shownHW: d.shownHW } : {}), ...(nonEmpty(d.rankHW) ? { rankHW: d.rankHW } : {}), ...(nonEmpty(d.barHW) ? { barHW: d.barHW } : {}), courseHW: d.courseHW });
+const pick = <T,>(m: Record<string, T> | undefined, keys: ReadonlySet<string>): Record<string, T> | undefined => nonEmpty(Object.fromEntries(Object.entries(m ?? {}).filter(([k]) => keys.has(k))));
+
+/**
+ * SPEC-MULTI-TRACK §4.2: the track a store written before MT1 gives its course-wide high-waters to — the track whose own
+ * majority over its records is the highest (the arg-max the interim higher-of rule stored; a tie keeps the learner's
+ * order). The other tracks keep the shared (S) areas' high-waters only and seed the rest from their records, silently.
+ */
+export function migrationOwner(course: CourseId, src: ProgressSources, tracks: readonly TrackId[]): TrackId {
+  let best = tracks[0];
+  let bestL = -Infinity;
+  for (const t of tracks) {
+    const l = courseView(course, { ...src, track: t, axis: recordsOnly(src.axis) }).level.computed ?? -1;
+    if (l > bestL) {
+      best = t;
+      bestL = l;
+    }
+  }
+  return best;
+}
+
+/** §2.8 / §10.1: what one course's session end stores. A course with tracks stores each track's own high-waters
+ *  (SPEC-MULTI-TRACK §4.1): one derivation per track, its level-ups carrying the track (the S areas' once). */
+export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
+  const src = sourcesFromRows(i);
+  const stored = i.rows?.[axisStoreRowId(i.course)];
+  const store = stored && stored.kind === 'store' ? (stored as AxisStoreRow) : null;
+  const first = !store || (!store.shownHW && !store.courseHW && !store.tracks);
+  if (!hasTracks(i.course)) {
+    const view = courseView(i.course, src);
+    if (view.interim) return EMPTY;
+    const d = derive(i, view, store?.shownHW, store?.courseHW ?? null, { first, silent: first || !!i.silent });
+    return finish(i, { shownHW: d.shownHW, rankHW: d.rankHW, barHW: d.barHW, passes: d.passes, courseHW: d.courseHW }, d.ups, first);
+  }
+  const tracks: TrackId[] = i.tracks?.length ? [...new Set(i.tracks)] : [i.track ?? DEFAULT_TRACK];
+  const legacy = !first && !Object.keys(store?.tracks ?? {}).length;
+  const owner = legacy ? migrationOwner(i.course, src, tracks) : null;
+  const shared = new Set(sharedAreas());
+  const ds: [TrackId, Derived][] = [];
+  for (const t of tracks) {
+    const own = store?.tracks?.[t];
+    // the track's previous high-waters: its own section; at the migration the course-wide ones (the owner) or their S
+    // areas (the others); a track added later starts from its records (§3.3)
+    const prev: TrackHW = own ?? (legacy && store ? (t === owner ? { shownHW: store.shownHW, rankHW: store.rankHW, barHW: store.barHW, courseHW: store.courseHW } : { shownHW: pick(store.shownHW, shared), rankHW: pick(store.rankHW, shared), barHW: pick(store.barHW, shared) }) : {});
+    const view = courseView(i.course, { ...src, track: t, axis: axisWithHW(src.axis, i.course, prev) });
+    if (view.interim) return EMPTY;
+    const firstT = !nonEmpty(prev.shownHW) && !prev.courseHW;
+    // a track's first own write is silent (the seed), except the migration owner's, whose high-waters were shown
+    const silentT = !!i.silent || first || (!own && !(legacy && t === owner));
+    ds.push([t, derive(i, view, prev.shownHW, prev.courseHW ?? null, { first: firstT, silent: silentT, track: t })]);
+  }
+  // the course-wide high-waters: the higher track's, for old app versions only (§4.3); the store merges by max
+  const maxOf = (k: 'shownHW' | 'rankHW'): Record<string, number> => {
+    const out: Record<string, number> = {};
+    for (const [, d] of ds) for (const [a, v] of Object.entries(d[k])) out[a] = Math.max(out[a] ?? -Infinity, v);
+    return out;
+  };
+  const barHW: Record<string, { next: number; into: number }> = {};
+  for (const [, d] of ds) for (const [a, v] of Object.entries(d.barHW)) if (!barHW[a] || v.next + v.into > barHW[a].next + barHW[a].into) barHW[a] = v;
+  const passes: Record<string, AxisPass[]> = {};
+  for (const [, d] of ds) for (const [a, v] of Object.entries(d.passes)) passes[a] = mergePassRecords(passes[a] ?? [], v);
+  const courseHW = ds.map(([, d]) => d.courseHW).reduce<CourseHW | null>((a, b) => mergeCourseHW(a, b), null)!;
+  const ups = ds.reduce<LevelUp[]>((a, [, d]) => mergeLevelUps(a, d.ups), []);
+  return finish(i, { shownHW: maxOf('shownHW'), rankHW: maxOf('rankHW'), barHW, passes, courseHW, tracks: Object.fromEntries(ds.map(([t, d]) => [t, sectionOf(d)])) }, ups, first);
+}
+
+function finish(i: AxisWriteInput, row: Omit<AxisStoreRow, 'kind' | 'courseHW'> & { courseHW: CourseHW }, ups: LevelUp[], first: boolean): AxisWriteResult {
   const storeRow: Omit<AxisStoreRow, 'kind'> = {
-    ...(Object.keys(shownHW).length ? { shownHW } : {}),
-    ...(Object.keys(rankHW).length ? { rankHW } : {}),
-    ...(Object.keys(barHW).length ? { barHW } : {}),
-    ...(Object.keys(passes).length ? { passes } : {}),
-    courseHW: next.hw,
+    ...(nonEmpty(row.shownHW) ? { shownHW: row.shownHW } : {}),
+    ...(nonEmpty(row.rankHW) ? { rankHW: row.rankHW } : {}),
+    ...(nonEmpty(row.barHW) ? { barHW: row.barHW } : {}),
+    ...(nonEmpty(row.passes) ? { passes: row.passes } : {}),
+    courseHW: row.courseHW,
+    ...(row.tracks ? { tracks: row.tracks } : {}),
   };
   const rows: Record<string, AxisRow> = { ...axisStoreRow(i.course, storeRow), ...(ups.length ? levelUpRow(i.course, ups) : {}) };
   const rw = levelUpRewards(ups);
