@@ -16,6 +16,7 @@ import type { Drill, ItemState, TakeMetrics } from './types';
 import { bandOfBpm, tempoBand, thresholds } from './analyze';
 import { reachedOf } from './reached';
 import { tempoMark } from './isoLatin';
+import { arcShareAt } from './tempoArc';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
  *  sit on them (stages.ts re-exports it). */
@@ -25,10 +26,11 @@ export const MAELZEL = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 
  * The largest tempo step at this speed (owner 2026-11-27: "clean at 60 - up 20 %; clean at 100 - not straight 20 %"):
  * 20 % up to 2 notes a second, falling smoothly with the speed - about 12 % at 3, 7 % at 5, 4 % at 8 nps (never under 3.5 %).
  * A perfect take earns all of it; how clean the take was (stepQuality) scales it (keyCoach gradedUp). Defined here (stages.ts
- * re-exports it) so the ladder can read the miss grade without an import cycle.
+ * re-exports it) so the ladder can read the miss grade without an import cycle. SPEC-TEMPO-ARC Phase 1: a thin call into
+ * the one tempo arc (tempoArc.ts arcShareAt: D′ from the fast branch, κ = h = 1, ν₀ = 2) — the same share to the last bit.
  */
 export function stepCap(nps: number): number {
-  return Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(nps, 0.1), 1.16)));
+  return arcShareAt(nps);
 }
 
 /** The staircase's ratio: a miss costs this many expected steps (PI §6.1; owner 2026-12-06: one, was 4). */
