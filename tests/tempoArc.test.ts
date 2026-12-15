@@ -240,8 +240,9 @@ describe('the material (§2) and the one sources', () => {
     expect(kappaOf(ht).kappa).toBe(1);
   });
   it('ν₀ per instrument = 2 · CHAL_NPS_REF / 7 (piano 2.0, guitar 1.57, bass 1.29)', () => {
-    for (const i of ['piano', 'guitar', 'bass'] as const) expect(nu0Of(i)).toBeCloseTo((2 * CHAL_NPS_REF[i]) / 7, 12);
-    expect(nu0Of('guitar')).toBeCloseTo(1.57, 2);
+    for (const i of ['piano', 'guitar', 'bass'] as const) expect(nu0Of(i, CHAL_NPS_REF)).toBeCloseTo((2 * CHAL_NPS_REF[i]) / 7, 12);
+    expect(nu0Of('guitar', CHAL_NPS_REF)).toBeCloseTo(1.57, 2);
+    expect(nu0Of('bass')).toBe(2);
   });
   it('C_pop reads F(L+1) from COMBO_NPS (L8: the diploma speed); h is shrunk and bounded, 1 with no data', () => {
     expect(arcPopCeil(COMBO_NPS, 3)).toBe(COMBO_NPS[4]);

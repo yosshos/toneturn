@@ -25,10 +25,9 @@ import { ARPEGGIO_FACTOR, OCTAVE_FACTOR, PIANO_DIPLOMA_NPS, drillInst, materialO
 export const ARC = { s0: 0.2, nu0: 2, alpha: 1.16, gamma: 3, tau0: 0.952, shareMin: 0.035, shareMax: 0.2 } as const;
 /** §2.2: the complexity weights (ln κ = Σ wᵢ·xᵢ), v1. leap fitted so a root-position arpeggio (x 0.167) gets 1/0.78. */
 export const KAPPA_W = { leap: 1.49, chord: 0.23, stretch: 0.23, hands: 0.3, orn: 0.1 } as const;
-/** §2.2: ν₀ per instrument = 2 · CHAL_NPS_REF[inst] / 7 (piano 7, guitar 5.5, bass 4.5: challenge.ts). Kept as the
- *  ratio's inputs here, so the arc never imports the challenge (which imports the tempo rule). */
-const NU0_REF: Record<TierInst, number> = { piano: 7, guitar: 5.5, bass: 4.5 };
-export const nu0Of = (inst: TierInst): number => (ARC.nu0 * NU0_REF[inst]) / 7;
+/** §2.2: ν₀ per instrument = 2 · CHAL_NPS_REF[inst] / CHAL_NPS_REF.piano (7 / 5.5 / 4.5: challenge.ts, the one table,
+ *  passed in as `ref` — the challenge imports the tempo rule, which imports this file). Without it, the piano's 2. */
+export const nu0Of = (inst: TierInst, ref?: Readonly<Record<TierInst, number>>): number => (ref ? (ARC.nu0 * ref[inst]) / ref.piano : ARC.nu0);
 /** §2.3: the beat (click or felt) stays ≤ 1.7 s (Repp; load.ts SLOW_MAX_IBI): beyond it the arc is undefined. */
 export const ARC_MAX_IBI = 1.7;
 /** §5.4: the level's slow demand as a timed gap τ_S(L), seconds (the RST / VL §9.3 table read as seconds between events). */
@@ -295,10 +294,10 @@ export function kappaOf(d: Drill, inst: TierInst = drillInst(d)): { kappa: numbe
 }
 
 /** The drill as arc material: today's notesPerBeat, κ, g and the instrument's ν₀. */
-export function arcMaterialOf(d: Drill): ArcMaterial & { nbar: number; ksrc: 'arp' | 'oct' | 'feat'; inst: TierInst } {
+export function arcMaterialOf(d: Drill, ref?: Readonly<Record<TierInst, number>>): ArcMaterial & { nbar: number; ksrc: 'arp' | 'oct' | 'feat'; inst: TierInst } {
   const inst = drillInst(d);
   const k = kappaOf(d, inst);
-  return { npb: Math.max(0.25, densityOf(d)), kappa: k.kappa, g: gapOf(d), nu0: nu0Of(inst), nbar: densityP80(d), ksrc: k.src, inst };
+  return { npb: Math.max(0.25, densityOf(d)), kappa: k.kappa, g: gapOf(d), nu0: nu0Of(inst, ref), nbar: densityP80(d), ksrc: k.src, inst };
 }
 
 // ───────────────────────────── slow side (§5.4, Q2) ─────────────────────────────
@@ -451,6 +450,8 @@ export interface ArcRuleIn {
   warm: number;
   /** The item's target ♩ (plan.ts itemTargetBpm): the trough is clamped to ≤ 0.8 × it. */
   targetBpm?: number;
+  /** challenge.ts CHAL_NPS_REF (ν₀ per instrument, §2.2). */
+  nuRef?: Readonly<Record<TierInst, number>>;
   /** Today's slow grade (levelReq slowGrade) and swing band (expr.ts SWING_BPM, SWING_RATIO), when the take has them. */
   slowToday?: number | null;
   swing?: { v: string; r: number; band: [number, number] };
@@ -459,7 +460,7 @@ export interface ArcRuleIn {
 /** §6 Phase 2: the take's arc shadow — what the arc would choose beside what the app does. Changes nothing. */
 export function arcShadowOf(d: Drill, bpm: number, rule: ArcRuleIn, L: ArcLearner = {}): ArcShadow | null {
   if (!(bpm > 0) || !d.notes?.length) return null;
-  const M = arcMaterialOf(d);
+  const M = arcMaterialOf(d, rule.nuRef);
   const t = arcTerms(bpm, M, L);
   const bs = arcTroughFor(M, rule.targetBpm, L);
   // the arc's share as a function of nps on this material (the step reads nps; ♩ = nps·60/npb)

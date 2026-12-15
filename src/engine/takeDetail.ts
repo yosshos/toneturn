@@ -17,6 +17,7 @@ import { slowGrade } from './levelReq';
 import { SWING_BPM, SWING_FLOOR_BPM, SWING_RATIO } from './drills/expr';
 import { itemTargetBpm } from './drills/plan';
 import { notesPerBeat } from './drills/analyze';
+import { CHAL_NPS_REF } from './challenge';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -218,6 +219,7 @@ export function arcDetail(drill: Drill, m: TakeMetrics, bpm: number): { arc?: Ar
     const a = arcShadowOf(drill, bpm, {
       step: (cap) => tempoStep(m, { nps: at, drill, ...(cap ? { cap } : {}) }).nps,
       warm: warmBpm(bpm),
+      nuRef: CHAL_NPS_REF,
       ...(target ? { targetBpm: target } : {}),
       ...(slow ? { slowToday: slowGrade(bpm) } : {}),
       ...(sw ? { swing: { v: sw.value, r: SWING_RATIO[sw.value] ?? 0.67, band: SWING_BPM[sw.value] ?? [SWING_FLOOR_BPM, 260] } } : {}),

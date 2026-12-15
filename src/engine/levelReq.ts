@@ -16,6 +16,7 @@ import { subAxisFrom } from './drills/pairMatrix';
 import { PASS_SHARE } from './drills/ladder';
 import { BENCH_NPS, COMBO_NPS } from './drills/stages';
 import { ARPEGGIO_FACTOR, type TierInst } from './drills/tierBounds';
+import { BOUNDARY_DEFAULTS } from './registry/owner';
 import { SUB_AREA, SUB_AREAS, type PianoSubId } from './subAreas';
 import type { ItemState } from './drills/types';
 import type { AxisCondition, TierChecks } from './axisRank';
@@ -212,7 +213,7 @@ export const cellSub = (id: string): PianoSubId | undefined => {
 export const CELL_TAKES = 3;
 export const CELL_SESSIONS = 2;
 
-const tempoOf = (b: ComboBase, bpm: number): TakeTempo => ({ nps: (bpm * b.npb) / 60, line: b.mat.line, m: b.tier, targetNps: (b.targetBpm * b.npb) / 60, ...(b.sub === 'arpeggios' ? { factor: ARPEGGIO_FACTOR[b.inst ?? 'piano'] } : {}) });
+const tempoOf = (b: ComboBase, bpm: number): TakeTempo => ({ nps: (bpm * b.npb) / 60, line: b.mat.line, m: b.tier, targetNps: (b.targetBpm * b.npb) / 60, ...(b.sub === 'arpeggios' ? { factor: ARPEGGIO_FACTOR[b.inst ?? BOUNDARY_DEFAULTS.instrumentDefault] } : {}) });
 const sessionsOfTimes = (ts: number[]): number => {
   let n = 0;
   let last = -Infinity;
