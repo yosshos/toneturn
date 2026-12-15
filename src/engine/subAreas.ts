@@ -29,7 +29,7 @@ export type PianoSubId =
   | 'scales' | 'arpeggios' | 'fingers' | 'hands'
   | 'dynamics' | 'balance' | 'articulation' | 'pedal'
   | 'pulse' | 'subdivision' | 'oddmeter'
-  | 'build' | 'connect'
+  | 'build' | 'connect' | 'reharm'
   | 'comping'
   | 'lefthand' | 'melodychords'
   | 'vocabulary' | 'lines'
@@ -55,6 +55,9 @@ export interface SubAreaDef {
    *  take (Sight-reading, melody and harmony by ear): promotion needs its key set like a scale, but it keeps its own
    *  rotation in By key (the session's fresh slot) and never holds a key round open (SPEC-PRACTICE-BY-SUBAREA §3.4). */
   fresh?: boolean;
+  /** SPEC-REHARM v2 §11.1: served in the day's key like the fresh slot, it never holds a key round open (the round's owed
+   *  list skips it). Gating and key sets are unchanged (it is NOT `fresh`: red team #1). */
+  roundFree?: boolean;
   /** Display name (the area name stays English; the sub-area name is translated). */
   name: { en: string; he: string };
 }
@@ -77,6 +80,9 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים'),
   S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
+  // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
+  // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
+  S('reharm', 'harmony', 1, 'key', 'Reharm', 'הרמון מחדש', { roundFree: true }),
   // SPEC Q5: L2 in a jazz or pop focus (every non-classical main style), L5 in a classical focus
   S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { firstClassical: 5 }),
   S('lefthand', 'solo', 0, 'key', 'Left-hand patterns', 'דפוסי יד שמאל'),
@@ -121,8 +127,10 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
   ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], comping: [11, 14, 17] }],
-  ['k-reharm', { connect: [2, 4, 6, 9, 11, 12, 13, 14, 15, 16, 17, 19, 20, 23, 24], build: [1, 3, 8, 10, 22], comping: [5, 21], lefthand: [7], melodychords: [18] }],
-  ['k-theory', { lines: [1, 4, 6, 7], vocabulary: [8, 9, 10], build: [2, 3], connect: [5] }],
+  // SPEC-REHARM v2 §2 (owner Q2: moved together with the RBR rules): a melody note harmonized in a named role, or a stated
+  // original and its substitute → Reharm. Ids never change.
+  ['k-reharm', { connect: [2, 6, 9, 11, 12, 13, 14, 15, 17, 19, 20], build: [1, 3, 8, 10, 22], comping: [5, 21], lefthand: [7], reharm: [4, 16, 18, 23, 24] }],
+  ['k-theory', { lines: [1, 4, 6, 7], vocabulary: [8, 9, 10], build: [2, 3], reharm: [5] }],
   ['jazz', { lines: [1, 6, 7], vocabulary: [2, 9, 10], scales: [3, 5], build: [4], melodychords: [8] }],
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [7, 8, 11] }],
   ['accomp', { lefthand: range(1, 17), melodychords: [18] }],
@@ -135,12 +143,14 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
   ['k-harm', { melodychords: range(1, 13) }],
-  ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], connect: [7, 8, 9, 10], melodychords: [6] }],
+  ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], reharm: [7, 8, 9, 10], melodychords: [6] }],
   ['k-solo', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13], vocabulary: [9] }],
   ['k-ctx', { lines: [1, 2, 4, 5, 6, 8, 9, 10], connect: [7, 11, 12], comping: [3, 13] }],
   ['k-harrisline', { lines: [2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 25, 28, 30, 33, 34, 35], comping: [8, 9] }],
   ['k-hlfast', { lines: range(1, 4) }],
-  ['k-ctone', { build: [1, 2, 3, 4, 7], connect: [5, 6] }],
+  ['k-ctone', { reharm: range(1, 7) }],
+  // SPEC-REHARM v2 §4: one step per rule (RBR_RULES, append only); k-rbr-43 (the chorale) waits for G-R8 and has no step
+  ['k-rbr', { reharm: range(1, 42) }],
   ['k-mediant', { connect: range(1, 8) }],
   ['k-organ', { comping: range(1, 11) }],
   ['k-tpair', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16], connect: [17, 18], melodychords: [10], comping: [12] }],

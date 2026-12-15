@@ -66,6 +66,7 @@ export const FAMILY_FACETS: Record<string, Fam> = {
   'k-harrisline': { role: 'harris' },
   'k-hlfast': { role: 'harris' },
   'k-ctone': { role: 'colour' },
+  'k-rbr': { role: 'colour' },
   'k-mediant': { role: 'colour' },
   'k-organ': { scope: 'apply', role: 'apply' },
   'k-tpair': { role: 'colour' },

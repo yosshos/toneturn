@@ -36,6 +36,7 @@ import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
 import { EAR_TIER } from '../content/earTier';
 import { STAGES, stageStepId } from './improv/stageLadder';
 import { countNoun } from './plural';
+import { RBR_RULES } from './reharmRules';
 
 export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
@@ -64,6 +65,8 @@ const depth = (xs: [string, number, string, string][]): [string, Ov][] => xs.map
 
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
+  // SPEC-REHARM v2 §4: each RBR rule step sits at its rule's level (9 = beyond Level 8: records, never gating)
+  ...RBR_RULES.map((r): [string, Ov] => [`k-rbr-${r.step}`, ov(r.level, 'SPEC-REHARM §4', r.id)]),
   // SPEC-PRACTICE-BY-SUBAREA §5.3–§5.4 (B5): every improvisation stage at its ladder level (ABRSM Jazz / Trinity grade)
   ...STAGES.map((st, i): [string, Ov] => [stageStepId(i), ov(st.level, 'SPEC-PRACTICE-BY-SUBAREA §5.3', `improvisation stage ${st.code}`)]),
   // SM §4.1 content anchors (each from an audited ladder placement)

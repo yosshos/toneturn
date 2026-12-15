@@ -85,6 +85,7 @@ import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut 
 import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
 import { hearingAllowance, hearingLine } from '../engine/practice/hearings';
+import { RbrChordRow } from './RbrChordRow';
 
 /** The live marks of a running take, by note (slice 5): the same mark rule as the review, on the settled notes only. */
 function liveIndex(live: LiveTake | null | undefined): Map<string, NoteResult> | null {
@@ -1097,6 +1098,8 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
       {/* owner rule 2026-12-11: a loudness take's velocities on the notes (the band, the notes outside it, the one named) */}
       {result?.vel && result.src !== 'mic' ? <VelGraph vel={result.vel} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     </div>
+    {/* SPEC-REHARM v2: the chord read in each slot, kept or broken, with its own key (under the score, never cut) */}
+    {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
     {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
     </>

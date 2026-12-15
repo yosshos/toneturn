@@ -187,7 +187,7 @@ function secondTag(drill: Drill): Tags[number] | null {
   if (f === 'k-keys' || f === 'g-keys' || f === 'b-keys')
     return drill.spec.kind === 'km-turn' || drill.spec.kind === 'km-bridge' ? { skill: 'cadences', sub: 'cadences/progression', w: 0.3 } : { skill: 'cadences', sub: 'cadences/modulation', w: 0.3 };
   // HARMONY-REHARM (colorDrills.ts): colour reharm rates reharmonisation; organ comping rates voicings.
-  if (f === 'k-ctone' || f === 'g-ctone' || f === 'k-mediant' || f === 'g-color' || f === 'b-counter') return { skill: 'cadences', sub: 'cadences/reharm', w: 0.3 };
+  if (f === 'k-ctone' || f === 'k-rbr' || f === 'g-ctone' || f === 'k-mediant' || f === 'g-color' || f === 'b-counter') return { skill: 'cadences', sub: 'cadences/reharm', w: 0.3 };
   if (f === 'k-organ') return { skill: 'chords', sub: 'chords/voicing', w: 0.3 };
   // Triad pairs, deep (tpairDrills.ts): pair voicings and comping rate voicings; patterns and lines rate improvising vocabulary.
   if (f === 'k-tpair' || f === 'g-tpair' || f === 'b-tpair') {

@@ -24,6 +24,7 @@ import { genIndep, indepFamily } from './indepDrills'; // AUDIT-SCALES §3: hand
 import { genKeysPhrase, keysPhraseFamily } from './phraseDrills'; // phrases by ear
 import { genHarrisLine, genHlFast, harrisLineFamily, hlFastFamily } from './harrisLineDrills'; // Barry Harris lines (BARRY-HARRIS-METHOD Part D)
 import { COLOR_RH_KINDS, colorReharmLevels, ctoneFamily, genColor, MI_PROGS, mediantFamily, organFamily } from './colorDrills'; // HARMONY-REHARM
+import { genRbr, rbrFamily } from './rbrDrills'; // SPEC-REHARM v2: reharm by rule
 import { genTpairKeys, keysTpairFamily } from './tpairDrills'; // triad pairs, deep (2026-11-16)
 import { dimColourFamily, genDimColours } from './dimColours'; // colours of the diminished (DIM-COLOURS.md)
 import { genKeyLicks, keyExtraFamily, keyLickFamily } from './keyLicks'; // SPEC-KEY-SESSION §1C approach licks, §1b more in the key
@@ -6558,6 +6559,7 @@ function generateRaw(spec: DrillSpec): Drill {
   if (s.family === 'k-sixdim') return genSixDim(s);
   if (s.family === 'k-bebop') return genBebop(s);
   // HARMONY-REHARM (colorDrills.ts): one note, many chords; mediants; organ; k-reharm 11–22.
+  if (s.family === 'k-rbr') return genRbr(s);
   if (s.family === 'k-ctone' || s.family === 'k-mediant' || s.family === 'k-organ' || (s.family === 'k-reharm' && COLOR_RH_KINDS.has(s.kind))) return genColor(s);
   if (s.family === 'k-reharm') return genReharm(s);
   if (s.family === 'k-rhythm') return genKeysRhythm(s);
@@ -8002,6 +8004,8 @@ export function buildCatalog(): FamilyDef[] {
     ctoneFamily(),
     mediantFamily(),
     organFamily(),
+    // SPEC-REHARM v2: reharm by rule (the Reharm sub-area of Harmony), one step per rule (rbrDrills.ts).
+    rbrFamily(),
     // Triad pairs, deep (owner 2026-11-16): patterns, voicings, lines over changes, side-slip (tpairDrills.ts).
     keysTpairFamily(),
     dimColourFamily(),

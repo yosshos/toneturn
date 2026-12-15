@@ -34,6 +34,7 @@ export type FamilyId =
   | 'k-hlfast'
   // HARMONY-REHARM (colorDrills.ts): one note, many chords; chromatic mediants; organ comping in the Goldings style.
   | 'k-ctone'
+  | 'k-rbr'
   | 'k-mediant'
   | 'k-organ'
   // Triad pairs, deep (owner 2026-11-16, tpairDrills.ts): patterns, voicings, lines over changes, side-slip.
@@ -768,6 +769,8 @@ export interface DrillGoal {
    * `tol` semitones a voice on average from the chord before. `at` = the beat of each chord (timed takes).
    */
   ct?: { held: number; count: number; at: number[]; tol: number; /** The guitar: the held note anywhere in the chord, no motion check (gradeHeldChoices). */ loose?: boolean };
+  /** Reharm by rule (k-rbr, SPEC-REHARM v2; drills/rbrDrills.ts): the rule, its context (slots, key) and the slot beats. */
+  rbr?: import('./rbrDrills').RbrGoal;
   /**
    * AUDIT-DEPTH-3 C5: improvisation graded by rule cards (ruleCards.ts). The improvised notes are those at or above
    * `drill.freeAbove` (piano: the LH comps, the RH improvises), else those inside `free.windows`. `spans` = the chords
@@ -1173,6 +1176,8 @@ export interface TakeMetrics {
   /** Owner 2026-12-11 (no bare "not yet"): what the `why` line's measure should have been ("under 30 ms", "34–64"), on a
    *  take that is not clean — engine/diagnose/missWhy.ts composes the one line every verdict shows. */
   whyAim?: { en: string; he: string };
+  /** Reharm by rule (k-rbr): slots kept of all, the chord read per slot (root:q), the bars that broke the rule (the spot-fix). */
+  rbr?: { kept: number; of: number; ok: boolean[]; chords: (string | null)[]; trouble: number[] };
   /** Owner 2026-12-11: the velocity diagnosis of a loudness goal (the graph under the staff: per note, the band). */
   vel?: VelDiag;
   /** Most notes were played exactly this many semitones off (±12, ±24): the keyboard is shifted by octaves. */
@@ -1302,6 +1307,10 @@ export interface DrumMetrics {
 /** Progress of one item (synced, small). */
 export interface ItemState {
   itemId: string;
+  /** SPEC-REHARM v2 §5 (k-rbr items): the cycle's stage (1 note / cell, 2 phrase rubato, 3 whole rubato, 4 tempo) and the
+   *  rubato stage's piece-coach plan for its tune (rbrCycle.ts; dropped at the stage's clean run). Absent = S1. */
+  rbrStage?: 1 | 2 | 3 | 4;
+  rbrPlan?: import('./rbrCycle').RbCycleFields['rbrPlan'];
   family: FamilyId;
   key: number;
   hands: 'R' | 'L' | 'RL';

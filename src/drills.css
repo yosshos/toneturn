@@ -406,6 +406,52 @@ button.heat-cell {
 .mark-legend .mk.missed {
   color: var(--bad);
 }
+.rbr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rbr-row li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: 2px 6px;
+  border: 1px solid var(--line, #ddd);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.rbr-row li .rb-bar {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+.rbr-row li.ok {
+  border-color: var(--ok);
+}
+.rbr-row li.bad {
+  border-color: var(--bad);
+  border-style: dashed;
+}
+.rbr-row li.bad b {
+  color: var(--bad);
+}
+.rbr-legend .sw {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  margin-inline-end: 4px;
+  border: 1px solid var(--ok);
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.rbr-legend .sw.bad {
+  border-color: var(--bad);
+  border-style: dashed;
+}
 .drill-inst {
   display: flex;
   gap: 6px;

@@ -101,6 +101,8 @@ export interface RbSlot {
   end?: boolean;
   /** The tune's usual chord here (the songbook's numeral): the "original" of the substitution rules. */
   orig?: { root: number; q: RbQ } | null;
+  /** The slot's other strong notes (beats 1 and 3, notes of a beat or longer, SPEC §7.1): the chord must hold them too. */
+  also?: number[];
 }
 export interface RbCtx {
   key: number;
@@ -787,11 +789,16 @@ function gradeSlot(rule: RbRule, x: RbCtx, i: number, played: number[], prev: nu
     return { ok: false, miss: 'top', read: null, line: T(`Bar ${bar(x, i)}: the melody ${noteName(s.m, x)} wasn't on top. Put it in the top voice.`, `תיבה ${bar(x, i)}: ה־${iso(noteName(s.m, x))} של המנגינה לא היה למעלה. שימו אותו בקול העליון.`) };
   if (x.top && !own.has(pc(s.m)))
     return { ok: false, miss: 'top', read: null, line: T(`Bar ${bar(x, i)}: the melody ${noteName(s.m, x)} didn't sound. Play it on top.`, `תיבה ${bar(x, i)}: ה־${iso(noteName(s.m, x))} של המנגינה לא נשמע. נגנו אותו למעלה.`) };
+  if (rule.Q && s.also?.length) {
+    const any = readRuleChord(ps, RB_ALL, x.top ? [] : [s.m]);
+    const clash = any ? s.also.find((p) => !rbHolds(any.root, any.q, p)) : undefined;
+    if (any && clash !== undefined) return { ok: false, miss: 'avoid', read: any, line: T(`Bar ${bar(x, i)}: ${noteName(clash, x)} later in the bar clashes with ${rbChordName(any, x)}. Pick a chord that holds it.`, `תיבה ${bar(x, i)}: ${iso(noteName(clash, x))} בהמשך התיבה מתנגש עם ${iso(rbChordName(any, x))}. בחרו אקורד שמחזיק אותו.`) };
+  }
   if (!rule.Q) {
     const l = rule.shape!(ps, s, x, i, prev);
     return l ? { ok: false, miss: 'shape', read: null, line: l } : { ok: true, read: null };
   }
-  const extra = x.top ? [] : [s.m];
+  const extra = [...(x.top ? [] : [s.m]), ...(s.also ?? [])];
   let c = readRuleChord(ps, rule.Q, extra);
   if (!c && rule.overBass && ps.length > 3) {
     const up = readRuleChord(ps.slice(1), rule.Q, extra);
@@ -839,7 +846,7 @@ function candidatesAt(rule: RbRule, x: RbCtx, i: number): RbChord[] {
   const out: { c: RbChord; score: number }[] = [];
   for (const q of rule.Q)
     for (let r = 0; r < 12; r++) {
-      if (!rbHolds(r, q, s.m)) continue;
+      if (!rbHolds(r, q, s.m) || (s.also ?? []).some((a) => !rbHolds(r, q, a))) continue;
       const basses = rule.overBass ? [...new Set([...corePcs({ root: r, q }), pc(x.key), pc(x.key + 7)])] : rule.inv ? corePcs({ root: r, q }) : [r];
       for (const b of basses) {
         const c: RbChord = { root: r, q, bass: b };

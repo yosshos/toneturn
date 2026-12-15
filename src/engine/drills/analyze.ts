@@ -9,6 +9,7 @@ import { drillInst, tierOfNps, tierTiming } from './tierBounds';
 import { hasTimeline, timeMapOf, timelineMs } from './timeline';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
 import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
+import { analyzeRbrTake } from './rbrDrills';
 import { analyzeFreeCompTake } from './freeCompAnalyze';
 import { analyzePhraseTake } from './phraseGrade';
 import { RULE_NAME, ruleCheck } from '../improvRules';
@@ -769,6 +770,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato });
   // One note, many chords — the player's own chords under the held note (ctFreeAnalyze.ts).
   if (drill.goal.ct && !opts.mic) return analyzeHeldChoiceTake(drill, bpm, played0, { rubato: opts.rubato });
+  // Reharm by rule (SPEC-REHARM v2): the learner's chords under the melody, graded by the rule (rbrDrills.ts, MIDI only).
+  if (drill.goal.rbr && !opts.mic) return analyzeRbrTake(drill, bpm, played0, { rubato: opts.rubato });
   // Phrases by ear (phraseDrills.ts): note by note with the transcription coach's comparer, partial credit.
   if (drill.phrase) return analyzePhraseTake(drill, bpm, played0);
   // Free comping by rule (Siskind, soloPiano.ts): the player's own rhythm, graded by density / variety / repeats /
