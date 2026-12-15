@@ -18,6 +18,7 @@
 
 import { initPlan, recordRep, segment, troubleOf, type PlanState, type RepResult, type Task } from '../piece/coach';
 import type { Piece, PieceBar, PieceNote } from '../piece/score';
+import { countNoun } from '../plural';
 import { RBR_BY_ID } from '../reharmRules';
 import { skipsRubatoStages, type RbMaterial, type RbStage } from './rbrDrills';
 
@@ -125,13 +126,14 @@ export function cycleStep(o: {
   if (o.clean && whole) {
     // the clean run: the plan is dropped; S2 → S3 (a new tune), S3 → S4
     const nx = (stage + 1) as RbStage;
+    const kept: T2 = n === 1 ? { en: 'The bar keeps the rule.', he: 'התיבה שומרת על הכלל.' } : { en: `All ${countNoun(n, 'bars', 'en')} keep the rule.`, he: `כל ${n} התיבות שומרות על הכלל.` };
     return {
       fields: { rbrStage: nx },
       next: { stage: nx, spot: null },
       line:
         nx === 4
-          ? T(`All ${n} bars keep the rule. Next: the same rule${o.tempo ? ` at ♩${o.tempo}` : ' in tempo'}.`, `כל ${n} התיבות שומרות על הכלל. הבא: אותו כלל${o.tempo ? ` ב־${iso(`♩${o.tempo}`)}` : ' בטמפו'}.`)
-          : T(`All ${n} bars keep the rule. Next: a whole tune, no click.`, `כל ${n} התיבות שומרות על הכלל. הבא: שיר שלם, בלי קליק.`),
+          ? T(`${kept.en} Next: the same rule${o.tempo ? ` at ♩${o.tempo}` : ' in tempo'}.`, `${kept.he} הבא: אותו כלל${o.tempo ? ` ב־${iso(`♩${o.tempo}`)}` : ' בטמפו'}.`)
+          : T(`${kept.en} Next: a whole tune, no click.`, `${kept.he} הבא: שיר שלם, בלי קליק.`),
     };
   }
   const open = openTrouble(state).filter((b) => b < n);
@@ -139,7 +141,7 @@ export function cycleStep(o: {
   const fields: RbCycleFields = { rbrStage: stage, rbrPlan: { key: pkey, tune, stage: stage as 2 | 3, plan: state, spot } };
   const keptBars = n - new Set(o.take.trouble).size;
   const line = spot
-    ? T(`${keptBars} of ${n} bars keep the rule; ${bars(open).en} next, no click.`, `${keptBars} מתוך ${n} תיבות שומרות על הכלל; עכשיו ${bars(open).he}, בלי קליק.`)
+    ? T(`${keptBars} of ${countNoun(n, 'bars', 'en')} keep the rule; ${bars(open).en} next, no click.`, `${keptBars} מתוך ${countNoun(n, 'תיבות', 'he')} שומרות על הכלל; עכשיו ${bars(open).he}, בלי קליק.`)
     : T(`The spot is clean. Next: the whole ${stage === 2 ? 'phrase' : 'tune'} again, no click.`, `המקום נקי. הבא: ${stage === 2 ? 'כל המשפט' : 'כל השיר'} שוב, בלי קליק.`);
   return { fields, next: { stage, spot, tune }, line };
 }
