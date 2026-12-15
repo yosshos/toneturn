@@ -93,7 +93,9 @@ describe('a rated learner keeps every measured chain, in order (stage 10d review
       for (const jazz of [false, true]) {
         const key = `${c}${jazz ? '+jazz' : ''}@${r}`;
         it(`${key}: no measured level lost, level N never before N − 1`, () => {
-          const at = walk(c, jazz, r, 70);
+          // 80 units, not the base's 70: SPEC-REHARM v2 put 42 Reharm steps into the keys Harmony units, so keys+jazz reaches
+          // transcribe:keys:6 in unit 74 (it was 69); the level is kept, only the horizon of the walk moves
+          const at = walk(c, jazz, r, 80);
           const got = [...at.keys()].filter((id) => /^(licks|transcribe):/.test(id));
           for (const id of ids(BASE[key])) expect(got, `${key} lost ${id}`).toContain(id);
           const bad: string[] = [];
