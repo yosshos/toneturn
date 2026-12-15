@@ -2,7 +2,7 @@
 //
 // A STANDARD is a chord chart: form + changes + style (feel) + tempo (`licence.kind` is 'chart-only'); the app stores the
 // changes of standard practice, which are not protected. It carries a melody only when it is verified US public domain
-// (first published no later than pdCutoff(), src/engine/copyright.ts), from the period sheet, the fake book agreeing
+// (first published no later than pdCutoff(), src/engine/copyright.ts), from the period sheet, the freedjazz sheet agreeing
 // (SPEC-STANDARDS-LIBRARY 14.8, owner 2026-12-15); no such head has been added yet.
 // The melody field exists only for tunes that may carry one, and only with a source (tests/melodySources.test.ts):
 //   · 'pd-worldwide' / 'pd-folk': public domain in the US, published 1930 or earlier, with the print or library file it
@@ -70,7 +70,7 @@ const FOLK_FIRST: Head[] = [
 // of the public-domain list (1917–1929) carry their changes only until verified. Chords are not protected; a melody is
 // never approximated or composed.
 
-const CHART_BASIS = 'A standard: the changes of standard practice; a standard carries a melody only when it is verified US public domain (SPEC-STANDARDS-LIBRARY 14.8), from the period sheet, the fake book agreeing; chords only otherwise';
+const CHART_BASIS = 'A standard: the changes of standard practice; a standard carries a melody only when it is verified US public domain (SPEC-STANDARDS-LIBRARY 14.8), from the period sheet, the freedjazz sheet agreeing; chords only otherwise';
 const PD_SRC = 'docs/research/STANDARDS_LEGAL.md §2.1 (Tier 1A); changes only until its melody is verified per SPEC-STANDARDS-LIBRARY 14.8';
 const chartOnly = (pd?: { composers: { name: string; died: number }[]; published: number; source: string }): HeadLicence => ({ kind: 'chart-only', basis: CHART_BASIS, ...(pd ? { pd } : {}) });
 

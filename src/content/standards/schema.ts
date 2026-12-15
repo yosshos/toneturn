@@ -79,8 +79,8 @@ export interface PdVerification {
   renewal?: string;
   /** The source of the notes: the period sheet (IMSLP, Library of Congress, a university collection), URL. */
   periodSheet: string;
-  /** The second source: the fake book agrees on every bar, or the bars that differ. */
-  fakeBookAgrees: string;
+  /** The second family: the freedjazz.org typeset lead sheet agrees on every bar, or the bars that differ (owner 2026-12-15, q101). */
+  leadSheetAgrees: string;
   /** ISO date. */
   checked: string;
 }
