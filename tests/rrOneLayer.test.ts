@@ -54,7 +54,7 @@ describe('rr-one-layer: no planner or screen reads the old section ranks', () =>
   it("the daily plan's area tiers are the one engine's area levels (Reading and Repertoire included), every instrument course", () => {
     const pieces = threeLearned();
     for (const c of ['keys', 'guitar', 'bass'] as CourseId[]) {
-      const rows = courseAreas(c, { items: {}, pieces: c === 'keys' ? pieces : [], now: Date.parse(DAY(5)) });
+      const rows = courseAreas(c, { items: {}, pieces: c === 'keys' ? pieces : [], track: 'classical', now: Date.parse(DAY(5)) });
       const ids = areasOf(c).map((a) => a.id);
       expect(ids).toContain('repertoire');
       const t = daAreaTiers(rows, ids);

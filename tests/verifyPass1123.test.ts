@@ -4,6 +4,7 @@
 // on guitar and bass (SPEC-LICKS-IN-IMPROV §5.4).
 import { describe, expect, it } from 'vitest';
 import { courseInput, type CourseId } from '../src/engine/courses';
+import { hasTracks } from '../src/engine/styles';
 import { buildPath, eligible, momentInput, stepCatalogue, type PathFacts, type PathInput } from '../src/engine/path';
 import { ladderFamiliesFor, ladderHiddenFor } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
@@ -49,6 +50,13 @@ describe('neighbour-style moments reach the default jazz player (§9)', () => {
     for (const [course, core] of [['keys', 'tech:voicings-3'], ['guitar', 'tech:g-jazz-1'], ['bass', 'tech:b-walk-1'], ['drums', 'tech:d-jazz-1']] as const) {
       const inp = inputOf(course);
       for (const m of neighbourMoments([core], byId)) {
+        // SPEC-TRACKS §1, Q1 (owner 2026-12-15): on the piano Latin (bossa, montuno) is core of the Jazz track, so a jazz
+        // focus no longer hides it; the other courses still hide their styled levels (and the moment lifts that)
+        if (hasTracks(course)) {
+          expect(inp.ladderHidden, `${course} ${m.id}`).not.toContain(m.ladder!.ref);
+          expect(eligible(m, momentInput(m, inp)), m.id).toBe(true);
+          continue;
+        }
         expect(inp.ladderHidden, `${course} ${m.id}`).toContain(m.ladder!.ref);
         expect(eligible(m, inp), m.id).toBe(false);
         expect(eligible(m, momentInput(m, inp)), m.id).toBe(true);
