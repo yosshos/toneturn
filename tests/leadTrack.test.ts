@@ -1,0 +1,109 @@
+// SPEC-MULTI-TRACK v0.2 §3.1, §3.6 (owner Q3, Q8 2026-12-15), MT7 engine: the lead track rotation and the per-track ledger.
+import { describe, expect, it } from 'vitest';
+import '../src/engine/topics';
+import { dayRowsOf, leadShareOf, leadTrackOf, leadWeights, ledgerFromDays, ledgerMinutes, logTrackMinutes, minutesByTrack, neglectedTrack, swapLead, leadPicked, weekTrackMinutes, type TrackMinutes } from '../src/engine/leadTrack';
+import { axesOf } from '../src/engine/dailyAllocation';
+import type { DayCreditDay } from '../src/engine/dayCredit';
+
+const T2 = ['jazz', 'classical'] as const;
+const day = (n: number) => `2026-12-${String(n).padStart(2, '0')}`;
+/** A session played as planned: the lead 70 % of 20 V/O minutes. */
+const played = (ledger: TrackMinutes[], d: number, lead: 'jazz' | 'classical', other: 'jazz' | 'classical', leadMin = 14, otherMin = 6): TrackMinutes[] =>
+  logTrackMinutes(logTrackMinutes(ledger, { c: 'keys', t: lead, s: day(d), d: day(d), m: leadMin }), { c: 'keys', t: other, s: day(d), d: day(d), m: otherMin });
+
+describe('MT7: the lead share', () => {
+  it('70 % with two tracks, 60 / 20 / 20 with three, all with one', () => {
+    expect(leadShareOf(1)).toBe(1);
+    expect(leadWeights(['jazz', 'classical'], 'classical')).toEqual({ classical: 0.7, jazz: expect.closeTo(0.3, 9) });
+    const w3 = leadWeights(['jazz', 'classical', 'rock' as 'jazz'], 'jazz');
+    expect(w3.jazz).toBe(0.6);
+    expect(Object.values(w3).reduce((a, b) => a! + b!, 0)).toBeCloseTo(1, 9);
+  });
+});
+
+describe('MT7: who leads', () => {
+  it('one track: no rotation', () => {
+    expect(leadTrackOf({ course: 'keys', tracks: ['classical'], session: day(1) })).toEqual({ lead: 'classical', reason: 'single' });
+  });
+  it('the rotation opens with the main track (the first), then alternates over balanced sessions', () => {
+    let ledger: TrackMinutes[] = [];
+    const leads: string[] = [];
+    for (let d = 1; d <= 6; d++) {
+      const { lead } = leadTrackOf({ course: 'keys', tracks: T2, session: day(d), ledger });
+      leads.push(lead);
+      ledger = played(ledger, d, lead, lead === 'jazz' ? 'classical' : 'jazz');
+    }
+    expect(leads[0]).toBe('jazz');
+    expect(leads).toEqual(['jazz', 'classical', 'jazz', 'classical', 'jazz', 'classical']);
+    // the main is the first in the record: Classical first opens with Classical
+    expect(leadTrackOf({ course: 'keys', tracks: ['classical', 'jazz'], session: day(1) }).lead).toBe('classical');
+  });
+  it('the week stays equal: over the rotation each track gets about half the V and O minutes', () => {
+    let ledger: TrackMinutes[] = [];
+    for (let d = 1; d <= 14; d++) {
+      const { lead } = leadTrackOf({ course: 'keys', tracks: T2, session: day(d), ledger });
+      ledger = played(ledger, d, lead, lead === 'jazz' ? 'classical' : 'jazz');
+    }
+    const m = ledgerMinutes(ledger, 'keys');
+    expect(Math.abs((m.jazz ?? 0) - (m.classical ?? 0))).toBeLessThanOrEqual(8);
+  });
+  it('a neglected track leads again and again until its share recovers (never a prompt, never removed)', () => {
+    let ledger: TrackMinutes[] = [];
+    // three sessions where Classical's segments were skipped
+    for (let d = 1; d <= 3; d++) ledger = logTrackMinutes(ledger, { c: 'keys', t: 'jazz', s: day(d), d: day(d), m: 14 });
+    expect(neglectedTrack(T2, ledgerMinutes(ledger, 'keys'))).toBe('classical');
+    const next = leadTrackOf({ course: 'keys', tracks: T2, session: day(4), ledger });
+    expect(next).toEqual({ lead: 'classical', reason: 'ledger' });
+    ledger = played(ledger, 4, 'classical', 'jazz');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(5), ledger }).lead).toBe('classical');
+  });
+  it("today's lead is fixed for the session: the ledger is read without today's own minutes", () => {
+    let ledger = played([], 1, 'jazz', 'classical');
+    const before = leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger }).lead;
+    ledger = logTrackMinutes(ledger, { c: 'keys', t: before, s: day(2), d: day(2), m: 30 });
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger }).lead).toBe(before);
+  });
+  it('the one-tap swap: the next track leads this session, with no question; it leads again soon', () => {
+    const ledger = played([], 1, 'jazz', 'classical');
+    const today = leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger });
+    expect(today.lead).toBe('classical');
+    const st = swapLead(null, T2, day(2), today.lead);
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(2), ledger, state: st })).toEqual({ lead: 'jazz', reason: 'swap' });
+    // the learner played Jazz; Classical is now behind and leads the next session
+    const l2 = played(ledger, 2, 'jazz', 'classical');
+    expect(leadTrackOf({ course: 'keys', tracks: T2, session: day(3), ledger: l2, state: st }).lead).toBe('classical');
+  });
+  it('a change of main reopens the rotation with the new main', () => {
+    const ledger = played(played([], 1, 'jazz', 'classical'), 2, 'classical', 'jazz');
+    const st = leadPicked(null, ['jazz', 'classical'], day(2), 'classical');
+    expect(leadTrackOf({ course: 'keys', tracks: ['classical', 'jazz'], session: day(3), ledger, state: st })).toEqual({ lead: 'classical', reason: 'main-opens' });
+  });
+});
+
+describe('MT7: the ledger', () => {
+  it('derived from the day credit log: V and O items by their track, S items in none', () => {
+    const row = (level: string, ms: number) => ({ ms, e: ms, wall: ms, takes: 1, at: '2026-12-02T10:00:00Z', match: { kind: 'off' as const, reason: 'none' as const, planTarget: { kind: 'none' as const } }, f: { course: 'keys' as const, module: 'drills-key' as const, level } });
+    const days: Record<string, DayCreditDay> = { [day(2)]: { log: { a: row('cadences-1', 6 * 60000), b: row('scales-1', 5 * 60000) } } };
+    const l = ledgerFromDays(days, 'keys');
+    expect(l).toEqual([{ c: 'keys', t: 'classical', s: day(2), d: day(2), m: 6 }]);
+    expect(dayRowsOf({ [`ax:all:dayc:${day(2)}`]: { kind: 'dayc', day: days[day(2)] }, 'ax:keys:store': { kind: 'store' } })).toEqual(days);
+  });
+  it('minutes by track from takes; the week summary lists every track, with its minutes (information only)', () => {
+    expect(minutesByTrack([{ exerciseId: 'cadences-1', minutes: 3 }, { exerciseId: 'scales-1', minutes: 4 }])).toEqual({ classical: 3 });
+    const w = weekTrackMinutes(played([], 3, 'jazz', 'classical'), 'keys', T2, day(1));
+    expect(w).toEqual([{ track: 'jazz', minutes: 14 }, { track: 'classical', minutes: 6 }]);
+  });
+});
+
+describe('MT7: the plan weighs the areas by the lead', () => {
+  it('the lead track weighs the V and O areas; the S-only areas keep the equal mean', () => {
+    const eq = axesOf('keys', 'jazz', ['classical']);
+    const jz = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'jazz'));
+    const cl = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'classical'));
+    const sh = (xs: typeof eq, id: string) => xs.find((a) => a.id === id)?.share ?? 0;
+    expect(sh(jz, 'technique')).toBe(sh(eq, 'technique'));
+    expect(sh(cl, 'technique')).toBe(sh(eq, 'technique'));
+    expect(sh(jz, 'comping')).toBeGreaterThan(sh(cl, 'comping'));
+    expect(sh(cl, 'repertoire')).toBeGreaterThan(sh(jz, 'repertoire'));
+  });
+});

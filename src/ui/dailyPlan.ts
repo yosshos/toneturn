@@ -14,7 +14,9 @@ import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix'
 import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
-import { focusOf, improvStyleFor } from '../engine/styleFocus';
+import { focusOf, improvStyleFor, tracksOf } from '../engine/styleFocus';
+import { hasTracks, type TrackId } from '../engine/styles';
+import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
@@ -112,6 +114,9 @@ export interface DaPlan {
   weekStart: number;
   /** The coach's accepted tilt this week, as applied to the areas' shares (null: none, or nothing to move). */
   tilt?: DaTilt | null;
+  /** SPEC-MULTI-TRACK §3.1 (MT7): the session's lead track with two or more tracks (it weighs the V and O areas' shares,
+   *  leadTrack.ts); absent with one track. */
+  lead?: { track: TrackId; reason: LeadReason };
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -147,6 +152,9 @@ export interface Ctx {
    *  family are never round items). A served round becomes the `da-round` block after `da-warm`; its minutes come out of
    *  the largest segment (the plan still sums to T). Absent (tests, golden fixtures): no round block. */
   round?: (claimed: ReadonlySet<string>) => { area: string; t: number; minutes: number } | null;
+  /** SPEC-MULTI-TRACK §3.1: the per-track minutes ledger (leadTrack.ts ledgerFromDays over the day credit log); absent =
+   *  none yet (the main track opens the rotation). */
+  ledger?: readonly TrackMinutes[];
 }
 
 /** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
@@ -585,7 +593,10 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const week = src.week;
   // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
   // expires with its week (daTiltOf → aiTilt.activeTilt)
-  const axes = axesOf(c.course, group, also, (id) => src.hostOf(id));
+  // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
+  const tracks = hasTracks(c.course) ? tracksOf(c.s, c.course).tracks : [];
+  const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
+  const axes = axesOf(c.course, group, also, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
@@ -736,7 +747,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws };
+  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}) };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

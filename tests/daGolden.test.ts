@@ -33,6 +33,12 @@
 // minutes (SPEC-SKILLS-FIX §3.2 improvSplit, as written for a course with improv cells); 67 (`gen` only): the technique /
 // comping cells' pool grew by the stage rungs, so the week's picks shifted (confirmed: with the stage rungs left out of
 // ladderRungsOf the old plans return); no guitar / bass case moved. Not clock-dependent (checked at three dates).
+// Re-recorded 2026-12-16 for SPEC-MULTI-TRACK MT7 (the session's lead track weighs the V and O areas 70 / 30; the plan
+// carries `lead`): 195 of 1,270 cases, all keys. 99 `jazz+classical`: 83 differ only by the new `lead` field (the main
+// track opens the rotation at 70 %, which equals the pre-T3 70 / 30 blend the fixture held), 16 also in the S-only
+// areas' minutes (Technique and Touch keep the equal mean). 96 `pop` (new / tested / gen): stale since SPEC-TRACKS T3
+// (12-15 19:03; the fixture was recorded 12-15 00:39) — a pop main is one Jazz track with no lead and no stored rows
+// here, so no MT7 input reaches them. No guitar / bass case moved.
 // Re-recorded 2026-12-14 for SPEC-SKILLS-FIX K2 (re-applied on today's code; the plan reads the one area map, on
 // purpose): piano's Touch replaces `tone` and Solo piano is its own area (DA §3.3's share, no longer folded into Comping);
 // guitar's Rhythm & groove splits into Time and Comping and Chord-melody leaves Harmony; bass `groove` is Time; cells
