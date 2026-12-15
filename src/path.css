@@ -2228,9 +2228,10 @@ button.chip.on {
 .pm-glyph { flex: none; color: var(--accent); vertical-align: -2px; }
 .pm-mark { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .pm-legend { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; font-size: 0.75rem; }
-.pm-leg-item { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.pm-leg-item { display: inline-flex; align-items: flex-start; gap: 4px; max-inline-size: 100%; min-inline-size: 0; } /* wraps: the long "Fully learned: notes, time, every ornament and touch mark" line ran out of its card at 390 px (he) and 1280 px (en) */
+.pm-leg-item > svg, .pm-st > svg { flex: none; margin-block-start: 0.2em; }
 .pm-status { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; font-size: 0.875rem; }
-.pm-st { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-dim); white-space: nowrap; }
+.pm-st { display: inline-flex; align-items: flex-start; gap: 5px; color: var(--ink-dim); max-inline-size: 100%; min-inline-size: 0; }
 .pm-st:not(.on) .pm-glyph { color: var(--line-strong, var(--ink-dim)); }
 .pm-st.on { color: var(--ink); font-weight: 600; }
 .lb-end { display: inline-flex; align-items: center; gap: 6px; flex: none; max-width: 48%; }
