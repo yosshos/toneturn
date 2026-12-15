@@ -30,7 +30,7 @@ describe('guitar audit: content', () => {
     for (const { level, drills } of LEVELS) {
       const seen = new Map<string, string>();
       for (const d of drills) {
-        const sig = d.notes.map((n) => `${n.beat}:${n.string}:${n.fret}:${n.technique ?? ''}:${n.stroke ?? ''}:${n.finger ?? ''}:${n.bendCents ?? ''}:${n.accent ? 1 : 0}`).join(' ');
+        const sig = d.notes.map((n) => `${n.beat}:${n.string}:${n.fret}:${n.technique ?? ''}:${n.stroke ?? ''}:${n.finger ?? ''}:${n.bendCents ?? ''}:${n.accent ? 1 : 0}`).join(' ') + (d.goal.free ? `|${JSON.stringify(d.goal.free.scale)}` : ''); // a solo chorus writes only its landings: what it asks is the scale card of each chord
         const prev = seen.get(sig);
         // owner 2026-11-21: cadence-chart shells may repeat — a shell can't tell a m7♭5 from a m7 or a 9sus4 from a
         // 7sus4, and those charts stay in the shell levels anyway (half-dim-to-major = ii-v-i, sus-9 = sus)
