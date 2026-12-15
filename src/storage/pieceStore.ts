@@ -3,6 +3,7 @@
 // them without fetching the piece coach, its score view and the classical library; Pieces.tsx re-exports these.
 import type { Piece } from '../engine/piece/score';
 import { reviewDue, type PlanState } from '../engine/piece/coach';
+import { learnedNow } from '../engine/piece/continue';
 import type { FlowState } from '../engine/piece/stages';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { DayCredit, PieceSession, SessionStat } from '../engine/piece/summary';
@@ -97,6 +98,12 @@ export async function loadPieces(): Promise<StoredPiece[]> {
     if (sp) out.push(isImport(sp) ? { ...sp, origin: 'import' } : sp);
   }
   if (moved) await kv.set('all', await Promise.all(rows.map(toRow)));
+  // owner 2026-12-15: a plan whose log already holds the one clean whole run is stored learned now (continue.ts learnedNow)
+  const promoted = out.map((sp) => ({ ...sp, plan: learnedNow(sp) })).filter((sp, i) => sp.plan !== out[i].plan);
+  if (promoted.length) {
+    await savePieces(promoted);
+    for (const sp of promoted) out[out.findIndex((x) => x.id === sp.id)] = sp;
+  }
   return out;
 }
 /** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */

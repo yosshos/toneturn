@@ -237,7 +237,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   };
   // "≈ ABRSM 2–3" is an LTR island inside Hebrew (the ≈ stays before the board)
   const hintOf = (lv: number): ReactNode => {
-    if (lv === 0) return he ? 'צעדים ראשונים' : 'First steps';
+    if (lv === 0) return null; // levelLabel(0) already says "First steps" (owner 2026-12-15: never twice in a row)
     const h = gradeHint(guitar ? 'guitar' : 'keys', lv);
     return h ? <bdi dir="ltr">{`≈ ${h.board} ${h.grade}`}</bdi> : null;
   };
