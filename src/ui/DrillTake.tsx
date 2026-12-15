@@ -68,7 +68,7 @@ import { missWhy } from '../engine/diagnose/missWhy';
 import { lineAim } from '../engine/drills/axisGrade';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
-import { chartCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
+import { drillCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
 import { ornamentLegend, VF_ORNAMENT, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
 import { markTakeZero, recKindNow, useKeptTakes } from './recKeep';
@@ -335,7 +335,7 @@ export function ChartView({ drill, beat = -1, fromBeat = 0, result, loop, lang =
   const meter = drill.meter || 4;
   const first = Math.floor(fromBeat / meter + 1e-6);
   // Slice 8: the shared chord chart — four bars a row, the rows around the bar being played (one screen).
-  const cells = chartCells(drill, result)
+  const cells = drillCells(drill, result)
     .map((c, i) => (!result && roles?.[i]?.length ? { ...c, dots: roles[i] } : c))
     .slice(first);
   return <ChordChart cells={cells} meter={meter} beat={beat >= 0 ? beat - first * meter : -1} first={first} lang={lang} size={compact ? 'compact' : 'full'} loop={loop ? [loop[0] - first, loop[1] - first] : null} attrs={{ 'data-chart-only': 1 }} />;
@@ -403,7 +403,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
       {/* Slice 8: the shared chord chart — Listen / You per bar, the chords (trading fours), a rule's target note. */}
       <ChordChart
         cells={Array.from({ length: bars }, (_, i): ChartCell => {
-          const c = drill.chart ? chartCells(drill)[i] : undefined;
+          const c = drill.chart ? drillCells(drill)[i] : undefined;
           const role = band(i) ? 'band' : 'you';
           const dots = role === 'you' && roles?.[i]?.length ? { dots: roles[i] } : {};
           return c ? { ...c, role, ...(role === 'band' ? { target: undefined } : {}), ...dots } : { role, ...(dense ? { chord: undefined } : {}), ...dots };

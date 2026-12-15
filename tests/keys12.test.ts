@@ -6,7 +6,7 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { levelDrills, specDrills } from '../src/engine/drills/plan';
 import { all12 } from '../src/engine/drills/keys12';
 import { chartDrillData } from '../src/engine/drills/chartDrills';
-import { keyLabel, moved, nameInKey, restateKey, standardHome, transposeTextIn } from '../src/engine/stdKey';
+import { keyLabel, moved, nameInKey, restateKey, recordHome, transposeTextIn } from '../src/engine/stdKey';
 import { repDrills } from '../src/engine/repertoireDrills';
 import { newItem } from '../src/engine/drills/ladder';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
@@ -87,7 +87,7 @@ describe('every jazz / theory level runs in all 12 keys (piano, guitar, bass)', 
 
 describe('a standard in any key spells correctly', () => {
   const fly = standardById('fly')!;
-  const at = (n: number) => transposeTextIn(chartText(fly), n, moved(standardHome('fly'), n));
+  const at = (n: number) => transposeTextIn(chartText(fly), n, moved(recordHome(fly), n));
   it('Fly Me to the Moon (C) in B♭, D♭ and G♭', () => {
     expect(at(10)).toBe('Gm7 | Cm7 | F7 | Bbmaj7 | Ebmaj7 | Am7b5 | D7b9 | Gm7 G7');
     expect(at(1)).toBe('Bbm7 | Ebm7 | Ab7 | Dbmaj7 | Gbmaj7 | Cm7b5 | F7b9 | Bbm7 Bb7');
@@ -96,7 +96,7 @@ describe('a standard in any key spells correctly', () => {
     expect(at(0)).toBe(chartText(fly));
   });
   it('Autumn Leaves (G minor) in B♭ minor: flats, never a double flat', () => {
-    const t = transposeTextIn(chartText(standardById('autumn')!), 3, moved(standardHome('autumn'), 3));
+    const t = transposeTextIn(chartText(standardById('autumn')!), 3, moved(recordHome(standardById('autumn')!), 3));
     expect(t.startsWith('Ebm7 | Ab7 | Dbmaj7 | Gbmaj7 | Cm7b5 | F7b9 | Bbm6 | Bbm6')).toBe(true);
     expect(t).not.toMatch(/bb|##|#/);
     expect(t).toContain('Bbm7 A7'); // the G♭7 tritone step lands on A, not B♭♭

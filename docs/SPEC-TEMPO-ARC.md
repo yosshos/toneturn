@@ -4,6 +4,8 @@ Doc status: draft — v1.1 fixes red-team round 2 (N1: `snapNear` keeps ♩36, s
 
 Docs only. This spec changes no app code.
 
+**Build status (2026-12-15, owner-approved Q1–Q4, shadow first).** Phase 0 (`drills/tempoArc.ts`), Phase 1 (`stepCap` a thin call into `arcShareAt`, byte-identical; `levelReq.ts` reads `tierBounds` `ARPEGGIO_FACTOR`) and Phase 2 (the shadow) are built. Phase 3 (Q4) and the Q2 / Q3 rules run in shadow only, inside the Phase 2 log. The log is `d.arc` on every drill row of `toneturn_take_details` (the background detail upload, `cloud/calibUpload.ts`); the 2027-01-08 review reads it there. Fields: `npb`, `nb` (n̄), `k` / `ks` (κ and its source), `g`, `nu0`, `h`, `hs`, `D`, `Df`, `Ds`, `br`, `tau`, `bs` (trough, clamped), `next` {`today`, `arc`, `share` [today, arc]}, `mU` (the 120 % margin in units), `warm` [today, arc], `slow` {`today`, `arc`} (Q2), `swing` {`v`, `today`, `arc`, `inT`, `inA`} (Q3), `start` {`today`, `arc`, `exp`, `bs`} (Q4, the combination's first take; 0 = untimed). Phases 4–5 wait for the shadow numbers.
+
 ## תקציר בעברית
 
 - **מה הבעלים ביקש.** קושי של מהירות הוא צפיפות תווים כפול מורכבות, לא ♩. ♩60 בשמיניות, שש-עשריות וקישוטים עם ידיים עצמאיות קשה. ♩60 ברבעים עם ידיים פשוטות קל. ובנוסף: עקומה אחת. איטי מדי קשה כי הוא איטי, באמצע נוח, מהיר מדי קשה.

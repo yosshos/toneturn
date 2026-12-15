@@ -5,7 +5,7 @@ import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
 import { TodayRefreshCard } from './RepShelf';
-import { courseView } from '../engine/progressView';
+import { courseView, compingLearner } from '../engine/progressView';
 import { RoundResultLine } from './FreshRound';
 import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
@@ -155,7 +155,7 @@ import { freshStartIfNeeded, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForE
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
 import { onResultSaved, setResultAccount } from '../storage/resultsDirty';
 import { shortHash } from '../storage/sync';
-import { normCourse, stepSessionId, techSessionId } from '../engine/sessionIds';
+import { stepSessionId, techSessionId } from '../engine/sessionIds';
 import { setDated, streakInputsOf, unionSettingsLogs } from '../engine/datedLog';
 import { drillSync } from '../cloud/drillSync';
 import { onDrillDirty } from '../storage/drillDirty';
@@ -6671,33 +6671,34 @@ export function App() {
             return (lv ?? (ref ? chartOfPiece(ref, s.uiLang, s.myCharts) : null)) as MyChart | null;
           }}
           settings={s}
+          chartLearner={() => {
+            // SPEC-CHART-PLAYER §4: the Comping row of the piano course (its level and sticky passes: keys and variants)
+            // (dev builds only: a stored learner for design screenshots, stripped from production)
+            if (import.meta.env.DEV) {
+              const dev = localStorage.getItem('tt.dev.chartLearner');
+              if (dev) return JSON.parse(dev) as { level: number; passes: [] };
+            }
+            return compingLearner({ ...sourcesOf(progress), now: Date.now() });
+          }}
           onChange={updateSettings}
           onBack={() => backToRep(() => go(toolFrom.current))}
           onMixer={openMixer}
           vocab={vocabCtx()}
-          onComp={(rate, bpm, channel) => {
-            // SPEC-EAR-AND-READING §3.3: a comping-by-ear take — its channel in the week's balance, XP by channel
-            noteChannel(channel);
-            void store.recordCompletion({ lessonId: 'chart-comp', lessonVersion: 1, sessionId: `comp-${normCourse(s.activeCourse) ?? 'keys'}-${Date.now()}-${Math.max(0, Math.min(999, Math.round(bpm)))}`, completedAt: new Date().toISOString(), firstTry: rate >= 0.8 ? 1 : 0, total: 1, xp: xpOfChannel(Math.round(rate * 8), channel, rate >= 0.8), missed: [], items: [], course: (s.activeCourse ?? 'keys') as CourseId }).then(setProgress);
-          }}
+          // SPEC-CHART-PLAYER Q4 (owner 2026-12-15): the chart player is Jam: the player's own tempo, no coach and NO credit.
+          // Its comping-by-ear and free improvisation takes write no row, XP, rating or style time; credited chart practice
+          // is the coached take, the chart drills and an improvisation level's stage (below).
           onDrill={(kind, stride) => {
             beginRun({ origin: 'drills', label: 'technique', drillFrom: 'chart', chartQueue: [generate({ family: stride ? 'accomp' : 'voicings', kind, key: 0, hands: 'L', swing: true })] });
             chartReturn.current = !!engineArg(location.hash);
             go('drills');
           }}
           onImprov={(score, bpm, chords, level, challenge, channel, take) => {
-            noteChannel(channel ?? 'page-known');
-            // A standard opened from the repertoire: the take is the item's result.
-            const rp = repOpen.current;
-            // §4.2.1 stale-piece guard: only the chart player opened on that piece scores it
-            if (rp && rp.kind === 'chart' && engineArg(location.hash) === pieceKey({ kind: 'rep', course: rp.course, id: rp.id })) {
-              repOpen.current = null;
-              noteRepStyle(rp);
-              void store.recordCompletion(repResult(rp.course, rp.id, score, xpOfChannel(Math.round(score * 12), channel ?? 'page-known', score >= 0.6))).then(setProgress);
-            }
-            if (challenge && score > (s.challengeBest?.[challenge] ?? -1)) updateSettings({ challengeBest: { ...(s.challengeBest ?? {}), [challenge]: score } });
-            // an "improvise under rules" assignment: the take is the submission
+            // an "improvise under rules" assignment: the take is the submission (a hand-in, not credit)
             if (activeAssign.current?.a.kind === 'chart' && activeAssign.current.a.ref?.startsWith('rules:')) submitAssign(score, { bpm, rules: true });
+            // Jam (Q4): a chart that is not an improvisation level's stage earns nothing
+            if (!level) return;
+            noteChannel(channel ?? 'page-known');
+            if (challenge && score > (s.challengeBest?.[challenge] ?? -1)) updateSettings({ challengeBest: { ...(s.challengeBest ?? {}), [challenge]: score } });
             if (level && score > (s.improvBest?.[level] ?? -1)) updateSettings({ improvBest: { ...(s.improvBest ?? {}), [level]: score } });
             // SPEC-SKILLS-FIX §3.1: an improvisation level's chart (as written or transposed) under its rules is a block take
             const lvN = level ? IMPROV_LEVELS.find((x) => x.id === level)?.n : undefined;

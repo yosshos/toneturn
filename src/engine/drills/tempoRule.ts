@@ -16,6 +16,7 @@ import type { Drill, ItemState, TakeMetrics } from './types';
 import { bandOfBpm, tempoBand, thresholds } from './analyze';
 import { reachedOf } from './reached';
 import { tempoMark } from './isoLatin';
+import { arcShareAt } from './tempoArc';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
  *  sit on them (stages.ts re-exports it). */
@@ -25,10 +26,11 @@ export const MAELZEL = [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 
  * The largest tempo step at this speed (owner 2026-11-27: "clean at 60 - up 20 %; clean at 100 - not straight 20 %"):
  * 20 % up to 2 notes a second, falling smoothly with the speed - about 12 % at 3, 7 % at 5, 4 % at 8 nps (never under 3.5 %).
  * A perfect take earns all of it; how clean the take was (stepQuality) scales it (keyCoach gradedUp). Defined here (stages.ts
- * re-exports it) so the ladder can read the miss grade without an import cycle.
+ * re-exports it) so the ladder can read the miss grade without an import cycle. SPEC-TEMPO-ARC Phase 1: a thin call into
+ * the one tempo arc (tempoArc.ts arcShareAt: D′ from the fast branch, κ = h = 1, ν₀ = 2) — the same share to the last bit.
  */
 export function stepCap(nps: number): number {
-  return Math.max(0.035, Math.min(0.2, 0.2 * Math.pow(2 / Math.max(nps, 0.1), 1.16)));
+  return arcShareAt(nps);
 }
 
 /** The staircase's ratio: a miss costs this many expected steps (PI §6.1; owner 2026-12-06: one, was 4). */
@@ -37,9 +39,9 @@ export const MISS_STEPS = 1;
  *  the mark at or above the dropped tempo — one mark at least, never a further mark down (keyCoach missDrop). */
 export const MISS_MAX = 0.05;
 /** The expected climb per clean take: half the largest step at that speed (a typical take is not perfect). */
-export const expectedStep = (nps: number): number => stepCap(nps) / 2;
+export const expectedStep = (nps: number, cap: (nps: number) => number = stepCap): number => cap(nps) / 2;
 /** The share a miss takes off at this speed (notes per second): one expected step, capped at 5 %. */
-export const missShare = (nps: number): number => Math.min(MISS_MAX, MISS_STEPS * expectedStep(nps));
+export const missShare = (nps: number, cap: (nps: number) => number = stepCap): number => Math.min(MISS_MAX, MISS_STEPS * expectedStep(nps, cap));
 
 /** The tempo after a miss (♩ at `npb` notes a beat): the measured drop, never below `floor`. Never higher than `bpm`. */
 export function afterMiss(bpm: number, npb: number, floor = 30): number {
@@ -312,10 +314,10 @@ export const floorBpm = (bpm: number, start?: number): number => Math.min(bpm, M
 
 /** The speed (nps) after a graded miss at `at`: hold — the same; one / two — one / two of the one rule's drops, floored at
  *  `floor`; reset — `to` (today's last clean, else today's start), else two drops; never above `at`. Pure. */
-export function dropNps(at: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>): number {
+export function dropNps(at: number, g: Pick<MissGrade, 'grade' | 'floor' | 'to'>, cap: (nps: number) => number = stepCap): number {
   if (g.grade === 'hold') return at;
-  const one = at * (1 - missShare(at));
-  const two = one * (1 - missShare(one));
+  const one = at * (1 - missShare(at, cap));
+  const two = one * (1 - missShare(one, cap));
   let nps = g.grade === 'one' ? one : two;
   if (g.grade === 'reset') nps = g.to ?? two;
   else if (g.floor !== undefined) nps = Math.max(nps, g.floor);
@@ -634,6 +636,9 @@ export interface UpCtx {
   /** The quality does not measure precision (a piece's margin-only quality: timing assumed in tolerance) — no L-150
    *  easing of the brakes (tempoStep sets it when the caller passes a margin). */
   unmeasured?: boolean;
+  /** The largest step share at a speed (default stepCap). SPEC-TEMPO-ARC Phase 2: only the arc's shadow passes another
+   *  (tempoArc.ts arcShare on the take's material), to log what the arc would choose; no live caller sets it (Q1). */
+  cap?: (nps: number) => number;
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
@@ -714,7 +719,7 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   // the learner's pace (learnerRate drillKnobs.stepMul, 1–1.15; 2026-12-08) scales the clean climb a little — never the
   // misses, the guards below, the target or the grid
   // (+22 % stays the hard ceiling of one step: stepCap's own top is 20 %)
-  const p0 = Math.min(0.22, stepCap(at) * Math.max(0, Math.min(1, q)) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
+  const p0 = Math.min(0.22, (o.cap ?? stepCap)(at) * Math.max(0, Math.min(1, q)) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
   let p = p0;
   const raw = at * (1 + p0);
   // L-150: at the same speed a precise take climbs more than a sloppy-clean one — the brakes below (near an edge, today's
@@ -774,5 +779,5 @@ export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): 
   }
   if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
   const g = missGrade(m, { ...ctx, nps: at });
-  return { nps: dropNps(at, g), up: false, q: 0, grade: g };
+  return { nps: dropNps(at, g, ctx.cap), up: false, q: 0, grade: g };
 }

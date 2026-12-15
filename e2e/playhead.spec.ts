@@ -45,3 +45,57 @@ for (const size of [{ width: 1400, height: 900 }, { width: 390, height: 844 }])
     const tol = size.width < 500 ? 3 : 5;
     expect(Math.max(...miss)).toBeLessThan(tol);
   });
+
+// SPEC-CHART-PLAYER §1.3 / §6.1 e2e: the chart's now-strip moves by real onsets on the one take clock — it lands on each
+// bar on that bar's first beat (one bar = a meter of beats at the tempo), in order, at 390 and 1280 px.
+const seedKeys = async (page: Page, lang: 'en' | 'he') => {
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(async (lang) => {
+    const now = new Date().toISOString();
+    const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [] };
+    const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', seenVersion: '9.9.9' };
+    await new Promise((res, rej) => {
+      const r = indexedDB.open('toneturn', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => {
+        const tx = r.result.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(progress, 'progress');
+        tx.objectStore('kv').put(settings, 'settings');
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      };
+      r.onerror = rej;
+    });
+  }, lang);
+};
+for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }])
+  test(`chart: the now-strip changes on each bar's first beat, in order (${size.width}px)`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await seedKeys(page, 'en');
+    await page.goto('/?unlock=all&sim=1&lang=en#/repertoire/chart/tpl%3Ablues-f');
+    const chart = page.locator('[data-chart-player] [data-chord-chart]');
+    await expect(chart).toBeVisible();
+    const bpm = Number(await page.locator('[data-chart-jam] b').textContent());
+    const meter = 4;
+    await page.locator('[data-chart-play]').click();
+    // sample the strip: the time each bar first lights
+    const lit = await page.evaluate(async () => {
+      const out: { bar: number; t: number }[] = [];
+      const t0 = performance.now();
+      while (performance.now() - t0 < 14000 && out.length < 6) {
+        const b = document.querySelector('[data-chart-player] .cc-bar.now');
+        const bar = b ? Number(b.getAttribute('data-bar')) : -1;
+        if (bar >= 0 && (!out.length || out[out.length - 1].bar !== bar)) out.push({ bar, t: performance.now() });
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return out;
+    });
+    await page.locator('[data-chart-stop]').click();
+    expect(lit.length).toBeGreaterThanOrEqual(4);
+    const barMs = (meter * 60000) / bpm;
+    for (let i = 1; i < lit.length; i++) {
+      expect(lit[i].bar).toBe(lit[i - 1].bar + 1);
+      // a bar's first beat, a bar after the last one: within a frame or two of the bar's length
+      expect(Math.abs(lit[i].t - lit[i - 1].t - barMs)).toBeLessThan(60);
+    }
+  });

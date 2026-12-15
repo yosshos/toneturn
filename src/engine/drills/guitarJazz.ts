@@ -8,7 +8,7 @@
 import { harrisInts } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import type { Drill, DrillSpec } from './types';
 import { noteAt, type Tuning } from '../fretboard';
-import { keyLabel, moved, nameInKey, noteNameIn, rootNameIn, standardHome, type Home } from '../stdKey';
+import { keyLabel, moved, nameInKey, noteNameIn, rootNameIn, recordHome, type Home } from '../stdKey';
 import { bassWalk, drop2Voicings, finish, mod, nearestVoicing, place, rng, t, upDown, NAMES, type Ev, type GN, type T2 } from './guitar';
 import { parseChart, type ChartChordEv } from '../charts';
 import { barryLine, DIM7, moveDim, pivot, ruleFor } from '../barry';
@@ -57,7 +57,7 @@ function shellAt(tu: Tuning, root: number, third: number, seventh: number, near:
 function chartOf(id: string, key: number, bars = 8): { chords: ChartChordEv[]; name: string; syms: string[]; tonic: Home } {
   const std = standardById(id) ?? STANDARDS[0];
   // Spelled for the key it is moved to (B♭ in flat keys, F♯ in sharp keys), the lead sheet as written.
-  const tonic = moved(standardHome(std.id), key);
+  const tonic = moved(recordHome(std), key);
   const p = parseChart(chartText(std));
   const chords = p.chords.filter((c) => c.bar < bars).map((c) => ({ ...c, root: mod(c.root + key, 12), bass: mod(c.bass + key, 12) }));
   const syms: string[] = [];

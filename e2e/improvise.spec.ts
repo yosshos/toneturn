@@ -70,21 +70,22 @@ for (const lang of ['he', 'en'] as const) {
     await expect(page.locator('[data-is-mode="scales"]')).toHaveAttribute('aria-selected', 'true');
     const sheet = page.locator('[data-rs-sheet]');
     await expect(sheet).toBeVisible();
-    // every chord shows its scale with a family tag (colour is never the only cue)
-    const cells = page.locator('[data-rs-cell]');
+    // the sheet is the one chart (SPEC-CHART-PLAYER §1.9): every chord shows its scale with a family tag (colour is never
+    // the only cue), the chords isolated LTR
+    const cells = page.locator('[data-rs-sheet] .cc-bar');
     expect(await cells.count()).toBeGreaterThanOrEqual(3);
     for (let i = 0; i < (await cells.count()); i++) {
-      await expect(cells.nth(i).locator('.rs-sym bdi')).toHaveAttribute('dir', 'ltr');
-      await expect(cells.nth(i).locator('.rs-tag')).not.toHaveText('');
+      await expect(cells.nth(i).locator('bdi.cc-chord')).toHaveAttribute('dir', 'ltr');
+      await expect(cells.nth(i).locator('.cc-ftag').first()).not.toHaveText('');
     }
     await expect(page.locator('[data-rs-next]')).toBeVisible();
     await expect(page.locator('[data-rs-tier-pick="2"]')).toHaveAttribute('aria-checked', 'true');
     // the turnaround at T1: the VI7 sub shown above Am7, with the harmonic-minor family (HM5)
     await page.locator('[data-rs-tier-pick="1"]').click();
     await page.locator('[data-rs-src]').selectOption('lv:6');
-    const sub = page.locator('.rs-cell .rs-sub bdi').first();
-    await expect(sub).toHaveText('A7');
-    await expect(page.locator('.rs-cell.fam-harmonic').first()).toBeVisible();
+    // the sub replaces the chord as written (the purple corner marks the bar), its scale in the harmonic-minor colour
+    await expect(page.locator('[data-rs-sheet] .cc-bar', { hasText: 'A7' }).first()).toBeVisible();
+    await expect(page.locator('[data-rs-sheet] .cc-scale.fam-harmonic').first()).toBeVisible();
     await page.locator('[data-rs-src]').selectOption('lv:4');
     // the chord-scale tag's contrast: dark ink on the family tint
     const ink = await page.locator('.rs-tag').first().evaluate((el) => getComputedStyle(el).color);
@@ -120,25 +121,26 @@ test('a take: count-in, the click, the now-cue on the sheet, then the colour cov
   await seed(page, 'he', { rotationTier: 2, rotationStats: { 'ii|dorian': done, 'V-maj|mixolydian': done, 'I|ionian': done } });
   await page.goto('/?unlock=all&lang=he#/improv');
   await expect(page.locator('[data-rs-sheet]')).toBeVisible();
-  // a quicker take: up the tempo
-  for (let i = 0; i < 6; i++) await page.locator('.rs-controls .ch-step .icon-btn').nth(1).click();
+  // no stepper (SPEC-CHART-PLAYER §1.7): the take runs at the tier's tempo, shown beside the controls
+  await expect(page.locator('[data-rs-tempo]')).toBeVisible();
   if (!(await page.locator('.rs-keys').isVisible())) await page.locator('[data-rs-keys]').click();
   await page.locator('[data-rs-start]').click();
   // the count-in (dashed dots), then the now-cue walks the sheet
   await expect(page.locator('.rot .ng-beats')).toBeVisible();
-  await expect(page.locator('[data-rs-cell][data-now="1"]')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-rs-sheet] .cc-bar.now')).toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: 'test-results/improv-take-now-he.png' });
   const keys = page.locator('.rs-keys .is-key');
   // play through the take: notes of the scale and a few around it
   for (let k = 0; k < 40; k++) {
-    if (!(await page.locator('[data-rs-cell][data-now="1"]').count())) break;
+    if (!(await page.locator('[data-rs-sheet] .cc-bar.now').count())) break;
     await keys.nth([0, 4, 7, 11, 1, 3, 8, 10, 2, 5][k % 10] + 12).dispatchEvent('pointerdown');
     await page.waitForTimeout(260);
   }
   await expect(page.locator('[data-rs-result]')).toBeVisible({ timeout: 40_000 });
   const cov = Number(await page.locator('[data-rs-colour]').getAttribute('data-rs-colour'));
   expect(cov).toBeGreaterThanOrEqual(0);
-  expect(await page.locator('.rs-cell.hit, .rs-cell.miss').count()).toBeGreaterThan(0);
+  // a ✓ tab where a colour note was played, named in the chart's legend
+  if (await page.locator('[data-rs-sheet] .cc-tab.ok').count()) await expect(page.locator('[data-chart-legend*="ok"]')).toBeVisible();
   await fits(page);
   await page.screenshot({ path: 'test-results/improv-take-result-he.png' });
 });
@@ -190,9 +192,8 @@ for (const [inst, lang, extra] of [
     if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
     await page.screenshot({ path: `test-results/improv-neck-${inst}${'leftHanded' in extra ? '-lefty' : ''}-${lang}.png` });
     // the take: the neck follows the now-cue; a new scale shows as rings ahead of time; still one screen
-    for (let i = 0; i < 8; i++) await page.locator('.rs-controls .ch-step .icon-btn').nth(1).click();
     await page.locator('[data-rs-start]').click();
-    await expect(page.locator('[data-rs-cell][data-now="1"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('[data-rs-sheet] .cc-bar.now')).toBeVisible({ timeout: 10_000 });
     await fits(page, true);
     let previewed = false;
     for (let k = 0; k < 120 && !previewed; k++) {

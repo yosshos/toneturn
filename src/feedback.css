@@ -522,3 +522,84 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .take-review .tr-more > summary::-webkit-details-marker { display: none; }
 .take-review .tr-more > summary::after { content: '\25BE'; margin-inline-start: 6px; }
 .take-review .tr-more[open] > summary::after { content: '\25B4'; }
+
+/* SPEC-CHART-PLAYER §5: the bar number (bottom right), the purple corner beside a result tab, the chart's legend */
+.chord-chart.wide { max-width: none; }
+.cc-num { position: absolute; right: 5px; bottom: 6px; font-size: 10px; line-height: 1; color: var(--ink-dim); pointer-events: none; }
+.cc-tab.two { right: 18px; }
+.cc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.cc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.cc-legend .cc-lg-title { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.cc-sw { flex: none; width: 18px; height: 14px; border: 1.5px solid var(--ink-c); box-sizing: border-box; position: relative; background: var(--card); }
+.cc-sw.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--now); border-bottom: 1px solid var(--ink-c); }
+.cc-sw.loop { background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
+.cc-sw.cc-swt::after { content: attr(data-g); position: absolute; top: -1px; right: -1px; width: 10px; height: 9px; font: 700 7px/9px var(--font); text-align: center; color: var(--ink-c); border-left: 1px solid var(--ink-c); border-bottom: 1px solid var(--ink-c); }
+.cc-sw.changed::after { background: var(--purple); }
+.cc-sw.ok::after { background: var(--teal); }
+.cc-sw.bad::after { background: var(--pink); }
+
+/* ---------------------------------------------------------------- the chart player's coached take (SPEC-CHART-PLAYER §5) */
+.score-chart .cc-slash { display: none; }
+:root:root .app:has(> .chart-take) { padding: 0; max-width: none; }
+.chart-take { display: flex; flex-direction: column; min-height: 100dvh; box-sizing: border-box; max-width: 1280px; margin-inline: auto; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; }
+.ct-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ct-ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; }
+[dir='rtl'] .ct-ib svg { transform: scaleX(-1); }
+.ct-ttl { min-width: 0; flex: 1; }
+.ct-ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ct-sub { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-dim); }
+.ct-tempo { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.ct-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 14px 8px; font-size: 14px; }
+.ct-meta .k { color: var(--ink); }
+.ct-meta .v { color: var(--acc, var(--purple)); font-weight: 500; }
+.ct-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.ct-main-col, .ct-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-main-col { flex: 1; }
+.ct-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.ct-card .chord-chart { max-width: none; }
+.ct-spot { border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); background: color-mix(in srgb, var(--lilac) 16%, var(--card)); font-size: 14.5px; display: flex; align-items: center; gap: 10px; }
+.ct-ic { flex: none; width: 26px; height: 18px; border-radius: 4px; border: 1.5px solid var(--ink-c); background-color: color-mix(in srgb, var(--lilac) 30%, var(--card)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M-2 2l4-4M0 8l8-8M6 10l4-4' stroke='%239b7fd4' stroke-width='3'/%3E%3C/svg%3E"); }
+.ct-t { flex: 1; min-width: 0; }
+.ct-t small { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
+.ct-goal { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.ct-fb { border-radius: 14px; padding: 10px 12px; background: var(--miss-bg, #fdecea); color: var(--miss-ink, #7a1a12); font-size: 15px; }
+.ct-fb.ok { background: var(--ok-bg, #e8f5ee); color: var(--ok-ink, #145c32); }
+.ct-why { display: block; margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--acc, var(--purple)); cursor: pointer; text-align: start; }
+.ct-why-t { display: block; margin-top: 4px; font-size: 13px; color: var(--ink); }
+.ct-cta { margin-top: auto; display: flex; gap: 10px; }
+.ct-cta .btn { height: 52px; border-radius: 14px; font-size: 17px; font-weight: 500; }
+.ct-cta .ct-main { flex: 1; }
+.ct-cta .ct-sec { flex: 0 0 auto; padding: 0 22px; background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.ct-cta .ct-sec:only-child { flex: 1; }
+.ct-h3 { font-size: 13px; color: var(--ink-dim); margin: 0 0 8px; }
+.ct-h3.ct-note { margin: 8px 0 0; }
+.ct-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-kc { min-width: 40px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line); display: inline-grid; place-items: center; font-size: 14px; background: var(--card); }
+.ct-kc.done { background: color-mix(in srgb, var(--lilac) 16%, var(--card)); border-color: color-mix(in srgb, var(--purple) 25%, var(--line)); color: var(--acc, var(--purple)); font-weight: 500; }
+.ct-kc.cur { outline: 2.5px solid var(--now); border-color: var(--ink-c); font-weight: 600; }
+.ct-kc.extra { border-style: dashed; }
+.ct-ch { font-size: 14.5px; }
+.ct-toggle { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+.ct-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ct-toggle i { width: 30px; height: 18px; border-radius: 9px; background: var(--line); position: relative; flex: none; }
+.ct-toggle i::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: inset-inline-start 0.15s; }
+.ct-toggle input:checked + i { background: var(--purple); }
+.ct-toggle input:checked + i::after { inset-inline-start: 14px; }
+.ct-toggle input:focus-visible + i { outline: 2px solid var(--ink-c); outline-offset: 2px; }
+.chart-take.wide .ct-top { padding: 18px 28px 8px; }
+.chart-take.wide .ct-ttl h2 { font-size: 22px; }
+.chart-take.wide .ct-meta { padding: 0 28px 12px; font-size: 16px; }
+.chart-take.wide .ct-body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.chart-take.wide .ct-main-col { flex: 1.7; gap: 12px; }
+.chart-take.wide .ct-side { flex: 1; gap: 12px; }
+.chart-take.wide .ct-cta .btn { height: 48px; }
+.chart-take.wide .cc-bar { min-height: 66px; padding: 10px 10px 8px; }
+.chart-take.wide .cc-chord { font-size: 21px; }
+.chart-take.wide .cc-bar.multi .cc-chord { font-size: 18px; }
+.chart-take .cc-bar.multi .cc-chord { font-size: 14px; }
+/* SPEC-CHART-PLAYER §1.9 row 1: the scale rotation drawn by the one chart: each chord's scale under it, its family's
+   colour and tag (rotation.css .fam-*), the name beside the tag when the bar has one chord (text fits its cell) */
+.cc-sub.cc-scales { display: flex; flex-wrap: wrap; gap: 2px 4px; white-space: normal; }
+.cc-scale { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
+.cc-ftag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.62rem; font-weight: 700; line-height: 1.45; }
+.cc-sname { font-size: 0.64rem; color: var(--ink-soft); white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }

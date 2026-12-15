@@ -71,7 +71,7 @@
    "engine/piece/instrument.ts": 1,
    "engine/sessionIds.ts": 1,
    "storage/progress.ts": 1,
-   "ui/App.tsx": 68,
+   "ui/App.tsx": 66,
    "ui/BassWrite.tsx": 1,
    "ui/Compete.tsx": 1,
    "ui/drillAreas.ts": 1,

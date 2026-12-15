@@ -1,0 +1,438 @@
+// The chart player's coached take (SPEC-CHART-PLAYER §5, mockup docs/mock-chart-player.html): a standard on the one
+// notation engine (ScoreView layout 'chart'), its bars chosen by the one piece coach (segment, troubleOf, the hard-bar
+// loop), its key from the shared key engine (no home key), its chords from the HarmonicVariant ladder, the take on the
+// one take clock (useTakeClock) and graded by the one comping matcher (gradeChartComp → gradeHits). After the take: the
+// result tabs and the one-line feedback with Again / Next. At 1280 px a side panel: the level's keys, the changes in
+// this take with "Show base chords", the last take.
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Settings } from '../storage/progress';
+import type { StandardEntry } from '../engine/standardsLib';
+import { pieceFromChart, pieceChartSlice } from '../engine/piece/fromChart';
+import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState, type Task } from '../engine/piece/coach';
+import { adoptBalanced } from '../engine/piece/balanced';
+import { chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
+import { noteIn } from '../engine/stdKey';
+import { chartTakeKey, homeOfKey } from '../engine/piece/chartKeys';
+import { openSteps, pickStep, STEP_NAME, STEP_SHORT, variantSeed, type VariantStep } from '../engine/harmony/variant';
+import { keyLabel, toKeyRef, type Home } from '../engine/stdKey';
+import { chartBacking } from '../engine/charts';
+import { NO_COUNT_IN } from '../engine/drills/timeline';
+import { COMP_WIN, groupAttacks, RHYTHM_NAME, type RhythmId } from '../engine/compCaller';
+import type { PassLike } from '../engine/practice/keyState';
+import { localDayOf } from '../engine/localDay';
+import { ScoreView } from './ScoreView';
+import { Icon } from './icons';
+import { countNoun } from '../engine/plural';
+import { useTakeClock } from './useTakeClock';
+import { listenNotes, type Heard } from './instCapture';
+
+type Lang = 'en' | 'he';
+const RHYTHM: RhythmId = 'charleston';
+const STORE = (id: string) => `tt.chartCoach.v1.${id}.comp`;
+
+const T = {
+  en: {
+    sub: (lv: number | null) => (lv !== null ? `· Level ${lv} · chords only` : '· chords only'),
+    tuneTempo: 'tune tempo',
+    goalOf: 'goal',
+    key: 'Key:',
+    keyOf: (n: number, of: number) => (n > 0 ? ` · ${n} of ${countNoun(of, 'keys', 'en')}` : ''),
+    free: ' · extra key',
+    changes: 'Changes:',
+    spotBars: (one: boolean) => (one ? 'Bar' : 'Bars'),
+    goal: (r: string) => `Comp the changes: ${r} rhythm, 3rd and 7th in every chord.`,
+    start: 'Start',
+    stop: 'Stop',
+    again: 'Again',
+    next: 'Next',
+    why: 'Why this chord?',
+    keysH: (lv: number | null) => (lv !== null ? `Keys for Level ${lv}` : 'Keys'),
+    keysS: (extra: boolean) => `Filled: learned · yellow ring: now${extra ? ' · dashed: extra key' : ''}`,
+    base: 'Show base chords',
+    chH: 'Changes in this take',
+    step: 'Step:',
+    bar: 'Bar',
+    last: 'Last take',
+    noLast: 'Your first take on these bars comes next.',
+    count: 'Count-in',
+    back: 'Back',
+    minor: 'minor',
+    major: 'major',
+  },
+  he: {
+    sub: (lv: number | null) => (lv !== null ? `· רמה ${lv} · אקורדים בלבד` : '· אקורדים בלבד'),
+    tuneTempo: 'טמפו השיר',
+    goalOf: 'יעד',
+    key: 'סולם:',
+    keyOf: (n: number, of: number) => (n > 0 ? ` · ${n} מתוך ${countNoun(of, 'סולמות', 'he')}` : ''),
+    free: ' · סולם נוסף',
+    changes: 'אקורדים:',
+    spotBars: (one: boolean) => (one ? 'תיבה' : 'תיבות'),
+    goal: (r: string) => `ליווי על האקורדים: ריתמוס ${r}, טרצה וספטימה בכל אקורד.`,
+    start: 'התחלה',
+    stop: 'עצירה',
+    again: 'שוב',
+    next: 'הבא',
+    why: 'למה האקורד הזה?',
+    keysH: (lv: number | null) => (lv !== null ? `סולמות לרמה ${lv}` : 'סולמות'),
+    keysS: (extra: boolean) => `מלא: נלמד · טבעת צהובה: עכשיו${extra ? ' · מקווקו: סולם נוסף' : ''}`,
+    base: 'הצג את אקורדי הבסיס',
+    chH: 'האקורדים בביצוע הזה',
+    step: 'שלב:',
+    bar: 'תיבה',
+    last: 'הביצוע האחרון',
+    noLast: 'הביצוע הראשון על התיבות האלה עוד לפניכם.',
+    count: 'ספירה',
+    back: 'חזרה',
+    minor: 'מינור',
+    major: 'מז׳ור',
+  },
+};
+
+/** The reason a spot is looped, from the faults logged on its bars (§1.6), in a few words. */
+const REASON: Record<string, { en: string; he: string }> = {
+  late: { en: 'fast change', he: 'החלפה מהירה' },
+  early: { en: 'fast change', he: 'החלפה מהירה' },
+  voicing: { en: 'guide tones', he: 'צלילי מפתח' },
+  'missed-change': { en: 'two changes in a bar', he: 'שתי החלפות בתיבה' },
+  rule: { en: 'stage rule', he: 'כלל השלב' },
+  none: { en: 'next part', he: 'החלק הבא' },
+  whole: { en: 'the whole tune', he: 'כל השיר' },
+};
+
+const Bdi = ({ children }: { children: React.ReactNode }) => <bdi dir="ltr">{children}</bdi>;
+const SegLine = ({ s }: { s: Seg[] }) => (
+  <>
+    {s.map((x, i) => (x.iso ? <Bdi key={i}>{x.t}</Bdi> : <span key={i}>{x.t}</span>))}
+  </>
+);
+/** Latin runs inside a Hebrew phrase ("שתילת ii–V") in their own isolates. */
+const LatinBdi = ({ text }: { text: string }) => (
+  <>
+    {text.split(/([A-Za-z][A-Za-z0-9–♭♯]*(?:[ –][A-Za-z0-9♭♯][A-Za-z0-9–♭♯]*)*)/).map((x, i) => (i % 2 ? <Bdi key={i}>{x}</Bdi> : x))}
+  </>
+);
+const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+/** A graded take with the bars and tempo it was played on (the plan moves on after it). */
+type TakeShown = { g: ChartCompTake; from: number; to: number; tempo: number };
+/** The next step's bars (1-based): the bar and the one before it, inside the take's bars (two bars when it has them). */
+const nextBars = (bar: number, from: number, to: number): [number, number] => (bar - 1 >= from ? [bar, bar + 1] : [bar + 1, Math.min(to, bar + 1) + 1]);
+const pretty = (c: string) => c.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯').replace(/b(\d)/g, '♭$1').replace(/#(\d)/g, '♯$1');
+
+function loadPlan(id: string): PlanState | null {
+  try {
+    const s = localStorage.getItem(STORE(id));
+    return s ? (JSON.parse(s) as PlanState) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
+  lang: Lang;
+  entry: StandardEntry;
+  settings: Settings;
+  /** The learner's Comping level and passes (the key engine and the variant gate read them). */
+  learner?: () => { level: number | null; passes: readonly PassLike[] } | null;
+  onBack: () => void;
+  /** Screenshot and test hook: a finished take to show (no audio). */
+  demo?: { beat?: number; take?: TakeShown; plan?: PlanState };
+}) {
+  const t = T[lang];
+  const he = lang === 'he';
+  const [lv] = useState<{ level: number | null; passes: readonly PassLike[] }>(() => learner?.() ?? { level: null, passes: [] });
+  const day = localDayOf();
+  const [takeNo, setTakeNo] = useState(0);
+  const seed = variantSeed(entry.id, day, 0);
+  // the session's key and variant (a reload the same day resumes them: the seed is the tune, the day, take 0)
+  const keyPlan = useMemo(() => chartTakeKey({ entry, sub: 'comping', level: lv.level ?? 0, seed, passes: lv.passes, item: `chart~std:${entry.id}~` }), [entry, lv, seed]);
+  const key: Home = keyPlan.key ? homeOfKey(keyPlan.key) : entry.home;
+  const step: VariantStep = useMemo(() => {
+    // (dev builds only: a stored step for design screenshots, stripped from production)
+    const dev = import.meta.env.DEV ? (localStorage.getItem('tt.dev.chartStep') as VariantStep | null) : null;
+    return dev ?? pickStep(openSteps({ area: 'comp', level: lv.level ?? 0 }), seed);
+  }, [lv.level, seed]);
+  const [showBase, setShowBase] = useState(false);
+  const piece = useMemo(() => pieceFromChart({ kind: 'std', entry }, { key, variant: { kind: 'ladder', step: showBase ? 'V0' : step, seed }, part: 'comp', bpm: entry.bpm }), [entry, key.key, key.minor, step, seed, showBase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [plan, setPlan] = useState<PlanState>(() => {
+    if (demo?.plan) return demo.plan;
+    // the piece coach's own frame, as Pieces runs it: the scheduler adopted, today's session opened (a new session ≥ 2 h
+    // after the last take)
+    const base = loadPlan(entry.id) ?? initPlan(piece, { target: entry.bpm }, day, `chart:${entry.id}`);
+    return startDay(adoptBalanced(base, piece, `chart:${entry.id}`), day, { now: new Date() });
+  });
+  useEffect(() => {
+    if (demo) return;
+    try {
+      localStorage.setItem(STORE(entry.id), JSON.stringify(plan));
+    } catch {
+      /* storage full: the plan lives for this visit */
+    }
+  }, [plan, entry.id, demo]);
+  const task: Task = useMemo(() => nextTask(plan) ?? { chunk: 'all', kind: 'review', from: 0, to: piece.bars.length - 1, tempo: plan.target }, [plan, piece.bars.length]);
+  const clock = useTakeClock();
+  const clockSource = clock.cursorSource;
+  const [take, setTake] = useState<TakeShown | null>(demo?.take ?? null);
+  const [why, setWhy] = useState(false);
+  const [wide, setWide] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches);
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const m = matchMedia('(min-width: 900px)');
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  const midi = !!settings.midiInput;
+  // the take clock counts from the take's first bar; the score counts from the chart's
+  const takeAt = piece.bars[task.from]?.start ?? 0;
+  const cursorSource = useCallback(() => {
+    const b = clockSource();
+    return b === null ? null : b + takeAt;
+  }, [clockSource, takeAt]);
+  const tempo = Math.round(task.tempo || plan.target);
+
+  const start = async () => {
+    setTake(null);
+    setWhy(false);
+    const from = task.from;
+    const to = task.to;
+    const beats = piece.bars[to].start + piece.bars[to].beats - piece.bars[from].start;
+    const meter = piece.chart?.meter ?? 4;
+    // the band without its piano (the learner comps): bass and drums on the take clock's t0
+    // an untimed pass (the coach's spot pass): no band, no click, twice the bars' time to play the changes in order
+    const free = task.spot === 'free';
+    // countIn NO_COUNT_IN: the take clock counted in already (useTakeClock), the band starts on beat 0
+    const band = free ? [] : chartBacking(pieceChartSlice(piece, from, to), entry.style, tempo, 1, meter, { countIn: NO_COUNT_IN }).events.filter((e) => e.perc || e.inst);
+    const heard: Heard[] = [];
+    const ac = new AbortController();
+    void listenNotes(ac.signal, midi ? 'midi' : 'mic', settings, heard);
+    const zero = await clock.run({ bpm: free ? tempo / 2 : tempo, beats, meter, band, noClick: free });
+    ac.abort();
+    if (zero === null) return;
+    const attacks = groupAttacks(heard.map((h) => ({ ms: h.perf - h.lat - zero, midi: h.midi })), tempo).map((a) => (midi ? a : { beat: a.beat }));
+    setTakeNo((n) => n + 1);
+    if (free) {
+      const u = gradeChartUntimed(piece, from, to, attacks);
+      const w = u.worst;
+      const fault = w?.missing ? ('voicing' as const) : ('missed-change' as const);
+      const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, clean: u.acc === 1, acc: u.acc, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : null };
+      setTake({ g, from, to, tempo });
+      setPlan((s) => recordSpotFree(s, { acc: u.acc }).state);
+      return;
+    }
+    const g = gradeChartComp(piece, from, to, RHYTHM, attacks, { win: COMP_WIN, bpm: tempo, key });
+    setTake({ g, from, to, tempo });
+    setPlan((s) =>
+      recordRep(s, task, chartRepResult({ verdict: g.clean ? 'clean' : 'not', acc: g.acc, timingOk: !g.faults.errorBar || !Object.values(g.faults.cf).flat().some((f) => f === 'late' || f === 'early'), faults: g.faults, from, to, key: key.key, step, seed, mic: !midi }), new Date()).state,
+    );
+  };
+
+  const shown = demo?.take ?? take;
+  // after a take everything on screen is about that take (its bars, tempo, results); before it, the coach's next task
+  const view = shown ? { from: shown.from, to: shown.to, tempo: shown.tempo } : { from: task.from, to: task.to, tempo };
+  const loopBars: [number, number] | null = view.from > 0 || view.to < piece.bars.length - 1 ? [view.from, view.to] : null;
+  // the spot's reason: the most frequent fault logged on its bars; else the whole tune or the next part
+  const reason = useMemo(() => {
+    if (!loopBars) return REASON.whole;
+    const n = new Map<string, number>();
+    for (const r of plan.log) for (const [b, fs] of Object.entries(r.cf ?? {})) if (+b >= view.from && +b <= view.to) for (const f of fs) n.set(f, (n.get(f) ?? 0) + 1);
+    const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
+    return REASON[top?.[0] ?? 'none'];
+  }, [plan.log, view.from, view.to, loopBars]);
+  const cleanRun = useMemo(() => {
+    let k = 0;
+    for (let i = plan.log.length - 1; i >= 0; i--) {
+      const r = plan.log[i];
+      if (r.from !== view.from || r.to !== view.to || !r.clean) break;
+      k++;
+    }
+    return k;
+  }, [plan.log, view.from, view.to]);
+  const around = task.bps?.around;
+  const spotSub: Seg[] = he
+    ? [...(cleanRun > 0 ? [{ t: `${cleanRun} נקיים ברצף ב־` }, { t: `♩${view.tempo}`, iso: true }, { t: '.' }] : [{ t: 'לופ ב־' }, { t: `♩${view.tempo}`, iso: true }, { t: '.' }]), ...(around ? [{ t: ' אחר כך תיבות ' }, { t: range(around[0] + 1, around[1] + 1), iso: true }, { t: '.' }] : [])]
+    : [...(cleanRun > 0 ? [{ t: `${cleanRun} clean in a row at ` }, { t: `♩${view.tempo}`, iso: true }, { t: '.' }] : [{ t: 'Loop at ' }, { t: `♩${view.tempo}`, iso: true }, { t: '.' }]), ...(around ? [{ t: ' Then bars ' }, { t: range(around[0] + 1, around[1] + 1), iso: true }, { t: '.' }] : [])];
+  const fb: Seg[] | null = shown
+    ? chartFeedback(
+        shown.g.worst
+          ? { bar: shown.g.worst.bar + 1, sym: shown.g.worst.sym, fault: shown.g.worst.fault, bpm: shown.tempo, win: COMP_WIN, ms: shown.g.worst.ms, missing: shown.g.worst.missing, next: nextBars(shown.g.worst.bar, shown.from, shown.to), mic: !midi }
+          : { bar: shown.from + 1, sym: '', fault: 'clean', bpm: shown.tempo, win: COMP_WIN, bars: shown.to - shown.from + 1 },
+        lang,
+      )
+    : null;
+  const worst = shown?.g.worst;
+  /** The coach's next take is on the same bars: Again repeats them; else Next shows the coach's next bars. */
+  const sameNext = !!shown && task.from === shown.from && task.to === shown.to;
+  const worstChanged = worst ? (piece.chords ?? []).find((c) => c.bar === worst.bar && c.sym === worst.sym && c.dev) : undefined;
+  const changed = piece.chart?.variant.changed ?? [];
+  const keyName = (h: Home) => {
+    const l = keyLabel(h).replace(/m$/, '');
+    return he ? (
+      <>
+        <Bdi>{l}</Bdi> {h.minor ? t.minor : t.major}
+      </>
+    ) : (
+      `${l} ${h.minor ? t.minor : t.major}`
+    );
+  };
+  const stepShort = STEP_SHORT[step][lang];
+  const barMarks = shown?.g.barMarks;
+  const head = (
+    <>
+      <div className="ct-top">
+        <button type="button" className="icon-btn ct-ib" onClick={onBack} aria-label={t.back}>
+          <Icon k="back" />
+        </button>
+        <div className="ct-ttl">
+          <h2>
+            <bdi>{entry.title[lang]}</bdi>
+          </h2>
+          <span className="ct-sub">
+            <bdi>{he ? 'Comping' : 'Comping'}</bdi> {t.sub(lv.level)}
+          </span>
+        </div>
+        <span className="ct-tempo">
+          <Bdi>♩{view.tempo}</Bdi> ·{' '}
+          {view.tempo === plan.target ? (
+            t.tuneTempo
+          ) : (
+            <>
+              {t.goalOf} <Bdi>♩{plan.target}</Bdi>
+            </>
+          )}
+        </span>
+      </div>
+      <div className="ct-meta">
+        <span>
+          <span className="k">{t.key}</span>{' '}
+          <span className="v" data-ct-key={keyLabel(key)}>
+            {keyName(key)}
+            {keyPlan.required ? t.keyOf(keyPlan.learned, keyPlan.keys.length) : t.free}
+          </span>
+        </span>
+        <span>
+          <span className="k">{t.changes}</span>{' '}
+          <span className="v" data-ct-step={step}>
+            <Bdi>{showBase ? STEP_SHORT.V0[lang] : stepShort}</Bdi>
+          </span>
+        </span>
+      </div>
+    </>
+  );
+  const spot = (
+    <div className="ct-card ct-spot" data-ct-spot={`${view.from}-${view.to}`}>
+      <i className="ct-ic" aria-hidden="true" />
+      <div className="ct-t">
+        {t.spotBars(view.from === view.to)} <Bdi>{range(view.from + 1, view.to + 1)}</Bdi> · {reason[lang]}
+        <small>
+          <SegLine s={spotSub} />
+        </small>
+      </div>
+    </div>
+  );
+  const score = (
+    <div className="ct-card">
+      <ScoreView piece={piece} cursorSource={clock.running ? cursorSource : undefined} cursorBeat={demo?.beat !== undefined ? demo.beat - piece.bars[0].start : null} rangeFrom={loopBars?.[0]} rangeTo={loopBars?.[1]} barMarks={barMarks} lang={lang} />
+    </div>
+  );
+  const feedback = fb && (
+    <div className={`ct-fb${shown?.g.clean ? ' ok' : ''}`} role="status" data-ct-feedback="1">
+      <SegLine s={fb} />
+      {worstChanged && (
+        <>
+          <button type="button" className="ct-why" onClick={() => setWhy((w) => !w)} aria-expanded={why}>
+            {t.why}
+          </button>
+          {why && (
+            <span className="ct-why-t">
+              <Bdi>{pretty(worstChanged.sym)}</Bdi>: <LatinBdi text={STEP_NAME[step][lang]} />
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
+  const cta = (
+    <div className="ct-cta">
+      {clock.running ? (
+        <button type="button" className="btn ct-sec" onClick={clock.stop}>
+          {clock.counting ? `${t.count} ${clock.counting}` : t.stop}
+        </button>
+      ) : shown && sameNext ? (
+        <>
+          <button type="button" className="btn ct-sec" onClick={() => setTake(null)}>
+            {t.next}
+          </button>
+          <button type="button" className="btn primary ct-main" onClick={() => void start()}>
+            {t.again}
+          </button>
+        </>
+      ) : shown ? (
+        <button type="button" className="btn primary ct-main" onClick={() => setTake(null)}>
+          {t.next}
+        </button>
+      ) : (
+        <button type="button" className="btn primary ct-main" onClick={() => void start()}>
+          {t.start}
+        </button>
+      )}
+    </div>
+  );
+  const goal = <p className="ct-goal">{t.goal(RHYTHM_NAME[RHYTHM][lang])}</p>;
+  const changedBars = changed.map((b) => (piece.chords ?? []).filter((c) => c.bar === b).map((c) => pretty(c.sym)).join(' '));
+  return (
+    <main className={`chart-take${wide ? ' wide' : ''}`} data-chart-take={entry.id} data-take={takeNo}>
+      {head}
+      <div className="ct-body">
+        <div className="ct-main-col">
+          {spot}
+          {score}
+          {!wide && shown ? feedback : goal}
+          {cta}
+        </div>
+        {wide && (
+          <div className="ct-side">
+            <div className="ct-card">
+              <p className="ct-h3">{t.keysH(lv.level)}</p>
+              <div className="ct-keys">
+                {keyPlan.keys.map(({ key: k, learned }) => (
+                  <span key={`${k.pc}${k.minor}`} className={`ct-kc${learned ? ' done' : ''}${k.pc === toKeyRef(key).pc && k.minor === !!key.minor ? ' cur' : ''}`} dir="ltr">
+                    {keyLabel(homeOfKey(k))}
+                  </span>
+                ))}
+                {!keyPlan.required && (
+                  <span className="ct-kc cur extra" dir="ltr">
+                    {keyLabel(key)}
+                  </span>
+                )}
+              </div>
+              <p className="ct-h3 ct-note">{t.keysS(!keyPlan.required)}</p>
+            </div>
+            <div className="ct-card">
+              <p className="ct-h3">{t.chH}</p>
+              <div className="ct-ch">
+                {t.step} <LatinBdi text={STEP_NAME[step][lang]} />.
+                {changed.slice(0, 2).map((b, i) => (
+                  <span key={b}>
+                    {' '}
+                    {t.bar} {b + 1}: <Bdi>{changedBars[i]}</Bdi>.
+                  </span>
+                ))}
+              </div>
+              <label className="ct-toggle">
+                <input type="checkbox" checked={showBase} onChange={(e) => setShowBase(e.target.checked)} disabled={clock.running} />
+                <i aria-hidden="true" />
+                {t.base}
+              </label>
+            </div>
+            <div className="ct-card">
+              <p className="ct-h3">{t.last}</p>
+              {feedback ?? <p className="ct-goal">{t.noLast}</p>}
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

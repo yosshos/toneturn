@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { IMPROV_LEVELS, parseChart, parseChord } from '../src/engine/charts';
 import { spansOfChart } from '../src/engine/ruleCards';
-import { avoidPcs, classifyNotes, colourNotes, harmonyOf, insertSubs, MENUS, qualityOf, rotationMetrics, subFits, type ChordSpan, type HarmonySpan } from '../src/engine/rotation';
+import { avoidPcs, classifyNotes, colourNotes, harmonyOf, MENUS, qualityOf, rotationMetrics, subFits, type ChordSpan, type HarmonySpan } from '../src/engine/rotation';
+import { applyVariant, tierDevices, type VariantDensity } from '../src/engine/harmony/variant';
+/** The tier subs through the one wrap (SPEC-CHART-PLAYER §2.2): applyVariant with the tier's device set. */
+const insertSubs = (h: HarmonySpan[], t: number, tonic: number, meter = 4) => applyVariant(h, tierDevices(t), `T${t}` as VariantDensity, tonic, meter);
+
 import { buildRotationSheet, cellNotes, FN_NAME, nextCell, nextChange, tonicOfChart, weakestLine } from '../src/engine/rotationSheet';
 
 const lvl = (n: number) => IMPROV_LEVELS.find((x) => x.n === n)!.text;

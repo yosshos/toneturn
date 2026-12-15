@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { assignScales, classifyNotes, colourNotes, harmonyOf, insertSubs, MENUS, pickScale, qualityOf, rotationBars, rotationMetrics, scalePcs, updateModeStats, type ChordSpan } from '../src/engine/rotation';
+import { assignScales, classifyNotes, colourNotes, harmonyOf, MENUS, pickScale, qualityOf, rotationBars, rotationMetrics, scalePcs, updateModeStats, type ChordSpan, type HarmonySpan } from '../src/engine/rotation';
+import { applyVariant, tierDevices, type VariantDensity } from '../src/engine/harmony/variant';
+/** The tier subs through the one wrap (SPEC-CHART-PLAYER §2.2): applyVariant with the tier's device set. */
+const insertSubs = (h: HarmonySpan[], t: number, tonic: number, meter = 4) => applyVariant(h, tierDevices(t), `T${t}` as VariantDensity, tonic, meter);
+
 
 const C = 0;
 // | Dm7 | G7 | Cmaj7 | Cmaj7 | Am7 | Dm7 | G7 | Cm7?  — a major ii–V–I then vi–ii–V back to I

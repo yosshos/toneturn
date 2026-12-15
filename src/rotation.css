@@ -17,6 +17,7 @@
 /* a phone: the chart's name gets a row of its own (it was cut to "Rhy" / "teps" beside the tiers; text fits its box) */
 @media (max-width: 560px) { .rs-top { grid-template-columns: auto minmax(0, 1fr); } .rs-src { grid-column: 1 / -1; } }
 
+/* Harris Way's own sheet (HarrisWay.tsx; the scale rotation draws through the one chart, ScoreView) */
 .rs-sheet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1.5px solid var(--line-strong, var(--line)); border-radius: 12px; overflow: hidden; background: var(--card); }
 .rs-bar { display: flex; min-width: 0; min-height: 74px; border-inline-end: 1.5px solid var(--line-strong, var(--line)); border-block-end: 1.5px solid var(--line); }
 .rs-bar:nth-child(4n) { border-inline-end: 0; }
@@ -25,20 +26,11 @@
 .rs-cell.now { background: color-mix(in srgb, var(--fam) 30%, var(--card)); box-shadow: inset 0 0 0 2px var(--ink); }
 .rs-sub { font-size: 0.68rem; color: var(--ink-dim); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-sym { font-size: 1.12rem; line-height: 1.1; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--display); }
-/* the scale rotation sheet: one chord name a cell, never cut: it wraps between root and quality (a <wbr>) when the
-   cell is too narrow, the scale on the line below */
-.rs-sheet[data-rs-cols] .rs-sym { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
-.rs-sheet[data-rs-cols] .rs-cell.split .rs-sym { font-size: 0.98rem; }
-.rs-sheet[data-rs-cols] .rs-cell.tiny .rs-sym { font-size: 0.86rem; }
-.rs-sheet[data-rs-cols] .rs-cell.split { padding: 4px 3px 4px 5px; }
 .rs-scale { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .rs-tag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.64rem; font-weight: 700; line-height: 1.45; }
 .rs-name { font-size: 0.68rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
 .rs-cell .rs-scale { flex-wrap: wrap; align-items: flex-start; row-gap: 1px; }
 .rs-cell .rs-scale .rs-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: break-word; }
-.rs-sheet[data-rs-cols] .rs-cell .rs-scale .rs-name { display: inline; -webkit-line-clamp: unset; white-space: normal; overflow: visible; text-overflow: clip; }
-.rs-sheet.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rs-sheet.two .rs-bar:nth-child(2n) { border-inline-end: 0; }
 .rs-hit { position: absolute; inset-block-start: 3px; inset-inline-end: 3px; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--card-2, var(--card)); }
 .rs-cell.hit .rs-hit { background: var(--fam); color: #10131c; }
 .rs-cell.miss .rs-hit { border: 1.5px dashed var(--ink-dim); }
@@ -49,6 +41,11 @@
 .rs-next.changed { border-color: var(--ink); }
 .rs-new { font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--ink); }
 .rs-chorus { display: inline-grid; grid-auto-flow: column; gap: 2px; }
+/* the rotation's chart (ScoreView): its marks legend on one line under the sheet (the exercise fits one screen) */
+.rot .score-chart .cc-legend { margin-top: 6px; gap: 4px 10px; font-size: 12px; }
+.rot .score-chart .cc-legend .cc-lg-title { width: auto; }
+.rs-tempo { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-weight: 600; }
+.rs-tempo small { color: var(--ink-dim); font-weight: 400; }
 .rs-chorus button { min-width: 30px; min-height: 28px; padding: 0 6px; font-size: 0.78rem; }
 
 .rs-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 0.7rem; color: var(--ink-dim); }

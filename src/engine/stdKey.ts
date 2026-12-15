@@ -39,16 +39,19 @@ export function chartHome(text: string): Home {
   const minor = /^[A-G][#♯b♭]?(m(?!aj)|-|min)/.test(first);
   return { key: symRoot(first) ?? 0, ...(minor ? { minor: true } : {}) };
 }
-/** The home key of a standard id (the key its chart is written in; a catalogue fact the record carries). */
-export const standardHome = (id: string): Home => {
-  const r = standardById(id);
-  return r ? (r.home.minor ? { key: r.home.key, minor: true } : { key: r.home.key }) : M(0);
-};
+/** A standard's home key, read off its record (SPEC-STANDARDS-LIBRARY §1.1: the one source of a tune's original key;
+ *  SPEC-CHART-PLAYER §1.9 row 7: no id table beside it). */
+export const recordHome = (r: { home: { key: number; minor?: boolean } }): Home => (r.home.minor ? { key: r.home.key, minor: true } : { key: r.home.key });
 /** The home key of a chart reference ("std:<id>", "lv:<id>", "tpl:<id>"); `text` is the fallback for others. */
 export function refHome(ref: string, text = ''): Home {
-  if (ref.startsWith('std:')) return standardById(ref.slice(4)) ? standardHome(ref.slice(4)) : chartHome(text);
+  if (ref.startsWith('std:')) {
+    const r = standardById(ref.slice(4));
+    return r ? recordHome(r) : chartHome(text);
+  }
   return REF_HOME[ref] ?? chartHome(text);
 }
+/** A Home as the key sets' KeyRef (SPEC-CHART-PLAYER §1.9 row 7: one key type, bridged). */
+export const toKeyRef = (h: Home): { pc: number; minor: boolean } => ({ pc: pc(h.key), minor: !!h.minor });
 /** The home moved by `offset` semitones. */
 export const moved = (h: Home, offset: number): Home => ({ key: pc(h.key + offset), ...(h.minor ? { minor: true } : {}) });
 

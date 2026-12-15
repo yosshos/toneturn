@@ -71,6 +71,40 @@ export interface PieceBar {
   fifths?: number;
   /** The tempo (quarter bpm) marked on this bar when it differs from the bar played before (the piece's own `tempo` is the first mark). */
   tempo?: number;
+  /** A chart's form letter ('A', 'B' …; SPEC-CHART-PLAYER §1.1): a letter change sets `boundary`. */
+  form?: string;
+}
+
+/**
+ * One chord of a chart piece (SPEC-CHART-PLAYER §1.1): `at` / `dur` in beats within the bar / over it. The HarmonySpan
+ * metadata of rotation.ts rides along, so the RBI menus, assignScales and rotationSheet read spans, never re-derive them.
+ */
+export interface PieceChord {
+  bar: number;
+  at: number;
+  dur: number;
+  sym: string;
+  fn?: import('../rotation').Fn;
+  sub?: import('../rotation').HarmonySpan['sub'];
+  area?: import('../rotation').KeyCentre;
+  /** The ladder device or reharm rule that wrote this chord (absent on base chords). */
+  dev?: string;
+}
+
+/** A chart piece's own facts (SPEC-CHART-PLAYER §1.1). */
+export interface PieceChartInfo {
+  /** 'std:<id>' | 'folk:<id>' | 'drill:<id>' | 'reharm:<take id>' | 'txt:<id>'. */
+  src: string;
+  /** The record's original key: a catalogue fact used only to transpose. */
+  orig: import('../stdKey').Home;
+  /** The take key, from the shared rotation (§4). */
+  key: import('../stdKey').Home;
+  style: import('../charts').ChartStyle;
+  meter: number;
+  part: 'comp' | 'bass' | 'lines' | 'free' | 'listen';
+  variant: import('../harmony/variant').VariantTag;
+  /** The expected part's attacks a beat (the tempo floor's npb; never undefined, §1.1 step 6). */
+  npb: number;
 }
 
 export interface Piece {
@@ -82,8 +116,13 @@ export interface Piece {
   tempo?: number;
   /** Key signature (fifths, −7…7) at the start. */
   fifths: number;
-  /** Where it came from. */
-  source: 'musicxml' | 'midi';
+  /** Where it came from ('chart': a chord chart, pieceFromChart; `fifths` = the take key's signature). */
+  source: 'musicxml' | 'midi' | 'chart';
+  /** How the score view draws it (default 'staff'; 'chart' = the running chord chart, SPEC-CHART-PLAYER §1.2). */
+  layout?: 'staff' | 'chart';
+  /** A chart's changes after the variant and the key are applied. */
+  chords?: PieceChord[];
+  chart?: PieceChartInfo;
   /** Ornament signs (quarter beats; engine/ornaments.ts): drawn as one head with the sign, the notes inside are the written-out realisation. */
   ornaments?: import('../ornaments').Ornament[];
   /** Pitch classes the score writes as sharps (G♯ in A minor), not flats. */
