@@ -187,9 +187,10 @@ export function mergePaid(a: readonly PaidBonus[] | undefined, b: readonly PaidB
   return [...m.values()].sort((x, y) => x.week.localeCompare(y.week)).slice(-KEEP_PAID);
 }
 
-/** Momentum's short line (he + en), e.g. on the end screen under the ring. */
+/** Momentum's short line (he + en): on the workout's end screen beside the number, on Today beside the small ring, on
+ *  Progress. It names what moves the number, so it never points at a drawing that may not be on the screen. */
 export function momentumLine(m: Momentum): { he: string; en: string } {
   if (m.score >= BOOST_AT) return { he: 'גבוה: +10% נקודות מתיחה בשבוע הבא', en: 'High: +10% stretch XP next week' };
-  if (m.persistence < 25) return { he: 'עוד ימי אימון ימלאו את הטבעת', en: 'More practice days fill the ring' };
+  if (m.persistence < 25) return { he: 'עוד ימי אימון בשבוע יעלו את המומנטום', en: 'More practice days this week raise Momentum' };
   return { he: 'נמדד מול השבועות שלך', en: 'Measured against your own weeks' };
 }

@@ -6,7 +6,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fact, gameFrame, lessonFrame, summaryFrame, workoutFrame } from '../src/engine/sessionFrame/summary';
+import { fact, gameFrame, lessonFrame, setVerdict, summaryFrame, verdictKicker, voiceSetFrame, workoutFrame } from '../src/engine/sessionFrame/summary';
+import { totalsCells } from '../src/engine/sessionReward';
+import { momentumLine } from '../src/engine/momentum';
 import { effortLine, frameHeadline } from '../src/engine/sessionFrame/model';
 
 const src = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
@@ -84,5 +86,65 @@ describe('the summary adapters (no tempo target): headline, facts, never a disco
     expect(frameHeadline(f.today!, 'en')).toEqual(['s1', 's2', 's3']);
     expect(f.units).toEqual([]);
     expect(f.left).toBeNull();
+  });
+});
+
+describe('debrief polish: each fact once, the kicker fits the verdict', () => {
+  const M = 60_000;
+  it('the workout totals never repeat the week: month and year only when they hold more than the span before', () => {
+    // a first week: the week, the month and the year are one number
+    expect(totalsCells({ weekMs: 52 * M, monthMs: 52 * M, yearMs: 52 * M })).toEqual([]);
+    expect(totalsCells({ weekMs: 52 * M, monthMs: 140 * M, yearMs: 140 * M })).toEqual([{ k: 'month', ms: 140 * M }]);
+    expect(totalsCells({ weekMs: 52 * M, monthMs: 52 * M, yearMs: 900 * M })).toEqual([{ k: 'year', ms: 900 * M }]);
+    expect(totalsCells({ weekMs: 52 * M, monthMs: 140 * M, yearMs: 900 * M }).map((c) => c.k)).toEqual(['month', 'year']);
+    // compared in whole minutes, as shown ("52 min" vs "52 min" is one fact)
+    expect(totalsCells({ weekMs: 52 * M, monthMs: 52.2 * M, yearMs: 52.4 * M })).toEqual([]);
+  });
+  it('the momentum line names what it is about (no ring) in both languages', () => {
+    for (const persistence of [0, 10, 24, 25, 50]) {
+      const l = momentumLine({ score: 30, persistence, progress: 5, pace: 6 });
+      expect(l.en.toLowerCase(), l.en).not.toMatch(/\bring\b/);
+      expect(l.he, l.he).not.toMatch(/טבעת/);
+    }
+  });
+  it('a voice set: the kicker says the verdict and the headline names the measured score against the pass mark', () => {
+    const open = setVerdict({ score: 0.62, need: 0.7, passed: false });
+    expect(open.kind).toBe('open');
+    expect(open.kicker.en).toBe('Not passed yet');
+    expect(open.head.map((x) => x.en)).toEqual(['Score 62%', '70% needed']);
+    expect(open.head.map((x) => x.he)).toEqual(['ציון 62%', 'נדרש 70%']);
+    const passed = setVerdict({ score: 0.84, need: 0.7, passed: true });
+    expect(passed.kicker).toEqual(verdictKicker('passed'));
+    expect(passed.head.map((x) => x.en)).toEqual(['Score 84%', '70% needed']);
+    // a score of 0 is not shown (no discouraging zero), the target still is
+    expect(setVerdict({ score: 0, need: 0.7, passed: false }).head.map((x) => x.en)).toEqual(['70% needed']);
+  });
+  it('a voice set frame carries the verdict kicker, never the default "what changed today"', () => {
+    const t = { en: 'Level 3', he: 'רמה 3' };
+    const f = voiceSetFrame({ title: t, score: 0.62, need: 0.7, passed: false });
+    expect(f.kicker).toEqual(verdictKicker('open'));
+    expect(f.today?.small?.en).toMatch(/best take/);
+    expect(f.facts).toEqual([]);
+    expect(voiceSetFrame({ title: t, score: 0.9, need: 0.7, passed: true, rest: { en: 'rest', he: 'מנוחה' } }).today?.small?.en).toBe('rest');
+    expect(voiceSetFrame({ title: t, score: 0.74, need: 0.7, passed: false, oneMore: true }).kicker?.en).toBe('Almost passed');
+  });
+  it('the puzzle kicker: solved / not solved', () => {
+    expect(verdictKicker('passed', 'puzzle').he).toBe('נפתר');
+    expect(verdictKicker('open', 'puzzle').he).toBe('לא נפתר');
+  });
+  it('a summary frame that has a verdict never falls back to the default kicker (the sources name one)', () => {
+    for (const f of ['src/ui/ProgPuzzle.tsx']) expect(src(f), f).toMatch(/kicker: verdictKicker\(/);
+    for (const f of ['src/ui/Vocal.tsx', 'src/ui/VoiceTimed.tsx']) expect(src(f), f).toMatch(/voiceSetFrame\(/);
+  });
+  it('the lesson end blocks are in the frame block style (no old gradient or shadow cards)', () => {
+    const s = src('src/ui/session/LessonDebrief.tsx');
+    expect(s).toMatch(/className=\{`sf-card sf-block coach-insight/);
+    expect(s).toMatch(/className="sf-card sf-block rec-card"/);
+    expect(s).not.toMatch(/className="field-hint coach-streak"|className="ms-open-note recap-step-open"|className="btn small/);
+    const css = readFileSync('src/ui/session/frame.css', 'utf8');
+    expect(css).toMatch(/\.sf \.coach-insight\.flawless/);
+    // the workout's bars use the frame's tokens, never the course hue
+    expect(css).toMatch(/\.sf \.se-bar-today \{\s*fill: var\(--accent\)/);
+    expect(readFileSync('src/studio-screens.css', 'utf8')).not.toMatch(/\.se-bar\b|\.se-totals|\.se-big\b/);
   });
 });

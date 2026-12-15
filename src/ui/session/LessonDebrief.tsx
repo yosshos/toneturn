@@ -189,13 +189,14 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
       }}
       offPlan={
         <>
-          <p className={`coach-insight ${ins.kind}`} data-insight={ins.kind}>
+          <p className={`sf-card sf-block coach-insight ${ins.kind}`} data-insight={ins.kind}>
             {ins.kind === 'flawless' && fl.score < 100 ? t.flawlessNotFast : ins.text}
           </p>
           {ins.pair && <PairStreak pair={ins.pair} lang={L} />}
           {answered.length >= 3 && (
             <AiCoachLine
               kind="card"
+              className="sf-card sf-block"
               lang={L}
               naming={settings.naming === 'solfege' ? 'solfege' : 'letter'}
               label={L === 'he' ? 'המאמן' : 'Coach'}
@@ -265,14 +266,16 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
                         </>
                       )}
                     </span>
-                    <button className="btn small" onClick={() => onReplay(i)} aria-label={`${t.replay} ${i + 1}`}>
-                      <Icon k="play" /> {t.replay}
-                    </button>
-                    {onCompare && r.attempts.some((a) => !a.correct) && compareStimulus(q, r.attempts.find((a) => !a.correct)!.answer) && (
-                      <button className="btn small ghost" onClick={() => onCompare(i)} aria-label={`${t.yoursVsRight} ${i + 1}`}>
-                        <Icon k="play" /> {t.yoursVsRight}
+                    <span className="recap-acts">
+                      <button type="button" className="sf-btn ghost sm" onClick={() => onReplay(i)} aria-label={`${t.replay} ${i + 1}`}>
+                        <Icon k="play" size={14} /> {t.replay}
                       </button>
-                    )}
+                      {onCompare && r.attempts.some((a) => !a.correct) && compareStimulus(q, r.attempts.find((a) => !a.correct)!.answer) && (
+                        <button type="button" className="sf-btn ghost sm" onClick={() => onCompare(i)} aria-label={`${t.yoursVsRight} ${i + 1}`}>
+                          <Icon k="play" size={14} /> {t.yoursVsRight}
+                        </button>
+                      )}
+                    </span>
                   </li>
                 );
               })}
@@ -295,7 +298,7 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
               return <LevelStatsLine t={t} kind="puzzle" week={qid.slice(0, cut)} band={qid.slice(cut + 1)} />;
             })()}
           {stepOpen && (
-            <p className="ms-open-note recap-step-open" dir="auto" data-step-open-note="recap">
+            <p className="sf-note recap-step-open" dir="auto" data-step-open-note="recap">
               {L === 'he' ? 'הצעד פתוח. מכאן הוא נכנס לאימון היומי, דרך כל 12 הסולמות, עד שהוא סגור.' : 'The step is open. From here it goes into the daily workout, through all 12 keys up to closed.'}
             </p>
           )}
@@ -348,7 +351,7 @@ function PairStreak({ pair, lang }: { pair: { topic: string; a: string; b: strin
   }, [pair.topic, pair.a, pair.b]);
   if (weeks < 2) return null;
   return (
-    <p className="field-hint coach-streak" data-pair-weeks={weeks}>
+    <p className="sf-note coach-streak" data-pair-weeks={weeks}>
       {lang === 'en'
         ? `This pair has come back ${countNoun(weeks, 'weeks', 'en')} running — it's on your profile in Insights.`
         : `הזוג הזה חוזר כבר ${countNoun(weeks, 'שבועות', 'he')} ברצף — הוא מופיע בפרופיל שלכם בתובנות.`}

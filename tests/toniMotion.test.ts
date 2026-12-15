@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 // 0.68.1 (owner: "Toni is often frozen"): every Toni state keeps a gentle motion (an infinite animation) after its
-// one-shot gesture (the Paper Toni, src/toni.css), and the recap's off-screen cards hold their animations until shown.
+// one-shot gesture (the Paper Toni, src/toni.css), and nothing animates off-screen in the session debrief (the paged
+// recap that held its off-screen cards is retired: the one session frame is a single scrolling page).
 const css = readFileSync('src/v2.css', 'utf8');
 const toniCss = readFileSync('src/toni.css', 'utf8');
 const toni = readFileSync('src/ui/Toni.tsx', 'utf8');
@@ -17,5 +18,9 @@ describe('Toni motion', () => {
     });
   }
   it('reduced motion stops Toni', () => expect(css).toMatch(/data-motion='reduced'\] \.toni \*\s*\{\s*animation: none !important/));
-  it('recap cards wait until shown', () => expect(css).toMatch(/\.rp\.rp-wait \*\s*\{\s*animation-play-state: paused !important/));
+  it('the one debrief page has no looping animation to hold off-screen (the retired recap pages are gone)', () => {
+    const frame = readFileSync('src/ui/session/frame.css', 'utf8');
+    expect(frame).not.toMatch(/animation:[^;]*infinite/);
+    expect(css).not.toMatch(/\.rp\.rp-wait/);
+  });
 });

@@ -8,7 +8,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
 import { SessionFrame } from './session/SessionFrame';
-import { summaryFrame } from '../engine/sessionFrame/summary';
+import { summaryFrame, verdictKicker } from '../engine/sessionFrame/summary';
 
 const DEG: Record<PChord, [number, 'maj' | 'min']> = { I: [0, 'maj'], ii: [2, 'min'], iii: [4, 'min'], IV: [5, 'maj'], V: [7, 'maj'], vi: [9, 'min'], bVII: [10, 'maj'] };
 const label = (c: PChord) => c.replace('b', '♭');
@@ -22,8 +22,8 @@ function voice(key: number, c: PChord): number[] {
 }
 
 const TX = {
-  en: { title: 'Progression of the day', how: 'Four chords. Guess them in Roman numerals — six tries. Green: right chord, right place. Yellow: in the progression, another place. Gray: not in it.', listen: 'Listen', mine: 'Play my guess', check: 'Check', clear: 'Clear', solved: 'Solved', out: 'The answer was', share: 'Share', copied: 'Copied', back: 'Back', next: 'A new progression tomorrow.' },
-  he: { title: 'מהלך היום', how: 'ארבעה אקורדים. נחשו אותם בספרות רומיות — שישה ניסיונות. ירוק: האקורד הנכון במקום הנכון. צהוב: במהלך, אבל במקום אחר. אפור: לא במהלך.', listen: 'להקשיב', mine: 'להשמיע את הניחוש', check: 'לבדוק', clear: 'לנקות', solved: 'נפתר', out: 'התשובה הייתה', share: 'לשתף', copied: 'הועתק', back: 'חזרה', next: 'מהלך חדש מחר.' },
+  en: { title: 'Progression of the day', how: 'Four chords. Guess them in Roman numerals — six tries. Green: right chord, right place. Yellow: in the progression, another place. Gray: not in it.', listen: 'Listen', mine: 'Play my guess', check: 'Check', clear: 'Clear', tries: (n: number, max: number) => `${n} of ${max} guesses`, out: 'The answer was', share: 'Share', copied: 'Copied', back: 'Back', next: 'A new progression tomorrow.' },
+  he: { title: 'מהלך היום', how: 'ארבעה אקורדים. נחשו אותם בספרות רומיות — שישה ניסיונות. ירוק: האקורד הנכון במקום הנכון. צהוב: במהלך, אבל במקום אחר. אפור: לא במהלך.', listen: 'להקשיב', mine: 'להשמיע את הניחוש', check: 'לבדוק', clear: 'לנקות', tries: (n: number, max: number) => `${n} מתוך ${max} ניסיונות`, out: 'התשובה הייתה', share: 'לשתף', copied: 'הועתק', back: 'חזרה', next: 'מהלך חדש מחר.' },
 };
 
 export function ProgPuzzleScreen({ settings, onChange, onBack, onSolved }: { settings: Settings; onChange: (p: Partial<Settings>) => void; onBack: () => void; onSolved: (points: number) => void }) {
@@ -83,8 +83,9 @@ ${inviteTail(lang)}`, appHome());
   // board of guesses with its colour key as the puzzle's own block, Share beside Done
   if (done) {
     const solved = solvedBy(scores);
-    const line = solved ? `${tx.solved} · ${rows.length}/${MAX_GUESSES}` : `${tx.out}: ${pz.chords.map(label).join(' – ')}`;
-    const frame = summaryFrame({ module: 'game', title: { en: `${tx.title} #${pz.n}`, he: `${tx.title} #${pz.n}` }, head: [{ en: line, he: line }], next: { en: tx.next, he: tx.next } });
+    // the kicker says the verdict (solved / not solved), the headline the guesses used or the answer it was
+    const line = solved ? tx.tries(rows.length, MAX_GUESSES) : `${tx.out}: ${pz.chords.map(label).join(' – ')}`;
+    const frame = summaryFrame({ module: 'game', title: { en: `${tx.title} #${pz.n}`, he: `${tx.title} #${pz.n}` }, kicker: verdictKicker(solved ? 'passed' : 'open', 'puzzle'), head: [{ en: line, he: line }], next: { en: tx.next, he: tx.next } });
     return (
       <SessionFrame
         mode="exit"
