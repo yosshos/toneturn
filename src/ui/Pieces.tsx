@@ -1216,7 +1216,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [pvLocal, setPvLocal] = useState<Record<string, ItemState>>({});
   const [variant, setVariant] = useState<VariantOffer | null>(null);
   const [pvLast, setPvLast] = useState<TakeMetrics | null>(null);
-  const vp = useMemo((): VariantPiece | null => (variantIn && inst.id === 'piano' && plan.done ? { key: sp.libId ?? sp.id, piece: pFull, ...(lib?.style ? { style: lib.style } : {}), timing: lib?.timing ?? 'strict', ...(lib?.technique ? { technique: lib.technique } : {}), learned: plan.done, target: plan.target, learnedBpm: plan.target } : null), [!!variantIn, inst.id, plan.done, plan.target, sp.libId, sp.id, pFull]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vp = useMemo((): VariantPiece | null => (variantIn && inst.variants && plan.done ? { key: sp.libId ?? sp.id, piece: pFull, ...(lib?.style ? { style: lib.style } : {}), timing: lib?.timing ?? 'strict', ...(lib?.technique ? { technique: lib.technique } : {}), learned: plan.done, target: plan.target, learnedBpm: plan.target } : null), [!!variantIn, inst.variants, plan.done, plan.target, sp.libId, sp.id, pFull]); // eslint-disable-line react-hooks/exhaustive-deps
   const pvItems = useMemo(() => ({ ...(variantIn?.items ?? {}), ...pvLocal }), [variantIn?.items, pvLocal]);
   const pvLearner = useMemo(() => (variantIn ? { W: variantIn.W, items: pvItems, mic: variantIn.mic, midi: variantIn.midi, now: Date.now() } : null), [variantIn, pvItems]);
   const pvOffers = useMemo(() => (vp && pvLearner ? pieceVariantOffer(vp, pvLearner) : []), [vp, pvLearner]);

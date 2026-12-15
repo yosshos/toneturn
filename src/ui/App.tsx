@@ -4015,7 +4015,7 @@ export function App() {
   // P4 follow-up: a passage link opens the stage of its line at the passage's tier, never past the learner's reach (the
   // drills hub's level of the family through the one offer gate). The links follow the reach (loaded settings, a take),
   // not only the piece store's load.
-  const pieceVariantIn = useMemo(() => (settings?.activeCourse === 'keys' ? { W: pianoGatesOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) ?? {}, items: progress.drillItems ?? {}, midi: !!s.midiInput, mic: !s.midiInput } : undefined), [progress.drillItems, settings?.activeCourse, s.midiInput]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pieceVariantIn = useMemo(() => ({ W: pianoGatesOf(s, drillSettingsOf(s), progress.drillItems ?? {}, startsNow()) ?? {}, items: progress.drillItems ?? {}, midi: !!s.midiInput, mic: !s.midiInput }), [progress.drillItems, s.midiInput]); // eslint-disable-line react-hooks/exhaustive-deps
   const pieceReach = useMemo(() => drillReach(progress.drillItems ?? {}, drillSettingsOf(s).keyOrder, startsNow()), [progress.drillItems, progress.axisRows, s.drills?.keyOrder]); // eslint-disable-line react-hooks/exhaustive-deps
   const [storedPieces, setStoredPieces] = useState<StoredPiece[]>([]);
   const pieceLinks: PieceLinkOf[] = useMemo(() => pieceLinksOf(storedPieces, today, settings?.activeCourse === 'guitar' ? 'guitar' : 'piano', pieceReach), [storedPieces, today, settings?.activeCourse, pieceReach]);
@@ -6336,7 +6336,8 @@ export function App() {
           openId={engineArg(location.hash)}
           onDrill={s.activeCourse === 'keys' || s.activeCourse === 'guitar' ? openPieceDrill : undefined}
           linkReach={pieceReach}
-          // SPEC-LEVELS-BY-COMBINATION §6.4: a learned piece's variant offer reads the sub-area levels and the records;
+          // SPEC-LEVELS-BY-COMBINATION §6.4: a learned piece's variant offer (instruments with `variants`: the piano) reads the
+          // keys sub-area levels and the records;
           // its take's pv: record is saved like any drill item (XP, the take count, the badges)
           variantIn={pieceVariantIn}
           onVariantTake={(st, m) => void take(st, [], drillXp(m), { verdict: m.verdict, hands: st.hands, cv: [m.cvR, m.cvL].filter((x): x is number => x !== null).reduce<number | null>((a, x) => Math.max(a ?? 0, x), null), ...(m.bpm ? { bpm: m.bpm } : {}) })}
