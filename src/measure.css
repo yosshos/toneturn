@@ -4,9 +4,11 @@
 .touch-lines h3 { font-size: 0.8rem; margin: 0 0 4px; opacity: 0.75; font-weight: 600; }
 .touch-lines ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
 .tl-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 0.85rem; line-height: 1.3; }
-.tl-mark { flex: none; width: 8px; height: 8px; border-radius: 50%; align-self: center; }
-.tl-line.ok .tl-mark { background: var(--good, #1d7a5a); }
-.tl-line.miss .tl-mark { border: 2px solid var(--bad, #b3264a); box-sizing: border-box; }
+.tch-mark { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; align-self: center; box-sizing: border-box; }
+.tl-line.ok .tch-mark, .tch-mark.tch-ok { background: var(--good, #1d7a5a); }
+.tl-line.miss .tch-mark, .tch-mark.tch-miss { border: 2px solid var(--bad, #b3264a); }
+.tch-legend { margin: 4px 0 0; }
+.tch-legend .ml-item { gap: 5px; }
 .tl-text { flex: 1 1 auto; min-width: 0; }
 .tl-why { font-size: 0.78rem; }
 .tl-why-text { flex-basis: 100%; padding-inline-start: 1.5em; opacity: 0.85; }
