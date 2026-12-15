@@ -17,6 +17,8 @@ import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
 import { AxisName } from './AxisName';
 import { Avatar } from './Profile';
+import { payloadTrackAreas } from '../engine/peopleTracks';
+import { TrackPairs, trackName, isMulti } from './TrackParts';
 
 type Lang = 'he' | 'en';
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -96,6 +98,9 @@ export function CompareSheet({
 }) {
   const shown = friend.course_levels && typeof friend.course_levels[course] === 'object' ? course : (COURSE_IDS.find((c) => friend.course_levels && typeof friend.course_levels[c] === 'object') ?? course);
   const view = friendCourseView(friend, shown);
+  // SPEC-MULTI-TRACK §2.7: a friend with two or more tracks — one column per track, in the friend's own order
+  const trk = payloadTrackAreas(friend.course_levels as Record<string, unknown> | null | undefined, shown, areasOf(shown).filter((x) => !x.repertoire).map((x) => x.id));
+  const multi = trk && isMulti(trk.view) ? trk : null;
   const share: ShareStats | null | undefined = friend.share;
   const pins = knownPins(friend.pins, lang);
   const effort = effortLine(friend, lang);
@@ -112,6 +117,36 @@ export function CompareSheet({
 
         {share === 'nothing' ? (
           <p className="field-hint">{fill(CX.nothing[lang], { n: friend.name })}</p>
+        ) : multi ? (
+          <section className="fc-level fc-trk" data-fc-course={shown} data-fc-tracks={multi.view.tracks.map((x) => x.track).join(',')}>
+            <p className="fc-trk-line">
+              <b>{c.short[lang]}</b>
+              {': '}
+              <TrackPairs view={multi.view} lang={lang} />
+            </p>
+            {multi.rows.length > 0 && (
+              <div className="fc-trk-grid" role="table" aria-label={lang === 'he' ? 'רמה בכל תחום לפי מסלול' : 'Level in each area by track'} style={{ gridTemplateColumns: `minmax(0, 1fr) repeat(${multi.view.tracks.length}, minmax(56px, auto))` }}>
+                <span role="columnheader" className="h0">{lang === 'he' ? 'תחום' : 'Area'}</span>
+                {multi.view.tracks.map((x) => (
+                  <span role="columnheader" className="h" key={x.track}>
+                    {trackName(x.track, lang)}
+                  </span>
+                ))}
+                {multi.rows.map((r) => (
+                  <span role="row" className="fc-trk-row" key={r.id}>
+                    <span role="rowheader" className="an">
+                      <AxisName course={shown} axis={r.id} />
+                    </span>
+                    {r.cells.map((l, i) => (
+                      <span role="cell" className="c" key={multi.view.tracks[i].track} data-level={l ?? ''}>
+                        {l ?? ''}
+                      </span>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
         ) : view ? (
           <section className="fc-level" data-fc-course={shown}>
             <span className="fc-level-row">

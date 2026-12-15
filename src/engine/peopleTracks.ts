@@ -2,11 +2,15 @@
 // league row, Compare, the teacher's student card). Pure. The record's `t` (one LevelRec per track) and `o` (that
 // person's track order, main first: the server's jsonb keeps no key order) become the same `TrackLevelsView` the
 // learner's own screens draw (TrackParts `TrackPairs`), so a friend's tracks read exactly like mine. A v2 record (no
-// `t`) gives null: the row shows its one level as before. No course literal: the tracks are the registry's.
+// `t`) gives null: the row shows its one level as before. No course literal: the tracks are the registry's. (The server's
+// course_levels cleaner must keep `t`, `s` and `o` for these to reach a friend or a teacher.)
 
-import type { CourseId } from '../engine/courses';
-import { courseTrackIds, hasTracks, type TrackId } from '../engine/styles';
-import type { TrackLevelsView } from '../engine/trackLevels';
+import type { CourseId } from './courses';
+import { courseTrackIds, hasTracks, styleName, type TrackId } from './styles';
+import type { TrackLevelsView } from './trackLevels';
+
+/** A track's short form, "Classical 5" (no level yet: "Classical starting", never 0 or a dash; §2.0 rules 2, 5). */
+export const trackPairText = (t: { track: TrackId; level: number | null }, lang: 'en' | 'he'): string => `${styleName(t.track, lang)} ${t.level ?? (lang === 'he' ? 'בהתחלה' : 'starting')}`;
 
 const lvl = (x: unknown, top = 8): number | null => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= top ? x : null);
 
@@ -29,4 +33,14 @@ export function payloadTrackView(cl: Record<string, unknown> | null | undefined,
       return { track: k, level, uncapped: level, heldBy: null, areas: [] };
     }),
   };
+}
+
+/** §2.7 Compare, one column per track: the person's area levels per track (their v3 `t[track].a`), an area per row in
+ *  the course's area order, only the areas with a level in some track. A cell with no level is empty (not a mark). */
+export function payloadTrackAreas(cl: Record<string, unknown> | null | undefined, course: CourseId, areaIds: readonly string[]): { view: TrackLevelsView; rows: { id: string; cells: (number | null)[] }[] } | null {
+  const view = payloadTrackView(cl, course);
+  if (!view) return null;
+  const t = (cl?.[course] as { t: Record<string, { a?: Record<string, { l?: unknown } | null> }> }).t;
+  const rows = areaIds.map((id) => ({ id, cells: view.tracks.map((x) => lvl(t[x.track]?.a?.[id]?.l)) })).filter((r) => r.cells.some((c) => c !== null));
+  return { view, rows };
 }

@@ -263,7 +263,15 @@ function StudentRowView({ r, lang, today, w, on, onOpen }: { r: TvRow; lang: Lan
           <span className={`tv-status s-${st.id}`}>{statusText(st, lang, (id) => drillItemName(id, lang))}</span>
           {flag && <span className="tv-flag">{flag}</span>}
         </span>
-        {chips.length > 0 && <span className="tv-levels">{chips.map((x) => x.text).join(' · ')}</span>}
+        {chips.length > 0 && (
+          <span className="tv-levels">
+            {chips.map((x) => (
+              <span key={x.course} data-tv-course={x.course} data-tv-tracks={x.tracks?.join(',')}>
+                {x.text}
+              </span>
+            ))}
+          </span>
+        )}
         <span className="tv-row2">
           <Strip cells={stripCells(r, today)} />
           <small className="tv-line">{rowLine(r, w, lang)}</small>

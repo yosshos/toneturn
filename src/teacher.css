@@ -394,7 +394,8 @@ button.mc-card:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .tv-status.s-noPractice, .tv-status.s-stuck { color: var(--ink); font-weight: 600; }
 .tv-status.s-paused { color: var(--ink-dim); }
 .tv-flag { margin-inline-start: auto; font-size: 0.75rem; border: 1px solid var(--line-strong, var(--line)); border-radius: 8px; padding: 0 6px; white-space: nowrap; }
-.tv-levels { font-size: 0.8rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-levels { font-size: 0.8rem; color: var(--ink-soft); display: flex; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; } /* one course per span: a course with tracks reads "Piano: Classical 5 · Jazz 3" and wraps whole */
+.tv-levels > span { white-space: nowrap; }
 .tv-row2 { display: flex; gap: 8px; align-items: center; min-width: 0; }
 .tv-line { color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tv-strip { display: inline-flex; gap: 2px; direction: ltr; flex: none; }

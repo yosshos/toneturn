@@ -18,7 +18,11 @@ import { courseOf, type CourseId } from '../engine/courses';
 import { courseFriends } from '../engine/courseSocial';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
-import { courseLevelsOf } from './courseProgress';
+import { courseLevelsOf, trackLevelsOf } from './courseProgress';
+import { hasTracks } from '../engine/tracks';
+import type { TrackLevelsView } from '../engine/trackLevels';
+import { payloadTrackView } from '../engine/peopleTracks';
+import { TrackPairs, isMulti, trackPairsText } from './TrackParts';
 import { Glyph } from './Glyph';
 import { CHALLENGES_ON } from '../cloud/challenges';
 import { GiftInboxCard } from './encore/Gifts';
@@ -221,7 +225,7 @@ export function FriendsScreen({ t, user: realUser, settings, onBestTier, onLeagu
                   </button>
                 ))}
               </div>
-              {scope === 'course' && <CourseFriends rows={rows} course={course} myLevel={progress ? (courseLevelsOf([course], progress)[course] ?? null) : null} lang={lang} settings={settings} you={t.you} onOpen={setCmp} />}
+              {scope === 'course' && <CourseFriends rows={rows} course={course} myLevel={progress ? (courseLevelsOf([course], progress)[course] ?? null) : null} myTracks={progress && hasTracks(course) ? trackLevelsOf(course, progress) : null} lang={lang} settings={settings} you={t.you} onOpen={setCmp} />}
               {scope === 'all' && <section className="set-card fr-board">
                 <div className="fr-board-head">
                   <h2>{t.thisWeek}</h2>
@@ -367,7 +371,7 @@ function FriendLine({ r, pos, maxWeek, settings, t, onOpen, onChanged }: { r: Fr
 
 /** Me and the friends who take this course, by course level (PM §6.13, "Level in Piano"). A friend sharing nothing is
  *  not listed (their `course_levels` is null). Friends on an older app: a note instead. */
-function CourseFriends({ rows, course, myLevel, lang, settings, you, onOpen }: { you: string; rows: FriendRow[]; course: CourseId; myLevel: number | null; lang: 'he' | 'en'; settings: Settings; onOpen: (r: FriendStats) => void }) {
+function CourseFriends({ rows, course, myLevel, myTracks, lang, settings, you, onOpen }: { you: string; rows: FriendRow[]; course: CourseId; myLevel: number | null; /** SPEC-MULTI-TRACK §2.7: my tracks (trackLevelsOf); a friend's come from their v3 record. */ myTracks?: TrackLevelsView | null; lang: 'he' | 'en'; settings: Settings; onOpen: (r: FriendStats) => void }) {
   const he = lang === 'he';
   const c = courseOf(course);
   const v = courseFriends(rows, course, myLevel);
@@ -389,6 +393,8 @@ function CourseFriends({ rows, course, myLevel, lang, settings, you, onOpen }: {
           <ol className="fr-list">
             {v.rows.map((r) => {
               const mine = r.relation === 'me';
+              // §2.7: two or more tracks show each track's level in that person's own order; a v2 row its one level
+              const tv = mine ? myTracks : payloadTrackView(r.course_levels as Record<string, unknown> | null | undefined, course);
               return (
                 <li key={r.user_id} className={`fr-row ${mine ? 'me' : ''}`}>
                   {mine ? <Avatar s={settings} size={34} /> : <FriendAvatar r={r} />}
@@ -396,7 +402,13 @@ function CourseFriends({ rows, course, myLevel, lang, settings, you, onOpen }: {
                     <span className="fr-top">
                       <b className="fr-name">{r.name}</b>
                       {mine && <small className="fr-you">{you}</small>}
-                      {r.level !== null && <LevelName n={r.level} lang={lang} className="fr-level" />}
+                      {isMulti(tv) ? (
+                        <small className="fr-trk" data-fr-tracks={tv.tracks.map((x) => x.track).join(',')} aria-label={trackPairsText(tv, lang)}>
+                          <TrackPairs view={tv} lang={lang} />
+                        </small>
+                      ) : (
+                        r.level !== null && <LevelName n={r.level} lang={lang} className="fr-level" />
+                      )}
                     </span>
                   </button>
                 </li>
