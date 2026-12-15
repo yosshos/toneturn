@@ -425,9 +425,9 @@ Rules a track has per level (S + own track; moved steps in brackets). ≥ 2 rule
 
 v0.1's 8 questions were approved with their defaults (owner, 2026-12-15); v0.1 Q3 is replaced by the `rb-free-mod` move.
 
-1. **The shared base stays earlier than the written theory exams.** ABRSM, Trinity and RCM teach I–IV–V, cadences and the six triads 1–2 grades later than our L2–L4. The keyboard-harmony test (LCME), which checks the same task as ours, agrees with our order. v0.2 moves only `rb-I-V` and `rb-I-IV-V` up by one. **Default: keep the rest.**
+1. **The shared base stays earlier than the written theory exams.** ABRSM, Trinity and RCM teach I–IV–V, cadences and the six triads 1–2 grades later than our L2–L4. The keyboard-harmony test (LCME), which checks the same task as ours, agrees with our order. v0.2 moves only `rb-I-V` and `rb-I-IV-V` up by one. **Default: keep the rest.** **Owner 2026-12-15: approved.**
    - הבסיס המשותף מוקדם ממבחני התיאוריה בכתב, אבל תואם למבחן ההרמוניה במקלדת. להשאיר כך (חוץ משני הכללים שעלו ברמה אחת)? ברירת מחדל: כן.
-2. **`rb-diatonic` stays at L4** (written boards: 6; RCM and Kostka: 4). **Default: yes.**
+2. **`rb-diatonic` stays at L4** (written boards: 6; RCM and Kostka: 4). **Default: yes.** **Owner 2026-12-15: approved.**
    - שש המשולשים של הסולם נשארים ברמה 4? ברירת מחדל: כן.
 3. **`rb-seventh` becomes jazz only.** Classical meets 7th chords through V7 (L5) and ii7 (L6), as all three boards do. **Default: yes.**
    - ספטימה על כל דרגה רק בג׳אז? ברירת מחדל: כן.
