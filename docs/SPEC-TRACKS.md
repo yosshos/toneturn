@@ -1,6 +1,6 @@
-# SPEC-TRACKS v0.2 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
+# SPEC-TRACKS v0.3 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
 
-Doc status: canonical — owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; two items open in §9 (2026-12-15)
+Doc status: canonical — owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.3: pop and rock as low-level material in both tracks, Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
 
 Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SPEC-STYLE-FOCUS (SF), which covered styles as weights only.
 
@@ -15,7 +15,7 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 ## 1. The model (owner 2026-12-15)
 
 - **A track (מסלול) per course.** Piano has two: **Classical** and **Jazz**. A learner chooses one or both. Both, when chosen, are **equal**: there is no main track and no unequal split.
-- **No pop track on piano.** Pop songs remain beginner material (L0–2) inside the shared core and Repertoire. The existing pop-comping families are re-checked one by one: those that fit become the first rungs of jazz Comping, and the rest become on-ramp material (§8).
+- **No pop track and no pop elective on piano (owner 2026-12-15).** Pop and rock are **low-level material in both tracks**, placed by measured difficulty (mostly L0–3, never capped by genre). They are tagged `shared` for Time and Solo, and `jazz` for Comping (Comping is jazz-only). A pop song with melody and harmony played by one pianist is Solo piano in either track, measured by Solo's own signal. Melodies come only from public-domain songs (Tin Pan Alley and popular songs to 1929, folk). Modern songs enter as chord charts for comping only (chord progressions are not protected). Nothing built is removed: a tag decides what is required, never what exists. `k-pop-6`'s app-written melody is replaced by a public-domain song; `accomp-10` is split by tag.
 - **Inside Jazz:**
   - standard jazz;
   - **Latin jazz is required**, from the level in §9 Q1 (bossa, samba, Afro-Cuban montuno);
@@ -39,7 +39,7 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 | Time · subdivision | V | straight, dotted, triplets | swing 8ths, syncopation, Latin feels |
 | Harmony · building | S to L2, V from L3 | triads, 7ths | + extensions |
 | Harmony · connecting | V | cadences, voice leading, secondary dominants | ii–V–I, guide tones |
-| Harmony · reharm | O | — | yes |
+| Harmony · harmonize / reharm | V (owner 2026-12-15) | functional harmonization of a melody (chorale style) | reharmonization; ladders in SPEC-HARMONIZE |
 | Comping | O | — | yes (bass + voicings, two-hand voicings) |
 | Solo · left-hand role under a melody or line | V | Alberti, waltz, broken chords, march bass (**content gap**) | shells, rootless, stride |
 | Improvisation | O | — | yes |
