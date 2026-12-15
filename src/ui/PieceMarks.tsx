@@ -1,7 +1,10 @@
 // Owner 2026-12-13 (ornaments: two marks): a piece is "Learned" on one clean whole run at its target, and "Fully learned"
-// on the first such run with every ornament clean (the full score). Two small drawn marks (an outlined disc with a check,
+// on the first such run with every ornament clean (the full score) — SPEC-PIECE-TOUCH §5: and every touch mark of the
+// piece's level. Two small drawn marks (an outlined disc with a check,
 // a filled disc with a check: they differ by fill, never by colour alone), the word beside each, and the legend that
 // names both (every set of marks has a legend). No emoji. Pure presentation.
+
+import type { StatusSeg } from '../engine/piece/touchLayer';
 
 type Lang = 'en' | 'he';
 export type PieceMarkKind = 'learned' | 'full';
@@ -12,8 +15,10 @@ export const MARK_WORD: Record<PieceMarkKind, { en: string; he: string }> = {
 };
 const MARK_HOW: Record<PieceMarkKind, { en: string; he: string }> = {
   learned: { en: 'one clean run at tempo', he: 'ריצה נקייה אחת בטמפו' },
-  full: { en: 'with every ornament', he: 'עם כל הקישוטים' },
+  full: { en: "notes, time, and every ornament and touch mark at this piece's level", he: 'צלילים, זמן, וכל קישוט וסימן מגע ברמה של היצירה' },
 };
+/** SPEC-PIECE-TOUCH §5: a part of the status line — text, or a range / Latin word in its own isolate. */
+export type { StatusSeg };
 
 /** The piece's mark from its plan: fully learned, learned, or none. */
 export const markOf = (plan: { done: boolean; full?: unknown }): PieceMarkKind | null => (plan.full ? 'full' : plan.done ? 'learned' : null);
@@ -55,17 +60,30 @@ export function MarksLegend({ lang, className }: { lang: Lang; className?: strin
   );
 }
 
-/** Both marks of a piece with ornaments, as a status line: each reached or still open ("Fully learned: not yet"). */
-export function MarksStatus({ plan, lang }: { plan: { done: boolean; full?: unknown }; lang: Lang }) {
-  const he = lang === 'he';
+/**
+ * Both marks of a piece with a second-mark layer (ornaments, touch), as one status line (SPEC-PIECE-TOUCH §5): "Learned.
+ * Fully learned: the left-hand staccato, bars 3–8." — what is still open is named (`open`, touchLayer.ts secondMarkOpen),
+ * never a bare "not yet"; a range or a Latin word in its own <bdi>.
+ */
+export function MarksStatus({ plan, lang, open }: { plan: { done: boolean; full?: unknown }; lang: Lang; open?: readonly StatusSeg[] | null }) {
   return (
     <p className="pm-status" data-piece-marks={markOf(plan) ?? 'none'}>
       {(['learned', 'full'] as const).map((k) => {
         const got = k === 'full' ? !!plan.full : plan.done;
+        if (!got && (k === 'learned' || !open?.length)) return null;
         return (
-          <span key={k} className={`pm-st${got ? ' on' : ''}`} data-piece-mark-on={got ? k : undefined}>
+          <span key={k} className={`pm-st${got ? ' on' : ''}`} data-piece-mark-on={got ? k : undefined} data-piece-mark-open={got ? undefined : k}>
             <MarkGlyph k={k} />
-            <span>{got ? MARK_WORD[k][lang] : `${MARK_WORD[k][lang]}${he ? ': עוד לא' : ': not yet'}`}</span>
+            <span dir="auto">
+              {got ? (
+                `${MARK_WORD[k][lang]}.`
+              ) : (
+                <>
+                  {MARK_WORD[k][lang]}:{' '}
+                  {open!.map((s, i) => (typeof s === 'string' ? <span key={i}>{s}</span> : <bdi key={i} dir="ltr">{s.iso}</bdi>))}
+                </>
+              )}
+            </span>
           </span>
         );
       })}

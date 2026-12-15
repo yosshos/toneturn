@@ -287,6 +287,8 @@ export interface PieceCtx {
   clean: boolean;
   why: string | null;
   at?: string;
+  /** SPEC-PIECE-TOUCH §4 / §7: the take's touch shadow (`m`: the staccato by both rules, the phrase shape) — logged only. */
+  ax?: Record<string, unknown>;
 }
 
 /** A piece-coach take as a detail row. Pure. */
@@ -316,6 +318,7 @@ export function pieceDetailOf(c: PieceCtx, m: TakeMetrics, played: readonly Play
     why: line(c.why),
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
+    ...(c.ax ? { ax: c.ax } : {}),
   };
   return capDetail({ k: 'piece', id: c.pieceId, at: c.at ?? new Date().toISOString(), verdict: c.clean ? 'clean' : 'not', tempo: c.tempo > 0 ? r1(c.tempo) : null, acc: r3(c.res.acc), d });
 }

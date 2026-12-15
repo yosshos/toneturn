@@ -20,6 +20,8 @@ import { isCold } from '../measure/sessionsAdapter';
 import { COLD_GAP_H, isCold as coldSince } from '../measureSession';
 import { allOrnamentsClean, type OrnGrade } from './ornTake';
 import { localDayOf } from '../localDay';
+import { touchItems, type TouchFail } from './touchLayer';
+import type { Piece as TouchPiece } from './score';
 
 /** SPEC-REPERTOIRE-READING §2.5 (b), owner 2026-12-09: a take is cold ≥ COLD_GAP_H (measureSession.ts, the one
  *  constant: 2 h — was 8 h and another local day) after the piece's previous take. */
@@ -88,6 +90,11 @@ export interface RepResult {
   verdict?: Verdict;
   /** SPEC-CHART-PLAYER §1.6: a chart take's fault kinds per bar, the take key and the variant step and seed (logged). */
   chart?: { cf?: Record<number, import('./chartTake').ChartFault[]>; key?: number; step?: string; seed?: number };
+  /** SPEC-PIECE-TOUCH §4 / §8: every touch line of the piece's level passed (MIDI takes of a piece with a touch layer only;
+   *  absent elsewhere: never a fail) — the "fully learned" verdict's touch part. */
+  tOk?: boolean;
+  /** The failed touch lines (id, hand, bars), when `tOk` is false. */
+  tf?: TouchFail[];
 }
 
 export interface RepLog {
@@ -130,6 +137,11 @@ export interface RepLog {
   orn?: boolean;
   /** Owner 2026-12-13: every ornament of the take's bars was played clean. */
   ornOk?: boolean;
+  /** SPEC-PIECE-TOUCH §8: every graded touch line of the level passed on this take (MIDI, a piece with a touch layer);
+   *  absent: not graded — never read as a fail. */
+  tOk?: boolean;
+  /** §5: a whole run's failed touch lines (the status line names them; the add-a-layer step visits their bars). */
+  tf?: TouchFail[];
   /** SPEC-CHART-PLAYER §1.6: a chart take's fault kinds per bar (feedback and the shadow log; troubleOf reads `be`). */
   cf?: Record<number, import('./chartTake').ChartFault[]>;
   /** SPEC-CHART-PLAYER §1.6, §2.4: the take key (tonic pc), the variant step and its seed (a reload resumes the same chart). */
@@ -195,8 +207,13 @@ export interface PlanState {
   /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts). */
   prior?: import('../takes/piecePrior').PiecePrior;
   /** Owner 2026-12-13 (ornaments: two marks): fully learned — the first clean whole run at the target with every
-   *  ornament played clean (the full score, exam-ready). "Learned" (`done`) never waits for it. */
-  full?: { at: string; tempo: number };
+   *  ornament played clean (the full score, exam-ready). "Learned" (`done`) never waits for it. SPEC-PIECE-TOUCH §3, §8:
+   *  every layer the piece's level asks for — the ornaments and the touch items (`touch`). `v`: 1 = earned with the
+   *  ornaments only (before the touch layer), 2 = every layer; `migrated`: granted at migration from the music stage. */
+  full?: { at: string; tempo: number; v?: 1 | 2; migrated?: true };
+  /** SPEC-PIECE-TOUCH §4: the piece's touch items at its level (touchLayer.ts touchItems): the line ids, the bars (piece
+   *  indexes) and the level they were read at. Absent: no touch layer (one mark, or the ornaments only). */
+  touch?: { lv: number | null; ids: string[]; bars: number[] };
 }
 
 /**
@@ -637,12 +654,13 @@ export function promoteLearned(st0: PlanState): { state: PlanState; events: Coac
  * merge) gets the mark from that run, with its `pieceFull` event (the screen's one-time celebration). Pure.
  */
 export function promoteFull(st: PlanState): { state: PlanState; events: CoachEvent[] } {
-  if (st.full || !st.bps?.orn?.bars.length || !st.chunks.length) return { state: st, events: [] };
+  if (st.full || !st.bps || !layersOf(st).length || !st.chunks.length) return { state: st, events: [] };
   const end = lastBar(st);
-  const run = st.log.find((x) => x.ornOk && x.from === 0 && x.to !== undefined && learnedRun(x, 0, x.to, end, st.target));
+  // (SPEC-PIECE-TOUCH §8: every open layer on the same run — its ornaments clean, its touch passed: RepLog.tOk)
+  const run = st.log.find((x) => (!hasOrn(st) || x.ornOk) && (!hasTouch(st) || x.tOk === true) && x.from === 0 && x.to !== undefined && learnedRun(x, 0, x.to, end, st.target));
   if (!run) return { state: st, events: [] };
   const s = clone(st);
-  s.full = { at: run.at, tempo: run.tempo };
+  s.full = { at: run.at, tempo: run.tempo, v: 2 };
   if (s.bps?.orn?.only) {
     const { only: _off, ...o } = s.bps.orn;
     s.bps = { ...s.bps, orn: o };
@@ -756,9 +774,16 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   // clean; fully learned is the first clean whole run at the target with every ornament clean (learned or not yet)
   const ornTask = !!task.bps?.orn;
   const ornOk = allOrnamentsClean(res.orn);
-  const fullNow = !s.full && !!res.orn?.length && ornOk && !!s.bps && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}), ...(res.chart?.cf && Object.keys(res.chart.cf).length ? { cf: res.chart.cf } : {}), ...(res.chart?.key !== undefined ? { key: res.chart.key } : {}), ...(res.chart?.step ? { step: res.chart.step } : {}), ...(res.chart?.seed !== undefined ? { seed: res.chart.seed } : {}) }].slice(-2000);
+  // SPEC-PIECE-TOUCH §3: fully learned is every open layer at once — the ornaments (when the piece has signs) and the touch
+  // items of its level (when it has them; a MIDI run only: on the microphone the touch is never graded)
+  const layersOk = (!hasOrn(s) || (!!res.orn?.length && ornOk)) && (!hasTouch(s) || res.tOk === true);
+  const fullNow = !s.full && (hasOrn(s) || hasTouch(s)) && layersOk && !!s.bps && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
+  // the add-a-layer step's take: clean only with its layers clean (its ornaments, its touch)
+  const stepOk = (res.orn?.length ? ornOk : true) && res.tOk !== false;
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}), ...(res.tOk !== undefined ? { tOk: res.tOk } : {}), ...(res.tf?.length && task.from === 0 && task.to === end ? { tf: res.tf } : {}), ...(res.chart?.cf && Object.keys(res.chart.cf).length ? { cf: res.chart.cf } : {}), ...(res.chart?.key !== undefined ? { key: res.chart.key } : {}), ...(res.chart?.step ? { step: res.chart.step } : {}), ...(res.chart?.seed !== undefined ? { seed: res.chart.seed } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
+  // §3 stage 7: a whole run at the target graded for touch sets the bars the add-a-layer step visits (its failed lines' bars)
+  if (hasTouch(s) && res.tOk !== undefined && task.from === 0 && task.to === end && task.tempo >= s.target) touchBarsOf(s, res.tOk ? [] : res.tf ?? []);
   if (task.kind === 'review') {
     // the review state's run (SPEC-PRACTICE-LOOP §1.2): the schedule moves; its evidence lands in the one scheduler state
     const m = maintOf(s) ?? { step: 0, due: s.day, runs: 0 };
@@ -772,13 +797,13 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
     return { state: s, events: ev };
   }
   if (s.done) {
-    // a learned piece adding its ornaments: the step's visits, then the whole run with them (fully learned)
-    if (ornTask && s.bps.orn?.only) balancedRep(s, task, res, clean && ornOk, ev);
+    // a learned piece adding a layer: the step's visits, then the whole run with every layer (fully learned)
+    if (ornTask && s.bps.orn?.only) balancedRep(s, task, res, clean && stepOk, ev);
     // (any clean whole run at the target with every ornament clean is the full score, whatever asked for it)
     if (fullNow) fullOf(s, task, now, ev, false);
     return { state: s, events: ev };
   }
-  balancedRep(s, task, res, ornTask ? clean && ornOk : clean, ev);
+  balancedRep(s, task, res, ornTask ? clean && stepOk : clean, ev);
   // owner 2026-12-14: a whole run at or above the target that does not learn the piece says why, measured against needed
   if (!wholeRun && !chal && task.from === 0 && task.to === end && task.tempo >= s.target) {
     const why = stops > 0 || res.stopped ? 'stop' : res.acc < CLEAN_ACC - 1e-9 ? 'notes' : 'timing';
@@ -807,9 +832,9 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   return { state: s, events: ev };
 }
 
-/** Fully learned (owner 2026-12-13): the mark, its event, and the ornament step off (mutates `s`, a clone). */
+/** Fully learned (owner 2026-12-13): the mark, its event, and the add-a-layer step off (mutates `s`, a clone). */
 function fullOf(s: PlanState, task: Task, now: Date, ev: CoachEvent[], both: boolean): void {
-  s.full = { at: now.toISOString(), tempo: task.tempo };
+  s.full = { at: now.toISOString(), tempo: task.tempo, v: 2 };
   if (s.bps?.orn?.only) {
     const { only: _off, ...o } = s.bps.orn;
     s.bps = { ...s.bps, orn: o };
@@ -817,17 +842,63 @@ function fullOf(s: PlanState, task: Task, now: Date, ev: CoachEvent[], both: boo
   ev.push({ k: 'pieceFull', tempo: task.tempo, target: s.target, ...(both ? { both: true } : {}) });
 }
 
+/** The piece has ornament signs (the scheduler's ornament bars). */
+export const hasOrn = (st: Pick<PlanState, 'bps'>): boolean => !!st.bps?.orn?.bars.length;
+/** SPEC-PIECE-TOUCH §4: the piece has touch items at its level (PlanState.touch). */
+export const hasTouch = (st: Pick<PlanState, 'touch'>): boolean => !!st.touch?.bars.length;
+/** The layers the second mark asks for: the ornaments and the touch, each when the piece has it. */
+export type Layer = 'orn' | 'touch';
+export const layersOf = (st: Pick<PlanState, 'bps' | 'touch'>): Layer[] => [...(hasOrn(st) ? (['orn'] as const) : []), ...(hasTouch(st) ? (['touch'] as const) : [])];
+
 /**
- * Owner 2026-12-13 ("add the ornaments" on a learned piece): the learned plan serves the add-ornaments step on every
- * ornament span still to add, then the whole run with the ornaments at the target, until fully learned. A plan not
- * learned, already fully learned or without signs is returned as it is. Pure.
+ * Owner 2026-12-13 ("add the ornaments" on a learned piece), SPEC-PIECE-TOUCH §3 (one step for every layer): the learned
+ * plan serves the add-a-layer step — the ornament spans still to add and the bars whose touch failed in the last whole run
+ * at the target (BpsState.orn.tb), then the whole run with every layer at the target, until fully learned. `layer`: the
+ * layer the learner asked for (both open: one step serves both — one whole run with both clean earns the mark). A plan
+ * not learned, already fully learned or without that layer is returned as it is. Pure.
  */
-export function addOrnaments(st: PlanState): PlanState {
-  if (!st.done || st.full || !st.bps?.orn?.bars.length || st.bps.orn.only) return st;
-  return { ...st, bps: { ...st.bps, orn: { ...st.bps.orn, only: true }, sess: { ...st.bps.sess, visit: null, queue: [] } } };
+export function addLayer(st: PlanState, layer: Layer): PlanState {
+  if (!st.done || st.full || !st.bps || !layersOf(st).includes(layer) || st.bps.orn?.only) return st;
+  return { ...st, bps: { ...st.bps, orn: { ...(st.bps.orn ?? { bars: [], at: {} }), only: true }, sess: { ...st.bps.sess, visit: null, queue: [] } } };
 }
-/** The piece has ornament signs and is not fully learned yet (the second mark is still open). */
-export const ornamentsOpen = (st: PlanState): boolean => !!st.bps?.orn?.bars.length && !st.full;
+/** The piece has a layer for the second mark and is not fully learned yet (the second mark is still open). */
+export const layersOpen = (st: Pick<PlanState, 'bps' | 'touch' | 'full'>): boolean => layersOf(st).length > 0 && !st.full;
+
+/** §3 stage 7: the bars the step visits for the touch layer (scheduler bars; a span's earlier record is cleared, so a bar
+ *  that failed again is visited again). Mutates `s` (a clone). */
+function touchBarsOf(s: PlanState, fails: readonly TouchFail[]): void {
+  if (!s.bps) return;
+  const st = s.bps;
+  const mirB = (b: number) => (st.rev ? st.nBars - 1 - b : b);
+  const bars = [...new Set(fails.flatMap((f) => Array.from({ length: Math.max(0, f.to - f.from) + 1 }, (_, i) => mirB(f.from + i))).filter((b) => b >= 0 && b < st.nBars))].sort((a, b) => a - b);
+  const orn = st.orn ?? { bars: [], at: {} };
+  if (!bars.length && !orn.tb?.length) return;
+  const at = Object.fromEntries(Object.entries(orn.at).filter(([k]) => {
+    const [a, b] = k.split('-').map(Number);
+    return !bars.some((x) => x >= a && x <= b);
+  }));
+  s.bps = { ...st, orn: { ...orn, at, tb: bars } };
+}
+
+/**
+ * SPEC-PIECE-TOUCH §4, §8: the plan's touch layer read from the piece at its level (PlanState.touch), and the one-time
+ * migration the first time a plan gets it: an existing "fully learned" mark is kept (`v: 1`, the ornaments only — never
+ * lost, Q2); a learned piece with a touch layer, no ornaments and every marked chunk's music stage passed gets the second
+ * mark from that flow (`migrated`). `flow`: the plan's music stage (stages.ts FlowState). Idempotent. Pure.
+ */
+export function withTouchLayer(st: PlanState, p: TouchPiece, o: { level: number | null | undefined; voicing: boolean; flow?: { marked: string[]; chunks: Record<string, { music?: { done: boolean } }> } | null }): PlanState {
+  const ti = touchItems(p, o.level, o.voicing);
+  const lv = typeof o.level === 'number' ? o.level : null;
+  const first = !st.touch;
+  const same = !!st.touch && st.touch.lv === lv && st.touch.ids.join() === ti.ids.join() && st.touch.bars.join() === ti.bars.join();
+  let s: PlanState = same ? st : { ...st, touch: { lv, ids: ti.ids, bars: ti.bars } };
+  if (s.full && !s.full.v) s = { ...s, full: { ...s.full, v: 1 } };
+  if (first && s.done && !s.full && hasTouch(s) && !hasOrn(s) && o.flow?.marked.length && o.flow.marked.every((id) => !!o.flow!.chunks[id]?.music?.done)) {
+    const run = s.log.find((x) => x.full && x.tempo >= s.target);
+    s = { ...s, full: { at: run?.at ?? s.log[s.log.length - 1]?.at ?? `${s.day}T12:00:00.000Z`, tempo: run?.tempo ?? s.target, v: 2, migrated: true } };
+  }
+  return s;
+}
 
 /** One untimed pass of the open visit, or the floor rule's untimed run (queued; owner 2026-12-11) — stages.ts recordPre
  *  routes it here: practice, never toward the tempo. Pure. */

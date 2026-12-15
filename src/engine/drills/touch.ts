@@ -530,8 +530,12 @@ function lengthsOf(drill: Drill, bpm: number, per: NoteResult[], pedal: PedalEve
   return long + rests ? { held, long, rel, rests } : undefined;
 }
 
+/** SPEC-PIECE-TOUCH §7 (SHADOW, owner Q3): a dot also counts short when its gap to the hand's next onset is under this
+ *  (ms) and the silence before that onset is at least STAC_FLOOR_SILENCE_MS. Logged only (TouchReport.stacFloor). */
+export const STAC_FLOOR_GAP_MS = 250;
+export const STAC_FLOOR_SILENCE_MS = 35;
 /** G1: staccato dots and slurs as written. */
-function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) {
+function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4): TouchReport['stacFloor'] {
   const nextOn = (n: ExpNote): number | null => {
     const b = drill.notes.filter((m) => m.hand === n.hand && m.beat > n.beat + 1e-6).reduce<number | null>((a, m) => (a === null || m.beat < a ? m.beat : a), null);
     if (b === null) return null;
@@ -540,6 +544,7 @@ function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) 
   };
   let sN = 0;
   let sOk = 0;
+  let sFloor = 0;
   const sMarks: { i: number; mark: TouchMark }[] = [];
   let lN = 0;
   let lOk = 0;
@@ -552,8 +557,11 @@ function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) 
     const gap = nx - r.played.on;
     if (n.stac) {
       sN++;
-      if ((r.played.off - r.played.on) / gap <= 0.6) sOk++;
+      const live = (r.played.off - r.played.on) / gap <= 0.6;
+      if (live) sOk++;
       else sMarks.push({ i, mark: 'long' });
+      // §7 the short-gap floor, in shadow: the live verdict above never reads it
+      if (live || (gap < STAC_FLOOR_GAP_MS && nx - r.played.off >= STAC_FLOOR_SILENCE_MS)) sFloor++;
     }
     if (n.slur !== undefined) {
       const nxt = drill.notes.find((m) => m.hand === n.hand && m.slur === n.slur && m.beat > n.beat + 1e-6);
@@ -565,12 +573,13 @@ function articulationOf(drill: Drill, per: NoteResult[], add: Adder, cap = 1.4) 
   });
   if (sN >= 2) {
     const sh = sOk / sN;
-    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk } : { id: 'stac', ok: false, text: MT.stacLong(sOk, sN), why: MT.whyStac, aim: MT.stacAim(sOk, sN) }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
+    add(sh >= 0.8 ? { id: 'stac', ok: true, text: MT.stacOk, n: { ok: sOk, of: sN } } : { id: 'stac', ok: false, text: MT.stacLong(sOk, sN), why: MT.whyStac, aim: MT.stacAim(sOk, sN), n: { ok: sOk, of: sN } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'stac', sMarks);
   }
   if (lN >= 2) {
     const sh = lOk / lN;
-    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk } : { id: 'slur', ok: false, text: MT.slurGap(lOk, lN), why: MT.whySlur, aim: MT.slurAim(lOk, lN) }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
+    add(sh >= 0.8 ? { id: 'slur', ok: true, text: MT.slurOk, n: { ok: lOk, of: lN } } : { id: 'slur', ok: false, text: MT.slurGap(lOk, lN), why: MT.whySlur, aim: MT.slurAim(lOk, lN), n: { ok: lOk, of: lN } }, Math.min(cap, (1 - sh) / 0.2), sh >= 0.8 ? null : 'slur', lMarks);
   }
+  return sN >= 2 ? { n: sN, live: sOk, floor: sFloor } : undefined;
 }
 
 // ───────────────────────────── G5: drift, swing ─────────────────────────────
@@ -1038,7 +1047,7 @@ function melodyOf(drill: Drill, per: NoteResult[], span: number, add: Adder): To
   // FIXES 2026-12-02 item 2: name the bars where the melody sank, not "0 of 4" (bars as printed, drill.barBase)
   const base = drill.barBase ?? 1;
   const where = flat.length ? barsLabel(base + Math.min(...flat), base + Math.max(...flat)) : null;
-  add({ id: 'melody', ok: good, text: good || !where ? MT.melodyAbove(ok, of) : MT.melodyUnder(where), ...(good ? {} : { why: MT.whyMelody }) }, good ? 0.5 : Math.min(1.4, 1 + (0.75 - share) / 0.25), good ? null : 'melody', marks);
+  add({ id: 'melody', ok: good, text: good || !where ? MT.melodyAbove(ok, of) : MT.melodyUnder(where), n: { ok, of }, ...(good ? {} : { why: MT.whyMelody }) }, good ? 0.5 : Math.min(1.4, 1 + (0.75 - share) / 0.25), good ? null : 'melody', marks);
   return { bars: ok, of };
 }
 
@@ -1074,7 +1083,11 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   const control: number[] = [];
   let marksSev = 0;
   const spans: [number, number][] = [];
-  const add: Adder = (line, sev, tag, ms, span) => {
+  const add: Adder = (line0, sev, tag, ms, span) => {
+    // SPEC-PIECE-TOUCH §6.2: a missed line keeps where it missed (the beats of its notes) and the hand, when only one
+    const miss = !line0.ok ? ms.map((m) => drill.notes[m.i]).filter((n): n is ExpNote => !!n) : [];
+    const hs = [...new Set(miss.map((n) => n.hand))];
+    const line = miss.length ? { ...line0, at: miss.slice(0, 16).map((n) => n.beat), ...(hs.length === 1 ? { hand: hs[0] } : {}) } : line0;
     lines.push(line);
     if (!line.ok && STRIP_LINES.has(line.id)) {
       for (const m of ms) if (drill.notes[m.i]) spans.push([drill.notes[m.i].beat, drill.notes[m.i].beat]);
@@ -1139,7 +1152,10 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
   if (ch.sevRoll !== null) factors.push({ sev: ch.sevRoll, en: lines.find((l) => l.id === 'roll')!.text.en, he: lines.find((l) => l.id === 'roll')!.text.he });
   if (releaseOk) {
     if (g.lengths) report.lengths = lengthsOf(drill, bpm, per, opts.pedal ?? [], !!g.marks, add, expMs);
-    if (g.marks || g.model) articulationOf(drill, per, add, g.marks ? 1.4 : 0.9);
+    if (g.marks || g.model) {
+      const sf = articulationOf(drill, per, add, g.marks ? 1.4 : 0.9);
+      if (sf) report.stacFloor = sf;
+    }
   }
   if (opts.pedal && pianoTouch(drill, opts.mic) && (g.pedal || opts.pedal.length)) {
     const p = pedalOf(drill, bpm, opts.pedal, add, expMs);

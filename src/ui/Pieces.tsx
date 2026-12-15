@@ -13,7 +13,7 @@ import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
-import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addOrnaments, ornamentsOpen, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
+import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
 import { whatNextPieces } from '../engine/piece/whatNext';
 import { SyllabusSource } from './SyllabusTag';
@@ -79,7 +79,11 @@ import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
-import { gradedTouch, pieceTake } from '../engine/piece/take';
+import { pieceTake } from '../engine/piece/take';
+import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
+import { MUSIC_FROM } from '../engine/piece/stages';
+import { layerGo } from './PieceDone';
+import type { TouchLine } from '../engine/drills/types';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, repStateOf } from '../engine/piece/repState';
 import { perfMissOf, roundMissText } from '../engine/roundMiss';
@@ -310,20 +314,25 @@ export const stageName = (st: StageId, lang: 'en' | 'he', inst: PieceInstrument 
  * Toni's brief for the next task (FIXES 2026-12-02 item 3): what to play, where and how fast — spoken when the task
  * changes (a new kind, passage or stage), as in the key session. Written for the ear: "tempo 60", not "♩ = 60".
  */
-export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO): string | null {
+export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO, level?: number | null): string | null {
   const t = ft.task;
   if (!t) return null;
   const he = lang === 'he';
   const bars = barLabel(p, t.from, t.to, lang);
   const at = he ? `בטמפו ${t.tempo}` : `at tempo ${t.tempo}`;
   if (ft.memory) return ft.memory === 'start' ? (he ? `מהזיכרון, מ${bars}.` : `From memory, starting at ${bars}.`) : he ? 'מהזיכרון, כל היצירה.' : 'From memory, the whole piece.';
+  // SPEC-PIECE-TOUCH §3, §6 rule 2–4: the untimed stages announce the motion marks they watch (named only when grossly off)
+  const watch = inst.id === 'piano' && ft.pre && ft.pre !== 'probe' ? watchLine(p, t.from, t.to, lang) : null;
+  const w = watch ? ` ${watch}` : '';
   switch (ft.pre) {
     case 'probe': return he ? `קריאה ראשונה של ${bars}, בלי טמפו — רק למצוא את הצלילים.` : `A first read-through of ${bars}, no tempo — just find the notes.`;
-    case 'hands-R': return he ? `${partAlone(inst, 'R', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'R', lang)}, ${bars}, no tempo.`;
-    case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.`;
-    case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.` : `${together(inst, lang)}, slowly, no tempo: ${bars}.`;
+    case 'hands-R': return he ? `${partAlone(inst, 'R', lang)}, ${bars}, בלי טמפו.${w}` : `${partAlone(inst, 'R', lang)}, ${bars}, no tempo.${w}`;
+    case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.${w}` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.${w}`;
+    case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.${w}` : `${together(inst, lang)}, slowly, no tempo: ${bars}.${w}`;
   }
-  if (ft.stage === 'music' && ft.musicNew) return inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
+  // §6 rule 5: below Level 4 the music stage says its touch counts for "Fully learned", not "Learned"
+  const below = inst.id === 'piano' ? musicStageLine(level, lang) : null;
+  if (ft.stage === 'music' && ft.musicNew) return below ? (he ? `${bars} ${at}. ${below}` : `${cap(bars)} ${at}. ${below}`) : inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
   switch (t.kind) {
     case 'seam': return he ? `החיבור: ${bars}, ${at}.` : `The join: ${bars}, ${at}.`;
     case 'join': return he ? `מחברים: ${bars} ברצף, ${at}.` : `Put it together: ${bars} in one go, ${at}.`;
@@ -453,7 +462,8 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'fullMiss': return fullMissLine(e, lang);
       case 'pieceFull': return fullLine(e, lang);
       // owner 2026-12-13: the add-ornaments step opens (its bars, untimed first)
-      case 'ornStep': return he ? ltrRuns(`מוסיפים את הקישוטים: ${barLabel(p, e.from, e.to, 'he')}. קודם בלי קליק.`) : `Adding the ornaments: ${barLabel(p, e.from, e.to, 'en')}. Without the click first.`;
+      // (SPEC-PIECE-TOUCH: the same step adds the touch — a piece without ornaments has no untimed pass in it)
+      case 'ornStep': return !hasOrn(plan) ? (he ? ltrRuns(`מוסיפים את המגע: ${barLabel(p, e.from, e.to, 'he')}.`) : `Adding the touch: ${barLabel(p, e.from, e.to, 'en')}.`) : he ? ltrRuns(`מוסיפים את הקישוטים: ${barLabel(p, e.from, e.to, 'he')}. קודם בלי קליק.`) : `Adding the ornaments: ${barLabel(p, e.from, e.to, 'en')}. Without the click first.`;
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
       case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
@@ -1037,6 +1047,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const stageNow = pieceStageOf(sp);
   // the instrument adapter (piece/instrument.ts): input + grading, notation, its parts' names — the coach is shared
   const inst = pieceInstrument(sp.instrument ?? lib?.instrument);
+  // SPEC-PIECE-TOUCH §4: the piece's level (the library's L*, else the model estimate) and its voicing tag — which touch
+  // lines it grades, for "learned" and for "fully learned"
+  const voicing = !!lib?.technique.includes('voicing');
+  const lvl = useMemo(() => repCtxOf(sp).level, [sp.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // 2026-12-08: the Balanced Piece Spiral schedules the plan (adopted as it is), at the learner's pace for pieces on this
   // instrument (learnerRate: a rate shown on earlier pieces speeds this one; never a standard)
   const rateArea = `piece:${inst.id}`;
@@ -1050,7 +1064,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // `now`: a second session the same day (≥ 2 h after the last take) is a new session (owner 2026-12-09)
     // a library piece stored on the converter's ♩60 (no marking): its derived target, on read (owner 2026-12-09, "In May")
     const plan0 = lib && isDefaultTempo(lib, sp.piece) && sp.plan.target === LILYPOND_DEFAULT_QPM ? retarget(sp.plan, libraryTarget(lib, sp.piece)) : sp.plan;
-    const pr = promoteLearned(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`));
+    // SPEC-PIECE-TOUCH §4, §8: the touch layer of the piece's level (and its one-time migration) before the log's promotions
+    const touched = withTouchLayer(adoptBalanced(plan0, sp.piece, `piece:${pieceSyncKey(sp)}`), sp.piece, { level: lvl, voicing, flow: flowFor(pFull, sp.plan, sp.flow, lib?.timing ?? 'strict') });
+    const pr = promoteLearned(touched);
     const d = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceDone' }> => e.k === 'pieceDone');
     const f = pr.events.find((e): e is Extract<CoachEvent, { k: 'pieceFull' }> => e.k === 'pieceFull');
     if (f) promoted.current = { tempo: f.tempo, target: f.target, mark: 'full', ...(f.both || d ? { both: true } : {}) };
@@ -1074,6 +1090,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [issue, setIssue] = useState<string | null>(null);
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [lastTask, setLastTask] = useState<Task | null>(null);
+  /** SPEC-PIECE-TOUCH §6: the last take's one touch line (both languages; null: nothing to say), and what this visit said. */
+  const [touchLn, setTouchLn] = useState<TouchLine | null>(null);
+  const touchSaid = useRef<TouchSaid | null>(null);
   /** A new take / task (keys the take, scrolls the score back to the start of the passage). */
   const [gen, setGen] = useState(0);
   /** The next take starts by itself (hands-free): the same kind of task as the one just played. */
@@ -1314,7 +1333,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       showStale(stale);
     }
     // (ENTRY is the brief gate: Toni says the brief on Start, A10)
-    else if (ft.stage !== 'meet' && !entry) void say([briefOf(ft, p, lang, inst)]);
+    else if (ft.stage !== 'meet' && !entry) void say([briefOf(ft, p, lang, inst, lvl)]);
     return () => {
       between.current?.stop();
       speech.current?.abort();
@@ -1484,21 +1503,22 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setRest('closed');
     save(pl, fl);
     apply(pl, fl, true);
-    void say([briefOf(flowTask(pl, fl, p), p, lang, inst)]);
+    void say([briefOf(flowTask(pl, fl, p), p, lang, inst, lvl)]);
   };
-  /** Owner 2026-12-13 (ornaments: two marks): "Add the ornaments" on a learned piece — the add-ornaments step on the
-   *  ornament bars, then the whole run with them (coach.ts addOrnaments), toward "Fully learned". */
+  /** Owner 2026-12-13 (ornaments: two marks), SPEC-PIECE-TOUCH §3: "Add the ornaments" / "Add the touch" on a learned
+   *  piece — the one add-a-layer step on the bars still to add, then the whole run with every layer (coach.ts addLayer),
+   *  toward "Fully learned". */
   const addOrn = () => {
     const base = pending.current?.pl ?? plan;
     const fl = pending.current?.fl ?? flow;
-    const ap = addOrnaments(base);
+    const ap = addLayer(base, layersOf(base).includes('orn') ? 'orn' : 'touch');
     if (ap === base) return;
     setDoneNow(null);
     setSummary(null);
     setRest('closed');
     save(ap, fl);
     apply(ap, fl, true);
-    void say([briefOf(flowTask(ap, fl, p), p, lang, inst)]);
+    void say([briefOf(flowTask(ap, fl, p), p, lang, inst, lvl)]);
   };
   /** Owner 2026-12-13: "Keep it in my repertoire" — the learned piece joins the light maintenance list (coach.ts keepPiece). */
   const keep = () => {
@@ -1528,14 +1548,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // SPEC-SESSION-FRAME D1: the last session summed up, a new session starts with its ENTRY (today's plan); within the
     // 2 h of the last take, practice goes on
     if (ft.stage !== 'meet' && task && !round && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
-    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+    else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst, lvl)]);
   };
   /** ENTRY's Start (or a MIDI note after 2.5 s): the practice screen, its first task's brief counted as given — Toni says
    *  it once, it is not shown again (A10). */
   const startEntry = () => {
     if (!entry) return;
     setEntry(false);
-    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst)]);
+    if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst, lvl)]);
   };
   // the piece learned (or nothing left to play) after a take this session: the summary, with "Piece learned" on top
   useEffect(() => {
@@ -1603,7 +1623,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst) : null;
+    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst, lvl) : null;
     const flowOn = sameKind(ft, nft);
     const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
     // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
@@ -1773,11 +1793,33 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   /** Sounding pitch → where the score writes it (guitar: an octave up). */
   const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
+  /**
+   * SPEC-PIECE-TOUCH §6: the one touch line of a take — a gross articulation miss in stages 2–4, else (a MIDI take from the
+   * music stage's tempo on) the worst failed line of the piece's level measured against its target, or the pass of a line
+   * this visit named; faded: the same line once a visit unless its count moved (§6.4).
+   */
+  const touchLineOf = (out: ReturnType<typeof pieceTake>, t: Task): TouchLine | null => {
+    const visit = `${t.from}-${t.to}`;
+    let l: TouchLine | null = null;
+    if (out.gross) {
+      const en = grossLine(out.m.touch, 'en');
+      const hw = grossLine(out.m.touch, 'he');
+      if (en && hw) l = { id: en.id, ok: false, text: { en: en.text, he: hw.text } };
+    } else if (out.kind === 'rep' && inst.musicGraded(out.src) && t.tempo >= MUSIC_FROM * plan.target) {
+      const tv = touchVerdict(out.m.touch, lvl, voicing);
+      const named = touchSaid.current?.visit === visit ? touchSaid.current.said.filter((k) => k.includes(':miss')).map((k) => k.split(':')[0]) : [];
+      const w = tv.worst ?? tv.lines.find((x) => x.ok && named.includes(x.id)) ?? null;
+      if (w) l = { ...w, text: { en: touchFeedback(w, p, t.from, 'en', lvl), he: touchFeedback(w, p, t.from, 'he', lvl) } };
+    }
+    const f = fadeTouch(touchSaid.current, visit, l);
+    touchSaid.current = f.said;
+    return f.show ? l : null;
+  };
   /** The take's detail row for the server (engine/takeDetail.ts): fire and forget. */
-  const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number) => {
+  const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number, ax?: Record<string, unknown> | null) => {
     if (!task) return;
     try {
-      emitDetail(pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why }, m, played, drill));
+      emitDetail(pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}) }, m, played, drill));
     } catch {
       /* never in the way of the take */
     }
@@ -1807,6 +1849,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setMissBar(!out.clean && out.kind !== 'pre' && worst ? { bar: typeof out.res.errorBar === 'number' && (be?.[out.res.errorBar] ?? 0) > 0 ? out.res.errorBar : Number(worst[0]), bpm: task.tempo } : null);
     setLast(m);
     setLastTask(task);
+    setTouchLn(touchLineOf(out, task));
     const w = colour(m, task.from);
     record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
     const said = { take: true, wrong: w.wrong, clean: out.clean };
@@ -1825,7 +1868,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
     shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
     void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
-    noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
+    // SPEC-PIECE-TOUCH §4 / §7: the touch shadow (the staccato by both rules, the phrase shape) rides on the detail row
+    noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo, out.shadow ? { m: out.shadow } : null);
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
     const flowEvs = out.events.filter(isFlow);
     const coachEvs = out.events.filter((e): e is CoachEvent => !isFlow(e));
@@ -1864,7 +1908,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
-  const kindLabel = (t: Task) => (t.bps?.orn ? tx.orn : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
+  const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
   const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
   const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
@@ -2091,8 +2135,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       target={doneNow.target}
       mark={doneNow.mark ?? 'learned'}
       both={!!doneNow.both}
-      marks={(pending.current?.pl ?? plan).bps?.orn?.bars.length ? (pending.current?.pl ?? plan) : null}
-      onOrnaments={ornamentsOpen(pending.current?.pl ?? plan) ? addOrn : undefined}
+      marks={layersOf(pending.current?.pl ?? plan).length ? (pending.current?.pl ?? plan) : null}
+      layers={layersOf(pending.current?.pl ?? plan)}
+      open={secondMarkOpen(pending.current?.pl ?? plan, pFull, lang, hasMidi)}
+      onLayer={layersOpen(pending.current?.pl ?? plan) ? addOrn : undefined}
       next={nextPicks}
       variants={pvVariants}
       kept={keptInRepertoire(pending.current?.pl ?? plan)}
@@ -2165,14 +2211,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         <section className="set-card">
           {line && <p className="pc-coach">{line}</p>}
           {!vp && <p>{tx.done}</p>}
-          {/* owner 2026-12-13 (ornaments: two marks): both marks of a piece with ornaments, their legend, and the way on */}
-          {plan.done && !!plan.bps?.orn?.bars.length && (
+          {/* owner 2026-12-13 (ornaments: two marks), SPEC-PIECE-TOUCH §5: both marks of a piece with a second-mark layer,
+              what is still open, their legend, and the way on */}
+          {plan.done && layersOf(plan).length > 0 && (
             <>
-              <MarksStatus plan={plan} lang={lang} />
+              <MarksStatus plan={plan} lang={lang} open={secondMarkOpen(plan, pFull, lang, hasMidi)} />
               <MarksLegend lang={lang} />
-              {ornamentsOpen(plan) && (
-                <Button size="sm" variant="tonal" onClick={addOrn} data-piece-add-orn="1">
-                  {tx.ornGo}
+              {layersOpen(plan) && (
+                <Button size="sm" variant="tonal" onClick={addOrn} data-piece-add-orn="1" data-piece-add-layer={layersOf(plan).join(' ')}>
+                  {layerGo(layersOf(plan), lang)}
                 </Button>
               )}
             </>
@@ -2375,7 +2422,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           )}
           {ft.stage === 'music' && ft.musicNew && (
             <p className="field-hint cl-focus" data-music-focus={focus ?? ''}>
-              {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.') : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
+              {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (musicStageLine(lvl, lang) ?? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.')) : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
           )}
           {(issue || (missBar && !running && marks)) && (
@@ -2401,8 +2448,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               })()}
             </p>
           )}
-          {/* the touch lines belong to the music layer: shown only once it is on (owner: "melody above, 0 of 4" mid-ladder) */}
-          {ft.stage === 'music' && last && lastTask && lastTask.from === task.from && lastTask.to === task.to && !untimed && <TouchLines t={gradedTouch(last.touch, !!lib?.technique.includes('voicing'))} lang={lang} max={1} missesOnly />}
+          {/* SPEC-PIECE-TOUCH §6: one touch line — the graded lines of the piece's level only, measured against the target with
+              the bars, at most once a visit (the staff's strip marks stay without words between); a gross articulation miss
+              named in stages 2–4 */}
+          {touchLn && !running && lastTask && lastTask.from === task.from && lastTask.to === task.to && <TouchLines t={{ lines: [touchLn], marks: [] }} lang={lang} max={1} />}
           {ft.memory ? (
             <div className="cl-hidden" data-score-hidden="1">
               <p>{he ? 'התווים מוסתרים. נגנו מהזיכרון.' : 'The score is hidden. Play from memory.'}</p>
