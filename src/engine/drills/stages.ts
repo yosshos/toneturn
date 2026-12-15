@@ -684,7 +684,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   if (levels.length < 2) return null;
   // (a sub-area's second candidate is no coverage: never `roundDue`)
   for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
-  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, style: 'both', levels, keyRound: round, ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
+  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, levels, keyRound: round, ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
 }
 
 /** English stage names start lower-case after "Improvise:" (not a name: Barry Harris, Bird, Latin, a numeral). */

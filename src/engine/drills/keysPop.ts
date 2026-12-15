@@ -388,7 +388,6 @@ export function keysPopFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Pop accompaniment', 'ליווי פופ'),
-    style: 'both',
     levels: [
       L(1, 'Block chords in the pop rhythm', 'אקורדים חסומים במקצב פופ', [0, 1, 2].map((o) => sp('kp-block', o)), [60, 100]),
       L(2, 'Broken patterns', 'תבניות שבורות', [sp('kp-broken', 0), sp('kp-broken', 4 + 1), sp('kp-broken', 2)], [60, 100]),
@@ -407,7 +406,6 @@ export function keysPedalFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Pedalling', 'פדל'),
-    style: 'both',
     levels: [
       L(1, 'Legato pedal through broken chords', 'פדל לגאטו דרך אקורדים שבורים', [0, 1, 2].map((o) => sp('kped-legato', o)), [56, 84]),
       L(2, 'Syncopated pedal: change with the harmony', 'פדל מסונכפ: מחליפים עם ההרמוניה', [0, 1, 2].map((o) => sp('kped-synco', o)), [56, 84]),

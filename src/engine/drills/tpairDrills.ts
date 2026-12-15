@@ -462,7 +462,6 @@ export function keysTpairFamily(): FamilyDef {
   return {
     id: 'k-tpair',
     title: t('Triad pairs', 'זוגות משולשים'),
-    style: 'jazz',
     levels: KTP_ROWS.map((r, i): LevelDef => ({ id: `k-tpair-${i + 1}`, level: i + 1, title: t(r.en, r.he), specs: r.ops.map((op) => ({ family: 'k-tpair' as FamilyId, kind: r.kind, hands: r.hands ?? 'R', option: op, tempo: r.tempo[0] })), keys: TP_KEYS, tempo: r.tempo })),
   };
 }
@@ -630,7 +629,7 @@ export function genTpairGuitar(s: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 export const GTP_ROWS: { kind: string; ops: number[]; grade: number; rating: number; en: string; he: string; sub: string; tempo: [number, number] }[] = [
   { kind: 'gtp-shapes', ops: [o('dorian', 1), o('lydian', 1), o('mixo-no11', 0), o('ionian', 0)], grade: 7, rating: 1380, en: 'Pair shapes on strings 4–2 and 3–1', he: 'צורות זוג על מיתרים 4–2 ו־3–1', sub: 'quarters', tempo: [60, 100] },
   { kind: 'gtp-line', ops: [o('dorian', 0), o('ionian', 0), o('mixo-no11', 0)], grade: 7, rating: 1420, en: 'Pair lines on strings 3–1', he: 'קווי זוגות על מיתרים 3–1', sub: '8ths', tempo: [60, 110] },
@@ -641,7 +640,7 @@ export const GTP_ROWS: { kind: string; ops: number[]; grade: number; rating: num
   { kind: 'gtp-slip', ops: [0], grade: 10, rating: 1780, en: 'Advanced: side-slip pairs', he: 'מתקדם: זוגות בהחלקה הצידה', sub: 'swung 8ths', tempo: [70, 140] },
 ];
 export function guitarTpairFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
-  return fam('g-tpair', 'Triad pairs on guitar', 'זוגות משולשים בגיטרה', 'jazz', ['jazz'], GTP_ROWS.map((r, i) => LT('g-tpair', i + 1, r.en, r.he, r.ops.map((op) => ({ family: 'g-tpair' as FamilyId, kind: r.kind, hands: 'R' as const, instrument: 'guitar' as const, option: op, tempo: r.tempo[0] })), TP_KEYS, r.tempo, r.sub, r.grade)));
+  return fam('g-tpair', 'Triad pairs on guitar', 'זוגות משולשים בגיטרה', ['jazz'], GTP_ROWS.map((r, i) => LT('g-tpair', i + 1, r.en, r.he, r.ops.map((op) => ({ family: 'g-tpair' as FamilyId, kind: r.kind, hands: 'R' as const, instrument: 'guitar' as const, option: op, tempo: r.tempo[0] })), TP_KEYS, r.tempo, r.sub, r.grade)));
 }
 
 // ───────────────────────────── bass ─────────────────────────────

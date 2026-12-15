@@ -1106,7 +1106,7 @@ export function pianoHarmFamily(): FamilyDef {
   // the first phrase with a long note to borrow on (phraseFor).
   for (const st of builtStyles().filter((x) => !BASE_STYLES.includes(x.id)))
     levels.push(L(levels.length + 1, st.name.en, st.name.he, SERVED.filter((i) => harmable(i, `hm-${st.id}`, phraseFor(i, st.id)) && !(WRITTEN_STYLES.includes(st.id) && (shortNotes(i, phraseFor(i, st.id)) || blocksIn(i, st.id) < 2))).map((i) => ({ family: fam, kind: `hm-${st.id}`, hands: 'RL' as const, option: opt(i, phraseFor(i, st.id)), tempo: 60 })), [60, 100]));
-  return { id: fam, title: t('Harmonise a melody', 'הרמון מנגינה'), style: 'jazz', levels };
+  return { id: fam, title: t('Harmonise a melody', 'הרמון מנגינה'), levels };
 }
 
 /** The piano tune ladder: [kind, en, he]. */
@@ -1139,7 +1139,7 @@ export function pianoTuneFamily(): FamilyDef {
     const specs: SpecTemplate[] = kinds.flatMap((k) => headsFor(k).map((idx) => ({ family: fam, kind: k, hands: 'RL' as const, option: opt(idx), tempo: 60 })));
     return { id: `${fam}-${i + 1}`, level: i + 1, title: t(en, he), specs, keys: HEAD_KEYS, tempo: [60, 120] } as LevelDef;
   });
-  return { id: fam, title: t('Tunes: comp the head', 'שירים: ליווי השיר'), style: 'jazz', levels };
+  return { id: fam, title: t('Tunes: comp the head', 'שירים: ליווי השיר'), levels };
 }
 
 /** g-cmel: chord-melody (guitar, jazz add-on). [kind, en, he, grade]. */
@@ -1167,7 +1167,7 @@ export function guitarChordMelodyFamily(): GuitarFamilyDef {
     sub: kind === 'cm-mel' ? 'single notes' : 'chord-melody',
     grade,
   }));
-  return { id: fam, title: t('Chord-melody', 'אקורד-מלודיה'), style: 'jazz', genres: ['jazz'], instruments: ['guitar'], levels };
+  return { id: fam, title: t('Chord-melody', 'אקורד-מלודיה'), genres: ['jazz'], instruments: ['guitar'], levels };
 }
 
 /** g-tune: the tune ladder on the guitar (jazz add-on). */
@@ -1202,7 +1202,7 @@ export function guitarTuneFamily(): GuitarFamilyDef {
       grade,
     };
   });
-  return { id: fam, title: t('Tunes on the neck', 'שירים על הצוואר'), style: 'jazz', genres: ['jazz'], instruments: ['guitar'], levels };
+  return { id: fam, title: t('Tunes on the neck', 'שירים על הצוואר'), genres: ['jazz'], instruments: ['guitar'], levels };
 }
 
 /** b-tune: the bass ladder per head (jazz track). */
@@ -1233,7 +1233,7 @@ export function bassTuneFamily(): GuitarFamilyDef {
       sub: EMB_KIND[kind] ? 'melody' : walk ? 'quarters' : 'halves',
     };
   });
-  return { id: fam, title: t('Tunes on the bass', 'שירים בבס'), style: 'jazz', genres: ['all'], instruments: ['bass'], levels };
+  return { id: fam, title: t('Tunes on the bass', 'שירים בבס'), genres: ['all'], instruments: ['bass'], levels };
 }
 
 /** The level kinds of each family (tests, lessons). */

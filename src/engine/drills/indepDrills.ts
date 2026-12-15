@@ -337,5 +337,5 @@ export function indepFamily(): FamilyDef {
   // contrary five fingers, one hand holds while the other moves, the hands take turns by the bar. Patterns only; the
   // Beyer / Czerny excerpts of Q1 (a) wait for a checked public-domain edition.
   LV('Hands at Level 1: contrary motion, one hand holds, the hands take turns', 'ידיים ברמה 1: תנועה נגדית, יד אחת מחזיקה, הידיים מתחלפות', [sp('ind-contrary', 'RL', 0), sp('ind-contrary', 'RL', 1), sp('ind-holdmove', 'RL', 0), sp('ind-holdmove', 'RL', 1), sp('ind-alt', 'RL', 0), sp('ind-alt', 'RL', 1)], [44, 80], 1010);
-  return { id: 'k-indep', title: t('Hand independence', 'עצמאות הידיים'), style: 'classical', levels };
+  return { id: 'k-indep', title: t('Hand independence', 'עצמאות הידיים'), levels };
 }

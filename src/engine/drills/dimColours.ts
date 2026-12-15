@@ -310,5 +310,5 @@ export function dimColourFamily(): FamilyDef {
     keys: DC_KEYS,
     tempo: TEMPO,
   }));
-  return { id: fam, title: t('Colours of the diminished', 'הצבעים של המוקטן'), style: 'jazz', levels };
+  return { id: fam, title: t('Colours of the diminished', 'הצבעים של המוקטן'), levels };
 }

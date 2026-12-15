@@ -141,7 +141,6 @@ export function keysOddFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Odd meters in jazz: 7/8 and 9/8', 'משקלים אי־זוגיים בג׳אז: 7/8 ו־9/8'),
-    style: 'both',
     styleId: 'jazz',
     levels: [
       L(1, '7/8 (2+2+3): shells on every group', '7/8 (2+2+3): שלדים על כל קבוצה', [sp('od-shell', 0)], [120, 220]),

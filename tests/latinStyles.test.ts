@@ -44,7 +44,6 @@ describe('the families', () => {
       const F = fam(f);
       expect(F.levels.length, f).toBe(want[f][0]);
       expect(F.styleId, f).toBe(want[f][1]);
-      expect(F.style, f).toBe('both');
       expect(JAZZ_FAMILIES, f).not.toContain(f);
       for (const lv of F.levels) {
         expect(lv.style, lv.id).toBe(want[f][1]);

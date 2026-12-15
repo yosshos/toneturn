@@ -3,12 +3,10 @@
 //
 // The tag: a technique family or level may say which style it belongs to.
 //   - LevelDef.style?: StyleId        (a level of a mixed family: "b-styles-7" is bossa)
-//   - FamilyDef.style: FamilyStyle    (the old field: 'classical' | 'jazz' | 'both' was the piano emphasis filter; it now
-//                                      also takes any StyleId, so a new family can say `style: 'brazil'`)
 //   - FamilyDef.styleId?: StyleId     (the content agent's family tag, e.g. k-brazil, k-montuno, g-brazil, g-guajeo)
-// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it (the old 'classical' /
-// 'jazz' values on non-piano families meant nothing about style, so they are never read as one).
-// Read a level's style only through styleOfLevel().
+// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it. (The old piano emphasis
+// field FamilyDef.style — 'classical' | 'jazz' | 'both', read by nothing since SPEC-STYLE-FOCUS — is gone: SPEC-TRACKS T1.)
+// Read a level's style only through styleOfLevel(), and its track (SPEC-TRACKS, below) only through trackOfLevel().
 
 import type { CourseId } from './courses';
 import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
@@ -29,9 +27,6 @@ export type StyleId =
   | 'metal'
   | 'country'
   | 'reggae';
-
-/** A family's `style` field: a style, or 'both' (the old "either emphasis" value, the pianist's ear). */
-export type FamilyStyle = StyleId | 'both';
 
 export const MAIN_STYLES: StyleId[] = ['jazz', 'brazil', 'afrocuban', 'soul', 'neworleans', 'classical', 'pop', 'prog'];
 export const GUITAR_ADDON_STYLES: StyleId[] = ['fingerstyle', 'flamenco', 'metal', 'country', 'reggae'];
@@ -82,9 +77,10 @@ export const styleName = (s: StyleId, lang: 'en' | 'he'): string => STYLE_TEXT[s
 // ---------------------------------------------------------------- the tag on existing content
 
 /**
- * Families that existed before the tag, by style. Only style-specific content (§8.3): the jazz core (shells, guide
- * tones, Harris, bebop, walking…) is untagged here on purpose — it is the backbone for everyone, never weighted.
- * Jazz comping / grooves that ARE style content are tagged 'jazz' (they feed the style block H like any style).
+ * Families that existed before the tag, by style — for the WEIGHTS only (SPEC-STYLE-FOCUS §8.3, until SPEC-TRACKS T3):
+ * the old jazz core (shells, guide tones, Harris, bebop, walking…) is untagged here, so it is never weighted. It is no
+ * longer core for everyone: its track (jazz) is in TRACK_OF_FAMILY below (SPEC-TRACKS §2). Jazz comping / grooves that
+ * ARE style content are tagged 'jazz' (they feed the style block H like any style).
  */
 export const STYLE_OF_FAMILY: Partial<Record<string, StyleId>> = {
   // piano
@@ -141,14 +137,11 @@ export const STYLE_OF_LEVEL: Partial<Record<string, StyleId>> = {
 /** The guitar add-ons that are styles (the jazz add-on is the jazz core: unstyled). */
 const ADDON_STYLE: Partial<Record<string, StyleId>> = { prog: 'prog', flamenco: 'flamenco', fingerstyle: 'fingerstyle' };
 
-/** The legacy values of FamilyDef.style that are not a style tag (the piano emphasis filter of old). */
-const LEGACY_FAMILY_STYLE = new Set<string>(['both', 'classical', 'jazz']);
-
 /**
  * The style of a technique level, or null for core content. Order: the level's own tag, the table of levels, the
- * family table, then a new family's own `style` (anything but the legacy emphasis values).
+ * guitar add-on / country marks, then the family's style (styleOfFamily).
  */
-export function styleOfLevel(level: { id: string; style?: StyleId }, family: { id: string; style?: FamilyStyle | string; styleId?: StyleId }): StyleId | null {
+export function styleOfLevel(level: { id: string; style?: StyleId }, family: { id: string; styleId?: StyleId }): StyleId | null {
   if (level.style && isStyleId(level.style)) return level.style;
   const byLevel = STYLE_OF_LEVEL[level.id];
   if (byLevel) return byLevel;
@@ -159,14 +152,181 @@ export function styleOfLevel(level: { id: string; style?: StyleId }, family: { i
   return styleOfFamily(family);
 }
 
-/** The style of a whole family (null = core or mixed): the content's own tag (FamilyDef.styleId), the table, a new family's `style`. */
-export function styleOfFamily(family: { id: string; style?: FamilyStyle | string; styleId?: StyleId }): StyleId | null {
+/** The style of a whole family (null = core or mixed): the content's own tag (FamilyDef.styleId), then the table. */
+export function styleOfFamily(family: { id: string; styleId?: StyleId }): StyleId | null {
   if (family.styleId && isStyleId(family.styleId)) return family.styleId;
-  const byFam = STYLE_OF_FAMILY[family.id];
-  if (byFam) return byFam;
-  if (family.style && !LEGACY_FAMILY_STYLE.has(family.style) && isStyleId(family.style)) return family.style;
-  return null;
+  return STYLE_OF_FAMILY[family.id] ?? null;
 }
+
+// ---------------------------------------------------------------- the track tag (SPEC-TRACKS v0.2 §1, §2, §6; task T1)
+
+/**
+ * The jazz electives (SPEC-TRACKS §1): styles added inside the Jazz track as weights, never a track, never required.
+ * soul = soul-jazz and organ comping; gospel = gospel piano; nola = New Orleans stride and boogie; blues = blues piano.
+ */
+export type JazzElective = 'soul' | 'gospel' | 'nola' | 'blues';
+export const JAZZ_ELECTIVES: readonly JazzElective[] = ['soul', 'gospel', 'nola', 'blues'];
+/**
+ * The ONE track tag of every piano drill step, library piece and standard (§6). Untagged is an error (tests/trackTags).
+ * - `shared`: the shared core. Every step of an S sub-area (§2) is shared. In a V sub-area, `shared` marks material that
+ *   both tracks' columns of the §2 table name (plain triads and 7ths in Building, score reading in Sight-reading), so it
+ *   counts for both tracks; the L0–2 pop on-ramp (§1) is shared too.
+ * - `classical`, `jazz`: the material of one track (a V cell or an O sub-area).
+ * - `jazz:latin`: Latin jazz (bossa, samba, Afro-Cuban), a required part of Jazz (§1, from the level of §9 Q1).
+ * - `jazz:<elective>`: an elective inside Jazz.
+ * T1 only tags: nothing reads the tag yet (gates, levels, weights and offers are T2 and T3).
+ */
+export type TrackTag = 'shared' | 'classical' | 'jazz' | 'jazz:latin' | `jazz:${JazzElective}`;
+export const TRACK_TAGS: readonly TrackTag[] = ['shared', 'classical', 'jazz', 'jazz:latin', ...JAZZ_ELECTIVES.map((e): TrackTag => `jazz:${e}`)];
+export const isTrackTag = (x: unknown): x is TrackTag => typeof x === 'string' && (TRACK_TAGS as readonly string[]).includes(x);
+/** The piano tracks (§1): a learner chooses one or both. */
+export type TrackId = 'classical' | 'jazz';
+/** The track a tag belongs to (null = shared: both). */
+export const trackOfTag = (t: TrackTag): TrackId | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');
+
+/** A style's content → its track tag. No pop track (§1): pop content is tagged one item at a time (the L0–2 on-ramp is
+ *  `shared`, the rest waits for the owner's re-check, T5). */
+export const TRACK_OF_STYLE: Partial<Record<StyleId, TrackTag>> = {
+  classical: 'classical',
+  jazz: 'jazz',
+  brazil: 'jazz:latin',
+  afrocuban: 'jazz:latin',
+  soul: 'jazz:soul',
+  neworleans: 'jazz:nola',
+};
+
+const each = (fam: string, nums: number[], tag: TrackTag): [string, TrackTag][] => nums.map((n) => [`${fam}-${n}`, tag]);
+
+/**
+ * Piano families whose track the style does not give (untagged "core" content, AUD §4 fact 1, and two that differ from
+ * their style: k-gospel is the gospel elective, k-odd sits in Time · odd meters, an S sub-area). A family whose style
+ * gives its track (k-classic, k-comp, k-organ, k-brazil, k-montuno, k-souljazz, k-nola) is not listed.
+ */
+export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
+  // S families (Technique, Touch, Time, By ear melodic / transposition) and the beginner's first steps
+  'k-first': 'shared',
+  scales: 'shared',
+  arpeggios: 'shared',
+  fingers: 'shared',
+  control: 'shared',
+  advanced: 'shared',
+  'k-indep': 'shared',
+  'k-keyx': 'shared',
+  'k-modes': 'shared',
+  'k-mmhm': 'shared',
+  'k-switch': 'shared',
+  'k-pedal': 'shared',
+  'k-rhythm': 'shared',
+  'k-odd': 'shared',
+  'k-phrase': 'shared',
+  'k-ear': 'shared',
+  'k-read': 'shared',
+  // Harmony · connecting is V: functional cadences are classical (§2: "a classical learner learns functional cadences
+  // instead"); voice leading of triads and plain 7ths is both columns' material (jazz steps below)
+  cadences: 'classical',
+  'k-vl': 'shared',
+  // jazz material (the former "jazz core"): Harmony V / O, Comping O, Solo V, Improvisation O
+  harris: 'jazz',
+  'k-sixdim': 'jazz',
+  voicings: 'jazz',
+  'k-reharm': 'jazz',
+  'k-theory': 'jazz',
+  jazz: 'jazz',
+  'k-bebop': 'jazz',
+  accomp: 'jazz',
+  'k-keys': 'jazz',
+  'k-vocab': 'jazz',
+  'k-sharm': 'jazz',
+  'k-harm': 'jazz',
+  'k-tune': 'jazz',
+  'k-solo': 'jazz',
+  'k-ctx': 'jazz',
+  'k-harrisline': 'jazz',
+  'k-hlfast': 'jazz',
+  'k-ctone': 'jazz',
+  'k-mediant': 'jazz',
+  'k-rbr': 'jazz',
+  'k-tpair': 'jazz',
+  'k-dimcol': 'jazz',
+  'k-keylick': 'jazz',
+  'k-lh': 'jazz',
+  'k-tex': 'jazz',
+  'k-impro': 'jazz',
+  'k-istage': 'jazz',
+  'k-gig': 'jazz',
+  'k-cadlib': 'jazz',
+  // the gospel elective (its style tag, soul, says jazz:soul)
+  'k-gospel': 'jazz:gospel',
+};
+
+/** Steps whose track differs from their family's (a level's own style tag, e.g. accomp-5 boogie, accomp-6 bossa, gives
+ *  its track without a row here). */
+export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEntries([
+  // S sub-areas inside jazz families: scales, pulse (§2: an S sub-area's material is shared)
+  ...each('harris', [1, 25, 26], 'shared'),
+  ...each('jazz', [3, 5], 'shared'),
+  ...each('k-vocab', [1, 10], 'shared'),
+  ...each('k-sharm', [1, 2, 3, 4, 5, 6, 45, 46], 'shared'),
+  ...each('k-gospel', [12], 'shared'),
+  // Harmony · building is S to L2 (§2)
+  ...each('voicings', [2, 3], 'shared'),
+  ...each('k-sharm', [7, 8], 'shared'),
+  // Harmony · building from L3: plain triads and 7ths (major, the modes, harmonic and melodic minor) are both columns'
+  // material; the Harris-scale, drop, shell, quartal, rootless and 9th steps stay jazz
+  ...each('k-sharm', [9, 11, 13, 43, 44, 49, 51, 53], 'shared'),
+  // Harmony · connecting: I–IV–V voiced smoothly is shared; guide tones, drop 2 and spread voicings are jazz
+  ...each('voicings', [1], 'shared'),
+  ...each('k-vl', [3, 6, 7], 'jazz'),
+  // By ear · harmonic is V: functional progressions are classical, ii–V and blues jazz (§2)
+  ...each('k-ear', [5, 6, 7, 12], 'classical'),
+  ...each('k-ear', [10, 11, 13, 14, 15, 16], 'jazz'),
+  // Sight-reading from L4 is V: score reading is shared, the lead sheet is jazz
+  ...each('k-read', [14], 'jazz'),
+  // Solo · left hand is V: the Alberti bass is classical
+  ...each('accomp', [1], 'classical'),
+  // the Latin form in the improvisation ladder (stage 5c, feel 'latin')
+  ...each('k-istage', [29], 'jazz:latin'),
+  // Pop (§1, no pop track): the L0–2 on-ramp is shared (k-first-11, pop accompaniment at L2, is shared with its family);
+  // the rest is jazz Comping until the owner's re-check (POP_REVIEW)
+  ...each('k-pop', [1, 2], 'shared'),
+  ...each('k-pop', [3, 4, 5, 6], 'jazz'),
+]);
+
+/**
+ * Pop material above the L0–2 on-ramp (§1, §8 T5): tagged by the §2 table for now (Comping and Solo · left hand are jazz),
+ * each waiting for the owner's re-check — the first rungs of jazz Comping, or on-ramp material (`shared`).
+ */
+export const POP_REVIEW: readonly string[] = ['k-pop-3', 'k-pop-4', 'k-pop-5', 'k-pop-6', 'accomp-7', 'accomp-10'];
+
+/**
+ * THE track tag of a drill step (piano; null = untagged, an error the test catches). Order: the step's own row; the
+ * step's own style when it differs from its family's (a level of a mixed family: accomp-5 boogie, accomp-6 bossa); the
+ * family's row; then the style.
+ */
+export function trackOfLevel(level: { id: string; style?: StyleId }, family: { id: string; styleId?: StyleId }): TrackTag | null {
+  const own = TRACK_OF_LEVEL[level.id];
+  if (own) return own;
+  const lvStyle = (level.style && isStyleId(level.style) ? level.style : null) ?? STYLE_OF_LEVEL[level.id] ?? null;
+  const famStyle = styleOfFamily(family);
+  if (lvStyle && lvStyle !== famStyle && TRACK_OF_STYLE[lvStyle]) return TRACK_OF_STYLE[lvStyle]!;
+  const fam = TRACK_OF_FAMILY[family.id];
+  if (fam) return fam;
+  const st = lvStyle ?? famStyle;
+  return (st && TRACK_OF_STYLE[st]) || null;
+}
+
+/** A library piece's track: its style (the classical shelves are classical; the jazz roots shelf — rags, stride — is jazz). */
+export const trackOfPiece = (item: { style: StyleId }): TrackTag | null => TRACK_OF_STYLE[item.style] ?? null;
+
+/** A standard's track (STANDARDS §12): the Latin group (bossa, Latin tunes) is Latin jazz, every other standard jazz. */
+export const trackOfStandard = (e: { group: string; feel?: string }): TrackTag => (e.group === 'latin' || e.feel === 'bossa' || e.feel === 'latin' ? 'jazz:latin' : 'jazz');
+
+/**
+ * A real-music chart's track (content/realMusic.ts): the pop starter and the first folk songs (tab 1, Foundations) are the
+ * L0–2 on-ramp, shared (§1); the PD songs from tab 2 on are served as jazz charts (swing, ballad), a bossa as Latin jazz.
+ */
+export const trackOfRealTune = (t: { group: 'pd' | 'pop'; tab: number; style: string }): TrackTag | null =>
+  t.tab === 1 ? 'shared' : t.group === 'pop' ? null : t.style === 'bossa' ? 'jazz:latin' : 'jazz';
 
 /**
  * The band that plays a style today, for Improvise's default band, the workout's improvisation share and the taster's

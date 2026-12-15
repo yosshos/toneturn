@@ -851,7 +851,6 @@ export function keysBrazilFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Bossa and samba comping', 'ליווי בוסה וסמבה'),
-    style: 'both',
     styleId: 'brazil',
     levels: [
       L(1, 'Bossa left hand: root on 1, 5th on 3', 'יד שמאל בבוסה: שורש על 1, קווינטה על 3', [sp('bz-lh', o(0), 'L'), sp('bz-lh', o(2), 'L')], [70, 90]),
@@ -879,7 +878,6 @@ export function keysMontunoFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Montuno, cha-cha, mambo, bolero', 'מונטונו, צ׳ה־צ׳ה, מאמבו, בולרו'),
-    style: 'both',
     styleId: 'afrocuban',
     levels: [
       L(1, 'Ponchando on one chord, clave 2-3', 'פונצ׳נדו על אקורד אחד, קלאבה 2-3', [sp('mt-ponch', o(0)), sp('mt-ponch', o(1))], [70, 90]),
@@ -915,13 +913,13 @@ export function keysMontunoFamily(): FamilyDef {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 
 export function guitarBrazilFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const sp = (kind: string, option: number): SpecTemplate => ({ family: 'g-brazil', kind, hands: 'R', instrument: 'guitar', option });
   const L = (level: number, en: string, he: string, specs: SpecTemplate[], tempo: [number, number], sub: string, grade: number): GuitarLevelDef => ({ ...LT('g-brazil', level, en, he, specs, KEYS, tempo, sub, grade), style: 'brazil' });
   return {
-    ...fam('g-brazil', 'Bossa and samba guitar', 'גיטרת בוסה וסמבה', 'jazz', ['latin', 'jazz'], [
+    ...fam('g-brazil', 'Bossa and samba guitar', 'גיטרת בוסה וסמבה', ['latin', 'jazz'], [
       L(1, 'The bossa thumb alone: the bass on 1 and 3', 'האגודל לבד בבוסה: הבס על 1 ו-3', [sp('gb-thumb', o(0))], [70, 90], 'half notes', 2),
       L(2, 'The thumb: root and 5th', 'האגודל: שורש וקווינטה', [sp('gb-thumb', o(0, 1)), sp('gb-thumb', o(2, 1))], [70, 90], 'half notes', 2),
       L(3, 'The batida on one grip', 'הבטידה על תפיסה אחת', [sp('gb-one', o(0)), sp('gb-one', o(1))], [70, 90], '8ths', 3),
@@ -934,7 +932,6 @@ export function guitarBrazilFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
       L(10, 'Samba: chords a 16th before the beat', 'סמבה: אקורדים שש-עשרית לפני הפעמה', [sp('gs-ant', o(0)), sp('gs-ant', o(1))], [70, 100], '16ths (2/4)', 6),
       L(11, 'Bossa and samba with the drums', 'בוסה וסמבה עם התופים', [sp('gb-band', o(0)), sp('gb-band', o(3, 1)), sp('gs-band', o(0))], [100, 140], '8ths / 16ths', 6),
     ]),
-    style: 'both',
     styleId: 'brazil',
   };
 }
@@ -943,7 +940,7 @@ export function guitarGuajeoFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const sp = (kind: string, option: number): SpecTemplate => ({ family: 'g-guajeo', kind, hands: 'R', instrument: 'guitar', option, ...(MONTUNO[mod(option, 10)].minor ? { minor: true } : {}) });
   const L = (level: number, en: string, he: string, specs: SpecTemplate[], tempo: [number, number], grade: number): GuitarLevelDef => ({ ...LT('g-guajeo', level, en, he, specs, KEYS, tempo, '8ths', grade), style: 'afrocuban' });
   return {
-    ...fam('g-guajeo', 'Guajeo on guitar', 'גואחאו בגיטרה', 'jazz', ['latin', 'jazz'], [
+    ...fam('g-guajeo', 'Guajeo on guitar', 'גואחאו בגיטרה', ['latin', 'jazz'], [
       L(1, 'The guajeo on one triad, clave 2-3', 'הגואחאו על משולש אחד, קלאבה 2-3', [sp('gg-one', o(0)), sp('gg-one', o(1))], [80, 100], 3),
       L(2, 'The guajeo on one triad, clave 3-2', 'הגואחאו על משולש אחד, קלאבה 3-2', [sp('gg-one', o(0, 1)), sp('gg-one', o(1, 1))], [80, 100], 3),
       L(3, 'I–IV–V–IV, clave 2-3', 'I–IV–V–IV, קלאבה 2-3', [sp('gg-prog', o(2))], [90, 120], 4),
@@ -954,7 +951,6 @@ export function guitarGuajeoFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
       L(8, 'Anticipated changes', 'חילופים מוקדמים', [sp('gg-ant', o(2)), sp('gg-ant', o(3, 1))], [100, 130], 6),
       L(9, 'The guajeo with the clave and the tumbao', 'הגואחאו עם הקלאבה והטומבאו', [sp('gg-band', o(2)), sp('gg-band', o(5, 1))], [110, 150], 6),
     ]),
-    style: 'both',
     styleId: 'afrocuban',
   };
 }

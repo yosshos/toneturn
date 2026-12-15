@@ -255,7 +255,7 @@ export function keysModesFamily(): FamilyDef {
   add('All the modes on one root (parallel)', 'כל המודוסים על צליל אחד (מקבילים)', wholeFamily(F, 0, ['R', 'L', 'RL']).filter((x) => x.kind === 'mode-par'), [SN[2], SN[4]], 1860);
   add('The modes through the parent scale (derived)', 'המודוסים דרך סולם האם (נגזרים)', wholeFamily(F, 0, ['R', 'L', 'RL']).filter((x) => x.kind === 'mode-der'), [SN[2], SN[4]], 1870);
   add('Aeolian and bebop dominant, 4 octaves hands together in 16ths', 'אאולי וביבופ דומיננטי, 4 אוקטבות בידיים יחד בשש-עשריות', [four(F, O.aeolian), four(F, O.bebopDom)], [SN[3], SN[7]], 1890);
-  return { id: F, title: t('Modes on a root', 'מודוסים על צליל'), style: 'both', levels };
+  return { id: F, title: t('Modes on a root', 'מודוסים על צליל'), levels };
 }
 
 export function keysMmhmFamily(): FamilyDef {
@@ -291,5 +291,5 @@ export function keysMmhmFamily(): FamilyDef {
   // the whole-family exercises
   add('Melodic minor: all the modes on one root, and through the parent', 'מינור מלודי: כל המודוסים על צליל אחד, ודרך סולם האם', wholeFamily(F, 1, ['R', 'RL']), [SN[2], SN[4]], 1860);
   add('Harmonic minor: all the modes on one root, and through the parent', 'מינור הרמוני: כל המודוסים על צליל אחד, ודרך סולם האם', wholeFamily(F, 2, ['R', 'RL']), [SN[2], SN[4]], 1870);
-  return { id: F, title: t('Melodic & harmonic minor modes, symmetric scales', 'מודוסים של מינור מלודי והרמוני, סולמות סימטריים'), style: 'jazz', levels };
+  return { id: F, title: t('Melodic & harmonic minor modes, symmetric scales', 'מודוסים של מינור מלודי והרמוני, סולמות סימטריים'), levels };
 }

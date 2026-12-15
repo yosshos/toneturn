@@ -134,7 +134,7 @@ export function pianoCadenceFamily(): FamilyDef {
       const specs = [...WAVE4_DEGREES.map((d) => S(`w4-${w}-${d}`, cv)), S(`w4m-${w}-i`, cv, true), ...(w === 'v' ? WAVE4_MINOR_V.map((d) => S(`w4m-v-${d}`, cv, true)) : [])].map((x) => ({ ...x, kind: chartKind(x.kind.split('~')[1], cv, r), swing: true }));
       add(`${W4[w].en} · ${nm.en}`, `${W4[w].he} · ${nm.he}`, specs, [60, 110]);
     }
-  return { id: fam, title: t('Cadence charts', 'דפי קדנצות'), style: 'jazz', levels };
+  return { id: fam, title: t('Cadence charts', 'דפי קדנצות'), levels };
 }
 
 // ───────────────────────────── guitar ─────────────────────────────
@@ -439,7 +439,7 @@ export function guitarCadenceFamily(): GuitarFamilyDef {
   plain('ii–V–I with triads, root position', 'ii–V–I במשולשים, מצב יסודי', [['iivi-triads', 'triad'], ['iivi-m-triads', 'triad', true]], 4);
   plain('ii7–V7–Imaj7, root-position grips', 'ii7–V7–IΔ7, אחיזות במצב יסודי', [['iivi-sevenths', 'grip'], ['iivi-m-sevenths', 'grip', true]], 4);
   plain('ii–V–I in inversions, smooth voice leading: triads, then drop 2', 'ii–V–I בהיפוכים, הובלת קולות חלקה: משולשים, ואז דרופ 2', [['iivi-triads', 'triad-inv'], ['iivi-sevenths', 'drop2-inv'], ['iivi-m-triads', 'triad-inv', true], ['iivi-m-sevenths', 'drop2-inv', true]], 5);
-  return { id: fam, title: t('Cadence charts on the neck', 'דפי קדנצות על הצוואר'), style: 'jazz', genres: ['jazz'], instruments: ['guitar'], levels };
+  return { id: fam, title: t('Cadence charts on the neck', 'דפי קדנצות על הצוואר'), genres: ['jazz'], instruments: ['guitar'], levels };
 }
 
 // ───────────────────────────── bass ─────────────────────────────
@@ -572,5 +572,5 @@ export function bassCadenceFamily(): GuitarFamilyDef {
   add('approach', ['form']);
   add('walk', ['sub']);
   add('walk', ['form'], [{ family: fam, kind: 'cad~dom-pedal~pedal', hands: 'R', instrument: 'bass', perBeat: 0.5, swing: true, tempo: tempo[0] }]);
-  return { id: fam, title: t('Cadence charts on the bass', 'דפי קדנצות בבס'), style: 'jazz', genres: ['all'], instruments: ['bass'], levels };
+  return { id: fam, title: t('Cadence charts on the bass', 'דפי קדנצות בבס'), genres: ['all'], instruments: ['bass'], levels };
 }

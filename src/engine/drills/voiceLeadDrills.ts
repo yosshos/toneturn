@@ -272,7 +272,6 @@ export function pianoVoiceLeadFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Voice leading', 'הובלת קולות'),
-    style: 'both',
     levels: [
       L(1, 'Triads to the nearest inversion', 'משולשים להיפוך הקרוב', opts('vl-triads', 6), [0, 7, 5, 2, 10, 9], [60, 100]),
       L(2, 'Triads over a bass, every key', 'משולשים מעל בס, בכל הסולמות', opts('vl-bass', 5, { hands: 'RL' }), FIFTHS, [60, 100]),
@@ -295,7 +294,6 @@ export function guitarVoiceLeadFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Voice leading on the neck', 'הובלת קולות על הצוואר'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['guitar'],
     levels: [

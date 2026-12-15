@@ -651,7 +651,6 @@ export function harrisLineFamily(): FamilyDef {
   return {
     id: HL_FAMILY,
     title: t('Barry Harris lines', 'הקווים של בארי האריס'),
-    style: 'jazz',
     levels: HL_ROWS.map((r, i): LevelDef => {
       const tempo = r.tempo ?? LINE_TEMPO;
       const specs: SpecTemplate[] = [
@@ -747,7 +746,7 @@ function guitarCompose(s: DrillSpec, tu: Tuning, op: number): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** The guitar rows (g-harrisline 1–10): [en, he, items, tempo, sub, grade]. */
 const G_ROWS: { en: string; he: string; items: [string, number][]; tempo: [number, number]; sub: string; grade: number }[] = [
   { en: "Barry's chromatic scale: major, dominant, minor 6th-diminished", he: 'הסולם הכרומטי של בארי: מז׳ור, דומיננט, מינור שישית־מוקטן', items: [['hl-chrom', 0], ['hl-chrom', 1], ['hl-chrom', 2]], tempo: LINE_TEMPO, sub: '8ths', grade: 7 },
@@ -764,7 +763,7 @@ const G_ROWS: { en: string; he: string; items: [string, number][]; tempo: [numbe
 ];
 /** The guitar family (the jazz add-on): grades 6 to 9 (row 7 at grade 9 through GUITAR_GRADE_UP). */
 export function guitarHarrisLineFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
-  return fam('g-harrisline', 'Barry Harris lines on guitar', 'הקווים של בארי האריס בגיטרה', 'jazz', ['jazz'], G_ROWS.map((r, i) => LT('g-harrisline', i + 1, r.en, r.he, r.items.map(([kind, option]) => ({ family: 'g-harrisline' as FamilyId, kind, hands: 'R' as const, instrument: 'guitar' as const, option })), HL_KEYS, r.tempo, r.sub, r.grade)));
+  return fam('g-harrisline', 'Barry Harris lines on guitar', 'הקווים של בארי האריס בגיטרה', ['jazz'], G_ROWS.map((r, i) => LT('g-harrisline', i + 1, r.en, r.he, r.items.map(([kind, option]) => ({ family: 'g-harrisline' as FamilyId, kind, hands: 'R' as const, instrument: 'guitar' as const, option })), HL_KEYS, r.tempo, r.sub, r.grade)));
 }
 
 // ───────────────────────────── bass: b-harrisline ─────────────────────────────
@@ -909,7 +908,6 @@ export function hlFastFamily(): FamilyDef {
   return {
     id: 'k-hlfast',
     title: t('Harris lines at tempo', 'קווי האריס בטמפו'),
-    style: 'jazz',
     levels: FAST_ROWS.map((r, i): LevelDef => ({
       id: `k-hlfast-${i + 1}`,
       level: i + 1,

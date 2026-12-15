@@ -460,7 +460,6 @@ export function keysFirstFamily(): FamilyDef {
   return {
     id: fam,
     title: t('First steps at the piano', 'צעדים ראשונים בפסנתר'),
-    style: 'both',
     levels: [
       L(1, 'Posture and finger numbers: five fingers in C', 'ישיבה ומספרי אצבעות: חמש אצבעות בדו', [fs('five', 'R'), fs('five', 'L')], [0], [50, 72]),
       L(2, 'C position, hands together', 'עמדת דו, ידיים יחד', [fs('five', 'RL'), fs('five', 'RL', { option: 1 })], [0], [50, 72]),
@@ -487,7 +486,6 @@ export function keysReadFamily(): FamilyDef {
   return {
     id: fam,
     title: t('Sight-reading', 'קריאה מהדף'),
-    style: 'both',
     levels: [
       L(1, 'Five-finger reading, each hand', 'קריאה בחמש אצבעות, כל יד', four('kr-five', ['R', 'L', 'R', 'L']), CGF, [56, 84]),
       L(2, 'Five fingers with 8ths and rests', 'חמש אצבעות עם שמיניות והפסקות', four('kr-five8', ['R', 'L', 'R', 'L']), CGF, [56, 84]),

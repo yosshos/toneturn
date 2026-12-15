@@ -1130,7 +1130,6 @@ function famDef(fam: FamilyId): FamilyDef {
   return {
     id: fam,
     title: SP_FAMILY_TITLE[fam],
-    style: 'jazz',
     levels: rows.map((r, i): LevelDef => {
       const items: [string, number][] = [...r.ops.map((o): [string, number] => [r.kind, o]), ...(r.items ?? [])];
       const specs: SpecTemplate[] = items.map(([kind, o]) => ({ family: fam, kind, hands: handsOfKind(kind), option: o, tempo: r.tempo[0], ...(kind === 'tx-stop' ? { target: r.tempo[0] } : {}) }));

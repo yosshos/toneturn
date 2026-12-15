@@ -3,6 +3,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { keyFacet } from '../src/engine/drills/keyFacet';
 import { colourChords, DC_HARRIS_KINDS, dimOf, TWO_NOTE, type ColourId } from '../src/engine/drills/dimColours';
 import type { Drill } from '../src/engine/drills/types';
+import { trackOfLevel } from '../src/engine/styles';
 
 // docs/research/DIM-COLOURS.md: the chords each move of B°7 (B D F A♭) reaches, by name and notes.
 const PC: Record<string, number> = { C: 0, 'D♭': 1, D: 2, 'E♭': 3, E: 4, F: 5, 'G♭': 6, 'F♯': 6, G: 7, 'A♭': 8, A: 9, 'B♭': 10, B: 11 };
@@ -44,7 +45,7 @@ describe('colours of the diminished (k-dimcol)', () => {
   const fam = catalog().find((f) => f.id === 'k-dimcol')!;
 
   it('is a jazz family of seven levels, every level in all 12 keys', () => {
-    expect(fam.style).toBe('jazz');
+    for (const l of fam.levels) expect(trackOfLevel(l, fam), l.id).toBe('jazz');
     expect(fam.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     for (const l of fam.levels) expect([...(l.keys as number[])].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });

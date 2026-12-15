@@ -244,7 +244,6 @@ export function guitarFirstFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('First steps on guitar', 'צעדים ראשונים בגיטרה'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['guitar'],
     levels: [
@@ -267,7 +266,6 @@ export function guitarRiffFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('Riffs by grade', 'ריפים לפי כיתה'),
-    style: 'classical',
     genres: ['rock', 'blues', 'metal', 'pop', 'funk'],
     instruments: ['guitar'],
     levels: [

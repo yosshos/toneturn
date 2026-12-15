@@ -2699,7 +2699,7 @@ export function bassFamilies(): GuitarFamilyDef[] {
   const sp =
     (family: FamilyId) =>
     (kind: string, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family, kind, hands: 'R', instrument: 'bass', ...o });
-  const fam = (id: BassFamilyId, en: string, he: string, levels: GuitarLevelDef[]): GuitarFamilyDef => ({ id, title: tt(en, he), style: id === 'b-walk' ? 'jazz' : 'classical', genres: ['all'], instruments: ['bass'], levels });
+  const fam = (id: BassFamilyId, en: string, he: string, levels: GuitarLevelDef[]): GuitarFamilyDef => ({ id, title: tt(en, he), genres: ['all'], instruments: ['bass'], levels });
   const PL = sp('b-pluck');
   const FR = sp('b-fret');
   const LN = sp('b-length');

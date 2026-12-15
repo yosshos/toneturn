@@ -6789,13 +6789,9 @@ export const EXAM_NPS_INST: Record<'piano' | 'guitar' | 'bass', { scales: readon
 export interface FamilyDef {
   id: FamilyId;
   title: T2;
-  /**
-   * The old piano emphasis value ('classical' | 'jazz' | 'both': 'both' = the pianist's ear), or, for a new family, its
-   * style tag (SPEC-STYLE-FOCUS, styles.ts — e.g. 'brazil'). Read a family's style only through styles.ts styleOfFamily.
-   */
-  style: import('../styles').FamilyStyle;
   levels: LevelDef[];
-  /** SPEC-STYLE-FOCUS: the style the whole family belongs to (`style` above is the old classical / jazz emphasis). */
+  /** SPEC-STYLE-FOCUS: the style the whole family belongs to (absent = core or mixed). Read a family's style only through
+   *  styles.ts styleOfFamily, and its track (SPEC-TRACKS §6) only through styles.ts trackOfLevel. */
   styleId?: StyleId;
   /** A key session (stages.keySessionLadder, SPEC-PRACTICE-BY-SUBAREA §3.4): its key round when it was built — the
    *  caller stores `start` when `fresh` (DrillSettings.keyRound); ENTRY / EXIT read the rest (B8). */
@@ -6944,7 +6940,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'scales',
       title: t('Scales', 'סולמות'),
-      style: 'classical',
       levels: [
         L('scales', 1, 'Major, each hand, 1 octave', "מז׳ור, כל יד לחוד, אוקטבה אחת", HS({ octaves: 1 })),
         L('scales', 2, 'Major, each hand, 2 octaves', "מז׳ור, כל יד לחוד, 2 אוקטבות", HS({ octaves: 2 })),
@@ -7115,7 +7110,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'arpeggios',
       title: t('Arpeggios', "ארפג'יו"),
-      style: 'classical',
       levels: [
         L('arpeggios', 1, 'Major triads, root position, each hand', "משולשים מז׳וריים, מצב יסודי, כל יד", [
           ar({ hands: 'R', octaves: 1 }),
@@ -7248,7 +7242,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'cadences',
       title: t('Cadences', 'קדנצות'),
-      style: 'classical',
       levels: [
         L(
           'cadences',
@@ -7303,7 +7296,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'fingers',
       title: t('Finger independence', 'עצמאות אצבעות'),
-      style: 'classical',
       levels: [
         L('fingers', 1, 'Five-finger patterns', 'תבניות חמש אצבעות', [f({}), f({ hands: 'L' }), f({ hands: 'RL' }), f({ hands: 'RL', option: 1 })]),
         L(
@@ -7396,7 +7388,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'control',
       title: t('Control', 'שליטה'),
-      style: 'classical',
       levels: [
         L(
           'control',
@@ -7572,7 +7563,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'advanced',
       title: t('Advanced', 'מתקדם'),
-      style: 'classical',
       levels: [
         L('advanced', 1, 'Scales in octaves', 'סולמות באוקטבות', [x('octaves', { hands: 'R', octaves: 2 }), x('octaves', { hands: 'L', octaves: 2 })]),
         L('advanced', 2, 'Polyrhythm 3:2 and 4:3', 'פוליריתמיקה 3:2 ו-4:3', [x('polyrhythm', { option: 0 }), x('polyrhythm', { option: 1 })], [0]),
@@ -7631,7 +7621,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'harris',
       title: t('Barry Harris', 'בארי האריס'),
-      style: 'jazz',
       levels: [
         // Owner 2026-11-14: the 6th-diminished scale up AND down (was "the linear scale": major up, ♭6 only coming down).
         // Level and item ids kept so saved progress stays valid.
@@ -7724,7 +7713,6 @@ export function buildCatalog(): FamilyDef[] {
       // PIANO_JAZZ: Barry Harris's harmony — the 6th-diminished scale of chords and what grows out of it.
       id: 'k-sixdim',
       title: t('Barry Harris harmony', 'ההרמוניה של בארי האריס'),
-      style: 'jazz',
       levels: [
         JT('k-sixdim', 1, 'The scale of chords from every chord tone', 'סולם האקורדים מכל צליל של האקורד', [0, 1, 2, 3].map((o) => sd('sd-inversions', { option: o })), cyc4, [60, 100]),
         JT('k-sixdim', 2, 'Borrowing: one voice moves to the diminished', 'השאלה: קול אחד עובר למוקטן', [0, 1, 2, 3].map((o) => sd('sd-borrow', { option: o })), cyc4, [60, 100]),
@@ -7749,7 +7737,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'voicings',
       title: t('LH voicings and changes', 'קולות ליד שמאל והחלפות'),
-      style: 'jazz',
       levels: [
         L('voicings', 1, 'Triads I–IV–V, smooth', 'משולשים I–IV–V, חלק', [v('v-triads')], [0, 7, 5]),
         L('voicings', 2, '7th chords, root position', 'ספטאקורדים, מצב יסודי', [v('v-sevenths')], [0, 7, 5, 2, 10, 9]),
@@ -7782,7 +7769,6 @@ export function buildCatalog(): FamilyDef[] {
       // comping and solo-piano left hands.
       id: 'k-reharm',
       title: t('Jazz piano harmony', 'הרמוניה של פסנתר ג׳אז'),
-      style: 'jazz',
       levels: [
         JT('k-reharm', 1, 'Altered dominants in ii–V–I', 'דומיננטות אלטרד ב-ii–V–I', [0, 1, 2, 3].map((o) => rh('rh-altered', { option: o })), cyc4, [60, 100]),
         JT('k-reharm', 2, 'Minor ii–V–i in two hands', 'ii–V–i מינורי בשתי ידיים', [rh('rh-minor'), rh('rh-minor', { option: 1 })], [9, 2, 7, 0, 5, 10, 4, 11], [60, 100]),
@@ -7806,7 +7792,6 @@ export function buildCatalog(): FamilyDef[] {
       // maj7, m7 and 7, natural vs altered on the V, triad pairs in inversions, line clichés and a reharmonised melody.
       id: 'k-theory',
       title: t('Theory you play', 'תאוריה בביצוע'),
-      style: 'jazz',
       levels: [
         JT('k-theory', 1, 'Pentatonic superimposition over a vamp', 'פנטטוני מוסט מעל וואמפ', [0, 1, 2, 3].map((o) => tp('tp-pent', { option: o, swing: true })), cyc4, [70, 140]),
         JT('k-theory', 2, 'Upper structures over maj7, m7 and ii–V–I', 'מבנים עליונים מעל maj7, ‏m7 ו־ii–V–I', [0, 1, 2, 3].map((o) => tp('tp-ust', { option: o, hands: 'RL' })), cyc4, [60, 100]),
@@ -7825,7 +7810,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'jazz',
       title: t('Jazz lines', "קווי ג'אז"),
-      style: 'jazz',
       levels: [
         L(
           'jazz',
@@ -7881,7 +7865,6 @@ export function buildCatalog(): FamilyDef[] {
       // PIANO_JAZZ: bebop lines over forms (chord tones on the beats, approach notes into the changes) and trading fours.
       id: 'k-bebop',
       title: t('Bebop lines', 'קווי ביבופ'),
-      style: 'jazz',
       levels: [
         JT('k-bebop', 1, 'Bebop lines over ii–V–I', 'קווי ביבופ על ii–V–I', [0, 1, 2].map((o) => bb('bb-251', { option: o })), cyc4, [80, 140]),
         JT('k-bebop', 2, 'Minor ii–V–i lines', 'קווים על ii–V–i מינורי', [bb('bb-minor'), bb('bb-minor', { option: 1 })], [9, 2, 7, 0, 5, 10, 4, 11], [80, 140]),
@@ -7900,7 +7883,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'accomp',
       title: t('Accompaniment', 'ליווי'),
-      style: 'jazz',
       levels: [
         L('accomp', 1, 'Alberti bass', 'בס אלברטי', [m('alberti')], [0, 7, 5]),
         L('accomp', 2, 'Walking bass: roots + approach', 'בס מהלך: שורשים + גישה', [m('walking'), m('walking', { option: 1 })], [5, 10, 0, 7, 3]),
@@ -7940,7 +7922,6 @@ export function buildCatalog(): FamilyDef[] {
     {
       id: 'k-ear',
       title: t("Pianist's ear", 'אוזן של פסנתרן'),
-      style: 'both',
       levels: [
         E(1, 'One note in the key', 'צליל אחד בסולם', [ke('echo-note')], [0, 7, 5, 2, 9]),
         E(2, 'Three notes, by step and with skips', 'שלושה צלילים, בצעדים ובדילוגים', [ke('echo-motif'), ke('echo-motif', 1)], [0, 7, 5, 2, 9]),

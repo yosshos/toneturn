@@ -579,7 +579,6 @@ export function keysGigFamily(): FamilyDef {
   return {
     id: 'k-gig',
     title: t('On the bandstand', 'על הבמה'),
-    style: 'jazz',
     levels: [
       JT(1, 'Intros: the iii–VI7–ii–V7 vamp and a blues’s last four bars', 'פתיחות: ואמפ iii–VI7–ii–V7 וסוף של בלוז', [v('gg-intro', 0, { hands: 'L' }), v('gg-intro', 1), v('gg-intro', 2, { hands: 'L' })], [70, 150]),
       JT(2, 'Ballad: LH 10ths through “Evening Lamp”', 'בלדה: דצימות ביד שמאל לאורך ״מנורת ערב״', B('gg-b10', [0, 1]), [44, 66]),
@@ -723,13 +722,13 @@ function genGuitarTune(s: DrillSpec, tu: Tuning): Drill {
 }
 
 type LTFn = (fam: string, level: number, en: string, he: string, specs: SpecTemplate[], keys: LevelDef['keys'], tempo: [number, number], sub: string, grade: number) => GuitarLevelDef;
-type GFamFn = (id: FamilyId, en: string, he: string, style: 'classical' | 'jazz', genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
+type GFamFn = (id: FamilyId, en: string, he: string, genres: GuitarStyle[], levels: GuitarLevelDef[]) => GuitarFamilyDef;
 /** The guitar family (the jazz add-on): intros, endings and the ballad at grade 8, the whole tune at grades 9–11. */
 export function guitarGigFamily(LT: LTFn, fam: GFamFn): GuitarFamilyDef {
   const v = (kind: string, option: number, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'g-gig', kind, hands: 'R', instrument: 'guitar', swing: true, option, ...o });
   const T = (tune: number, sections: number[]) => sections.map((sec) => v('gg-tune', tuneOpt(tune, sec)));
   const G = G_GIG_GRADE;
-  return fam('g-gig', 'On the bandstand', 'על הבמה', 'jazz', ['jazz'], [
+  return fam('g-gig', 'On the bandstand', 'על הבמה', ['jazz'], [
     LT('g-gig', 1, 'Intros: the iii–VI7–ii–V7 vamp and a blues’s last four bars', 'פתיחות: ואמפ iii–VI7–ii–V7 וסוף של בלוז', [v('gg-intro', 0), v('gg-intro', 1), v('gg-intro', 2)], GIG_KEYS, [70, 150], 'comping', G[0]),
     LT('g-gig', 2, 'Endings: ♭VI–♭II–I, the tag ×3, the walk-down', 'סיומים: ♭VI–♭II–I, התג ×3, ירידת המוקטן', [v('gg-end', 1), v('gg-end', 2), v('gg-end', 0), v('gg-end', 5)], GIG_KEYS, [70, 150], 'comping', G[1]),
     LT('g-gig', 3, 'The Dameron turnaround: drop 2 and a line', 'הטרנאראונד של דיימרון: דרופ 2 וקו', [v('gg-end', 3), v('gg-end', 4)], GIG_KEYS, [70, 150], 'comping', G[2]),

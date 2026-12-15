@@ -48,7 +48,7 @@ export function keysSwitchFamily(): FamilyDef {
     // SW6: SW3 / SW4 at speed, 4 octaves in 16ths (P4)
     lv(7, 'The cycle and the pairs at speed: 4 octaves in 16ths', 'המעגל והזוגות במהירות: 4 אוקטבות בשש־עשריות', [...[0, 1, 2, 3].map((o) => sp('sw-cycle', 'RL', o, { perBeat: 4, octaves: 4 })), ...[1, 2, 3].map((o) => sp('sw-pair', 'RL', o, { perBeat: 4, octaves: 4 }))], NPS[6]),
   ];
-  return { id: F, title: t('Switching scales', 'מעבר בין סולמות'), style: 'both', levels };
+  return { id: F, title: t('Switching scales', 'מעבר בין סולמות'), levels };
 }
 
 // ───────────────────────────── the link gate (§6.1 linkPrereqOf) ─────────────────────────────

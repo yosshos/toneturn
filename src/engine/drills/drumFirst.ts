@@ -141,7 +141,6 @@ export function drumFirstFamily(): DrumFamilyDef {
   return {
     id: fam,
     title: t('First steps on drums', 'צעדים ראשונים בתופים'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['drums'],
     levels: [

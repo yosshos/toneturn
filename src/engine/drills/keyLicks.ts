@@ -337,7 +337,7 @@ export function keyLickFamily(): FamilyDef {
   LV('Aeolian: lick 3, the long enclosure, into triads and 7th chords', 'איאולי: ליק 3, הכיתור הארוך, אל המשולשים והספטאקורדים', one(['3'], ['t', '7'], [5]), [50, 100]);
   LV('The modes from the root: approach lick 1 into the 7th chords (dorian, phrygian, lydian, mixolydian, locrian)', 'המודוסים מהשורש: ליק גישה 1 אל הספטאקורדים (דורי, פריגי, לידי, מיקסולידי, לוקרי)', one(['1'], ['7'], [1, 2, 3, 4, 6]), [50, 100]);
   LV('Melodic minor: licks 1 and 2 into triads and 7th chords', 'מינור מלודי: ליקים 1 ו־2 אל המשולשים והספטאקורדים', one(['1', '2ba', '2ab'], ['t', '7'], [8]), [50, 100]);
-  return { id: 'k-keylick', title: t('Approach licks through the scale', 'ליקי גישה לאורך הסולם'), style: 'both', levels };
+  return { id: 'k-keylick', title: t('Approach licks through the scale', 'ליקי גישה לאורך הסולם'), levels };
 }
 
 export function keyExtraFamily(): FamilyDef {
@@ -356,5 +356,5 @@ export function keyExtraFamily(): FamilyDef {
   LV('Harmonic minor: the canon, and the scale over an ostinato', 'מינור הרמוני: הקנון, והסולם מעל אוסטינטו', [x('kx-canon', 'RL', 7), x('kx-canon', 'RL', 107), x('kx-ost', 'RL', 7), x('kx-ost3', 'RL', 7)], [50, 96]);
   // SP §15.7 item 37 rung 5 (RESEARCH-TOP-TIERS §4.1 piano independence T7): one hand leaps, the other holds a pattern
   LV('Register jumps: one hand leaps two octaves, the other holds a pattern', 'קפיצות אוגדן: יד אחת קופצת שתי אוקטבות, השנייה שומרת על דמות', [x('kx-leaphold', 'RL', 0), x('kx-leaphold', 'RL', 1)], [50, 96]);
-  return { id: 'k-keyx', title: t('More in the key: octaves, leaps, canon, ostinato', 'עוד בסולם: אוקטבות, קפיצות, קנון, אוסטינטו'), style: 'classical', levels };
+  return { id: 'k-keyx', title: t('More in the key: octaves, leaps, canon, ostinato', 'עוד בסולם: אוקטבות, קפיצות, קנון, אוסטינטו'), levels };
 }

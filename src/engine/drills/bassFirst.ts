@@ -134,7 +134,6 @@ export function bassFirstFamily(): GuitarFamilyDef {
   return {
     id: fam,
     title: t('First steps on bass', 'צעדים ראשונים בבס'),
-    style: 'classical',
     genres: ['all'],
     instruments: ['bass'],
     levels: [

@@ -73,5 +73,5 @@ export function keysClassicFamily(): FamilyDef {
       const specs: SpecTemplate[] = p.sections.map((_, k) => ({ family: fam, kind: `pd~${p.id}`, hands: 'RL', option: k, tempo: start }));
       return { id: `${fam}-${i + 1}`, level: i + 1, title: { en: `${p.title.en} (${p.composer.en})`, he: `${p.title.he} (${p.composer.he})` }, specs, keys: [p.tonic], tempo: [start, target] };
     });
-  return { id: fam, title: { en: 'Classical pieces', he: 'יצירות קלאסיות' }, style: 'classical', levels };
+  return { id: fam, title: { en: 'Classical pieces', he: 'יצירות קלאסיות' }, levels };
 }
