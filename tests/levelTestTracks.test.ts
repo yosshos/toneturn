@@ -60,3 +60,16 @@ describe('level test: comp steps are filed by STEP_SUB', () => {
     expect(subOf('jazz-8')).toBe('lines');
   });
 });
+
+describe('SPEC-MULTI-TRACK §3.3: the track-only check when a track is added', () => {
+  it("asks only the new track's own V and O steps, never the shared core again", async () => {
+    const { trackOnlyStrands } = await import('../src/engine/drills/levelTest');
+    const { itemTrack } = await import('../src/engine/tracks');
+    for (const t of ['jazz', 'classical'] as const) {
+      const ss = trackOnlyStrands(t);
+      expect(ss.length, t).toBeGreaterThan(0);
+      for (const s of ss) for (const g of s.rungs) expect(itemTrack(g.level), `${t} ${s.id} ${g.level}`).toBe(t);
+    }
+    expect(trackOnlyStrands('classical').map((s) => s.id)).not.toContain('comp');
+  });
+});
