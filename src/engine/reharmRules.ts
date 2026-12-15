@@ -689,8 +689,10 @@ export const RBR_RULES: readonly RbRule[] = [
 export const RBR_BY_ID: ReadonlyMap<string, RbRule> = new Map(RBR_RULES.map((r) => [r.id, r]));
 export const rbrStepId = (r: Pick<RbRule, 'step'>): string => `k-rbr-${r.step}`;
 export const rbrOfStep = (stepId: string): RbRule | undefined => {
-  const m = /^k-rbr-(\d+)$/.exec(stepId);
-  return m ? RBR_RULES[Number(m[1]) - 1] : undefined;
+  const head = 'k-rbr-';
+  if (!stepId.startsWith(head)) return undefined;
+  const n = Number(stepId.slice(head.length));
+  return Number.isInteger(n) && n >= 1 ? RBR_RULES[n - 1] : undefined;
 };
 
 // ───────────────────────────── shape helpers ─────────────────────────────
