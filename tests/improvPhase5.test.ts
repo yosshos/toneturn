@@ -130,8 +130,10 @@ describe('the rotation over the take: the window, the next chip, the now-cue', (
     // the count-in is one bar of the chart's meter (a waltz counts 3), two when slow: the one time engine's (countInBeats)
     expect(ui).toContain('const countN = countInBeats(sheet.meter, beatS);');
     expect(ui).toContain('<BeatDots countIn={countN}');
-    expect(ui).toContain("i === now ? ' now' : ''");
-    expect(ui).toMatch(/function ChordSym[\s\S]{0,200}<bdi dir="ltr">/); // one chord name a cell, isolated LTR
+    // the now-cue is the one chart's (ScoreView over the take clock's cursor, SPEC-CHART-PLAYER §1.4); the chords are
+    // ChordChart's, isolated LTR there
+    expect(ui).toMatch(/<ScoreView piece=\{sheetPiece\} cells=\{sheetCells\} cursorSource=\{chorusCursor\}/);
+    expect(ui).toContain('clock.play({');
     expect(ui).toContain('<bdi dir="ltr">{c.rootName}</bdi>');
     expect(ui).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });

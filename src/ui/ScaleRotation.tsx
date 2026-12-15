@@ -3,8 +3,12 @@
 // now-cue on the sheet, and after the take the colour coverage per chord. One phone screen; the keyboard is behind a
 // button. The Barry Harris track is a separate thing (phase 8) and is not mixed in here.
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useClockBeat, useTakeClock } from './useTakeClock';
+import { ScoreView } from './ScoreView';
+import { chartPieceOfBars, rotationCells, type ChartCell } from '../engine/drills/chartCells';
+import { afterAlmost, afterMiss, MAELZEL, MASTERED_SHARE } from '../engine/drills/tempoRule';
 import { chartBacking, IMPROV_LEVELS, parseChart, transposeChart, type ChartStyle } from '../engine/charts';
-import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_SHORT, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type ScaleFam, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
+import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_SHORT, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
 import type { NoteEvent } from '../engine/lesson';
 import { bassTuningOf, courseInstrumentOf, type Settings } from '../storage/progress';
@@ -30,8 +34,8 @@ type Lang = 'en' | 'he';
 export const ROTATION_LEVELS = [4, 5, 6];
 
 const TX = {
-  en: { key: 'Key', tier: 'Tier', chart: 'Chart', next: 'Next', newScale: 'new scale', start: 'Start', stop: 'Stop', tempo: 'Tempo', keys: 'Keyboard', neck: 'Neck', inSet: 'in the scale', colour: 'colour coverage', strong: 'chord tones on 1 and 3', avoid: 'avoid notes held', chorus: 'Chorus', standards: 'Standards', levels: 'Progressions', none: 'Play a few notes over the chords to see the coverage.', plain: 'This time the plain scales: no colour notes to cover. The next take rotates in new ones.', colourWhy: 'A colour note is what the scale adds over the chord’s plain scale.', sameNotes: 'same notes as', otherBass: 'over a different bass', inBars: (n: number) => (n === 1 ? 'in 1 bar' : `in ${countNoun(n, 'bars', 'en')}`), resolution: 'resolved by step into the new chord' },
-  he: { key: 'סולם', tier: 'שלב', chart: 'מהלך', next: 'הבא', newScale: 'סולם חדש', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', keys: 'מקלדת', neck: 'צוואר', inSet: 'בתוך הסולם', colour: 'כיסוי צבע', strong: 'צלילי אקורד ב־1 וב־3', avoid: 'צלילי הימנעות שהוחזקו', chorus: 'כורוס', standards: 'סטנדרטים', levels: 'מהלכים', none: 'נגנו כמה צלילים מעל האקורדים כדי לראות את הכיסוי.', plain: 'הפעם הסולמות הרגילים: אין צלילי צבע לכסות. בטייק הבא ייכנסו סולמות חדשים.', colourWhy: 'צליל צבע הוא מה שהסולם מוסיף על הסולם הרגיל של האקורד.', sameNotes: 'אותם צלילים כמו', otherBass: 'מעל בס אחר', inBars: (n: number) => (n === 1 ? 'בעוד תיבה' : `בעוד ${countNoun(n, 'תיבות', 'he')}`), resolution: 'נפתרו בצעד אל האקורד החדש' },
+  en: { key: 'Key', tier: 'Tier', chart: 'Chart', next: 'Next', newScale: 'new scale', start: 'Start', stop: 'Stop', tempo: 'Tempo', keys: 'Keyboard', neck: 'Neck', inSet: 'in the scale', colour: 'colour coverage', strong: 'chord tones on 1 and 3', avoid: 'avoid notes held', chorus: 'Chorus', standards: 'Standards', levels: 'Progressions', none: 'Play a few notes over the chords to see the coverage.', plain: 'This time the plain scales: no colour notes to cover. The next take rotates in new ones.', colourWhy: 'A colour note is what the scale adds over the chord’s plain scale.', colourTab: '✓: a colour note played in the bar', sameNotes: 'same notes as', otherBass: 'over a different bass', inBars: (n: number) => (n === 1 ? 'in 1 bar' : `in ${countNoun(n, 'bars', 'en')}`), resolution: 'resolved by step into the new chord' },
+  he: { key: 'סולם', tier: 'שלב', chart: 'מהלך', next: 'הבא', newScale: 'סולם חדש', start: 'להתחיל', stop: 'עצירה', tempo: 'טמפו', keys: 'מקלדת', neck: 'צוואר', inSet: 'בתוך הסולם', colour: 'כיסוי צבע', strong: 'צלילי אקורד ב־1 וב־3', avoid: 'צלילי הימנעות שהוחזקו', chorus: 'כורוס', standards: 'סטנדרטים', levels: 'מהלכים', none: 'נגנו כמה צלילים מעל האקורדים כדי לראות את הכיסוי.', plain: 'הפעם הסולמות הרגילים: אין צלילי צבע לכסות. בטייק הבא ייכנסו סולמות חדשים.', colourWhy: 'צליל צבע הוא מה שהסולם מוסיף על הסולם הרגיל של האקורד.', colourTab: '✓: צליל צבע נוגן בתיבה', sameNotes: 'אותם צלילים כמו', otherBass: 'מעל בס אחר', inBars: (n: number) => (n === 1 ? 'בעוד תיבה' : `בעוד ${countNoun(n, 'תיבות', 'he')}`), resolution: 'נפתרו בצעד אל האקורד החדש' },
 };
 
 /** A scale label: the family colour + its short tag, then the scale's root and name (note names isolated LTR). */
@@ -47,83 +51,6 @@ export function ScaleTag({ c, lang, full = true }: { c: Pick<SheetCell, 'fam' | 
         </span>
       )}
     </span>
-  );
-}
-
-/** A chord symbol that may wrap between its root and its quality (A♭ | maj7) in a narrow cell, never cut. */
-function ChordSym({ sym }: { sym: string }) {
-  const root = sym.match(/^[A-G][♭♯]?/)?.[0] ?? '';
-  return (
-    <bdi dir="ltr">
-      {root}
-      {root && root.length < sym.length ? <wbr /> : null}
-      {sym.slice(root.length)}
-    </bdi>
-  );
-}
-
-/** The sheet's own width (a ResizeObserver), for the phone page of 4 bars. */
-function useWidth(): [React.RefObject<HTMLDivElement | null>, number] {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((es) => setW(es[0]?.contentRect.width ?? 0));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w];
-}
-
-/** Bars a page: 8 (2 rows of 4); on a narrow sheet with split bars 4 (2 rows of 2), so each chord keeps a readable
- *  name and its scale on the line below — never cut short (screen rule: text fits its box). */
-export function sheetPage(width: number, cells: { chorus: number; bar: number }[]): { bars: number; cols: number } {
-  const per = new Map<string, number>();
-  for (const c of cells) per.set(`${c.chorus}|${c.bar}`, (per.get(`${c.chorus}|${c.bar}`) ?? 0) + 1);
-  const split = [...per.values()].some((n) => n > 1);
-  return width > 0 && width < 520 && split ? { bars: 4, cols: 2 } : { bars: 8, cols: 4 };
-}
-
-/** The lead sheet: one chord name a cell (the chord that sounds: a substitution replaces the original, its kind in
- *  the tooltip) with its scale below; bars run left to right in every language. */
-export function LeadSheet({ sheet, chorus, now, hits, lang, hidden = false, onFams }: { sheet: RotationSheet; chorus: number; now: number; hits?: (boolean | null)[]; lang: Lang; /** SPEC-EAR-AND-READING §3.4: from memory — the bars and the now-cue stay, the chords and scales are hidden. */ hidden?: boolean; /** The scale families on the page shown (the legend names those, so it stays one line on a phone). */ onFams?: (f: ScaleFam[]) => void }) {
-  const [ref, width] = useWidth();
-  const { bars: perPage, cols } = sheetPage(width, sheet.cells);
-  const cur = now >= 0 ? sheet.cells[now] : null;
-  const page = Math.floor((cur && cur.chorus === chorus ? cur.bar : 0) / perPage);
-  const bars = Array.from({ length: Math.max(0, Math.min(perPage, sheet.bars - page * perPage)) }, (_, i) => page * perPage + i);
-  const famsKey = [...new Set(sheet.cells.filter((c) => c.chorus === chorus && bars.includes(c.bar)).map((c) => c.fam))].join(',');
-  useEffect(() => onFams?.(famsKey ? (famsKey.split(',') as ScaleFam[]) : []), [famsKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cellsOf = (b: number) => sheet.cells.filter((c) => c.chorus === chorus && c.bar === b).length;
-  return (
-    <div ref={ref} className={`rs-sheet${cols === 2 ? ' two' : ''}${hidden ? ' hidden-sheet' : ''}`} dir="ltr" role="table" aria-label={lang === 'he' ? 'דף אקורדים' : 'Lead sheet'} data-rs-sheet={chorus} data-rs-cols={cols} data-rs-hidden={hidden ? '1' : undefined}>
-      {bars.map((b) => (
-        <div className="rs-bar" role="row" key={b} data-rs-bar={b}>
-          {sheet.cells.map((c, i) =>
-            c.chorus === chorus && c.bar === b ? (
-              <div key={i} role="cell" className={`rs-cell ${hidden ? 'fam-none' : `fam-${c.fam}`}${cellsOf(b) > 1 ? (cellsOf(b) > 2 ? ' split tiny' : ' split') : ''}${i === now ? ' now' : ''}${hits?.[i] === true ? ' hit' : hits?.[i] === false ? ' miss' : ''}`} style={{ flexGrow: c.beats }} data-rs-cell={i} data-now={i === now ? '1' : undefined}>
-                {hidden ? (
-                  <b className="rs-sym" aria-label={lang === 'he' ? 'מהזיכרון' : 'from memory'}>
-                    {'·'}
-                  </b>
-                ) : (
-                  <b className="rs-sym" data-rs-subbed={c.sub ? '1' : undefined} title={c.sub ? (c.same ? `${c.sub.label[lang]} · ${TX[lang].sameNotes} ${c.same.rootName} ${scaleShort(c.same.mode, lang)}` : c.sub.label[lang]) : undefined}>
-                    <ChordSym sym={c.sub ? c.sub.sym : c.sym} />
-                  </b>
-                )}
-                {!hidden && <ScaleTag c={c} lang={lang} />}
-                {hits?.[i] != null && (
-                  <span className="rs-hit" aria-label={hits[i] ? (lang === 'he' ? 'צליל צבע' : 'colour note') : lang === 'he' ? 'בלי צליל צבע' : 'no colour note'}>
-                    <Icon k={hits[i] ? 'check' : 'minus'} size={12} />
-                  </span>
-                )}
-              </div>
-            ) : null,
-          )}
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -261,7 +188,11 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const charts = useMemo(() => rotationCharts(lang, dayKey, piece), [lang, dayKey, piece]);
   const [src, setSrc] = useState(charts[0]?.c.id ?? 'lv:4');
   const chart = (charts.find((x) => x.c.id === src) ?? charts[0]).c;
-  const [bpm, setBpm] = useState(Math.min(chart.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116));
+  // SPEC-CHART-PLAYER §1.7: no free stepper; the tempo is the tier's start (never above the tune's) moved only by the one
+  // tempo rule after each take (a clean take one Maelzel step up, a miss the measured drop), kept per chart and tier
+  const tempoKey = `${chart.id}|${tier}`;
+  const [bpm, setBpm] = useState(() => readRotTempo(tempoKey) ?? Math.min(chart.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116));
+  useEffect(() => setBpm(readRotTempo(tempoKey) ?? Math.min(chart.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116)), [tempoKey, chart.bpm, tier]);
   const stats: ModeStats = settings.rotationStats ?? {};
   // a waltz is laid out in 3/4 (the backing plays it in 3)
   const build = (seed: number) => buildRotationSheet(chart.text, { tier, stats, seed, meter: rotationMeter(chart.style) });
@@ -277,8 +208,9 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chart.text, tier]);
   const [running, setRunning] = useState(false);
-  const [pageFams, setPageFams] = useState<ScaleFam[]>([]);
-  const [beat, setBeat] = useState<number | null>(null);
+  // SPEC-CHART-PLAYER §1.4: the one take clock (band, click, t0, cursor); the screen owns no timer
+  const clock = useTakeClock();
+  const beat = useClockBeat(clock.beatSource);
   const [grade, setGrade] = useState<RotationGrade | null>(null);
   const [chorus, setChorus] = useState(0);
   // guitar and bass: the scale on the neck in the current position, shown from the start (SPEC-RBI-ROTATION §4)
@@ -307,15 +239,8 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const t0 = useRef(0);
   const notes = useRef<PlayedNote[]>([]);
   const open = useRef(new Map<number, number>());
-  const raf = useRef(0);
   const beatS = 60 / bpm;
-  useEffect(
-    () => () => {
-      ctl.current?.abort();
-      cancelAnimationFrame(raf.current);
-    },
-    [],
-  );
+  useEffect(() => () => ctl.current?.abort(), []);
   const noteOn = (m: number, at = performance.now()) => {
     if (!t0.current) return;
     const b = (at - t0.current) / 1000 / beatS;
@@ -352,20 +277,10 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     // the click on every beat of the take, under the band (the count-in comes from the backing)
     const total = sheet.bars * sheet.meter * sheet.choruses;
     const clicks: NoteEvent[] = Array.from({ length: total }, (_, k) => ({ midi: 96, start: (b.startBeat + k) * beatS, duration: 0.04, velocity: k % sheet.meter ? 0.16 : 0.26, perc: (k % sheet.meter ? 'click' : 'accent') as 'click' | 'accent' }));
-    await piano.unlock();
     notes.current = [];
     open.current.clear();
-    t0.current = performance.now() + 60 + b.startBeat * beatS * 1000;
-    const tick = () => {
-      const now = (performance.now() - t0.current) / 1000 / beatS;
-      setBeat(now);
-      const k = cellAt(sheet, now);
-      if (k >= 0) setChorus(sheet.cells[k].chorus);
-      if (!c.signal.aborted) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    await piano.play([...b.events, ...clicks], b.length, c.signal).catch(() => {});
-    cancelAnimationFrame(raf.current);
+    t0.current = 0;
+    await clock.play({ bpm, events: [...b.events, ...clicks], length: b.length, zeroBeat: b.startBeat, beats: total, onZero: (perf) => (t0.current = perf) });
     if (sameShown.current) {
       markSameNoteSeen();
       setSameSeen(true);
@@ -373,11 +288,17 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     const done = !c.signal.aborted;
     c.abort();
     setRunning(false);
-    setBeat(null);
     t0.current = 0;
     if (!done) return;
     const g = gradeRotation(sheet, notes.current, stats, new Date().toISOString());
     setGrade(g);
+    // the one tempo rule (tempoRule.ts): mastered → the next Maelzel step (never above the tune), a miss → the measured
+    // drop at eighth-note density; anything between holds
+    if (notes.current.length) {
+      const next = g.score >= MASTERED_SHARE ? Math.min(chart.bpm, MAELZEL.find((x) => x > bpm) ?? bpm) : g.score < MISS_SCORE ? afterMiss(bpm, 2, MIN_ROT_BPM) : afterAlmost(bpm);
+      setBpm(next);
+      writeRotTempo(tempoKey, next);
+    }
     setChorus(0);
     // SPEC-PROGRESS-CHARTS §1: the take's in-scale share feeds the snapshot's in-scale rate
     // SPEC-SKILLS-FIX §3.1: over a level's progression the take is a block take candidate (the writer decides)
@@ -387,11 +308,34 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   };
   const stop = () => {
     ctl.current?.abort();
+    clock.stop();
     setRunning(false);
-    setBeat(null);
   };
 
-  if (!sheet) return null;
+  // the chorus on screen as a chart piece (its bar grid), its cells (the sounding chords, each scale under its chord, a ✓
+  // tab on a bar where a colour note was played), and the clock's cursor inside that chorus
+  const chorusNow = running && sheet && beat !== null && beat >= 0 ? sheet.cells[Math.max(0, cellAt(sheet, beat))]?.chorus ?? 0 : chorus;
+  const sheetPiece = useMemo(() => (sheet ? chartPieceOfBars(rotationCells(sheet, chorusNow, lang).map((c) => c.chord ?? ''), sheet.meter) : null), [sheet, chorusNow, lang]);
+  const hidden = memory && running;
+  const sheetCells = useMemo<ChartCell[]>(() => {
+    if (!sheet) return [];
+    return rotationCells(sheet, chorusNow, lang).map((c, b) => {
+      if (hidden) return { chord: undefined };
+      const idx = sheet.cells.map((x, i) => (x.chorus === chorusNow && x.bar === b ? i : -1)).filter((i) => i >= 0);
+      const hit = !running && !!grade?.hits && idx.some((i) => grade.hits[i] === true);
+      return hit ? { ...c, tab: { kind: 'ok' as const, rules: [] } } : c;
+    });
+  }, [sheet, chorusNow, lang, hidden, running, grade]);
+  const chorusBeats = sheet ? sheet.bars * sheet.meter : 1;
+  const cursorOf = clock.cursorSource;
+  const chorusCursor = useMemo(
+    () => () => {
+      const b = cursorOf();
+      return b === null ? null : b % chorusBeats;
+    },
+    [cursorOf, chorusBeats],
+  );
+  if (!sheet || !sheetPiece) return null;
   const now = beat === null ? -1 : cellAt(sheet, beat);
   const nx = nextCell(sheet, beat ?? -1);
   // a new scale is announced 2 bars ahead at T1–2 and 1 bar ahead at T3 (SPEC-RBI-ROTATION §3); otherwise the chip
@@ -406,9 +350,8 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const marks = cellNotes(shown, sheet);
   const box = path?.[sheet.cells.indexOf(shown)] ?? null;
   const nextBox = path && ch ? path[sheet.cells.indexOf(ch.cell)] ?? null : null;
-  // the legend names the families on the page shown (a page of the sheet reports them); all of the take's until it has
-  const allFams = [...new Set(sheet.cells.map((c) => c.fam))];
-  const fams = pageFams.length ? allFams.filter((f) => pageFams.includes(f)) : allFams;
+  // the legend names the families of the chorus shown
+  const fams = [...new Set(sheet.cells.filter((c) => c.chorus === chorusNow).map((c) => c.fam))];
   // the count-in as the backing counts it: a bar of the meter (3 beats in a waltz), two when slow (chartBacking → the one time engine)
   const countN = countInBeats(sheet.meter, beatS);
   const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
@@ -452,7 +395,9 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
         </select>
       </div>
       {top}
-      <LeadSheet sheet={sheet} chorus={chorus} now={now} hits={grade?.hits} lang={lang} hidden={memory && running} onFams={setPageFams} />
+      {/* SPEC-CHART-PLAYER §1.9 row 1: the lead sheet is the one chart (ScoreView), the scale under each chord; from
+          memory (SPEC-EAR-AND-READING §3.4) the bars and the now-cue stay, the chords and scales hidden while playing */}
+      <ScoreView piece={sheetPiece} cells={sheetCells} cursorSource={chorusCursor} lang={lang} okLabel={tx.colourTab} attrs={{ 'data-rs-sheet': chorusNow, 'data-rs-hidden': memory && running ? '1' : undefined }} />
       <div className="rs-under">
         {chip ? (
           <span className={`rs-next${chip.changed ? ' changed' : ''}`} data-rs-next={chip.cell.mode} data-rs-next-bars={chip.bars || undefined} aria-live="polite">
@@ -492,16 +437,9 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
       )}
       {grade && (grade.m.colourSpans ? <RotationStats g={grade} lang={lang} tier={tier} /> : <p className="field-hint" data-rs-plain={grade.m.inSet > 0 ? '1' : undefined}>{grade.m.inSet > 0 ? tx.plain : tx.none}</p>)}
       <div className="rs-controls">
-        <div className="ch-step" dir="ltr">
-          <small>{tx.tempo}</small>
-          <button className="icon-btn" onClick={() => setBpm((x) => Math.max(50, x - 6))} disabled={running} aria-label="−">
-            <Icon k="minus" />
-          </button>
-          <b>{bpm}</b>
-          <button className="icon-btn" onClick={() => setBpm((x) => Math.min(220, x + 6))} disabled={running} aria-label="+">
-            <Icon k="plus" />
-          </button>
-        </div>
+        <span className="rs-tempo" data-rs-tempo={bpm}>
+          <small>{tx.tempo}</small> <bdi dir="ltr">♩{bpm}</bdi>
+        </span>
         <button className={`chip rs-keys-btn${showKeys ? ' on' : ''}`} onClick={() => setShowKeys((v) => !v)} aria-pressed={showKeys} data-rs-keys="1">
           {neckTuning ? tx.neck : tx.keys}
         </button>
@@ -548,4 +486,26 @@ function useWide(): boolean {
     return () => mq.removeEventListener('change', on);
   }, []);
   return wide;
+}
+
+/** Below this colour score a take is a miss for the tempo (the measured drop); between it and MASTERED_SHARE it holds. */
+const MISS_SCORE = 0.5;
+/** The rotation's slowest tempo. */
+const MIN_ROT_BPM = 50;
+const ROT_TEMPO = 'tt-rotation-tempo';
+function readRotTempo(key: string): number | null {
+  try {
+    const v = (JSON.parse(localStorage.getItem(ROT_TEMPO) ?? '{}') as Record<string, number>)[key];
+    return typeof v === 'number' && v >= MIN_ROT_BPM ? v : null;
+  } catch {
+    return null;
+  }
+}
+function writeRotTempo(key: string, bpm: number) {
+  try {
+    const all = JSON.parse(localStorage.getItem(ROT_TEMPO) ?? '{}') as Record<string, number>;
+    localStorage.setItem(ROT_TEMPO, JSON.stringify({ ...all, [key]: bpm }));
+  } catch {
+    /* private mode: the tempo lasts this visit */
+  }
 }

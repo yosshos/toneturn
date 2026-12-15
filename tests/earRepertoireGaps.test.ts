@@ -201,8 +201,10 @@ describe('the rotation\'s lead sheet from memory; the Licks page in the strong c
   const src = (p: string) => readFileSync(`src/${p}`, 'utf8');
   it('ScaleRotation hides the chords while playing from memory; the now-cue cell stays', () => {
     const s = src('ui/ScaleRotation.tsx');
-    expect(s).toContain('hidden={memory && running}');
-    expect(s).toContain("i === now ? ' now' : ''");
+    // the sheet is the one chart (ScoreView): hidden = no chord in any cell; its now-strip still runs on the clock
+    expect(s).toContain('const hidden = memory && running;');
+    expect(s).toContain('if (hidden) return { chord: undefined };');
+    expect(s).toMatch(/<ScoreView piece=\{sheetPiece\} cells=\{sheetCells\} cursorSource=\{chorusCursor\}/);
     expect(s).toContain('data-rs-memory="1"');
   });
   it('LickTrainer orders the two ways by the profile and reads the week key with its group', () => {
