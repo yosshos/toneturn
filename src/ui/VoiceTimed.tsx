@@ -39,6 +39,8 @@ import { improvReportBy } from '../engine/perform';
 import type { LessonResult, Progress, Settings, VocalTake } from '../storage/progress';
 import type { Strings } from '../i18n/strings';
 import { ReportButton } from './ReportProblem';
+import { SessionOffNote } from './CrossCredit';
+import { endSitting, noteAudience } from './dayCreditStore';
 
 type Lang = 'he' | 'en';
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
@@ -210,7 +212,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
     };
     let rest: string | undefined;
     if (rated.length) {
-      const pr = await store.recordVocal(r, Object.values(best.current).map((b) => b.take), { passedLevel: passed ? level : null });
+      const pr = await store.recordVocal(r, Object.values(best.current).map((b) => b.take), { passedLevel: passed ? level : null, level });
       onProgress(pr);
       const ad = restAdvice(restTakes(pr.vocal?.takes ?? []), new Date());
       if (ad.suggest) rest = ad.tired ? L(VT.restTired) : fill(L(VT.restSuggest), { m: ad.minutes });
@@ -243,7 +245,9 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
           <p>{summary.passed ? L(VT.levelPassed) : summary.oneMore ? L(VT.levelOneMore) : fill(L(VT.levelNotYet), { need: Math.round(lvDef.pass * 100) })}</p>
           {summary.rest && <p className="care-note" data-rest-note="1">{summary.rest}</p>}
         </section>
-        <button className="btn primary take-btn take-btn-lg" onClick={onExit}>
+        {/* SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting) */}
+        <SessionOffNote module="voice" lang={lang} show={noteAudience()} />
+        <button className="btn primary take-btn take-btn-lg" onClick={() => (endSitting('voice'), onExit())}>
           {L(VT.done)}
         </button>
       </main>

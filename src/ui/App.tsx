@@ -4396,8 +4396,11 @@ export function App() {
     const inRun = drillFrom.current === 'workout';
     // Licks and Encore run through the same take path; their own session end (SessionExit) shows their note
     const lick = !inRun && (dayHost.current.route === 'licks' || dayHost.current.route === 'encore');
-    const mod = inRun ? 'workout' : lick ? 'licks' : 'drills-key';
-    const fact: TakeFact = { course: wCourse, module: mod, sitting: sittingOf(inRun ? 'workout' : lick ? 'licks' : 'drills', wCourse), item: st.itemId, ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
+    // a reading family's take read at sight (its first contact) is a Reading take: it fills the sight block (§2.3); its
+    // session end is still the Drills one, so it keeps the drills sitting
+    const sight = !inRun && !lick && takeChannelOf(progressRef.current.drillItems?.[st.itemId]?.channels, st.channels) === 'page-sight';
+    const mod = inRun ? 'workout' : lick ? 'licks' : sight ? 'reading' : 'drills-key';
+    const fact: TakeFact = { course: wCourse, module: mod, sitting: sittingOf(inRun ? 'workout' : lick ? 'licks' : 'drills', wCourse), item: st.itemId, ...(sight ? { sight: true as const } : {}), ...(drillFrom.current === 'assign' && activeAssign.current ? { module: 'teacher' as const, assignment: activeAssign.current.a.id } : {}), ...(cellOfItem(st.itemId) ? { cell: cellOfItem(st.itemId) } : {}), ...(st.family ? { family: st.family } : {}), activeMs: ms, soundingMs: own };
     void recordTake(fact, now).catch(() => {});
   };
   /** The matrix cell (cellKey) an item belongs to today, when the course runs the matrix (cached per day). */

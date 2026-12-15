@@ -11,6 +11,7 @@ import { addTake, creditDay, factKey, itemShape, lastSoundingAt, matchTake, plan
 import { dayCreditRowId } from '../storage/axisRows';
 import { onTakeEnd, type Progress, type TakeEnd } from '../storage/progress';
 import { domainOf } from '../engine/rating';
+import { voiceAxisOf } from '../engine/voiceTier';
 import type { SkillId } from '../engine/lesson';
 import { activeSince } from './activity';
 import type { CourseId } from '../engine/courses';
@@ -167,6 +168,12 @@ const activeFor = (module: string, now: number): number => {
   }
 };
 
+/** §2.3: a voice session's level as the fact's `vocal` (level ref and its area; the warm-up sings Range items). */
+export const vocalOf = (level: number | 'warmup' | undefined): NonNullable<TakeFact['vocal']> => {
+  if (level === 'warmup') return { axis: 'range' };
+  const axis = typeof level === 'number' ? voiceAxisOf(level) : undefined;
+  return typeof level === 'number' ? { ...(axis ? { axis } : {}), ref: level } : {};
+};
 /** §2.3: a store writer's take end as a fact (null: not practice toward a plan — the off-app log, a tool). */
 export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isPathStep'>, now = Date.now()): TakeFact | null {
   if (e.kind === 'game') {
@@ -177,7 +184,8 @@ export function factOfTakeEnd(e: TakeEnd, h: Pick<DayCreditHost, 'course' | 'isP
   const r = e.r;
   const course = (r.course ?? h.course()) as CourseId;
   const ms = r.durationMs ?? activeFor(e.kind, now);
-  if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: {}, activeMs: ms, soundingMs: ms };
+  // the level sung names the voice block it fills: its area (axis) and its ref; the warm-up is the Range area
+  if (e.kind === 'vocal') return { course, module: 'voice', sitting: sittingOf('voice', course), vocal: vocalOf(e.level), activeMs: ms, soundingMs: ms };
   // the piece coach credits each take itself (`pieceTakeFact`), so its booked session minutes (`log:piece`) are not a
   // second fact; the other `log:` rows are the off-app practice log
   if (r.lessonId.startsWith('log:')) return null;

@@ -180,3 +180,64 @@ describe('§3 resume rule: the warm-up gap counts sounding takes in any module o
     expect(src('src/ui/App.tsx')).toMatch(/progress: \(\) => progressRef\.current/);
   });
 });
+
+describe('voice, games, the studio and reading: the one credit and the one note', () => {
+  it('voice: the level sung names its area and ref, so it fills that voice block; the warm-up fills the Range warm-up', async () => {
+    const { voiceAxisOf } = await import('../src/engine/voiceTier');
+    const ref = 1303;
+    const axis = voiceAxisOf(ref);
+    expect(axis).toBeTruthy();
+    const host = { course: () => 'voice' as const };
+    const f = store.factOfTakeEnd({ kind: 'vocal', r: { lessonId: `vocal-f-${ref}`, course: 'voice', durationMs: 60000 } as never, takes: 3, level: ref }, host, NOW)!;
+    expect(f.vocal).toEqual({ axis, ref });
+    const p = plan([{ id: 'v1', target: { kind: 'vocal', axis, refs: [ref] }, minutes: 6 }, { id: 'v2', target: { kind: 'vocal', axis, refs: [ref + 1] }, minutes: 6 }], { course: 'voice' });
+    expect(matchTake(p, f)).toEqual({ kind: 'block', blockKey: 'v1' });
+    const w = store.factOfTakeEnd({ kind: 'vocal', r: { lessonId: 'vocal-warmup', course: 'voice', durationMs: 60000 } as never, takes: 2, level: 'warmup' }, host, NOW)!;
+    expect(w.vocal).toEqual({ axis: 'range' });
+    expect(matchTake(plan([{ id: 'wu', target: { kind: 'vocal', axis: 'range', warm: true }, minutes: 2 }], { course: 'voice' }), w)).toEqual({ kind: 'block', blockKey: 'wu' });
+    // both voice sessions hand the level to the store writer, which hands it to the take end
+    expect(src('src/ui/Vocal.tsx')).toMatch(/store\.recordVocal\(r, takes, \{[^}]*\blevel \}\)/);
+    expect(src('src/ui/VoiceTimed.tsx')).toMatch(/store\.recordVocal\([^;]*\{ passedLevel: passed \? level : null, level \}\)/);
+    expect(src('src/storage/progress.ts')).toMatch(/takeEnded\(\{ kind: 'vocal', r: r1, takes: takes\.length, \.\.\.\(opts\.level !== undefined/);
+  });
+  it('the studio: its takes carry no key (the studio picks it), so they fill the improvisation block; a named key still must be the plan\'s', () => {
+    const imp = (over: Partial<DayPlan> = {}) => plan([{ id: 'im', target: { kind: 'improv', mode: 'improv' }, minutes: 5 }], over);
+    const studio = fact({ module: 'improv', mode: 'improv', sitting: 'st' });
+    expect(matchTake(imp(), studio)).toEqual({ kind: 'block', blockKey: 'im' });
+    expect(matchTake(imp(), fact({ module: 'improv', mode: 'improv', key: { root: 1, group: 'major' } }))).toEqual({ kind: 'block', blockKey: 'im' });
+    expect(matchTake(imp(), fact({ module: 'improv', mode: 'improv', key: { root: 0, group: 'major' } }))).toEqual({ kind: 'off', reason: 'key', planTarget: { kind: 'key', root: 1, group: 'major' } });
+    // a minor key of the week improvises on its relative major's sheet (C minor: E♭ major)
+    expect(matchTake(imp({ week: { root: 0, group: 'minor' } }), fact({ module: 'improv', mode: 'improv', key: { root: 3, group: 'major' } }))).toEqual({ kind: 'block', blockKey: 'im' });
+    // a groove take is not an improvisation take
+    expect(matchTake(imp(), fact({ module: 'improv', mode: 'grooves' })).kind).toBe('off');
+  });
+  it('reading: a reading family\'s first-contact take fills the sight block; a known take does not', () => {
+    const p = plan([{ id: 'sr', target: { kind: 'family', family: 'k-read', sight: true }, minutes: 5 }]);
+    expect(matchTake(p, fact({ module: 'reading', family: 'k-read', item: 'k-read:x:0', sight: true }))).toEqual({ kind: 'block', blockKey: 'sr' });
+    expect(matchTake(p, fact({ module: 'drills-key', family: 'k-read', item: 'k-read:x:0' })).kind).toBe('off');
+    expect(src('src/ui/App.tsx')).toMatch(/const sight = !inRun && !lick && takeChannelOf\(progressRef\.current\.drillItems\?\.\[st\.itemId\]\?\.channels, st\.channels\) === 'page-sight'/);
+    expect(src('src/ui/App.tsx')).toMatch(/sight \? 'reading' : 'drills-key'/);
+  });
+  it('games: a game outside its own game block is free play: no line, nothing shown at its end; never a Path tick', async () => {
+    store.setDayCreditHost({ buildPlan: () => plan([{ id: 'p', target: { kind: 'path' }, minutes: 5 }, { id: 'k', target: { kind: 'keys' }, minutes: 5, items: ['scales:scale:1:RL:o2'] }]), course: () => 'keys', goalSet: () => true, goTo: () => {} });
+    const f = store.factOfTakeEnd({ kind: 'game', game: 'rush', detail: { ms: 60000 }, tool: false }, { course: () => 'keys' }, NOW)!;
+    const m = await store.recordTake(f, NOW);
+    expect(m).toEqual({ kind: 'off', reason: 'game-only', planTarget: { kind: 'none' } });
+    expect(store.sessionOffLines('game')).toEqual([]);
+    expect(renderToStaticMarkup(createElement(SessionOffNote, { module: 'game', lang: 'en', show: true }))).toBe('');
+    store.endSitting('game');
+    store.setDayCreditHost(null);
+  });
+  it('the voice sessions and the shared game result end with the one SessionOffNote; leaving closes the sitting', () => {
+    for (const f of ['src/ui/Vocal.tsx', 'src/ui/VoiceTimed.tsx']) {
+      expect(src(f), f).toMatch(/<SessionOffNote module="voice"/);
+      expect(src(f), f).toMatch(/onClick=\{\(\) => \(endSitting\('voice'\), onExit\(\)\)\}/);
+    }
+    const g = src('src/ui/GameResult.tsx');
+    expect(g).toMatch(/<SessionOffNote module="game"/);
+    expect(g.match(/endSitting\('game'\)/g)?.length).toBe(2);
+    // every sitting these notes read is one a take writes
+    expect(src('src/ui/dayCreditStore.ts')).toMatch(/sittingOf\('voice', course\)/);
+    expect(src('src/ui/dayCreditStore.ts')).toMatch(/sittingOf\('game', e\.game\)/);
+  });
+});

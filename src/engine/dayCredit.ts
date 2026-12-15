@@ -156,6 +156,9 @@ export const SKILL_ITEM = 'skill:';
 const drillLike = (f: FactKeep): boolean => f.module !== 'ear' && f.module !== 'path' && f.module !== 'reading';
 const factIsGame = (f: FactKeep): boolean => f.module === 'game' && !!f.game;
 const sameKey = (a: { root: number; group: KeyGroup } | null | undefined, b: { root: number; group: KeyGroup } | null | undefined) => !!a && !!b && a.root === b.root && a.group === b.group;
+/** The major sheet the studio improvises on for a key: the key itself, a minor key's relative major (todayTech
+ *  improvRootOf: C minor improvises on E♭ major's sheet). */
+const sheetKey = (k: { root: number; group: KeyGroup }): { root: number; group: KeyGroup } => (k.group === 'minor' ? { root: (k.root + 3) % 12, group: 'major' } : k);
 const cellKeyParts = (c: string): { group: KeyGroup; root: number; rung: string } | null => {
   const [g, r, ...rest] = c.split(':');
   return (g === 'major' || g === 'minor') && Number.isInteger(Number(r)) ? { group: g, root: Number(r), rung: rest.join(':') } : null;
@@ -209,7 +212,9 @@ function takes(plan: DayPlan, b: PlanBlock, f: FactKeep): boolean {
       if (mode === 'grooves') return f.module === 'improv' && f.mode === 'grooves';
       if (f.module !== 'improv' || f.mode === 'grooves') return false;
       const want = t.root !== undefined ? { root: t.root, group: t.group ?? 'major' } : plan.week;
-      return !want || sameKey(f.key, want);
+      // the studio picks the key itself (the rotation and the Harris way on today's key, phrasing, trading and the rules
+      // on the level's chart), so its takes carry none and count; a take that names its key must be the plan's
+      return !want || !f.key || sameKey(sheetKey(f.key), sheetKey(want));
     }
     case 'area':
       return f.area === t.area;
