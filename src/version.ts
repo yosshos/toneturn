@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.209.0',
+    date: '2026-12-15',
+    en: ['New badges: combinations, rule plus, expression range, a new expression per axis, with one card per session', 'Reading: missed staccato, dynamics and accents now mark their bars, with a plain measured line and the target', 'Levels now ask for combinations from Level 4 in touch and time', 'New piano steps: hands, balance and voice leading at Level 1, pedal at Levels 5 and 6, more subdivision steps', '16ths now start at Level 3; the C major scale hands together and in contrary motion at Level 1', 'Melody drills now use public domain folk tunes; jazz standards are chord charts only'],
+    he: ['תגים חדשים: שילובים, כלל ועוד, מנעד הבעה, הבעה חדשה לכל ציר, וכרטיס אחד בכל אימון', 'קריאה: סטקטו, עוצמה והדגשה שפוספסו מסמנים את התיבה שלהם, עם שורה ברורה של מה נמדד ומה היעד', 'מרמה 4 הרמות במגע ובזמן דורשות גם שילובים', 'שלבים חדשים בפסנתר: ידיים, איזון והובלת קולות ברמה 1, פדל ברמות 5 ו-6, ועוד שלבי חלוקה', 'שש-עשריות מתחילות ברמה 3; סולם דו מז׳ור בשתי ידיים ובתנועה נגדית ברמה 1', 'תרגילי מלודיה עוברים לשירי עם בנחלת הכלל; סטנדרטים של ג׳אז הם צ׳ארט אקורדים בלבד'],
+  },
+  {
     version: '0.208.0',
     date: '2026-12-14',
     en: ['Expression combinations: loudness, crescendo, articulation, accents, swing and playing ahead or behind the beat combine in one take, each graded on its own', 'A miss in a combination takes off its weakest part, then brings it back', 'Each part opens by your level in its own area, not your overall level', 'Practice anywhere notes when it is not part of the plan for today, with a link to the plan for today', 'Levels shown as First steps instead of Level 0, and every not yet says what was measured'],
