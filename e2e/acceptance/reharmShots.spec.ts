@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import { boot, seed, takeNow, type TakeInfo } from './kit';
 
 // SPEC-REHARM v2 screenshots (docs/reharm-shots/, never committed): a rule take (rb-root, the first rule) with the
-// chords played under the melody — every slot keeps the rule but one — then its feedback: the rule, the chord read per
+// chords played under the melody (diatonic triads on the melody note; one chromatic) — then its feedback: the rule, the chord read per
 // bar, the legend. Run: ACC_PORT=5291 npx playwright test -c e2e/acceptance/acceptance.config.ts reharmShots
 const OUT = 'docs/reharm-shots';
 
@@ -20,10 +20,11 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-drills="family"]').waitFor();
       if (w === 390) await page.screenshot({ path: `${OUT}/family-${lang}-${w}.png` });
       await page.locator('[data-coach-open="k-rbr"]').click().catch(async () => page.locator('[data-level="k-rbr-1"], [data-step="k-rbr-1"]').first().click());
-      // the brief: start
+      // the session page: Start, then the brief's own start (if any)
+      await page.getByRole('button', { name: /Start|מתחילים/ }).last().click({ timeout: 15_000 }).catch(() => {});
       const go = page.locator('[data-brief-go], [data-coach-go], [data-take-start]').first();
-      if (await go.isVisible({ timeout: 8000 }).catch(() => false)) await go.click();
-      await page.waitForTimeout(800);
+      if (await go.isVisible({ timeout: 6000 }).catch(() => false)) await go.click();
+      await page.waitForTimeout(1500);
       await page.screenshot({ path: `${OUT}/take-${lang}-${w}.png` });
       let info: TakeInfo | null = null;
       for (let i = 0; i < 400; i++) {
@@ -43,8 +44,13 @@ for (const lang of ['en', 'he'] as const)
         let t = performance.now() + 300;
         const evs: { at: number; d: number[] }[] = [];
         notes.forEach((n, i) => {
-          const r = n.pitch - 24 + (i === 1 ? 2 : 0);
-          const chord = [r, r + 4, r + 7, n.pitch];
+          // the diatonic triad on the melody note in C (rb-root: the melody is the root of a chord of the key); slot 2 a
+          // chromatic chord (A major under A: outside the key) so one bar shows the broken mark
+          const pc = n.pitch % 12;
+          const r = n.pitch - 24;
+          const third = i === 1 ? 4 : [2, 4, 9, 11].includes(pc) ? 3 : 4;
+          const fifth = pc === 11 ? 6 : 7;
+          const chord = [r, r + third, r + fifth, n.pitch];
           const on = timed ? info!.zero! + (n.due ?? 0) + info!.latencyMs : (t += 900);
           for (const p of chord) evs.push({ at: on, d: [0x90, p, 76] }, { at: on + 600, d: [0x80, p, 0] });
         });
@@ -58,4 +64,10 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-rbr-row]').first().waitFor({ timeout: 30_000 }).catch(() => {});
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${OUT}/result-${lang}-${w}.png` });
+      // the skill map with the Harmony area (Build, Connect, Reharm)
+      await page.goto('/?unlock=all#/skills');
+      await page.waitForTimeout(2500);
+      await page.getByText(/^(Harmony|הרמוניה)/).first().click().catch(() => {});
+      await page.waitForTimeout(800);
+      await page.screenshot({ path: `${OUT}/skills-${lang}-${w}.png`, fullPage: true });
     });

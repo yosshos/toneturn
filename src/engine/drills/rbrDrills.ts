@@ -269,7 +269,7 @@ export interface RbrGoal {
 }
 
 /** The voicing of each slot: onsets within RB_CLUSTER_MS make one chord (keys still held from before join it). */
-export function clustersToSlots(g: RbrGoal, drill: Drill, bpm: number, played: PlayedNote[], rubato: boolean): { voicings: number[][]; onsets: (number | null)[]; extra: number } {
+export function clustersToSlots(g: RbrGoal, drill: Drill, bpm: number, played: PlayedNote[], rubato: boolean): { voicings: number[][]; onsets: (number | null)[]; extra: number; tops: (PlayedNote | null)[] } {
   const ps = played.slice().sort((a, b) => a.on - b.on);
   const groups: { t: number; notes: PlayedNote[] }[] = [];
   for (const p of ps) {
@@ -302,7 +302,9 @@ export function clustersToSlots(g: RbrGoal, drill: Drill, bpm: number, played: P
     const held = ps.filter((p) => !sl.notes.includes(p) && p.on < sl.t - 30 && (p.off === null || p.off === undefined || p.off > sl.t + 100));
     return [...new Set([...sl.notes, ...held].map((p) => p.pitch))].sort((a, b) => a - b);
   });
-  return { voicings, onsets: slots.map((sl) => (sl ? sl.t : null)), extra };
+  // the slot's top note: the staff marks the slot's melody note with it (kept / broke the rule)
+  const tops = slots.map((sl) => (sl ? sl.notes.reduce((a, b) => (b.pitch > a.pitch ? b : a)) : null));
+  return { voicings, onsets: slots.map((sl) => (sl ? sl.t : null)), extra, tops };
 }
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -317,7 +319,7 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   const g = drill.goal.rbr!;
   const rule = RBR_BY_ID.get(g.rule)!;
   const rubato = !!opts.rubato;
-  const { voicings, onsets, extra } = clustersToSlots(g, drill, bpm, played, rubato);
+  const { voicings, onsets, extra, tops } = clustersToSlots(g, drill, bpm, played, rubato);
   const gr = gradeRule(rule, g.ctx, voicings);
   const n = g.ctx.slots.length;
   const accuracy = n ? gr.kept / n : 1;
@@ -335,9 +337,13 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   const why = !gr.clean || verdict === 'clean' ? gr.line : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
   const whyAim = verdict === 'clean' ? undefined : !gr.clean ? rule.card(g.param) : { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` };
   // per-bar marks: each slot's strong melody note carries its slot's verdict (the legend: kept / broke the rule)
+  // (a melody note between slots: the played note of that pitch, when there is one)
+  const used = new Set<PlayedNote>();
   const perNote: NoteResult[] = drill.notes.map((e) => {
     const k = g.at.findIndex((b) => Math.abs(b - e.beat) < 1e-6);
-    return { exp: e, played: null, dev: k >= 0 ? devs[k] : null, ok: k >= 0 ? gr.slots[k].ok : true };
+    const pl = k >= 0 ? tops[k] : (played.find((p) => p.pitch === e.pitch && !used.has(p)) ?? null);
+    if (pl) used.add(pl);
+    return { exp: e, played: pl, dev: k >= 0 ? devs[k] : null, ok: k >= 0 ? gr.slots[k].ok : !!pl };
   });
   const vels = played.map((p) => p.vel);
   return {
