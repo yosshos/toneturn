@@ -1,6 +1,6 @@
-# SPEC-SOLO-PIANO v0.2 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder
+# SPEC-SOLO-PIANO v0.3 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire
 
-Doc status: draft — v0.2 for owner review: rebuilt on the owner's final definitions (2026-12-15): Comping is always two hands and jazz only; every LH pattern, alone or under a melody or RH improvisation, is Solo; Improv is the RH with the LH resting or doubling; `lefthand` stays in Solo with a classical and a jazz column; 39 step moves between areas; the opening rule reads Solo's own `lefthand` column plus the voicing types open in Harmony or Comping; a classical LH ladder of 33 patterns L0–L8 with axes, Harmony needs and library pieces; classical L0–L3 Solo material from PD folk tunes and pre-1930 US popular songs; 6 owner questions (2026-12-15)
+Doc status: draft — v0.3 for owner review: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
 
 Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**), SPEC-HARMONIZE v0.3 (**HZ**), SPEC-EVIDENCE-RULE v1.0 (**EV**) and the audit `docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md` (**AUD**). It reuses the group-D depth spec `docs/piano-depth/D-comping-solo-improv.md` (**PD-D**, part of SPEC-PIANO-DEPTH v1) where that still fits the owner's definitions. Code read at `redesign-v2` cb6e62891: `src/engine/subAreas.ts` (`SUB_AREAS`, `STEP_SUB`, `SUB_SCOPE`), `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`), `src/engine/drills/generate.ts` (the `accomp` family, `:7884-7918`), `src/engine/drills/latinStyles.ts` (`k-montuno`, `k-brazil`), `src/engine/drills/gigDrills.ts` (`k-gig`), `src/content/songbook.ts`, `src/content/heads.ts`, `src/content/library/{mutopia,pdmx,scanChecked}.ts` (piece levels and technique tags, read 2026-12-15).
 
@@ -14,7 +14,9 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 - **רמה בסולו נפתחת** כשתבנית יד שמאל באותה רמה נרכשה, וגם תפקיד יד ימין. סוגי האקורדים שהתבנית משתמשת בהם צריכים להיות פתוחים כבר בהרמוניה או בליווי.
 - **סולם יד שמאל קלאסי עשיר:** 33 תבניות מרמה 0 עד רמה 8. לכל תבנית: רמה, צירי קושי, האקורדים שהיא צריכה, ויצירות מהספרייה שמשתמשות בה.
 - **רמות 0–3 בקלאסי:** שירי עם ושירים פופולריים ישנים (שפורסמו בארה״ב לפני 1930), מעל תבניות יד שמאל קלאסיות. 47 מועמדים.
-- 6 שאלות, לכל אחת ברירת מחדל (§9).
+- **גרסה 0.3:** הבעלים אישר את 6 השאלות. בשאלה 1 הוא בחר לבנות כל אחת מ־11 דמויות הליווי של יד ימין בשתי צורות: צורת ליווי (בס ביד שמאל ויד ימין בדמות) וצורת סולו (הדמות ביד שמאל, מתחת למנגינה או לאלתור). הטבלה ב־§1.5.
+- **סולו מול רפרטואר (§1.4):** רפרטואר שואל אם אתם יודעים את היצירה הזאת. סולו שואל אם שתי הידיים עושות שתי עבודות בבת אחת. טייק אחד כותב שתי רשומות, כל תחום לפי האות שלו, בלי ספירה כפולה.
+- 2 שאלות חדשות (7 ו־8), לכל אחת ברירת מחדל (§9).
 
 ## 0. The owner's definitions (final, 2026-12-15 [A])
 
@@ -24,6 +26,15 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 4. **Solo is a separate area:** V sub-areas with a level per track. Its own signal is **two-role independence** (§5.2). Every other signal credits its own area: the melody → Repertoire / Touch; the chord choice → Harmony; the RH improvisation → Improv.
 
 **v0.1 is withdrawn where it conflicts:** its Q1 (move `lefthand` to the Comping area), its §1.1 row "LH alone → Comping", and its §2.1 jazz row (LH role read from the Comping area).
+
+### 0.1 Changes in v0.3 (owner answers 2026-12-15)
+
+1. **Q1 answered by the owner:** each RH-alone comp figure is built in two forms, both valid: a **Comping form** (LH bass + the RH figure; jazz / Latin only) and a **Solo form** (the figure in the LH under an RH melody or RH improvisation). §1.5 characterises the 11 figures one by one and proposes 22 new step ids (append-only). The RH-alone steps stay where they are, as the RH preparation.
+2. **Q2–Q6 approved** as written (§9).
+3. **New §1.4, Solo piano vs Repertoire:** what each asks, one take with two records, which pieces emit Solo evidence, the Solo record's level (a rule is recommended), and the jazz lead-sheet vs written-arrangement split.
+4. **Two new owner questions:** Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement), each with a default.
+5. **Corrections found while checking:** (a) `k-harrisline-8` is not RH-alone: its generator plays the LH Harris shell (root + 7th) with the RH 3rd and 5th on every upbeat (`harrisLineDrills.ts:527-554` [V], `hands: 'RL'`); the step template says `'R'`, AUD §2 read the template. It is already a Comping form; only `k-harrisline-9` is RH-alone. (b) The *Salsa Guidebook for Piano and Ensemble* is Rebeca Mauleón's (Sher, 1993), not Mark Levine's; Levine's salsa material is *The Jazz Piano Book* ch. 20 "Salsa and Latin Jazz" (p. 207) [V: contents page, https://www.jazzbooks.com/mm5/samples/D-JP.pdf, opened 2026-12-15; the chapter itself not read]. (c) §5.2 pointed at "Q7" for the shadow review; it is Q6.
+6. **Open harmonize points** are listed in §9 as a pointer; SPEC-HARMONIZE is not edited here.
 
 ## 1. What Solo is in the data
 
@@ -78,9 +89,115 @@ A take that holds both roles may also credit other areas, each on its own signal
 
 **Not moved, flagged:**
 - **`accomp-10`** mixes four LH-alone patterns with one two-hand bossa variant (`generate.ts:7903-7909`). It stays in `lefthand`; its bossa variant is removed (the two-hand bossa lives in `accomp-6`, now Comping) [P].
-- **RH-alone comp figures, 11 steps:** `k-montuno-1…5, 10, 12, 13, 14` (ponchando, the montuno figure, songo, cha-cha block chords and octaves, all `hands: 'R'`, `latinStyles.ts:882-904` [V]) and `k-harrisline-8, 9` (RH off-beat hits, AUD §2). They are neither Comping (two hands) nor Solo (an LH pattern) (Q1).
+- **RH-alone comp figures, 11 steps:** `k-montuno-1…5, 10, 12, 13, 14` (ponchando, the montuno figure, songo, cha-cha block chords and octaves, all `hands: 'R'`, `latinStyles.ts:882-904` [V]) and `k-harrisline-8, 9` (off-beat hits, AUD §2; `-8` is in fact two hands, §0.1 item 5). Owner 2026-12-15 (Q1): each is built in two forms, a Comping form and a Solo form; the RH-alone steps stay in `comping` as the RH preparation (§1.5).
 - **`k-montuno-6, 8, 15, 17`** (the LH doubles the montuno figure) and `k-montuno-7, 9, 11, 16, 18` (anticipated and band versions, both hands): two-hand harmonic figures with no melody; they stay Comping as (b).
 - **Improvisation stages** (60 of 63 hold an LH role, AUD §1.1): they stay Improv items; the take writes Solo evidence (§5.4; Q2).
+
+### 1.4 Solo piano vs Repertoire (owner asked for a clear line, 2026-12-15)
+
+A whole piece with a melody and its harmony, classical or jazz, counts for **Repertoire and for Solo**. The two areas ask different questions of the same take, so each reads its own signal.
+
+**1.4.1 What each asks**
+
+| | Repertoire | Solo piano |
+|---|---|---|
+| The question | "Do you know **this** piece?" | "Can the two hands do two jobs at once?" |
+| The item | the piece (or the standard) itself | one item **per source**: a piece, a drill step, a harmonize rule, an improv stage, a tune (§5.4) |
+| What is read | notes, rhythm, tempo, ornaments, touch; **learned** = one clean whole run at target (memory `piece-learned-one-run`); **fully learned** adds the ornaments (memory `ornaments-two-marks`) | **independence only**: I1–I4 (§5.2), on a take that is clean as material |
+| The level | the piece's level (library `level`) | the level of §1.4.4 |
+| Passing the sub-area | the Repertoire sub-area's own rule (EV) | all items, or mean ≥ 90 with no item < 80 (§2.3); **one piece can never pass a Solo sub-area alone**: several sources are needed (EV E4) |
+
+**1.4.2 One take, two records, no double count**
+
+- One take of a piece writes the **Repertoire item** (the piece) and, if the piece emits Solo evidence (1.4.3), a **`solo:<sourceId>:<tier>` record** (§5.4). Touch cells are written as today (EV §1.2).
+- Each area reads its own signal. Repertoire never reads I1–I4; Solo never reads wrong notes, ornaments or tempo except through the **material-clean precondition** (§5.3).
+- **A take that is not clean as material credits nothing to Solo.** A clean take with a failed independence check still credits Repertoire (the notes were right); the Solo line names what failed (§5.5).
+- The same take never counts twice inside one area: one piece = one Repertoire item and at most one Solo record per level.
+
+**1.4.3 Which pieces emit Solo evidence**
+
+Only pieces whose **texture field (G3)** says melody + accompaniment:
+
+| Texture (G3) | Example | Solo evidence? |
+|---|---|---|
+| `lh: <pattern #>`, `melody: 'rh'` (an LH pattern from §3.3 or §4.2 under an RH melody) | Clementi Op. 36/1 i (Alberti), *La Candeur* (broken chords) | **yes** |
+| `melody: 'lh'` or `'shared'` (the melody in the LH under RH chords, or passed between the hands; §3.3 patterns 19, 31) | Burgmüller *Ballade* Op. 100/15; Mendelssohn Op. 19/1 | **yes** |
+| the melody alone (one hand) | a five-finger tune played RH alone | no: Repertoire only |
+| the hands in unison or in octaves (the LH doubles the melody) | a unison passage piece | no: by definition 3 a doubling LH is not a second job |
+| two independent melodic voices (counterpoint) | Bach inventions; minuets with a melodic bass | **open: Q7** (default: yes, classical column) |
+| **no texture field yet** | every library piece today | no (SP6); the piece credits Repertoire only until its texture is hand-checked |
+
+A piece's texture is hand-checked against the score at import (G3); it is never inferred from the title or the tags alone.
+
+**1.4.4 The Solo record's level**
+
+- **Current rule (v0.2 §5.4):** the record is written at the **piece's level**.
+- **Check against the opening rule (§2.1):** the record at t counts toward Solo t, and Solo t opens only when the learner's `lefthand` column is ≥ t and the RH role is ≥ t. So a piece cannot open Solo by itself; the LH ladder still has to be climbed. The two rules do not contradict each other.
+- **Where they disagree:** a piece's level is set mostly by its hardest hand. When the LH pattern sits well below the piece (fast RH scales over a slow Alberti), the piece's level over-states the two-role load; when the LH pattern sits above the piece (rare; a library level that under-rates a wide LH), it under-states it. The texture field names the **hardest LH pattern the piece uses** (§3.3 number, so its level is known).
+- **Recommended rule [P]:** **Solo record level = min(piece level, LH pattern level + 2).**
+  - *Why min:* Solo measures the combination. A harder RH over an easy LH is real extra load on independence, but bounded: two levels above the LH pattern is the most a harder RH can add [P: the bound is a guess, checked in shadow with the I1–I4 thresholds, Q6].
+  - *Why not the pattern level alone:* it would ignore the RH load, which is half of what Solo measures, and push every Alberti piece to L2.
+  - *Why not the piece level alone:* a virtuoso RH over a held bass would credit a high Solo level with almost no LH work.
+  - *Never above the piece:* a record above the piece's own level would credit the piece for more than it holds.
+  - Examples (library levels [V], pattern numbers from §3.3 [P until G3]): Clementi Op. 36/1 i, 3, Alberti (#7, L2) → min(3, 4) = **3**; Mozart K. 545 i, 5, Alberti with inversions (#14, L4) → **5**; Chopin Op. 28/4, 5 (#23, L5) → **5**; Mendelssohn Op. 19/6, 6 (#24, L6) → **6**; a hypothetical L5 piece over a plain I–V Alberti (#7, L2) → **4**.
+- The same rule serves jazz written arrangements (1.4.5). For a jazz lead sheet the level is the LH role the plan assigns (1.4.5).
+
+**1.4.5 Jazz: a lead sheet realised by the player vs a fixed written arrangement**
+
+| | Lead-sheet realisation (the player builds the LH from the chords and plays the PD melody or improvises) | Fixed written arrangement (a PD score: a rag, a PD stride or song arrangement) |
+|---|---|---|
+| What the player does | chooses or is assigned an LH role from the jazz `lefthand` column (roots → shells → rootless → stride, §4.2) and plays the head over it | reads every note of both hands |
+| Repertoire | the **standard** (STANDARDS §12): *learned* = the melody over the player's own LH in one clean run at target, at the level whose keys, LH role and feel the plan sets; *fully learned* adds an improvised chorus | a **piece** in the Repertoire pieces sub-area (the jazz / ragtime column), as a classical piece is; it does **not** mark a standard learned (default, Q8) |
+| Solo | a `solo:<tuneId>:<tier>` record **at the level of the LH role the plan assigned** (the per-level standard already carries it; memory `jazz-standards-levels`) | a `solo:<pieceId>:<tier>` record by the texture field and the §1.4.4 rule, as a classical piece |
+| Comping | **none.** The pianist playing the head over the LH is Solo (definition 2). Comping is credited only by a take with no melody: the chorus comped with both hands behind the band or a play-along | none |
+| Improv | the improvised chorus: an Improv item; its LH role writes Solo evidence (Q2, approved) | none (nothing is improvised) |
+| Harmony | only a reharmonised chorus credits Harmony · reharm (its chord choice) | none |
+
+**Note on wording [P]:** STANDARDS §12 item 2 says a standard is learned with "the melody plus comping". Under the owner's definitions one pianist playing the melody over an LH is **Solo**, not Comping. The intended meaning is "the melody over the player's own LH"; the next STANDARDS amendment should say so (§7 item 9). Not edited here.
+
+**1.4.6 Checked against the owner's definitions (§0)**
+
+- *Comping = two hands, jazz only:* no piece run and no head-over-LH take credits Comping; Classical never credits Comping. ✓
+- *An LH pattern, alone or under a melody or RH improvisation = Solo:* every row above that credits Solo has an LH pattern under an RH melody or line. ✓
+- *Improv = the RH, the LH resting or doubling:* a unison or doubling LH emits no Solo evidence (1.4.3); an improvised chorus over an LH role stays an Improv item and writes Solo evidence (Q2). ✓
+- *Solo's own signal is independence; every other signal credits its own area:* 1.4.2. ✓
+
+### 1.5 The 11 RH comp figures in two forms (owner 2026-12-15, Q1)
+
+**The owner's answer:** build each figure in **two** forms, both valid:
+- **(a) Comping form** → Comping · `comping` (jazz; Afro-Cuban as the elective Latin weight, TR §1): the LH plays a bass (a root or a bass line, e.g. the tumbao) and the RH plays the figure.
+- **(b) Solo form** → Solo: the same figure moved into the **LH** under an RH melody or RH improvisation. The LH alone is the `lefthand` preparation; LH figure + RH role is `melodychords`.
+
+**Step ids (proposed, append-only; no existing id changes).** One step = one sub-area (`STEP_SUB`), so the RH-alone steps **stay** in `comping` as the RH preparation (no conflict: each is one step in one sub-area), and each form gets its own new ids:
+- **Comping forms:** `k-montuno-21…29` (one per RH-alone montuno step, in the order 1, 2, 3, 4, 5, 10, 12, 13, 14) and `k-harrisline-36` (for `-9`). `k-harrisline-8` needs none: it already is the Comping form (§0.1 item 5). **10 new ids.**
+- **Solo `lefthand` (the figure in the LH alone), one per figure type:** `k-montuno-30` ponchando (options: 2-3, 3-2, ii–V–I), `-31` montuno figure (one chord, I–IV–V–IV, both claves), `-32` songo, `-33` cha-cha block chords, `-34` cha-cha octave figure; `k-harrisline-37` upbeat hits. **6 new ids.**
+- **Solo `melodychords` (LH figure + RH role), one per figure type:** `k-montuno-35…39` in the same order, `k-harrisline-38`. **6 new ids.**
+- Total **22 new ids**. Families end today at `k-montuno-20` and `k-harrisline-35` [V: `latinStyles.ts:883-904`, `harrisLineDrills.ts` level rows]. Ids are confirmed free at build.
+
+**The voicing check (owner asked for drop 2 or drop 3 in the RH).**
+- **Block-chord figures** (ponchando, songo, cha-cha block chords, the Harris hits): drop 2 and drop 3 fit, as a **split**: the LH plays the bass **and** the dropped voice, the RH the upper three. A four-note drop 2 spans about a 10th and a drop 3 about a 12th, too wide for one hand over an LH bass; the split is how the repo already teaches them ("drop 2 / drop 3 split between the hands (the dropped voice in the LH)", `AUDIT-SCALES.md` [V-repo]; Harris: "drop 3 is for LH shells", `BARRY-HARRIS-THEORY.md` §6 [V-repo]); Harris's own upbeat comping is this split (LH root + 7th, RH 3rd + 5th, `harrisLineDrills.ts:527-530` [V]). Close position stays the entry rung (ponchando = block chords, close, voice-led: `latinStyles.ts:517-520` [V]; Wikipedia *Guajeo* via STYLE-AFROCUBAN §2.1 [V-repo]). Drop 2 enters when drop 2 is open in Harmony · `build` (L4–5, AUDIT-DEPTH-3 [V-repo]); drop 3 one rung later.
+- **Octave figures** (the montuno figure, the cha-cha octave figure): **drop 2 / drop 3 is not idiomatic.** Every source opened voices the montuno as **a chord tone in octaves (fingers 1 and 5) with two chord tones inside, alternating outer–inner**, the LH either doubling the line or playing the tumbao (Piano With Jonny, "Piano Montunos: The Complete Guide" [V, opened 2026-12-15: outer–inner; LH tumbao on the "and" of 2 and on 4, the 5th on the "and" of 2 and beat 4 anticipating the next root; or unison an octave apart]; THEORY-QUESTIONS q13: The Jazz Piano Site, MusicRadar / Keyboard, Pianote, Wikipedia *Guajeo* [V-repo]). This spec keeps the octave figure as the RH voicing of these two figures and does **not** apply drop 2 / drop 3 to them. That is the one place §1.5 departs from the owner's wording; it is the figure's identity, not a choice.
+- Not read: Mauleón 1993 and *101 Montunos*, Levine ch. 20 (title only). Each [P] below is checked against them at build if a copy is available.
+
+| # | RH step (stays, `comping`, RH prep; level today) | Figure | (a) Comping form: new id · LH bass · RH voicing · level | (b) Solo form: LH register / voicing in the LH · what the RH plays · `lefthand` id (level) · `melodychords` id (level) | Harmony / Comping prerequisites | Sources |
+|---|---|---|---|---|---|---|
+| 1 | `k-montuno-1` (L2) | ponchando, one chord, clave 2-3 | `k-montuno-21` · LH root on 1, then the tumbao (5th on 2&, root on 4 anticipated) · close triad; drop 2 split when open · **L3** | the block triad on the montuno attack points, close, top voice ≤ C4, root position first; no 3rds below C3 [P] · a PD melody in the RH (a PD son / bolero melody or a PD jazz head) · `k-montuno-30` (L3) · `k-montuno-35` (L4) | triads close + voice leading (build L1); I–V (`rb-I-V`); for drop 2: drop 2 open in build | ponchando [V-repo Wikipedia *Guajeo*]; tumbao [V Piano With Jonny]; Solo form [P] |
+| 2 | `k-montuno-2` (L2) | ponchando, one chord, clave 3-2 | `k-montuno-22` · as 1, 3-2 grid · as 1 · **L3** | option of `k-montuno-30` / `-35` (the 3-2 grid) | as 1 | as 1 |
+| 3 | `k-montuno-3` (L4) | the montuno figure, one chord (octave + inner tones) | `k-montuno-23` · the tumbao · **octave figure** (not drop 2 / 3) · **L5** | the line in LH octaves alternating with one inner tone, line note C3–C4 [P]; the full outer–inner shape needs a large LH span, so the inner pair becomes one note · an RH melody or RH improvisation over the one-chord vamp · `k-montuno-31` (L5) · `k-montuno-36` (L6) | triads, inner tones (build L1–2); Comping: `k-montuno-3` (the RH figure) | montuno shape and LH [V Piano With Jonny; V-repo THEORY-QUESTIONS q13]; Solo form [P] |
+| 4 | `k-montuno-4` (L4) | montuno I–IV–V–IV, clave 2-3 | `k-montuno-24` · the tumbao on I–IV–V–IV · octave figure · **L5** | option of `k-montuno-31` / `-36` (I–IV–V–IV) | `rb-I-IV-V` (L3); as 3 | I–IV–V–IV vamp [V-repo q13]; as 3 |
+| 5 | `k-montuno-5` (L5) | montuno I–IV–V–IV, clave 3-2 | `k-montuno-25` · as 4, 3-2 · octave figure · **L6** | option of `k-montuno-31` / `-36` (3-2) | as 4 | onbeat / offbeat motif [V-repo STYLE-AFROCUBAN §2.1]; as 3 |
+| 6 | `k-montuno-10` (L8) | songo: RH close chords on the four beats, minor vamp | `k-montuno-26` · LH bass on the minor vamp (i–♭VII–♭VI) [P: the songo LH cells are unsourced, `latinStyles.ts:486-487` [V]] · close; drop 2 split · **L8** | close chords on the beats in the LH, C3–C4 · an RH melody or improvisation over the vamp · `k-montuno-32` (L7) · `k-montuno-37` (L8) | minor triads, ♭VII and ♭VI (build); drop 2 open | songo RH onbeats [V-repo Wikipedia *Tumbao*, Moore]; LH bass and Solo form [P] |
+| 7 | `k-montuno-12` (L8) | ponchando over ii–V–I | `k-montuno-27` · the tumbao on ii–V–I · close sevenths, voice-led; drop 2 split, then drop 3 split · **L8** | option of `k-montuno-30` / `-35` (ii–V–I; LH shells 3–7 under the RH) | ii–V–I shells and rootless (build / Comping); drop 2 open | ponchando [V-repo]; drop 2 split [V-repo]; Solo form [P] |
+| 8 | `k-montuno-13` (L4) | cha-cha: block chords on the four beats | `k-montuno-28` · the cha-cha bass (root on 1, 5th on 2&, octave on 4) [P: STYLE-AFROCUBAN §3 marks it unverified] · close; drop 2 split when open · **L5** | LH block chords on the four beats, root at the bottom on 1, C3–C4 · a PD melody in the RH (cha-cha melodies favour onbeats [V-repo Moore 2009 via Wikipedia]) · `k-montuno-33` (L5) · `k-montuno-38` (L6) | triads, I–IV–V (`rb-I-IV-V`) | cha-cha on the beats [V-repo `latinStyles.ts:497-499` citations]; bass and Solo form [P] |
+| 9 | `k-montuno-14` (L5) | cha-cha montuno: octaves and inner tones on the beats | `k-montuno-29` · the cha-cha bass [P] · octave figure (not drop 2 / 3) · **L6** | as 3, on the beats · an RH melody · `k-montuno-34` (L6) · `k-montuno-39` (L7) | as 8 | as 3 and 8 |
+| 10 | `k-harrisline-8` (L5) | upbeat comping: hits on 2+ and 4+ | **is already the Comping form** (LH shell root + 7th, RH 3rd + 5th on the upbeats, `hands: 'RL'` [V]); moves nothing; its RH voicing grows to the drop 2 / drop 3 split as an axis · L5 | LH Harris shell (root + 7th or 3rd + 7th) on 2+ and 4+, below C4 · an RH bebop line (an Improv rule) · `k-harrisline-37` (L5) · `k-harrisline-38` (L6) | Harris shells (build); drop 2 / drop 3 (`harris-9`, L5); for the RH line: Improv `lines` at L5 | Harris upbeat comping [V-repo code citation R1 ch. 4, R2]; drop 2 / 3 [V-repo BARRY-HARRIS-THEORY §6]; LH comping under an RH line: Levine ch. 7 "Left-Hand Voicings" [V title]; Solo form [P] |
+| 11 | `k-harrisline-9` (L6) | hit only the "ands": the 3rd on every "and" | `k-harrisline-36` · LH root on 1 and 3, then a walking bass [P] · the 3rd, growing to the upper three of a drop 2 split · **L6** | option of `k-harrisline-37` / `-38` (the 3rd alone on every "and" in the LH, tenor register) · an RH line | 3rds of the chords (build L1); walking bass (Comping LH rung) | Harris "hit only the ands" [V-repo code]; Solo form [P] |
+
+**Level rule used in the table [P]:** the Comping form = the RH-alone level + 1 (one more hand), capped at 8; the `lefthand` form = the Comping form's level (one hand, a figure already known); the `melodychords` form = the `lefthand` form + 1 (§2.1: the LH role at t opens Solo t + 1 at the earliest), capped at 8. When a grouped Solo step holds options of different levels, each option keeps its own tier (as `contentTier` does today).
+
+**Counts.** 11 figures. **Comping forms: 8 sourced** (rows 1–5, 7, 10, 11 for the bass and the voicing), **3 with an unsourced LH bass [P]** (6 songo, 8 and 9 cha-cha). **Solo forms: all 11 [P]**: no source opened places these figures in the LH under a melody. They are built from the sourced figure and the sourced register rule of §3.3 only; the owner's decision (Q1) is their basis.
+
+**Not double-built:** the two-hand montuno steps where the LH **doubles** the line (`k-montuno-6, 8, 15, 17`) stay Comping form (b) (two-hand voicing, no bass); they are not the Comping form of §1.5 (no bass) and not Solo (a doubling LH is not a second job).
 
 ## 2. The opening rule and the pass
 
@@ -269,7 +386,7 @@ All on onsets the engine already has (`analyze.ts`). RH-active windows = beats i
 | I3 | **LH hesitation** | LH `gap` marks (IOI ratio > 1.5) that start within ⅛ beat of an RH onset | ratio built (`analyze.ts:846-856`); the per-hand count **new** |
 | I4 | **Cross-hand rhythm** | at shared onsets: `handsAbs` / `handsMean` (built, `analyze.ts:871-884`); at non-shared onsets: each hand's deviation from the grid, so an RH syncopation that drags the LH onto it is caught | shared built; non-shared **new** |
 
-**Solo-clean** = I1 = 0 dropped LH onsets in RH-active windows (a drill) or ≤ a small count per 32 bars (a piece run or chorus), I2 ≤ a ratio, I3 ≤ a count, I4 within the item's timing window. All numbers are **guesses** run in shadow until the 2027-01-08 review (Q7); the pass rules stay frozen.
+**Solo-clean** = I1 = 0 dropped LH onsets in RH-active windows (a drill) or ≤ a small count per 32 bars (a piece run or chorus), I2 ≤ a ratio, I3 ≤ a count, I4 within the item's timing window. All numbers are **guesses** run in shadow until the 2027-01-08 review (Q6, approved); the pass rules stay frozen.
 
 ### 5.3 What it never reads
 
@@ -280,10 +397,10 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 | Take | Solo (`melodychords`) | Other areas, each on its own signal |
 |---|---|---|
 | A Solo drill step (`k-tex`, `k-harm`, new classical steps) | the item itself | Touch cells by the variation axes (R1, unchanged) |
-| A piece run (classical piece, PD jazz head) with LH accompaniment | a Solo evidence record at the piece's level (new record kind, below) | Repertoire item; Touch (EV §1.2) |
+| A piece run (classical piece, PD written jazz arrangement) whose texture field says melody + accompaniment (§1.4.3) | a Solo evidence record at min(piece level, LH pattern level + 2) (§1.4.4; new record kind, below) | Repertoire item; Touch (EV §1.2) |
 | A harmonize take (HZ items, melody + LH chords) | a Solo evidence record at the rule's level | Harmony · reharm item (the chord choice) |
 | An improvisation stage with an LH role | a Solo evidence record at the stage level | Improv item (the RH rule) |
-| A standard's head + comping (STANDARDS §12) | a Solo evidence record at the tune's level | Repertoire (standards) item |
+| A standard's head over the player's own LH (STANDARDS §12; §1.4.5) | a Solo evidence record at the level of the assigned LH role | Repertoire (standards) item |
 
 **The record kind [P]:** `solo:<sourceId>:<tier>`, read by `subOf` as `melodychords`, written like the R1 `cell:` records into the same passLog / cell path (no new store, as EV §2). It is one Solo **item** per source (a piece, a rule, a stage, a tune), so a single piece can never pass the sub-area alone (EV E4).
 
@@ -354,11 +471,13 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
    - `k-ctx-3`, `k-comp-1/2/6/7/8`, `k-souljazz-1…7`, `k-brazil-1/10`, `k-montuno-19` → `lefthand`.
    - `k-pop-6` → `melodychords` (after G7); `k-solo-11/12`, `k-bebop-7/11`, `k-tune-11…15`, `k-tpair-3/7` → `melodychords`.
 4. **`accomp-10`:** its bossa variant is removed (the step id stays).
+4a. **The §1.5 figures (22 new ids, append-only):** `k-montuno`: `comping` gains 21…29; `lefthand: [19, 30…34]`; `melodychords: [35…39]`. `k-harrisline`: `comping: [8, 9, 36]`; `lefthand: [37]`; `melodychords: [38]`. `k-harrisline-8` keeps its id and its sub-area; its step template's `hands` is corrected from `'R'` to `'RL'` to match its generator.
+4b. **The texture field (G3)** gains `melody: 'counterpoint'` if Q7 is approved as the default, and names the piece's hardest LH pattern (§1.4.4).
 5. **Tags:** unchanged except new classical steps (`classical`). Pop Solo items get an `optional: 'pop'` field (not a track tag): they credit Solo in either track and are never required (TR §1) [P].
 6. **Gates:** `gatingSubs` unchanged. Comping still never counts in Classical. The opening rule (§2.2) is an offer-gate clamp only.
 7. **DA:** the moved steps carry their minutes to their new sub-area's share (one weighting system, TR T3).
 8. **The owner's accounts** (no other users): earned records keep their ids; levels are recomputed. Before switching, run the sim on the owner's account and show the level changes per area (Comping and Improv both lose steps).
-9. **Amendments this needs** (not made here): SPEC-TRACKS §2 (the Solo row: `lefthand` V + `melodychords` V; the Classical cell lists the §3.3 patterns); SPEC-EVIDENCE-RULE §1 (the `solo` profile and the `solo:` record); SPEC-STANDARDS-LIBRARY §12 (head + comping credits Solo by §5.4); PD-D §D2–D3 (superseded here for `lefthand` and `melodychords`). `tests/subAreas.test.ts` pins the moved steps.
+9. **Amendments this needs** (not made here): SPEC-TRACKS §2 (the Solo row: `lefthand` V + `melodychords` V; the Classical cell lists the §3.3 patterns); SPEC-EVIDENCE-RULE §1 (the `solo` profile and the `solo:` record); SPEC-STANDARDS-LIBRARY §12 (head + comping credits Solo by §5.4; "the melody plus comping" reworded to "the melody over the player's own LH", §1.4.5; a written arrangement does not mark a standard learned, Q8); PD-D §D2–D3 (superseded here for `lefthand` and `melodychords`). `tests/subAreas.test.ts` pins the moved steps.
 
 ## 8. Tests (for the build)
 
@@ -371,18 +490,33 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 - **SP7** no §3.3 pattern at L names an HZ rule above L (a data test over the pattern table).
 - **SP8** every §3.4 song has a PD credit with a year before 1930, and no `Original, written for` credit.
 - **SP9** goldens of every other sub-area unchanged.
+- **SP10** §1.5: every Comping-form step has an LH bass part and the RH figure; every Solo-form `lefthand` step has no RH part; every Solo-form `melodychords` step has the figure in the LH and an RH melody or line; the octave figures (montuno, cha-cha octaves) are never served in drop 2 / drop 3.
+- **SP11** §1.4.4: a piece record is written at min(piece level, LH pattern level + 2), never above the piece; a piece with `melody` alone, in unison, or no texture field writes no Solo record.
+- **SP12** §1.4.5: a written arrangement of a standard never sets the standard's *learned* mark (Q8 default); a head-over-LH take never writes a Comping record.
 
 ## 9. Owner questions (each with a default)
 
 1. **RH-alone comp figures (11 steps: 9 montuno / cha-cha figures, 2 Harris off-beat hits).** They are not Comping (one hand) and not Solo (no LH). *Default: they stay in `comping` as Comping's RH preparation, the mirror of the LH preparation in Solo.* The alternative rebuilds each as two hands (LH bass under the RH figure).
    - ליווי של יד ימין לבד (11 תרגילים): להשאיר בליווי כהכנה של יד ימין? ברירת מחדל: כן.
+   - **Owner 2026-12-15: build each figure in two forms, both valid:** (a) a Comping form, an LH bass + the RH figure in drop 2 or drop 3 (jazz / Latin only); (b) a Solo form, the figure in the LH under an RH melody or RH improvisation (`lefthand` as preparation, `melodychords` with the RH role). Done in §1.5 (22 new ids). The octave figures keep their octave voicing (the idiom, §1.5 voicing check); `k-harrisline-8` is already a Comping form.
 2. **Improvisation stages with an LH role (60 of 63).** *Default: they stay Improv items, graded on the RH rule; the LH is support, and the same take writes Solo evidence by the independence check.* Moving them to Solo would leave Improv almost empty. Drill steps built on the two roles together (13, §1.3) do move to Solo.
    - שלבי האלתור עם יד שמאל נשארים באלתור, והטייק נזקף גם לסולו? ברירת מחדל: כן.
+   - **Owner 2026-12-15: approved.**
 3. **The classical LH ladder of §3.3** (33 patterns L0–L8; march down to L3 by the library; 9 patterns with no source marked as proposals). *Default: approve; build the sourced patterns first, the [P] ones after.*
    - סולם יד שמאל הקלאסי, 33 תבניות? ברירת מחדל: לאשר, קודם התבניות עם מקור.
+   - **Owner 2026-12-15: approved** (sourced patterns built first).
 4. **Classical L0–L3 Solo material (§3.4):** 31 PD tunes from the repo + 16 US popular songs published before 1930, each over the level's classical LH pattern generated from the song's own chords. *Default: yes; the 16 enter only after their first-edition year is checked.*
    - שירי עם ושירים ישנים (לפני 1930) מעל תבניות יד שמאל קלאסיות ברמות 0–3? ברירת מחדל: כן.
+   - **Owner 2026-12-15: approved** (the 16 songs only after the first-edition year is verified pre-1930 US).
 5. **Jazz LH order:** stride after rootless (Levine, Open Studio, today's tiers) or stride first (Siskind)? *Default: after rootless, as §4.2.*
    - סטרייד אחרי <bdi>rootless</bdi>? ברירת מחדל: כן.
+   - **Owner 2026-12-15: approved.**
 6. **Measurement and opening:** the Solo-clean thresholds (I1–I4) run in shadow until the 2027-01-08 review; until then a `melodychords` item uses the material clean alone. Opening clamps default offers only; a clean take before opening counts when it opens. *Default: yes.*
    - ספי העצמאות בצל עד 8 בינואר, והפתיחה משפיעה רק על ההצעות? ברירת מחדל: כן.
+   - **Owner 2026-12-15: approved.**
+7. **Counterpoint and Solo (new, open).** Do contrapuntal pieces, two independent voices (Bach inventions; minuets with a melodic bass; §3.3 patterns 5 and 17), count for Solo independence, and in which column? *Default: yes, in the classical column only.* The texture field gets `melody: 'counterpoint'`; the take writes a `melodychords` record by the §1.4.4 rule; I1–I4 read the LH exactly as under a melody (an LH that stops or wavers when the RH moves fails). Reason: keeping two voices going at once is the purest form of the two-jobs question, and §3.3 already places the melodic bass (5, 17) in the classical LH ladder. The alternative (Repertoire only) leaves the Baroque core of the classical library outside Solo.
+   - יצירות בקונטרפונקט (שני קולות עצמאיים, כמו אינבנציות של באך): נספרות לעצמאות בסולו? ברירת מחדל: כן, רק בעמודה הקלאסית.
+8. **Jazz: lead sheet vs written arrangement (new, open; §1.4.5).** *Default:* a **lead-sheet realisation** (the player's own LH from the chords + the PD melody) credits Repertoire · standards (*learned*) and Solo at the level of the LH role the plan assigns; a **fixed written arrangement** (a PD score) credits Repertoire as a **piece** and Solo by the texture field and the §1.4.4 rule, and does **not** mark the standard learned. Neither credits Comping. Reason: a standard is learned per level by realising it (keys, LH role, reharm, feel; memory `jazz-standards-levels`); reading a fixed score shows the piece, not the realisation.
+   - ג׳אז: תווים מלאים של עיבוד נספרים כיצירה ולא מסמנים את הסטנדרט כנלמד, וליד־שיט שהנגן ממלא בעצמו נספר לסטנדרט ולסולו? ברירת מחדל: כן.
+
+**Open in SPEC-HARMONIZE (pointer only; not edited here):** HZ v0.3 **Q6** (inversions shared: `rb-inv6` L4 and `rb-v7-inv` L5 count for both tracks; §3.3 patterns 14, 15, 18, 20, 22, 23 depend on it) and HZ v0.2 **Q3–Q5** (`rb-seventh` jazz only; the jazz spread of HZ §4.3; four voices graded from L7). Their answers are recorded in SPEC-HARMONIZE.
