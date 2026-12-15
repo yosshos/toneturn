@@ -85,15 +85,18 @@ function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>
   const bw = (w - pad.l - pad.r) / 7;
   const y = (v: number) => h - pad.b - (v / max) * (h - pad.t - pad.b);
   const letters = lang === 'he' ? ['ב', 'ג', 'ד', 'ה', 'ו', 'ש', 'א'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  // the week starts on its first day at the reading start: in Hebrew (RTL) the first day is the rightmost bar and the days run
+  // leftwards (the SVG itself stays LTR, so the slot is mirrored here)
+  const slot = (i: number) => (lang === 'he' ? 6 - i : i);
   return (
     <div className="pt-chart" dir="ltr" data-graph="minutes">
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.days.map((d) => `${d.day}: ${d.min}`).join(', ')}>
         {g.days.map((d, i) => (
           <g key={d.day}>
             {d.min > 0 && d.day <= g.today && (
-              <rect x={pad.l + i * bw + 6} y={y(d.min)} width={bw - 12} height={h - pad.b - y(d.min)} rx={4} className={d.day === g.today ? 'se-bar se-bar-today' : 'se-bar'} />
+              <rect x={pad.l + slot(i) * bw + 6} y={y(d.min)} width={bw - 12} height={h - pad.b - y(d.min)} rx={4} className={d.day === g.today ? 'se-bar se-bar-today' : 'se-bar'} />
             )}
-            <text x={pad.l + i * bw + bw / 2} y={h - 4} textAnchor="middle" className="tg-tick">
+            <text x={pad.l + slot(i) * bw + bw / 2} y={h - 4} textAnchor="middle" className="tg-tick">
               {letters[i]}
             </text>
           </g>
