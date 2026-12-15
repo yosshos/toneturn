@@ -23,7 +23,8 @@ const PDI = '\u2069';
 import { PieceDone, PieceNextCard, type PieceDoneNext } from './PieceDone';
 import { LearnedLine, VariantHistory, VariantOfferCard, VariantTake } from './PieceVariants';
 import { pieceVariantOffer, playedVariants, variantDrill, type VariantOffer, type VariantPiece } from '../engine/piece/pieceVariants';
-import { applyTake, newItem } from '../engine/drills/ladder';
+import { newItem } from '../engine/drills/ladder';
+import { applyDrillTake } from '../engine/drills/exerciseGroup';
 import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import type { ItemState } from '../engine/drills/types';
 import type { PianoSubId } from '../engine/subAreas';
@@ -1227,7 +1228,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const variantTake = (m: TakeMetrics) => {
     if (!variant || !pvDrill || !vp || !pvLearner) return;
     const st0 = pvItems[variant.recordId] ?? newItem(pvDrill);
-    const st = applyTake(st0, m, variant.bpm, new Date().toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: variant.ceil }).state;
+    const st = applyDrillTake(pvItems, st0, m, variant.bpm, new Date().toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: variant.ceil }).state;
     setPvLocal((x) => ({ ...x, [st.itemId]: st }));
     setPvLast(m);
     onVariantTake?.(st, m);
