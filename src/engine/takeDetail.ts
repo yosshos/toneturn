@@ -11,6 +11,13 @@
 
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
 import { stageShadowRecord } from './improv/stageMeasure';
+import { arcShadowOf, takeArcStart, type ArcShadow } from './drills/tempoArc';
+import { tempoStep, warmBpm } from './drills/tempoRule';
+import { slowGrade } from './levelReq';
+import { SWING_BPM, SWING_FLOOR_BPM, SWING_RATIO } from './drills/expr';
+import { itemTargetBpm } from './drills/plan';
+import { notesPerBeat } from './drills/analyze';
+import { CHAL_NPS_REF } from './challenge';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -189,6 +196,42 @@ function stageShadowDetail(drill: Drill, m: TakeMetrics): { ss?: { code: string;
   return r ? { ss: { code: r.code, level: r.level, feel: r.feel, items: r.items } } : {};
 }
 
+/**
+ * SPEC-TEMPO-ARC Phase 2 (owner 2026-12-15, Q1–Q4: SHADOW): what the one tempo arc would choose beside what the app does
+ * on this take — the next tempo (tempoStep with its own share vs the arc's), D and its branch, κ / n̄ / g, the trough, the
+ * cold margin in units, the warm-up, a slow take's grade by seconds (Q2), a swing take's band (Q3) and the combination
+ * start it began at (Q4). `arc` on the detail row; the 2027-01-08 review reads it. Never changes the take.
+ */
+export function arcDetail(drill: Drill, m: TakeMetrics, bpm: number): { arc?: ArcShadow } {
+  if (!(bpm > 0) || drill.pulse === 8) return {};
+  try {
+    const expr = drill.goal?.expr ?? [];
+    const slow = expr.some((v) => v.axis === 'slow') || /:x-slow-\d+/.test(drill.itemId);
+    const sw = expr.find((v) => v.axis === 'swing');
+    const npb = Math.max(0.25, notesPerBeat(drill));
+    const at = (bpm * npb) / 60;
+    let target: number | undefined;
+    try {
+      target = itemTargetBpm(drill) || undefined;
+    } catch {
+      target = undefined;
+    }
+    const a = arcShadowOf(drill, bpm, {
+      step: (cap) => tempoStep(m, { nps: at, drill, ...(cap ? { cap } : {}) }).nps,
+      warm: warmBpm(bpm),
+      nuRef: CHAL_NPS_REF,
+      ...(target ? { targetBpm: target } : {}),
+      ...(slow ? { slowToday: slowGrade(bpm) } : {}),
+      ...(sw ? { swing: { v: sw.value, r: SWING_RATIO[sw.value] ?? 0.67, band: SWING_BPM[sw.value] ?? [SWING_FLOOR_BPM, 260] } } : {}),
+    });
+    if (!a) return {};
+    const start = takeArcStart(drill.itemId);
+    return { arc: start ? { ...a, start } : a };
+  } catch {
+    return {};
+  }
+}
+
 export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly PlayedNote[], c: DrillCtx): TakeDetail | null {
   if (!drill?.itemId || drill.itemId.startsWith('piece:')) return null;
   const rel = releaseDetail(drill, m, c.bpm);
@@ -212,6 +255,7 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     // B2 / B3 (shadow until the 2027-01-08 review): an improvisation stage's density / eighths / gap / bars / swing against
     // the level's targets: `ss` = { code, level, feel, items: [{ id, v, t, ok, of? }] } (the row's verdict and tempo are its own)
     ...stageShadowDetail(drill, m),
+    ...arcDetail(drill, m, c.bpm),
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
   };

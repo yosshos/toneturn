@@ -2,8 +2,9 @@
 // take — monotone over the levels, every row anchored, the count cap K holds the own axis plus k_req at the §9.3 bounds;
 // comboTier = min(grade, tempo) with no Level 3 cap; the cell pass (≥ 3 clean takes in ≥ 2 sessions) per supply unit.
 import { describe, expect, it } from 'vitest';
-import { ARPEGGIO_FACTOR, CELL_PREFIX, CLICK_GRADE, comboCells, comboTier, concLevel, fastNeed, gradeLevel, K_REQ, kReq, levelReqTable, slowAt, slowGrade, slowReq, tempoLevel, type ComboBase } from '../src/engine/levelReq';
+import { CELL_PREFIX, CLICK_GRADE, comboCells, comboTier, concLevel, fastNeed, gradeLevel, K_REQ, kReq, levelReqTable, slowAt, slowGrade, slowReq, tempoLevel, type ComboBase } from '../src/engine/levelReq';
 import { BENCH_NPS, COMBO_NPS, COMBO_R, TRINITY_NPS } from '../src/engine/drills/stages';
+import { ARPEGGIO_FACTOR } from '../src/engine/drills/tierBounds';
 import { comboId, materialOf, type ExprMaterial } from '../src/engine/drills/expr';
 import { kCap, SLOW_FLOOR } from '../src/engine/drills/load';
 import { familyById, itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
@@ -82,7 +83,7 @@ describe('T7 comboTier = min(grade, tempo), no Level 3 cap (R1, §2.3–§2.4)',
     expect(tempoLevel(take(COMBO_NPS[6] * 0.95, 6))).toBe(6); // the pass rule's share of a target (PASS_SHARE)
     expect(tempoLevel(take(COMBO_NPS[6] * 0.94, 6))).toBe(5);
     expect(tempoLevel(take(9, 2))).toBe(4); // an L8 speed on L2 material counts at L4 at most (red team #11)
-    expect(tempoLevel({ ...take(COMBO_NPS[6] * ARPEGGIO_FACTOR, 6), factor: ARPEGGIO_FACTOR })).toBe(6);
+    expect(tempoLevel({ ...take(COMBO_NPS[6] * ARPEGGIO_FACTOR.piano, 6), factor: ARPEGGIO_FACTOR.piano })).toBe(6);
     // textured: target(m) × F(L) ÷ BENCH(m) — at m = L that is r(L) × the target
     const tex = { line: false, m: 7, targetNps: 4 };
     expect(tempoLevel({ ...tex, nps: 4 * COMBO_R[7] + 0.01 })).toBe(7);

@@ -15,6 +15,8 @@ import { comboCeil, isMastered, SESSION_GAP_MS, SLOW_FLOOR } from './drills/load
 import { subAxisFrom } from './drills/pairMatrix';
 import { PASS_SHARE } from './drills/ladder';
 import { BENCH_NPS, COMBO_NPS } from './drills/stages';
+import { ARPEGGIO_FACTOR, type TierInst } from './drills/tierBounds';
+import { BOUNDARY_DEFAULTS } from './registry/owner';
 import { SUB_AREA, SUB_AREAS, type PianoSubId } from './subAreas';
 import type { ItemState } from './drills/types';
 import type { AxisCondition, TierChecks } from './axisRank';
@@ -58,7 +60,8 @@ export const SLOW_FROM: Readonly<Partial<Record<PianoSubId, number>>> = { pulse:
 export const slowReq = (sub: PianoSubId, L: number): number | null => (SLOW_FROM[sub] !== undefined && L >= SLOW_FROM[sub]! ? slowAt(L) : null);
 
 /** A take's tempo against its material (§2.3). `line`: single-line material (scales, arpeggios, five-finger figures,
- *  lines); `m`: the base's content tier; `targetNps`: the base's own target; `factor`: arpeggios 0.78 (CAL §5.1 item 7). */
+ *  lines); `m`: the base's content tier; `targetNps`: the base's own target; `factor`: arpeggios, the instrument's
+ *  factor (tierBounds.ts ARPEGGIO_FACTOR, the one source: piano 0.78, CAL §5.1 item 7; SPEC-TEMPO-ARC §5.7). */
 export interface TakeTempo {
   nps: number;
   line: boolean;
@@ -66,8 +69,6 @@ export interface TakeTempo {
   targetNps: number;
   factor?: number;
 }
-/** The arpeggio factor of the fast target (CALIBRATION-PIANO-GRADES §5.1 item 7). */
-export const ARPEGGIO_FACTOR = 0.78;
 /** The fast target at L on this material (nps), or null above the material floor (L > m + 2). */
 export function fastNeed(L: number, t: Omit<TakeTempo, 'nps'>): number | null {
   if (L > t.m + 2) return null;
@@ -188,6 +189,8 @@ export interface ComboBase {
   mat: ExprMaterial;
   /** The base's piano sub-area (its step's row), when it has one. */
   sub?: PianoSubId;
+  /** The base's instrument (absent: piano), for its own arpeggio factor (SPEC-TEMPO-ARC §5.7). */
+  inst?: TierInst;
 }
 export type BaseResolver = (plainId: string, st: ItemState) => ComboBase | null;
 
@@ -210,7 +213,7 @@ export const cellSub = (id: string): PianoSubId | undefined => {
 export const CELL_TAKES = 3;
 export const CELL_SESSIONS = 2;
 
-const tempoOf = (b: ComboBase, bpm: number): TakeTempo => ({ nps: (bpm * b.npb) / 60, line: b.mat.line, m: b.tier, targetNps: (b.targetBpm * b.npb) / 60, ...(b.sub === 'arpeggios' ? { factor: ARPEGGIO_FACTOR } : {}) });
+const tempoOf = (b: ComboBase, bpm: number): TakeTempo => ({ nps: (bpm * b.npb) / 60, line: b.mat.line, m: b.tier, targetNps: (b.targetBpm * b.npb) / 60, ...(b.sub === 'arpeggios' ? { factor: ARPEGGIO_FACTOR[b.inst ?? BOUNDARY_DEFAULTS.instrumentDefault] } : {}) });
 const sessionsOfTimes = (ts: number[]): number => {
   let n = 0;
   let last = -Infinity;
