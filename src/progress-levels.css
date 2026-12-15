@@ -43,6 +43,10 @@
 /* ---- §6.4 the course chip */
 .cl-lv { display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 700; }
 .cl-lv.none { color: var(--ink-dim); font-weight: 500; }
+/* SPEC-MULTI-TRACK §2.7: a course with tracks, two lines inside the chip; a third track wraps, the text never shrinks */
+.cl-trk { align-items: flex-start; }
+.cl-trk-tx { display: flex; flex-direction: column; min-width: 0; }
+.cl-trk-pairs { font-size: 0.78rem; font-weight: 600; line-height: 1.3; color: var(--ink-soft, var(--ink)); }
 
 /* ---- §6.5 the radar */
 .lv-radar .ring { fill: none; stroke: var(--staff-line, color-mix(in srgb, var(--ink) 14%, transparent)); stroke-width: 1; }

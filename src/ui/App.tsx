@@ -134,6 +134,7 @@ import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, week
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
 import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf } from './courseProgress';
+import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
 import { MicIcon } from './bits';
@@ -5966,6 +5967,7 @@ export function App() {
           settings={s}
           onChange={updateSettings}
           courseLevels={courseLevelsOf(s.courses ?? ['ear'], progress)}
+          courseTracks={courseTrackViewsOf(s.courses ?? ['ear'], progress)}
           onBadges={() => openProgressTab('badges')}
           onFindLevel={() => sideNav('placement')}
           onCheck={() => ((fromMe.current = true), go('diagnostics'))}

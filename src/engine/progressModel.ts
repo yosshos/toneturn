@@ -410,6 +410,8 @@ export interface LevelRec {
 export interface CourseLevelRecV3 extends LevelRec {
   s?: number;
   t?: Record<string, LevelRec>;
+  /** The learner's track order (main first): `t` is a JSON object, whose key order the server's jsonb does not keep. */
+  o?: string[];
 }
 export interface PayloadCourse {
   course: CourseId;
@@ -429,7 +431,7 @@ export function courseLevelsPayload(courses: PayloadCourse[]): Record<string, Co
   const out: Record<string, CourseLevelRecV3> = {};
   for (const c of courses) {
     const t = c.tracks?.length ? Object.fromEntries(c.tracks.map((x) => [x.track, levelRec(x.level, x.lastUp, x.areas)])) : null;
-    out[c.course] = { ...levelRec(c.level, c.lastUp, c.areas), ...(c.shared != null ? { s: c.shared } : {}), ...(t ? { t } : {}) };
+    out[c.course] = { ...levelRec(c.level, c.lastUp, c.areas), ...(c.shared != null ? { s: c.shared } : {}), ...(t ? { t, o: c.tracks!.map((x) => x.track) } : {}) };
   }
   return out;
 }
