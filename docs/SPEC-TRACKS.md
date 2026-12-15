@@ -1,6 +1,6 @@
-# SPEC-TRACKS v0.5 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
+# SPEC-TRACKS v0.6 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
 
-Doc status: canonical — v0.5 states the Solo row as two V sub-areas and the who-chose-the-notes line (SPEC-SOLO-PIANO v0.4); owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
+Doc status: canonical — v0.6: owner 2026-12-15 answered §9 Q1–Q3 (all defaults approved) and approved the classical-only check (jazz path levels hidden, §9 item 4); v0.5 states the Solo row as two V sub-areas and the who-chose-the-notes line (SPEC-SOLO-PIANO v0.4); owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); §9 answered (2026-12-15)
 
 Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SPEC-STYLE-FOCUS (SF), which covered styles as weights only.
 
@@ -122,8 +122,13 @@ These are only an outline of likely tracks:
   - The pop-comping families re-checked (§1).
 - **T6:** resume SPEC-SOLO-PIANO on this model. The left-hand role is V, Comping is O-jazz, and the AUD §7 moves follow the table.
 
-## 9. Open owner questions (each with a default)
+## 9. Owner questions (answered 2026-12-15)
 
 1. **From which level is Latin required in Jazz?** *Default: L3.* Bossa and samba come first, montuno later.
+   - **Owner 2026-12-15: approved.** Latin is required in Jazz from L3.
 2. **Period variety in Classical Repertoire:** how many periods per level? *Default: from L3, each level's pieces span at least 2 periods; from L5, at least 3.*
+   - **Owner 2026-12-15: approved.** 2 periods from L3, 3 from L5.
 3. **Electives' share inside Jazz:** *Default: up to 20 % of jazz-styled content.*
+   - **Owner 2026-12-15: approved.** Electives ≤ 20 % of jazz-styled content.
+4. **The classical-only check.** A learner whose only track is Classical never sees jazz path levels: the Jazz track's levels, path units and level lines are hidden, not shown as locked or at zero. Their records are kept (§4) and return if Jazz is added.
+   - **Owner 2026-12-15: approved.**

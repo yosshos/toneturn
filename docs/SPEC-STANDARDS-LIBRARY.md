@@ -1,6 +1,6 @@
-# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1.3, 2026-12-15)
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline, three Roles per tune (v1.4, 2026-12-15)
 
-Doc status: draft — v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+Doc status: draft — v1.4, owner decisions 2026-12-15 (pass-rule change by owner decision): a jazz tune has three Roles (Comp, Improvise, Solo piano, §13), each with its own card (highest clean level in the role, capped by the area level, and the top clean tempo), a target tempo per feel and level with a per-tune override, the tune chip = the lowest level among the open roles, which is what counts for Repertoire · standards; §12 item 2 replaced by §13 and Q5 answered (a comping chorus alone never marks a tune); v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
 
 **Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
 
@@ -659,6 +659,7 @@ So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4)
 - **SPEC-DAILY-ALLOCATION:** the comping or improvisation block may carry one standard (§3.4).
 - **SPEC-CHART-PLAYER (in parallel):** its `HarmonicVariant` ladder reads `chartText(record)` as the base step and records nothing back into the record.
 - **SPECS-INDEX:** a new draft row (this spec).
+- **SPEC-EVIDENCE-RULE §1 item 4 (v1.4, not edited here):** "a standard's chorus" reads as a Role take (§13.5); Repertoire · standards reads the tune chip (§13.6), not a lead-sheet take.
 
 ---
 
@@ -676,8 +677,8 @@ So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4)
 **Q4 (ANSWERED 2026-12-14, owner: no special original key; see §3.0). A minor tune at a level whose key set has no minor keys** (comping and improvisation L0–L3). The home key alone is required, and other keys count as extra. The alternative maps the major keys to their relative minors, which would change the frozen key tables' meaning. **Default: home only.**
 עברית: שיר במינור ברמות 0–3 בליווי/אלתור: נדרש רק הסולם המקורי. ברירת מחדל: כן.
 
-**Q5 (open, 2026-12-15). A chords-only record's "learned" take.** §12 item 2 lets a tune with no public-domain melody be learned by comping alone. By the owner's definitions that take is Comping (two hands, no melody); marking the tune learned from it would be a second take that credits two areas (Repertoire + Comping) beside the lead-sheet head. **Recommended default:** keep it: the chorus credits Comping by its own grader and also marks the tune learned in Repertoire · standards. Reason: otherwise no tune whose melody is still under copyright could ever be learned. The alternative: such a tune credits Comping only and is never marked learned.
-עברית: שיר שהמנגינה שלו לא ברשות הציבור: כורוס בליווי בשתי ידיים נספר ל־<bdi>Comping</bdi> וגם מסמן את השיר כנלמד ב־<bdi>Repertoire</bdi>? ברירת מחדל מומלצת: כן.
+**Q5 (ANSWERED 2026-12-15, owner: see §13). A chords-only record's "learned" take.** A comping chorus alone never marks a tune. It is a Comp Role take: it raises the tune's Comp card and credits Comping. The tune's level is the chip (§13.6), the lowest of the open Roles. A tune whose melody is still under copyright is not shut out: its Solo Role uses RH improvisation over the LH pattern instead of the melody (§13.1).
+עברית: נענה: כורוס של ליווי לבד לא מסמן שיר. הוא מעלה רק את כרטיס <bdi>Comp</bdi>. הרמה של השיר היא השבב (§13.6).
 
 ---
 
@@ -737,10 +738,118 @@ Nothing was downloaded. One PDF fetch (a thesis) saved a binary into the tool-re
 Owner decisions, 2026-12-15:
 
 1. **One Repertoire area, a sub-area per style.** Standards are a sub-area of Repertoire beside the classical pieces. A learner whose chosen styles are classical only is never asked for jazz repertoire; a jazz-only learner is never asked for classical repertoire. What else the style choice changes (for example left-hand roles in Solo piano, which differ between classical and jazz) is NOT decided: the owner asked for it to be specced first, in SPEC-TRACKS (see 4); correction 2026-12-15.
-2. **What learned means for a standard.** *Learned* = the melody over the player's own left hand (a Solo piano realisation from the lead sheet, SPEC-SOLO-PIANO v0.4 §1.4.5), in one clean run at target (for a chords-only record: the chorus comped with both hands, a Comping take; see Q5). *Fully learned* = learned + one improvised chorus over the form; from Level 4 also a reharmonised chorus (rules from the Reharm sub-area). It goes through the same two-marks step as pieces (ornaments, touch). No second path.
-   - **What the take credits (owner 2026-12-15):** a lead-sheet standard is the only take that credits two areas: Repertoire · standards (knowing the tune: melody, form, changes) and Solo piano · `melodychords` (a `solo:<tuneId>:<tier>` record at the level of the LH role the plan assigns; SOLO §5.4, SPEC-EVIDENCE-RULE §1 item 4). It never credits Comping: one pianist playing the head over an LH is Solo. Comping is credited only by a chorus with no melody, comped with both hands.
+2. **What learned means for a standard: replaced by §13 (owner 2026-12-15, v1.4).** A jazz tune is played in three Roles (Comp, Improvise, Solo piano); each Role take credits its own area plus the tune card, and the tune's level is its chip (§13.6), which is what counts for Repertoire · standards. The v1.3 text ("learned" = the melody over the player's own LH; "fully learned" = + an improvised chorus, + a reharmonised chorus from L4; the lead-sheet take as the one take that credits Repertoire and Solo) is withdrawn.
+   - **What a take credits:** see §13.5. No take credits two areas' levels; Repertoire · standards reads the chip only.
    - **A written arrangement is Repertoire only.** A PD written jazz arrangement (a rag, a PD stride or song score) is a piece in the Repertoire pieces sub-area (the jazz / ragtime column); it marks no standard learned and writes no Solo record.
 3. **Repertoire level for a learner with both styles.** The Repertoire level is set by the sub-area(s) of the chosen styles only. How the main and second styles combine waits for the tracks spec (4); until then the main style sets the level and the other style shows its own bar, with no effect on the level.
 4. **Open, for a separate spec (SPEC-TRACKS):** whether "style" is a *preferred musical style* or a *track inside a course*, and whether track choice becomes one general engine for every course. That spec also decides, per future style, whether it changes Repertoire only or also adds sub-areas.
 
 Build: after B1–B3 of this spec and the PD early-jazz tier; the sub-area uses the piece coach's level path (Opus Coach) unchanged.
+
+---
+
+## 13. Roles: Comp, Improvise, Solo piano (owner 2026-12-15, v1.4)
+
+Owner decisions, 2026-12-15 [A]. The pass-rule change here is an owner decision (memory `pass-rule-freeze`). This section replaces §12 item 2 and answers Q5. Display layout is not set here (SPEC-MULTI-TRACK owns it); this section sets only what a Role card and the tune chip contain.
+
+עברית (קצר):
+- לכל שיר ג׳אז שלושה תפקידים: <bdi>Comp</bdi> (שתי ידיים, בלי מנגינה), <bdi>Improvise</bdi> (יד ימין מאלתרת, יד שמאל שורשים), <bdi>Solo piano</bdi> (תבנית ביד שמאל, ומעליה המנגינה אם היא ברשות הציבור, אחרת אלתור).
+- בכל כרטיס: הרמה הגבוהה ביותר שבה השיר נוגן נקי בתפקיד הזה, עד הרמה בתחום, והטמפו הנקי הגבוה ביותר.
+- הרמה של השיר = הנמוכה מבין התפקידים הפתוחים, כל אחד בטמפו היעד. היא נספרת לרפרטואר.
+
+### 13.1 The three Roles
+
+| Role | What the hands do | Credits (each take, its own area only) |
+|---|---|---|
+| **Comp** | two hands, no melody: an LH bass line + RH voicings, or two-hand voicings (SOLO §0 definition 1) | a Comping item at the take's level + the tune's Comp card |
+| **Improvise** | the RH improvises over the form; the LH plays roots (SOLO §0 definition 3) | an Improv item (the take's rule) + the Improvise card. The LH roots write no Solo record: an improvisation over a richer LH pattern is the Solo Role |
+| **Solo piano** | an LH pattern (voicings, time or a bass line) + the RH melody **if the melody is public domain**, else RH improvisation | a Solo piano record `solo:<tuneId>:<tier>` (SOLO §5.4) + the Solo card; see §13.5 for the vocabulary and Time credit |
+
+- **The melody never enters the record.** A `StandardRecord` stays chords only (memory `standards-chords-only`). A PD melody comes from the PD heads content (`src/content/heads.ts`), linked by tune id.
+- **Melody or improvisation is chosen by rights, not by the learner's level:** a PD melody is played; a protected melody is never served, so the RH improvises (memory `us-copyright-law`).
+
+### 13.2 The Role card
+
+Each Role of a tune has one card. It shows two numbers:
+
+1. **Level:** the highest level at which the learner played this tune clean in that Role, at that level's target tempo (§13.4).
+   - **The take's level is the level of what it asked:**
+     - Comp: the comping voicing type, density and rhythm (the Comping ladder, PD-D §D1);
+     - Improvise: the improvisation rule (the stage's level, PD-D §D4);
+     - Solo piano: the LH pattern (SOLO §4.2, jazz column).
+   - **Capped by the learner's level in that area** (Comping, Improv or Solo, on the Jazz track). The cap is read when the card is shown, so the card rises when the area level rises [P].
+   - **Clean** = one clean run of the whole form at target by the Role's grader (as a piece is learned in one run, memory `piece-learned-one-run`). The area item's own credit follows SPEC-EVIDENCE-RULE unchanged (clean in 2 separate sessions).
+2. **Top clean tempo:** the fastest clean take in that Role, at any level.
+
+- No discouraging zero: a Role with no clean take shows no number, only the Role name and what it asks next (memory `no-discouraging-zeros`, `never-bare-not-yet`).
+- The card's marks carry a legend (memory `symbol-legend`).
+
+### 13.3 Which Roles are required
+
+- **Required Roles = the Roles open at the learner's level** on the Jazz track: Comp when Comping is open, Improvise when Improv is open, Solo piano when the Solo jazz level is open (SOLO §2).
+- A Role that is not yet open is not required and is never shown as missing. A beginner without Solo open is not blocked; the learner adds the Solo Role later on the same tune.
+- **When a Role opens [P]:** the chip never drops (memory `never-lose-progress`). The newly opened Role holds the chip where it is until that Role reaches it; then the chip rises with the lowest Role as usual. Formula: chip = max(chip already shown, the lowest Role level among the open Roles).
+
+### 13.4 Target tempo
+
+- **Each take counts at a level only at the tune's target tempo for that level** (a clean take below target raises the top clean tempo, not the card's level).
+- **Target = a ladder by the tune's feel × level**, with a per-tune override (§13.4.2).
+- **Ballads do not speed up.** A ballad's target at every level is steadiness at the ballad tempo; what grows by level is the voicing (fuller voicings, as the Role's ladder asks).
+- Below target the existing tempo ladder (rubato first, then tempo; memory `rubato-then-tempo`, `tempo-step-inputs`) builds up to it. Nothing new in the tempo engine.
+
+**13.4.1 The proposed ladder (quarter-note bpm)**
+
+Every number below is a proposal [P]: no source giving per-level tempos for jazz tunes was opened for this version. The numbers are round on purpose (no invented precision). They are replaced row by row when sourced from (a) the tempo marks printed on Aebersold play-along tracks for the same tune, and (b) the tune's own `tempo` field (§1.1), which is read from the cited canonical recordings.
+
+| Level | Medium swing | Up-tempo | Bossa / Latin | Ballad |
+|---|---|---|---|---|
+| L0–L1 | 80 [P] | as medium swing [P] | 80 [P] | the ballad tempo [P] |
+| L2 | 100 [P] | as medium swing [P] | 100 [P] | the ballad tempo |
+| L3 | 120 [P] | 140 [P] | 110 [P] | the ballad tempo |
+| L4 | 140 [P] | 170 [P] | 120 [P] | the ballad tempo |
+| L5 | 160 [P] | 200 [P] | 130 [P] | the ballad tempo |
+| L6 | 180 [P] | 230 [P] | the record's `tempo.lo` [P] | the ballad tempo |
+| L7 | 200 [P] | 260 [P] | the record's `tempo.lo` | the ballad tempo |
+| L8 | the record's `tempo.lo` | the record's `tempo.lo` | the record's `tempo.lo` | the ballad tempo |
+
+- **The ballad tempo** = the record's `bpm` when its feel is `ballad` (inside `tempo`, §1.1), never raised by level.
+- **No target above the record's `tempo.hi`.** A row value above it is clamped to it [P].
+- **Feel class from the record [P]:** `ballad` → Ballad; `bossa`, `latin`, `calypso` → Bossa / Latin; `bebop`, or any feel whose `tempo.lo` ≥ 200 → Up-tempo; every other feel (`swing`, `waltz`, `modal`, `funk`, `rock`, `pop`) → Medium swing.
+
+**13.4.2 The per-tune override**
+
+- An optional record field `targetTempo?: { byLevel: Partial<Record<Level, number>>; basis: string }` replaces the ladder for the levels it names. `basis` cites why (a recording, a method book, a harmonic-rhythm reason).
+- **Example: Giant Steps.** Two key centres a bar at the record's tempo make the Medium / Up-tempo ladder wrong at the lower levels; its override sets lower targets there and the record's tempo at L8. The numbers are entered at verification (§4.2), each with its basis [P].
+- A test checks that every override names a basis and stays inside `tempo.lo`…`tempo.hi` at L8.
+
+### 13.5 What one Role take credits (no double count)
+
+| Role take | Area credit | Also | Never |
+|---|---|---|---|
+| Comp (two hands) | Comping item at the take's level | the Comp card | Solo |
+| Improvise (RH, LH roots) | Improv item (the rule) | the Improvise card | Solo, Comping |
+| Solo piano, LH voicings or comp rhythm | Solo piano record at the LH pattern's level | the shared voicing / comp-rhythm vocabulary (the voicing types and comp rhythms the take used, the vocabulary Comping and Solo both draw on, SOLO §0 definition 2); the Solo card | **the Comping level**: it rises only from two-hand takes |
+| Solo piano, LH bass line under the RH | Solo piano record at the LH pattern's level | Time (the bass line's time); the Solo card | the Comping level |
+
+- **Repertoire · standards is credited by the chip only (§13.6),** never by one take.
+- A reharmonised chorus stays a Harmony · reharm take on the tune (from L4, SPEC-HARMONIZE); it is not a Role and does not enter the chip [P].
+
+### 13.6 The tune chip
+
+- **Chip = the tune's level = the lowest card level among the open Roles, each at target tempo** (with the §13.3 rule when a Role opens).
+- It is **not** called "complete". It is the tune's level.
+- **It is what counts for the Repertoire rank on the Jazz track:** a tune with chip L is a Repertoire · standards item at L (§12 item 1, SPEC-TRACKS).
+- **It replaces** the v1.3 rule that a lead-sheet take credits Repertoire · standards, and the Q5 default: a comping chorus alone never marks a tune.
+- Keys (§3) are unchanged: the key rule applies to each Role take as it applies to any standard take.
+
+### 13.7 Tests (added to §6.1 at build)
+
+- **R1** a Comp take writes a Comping item and the Comp card, never a `solo:` record.
+- **R2** a Solo take with an LH voicing pattern writes a `solo:<tuneId>:<tier>` record and vocabulary credit, and never raises the Comping level.
+- **R3** a Solo take with an LH bass line writes Solo + Time.
+- **R4** an Improvise take writes an Improv item only.
+- **R5** a clean take below the level's target tempo raises the top clean tempo but not the card level.
+- **R6** chip = the lowest card among the open Roles; a not-yet-open Role is not required; the chip never drops when a Role opens.
+- **R7** a ballad's target is the same at every level.
+- **R8** a Role card never shows a level above the learner's area level.
+- **R9** a protected melody is never served in the Solo Role; the RH improvises.

@@ -1,6 +1,6 @@
-# SPEC-PIANO-DEPTH · Group D — Comping; Solo piano (left-hand patterns, melody with chords); Improvisation (lines, vocabulary) (v1.1, 2026-12-15)
+# SPEC-PIANO-DEPTH · Group D — Comping; Solo piano (left-hand patterns, melody with chords); Improvisation (lines, vocabulary) (v1.2, 2026-12-15)
 
-Doc status: approved draft — v1.1 (2026-12-15) aligns group D with SPEC-SOLO-PIANO v0.4 and the owner's final definitions: Comping is two hands and jazz only (the classical lane and Q3 superseded), PD rags and stride scores are Repertoire examples and never Solo material, Q2 (comp-and-solo credit) reopened as an owner question; v1, the owner approved all defaults of §D8 on 2026-12-14; group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
+Doc status: approved draft — v1.2 (2026-12-15): Q2 answered by the owner (Solo + shared vocabulary, never the Comping level; a bass line: Solo + Time); v1.1 (2026-12-15) aligns group D with SPEC-SOLO-PIANO v0.4 and the owner's final definitions: Comping is two hands and jazz only (the classical lane and Q3 superseded), PD rags and stride scores are Repertoire examples and never Solo material, Q2 (comp-and-solo credit) reopened as an owner question; v1, the owner approved all defaults of §D8 on 2026-12-14; group D of SPEC-PIANO-DEPTH: the five sub-areas `comping`, `lefthand`, `melodychords`, `lines`, `vocabulary` on the 10-point template; the full pairwise table against every other piano sub-area and axis, with the load cost where known; docs only, no pass rule moved, 3 owner questions open (2026-12-14)
 
 Docs only. This spec changes no app code and no other spec. The amendments it needs are listed in §9.
 
@@ -672,12 +672,12 @@ Logged per take, never read by a verdict: `vl-leap`, `ab-same`, `doubled`, `rhyt
 
 ---
 
-## D8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default (2026-12-15: Q2 reopened, Q3 superseded by the owner's definitions)
+## D8. Owner questions (each with a default) — answered 2026-12-14: the owner approved every default (2026-12-15: Q2 answered by the owner, Q3 superseded by the owner's definitions)
 
 1. **Improvisation constraints at Levels 1–2.** The research cap says "the rule only" up to Level 2, but the built rotation already offers one constraint from Level 1 (steps only, chord tones only, rhythm on one note). Default: at Levels 1–2 the constraint **is** the take's one rule (the stage's other cards are logged, not asked), so both hold; two rules together from Level 3.
    - עברית: ברמות 1–2 האילוץ הוא הכלל היחיד של הטייק (ברירת מחדל), ושני כללים יחד רק מרמה 3?
-2. **Comp-and-solo credit (reopened 2026-12-15, open).** In the comp-and-solo stages (6e, 7f) the left hand plays shells or rootless voicings while the right hand solos. The 2026-12-14 default (the left-hand part also writes a Comping record) conflicts with the owner's definitions of 2026-12-15: Comping is two hands with no melody, and an LH under an RH improvisation is Solo piano (SPEC-SOLO-PIANO v0.4 §0, §5.4). **Recommended default:** the take passes as an Improvisation stage and its left-hand part writes a Solo piano evidence record (`solo:<stageId>:<tier>`), never a Comping record. Reason: one pianist with the LH under an RH line is Solo by definition 2.
-   - עברית: בשלבי ליווי וסולו (יד שמאל מתחת לאלתור ביד ימין) הטייק עובר כשלב אלתור, ויד שמאל נרשמת ל־<bdi>Solo piano</bdi> ולא ל־<bdi>Comping</bdi> (ברירת מחדל מומלצת)?
+2. **Comp-and-solo credit (ANSWERED, owner 2026-12-15).** In the comp-and-solo stages (6e, 7f) the left hand plays shells or rootless voicings while the right hand solos. The take passes as an Improvisation stage; its left-hand part writes a Solo piano record (`solo:<stageId>:<tier>`) and credits the shared voicing / comp-rhythm vocabulary, **never the Comping level**, which rises only from two-hand takes. A bass line under the RH credits Solo + Time. The same rule holds for the Solo Role of a jazz tune (SPEC-STANDARDS-LIBRARY v1.4 §13.5).
+   - עברית: נענה: יד שמאל מתחת לאלתור נזקפת ל־<bdi>Solo piano</bdi> ולאוצר הקולות והמקצבים, אף פעם לא לרמה ב־<bdi>Comping</bdi>. קו בס נזקף גם ל־<bdi>Time</bdi>.
 3. **Comping in a classical focus (from Level 5).** **Superseded 2026-12-15** by the owner's definitions: Comping is jazz only and Classical has no Comping. The approved material (accompaniment patterns under the chords of public-domain melodies, no figured bass) is Solo piano realisation (SPEC-SOLO-PIANO v0.4 §3.3–§3.4, §5.4).
    - עברית: בוטל: אין <bdi>Comping</bdi> במסלול הקלאסי; דפוסי ליווי מתחת למנגינות ברשות הציבור שייכים ל־<bdi>Solo piano</bdi>.
 

@@ -1,6 +1,6 @@
-# SPEC-SOLO-PIANO v0.4 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire by who chose the notes
+# SPEC-SOLO-PIANO v0.5 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire by who chose the notes
 
-Doc status: draft — v0.4 for owner review: the owner decided the Solo / Repertoire line (who chose the notes: a written piece of any texture credits Repertoire only; a realisation by rules credits Solo; a jazz standard from a lead sheet credits both), which replaces the v0.3 §1.4 rules and answers Q7 and Q8; the texture field (G3) and the min(piece level, LH level + 2) rule are withdrawn. v0.3: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
+Doc status: draft — v0.5 (owner decisions 2026-12-15): the jazz part of §1.4 rewritten for the three Roles of a jazz tune (Comp, Improvise, Solo piano; STANDARDS v1.4 §13): each Role take credits its own area + the tune card, the Solo Role credits Solo + the shared voicing / comp-rhythm vocabulary (+ Time for a bass line) and never the Comping level, Repertoire · standards reads the tune chip only; v0.4 for owner review: the owner decided the Solo / Repertoire line (who chose the notes: a written piece of any texture credits Repertoire only; a realisation by rules credits Solo; a jazz standard from a lead sheet credits both), which replaces the v0.3 §1.4 rules and answers Q7 and Q8; the texture field (G3) and the min(piece level, LH level + 2) rule are withdrawn. v0.3: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
 
 Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**), SPEC-HARMONIZE v0.3 (**HZ**), SPEC-EVIDENCE-RULE v1.0 (**EV**) and the audit `docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md` (**AUD**). It reuses the group-D depth spec `docs/piano-depth/D-comping-solo-improv.md` (**PD-D**, part of SPEC-PIANO-DEPTH v1) where that still fits the owner's definitions. Code read at `redesign-v2` cb6e62891: `src/engine/subAreas.ts` (`SUB_AREAS`, `STEP_SUB`, `SUB_SCOPE`), `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`), `src/engine/drills/generate.ts` (the `accomp` family, `:7884-7918`), `src/engine/drills/latinStyles.ts` (`k-montuno`, `k-brazil`), `src/engine/drills/gigDrills.ts` (`k-gig`), `src/content/songbook.ts`, `src/content/heads.ts`, `src/content/library/{mutopia,pdmx,scanChecked}.ts` (piece levels and technique tags, read 2026-12-15).
 
@@ -15,7 +15,8 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 - **סולם יד שמאל קלאסי עשיר:** 33 תבניות מרמה 0 עד רמה 8. לכל תבנית: רמה, צירי קושי, האקורדים שהיא צריכה, ויצירות מהספרייה שמשתמשות בה.
 - **רמות 0–3 בקלאסי:** שירי עם ושירים פופולריים ישנים (שפורסמו בארה״ב לפני 1930), מעל תבניות יד שמאל קלאסיות. 47 מועמדים.
 - **גרסה 0.3:** הבעלים אישר את 6 השאלות. בשאלה 1 הוא בחר לבנות כל אחת מ־11 דמויות הליווי של יד ימין בשתי צורות: צורת ליווי (בס ביד שמאל ויד ימין בדמות) וצורת סולו (הדמות ביד שמאל, מתחת למנגינה או לאלתור). הטבלה ב־§1.5.
-- **סולו מול רפרטואר (§1.4, גרסה 0.4, החלטת הבעלים):** הקו הוא מי בחר את התווים. יצירה כתובה, בכל מרקם (גם קונטרפונקט וגם עיבוד ג׳אז כתוב), נזקפת לרפרטואר בלבד. ליווי שהנגן בונה בעצמו לפי כללים נזקף לסולו בלבד. סטנדרט ג׳אז מליד־שיט נזקף לשניהם: הכרת השיר לרפרטואר, והליווי שהנגן בחר לסולו.
+- **סולו מול רפרטואר (§1.4, גרסה 0.4, החלטת הבעלים):** הקו הוא מי בחר את התווים. יצירה כתובה, בכל מרקם (גם קונטרפונקט וגם עיבוד ג׳אז כתוב), נזקפת לרפרטואר בלבד. ליווי שהנגן בונה בעצמו לפי כללים נזקף לסולו בלבד.
+- **שיר ג׳אז (גרסה 0.5):** שלושה תפקידים: <bdi>Comp</bdi>, <bdi>Improvise</bdi>, <bdi>Solo piano</bdi>. כל טייק נזקף לתחום שלו ולכרטיס של השיר. יד שמאל בסולו לא מעלה את הרמה בליווי. הרמה של השיר נספרת לרפרטואר.
 - יצירות כתובות עדיין מקדמות את הסולו בעקיפין: הן תפקיד יד ימין בכלל הפתיחה.
 - שאלות 7 ו־8 נענו בהחלטה הזאת (§9). שדה המרקם וכלל הרמה של גרסה 0.3 בוטלו.
 
@@ -27,6 +28,13 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 4. **Solo is a separate area:** V sub-areas with a level per track. Its own signal is **two-role independence** (§5.2). Every other signal credits its own area: the melody → Repertoire / Touch; the chord choice → Harmony; the RH improvisation → Improv.
 
 **v0.1 is withdrawn where it conflicts:** its Q1 (move `lefthand` to the Comping area), its §1.1 row "LH alone → Comping", and its §2.1 jazz row (LH role read from the Comping area).
+
+### 0.3 Changes in v0.5 (owner decisions 2026-12-15 [A])
+
+1. **A jazz tune has three Roles** (STANDARDS v1.4 §13): Comp (two hands, no melody), Improvise (RH improvises, LH roots), Solo piano (an LH pattern with the RH melody if PD, else RH improvisation). Each Role take credits its own area plus the tune card.
+2. **The Solo Role credits Solo + the shared voicing / comp-rhythm vocabulary, never the Comping level;** the Comping level rises only from two-hand takes. An LH bass line under the RH credits Solo + Time.
+3. **Repertoire · standards reads the tune chip** (the lowest level among the open Roles, each at target tempo), never a single take. The v0.4 "lead-sheet standard credits both areas" is withdrawn: no take credits two areas' levels.
+4. **Applied:** §1.4.1 (the jazz row), §1.4.4, §1.4.5 (rewritten), §5.4 (the two jazz rows), SP12. PIANO-DEPTH Q12 and group D Q2 answered with item 2.
 
 ### 0.2 Changes in v0.4 (owner decision 2026-12-15 [A])
 
@@ -115,9 +123,9 @@ v0.3's §1.4 (a texture field decides; Solo record level = min(piece level, LH p
 | A **written piece**, any texture: melody + accompaniment (Clementi Op. 36/1 i, *La Candeur*), counterpoint (Bach inventions, minuets with a melodic bass), the melody in the LH, three layers (Mendelssohn Op. 19/1) | the composer | **yes**: the piece | **no** |
 | A **written PD jazz arrangement** (a rag, a PD stride or song arrangement) | the arranger | **yes**: a piece in the jazz / ragtime column; it does not mark a standard learned | **no** |
 | **Realisation by rules**: given a melody, the player adds the LH / accompaniment (§3.4 material, HZ harmonize takes); a folk tune over an LH pattern the player picks; given chords, the player comps and improvises a little | the player | no | **yes**: a `solo:` record (§5.4) |
-| A **jazz standard from a lead sheet**: the lead sheet gives the melody and the chords; the voicings, the LH pattern, the comp rhythm and the melody's phrasing are the player's own | the player (the tune itself is given) | **yes**: knowing the tune (melody, form, changes) is marked learned in Repertoire · standards (STANDARDS §12) | **yes**: a `solo:<tuneId>:<tier>` record at the LH role the plan assigns |
+| A **jazz tune in a Role** (STANDARDS §13): Comp, Improvise or Solo piano, from the chord chart; the voicings, the LH pattern and the comp rhythm are the player's own | the player (the tune itself is given) | **via the tune chip only** (STANDARDS §13.6): no single take credits Repertoire | **the Solo Role only**: a `solo:<tuneId>:<tier>` record at the LH pattern's level (§1.4.5) |
 
-The lead-sheet standard is the **only** take that credits both areas.
+No take credits two areas' levels (v0.5). A jazz tune reaches Repertoire through its chip, the lowest level among its open Roles.
 
 **1.4.2 Why**
 
@@ -134,27 +142,29 @@ The lead-sheet standard is the **only** take that credits both areas.
 **1.4.4 One take, its records, no double count**
 
 - A **written piece run** writes its Repertoire item and its Touch cells (EV §1.2), never a `solo:` record, whatever its texture. No texture field is needed.
-- A **realisation take** writes one `solo:<sourceId>:<tier>` record (§5.4) at the source's level (the rule's, the stage's, the LH role's), and no Repertoire item. The lead-sheet standard also writes the standard's Repertoire item.
+- A **realisation take** writes one `solo:<sourceId>:<tier>` record (§5.4) at the source's level (the rule's, the stage's, the LH role's), and no Repertoire item. A jazz tune's Solo Role take is such a take; the tune's Repertoire item comes from its chip (STANDARDS §13.6).
 - Each area reads its own signal. Solo reads only I1–I4 (§5.2) on a take that is clean as material (§5.3); Repertoire never reads I1–I4.
 - **A take that is not clean as material credits nothing to Solo.** A realisation take with a failed independence check credits nothing to Solo; the Solo line names what failed (§5.5).
 - One source = at most one Solo record per level; one source can never pass a Solo sub-area alone (EV E4).
 
-**1.4.5 Jazz: a lead sheet realised by the player vs a fixed written arrangement**
+**1.4.5 Jazz: the three Roles of a tune vs a fixed written arrangement (owner 2026-12-15 [A], v0.5)**
 
-| | Lead-sheet realisation (the player builds the LH from the chords and plays the PD melody or improvises) | Fixed written arrangement (a PD score: a rag, a PD stride or song arrangement) |
-|---|---|---|
-| What the player does | chooses or is assigned an LH role from the jazz `lefthand` column (roots → shells → rootless → stride, §4.2) and plays the head over it | reads every note of both hands |
-| Repertoire | the **standard** (STANDARDS §12): *learned* = the melody over the player's own LH in one clean run at target, at the level whose keys, LH role and feel the plan sets; *fully learned* adds an improvised chorus | a **piece** in the Repertoire pieces sub-area (the jazz / ragtime column), as a classical piece is; it does **not** mark a standard learned |
-| Solo | a `solo:<tuneId>:<tier>` record **at the level of the LH role the plan assigned** (the per-level standard already carries it; memory `jazz-standards-levels`) | **none** (a written piece) |
-| Comping | **none.** The pianist playing the head over the LH is Solo (definition 2). Comping is credited only by a take with no melody: the chorus comped with both hands behind the band or a play-along | none |
-| Improv | the improvised chorus: an Improv item; its LH role writes Solo evidence (Q2, approved) | none (nothing is improvised) |
-| Harmony | only a reharmonised chorus credits Harmony · reharm (its chord choice) | none |
+A jazz tune from a chord chart is played in three Roles (STANDARDS v1.4 §13). A fixed written arrangement is a written piece.
 
-**Note on wording [P]:** STANDARDS §12 item 2 says a standard is learned with "the melody plus comping". Under the owner's definitions one pianist playing the melody over an LH is **Solo**, not Comping. The intended meaning is "the melody over the player's own LH"; the next STANDARDS amendment should say so (§7 item 9). Not edited here.
+| | Comp | Improvise | Solo piano | Fixed written arrangement (a PD rag, stride or song score) |
+|---|---|---|---|---|
+| What the hands do | two hands, no melody (definition 1) | the RH improvises, the LH plays roots (definition 3) | an LH pattern (voicings, time or a bass line) + the RH melody if it is PD, else RH improvisation (definition 2) | reads every note of both hands |
+| Its own area | Comping, at the take's voicing / density / rhythm level | Improv, at the rule's level | Solo · `melodychords`: a `solo:<tuneId>:<tier>` record at the LH pattern's level (§4.2 jazz column) | Repertoire · pieces (the jazz / ragtime column) |
+| Also | the Comp card | the Improvise card | the shared voicing / comp-rhythm vocabulary; Time when the LH is a bass line; the Solo card | — |
+| Never | Solo | Solo, Comping | **the Comping level** (it rises only from two-hand takes) | Solo; no standard marked |
+
+- **Each Role card** shows the highest level at which this tune was played clean in that Role at the level's target tempo, capped by the learner's level in that area, and the top clean tempo (STANDARDS §13.2, §13.4).
+- **Repertoire · standards** reads the **tune chip** = the lowest card level among the Roles open at the learner's level (STANDARDS §13.6). A Role not yet open is not required.
+- **Why the Solo Role never raises the Comping level:** Comping is the two-hand band role; an LH under an RH line does one hand's job (definition 2). The voicing types and comp rhythms it uses are the vocabulary both areas share, so they are credited as vocabulary, not as a Comping level.
 
 **1.4.6 Checked against the owner's definitions (§0)**
 
-- *Comping = two hands, jazz only:* no piece run and no head-over-LH take credits Comping; Classical never credits Comping. ✓
+- *Comping = two hands, jazz only:* no piece run and no head-over-LH take credits Comping; only the Comp Role (two hands) raises the Comping level; Classical never credits Comping. ✓
 - *An LH pattern, alone or under a melody or RH improvisation = Solo:* read with v0.4, an LH pattern the **player** places under a melody or line is Solo; a written LH pattern is the composer's and credits the piece (Repertoire). ✓
 - *Improv = the RH, the LH resting or doubling:* an improvised chorus over an LH role stays an Improv item and writes Solo evidence (Q2). ✓
 - *Solo's own signal is independence; every other signal credits its own area:* 1.4.4. ✓
@@ -398,9 +408,9 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 | A Solo drill step (`k-tex`, `k-harm`, new classical steps) | the item itself | Touch cells by the variation axes (R1, unchanged) |
 | A harmonize take (HZ items, melody + LH chords) | a Solo evidence record at the rule's level (new record kind, below) | Harmony · reharm item (the chord choice) |
 | A PD melody (folk tune, pre-1930 song, §3.4) over an LH pattern the player picks and places from its chords | a Solo evidence record at the pattern's level (or the item itself when it is a drill step) | none (not a piece) |
-| A lead-sheet take: the player comps from the chords and improvises a little over them | a Solo evidence record at the level of the LH role | Improv item if a stage is set; never Comping (one pianist, an LH under an RH line) |
+| A jazz tune's **Solo piano Role** (STANDARDS §13): an LH pattern + the PD melody or RH improvisation | a Solo evidence record at the LH pattern's level | the shared voicing / comp-rhythm vocabulary; Time when the LH is a bass line; the Solo card; **never the Comping level** |
 | An improvisation stage with an LH role | a Solo evidence record at the stage level | Improv item (the RH rule) |
-| A standard's head over the player's own LH (STANDARDS §12; §1.4.5) | a Solo evidence record at the level of the assigned LH role | Repertoire (standards) item: the only take that credits both |
+| A jazz tune's **Comp** or **Improvise Role** (STANDARDS §13) | none | Comping item (two hands) or Improv item (the RH rule; LH roots), + that Role's card. Repertoire · standards only through the tune chip |
 | A written piece run, any texture (classical piece, counterpoint, PD written jazz arrangement) | **none** (§1.4) | Repertoire item; Touch (EV §1.2) |
 
 **The record kind [P]:** `solo:<sourceId>:<tier>`, read by `subOf` as `melodychords`, written like the R1 `cell:` records into the same passLog / cell path (no new store, as EV §2). It is one Solo **item** per source (a rule, a stage, a tune, a lead sheet), so a single source can never pass the sub-area alone (EV E4). No written piece is a source.
@@ -498,7 +508,7 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
 - **SP9** goldens of every other sub-area unchanged.
 - **SP10** §1.5: every Comping-form step has an LH bass part and the RH figure; every Solo-form `lefthand` step has no RH part; every Solo-form `melodychords` step has the figure in the LH and an RH melody or line; the octave figures (montuno, cha-cha octaves) are never served in drop 2 / drop 3.
 - **SP11** §1.4.4: a realisation take (harmonize, a PD melody over an LH the player places, a lead-sheet comp-and-improvise take) writes one `solo:` record at the source's level and no Repertoire item; a take not clean as material writes no `solo:` record.
-- **SP12** §1.4.5: a lead-sheet standard take writes both the standard's Repertoire item and a `solo:<tuneId>` record at the assigned LH role (the only take that credits both); a written PD jazz arrangement writes a Repertoire piece only, never a `solo:` record and never the standard's *learned* mark; a head-over-LH take never writes a Comping record.
+- **SP12** §1.4.5 (v0.5): a Solo Role take on a jazz tune writes a `solo:<tuneId>` record at the LH pattern's level and vocabulary credit (+ Time for a bass line), never a Comping level or a Repertoire item; a Comp Role take writes Comping only; Repertoire · standards changes only with the tune chip; a written PD jazz arrangement writes a Repertoire piece only, never a `solo:` record.
 
 ## 9. Owner questions (each with a default)
 
@@ -525,6 +535,6 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
    - **Answered by the owner's decision 2026-12-15 (§1.4), not the default:** a contrapuntal piece is a written piece and credits **Repertoire only**, never Solo. No `melody: 'counterpoint'` field; patterns 5 and 17 stay in the LH ladder as patterns, with their pieces as Repertoire examples.
 8. **Jazz: lead sheet vs written arrangement (answered 2026-12-15; §1.4.5).** *Default:* a **lead-sheet realisation** (the player's own LH from the chords + the PD melody) credits Repertoire · standards (*learned*) and Solo at the level of the LH role the plan assigns; a **fixed written arrangement** (a PD score) credits Repertoire as a **piece** and (v0.3, withdrawn) Solo by the texture field, and does **not** mark the standard learned. Neither credits Comping. Reason: a standard is learned per level by realising it (keys, LH role, reharm, feel; memory `jazz-standards-levels`); reading a fixed score shows the piece, not the realisation.
    - ג׳אז: תווים מלאים של עיבוד נספרים כיצירה ולא מסמנים את הסטנדרט כנלמד, וליד־שיט שהנגן ממלא בעצמו נספר לסטנדרט ולסולו? ברירת מחדל: כן.
-   - **Answered by the owner's decision 2026-12-15 (§1.4):** the lead-sheet half as the default (Repertoire · standards learned + Solo at the assigned LH role; the only case crediting both). The written arrangement differs from the default: it is a written piece, Repertoire only, **no** Solo record and no standard marked learned.
+   - **Answered by the owner's decision 2026-12-15 (§1.4):** the lead-sheet half as the default (Repertoire · standards learned + Solo at the assigned LH role; the only case crediting both). **v0.5 (owner 2026-12-15):** the lead-sheet half is refined by the three Roles (§1.4.5, STANDARDS §13): Repertoire reads the tune chip; the Solo Role writes Solo. The written arrangement differs from the default: it is a written piece, Repertoire only, **no** Solo record and no standard marked learned.
 
 **Open in SPEC-HARMONIZE (pointer only; not edited here):** HZ v0.3 **Q6** (inversions shared: `rb-inv6` L4 and `rb-v7-inv` L5 count for both tracks; §3.3 patterns 14, 15, 18, 20, 22, 23 depend on it) and HZ v0.2 **Q3–Q5** (`rb-seventh` jazz only; the jazz spread of HZ §4.3; four voices graded from L7). Their answers are recorded in SPEC-HARMONIZE.
