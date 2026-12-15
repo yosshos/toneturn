@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { deltaOf, effortLine, footLine, frameHeadline, type Bi, type Frame, type Lang } from '../../engine/sessionFrame/model';
 import { midi } from '../../speech/midi';
-import { Icon } from '../icons';
+import { Icon, type IconKey } from '../icons';
 import { AccuracyChart, accTitle } from './AccuracyTab';
 import { Goals } from './Goals';
 import { Iso, Lead } from './Lead';
@@ -26,6 +26,12 @@ export interface SessionFrameProps {
   onDone?: () => void;
   /** EXIT: "Practise bar 14" (the first weak bar), absent: no button. */
   practise?: { label: Bi; go: () => void } | null;
+  /** EXIT: a second, ghost action beside Done (a workout's Share, a game's Back); `practise` wins when both are given. */
+  second?: { label: Bi; go: () => void; icon?: IconKey; data?: Record<string, string | undefined> } | null;
+  /** EXIT: Done's words when the module's main action is another ("Play again", "Next lesson"). */
+  doneLabel?: Bi;
+  /** Overlays that sit over the frame (a level-up moment, a badge card): after the action bar. */
+  overlay?: ReactNode;
   /** ENTRY: the refresher (book icon); absent: no button. */
   onRefresher?: () => void;
   /** The last session, shown on opening: Done reads "Carry on". */
@@ -85,7 +91,7 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
   return out;
 }
 
-export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData }: SessionFrameProps) {
+export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, practise, second, doneLabel, overlay, onRefresher, stale, streak, sub, startLabel, extra, offPlan, details, headExtra, data, startData, doneData }: SessionFrameProps) {
   const he = lang === 'he';
   const [tab, setTab] = useState<'progress' | 'acc'>('progress');
   const [more, setMore] = useState(false);
@@ -106,6 +112,9 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
   const segs = mode === 'entry' ? (f.plan ? f.plan.text[lang].split(' · ') : []) : f.today ? frameHeadline(f.today, lang, { noun: f.layout.kind === 'bars' ? 'bars' : 'items', target: f.target }) : [];
   const small = mode === 'entry' ? f.plan?.brief[lang] : f.today ? effortLine(f.today, lang, streak) : undefined;
   const grid = f.layout.kind === 'grid';
+  // no tempo target and no unit ladder (workout, lesson, game): the facts card sits where the chart is, no map
+  const none = f.layout.kind === 'none';
+  const ghost = practise ? { label: practise.label, go: practise.go, data: { 'data-sum-practise': '1' } as Record<string, string | undefined>, icon: undefined } : second ? { label: second.label, go: second.go, data: second.data ?? {}, icon: second.icon } : null;
   const foot = f.sessions.length ? footLine(f.totals.sessions, f.totals.minutes, lang) : grid ? '' : he ? `${countNoun(f.units.length, 'תיבות', 'he')}` : `${countNoun(f.units.length, 'bars', 'en')}`;
   const left = leftItems(f, lang);
   const nx = f.next?.[lang] ?? null;
@@ -121,12 +130,39 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
           <h2 dir={he ? 'rtl' : 'ltr'}>
             <Iso text={f.title[lang]} />
           </h2>
-          <small>{sub ? <Iso text={sub[lang]} /> : he ? `סשן ${f.session}` : `Session ${f.session}`}</small>
+          {sub ? (
+            <small>
+              <Iso text={sub[lang]} />
+            </small>
+          ) : f.session > 0 ? (
+            <small>{he ? `סשן ${f.session}` : `Session ${f.session}`}</small>
+          ) : null}
         </div>
         {headExtra}
       </header>
       <div className="sf-body">
-        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : T.result[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
+        {segs.length > 0 && <Lead kicker={mode === 'entry' ? T.plan[lang] : (f.kicker ?? T.result)[lang]} segs={segs} small={small ? <Iso text={small} /> : undefined} steps={mode === 'entry' ? f.plan?.steps?.map((s) => s[lang]) : undefined} />}
+        {none ? (
+          (f.facts?.length ?? 0) > 0 && (
+            <section className="sf-card sf-facts" data-sf-facts={f.facts!.length}>
+              <dl>
+                {f.facts!.map((x) => (
+                  <div key={x.id} data-sf-fact={x.id}>
+                    <dt>{x.label[lang]}</dt>
+                    <dd>
+                      <bdi dir="ltr">{x.value}</bdi>
+                    </dd>
+                    {x.note && (
+                      <small>
+                        <Iso text={x.note[lang]} />
+                      </small>
+                    )}
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )
+        ) : (
         <section className="sf-card" data-sf-chart-card="1">
           <div className="sf-ch-head">
             <h3>{tab === 'acc' && spark ? accTitle(spark.kind, lang) : <Iso text={f.scope[lang]} />}</h3>
@@ -157,8 +193,9 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
             </div>
           </div>
         </section>
-        <UnitMap frame={f} lang={lang} />
-        <DownKey frame={f} lang={lang} />
+        )}
+        {!none && <UnitMap frame={f} lang={lang} />}
+        {!none && <DownKey frame={f} lang={lang} />}
         <Goals goals={f.goals} lang={lang} />
         {mode === 'exit' && offPlan}
         {left.length > 0 && (
@@ -216,17 +253,19 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
           </>
         ) : (
           <>
-            {practise && (
-              <button type="button" className="sf-btn ghost" onClick={practise.go} data-sum-practise="1">
-                <Iso text={practise.label[lang]} />
+            {ghost && (
+              <button type="button" className="sf-btn ghost" onClick={ghost.go} {...ghost.data}>
+                {ghost.icon && <Icon k={ghost.icon} size={16} />}
+                <Iso text={ghost.label[lang]} />
               </button>
             )}
             <button type="button" className="sf-btn pri pp-on-purple" onClick={onDone} data-debrief-done="1" {...doneData}>
-              {stale ? T.carry[lang] : T.done[lang]}
+              {stale ? T.carry[lang] : (doneLabel ?? T.done)[lang]}
             </button>
           </>
         )}
       </div>
+      {overlay}
     </main>
   );
 }
