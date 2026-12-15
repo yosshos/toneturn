@@ -295,6 +295,13 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   // the rest is jazz Comping until the owner's re-check (POP_REVIEW)
   ...each('k-pop', [1, 2], 'shared'),
   ...each('k-pop', [3, 4, 5, 6], 'jazz'),
+  // Harmony · harmonize / reharm is V (SPEC-HARMONIZE v0.3 §7, owner 2026-12-15): k-rbr is jazz by its family row; the
+  // shared base (L0–L4, with the inversions shared in v0.3) and the classical ladder are tagged by step
+  ...each('k-rbr', [1, 2, 3, 4, 5, 6, 7, 10, 14, 20, 23, 44], 'shared'),
+  // (k-rbr-43, the chorale, is classical too: it waits for G-R8 and has no step yet, so it gets its row when it is served)
+  ...each('k-rbr', [18, 24, 27, 28, 38, 45, 46, 47, 48, 49, 50, 51], 'classical'),
+  // the given form of rb-135 (k-rbr-5) is in the shared base too
+  ...each('k-ctone', [1], 'shared'),
 ]);
 
 /**

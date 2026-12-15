@@ -146,3 +146,29 @@ describe('SPEC-TRACKS T1: one track tag on every library item', () => {
     }
   });
 });
+
+describe('SPEC-HARMONIZE v0.3 §7: Harmony · reharm by track', () => {
+  const RBR = steps.filter((x) => x.f.id === 'k-rbr');
+  /** The Reharm items of a track at a level: rules and moved steps tagged S or the track (k-tune-7…10 count as one, §4.3). */
+  const itemsAt = (L: number, track: 'classical' | 'jazz') => {
+    const ids = steps.filter((x) => STEP_SUB[x.l.id] === 'reharm' && contentTier(x.l.id) === L && [null, track].includes(trackOfTag(tagOf(x)!))).map((x) => x.l.id);
+    return new Set(ids.map((id) => (/^k-tune-(7|8|9|10)$/.test(id) ? 'k-tune-7…10' : id)));
+  };
+  it('every k-rbr step has a tag; the shared base, the classical ladder and the jazz ladder are as the spec lists them', () => {
+    expect(RBR.length).toBe(51);
+    for (const x of RBR) expect(tagOf(x), x.l.id).not.toBeNull();
+    const ids = (t: TrackTag) => RBR.filter((x) => tagOf(x) === t).map((x) => Number(x.l.id.slice(6))).sort((a, b) => a - b);
+    expect(ids('shared')).toEqual([1, 2, 3, 4, 5, 6, 7, 10, 14, 20, 23, 44]);
+    expect(ids('classical')).toEqual([18, 24, 27, 28, 38, 45, 46, 47, 48, 49, 50, 51]);
+    expect(ids('jazz')).toEqual([8, 9, 11, 12, 13, 15, 16, 17, 19, 21, 22, 25, 26, 29, 30, 31, 32, 33, 34, 35, 36, 37, 39, 40, 41, 42, 52]);
+    expect(TRACK_OF_LEVEL['k-ctone-1']).toBe('shared');
+  });
+  it('every level L1–L8 has ≥ 2 rules per track (S + own); no level has more than 9 items per track', () => {
+    for (const track of ['classical', 'jazz'] as const)
+      for (let L = 1; L <= 8; L++) {
+        const rules = RBR.filter((x) => contentTier(x.l.id) === L && [null, track].includes(trackOfTag(tagOf(x)!)));
+        expect(rules.length, `${track} L${L} rules`).toBeGreaterThanOrEqual(2);
+        expect(itemsAt(L, track).size, `${track} L${L} items: ${[...itemsAt(L, track)].join(' ')}`).toBeLessThanOrEqual(9);
+      }
+  });
+});

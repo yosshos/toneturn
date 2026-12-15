@@ -63,6 +63,14 @@ export const countsTowardLevels = (tier: number): boolean => tier <= 8;
 const calib = (xs: [string, number, string][]): [string, Ov][] => xs.map(([id, t, why]) => [id, ov(t, 'CALIBRATION-PIANO-GRADES §5.2', why)]);
 const depth = (xs: [string, number, string, string][]): [string, Ov][] => xs.map(([id, t, ref, why]) => [id, ov(t, ref, why)]);
 
+/** SPEC-HARMONIZE §4.3: the moved reharm steps whose level moves with their rule ([id, level, why]). */
+export const HARMONIZE_MOVED: readonly [string, number, string][] = [
+  ['k-reharm-4', 6, 'tritone subs, backdoor, passing dim, added ii–V: its devices are at L5–L6 now; it closes L6'],
+  ['k-ctone-6', 7, 'the given form of rb-bass-chrom (L7)'],
+  ['k-theory-5', 7, 'the given form of rb-cliche (L7)'],
+  ['k-reharm-18', BEYOND_L8, 'planing: experimental, beyond Level 8 (owner)'],
+];
+
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
   // SPEC-REHARM v2 §4: each RBR rule step sits at its rule's level (9 = beyond Level 8: records, never gating)
@@ -204,6 +212,9 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-modes-4', 6, 'piano-depth A §12 A6', 'bebop dominant hands together, one level after each hand (k-modes-3, L5)'],
     ['scales-34', 6, 'piano-depth A §12 A6', 'bebop scales hands together, one level after each hand'],
   ]),
+  // SPEC-HARMONIZE v0.3 §4.3 / §7 (owner 2026-12-15, Q4 the jazz spread): the moved steps of Harmony · reharm follow their
+  // rules — the given form sits right before its rule; planing goes beyond Level 8 (a record, never gating)
+  ...depth(HARMONIZE_MOVED.map(([id, t, why]): [string, number, string, string] => [id, t, 'SPEC-HARMONIZE §4.3', why])),
 ]);
 
 /**
@@ -226,6 +237,8 @@ export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set([
   // SPEC-REHARM v2 §4.4 / Q4 (owner 2026-12-14: one ladder L0-L8 + beyond): the rules beyond Level 8 (Coltrane, the
   // cycle tune, negative harmony, reharm at sight) are records, never gating; the chorale waits for G-R8 and has no step
   ...RBR_RULES.filter((r) => !r.waits && r.level === BEYOND_L8).map((r) => rbrStepId(r)),
+  // SPEC-HARMONIZE §4.3: planing (k-reharm-18) with its rules beyond Level 8
+  ...HARMONIZE_MOVED.filter(([, t]) => t === BEYOND_L8).map(([id]) => id),
 ]);
 
 /**
@@ -233,6 +246,11 @@ export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set([
  * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
  */
 export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
+  // SPEC-HARMONIZE v0.3 §4.3 (owner 2026-12-15, Q4 the jazz spread): the moved reharm steps follow their rules
+  'k-reharm-4': 'Appendix B R8; SPEC-HARMONIZE §4.3 moves it to L6 (its devices sit at L5–L6 now). The newer owner decision wins.',
+  'k-ctone-6': 'Appendix B r8; SPEC-HARMONIZE §4.3 puts it at L7, right before its rule rb-bass-chrom (L7). The newer owner decision wins.',
+  'k-theory-5': 'Appendix B r8; SPEC-HARMONIZE §4.3 puts it at L7, right before its rule rb-cliche (L7). The newer owner decision wins.',
+  'k-reharm-18': 'Appendix B r8; SPEC-HARMONIZE §4.3 puts planing beyond Level 8 (owner: experimental, a record). The newer owner decision wins.',
   'control-2': 'Appendix B lists r1; SPEC-LEVELS-BY-COMBINATION R2 (owner-approved 2026-12-14) tiers a Touch step by its demand: portato opens at L5 (VAR §2.10). The override wins.',
   'k-indep-7': 'the independence rung home is T3; SPEC-LEVELS-BY-COMBINATION R2 tiers it by its demand (one hand louder than the other, balance L1). The override wins.',
   'voicings-13': 'Appendix B lists r8 (a path-rating proposal); SM §4.2 and Appendix B’s own Harmony note set T4 by the rootless anchor. §4.2 wins (§4.1: overrides first).',

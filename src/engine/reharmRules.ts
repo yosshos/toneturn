@@ -24,7 +24,7 @@ const iso = (s: string): string => `⁨${s}⁩`;
 
 // ───────────────────────────── qualities ─────────────────────────────
 
-export type RbQ = 'M' | 'm' | 'dim' | 'aug' | 'maj7' | 'm7' | '7' | 'm7b5' | 'dim7' | '6' | 'm6' | '7sus4' | 'mMaj7' | 'maj7#5';
+export type RbQ = 'M' | 'm' | 'dim' | 'aug' | 'maj7' | 'm7' | '7' | 'm7b5' | 'dim7' | '6' | 'm6' | '7sus4' | 'mMaj7' | 'maj7#5' | 'it6' | 'fr6';
 /** Core intervals, symbol, and the tensions the quality can carry (HARMONY-REHARM §2: triads the 9th; 7th chords
  *  MELODY_OK; sus the 9 and 13; maj7♯5 the 9 and ♯11). G-R12's added qualities: dim, 6, m6, 7sus4, m(maj7), maj7♯5. */
 export const RB_Q: Record<RbQ, { ints: number[]; sym: string; ok: readonly number[] }> = {
@@ -42,6 +42,10 @@ export const RB_Q: Record<RbQ, { ints: number[]; sym: string; ok: readonly numbe
   '7sus4': { ints: [0, 5, 7, 10], sym: '7sus4', ok: [2, 9] },
   mMaj7: { ints: [0, 3, 7, 11], sym: 'm(maj7)', ok: MELODY_OK.mmaj7 },
   'maj7#5': { ints: [0, 4, 8, 11], sym: 'maj7♯5', ok: [2, 6] },
+  // SPEC-HARMONIZE §3.5 rb-aug6: the Italian and French sixths, read from the ♭6 (the German sixth reads as a '7'). Never in
+  // RB_ALL: only the rule that names them reads them.
+  it6: { ints: [0, 4, 10], sym: 'It+6', ok: [] },
+  fr6: { ints: [0, 4, 6, 10], sym: 'Fr+6', ok: [] },
 };
 export const RB_ALL: readonly RbQ[] = ['M', 'm', 'dim', 'aug', 'maj7', 'm7', '7', 'm7b5', 'dim7', '6', 'm6', '7sus4', 'mMaj7', 'maj7#5'];
 const TRIADS: readonly RbQ[] = ['M', 'm'];
@@ -103,6 +107,9 @@ export interface RbSlot {
   orig?: { root: number; q: RbQ } | null;
   /** The slot's other strong notes (beats 1 and 3, notes of a beat or longer, SPEC §7.1): the chord must hold them too. */
   also?: number[];
+  /** The slot's weak notes with the notes before and after them (rb-nct, SPEC-HARMONIZE §3.5): outside the chord they
+   *  must be passing or auxiliary notes. Only the material of a rule that reads them carries them. */
+  weak?: { m: number; prev: number | null; next: number | null }[];
 }
 export interface RbCtx {
   key: number;
@@ -114,7 +121,7 @@ export interface RbCtx {
   param?: string | number;
 }
 const flatsOf = (x: Pick<RbCtx, 'key' | 'minor'>): boolean => !sharpKey(x.minor ? x.key + 3 : x.key);
-export const rbChordName = (c: Pick<RbChord, 'root' | 'q'>, x: Pick<RbCtx, 'key' | 'minor'>): string => rootName(c.root, flatsOf(x)) + RB_Q[c.q].sym;
+export const rbChordName = (c: Pick<RbChord, 'root' | 'q'>, x: Pick<RbCtx, 'key' | 'minor'>): string => (c.q === 'it6' || c.q === 'fr6' ? RB_Q[c.q].sym : rootName(c.root, flatsOf(x)) + RB_Q[c.q].sym);
 export const rbSlashName = (c: RbChord, x: RbCtx): string => rbChordName(c, x) + (c.bass !== c.root ? `/${rootName(c.bass, flatsOf(x))}` : '');
 const noteName = (p: number, x: Pick<RbCtx, 'key' | 'minor'>): string => rootName(p, flatsOf(x));
 
@@ -185,8 +192,6 @@ export interface RbRule {
   step: number;
   level: number;
   kind: 'role' | 'vocab';
-  /** SPEC §4.5 style focus serving order ('both': the role rules below Level 5). */
-  style: 'classical' | 'jazz' | 'both';
   /** The smallest material: a single note, a cell of held / repeated notes, or a phrase. */
   scope: 'note' | 'cell' | 'phrase';
   /** Slots the rule needs at least (a relation over 3 chords needs 3). */
@@ -279,48 +284,214 @@ function cadenceFail(cs: RbChord[], x: RbCtx, off = 0): RbSeqFail | null {
 const parallelMinorHas = (c: RbChord, key: number) => inScale(c, key, NAT_MIN);
 const majorHas = (c: RbChord, key: number) => inScale(c, key, MAJ);
 
+// ── helpers of the SPEC-HARMONIZE rules (steps 44–52) ──
+/** The 3rd of the chord in the bass (I/3 = I6). */
+const isFirstInv = (c: RbChord): boolean => c.bass === pc(c.root + RB_Q[c.q].ints[1]);
+const isVOf = (c: RbChord | undefined, x: Pick<RbCtx, 'key'>): boolean => !!c && pc(c.root - x.key) === 7 && (c.q === 'M' || c.q === '7');
+/** A slot check: a chord of the key (minor: natural or harmonic), or one the rule names (`extra`). */
+function inKeyOr(extra: (c: RbChord, x: RbCtx) => boolean) {
+  return (c: RbChord, _s: RbSlot, x: RbCtx, i: number): T2 | null =>
+    rbDiatonic(c, x) || extra(c, x) ? null : T(`Bar ${bar(x, i)}: ${rbChordName(c, x)} is outside the key; rule: a chord of the key.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(c, x))} מחוץ לסולם; הכלל: אקורד מהסולם.`);
+}
+/** V (or V7) at j, or I6/4 at j and V after it (the cadential 6/4 between a chromatic chord and V). */
+function toDominant(cs: RbChord[], j: number, x: RbCtx): boolean {
+  const c = cs[j];
+  if (!c) return false;
+  if (isVOf(c, x)) return true;
+  return pc(c.root - x.key) === 0 && (c.q === 'M' || c.q === 'm') && c.bass === pc(x.key + 7) && isVOf(cs[j + 1], x);
+}
+const isLtDim7 = (c: RbChord, x: RbCtx): boolean => c.q === 'dim7' && corePcs(c).includes(pc(x.key - 1));
+const isN6 = (c: RbChord, x: RbCtx): boolean => pc(c.root - x.key) === 1 && c.q === 'M' && c.bass === pc(x.key + 5);
+const AUG6_NAME: Record<string, T2> = { it: T('Italian', 'איטלקית'), fr: T('French', 'צרפתית'), ger: T('German', 'גרמנית') };
+/** The augmented sixth `kind` over ♭6: It {♭6, 1, ♯4}, Fr + 2, Ger + ♭3 (reads as a 7th chord on ♭6). */
+const aug6Chord = (x: Pick<RbCtx, 'key'>, kind: string): RbChord => ({ root: pc(x.key + 8), q: kind === 'fr' ? 'fr6' : kind === 'ger' ? '7' : 'it6', bass: pc(x.key + 8) });
+const isAug6 = (c: RbChord, x: RbCtx, kind: string): boolean => {
+  const w = aug6Chord(x, kind);
+  return c.root === w.root && c.q === w.q && c.bass === w.bass;
+};
+/** rb-cad64: the final tonic arrives on the first slot of the last bar; I6/4 on a strong slot two slots before, then V
+ *  (or V7) over the same bass, then I in root position (every later slot of the bar on I). */
+function cad64Fail(cs: RbChord[], x: RbCtx): RbSeqFail | null {
+  const n = cs.length;
+  const e = x.slots.findIndex((s) => s.bar === x.slots[n - 1].bar);
+  const k = x.key;
+  const i64: RbChord = { root: pc(k), q: 'M', bass: pc(k + 7) };
+  const v: RbChord = { root: pc(k + 7), q: '7', bass: pc(k + 7) };
+  const one: RbChord = { root: pc(k), q: 'M', bass: pc(k) };
+  const at = (j: number, want: RbChord, role: T2): RbSeqFail => ({
+    at: j,
+    line: T(`Bar ${bar(x, j)}: ${rbSlashName(cs[j], x)}; rule: ${role.en} here. Try ${rbSlashName(want, x)}.`, `תיבה ${bar(x, j)}: ${iso(rbSlashName(cs[j], x))}; הכלל: ${role.he} כאן. נסו ${iso(rbSlashName(want, x))}.`),
+  });
+  if (e < 2 || (e - 2 > 0 && x.slots[e - 3].bar === x.slots[e - 2].bar))
+    return { at: n - 1, line: T('No strong beat for I6/4 before the final V – I here.', `אין כאן פעמה חזקה ל־${iso('I6/4')} לפני ה־${iso('V – I')} האחרון.`) };
+  const c0 = cs[e - 2];
+  if (!(c0.root === i64.root && c0.q === 'M' && c0.bass === i64.bass)) return at(e - 2, i64, T('I over its 5th (I6/4)', `‏I מעל הקווינטה שלו (${iso('I6/4')})`));
+  if (!(isVOf(cs[e - 1], x) && cs[e - 1].bass === i64.bass)) return at(e - 1, v, T('V over the same bass', '‏V מעל אותו בס'));
+  for (let j = e; j < n; j++) if (!(cs[j].root === one.root && cs[j].q === 'M' && (j > e || cs[j].bass === one.bass))) return at(j, one, T('I, the root in the bass', '‏I, השורש בבס'));
+  return null;
+}
+/** rb-predom: at a phrase end, the V of the cadence comes after IV, ii6 or ii6/5. */
+const isPredom = (c: RbChord, x: RbCtx): boolean => {
+  const n = rbNumeral(c, x);
+  return n === 'IV' || ((n === 'ii' || n === 'ii7') && isFirstInv(c));
+};
+function predomPair(a: RbChord, b: RbChord, x: RbCtx, i: number, cs: RbChord[]): T2 | null {
+  if (!x.slots[i].end) return null;
+  let at: number;
+  if (isVOf(b, x)) at = i - 1;
+  else if (isVOf(a, x)) at = i - 2;
+  else return null;
+  const pre = at >= 0 ? (at === i - 1 ? a : cs[at]) : undefined;
+  if (pre && isPredom(pre, x)) return null;
+  const tryIV = rbChordName({ root: x.key + 5, q: 'M' }, x);
+  const tryii6 = rbSlashName({ root: pc(x.key + 2), q: 'm', bass: pc(x.key + 5) }, x);
+  const j = Math.max(0, at);
+  const was = pre ? rbSlashName(pre, x) : null;
+  return T(
+    `Bar ${bar(x, j)}: ${was ? `${was} before V` : 'nothing before V'}; rule: IV, ii6 or ii6/5. Try ${tryIV} or ${tryii6}.`,
+    `תיבה ${bar(x, j)}: ${was ? `${iso(was)} לפני ${iso('V')}` : `אין אקורד לפני ${iso('V')}`}; הכלל: ${iso('IV')}, ${iso('ii6')} או ${iso('ii6/5')}. נסו ${iso(tryIV)} או ${iso(tryii6)}.`,
+  );
+}
+/** rb-nct: each weak note outside the chord moves by step in and by step out (passing or auxiliary). */
+function weakFail(c: RbChord, s: RbSlot, x: RbCtx, i: number): T2 | null {
+  const step = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(b - a) >= 1 && Math.abs(b - a) <= 2;
+  for (const w of s.weak ?? []) {
+    if (corePcs(c).includes(pc(w.m))) continue;
+    if (step(w.prev, w.m) && step(w.m, w.next)) continue;
+    return T(
+      `Bar ${bar(x, i)}: ${noteName(w.m, x)} is outside ${rbChordName(c, x)} and leaps; rule: a note outside the chord moves by step in and out.`,
+      `תיבה ${bar(x, i)}: ${iso(noteName(w.m, x))} מחוץ ל־${iso(rbChordName(c, x))} וקופץ; הכלל: צליל מחוץ לאקורד נכנס ויוצא בצעד.`,
+    );
+  }
+  return null;
+}
+/** rb-func-sub: the function of a chord of the key (iii and vi are tonic, ii subdominant, vii dominant). */
+type Fn = 'T' | 'S' | 'D';
+const FUNC_OF_NUM: Record<string, Fn> = { I: 'T', Imaj7: 'T', I6: 'T', iii: 'T', iii7: 'T', vi: 'T', vi7: 'T', ii: 'S', ii7: 'S', IV: 'S', IVmaj7: 'S', IV6: 'S', V: 'D', V7: 'D', 'vii°': 'D', 'viiø7': 'D' };
+const FUNC_NAME: Record<Fn, T2> = { T: T('a tonic chord', 'אקורד טוניקה'), S: T('a subdominant chord', 'אקורד סובדומיננטה'), D: T('a dominant chord', 'אקורד דומיננטה') };
+/** The substitutes the spec's table names first (I → iii7, vi7; IV → ii7; V7 → viiø7), by the given numeral: the "Try". */
+const FUNC_SUBS: Record<string, [number, RbQ][]> = { I: [[9, 'm7'], [4, 'm7']], Imaj7: [[9, 'm7'], [4, 'm7']], I6: [[9, 'm7'], [4, 'm7']], IV: [[2, 'm7']], IVmaj7: [[2, 'm7']], IV6: [[2, 'm7']], V: [[11, 'm7b5']], V7: [[11, 'm7b5']], ii: [[5, 'maj7']], ii7: [[5, 'maj7']], vi: [[0, 'maj7']], vi7: [[0, 'maj7']], iii: [[0, 'maj7']], iii7: [[0, 'maj7']] };
+const funcOf = (c: Pick<RbChord, 'root' | 'q'>, x: Pick<RbCtx, 'key' | 'minor'>): Fn | null => FUNC_OF_NUM[rbNumeral(c, x) ?? ''] ?? null;
+/** The slot's given chord is replaced by another chord (another root) of the same function. */
+const replacedAt = (c: RbChord | null | undefined, x: RbCtx, i: number): boolean => {
+  const o = x.slots[i]?.orig;
+  if (!c || !o) return false;
+  const f = funcOf(o, x);
+  return !!f && c.root !== o.root && funcOf(c, x) === f;
+};
+/** rb-satb (SPEC-HARMONIZE §3.5, the voice-leading check): four voices from each played cluster (lowest = bass, highest =
+ *  the melody, the two inner by pitch); no parallel 5ths or 8ves; upper voices within an octave of each other; the leading
+ *  tone in an outer voice rises to the tonic at V – I. */
+const VOICE: T2[] = [T('bass', 'הבס'), T('tenor', 'הטנור'), T('alto', 'האלט'), T('soprano', 'הסופרן')];
+export function satbFail(cs: RbChord[], x: RbCtx, played: number[][]): RbSeqFail | null {
+  const vs = played.map((p) => [...new Set(p)].sort((a, b) => a - b));
+  for (let i = 0; i < vs.length; i++) {
+    const v = vs[i];
+    if (v.length !== 4) return { at: i, line: T(`Bar ${bar(x, i)}: ${v.length} notes; rule: four voices.`, `תיבה ${bar(x, i)}: ${v.length} צלילים; הכלל: ארבעה קולות.`) };
+    const gap = v[3] - v[2] > 12 ? [2, 3] : v[2] - v[1] > 12 ? [1, 2] : null;
+    if (gap) return { at: i, line: T(`Bar ${bar(x, i)}: more than an octave between the ${VOICE[gap[0]].en} and the ${VOICE[gap[1]].en}; rule: an octave at most.`, `תיבה ${bar(x, i)}: יותר מאוקטבה בין ${VOICE[gap[0]].he} ל${VOICE[gap[1]].he.slice(1)}; הכלל: אוקטבה לכל היותר.`) };
+  }
+  for (let i = 1; i < vs.length; i++) {
+    const [u, w] = [vs[i - 1], vs[i]];
+    for (let p = 0; p < 4; p++)
+      for (let q = p + 1; q < 4; q++) {
+        const a = pc(u[q] - u[p]);
+        const b = pc(w[q] - w[p]);
+        if (a === b && (a === 0 || a === 7) && u[p] !== w[p] && u[q] !== w[q]) {
+          const what = a === 7 ? T('5ths', 'קווינטות') : T('8ves', 'אוקטבות');
+          return { at: i, line: T(`Bar ${bar(x, i)}: parallel ${what.en} between the ${VOICE[p].en} and the ${VOICE[q].en}; rule: no parallel 5ths or 8ves.`, `תיבה ${bar(x, i)}: ${what.he} מקבילות בין ${VOICE[p].he} ל${VOICE[q].he.slice(1)}; הכלל: בלי קווינטות או אוקטבות מקבילות.`) };
+        }
+      }
+    if (isVOf(cs[i - 1], x) && pc(cs[i].root - x.key) === 0 && rbDiatonic(cs[i], x))
+      for (const o of [0, 3])
+        if (pc(u[o] - x.key) === 11 && w[o] !== u[o] + 1)
+          return { at: i, line: T(`Bar ${bar(x, i)}: the leading tone in the ${VOICE[o].en} did not rise to the tonic; rule: it rises at V – I.`, `תיבה ${bar(x, i)}: הצליל המוביל ב${VOICE[o].he.slice(1)} לא עלה לטוניקה; הכלל: הוא עולה ב־${iso('V – I')}.`) };
+  }
+  return null;
+}
+/** Four-voice voicings of a chord sequence that keep satbFail (the melody on top), or null: a depth-first search over
+ *  each slot's voicings, smoothest inner voices first. */
+export function satbVoices(cs: RbChord[], x: RbCtx): number[][] | null {
+  const opts = cs.map((c, i) => {
+    const S = x.slots[i].m;
+    const core = corePcs(c);
+    const need = core; // every core tone sounds (the one reader needs them all)
+    const out: number[][] = [];
+    // the bass may take any chord tone (the rule allows inversions; the checks read root and quality)
+    for (const bp of [c.bass, ...core.filter((p) => p !== c.bass)])
+    for (let b = 36 + pc(bp - 36); b < S - 9; b += 12)
+      for (let t = b + 1; t < S; t++) {
+        if (!core.includes(pc(t))) continue;
+        for (let a = t + 1; a < S; a++) {
+          if (!core.includes(pc(a)) || a - t > 12 || S - a > 12) continue;
+          const v = [b, t, a, S];
+          if (need.every((p) => v.some((y) => pc(y) === p))) out.push(v);
+        }
+      }
+    return out;
+  });
+  if (opts.some((o) => !o.length)) return null;
+  let nodes = 0;
+  const pick: number[][] = [];
+  const dfs = (i: number): boolean => {
+    if (++nodes > 20000) return false;
+    if (i === cs.length) return true;
+    const prev = pick[i - 1];
+    // the chord's own bass first (an inversion only when the voice leading needs it), then the smoothest inner voices
+    const cost = (v: number[]) => (pc(v[0]) === cs[i].bass ? 0 : 24) + (prev ? Math.abs(v[1] - prev[1]) + Math.abs(v[2] - prev[2]) : 0);
+    const list = [...opts[i]].sort((p, q) => cost(p) - cost(q));
+    for (const v of list) {
+      pick[i] = v;
+      if (!satbFail(cs.slice(0, i + 1), { ...x, slots: x.slots.slice(0, i + 1) }, pick.slice(0, i + 1)) && dfs(i + 1)) return true;
+    }
+    pick.length = i;
+    return false;
+  };
+  return dfs(0) ? pick.slice() : null;
+}
+
 /** The rules, in step order (append only). */
 export const RBR_RULES: readonly RbRule[] = [
   // ── role rules (the melody note's function) and the vocabulary ladder, by step number ──
   {
-    id: 'rb-root', step: 1, level: 0, kind: 'role', style: 'both', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
+    id: 'rb-root', step: 1, level: 0, kind: 'role', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
     name: T('The melody note is the root', 'צליל המנגינה הוא השורש'),
     card: () => T('Melody = the root of each chord', 'המנגינה = השורש של כל אקורד'),
     slot: (c, s, x, i) => roleIs([0], T('root', 'השורש'))(c, s, x, i) ?? (rbDiatonic(c, x) ? null : T(`Bar ${bar(x, i)}: ${rbChordName(c, x)} is outside the key; rule: a chord of the key.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(c, x))} מחוץ לסולם; הכלל: אקורד מהסולם.`)),
   },
   {
-    id: 'rb-third', step: 2, level: 1, kind: 'role', style: 'both', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
+    id: 'rb-third', step: 2, level: 1, kind: 'role', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
     name: T('The melody note is the 3rd', 'צליל המנגינה הוא הטרצה'),
     card: () => T('Melody = the 3rd of each chord', 'המנגינה = הטרצה של כל אקורד'),
     slot: roleIs([3, 4], T('3rd', 'הטרצה')),
   },
   {
-    id: 'rb-fifth', step: 3, level: 1, kind: 'role', style: 'both', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
+    id: 'rb-fifth', step: 3, level: 1, kind: 'role', scope: 'note', minSlots: 1, Q: TRIADS, mode: 'major',
     name: T('The melody note is the 5th', 'צליל המנגינה הוא הקווינטה'),
     card: () => T('Melody = the 5th of each chord', 'המנגינה = הקווינטה של כל אקורד'),
     slot: roleIs([7], T('5th', 'הקווינטה')),
   },
   {
-    id: 'rb-I-V', step: 4, level: 1, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
+    id: 'rb-I-V', step: 4, level: 2, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
     name: T('Only I and V', 'רק I ו־V'),
     card: () => T('Only I and V, the root in the bass', 'רק I ו־V, השורש בבס'),
     slot: (c, s, x, i) => onlyChords(['I', 'V'], T('I and V only', `רק ${iso('I')} ו־${iso('V')}`))(c, s, x, i) ?? rootInBass(c, x, i),
   },
   {
-    id: 'rb-135', step: 5, level: 2, kind: 'role', style: 'both', scope: 'note', minSlots: 2, Q: TRIADS, mode: 'major', given: ['k-ctone-1'],
+    id: 'rb-135', step: 5, level: 2, kind: 'role', scope: 'note', minSlots: 2, Q: TRIADS, mode: 'major', given: ['k-ctone-1'],
     name: T('Root, 3rd or 5th, a new triad each time', 'שורש, טרצה או קווינטה, משולש חדש בכל פעם'),
     card: () => T('Melody = root, 3rd or 5th; never the same chord twice in a row', 'המנגינה = שורש, טרצה או קווינטה; אף אקורד לא פעמיים ברצף'),
     slot: roleIs([0, 3, 4, 7], T('root, 3rd or 5th', 'שורש, טרצה או קווינטה')),
     pair: notSameAsBefore,
   },
   {
-    id: 'rb-I-IV-V', step: 6, level: 2, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
+    id: 'rb-I-IV-V', step: 6, level: 3, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
     name: T('Only I, IV and V', 'רק I, ‏IV ו־V'),
     card: () => T('Only I, IV and V', 'רק I, ‏IV ו־V'),
     slot: onlyChords(['I', 'IV', 'V'], T('I, IV, V only', `רק ${iso('I')}, ${iso('IV')} ו־${iso('V')}`)),
   },
   {
-    id: 'rb-cadence', step: 7, level: 3, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
+    id: 'rb-cadence', step: 7, level: 3, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M'], mode: 'major',
     name: T('I, IV, V with a cadence at each phrase end', 'I, ‏IV, ‏V עם קדנצה בסוף כל משפט'),
     card: () => T('I, IV, V; a cadence at each phrase end', 'I, ‏IV, ‏V; קדנצה בסוף כל משפט'),
     slot: onlyChords(['I', 'IV', 'V'], T('I, IV, V only', `רק ${iso('I')}, ${iso('IV')} ו־${iso('V')}`)),
@@ -328,38 +499,38 @@ export const RBR_RULES: readonly RbRule[] = [
     seq: (cs, x) => (x.slots.length === 1 ? cadenceFail(cs, x) : null),
   },
   {
-    id: 'rb-seventh', step: 8, level: 3, kind: 'role', style: 'both', scope: 'note', minSlots: 1, Q: SEVENTHS, mode: 'major',
+    id: 'rb-seventh', step: 8, level: 3, kind: 'role', scope: 'note', minSlots: 1, Q: SEVENTHS, mode: 'major',
     name: T('The melody note is the 7th', 'צליל המנגינה הוא הספטימה'),
     card: () => T('Melody = the 7th of a 7th chord of the key', 'המנגינה = הספטימה של ספטאקורד מהסולם'),
     slot: (c, s, x, i) => roleIs([10, 11], T('7th', 'הספטימה'))(c, s, x, i) ?? (rbDiatonic(c, x) ? null : T(`Bar ${bar(x, i)}: ${rbChordName(c, x)} is outside the key; rule: a 7th chord of the key.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(c, x))} מחוץ לסולם; הכלל: ספטאקורד מהסולם.`)),
   },
   {
-    id: 'rb-1357', step: 9, level: 4, kind: 'role', style: 'both', scope: 'note', minSlots: 1, Q: SEVENTHS, mode: 'major', given: ['k-ctone-2'],
+    id: 'rb-1357', step: 9, level: 4, kind: 'role', scope: 'note', minSlots: 1, Q: SEVENTHS, mode: 'major', given: ['k-ctone-2'],
     name: T('Any chord tone of a 7th chord', 'כל צליל של ספטאקורד'),
     card: () => T('Melody = root, 3rd, 5th or 7th of a 7th chord, any root', 'המנגינה = שורש, טרצה, קווינטה או ספטימה של ספטאקורד, כל שורש'),
     slot: (c, s, x, i) => (RB_Q[c.q].ints.includes(pc(s.m - c.root)) ? null : roleIs(RB_Q[c.q].ints, T('a chord tone', 'צליל של האקורד'))(c, s, x, i)),
   },
   {
-    id: 'rb-diatonic', step: 10, level: 4, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: TRIADS, mode: 'major',
+    id: 'rb-diatonic', step: 10, level: 4, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: TRIADS, mode: 'major',
     name: T('The six triads of the key', 'ששת המשולשים של הסולם'),
     card: () => T('I, ii, iii, IV, V, vi; use ii, iii or vi at least once', 'I, ‏ii, ‏iii, ‏IV, ‏V, ‏vi; לפחות פעם אחת ii, ‏iii או vi'),
     slot: onlyChords(['I', 'ii', 'iii', 'IV', 'V', 'vi'], T('the six triads of the key', 'ששת המשולשים של הסולם')),
     seq: (cs, x) => (cs.some((c) => ['ii', 'iii', 'vi'].includes(rbNumeral(c, x) ?? '')) ? null : none(`No ii, iii or vi yet; rule: use one at least once. Try ${cn(x, 9, 'm')} under ${noteName(x.key, x)}.`, `עוד אין ${iso('ii')}, ${iso('iii')} או ${iso('vi')}; הכלל: לפחות אחד. נסו ${iso(cn(x, 9, 'm'))} מתחת ל־${iso(noteName(x.key, x))}.`)),
   },
   {
-    id: 'rb-ninth', step: 11, level: 5, kind: 'role', style: 'jazz', scope: 'note', minSlots: 1, Q: ['maj7', 'm7', '7', '6', 'm6'], mode: 'major',
+    id: 'rb-ninth', step: 11, level: 5, kind: 'role', scope: 'note', minSlots: 1, Q: ['maj7', 'm7', '7', '6', 'm6'], mode: 'major',
     name: T('The melody note is the 9th', 'צליל המנגינה הוא הנונה'),
     card: () => T('Melody = the 9th of each chord', 'המנגינה = הנונה של כל אקורד'),
     slot: roleIs([2], T('9th', 'הנונה')),
   },
   {
-    id: 'rb-sixth', step: 12, level: 5, kind: 'role', style: 'jazz', scope: 'note', minSlots: 1, Q: ['6', 'm6', 'maj7'], mode: 'major',
+    id: 'rb-sixth', step: 12, level: 5, kind: 'role', scope: 'note', minSlots: 1, Q: ['6', 'm6', 'maj7'], mode: 'major',
     name: T('The melody note is the 6th / 13th', 'צליל המנגינה הוא הסקסטה / 13'),
     card: () => T('Melody = the 6th (13th) of a tonic chord', 'המנגינה = הסקסטה (13) של אקורד טוניקה'),
     slot: roleIs([9], T('6th', 'הסקסטה')),
   },
   {
-    id: 'rb-secdom', step: 13, level: 5, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'maj7', 'm7', 'm7b5'], mode: 'major',
+    id: 'rb-secdom', step: 13, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'maj7', 'm7', 'm7b5'], mode: 'major',
     name: T('A secondary dominant', 'דומיננטה משנית'),
     card: () => T('At least one secondary dominant, resolving to its target', 'לפחות דומיננטה משנית אחת, שנפתרת אל היעד שלה'),
     seq: (cs, x) => {
@@ -371,7 +542,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-v7-inv', step: 14, level: 5, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7'], mode: 'major', inv: true,
+    id: 'rb-v7-inv', step: 14, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7'], mode: 'major', inv: true,
     name: T('I, IV, V7, ii, vi with inversions', 'I, ‏IV, ‏V7, ‏ii, ‏vi עם היפוכים'),
     card: () => T('I, IV, V7, ii, vi and inversions; the bass moves by step at each cadence', 'I, ‏IV, ‏V7, ‏ii, ‏vi והיפוכים; הבס זז בצעד בכל קדנצה'),
     slot: onlyChords(['I', 'IV', 'V7', 'ii', 'vi'], T('I, IV, V7, ii, vi', `${iso('I')}, ${iso('IV')}, ${iso('V7')}, ${iso('ii')}, ${iso('vi')}`)),
@@ -382,7 +553,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-eleven', step: 15, level: 6, kind: 'role', style: 'jazz', scope: 'note', minSlots: 1, Q: ['m7', '7sus4', 'maj7', '7'], mode: 'major',
+    id: 'rb-eleven', step: 15, level: 6, kind: 'role', scope: 'note', minSlots: 1, Q: ['m7', '7sus4', 'maj7', '7'], mode: 'major',
     name: T('The melody note is the 11th or ♯11', 'צליל המנגינה הוא האונדצימה או ה־♯11'),
     card: () => T('Melody = the 11th (m7, 7sus4) or the ♯11 (maj7, 7)', 'המנגינה = האונדצימה (m7, ‏7sus4) או ה־♯11 (maj7, ‏7)'),
     slot: (c, s, x, i) => {
@@ -392,7 +563,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-iiV', step: 16, level: 6, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'maj7', 'm7', '7', 'm7b5', '6', 'm6'], mode: 'both',
+    id: 'rb-iiV', step: 16, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'maj7', 'm7', '7', 'm7b5', '6', 'm6'], mode: 'both',
     name: T('Insert a ii–V', 'הוספת ii–V'),
     card: () => T('Insert a ii–V before at least one target', 'הוסיפו ii–V לפני יעד אחד לפחות'),
     seq: (cs, x) => {
@@ -402,7 +573,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-tritone', step: 17, level: 6, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', 'm7b5', '6', 'm6'], mode: 'both',
+    id: 'rb-tritone', step: 17, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', 'm7b5', '6', 'm6'], mode: 'both',
     name: T('A tritone substitute', 'תחליף טריטון'),
     card: () => T('Replace at least one V7 by its tritone substitute', 'החליפו לפחות V7 אחד בתחליף הטריטון שלו'),
     seq: (cs, x) => {
@@ -414,7 +585,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-minor', step: 18, level: 6, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'm7b5', 'dim'], mode: 'minor', inv: true,
+    id: 'rb-minor', step: 18, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'm7b5', 'dim'], mode: 'minor', inv: true,
     name: T('Minor key: i, iv, V, VI, iiø', 'סולם מינורי: i, ‏iv, ‏V, ‏VI, ‏iiø'),
     card: () => T('Minor: i, iv, V, V7, VI, iiø and inversions; a cadence', 'מינור: i, ‏iv, ‏V, ‏V7, ‏VI, ‏iiø והיפוכים; קדנצה'),
     slot: onlyChords(['i', 'iv', 'V', 'V7', 'VI', 'iiø7', 'ii°'], T('i, iv, V, V7, VI, iiø', `${iso('i')}, ${iso('iv')}, ${iso('V')}, ${iso('V7')}, ${iso('VI')}, ${iso('iiø')}`)),
@@ -422,13 +593,13 @@ export const RBR_RULES: readonly RbRule[] = [
     seq: (cs, x) => (x.slots.length === 1 ? cadenceFail(cs, x) : null),
   },
   {
-    id: 'rb-colour13', step: 19, level: 7, kind: 'role', style: 'jazz', scope: 'note', minSlots: 1, Q: ['7'], mode: 'major', given: ['k-ctone-4'],
+    id: 'rb-colour13', step: 19, level: 7, kind: 'role', scope: 'note', minSlots: 1, Q: ['7'], mode: 'major', given: ['k-ctone-4'],
     name: T('The 13th or an altered tone of a dominant', 'ה־13 או צליל מוגבה / מונמך של דומיננטה'),
     card: () => T('Melody = the 13, ♭9, ♯9 or ♭13 of a dominant', 'המנגינה = ה־13, ‏♭9, ‏♯9 או ♭13 של דומיננטה'),
     slot: roleIs([9, 1, 3, 8], T('13, ♭9, ♯9 or ♭13', '13, ‏♭9, ‏♯9 או ♭13')),
   },
   {
-    id: 'rb-mi', step: 20, level: 7, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 1, Q: TERTIAN, mode: 'major',
+    id: 'rb-mi', step: 20, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 1, Q: TERTIAN, mode: 'major',
     name: T('A borrowed chord', 'אקורד שאול'),
     card: () => T('At least one chord borrowed from the parallel minor', 'לפחות אקורד אחד שאול מהמינור המקביל'),
     seq: (cs, x) =>
@@ -437,7 +608,7 @@ export const RBR_RULES: readonly RbRule[] = [
         : none(`No borrowed chord yet; rule: one chord from the parallel minor. Try ${cn(x, 5, 'm')} or ${cn(x, 8, 'M')}.`, `עוד אין אקורד שאול; הכלל: אקורד מהמינור המקביל. נסו ${iso(cn(x, 5, 'm'))} או ${iso(cn(x, 8, 'M'))}.`),
   },
   {
-    id: 'rb-pdim', step: 21, level: 7, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 3, Q: TERTIAN, mode: 'major',
+    id: 'rb-pdim', step: 21, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: TERTIAN, mode: 'major',
     name: T('A passing diminished', 'מוקטן עובר'),
     card: () => T('A passing °7 between two chords a whole step apart', 'אקורד °7 עובר בין שני אקורדים במרחק טון'),
     seq: (cs, x) => {
@@ -447,7 +618,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-cliche', step: 22, level: 7, kind: 'vocab', style: 'jazz', scope: 'cell', minSlots: 3, Q: RB_ALL, mode: 'both', given: ['k-theory-5'], inv: true,
+    id: 'rb-cliche', step: 22, level: 7, kind: 'vocab', scope: 'cell', minSlots: 3, Q: RB_ALL, mode: 'both', given: ['k-theory-5'], inv: true,
     name: T('Line cliché', 'קו קלישאה'),
     card: () => T('Line cliché: three tones held, one voice moves by half steps one way', 'קו קלישאה: שלושה צלילים נשארים, קול אחד זז בחצאי טון לכיוון אחד'),
     seq: (_cs, x, played) => {
@@ -465,7 +636,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-pedal', step: 23, level: 7, kind: 'vocab', style: 'classical', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'both', inv: true, overBass: true,
+    id: 'rb-pedal', step: 23, level: 7, kind: 'vocab', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'both', inv: true, overBass: true,
     name: T('Pedal point', 'צליל עוגב'),
     card: () => T('Pedal point: the bass holds, the chords above change', 'צליל עוגב: הבס נשאר, האקורדים מעליו מתחלפים'),
     pair: (a, b, x, i) =>
@@ -476,13 +647,13 @@ export const RBR_RULES: readonly RbRule[] = [
           : null,
   },
   {
-    id: 'rb-per-note', step: 24, level: 7, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: TERTIAN, mode: 'major',
+    id: 'rb-per-note', step: 24, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: TERTIAN, mode: 'major',
     name: T('A chord for every melody note', 'אקורד לכל צליל במנגינה'),
     card: () => T('Every melody note gets its own chord', 'לכל צליל במנגינה אקורד משלו'),
     pair: notSameAsBefore,
   },
   {
-    id: 'rb-rotate', step: 25, level: 7, kind: 'role', style: 'jazz', scope: 'cell', minSlots: 2, Q: TERTIAN, mode: 'major',
+    id: 'rb-rotate', step: 25, level: 5, kind: 'role', scope: 'cell', minSlots: 2, Q: TERTIAN, mode: 'major',
     name: T('A new role on every chord', 'תפקיד חדש בכל אקורד'),
     card: () => T('The held note changes role on every chord', 'הצליל המוחזק מחליף תפקיד בכל אקורד'),
     pair: (a, b, x, i) => {
@@ -492,7 +663,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-bass-chrom', step: 26, level: 7, kind: 'vocab', style: 'jazz', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'major', given: ['k-ctone-6'], inv: true, params: [-1, 1],
+    id: 'rb-bass-chrom', step: 26, level: 7, kind: 'vocab', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'major', given: ['k-ctone-6'], inv: true, params: [-1, 1],
     name: T('Chromatic bass', 'בס כרומטי'),
     card: (p) => (Number(p) > 0 ? T('The bass rises by half steps', 'הבס עולה בחצאי טון') : T('The bass falls by half steps', 'הבס יורד בחצאי טון')),
     pair: (a, b, x, i) => {
@@ -505,7 +676,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-bass-step', step: 27, level: 7, kind: 'vocab', style: 'classical', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'major', inv: true,
+    id: 'rb-bass-step', step: 27, level: 7, kind: 'vocab', scope: 'cell', minSlots: 3, Q: TERTIAN, mode: 'major', inv: true,
     name: T('Stepwise bass, one direction', 'בס בצעדים, לכיוון אחד'),
     card: () => T('The bass moves by step, one direction for the phrase', 'הבס זז בצעדים, לכיוון אחד לאורך המשפט'),
     pair: (a, b, x, i, cs) => {
@@ -516,7 +687,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-secdom-all', step: 28, level: 7, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'maj7', 'm7'], mode: 'major',
+    id: 'rb-secdom-all', step: 28, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'maj7', 'm7'], mode: 'major',
     name: T('A V7 before every target', 'V7 לפני כל יעד'),
     card: () => T('Every chord of the key but I is preceded by its own V7', 'לפני כל אקורד מהסולם חוץ מ־I בא ה־V7 שלו'),
     seq: (cs, x) => {
@@ -535,7 +706,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-backcycle', step: 29, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 4, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6'], mode: 'both',
+    id: 'rb-backcycle', step: 29, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 4, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6'], mode: 'both',
     name: T('Backcycling', 'מעגל דומיננטות'),
     card: () => T('Three dominants or more round the cycle of 5ths into the target', 'שלוש דומיננטות או יותר במעגל הקווינטות אל היעד'),
     seq: (cs, x) => {
@@ -548,7 +719,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-chrom-iiV', step: 30, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 4, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'both',
+    id: 'rb-chrom-iiV', step: 30, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 4, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'both',
     name: T('ii–Vs down by half steps', 'ii–V יורדים בחצאי טון'),
     card: () => T('ii–V pairs falling by half steps', 'זוגות ii–V שיורדים בחצאי טון'),
     seq: (cs, x) => {
@@ -558,7 +729,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-tt11', step: 31, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'both',
+    id: 'rb-tt11', step: 31, level: 8, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'both',
     name: T('The melody as the ♯11 of a tritone sub', 'המנגינה כ־♯11 של תחליף טריטון'),
     card: () => T('The melody note is the ♯11 of a tritone-substitute dominant', 'צליל המנגינה הוא ה־♯11 של דומיננטת תחליף טריטון'),
     seq: (cs, x) => {
@@ -567,7 +738,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-constant', step: 32, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 3, Q: ['maj7', 'm7', '7', 'm7b5'], mode: 'both', given: ['k-reharm-18'], params: ['maj7', 'm7', '7', 'm7b5'],
+    id: 'rb-constant', step: 32, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['maj7', 'm7', '7', 'm7b5'], mode: 'both', given: ['k-reharm-18'], params: ['maj7', 'm7', '7', 'm7b5'],
     name: T('Constant structure', 'מבנה קבוע'),
     card: (p) => T(`Constant structure: every chord a ${RB_Q[(p as RbQ) ?? 'maj7'].sym}, any roots`, `מבנה קבוע: כל אקורד ${iso(RB_Q[(p as RbQ) ?? 'maj7'].sym)}, כל שורש`),
     slot: (c, _s, x, i) => {
@@ -577,7 +748,7 @@ export const RBR_RULES: readonly RbRule[] = [
     seq: (cs) => (new Set(cs.map((c) => c.root)).size >= Math.min(3, cs.length) ? null : none('Fewer than 3 roots; rule: move the structure to 3 roots or more.', 'פחות מ־3 שורשים; הכלל: להזיז את המבנה ל־3 שורשים לפחות.')),
   },
   {
-    id: 'rb-plane', step: 33, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 2, Q: null, mode: 'both', given: ['k-reharm-18'], params: ['maj7-d2', 'm7-d2', 'quartal'],
+    id: 'rb-plane', step: 33, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: null, mode: 'both', given: ['k-reharm-18'], params: ['maj7-d2', 'm7-d2', 'quartal'],
     name: T('Planing', 'הזזה מקבילה'),
     card: (p) => T(`Planing: the same ${p === 'quartal' ? '4-note quartal stack' : `${String(p ?? 'maj7-d2').split('-')[0]} drop 2`} under every melody note`, `הזזה מקבילה: אותו ${p === 'quartal' ? 'מבנה קוורטות בן 4 צלילים' : `${iso(String(p ?? 'maj7-d2').split('-')[0])} דרופ 2`} מתחת לכל צליל`),
     shape: (ps, _s, x, i, prev) => {
@@ -589,7 +760,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-colour-fix', step: 34, level: 8, kind: 'role', style: 'jazz', scope: 'phrase', minSlots: 1, Q: ['maj7', 'm7', '7', '6', 'm6', '7sus4'], mode: 'both', params: [2, 6, 9, 1],
+    id: 'rb-colour-fix', step: 34, level: 8, kind: 'role', scope: 'phrase', minSlots: 1, Q: ['maj7', 'm7', '7', '6', 'm6', '7sus4'], mode: 'both', params: [2, 6, 9, 1],
     name: T('One colour for the phrase', 'צבע אחד למשפט'),
     card: (p) => {
       const r = roleName(Number(p ?? 2), Number(p) === 6 || Number(p) === 1 ? '7' : 'maj7');
@@ -598,7 +769,7 @@ export const RBR_RULES: readonly RbRule[] = [
     slot: (c, s, x, i) => roleIs([Number(x.param ?? 2)], roleName(Number(x.param ?? 2), Number(x.param) === 6 || Number(x.param) === 1 ? '7' : 'maj7'))(c, s, x, i),
   },
   {
-    id: 'rb-dimsub', step: 35, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5', 'dim7'], mode: 'both',
+    id: 'rb-dimsub', step: 35, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5', 'dim7'], mode: 'both',
     name: T('Diminished for a dominant', 'מוקטן במקום דומיננטה'),
     card: () => T('Replace a V7 by the °7 on its 3rd, 5th, 7th or ♭9', 'החליפו V7 ב־°7 על הטרצה, הקווינטה, הספטימה או ה־♭9 שלו'),
     seq: (cs, x) => {
@@ -610,7 +781,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-quartal', step: 36, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 1, Q: null, mode: 'both',
+    id: 'rb-quartal', step: 36, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 1, Q: null, mode: 'both',
     name: T('Quartal chords', 'אקורדי קוורטות'),
     card: () => T('Every chord a stack of 4ths under the melody', 'כל אקורד מבנה קוורטות מתחת למנגינה'),
     shape: (ps, _s, x, i) => {
@@ -622,20 +793,20 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-ust', step: 37, level: 8, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 1, Q: null, mode: 'both',
+    id: 'rb-ust', step: 37, level: 8, kind: 'vocab', scope: 'phrase', minSlots: 1, Q: null, mode: 'both',
     name: T('Upper structures', 'מבנים עליונים'),
     card: () => T('A triad over a dominant\'s 3–7 shell; the melody on top of the triad', 'משולש מעל מעטפת 3–7 של דומיננטה; המנגינה בראש המשולש'),
     shape: (ps, _s, x, i) => (ustRead(ps) !== null ? null : T(`Bar ${bar(x, i)}: no upper structure; rule: LH the 3rd and 7th, RH a triad of the chord's tensions.`, `תיבה ${bar(x, i)}: אין מבנה עליון; הכלל: ביד שמאל טרצה וספטימה, ביד ימין משולש מהטנשנים.`)),
   },
   {
-    id: 'rb-free-mod', step: 38, level: 8, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'major', inv: true,
+    id: 'rb-free-mod', step: 38, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'major', inv: true,
     name: T('Free diatonic with one modulation', 'חופשי מהסולם עם מודולציה אחת'),
     card: () => T('Free chords of the key; one modulation to a close key, entered by its V; a final cadence', 'אקורדים חופשיים מהסולם; מודולציה אחת לסולם קרוב, דרך ה־V שלו; קדנצה בסוף'),
     pair: finalCadencePair,
     seq: (cs, x) => freeModFail(cs, x),
   },
   {
-    id: 'rb-coltrane', step: 39, level: 9, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 4, Q: ['M', 'maj7', '6', '7', 'm7'], mode: 'major',
+    id: 'rb-coltrane', step: 39, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 4, Q: ['M', 'maj7', '6', '7', 'm7'], mode: 'major',
     name: T('Coltrane substitution', 'תחליף קולטריין'),
     card: () => T('Tonics a major 3rd apart, each after its V7', 'טוניקות בהפרש טרצה גדולה, כל אחת אחרי ה־V7 שלה'),
     seq: (cs, x) => {
@@ -651,14 +822,14 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-cycle-tune', step: 40, level: 9, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'major',
+    id: 'rb-cycle-tune', step: 40, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5'], mode: 'major',
     name: T('A whole tune round the cycle', 'שיר שלם במעגל הקווינטות'),
     card: () => T('Every chord is the dominant of the next, ending on I', 'כל אקורד הוא הדומיננטה של הבא, ובסוף I'),
     pair: (a, b, x, i) => (pc(b.root - a.root) === 5 ? null : T(`Bar ${bar(x, i)}: ${rbChordName(b, x)} is not a 5th below ${rbChordName(a, x)}. Try ${rbChordName({ root: a.root + 5, q: b.q }, x)}.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(b, x))} לא קווינטה מתחת ל־${iso(rbChordName(a, x))}. נסו ${iso(rbChordName({ root: a.root + 5, q: b.q }, x))}.`)),
     seq: (cs, x) => (cs.length && pc(cs[cs.length - 1].root - x.key) === 0 && ['M', 'maj7', '6'].includes(cs[cs.length - 1].q) ? null : { at: cs.length - 1, line: T('The tune does not end on I; rule: the cycle lands on I.', `השיר לא נגמר על ${iso('I')}; הכלל: המעגל נוחת על ${iso('I')}.`) }),
   },
   {
-    id: 'rb-negative', step: 41, level: 9, kind: 'vocab', style: 'jazz', scope: 'cell', minSlots: 1, Q: null, mode: 'major', needsOrig: true,
+    id: 'rb-negative', step: 41, level: 9, kind: 'vocab', scope: 'cell', minSlots: 1, Q: null, mode: 'major', needsOrig: true,
     name: T('Negative harmony', 'הרמוניה שלילית'),
     card: () => T('Play the reflection of the given chord around the tonic–dominant axis', 'נגנו את השיקוף של האקורד הנתון סביב ציר הטוניקה–דומיננטה'),
     shape: (ps, s, x, i) => {
@@ -672,7 +843,7 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-sight', step: 42, level: 9, kind: 'vocab', style: 'jazz', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5', 'dim7'], mode: 'both',
+    id: 'rb-sight', step: 42, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'maj7', 'm7', '7', '6', 'm6', 'm7b5', 'dim7'], mode: 'both',
     params: ['rb-backcycle', 'rb-chrom-iiV', 'rb-tt11', 'rb-constant', 'rb-colour-fix', 'rb-dimsub', 'rb-free-mod'],
     name: T('Reharm at sight', 'הרמון מחדש ממבט ראשון'),
     card: (p) => {
@@ -681,14 +852,160 @@ export const RBR_RULES: readonly RbRule[] = [
     },
   },
   {
-    id: 'rb-chorale', step: 43, level: 9, kind: 'vocab', style: 'classical', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'both', inv: true, waits: 'G-R8: the Bach chorale edition check',
+    id: 'rb-chorale', step: 43, level: 9, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'both', inv: true, waits: 'G-R8: the Bach chorale edition check',
     name: T('Harmonize a chorale', 'הרמון של כוראל'),
     card: () => T('Harmonize a chorale melody in four voices; Bach\'s version after', 'הרמנו מנגינת כוראל בארבעה קולות; הגרסה של באך אחר כך'),
     pair: finalCadencePair,
     seq: (cs, x) => freeModFail(cs, x),
   },
+  // ── SPEC-HARMONIZE v0.3 §3.5 / §4.5 (owner 2026-12-15): the 9 new rules, steps 44–52 ──
+  {
+    id: 'rb-inv6', step: 44, level: 4, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: TRIADS, mode: 'major', inv: true,
+    name: T('First inversions', 'היפוך ראשון'),
+    card: () => T('I, ii, IV, V, vi; at least two chords with the 3rd in the bass (I/3)', 'I, ‏ii, ‏IV, ‏V, ‏vi; לפחות שני אקורדים עם הטרצה בבס'),
+    slot: onlyChords(['I', 'ii', 'IV', 'V', 'vi'], T('I, ii, IV, V, vi', `${iso('I')}, ${iso('ii')}, ${iso('IV')}, ${iso('V')}, ${iso('vi')}`)),
+    seq: (cs, x) => {
+      const k = cs.filter(isFirstInv).length;
+      if (k >= 2) return null;
+      const tryC = rbSlashName({ root: x.key + 7, q: 'M', bass: pc(x.key + 11) }, x);
+      return none(
+        `${k ? 'One chord' : 'No chord'} with the 3rd in the bass yet; rule: at least two. Try ${tryC}.`,
+        `${k ? 'רק אקורד אחד' : 'עוד אין אקורד'} עם הטרצה בבס; הכלל: לפחות שניים. נסו ${iso(tryC)}.`,
+      );
+    },
+  },
+  {
+    id: 'rb-cad64', step: 45, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', '7'], mode: 'major', inv: true,
+    name: T('The cadential 6/4', 'קוורט־סקסט קדנציאלי'),
+    card: () => T('End with I6/4 – V – I: I over its 5th, V over the same bass, then I', `סיום ב־${iso('I6/4 – V – I')}: ‏I מעל הקווינטה שלו, ‏V מעל אותו בס, ואז I`),
+    slot: onlyChords(['I', 'ii', 'iii', 'IV', 'V', 'V7', 'vi'], T('the chords of the key', 'האקורדים של הסולם')),
+    seq: (cs, x) => cad64Fail(cs, x),
+  },
+  {
+    id: 'rb-predom', step: 46, level: 6, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', '7', 'm7'], mode: 'major', inv: true,
+    name: T('A predominant before V', 'פרה־דומיננטה לפני V'),
+    card: () => T('A cadence at each phrase end; its V comes after IV, ii6 or ii6/5', 'קדנצה בסוף כל משפט; לפני ה־V שלה בא IV, ‏ii6 או ii6/5'),
+    slot: onlyChords(['I', 'ii', 'ii7', 'iii', 'IV', 'V', 'V7', 'vi'], T('the chords of the key', 'האקורדים של הסולם')),
+    pair: (a, b, x, i, cs) => cadencePair(a, b, x, i) ?? predomPair(a, b, x, i, cs),
+  },
+  {
+    id: 'rb-nct', step: 47, level: 5, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7'], mode: 'major',
+    name: T('Passing and auxiliary notes', 'צלילים עוברים וצלילי עזר'),
+    card: () => T('Harmonize the strong notes; any other note outside the chord passes or turns by step', 'הרמנו את הצלילים החזקים; כל צליל אחר מחוץ לאקורד עובר או חוזר בצעד'),
+    slot: (c, s, x, i) => onlyChords(['I', 'ii', 'iii', 'IV', 'V', 'V7', 'vi'], T('the chords of the key', 'האקורדים של הסולם'))(c, s, x, i) ?? weakFail(c, s, x, i),
+  },
+  {
+    id: 'rb-dim7', step: 48, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'm7b5', 'dim', 'dim7'], mode: 'minor', inv: true,
+    name: T('The leading-tone diminished 7th', 'ספטאקורד מוקטן על הצליל המוביל'),
+    card: () => T('Minor key: vii°7 on the leading tone, resolving to i, at least once', 'מינור: ‏vii°7 על הצליל המוביל, שנפתר ל־i, לפחות פעם אחת'),
+    slot: inKeyOr(() => false),
+    seq: (cs, x) => {
+      for (let i = 0; i + 1 < cs.length; i++) if (isLtDim7(cs[i], x) && pc(cs[i + 1].root - x.key) === 0 && cs[i + 1].q === 'm') return null;
+      return none(`No vii°7 into i yet; rule: the °7 on the leading tone, then i. Try ${cn(x, 11, 'dim7')} before ${cn(x, 0, 'm')}.`, `עוד אין ${iso('vii°7')} אל ${iso('i')}; הכלל: ה־${iso('°7')} על הצליל המוביל, ואז ${iso('i')}. נסו ${iso(cn(x, 11, 'dim7'))} לפני ${iso(cn(x, 0, 'm'))}.`);
+    },
+  },
+  {
+    id: 'rb-neap', step: 49, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'm7b5', 'dim', 'dim7'], mode: 'minor', inv: true,
+    name: T('The Neapolitan sixth', 'הסקסטה הנפוליטנית'),
+    card: () => T('Minor key: ♭II with its 3rd in the bass (N6) before V, at least once', 'מינור: ‏♭II עם הטרצה בבס (N6) לפני V, לפחות פעם אחת'),
+    slot: inKeyOr((c, x) => pc(c.root - x.key) === 1 && c.q === 'M'),
+    seq: (cs, x) => {
+      for (let i = 0; i + 1 < cs.length; i++) if (isN6(cs[i], x) && toDominant(cs, i + 1, x)) return null;
+      const n6 = rbSlashName({ root: x.key + 1, q: 'M', bass: pc(x.key + 5) }, x);
+      return none(`No N6 before V yet; rule: ♭II with its 3rd in the bass, then V. Try ${n6} before ${cn(x, 7, '7')}.`, `עוד אין ${iso('N6')} לפני ${iso('V')}; הכלל: ${iso('♭II')} עם הטרצה בבס, ואז ${iso('V')}. נסו ${iso(n6)} לפני ${iso(cn(x, 7, '7'))}.`);
+    },
+  },
+  {
+    id: 'rb-aug6', step: 50, level: 8, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', '7', 'm7b5', 'dim', 'dim7', 'it6', 'fr6'], mode: 'both', inv: true, params: ['it', 'fr', 'ger'],
+    name: T('An augmented sixth', 'סקסטה מוגדלת'),
+    card: (p) => {
+      const n = AUG6_NAME[String(p ?? 'it')] ?? AUG6_NAME.it;
+      return T(`The ${n.en} augmented sixth (♭6 in the bass) before V, at least once`, `הסקסטה המוגדלת ה${n.he} (♭6 בבס) לפני V, לפחות פעם אחת`);
+    },
+    slot: inKeyOr((c, x) => pc(c.root - x.key) === 8 && (c.q === 'it6' || c.q === 'fr6' || c.q === '7')),
+    seq: (cs, x) => {
+      const kind = String(x.param ?? 'it');
+      for (let i = 0; i + 1 < cs.length; i++) if (isAug6(cs[i], x, kind) && toDominant(cs, i + 1, x)) return null;
+      const n = AUG6_NAME[kind] ?? AUG6_NAME.it;
+      return none(`No ${n.en} sixth before V yet; rule: the ${n.en} sixth over ♭6, then V. Try it before ${cn(x, 7, x.minor ? '7' : 'M')}.`, `עוד אין סקסטה ${n.he} לפני ${iso('V')}; הכלל: הסקסטה ה${n.he} מעל ${iso('♭6')}, ואז ${iso('V')}. נסו אותה לפני ${iso(cn(x, 7, x.minor ? '7' : 'M'))}.`);
+    },
+  },
+  {
+    id: 'rb-satb', step: 51, level: 8, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'major', inv: true,
+    name: T('Four voices with one modulation', 'ארבעה קולות עם מודולציה אחת'),
+    card: () => T('Four voices: free chords of the key, one modulation to a close key, a final cadence; no parallel 5ths or 8ves', 'ארבעה קולות: אקורדים חופשיים מהסולם, מודולציה אחת לסולם קרוב, קדנצה בסוף; בלי קווינטות או אוקטבות מקבילות'),
+    pair: finalCadencePair,
+    seq: (cs, x, played) => freeModFail(cs, x) ?? satbFail(cs, x, played),
+  },
+  {
+    id: 'rb-func-sub', step: 52, level: 4, kind: 'vocab', scope: 'phrase', minSlots: 2, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5', '6'], mode: 'major', needsOrig: true,
+    name: T('Same function, another chord', 'אותה פונקציה, אקורד אחר'),
+    card: () => T('Replace at least two given chords by another chord of the same function', 'החליפו לפחות שני אקורדים נתונים באקורד אחר עם אותה פונקציה'),
+    slot: (c, s, x, i) => {
+      const o = s.orig;
+      if (o && sameChord(o, c)) return null;
+      const f = funcOf(c, x);
+      if (!f) return T(`Bar ${bar(x, i)}: ${rbChordName(c, x)} is outside the key; rule: a chord of the key.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(c, x))} מחוץ לסולם; הכלל: אקורד מהסולם.`);
+      const of = o ? funcOf(o, x) : null;
+      if (of && of !== f)
+        return T(`Bar ${bar(x, i)}: ${rbChordName(c, x)} is ${FUNC_NAME[f].en}; the given ${rbChordName(o!, x)} is ${FUNC_NAME[of].en}; rule: the same function.`, `תיבה ${bar(x, i)}: ${iso(rbChordName(c, x))} הוא ${FUNC_NAME[f].he}; ה־${iso(rbChordName(o!, x))} הנתון הוא ${FUNC_NAME[of].he}; הכלל: אותה פונקציה.`);
+      return null;
+    },
+    seq: (cs, x) => {
+      const k = cs.filter((c, i) => replacedAt(c, x, i)).length;
+      if (k >= 2) return null;
+      const at = x.slots.findIndex((s, i) => s.orig && funcOf(s.orig, x) && !replacedAt(cs[i], x, i));
+      const o = at >= 0 ? x.slots[at].orig! : { root: x.key, q: 'M' as RbQ };
+      const alt = FUNC_SUBS[rbNumeral(o, x) ?? 'I']?.map((d): RbChord => ({ root: pc(x.key + d[0]), q: d[1], bass: pc(x.key + d[0]) })).find((c) => rbHolds(c.root, c.q, x.slots[Math.max(0, at)].m));
+      const tryL = alt ? ` Try ${rbChordName(alt, x)} for ${rbChordName(o, x)}.` : '';
+      const tryH = alt ? ` נסו ${iso(rbChordName(alt, x))} במקום ${iso(rbChordName(o, x))}.` : '';
+      return none(`${k ? 'One given chord' : 'No given chord'} replaced yet; rule: at least two.${tryL}`, `${k ? 'רק אקורד נתון אחד הוחלף' : 'עוד לא הוחלף אקורד נתון'}; הכלל: לפחות שניים.${tryH}`, Math.max(0, at));
+    },
+  },
 ];
 export const RBR_BY_ID: ReadonlyMap<string, RbRule> = new Map(RBR_RULES.map((r) => [r.id, r]));
+
+/**
+ * SPEC-HARMONIZE v0.3 §5.3 (owner 2026-12-15): the teaching order inside each level, per track — rule ids and the moved
+ * steps (their own ids), read left to right. It breaks ties inside a level only: the offer gate, the level and the pass
+ * rules are untouched. A shared rule is in both lists and is served once (TRACKS §2 S).
+ */
+export const RBR_ORDER: Readonly<Record<'classical' | 'jazz', readonly string[]>> = {
+  classical: [
+    'rb-root', 'rb-third', 'rb-fifth', 'k-ctone-1', 'rb-135', 'rb-I-V', 'rb-I-IV-V', 'rb-cadence', 'rb-diatonic', 'rb-inv6',
+    'rb-v7-inv', 'rb-cad64', 'rb-nct', 'rb-predom', 'rb-minor',
+    'rb-per-note', 'rb-bass-step', 'rb-pedal', 'rb-dim7', 'rb-secdom-all', 'rb-free-mod', 'rb-mi', 'rb-neap',
+    'rb-aug6', 'rb-satb', 'rb-chorale',
+  ],
+  jazz: [
+    'rb-root', 'rb-third', 'rb-fifth', 'k-ctone-1', 'rb-135', 'rb-I-V', 'rb-seventh', 'rb-I-IV-V', 'rb-cadence',
+    'k-ctone-2', 'rb-1357', 'rb-diatonic', 'rb-inv6', 'rb-func-sub',
+    'rb-sixth', 'rb-ninth', 'rb-rotate', 'rb-secdom', 'rb-iiV', 'rb-v7-inv', 'rb-pdim',
+    'rb-eleven', 'k-ctone-3', 'rb-tritone', 'rb-backcycle', 'rb-chrom-iiV', 'rb-dimsub', 'k-reharm-23', 'k-reharm-4',
+    'k-ctone-4', 'rb-colour13', 'rb-mi', 'rb-pedal', 'k-ctone-6', 'rb-bass-chrom', 'k-theory-5', 'rb-cliche', 'k-reharm-24',
+    'rb-colour-fix', 'rb-tt11', 'rb-ust', 'k-reharm-16', 'k-ctone-5', 'k-ctone-7', 'k-tune-7', 'k-tune-8', 'k-tune-9', 'k-tune-10',
+    'k-reharm-18', 'rb-constant', 'rb-plane', 'rb-quartal', 'rb-cycle-tune', 'rb-coltrane', 'rb-negative', 'rb-sight',
+  ],
+};
+/** A Harmony · reharm step id in RBR_ORDER's terms (k-rbr-N → its rule id; a moved step keeps its own id). */
+const orderKey = (stepId: string): string => rbrOfStep(stepId)?.id ?? stepId;
+/**
+ * The teaching-order rank of a step for the learner's tracks (the first track that lists it wins, so a two-track learner
+ * gets both lists and a shared step once); Infinity = not in the lists (sorted after, in its old order).
+ */
+export function rbrOrderRank(stepId: string, tracks: readonly ('classical' | 'jazz')[]): number {
+  const k = orderKey(stepId);
+  let best = Infinity;
+  for (const t of tracks) {
+    const i = RBR_ORDER[t].indexOf(k);
+    if (i >= 0) best = Math.min(best, i);
+  }
+  return best;
+}
+/** Sort Harmony · reharm step ids by level first (`levelOf`), then by RBR_ORDER for the tracks (a stable tie-break). */
+export function rbrTeachingOrder(ids: readonly string[], tracks: readonly ('classical' | 'jazz')[], levelOf: (id: string) => number): string[] {
+  return ids.map((id, i) => ({ id, i, L: levelOf(id), r: rbrOrderRank(id, tracks) })).sort((a, b) => a.L - b.L || a.r - b.r || a.i - b.i).map((x) => x.id);
+}
 export const rbrStepId = (r: Pick<RbRule, 'step'>): string => `k-rbr-${r.step}`;
 export const rbrOfStep = (stepId: string): RbRule | undefined => {
   const head = 'k-rbr-';
@@ -923,14 +1240,26 @@ export function solveRule(rule0: RbRule, x0: RbCtx, opt: { alt?: boolean } = {})
   if (rule.id === 'rb-cliche') return solveCliche(x, !!opt.alt);
   const n = x.slots.length;
   // `alt`: the candidates from the other end (a second, different valid answer: tests, the masher sim)
-  const cands = x.slots.map((_, i) => (opt.alt ? rot(candidatesAt(rule, x, i)) : candidatesAt(rule, x, i)).slice(0, rule.pair ? 400 : 40));
+  // rb-satb: four voices hold a 7th chord only when the melody is one of its tones (no room for a tension)
+  const fits = (c: RbChord, i: number) => rule.id !== 'rb-satb' || RB_Q[c.q].ints.length < 4 || corePcs(c).includes(pc(x.slots[i].m));
+  const cands = x.slots.map((_, i) => (opt.alt ? rot(candidatesAt(rule, x, i)) : candidatesAt(rule, x, i)).filter((c) => fits(c, i)).slice(0, rule.pair ? 400 : 40));
   if (cands.some((c) => !c.length)) return null;
+  // the voicings a chord sequence is checked and answered with: rb-satb voices four parts (a bounded number of tries)
+  let satbTries = 0;
+  const voicesOf = (cs: RbChord[]): number[][] | null =>
+    rule.id === 'rb-satb' ? (++satbTries > 40 || freeModFail(cs, x) ? null : satbVoices(cs, x)) : cs.map((c, k) => voiceChord(c, x.slots[k].m, x.top));
+  let answer: number[][] | null = null;
   const tryWith = (forced: Map<number, RbChord>): RbChord[] | null => {
     let nodes = 0;
     const pick: RbChord[] = [];
     const dfs = (i: number): boolean => {
       if (++nodes > NODE_BUDGET) return false;
-      if (i === n) return !rule.seq || !rule.seq(pick, x, pick.map((c, k) => voiceChord(c, x.slots[k].m, x.top)));
+      if (i === n) {
+        const vs = voicesOf(pick);
+        if (!vs || (rule.seq && rule.seq(pick, x, vs))) return false;
+        answer = vs;
+        return true;
+      }
       const list = forced.has(i) ? [forced.get(i)!] : cands[i];
       for (const c of list) {
         if (i > 0 && rule.pair && rule.pair(pick[i - 1], c, x, i, pick)) continue;
@@ -943,8 +1272,8 @@ export function solveRule(rule0: RbRule, x0: RbCtx, opt: { alt?: boolean } = {})
     return dfs(0) ? pick.slice() : null;
   };
   for (const forced of plants(rule, x, cands)) {
-    const got = tryWith(forced);
-    if (got) return got.map((c, i) => voiceChord(c, x.slots[i].m, x.top));
+    const got = tryWith(forced) ? (answer as number[][] | null) : null;
+    if (got) return got;
   }
   return null;
 }
@@ -955,6 +1284,14 @@ function* plants(rule: RbRule, x: RbCtx, cands: RbChord[][]): Generator<Map<numb
   const holds = (i: number, c: Omit<RbChord, 'bass'>): RbChord | null => (i < n && rbHolds(c.root, c.q, x.slots[i].m) ? { ...c, root: pc(c.root), bass: pc(c.root) } : null);
   const M = (...xs: [number, RbChord | null][]) => (xs.every(([, c]) => c) ? new Map(xs as [number, RbChord][]) : null);
   const tonicish = (i: number) => cands[i].filter((c) => !isDom(c));
+  /** A forced chord with its own bass that keeps slot i's base and own checks (melody, strong notes, the rule's slot). */
+  const okAt = (i: number, c0: RbChord): RbChord | null => {
+    if (i < 0 || i >= n) return null;
+    const c = { ...c0, root: pc(c0.root), bass: pc(c0.bass) };
+    const s = x.slots[i];
+    if (!rbHolds(c.root, c.q, s.m) || (s.also ?? []).some((a) => !rbHolds(c.root, c.q, a))) return null;
+    return rule.slot?.(c, s, x, i) ? null : c;
+  };
   let any = false;
   const out: Map<number, RbChord>[] = [];
   switch (rule.id) {
@@ -1041,6 +1378,48 @@ function* plants(rule: RbRule, x: RbCtx, cands: RbChord[][]): Generator<Map<numb
               if (m) out.push(m);
             }
       break;
+    // SPEC-HARMONIZE §3.5 / §4.5: the new existence rules plant their pattern
+    case 'rb-inv6': {
+      const fi = cands.map((cs) => cs.filter(isFirstInv));
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (fi[i].length && fi[j].length) out.push(new Map([[i, fi[i][0]], [j, fi[j][0]]]));
+      break;
+    }
+    case 'rb-cad64': {
+      const e = x.slots.findIndex((s) => s.bar === x.slots[n - 1].bar);
+      if (e < 2) break;
+      for (const vq of ['7', 'M'] as RbQ[]) {
+        const xs: [number, RbChord | null][] = [
+          [e - 2, okAt(e - 2, { root: x.key, q: 'M', bass: x.key + 7 })],
+          [e - 1, okAt(e - 1, { root: x.key + 7, q: vq, bass: x.key + 7 })],
+          ...Array.from({ length: n - e }, (_, k): [number, RbChord | null] => [e + k, okAt(e + k, { root: x.key, q: 'M', bass: x.key })]),
+        ];
+        const m = M(...xs);
+        if (m) out.push(m);
+      }
+      break;
+    }
+    case 'rb-dim7':
+      for (let i = 0; i + 1 < n; i++) {
+        const d = okAt(i, { root: x.key - 1, q: 'dim7', bass: x.key - 1 });
+        const t = cands[i + 1].find((c) => c.root === pc(x.key) && c.q === 'm');
+        const m = d && t ? M([i, d], [i + 1, t]) : null;
+        if (m) out.push(m);
+      }
+      break;
+    case 'rb-neap':
+    case 'rb-aug6':
+      for (let i = 0; i + 1 < n; i++) {
+        const c = okAt(i, rule.id === 'rb-neap' ? { root: x.key + 1, q: 'M', bass: x.key + 5 } : aug6Chord(x, String(x.param ?? 'it')));
+        const v = cands[i + 1].find((c2) => isVOf(c2, x));
+        const m = c && v ? M([i, c], [i + 1, v]) : null;
+        if (m) out.push(m);
+      }
+      break;
+    case 'rb-func-sub': {
+      const alt = cands.map((cs, i) => cs.filter((c) => replacedAt(c, x, i)));
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (alt[i].length && alt[j].length) out.push(new Map([[i, alt[i][0]], [j, alt[j][0]]]));
+      break;
+    }
     default:
       any = true;
   }

@@ -147,15 +147,16 @@ const CHORDS_JAZZ: Rung[] = [
   r('k-sharm-30', 3, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12, 'k-sharm': 26 }),
 ];
 // SPEC-REHARM v2 §11.1 (level test: plain S4 items, by breadth like Build / Connect): one rule step per ladder level
-// (k-rbr-N sits at its rule's level and N rises with it), so a clean step places the rules up to it. MIDI only: a
+// (every step below N sits at or below the rung's level: SPEC-HARMONIZE moved levels, so the rungs are the steps where
+// that still holds), so a clean step places the rules up to it. MIDI only: a
 // microphone cannot hear which chord a take kept (G-R19), so the section is left out by microphone.
 const REHARM: Rung[] = [
   r('k-rbr-3', 7, { 'k-rbr': 4 }),
   r('k-rbr-8', 2, { 'k-rbr': 9 }),
   r('k-rbr-13', 5, { 'k-rbr': 14 }),
-  r('k-rbr-16', 9, { 'k-rbr': 17 }),
+  r('k-rbr-17', 9, { 'k-rbr': 18 }),
   r('k-rbr-19', 3, { 'k-rbr': 20 }),
-  r('k-rbr-34', 10, { 'k-rbr': 35 }),
+  r('k-rbr-31', 10, { 'k-rbr': 32 }),
 ];
 const CHORDS_CLASSICAL: Rung[] = [
   r('cadences-1', 7, { cadences: 2 }),

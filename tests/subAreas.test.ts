@@ -42,8 +42,8 @@ describe('sub-area ids', () => {
 describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
     // 839 drill steps (807 + B10's 16 + SPEC-PIANO-DEPTH's new steps: k-indep-14, control-28…30, k-pedal-4…7, k-rhythm-8…15) + the improvisation stages (B5: SPEC §5.2, stages come on top of §6.2's drill steps)
-    // + SPEC-REHARM v2: 42 k-rbr rule steps (k-rbr-43, the chorale, waits for G-R8)
-    expect(shown).toHaveLength(849 + 42 + STAGES.length);
+    // + SPEC-REHARM v2: 42 k-rbr rule steps (k-rbr-43, the chorale, waits for G-R8) + SPEC-HARMONIZE's 9 (k-rbr-44…52)
+    expect(shown).toHaveLength(849 + 42 + 9 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());

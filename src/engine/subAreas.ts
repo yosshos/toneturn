@@ -150,7 +150,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-hlfast', { lines: range(1, 4) }],
   ['k-ctone', { reharm: range(1, 7) }],
   // SPEC-REHARM v2 §4: one step per rule (RBR_RULES, append only); k-rbr-43 (the chorale) waits for G-R8 and has no step
-  ['k-rbr', { reharm: range(1, 42) }],
+  ['k-rbr', { reharm: [...range(1, 42), ...range(44, 52)] }],
   ['k-mediant', { connect: range(1, 8) }],
   ['k-organ', { comping: range(1, 11) }],
   ['k-tpair', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16], connect: [17, 18], melodychords: [10], comping: [12] }],
@@ -229,7 +229,7 @@ export interface SubScope {
 }
 /** THE piano scope table (SPEC-TRACKS v0.3 §2, owner 2026-12-15), one row per sub-area. Data only: a row the owner
  *  changes is a one-line change here (v0.3 made Harmony · reharm V this way: the step tags say which item is which — the
- *  k-rbr steps are jazz until SPEC-HARMONIZE tags each rule; a track with no item in a V cell yet is not held by it, the
+ *  k-rbr steps carry SPEC-HARMONIZE §7 tags: the shared base, the classical ladder, the jazz ladder; a track with no item in a V cell yet is not held by it, the
  *  Q15 empty-cell rule, because the key gate and the bar count only the sub-areas with content at the level). Touch's piece evidence follows the track's
  *  repertoire (repertoireArea), its measures are S. `sing` never gates; it is S like the rest of By ear's melodic side. */
 export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
