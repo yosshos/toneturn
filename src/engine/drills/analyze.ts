@@ -290,6 +290,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       groups.set(n.chordId, g);
     }
   });
+  const lone = exp.map((e, i) => (e.chordId === undefined && !e.land ? i : -1)).filter((i) => i >= 0);
   const chordList = [...groups.entries()].map(([id, idx]) => ({ id, idx, t: T[idx[0]] })).sort((a, b) => a.t - b.t);
   chordList.forEach((c, ci) => {
     const prevT = ci > 0 ? chordList[ci - 1].t : -Infinity;
@@ -298,7 +299,10 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     const set = sets.get(c.id)!;
     const allowed = new Set(set.allowed);
     const required = new Set(set.required);
-    const members = valid.filter((j) => !used.has(j) && Math.abs(played[j].on - c.t) <= w);
+    // A note the written line has on its own beside the chord (a melody note half a beat after it, no chord on it) is that
+    // note's when it is nearer to it in time and the same pitch: the chord's window never takes it (it would read as missing).
+    const own = (j: number) => lone.some((i) => exp[i].pitch === played[j].pitch && Math.abs(played[j].on - T[i]) < Math.abs(played[j].on - c.t) - EPS);
+    const members = valid.filter((j) => !used.has(j) && Math.abs(played[j].on - c.t) <= w && !own(j));
     const pcs = new Set(members.map((j) => mod12(played[j].pitch)));
     let bad = 0;
     for (const j of members) {

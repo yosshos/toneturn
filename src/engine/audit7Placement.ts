@@ -23,6 +23,11 @@ export const AUDIT7_PLACEMENT: Record<string, number> = {
   'k-pedal-1': G(3) + 50, // 1020: legato pedal through broken chords (after control-10, 940)
   'k-pedal-2': G(5), // 1150: syncopated pedal, with the harmony (G5)
   'k-pedal-3': G(6) + 60, // 1300: half-pedal over a held bass (G6–G7)
+  // piano-depth fills (SPEC-PEDAL §5.3): the path follows the level number here, so each sits a notch after the one before it
+  'k-pedal-4': G(6) + 70, // 1310: the pedal changes twice a bar on block chords
+  'k-pedal-5': G(6) + 80, // 1320: twice a bar over a moving bass
+  'k-pedal-6': G(6) + 90, // 1330: once or twice a bar, chord chart shown, no marks
+  'k-pedal-7': G(6) + 100, // 1340: no marks and no chart: the learner decides where the harmony changes
   // #11 the public-domain classical tier, one level a piece by its ABRSM grade.
   'k-classic-1': G(1) - 20, // 770: Ode to Joy, the theme (Initial–G1)
   'k-classic-2': G(1) + 40, // 830: Petzold, Minuet in G (G1)

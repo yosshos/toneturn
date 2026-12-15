@@ -333,6 +333,9 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
       } else if (!in16(end - lineStart) || inTrip(lineStart) || inTrip(end - 0.01)) {
         for (const pc of pieces(lineStart, end)) items.push({ n: null, p: carry.pitch + shift, extra: extraOf(carry), dur: pc.dur, at: pc.at, tie: true, ...(pc.tup !== undefined ? { tup: pc.tup } : {}) });
         a = end;
+        // held on into a triplet beat that opens with a lead (later than the line's start): the held note's pieces already
+        // cover that lead, so it is no rest (a second, rest lead would add the length again)
+        if (rl && rl.at > lineStart + 1e-3 && Math.abs(end - bq(vxs[0])) < 1e-3) restLead.delete(vxs[0]);
       } else
         while (end - a > 0.12) {
           const be = Math.min(end, barEndOf(a));

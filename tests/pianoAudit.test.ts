@@ -170,6 +170,19 @@ describe('A3 piano analysis with human takes', () => {
   });
 });
 
+describe('chord windows leave a melody note of its own alone', () => {
+  it('a note written half a beat after a chord, with no chord on it, is not taken as that chord\'s player (it counted as missing)', () => {
+    const d = generate({ family: 'k-harm', kind: 'hm-borrow', key: 0, hands: 'RL', option: 32, tempo: 60 });
+    const lone = d.notes.filter((n) => n.chordId === undefined);
+    expect(lone.length).toBeGreaterThan(0);
+    const beatMs = 60000 / 60;
+    const take: PlayedNote[] = d.notes.map((n) => ({ pitch: n.pitch, on: n.beat * beatMs, off: (n.beat + n.dur) * beatMs, vel: 70 }));
+    const m = analyzeTake(d, 60, take);
+    expect(m.missing).toBe(0);
+    expect(m.accuracy).toBe(1);
+  });
+});
+
 describe('A2 piano by microphone', () => {
   const mic = (ps: PlayedNote[]) => ps.map((p) => ({ ...p, vel: 64, off: null }));
   it('a loudness, articulation or pedal goal never passes by microphone, and says it needs MIDI', () => {

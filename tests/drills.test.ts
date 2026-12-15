@@ -40,7 +40,8 @@ function perfect(
     out.push({
       pitch: n.pitch,
       on,
-      off: on + (kdr >= 1 ? len + 20 : len * kdr),
+      // a written mark is played as written (a staccato dot short, a slur joined on): the reading steps grade them (LBC R5)
+      off: on + (n.stac ? len * 0.3 : kdr >= 1 ? len + 20 : len * kdr),
       vel,
     });
     // grace notes (0.99): played just before the main note

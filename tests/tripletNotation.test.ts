@@ -95,6 +95,24 @@ const levelDrills = (id: string): Drill[] => {
   return l.specs.map((tpl) => generate({ ...tpl, key: 0, tempo: 80 }));
 };
 
+// A note held in from the line before up to a triplet beat that opens a third into it: the held note's tied pieces already
+// cover the beat's first third, so no rest is written there as well (k-tex-20 in triplets wrote 21.000 as a tie and a rest).
+describe('a note carried into a triplet beat is not followed by a rest of the same length', () => {
+  it('the carried pieces fill the lead; the line adds up', () => {
+    const nt = (beat: number, dur: number, pitch: number) => ({ pitch, beat, dur, hand: 'R' }) as ExpNote;
+    const held = nt(18 + 2 / 3, 8 / 3, 79);
+    const xs = [nt(21 + 1 / 3, 1 / 3, 81), nt(21 + 2 / 3, 1 / 3, 79), nt(22, 4 / 3, 76), nt(23 + 1 / 3, 2 / 3, 79)];
+    const all = [held, ...xs];
+    const { items } = lineItems({ xs, all, ns: all, lineStart: 20, lineEnd: 24, barEnd: () => 24, qk: 1, shift: 0 });
+    let at = 20;
+    for (const x of items) {
+      expect(x.at, `item at ${x.at}`).toBeCloseTo(at, 2);
+      at += x.dur;
+    }
+    expect(at).toBeCloseTo(24, 2);
+  });
+});
+
 describe('every subdivision is written exactly: both hands meet at each beat and bar line (owner 2026-12-05)', () => {
   it('advanced-2 (3:2, 4:3) and the swapped / moving-figure polyrhythms: every value adds up, the triplets marked', () => {
     for (const id of ['advanced-2', 'advanced-6', 'advanced-7', 'advanced-11']) {
