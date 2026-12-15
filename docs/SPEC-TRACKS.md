@@ -1,6 +1,6 @@
-# SPEC-TRACKS v0.6 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
+# SPEC-TRACKS v0.7 (2026-12-16): piano tracks, classical and jazz, a level per track over one shared core
 
-Doc status: canonical — v0.6: owner 2026-12-15 answered §9 Q1–Q3 (all defaults approved) and approved the classical-only check (jazz path levels hidden, §9 item 4); v0.5 states the Solo row as two V sub-areas and the who-chose-the-notes line (SPEC-SOLO-PIANO v0.4); owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); §9 answered (2026-12-15)
+Doc status: canonical — v0.7 (owner 2026-12-16, SPEC-SOLO-PIANO v0.6 §10): the §2 table's Solo rows become four V sub-areas by the LH's role (Bass, LH harmony, Harmonize a given melody moved from Harmony, Chord melody); Harmony keeps building and connecting; v0.6: owner 2026-12-15 answered §9 Q1–Q3 (all defaults approved) and approved the classical-only check (jazz path levels hidden, §9 item 4); v0.5 states the Solo row as two V sub-areas and the who-chose-the-notes line (SPEC-SOLO-PIANO v0.4); owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); §9 answered (2026-12-15)
 
 Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SPEC-STYLE-FOCUS (SF), which covered styles as weights only.
 
@@ -39,16 +39,19 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 | Time · subdivision | V | straight, dotted, triplets | swing 8ths, syncopation, Latin feels |
 | Harmony · building | S to L2, V from L3 | triads, 7ths | + extensions |
 | Harmony · connecting | V | cadences, voice leading, secondary dominants | ii–V–I, guide tones |
-| Harmony · harmonize / reharm | V (owner 2026-12-15) | functional harmonization of a melody (chorale style) | reharmonization; ladders in SPEC-HARMONIZE |
 | Comping | O | — | yes (bass + voicings, two-hand voicings) |
-| Solo · `lefthand` (LH patterns alone: the preparation) | V | the classical LH pattern ladder L0–L8 (SOLO §3.3: block, broken, Alberti, waltz, march, …) | roots, bass lines, shells, rootless, stride (SOLO §4.2) |
-| Solo · `melodychords` (an LH pattern the player realises under a melody or RH line; written pieces credit Repertoire only, SOLO §1.4) | V | PD folk tunes and pre-1930 songs over a chosen pattern (SOLO §3.4); harmonize takes | lead-sheet heads and improvisation over the player's own LH |
+| Solo · Bass (`bass`; LH alone first, then under an RH melody or line) | V | held notes, stepwise and ground bass, Baroque running bass, broken octaves, murky bass (SOLO §10.4) | roots and 5ths, two-note bass, boogie, walking, tenths (the lower note leads the line), Latin bass |
+| Solo · LH harmony (`lhharmony`; LH alone first, then under an RH melody or line; mixed patterns such as stride, waltz, oom-pah credit Bass too, by component) | V | block, broken, Alberti, arpeggiated, nocturne, chorale LH | shells, rootless, LH comp rhythms, Latin figures in the LH |
+| Solo · Harmonize a given melody (`reharm`, moved from Harmony, owner 2026-12-16) | V | functional harmonization of a melody (chorale style) | reharmonization; ladders in SPEC-HARMONIZE |
+| Solo · Chord melody (`chordmelody`, from L5) | V | a singing line voiced inside chords, `melacc` | block-chord melody, locked hands, shared hands |
 | Improvisation | O | — | yes |
 | By ear · melodic, transposition | S | | |
 | By ear · harmonic | V | functional progressions | ii–V, blues |
 | Sight-reading | S; V from L4 | score reading | + lead sheets |
 | Repertoire · pieces / tunes | V | pieces (period variety) | standards (STANDARDS §12; Latin tunes) |
 | Repertoire · from memory | S | | |
+
+Written pieces credit Repertoire only (SOLO §1.4); a realisation take credits the Solo sub-area of its LH role (SOLO §10.2).
 
 **The shared core = the S sub-areas only** (owner 2026-12-15). This supersedes SF's "jazz core as the backbone for everyone". ii–V–I and guide tones are now jazz material of Harmony · connecting. A classical learner learns functional cadences instead: the same skill on other material.
 

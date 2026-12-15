@@ -1,6 +1,6 @@
-# SPEC: Reharm, a required Harmony sub-area with rule-based reharmonization (v2, 2026-12-14)
+# SPEC: Reharm, a required sub-area with rule-based reharmonization, now Solo piano · harmonize (v2.1, 2026-12-16; v2 2026-12-14)
 
-Doc status: draft — v2 for owner review: owner decisions 2026-12-14 applied (Reharm is a REQUIRED Harmony sub-area beside Build and Connect; rule-based reharm RBR, one ladder L0–L8 + beyond; reharm steps moved out of Build / Connect / Melody with chords; researched L7 / L8 / beyond rules; the rule is stored, not the chords; the three-engine cycle rules × tempo × variation axes with a rubato spot-fix stage); owns `src/engine/reharm.ts`; replaces v1's credit-only placement, two lanes and "nothing moves" (2026-12-14)
+Doc status: draft — v2.1 (owner decisions 2026-12-16, SPEC-SOLO-PIANO v0.6 §10, SPEC-HARMONIZE v0.4 §0.3): the sub-area moves from Harmony to Solo piano (id kept; it gates the Solo level, not Harmony); §7.1 "below L4 the app plays the melody" is replaced: the learner plays the melody from L0, the app-played melody is the scaffold stage S0 (no pass), and the §8 conditions "from L4 the melody" read "from L0"; v2 for owner review: owner decisions 2026-12-14 applied (Reharm is a REQUIRED Harmony sub-area beside Build and Connect; rule-based reharm RBR, one ladder L0–L8 + beyond; reharm steps moved out of Build / Connect / Melody with chords; researched L7 / L8 / beyond rules; the rule is stored, not the chords; the three-engine cycle rules × tempo × variation axes with a rubato spot-fix stage); owns `src/engine/reharm.ts`; replaces v1's credit-only placement, two lanes and "nothing moves" (2026-12-14)
 
 Research: `docs/RESEARCH-REHARM-2026-12-14.md` (**RR §n**), plus the rule search of 2026-12-14 recorded in §4.4. Theory of record: `docs/HARMONY-REHARM.md` (unchanged). Template: SPEC-PIANO-DEPTH §3.
 
@@ -314,8 +314,7 @@ Owner order per level and rule (D6):
 - **Tempo:** a cluster belongs to the slot whose start it is within the frozen timing window of.
 - **Strong notes, meter-aware:** the slot's first note, any note of a beat or longer, and the notes on strong beats (4/4: 1 and 3; 3/4: 1; 2/4: 1; 6/8: 1 and 4). Other notes are free (passing / neighbour). This generalises `checkMelody` (4/4 only today, G-R11).
 - **Who plays what:**
-  - Below L4 the app plays the melody and the learner plays the chords;
-  - from L4 the learner plays both, with the melody on top.
+  - ~~Below L4 the app plays the melody and the learner plays the chords; from L4 the learner plays both.~~ **v2.1 (owner 2026-12-16):** the learner plays both, the melody on top, from L0. The app plays the melody only in the scaffold stage S0 (before S1, the rule's first key, untimed, one clean take opens S1, never an item pass or a key cover; SPEC-HARMONIZE v0.4 §0.3).
 
 ### 7.2 Evidence, pass, level (checklist 1–6)
 - **Evidence unit:** item = rule step × key in K_H(L) (the tune is drawn per take by the generator; the sub-area carries no `fresh` flag, §3.1). Clean = every slot passes §4.1 + the rule check; at S4 / S5 also the frozen timing window and every axis verdict.

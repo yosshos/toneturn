@@ -1,5 +1,5 @@
-# Skill map: axes ranked by content, Time on its own measure, Repertoire beside rank (v7.1, 2026-12-15)
-Doc status: canonical — v7.1 (2026-12-15) re-files four §3.6 rows by SPEC-SOLO-PIANO v0.4 §1.3; owns the skill-map axes; read with SPEC-PROGRESS-MODEL §13 A-SM-1…9, which win where they differ (2026-11-30)
+# Skill map: axes ranked by content, Time on its own measure, Repertoire beside rank (v7.2, 2026-12-16)
+Doc status: canonical — v7.2 (2026-12-16) files the Solo piano axis as four sub-areas by the LH's role and moves the harmonize families from Harmony to Solo piano (SPEC-SOLO-PIANO v0.6 §10; text only, the code follows its build list); v7.1 (2026-12-15) re-files four §3.6 rows by SPEC-SOLO-PIANO v0.4 §1.3; owns the skill-map axes; read with SPEC-PROGRESS-MODEL §13 A-SM-1…9, which win where they differ (2026-11-30)
 
 **Inputs.** docs/AUDIT-SKILL-MAP.md, docs/RESEARCH-SKILL-TAXONOMY.md, docs/RESEARCH-SKILL-TERMS-I18N.md, SPEC-HOLISTIC-2 v19 §1 (v20 direction: REVIEW-HOLISTIC-round20, N1L adopted as H21), RESEARCH-TOP-TIERS v13, docs/REVIEW-SKILL-MAP-round1.md, -round2.md, -round3.md, -round4.md (all not clean), docs/AUDIT-FRESH-ITEMS.md (novelty rule R1–R5) and docs/SPEC-DAILY-ALLOCATION.md v1 (DA: the daily time split, under review). v7 aligns §5.3 and §6 with the two new documents (§0.6). File:line references were checked against `redesign-v2` at 061d9acc (0.149.1) on 2026-11-29. The workout numbers in §6.2 come from running the real `suggestWorkout` (workout2.ts:226) over 10–45 minutes × reviews due, in a throw-away script.
 
@@ -119,7 +119,7 @@ function axisLabelFor(l: AxisLabel, loc: UiLocale): { main: string; sub?: string
 | `time` | Time | Steady pulse and subdivision, with less and less click | דופק וחלוקה יציבים, עם פחות ופחות קליק | content tier | timing statistics; band take from T2 (§5.1) | time families + time cells |
 | `harmony` | Harmony & voicings | Building and connecting chords: shells to rootless, drop 2, 6th-diminished | בניית אקורדים וחיבורם: משלדים ועד rootless, drop 2 ו־6th-diminished | content tier, fixed tempo | chord accuracy | §3.1 |
 | `comping` | Comping | Voicings in rhythm behind a melody or a soloist | voicings בקצב, מאחורי מנגינה או סולן | content tier | chord accuracy + placement; `freeCompCheck` (soloPiano.ts:497) on free levels; band take from T2 | §3.1 |
-| `solo` | Solo piano | Both hands alone: left-hand patterns, stride, melody with chords | שתי הידיים לבד: דפוסי יד שמאל, stride, מנגינה עם אקורדים | content tier | accuracy + both hands' timing | §3.1 |
+| `solo` | Solo piano | Both hands alone: a bass line, left-hand chords, harmonizing a melody, chord melody | שתי הידיים לבד: קו בס, אקורדים ביד שמאל, הרמוניזציה של מנגינה, מנגינה באקורדים | content tier | accuracy + both hands' timing | §3.1 |
 | `improv` | Improvisation | Lines over changes, by rules and on unseen changes | קווים על מהלכי אקורדים, לפי כללים ועל מהלכים חדשים | content tier of rule-checked line exercises + block transfer passes (§4.6) | rule checks | §3.1, `improvLog` |
 | `byear` | By ear | Hear a phrase and play it back, up to transcribing a chorus | לשמוע משפט ולנגן אותו, עד תמלול של כורוס | content tier | channel accuracy, this course | `k-ear`, `k-phrase`, block R salted call, the ear dose (DA §7) |
 | `reading` | Sight-reading | Play new music from the page at first sight; quick study at the top | לנגן מהדף מוזיקה שלא ראיתם; לימוד מהיר בדרגות העליונות | content tier (quick study = a tier type, `k-read-10`, `-15`) | channel accuracy, this course | `k-read`, control-11/12, the sight dose (DA §7) |
@@ -247,6 +247,11 @@ Counts were checked over `catalog()` + `guitarCatalog()` (177) and the voice pro
 | Harmony & voicings (13) | cadences, voicings, k-vl, k-theory, k-keys, k-sharm, k-harm, k-sixdim, k-reharm, k-ctone, k-mediant, k-cadlib, k-dimcol | Time (their R-block hear-and-continue takes are derivable: no By ear credit, D14) |
 | Comping (6) | k-comp, k-brazil, k-montuno, k-gospel, k-souljazz, k-organ | Time (incl. band takes) |
 | Solo piano (4) | accomp, k-lh, k-tex, k-nola | Time; Touch (top-voice goals, MIDI) |
+
+**v7.2 (SPEC-SOLO-PIANO v0.6 §10, owner 2026-12-16).** Solo piano has four sub-areas by the LH's role: Bass, LH harmony, Harmonize a given melody, Chord melody. The family rows above stay as containers (a family never decides a sub-area; `STEP_SUB` does). What changes on the axis:
+- **To Solo piano from Harmony & voicings:** `k-rbr` (all steps), `k-ctone` (all), `k-harm-2…13`, and the moved reharm steps `k-reharm-4, 16, 18, 23, 24`, `k-theory-5`; from Repertoire: `k-tune-7…10` (Harmonize). Harmony keeps building and connecting chords without a melody.
+- **`jazz-8`** (locked hands) is Solo piano · Chord melody (the §3.6 row below), not Improvisation.
+- **Secondary measures:** a mixed LH pattern (stride, waltz, oom-pah) credits Bass and LH harmony by component inside the one axis; independence I1–I4 is the axis's own measure, shadow until 2027-01-08.
 | Improvisation (10) | harris, jazz, k-bebop, k-vocab, k-harrisline, k-hlfast, k-ctx, k-solo, k-impro, k-tpair | Time |
 | By ear (2) | k-ear, k-phrase | Time |
 | Sight-reading (1) | k-read | Time |
