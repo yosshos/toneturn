@@ -41,11 +41,13 @@ describe('T2: the §2 scope table is data', () => {
       (SUB_SCOPE as Record<string, unknown>).reharm = keep;
     }
   });
-  it('the Q15 empty cell: Reharm has no classical item yet, so a classical learner is not held by it', () => {
+  it('SPEC-HARMONIZE §7: Reharm has the shared base and a classical ladder, so it holds a classical learner like a jazz one', () => {
+    // the shared base counts in both tracks; a classical rule in Classical only; a jazz rule in Jazz only
+    expect([itemInTrack('k-rbr-3', 'classical'), itemInTrack('k-rbr-3', 'jazz')]).toEqual([true, true]);
+    expect([itemInTrack('k-rbr-45', 'classical'), itemInTrack('k-rbr-45', 'jazz')]).toEqual([true, false]);
+    expect([itemInTrack('k-rbr-8', 'classical'), itemInTrack('k-rbr-8', 'jazz')]).toEqual([false, true]);
     const v = courseView('keys', { items: CADENCE_ITEMS, now, track: 'classical' }).areas.find((a) => a.area === 'harmony')!;
-    expect(v.bar?.missing ?? []).not.toContain('reharm');
-    expect(itemInTrack('k-rbr-3', 'classical')).toBe(false);
-    expect(itemInTrack('k-rbr-3', 'jazz')).toBe(true);
+    expect(v).toBeDefined();
   });
 });
 

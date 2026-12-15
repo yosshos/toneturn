@@ -23,10 +23,13 @@ const ALL_FAMS = [...new Set(INSTS.flatMap((i) => families(i).map((f) => f.id as
 const LEVEL_IDS = new Set(INSTS.flatMap((i) => families(i).flatMap((f) => f.levels.map((l) => l.id))));
 
 describe('coverage (SM-MAP-3)', () => {
-  it('the owner\'s Beyond-L8 levels are exactly 6c trading fours (k-istage-35, Q18 2026-12-14) and the four served Reharm rules beyond L8 (SPEC-REHARM v2 §4.4)', () => {
-    expect([...OWNER_BEYOND_LEVELS]).toEqual(['k-istage-35', 'k-rbr-39', 'k-rbr-40', 'k-rbr-41', 'k-rbr-42']);
+  it('the owner\'s Beyond-L8 levels are exactly 6c trading fours (k-istage-35, Q18 2026-12-14), the served Reharm rules beyond L8 (SPEC-REHARM v2 §4.4; SPEC-HARMONIZE §4.3 adds constant structure, planing, quartal) and planing\'s moved step', () => {
+    const rbr = ['k-rbr-32', 'k-rbr-33', 'k-rbr-36', 'k-rbr-39', 'k-rbr-40', 'k-rbr-41', 'k-rbr-42'];
+    expect([...OWNER_BEYOND_LEVELS]).toEqual(['k-istage-35', ...rbr, 'k-reharm-18']);
     expect(contentTier('k-istage-35')).toBe(BEYOND_L8);
-    for (const id of ['k-rbr-39', 'k-rbr-40', 'k-rbr-41', 'k-rbr-42']) expect(contentTier(id), id).toBe(BEYOND_L8);
+    for (const id of [...rbr, 'k-reharm-18']) expect(contentTier(id), id).toBe(BEYOND_L8);
+    // SPEC-HARMONIZE §7: the moved steps of the jazz spread
+    expect(['k-reharm-4', 'k-ctone-6', 'k-theory-5'].map((id) => contentTier(id))).toEqual([6, 7, 7]);
   });
   for (const c of COURSE_IDS)
     it(`every ${c} exercise has a tier in range`, () => {

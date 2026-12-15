@@ -18,7 +18,7 @@ import type { Drill, DrillSpec, ExpNote, NoteResult, PlayedNote, TakeMetrics, Ve
 import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
 import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
-import { RBR_BY_ID, RBR_RULES, gradeRule, rbrOfStep, rbrStepId, solveRule, rbHolds, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
+import { RBR_BY_ID, RBR_RULES, gradeRule, rbChordName, rbrOfStep, rbrStepId, solveRule, rbHolds, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
 import { SONGBOOK, songChords, songNotes, type SongDef } from '../../content/songbook';
 import { rootName, sharpKey } from '../commonTone';
 
@@ -82,7 +82,7 @@ const inOct = (p: number, lo: number): number => lo + pc(p - lo);
 const QOF: Record<string, RbQ> = { maj: 'M', min: 'm', dim: 'dim', dom7: '7', min7: 'm7', maj7: 'maj7' };
 
 /** The tune as slots in a key (bars `from`…`to`, exclusive): strong notes per slot, its own chords as the original. */
-export function slotsOfTune(t: SongDef, key: number, level: number, perNote: boolean, from = 0, to = Infinity): RbMaterial | null {
+export function slotsOfTune(t: SongDef, key: number, level: number, perNote: boolean, from = 0, to = Infinity, weak = false): RbMaterial | null {
   const ns = songNotes(t).filter((n) => n.bar >= from && n.bar < to);
   const ss = ns.map((n) => n.semi).filter((x): x is number => x !== null);
   if (!ss.length) return null;
@@ -109,18 +109,45 @@ export function slotsOfTune(t: SongDef, key: number, level: number, perNote: boo
     const strong = inSlot.filter((n) => n !== first && (n.beats >= 1 - 1e-6 || (t.meter === 4 && Math.abs(((n.at - t0) % 4) - 2) < 1e-6)));
     const c = [...ch].reverse().find((x) => x.at <= b0 + 1e-6);
     const bar = Math.floor((b0 - t0) / t.meter + 1e-6);
+    // rb-nct (SPEC-HARMONIZE §3.5): the slot's weak notes, each with the melody notes before and after it
+    const weakNs = weak ? inSlot.filter((n) => n !== first && !strong.includes(n)) : [];
+    const nb = (n: (typeof sounding)[number], d: number): number | null => {
+      const j = sounding.indexOf(n) + d;
+      return j >= 0 && j < sounding.length ? base + sounding[j].semi! : null;
+    };
     slots.push({
       m: base + first.semi!,
       bar,
       ...(phraseEnds.has(from + bar) && (k === starts.length - 1 || Math.floor((starts[k + 1] - t0) / t.meter + 1e-6) !== bar) ? { end: true } : {}),
       ...(c ? { orig: { root: pc(key + c.root), q: QOF[c.quality] } } : {}),
       ...(strong.length ? { also: strong.map((n) => base + n.semi!) } : {}),
+      ...(weakNs.length ? { weak: weakNs.map((n) => ({ m: base + n.semi!, prev: nb(n, -1), next: nb(n, 1) })) } : {}),
     });
     at.push(b0 - t0);
   });
   if (!slots.length) return null;
   const melody = sounding.map((n) => ({ beat: n.at - t0, dur: n.beats, midi: base + n.semi! }));
   return { id: t.id, tune: t, slots, at, melody, meter: t.meter, beats: bars * t.meter, minor: !!t.minor };
+}
+
+const PRIOR = new Map<string, number>();
+/**
+ * SPEC-HARMONIZE §5.2 (axes A1, A2, A5 inside a stage): a tune's static difficulty prior, d(t) = 2 · (chromatic strong
+ * notes ÷ strong notes) + (slots a bar − 1) + log2(bars ÷ 8). The weights are the spec's guesses [P].
+ */
+export function tunePrior(t: SongDef, level: number, perNote: boolean): number {
+  const id = `${t.id}:${level}:${perNote}`;
+  let d = PRIOR.get(id);
+  if (d === undefined) {
+    const m = slotsOfTune(t, 0, level, perNote);
+    const scale = t.minor ? [0, 2, 3, 5, 7, 8, 10, 11] : MAJ;
+    const strong = m ? m.slots.flatMap((s) => [s.m, ...(s.also ?? [])]) : [];
+    const chrom = strong.filter((p) => !scale.includes(pc(p))).length;
+    const bars = m ? Math.max(1, m.beats / m.meter) : 8;
+    d = 2 * (strong.length ? chrom / strong.length : 0) + ((m?.slots.length ?? bars) / bars - 1) + Math.log2(bars / 8);
+    PRIOR.set(id, d);
+  }
+  return d;
 }
 
 /** Generated material: single notes of the key, one a bar, or one held note (cells). */
@@ -147,6 +174,8 @@ const tonicHoldsAll = (mat: RbMaterial, key: number): boolean => mat.slots.every
 export function usable(rule: RbRule, key: number, mat: RbMaterial, param?: string | number): boolean {
   if (mat.slots.length < rule.minSlots) return false;
   if ((mat.id.startsWith('note:') || mat.tune) && mat.slots.length > 1 && tonicHoldsAll(mat, key) && rule.kind === 'vocab') return false;
+  // rb-nct tests weak notes: the material carries at least one
+  if (rule.id === 'rb-nct' && !mat.slots.some((s) => s.weak?.length)) return false;
   return solveRule(rule, ctxOf(rule, key, mat, param)) !== null;
 }
 
@@ -178,18 +207,20 @@ export function rbrMaterial(rule: RbRule, key: number, scope: RbScope, seed: str
     return null;
   }
   const tunes = rbTunes(rule).filter((t) => !o.tune || t.id === o.tune);
-  const order = tunes.map((t) => ({ t, k: r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  // SPEC-HARMONIZE §5.2: the static prior d(t) sorts the tunes, easy first; the seeded draw (one unit) keeps takes apart
+  const order = tunes.map((t) => ({ t, k: tunePrior(t, level, perNote) + r() })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const weak = rule.id === 'rb-nct';
   for (const t of order) {
     if (scope === 'whole') {
       const bars = songNotes(t).reduce((a, n) => Math.max(a, n.bar + 1), 0);
       if (bars > 32) continue;
-      const m = slotsOfTune(t, key, level, perNote);
+      const m = slotsOfTune(t, key, level, perNote, 0, Infinity, weak);
       if (m && usable(rule, key, m, o.param)) return m;
       continue;
     }
     const starts = [0, ...(t.phrases ?? [])];
     for (const b of starts.map((x) => ({ x, k: r() })).sort((a, c) => a.k - c.k).map((y) => y.x)) {
-      const m = slotsOfTune(t, key, level, perNote, b, b + 4);
+      const m = slotsOfTune(t, key, level, perNote, b, b + 4, weak);
       if (m && m.beats === 4 * m.meter && usable(rule, key, m, o.param)) return { ...m, id: `${t.id}@${b}` };
     }
   }
@@ -207,7 +238,9 @@ export function rbrFamily(): FamilyDef {
     id: rbrStepId(r),
     level: r.step,
     title: r.name,
-    specs: (r.params ?? [undefined]).map((_, k) => ({ family: 'k-rbr', kind: r.id, hands: 'RL', ...(r.params ? { option: k } : {}), ...(r.mode === 'minor' ? { minor: true } : {}), tempo: rbTempo(r.level)[0] })),
+    // option k = params[k] keeps its id; a param naming a rule beyond Level 8 is not served (rb-sight: a rule of L6–L8,
+    // SPEC-HARMONIZE §7 — rb-constant moved to 8+)
+    specs: (r.params ?? [undefined]).flatMap((p, k) => (typeof p === 'string' && (RBR_BY_ID.get(p)?.level ?? 0) > 8 ? [] : [{ family: 'k-rbr', kind: r.id, hands: 'RL', ...(r.params ? { option: k } : {}), ...(r.mode === 'minor' ? { minor: true } : {}), tempo: rbTempo(r.level)[0] }])),
     keys: KEYS,
     tempo: rbTempo(r.level),
   }));
@@ -239,7 +272,12 @@ export function genRbr(s: DrillSpec): Drill {
   const ctx = mat ? ctxOf(rule, key, mat, param) : { key, top, slots: [] };
   const meter = mat?.meter ?? 4;
   const bars = Math.max(1, Math.round((mat?.beats ?? 4) / meter));
-  const chart = Array.from({ length: bars }, () => '?');
+  // a rule that reads the given chords shows them (rb-func-sub, rb-negative: SPEC-HARMONIZE §4.5 "the given chords shown")
+  const chart = Array.from({ length: bars }, (_, b) => {
+    if (!rule.needsOrig || !mat) return '?';
+    const names = [...new Set(mat.slots.filter((sl) => sl.bar === b && sl.orig).map((sl) => rbChordName(sl.orig!, ctx)))];
+    return names.length ? names.join(' ') : '?';
+  });
   const sp: DrillSpec = { ...s, key, ...(mat?.minor ? { minor: true } : {}) };
   return {
     spec: sp,

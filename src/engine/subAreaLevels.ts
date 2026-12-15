@@ -13,6 +13,7 @@
 
 import { contentTier } from './contentTier';
 import { STEP_SUB, type PianoSubId } from './subAreas';
+import { rbrOrderRank } from './reharmRules';
 
 const BY_SUB = new Map<PianoSubId, { id: string; level: number | null }[]>();
 function stepsWithLevel(sub: PianoSubId): { id: string; level: number | null }[] {
@@ -21,10 +22,18 @@ function stepsWithLevel(sub: PianoSubId): { id: string; level: number | null }[]
     xs = Object.keys(STEP_SUB)
       .filter((id) => STEP_SUB[id] === sub)
       .map((id) => ({ id, level: contentTier(id) }))
-      .sort((a, b) => (a.level ?? 99) - (b.level ?? 99));
+      .sort((a, b) => (a.level ?? 99) - (b.level ?? 99) || tie(sub, a.id) - tie(sub, b.id));
     BY_SUB.set(sub, xs);
   }
   return xs;
+}
+
+/** Ties inside a level: Harmony · reharm reads its teaching order (SPEC-HARMONIZE §5.3 RBR_ORDER; both tracks' lists, a
+ *  shared step at its first place); every other sub-area keeps the STEP_SUB order. */
+function tie(sub: PianoSubId, id: string): number {
+  if (sub !== 'reharm') return 0;
+  const r = rbrOrderRank(id, ['classical', 'jazz']);
+  return Number.isFinite(r) ? r : 1e6;
 }
 
 /** The sub-area's drill steps, by level; with `level`, only the steps at that content level. */
