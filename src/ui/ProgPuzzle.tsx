@@ -7,6 +7,8 @@ import { localDay } from '../storage/progress';
 import { piano } from './services';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { SessionFrame } from './session/SessionFrame';
+import { summaryFrame } from '../engine/sessionFrame/summary';
 
 const DEG: Record<PChord, [number, 'maj' | 'min']> = { I: [0, 'maj'], ii: [2, 'min'], iii: [4, 'min'], IV: [5, 'maj'], V: [7, 'maj'], vi: [9, 'min'], bVII: [10, 'maj'] };
 const label = (c: PChord) => c.replace('b', '♭');
@@ -61,6 +63,49 @@ export function ProgPuzzleScreen({ settings, onChange, onBack, onSolved }: { set
 ${inviteTail(lang)}`, appHome());
     if (r === 'copied') setCopied(true);
   };
+  const grid = (
+    <div className="pp-grid" dir="ltr" aria-label={tx.title}>
+      {Array.from({ length: MAX_GUESSES }, (_, r) => {
+        const row = rows[r] ?? (r === rows.length && !done ? cur : []);
+        return (
+          <div key={r} className="pp-row">
+            {Array.from({ length: 4 }, (_, k) => (
+              <span key={k} className={`pp-cell ${scores[r]?.[k] ?? ''} ${row[k] ? 'filled' : ''}`}>
+                {row[k] ? label(row[k]) : ''}
+              </span>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+  // the solved (or used-up) puzzle on the one session frame (engine unification wave 1): the result as the headline, the
+  // board of guesses with its colour key as the puzzle's own block, Share beside Done
+  if (done) {
+    const solved = solvedBy(scores);
+    const line = solved ? `${tx.solved} · ${rows.length}/${MAX_GUESSES}` : `${tx.out}: ${pz.chords.map(label).join(' – ')}`;
+    const frame = summaryFrame({ module: 'game', title: { en: `${tx.title} #${pz.n}`, he: `${tx.title} #${pz.n}` }, head: [{ en: line, he: line }], next: { en: tx.next, he: tx.next } });
+    return (
+      <SessionFrame
+        mode="exit"
+        frame={frame}
+        lang={lang}
+        onBack={onBack}
+        onDone={onBack}
+        second={{ label: { en: copied ? tx.copied : tx.share, he: copied ? tx.copied : tx.share }, go: () => void share(), icon: 'share' }}
+        data={{ 'data-prog-puzzle': String(pz.n), 'data-pp-done': '1', 'data-debrief': 'game' }}
+        extra={
+          <section className="sf-card sf-block prog-puzzle">
+            {grid}
+            <p className="field-hint">{tx.how}</p>
+            <button className="btn ghost small" onClick={() => void play(pz.chords)} data-pp-listen="1">
+              <Icon k="play" /> {tx.listen}
+            </button>
+          </section>
+        }
+      />
+    );
+  }
   return (
     <main className="panel-screen prog-puzzle" data-prog-puzzle={pz.n}>
       <header className="screen-head">
@@ -76,20 +121,7 @@ ${inviteTail(lang)}`, appHome());
       <button className="btn primary" onClick={() => void play(pz.chords)} data-pp-listen="1">
         <Icon k="play" /> {tx.listen}
       </button>
-      <div className="pp-grid" dir="ltr" aria-label={tx.title}>
-        {Array.from({ length: MAX_GUESSES }, (_, r) => {
-          const row = rows[r] ?? (r === rows.length && !done ? cur : []);
-          return (
-            <div key={r} className="pp-row">
-              {Array.from({ length: 4 }, (_, k) => (
-                <span key={k} className={`pp-cell ${scores[r]?.[k] ?? ''} ${row[k] ? 'filled' : ''}`}>
-                  {row[k] ? label(row[k]) : ''}
-                </span>
-              ))}
-            </div>
-          );
-        })}
-      </div>
+      {grid}
       {!done ? (
         <>
           <div className="pp-keys" dir="ltr">
@@ -111,20 +143,7 @@ ${inviteTail(lang)}`, appHome());
             </button>
           </div>
         </>
-      ) : (
-        <section className="set-card pp-done" data-pp-done="1">
-          <b>{solvedBy(scores) ? `${tx.solved} · ${rows.length}/${MAX_GUESSES}` : `${tx.out}: ${pz.chords.map(label).join(' – ')}`}</b>
-          <div className="pp-actions">
-            <button className="btn primary small" onClick={() => void share()}>
-              {copied ? tx.copied : tx.share}
-            </button>
-            <button className="btn ghost small" onClick={() => void play(pz.chords)}>
-              <Icon k="play" /> {tx.listen}
-            </button>
-          </div>
-          <small className="field-hint">{tx.next}</small>
-        </section>
-      )}
+      ) : null}
     </main>
   );
 }

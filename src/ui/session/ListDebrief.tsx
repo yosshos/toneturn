@@ -51,9 +51,24 @@ export interface ExitLog {
   takes: DrillSumTake[];
   xp: number;
 }
-export const exitLog = (id: string): ExitLog => ({ id, since: Date.now(), takes: [], xp: 0 });
+export const exitLog = (id: string): ExitLog => ({
+  id,
+  since: Date.now(),
+  takes: [],
+  xp: 0,
+});
 
-export function ListDebrief({ lang, title, log, course, items, sub, onDone, module, data }: {
+export function ListDebrief({
+  lang,
+  title,
+  log,
+  course,
+  items,
+  sub,
+  onDone,
+  module,
+  data,
+}: {
   lang: Lang;
   /** The header: what the run practised (the lick, the phrase). */
   title: T2;

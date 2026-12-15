@@ -314,6 +314,7 @@ import { useCourseView } from './courseProgress';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
+import { summaryFrame } from '../engine/sessionFrame/summary';
 import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, keyTitleIso, topicCells } from '../engine/sessionFrame/drills';
 import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
@@ -2748,16 +2749,14 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // A review waiting (hands-free paused, or off): a note = Next.
   // §5.5: after a void the note retakes the same item (its brief reopened, waiting for Ready)
   useAnyNote(!coach && !!drill && !!res && (!hf || hfPaused) && fgAsk?.mode !== 'shadow', () => (res?.voided ? (hfStop(), setRes(null), setAgain(true), setTake((t) => t + 1)) : go(i + 1, true)), undefined, { skip: (n) => !!fgAsk && zoneOf(n, fgAsk.zones) !== null });
-  if (!drill || listEnd)
-    return (
-      <section className="drill-result v-clean" data-run-end={listEnd ? 'review' : undefined}>
-        <h2>{tx.keyDone}</h2>
-        {listEnd && revEl}
-        <button className="btn primary" onClick={() => onEnd(count.current.takes, count.current.clean)} data-run-end-back="1">
-          {tx.backToLevel}
-        </button>
-      </section>
-    );
+  // the list run's end on the one session frame (engine unification wave 1): "All keys done" and the run's takes; a
+  // calibration account's review is its block
+  if (!drill || listEnd) {
+    const end = () => onEnd(count.current.takes, count.current.clean);
+    const done = tx.keyDone.replace(/!$/, '');
+    const frame = summaryFrame({ module: 'key', title: { en: 'Drills', he: 'תרגילים' }, head: [{ en: done, he: done }], effort: { minutes: 0, takes: count.current.takes, clean: count.current.clean } });
+    return <SessionFrame mode="exit" frame={frame} lang={lang} onBack={end} onDone={end} doneLabel={{ en: tx.backToLevel, he: tx.backToLevel }} doneData={{ 'data-run-end-back': '1' }} data={{ 'data-run-end': listEnd ? 'review' : 'done', 'data-debrief': 'drills' }} extra={listEnd ? revEl : undefined} />;
+  }
   const go = (j: number, auto = false) => {
     hfStop();
     hfMiss.current = 0;

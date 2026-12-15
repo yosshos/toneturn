@@ -72,7 +72,10 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
   const [digest, setDigest] = useState<ReturnType<typeof profileDigest> | null>(null);
   useEffect(() => {
     let live = true;
-    void refreshProfile().then((p) => live && setDigest(profileDigest(p)), () => live && setDigest({ strengths: [], patterns: [], resolved: [] }));
+    void refreshProfile().then(
+      (p) => live && setDigest(profileDigest(p)),
+      () => live && setDigest({ strengths: [], patterns: [], resolved: [] }),
+    );
     return () => {
       live = false;
     };
@@ -121,7 +124,12 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
     if (paced && slow > 0) lacks.push(fill(t.lackSlow, { n: slow }));
   }
   // the pace line: the frame's small line (the goal and how many were on pace; what lacked)
-  const paceSmall = [goalMs !== null && paced && fl.onPace > 0 ? `${t.paceGoal} ${(goalMs / 1000).toFixed(1)}s · ${fl.onPace}/${fl.total} ${L === 'he' ? 'בקצב' : 'on pace'}` : '', lacks.length ? `${t.lackPrefix} ${lacks.join(' · ')}` : ''].filter(Boolean).join(' · ');
+  const paceSmall = [
+    goalMs !== null && paced && fl.onPace > 0 ? `${t.paceGoal} ${(goalMs / 1000).toFixed(1)}s · ${fl.onPace}/${fl.total} ${L === 'he' ? 'בקצב' : 'on pace'}` : '',
+    lacks.length ? `${t.lackPrefix} ${lacks.join(' · ')}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const frame = lessonFrame({
     title: same(meta.title[lang].replace(/\{n\}/g, bb).replace(/\{k\}/g, '')),
     done: same(t.recapTitle),
@@ -131,7 +139,13 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
     total: sm.total,
     xp: sm.xp,
     medianMs,
-    labels: { score: same(t.sectionScore.charAt(0).toUpperCase() + t.sectionScore.slice(1)), stars: same(t.stars.charAt(0).toUpperCase() + t.stars.slice(1)), accuracy: same(el('accuracy', lang)), xp: same(t.xp), time: same(el('time', lang)) },
+    labels: {
+      score: same(t.sectionScore.charAt(0).toUpperCase() + t.sectionScore.slice(1)),
+      stars: same(t.stars.charAt(0).toUpperCase() + t.stars.slice(1)),
+      accuracy: same(el('accuracy', lang)),
+      xp: same(t.xp),
+      time: same(el('time', lang)),
+    },
     small: paceSmall ? same(paceSmall) : null,
   });
   // Hands on the instrument (owner 2026-11-21): a note / any key = the next lesson.
@@ -140,7 +154,20 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
   const misses = s.records.flatMap((r, qi) => r.attempts.filter((a) => !a.correct).map((a) => ({ q: qi, given: a.answer })));
   const answered = s.records.filter((r) => r.attempts.length > 0);
   const ins = sessionInsight(s.lesson.questions, misses, answered.filter((r) => r.attempts[0]?.correct).length, answered.length, lang, playerName ?? null);
-  const legend = L === 'he' ? [['✓', 'נכון'], ['✗', 'שגוי'], ['–', 'דילוג'], ['12', 'נקודות']] : [['✓', 'right'], ['✗', 'wrong'], ['–', 'skipped'], ['12', 'points']];
+  const legend =
+    L === 'he'
+      ? [
+          ['✓', 'נכון'],
+          ['✗', 'שגוי'],
+          ['–', 'דילוג'],
+          ['12', 'נקודות'],
+        ]
+      : [
+          ['✓', 'right'],
+          ['✗', 'wrong'],
+          ['–', 'skipped'],
+          ['12', 'points'],
+        ];
   return (
     <SessionFrame
       mode="exit"
@@ -150,8 +177,16 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
       onDone={onNext ?? onAgain}
       doneLabel={onNext ? same(nextLabel ?? t.nextLesson) : same(t.again)}
       doneData={onNext ? { 'data-recap-continue': '1' } : { 'data-recap-again': '1' }}
-      second={{ label: same(t.home), go: onHome, data: { 'data-recap-home': '1' } }}
-      data={{ 'data-recap': '1', 'data-debrief': 'lesson', 'data-score': String(fl.score) }}
+      second={{
+        label: same(t.home),
+        go: onHome,
+        data: { 'data-recap-home': '1' },
+      }}
+      data={{
+        'data-recap': '1',
+        'data-debrief': 'lesson',
+        'data-score': String(fl.score),
+      }}
       offPlan={
         <>
           <p className={`coach-insight ${ins.kind}`} data-insight={ins.kind}>
@@ -171,7 +206,10 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
                   rightFirstTry: answered.filter((r) => r.attempts[0]?.correct && !r.hinted).length,
                   score: fl.score,
                   trickyPair: ins.pair ? `${ins.pair.a} vs ${ins.pair.b}` : undefined,
-                  profile: { strengths: digest.strengths.slice(0, 2), patterns: digest.patterns.slice(0, 3) },
+                  profile: {
+                    strengths: digest.strengths.slice(0, 2),
+                    patterns: digest.patterns.slice(0, 3),
+                  },
                 }
               }
             />
@@ -186,58 +224,58 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
         <>
           <section className="sf-card sf-block" aria-label={L === 'he' ? 'התשובות שלך' : 'Your answers'} data-recap-answers="1">
             <ol className="recap-list">
-        {s.lesson.questions.map((q, i) => {
-          const r = s.records[i];
-          const ok = r.outcome === 'correct' || r.outcome === 'correct-retry';
-          const b = questionBadge(q, lang, nm);
-          // A few words however long the item (sequences, dictations, entered notes: answerShort / capWords).
-          const ans0 =
-            q.kind === 'sing'
-              ? `${t.singNow} ${q.promptBy === 'name' ? displayNote(q.target, nm, lang) : q.degree}`
-              : q.kind === 'sing-seq'
-                ? `${t.singNow} ${answerShort(q, q.answer, lang, nm)}`
-                : q.kind === 'sing-run'
-                  ? `${t.singNow} · ${q.run.offsets.length} × ${q.run.nps}/s`
-                : q.kind === 'note-name'
-                  ? displayNote(q.target, nm, lang)
-                  : q.kind === 'name-seq' || q.kind === 'rhythm-read' || q.kind === 'rhythm-dict' || q.kind === 'degree-seq' || q.kind === 'place' || q.kind === 'grid'
-                    ? answerShort(q, q.answer, lang, nm)
-                : typeof q.answer === 'number'
-                  ? String(q.answer)
-                  : capWords(choiceLabel(q, q.answer, lang, nm).small || choiceLabel(q, q.answer, lang, nm).big);
-          const song = (q.kind === 'degree-seq' || q.kind === 'sing-seq') && q.song ? songById(q.song) : undefined;
-          const ans = song ? `${ans0} · ♪ ${song.title[lang]}` : ans0;
-          return (
-            <li key={q.id} className={`recap-row ${r.outcome}`}>
-              <span className="recap-mark" aria-hidden="true">
-                {ok ? '✓' : r.outcome === 'skipped' ? '–' : '✗'}
-              </span>
-              {r.outcome !== 'skipped' && r.attempts.length > 0 && (
-                <span className="recap-pts" dir="ltr" data-pts={itemPoints(q, r, s.pace?.profile, paced)}>
-                  {itemPoints(q, r, s.pace?.profile, paced)}
-                </span>
-              )}
-              <span className="recap-q">
-                {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} <BidiText text={b.text} /> · <b>{ans}</b>
-              </span>
-              <span className="recap-given">
-                {r.attempts.length > 0 && (
-                  <>
-                    {t.yourAnswer}: {capItems([...new Set(r.attempts.map((a) => giveText(q, a.answer, lang, nm)))], ', ', 3)}
-                  </>
-                )}
-              </span>
-              <button className="btn small" onClick={() => onReplay(i)} aria-label={`${t.replay} ${i + 1}`}>
-                <Icon k="play" /> {t.replay}
-              </button>
-              {onCompare && r.attempts.some((a) => !a.correct) && compareStimulus(q, r.attempts.find((a) => !a.correct)!.answer) && (
-                <button className="btn small ghost" onClick={() => onCompare(i)} aria-label={`${t.yoursVsRight} ${i + 1}`}>
-                  <Icon k="play" /> {t.yoursVsRight}
-                </button>
-              )}
-            </li>
-          );
-        })}
+              {s.lesson.questions.map((q, i) => {
+                const r = s.records[i];
+                const ok = r.outcome === 'correct' || r.outcome === 'correct-retry';
+                const b = questionBadge(q, lang, nm);
+                // A few words however long the item (sequences, dictations, entered notes: answerShort / capWords).
+                const ans0 =
+                  q.kind === 'sing'
+                    ? `${t.singNow} ${q.promptBy === 'name' ? displayNote(q.target, nm, lang) : q.degree}`
+                    : q.kind === 'sing-seq'
+                      ? `${t.singNow} ${answerShort(q, q.answer, lang, nm)}`
+                      : q.kind === 'sing-run'
+                        ? `${t.singNow} · ${q.run.offsets.length} × ${q.run.nps}/s`
+                        : q.kind === 'note-name'
+                          ? displayNote(q.target, nm, lang)
+                          : q.kind === 'name-seq' || q.kind === 'rhythm-read' || q.kind === 'rhythm-dict' || q.kind === 'degree-seq' || q.kind === 'place' || q.kind === 'grid'
+                            ? answerShort(q, q.answer, lang, nm)
+                            : typeof q.answer === 'number'
+                              ? String(q.answer)
+                              : capWords(choiceLabel(q, q.answer, lang, nm).small || choiceLabel(q, q.answer, lang, nm).big);
+                const song = (q.kind === 'degree-seq' || q.kind === 'sing-seq') && q.song ? songById(q.song) : undefined;
+                const ans = song ? `${ans0} · ♪ ${song.title[lang]}` : ans0;
+                return (
+                  <li key={q.id} className={`recap-row ${r.outcome}`}>
+                    <span className="recap-mark" aria-hidden="true">
+                      {ok ? '✓' : r.outcome === 'skipped' ? '–' : '✗'}
+                    </span>
+                    {r.outcome !== 'skipped' && r.attempts.length > 0 && (
+                      <span className="recap-pts" dir="ltr" data-pts={itemPoints(q, r, s.pace?.profile, paced)}>
+                        {itemPoints(q, r, s.pace?.profile, paced)}
+                      </span>
+                    )}
+                    <span className="recap-q">
+                      {b.key && <Note>{displayNote(b.key, nm, lang)}</Note>} <BidiText text={b.text} /> · <b>{ans}</b>
+                    </span>
+                    <span className="recap-given">
+                      {r.attempts.length > 0 && (
+                        <>
+                          {t.yourAnswer}: {capItems([...new Set(r.attempts.map((a) => giveText(q, a.answer, lang, nm)))], ', ', 3)}
+                        </>
+                      )}
+                    </span>
+                    <button className="btn small" onClick={() => onReplay(i)} aria-label={`${t.replay} ${i + 1}`}>
+                      <Icon k="play" /> {t.replay}
+                    </button>
+                    {onCompare && r.attempts.some((a) => !a.correct) && compareStimulus(q, r.attempts.find((a) => !a.correct)!.answer) && (
+                      <button className="btn small ghost" onClick={() => onCompare(i)} aria-label={`${t.yoursVsRight} ${i + 1}`}>
+                        <Icon k="play" /> {t.yoursVsRight}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ol>
             <p className="sf-legend recap-legend" data-recap-legend="1">
               {legend.map(([m, w]) => (
@@ -298,7 +336,12 @@ function PairStreak({ pair, lang }: { pair: { topic: string; a: string; b: strin
   const [weeks, setWeeks] = useState(0);
   useEffect(() => {
     let live = true;
-    void refreshProfile().then(() => loadProfileHistory()).then((h) => live && setWeeks(pairWeeks(h, pair.topic, pair.a, pair.b)), () => {});
+    void refreshProfile()
+      .then(() => loadProfileHistory())
+      .then(
+        (h) => live && setWeeks(pairWeeks(h, pair.topic, pair.a, pair.b)),
+        () => {},
+      );
     return () => {
       live = false;
     };
@@ -306,7 +349,9 @@ function PairStreak({ pair, lang }: { pair: { topic: string; a: string; b: strin
   if (weeks < 2) return null;
   return (
     <p className="field-hint coach-streak" data-pair-weeks={weeks}>
-      {lang === 'en' ? `This pair has come back ${countNoun(weeks, 'weeks', 'en')} running — it's on your profile in Insights.` : `הזוג הזה חוזר כבר ${countNoun(weeks, 'שבועות', 'he')} ברצף — הוא מופיע בפרופיל שלכם בתובנות.`}
+      {lang === 'en'
+        ? `This pair has come back ${countNoun(weeks, 'weeks', 'en')} running — it's on your profile in Insights.`
+        : `הזוג הזה חוזר כבר ${countNoun(weeks, 'שבועות', 'he')} ברצף — הוא מופיע בפרופיל שלכם בתובנות.`}
     </p>
   );
 }

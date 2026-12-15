@@ -41,8 +41,14 @@ const S = {
   year: { he: 'השנה', en: 'This year' },
   totals: { he: 'סיכומים', en: 'Totals' },
   share: { he: 'שיתוף', en: 'Share' },
-  raise: { he: (n: number) => `להעלות ל-${countNoun(n, 'דקות', 'he')} ביום?`, en: (n: number) => `Make it ${countNoun(n, 'minutes', 'en')} a day?` },
-  raiseWhy: { he: 'שלושה שבועות ברצף עמדת ביעד.', en: 'Three weeks in a row at your goal.' },
+  raise: {
+    he: (n: number) => `להעלות ל-${countNoun(n, 'דקות', 'he')} ביום?`,
+    en: (n: number) => `Make it ${countNoun(n, 'minutes', 'en')} a day?`,
+  },
+  raiseWhy: {
+    he: 'שלושה שבועות ברצף עמדת ביעד.',
+    en: 'Three weeks in a row at your goal.',
+  },
   yes: { he: 'כן', en: 'Yes' },
   notNow: { he: 'לא עכשיו', en: 'Not now' },
   lastAvg: { he: 'ממוצע שבוע שעבר', en: "Last week's average" },
@@ -73,7 +79,9 @@ function BigMilestone({ m, lang }: { m: Milestone; lang: Lang }) {
 }
 
 function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>; lang: Lang }) {
-  const w = 300, h = 110, pad = { l: 8, r: 8, t: 10, b: 18 };
+  const w = 300,
+    h = 110,
+    pad = { l: 8, r: 8, t: 10, b: 18 };
   const max = Math.max(1, g.lastWeekAvgMin, ...g.days.map((d) => d.min));
   const bw = (w - pad.l - pad.r) / 7;
   const y = (v: number) => h - pad.b - (v / max) * (h - pad.t - pad.b);
@@ -83,8 +91,12 @@ function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.days.map((d) => `${d.day}: ${d.min}`).join(', ')}>
         {g.days.map((d, i) => (
           <g key={d.day}>
-            {d.min > 0 && d.day <= g.today && <rect x={pad.l + i * bw + 6} y={y(d.min)} width={bw - 12} height={h - pad.b - y(d.min)} rx={4} className={d.day === g.today ? 'se-bar se-bar-today' : 'se-bar'} />}
-            <text x={pad.l + i * bw + bw / 2} y={h - 4} textAnchor="middle" className="tg-tick">{letters[i]}</text>
+            {d.min > 0 && d.day <= g.today && (
+              <rect x={pad.l + i * bw + 6} y={y(d.min)} width={bw - 12} height={h - pad.b - y(d.min)} rx={4} className={d.day === g.today ? 'se-bar se-bar-today' : 'se-bar'} />
+            )}
+            <text x={pad.l + i * bw + bw / 2} y={h - 4} textAnchor="middle" className="tg-tick">
+              {letters[i]}
+            </text>
           </g>
         ))}
         {g.lastWeekAvgMin > 0 && <line x1={pad.l} x2={w - pad.r} y1={y(g.lastWeekAvgMin)} y2={y(g.lastWeekAvgMin)} className="pt-target" />}
@@ -180,7 +192,13 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
   const restBadges = badges ? shelfRest(badges, shownBadges) : 0;
   const [raised, setRaised] = useState(false);
   const ring = r.ring;
-  const frame = workoutFrame({ minutes: r.minutes, parts: r.parts, ring, momentum: momentum?.score ?? null, next: r.tomorrow ? tomorrowText(r.tomorrow) : null });
+  const frame = workoutFrame({
+    minutes: r.minutes,
+    parts: r.parts,
+    ring,
+    momentum: momentum?.score ?? null,
+    next: r.tomorrow ? tomorrowText(r.tomorrow) : null,
+  });
   return (
     <SessionFrame
       mode="exit"
@@ -188,7 +206,12 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
       lang={lang}
       onBack={onDone}
       onDone={onDone}
-      second={{ label: S.share, go: onShare, icon: 'share', data: { 'data-se-share': '1' } }}
+      second={{
+        label: S.share,
+        go: onShare,
+        icon: 'share',
+        data: { 'data-se-share': '1' },
+      }}
       doneData={{ 'data-se-done': '1' }}
       data={{
         'data-session-end': String(r.minutes),

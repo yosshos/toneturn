@@ -7,12 +7,15 @@
 import type { Bi, Frame, FrameFact } from './model';
 
 export interface SummaryInput {
-  module: 'workout' | 'lesson' | 'game' | 'voice';
+  module: 'workout' | 'lesson' | 'game' | 'voice' | 'key';
   title: Bi;
   /** The headline: at most three segments. */
   head: Bi[];
   /** The small line under it (minutes, a level line); null = none. */
   small?: Bi | null;
+  /** The session's takes: the small line is then the shared effort line ("12 takes · 9 clean", never a zero), unless
+   *  `small` is given. */
+  effort?: { minutes: number; takes: number; clean: number };
   kicker?: Bi;
   facts?: FrameFact[];
   next?: Bi | null;
@@ -53,11 +56,11 @@ export function summaryFrame(o: SummaryInput): Frame {
       tempo: null,
       reached: 0,
       chal: null,
-      effort: { minutes: 0, takes: 0, clean: 0, closest: null },
+      effort: { minutes: 0, takes: 0, clean: 0, ...(o.effort ?? {}), closest: null },
       fallback: null,
       slower: null,
       head,
-      small: o.small ?? null,
+      ...(o.effort && o.small === undefined ? {} : { small: o.small ?? null }),
     },
     next: o.next ?? null,
     done: o.done ?? false,

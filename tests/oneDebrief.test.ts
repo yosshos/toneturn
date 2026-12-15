@@ -15,9 +15,9 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSy
 /** A session end drawn by a screen's own markup: the retired components and the old result-card classes. */
 const END_MARKERS = /<(SessionEnd|SessionExit|Recap|RushResultCard|RushResultScreen|GameCeleArt)\b|className="[^"]*\b(g2-over|mp-done|pp-done|vocal-summary|session-end|coach-end|rush-result|gs-cele-art)(?![\w-])|data-run-end=/;
 
-/** End screens not on the frame yet: the daily progression puzzle's solved card (it sits under its board of guesses) and
- *  the drills list run's end page (the calibration review). Shrinks only; must end empty. */
-const LEFT = new Set<string>(['src/ui/ProgPuzzle.tsx', 'src/ui/Drills.tsx']);
+/** End screens not on the frame yet: empty (wave 1 converted every module). A new end screen goes on the frame, never
+ *  here. */
+const LEFT = new Set<string>([]);
 
 describe('one session debrief (wave 1)', () => {
   it('the retired end screens are deleted', () => {
@@ -29,7 +29,7 @@ describe('one session debrief (wave 1)', () => {
     expect(outside).toEqual([]);
     // a converted file leaves LEFT (the list never holds a file that no longer draws its own end)
     expect([...LEFT].filter((f) => !hits.includes(f))).toEqual([]);
-    expect(LEFT.size).toBeLessThanOrEqual(2);
+    expect(LEFT.size).toBe(0);
   });
   it('every module adapter renders the one frame', () => {
     for (const f of ['src/ui/session/GameDebrief.tsx', 'src/ui/session/LessonDebrief.tsx', 'src/ui/session/ListDebrief.tsx', 'src/ui/session/WorkoutDebrief.tsx']) {
