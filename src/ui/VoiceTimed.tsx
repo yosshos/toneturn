@@ -5,6 +5,8 @@
 import '../voicecourse.css';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
+import { SessionFrame } from './session/SessionFrame';
+import { fact, facts, summaryFrame } from '../engine/sessionFrame/summary';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { piano, SIMULATED, store } from './services';
 import { noteLabel } from './Vocal';
@@ -233,25 +235,33 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
     } else void finishLevel();
   };
 
-  if (phase === 'summary' && summary)
+  // the set's end on the one session frame (engine unification wave 1): the verdict (never a bare "not yet": it names the
+  // pass mark) as the headline, the set's score as the fact, the rest note as the small line
+  if (phase === 'summary' && summary) {
+    const pct = Math.round(summary.score * 100);
+    const verdict = summary.passed ? VT.levelPassed : summary.oneMore ? VT.levelOneMore : { en: fill(VT.levelNotYet.en, { need: Math.round(lvDef.pass * 100) }), he: fill(VT.levelNotYet.he, { need: Math.round(lvDef.pass * 100) }) };
+    const strip = (s: string) => s.replace(/\.$/, '');
+    const frame = summaryFrame({
+      module: 'voice',
+      title: { en: title, he: title },
+      head: [{ en: strip(verdict.en), he: strip(verdict.he) }],
+      small: summary.rest ? { en: summary.rest, he: summary.rest } : null,
+      facts: facts([pct > 0 && fact('score', { en: 'Score', he: 'ציון' }, `${pct}%`)]),
+    });
+    const done = () => (endSitting('voice'), onExit());
     return (
-      <main className="panel-screen vocal vtimed">
-        <header className="screen-head">
-          <h1>{title}</h1>
-          <ReportButton />
-        </header>
-        <section className="vocal-summary" aria-live="polite">
-          <div className="big-score">{Math.round(summary.score * 100)}%</div>
-          <p>{summary.passed ? L(VT.levelPassed) : summary.oneMore ? L(VT.levelOneMore) : fill(L(VT.levelNotYet), { need: Math.round(lvDef.pass * 100) })}</p>
-          {summary.rest && <p className="care-note" data-rest-note="1">{summary.rest}</p>}
-        </section>
-        {/* SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting) */}
-        <SessionOffNote module="voice" lang={lang} show={noteAudience()} />
-        <button className="btn primary take-btn take-btn-lg" onClick={() => (endSitting('voice'), onExit())}>
-          {L(VT.done)}
-        </button>
-      </main>
+      <SessionFrame
+        mode="exit"
+        frame={frame}
+        lang={lang}
+        onBack={done}
+        onDone={done}
+        data={{ 'data-debrief': 'voice', 'data-voice-summary': summary.passed ? 'passed' : 'open' }}
+        // SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting)
+        offPlan={<SessionOffNote module="voice" lang={lang} show={noteAudience()} />}
+      />
     );
+  }
 
   // The first timed take needs the microphone delay (once): calibrate, or skip with the usual 70 ms.
   if (needsTiming && !calDone)

@@ -3,6 +3,8 @@
 
 import { legacyStarts, startsMirror, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { Icon } from './icons';
+import { SessionFrame } from './session/SessionFrame';
+import { fact, facts, summaryFrame } from '../engine/sessionFrame/summary';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
@@ -1494,24 +1496,29 @@ function VocalSession({
   const weakestScore = grade && grade.weakest ? Math.min(...grade.metrics.filter((m) => m.key === grade.weakest).map((m) => m.score)) : 1;
   const title = level === 'warmup' ? t.vocalWarmup : isNewLevel(level) ? levelName(level, t, settings.uiLang === 'en' ? 'en' : 'he') : level > ORNAMENT_BASE ? `${t.ornTitle} · ${t.ornLevelNames[level - ORNAMENT_BASE - 1]}` : level > SIGHT_BASE ? `${t.sightTitle} · ${t.sightLevelNames[level - SIGHT_BASE - 1]}` : level > BARRY_BASE ? `${t.barryTitle} · ${t.barryLevelNames[level - BARRY_BASE - 1]}` : level > HARMONY_BASE ? `${t.harmonyTitle} · ${t.harmonyLevelNames[level - HARMONY_BASE - 1]}` : level > MODES_BASE ? `${t.modesTitle} · ${t.modesLevelNames[level - MODES_BASE - 1]}` : `${fill(t.vocalLevel, { n: level })} · ${t.vocalLevelNames[level - 1]}`;
 
-  if (phase === 'summary' && summary)
+  // the set's end on the one session frame (engine unification wave 1): the verdict (it names the pass mark) as the
+  // headline, the set's score as the fact; a warm-up has no verdict ("Warm-up done")
+  if (phase === 'summary' && summary) {
+    const vl: 'en' | 'he' = settings.uiLang === 'en' ? 'en' : 'he';
+    const pct = Math.round(summary.score * 100);
+    const verdict = level === 'warmup' ? t.vocalWarmup : summary.passed ? t.vocalLevelPassed : summary.oneMore ? t.vocalLevelOneMore : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) });
+    const one = (s: string) => ({ en: s, he: s });
+    const frame = summaryFrame({ module: 'voice', title: one(title), head: [one(verdict.replace(/\.$/, ''))], facts: facts([pct > 0 && fact('score', one(vl === 'he' ? 'ציון' : 'Score'), `${pct}%`)]) });
+    const done = () => (endSitting('voice'), onExit());
     return (
-      <main className="panel-screen vocal">
-        <header className="screen-head">
-          <h1>{title}</h1>
-          <ReportButton />
-        </header>
-        <section className="vocal-summary" aria-live="polite">
-          <div className="big-score">{Math.round(summary.score * 100)}%</div>
-          {level !== 'warmup' && <p>{summary.passed ? t.vocalLevelPassed : summary.oneMore ? t.vocalLevelOneMore : fill(t.vocalLevelNotYet, { need: Math.round(levelDef(level).pass * 100) })}</p>}
-        </section>
-        {/* SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting) */}
-        <SessionOffNote module="voice" lang={settings.uiLang === 'en' ? 'en' : 'he'} show={noteAudience()} />
-        <button className="btn primary take-btn take-btn-lg" onClick={() => (endSitting('voice'), onExit())}>
-          {t.vocalDone}
-        </button>
-      </main>
+      <SessionFrame
+        mode="exit"
+        frame={frame}
+        lang={vl}
+        onBack={done}
+        onDone={done}
+        doneLabel={one(t.vocalDone)}
+        data={{ 'data-debrief': 'voice', 'data-voice-summary': summary.passed ? 'passed' : 'open' }}
+        // SPEC-CROSS-MODULE-CREDIT §4: the one off-plan note at the session end (Done closes the sitting)
+        offPlan={<SessionOffNote module="voice" lang={vl} show={noteAudience()} />}
+      />
     );
+  }
 
   return (
     <main className="panel-screen vocal">

@@ -7,7 +7,7 @@
 import type { Bi, Frame, FrameFact } from './model';
 
 export interface SummaryInput {
-  module: 'workout' | 'lesson' | 'game';
+  module: 'workout' | 'lesson' | 'game' | 'voice';
   title: Bi;
   /** The headline: at most three segments. */
   head: Bi[];

@@ -231,7 +231,8 @@ describe('voice, games, the studio and reading: the one credit and the one note'
   it('the voice sessions and the shared game result end with the one SessionOffNote; leaving closes the sitting', () => {
     for (const f of ['src/ui/Vocal.tsx', 'src/ui/VoiceTimed.tsx']) {
       expect(src(f), f).toMatch(/<SessionOffNote module="voice"/);
-      expect(src(f), f).toMatch(/onClick=\{\(\) => \(endSitting\('voice'\), onExit\(\)\)\}/);
+      expect(src(f), f).toMatch(/const done = \(\) => \(endSitting\('voice'\), onExit\(\)\);/);
+      expect(src(f), f).toMatch(/onDone=\{done\}/);
     }
     const g = src('src/ui/session/GameDebrief.tsx');
     expect(g).toMatch(/<SessionOffNote module="game"/);

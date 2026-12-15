@@ -13,11 +13,11 @@ const src = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, 
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : /\.tsx?$/.test(n) ? [join(dir, n).replace(/\\/g, '/')] : []));
 
 /** A session end drawn by a screen's own markup: the retired components and the old result-card classes. */
-const END_MARKERS = /<(SessionEnd|SessionExit|Recap|RushResultCard|RushResultScreen|GameCeleArt)\b|className="[^"]*\b(g2-over|mp-done|pp-done|vt-result|session-end|coach-end|rush-result|gs-cele-art)(?![\w-])|data-run-end=/;
+const END_MARKERS = /<(SessionEnd|SessionExit|Recap|RushResultCard|RushResultScreen|GameCeleArt)\b|className="[^"]*\b(g2-over|mp-done|pp-done|vocal-summary|session-end|coach-end|rush-result|gs-cele-art)(?![\w-])|data-run-end=/;
 
-/** End screens not on the frame yet (games with their own over card, the voice set summary, the list run's end, My song's
- *  result). Shrinks only; must end empty. */
-const LEFT = new Set<string>(['src/ui/MelodyPuzzle.tsx', 'src/ui/ProgPuzzle.tsx', 'src/ui/VoiceTimed.tsx', 'src/ui/Drills.tsx']);
+/** End screens not on the frame yet: the daily progression puzzle's solved card (it sits under its board of guesses) and
+ *  the drills list run's end page (the calibration review). Shrinks only; must end empty. */
+const LEFT = new Set<string>(['src/ui/ProgPuzzle.tsx', 'src/ui/Drills.tsx']);
 
 describe('one session debrief (wave 1)', () => {
   it('the retired end screens are deleted', () => {
@@ -29,7 +29,7 @@ describe('one session debrief (wave 1)', () => {
     expect(outside).toEqual([]);
     // a converted file leaves LEFT (the list never holds a file that no longer draws its own end)
     expect([...LEFT].filter((f) => !hits.includes(f))).toEqual([]);
-    expect(LEFT.size).toBeLessThanOrEqual(4);
+    expect(LEFT.size).toBeLessThanOrEqual(2);
   });
   it('every module adapter renders the one frame', () => {
     for (const f of ['src/ui/session/GameDebrief.tsx', 'src/ui/session/LessonDebrief.tsx', 'src/ui/session/ListDebrief.tsx', 'src/ui/session/WorkoutDebrief.tsx']) {
