@@ -439,6 +439,14 @@ Rules a track has per level (S + own track; moved steps in brackets). ≥ 2 rule
 
 **Holes this draft knows of:** the voice-leading check (v0.1 Q4) has no spec yet beyond §3.5; the tune prior's weights are guesses; `rb-bass-step` and `rb-rotate` have no source; the RCM-to-Level mapping and "RSL grade ≈ Level" are this spec's own [P]; Levine's ch. 13–14 subsections and Felts' contents were not seen. Spec-check (the 22 items) not run on v0.2.
 
+**Build notes (2026-12-16, the build of §7; each choice the spec left open is [P]):**
+- `rb-cad64`: "the final cadence" = the first slot of the last bar is the final I; the 6/4 is two slots before it and starts its bar [P].
+- `rb-nct`: a tune enters the rule's set only with at least one weak note [P]. `rb-aug6`: `mode: 'both'` (major and minor tunes) [P]; It+6 and Fr+6 are read as two new qualities from the ♭6 (only this rule reads them), Ger+6 reads as the 7th chord on ♭6.
+- `rb-satb`: four distinct notes per slot; the solver may put any chord tone in the bass when the voice leading needs it (own bass first); the leading-tone check runs at every V – I in the home key [P]. The "smoother bass" of `rb-inv6` is not checked: the §3.5 check column (≥ 2 first inversions) is built as written.
+- The tune prior keeps a seeded draw of one unit on top of d(t), so S4 takes do not repeat the easiest tune [P].
+- `k-rbr-43` gets its classical row when the chorale is served (it has no step while it waits for G-R8).
+- Not built yet: the `voicing` axis values `outer` / `satb` (no reharm voicing axis exists in code yet), and a per-track order for the learner's own tracks (`stepsOfSub('reharm')` breaks ties by both lists).
+
 ## 8. Owner questions (each with a default)
 
 v0.1's 8 questions were approved with their defaults (owner, 2026-12-15); v0.1 Q3 is replaced by the `rb-free-mod` move.
