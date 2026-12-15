@@ -10,6 +10,7 @@ import type { Piece } from './score';
 import type { PlanState } from './coach';
 import { PIECE_INSTRUMENTS, type PieceInstrumentId } from './instrument';
 import { countNoun } from '../plural';
+import { tempoMark } from '../drills/isoLatin';
 
 export interface TeacherScoreRef {
   id: string;
@@ -118,5 +119,5 @@ export function sectionLine(m: Record<string, unknown> | undefined, lang: 'en' |
   const n = (k: string) => (typeof m[k] === 'number' ? (m[k] as number) : 0);
   const he = lang === 'he';
   if (m.done === 1) return he ? 'הקטע נלמד בטמפו היעד' : 'Section learned at the target tempo';
-  return he ? `⁦${n('clean')}/${n('of')}⁩ תיבות בטמפו · ⁦♩ ${n('bpm')}/${n('target')}⁩` : `${n('clean')}/${countNoun(n('of'), 'bars', 'en')} at tempo · ♩ ${n('bpm')} of ${n('target')}`;
+  return he ? `⁦${n('clean')}/${n('of')}⁩ תיבות בטמפו · ${tempoMark(n('bpm'), 'he', ' ')} מתוך ⁦${n('target')}⁩` : `${n('clean')}/${countNoun(n('of'), 'bars', 'en')} at tempo · ♩ ${n('bpm')} of ${n('target')}`;
 }

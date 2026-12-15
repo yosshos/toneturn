@@ -1,7 +1,7 @@
 // A content string whose Latin runs are wrapped in Unicode isolates (FSI … PDI, generate.ts isoLatin) rendered with
 // each isolated run as a <bdi dir="ltr"> element: the same isolation, and the screens' "no Latin outside <bdi>" check
 // can see it.
-import { glueTempo, isoKeyNames, isoTempos, isoTitle } from '../engine/drills/isoLatin';
+import { glueTempo, isoKeyNames, isoTempos, isoTitle, rtlPage } from '../engine/drills/isoLatin';
 
 const RUN = /⁨([^⁩]*)⁩/g;
 
@@ -10,7 +10,7 @@ export function BidiText({ text: raw }: { text: string }) {
   const text = isoKeyNames(raw);
   // a tempo that came without its isolate ("♩92" bare in a Hebrew line showed "92♩") gets it here (isoTempos); then a tempo
   // keeps with the word before it: never alone on a line of its own (glueTempo)
-  const shown = isoTempos(text);
+  const shown = isoTempos(text, rtlPage());
   if (!shown.includes('⁨')) return <>{glueTempo(shown)}</>;
   const out: React.ReactNode[] = [];
   let at = 0;

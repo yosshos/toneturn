@@ -1,4 +1,5 @@
 import { countNoun } from '../engine/plural';
+import { tempoMark } from '../engine/drills/isoLatin';
 // MEASUREMENT-AUDIT (2026-11-17): the words of the touch measures — one short line per point, a "Why?" line for a
 // miss. He + en, kept out of strings.ts like encoreText.ts. Few words, no emoji; numbers and dynamic marks stay Latin
 // (the views isolate them).
@@ -103,8 +104,8 @@ export const MT = {
   whySlur: { en: 'Hold each key until the next one sounds.', he: 'להחזיק כל קליד עד שהבא נשמע.' },
   // ---- tempo and swing (G5, B2) ----
   driftOk: { en: 'Tempo steady', he: 'הטמפו יציב' },
-  rushed: (a: number, b: number): L => ({ en: `Rushed: ♩${a} → ♩${b}`, he: `האצתם: ⁦♩${a} → ♩${b}⁩` }),
-  dragged: (a: number, b: number): L => ({ en: `Dragged: ♩${a} → ♩${b}`, he: `האטתם: ⁦♩${a} → ♩${b}⁩` }),
+  rushed: (a: number, b: number): L => ({ en: `Rushed: ♩${a} → ♩${b}`, he: `האצתם: ${tempoMark(a, 'he')} ← ${tempoMark(b, 'he')}` }),
+  dragged: (a: number, b: number): L => ({ en: `Dragged: ♩${a} → ♩${b}`, he: `האטתם: ${tempoMark(a, 'he')} ← ${tempoMark(b, 'he')}` }),
   whyRush: { en: 'Listen for the click at the end as much as at the start.', he: 'להקשיב לקליק בסוף כמו בהתחלה.' },
   swingOk: (r: string): L => ({ en: `Swing steady (${r})`, he: `סווינג יציב (${r})` }),
   swingStraight: (r: string): L => ({ en: `Swing too straight (${r})`, he: `סווינג ישר מדי (${r})` }),

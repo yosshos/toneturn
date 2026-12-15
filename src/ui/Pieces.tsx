@@ -194,7 +194,7 @@ export function continueStageLine(sp: Pick<StoredPiece, 'piece' | 'plan'>, lang:
     const s = coachStageSummary(sp.piece, sp.plan);
     const he = lang === 'he';
     if (s.stage === 'parts') return he ? `חלקים ${LRI}${s.opened}/${s.parts}${PDI}` : `Parts ${s.opened}/${s.parts}`;
-    if (s.stage === 'tempo') return he ? `טמפו ${LRI}${s.cur ? `♩${s.cur} → ` : ''}♩${s.target}${PDI}` : `Tempo ${s.cur ? `♩${s.cur} → ` : ''}♩${s.target}`;
+    if (s.stage === 'tempo') return he ? `טמפו ${s.cur ? `${tempoMark(s.cur, 'he')} ← ` : ''}${tempoMark(s.target, 'he')}` : `Tempo ${s.cur ? `♩${s.cur} → ` : ''}♩${s.target}`;
     return null;
   } catch {
     return null;
