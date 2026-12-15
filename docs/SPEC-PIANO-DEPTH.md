@@ -1,6 +1,6 @@
-# SPEC: Piano sub-area depth (v1.1, 2026-12-15)
+# SPEC: Piano sub-area depth (v1.2, 2026-12-15)
 
-Doc status: draft — v1.1 (2026-12-15) aligns with SPEC-SOLO-PIANO v0.4: Comping is jazz only (Q13 superseded), PD rags and stride scores are Repertoire examples, Q12 reopened as an owner question; v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
+Doc status: draft — v1.2 (2026-12-15): Q12 answered by the owner (the LH under an RH line in Solo credits Solo + the shared voicing / comp-rhythm vocabulary, never the Comping level; a bass line credits Solo + Time; STANDARDS v1.4 §13); v1.1 (2026-12-15) aligns with SPEC-SOLO-PIANO v0.4: Comping is jazz only (Q13 superseded), PD rags and stride scores are Repertoire examples, Q12 reopened as an owner question; v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
 
 The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply as Touch, Time and Pedal:
 - the level range;
@@ -128,7 +128,7 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
 
 11. **Improvisation rules at Levels 1–2.** **Default:** at Levels 1–2 the rule is the take's only rule. Two rules together come from Level 3.
     - ברמות 1–2 האילוץ הוא הכלל היחיד של הטייק (ברירת מחדל), ושני כללים יחד רק מרמה 3?
-12. **Comp-and-solo credit (reopened 2026-12-15, open).** The 2026-12-14 default (the left-hand part also writes a Comping record) conflicts with the owner's definitions of 2026-12-15: Comping is two hands with no melody, and an LH under an RH improvisation is Solo piano (SPEC-SOLO-PIANO v0.4 §0, §5.4). **Recommended default:** the take passes as an Improvisation stage and its left-hand part writes a Solo piano evidence record, never a Comping record. Reason: one pianist with the LH under an RH line is Solo by definition 2.
+12. **Comp-and-solo credit (ANSWERED, owner 2026-12-15).** An LH accompaniment under an RH line (the comp-and-solo stages 6e, 7f, and the Solo Role of a jazz tune) credits **Solo piano** (a `solo:` record) plus the shared voicing / comp-rhythm vocabulary, **never the Comping level**; the Comping level rises only from two-hand takes. A bass line under the RH credits Solo + Time. See SPEC-STANDARDS-LIBRARY v1.4 §13.5, SPEC-SOLO-PIANO v0.5 §1.4.5.
     - בשלבי ליווי וסולו (יד שמאל מתחת לאלתור ביד ימין) הטייק עובר כשלב אלתור, ויד שמאל נרשמת ל־<bdi>Solo piano</bdi> ולא ל־<bdi>Comping</bdi> (ברירת מחדל מומלצת)?
 13. **Comping in a classical focus (from Level 5).** **Superseded 2026-12-15** by the owner's definitions: Comping is jazz only and Classical has no Comping. The approved material (accompaniment patterns under the chords of public-domain melodies, no figured bass) is Solo piano realisation (SPEC-SOLO-PIANO v0.4 §3.3–§3.4, §5.4).
     - בוטל: אין <bdi>Comping</bdi> במסלול הקלאסי; דפוסי ליווי מתחת למנגינות ברשות הציבור שייכים ל־<bdi>Solo piano</bdi>.
