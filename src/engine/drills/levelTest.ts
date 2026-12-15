@@ -7,7 +7,7 @@ type T2 = { en: string; he: string };
 import { families } from './plan';
 import { styleOfLevel, STYLE_TEXT, type StyleId } from '../styles';
 
-export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'reading' | 'ear' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
+export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'reading' | 'ear' | 'reharm' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
 export type Verdict = 'clean' | 'almost' | 'not';
 
 /** One step of a section: a level of the catalogue, in a chosen key, and the start levels it proves when passed. */
@@ -34,6 +34,7 @@ export const STRAND_TITLE: Record<StrandId, T2> = {
   touch: { en: 'Touch and dynamics', he: 'מגע ודינמיקה' },
   chords: { en: 'Chords', he: 'אקורדים' },
   comp: { en: 'Comping', he: 'ליווי' },
+  reharm: { en: 'Reharm by rule', he: 'הרמון מחדש לפי כלל' },
   reading: { en: 'Reading', he: 'קריאה' },
   ear: { en: 'Ear at the keys', he: 'אוזן על הקלידים' },
   lines: { en: 'Jazz lines', he: 'קווי ג׳אז' },
@@ -140,6 +141,17 @@ const CHORDS_JAZZ: Rung[] = [
   // substitutions). k-sharm is numbered off its difficulty, so a step proves the spine only up to the borrowing.
   r('k-sharm-37', 9, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12, 'k-sharm': 21 }),
   r('k-sharm-30', 3, { 'k-first': 11, cadences: 5, voicings: 10, 'k-sixdim': 5, 'k-reharm': 3, 'k-vl': 7, 'k-theory': 1, 'k-keys': 8, 'k-dimcol': 2, 'k-harm': 5, 'k-tune': 5, 'k-cadlib': 12, 'k-sharm': 26 }),
+];
+// SPEC-REHARM v2 §11.1 (level test: plain S4 items, by breadth like Build / Connect): one rule step per ladder level
+// (k-rbr-N sits at its rule's level and N rises with it), so a clean step places the rules up to it. MIDI only: a
+// microphone cannot hear which chord a take kept (G-R19), so the section is left out by microphone.
+const REHARM: Rung[] = [
+  r('k-rbr-3', 7, { 'k-rbr': 4 }),
+  r('k-rbr-8', 2, { 'k-rbr': 9 }),
+  r('k-rbr-13', 5, { 'k-rbr': 14 }),
+  r('k-rbr-16', 9, { 'k-rbr': 17 }),
+  r('k-rbr-19', 3, { 'k-rbr': 20 }),
+  r('k-rbr-34', 10, { 'k-rbr': 35 }),
 ];
 const CHORDS_CLASSICAL: Rung[] = [
   r('cadences-1', 7, { cadences: 2 }),
@@ -275,6 +287,7 @@ export function pianoStrands(emphasis: DrillSettings['emphasis'], o: { mic?: boo
     { id: 'touch', title: STRAND_TITLE.touch, rungs: o.mic ? TOUCH_MIC : TOUCH },
     { id: 'chords', title: STRAND_TITLE.chords, rungs: jazz ? CHORDS_JAZZ : CHORDS_CLASSICAL },
     { id: 'comp', title: STRAND_TITLE.comp, rungs: jazz ? COMP_JAZZ : COMP_CLASSICAL },
+    ...(o.mic ? [] : [{ id: 'reharm' as const, title: STRAND_TITLE.reharm, rungs: REHARM }]),
     { id: 'reading', title: STRAND_TITLE.reading, rungs: READING },
     // Progressions by ear (k-ear 10+): the jazz ear's top step — a ii–V–I played back as shells.
     { id: 'ear', title: STRAND_TITLE.ear, rungs: jazz ? [...EAR, r('k-ear-10', 2, { 'k-ear': 11 })] : EAR },
