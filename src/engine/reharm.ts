@@ -337,3 +337,6 @@ export function autoPlan(text: string, h: Home, devices: Device[], melody: HNote
   }
   return plan;
 }
+
+// Rule-based reharm (SPEC-REHARM v2 §4): the one chord reader, the rule table and the rule checks.
+export * from './reharmRules';
