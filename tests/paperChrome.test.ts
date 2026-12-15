@@ -88,6 +88,8 @@ describe('chrome ramps read on every button surface, both themes', () => {
     ['lemon (the Play note head)', ramp(css, ':root[data-theme] :is(.pp-on-lemon, .ex-play) {'), ['#ffd43b'], '#ffd43b'],
     // (the take card and every exercise main action are .btn.primary since the yellow mega retired, 2026-12-11)
     ['purple (primary, light)', ramp(css, ":root[data-theme='light'] :is(.btn.primary, .pp-on-purple) {"), ['#6d28d9'], '#6d28d9'],
+    // no data-theme yet (a harness, the first paint): the Play symbol on the purple button was purple paper on purple (2026-12-15)
+    ['purple (primary, no theme set)', ramp(css, ':root:not([data-theme]) :is(.btn.primary, .pp-on-purple),'), ['#6d28d9'], '#6d28d9'],
     ['lilac (primary, dark)', ramp(css, ":root[data-theme='dark'] .btn.primary {"), ['#a78bfa'], '#a78bfa'],
   ];
   it.each(surfaces)('%s', (_n, r, bgs, cut) => {

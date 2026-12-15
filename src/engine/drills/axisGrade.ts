@@ -17,7 +17,7 @@ import { dynBand, fit, velSpan } from './touch';
 import { AXIS_INFO, SWING_RATIO, exprMark, exprName, type ExprAxis, type ExprCombo, type ExprValue } from './expr';
 import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
 import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
-import { LRI, PDI } from './isoLatin';
+import { LRI, PDI, tempoMark } from './isoLatin';
 import { countNoun } from '../plural';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
@@ -358,10 +358,10 @@ function gradeClick(v: ExprValue, c: Ctx): AxisVerdict {
   const rel = c.drift.to / c.drift.from - 1;
   const ok = Math.abs(rel) < AXIS_THRESH.drift;
   const line: T2 = ok
-    ? { en: `Steady with less click (♩${c.drift.from}).`, he: `יציב עם פחות קליק (♩${c.drift.from}).` }
+    ? { en: `Steady with less click (♩${c.drift.from}).`, he: `יציב עם פחות קליק (${tempoMark(c.drift.from, 'he')}).` }
     : rel > 0
-      ? { en: `Rushed between the clicks: ♩${c.drift.from} to ♩${c.drift.to}.`, he: `האצת בין הקליקים: מ־♩${c.drift.from} ל־♩${c.drift.to}.` }
-      : { en: `Slowed between the clicks: ♩${c.drift.from} to ♩${c.drift.to}.`, he: `האטת בין הקליקים: מ־♩${c.drift.from} ל־♩${c.drift.to}.` };
+      ? { en: `Rushed between the clicks: ♩${c.drift.from} to ♩${c.drift.to}.`, he: `האצת בין הקליקים: מ־${tempoMark(c.drift.from, 'he')} ל־${tempoMark(c.drift.to, 'he')}.` }
+      : { en: `Slowed between the clicks: ♩${c.drift.from} to ♩${c.drift.to}.`, he: `האטת בין הקליקים: מ־${tempoMark(c.drift.from, 'he')} ל־${tempoMark(c.drift.to, 'he')}.` };
   return { ...base, ok, n: 1, m: Math.round(rel * 1000) / 10, sev: ok ? 0 : (Math.abs(rel) - AXIS_THRESH.drift) / AXIS_THRESH.drift + 0.01, line };
 }
 

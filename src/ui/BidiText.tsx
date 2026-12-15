@@ -1,19 +1,21 @@
 // A content string whose Latin runs are wrapped in Unicode isolates (FSI … PDI, generate.ts isoLatin) rendered with
 // each isolated run as a <bdi dir="ltr"> element: the same isolation, and the screens' "no Latin outside <bdi>" check
 // can see it.
-import { glueTempo, isoKeyNames, isoTitle } from '../engine/drills/isoLatin';
+import { glueTempo, isoKeyNames, isoTempos, isoTitle } from '../engine/drills/isoLatin';
 
 const RUN = /⁨([^⁩]*)⁩/g;
 
 export function BidiText({ text: raw }: { text: string }) {
   // a key name with its sign ("G♭") in a Hebrew text is one LTR run wherever it comes from (isoKeyNames)
   const text = isoKeyNames(raw);
-  // a tempo ("♩92") keeps with the word before it: never alone on a line of its own (glueTempo)
-  if (!text.includes('⁨')) return <>{glueTempo(text)}</>;
+  // a tempo that came without its isolate ("♩92" bare in a Hebrew line showed "92♩") gets it here (isoTempos); then a tempo
+  // keeps with the word before it: never alone on a line of its own (glueTempo)
+  const shown = isoTempos(text);
+  if (!shown.includes('⁨')) return <>{glueTempo(shown)}</>;
   const out: React.ReactNode[] = [];
   let at = 0;
-  for (const m of text.matchAll(RUN)) {
-    if (m.index! > at) out.push(glueTempo(text.slice(at, m.index)));
+  for (const m of shown.matchAll(RUN)) {
+    if (m.index! > at) out.push(glueTempo(shown.slice(at, m.index)));
     out.push(
       <bdi key={m.index} dir="ltr">
         {m[1]}
@@ -21,7 +23,7 @@ export function BidiText({ text: raw }: { text: string }) {
     );
     at = m.index! + m[0].length;
   }
-  if (at < text.length) out.push(glueTempo(text.slice(at)));
+  if (at < shown.length) out.push(glueTempo(shown.slice(at)));
   return <>{out}</>;
 }
 
