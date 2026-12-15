@@ -364,13 +364,14 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const p = pdPiece(tp.id)!;
       const m = p.meter;
       const end = tp.bars * m;
-      const tap = rh(p.tonic);
+      // the tonic inside the treble staff (E4 to D♯5): one key, no ledger lines
+      const tap = 64 + mod(p.tonic - 64, 12);
       for (let b = 0; b < end; b++) n.add(b, 1, 'R', [tap]);
       const listen = pdNotes(p)
         .filter((x) => x.start < end - 1e-9)
         .map((x) => ({ beat: r6(x.start), dur: r6(Math.min(x.dur, end - x.start)), midi: [x.midi], inst: 'piano' as const }));
       const title = t(`Tap the beat: ${p.title.en} (${tp.bars} bars)`, `הקישו על הפעמה: ${p.title.he} (${tp.bars} תיבות)`);
-      const d0 = done(s, n, title, 80, { evenness: true, hands: false }, m);
+      const d0 = done({ ...s, hands: 'R' }, n, title, 80, { evenness: true, hands: false }, m);
       const d = { ...d0, keySig: SIG[mod(p.tonic, 12)], listen: { notes: listen, windows: [], ask: t('Tap the beat on one key while the piece plays.', 'הקישו על הפעמה בקליד אחד בזמן שהיצירה מתנגנת.') } };
       return m === 4 ? d : withBarPlan(d, [[`${m}/4`, tp.bars]]);
     }
