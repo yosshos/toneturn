@@ -357,14 +357,15 @@ export function genKeysRhythm(s: DrillSpec): Drill {
     }
     // SPEC-TIME-DEPTH §3.3 Pulse (owner 2026-12-14): a steady beat on technical material (five-finger figures, scales,
     // the pop progressions), with the level's click from the axis table (expr.ts withClick); the tap-along steps play a
-    // public-domain piece. Nothing composed.
+    // public-domain piece. Nothing composed. No accent marks: accents are not an axis of Pulse items (§4.3), and the
+    // tap's stronger beat 1 is asked, never measured.
     case 'kr-tap': {
       const tp = TAP_PIECES[Math.min(TAP_PIECES.length - 1, op)];
       const p = pdPiece(tp.id)!;
       const m = p.meter;
       const end = tp.bars * m;
       const tap = rh(p.tonic);
-      for (let b = 0; b < end; b++) n.add(b, 1, 'R', [tap], b % m === 0);
+      for (let b = 0; b < end; b++) n.add(b, 1, 'R', [tap]);
       const listen = pdNotes(p)
         .filter((x) => x.start < end - 1e-9)
         .map((x) => ({ beat: r6(x.start), dur: r6(Math.min(x.dur, end - x.start)), midi: [x.midi], inst: 'piano' as const }));
@@ -383,16 +384,16 @@ export function genKeysRhythm(s: DrillSpec): Drill {
           [0, 1, 2, 3],
           [4, 3, 2, 1],
         ];
-        for (let bar = 0; bar < bars - 1; bar++) FIG[bar % 2].forEach((k, i) => n.add(bar * 4 + i, 1, h, [deg(base, k)], i === 0));
-        n.add((bars - 1) * 4, 4, h, [base], true);
+        for (let bar = 0; bar < bars - 1; bar++) FIG[bar % 2].forEach((k, i) => n.add(bar * 4 + i, 1, h, [deg(base, k)]));
+        n.add((bars - 1) * 4, 4, h, [base]);
         const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
         return done({ ...s, hands: h }, n, tk(`The beat: quarters on five fingers, ${hn.en}, ${bars} bars`, `הפעמה: רבעים על חמש אצבעות, ${hn.he}, ${bars} תיבות`, key), 60, { evenness: true, hands: false });
       }
       // P1.2: quarters, then halves, on a one-octave scale, hands together (8 bars and the closing note)
       let at = 0;
       const both = (len: number, k: number) => {
-        n.add(at, len, 'R', [deg(T, k)], Math.abs(at % 4) < 1e-9);
-        n.add(at, len, 'L', [deg(B, k)], Math.abs(at % 4) < 1e-9);
+        n.add(at, len, 'R', [deg(T, k)]);
+        n.add(at, len, 'L', [deg(B, k)]);
         at += len;
       };
       for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0]) both(1, k);
@@ -415,8 +416,8 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       ];
       const LINE = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1];
       let i = 0;
-      BARS.forEach((bar, bi) => bar.forEach((on, b) => on && n.add(bi * 4 + b, 1, h, [deg(base, LINE[i++ % LINE.length])], b === 0)));
-      n.add(BARS.length * 4, 4, h, [base], true);
+      BARS.forEach((bar, bi) => bar.forEach((on, b) => on && n.add(bi * 4 + b, 1, h, [deg(base, LINE[i++ % LINE.length])])));
+      n.add(BARS.length * 4, 4, h, [base]);
       const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
       return done({ ...s, hands: h }, n, tk(`Rests counted: a scale line, back in on the beat, ${hn.en}`, `סופרים את השתיקות: קו סולם, חוזרים בדיוק על הפעמה, ${hn.he}`, key), 60, { evenness: false, hands: false });
     }
@@ -429,8 +430,8 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const root = (d: number) => 40 + mod(key + MAJ[mod(d, 7)] - 40, 12);
       degs.forEach((d, bar) => {
         for (const h of [0, 2]) {
-          n.add(bar * 4 + h, 2, 'L', [root(d)], h === 0);
-          n.add(bar * 4 + h, 2, 'R', rhs[bar], h === 0);
+          n.add(bar * 4 + h, 2, 'L', [root(d)]);
+          n.add(bar * 4 + h, 2, 'R', rhs[bar]);
         }
       });
       n.add(degs.length * 4, 4, 'L', [root(0)]);
@@ -451,8 +452,8 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const UPDOWN = [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0];
       for (let i = 0; i < sp.bars * 8; i++) {
         const k = UPDOWN[i % 16];
-        n.add(i / 2, 0.5, 'R', [deg(T, k)], i % 8 === 0);
-        n.add(i / 2, 0.5, 'L', [deg(B, k)], i % 8 === 0);
+        n.add(i / 2, 0.5, 'R', [deg(T, k)]);
+        n.add(i / 2, 0.5, 'L', [deg(B, k)]);
       }
       n.add(sp.bars * 4, 4, 'R', [T]);
       n.add(sp.bars * 4, 4, 'L', [B]);

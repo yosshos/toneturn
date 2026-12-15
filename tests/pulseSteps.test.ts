@@ -86,6 +86,9 @@ describe('the Pulse steps (SPEC-TIME-DEPTH §3.3)', () => {
       }
     }
   });
+  it('no accent marks on Pulse items (§4.3: accents are not their axis; the tap’s beat 1 is asked, not measured)', () => {
+    for (let n = 16; n <= 25; n++) for (const d of drills(n)) expect(d.notes.some((x) => x.accent), d.itemId).toBe(false);
+  });
   it('patterns only: every generated pitch is in the key’s major scale', () => {
     for (let n = 17; n <= 25; n++)
       for (const d of drills(n))
