@@ -49,6 +49,8 @@ export function refHome(ref: string, text = ''): Home {
   if (ref.startsWith('std:')) return standardById(ref.slice(4)) ? standardHome(ref.slice(4)) : chartHome(text);
   return REF_HOME[ref] ?? chartHome(text);
 }
+/** A Home as the key sets' KeyRef (SPEC-CHART-PLAYER §1.9 row 7: one key type, bridged). */
+export const toKeyRef = (h: Home): { pc: number; minor: boolean } => ({ pc: pc(h.key), minor: !!h.minor });
 /** The home moved by `offset` semitones. */
 export const moved = (h: Home, offset: number): Home => ({ key: pc(h.key + offset), ...(h.minor ? { minor: true } : {}) });
 

@@ -93,7 +93,7 @@ export interface PieceChord {
 
 /** A chart piece's own facts (SPEC-CHART-PLAYER §1.1). */
 export interface PieceChartInfo {
-  /** 'std:autumn' | 'folk:<id>' | 'drill:<id>' | 'reharm:<take id>' | 'txt:<id>'. */
+  /** 'std:<id>' | 'folk:<id>' | 'drill:<id>' | 'reharm:<take id>' | 'txt:<id>'. */
   src: string;
   /** The record's original key: a catalogue fact used only to transpose. */
   orig: import('../stdKey').Home;
