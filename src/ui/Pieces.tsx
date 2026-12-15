@@ -79,7 +79,7 @@ import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
-import { pieceTake } from '../engine/piece/take';
+import { gradedTouch, pieceTake } from '../engine/piece/take';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
 import { performanceRuns, repStateOf } from '../engine/piece/repState';
 import { perfMissOf, roundMissText } from '../engine/roundMiss';
@@ -323,7 +323,7 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'hands-L': return he ? `${partAlone(inst, 'L', lang)}, ${bars}, בלי טמפו.` : `${partAlone(inst, 'L', lang)}, ${bars}, no tempo.`;
     case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.` : `${together(inst, lang)}, slowly, no tempo: ${bars}.`;
   }
-  if (ft.stage === 'music') return inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
+  if (ft.stage === 'music' && ft.musicNew) return inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
   switch (t.kind) {
     case 'seam': return he ? `החיבור: ${bars}, ${at}.` : `The join: ${bars}, ${at}.`;
     case 'join': return he ? `מחברים: ${bars} ברצף, ${at}.` : `Put it together: ${bars} in one go, ${at}.`;
@@ -2373,7 +2373,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               )}
             </div>
           )}
-          {ft.stage === 'music' && (
+          {ft.stage === 'music' && ft.musicNew && (
             <p className="field-hint cl-focus" data-music-focus={focus ?? ''}>
               {inst.id !== 'piano' ? (he ? `עכשיו גם המוזיקה: ${inst.musicWords.he}. המיקרופון מודד את הצלילים והזמן.` : `Now the music too: ${inst.musicWords.en}. The microphone grades the notes and the time.`) : hasMidi ? (he ? 'עכשיו גם המוזיקה: הדינמיקה, הארטיקולציה והפדל הכתובים.' : 'Now the music too: the written dynamics, articulation and pedal.') : he ? 'המוזיקה נמדדת עם מקלדת MIDI; במיקרופון נמדדים הצלילים והזמן.' : 'The music layer is graded with a MIDI keyboard; the microphone grades notes and time.'}
             </p>
@@ -2402,7 +2402,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             </p>
           )}
           {/* the touch lines belong to the music layer: shown only once it is on (owner: "melody above, 0 of 4" mid-ladder) */}
-          {ft.stage === 'music' && last && lastTask && lastTask.from === task.from && lastTask.to === task.to && !untimed && <TouchLines t={last.touch} lang={lang} max={1} missesOnly />}
+          {ft.stage === 'music' && last && lastTask && lastTask.from === task.from && lastTask.to === task.to && !untimed && <TouchLines t={gradedTouch(last.touch, !!lib?.technique.includes('voicing'))} lang={lang} max={1} missesOnly />}
           {ft.memory ? (
             <div className="cl-hidden" data-score-hidden="1">
               <p>{he ? 'התווים מוסתרים. נגנו מהזיכרון.' : 'The score is hidden. Play from memory.'}</p>

@@ -126,6 +126,9 @@ export interface FlowTask {
   pre?: PreStage;
   /** Stage 8: a memory take (score hidden). */
   memory?: 'start' | 'run';
+  /** Stage 6 (owner 2026-12-15): this is the first music-layer take of a chunk in the task — "now the music too" is shown and
+   *  said once per chunk, never on every take (the chunk's music state exists from its first graded take). */
+  musicNew?: boolean;
 }
 
 // ---------------------------------------------------------------- set-up
@@ -251,6 +254,11 @@ export const musicReady = (flow: FlowState): boolean => flow.marked.every((id) =
 
 /** The next thing to do, with its stage. */
 export function flowTask(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
+  const ft = flowTaskBase(plan, flow, p);
+  if (ft.stage !== 'music' || !ft.task) return ft;
+  return baseIn(plan, ft.task.from, ft.task.to).some((c) => flow.marked.includes(c.id) && !cf(flow, c.id).music) ? { ...ft, musicNew: true } : ft;
+}
+function flowTaskBase(plan: PlanState, flow: FlowState, p: Piece): FlowTask {
   if (!flow.met) return { stage: 'meet', task: null };
   const ms = flow.memory.session;
   if (ms) return memoryTask(plan, flow, p);

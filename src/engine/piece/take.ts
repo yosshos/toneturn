@@ -6,7 +6,7 @@
 // row). A new rule in the coach reaches piano and guitar alike because both call this.
 
 import { tempoMark } from '../drills/isoLatin';
-import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../drills/types';
+import type { Drill, DrillCalibration, PlayedNote, TakeMetrics, TouchReport } from '../drills/types';
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
 import { barCounts, judgeTake, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
@@ -84,6 +84,14 @@ export interface PieceTakeIn {
  */
 export const MUSIC_LINES: readonly string[] = ['zones', 'hair', 'subito', 'accents', 'stac', 'slur', 'pedal'];
 export const musicLineIds = (voicing: boolean): readonly string[] => (voicing ? [...MUSIC_LINES, 'melody', 'voicing'] : MUSIC_LINES);
+
+/** The touch report of a take cut to what the stage grades (owner 2026-12-15: the screen shows the graded lines only — the same
+ *  ids pieceTake grades; `melody` (the hands' balance) only on a voicing piece, the finger, roll and length lines never). */
+export function gradedTouch(t: TouchReport | undefined, voicing: boolean): TouchReport | undefined {
+  if (!t) return t;
+  const ids = musicLineIds(voicing);
+  return { ...t, lines: t.lines.filter((l) => ids.includes(l.id)) };
+}
 
 /** The closing bar of each phrase inside the task (beats of the take): a slur's last bar, a bar before a section start. */
 export function phraseEndWindows(p: Piece, plan: Pick<PlanState, 'phraseEnds'>, from: number, to: number): [number, number][] {
@@ -209,8 +217,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   }
   // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
   // §2.8: only what the score marks (musicLineIds)
-  const ids = musicLineIds(!!x.voicing);
-  const lines = (m.touch?.lines ?? []).filter((l) => ids.includes(l.id));
+  const lines = gradedTouch(m.touch, !!x.voicing)?.lines ?? [];
   const worst = lines.find((l) => !l.ok)?.id;
   const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
   const r = recordFlowRep(plan, flow, runTask, res, x.now, touch, x.level);
