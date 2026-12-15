@@ -7,7 +7,7 @@
 import { useMemo } from 'react';
 import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
 import { courseLevelsPayload, type CourseLevelRecV3, type PayloadCourse } from '../engine/progressModel';
-import { trackLevels } from '../engine/trackLevels';
+import { trackLevels, type TrackLevelsView } from '../engine/trackLevels';
 import { hasTracks } from '../engine/tracks';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
@@ -79,6 +79,18 @@ export function useCourseView(course: CourseId, progress: Pick<Progress, 'drillI
   const vocal = progress.vocal;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => courseView(course, sourcesOf({ drillItems: items, vocal }, improvGated)), [course, items, vocal, improvGated, VERSION]);
+}
+
+/** SPEC-MULTI-TRACK §0 (MT3): the one person-level read of a course — the S level and every chosen track, in the
+ *  learner's order (main first). A course without tracks is one entry with no S line. Memoised on the stores. */
+export function trackLevelsOf(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>): TrackLevelsView {
+  return trackLevels(course, sourcesOf(progress), hasTracks(course) ? (STORES.tracks ?? []) : []);
+}
+export function useTrackLevels(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal'>): TrackLevelsView {
+  const items = progress.drillItems;
+  const vocal = progress.vocal;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => trackLevelsOf(course, { drillItems: items, vocal }), [course, items, vocal, VERSION]);
 }
 
 /** Each course's shown level (CourseLevels, Profile): null while none is shown (no majority yet, or no level source). */
