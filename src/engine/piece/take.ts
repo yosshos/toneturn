@@ -19,6 +19,9 @@ import { barLabel } from './toDrill';
 import type { Piece } from './score';
 import type { PieceInstrument, TakeSrc } from './instrument';
 import { allOrnamentsClean, gradeOrnaments, ornLine, type OrnGrade } from './ornTake';
+import { grossLine, phraseEndBars, phraseShape, touchFails, touchShadow, touchVerdict } from './touchLayer';
+import { MUSIC_FROM } from './stages';
+import { velSpan } from '../drills/touch';
 
 type Lang = 'en' | 'he';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -77,30 +80,22 @@ export interface PieceTakeIn {
   noRep?: { map: readonly number[]; to: number } | null;
 }
 
-/**
- * SPEC-REPERTOIRE-READING §2.8: the music layer of a piece is what its score marks — dynamics (by contrast), hairpins,
- * sudden and accent marks, staccato and slurs, the written pedal — plus the melody over the accompaniment where the piece
- * is tagged `voicing`. Other touch lines (rolled chords, held lengths, finger evenness, drift) are information only.
- */
-export const MUSIC_LINES: readonly string[] = ['zones', 'hair', 'subito', 'accents', 'stac', 'slur', 'pedal'];
-export const musicLineIds = (voicing: boolean): readonly string[] => (voicing ? [...MUSIC_LINES, 'melody', 'voicing'] : MUSIC_LINES);
+/** SPEC-REPERTOIRE-READING §2.8 / SPEC-PIECE-TOUCH §4: the music layer's lines (touchLayer.ts, the one table). Other touch
+ *  lines (rolled chords, held lengths, finger evenness, drift) are information only. */
+export { MUSIC_LINES, musicLineIds } from './touchLayer';
 
 /** The touch report of a take cut to what the stage grades (owner 2026-12-15: the screen shows the graded lines only — the same
- *  ids pieceTake grades; `melody` (the hands' balance) only on a voicing piece, the finger, roll and length lines never). */
-export function gradedTouch(t: TouchReport | undefined, voicing: boolean): TouchReport | undefined {
+ *  lines pieceTake grades, SPEC-PIECE-TOUCH §4 / §6.8: the printed lines of the piece's level, the tagged melody and voicing,
+ *  and from Level 4 the implicit melody judged at the level's share; the finger, roll and length lines never). */
+export function gradedTouch(t: TouchReport | undefined, voicing: boolean, level?: number | null): TouchReport | undefined {
   if (!t) return t;
-  const ids = musicLineIds(voicing);
-  return { ...t, lines: t.lines.filter((l) => ids.includes(l.id)) };
+  return { ...t, lines: touchVerdict(t, level, voicing).lines };
 }
 
 /** The closing bar of each phrase inside the task (beats of the take): a slur's last bar, a bar before a section start. */
 export function phraseEndWindows(p: Piece, plan: Pick<PlanState, 'phraseEnds'>, from: number, to: number): [number, number][] {
   const t0 = p.bars[from]?.start ?? 0;
-  const ends = new Set<number>(plan.phraseEnds ?? []);
-  p.bars.forEach((b, i) => {
-    if (b.boundary && i > 0) ends.add(i - 1);
-  });
-  return [...ends].filter((i) => i >= from && i <= to).sort((a, b) => a - b).map((i): [number, number] => [p.bars[i].start - t0, p.bars[i].start - t0 + p.bars[i].beats]);
+  return phraseEndBars(p, plan.phraseEnds, from, to).map((i): [number, number] => [p.bars[i].start - t0, p.bars[i].start - t0 + p.bars[i].beats]);
 }
 
 /**
@@ -139,6 +134,10 @@ export interface PieceTakeOut {
   orn?: OrnGrade[];
   /** The first ornament played but not clean, in one line (UI language), or null. */
   ornWhy?: string | null;
+  /** SPEC-PIECE-TOUCH §3 stages 2–4: a gross articulation miss, named once per visit (never graded), or absent. */
+  gross?: { id: 'stac' | 'slur'; text: string } | null;
+  /** §4 / §7 the take's touch shadow (the detail row's `ax.m`): the staccato by both rules, the phrase shape. */
+  shadow?: ReturnType<typeof touchShadow>;
 }
 
 /** One take: graded by the instrument, judged and recorded by the one coach. */
@@ -156,7 +155,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const orn = x.noRep ? ornRaw.map((o) => ({ ...o, bar: x.noRep!.map[o.bar] ?? o.bar })) : ornRaw;
   const ornTask = !!task.bps?.orn;
   const ornAll = allOrnamentsClean(orn);
-  const ornWhy = ornLine(ornRaw, (b) => cap(barLabel(p, b, b, lang)), lang) ?? (ornTask && !ornAll ? (lang === 'he' ? 'הפעם עם הקישוטים.' : 'This time with the ornaments.') : null);
+  const ornWhy = ornLine(ornRaw, (b) => cap(barLabel(p, b, b, lang)), lang) ?? (ornTask && orn.length && !ornAll ? (lang === 'he' ? 'הפעם עם הקישוטים.' : 'This time with the ornaments.') : null);
   const base = { m, played, src, ...(orn.length ? { orn, ornWhy } : {}) };
   if (!ft.pre && notPlayed(m)) return { ...base, kind: 'void', plan, flow, events: [], res: { acc: m.accuracy, timingOk: false, errorBar: null }, clean: false, why: null, whyEn: null };
   if (ft.pre && task.spot === 'free') {
@@ -165,10 +164,12 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const r = recordSpotPre(plan, flow, { acc: m.accuracy, stopped, ...(orn.length ? { orn } : {}) });
     return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: r.events, res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null, ...(orn.length ? { orn } : {}) }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }) && (!ornTask || ornAll), why: null, whyEn: m.why?.en ?? null };
   }
+  // §3 stages 2–4 (SPEC-PIECE-TOUCH): a gross articulation miss is named (MIDI), never graded; the read-through names none
+  const gross = inst.musicGraded(src) && ft.pre !== 'probe' ? grossLine(m.touch, lang) : null;
   if (ft.pre) {
     const stopped = m.hesitations > 1;
     const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });
-    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, task) as FlowEvent[], res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
+    return { ...base, kind: 'pre', gross, plan: r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, task) as FlowEvent[], res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
   // a performance-style take (a joined block, a review run): a slip recovered at once is credited (judge.ts)
@@ -216,15 +217,25 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     return { ...base, kind: 'memory', plan, flow: r.flow, events: r.events, res, clean: ok, why, whyEn, issue, recovery };
   }
   // the music layer is graded where the instrument's input can measure it (MIDI keyboard); elsewhere it never blocks
-  // §2.8: only what the score marks (musicLineIds)
-  const lines = gradedTouch(m.touch, !!x.voicing)?.lines ?? [];
-  const worst = lines.find((l) => !l.ok)?.id;
-  const touch = inst.musicGraded(src) ? { ok: lines.every((l) => l.ok), ...(worst ? { worst } : {}) } : { ok: true };
+  // SPEC-PIECE-TOUCH §4: the lines of the piece's level — the "learned" ones make the music stage's good rep (from Level 4
+  // the frozen W6 set), all of them the "fully learned" verdict (res.tOk, a piece with a touch layer only)
+  const graded = inst.musicGraded(src);
+  const tv = touchVerdict(m.touch, x.level, !!x.voicing);
+  const worst = tv.worst?.id;
+  const touch = graded ? { ok: tv.learnOk, ...(worst ? { worst } : {}) } : { ok: true };
+  if (graded && m.touch && plan.touch?.bars.length) res = { ...res, tOk: tv.fullOk, ...(tv.fullOk ? {} : { tf: touchFails(p, task.from, tv, x.noRep?.map) }) };
+  // §4 / §7 the shadow (logged only): the staccato by both rules, the phrase shape from Level 6
+  const shape = graded && typeof x.level === 'number' && x.level >= 6 ? phraseShape(p, task.from, phraseEndBars(p, plan.phraseEnds, task.from, task.to), m.perNote ?? [], velSpan(x.cal)) : null;
+  const shadow = graded ? touchShadow(m.touch, shape) : null;
+  // stages 2–4 on timed takes too: the ladder under the music stage's tempo
+  const grossT = !ft.memory && task.tempo < MUSIC_FROM * plan.target ? gross : null;
   const r = recordFlowRep(plan, flow, runTask, res, x.now, touch, x.level);
   const logged = r.plan.log.length > plan.log.length ? !!r.plan.log[r.plan.log.length - 1]?.clean : ok;
   const repPlan = x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan;
   // owner 2026-12-13: announced = marked = graded (stages.ts withNextUp)
   // (an add-ornaments take is clean with its ornaments only: the screen's verdict says so, and why)
-  const ornMiss = ornTask && logged && !ornAll;
-  return { ...base, kind: 'rep', plan: repPlan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask), res, clean: logged && !ornMiss, why: ornMiss ? ornWhy : why, whyEn: ornMiss ? ornLine(ornRaw, (b) => cap(barLabel(p, b, b, 'en')), 'en') ?? 'This time with the ornaments.' : whyEn, issue, recovery };
+  const ornMiss = ornTask && logged && orn.length > 0 && !ornAll;
+  // (SPEC-PIECE-TOUCH: the add-a-layer step's take is clean with its touch too; the screen's touch line says what missed)
+  const touchMiss = ornTask && logged && res.tOk === false;
+  return { ...base, kind: 'rep', gross: grossT, ...(shadow ? { shadow } : {}), plan: repPlan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask), res, clean: logged && !ornMiss && !touchMiss, why: ornMiss ? ornWhy : why, whyEn: ornMiss ? ornLine(ornRaw, (b) => cap(barLabel(p, b, b, 'en')), 'en') ?? 'This time with the ornaments.' : whyEn, issue, recovery };
 }

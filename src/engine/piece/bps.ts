@@ -549,8 +549,12 @@ export interface BpsState {
    * else. Absent on a piece without signs.
    */
   orn?: { bars: number[]; at: Record<string, number>; only?: true; /** Per span: sessions to wait before the step is
-   *  offered again — the learner played no ornament at all in its take (ORN_WAIT; a learned plan adding them ignores it). */ wait?: Record<string, number> };
+   *  offered again — the learner played no ornament at all in its take (ORN_WAIT; a learned plan adding them ignores it). */ wait?: Record<string, number>;
+    /** SPEC-PIECE-TOUCH §3 stage 7 (one add-a-layer step): the scheduler's bars whose touch failed in the last whole run at
+     *  the target — visited by the same step as the ornament bars, on a learned plan adding its layers (`only`). */ tb?: number[] };
 }
+/** SPEC-PIECE-TOUCH §3 stage 7: a touch-only span's visit starts timed at this share of its bars' steady tempo. */
+export const TOUCH_START = 0.9;
 /** Owner 2026-12-13: the ornament step opens on bars steady at this share of the target (and learned, Bps.learned). */
 export const ORN_STEADY = 0.9;
 /** The ornament step's first timed ask: this share of the bars' steady tempo (never under their floor). */
@@ -665,7 +669,7 @@ export function cloneBps(s: BpsState): BpsState {
     ...(s.barNeed ? { barNeed: { ...s.barNeed } } : {}),
     ...(s.chalCeil ? { chalCeil: Object.fromEntries(Object.entries(s.chalCeil).map(([k, v]) => [k, { ...v }])) } : {}),
     ...(s.chalWin ? { chalWin: s.chalWin.map((w) => [...w] as [number, number, number, number]) } : {}),
-    ...(s.orn ? { orn: { ...s.orn, bars: [...s.orn.bars], at: { ...s.orn.at }, ...(s.orn.wait ? { wait: { ...s.orn.wait } } : {}) } } : {}),
+    ...(s.orn ? { orn: { ...s.orn, bars: [...s.orn.bars], at: { ...s.orn.at }, ...(s.orn.wait ? { wait: { ...s.orn.wait } } : {}), ...(s.orn.tb ? { tb: [...s.orn.tb] } : {}) } } : {}),
     sess: {
       ...s.sess,
       ...(s.sess.ornToday ? { ornToday: [...s.sess.ornToday] } : {}),
@@ -838,7 +842,8 @@ export class Bps {
   /** Owner 2026-12-13 (ornaments: two marks): the ornament spans — the written bars holding a sign (a copy's sign is its
    *  original's), neighbours joined inside one unit, ORN_SPAN bars at most; `key` is `from-to`. */
   ornSpans(): { from: number; to: number; key: string }[] {
-    const bars = [...new Set((this.st.orn?.bars ?? []).map((b) => this.c(b)))].sort((a, b) => a - b);
+    // (SPEC-PIECE-TOUCH: a learned plan adding its layers visits the bars whose touch failed too — the one step)
+    const bars = [...new Set([...(this.st.orn?.bars ?? []), ...(this.st.orn?.only ? (this.st.orn.tb ?? []) : [])].map((b) => this.c(b)))].sort((a, b) => a - b);
     const unitOf = (b: number) => this.st.units.findIndex((u) => b >= u.from && b <= u.to);
     const out: { from: number; to: number; key: string }[] = [];
     for (const b of bars) {
@@ -879,8 +884,10 @@ export class Bps {
     const s = this.s;
     s.ornToday = [...(s.ornToday ?? []), sp.key];
     const prev = this.st.orn?.at[sp.key] ?? 0;
-    const bpm = Math.min(sp.top, Math.max(this.floorOf(sp.from, sp.to), Math.round(sp.top * ORN_START), prev));
-    return { seg: this.segOver(sp.from, sp.to).id, from: sp.from, to: sp.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: true, free: 0, freeTakes: 0, freeLeft: true, why: 'orn', orn: { bpm, top: sp.top, key: sp.key } };
+    // a span with no ornament sign is the touch layer's (SPEC-PIECE-TOUCH §3 stage 7): timed from ~90 % of its steady tempo
+    const touchOnly = !(this.st.orn?.bars ?? []).some((b) => this.c(b) >= sp.from && this.c(b) <= sp.to);
+    const bpm = Math.min(sp.top, Math.max(this.floorOf(sp.from, sp.to), Math.round(sp.top * (touchOnly ? TOUCH_START : ORN_START)), prev));
+    return { seg: this.segOver(sp.from, sp.to).id, from: sp.from, to: sp.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: true, free: 0, freeTakes: 0, freeLeft: !touchOnly, why: 'orn', orn: { bpm, top: sp.top, key: sp.key } };
   }
   /** The take of an open add-ornaments visit. */
   private ornTakeOf(v: BpsVisit): BpsTake {

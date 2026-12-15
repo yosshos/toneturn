@@ -1030,6 +1030,12 @@ export interface TouchLine {
   why?: { en: string; he: string };
   /** Owner 2026-12-11 (no bare "not yet"): what it should have been, a few words with its number. */
   aim?: { en: string; he: string };
+  /** SPEC-PIECE-TOUCH §6.2: the measured count and what it was counted of (staccato dots short, slurred notes joined, bars
+   *  with the melody above), when the line counts. */
+  n?: { ok: number; of: number };
+  /** §6.2 a missed line: the beats (of the take) of the notes it missed, at most 16, and the hand when every miss is in one. */
+  at?: number[];
+  hand?: Hand;
 }
 export interface TouchReport {
   lines: TouchLine[];
@@ -1061,6 +1067,10 @@ export interface TouchReport {
   leaps?: { late: number; n: number; median: number };
   /** Item 2 (pieces): bars where the melody sat above the accompaniment in velocity / bars judged. */
   melody?: { bars: number; of: number };
+  /** SPEC-PIECE-TOUCH §7 (SHADOW, owner Q3): the staccato dots, those short by the live rule (held ≤ 0.6 of the gap), and
+   *  those short by the live rule or the short-gap floor (gap < 250 ms, silence ≥ 35 ms before the hand's next onset).
+   *  Logged beside the live verdict; the live verdict never reads it. */
+  stacFloor?: { n: number; live: number; floor: number };
   /** The piano by microphone (micTouch.ts): the loudness steps (dB) and the sounding share per note pair it measured. */
   mic?: { steps?: number[]; held?: number[] };
   /** Control score 0..1 of the take (the touch goals only), for the item EWMA and the profile. */
