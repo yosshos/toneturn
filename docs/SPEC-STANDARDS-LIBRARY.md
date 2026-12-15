@@ -1,16 +1,16 @@
-# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline, three Roles per tune (v1.4, 2026-12-15)
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline, three Roles per tune, the jazz Repertoire rank (v1.5, 2026-12-15)
 
-Doc status: draft — v1.4, owner decisions 2026-12-15 (pass-rule change by owner decision): a jazz tune has three Roles (Comp, Improvise, Solo piano, §13), each with its own card (highest clean level in the role, capped by the area level, and the top clean tempo), a target tempo per feel and level with a per-tune override, the tune chip = the lowest level among the open roles, which is what counts for Repertoire · standards; §12 item 2 replaced by §13 and Q5 answered (a comping chorus alone never marks a tune); v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+Doc status: draft — v1.5, owner decisions 2026-12-15 (§14): the Repertoire · `standards` sub-area (jazz track, O scope) as a general tunes-repertoire engine; level L = 3 tunes with chip ≥ L; both directions in the Solo piano Role only (≥ 1 PD-melody take, ≥ 1 improvised take; the Improvise Role fills neither); variety by the existing character condition (classes from L2, feels from L4); from memory at L8; pass rule unchanged; PD melodies allowed for verified US-PD records (≤ 1930, ≤ 1931 from 2027-01-01) with a per-tune verification line, T5 → T5′; a within-level difficulty order on the piece scale; the gap list; v1.4, owner decisions 2026-12-15 (pass-rule change by owner decision): a jazz tune has three Roles (Comp, Improvise, Solo piano, §13), each with its own card (highest clean level in the role, capped by the area level, and the top clean tempo), a target tempo per feel and level with a per-tune override, the tune chip = the lowest level among the open roles, which is what counts for Repertoire · standards; §12 item 2 replaced by §13 and Q5 answered (a comping chorus alone never marks a tune); v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
 
 **Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
 
-**Owner decisions this spec obeys:** [[standards-chords-only]] (2026-12-14: chord charts only, never a melody, one uniform schema, a test blocks a melody); [[jazz-standards-levels]] (standards persist across levels; "learned" per level; transposing a standard is required, shown as "X of Y keys"; extra keys count); [[all-12-keys]]; [[classical-library]] (the same investment and rigour); [[us-copyright-law]] (2026-11-27: chord progressions are not copyrightable; protected melodies are never served); [[only-verified-theory]]; [[pass-rule-freeze]]; [[no-two-layers]]; [[content-registry]]; [[lead-rotation-rule]]; [[no-discouraging-zeros]]; [[course-priority-order]] (piano first).
+**Owner decisions this spec obeys:** [[standards-chords-only]] (2026-12-14: chord charts only, one uniform schema; **amended 2026-12-15, §14.8**: a verified US-PD record may link its period-sheet melody); [[jazz-standards-levels]] (standards persist across levels; "learned" per level; transposing a standard is required, shown as "X of Y keys"; extra keys count); [[all-12-keys]]; [[classical-library]] (the same investment and rigour); [[us-copyright-law]] (2026-11-27: chord progressions are not copyrightable; protected melodies are never served); [[only-verified-theory]]; [[pass-rule-freeze]]; [[no-two-layers]]; [[content-registry]]; [[lead-rotation-rule]]; [[no-discouraging-zeros]]; [[course-priority-order]] (piano first).
 
 ---
 
 ## 0. Summary
 
-- **One record per tune** (`StandardRecord`, §1). It holds the title, composers, year, form, original key, feel, tempo range, level, the base skeleton and the drills the tune feeds. **It has no melody field**, and a test blocks one.
+- **One record per tune** (`StandardRecord`, §1). It holds the title, composers, year, form, original key, feel, tempo range, level, the base skeleton and the drills the tune feeds. **It has no melody field**, except the PD link of §14.8 (v1.5): a verified US-PD tune may link its period-sheet melody; T5′ guards it.
 - **Only the base skeleton is verified.** It holds the changes that two independent sources agree on, and both sources are recorded. Richer versions (substitutions, reharmonisation, extensions) come from the one `HarmonicVariant` ladder in SPEC-CHART-PLAYER. They are not stored here.
 - **The canon has 80 records** (§2), built mechanically from 7 cited lists:
   - 69 tunes appear in at least 3 of the 7 lists;
@@ -78,7 +78,7 @@ export type SourceFamily = 'period-sheet' | 'composer-sheet' | 'fake-book' | 're
 export interface DrillLink { area: string; use: string }  // { area: 'comping', use: 'chartDrills' } …
 ```
 
-**No melody, ever.** The interface has no `melody`, `notes`, `head`, `lyrics` or `pitches` field. The guard (§6.1 T5) does three things:
+**No melody, except a verified PD link (v1.5, §14.8).** The interface has no `notes`, `head`, `lyrics` or `pitches` field, and `melody` only as the PD link of §14.8. The guard (§6.1 T5) does three things:
 - it fails if any record object carries one of those keys at any depth (recursive), and if `schema.ts` declares any of them;
 - it fails if any bar of the base holds more than `MAX_CHORDS_PER_BAR` (2) chord events, except the bars listed in `busyBars` with both sources. `parseChord` accepts a bare letter as a major triad, so `C D E G` would otherwise smuggle a melody in as "chords";
 - it fails if a run of 4 or more consecutive chord events are all plain triads a step apart. This is the test the owner asked for on 2026-12-14. Melody skills live on the PD folk tunes ([[standards-chords-only]]); they are outside this spec.
@@ -328,7 +328,7 @@ The build order (§5) is by level, not by this list.
 ### 2.6 Rights
 
 - **Chord progressions are not copyrightable**, and the owner ruled all standards usable as chord charts (2026-11-27). Titles and composer names identify a work and are not protected expression.
-- **No melody, no lyrics, ever** (T5). This holds even for the US-PD tunes. Body and Soul (1930), Star Dust and What Is This Thing Called Love? (1929), Sweet Georgia Brown (1925), Lady Be Good (1924) and Softly (1928) are PD as compositions under US law, but the chords-only rule is uniform and has no PD exception ([[standards-chords-only]]).
+- **No melody, no lyrics, ever** (T5). This holds even for the US-PD tunes. Body and Soul (1930), Star Dust and What Is This Thing Called Love? (1929), Sweet Georgia Brown (1925), Lady Be Good (1924) and Softly (1928) are PD as compositions under US law, and **from v1.5 (owner 2026-12-15) they may link their period-sheet melody** under §14.8 (verified US PD, a per-tune verification line, the fake book agreeing, never composed); chords only otherwise.
 - **Risk 1: copying a fake book's arrangement.** A commercial fake book's specific reharmonisation, voicing or layout is the editor's selection. The base takes only the changes **two families agree on** (§1.3), which keeps it to the common skeleton (facts). We never copy a single book's choices wholesale, and we never store its passing chords as base.
 - **Risk 2: unlicensed sources.** The original bootleg Real Book (1970s) is an infringing publication. It is **never a source**. The iRb corpus (iReal Pro charts) stays research only (`STANDARDS_LEGAL.md` row), and community charts never verify alone (§4.2).
 - **Risk 3: credit disputes.** Four, Tune Up and Solar are credited to Davis but disputed (Vinson; Chuck Wayne for Solar). The record gives the credit as printed on the first publication, with a `yearBasis` note. Credits are text, not a legal risk.
@@ -526,7 +526,7 @@ Each test reads the module's constants; no value is hardcoded.
   - A `verified` record has ≥ 2 `sources` from 2 different families, neither of them `community-chart`.
   - Every source has `checked` and `cite`.
   - A `conflict` record is never offered.
-- **T5. No melody.** No record object has a key in `MELODY_KEYS` (`melody`, `notes`, `head`, `lyrics`, `pitches`), and `schema.ts` source text declares none of them.
+- **T5. No melody** (v1.5: replaced by **T5′**, §14.8). `notes`, `head`, `lyrics`, `pitches` stay banned at any depth; `melody` only as the verified PD link.
 - **T6. All 12 keys.** For every record, each of the 12 transpositions:
   - parses;
   - spells with no double accidentals by `stdKey`;
@@ -659,6 +659,8 @@ So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4)
 - **SPEC-DAILY-ALLOCATION:** the comping or improvisation block may carry one standard (§3.4).
 - **SPEC-CHART-PLAYER (in parallel):** its `HarmonicVariant` ladder reads `chartText(record)` as the base step and records nothing back into the record.
 - **SPECS-INDEX:** a new draft row (this spec).
+- **SPEC-TRACKS §2 (v1.5, not edited here):** a `standards` row, O scope, jazz track (§14.2).
+- **SPEC-SOLO-PIANO §1.4 (v1.5, not edited here):** a Solo-piano take on a standard records its RH direction (`melody` / `improv` / `both`, §14.4).
 - **SPEC-EVIDENCE-RULE §1 item 4 (v1.4, not edited here):** "a standard's chorus" reads as a Role take (§13.5); Repertoire · standards reads the tune chip (§13.6), not a lead-sheet take.
 
 ---
@@ -765,7 +767,7 @@ Owner decisions, 2026-12-15 [A]. The pass-rule change here is an owner decision 
 | **Improvise** | the RH improvises over the form; the LH plays roots (SOLO §0 definition 3) | an Improv item (the take's rule) + the Improvise card. The LH roots write no Solo record: an improvisation over a richer LH pattern is the Solo Role |
 | **Solo piano** | an LH pattern (voicings, time or a bass line) + the RH melody **if the melody is public domain**, else RH improvisation | a Solo piano record `solo:<tuneId>:<tier>` (SOLO §5.4) + the Solo card; see §13.5 for the vocabulary and Time credit |
 
-- **The melody never enters the record.** A `StandardRecord` stays chords only (memory `standards-chords-only`). A PD melody comes from the PD heads content (`src/content/heads.ts`), linked by tune id.
+- **The melody notes never enter the record.** A `StandardRecord` stays chords only; a PD melody comes from the PD heads content (`src/content/heads.ts`), linked by the record's `melody.headId` with its verification line (§14.8, v1.5).
 - **Melody or improvisation is chosen by rights, not by the learner's level:** a PD melody is played; a protected melody is never served, so the RH improvises (memory `us-copyright-law`).
 
 ### 13.2 The Role card
@@ -853,3 +855,188 @@ Every number below is a proposal [P]: no source giving per-level tempos for jazz
 - **R7** a ballad's target is the same at every level.
 - **R8** a Role card never shows a level above the learner's area level.
 - **R9** a protected melody is never served in the Solo Role; the RH improvises.
+
+---
+
+## 14. The jazz Repertoire rank: `standards` (owner 2026-12-15, v1.5)
+
+Owner decisions, 2026-12-15 [A]. This section specifies the Repertoire · `standards` sub-area named in §12 item 1 and fed by the tune chip (§13.6). It adds no pass rule, threshold or XP rule. The rank is the existing tier test of `axisRank.ts`; the one addition is a condition value (`directions`, §14.4) beside the existing `character` condition, with the same shape and the same waiver.
+
+עברית (קצר):
+- תת-תחום חדש ברפרטואר: סטנדרטים, רק במסלול הג׳אז. מי שבחר רק קלאסי לא נדרש לו.
+- רמה L ברפרטואר הג׳אז = 3 שירים, שהרמה של כל אחד מהם (השבב) היא לפחות L.
+- בין השלושה, בתפקיד <bdi>Solo piano</bdi> בלבד: לפחות שיר אחד שבו יד ימין ניגנה את המנגינה (רק מנגינה ברשות הציבור), ולפחות שיר אחד שבו יד ימין אלתרה. אף פעם לא שלושה מאותו סוג. תפקיד <bdi>Improvise</bdi> לא נספר כאן.
+- מגוון: מרמה 2 לפחות שני סוגים (בלוז, שיר בצורת <bdi>AABA</bdi> או <bdi>ABAC</bdi>, לטיני או בלדה או מודאלי). מרמה 4 לפחות שני סגנונות נגינה.
+- ברמה 8: מהזיכרון, כמו בקלאסי.
+- כלל המעבר לא משתנה.
+
+### 14.1 Sources (curricula read for the shape, not for numbers)
+
+| Source | What it asks | Used for |
+|---|---|---|
+| **ABRSM Jazz Piano, Grades 1–5** [M] (syllabus not re-opened this session) | 3 tunes from a published list, each played as the head **plus an improvisation** on its changes, with the candidate's own LH | the count 3 (§14.3); both directions in one exam (§14.4) |
+| **ABRSM Jazz Performance Grades, from 2026** [M] (announced; the syllabus text was not opened this session) | 4 tunes from **lists A, B and C** (contrasting styles and forms) | the variety condition (§14.5) |
+| **LCM Jazz Piano** [M] | 3 pieces, contrasting, with improvised sections | the count 3 |
+| **Manhattan School of Music / Rutgers jazz piano juries** [M] | a set of standards each semester, head and improvised choruses, a ballad and a blues among them, a tune from memory at the top years | both directions, blues + ballad variety, memory at the top (§14.6) |
+
+Every row is [M] (from memory, not opened this session). Before build, each row is opened and replaced by [V] with the URL and the quoted rule; if a row disagrees with this section, the owner is asked before the build, not after.
+
+### 14.2 The sub-area, as a general engine
+
+- **Sub-area `standards`**, area `repertoire`, beside `pieces` and `memory`; `first: 0`; `SUB_SCOPE.standards = { kind: 'O', track: 'jazz' }` (SPEC-TRACKS §2). A learner whose tracks are Classical only never sees or needs it (`subInTrack`); a jazz-only learner never needs `pieces`' classical column. Today no such sub-area exists (`src/engine/subAreas.ts:104-106` holds only `pieces` and `memory`); B10 adds it.
+- **Exercise = a tune.** `AxisExercise { id: tuneId, tier: record.level (§1.4), cls, period }` from §14.5. **Pass = the tune chip.** `AxisPass { exerciseId: tuneId, tier: chip (§13.6), cls, period, dir }` (`dir` from §14.4). The chip already carries the target tempo and the Role cards; nothing else is read.
+- **One rule shape for every instrument and track with a tunes repertoire.** The engine takes a `TunesTrack` config, data only:
+  ```ts
+  interface TunesTrack {
+    course: CourseId; track: TrackId;           // piano/jazz now; guitar, bass, voice jazz tracks later
+    sub: SubAreaId;                              // the Repertoire sub-area it feeds ('standards')
+    roles: RoleId[];                             // the instrument's Roles (piano: comp, improvise, solo)
+    directionRole: RoleId;                       // the ONE Role whose takes are classified melody / improv (piano: 'solo'; never the Improvise Role)
+    memoryFrom: number;                          // 8
+  }
+  ```
+  Guitar's direction Role is its chord-melody / single-line head-and-solo Role; bass plays the head or solos; voice sings the head or scats. Each instrument spec names its Roles and its `directionRole`; the count (§14.3), directions (§14.4), variety (§14.5), memory (§14.6) and the pass rule (§14.7) are the same code. No piano name appears in the rank code (test S-R7).
+
+### 14.3 Level L needs 3 tunes, each with chip ≥ L
+
+- The existing tier test (`src/engine/axisRank.ts:145-146`): `need = min(3, available)`, counted over passes with `tier ≥ lo` (`:150`, `above`), with `needKeys = min(2, …)` and the keys rule of §3 unchanged. A tune counts at L when its chip is ≥ L; a tune learned at L5 counts at L3 too (`above`).
+- **Available** = the verified records (§4.5) whose `level` lies in the tier's range; where fewer than 3 exist, `min(3, available)` asks fewer, and with none the sub-area holds no cell at L (the empty-cell rule, SPEC-TRACKS Q15). That is the gap of §14.9: the rule is right, the library is short.
+- **Distinct tunes.** Two records of one tune (a view record, `viewOf`, §2.5) are one tune: the pass carries the parent id.
+
+### 14.4 Both directions: melody and improvisation
+
+**Rule (owner, clarified 2026-12-15):** the rule concerns **only the Solo piano Role**. Among the 3 tunes that count for level L, **at least 1** tune's Solo-piano take is **RH-melody-based** (a PD melody, §14.8), and **at least 1** tune's Solo-piano take is **RH-improvisation-based** (by the improvisation rules open at L). Never 3 melody-only, never 3 improv-only.
+
+- **The Improvise Role never fills either slot.** Every jazz tune already requires the Improvise Role (RH improvisation over LH roots, §13.1) when Improv is open, so it says nothing about this choice.
+- **Why Solo piano only (owner):** it is the hardest Role, and the only one in which melody or improvisation is a choice.
+- In the general engine this Role is the track's `directionRole` (§14.2); on the piano it is always `solo`.
+
+**How a take is classified.** By what the take asked and what was graded clean, never by audio guessing:
+- The session frame builds the Solo-piano take as a list of choruses, each with its grader: a **head chorus** (graded against the PD melody of `src/content/heads.ts`, the note rule of SPEC-EVIDENCE-RULE, ≥ 95 % notes) or a **solo chorus** (graded by one improvisation rule, `src/engine/improv/stageLadder.ts`, whose stage level is ≤ L and open to the learner's Improv level).
+- **head-only** (every chorus a clean head chorus) → `dir: 'melody'`;
+- **improvised chorus(es) only**, by an open rule → `dir: 'improv'`;
+- **head–solo–head**, all clean → `dir: 'both'`: it may fill either slot, but **one tune fills one slot only**.
+- A take with a solo chorus that is not clean counts as `melody` if its head choruses were clean and the take met the Role card's rule for melody; never the reverse inference.
+- The pass's `dir` is the union over the clean direction-Role takes at level ≥ L of that tune (a tune played head-only at L3 and soloed at L4 is `both` from L3 up, by its takes at each level).
+
+- Only Solo-piano takes set `dir`; an Improvise-Role take never does (test S-R2).
+
+**The check (`dirsOk`, beside `classesOk`):** a choice of the counted tunes exists that gives one tune to the melody slot and a different tune to the improv slot. With 3 tunes and 2 slots this is a two-line search; no matching library.
+
+**Waivers (the `character` pattern, `axisRank.ts:163-168`):**
+- **Melody slot waived** at a level where **no available record has a verified PD melody** (`melodySource(t)` false). Today that is every level except L3, L4 and L6 (§14.9). Filling those levels with PD-melody tunes is a content task, not a rule change.
+- **Improv slot waived** only where no improvisation rule is open at L (none today: Improv · lines opens at L0).
+- **The direction Role not open** (§13.3): no direction-Role take exists, so the condition is waived until it opens. On the piano that never happens on the Jazz track (Solo · `lefthand` opens at L0); other instruments may have it.
+- A waiver is shown, never silent: the bar's `missing` list names `'melody'` or `'improv'`, with the next step (memory `never-bare-not-yet`).
+
+### 14.5 Variety (ABRSM lists A/B/C)
+
+Mapped onto the existing character condition (`axisRank.ts:122-133`, `CHARACTER_FROM = 2`, `PERIODS_FROM = 4`), with the record giving the two tags:
+
+- **`cls` (the list):**
+  - **C** = Latin, ballad or modal: `feel ∈ {bossa, latin, calypso, ballad, modal}` or `classifyForm` = modal;
+  - else **A** = blues form (`form` a blues variant, §1.2);
+  - else **B** = song-form standard (AABA, ABAC, ABAB′, rhythm).
+  C is decided first, so a ballad in AABA is C and a bossa blues is C.
+- **`period` (the feel family) [P]:** swing (`swing`, `bebop`); waltz; Latin (`bossa`, `latin`, `calypso`); ballad; modal; straight-8 (`funk`, `rock`, `pop`).
+- **From L2:** the 3 tunes cover at least 2 classes (`classesOk`); **from L4:** at least 2 different feel families (`periodsOk`). Both waived where the available records cannot meet them, as today.
+- **Known side effect, accepted [P]:** `classesOk` also counts a tune outside the dominant `period` as class C. For standards that reads "a tune in a feel the other two do not share counts as the contrasting list", which is the ABRSM intent; no special case.
+
+### 14.6 From memory at L8
+
+As in classical: the `memory` sub-area (`subAreas.ts:106`, required at L8, optional credit L1–L7) reads a standard's take too. A take counts from memory when it runs with the chart and the melody hidden (the piece coach's run mode, unchanged). At L8 at least one of the 3 standards has a clean direction-Role take from memory [P: one, as the classical L8 rule asks of pieces]. `memory` is S scope, so one memory record covers both tracks; a both-tracks learner needs it once.
+
+### 14.7 The pass rule (frozen, unchanged)
+
+- A sub-area passes a level by all its items, **or** mean ≥ 90 with no item < 80 (`src/engine/passByAverage.ts:14-16`); an item's score = its best clean tempo as a share of its target (`itemScore`), and the target is §13.4's.
+- A take is clean at ≥ 95 % notes (SPEC-EVIDENCE-RULE), on each chorus by its grader (§14.4).
+- Nothing in §14 changes either number ([[pass-rule-freeze]]).
+
+### 14.8 PD melodies (owner 2026-12-15): the chords-only rule amended
+
+**New rule.** A `StandardRecord` stays chords only, **except** that a record may link a melody when the tune is **verified US public domain**: first published in the US **≤ 1930** (≤ 1931 from 2027-01-01; the year moves with the 95-year term each 1 January). Chords-only otherwise, as before.
+
+- **Where the melody lives:** in `src/content/heads.ts` as a PD head, linked from the record by an optional field `melody?: { headId: string; verification: PdVerification }`. The record holds the link and the verification line, never the notes.
+- **The verification line (one per tune):**
+  ```ts
+  interface PdVerification {
+    firstPublished: number;    // the year of first US publication
+    notice: string;            // the copyright notice as printed on the period sheet, or 'none'
+    renewal?: string;          // renewal entry when known (matters only for 1929–1963 works; not needed ≤ 1930)
+    periodSheet: string;       // the source of the notes: the period sheet (IMSLP / Library of Congress / a university collection), URL
+    fakeBookAgrees: string;    // the second source: the owner's fake book (owner 2026-12-15) agrees on every bar, or the bars that differ
+    checked: string;           // ISO date
+  }
+  ```
+- **Never composed.** The melody is transcribed from the period sheet; the fake book must agree; a bar where they disagree takes the period sheet's reading and is listed. A Claude-composed or reconstructed melody is never accepted ([[no-claude-composed-music]]).
+- **A later arrangement is not the source.** A post-1930 edition of a PD tune (a fake book's layout, a later verse or ending) is never copied; only the notes the period sheet prints.
+
+**The conflict, resolved.** Three places say a standard never carries a melody; they now read as the rule above:
+
+| Place | Today | Becomes |
+|---|---|---|
+| `src/content/heads.ts:66-71` | `CHART_BASIS` "a standard never carries a melody"; the PD jazz-age standards carry changes only | "a standard carries a melody only when it is verified US PD (§14.8), from the period sheet, the fake book agreeing; chords only otherwise". The four Tier 1A jazz-age charts get their melody only through the verification line, one at a time |
+| this spec §1.1 ("No melody, ever"), §2.6 ("no PD exception"), §13.1 ("the melody never enters the record") | absolute | amended in place to point here (v1.5) |
+| `tests/standardsLibrary.test.ts` T5 (`KEYS` = `melody`, `notes`, `head`, `lyrics`, `pitches`; schema declares none) | bans a `melody` key | **T5′:** `notes`, `head`, `lyrics`, `pitches` stay banned at any depth; `melody` is allowed only as `{ headId, verification }`, only when `verification.firstPublished ≤ pdCutoff(today)` (1930 now, 1931 from 2027-01-01), the `headId` resolves to a PD head, and every verification field is non-empty; `schema.ts` may declare `melody?` of that type only. The chord-density and triad-run checks stay as they are (they guard the chord text, not the link) |
+
+**Code and test changes (B11, build later):**
+1. `schema.ts`: add `melody?: { headId; verification: PdVerification }` and `PdVerification`.
+2. `src/engine/copyright.ts` or the existing PD helper: one `pdCutoff(date)` (US: year − 96 as of 1 January; 2026 → 1930), read by T5′ and by the Solo Role's melody choice (§13.1: melody served only if `melody` is set).
+3. `heads.ts`: replace `CHART_BASIS` and `PD_SRC` text; a PD standard's head gets `licence: { kind: 'pd', pd: { … } }` with the verification line; the chart-only PD heads stay chart-only until verified.
+4. `tests/standardsLibrary.test.ts`: T5 → T5′ as above, plus a negative case (a 1931 record with `melody` fails before 2027-01-01, with a fixed clock).
+5. `tests/heads*.test.ts` (whichever asserts that no standard carries a melody): same change.
+6. Memory `standards-chords-only` amended by the owner's 2026-12-15 decision (already in `owner-answers-2026-12-15`).
+
+### 14.9 Difficulty order inside a level
+
+Owner (2026-12-15): standards are ordered by rising difficulty inside a level, as pieces are, through the **same** difficulty engine (`src/engine/piece/pieceDifficulty.ts`, the 700 + 90·L scale), not a new one. Online graded lists calibrate only. Keys are not an input (they come from the rotation); minor only gates.
+
+Two scores per tune, on the piece scale:
+- **Melodic `D_mel`** (PD tunes only): `pieceD(windowsOf(pieceFromHead(head), target))` at u = 1, the target of §13.4 at the tune's level. Its existing components already read range, leaps (`leap`), runs, repeated notes and reading load. No new term.
+- **Harmonic `D_harm`** [P]: the same window frame (4 bars, hop 2, the 80th percentile), with one tempo-free component `harm` over the base skeleton:
+  - `h = 0.25·r + 0.20·n + 0.20·k + 0.15·m + 0.10·q + 0.10·f` [P], each term in 0…1:
+    - `r` harmonic rhythm: chord changes per bar ÷ 2 (capped at 1);
+    - `n` non-diatonic share: chords outside the window's key centre (`keyAreas`);
+    - `k` key-centre moves in the window ÷ 2, a remote move (half step, tritone) counting double;
+    - `m` ii–V density: ii–V pairs per 4 bars ÷ 2;
+    - `q` chord-type density: distinct chord qualities in the window ÷ 4;
+    - `f` form length: log2(form bars ÷ 12) ÷ 3 (a whole-tune term, the same in every window);
+  - plus the tempo term of SPEC-TEMPO-ARC `D(b)` at the target tempo, with `n̄` = chord events per beat (the arc's density input).
+  - `D_harm = 700 + 90·(8·h) + T(b)` [P]: `h` maps linearly onto L0–L8 until calibrated.
+- **Order key [P]:** `D_tune = max(D_mel, D_harm)` for a PD tune, `D_harm` otherwise; ties by form length, then id. The level stays `tuneLevelOf` (§1.4); `D_tune` orders inside it and is checked against it (sim S6: Spearman of `D_harm` against `level` over the canon ≥ 0.7 [P], the residues listed, never auto-relabelled).
+- **Calibration [P]:** the weights are fitted only against graded lists (ABRSM jazz tune lists, a graded fake book's index) as labels, with a hold-out, after the canon reaches 3 tunes per level; until then the order is used for offer order only (By topic, By key, §3.3), never for a pass.
+
+### 14.10 Gaps: the content task list
+
+Present verified records per level today (§2.3 P column): L0 1, L1 2, L2 4, L3 4, L4 5, L5 3, L6 0, L7 0, L8 1. Each level needs ≥ 3, with ≥ 1 PD-melody tune where one exists.
+
+| Level | Have | Need | Candidates (level by `tuneLevelOf` at intake; years to verify) |
+|---|---|---|---|
+| L0 | basic blues | +2 | plain three-chord 12-bar blues heads: PD candidates W. C. Handy's early blues (e.g. Joe Turner Blues, 1915 [U]) if a plain 12-bar strain exists; else chords-only basic-blues tunes [U]. PD melody: possible only through a PD blues |
+| L1 | So What, Cantaloupe | +1 | Impressions (1963, same form as So What: an `aliases` record today, so a distinct record is needed), Little Sunflower (1967) [U]. **No PD melody possible** (modal jazz is post-1958): melody slot waived |
+| L6 | none | +3 | Body and Soul (**PD**, 1930 [M]; §4 blocker: a bar-level second family), Joy Spring (1954), + 1 from the second wave (Confirmation, Donna Lee, Groovin' High) by `tuneLevelOf` |
+| L7 | none | +3 | Cherokee (1938), 'Round Midnight (1944), + 1 (Moment's Notice, Inner Urge) [U level]. No PD melody in the canon at L7: waived unless a PD tune computes to L7 |
+| L8 | Giant Steps | +2 | Countdown (1959) and 26-2 (1960) [U]: Coltrane changes as the core. No PD melody: waived |
+
+**PD tunes to verify and add (published ≤ 1930; levels from §2.3):**
+- L3: Sweet Georgia Brown (1925 [M]), Oh, Lady Be Good! (1924 [M]), On the Sunny Side of the Street (1930 [M]), But Not for Me (1930 [M]).
+- L4: I Got Rhythm (1930 [M]; record present, melody to add), What Is This Thing Called Love? (1929 [M]), Softly, as in a Morning Sunrise (1928 [M]), Star Dust (**1929 [V]**: published as a piano piece by Mills, January 1929, after the 1927 recording; Wikipedia "Stardust (1927 song)", jazzstandards.com), Embraceable You (1930 [M]), Love for Sale (1930 [M]).
+- L6: Body and Soul (1930 [M]).
+- **From 2027-01-01 (1931):** All of Me (**1931 [V]**: listed among the 1931 songs entering US PD in 2027, ukutabs.com and artistrack.com Public Domain Day 2027 lists), Just Friends (1931 [M]), Out of Nowhere (1931 [M]).
+- [M] = from memory, not opened this session; [V] = checked 2026-12-16 at the cited page; [U] = unverified candidate. Every year is re-checked at intake against the Catalog of Copyright Entries and the period sheet's notice (the `PdVerification` line); a tune whose first publication is later than claimed is dropped to chords only.
+- **Still no PD melody at L0, L1, L2, L5, L7, L8.** L2 and L5 are the realistic ones: the owner's PD early-jazz tier (≈ 15 pre-1923 tunes, memory `owner-answers-2026-12-15`, St. Louis Blues, Tiger Rag, Indiana, Whispering …) is levelled by `tuneLevelOf` at intake and fills whichever of these levels it lands in.
+
+### 14.11 Build (B10–B12, after B1–B3) and tests
+
+- **B10** the sub-area: `subAreas.ts` row, `SUB_SCOPE` O-jazz, the `TunesTrack` config for piano, the `directions` condition and `dirsOk`, `cls` / `period` from the record.
+- **B11** PD melodies: §14.8 items 1–6.
+- **B12** difficulty order: `D_harm`, the order key, sim S6.
+- **Tests (added to §6.1):**
+  - **S-R1** level L counts 3 distinct tunes with chip ≥ L; a view record counts as its parent.
+  - **S-R2** 3 melody-only tunes fail at a level with a PD-melody source; 3 improv-only tunes fail; a head–solo–head tune fills one slot only (2 `both` + 1 `melody` passes; 3 `both` passes; 2 `melody` + 0 `improv` fails); an Improvise-Role take never sets `dir`, so 3 tunes with Improvise cards and melody-only Solo takes fail.
+  - **S-R3** the melody slot is waived, and shown as waived, at a level whose available records hold no PD melody.
+  - **S-R4** from L2, 3 tunes of one class fail where the available records allow 2; from L4, one feel family fails likewise.
+  - **S-R5** a classical-only learner's rank never reads `standards`.
+  - **S-R6** L8 needs a from-memory take; `passByAverage` numbers unchanged (imports, no copies).
+  - **S-R7** the rank code names no piano Role: a fake `TunesTrack` (bass, roles head/solo) passes S-R1–S-R4.
+  - **T5′** as §14.8.
