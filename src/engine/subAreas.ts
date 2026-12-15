@@ -127,7 +127,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [7, 8, 11] }],
   ['accomp', { lefthand: range(1, 17), melodychords: [18] }],
   ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
-  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4] }],
+  ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
   ['k-vl', { connect: range(1, 8) }],
   ['k-keys', { connect: range(1, 12) }],
   ['k-vocab', { lines: [2, 3, 4, 5, 6, 7, 8, 9], pulse: [1, 10] }],

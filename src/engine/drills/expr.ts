@@ -174,17 +174,40 @@ export function hairpinSpan(level: number): HairpinSpanRow & { maxBars: number; 
  * earned in (the coach climbs it per item: coach.ts THIN_EVERY clean takes a level), the transform, and its words — one
  * place; the coaches only keep the climb.
  */
-export type ThinClick = 'all' | '13' | '24' | 'one' | 'gap';
-export const CLICK_LADDER: readonly ThinClick[] = ['all', '13', '24', 'one', 'gap'];
+export type ThinClick = 'all' | '13' | '24' | 'one' | 'gap' | 'bar2' | 'bar4';
+export const CLICK_LADDER: readonly ThinClick[] = ['all', '13', '24', 'one', 'gap', 'bar2', 'bar4'];
 /** Jazz focus: 2 and 4 before 1 and 3. */
-export const CLICK_LADDER_JAZZ: readonly ThinClick[] = ['all', '24', '13', 'one', 'gap'];
-export const clickLadder = (t?: { jazz?: boolean } | null): readonly ThinClick[] => (t?.jazz ? CLICK_LADDER_JAZZ : CLICK_LADDER);
+export const CLICK_LADDER_JAZZ: readonly ThinClick[] = ['all', '24', '13', 'one', 'gap', 'bar2', 'bar4'];
+/**
+ * The learner's Pulse level each click value opens at (SPEC-TIME-DEPTH §2.1, LBC §4.5): the click on 1 every 2 bars at
+ * Level 7, every 4 bars at Level 8. The values the ladder had before stay earned at any level (VAR §2.8), so their
+ * opening is 0. The one table the ladder (`clickLadder`), the axis rows and the steps read.
+ */
+export const CLICK_OPEN: Readonly<Record<ThinClick, number>> = { all: 0, '13': 0, '24': 0, one: 0, gap: 0, bar2: 7, bar4: 8 };
+/** The sparse clicks (a bar or more with no click) are offered only at ♩72 or faster (SPEC-TIME-DEPTH §2.1 L6: `gap`
+ *  at ♩72 or faster; VL §9.5 keeps them away from slow tempi; `bar2` / `bar4` are sparser still). */
+export const SPARSE_CLICK_FLOOR_BPM = 72;
+export const SPARSE_CLICKS: ReadonlySet<ThinClick> = new Set<ThinClick>(['gap', 'bar2', 'bar4']);
+/** `bar2` / `bar4` in drill terms: the click on 1 only, in one bar of every 2 / 4 (timeline.ts clickPlan reads it). */
+const CLICK_BARS: Readonly<Partial<Record<ThinClick, [number, number]>>> = { gap: [1, 1], bar2: [1, 1], bar4: [1, 3] };
+const ladders = new Map<string, readonly ThinClick[]>();
+/** The click ladder of a coach run: the jazz order when jazz leads, and only the values open at the learner's Pulse
+ *  level (`pulse`; unknown: the values open at any level). */
+export const clickLadder = (t?: { jazz?: boolean; pulse?: number } | null): readonly ThinClick[] => {
+  const base = t?.jazz ? CLICK_LADDER_JAZZ : CLICK_LADDER;
+  const w = Math.max(0, Math.min(8, Math.floor(t?.pulse ?? 0)));
+  const key = `${t?.jazz ? 'j' : 'c'}${w}`;
+  let lad = ladders.get(key);
+  if (!lad) ladders.set(key, (lad = base.filter((k) => CLICK_OPEN[k] <= w)));
+  return lad;
+};
 /** A drill the click can thin on: 4/4 on a constant grid, with no click mode of its own, not free time. */
 export const clickThinnable = (d: Drill): boolean => !d.rubatoOnly && !d.untimed && (!d.click || d.click === 'all') && d.meter === 4 && !d.meters?.length && !d.tempoMap?.length && !d.groups;
 /** The click axis's transform on the item itself (the climb keeps the item's id; a combination adds its suffix). */
 export function withClick(d: Drill, k: ThinClick): Drill {
   if (k === 'all') return d;
-  return { ...d, click: k, ...(k === 'gap' ? { gap: [1, 1] as [number, number] } : {}) };
+  const gap = CLICK_BARS[k];
+  return { ...d, click: k === 'bar2' || k === 'bar4' ? 'one' : k, ...(gap ? { gap: [...gap] as [number, number] } : {}) };
 }
 const CLICK_SAY: Record<ThinClick, T2> = {
   all: { he: 'הקליק על כל פעמה', en: 'the click on every beat' },
@@ -192,6 +215,8 @@ const CLICK_SAY: Record<ThinClick, T2> = {
   '24': { he: 'הקליק רק על 2 ו־4', en: 'the click only on 2 and 4' },
   one: { he: 'הקליק רק על 1', en: 'the click only on 1' },
   gap: { he: 'תיבה עם קליק ותיבה בלי', en: 'a bar with the click, a bar without' },
+  bar2: { he: 'הקליק רק על 1, כל 2 תיבות', en: 'the click only on 1, every 2 bars' },
+  bar4: { he: 'הקליק רק על 1, כל 4 תיבות', en: 'the click only on 1, every 4 bars' },
 };
 /** The coach's spoken click line. */
 export const clickSay = (k: ThinClick): T2 => CLICK_SAY[k];
@@ -202,6 +227,8 @@ export const CLICK_SHORT: Record<ThinClick, T2> = {
   '24': { he: 'קליק על 2 ו־4', en: 'click on 2 and 4' },
   one: { he: 'קליק על 1', en: 'click on 1' },
   gap: { he: 'תיבה עם קליק, תיבה בלי', en: 'a bar with click, a bar without' },
+  bar2: { he: 'קליק על 1 כל 2 תיבות', en: 'click on 1 every 2 bars' },
+  bar4: { he: 'קליק על 1 כל 4 תיבות', en: 'click on 1 every 4 bars' },
 };
 
 /** One value row: `open(mat)` = the level it opens at on this material (VAR §2.10), null = the material refuses it.
@@ -270,7 +297,9 @@ export const EXPR_ROWS: readonly Row[] = [
   R('click', '13', (m) => (m.thinnable ? 0 : null), 'click on 1 and 3', 'קליק על 1 ו־3'),
   R('click', '24', (m) => (m.thinnable ? 0 : null), 'click on 2 and 4', 'קליק על 2 ו־4'),
   R('click', 'one', (m) => (m.thinnable ? 0 : null), 'click on 1', 'קליק על 1'),
-  R('click', 'gap', (m) => (m.thinnable ? 0 : null), 'a bar with click, a bar without', 'תיבה עם קליק, תיבה בלי'),
+  R('click', 'gap', (m) => (m.thinnable ? CLICK_OPEN.gap : null), 'a bar with click, a bar without', 'תיבה עם קליק, תיבה בלי'),
+  R('click', 'bar2', (m) => (m.thinnable ? CLICK_OPEN.bar2 : null), CLICK_SHORT.bar2.en, CLICK_SHORT.bar2.he),
+  R('click', 'bar4', (m) => (m.thinnable ? CLICK_OPEN.bar4 : null), CLICK_SHORT.bar4.en, CLICK_SHORT.bar4.he),
   // time feel (VS §10, owner 2026-12-14): from L4 on any material with enough notes on the beat to read a placement
   R('place', 'behind', (m) => (m.beats >= TF.MIN_TAKE ? 4 : null), 'behind the beat', 'מאחורי הפעמה'),
   R('place', 'ahead', (m) => (m.beats >= TF.MIN_TAKE ? 4 : null), 'ahead of the beat', 'לפני הפעמה'),
@@ -299,7 +328,7 @@ export const isGradient = (v: ExprValue): boolean => AXIS_INFO[v.axis].gradient 
 const BEAT_ACCENTS = new Set(['beat-1', 'beats-13', 'beats-24', 'beat-4', 'offbeats', 'every-3', 'every-4', '332', 'every-5']);
 
 /** The click's longest gap between two clicks, in beats (VL §18.6 click × slow: ≤ 3 s between clicks). */
-const CLICK_GAP_BEATS: Readonly<Record<string, number>> = { all: 1, '13': 2, '24': 2, one: 4, gap: 8 };
+const CLICK_GAP_BEATS: Readonly<Record<string, number>> = { all: 1, '13': 2, '24': 2, one: 4, gap: 8, bar2: 8, bar4: 16 };
 /** The swing accents of the matrix's accent × swing cell: natural on the off-beats and 2 & 4; the two-layer ones from L5. */
 const SWING_ACCENTS = new Set(['offbeats', 'beats-24']);
 const SWING_ACCENTS_L5 = new Set(['every-3', '332', 'every-5']);
@@ -319,7 +348,7 @@ export const PAIR_ONLY: Readonly<Record<string, (x: Record<string, ExprValue>, W
   'artic|pedal': (x) => x.pedal.value === 'dry',
   'artic-shape|pedal': (x) => x.pedal.value === 'dry',
   // harmonic pedal with the click on 1 or a bar off: two find-it-yourself demands, from L7
-  'click|pedal': (x, W) => !(x.pedal.value === 'harmonic' && (x.click.value === 'one' || x.click.value === 'gap') && W < 7),
+  'click|pedal': (x, W) => !(x.pedal.value === 'harmonic' && (x.click.value === 'one' || SPARSE_CLICKS.has(x.click.value as ThinClick)) && W < 7),
   // a shape over ≥ 6 notes (the span cap is the hairpin table's seconds cap)
   'loud-shape|slow': (_x, _W, m) => !m || m.perHand >= HAIRPIN_SPAN[1].minNotes,
   // graded swing only at the swing floor and above (owner, LBC Q4)
@@ -328,7 +357,7 @@ export const PAIR_ONLY: Readonly<Record<string, (x: Record<string, ExprValue>, W
   'click|slow': (x) => {
     const bpm = Number(x.slow.value);
     if (!(bpm > 0)) return false;
-    if (bpm <= 40 && (x.click.value === 'one' || x.click.value === 'gap')) return false;
+    if (bpm <= 40 && (x.click.value === 'one' || SPARSE_CLICKS.has(x.click.value as ThinClick))) return false;
     return ((CLICK_GAP_BEATS[x.click.value] ?? 1) * 60) / bpm <= 3;
   },
 };
@@ -708,6 +737,7 @@ export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mi
       const lad = o.jazz ? CLICK_LADDER_JAZZ : CLICK_LADDER;
       const idx = lad.indexOf(r.value as ThinClick);
       if (idx < 1 || idx > (o.clickLv ?? 0)) continue;
+      if (SPARSE_CLICKS.has(r.value as ThinClick) && o.bpm !== undefined && o.bpm < SPARSE_CLICK_FLOOR_BPM) continue;
     }
     // time feel needs this session's on-beat baseline (VS §10.2) and a tempo it can be aimed at
     if (r.axis === 'place' && (!o.placeBase || (o.bpm !== undefined && !tfOffered(o.bpm)))) continue;

@@ -21,6 +21,13 @@ export const DEPTH_FILLED: Record<string, string[]> = {
   'subdivision@5': ['k-rhythm-11'],
   'subdivision@7': ['k-rhythm-14'],
   'subdivision@8': ['k-rhythm-15'],
+  'pulse@0': ['k-rhythm-16', 'k-rhythm-17'],
+  'pulse@1': ['k-rhythm-18', 'k-rhythm-19'],
+  'pulse@3': ['k-rhythm-21'],
+  'pulse@5': ['k-rhythm-22'],
+  'pulse@6': ['k-rhythm-23'],
+  'pulse@7': ['k-rhythm-24'],
+  'pulse@8': ['k-rhythm-25'],
   'pedal@5': ['k-pedal-4', 'k-pedal-5'],
   'pedal@6': ['k-pedal-6', 'k-pedal-7'],
 };

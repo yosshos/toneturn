@@ -172,7 +172,11 @@ const qOf = (d: Drill): number => (d.pulse === 8 ? 0.5 : 1);
  * the whole drill is reachable and still fits one phone screen. Idle: small ‹ › page buttons; after a take it opens
  * on the first line with a mistake.
  */
-export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2): { from: number; pager: React.ReactNode } {
+/** The pager names what it counts (the Pulse review 2026-12-15: a bare "1 / 17" under the staff read as the same counter
+ *  as the run's "1/12" items): bars when each line is one bar, else lines. */
+export type PagerUnit = { lang: 'en' | 'he'; bars: boolean };
+const PAGER_WORD = { en: { bars: ['Bar', 'Bars'], lines: ['Line', 'Lines'] }, he: { bars: ['תיבה', 'תיבות'], lines: ['שורה', 'שורות'] } } as const;
+export function useLineWindow(lines: number, beat: number, perLine: number, focus: number, size = 2, unit?: PagerUnit): { from: number; pager: React.ReactNode } {
   const [page, setPage] = useState(0);
   const [lastFocus, setLastFocus] = useState(focus);
   if (focus !== lastFocus) {
@@ -187,8 +191,11 @@ export function useLineWindow(lines: number, beat: number, perLine: number, focu
         <button className="icon-btn" aria-label="Previous lines" disabled={from === 0} onClick={() => setPage(Math.max(0, from - size))}>
           <Icon k="back" />
         </button>
-        <small>
-          {size > 1 ? `${from + 1}–${Math.min(lines, from + size)}` : from + 1} / {lines}
+        <small dir={unit?.lang === 'he' ? 'rtl' : 'ltr'} data-pager-unit={unit ? (unit.bars ? 'bars' : 'lines') : undefined}>
+          {unit ? `${PAGER_WORD[unit.lang][unit.bars ? 'bars' : 'lines'][size > 1 ? 1 : 0]}\u00a0` : ''}
+          <bdi dir="ltr">
+            {size > 1 ? `${from + 1}–${Math.min(lines, from + size)}` : from + 1} / {lines}
+          </bdi>
         </small>
         <button className="icon-btn" aria-label="Next lines" disabled={from + size >= lines} onClick={() => setPage(Math.min(lines - size, from + size))}>
           <Icon k="fwd" />
@@ -828,7 +835,9 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
   const playing = beat >= 0 && !result;
   // the lines in view at once (a wide screen may show one system at a time: wideFit.win)
   const winN = wideFit ? wideFit.win : winSize;
-  const win = useLineWindow(nLines, beat >= 0 ? (sl ? lineAtQ(beat * qk) * per : beat * qk) : -1, per, firstBad ? lineOf(firstBad) : 0, winN);
+  // (the pager counts bars when every line is one bar — hands together on a phone — else lines)
+  const oneBarLines = sl ? sl.every((l) => l.bars.length === 1) : per <= meter + 1e-6;
+  const win = useLineWindow(nLines, beat >= 0 ? (sl ? lineAtQ(beat * qk) * per : beat * qk) : -1, per, firstBad ? lineOf(firstBad) : 0, winN, { lang: lang === 'he' ? 'he' : 'en', bars: oneBarLines });
   /** Items per line of each staff (hands together: both lines of a system are drawn as wide as the fuller one). */
   const lineItems = new Map<string, number>();
   // Owner 2026-12-05 (ii–V–I with triads: the chart row's four equal cells stood apart from the narrower staff): the

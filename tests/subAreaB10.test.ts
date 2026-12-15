@@ -43,7 +43,7 @@ const FILLED: Record<string, string[]> = {
 /** KNOWN_EMPTY before B10 (0.203.0): 46 cells (45 content gaps + memory@8, a run mode by design). */
 const EMPTY_BEFORE = 46;
 /** Cells SPEC-PIANO-DEPTH (owner 2026-12-14) filled after B10: tests/pianoDepthCells.test.ts pins their steps. */
-const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8'];
+const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8', 'pulse@0', 'pulse@1', 'pulse@3', 'pulse@5', 'pulse@6', 'pulse@7'];
 /** Cells emptied later by an approved re-tier: SPEC-LEVELS-BY-COMBINATION R2 moved control-2 (portato) to L5. */
 const LATER_EMPTIED = ['articulation@1'];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);

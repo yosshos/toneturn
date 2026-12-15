@@ -112,6 +112,8 @@ export const PHRASES = {
   click24: { en: 'The click only on 2 and 4.', he: 'הקליק רק על 2 ו־4.' },
   clickOne: { en: 'The click only on 1.', he: 'הקליק רק על 1.' },
   clickGap: { en: 'A bar with the click, a bar without.', he: 'תיבה עם קליק ותיבה בלי.' },
+  clickBar2: { en: 'The click only on 1, every 2 bars.', he: 'הקליק רק על 1, כל 2 תיבות.' },
+  clickBar4: { en: 'The click only on 1, every 4 bars.', he: 'הקליק רק על 1, כל 4 תיבות.' },
   // owner 2026-12-06 (the variation layer, variation.ts): a dynamics lens or an approach lick on an acquired item
   varyCresc: { en: 'Now with a crescendo.', he: 'עכשיו עם קרשנדו.' },
   varyAccent: { en: 'Now accent every fourth note.', he: 'עכשיו הטעמה כל צליל רביעי.' },

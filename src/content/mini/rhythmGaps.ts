@@ -128,10 +128,21 @@ export const LESSONS: MiniLesson[] = [
 ];
 
 /** Unit id → mini-lesson id ("topic:<id>", "tech:<family>" = the family's first step, "tech:<level id>"). */
+// k-rhythm has no family lesson: its steps span three sub-areas (subdivision, odd meter, Pulse), and a family fallback
+// put the cross-rhythm lesson on every step (a Pulse step showed "About: polyrhythm"). Each step names its own lesson,
+// or none (no chip); time2.ts and basics.ts hold the click and beat lessons.
 export const UNITS: Record<string, string> = {
   'topic:metric-tap': 'metric-tap',
   'topic:hemiola-tap': 'hemiola-tap',
-  'tech:k-rhythm': 'cross-rhythm',
+  'tech:k-rhythm-1': 'click-subdivide',
+  'tech:k-rhythm-2': 'poly-tap',
+  'tech:k-rhythm-5': 'odd-groupings',
+  'tech:k-rhythm-6': 'cross-rhythm',
+  // the Pulse steps (SPEC-TIME-DEPTH §3.3): the beat, the click that moves, the click that drops out
+  ...Object.fromEntries([16, 17, 18, 19, 20].map((n) => [`tech:k-rhythm-${n}`, 'basics-beat'])),
+  'tech:k-rhythm-21': 'click-backbeat',
+  'tech:k-rhythm-22': 'click-backbeat',
+  ...Object.fromEntries([23, 24, 25].map((n) => [`tech:k-rhythm-${n}`, 'gap-click'])),
   'tech:k-rhythm-3': 'hemiola-tap',
   'tech:k-rhythm-4': 'odd-groupings',
   'tech:k-rhythm-7': 'metric-tap',

@@ -170,7 +170,7 @@ export interface CoachState {
    * (2 & 4 first when jazz is the main style). `lv` on item `id` (another item starts one level lower), clean takes at
    * it (`run`), and `hold`: the next take keeps the tempo with the thinner click. Absent = off (a teacher's "exactly this").
    */
-  thin?: { lv: number; id?: string; run: number; jazz?: boolean; hold?: boolean; /** thinned takes on the held item (keyCoach THIN_TAKES) */ n?: number };
+  thin?: { lv: number; id?: string; run: number; jazz?: boolean; hold?: boolean; /** thinned takes on the held item (keyCoach THIN_TAKES) */ n?: number; /** The learner's Pulse level: the click values open there (expr.ts CLICK_OPEN; `bar2` / `bar4` from Level 7 / 8). */ pulse?: number };
   /**
    * PM §15.2 class H (C23): the run asks the one offer gate — `inst` for its learner, `from` the start rule's level
    * (background / level test) of the family the run started in. Absent = no gate (walks, key sessions, older saves).
@@ -476,7 +476,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
   const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
-  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
+  const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}), ...(bg.subW?.pulse !== undefined ? { pulse: bg.subW.pulse } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
   if (bg.spiral && !bg.walk && !bg.exact && !src) {
