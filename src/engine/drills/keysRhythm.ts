@@ -16,6 +16,9 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { MODULATIONS, withBarPlan } from './timeline';
 import { MAJOR_KEY_NAMES } from '../keyNames';
+import { withClick, type ThinClick } from './expr';
+import { POP_PROGS, voiceTriads } from './keysPop';
+import { pdNotes, pdPiece } from '../../content/classicalPD';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -70,6 +73,41 @@ const CELLS: readonly (readonly number[])[] = [
   [...cellBar([0.5, 0.25, 0.25]), ...cellBar([0.25, 0.25, 0.5]), ...cellBar([0.25, 0.25, 0.5]), ...cellBar([0.5, 0.25, 0.25])],
   [0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1.5, 1, 1, 1, 0.5, 1.5, 1],
   [...Array.from({ length: 8 }, () => [0.75, 0.25]).flat(), 0.75, 0.25, 1, 0.75, 0.25, 1, 0.75, 0.25, 1, 0.75, 0.25, 1],
+];
+
+/**
+ * SPEC-TIME-DEPTH §3.3 P0.1 / P1.1 (owner Q2, 2026-12-14): the tap-along pieces — public-domain pieces of the classical
+ * tier (classicalPD.ts: both hands checked note for note against a public-domain print, none an arrangement), played by
+ * the app while the learner taps the beat on one key. `bars`: how much of the piece (4, then 8).
+ */
+export const TAP_PIECES: readonly { id: string; bars: number }[] = [
+  { id: 'minuet-g', bars: 4 },
+  { id: 'minuet-g', bars: 8 },
+  { id: 'invention-8', bars: 8 },
+  { id: 'la-candeur', bars: 8 },
+  { id: 'clementi-36-1', bars: 8 },
+];
+/** The sparse-click steps P5.1, P6.1, P7.1, P8.1 (SPEC-TIME-DEPTH §3.3): their click (the axis table's value) and bars. */
+const SPARSE: readonly { click: ThinClick; bars: number }[] = [
+  { click: 'one', bars: 8 },
+  { click: 'gap', bars: 16 },
+  { click: 'bar2', bars: 16 },
+  { click: 'bar4', bars: 16 },
+];
+/** Written tempo changes as per-bar step ratios (the `TempoChange` the click follows; §5.3): 0 a rit. over the last 2 of 8
+ *  bars (P5.2); 1 rit. (bars 3–4), a tempo (bar 5), accel. (bars 7–8) (P7.2). [I] ratios. */
+const TEMPO_PLANS: readonly { bar: number; ratio: number }[][] = [
+  [
+    { bar: 6, ratio: 0.9 },
+    { bar: 7, ratio: 0.9 },
+  ],
+  [
+    { bar: 2, ratio: 0.9 },
+    { bar: 3, ratio: 0.9 },
+    { bar: 4, ratio: 1 / 0.81 },
+    { bar: 6, ratio: 1.08 },
+    { bar: 7, ratio: 1.08 },
+  ],
 ];
 
 export function genKeysRhythm(s: DrillSpec): Drill {
@@ -317,6 +355,111 @@ export function genKeysRhythm(s: DrillSpec): Drill {
       const d = done(s, n, tk(`${C.r} against ${C.over} over the bar`, `${C.r} נגד ${C.over} על פני התיבה`, key), 44, {}, C.over);
       return C.over === 3 ? withBarPlan(d, [['3/4', 4]]) : d;
     }
+    // SPEC-TIME-DEPTH §3.3 Pulse (owner 2026-12-14): a steady beat on technical material (five-finger figures, scales,
+    // the pop progressions), with the level's click from the axis table (expr.ts withClick); the tap-along steps play a
+    // public-domain piece. Nothing composed.
+    case 'kr-tap': {
+      const tp = TAP_PIECES[Math.min(TAP_PIECES.length - 1, op)];
+      const p = pdPiece(tp.id)!;
+      const m = p.meter;
+      const end = tp.bars * m;
+      const tap = rh(p.tonic);
+      for (let b = 0; b < end; b++) n.add(b, 1, 'R', [tap], b % m === 0);
+      const listen = pdNotes(p)
+        .filter((x) => x.start < end - 1e-9)
+        .map((x) => ({ beat: r6(x.start), dur: r6(Math.min(x.dur, end - x.start)), midi: [x.midi], inst: 'piano' as const }));
+      const title = t(`Tap the beat: ${p.title.en} (${tp.bars} bars)`, `הקישו על הפעמה: ${p.title.he} (${tp.bars} תיבות)`);
+      const d0 = done(s, n, title, 80, { evenness: true, hands: false }, m);
+      const d = { ...d0, keySig: SIG[mod(p.tonic, 12)], listen: { notes: listen, windows: [], ask: t('Tap the beat on one key while the piece plays.', 'הקישו על הפעמה בקליד אחד בזמן שהיצירה מתנגנת.') } };
+      return m === 4 ? d : withBarPlan(d, [[`${m}/4`, tp.bars]]);
+    }
+    case 'kr-beat': {
+      if (op < 4) {
+        // P0.2: quarters on a five-finger figure, one hand (4 bars, then 8), a whole note to end
+        const h = op % 2 ? 'L' : 'R';
+        const base = h === 'R' ? T : B;
+        const bars = op < 2 ? 4 : 8;
+        const FIG = [
+          [0, 1, 2, 3],
+          [4, 3, 2, 1],
+        ];
+        for (let bar = 0; bar < bars - 1; bar++) FIG[bar % 2].forEach((k, i) => n.add(bar * 4 + i, 1, h, [deg(base, k)], i === 0));
+        n.add((bars - 1) * 4, 4, h, [base], true);
+        const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
+        return done({ ...s, hands: h }, n, tk(`The beat: quarters on five fingers, ${hn.en}, ${bars} bars`, `הפעמה: רבעים על חמש אצבעות, ${hn.he}, ${bars} תיבות`, key), 60, { evenness: true, hands: false });
+      }
+      // P1.2: quarters, then halves, on a one-octave scale, hands together (8 bars and the closing note)
+      let at = 0;
+      const both = (len: number, k: number) => {
+        n.add(at, len, 'R', [deg(T, k)], Math.abs(at % 4) < 1e-9);
+        n.add(at, len, 'L', [deg(B, k)], Math.abs(at % 4) < 1e-9);
+        at += len;
+      };
+      for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0]) both(1, k);
+      for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) both(2, k);
+      both(4, 7);
+      return done(s, n, tk('The beat: quarters, then halves, one octave hands together', 'הפעמה: רבעים ואז חצאים, אוקטבה אחת בשתי ידיים', key), 60, { evenness: true, hands: true });
+    }
+    case 'kr-rests': {
+      // P2.1: a scale line in quarters with rests of 1–2 beats; each entry after a rest falls on the beat
+      const h = op % 2 ? 'L' : 'R';
+      const base = h === 'R' ? T : B;
+      const BARS = [
+        [1, 1, 1, 1],
+        [1, 1, 1, 0],
+        [1, 1, 1, 1],
+        [1, 1, 0, 0],
+        [1, 1, 1, 1],
+        [1, 0, 1, 1],
+        [1, 1, 1, 0],
+      ];
+      const LINE = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1];
+      let i = 0;
+      BARS.forEach((bar, bi) => bar.forEach((on, b) => on && n.add(bi * 4 + b, 1, h, [deg(base, LINE[i++ % LINE.length])], b === 0)));
+      n.add(BARS.length * 4, 4, h, [base], true);
+      const hn = h === 'R' ? t('right hand', 'יד ימין') : t('left hand', 'יד שמאל');
+      return done({ ...s, hands: h }, n, tk(`Rests counted: a scale line, back in on the beat, ${hn.en}`, `סופרים את השתיקות: קו סולם, חוזרים בדיוק על הפעמה, ${hn.he}`, key), 60, { evenness: false, hands: false });
+    }
+    case 'kr-prog':
+    case 'kr-tempo': {
+      // P3.2 / P5.2 / P7.2: a pop progression in half-note chords, the root in the left hand, one chord a bar, twice
+      const prog = POP_PROGS[s.kind === 'kr-prog' ? (op % 2 ? 2 : 0) : op % 2 ? 3 : 1];
+      const degs = [...prog.degs, ...prog.degs];
+      const rhs = voiceTriads(key, [...degs, 0]);
+      const root = (d: number) => 40 + mod(key + MAJ[mod(d, 7)] - 40, 12);
+      degs.forEach((d, bar) => {
+        for (const h of [0, 2]) {
+          n.add(bar * 4 + h, 2, 'L', [root(d)], h === 0);
+          n.add(bar * 4 + h, 2, 'R', rhs[bar], h === 0);
+        }
+      });
+      n.add(degs.length * 4, 4, 'L', [root(0)]);
+      n.add(degs.length * 4, 4, 'R', rhs[degs.length]);
+      if (s.kind === 'kr-prog') {
+        const k: ThinClick = op % 2 ? '24' : '13';
+        const nm = k === '24' ? t('the click on 2 and 4', 'הקליק על 2 ו־4') : t('the click on 1 and 3', 'הקליק על 1 ו־3');
+        const d = done(s, n, tk(`Half-note chords with ${nm.en}: ${prog.name}`, `אקורדים בחצאים עם ${nm.he}: ${prog.name}`, key), 60, { evenness: true, hands: true });
+        return withClick(d, k);
+      }
+      const nm = op % 2 ? t('rit., a tempo, then accel.', 'האטה, חזרה לטמפו, ואז האצה') : t('a rit. over the last 2 bars', 'האטה בשתי התיבות האחרונות');
+      const d = done(s, n, tk(`The click follows the tempo: ${nm.en}`, `הקליק הולך עם הטמפו: ${nm.he}`, key), 60, { evenness: true, hands: true });
+      return withBarPlan(d, [['4/4', degs.length + 1]], TEMPO_PLANS[op % 2]);
+    }
+    case 'kr-sparse': {
+      // P5.1 / P6.1 / P7.1 / P8.1: a one-octave scale in 8ths, hands together, with the level's sparse click
+      const sp = SPARSE[Math.min(SPARSE.length - 1, op)];
+      const UPDOWN = [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0];
+      for (let i = 0; i < sp.bars * 8; i++) {
+        const k = UPDOWN[i % 16];
+        n.add(i / 2, 0.5, 'R', [deg(T, k)], i % 8 === 0);
+        n.add(i / 2, 0.5, 'L', [deg(B, k)], i % 8 === 0);
+      }
+      n.add(sp.bars * 4, 4, 'R', [T]);
+      n.add(sp.bars * 4, 4, 'L', [B]);
+      const say = { one: t('the click on 1 only', 'הקליק רק על 1'), gap: t('a bar with the click, a bar without', 'תיבה עם קליק ותיבה בלי'), bar2: t('the click on 1 every 2 bars', 'הקליק על 1 כל 2 תיבות'), bar4: t('the click on 1 every 4 bars', 'הקליק על 1 כל 4 תיבות') }[sp.click as 'one' | 'gap' | 'bar2' | 'bar4'];
+      const d = done(s, n, tk(`Keep the beat with ${say.en}: scale in 8ths, ${sp.bars} bars`, `שומרים על הפעמה עם ${say.he}: סולם בשמיניות, ${sp.bars} תיבות`, key), 60, { evenness: true, hands: true });
+      return withClick(d.beats > 32 ? { ...d, paged: true } : d, sp.click);
+    }
     case 'kr-mod': {
       // Metric modulation: two bars, then the pivot value becomes the new quarter (the tempo map; the click follows).
       // 0 triplet quarter → quarter (× 3/2), 1 dotted 8th → quarter (× 4/3), 2 quarter → triplet quarter (× 2/3).
@@ -362,6 +505,18 @@ export function keysRhythmFamily(): FamilyDef {
       L(13, '9/8 as 3+3+3', '9/8 כ-3+3+3', [K('kr-meter', 2, 120)], [0, 7, 5], [100, 190]),
       L(14, '16ths kept even through the rit. and the a tempo', 'שש-עשריות אחידות דרך הריט. וה-א טמפו', [K('kr-rit', 0, 50)], [0, 7, 5], [50, 80]),
       L(15, 'Duplets, triplets in 2/4, 12/8 and 2/2', 'דופלות, טריולות ב-2/4, 12/8 ו-2/2', [K('kr-meter', 5, 120), K('kr-meter', 6, 66), K('kr-meter', 3, 120), K('kr-meter', 4, 90)], [0, 7, 5], [60, 120]),
+      // SPEC-TIME-DEPTH §3.3 (owner 2026-12-14): the Pulse steps, one level per step (the content tiers are overrides,
+      // contentTier.ts). P4.1 (the pause, then a tempo) waits for the fermata split (§5.3).
+      L(16, 'Tap the beat along a piece in 3/4', 'הקשה על הפעמה לצד יצירה ב-3/4', [K('kr-tap', 0, 80), K('kr-tap', 1, 80), K('kr-tap', 2, 80)], [0], [80, 112]),
+      L(17, 'The beat: quarters on five fingers, each hand', 'הפעמה: רבעים על חמש אצבעות, כל יד', [K('kr-beat', 0, 60), K('kr-beat', 1, 60), K('kr-beat', 2, 60), K('kr-beat', 3, 60)], [0, 7, 5], [60, 108]),
+      L(18, 'Tap the beat along a piece in 3/4 or 4/4', 'הקשה על הפעמה לצד יצירה ב-3/4 או ב-4/4', [K('kr-tap', 1, 80), K('kr-tap', 3, 80), K('kr-tap', 4, 80)], [0], [80, 112]),
+      L(19, 'The beat: quarters and halves, one octave hands together', 'הפעמה: רבעים וחצאים, אוקטבה בשתי ידיים', [K('kr-beat', 4, 60)], [0, 7, 5, 2], [60, 120]),
+      L(20, 'Rests counted: back in on the beat', 'סופרים שתיקות: חוזרים על הפעמה', [K('kr-rests', 0, 60), K('kr-rests', 1, 60)], [0, 7, 5, 2], [60, 132]),
+      L(21, 'Half-note chords with the click on 1 and 3, or 2 and 4', 'אקורדים בחצאים עם קליק על 1 ו-3, או על 2 ו-4', [K('kr-prog', 0, 60), K('kr-prog', 1, 60)], [0, 7, 5, 2], [60, 96]),
+      L(22, 'The click on 1 only; a rit. at the end', 'קליק רק על 1; האטה בסוף', [K('kr-sparse', 0, 60), K('kr-tempo', 0, 60)], [0, 7, 5, 2], [60, 110]),
+      L(23, 'A bar with the click, a bar without', 'תיבה עם קליק ותיבה בלי', [K('kr-sparse', 1, 72)], [0, 7, 5, 2], [72, 120]),
+      L(24, 'The click every 2 bars; rit., a tempo, accel.', 'קליק כל 2 תיבות; האטה, חזרה לטמפו, האצה', [K('kr-sparse', 2, 72), K('kr-tempo', 1, 60)], [0, 7, 5, 2], [72, 130]),
+      L(25, 'The click every 4 bars', 'קליק כל 4 תיבות', [K('kr-sparse', 3, 72)], [0, 7, 5, 2], [72, 140]),
     ],
   };
 }

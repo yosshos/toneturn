@@ -54,6 +54,8 @@ export const TWELVE_KEY_LEVELS: string[] = ['g-rhythm-6'];
 export const FIXED_KEY_LEVELS: string[] = [
   // piano: polyrhythm in C first (advanced-7 takes the other 11 keys)
   'advanced-2',
+  // SPEC-TIME-DEPTH P0.1 / P1.1: the tap-along steps play a public-domain piece in its own key (one tap key)
+  'k-rhythm-16', 'k-rhythm-18',
   // guitar
   'g-chords-1', 'g-chords-2', 'g-chords-3', 'g-reading-1',
   // positional stretches (the key only picks the fret: more keys repeat the same shapes) and the Mizrahi strum (its

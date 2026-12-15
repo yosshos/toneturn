@@ -27,6 +27,9 @@ const FIXED: Record<string, string> = {
   'k-first-3': 'first steps: the thumb passes under, in C',
   // AUDIT-6 Stage B: the black-key groups are the same in every key (one item set, C only).
   'k-first-4': 'first steps: the black-key groups',
+  // SPEC-TIME-DEPTH P0.1 / P1.1: a public-domain piece plays in its own key; the learner taps one key
+  'k-rhythm-16': 'tap-along: the piece in its own key',
+  'k-rhythm-18': 'tap-along: the piece in its own key',
 };
 
 const GCAT = guitarCatalog();
