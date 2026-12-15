@@ -1,6 +1,6 @@
-# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1.1, 2026-12-14)
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline (v1.2, 2026-12-15)
 
-Doc status: draft — v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+Doc status: draft — v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
 
 **Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
 
@@ -728,3 +728,14 @@ Nothing was downloaded. One PDF fetch (a thesis) saved a binary into the tool-re
 - **Embraceable You:** refrain in G, ukulele symbols. First 8 bars read: G | C#dim | D7 C | Ddim D7 | Am | F7 D7 | G (G with C) | G. jazzstandards.com agrees on the opening I, vii dim7 of V, V7 and says the ii before V7 is not in Gershwin's original; it gives no bars for the rest. Bars 9-32 not committed to a reading. No record yet.
 - **But Not for Me and On the Sunny Side of the Street:** the sheets print ukulele diagrams without letter names at a resolution where the fingerings cannot be read safely, and the piano part was not analysed. jazzstandards.com gives prose by section only (Sunny Side B: I, III7, IV, iv-less V7, III7/inversion, vi, circle of fifths; But Not for Me: I vi ii7 V7 I, II7 V I, a B of IV iv I vi then ii7 for three bars and V7). No record yet.
 - Blocker for promotion everywhere: the only second-family text sources carry prose, not bars. A bar-level second family (a fake book of the owner's, or a Weimar chord track) is still the open item. Nothing was added to the canon; T11 is unchanged.
+
+## 12. Jazz repertoire in the area map (owner 2026-12-15)
+
+Owner decisions, 2026-12-15:
+
+1. **One Repertoire area, a sub-area per style.** Standards are a sub-area of Repertoire beside the classical pieces. A learner whose chosen styles are classical only is never asked for jazz repertoire; a jazz-only learner is never asked for classical repertoire. This is the only difference the style choice makes to the area map today. For future styles the owner leans to "the style changes Repertoire only"; that is specced separately (see 4).
+2. **What learned means for a standard.** *Learned* = the melody plus comping, in one clean run at target (for a chords-only record: comping alone). *Fully learned* = learned + one improvised chorus over the form; from Level 4 also a reharmonised chorus (rules from the Reharm sub-area). It goes through the same two-marks step as pieces (ornaments, touch). No second path.
+3. **Repertoire level for a learner with both styles.** The Repertoire level is set by the sub-area(s) of the chosen styles only. How the main and second styles combine waits for the tracks spec (4); until then the main style sets the level and the other style shows its own bar, with no effect on the level.
+4. **Open, for a separate spec (SPEC-TRACKS):** whether "style" is a *preferred musical style* or a *track inside a course*, and whether track choice becomes one general engine for every course. That spec also decides, per future style, whether it changes Repertoire only or also adds sub-areas.
+
+Build: after B1–B3 of this spec and the PD early-jazz tier; the sub-area uses the piece coach's level path (Opus Coach) unchanged.

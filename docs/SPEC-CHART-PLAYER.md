@@ -14,7 +14,7 @@ On a chart, a hard bar is a fast chord change, an unusual chord, a missed voicin
    - SPEC-REHARM v2 owns `reharm.ts`, the rule-based reharm, and the fold of `reharmSpot.ts` into `reharm.ts` (its G-R2).
    - This spec's ladder covers only **richer versions of a tune's changes** (extensions, substitutions, passing chords) for improvisation and comping.
    - The chart player keeps one seam: it shows a chart that a reharm take produced, and plays it under the piece-coach frame (§2.7).
-2. **Standards have no home key in practice** (SPEC-STANDARDS-LIBRARY v1.1 §3.0). The key of a take comes from the one shared key rotation (§4).
+2. **Standards have no home key in practice** (SPEC-STANDARDS-LIBRARY v1.2 §3.0). The key of a take comes from the one shared key rotation (§4).
 
 **Inputs.** `docs/AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts A and C. The code facts below were checked against `src` on 2026-12-14/15.
 
@@ -26,7 +26,7 @@ Memory:
 
 Specs:
 - SPEC-REHARM v2 (§11.3 the chart-player seam, G-R2, G-R16);
-- SPEC-STANDARDS-LIBRARY v1.1 (`StandardRecord`, §3.0 keys, item ids);
+- SPEC-STANDARDS-LIBRARY v1.2 (`StandardRecord`, §3.0 keys, item ids);
 - SPEC-VARIATION-LOAD v1.1 (§18, `docs/piano-depth/matrix.json`);
 - SPEC-LEVELS-BY-COMBINATION v1.1;
 - SPEC-PRACTICE-BY-SUBAREA v2.1 §4 (`practice/keySets.ts`, `practice/keyState.ts`);
