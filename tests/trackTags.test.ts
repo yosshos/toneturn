@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { catalog } from '../src/engine/drills/generate';
 import { shownFamilies } from '../src/engine/drills/plan';
-import { STEP_SUB, SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
+import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type PianoSubId } from '../src/engine/subAreas';
 import { contentTier } from '../src/engine/contentTier';
 import {
   POP_REVIEW,
@@ -31,21 +31,9 @@ import { STANDARD_ENTRIES } from '../src/content/standards';
 import { REAL_TUNES } from '../src/content/realMusic';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 
-/** The §2 table's scope kind of each piano sub-area (T2 puts this in code; here it only checks the tags). */
-const KIND: Record<PianoSubId, 'S' | 'V' | 'O'> = {
-  scales: 'S', arpeggios: 'S', fingers: 'S', hands: 'S',
-  dynamics: 'S', balance: 'S', articulation: 'S', pedal: 'S',
-  pulse: 'S', oddmeter: 'S', subdivision: 'V',
-  build: 'V', connect: 'V', reharm: 'O',
-  comping: 'O',
-  lefthand: 'V', melodychords: 'V',
-  vocabulary: 'O', lines: 'O',
-  melodic: 'S', transpose: 'S', sing: 'S', harmonic: 'V',
-  reading: 'V',
-  pieces: 'V', memory: 'S',
-};
-/** The V sub-areas that are S below a level (§2: building S to L2, sight-reading S to L3). */
-const S_BELOW: Partial<Record<PianoSubId, number>> = { build: 3, reading: 4 };
+/** The §2 table (T2: src/engine/subAreas.ts SUB_SCOPE, the one copy). */
+const KIND: Record<PianoSubId, 'S' | 'V' | 'O'> = Object.fromEntries(Object.entries(SUB_SCOPE).map(([k, v]) => [k, v.kind])) as Record<PianoSubId, 'S' | 'V' | 'O'>;
+const S_BELOW: Partial<Record<PianoSubId, number>> = Object.fromEntries(Object.entries(SUB_SCOPE).flatMap(([k, v]) => (v.sBelow !== undefined ? [[k, v.sBelow]] : [])));
 
 const steps: { l: LevelDef; f: FamilyDef }[] = catalog().flatMap((f) => f.levels.map((l) => ({ l, f })));
 const tagOf = (x: { l: LevelDef; f: FamilyDef }) => trackOfLevel(x.l, x.f);
