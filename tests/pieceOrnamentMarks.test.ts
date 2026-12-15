@@ -9,7 +9,7 @@ import { parseMusicXml } from '../src/engine/piece/score';
 import { chunkDrill } from '../src/engine/piece/toDrill';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { allOrnamentsClean, figureOk, gradeOrnaments, ornamentBars, ornLine, signsOf, type OrnGrade } from '../src/engine/piece/ornTake';
-import { addOrnaments, initPlan, nextTask, ornamentsOpen, promoteFull, promoteLearned, recordRep, recordSpotFree, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
+import { addLayer, initPlan, nextTask, layersOpen, promoteFull, promoteLearned, recordRep, recordSpotFree, startDay, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import { coachLine, libraryProgress, pieceCele, whyLine, type StoredPiece } from '../src/ui/Pieces';
 import { adoptBalanced } from '../src/engine/piece/balanced';
@@ -124,7 +124,7 @@ describe('the two marks in the coach', () => {
   it('the scheduler knows the ornament bars (adopted from the piece)', () => {
     const plan = adoptBalanced(initPlan(p, { target }, day(0)), p, 'piece:t');
     expect(plan.bps?.orn?.bars).toEqual(ornamentBars(p));
-    expect(ornamentsOpen(plan)).toBe(true);
+    expect(layersOpen(plan)).toBe(true);
   });
   it('a learner who never plays the ornaments still reaches "learned" — and not "fully learned"', () => {
     const { plan, seen } = practise('never', 10);
@@ -177,7 +177,7 @@ describe('the two marks in the coach', () => {
     expect(learned.done && !learned.full).toBe(true);
     // nothing to play on a learned piece until the learner asks (no review: not kept in the repertoire)
     expect(nextTask(learned)).toBeNull();
-    const go = addOrnaments(learned);
+    const go = addLayer(learned, 'orn');
     expect(go.bps?.orn?.only).toBe(true);
     const t = nextTask(go)!;
     expect(t.bps?.orn).toBe(true);

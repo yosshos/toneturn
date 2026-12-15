@@ -11,7 +11,8 @@ import { Button, Card, Row, Rows } from './kit';
 import { levelWord } from './RepShelf';
 import { TECHNIQUE_NAME, type Bi } from '../engine/library/schema';
 import type { NextWhy } from '../engine/piece/whatNext';
-import { MarksLegend, MarksStatus, type PieceMarkKind } from './PieceMarks';
+import { MarksLegend, MarksStatus, type PieceMarkKind, type StatusSeg } from './PieceMarks';
+import type { Layer } from '../engine/piece/coach';
 
 type Lang = 'en' | 'he';
 
@@ -76,7 +77,22 @@ export function PieceNextCard({ next, lang, onOpen }: { next: PieceDoneNext[]; l
   );
 }
 
-export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, onOrnaments, next, variants, kept, onOpen, onKeep, onContinue, onSummary }: {
+/** SPEC-PIECE-TOUCH §5: the add-a-layer button's words, by the layers the piece has (one step serves them all). */
+export function layerGo(layers: readonly Layer[], lang: Lang): string {
+  const he = lang === 'he';
+  if (layers.includes('orn') && layers.includes('touch')) return he ? 'להוסיף קישוטים ומגע' : 'Add the ornaments and touch';
+  if (layers.includes('touch')) return he ? 'להוסיף את המגע' : 'Add the touch';
+  return he ? 'להוסיף את הקישוטים' : 'Add the ornaments';
+}
+/** §5 the celebration's line for a fully learned run: the layers that were in it. */
+function fullWords(layers: readonly Layer[], both: boolean, he: boolean): string {
+  const orn = layers.includes('orn');
+  const touch = layers.includes('touch');
+  const what = orn && touch ? (he ? 'עם כל הקישוטים והמגע הכתוב' : 'with every ornament and the written touch') : touch ? (he ? 'עם המגע הכתוב' : 'with the written touch') : he ? 'עם כל הקישוטים' : 'with every ornament';
+  return both ? (he ? `ריצה נקייה אחת, ${what}: שני הסימונים.` : `One clean run ${what}: both marks.`) : he ? `ריצה נקייה ${what}.` : `A clean run ${what}.`;
+}
+
+export function PieceDone({ lang, title, composer, tempo, target, mark = 'learned', both = false, marks = null, layers = ['orn'], open = null, onLayer, next, variants, kept, onOpen, onKeep, onContinue, onSummary }: {
   lang: Lang;
   title: string;
   composer?: string;
@@ -87,10 +103,13 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
    *  clean); `both`: the one run earned both. */
   mark?: PieceMarkKind;
   both?: boolean;
-  /** The plan of a piece with ornament signs: both marks shown with their legend (null: a piece without signs). */
+  /** The plan of a piece with a second-mark layer (ornaments, touch): both marks shown with their legend (null: none). */
   marks?: { done: boolean; full?: unknown } | null;
-  /** Learned but not fully: "Add the ornaments" (the add-ornaments step, then the whole run with them). */
-  onOrnaments?: () => void;
+  /** SPEC-PIECE-TOUCH §5: the piece's layers (ornaments, touch) and what the second mark still needs (the status line). */
+  layers?: readonly Layer[];
+  open?: readonly StatusSeg[] | null;
+  /** Learned but not fully: "Add the ornaments" / "Add the touch" (the one add-a-layer step, then the whole run). */
+  onLayer?: () => void;
   next: PieceDoneNext[];
   /** SPEC-LEVELS-BY-COMBINATION §6.4: the variant offer line (and the Variants row), under the learned line, above What next. */
   variants?: ReactNode;
@@ -119,11 +138,11 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
           )}
         </p>
         <p className="pd-cele-line field-hint" data-piece-done-tempo={tempo}>
-          {played}. {full ? (both ? (he ? 'ריצה נקייה אחת, עם כל הקישוטים: שני הסימונים.' : 'One clean run with every ornament: both marks.') : he ? 'ריצה נקייה עם כל הקישוטים.' : 'A clean run with every ornament.') : he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
+          {played}. {full ? fullWords(layers, both, he) : he ? 'ריצה נקייה אחת של כל היצירה.' : 'One clean run of the whole piece.'}
         </p>
         {marks && (
           <div className="pd-marks">
-            <MarksStatus plan={marks} lang={lang} />
+            <MarksStatus plan={marks} lang={lang} open={open} />
             <MarksLegend lang={lang} />
           </div>
         )}
@@ -131,9 +150,9 @@ export function PieceDone({ lang, title, composer, tempo, target, mark = 'learne
       {variants}
       <PieceNextCard next={next} lang={lang} onOpen={onOpen} />
       <div className="pd-more">
-        {onOrnaments && (
-          <Button size="sm" variant="ghost" onClick={onOrnaments} data-piece-add-orn="1">
-            {he ? 'להוסיף את הקישוטים' : 'Add the ornaments'}
+        {onLayer && (
+          <Button size="sm" variant="ghost" onClick={onLayer} data-piece-add-orn="1" data-piece-add-layer={layers.join(' ')}>
+            {layerGo(layers, lang)}
           </Button>
         )}
         {kept ? (
