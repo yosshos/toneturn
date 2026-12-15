@@ -109,7 +109,8 @@ describe('drills: generate', () => {
             const s = { ...tpl, key } as DrillSpec;
             const d = generate(s);
             count++;
-            expect(d.notes.length).toBeGreaterThan(1);
+            // a Reharm-by-rule item shows the melody the learner reharmonises: one note for a note rule (SPEC-REHARM v2 §5)
+            expect(d.notes.length).toBeGreaterThan(d.goal.rbr ? 0 : 1);
             for (let i = 1; i < d.notes.length; i++) expect(d.notes[i].beat).toBeGreaterThanOrEqual(d.notes[i - 1].beat);
             const wide = (d.spec.octaves ?? 0) >= 3;
             for (const n of d.notes) {
@@ -156,6 +157,9 @@ describe('drills: generate', () => {
           // B5: an improvisation stage writes no right hand (the line is the player's): tests/improvStages.test.ts
           // plays a line that keeps each stage instead
           if (d.goal.stage) continue;
+          // Reharm by rule: the answer is chords under the melody, graded by the rule, not the written notes — tests/rbrRules.test.ts
+          // plays a valid answer (and a second, different one) for every rule in all 12 keys
+          if (d.goal.rbr) continue;
           let vel: ((n: ExpNote, i: number) => number) | undefined;
           if (d.goal.dynamics === 'cresc' || d.goal.dynamics === 'dim-cresc') {
             // a perfect shape: 45 velocity units out to the turning beat and back, by the beat (both hands alike)
