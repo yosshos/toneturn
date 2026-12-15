@@ -6,7 +6,9 @@
 
 import { useMemo } from 'react';
 import { courseView, readingArea, type CourseViewModel, type ProgressSources } from '../engine/progressView';
-import { courseLevelsPayload, type AreaRec } from '../engine/progressModel';
+import { courseLevelsPayload, type CourseLevelRecV3, type PayloadCourse } from '../engine/progressModel';
+import { trackLevels } from '../engine/trackLevels';
+import { hasTracks } from '../engine/tracks';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog } from '../engine/progressSources';
 import type { CourseId } from '../engine/courses';
 import type { RepPieceLike } from '../engine/repertoireArea';
@@ -46,7 +48,9 @@ export const progressStores = (): ProgressStores => STORES;
 
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...STORES };
+  // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
+  const { tracks: _tracks, ...stores } = STORES;
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores };
 }
 
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
@@ -90,13 +94,23 @@ export function courseLevelsOf(courses: CourseId[], progress: Pick<Progress, 'dr
 /** PM §2.10 `course_levels` v2, the payload friends, Compare and the teacher read: `{ [course]: { l?, u?, a: { [axis]:
  *  AreaRec } } }`. A course with no level source yet (Ear §3.6 interim) is omitted, never sent as a level. Replaces the
  *  old pp–ff names (courseSocial.courseLevels), which the v2 readers show as no level. */
-export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> {
-  const rows = [];
+export function courseLevelsPayloadOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, CourseLevelRecV3> {
+  const rows: PayloadCourse[] = [];
+  const riseOf = (ups: readonly { area: string; at: string }[]) => ups.filter((u) => u.area === '*').reduce<string | null>((m, u) => (!m || u.at > m ? u.at : m), null);
   for (const c of courses) {
-    const v = courseView(c, sourcesOf(progress));
+    const src = sourcesOf(progress);
+    const v = courseView(c, src);
     if (v.interim) continue;
-    const rise = v.levelUps.filter((u) => u.area === '*').reduce<string | null>((m, u) => (!m || u.at > m ? u.at : m), null);
-    rows.push({ course: c, level: v.level.level, lastUp: rise, areas: v.areas });
+    // SPEC-MULTI-TRACK §4.3 (v3): a course with tracks sends each track (trackLevels, the one engine call) and the S
+    // level; `l` / `a` stay the higher track's for v2 readers
+    const ts = hasTracks(c) && STORES.tracks?.length ? trackLevels(c, src, STORES.tracks) : null;
+    if (ts && ts.tracks.length) {
+      const per = ts.tracks.map((x) => ({ track: x.track, level: x.level, lastUp: riseOf(courseView(c, { ...src, track: x.track }).levelUps), areas: x.areas }));
+      const top = per.reduce((a, b) => ((b.level ?? -1) > (a.level ?? -1) ? b : a));
+      rows.push({ course: c, level: top.level, lastUp: top.lastUp, areas: top.areas, shared: ts.shared.level, tracks: per });
+      continue;
+    }
+    rows.push({ course: c, level: v.level.level, lastUp: riseOf(v.levelUps), areas: v.areas });
   }
   return courseLevelsPayload(rows);
 }
@@ -114,8 +128,8 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   let g: SubGates | null = null;
   const lefts: KeysLeft[] = [];
   try {
-    // the gates read the first track's own rows (not the interim higher-of display rows)
-    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), tracks: undefined, ...(now !== undefined ? { now } : {}) });
+    // the gates read the main track's own rows; every other track's V gates below (byTrack)
+    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     for (const r of v.areas) {
@@ -126,7 +140,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placed: p });
     // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
     for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
-      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, tracks: undefined, ...(now !== undefined ? { now } : {}) });
+      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
       const subT = new Map<PianoSubId, number | null>();
       const areaT = new Map<string, number | null>();
       for (const r of vt.areas) {

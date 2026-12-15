@@ -4,6 +4,7 @@
 // dates. No emoji, no metal words, never "x / y" or "x of y" in rendered text (B1, B2).
 
 import { areaDef } from './areaMap';
+import { STYLE_TEXT, type StyleId } from './styles';
 import { courseOf, type CourseId } from './courses';
 import { LEVEL_WORDS, levelLabel } from './levelLabel';
 import { activeLocale } from '../i18n/translate';
@@ -95,6 +96,8 @@ export const courseName = (c: string, lang: Lang): string => {
   }
 };
 const axisName = (course: string, area: string): string => areaDef(course as CourseId, area)?.name ?? area;
+/** SPEC-MULTI-TRACK §3.7: a track's own level badge names its track after the course or area (" · Jazz"). */
+const trackPart = (track: string | undefined, lang: Lang): string => (track ? ` · ${STYLE_TEXT[track as StyleId]?.[lang] ?? track}` : '');
 
 /** The badge's name as plain text (aria-labels, share files, the "Also" line). Composed names use only the axis
  *  name, `levelLabel()` and `LEVEL_WORDS` (D9). */
@@ -104,11 +107,11 @@ export function badgeName(b: { def: Pick<BadgeDef, 'id' | 'name'>; inst?: string
   const parts = (inst ?? '').split(':');
   switch (def.id) {
     case 'L01':
-      return `${axisName(parts[0], parts[1] ?? '')} · ${LEVEL_WORDS.first[lang]}`;
+      return `${axisName(parts[0], parts[1] ?? '')}${trackPart(parts[2], lang)} · ${LEVEL_WORDS.first[lang]}`;
     case 'L02':
-      return `${axisName(parts[0], parts[1] ?? '')} · ${levelLabel(Number(parts[2]) || 0, lang)}`;
+      return `${axisName(parts[0], parts[1] ?? '')}${trackPart(parts[3], lang)} · ${levelLabel(Number(parts[2]) || 0, lang)}`;
     case 'L03':
-      return `${courseName(parts[0], lang)} · ${levelLabel(Number(parts[1]) || 0, lang)}`;
+      return `${courseName(parts[0], lang)}${trackPart(parts[2], lang)} · ${levelLabel(Number(parts[1]) || 0, lang)}`;
     case 'L04':
       return LEVEL_WORDS.allAreas[lang].replace('{n}', '1');
     default:
@@ -171,12 +174,12 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
   // a piece named by id shows its title — or no name at all, never the id (review N5)
   if (args.pieceId !== undefined) {
     if (args.piece === undefined) args.piece = pieceTitleOf(String(args.pieceId), lang);
-    delete args.pieceId;
-  }
-  // §12.3: an axis and a rule show their names; a variant's axes stay one name each (no isolate holds a list)
+    delete args.pieceId;
+  }
+  // §12.3: an axis and a rule show their names; a variant's axes stay one name each (no isolate holds a list)
   if (args.item !== undefined) args.item = itemNameOf(String(args.item), lang) ?? args.item;
-  if (args.axis !== undefined) args.axis = axisLabel(String(args.axis), lang);
-  if (args.rule !== undefined) args.rule = ruleNameOf(String(args.rule), lang) ?? RULE_WORD[lang];
+  if (args.axis !== undefined) args.axis = axisLabel(String(args.axis), lang);
+  if (args.rule !== undefined) args.rule = ruleNameOf(String(args.rule), lang) ?? RULE_WORD[lang];
   // split by the " · " separator so a missing value drops its whole piece
   const pieces = tpl.split(' · ').filter((piece) => {
     const keys = [...piece.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);

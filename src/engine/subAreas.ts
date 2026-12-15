@@ -18,7 +18,8 @@
 // a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
 // The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
 
-import { DEFAULT_TRACK, type TrackId } from './styles';
+import { DEFAULT_TRACK, hasTracks, type TrackId } from './styles';
+import type { CourseId } from './courses';
 import { stageNumsOf } from './improv/stageLadder';
 import { AXIS_INFO, type ExprAxis } from './drills/expr';
 
@@ -261,10 +262,26 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   memory: { kind: 'S' },
 };
 
+/** SPEC-MULTI-TRACK §4.1 item 5: a course's scope table (one row per sub-area), read through the course registry: the
+ *  course's own table when it has tracks (today the piano's, SUB_SCOPE); null = a course without tracks. A new course
+ *  with tracks adds its tracks to the registry and its table here, by data. */
+export function scopeTableOf(course: CourseId): Readonly<Record<string, SubScope>> | null {
+  // the piano is the one course with tracks today (tests/multiTrack.test.ts fails when a second one is registered
+  // without its own table here)
+  return hasTracks(course) ? SUB_SCOPE : null;
+}
 /** The scope kind of a sub-area at a level (a V row with `sBelow` is S under it). */
 export function scopeOf(sub: PianoSubId, level: number): ScopeKind {
   const s = SUB_SCOPE[sub];
   return s.sBelow !== undefined && level < s.sBelow ? 'S' : s.kind;
+}
+/** SPEC-MULTI-TRACK §2.4: the track a sub-area row reads among the learner's chosen tracks (main first): an O sub-area
+ *  of a chosen track reads that track; every other row the main track (S and V rows gate alike in every track). So a
+ *  list of sub-areas reads all the chosen tracks, never only the first. */
+export function subTrackFor(sub: PianoSubId, tracks: readonly TrackId[] | null | undefined): TrackId | undefined {
+  const o = SUB_SCOPE[sub] as SubScope | undefined;
+  if (o?.kind === 'O' && o.track && tracks?.includes(o.track)) return o.track;
+  return tracks?.[0];
 }
 /** Does the sub-area count in this track at all (S and V: yes; O: only in its own track)? */
 export const subInTrack = (sub: PianoSubId, track: TrackId): boolean => SUB_SCOPE[sub].kind !== 'O' || SUB_SCOPE[sub].track === track;
@@ -273,6 +290,11 @@ export const subInTrack = (sub: PianoSubId, track: TrackId): boolean => SUB_SCOP
 export const areaInTrack = (area: string, track: TrackId): boolean => {
   const subs = SUB_AREAS.filter((s) => s.area === area);
   return !subs.length || subs.some((s) => subInTrack(s.id, track));
+};
+/** The areas whose every sub-area is S (§2: Technique, Touch): their row is the same in every track. */
+export const sharedAreaIds = (): string[] => {
+  const areas = [...new Set(SUB_AREAS.map((s) => s.area))];
+  return areas.filter((a) => SUB_AREAS.filter((s) => s.area === a).every((s) => SUB_SCOPE[s.id].kind === 'S'));
 };
 /** The S sub-areas (the shared core, §2), in SUB_AREAS order. */
 export const sharedSubs = (): PianoSubId[] => SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'S').map((s) => s.id);

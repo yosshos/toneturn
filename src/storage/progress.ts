@@ -541,6 +541,11 @@ export interface Settings {
    *  the piano emphasis, the guitar add-ons / style and the bass track (those stay read-only for one version). Focus
    *  changes weights (workout, path, defaults), never access: every style is open from day one. */
   styleFocus?: import('../engine/styleFocus').StyleFocusMap;
+  /** SPEC-MULTI-TRACK §2.9, §4.2: per course with tracks, the chosen tracks in order (the first is the main track; order
+   *  only) and the jazz electives. Not `track`, which is the intake path. Written once from the style focus. */
+  courseTracks?: import('../engine/styleFocus').CourseTracksMap;
+  /** SPEC-MULTI-TRACK §3.1: the workout's lead per course (the one-tap swap; a change of main reopens with it). */
+  trackLead?: import('../engine/leadTrack').LeadMap;
   /** SPEC-STYLE-FOCUS §9: the exposure service — tastes, answers, "don't offer" until, the 6-month look. */
   styleTaste?: import('../engine/styleFocus').StyleTaste;
   /** §9.4: minutes per style per day (improvisation, repertoire, tastes), kept 200 days. */

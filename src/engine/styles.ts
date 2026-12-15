@@ -9,7 +9,7 @@
 // Read a level's style only through styleOfLevel(), and its track (SPEC-TRACKS, below) only through trackOfLevel().
 
 import type { CourseId } from './courses';
-import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
+import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
 
 /** The styles (§1). The first eight can be a main style; the guitar add-ons only an "also" style on the guitar. */
 export type StyleId =
@@ -183,8 +183,11 @@ export const isTrackTag = (x: unknown): x is TrackTag => typeof x === 'string' &
 export type TrackId = 'classical' | 'jazz';
 /** The default track (§1: the app is jazz first; the default course record). */
 export const DEFAULT_TRACK: TrackId = 'jazz';
-/** The courses with tracks (§7: each other course gets its own table, approved before it is built). */
-export const TRACK_COURSES: readonly CourseId[] = ['keys'];
+/** The courses with tracks (§7: each other course gets its own table, approved before it is built): read from the course
+ *  registry (`COURSE_DEFS[c].tracks`, SPEC-MULTI-TRACK §4.1 item 5), so no course literal names them. */
+export const TRACK_COURSES: readonly CourseId[] = REGISTRY_COURSE_IDS.filter((c) => COURSE_DEFS[c].tracks.length > 0);
+/** A course's tracks in the registry's order ([] = none). */
+export const courseTrackIds = (course: CourseId): readonly TrackId[] => COURSE_DEFS[course].tracks as readonly TrackId[];
 export const hasTracks = (course: CourseId | string | null | undefined): boolean => !!course && (TRACK_COURSES as readonly string[]).includes(course);
 /** The track a tag belongs to (null = shared: both). */
 export const trackOfTag = (t: TrackTag): TrackId | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');

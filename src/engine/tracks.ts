@@ -18,11 +18,11 @@ import { scopeOf, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './styleFocus';
 
 // the course record and the weights live with the focus they are read from (styleFocus.ts), re-exported here
-/** The tracks the progress stores show (the course with tracks — today the piano only, TRACK_COURSES; the first is the
- *  shown level until T4). Data-driven, so the app shell holds no course literal for it. */
+/** The learner's tracks the progress stores carry (the course with tracks — today the piano only, TRACK_COURSES), main
+ *  first. Data-driven, so the app shell holds no course literal for it. */
 export const shownTracks = (s: TrackSettings): TrackId[] | undefined => (TRACK_COURSES.length ? tracksOf(s, TRACK_COURSES[0]).tracks : undefined);
 export { TRACK_COURSES, hasTracks } from './styles';
-export { ELECTIVE_SHARE, TRACK_IDS, firstTrack, normTracks, tagWeight, trackShares, trackStyleWeight, tracksFromFocus, tracksOf, type CourseTracks, type CourseTracksMap, type TrackSettings } from './styleFocus';
+export { ELECTIVE_SHARE, TRACK_IDS, firstTrack, mainTrack, migrateCourseTracks, normTracks, toggleTrack, withMainTrack, tagWeight, trackShares, trackStyleWeight, tracksFromFocus, tracksOf, type CourseTracks, type CourseTracksMap, type TrackSettings } from './styleFocus';
 
 // ---------------------------------------------------------------- which item counts in which track (§3)
 

@@ -173,6 +173,7 @@ import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { shownTracks } from '../engine/tracks';
+import { dayRowsOf, ledgerFromDays } from '../engine/leadTrack';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
@@ -4070,7 +4071,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;

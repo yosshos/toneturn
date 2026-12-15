@@ -14,6 +14,11 @@ export interface CourseLevelRec {
   l?: number;
   u?: string;
   a?: Record<string, { l?: number; i?: number; p?: number; v?: 1; u?: string }>;
+  /** SPEC-MULTI-TRACK §4.3 (v3, a course with tracks): the shared core's level. `l` / `a` stay the higher track's, for
+   *  v2 readers only. */
+  s?: number;
+  /** v3: each chosen track's own `{ l, u, a }`, in the learner's order (main first). */
+  t?: Record<string, { l?: number; u?: string; a?: Record<string, { l?: number; i?: number; p?: number; v?: 1; u?: string }> }>;
 }
 export type CourseLevelsJson = Record<string, CourseLevelRec | string>;
 /** A pinned badge on the friend card (≤ 3; SPEC-SOCIAL §3.3): def id with instance, or a K id; tier 1–4 or null. */

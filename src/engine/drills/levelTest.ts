@@ -6,7 +6,7 @@ import type { DrillSettings, FamilyId } from './types';
 type T2 = { en: string; he: string };
 import { families } from './plan';
 import { styleOfLevel, STYLE_TEXT, type StyleId, type TrackId } from '../styles';
-import { itemInTrack } from '../tracks';
+import { itemInTrack, itemTrack } from '../tracks';
 import { SUB_AREA, subOf } from '../subAreas';
 import { contentTier } from '../contentTier';
 
@@ -335,6 +335,17 @@ export function pianoStrands(tracks: readonly TrackId[], o: { mic?: boolean } = 
     ...(has('jazz') ? [{ id: 'lines' as const, title: STRAND_TITLE.lines, rungs: mine(LINES) }] : []),
   ];
   return out.filter((x) => x.rungs.length > 0);
+}
+
+/**
+ * SPEC-MULTI-TRACK §3.3 (MT8): the track-only placement check when a track is added — that track's own V and O steps
+ * (`itemTrack` = the track), never the S or shared steps again (they are known). Sections with no such step are left
+ * out; the check is skippable (the track then starts from its records).
+ */
+export function trackOnlyStrands(track: TrackId, o: { mic?: boolean } = {}): Strand[] {
+  return pianoStrands([track], o)
+    .map((x) => ({ ...x, rungs: x.rungs.filter((g) => itemTrack(g.level) === track) }))
+    .filter((x) => x.rungs.length > 0);
 }
 
 // ------------------------------------------------------------------ guitar (0.81)

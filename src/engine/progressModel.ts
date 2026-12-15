@@ -272,9 +272,13 @@ export interface LevelUp {
   at: string;
   /** The learner's local date at `at`. */
   day: string;
+  /** SPEC-MULTI-TRACK §4.1 item 4, §3.7: the track whose level or area row rose (a course with tracks). Absent = a shared
+   *  (S) area, or a course without tracks: one record for every track. */
+  track?: string;
 }
 
-export const levelUpId = (course: CourseId, area: string, to: number): string => `${course}:${area}:${to}`;
+/** A record's id: one per course, area and level; a track's own rise carries its track (one moment per track, §3.7). */
+export const levelUpId = (course: CourseId, area: string, to: number, track?: string): string => (track ? `${course}:${track}:${area}:${to}` : `${course}:${area}:${to}`);
 
 /**
  * The level-up records of one derivation. `first` = the silent first derivation (§10.1 step 4): it writes nothing.
@@ -289,15 +293,20 @@ export function levelUpsFor(i: {
   at: string;
   day: string;
   first?: boolean;
+  /** SPEC-MULTI-TRACK: the track of this derivation; its course rise and its area rises carry it, except the areas in
+   *  `sharedAreas` (S areas: the same in every track, one record without a track). */
+  track?: string;
+  sharedAreas?: readonly string[];
 }): LevelUp[] {
   if (i.first) return [];
   const out: LevelUp[] = [];
+  const tr = (area: string): { track?: string } => (i.track && !(i.sharedAreas ?? []).includes(area) ? { track: i.track } : {});
   for (const [area, to] of Object.entries(i.after)) {
     const from = lvOf(i.before[area]);
-    if (to !== null && to > from) out.push({ id: levelUpId(i.course, area, to), course: i.course, area, from, to, at: i.at, day: i.day });
+    if (to !== null && to > from) out.push({ id: levelUpId(i.course, area, to, tr(area).track), course: i.course, area, from, to, at: i.at, day: i.day, ...tr(area) });
   }
   if (i.courseAfter !== null && i.courseAfter > lvOf(i.courseBefore)) {
-    out.push({ id: levelUpId(i.course, '*', i.courseAfter), course: i.course, area: '*', from: lvOf(i.courseBefore), to: i.courseAfter, at: i.at, day: i.day });
+    out.push({ id: levelUpId(i.course, '*', i.courseAfter, tr('*').track), course: i.course, area: '*', from: lvOf(i.courseBefore), to: i.courseAfter, at: i.at, day: i.day, ...tr('*') });
   }
   return out;
 }
@@ -390,12 +399,37 @@ export function areaRecOf(a: AreaLevel): AreaRec {
 }
 
 /** `course_levels` v2: `{ [course]: { l?, u?, a: { [axis]: AreaRec } } }` (§2.10). Counted and uncounted areas alike. */
-export function courseLevelsPayload(courses: { course: CourseId; level: number | null; lastUp?: string | null; areas: AreaLevel[] }[]): Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> {
-  const out: Record<string, { l?: number; u?: string; a: Record<string, AreaRec> }> = {};
+/** One course's (or one track's) `{ l?, u?, a }`. */
+export interface LevelRec {
+  l?: number;
+  u?: string;
+  a: Record<string, AreaRec>;
+}
+/** `course_levels` v3 per course (SPEC-MULTI-TRACK §4.3): v2's `{ l?, u?, a }` (a course with tracks: the higher track's,
+ *  for old app versions only), plus `s` (the S level) and `t` (each track's own record, in the learner's order). */
+export interface CourseLevelRecV3 extends LevelRec {
+  s?: number;
+  t?: Record<string, LevelRec>;
+}
+export interface PayloadCourse {
+  course: CourseId;
+  level: number | null;
+  lastUp?: string | null;
+  areas: AreaLevel[];
+  /** A course with tracks: the S level and each track's own (in the learner's order). */
+  shared?: number | null;
+  tracks?: { track: string; level: number | null; lastUp?: string | null; areas: AreaLevel[] }[];
+}
+const levelRec = (level: number | null, lastUp: string | null | undefined, areas: readonly AreaLevel[]): LevelRec => {
+  const a: Record<string, AreaRec> = {};
+  for (const ar of areas) a[ar.area] = areaRecOf(ar);
+  return { ...(level !== null ? { l: level } : {}), ...(lastUp ? { u: lastUp.slice(0, 10) } : {}), a };
+};
+export function courseLevelsPayload(courses: PayloadCourse[]): Record<string, CourseLevelRecV3> {
+  const out: Record<string, CourseLevelRecV3> = {};
   for (const c of courses) {
-    const a: Record<string, AreaRec> = {};
-    for (const ar of c.areas) a[ar.area] = areaRecOf(ar);
-    out[c.course] = { ...(c.level !== null ? { l: c.level } : {}), ...(c.lastUp ? { u: c.lastUp.slice(0, 10) } : {}), a };
+    const t = c.tracks?.length ? Object.fromEntries(c.tracks.map((x) => [x.track, levelRec(x.level, x.lastUp, x.areas)])) : null;
+    out[c.course] = { ...levelRec(c.level, c.lastUp, c.areas), ...(c.shared != null ? { s: c.shared } : {}), ...(t ? { t } : {}) };
   }
   return out;
 }

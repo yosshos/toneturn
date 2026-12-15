@@ -62,6 +62,10 @@ export interface CourseEntry {
   readonly playbackGames: boolean; // PlaybackInst (instGames.ts), RiffInstrument (riffEcho.ts): course ids
   readonly channel: boolean; // ChannelCourse (snapshot.ts)
   readonly drills: boolean; // DrillCourse (drillAreas.ts)
+  /** SPEC-TRACKS §7, SPEC-MULTI-TRACK §4.1 item 5, §5: the course's tracks (a learner picks 1 to N, main first); [] = a
+   *  course without tracks (one implicit track). A course gains tracks by data here plus its scope table
+   *  (subAreas.ts scopeTableOf): no screen or engine branch per course. */
+  readonly tracks: readonly string[];
 }
 
 export const INSTRUMENT_DEFS = {
@@ -78,9 +82,9 @@ const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
   ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
-    playbackGames: false, channel: false, drills: false,
+    playbackGames: false, channel: false, drills: false, tracks: [],
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: [] },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -95,8 +99,9 @@ export const COURSE_DEFS = {
     playbackGames: true,
     channel: true,
     drills: true,
+    tracks: ['classical', 'jazz'],
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: [] },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -111,8 +116,9 @@ export const COURSE_DEFS = {
     playbackGames: true,
     channel: true,
     drills: true,
+    tracks: [],
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */

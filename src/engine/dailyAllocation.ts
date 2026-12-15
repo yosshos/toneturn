@@ -11,6 +11,7 @@ import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } fro
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { hasTracks } from './styles';
+import { sharedAreaIds } from './subAreas';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -177,18 +178,24 @@ export interface AxisDef {
  *   V and O minutes split half and half between two tracks (Comping and Improvisation, O-jazz, get half the jazz column;
  *   Repertoire half the classical one). No pop track on the piano (v0.3): a pop main reads as the default track, as in
  *   tracksFromFocus, and the area map's pop column is unused there.
+ *   SPEC-MULTI-TRACK §3.1 (MT7): with `trackWeights` (leadTrack.ts leadWeights: the session's lead track ~70 %) the
+ *   areas that are not shared-only weigh the tracks' columns by them; the S-only areas (Technique, Touch) keep the
+ *   equal mean — S minutes are in every session, unchanged.
  * - Other courses (no track table yet, §7): 70 % the main style's group + 30 % the mean of the "also" groups (DA §3.3).
  */
-export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost): AxisDef[] {
+export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
   if (!daSupported(course)) return [];
   const tracked = hasTracks(course);
   // the tracks as tracksFromFocus reads them: a pop main is the default (jazz) track, a pop "also" adds none
   const groups = [...new Set([main === 'pop' ? 'jazz' : main, ...also.filter((g) => g !== 'pop')])];
   const others = [...new Set(also.filter((g) => g !== main))];
+  const sOnly = tracked && trackWeights ? new Set(sharedAreaIds()) : null;
+  const wSum = groups.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
   return areasOf(course)
     .map((a): AxisDef => {
       const t = a.da.share;
-      const share = tracked ? groups.reduce((n, g) => n + t[g], 0) / groups.length : others.length ? 0.7 * t[main] + 0.3 * (others.reduce((n, g) => n + t[g], 0) / others.length) : t[main];
+      const lead = sOnly && wSum > 0 && !sOnly.has(a.id) ? groups.reduce((n, g) => n + t[g] * ((trackWeights?.[g] ?? 0) / wSum), 0) : null;
+      const share = lead !== null ? lead : tracked ? groups.reduce((n, g) => n + t[g], 0) / groups.length : others.length ? 0.7 * t[main] + 0.3 * (others.reduce((n, g) => n + t[g], 0) / others.length) : t[main];
       return { id: a.id, share, floor: a.da.floor, host: hostOf ? hostOf(a.id) : a.da.host, ...(a.da.dose ? { dose: a.da.dose } : {}) };
     })
     .filter((a) => a.share > 0);
