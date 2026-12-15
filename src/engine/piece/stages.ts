@@ -312,8 +312,11 @@ export function unmetFirst(plan: PlanState, flow: FlowState, p: Piece, t: Pick<T
  * After a take, when the next flow task is an untimed stage on other bars than the bars just played and than the coach's
  * own next move, the events get a `newFirst` naming them (its line goes first). Pure.
  */
-export function withNextUp<E extends { k: string }>(plan: PlanState, flow: FlowState, p: Piece, events: E[], played: { from: number; to: number }): (E | FlowEvent)[] {
+export function withNextUp<E extends { k: string }>(plan: PlanState, flow: FlowState, p: Piece, events0: E[], played: { from: number; to: number }): (E | FlowEvent)[] {
   const ft = flowTask(plan, flow, p);
+  // "From here the music counts too" is said only when the music stage really starts: a missed take at the music tempo that
+  // sends the learner back to an untimed pass (or down the ladder) is not the start of anything
+  const events = ft.stage === 'music' ? events0 : events0.filter((e) => e.k !== 'musicOn');
   const t = ft.task;
   if (!t || !ft.pre || ft.memory || t.spot === 'free') return events;
   if (t.from === played.from && t.to === played.to) return events;
