@@ -4550,6 +4550,7 @@ export function App() {
       isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
       goalSet: () => dayHost.current.goal,
       goTo: (l) => dayHost.current.goTo(l),
+      progress: () => progressRef.current,
     });
     return () => setDayCreditHost(null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

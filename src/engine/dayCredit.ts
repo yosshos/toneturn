@@ -465,3 +465,25 @@ export function withPlan(day: DayCreditDay | undefined, plan: DayPlan): DayCredi
   const d = day ?? { log: {} };
   return { ...d, plan: [...(d.plan ?? []).filter((p) => p.course !== plan.course), plan] };
 }
+
+// ---------------------------------------------------------------- the resume rule's warm-up gap (§3)
+
+/** Modules whose takes sound on the course's instrument or voice. An Ear lesson, a path lesson or a game answered by
+ *  tapping is not warm (§3: 5 min of a tap-answer Ear game does not count as warm). */
+export const WARM_MODULES: ReadonlySet<TakeModule> = new Set<TakeModule>(['drills-key', 'drills-topic', 'workout', 'piece', 'licks', 'reading', 'voice', 'improv', 'teacher']);
+/**
+ * §3 resume rule: the last sounding take on the course's instrument (or voice), in any module, from the day records
+ * given (today and yesterday: a sitting across midnight). Inside the workout only its drill takes count (a live lesson or
+ * game block books bare minutes). Null: none.
+ */
+export function lastSoundingAt(days: readonly (DayCreditDay | undefined)[], course: CourseId): number | null {
+  let best: number | null = null;
+  for (const d of days)
+    for (const r of Object.values(d?.log ?? {})) {
+      if (r.f.course !== course || !(r.e > 0) || !WARM_MODULES.has(r.f.module)) continue;
+      if (r.f.module === 'workout' && !r.f.item) continue;
+      const t = Date.parse(r.at);
+      if (Number.isFinite(t) && (best === null || t > best)) best = t;
+    }
+  return best;
+}

@@ -144,3 +144,39 @@ describe('the ONE off-plan note at every module\'s session end', () => {
     expect(app).toMatch(/const goToPlan = [^]*?openLibraryInCoach\(tg\.piece\)[^]*?levelDrills\(\{ \.\.\.lv, keys: \[tg\.root\] \}[^]*?openDrillItem\(d\.itemId\)/);
   });
 });
+
+describe('§3 resume rule: the warm-up gap counts sounding takes in any module of the same course', () => {
+  const H = 3600000;
+  const row = (f: Partial<TakeFact>, at: number, e = 20000) => ({ ms: 30000, e, wall: 30000, takes: 1, match: { kind: 'off', reason: 'none', planTarget: { kind: 'none' } } as const, at: new Date(at).toISOString(), f: { course: 'keys', module: 'drills-key', ...f } as never });
+  it('lastSoundingAt: the latest sounding take of the course; tap-answer lessons, games, bare workout blocks and other courses do not count', async () => {
+    const { lastSoundingAt } = await import('../src/engine/dayCredit');
+    const d = { log: {
+      a: row({ module: 'drills-key', item: 'scales:scale:1:RL:o2' }, NOW - 3 * H),
+      b: row({ module: 'piece', piece: 'sp-1' }, NOW - 1 * H),
+      c: row({ module: 'ear', skill: 'intervals' }, NOW - 0.2 * H),
+      d: row({ module: 'game', game: 'rush' }, NOW - 0.1 * H),
+      e: row({ module: 'workout', block: 'g' }, NOW - 0.05 * H),
+      f: row({ course: 'guitar', module: 'drills-key', item: 'x' }, NOW - 0.01 * H),
+      g: row({ module: 'improv', mode: 'improv' }, NOW - 0.02 * H, 0),
+    } };
+    expect(lastSoundingAt([d], 'keys')).toBe(NOW - 1 * H);
+    expect(lastSoundingAt([undefined, d], 'guitar')).toBe(NOW - 0.01 * H);
+    expect(lastSoundingAt([{ log: {} }], 'keys')).toBeNull();
+  });
+  it('resumedState: a cold run stays warm after recent practice elsewhere; cold everywhere arms the warm-up', async () => {
+    const { resumedState } = await import('../src/storage/coachRun');
+    const v = { key: 'k', day: '2026-12-14', ver: 'x', takes: 4, savedAt: NOW - 3 * H, lastTakeAt: NOW - 3 * H, fam: { levels: [] }, state: { startedAt: NOW - 4 * H, steps: [] } } as never;
+    expect(resumedState(v, NOW, { warmUp: true }).resumeWarm).toEqual({});
+    expect(resumedState(v, NOW, { warmUp: true, lastSounding: NOW - 2.5 * H }).resumeWarm).toEqual({});
+    expect(resumedState(v, NOW, { warmUp: true, lastSounding: NOW - 0.3 * H }).resumeWarm).toBeUndefined();
+    expect(resumedState(v, NOW, { warmUp: false, lastSounding: null }).resumeWarm).toBeUndefined();
+  });
+  it('the store reads today and yesterday from the app\'s progress; the drills screen passes it to both resume calls', () => {
+    store.setDayCreditHost({ buildPlan: () => null, course: () => 'keys', progress: () => ({ axisRows: { 'ax:all:dayc:2026-12-14': { kind: 'dayc', day: { log: { a: row({ module: 'licks', item: 'lick:a:0' }, NOW - 0.5 * H) } } } } }) as never });
+    expect(store.lastSoundingOf('keys', NOW)).toBe(NOW - 0.5 * H);
+    store.setDayCreditHost(null);
+    expect(store.lastSoundingOf('keys', NOW)).toBeNull();
+    expect(src('src/ui/Drills.tsx').match(/resumedState\(saved0, Date\.now\(\), \{ warmUp: !!autoEnd, lastSounding: lastSoundingOf\(/g)?.length).toBe(2);
+    expect(src('src/ui/App.tsx')).toMatch(/progress: \(\) => progressRef\.current/);
+  });
+});
