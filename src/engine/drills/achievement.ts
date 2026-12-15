@@ -102,6 +102,8 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   // (the record's key is the item id: a record without its own itemId field still counts)
   for (const [id, s] of Object.entries(items)) {
     if (!s || s === own || id === d.itemId || comfortOfId(id) !== kind) continue;
+    // a piece variant (SPEC-LEVELS-BY-COMBINATION §6.7, M14) is its own record: never a drill's evidence, never pooled
+    if (id.startsWith('pv:') !== d.itemId.startsWith('pv:')) continue;
     // an expression combination keeps its own tempo record (SPEC-VARIATION-LOAD §5.4): never the plain item's evidence,
     // and a combination reads only the same combination (in other keys, octaves), never the plain item's climb
     if (isExprId(id) !== isExprId(d.itemId) || (isExprId(id) && exprSuffix(parseExpr(id)) !== exprSuffix(parseExpr(d.itemId)))) continue;

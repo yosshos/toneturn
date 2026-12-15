@@ -83,6 +83,8 @@ export function ScoreView({
   repeats,
   lang = 'en',
   onStatus,
+  legendTitled = false,
+  legendExtra,
 }: {
   piece: Piece;
   /** Bars shown (default all). */
@@ -130,6 +132,10 @@ export function ScoreView({
    *  'signs' also draws the written repeat barlines and volta numbers (levels 3+). Absent = none (other screens). */
   repeats?: RepeatStyle;
   lang?: 'en' | 'he';
+  /** SPEC-LEVELS-BY-COMBINATION §6.4 (a piece variant's take): the marks' legend open under the staff with its title (as a
+   *  variation take's, PerfLegend `titled`), and the marks the variant adds that are not engraved marks (the swing sign). */
+  legendTitled?: boolean;
+  legendExtra?: readonly { k: string; icon: import('react').ReactNode; label: string }[];
   /**
    * SPEC-EAR-SUNG-CHORD §3.2.3: told once the drawing is on screen ('drawn') or cannot be ('failed': VexFlow did not
    * load, or drawing threw). Never from an unmounted view (`cancelled`).
@@ -338,7 +344,7 @@ export function ScoreView({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
-    {perfKinds.length && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} /> : null}
+    {(perfKinds.length || legendExtra?.length) && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} titled={legendTitled} extra={legendExtra} /> : null}
     </>
   );
 }

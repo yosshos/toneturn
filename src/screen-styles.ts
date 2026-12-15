@@ -23,6 +23,8 @@ import './badges.css';
 import './measure.css';
 import './theoryhelp.css';
 import './classical.css';
+// a learned piece's variants (PieceVariants.tsx, LBC §6.4)
+import './pieceVariants.css';
 import './creator.css';
 import './community.css';
 import './itempage.css';
