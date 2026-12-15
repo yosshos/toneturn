@@ -59,18 +59,6 @@
 
 /* ================================================================ 3. celebrations */
 /* lesson end */
-:root:root .rp-cele .cel-art { flex: none; height: 150px; display: flex; align-items: flex-end; justify-content: center; gap: 4px; color: var(--ink-c, #1e1033); }
-:root:root[data-theme='dark'] .rp-cele .cel-art { color: #ece6f5; }
-:root:root .rp-cele .cel-barline { margin-bottom: 14px; flex: none; }
-:root:root .rp-cele .cel-toni { display: block; }
-:root:root .rp-cele { justify-content: safe center; }
-:root:root .rp-cele > * { flex-shrink: 0; }
-:root:root .cel-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; max-width: 420px; margin: 4px auto 0; padding: 0; }
-:root:root .cel-stats .cel-stat { display: inline-flex; flex-direction: row; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--card, #fff); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-c, #1e1033) 12%, transparent); }
-:root:root .cel-stats .cel-stat small { font-size: 0.75rem; font-weight: 500; color: var(--ink-dim, #6b5f86); }
-:root:root .cel-stats .cel-stat b { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink, #1e1033); }
-:root:root .cel-weak { margin: 2px auto 0; max-width: 100%; font-size: 0.82rem; color: var(--ink-dim, #6b5f86); background: color-mix(in srgb, var(--card, #fff) 70%, var(--bg, #f6f2fb)); padding: 6px 12px; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root:root .cel-weak br { display: none; }
 
 /* rank up / badge unlock */
 

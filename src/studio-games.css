@@ -933,43 +933,6 @@
 }
 
 /* ---------------------------------------------------------------- game-end celebration (the lesson recap's language) */
-:root:root .gs-cele-art {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 4px;
-  block-size: 104px;
-  color: var(--ink-c, #1e1033);
-}
-:root:root[data-theme='dark'] .gs-cele-art {
-  color: #ece6f5;
-}
-:root:root .gs-cele-art .cel-barline {
-  flex: none;
-  margin-block-end: 10px;
-}
-:root:root .gs-cele-art .cel-toni {
-  display: block;
-}
-@media (max-height: 760px) {
-  :root:root .gs-cele-art {
-    block-size: 84px;
-  }
-  :root:root .gs-cele-art svg {
-    max-block-size: 84px;
-    inline-size: auto;
-  }
-}
-@media (max-height: 740px) {
-  :root:root .gs-cele-art {
-    block-size: 64px;
-  }
-  :root:root .gs-cele-art svg {
-    max-block-size: 64px;
-  }
-
-}
 /* the result cards: centred, no box, the big number in ink, stats as small sheets */
 
 /* whole result screens (Truth or Bluff, Echo, Duel, Online, Highway): one centred column, buttons at the foot */

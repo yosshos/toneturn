@@ -989,12 +989,6 @@
 }
 
 /* ---------------------------------------------------------------- recap */
-.recap-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 190px;
-}
 :root[data-theme] .recap .stars .star.note {
   color: inherit;
   text-shadow: none;
@@ -1010,7 +1004,6 @@
 :root[data-theme] .recap h1 {
   font-size: 2rem;
 }
-:root[data-theme] .recap .fluency-score,
 :root[data-theme] .recap .recap-list > li {
   border: var(--stroke) solid var(--outline);
   border-radius: 16px;
@@ -1629,22 +1622,7 @@
 @media (prefers-reduced-motion: reduce) { .typed .tw { opacity: 1; transform: none; transition: none; } }
 
 /* ── Recap as cards (0.64, owner: Duolingo-like, Continue between them; no long scroll) ── */
-:root[data-theme] main.recap.paged { display: flex; flex-direction: column; height: calc(100dvh - 24px); padding-bottom: 0; overflow: hidden; }
-:root[data-theme] .recap-pages { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
-:root[data-theme] .recap-pages::-webkit-scrollbar { display: none; }
-:root[data-theme] .recap-pages > .rp { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 4px 16px; box-sizing: border-box; }
-:root[data-theme] .rp-cele { justify-content: center; text-align: center; }
-:root[data-theme] .rp-cele .recap-art .toni { animation: recap-hop 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) 0.2s both; }
 @keyframes recap-hop { 0% { transform: translateY(30px) scale(0.6); opacity: 0; } 60% { transform: translateY(-14px) scale(1.06); opacity: 1; } 100% { transform: none; } }
-:root[data-theme] .rp-progress { justify-content: center; }
-:root[data-theme] .rp-progress > * { width: 100%; max-width: 520px; }
-:root[data-theme] .rp-toni { display: grid; place-items: center; }
-:root[data-theme] .rp-answers { align-items: stretch; }
-:root[data-theme] .rp-nav { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 4px 14px; }
-:root[data-theme] .rp-dots { display: flex; gap: 6px; }
-:root[data-theme] .rp-dots i { width: 12px; height: 9px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--outline); background: var(--card); }
-:root[data-theme] .rp-dots i.on { background: var(--lemon); }
-:root[data-theme] .rp-next { width: 100%; max-width: 520px; }
 @media (prefers-reduced-motion: reduce) { :root[data-theme] .rp-cele .recap-art .toni { animation: none; } }
 /* N in a row (0.64) */
 :root[data-theme] .in-a-row { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border-radius: 22px; background: var(--ink-c); color: #fff; border: 3px solid var(--ink-c); box-shadow: 0 6px 0 rgb(30 16 51 / 0.25); animation: iar-pop 1.8s cubic-bezier(0.3, 1.5, 0.5, 1) both; pointer-events: none; }
@@ -1679,67 +1657,66 @@
 :root[data-theme='light'] { --gold-ink: #8a6200; }
 :root[data-theme='light'] :is(
   .aid-chip,
-  .arrow,
-  .behind-tag,
-  .best-chip,
-  .chip-mini.xp,
-  .chip.xp b,
-  .choice-text,
-  .class-code,
-  .cmp-table td.lead,
-  .continue-kicker,
-  .crown,
-  .diag-next b,
-  .diag-stats b,
-  .drill-level .n,
-  .drone-degree,
-  .eyebrow,
-  .feedback.ambiguous b,
-  .feedback.silence b,
-  .feedback.unclear b,
-  .field-hint.warn,
-  .friend-code,
-  .heat-table tr.behind td:first-child,
-  .host-tag,
-  .intro-deg b,
-  .kc-fit.new,
-  .league li:first-child .rank,
-  .league-top .wk-xp,
-  .mini-head small,
-  .mini-stars span.won,
-  .mini-text,
-  .node.current .node-text small,
-  .pace-goal b,
-  .path2 .node-tag,
-  .ph-phones,
-  .ph-rounds li.ok,
-  .ph-truth .ph-mark-label,
-  .play-card .best-chip,
-  .play-card .new-chip,
-  .play-hero .ph-icon,
-  .play-hero-go,
-  .ps-pct,
-  .rc-band,
-  .rc-peak,
-  .rec-chip,
-  .recap-row.correct .recap-mark,
-  .recap-row.correct .recap-pts,
-  .room-code,
-  .rs.ok,
-  .sc-count,
-  .spoken-ex,
-  .star.won,
-  .swing-mark,
-  .tagline,
-  .tool-icon,
-  .vib-notes span.vib,
-  .vocal-cue.vib,
-  .vocal-targets,
-  .warn,
-  .xp-count,
-  .xp-fly,
-  .hot-chip,
-  .play-hero small
+.arrow,
+.behind-tag,
+.best-chip,
+.chip-mini.xp,
+.chip.xp b,
+.choice-text,
+.class-code,
+.cmp-table td.lead,
+.continue-kicker,
+.crown,
+.diag-next b,
+.diag-stats b,
+.drill-level .n,
+.drone-degree,
+.eyebrow,
+.feedback.ambiguous b,
+.feedback.silence b,
+.feedback.unclear b,
+.field-hint.warn,
+.friend-code,
+.heat-table tr.behind td:first-child,
+.host-tag,
+.intro-deg b,
+.kc-fit.new,
+.league li:first-child .rank,
+.league-top .wk-xp,
+.mini-head small,
+.mini-stars span.won,
+.mini-text,
+.node.current .node-text small,
+.path2 .node-tag,
+.ph-phones,
+.ph-rounds li.ok,
+.ph-truth .ph-mark-label,
+.play-card .best-chip,
+.play-card .new-chip,
+.play-hero .ph-icon,
+.play-hero-go,
+.ps-pct,
+.rc-band,
+.rc-peak,
+.rec-chip,
+.recap-row.correct .recap-mark,
+.recap-row.correct .recap-pts,
+.room-code,
+.rs.ok,
+.sc-count,
+.spoken-ex,
+.star.won,
+.swing-mark,
+.tagline,
+.tool-icon,
+.vib-notes span.vib,
+.vocal-cue.vib,
+.vocal-targets,
+.warn,
+.xp-count,
+.xp-fly,
+.hot-chip,
+.play-hero small
 ) { color: var(--gold-ink); }
 /* Games fix (AUDIT-GAMES #12): game numbers and headers are ink or purple, never mustard. */
 :root[data-theme='light'] :is(.big-score, .big-score b, .chain-count b, .daily-stats span, .g2-best, .g2-big.ok, .ghost-me b, .half-score, .rush-best, .rush-burst, .rush-combo em, .rush-lvl b, .rush-target b, .tf-score, .t-countdown) { color: var(--purple); }
@@ -1783,8 +1760,6 @@
 @media (prefers-reduced-motion: reduce) { :root[data-theme] .tap-pad .tap-countdown, :root[data-theme] .lane-countdown { animation: none; } }
 :root[data-theme] .gt-pad .tap-countdown { font-family: var(--display); font-size: 3rem; line-height: 1; animation: count-pop 0.35s ease-out; }
 /* 0.66 (owner): the lesson score is solid ink — the white-to-lemon gradient text was unreadable on the light card. */
-:root[data-theme] .fluency-score b { background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ink); -webkit-text-fill-color: currentColor; }
-:root[data-theme] .fluency-score.s3 b { filter: none; }
 
 /* 0.66: the 'hot' chip on lemon is ink, not amber (3.85:1) */
 :root[data-theme='light'] .hot-chip { color: var(--ink-c); }
@@ -1866,8 +1841,6 @@ main.lesson.await-next .read-prompt .tap-pad.big { min-height: 76px; }
 main.lesson.await-next .read-prompt .tap-pad.big .tap-hint { display: none; }
 main.lesson.await-next .read-prompt .beat-light { display: none; }
 /* 0.68.1: a recap card's animations (Toni, the level bar's fill, the stars) wait until the card is first shown. */
-.recap-pages > .rp.rp-wait,
-.recap-pages > .rp.rp-wait * { animation-play-state: paused !important; }
 
 /* 0.70 (owner): the passage's length while it plays — sounding parts as bars, a running marker. */
 :root[data-theme] .listen-strip { position: relative; height: 10px; margin: 6px auto 4px; width: min(100%, 420px); border-radius: 99px; background: var(--card-2, #efeaf8); overflow: hidden; }
