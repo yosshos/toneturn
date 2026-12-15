@@ -1,6 +1,6 @@
-# SPEC-TRACKS v0.3 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
+# SPEC-TRACKS v0.4 (2026-12-15): piano tracks, classical and jazz, a level per track over one shared core
 
-Doc status: canonical — owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.3: pop and rock as low-level material in both tracks, Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
+Doc status: canonical — owner approved 2026-12-15: the v0.1 recommendations, with equal tracks, a level per track and no pop track; v0.4: pop and rock an optional choice, never required; Harmony · reharm becomes V (SPEC-HARMONIZE); three items open in §9 (2026-12-15)
 
 Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SPEC-STYLE-FOCUS (SF), which covered styles as weights only.
 
@@ -15,7 +15,7 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 ## 1. The model (owner 2026-12-15)
 
 - **A track (מסלול) per course.** Piano has two: **Classical** and **Jazz**. A learner chooses one or both. Both, when chosen, are **equal**: there is no main track and no unequal split.
-- **No pop track and no pop elective on piano (owner 2026-12-15).** Pop and rock are **low-level material in both tracks**, placed by measured difficulty (mostly L0–3, never capped by genre). They are tagged `shared` for Time and Solo, and `jazz` for Comping (Comping is jazz-only). A pop song with melody and harmony played by one pianist is Solo piano in either track, measured by Solo's own signal. Melodies come only from public-domain songs (Tin Pan Alley and popular songs to 1929, folk). Modern songs enter as chord charts for comping only (chord progressions are not protected). Nothing built is removed: a tag decides what is required, never what exists. `k-pop-6`'s app-written melody is replaced by a public-domain song; `accomp-10` is split by tag.
+- **Pop and rock (owner 2026-12-15, after RESEARCH-POP-IN-PIANO-PEDAGOGY-2026-12-15):** not required and not offered by default in either track. Classical methods sell pop as supplements, the exam boards never require it, and jazz beginner paths start from blues, swing and Latin. It is an **optional choice, "Songs & grooves (pop & rock)"**, asked at onboarding and switchable in settings. When on, its items credit the skill they train (Time; Solo piano in either track; Comping in Jazz) and never block a level. Each track's low levels are filled with its own material (classical: folk songs, broken chords, waltz; jazz: blues, swing, bossa). Melodies only from public-domain songs; modern songs only as chord charts for comping. Jazz-funk grooves (e.g. Chameleon, Cantaloupe Island) stay jazz material. Nothing built is removed.
 - **Inside Jazz:**
   - standard jazz;
   - **Latin jazz is required**, from the level in §9 Q1 (bossa, samba, Afro-Cuban montuno);
