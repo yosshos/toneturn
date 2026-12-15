@@ -3,10 +3,10 @@
 // percentages are LTR isolates (<bdi dir="ltr">) so a Hebrew line never reorders them. Props only.
 import type { ReactNode } from 'react';
 
-const ISO = /(♩\d+|\d+[–-]\d+|[+−]?\d+%|\+\d+)/;
+const ISO = /(\d+(?:\.\d+)?s(?![A-Za-z])|♩\d+|\d+[–-]\d+|[+−]?\d+%|\+\d+)/;
 /** In a Hebrew line, an English name or key ("A", "D♭", "ii–V–I", "Scales") is its own isolate too: words joined by
  *  spaces or dashes, never a comma (no isolate holds a list). */
-const ISO_HE = /(♩\d+|\d+[–-]\d+|[+−]?\d+%|\+\d+|[A-Za-z][A-Za-z0-9♭♯'’/]*(?:[ –-][A-Za-z0-9♭♯][A-Za-z0-9♭♯'’/]*)*)/;
+const ISO_HE = /(\d+(?:\.\d+)?s(?![A-Za-z])|♩\d+|\d+[–-]\d+|[+−]?\d+%|\+\d+|[A-Za-z][A-Za-z0-9♭♯'’/]*(?:[ –-][A-Za-z0-9♭♯][A-Za-z0-9♭♯'’/]*)*)/;
 const HEB = /[\u0590-\u05ff]/;
 /** A line with every tempo, range, percentage and "+N" as an LTR isolate (Hebrew: every Latin run as well). */
 export function Iso({ text, latin }: { text: string; /** A Hebrew page's English-only text (a row name): isolate it too. */ latin?: boolean }) {

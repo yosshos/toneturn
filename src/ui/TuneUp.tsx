@@ -1,6 +1,7 @@
 // Tune-up (spec AE §8, R7): a string is out of tune; the in-tune reference sounds together with it so the
 // beats are audible. Turn the peg (drag, or the slider / arrow keys) until the beats vanish.
 
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { TuneUpArt } from './GameArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -227,6 +228,37 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
   // Drag the peg sideways: 1 px ≈ ¼ cent (drag towards the end of the line = sharper, in both directions of reading).
   const drag = useRef<{ x: number; peg: number } | null>(null);
 
+  // the game's end: the one session frame (engine unification wave 1); the cents per string are the game's own block
+  if (phase === 'over' && game)
+    return (
+      <GameDebrief
+        lang={lang}
+        title={tx.title}
+        heading={tx.over}
+        score={game.score}
+        best={best}
+        stats={[{ key: 'max', label: lang === 'he' ? 'מתוך' : 'Out of', value: MAX_SCORE }]}
+        onAgain={() => begin(false)}
+        onBack={onExit}
+        data={{ 'data-game': 'tune-up', 'data-phase': 'over' }}
+        extra={
+          <section className="sf-card sf-block">
+            <h3>{lang === 'he' ? 'סטייה בכל מיתר' : 'Off by, per string'}</h3>
+            <ul className="g2-stats" dir="ltr">
+              {game.errors.map((c, i) => (
+                <li key={i}>
+                  {i + 1}: {c > 0 ? '+' : ''}
+                  {c}¢
+                </li>
+              ))}
+            </ul>
+            <a className="btn" href="#/tuner">
+              {inst === 'bass' ? tx.tunerBass : tx.tuner}
+            </a>
+          </section>
+        }
+      />
+    );
   return (
     <main className={`panel-screen g2 g2-tuneup ${calm ? 'g2-calm' : ''}`} data-game="tune-up" data-phase={phase}>
       <G2Head
@@ -354,32 +386,6 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
         </section>
       )}
 
-      {phase === 'over' && game && (
-        <section className="g2-card g2-over">
-          <h2>{tx.over}</h2>
-          <p className="g2-big" dir="ltr">
-            {game.score}
-            <small> / {MAX_SCORE}</small>
-          </p>
-          <ul className="g2-stats" dir="ltr">
-            {game.errors.map((c, i) => (
-              <li key={i}>
-                {i + 1}: {c > 0 ? '+' : ''}
-                {c}¢
-              </li>
-            ))}
-          </ul>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
-            {tx.again}
-          </button>
-          <a className="btn" href="#/tuner">
-            {inst === 'bass' ? tx.tunerBass : tx.tuner}
-          </a>
-          <button className="btn ghost" onClick={onExit}>
-            {tx.back}
-          </button>
-        </section>
-      )}
     </main>
   );
 }

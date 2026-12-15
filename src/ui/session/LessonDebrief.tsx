@@ -121,7 +121,7 @@ export function LessonDebrief({ t, view, settings, onReplay, onCompare, onAgain,
     if (paced && slow > 0) lacks.push(fill(t.lackSlow, { n: slow }));
   }
   // the pace line: the frame's small line (the goal and how many were on pace; what lacked)
-  const paceSmall = [goalMs !== null && paced && fl.onPace > 0 ? `${t.paceGoal} ${(goalMs / 1000).toFixed(1)}s · ${fl.onPace}/${fl.total}` : '', lacks.length ? `${t.lackPrefix} ${lacks.join(' · ')}` : ''].filter(Boolean).join(' · ');
+  const paceSmall = [goalMs !== null && paced && fl.onPace > 0 ? `${t.paceGoal} ${(goalMs / 1000).toFixed(1)}s · ${fl.onPace}/${fl.total} ${L === 'he' ? 'בקצב' : 'on pace'}` : '', lacks.length ? `${t.lackPrefix} ${lacks.join(' · ')}` : ''].filter(Boolean).join(' · ');
   const frame = lessonFrame({
     title: same(meta.title[lang].replace(/\{n\}/g, bb).replace(/\{k\}/g, '')),
     done: same(t.recapTitle),

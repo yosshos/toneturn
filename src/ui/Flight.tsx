@@ -1,6 +1,7 @@
 // Voice Flight (spec AE §8): sing or play to fly the bird through gates on scale degrees over a drone.
 // The course runs physically left → right in both languages; only the chrome mirrors in Hebrew.
 
+import { GameDebrief } from './session/GameDebrief';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BleedGate, CALIBRATE_SEC } from '../engine/bleed';
 import {
@@ -597,6 +598,9 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
     onExit();
   };
 
+  // the game's end: the one session frame (engine unification wave 1)
+  if (phase === 'over')
+    return <GameDebrief lang={lang} title={tx.title} heading={tx.over} score={hud.score} best={best} stats={[{ key: 'gates', label: tx.gates, value: hud.gates }, { key: 'distance', label: tx.distance, value: `${hud.distance} m` }, { key: 'level', label: tx.lvl, value: hud.level }]} onAgain={() => begin(false)} onBack={onExit} data={{ 'data-game': 'flight', 'data-phase': 'over' }} />;
   return (
     <main className={`panel-screen g2 g2-flight ${calm ? 'g2-calm' : ''}`} data-game="flight" data-phase={phase}>
       <G2Head title={tx.title} backLabel={phase === 'play' ? tx.pause : tx.back} onBack={back}>
@@ -722,31 +726,6 @@ export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, 
         />
       )}
 
-      {phase === 'over' && (
-        <section className="g2-card g2-over">
-          <h2>{tx.over}</h2>
-          <p className="g2-big" dir="ltr">
-            {hud.score}
-          </p>
-          <ul className="g2-stats">
-            <li>
-              {tx.gates}: <b dir="ltr">{hud.gates}</b>
-            </li>
-            <li>
-              {tx.distance}: <b dir="ltr">{hud.distance} m</b>
-            </li>
-            <li>
-              {tx.lvl}: <b dir="ltr">{hud.level}</b>
-            </li>
-          </ul>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
-            {tx.again}
-          </button>
-          <button className="btn ghost" onClick={onExit}>
-            {tx.back}
-          </button>
-        </section>
-      )}
     </main>
   );
 }

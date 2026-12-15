@@ -17,7 +17,7 @@ const END_MARKERS = /<(SessionEnd|SessionExit|Recap|RushResultCard|RushResultScr
 
 /** End screens not on the frame yet (games with their own over card, the voice set summary, the list run's end, My song's
  *  result). Shrinks only; must end empty. */
-const LEFT = new Set<string>(['src/ui/Flight.tsx', 'src/ui/NameTune.tsx', 'src/ui/PeakHunter.tsx', 'src/ui/TuneUp.tsx', 'src/ui/MelodyPuzzle.tsx', 'src/ui/ProgPuzzle.tsx', 'src/ui/VoiceTimed.tsx', 'src/ui/Drills.tsx']);
+const LEFT = new Set<string>(['src/ui/MelodyPuzzle.tsx', 'src/ui/ProgPuzzle.tsx', 'src/ui/VoiceTimed.tsx', 'src/ui/Drills.tsx']);
 
 describe('one session debrief (wave 1)', () => {
   it('the retired end screens are deleted', () => {
@@ -29,7 +29,7 @@ describe('one session debrief (wave 1)', () => {
     expect(outside).toEqual([]);
     // a converted file leaves LEFT (the list never holds a file that no longer draws its own end)
     expect([...LEFT].filter((f) => !hits.includes(f))).toEqual([]);
-    expect(LEFT.size).toBeLessThanOrEqual(8);
+    expect(LEFT.size).toBeLessThanOrEqual(4);
   });
   it('every module adapter renders the one frame', () => {
     for (const f of ['src/ui/session/GameDebrief.tsx', 'src/ui/session/LessonDebrief.tsx', 'src/ui/session/ListDebrief.tsx', 'src/ui/session/WorkoutDebrief.tsx']) {

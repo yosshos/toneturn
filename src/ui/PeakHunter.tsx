@@ -2,6 +2,7 @@
 // Honest by design: the player only ever hears A and B — no sweep tone, no audition of the slider.
 // The slider runs low → high, left → right in both languages; only the chrome mirrors in Hebrew.
 
+import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { Icon } from './icons';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
@@ -276,6 +277,34 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
   const phones = round ? roundNeedsHeadphones(round) : false;
   const cls = (p: number) => (p >= PEAK_MAX_POINTS ? 'good' : p > 0 ? 'ok' : 'off');
 
+  // the game's end: the one session frame (engine unification wave 1); the rounds' points are the game's own block
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        lang={lang}
+        title={tx.title}
+        heading={tx.over}
+        score={final.score}
+        best={best}
+        newBest={final.record}
+        stats={[{ key: 'mean', label: tx.mean, value: `${final.mean.toFixed(2)} ${tx.oct}` }]}
+        onAgain={() => begin(false)}
+        onBack={back}
+        data={{ 'data-game': 'peak-hunter', 'data-phase': 'over' }}
+        extra={
+          <section className="sf-card sf-block">
+            <h3>{lang === 'he' ? 'נקודות בכל סיבוב' : 'Points per round'}</h3>
+            <ol className="ph-rounds" dir="ltr">
+              {final.answers.map((a, i) => (
+                <li key={i} className={cls(a.points)} title={formatHz(a.guess)}>
+                  {a.points}
+                </li>
+              ))}
+            </ol>
+          </section>
+        }
+      />
+    );
   return (
     <main className={`panel-screen g2 ph ${calm ? 'g2-calm ph-calm' : ''}`} data-game="peakhunter" data-phase={phase}>
       <G2Head title={tx.title} backLabel={tx.back} onBack={back}>
@@ -449,42 +478,6 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
         </>
       )}
 
-      {phase === 'over' && final && (
-        <section className="g2-card g2-over">
-          <h2>{tx.over}</h2>
-          <p className="g2-big" dir="ltr">
-            {final.score}
-            <small> / {PEAK_ROUNDS * PEAK_MAX_POINTS}</small>
-          </p>
-          {final.record && <p className={`g2-best ${calm ? '' : 'ph-pop'}`}>{tx.newBest}</p>}
-          <ul className="g2-stats">
-            <li>
-              {tx.mean}:{' '}
-              <b dir="ltr">
-                {final.mean.toFixed(2)} {tx.oct}
-              </b>
-            </li>
-            {!!best && !final.record && (
-              <li>
-                {tx.best}: <b dir="ltr">{best}</b>
-              </li>
-            )}
-          </ul>
-          <ol className="ph-rounds" dir="ltr">
-            {final.answers.map((a, i) => (
-              <li key={i} className={cls(a.points)} title={formatHz(a.guess)}>
-                {a.points}
-              </li>
-            ))}
-          </ol>
-          <button className="btn primary take-btn take-btn-lg" onClick={() => begin(false)}>
-            {tx.again}
-          </button>
-          <button className="btn ghost" onClick={back}>
-            {tx.back}
-          </button>
-        </section>
-      )}
     </main>
   );
 }
