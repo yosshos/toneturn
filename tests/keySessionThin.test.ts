@@ -117,7 +117,7 @@ function phases(rows: Row[]): Row[][] {
 
 describe('the key session thins the click at the target (owner 2026-11-29)', () => {
   it('the phrases are expr.ts clickSay, sentence-cased (he / en)', () => {
-    for (const k of ['all', '13', '24', 'one', 'gap'] as ThinClick[]) {
+    for (const k of ['all', '13', '24', 'one', 'gap', 'bar2', 'bar4'] as ThinClick[]) {
       expect(PHRASES[CLICK_PHRASE[k]].en).toBe(clickLine(k).en);
       expect(PHRASES[CLICK_PHRASE[k]].he).toBe(clickLine(k).he);
     }

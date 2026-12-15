@@ -283,7 +283,7 @@ export { chalDraw, chalTarget } from '../challenge';
  * warm-ups, reviews and the closing keep the full click; only `thinnable` drills thin. The ladder done (the bar-off take
  * clean), the item moves on as it did at its target. The count-in stays full (timeline.ts clickPlan).
  */
-export const CLICK_PHRASE: Record<ThinClick, PhraseId> = { all: 'clickAll', '13': 'click13', '24': 'click24', one: 'clickOne', gap: 'clickGap' };
+export const CLICK_PHRASE: Record<ThinClick, PhraseId> = { all: 'clickAll', '13': 'click13', '24': 'click24', one: 'clickOne', gap: 'clickGap', bar2: 'clickBar2', bar4: 'clickBar4' };
 const CLICK_PHRASES: ReadonlySet<string> = new Set<string>(Object.values(CLICK_PHRASE));
 /** The spoken click line, as the click axis says it (expr.ts clickSay), sentence-cased: the recorded phrase's text. */
 export const clickLine = (k: ThinClick): T2 => {
@@ -1218,7 +1218,7 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
     // the learner's pace in this skill area (learnerRate, 2026-12-08): structure only, never a standard; a teacher's "!" ignores it
     ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}),
     // owner 2026-11-29: the click thins at the target (CLICK_PHRASE); a teacher's "!" (exact) keeps the full click
-    ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}) } }),
+    ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}), ...(bg.subW?.pulse !== undefined ? { pulse: bg.subW.pulse } : {}) } }),
     ks: {
       comfort: {},
       scaleComfort: 0,

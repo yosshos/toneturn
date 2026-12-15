@@ -457,8 +457,10 @@ const CLICK_NOTICE: Record<Exclude<ClickMode, 'all'>, (gap: Gap) => T2> = {
     !g
       ? PHRASES.clickOne
       : g[0] === 1 && g[1] === 1
-        ? { en: 'The click only on 1, every other bar.', he: 'הקליק רק על 1, תיבה כן ותיבה לא.' }
-        : { en: `The click only on 1: ${barsEn(g[0])} on, ${barsEn(g[1])} off.`, he: `הקליק רק על 1: ${barsHe(g[0])} עם, ${barsHe(g[1])} בלי.` },
+        ? PHRASES.clickBar2
+        : g[0] === 1 && g[1] === 3
+          ? PHRASES.clickBar4
+          : { en: `The click only on 1: ${barsEn(g[0])} on, ${barsEn(g[1])} off.`, he: `הקליק רק על 1: ${barsHe(g[0])} עם, ${barsHe(g[1])} בלי.` },
   gap: (g) =>
     !g || (g[0] === 1 && g[1] === 1)
       ? PHRASES.clickGap
