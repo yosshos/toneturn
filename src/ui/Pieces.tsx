@@ -322,7 +322,7 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
   const at = he ? `בטמפו ${t.tempo}` : `at tempo ${t.tempo}`;
   if (ft.memory) return ft.memory === 'start' ? (he ? `מהזיכרון, מ${bars}.` : `From memory, starting at ${bars}.`) : he ? 'מהזיכרון, כל היצירה.' : 'From memory, the whole piece.';
   // SPEC-PIECE-TOUCH §3, §6 rule 2–4: the untimed stages announce the motion marks they watch (named only when grossly off)
-  const watch = inst.id === 'piano' && ft.pre && ft.pre !== 'probe' ? watchLine(p, t.from, t.to, lang) : null;
+  const watch = inst.musicGraded('midi') && ft.pre && ft.pre !== 'probe' ? watchLine(p, t.from, t.to, lang) : null;
   const w = watch ? ` ${watch}` : '';
   switch (ft.pre) {
     case 'probe': return he ? `קריאה ראשונה של ${bars}, בלי טמפו — רק למצוא את הצלילים.` : `A first read-through of ${bars}, no tempo — just find the notes.`;
@@ -331,7 +331,7 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'rubato': return he ? `${together(inst, lang)}, לאט ובלי טמפו: ${bars}.${w}` : `${together(inst, lang)}, slowly, no tempo: ${bars}.${w}`;
   }
   // §6 rule 5: below Level 4 the music stage says its touch counts for "Fully learned", not "Learned"
-  const below = inst.id === 'piano' ? musicStageLine(level, lang) : null;
+  const below = inst.musicGraded('midi') ? musicStageLine(level, lang) : null;
   if (ft.stage === 'music' && ft.musicNew) return below ? (he ? `${bars} ${at}. ${below}` : `${cap(bars)} ${at}. ${below}`) : inst.id === 'piano' ? (he ? `${bars} ${at}. עכשיו גם המוזיקה: הדינמיקה, המגע והפדל הכתובים.` : `${cap(bars)} ${at}. Now the music too: the written dynamics, touch and pedal.`) : he ? `${bars} ${at}. עכשיו גם המוזיקה: ${inst.musicWords.he}.` : `${cap(bars)} ${at}. Now the music too: ${inst.musicWords.en}.`;
   switch (t.kind) {
     case 'seam': return he ? `החיבור: ${bars}, ${at}.` : `The join: ${bars}, ${at}.`;
