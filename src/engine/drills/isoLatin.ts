@@ -15,6 +15,18 @@ export const tempoMark = (bpm: number, lang: 'en' | 'he', form: '' | ' ' | ' = '
   const t = `♩${form}${Math.round(bpm)}`;
   return lang === 'he' ? `${LRI}${t}${PDI}` : t;
 };
+/**
+ * Every BARE tempo in a Hebrew string ("♩92", "♩ = 92"; "♩ 2" stays: a symbol and a count) as one left-to-right isolate (tempoMark's form), the catch-all
+ * behind <BidiText>: a tempo that reached the screen without its isolate showed "92♩" (the neutral ♩ took the Hebrew
+ * side). Tempos already inside an LRI / FSI isolate are left alone; text without Hebrew letters is not touched. Idempotent.
+ */
+export const isoTempos = (he: string): string =>
+  he.includes('♩') && /[֐-׿]/.test(he)
+    ? he
+        .split(/([⁦⁨][^⁩]*⁩)/)
+        .map((part, i) => (i % 2 ? part : part.replace(/♩(?: ?= ?)?\d+/g, (m) => `${LRI}${m}${PDI}`)))
+        .join('')
+    : he;
 /** WORD JOINER (no line break on either side) and NO-BREAK SPACE. */
 const WJ = '\u2060';
 const NBSP = '\u00A0';

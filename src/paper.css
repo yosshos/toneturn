@@ -168,7 +168,10 @@
   --cae: #7e1a3f;
   --cl: var(--lemon);
 }
-/* purple fills (the primary button in light): white paper, lilac edge */
+/* purple fills (the primary button in light): white paper, lilac edge. Also with no theme set (a harness or the first paint
+   before App sets data-theme): the light ramp above paints purple paper, which vanished on the purple button (the variant
+   take's Play symbol showed only its edge, a stray diagonal stroke, 2026-12-15). */
+:root:not([data-theme]) :is(.btn.primary, .pp-on-purple),
 :root[data-theme='light'] :is(.btn.primary, .pp-on-purple) {
   --cs: #ffffff;
   --ce: #b9a3e8;

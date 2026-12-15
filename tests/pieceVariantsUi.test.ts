@@ -8,7 +8,7 @@ import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
 import { GUITAR, PIANO } from '../src/engine/piece/instrument';
 import { pieceVariantOffer, playedVariants, pvId, type VariantLearner, type VariantPiece } from '../src/engine/piece/pieceVariants';
 import type { ItemState } from '../src/engine/drills/types';
-import { VariantHistory, VariantOfferCard } from '../src/ui/PieceVariants';
+import { LearnedLine, VariantHistory, VariantOfferCard } from '../src/ui/PieceVariants';
 
 const ID = 'minuet-g-anh114';
 const EMOJI = /\p{Extended_Pictographic}/u;
@@ -36,6 +36,23 @@ describe('piece variants on the screen (M15)', () => {
       expect(html).toContain(lang === 'he' ? 'היצירה נשארת נלמדת.' : 'The piece stays learned.');
       expect(html).not.toMatch(EMOJI);
       expect(html.match(/class="pv-offer-txt"/g)).toHaveLength(1);
+    }
+  });
+
+  it('every tempo of the page (the learned line, the offer) is one LTR isolate that starts with the note: it shows "♩112", never "112♩"', async () => {
+    const offers = pieceVariantOffer(await minuet(), learner);
+    for (const lang of ['en', 'he'] as const) {
+      const html =
+        renderToStaticMarkup(createElement(LearnedLine, { tempo: 112, at: '2026-12-12T10:00:00Z', lang })) +
+        renderToStaticMarkup(createElement(VariantOfferCard, { offers, pieceKey: ID, lang, onPlay: () => {} }));
+      const tempos = [...html.matchAll(/<bdi[^>]*>([^<]*♩[^<]*)<\/bdi>/g)];
+      expect(tempos.length, lang).toBe(2);
+      for (const m of tempos) {
+        expect(m[0], lang).toMatch(/^<bdi dir="ltr">♩\d+<\/bdi>$/);
+        expect(m[1]).toMatch(/^♩\d+$/);
+      }
+      // no tempo outside an isolate: every ♩ in the markup sits inside one of them
+      expect(html.replace(/<bdi dir="ltr">♩\d+<\/bdi>/g, '')).not.toContain('♩');
     }
   });
 
