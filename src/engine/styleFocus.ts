@@ -117,7 +117,8 @@ export interface CourseTracks {
   /** The jazz electives (§1): weights inside Jazz, never required. */
   electives: JazzElective[];
 }
-export type CourseTracksMap = Partial<Record<CourseId, CourseTracks>>;
+/** Keyed like the style focus it replaces on the piano (the same per-course map, StyleFocusMap). */
+export type CourseTracksMap = { [C in keyof StyleFocusMap]?: CourseTracks };
 export interface TrackSettings extends FocusSettings {
   courseTracks?: CourseTracksMap;
 }

@@ -172,7 +172,7 @@ import { CrossCreditSummary } from './CrossCredit';
 import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
-import { tracksOf } from '../engine/tracks';
+import { shownTracks } from '../engine/tracks';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
@@ -568,7 +568,7 @@ export function App() {
   const blockRouteNow = !!settings && (midiExpectedOf(settings).length > 0 || midi.devices.length > 0);
   if (settings && progressStores().blockRoute !== blockRouteNow) registerProgressStores({ blockRoute: blockRouteNow });
   // SPEC-TRACKS T2: every screen ranks the piano on the learner's first track until T4 shows both (engine/trackLevels.ts)
-  const tracksNow = settings ? tracksOf(settings, 'keys').tracks : undefined;
+  const tracksNow = settings ? shownTracks(settings) : undefined;
   if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores({ track: tracksNow?.[0], tracks: tracksNow });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
