@@ -1,6 +1,6 @@
-# SPEC-SOLO-PIANO v0.5 (2026-12-15): Solo piano as one area with two V sub-areas (the left-hand ladder `lefthand` and the two-role sub-area `melodychords`), a level per track, one independence signal, a rich classical LH ladder; the RH comp figures in two forms; Solo piano vs Repertoire by who chose the notes
+# SPEC-SOLO-PIANO v0.6 (2026-12-16): Solo piano as four sub-areas by the left hand's role (Bass, LH harmony, Harmonize a given melody, Chord melody), mixed patterns crediting both by component, LH alone as the first stage, one independence check; a level per track; the RH comp figures in two forms; Solo piano vs Repertoire by who chose the notes
 
-Doc status: draft — v0.5 (owner decisions 2026-12-15): the jazz part of §1.4 rewritten for the three Roles of a jazz tune (Comp, Improvise, Solo piano; STANDARDS v1.4 §13): each Role take credits its own area + the tune card, the Solo Role credits Solo + the shared voicing / comp-rhythm vocabulary (+ Time for a bass line) and never the Comping level, Repertoire · standards reads the tune chip only; v0.4 for owner review: the owner decided the Solo / Repertoire line (who chose the notes: a written piece of any texture credits Repertoire only; a realisation by rules credits Solo; a jazz standard from a lead sheet credits both), which replaces the v0.3 §1.4 rules and answers Q7 and Q8; the texture field (G3) and the min(piece level, LH level + 2) rule are withdrawn. v0.3: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
+Doc status: draft — v0.6 (owner decisions 2026-12-16, §10): four Solo sub-areas by the LH's role, Bass, LH harmony, Harmonize a given melody (moved whole from Harmony · reharm, ids kept; the learner plays the melody from L0, the app-played melody only a scaffold stage S0), Chord melody (from L5); `lefthand` / `melodychords` retired; mixed patterns (stride, waltz, oom-pah) keep one home in `STEP_SUB` and credit Bass and LH harmony by component through also-records; the 106 steps remapped by one rule (Bass 22, LH harmony 34, mixed 26, Chord melody 24; Harmonize 68); ladders per track re-derived with gaps V1–V8; build list; owner questions 9–12; v0.5 (owner decisions 2026-12-15): the jazz part of §1.4 rewritten for the three Roles of a jazz tune (Comp, Improvise, Solo piano; STANDARDS v1.4 §13): each Role take credits its own area + the tune card, the Solo Role credits Solo + the shared voicing / comp-rhythm vocabulary (+ Time for a bass line) and never the Comping level, Repertoire · standards reads the tune chip only; v0.4 for owner review: the owner decided the Solo / Repertoire line (who chose the notes: a written piece of any texture credits Repertoire only; a realisation by rules credits Solo; a jazz standard from a lead sheet credits both), which replaces the v0.3 §1.4 rules and answers Q7 and Q8; the texture field (G3) and the min(piece level, LH level + 2) rule are withdrawn. v0.3: the owner answered v0.2 §9 Q1–Q6 (all approved; Q1 chose to build each of the 11 RH-alone comp figures in two forms, a Comping form and a Solo form, §1.5); new §1.4 "Solo piano vs Repertoire" (one take, two records; which pieces emit Solo evidence; the Solo record's level; jazz lead sheet vs written arrangement); two new owner questions Q7 (counterpoint) and Q8 (jazz lead sheet vs arrangement); v0.2 rebuilt on the owner's final definitions (2026-12-15)
 
 Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**), SPEC-HARMONIZE v0.3 (**HZ**), SPEC-EVIDENCE-RULE v1.0 (**EV**) and the audit `docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md` (**AUD**). It reuses the group-D depth spec `docs/piano-depth/D-comping-solo-improv.md` (**PD-D**, part of SPEC-PIANO-DEPTH v1) where that still fits the owner's definitions. Code read at `redesign-v2` cb6e62891: `src/engine/subAreas.ts` (`SUB_AREAS`, `STEP_SUB`, `SUB_SCOPE`), `src/engine/styles.ts` (`TRACK_OF_FAMILY`, `TRACK_OF_LEVEL`), `src/engine/drills/generate.ts` (the `accomp` family, `:7884-7918`), `src/engine/drills/latinStyles.ts` (`k-montuno`, `k-brazil`), `src/engine/drills/gigDrills.ts` (`k-gig`), `src/content/songbook.ts`, `src/content/heads.ts`, `src/content/library/{mutopia,pdmx,scanChecked}.ts` (piece levels and technique tags, read 2026-12-15).
 
@@ -19,6 +19,15 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 - **שיר ג׳אז (גרסה 0.5):** שלושה תפקידים: <bdi>Comp</bdi>, <bdi>Improvise</bdi>, <bdi>Solo piano</bdi>. כל טייק נזקף לתחום שלו ולכרטיס של השיר. יד שמאל בסולו לא מעלה את הרמה בליווי. הרמה של השיר נספרת לרפרטואר.
 - יצירות כתובות עדיין מקדמות את הסולו בעקיפין: הן תפקיד יד ימין בכלל הפתיחה.
 - שאלות 7 ו־8 נענו בהחלטה הזאת (§9). שדה המרקם וכלל הרמה של גרסה 0.3 בוטלו.
+- **גרסה 0.6 (החלטות הבעלים, 16 בדצמבר):** לסולו ארבעה תת־תחומים, לפי מה שיד שמאל עושה. יד ימין מנגנת מנגינה או מאלתרת בכל אחד מהם.
+  - **בס:** יד שמאל מנגנת קו בס.
+  - **הרמוניה ביד שמאל:** יד שמאל מנגנת אקורדים.
+  - **הרמוניזציה של מנגינה:** הנגן בוחר אקורדים לפי כלל מתחת למנגינה שהוא מנגן. עובר מתחום ההרמוניה לסולו, עם כל התרגילים שלו.
+  - **מנגינה באקורדים:** המנגינה בתוך האקורדים. מתחיל ברמה 5.
+- הלומד מנגן את המנגינה כבר מרמה 0. כשהאפליקציה מנגנת את המנגינה, זה רק שלב פתיחה, ולא עוברים ממנו.
+- סטרייד, ואלס ואום־פה נזקפים גם לבס וגם להרמוניה ביד שמאל, כל אחד לפי החלק שלו. חלק שנכשל לא נזקף.
+- יד שמאל לבד היא השלב הראשון בבס ובהרמוניה ביד שמאל. בדיקת העצמאות רצה בכל הארבעה.
+- 106 תרגילים מופו מחדש לפי כלל אחד (§10.3). הפערים בסולמות ב־§10.5, ורשימת הבנייה ב־§10.6.
 
 ## 0. The owner's definitions (final, 2026-12-15 [A])
 
@@ -28,6 +37,15 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 4. **Solo is a separate area:** V sub-areas with a level per track. Its own signal is **two-role independence** (§5.2). Every other signal credits its own area: the melody → Repertoire / Touch; the chord choice → Harmony; the RH improvisation → Improv.
 
 **v0.1 is withdrawn where it conflicts:** its Q1 (move `lefthand` to the Comping area), its §1.1 row "LH alone → Comping", and its §2.1 jazz row (LH role read from the Comping area).
+
+### 0.4 Changes in v0.6 (owner decisions 2026-12-16 [A])
+
+1. **Solo = four sub-areas by the LH's role** (§10.1): Bass, LH harmony, Harmonize a given melody (moved whole from Harmony · reharm; all `k-rbr` steps and the 17 moved reharm steps, ids unchanged), Chord melody (first level 5). The RH is the variable inside each (melody or improvisation, STANDARDS §13–14).
+2. **Mixed patterns** (stride, waltz, oom-pah / march, polka) keep one home in `STEP_SUB` (LH harmony [P]) and credit Bass too through an also-record, each from its own component grade; over harmonize material, three sub-areas; a failed component credits nothing; one source never passes a sub-area alone (EV E4) (§10.2).
+3. **LH alone is the first stage inside Bass and LH harmony;** `lefthand` and `melodychords` are retired; all their steps and the §1.5 Solo forms are remapped by one rule (§10.3).
+4. **Harmony keeps** `build` and `connect`; Comping is unchanged. **Independence (I1–I4)** is one shared check on every two-hand Solo take in all four sub-areas, shadow until 2027-01-08.
+5. **Replaced by §10:** §1.1 rows 1–2 and 7 (the two old sub-areas), §1.2, §1.3 row 5 (`jazz-8` is Chord melody, not Improv), §1.5's `lefthand` / `melodychords` targets (the Solo forms are LH harmony), §2.1–§2.3 where they name the two sub-areas, §3.2 and §4.2 (the ladders, re-derived in §10.4), §5.4's record (now `solo:<sub>:…`), §6.1–§6.2, §7 items 1–3 and 4a (sub-area targets). §1.4 (who chose the notes), §1.5's figures and levels, §3.3–§3.4 material, §5.2–§5.5 and the answered questions stand.
+6. **Amended with it:** SPEC-HARMONIZE v0.4, SPEC-REHARM v2.1, SPEC-TRACKS v0.7 (scope table), SPEC-LEVEL-TEST v2.14, SPEC-SKILL-MAP v7.2, SPEC-STANDARDS-LIBRARY v1.6 (§13.5 note). Code: the build list §10.6.
 
 ### 0.3 Changes in v0.5 (owner decisions 2026-12-15 [A])
 
@@ -54,6 +72,8 @@ Docs only. This spec changes no app code. It builds on SPEC-TRACKS v0.4 (**TR**)
 6. **Open harmonize points** are listed in §9 as a pointer; SPEC-HARMONIZE is not edited here.
 
 ## 1. What Solo is in the data
+
+**v0.6:** wherever §1–§7 file a step under `lefthand` or `melodychords`, §10 (four sub-areas by the LH's role) replaces it; read §10 first.
 
 ### 1.1 The classification rule (one rule for every step, piece and tune)
 
@@ -538,3 +558,155 @@ The melody's notes and shaping (Repertoire, Touch); the chord choice (Harmony ·
    - **Answered by the owner's decision 2026-12-15 (§1.4):** the lead-sheet half as the default (Repertoire · standards learned + Solo at the assigned LH role; the only case crediting both). **v0.5 (owner 2026-12-15):** the lead-sheet half is refined by the three Roles (§1.4.5, STANDARDS §13): Repertoire reads the tune chip; the Solo Role writes Solo. The written arrangement differs from the default: it is a written piece, Repertoire only, **no** Solo record and no standard marked learned.
 
 **Open in SPEC-HARMONIZE (pointer only; not edited here):** HZ v0.3 **Q6** (inversions shared: `rb-inv6` L4 and `rb-v7-inv` L5 count for both tracks; §3.3 patterns 14, 15, 18, 20, 22, 23 depend on it) and HZ v0.2 **Q3–Q5** (`rb-seventh` jazz only; the jazz spread of HZ §4.3; four voices graded from L7). Their answers are recorded in SPEC-HARMONIZE.
+
+## 10. v0.6: four sub-areas by the left hand's role (owner decisions 2026-12-16 [A])
+
+This section is canonical over §1–§7 where they differ (§0.4 lists what it replaces). One engine for every course: the sub-areas, the home-plus-also credit and the independence check are general (an N-track course config, as TR §7); guitar and bass get their own tables later, with no piano-only layer.
+
+### 10.1 The four sub-areas
+
+The LH's role names the sub-area. The RH is the variable inside each: a melody (Repertoire material, PD only) or an improvisation (Improv rules), as in STANDARDS §13–14.
+
+| Sub-area (id [P]) | The LH's job | Classical material | Jazz material | First gating level [P] |
+|---|---|---|---|---|
+| **Bass** (`bass`) | a bass line: single notes, octaves, root–5th / root–octave dyads, a line, tenths whose lower note leads the line | held notes and drones, open 5ths, stepwise bass, ground bass, Baroque running bass, broken octaves, habanera bass, ostinato pedal, murky bass | roots, roots and 5ths, two-note bass, boogie lines, walking, walking and broken tenths, bossa / samba / bolero bass | 0 |
+| **LH harmony** (`lhharmony`) | chords: any grip or figure holding a 3rd or a 7th (block, broken, arpeggiated, comp rhythm) | block, broken, Alberti, drum bass, arpeggiated (6/4), barcarolle, nocturne, chorale LH, tremolo | shells, bass shells, rootless, LH comp rhythms, guide-tone figures, Latin figures in the LH (§1.5 Solo forms), voicings from Harmony · `build` | 1 |
+| **Harmonize a given melody** (`reharm`, moved from Harmony; id kept [P]) | the player chooses the chords by a rule under a melody the player plays | functional harmonization (HZ §3.4: `rb-I-V`, `rb-I-IV-V`, cadences …) | reharmonization (HZ §4.4) | 1 (as today) |
+| **Chord melody** (`chordmelody`) | the melody sits inside the voicing: RH voicings with the melody on top over an LH bass, two-hand voicings with the melody on top (locked hands), or melody and accompaniment in one texture | a singing line voiced inside chords; `melacc`; the LH melody under RH chords; the three-layer texture | block-chord melody (four-way close, drop 2 / 3, 6-dim), shared hands, Shearing locked hands, ballad textures | 5 |
+
+- **Harmonize moves whole** from Harmony to Solo: all 51 `k-rbr` steps and the 17 moved reharm steps of REHARM §2 / HZ §4.4 (`k-reharm-4, 16, 18, 23, 24`, `k-theory-5`, `k-tune-7…10`, `k-ctone-1…7`); ids, rules, ladders and the S1–S5 cycle are unchanged. The sub-area keeps the id `reharm` so no stored record changes [P]; its display name becomes "Harmonize a melody" / "הרמוניזציה של מנגינה" [P] (text fit in the screenshot round).
+- **The learner plays the melody from Level 0** (replaces REHARM §7.1 "below L4 the app plays the melody"). The app playing the melody is a **scaffold stage S0** before S1 in the rule's first key: untimed, the app plays the melody, the learner plays only the chords; one clean S0 take opens S1; S0 never writes an item pass, never covers a key and never writes an also-record. Sources named by the owner [A; not opened in this pass, so [P] as citations]: *Berklee Today* (Christine Jacob on "Akatonbo" and solo piano versions), the University of Oxford jazz applicant task (harmonize a given melody at the keyboard), and the Levine / Terefenko order (reharmonization after functional harmony).
+- **Harmony keeps** `build`, `connect` (and its voicings): chords without a melody. **Comping is unchanged** (two hands, no melody, jazz only, `comping` O-jazz).
+- **`lefthand` and `melodychords` are retired** (no old layer beside the new one, memory `no-two-layers`). Their 106 steps are remapped by §10.3; no step id changes.
+
+### 10.2 LH alone, the RH role, mixed patterns and independence
+
+1. **LH alone is the first stage inside Bass and LH harmony.** A pattern is learned LH alone first, then under an RH melody, then under an RH improvisation. The old split (`lefthand` = LH alone, `melodychords` = LH + RH) is gone: LH-alone steps and LH + RH steps of one LH role sit in one sub-area.
+2. **The RH role at L ≥ 2 [P]:** from L2 a Bass or LH-harmony pass at L needs at least one clean item at L whose take held an RH melody or line over the LH (a `missing: 'rh'` entry on the bar when it lacks one, named with the next step, memory `never-bare-not-yet`). Below L2 LH-alone items suffice. This keeps v0.5's `melodychords` first gating level (L2) as a condition instead of a sub-area. A level with no LH + RH item in the learner's track waives it, shown, never silent (the `character` waiver pattern, STANDARDS §14.4).
+3. **Mixed patterns** (stride, waltz bass, oom-pah / march, polka, any LH pattern with a bass component and a chord component at separate onsets) credit **both Bass and LH harmony**:
+   - **Home:** each step keeps ONE home sub-area in `STEP_SUB` (placement, Drills menu, DA minutes). A mixed step's home is **LH harmony** [P].
+   - **Also-credits:** a new table `STEP_ALSO: Record<stepId, { sub; part: 'bass' | 'chord' }[]>`, written like the `solo:` cross records (§5.4): a clean take writes `also:<sub>:<stepId>:<tier>` into the same passLog path; `subOf` reads it as `<sub>`.
+   - **By component:** the bass part (the LH notes on the pattern's bass onsets) and the chord part (the other LH notes) get their own note verdict from the take. A failed component credits nothing to its sub-area; the home credit follows the whole take's verdict as today.
+   - **On harmonize material:** a harmonize take whose LH plays a mixed pattern credits three sub-areas: Harmonize (home, the chord choice), Bass (bass part), LH harmony (chord part). A harmonize take with a plain bass or chord LH credits two.
+   - **One source never passes a sub-area alone** (EV E4): an also-record is one item from its source, one per source per level; a sub-area level needs at least two distinct sources.
+   - **Chord melody over an LH bass** (`k-tex-7`, `-9`): home Chord melody, also Bass by the same component rule.
+4. **Independence (I1–I4, §5.2) is one shared check** run on every Solo take that holds both hands, in all four sub-areas; it never runs on an LH-alone take. Shadow until the 2027-01-08 review (Q6); the pass rules are frozen. A take that fails I1–I4 credits no Solo sub-area (home or also); its other areas read their own signals (§5.3).
+5. **The opening rule (§2.1) per sub-area:** an LH + RH item at t is offered by default when the same LH role is clean LH alone at t (the sub-area's LH-alone stage), the RH role is acquired at t (Repertoire · `pieces` / standards, or Improv), and the pattern's chords are open (Harmony · `build`, or Comping in Jazz). Chord melody at t also needs Harmony · `build` at t for its voicing type. Harmonize keeps HZ's own order (the melody is the rule's material at the rule's level). Offers only; access stays open; earlier clean takes count when the item opens.
+6. **The `solo:` record** (§5.4) becomes `solo:<sub>:<sourceId>:<tier>`: a realisation take (a PD melody over an LH the player places, a jazz Solo-piano Role take) is filed by the LH pattern it used (Bass / LH harmony; a mixed pattern writes its home record + its also-record), and by Chord melody when the melody was voiced inside the chords. Written pieces still write none (§1.4).
+
+### 10.3 The mapping (one rule, every current step)
+
+**The rule (decide in this order; the first that holds wins):**
+1. The take grades a rule for choosing chords under a given melody → **Harmonize**.
+2. The melody sits inside the voicing (RH voicings or two-hand voicings with the melody on top, locked hands, the melody in an inner or LH voice under chords, `melacc`) → **Chord melody**.
+3. The LH has a bass part and a chord part at separate onsets (stride, waltz, oom-pah, march, polka, "bass first, shell on the beat") → **mixed: home LH harmony, also Bass**.
+4. The LH plays a line or single bass notes, octaves, a root–5th / root–octave dyad (no 3rd, no 7th), or tenths whose lower note leads the line → **Bass**.
+5. Otherwise (the LH plays a grip or figure holding a 3rd or a 7th) → **LH harmony**.
+
+A grouped step whose options fall in different rows takes the row of its first option and lists the others as also-credits (`accomp-9`, `-10`; split at build if the component grader cannot tell them apart). Steps marked "check" have a title that does not settle the LH part; the build reads the generator (SP2) and may move them by the same rule.
+
+| Home | Steps (LH alone) | Steps (LH + RH melody or line) | Count |
+|---|---|---|---|
+| **Bass** | `k-lh-1`, `k-lh-2`, `k-lh-10` (walking 10ths), `accomp-2`, `accomp-5` (boogie), `accomp-7` (pop LH, optional; check), `accomp-8`, `k-nola-6, 7, 8` (boogie 5–6 shuffle, walking line, broken octaves), `k-brazil-1`, `k-brazil-10`, `k-montuno-19`, `k-gig-2` (ballad 10ths), `k-cadlib-7`, `k-cadlib-13`, `k-souljazz-3, 6` (walking), `k-souljazz-7` (LH shuffle; check) | `k-tex-1` (melody + bass notes), `k-pop-6` (tune over root–5th; after G7), `k-tpair-3` (triad pairs over the root; check) | **22** |
+| **LH harmony** | `accomp-1` (Alberti), `k-lh-3, 4, 5, 6, 9`, `voicings-11`, `voicings-14`, `k-ctx-3`, `k-comp-1, 2, 6, 7, 8`, `k-souljazz-1, 2, 4, 5` | `k-tex-2, 3`, `k-tex-4` (check), `k-harm-2`, `k-tune-6`, `voicings-17`, `k-solo-11, 12`, `k-bebop-7, 11`, `k-tune-11…15` (check), `k-tpair-7` (check) | **34** |
+| **Mixed: home LH harmony, also Bass** | `k-lh-7`, `k-lh-8`, `k-lh-17`, `accomp-3, 4, 9, 10, 11, 12, 13, 14, 15, 17`, `k-nola-1, 2, 3, 4, 5, 9`, `k-cadlib-11`, `k-cadlib-19` | `accomp-16`, `accomp-18`, `k-tex-5`, `k-tex-13`, `k-tex-17` | **26** |
+| **Chord melody** | — | `k-tex-6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20` (`-7`, `-9` also Bass), `k-harm-3…13`, `k-tpair-10`, `jazz-8` | **24** |
+| **Harmonize** | — | `k-rbr-1…41, 44…52` (as `STEP_SUB` today; `k-rbr-42`, `-43` keep their status), `k-reharm-4, 16, 18, 23, 24`, `k-theory-5`, `k-tune-7…10`, `k-ctone-1…7` | **68** (51 + 17) |
+| **§1.5 Solo forms (new ids, append-only)** | `k-montuno-30…34`, `k-harrisline-37` → LH harmony | `k-montuno-35…39`, `k-harrisline-38` → LH harmony | **12** |
+
+**Totals.** The 106 `lefthand` + `melodychords` steps of v0.5 (58 + 48, after the §1.3 moves): Bass 22, LH harmony 34, mixed 26 (home LH harmony), Chord melody 24. So LH harmony is home to 60 and Bass is credited by 48 (22 home + 26 also). Harmonize 68 moved from Harmony. The 12 §1.5 Solo forms go to LH harmony (their figures hold chord tones; the octave figures keep the octave + inner tone, §1.5). The 10 §1.5 Comping forms stay Comping.
+
+**Changes to v0.5's moves:** `jazz-8` (locked hands) is no longer Improv · `lines` (§1.3 row 5): the owner's chord-melody definition names locked hands, so it is Chord melody. `k-harm-1` (the melody alone) stays Repertoire. `k-gig-4, 6, 8` stay Comping (no melody on top). Everything else in §1.3 stands, re-filed by this table.
+
+**Classical patterns of §3.3 (33; only pattern 7 has a step, `accomp-1`):** Bass 11 (1, 2, 3, 5, 13, 17, 21, 22, 27, 30, 32), LH harmony 15 (4, 6, 7, 8, 10, 11, 14, 15, 18, 20, 23, 24, 25, 28, 29), mixed 4 (9 waltz, 12 march / oom-pah, 16 polka, 26 wide waltz), Chord melody 3 (19 LH melody under RH chords, 31 `melacc`, 33 the three-layer texture). Pattern 19 moves from L4 to **L5** [P]: Chord melody opens at L5 (owner: "first level about 5"); it had no source at L4.
+
+### 10.4 The ladders per track, L0–L8 (re-derived; every source and [P] mark kept from §3.3, §4.2, §6 and HZ)
+
+Each cell lists the home items; "+" lists items that credit the cell by an also-record (mixed). Classical items are the §3.3 pattern numbers (no step yet unless named); jazz items are step ids at their `contentTier` (§6.1–6.2, AUD §2 [V-repo]). An LH + RH item is in *italics*.
+
+**Bass**
+
+| L | Classical (§3.3 # · source) | Jazz |
+|---|---|---|
+| 0 | 1 held notes (Alfred Units 3–6 [V]; level [P]); 2 held 5th / drone (RCM Prep A [V]; level [P]) | `k-lh-1` (ABRSM Jazz G1 [V]; level [P]) |
+| 1 | 3 open-5th bass [P]; 5 stepwise quarter bass (library [V]; level [P]) | `k-lh-2` (ABRSM Jazz G1 [V]; level [P]) |
+| 2 | **gap** (no home pattern) | `accomp-2`, `k-brazil-1`, `k-montuno-19`; *`k-tex-1`* (Open Studio lesson 2 [V]; ABRSM Jazz G3 [V]); + `k-nola-3` |
+| 3 | 13 ground bass (Wikipedia [V]; level [P]); + 9 waltz, 12 march (Alfred Unit 12 [V]; library [V]) | `accomp-5`; + `k-lh-7`, `k-lh-8`, `k-nola-5` |
+| 4 | 17 Baroque running bass (library [V]; level [P]); + 16 polka [P] | `k-nola-6`, `k-nola-7`, `accomp-7` (optional pop) (**ABRSM Jazz G4 "a very simple bass line" [V]**); + `accomp-3`, `k-nola-1`, `k-nola-2` |
+| 5 | 21 broken octaves [P]; 22 habanera bass (Wikipedia [V]; level [P]) | `accomp-8`, `k-nola-8`, `k-cadlib-7`, `k-brazil-10`; *`k-pop-6`* (after G7) (ABRSM Jazz G5 [V]); + *`k-tex-5`* |
+| 6 | 27 passacaglia (Wikipedia [V]; level [P]); + 26 wide waltz (library [V]) | `k-lh-10`, `k-gig-2` (Levine ch. 17 [V]; level [P]); + `accomp-4, 9, 10`, `k-nola-9` |
+| 7 | 30 ostinato pedal (HZ `rb-pedal` L7 [V-repo]; library [V]) | **gap at home** but *`k-tpair-3`* (tier read at build); + `accomp-11`, `k-nola-4`, *`k-tex-7, 9`* (Siskind ch. 7–8 [V-repo]) |
+| 8 | 32 murky bass [P] (no source opened) | `k-cadlib-13`; + `accomp-12…15, 17`, `k-lh-17`, `k-cadlib-11, 19`, *`accomp-16, 18`*, *`k-tex-13, 17`* (Siskind ballads [V-repo]) |
+
+`k-souljazz-3, 6, 7` sit at T2–T6 (AUD §2); exact tiers at build.
+
+**LH harmony**
+
+| L | Classical | Jazz |
+|---|---|---|
+| 0 | **empty cell** (first gating level 1; TR Q15 empty-cell rule) | **empty cell** |
+| 1 | 4 block I, V(7) (Alfred Unit 11 [V]; RCM L1 [V]; LCME G1 [V-repo]); `accomp-1` Alberti sits at T1 today | `k-lh-3` (ABRSM Jazz G1 [V]; level [P]) |
+| 2 | 6 broken chords (Alfred Unit 11 [V]; Hutchinson §14.3.1 [V]); 7 Alberti I–V (Hutchinson §14.3.2 [V]); 8 drum bass [P] | `k-lh-4, 5, 6`, `k-nola-3` (Open Studio lesson 2 [V]; ABRSM Jazz G3 [V]) |
+| 3 | 10 Alberti I–IV–V and minor (Alfred Unit 12 [V]; level [P]); 11 Alberti 1-3-5-3 [P]; 9 waltz, 12 march (home) | `k-lh-7, 8`, `k-nola-5`, `voicings-11`, `k-comp-1, 2`, `k-montuno-30` (§1.5 [P]); *`k-tex-2`* (Open Studio lesson 5 [V]; Levine ch. 3 [V]) |
+| 4 | 14 inversions (RCM L1–4 [V]; HZ `rb-inv6` [V-repo]); 15 Alberti in triplets [P]; 18 chorale block (library [V]; level [P]); 16 polka (home) [P] | `k-lh-9`, `accomp-3`, `k-nola-1, 2`, `voicings-14`, `k-comp-6`; *`k-tex-3, 4`*, *`k-bebop-7`*, *`k-montuno-35`* (ABRSM Jazz G4 [V]; Open Studio lesson 8 [V]) |
+| 5 | 20 arpeggiated 6/4 (Hutchinson §14.3.1 [V]; MyMusicTheory [V]; RCM L5 [V]); 23 drum bass with a moving inner voice (library [V]; level [P]) | `k-comp-7`, `k-montuno-31, 33`, `k-harrisline-37`; *`k-tex-5`*, *`k-solo-11`* (ABRSM Jazz G5 [V]; Levine ch. 7 [V]) |
+| 6 | 24 barcarolle (Wikipedia [V]; library [V]); 25 nocturne LH (library [V]; level [P]); 26 wide waltz (home) | `accomp-4, 9, 10`, `k-nola-9`, `k-montuno-34`; *`k-harm-2`*, *`k-solo-12`*, *`k-bebop-11`*, *`k-montuno-36, 38`*, *`k-harrisline-38`* (Levine ch. 17 [V]; level [P]) |
+| 7 | 28 wide arpeggios (library [V]; level [P]); 29 tremolo [P] | `accomp-11`, `k-nola-4`, `k-ctx-3`, `k-montuno-32`; *`voicings-17`*, *`k-tune-11…15`*, *`k-tpair-7`*, *`k-montuno-39`* (Levine ch. 19 [V]; Siskind ch. 7–8 [V-repo]) |
+| 8 | **gap** (33 is Chord melody now) | `accomp-12…15, 17`, `k-lh-17`, `k-cadlib-11, 19`, `k-comp-8`; *`accomp-16, 18`*, *`k-tex-13, 17`*, *`k-tune-6`*, *`k-montuno-37`* (Siskind ballads [V-repo]; Levine ch. 17 [V]) |
+
+**Harmonize:** the HZ ladders unchanged: classical HZ §3.4 (L0 `rb-root` … L8 `rb-aug6`, `rb-satb`; 8+ `rb-chorale` waits G-R8), jazz HZ §4.4 (L0–L2 the shared base … 8+ the experimental record), with every source grade and [P] there. Rules per level per track: HZ §6.
+
+**Chord melody**
+
+| L | Classical | Jazz |
+|---|---|---|
+| 0–4 | none by design (first gating level 5) | none by design |
+| 5 | 19 LH melody under RH chords (moved from L4; Burgmüller Op. 100/15 example to check; [P]) | *`k-harm-13`* (triads under the melody) |
+| 6 | **gap** | *`k-tex-6`* |
+| 7 | 31 `melacc` (`pieceDifficulty.ts:55` [V-repo]; Mendelssohn Op. 19/1 example [V]; level [P]) | *`k-tex-7, 8, 9`*, *`k-harm-3, 4, 9`*, *`jazz-8`* (Levine ch. 19 "Block Chords" [V]) |
+| 8 | 33 the three-layer texture (ABRSM G8 lists [V-repo]; Schubert D. 899/3, Liszt *Consolation* 3 examples [V]) | *`k-harm-5…8, 10…12`*, *`k-tex-10, 12, 14, 15, 16, 19, 20`*, *`k-tpair-10`* (Siskind shared hands [V-repo]) |
+
+Classical Solo items are realisations (§1.4): the player puts the cell's pattern under a §3.4 PD melody from its chords; the written pieces in §3.3 stay Repertoire examples.
+
+### 10.5 Gaps
+
+| Gap | Fill [P] |
+|---|---|
+| **V1** classical Bass L2 has no home pattern | a root–5th quarter bass with octave leaps under a §3.4 L2 tune (pattern 5 extended), or 3 at L2; ask a source |
+| **V2** classical LH harmony L8 | the Romantic accompaniment alone (pattern 33's middle layer, LH alone) |
+| **V3** classical Chord melody L6 | a hymn / chorale melody voiced on top of RH chords over an LH bass (the chorale texture with the tune in the soprano) |
+| **V4** jazz Bass L7 has only mixed items | walking 10ths at tempo through a standard (a `k-lh` step), or `k-cadlib-13` options split |
+| **V5** jazz LH harmony and Bass L0 / L1 under an RH role | heads over held roots and root–5th (G4) as Bass items; head over the 3rd alone as an LH-harmony item |
+| **V6** LH + RH items in jazz Bass beyond `k-tex-1`, `k-pop-6`, `k-tpair-3` | a PD head or an improvised chorus over walking bass at L5–L8 (Siskind ch. 7 [V-repo]) |
+| **V7** every classical cell: one step built (`accomp-1`) | G1 and G2 stand, now filed by sub-area |
+| **V8** Chord melody L5 has one item per track | a second L5 item per track before the cell can pass under E4 |
+
+### 10.6 Build list (code; none of it is in this commit)
+
+1. `subAreas.ts`: retire `lefthand`, `melodychords`; add `bass` (solo, first 0), `lhharmony` (solo, first 1), `chordmelody` (solo, first 5); move `reharm` to area `solo` with the new name; `SUB_SCOPE` all V; `STEP_SUB` rows per §10.3; `gatingSubs`: Harmony = `build`, `connect`; Solo = the four.
+2. `STEP_ALSO` table + the `also:<sub>:<stepId>:<tier>` record in `subOf`; the per-component (bass / chord) note verdict in the grader; E4 guard (a level needs ≥ 2 sources).
+3. `solo:` record → `solo:<sub>:<sourceId>:<tier>` (§10.2 item 6); not built yet, so no migration.
+4. `rbrDrills.ts`: `rbTop` true at every level; the S0 scaffold stage in `rbrCycle.ts` (app plays the melody, no pass, no key cover, no also-record); the harmonize LH pattern writes its also-records.
+5. `soloIndependence` run on every two-hand take of the four sub-areas (shadow); not on LH-alone takes.
+6. The RH-role condition at L ≥ 2 (§10.2 item 2) beside `classesOk`, with its waiver and `missing: 'rh'` line.
+7. `areaMap.ts` `LEVEL_HOME` / family areas: `k-rbr`, `k-ctone`, the moved `k-reharm` / `k-theory` / `k-tune` steps, `k-harm`, `jazz-8` → `solo`.
+8. `levelTest.ts`: the `reharm` strand joins the Solo piano section; the section files by the four sub-areas (LT v2.14).
+9. Skill map: the `solo` axis text, Harmony loses the harmonize families (SKILL-MAP v7.2).
+10. DA: minutes follow the home sub-area (TR T3).
+11. UI: four Solo rows and labels, Hebrew and English screenshots at 390 / 1280 px; the "also counts for" line on the debrief.
+12. The v0.5 §1.3 moves still not applied (`k-comp-1/2/6/7/8`, `k-solo-11/12`, `k-bebop-7/11`, `k-tune-11…15`, `k-tpair-3/7`, `k-pop-6`) land with item 1, after the key-session round-capacity sim (LT v2.13 note).
+13. The owner's accounts: recompute levels; show the per-area change (Harmony loses Reharm, Solo gains four rows) before switching.
+14. Tests: `subAreas.test.ts` (the §10.3 table; every Solo step in exactly one home; `STEP_ALSO` only on mixed / chord-melody-over-bass steps), `trackTags.test.ts`, `keySessionSubArea.test.ts`, the rbr tests (S0 never passes), SP13–SP16 below; UTC and local time.
+
+**Tests added:** **SP13** every step of §10.3 has exactly one home, and the rule's order reproduces the table from step data. **SP14** a mixed take with a failed bass part writes the home record and no Bass also-record; a harmonize take over stride writes three records. **SP15** an S0 take never writes an item pass or a key cover. **SP16** a Bass or LH-harmony level at L ≥ 2 does not pass on LH-alone items when an LH + RH item exists in the track.
+
+### 10.7 Owner questions (v0.6, each with a default)
+
+9. **Mixed home.** Stride, waltz, oom-pah: home LH harmony (also Bass)? *Default: yes* (the chord part carries the harmony; the bass is credited by the also-record).
+   - סטרייד, ואלס ואום־פה: הבית הוא הרמוניה ביד שמאל, ונזקף גם לבס? ברירת מחדל: כן.
+10. **The RH role from L2** (§10.2 item 2): a Bass or LH-harmony level from L2 needs at least one item played under an RH melody or line? *Default: yes.*
+    - מרמה 2, רמה בבס או בהרמוניה ביד שמאל צריכה לפחות תרגיל אחד עם יד ימין? ברירת מחדל: כן.
+11. **Single-note harmonize steps** (`k-ctone-1, 2, 4, 7`, `k-reharm-23`: chords under one held note, no line). They move with Harmonize (HZ counts them in its ladders), or stay in Harmony · `build` as chords without a melody? *Default: move with Harmonize.*
+    - תרגילים של אקורדים מתחת לצליל אחד: עוברים עם ההרמוניזציה? ברירת מחדל: כן.
+12. **Pattern 19 (LH melody under RH chords)** to Chord melody at L5 (from L4)? *Default: yes.*
+    - מנגינה ביד שמאל מתחת לאקורדים ביד ימין: לעבור למנגינה באקורדים, רמה 5? ברירת מחדל: כן.
