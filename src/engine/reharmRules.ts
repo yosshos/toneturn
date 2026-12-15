@@ -200,6 +200,8 @@ export interface RbRule {
   params?: readonly (string | number)[];
   /** No material yet (rb-chorale: after the edition check G-R8). Never served. */
   waits?: string;
+  /** The rule reads the given chord of each slot (`RbSlot.orig`): generated material carries one (rb-negative). */
+  needsOrig?: boolean;
   /** Inversions allowed (the bass need not be the root). */
   inv?: boolean;
   /** The pedal rule: the chord is read above the bass when the whole set does not read. */
@@ -656,7 +658,7 @@ export const RBR_RULES: readonly RbRule[] = [
     seq: (cs, x) => (cs.length && pc(cs[cs.length - 1].root - x.key) === 0 && ['M', 'maj7', '6'].includes(cs[cs.length - 1].q) ? null : { at: cs.length - 1, line: T('The tune does not end on I; rule: the cycle lands on I.', `השיר לא נגמר על ${iso('I')}; הכלל: המעגל נוחת על ${iso('I')}.`) }),
   },
   {
-    id: 'rb-negative', step: 41, level: 9, kind: 'vocab', style: 'jazz', scope: 'cell', minSlots: 1, Q: null, mode: 'major',
+    id: 'rb-negative', step: 41, level: 9, kind: 'vocab', style: 'jazz', scope: 'cell', minSlots: 1, Q: null, mode: 'major', needsOrig: true,
     name: T('Negative harmony', 'הרמוניה שלילית'),
     card: () => T('Play the reflection of the given chord around the tonic–dominant axis', 'נגנו את השיקוף של האקורד הנתון סביב ציר הטוניקה–דומיננטה'),
     shape: (ps, s, x, i) => {

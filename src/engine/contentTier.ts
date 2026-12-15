@@ -36,7 +36,7 @@ import { voiceBasisTier, voiceTierOf, VOICE_TIER } from './voiceTier';
 import { EAR_TIER } from '../content/earTier';
 import { STAGES, stageStepId } from './improv/stageLadder';
 import { countNoun } from './plural';
-import { RBR_RULES } from './reharmRules';
+import { RBR_RULES, rbrStepId } from './reharmRules';
 
 export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
@@ -66,7 +66,7 @@ const depth = (xs: [string, number, string, string][]): [string, Ov][] => xs.map
 /** Spec-set tiers; a key `level:option` wins over `level`. */
 export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov>([
   // SPEC-REHARM v2 §4: each RBR rule step sits at its rule's level (9 = beyond Level 8: records, never gating)
-  ...RBR_RULES.map((r): [string, Ov] => [`k-rbr-${r.step}`, ov(r.level, 'SPEC-REHARM §4', r.id)]),
+  ...RBR_RULES.filter((r) => !r.waits).map((r): [string, Ov] => [`k-rbr-${r.step}`, ov(r.level, 'SPEC-REHARM §4', r.id)]),
   // SPEC-PRACTICE-BY-SUBAREA §5.3–§5.4 (B5): every improvisation stage at its ladder level (ABRSM Jazz / Trinity grade)
   ...STAGES.map((st, i): [string, Ov] => [stageStepId(i), ov(st.level, 'SPEC-PRACTICE-BY-SUBAREA §5.3', `improvisation stage ${st.code}`)]),
   // SM §4.1 content anchors (each from an audited ladder placement)
@@ -221,7 +221,12 @@ export const CALIBRATED_LEVELS: ReadonlySet<string> = new Set([
  * Levels an owner decision puts Beyond Level 8 outside the calibration: the improvisation stages at STAGE_BEYOND_L8
  * (6c trading fours, owner Q18 2026-12-14: as stride, Beyond L8). The coverage tests accept BEYOND_L8 for these too.
  */
-export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set(STAGES.flatMap((st, i) => (st.level === BEYOND_L8 ? [stageStepId(i)] : [])));
+export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set([
+  ...STAGES.flatMap((st, i) => (st.level === BEYOND_L8 ? [stageStepId(i)] : [])),
+  // SPEC-REHARM v2 §4.4 / Q4 (owner 2026-12-14: one ladder L0-L8 + beyond): the rules beyond Level 8 (Coltrane, the
+  // cycle tune, negative harmony, reharm at sight) are records, never gating; the chorale waits for G-R8 and has no step
+  ...RBR_RULES.filter((r) => !r.waits && r.level === BEYOND_L8).map((r) => rbrStepId(r)),
+]);
 
 /**
  * Levels where two spec sources give different tiers, each with how the specs themselves resolve it (the coverage test

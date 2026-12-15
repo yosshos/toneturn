@@ -610,6 +610,71 @@ export const LESSONS: MiniLesson[] = [
     ],
   },
   {
+    id: 'reharm-by-rule',
+    area: 'harmony',
+    emoji: '≈',
+    title: { en: 'Reharm by a rule', he: 'הרמון מחדש לפי כלל' },
+    takeaway: {
+      en: 'A reharm rule says what the melody note must be in each new chord. Any chord that keeps the rule is right.',
+      he: 'כלל הרמון אומר מה צליל המנגינה חייב להיות בכל אקורד חדש. כל אקורד ששומר על הכלל נכון.',
+    },
+    steps: [
+      {
+        say: { en: 'A rule is a promise about the new chords, not one fixed answer. Any chord that keeps the rule is right.', he: 'כלל הוא הבטחה לגבי האקורדים החדשים, לא תשובה אחת קבועה. כל אקורד ששומר על הכלל נכון.' },
+      },
+      {
+        say: { en: 'Rule: the melody note is the root. Take the note C. Under it, C major keeps the rule.', he: 'כלל: צליל המנגינה הוא השורש. ניקח את הצליל דו. מתחתיו, אקורד דו מז׳ור שומר על הכלל.' },
+        play: [chord([48, 60, 64, 67], 1.1)],
+        show: { text: { en: 'C = root of C', he: 'דו = שורש של דו' } },
+      },
+      {
+        say: { en: 'Rule: the melody note is the third. The same C is the third of A♭ major, so A♭ major keeps this rule.', he: 'כלל: צליל המנגינה הוא הטרצה. אותו דו הוא הטרצה של לה♭ מז׳ור, לכן לה♭ מז׳ור שומר על הכלל הזה.' },
+        play: [chord([44, 56, 60, 63], 1.1)],
+        show: { text: { en: 'C = 3rd of A♭', he: 'דו = טרצה של לה♭' } },
+      },
+      {
+        say: { en: 'Rule: the melody note is the fifth. The same C is the fifth of F major, so F major keeps this rule.', he: 'כלל: צליל המנגינה הוא הקווינטה. אותו דו הוא הקווינטה של פה מז׳ור, לכן פה מז׳ור שומר על הכלל הזה.' },
+        play: [chord([41, 53, 57, 60], 1.1)],
+        show: { text: { en: 'C = 5th of F', he: 'דו = קווינטה של פה' } },
+      },
+      {
+        say: { en: 'Three chords, one melody note, and each keeps a rule. The sound changes while the melody stays.', he: 'שלושה אקורדים, צליל מנגינה אחד, וכל אחד שומר על כלל. הצליל משתנה והמנגינה נשארת.' },
+        play: [chord([48, 60, 64, 67], 0.9), chord([44, 56, 60, 63], 0.9), chord([41, 53, 57, 60], 1)],
+      },
+      {
+        say: { en: 'The app checks the rule you were given, not a fixed answer. Play any chord that keeps it. Your turn.', he: 'האפליקציה בודקת את הכלל שקיבלתם, לא תשובה קבועה. נגנו כל אקורד ששומר עליו. תורכם.' },
+      },
+    ],
+    more: [
+      {
+        say: { en: 'A tune can be reharmonised in many ways. A rule makes the choice small enough to hear what each chord does to the melody.', he: 'אפשר להרמן שיר מחדש בדרכים רבות. כלל מצמצם את הבחירה עד שאפשר לשמוע מה כל אקורד עושה למנגינה.' },
+      },
+      {
+        say: { en: 'Higher rules use richer chords: sevenths, ninths, secondary dominants, tritone substitutions. The idea stays the same: the melody note keeps its job.', he: 'כללים גבוהים יותר משתמשים באקורדים עשירים יותר: ספטימות, נונות, דומיננטות משניות, תחליפי טריטון. הרעיון נשאר: צליל המנגינה שומר על תפקידו.' },
+      },
+      {
+        say: { en: 'The same C is the seventh of D♭ major seventh: D♭, F, A♭, C.', he: 'אותו דו הוא הספטימה של רה♭ מז׳ור ספטימה: רה♭, פה, לה♭, דו.' },
+        play: [chord([49, 53, 56, 60], 1.2)],
+      },
+      {
+        say: { en: 'And the ninth of B♭ major ninth: B♭, D, F, A, C. Three different chords, one rule at a time.', he: 'והנונה של סי♭ מז׳ור נונה: סי♭, רה, פה, לה, דו. שלושה אקורדים שונים, כלל אחד בכל פעם.' },
+        play: [chord([46, 50, 53, 57, 60], 1.2)],
+      },
+      {
+        say: { en: 'Each new rule starts slowly: one note or a short cell first, then a phrase with no click, then a whole tune, then in tempo.', he: 'כל כלל חדש מתחיל לאט: קודם צליל אחד או תא קצר, אחר כך משפט בלי קליק, אחר כך שיר שלם, ואחר כך בטמפו.' },
+      },
+      {
+        say: { en: 'If a bar breaks the rule, the app names that bar and stays on it before the next take.', he: 'אם תיבה שוברת את הכלל, האפליקציה מציינת את התיבה ונשארת עליה לפני ההקלטה הבאה.' },
+      },
+      {
+        say: { en: 'The chord row under the score shows each bar of your take, so you can see which chord kept the rule and which one broke it.', he: 'שורת האקורדים מתחת לתווים מראה כל תיבה בהקלטה שלכם, ואפשר לראות איזה אקורד שמר על הכלל ואיזה שבר אותו.' },
+      },
+      {
+        say: { en: 'To keep: the rule is stored, not the chords. Play any chord that keeps it.', he: 'לזכור: הכלל נשמר, לא האקורדים. נגנו כל אקורד ששומר עליו.' },
+      },
+    ],
+  },
+  {
     id: 'pull-or-paint',
     area: 'harmony',
     emoji: '⇄',
@@ -750,6 +815,7 @@ export const UNITS: Record<string, string> = {
   'topic:func-color': 'pull-or-paint',
   'topic:modal-mix': 'modal-mix',
   'tech:k-ctone': 'ct-one-note',
+  'tech:k-rbr': 'reharm-by-rule',
   'tech:g-ctone': 'ct-one-note',
   'tech:k-mediant': 'chromatic-mediants',
   'tech:k-organ': 'organ-comping',

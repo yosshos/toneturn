@@ -432,6 +432,19 @@ export const ART_KEYS: Record<string, Art> = {
     Ci(35, 18, 1.4, 'ink'),
     rich(Ci(43.4, 9.6, 1.6, 'body')),
   ),
+  /** Reharm by rule: a ruler along the top, two different chords under it that both keep the rule. */
+  rbr: art(
+    'lilac',
+    'pink',
+    R(3, 3, 42, 9, 2.5, 'light'),
+    det(L(11, 3, 11, 8, 'inkline', 1.4), L(19, 3, 19, 8, 'inkline', 1.4), L(27, 3, 27, 8, 'inkline', 1.4), L(35, 3, 35, 8, 'inkline', 1.4)),
+    H(14, 40, 4.4, 'body'),
+    H(14, 30, 4.4, 'body'),
+    H(14, 20, 4.4, 'body'),
+    H(34, 36, 4.4, 'accent'),
+    H(34, 26, 4.4, 'accent'),
+    H(34, 16, 4.4, 'accent'),
+  ),
   /** The Reharm Spotter: a chord with a magnifier on the changed notes. */
   reharmspot: art(
     'lilac',

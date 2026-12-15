@@ -205,3 +205,27 @@ describe('rbr: the frozen k-ctone-7 grader and the one reader agree on its cases
     expect(n).toBe(12 * 13);
   });
 });
+
+describe('rbr: every served step has material in all 12 keys (regression: k-rbr-41 negative harmony had none)', () => {
+  it('rbrMaterial finds a usable take for every served rule, option and key at its own scope, and the answer is solvable', async () => {
+    const { rbrMaterial, RBR_SERVED, scopeOf, ctxOf } = await import('../src/engine/drills/rbrDrills');
+    const bad: string[] = [];
+    for (const rule of RBR_SERVED)
+      for (let opt = 0; opt < (rule.params?.length ?? 1); opt++)
+        for (let key = 0; key < 12; key++) {
+          const param = rule.params ? rule.params[opt] : undefined;
+          const mat = rbrMaterial(rule, key, scopeOf(rule, 4), `reg:${key}`, { param });
+          if (!mat || !mat.melody.length || solveRule(rule, ctxOf(rule, key, mat, param)) === null) bad.push(`${rbrStepId(rule)} opt${opt} key${key}`);
+        }
+    expect(bad).toEqual([]);
+  }, 120_000);
+  it('negative harmony carries a given chord in every slot (the rule reflects it)', async () => {
+    const { rbrMaterial } = await import('../src/engine/drills/rbrDrills');
+    const rule = RBR_BY_ID.get('rb-negative')!;
+    for (let key = 0; key < 12; key++) {
+      const mat = rbrMaterial(rule, key, 'cell', 'neg')!;
+      expect(mat.slots.length).toBeGreaterThan(0);
+      for (const sl of mat.slots) expect(sl.orig, `key ${key}`).toBeTruthy();
+    }
+  });
+});

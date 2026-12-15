@@ -130,7 +130,10 @@ function generated(rule: RbRule, key: number, level: number, scope: 'note' | 'ce
   const lo = rbTop(level) ? 62 : 64;
   const held = inOct(key + scale[Math.floor(r() * 7)], lo);
   const ms = Array.from({ length: n }, () => (scope === 'cell' ? held : inOct(key + scale[Math.floor(r() * 7)], lo)));
-  const slots: RbSlot[] = ms.map((m, i) => ({ m, bar: i, ...(i === n - 1 ? { end: true } : {}) }));
+  // a rule that reads the given chord (negative harmony) gets one per slot: a diatonic chord of the key, so a held note
+  // sits over changing chords; a generated note or cell has no tune to take them from
+  const givens: { root: number; q: RbQ }[] = (minor ? [[0, 'm'], [5, 'm'], [7, '7'], [3, 'M'], [8, 'M']] : [[0, 'M'], [5, 'M'], [7, '7'], [2, 'm7'], [9, 'm7']]).map(([d, q]) => ({ root: pc(key + (d as number)), q: q as RbQ }));
+  const slots: RbSlot[] = ms.map((m, i) => ({ m, bar: i, ...(rule.needsOrig ? { orig: givens[Math.floor(r() * givens.length)] } : {}), ...(i === n - 1 ? { end: true } : {}) }));
   return { id: `${scope}:${ms.map(pc).join('.')}`, slots, at: ms.map((_, i) => i * 4), melody: ms.map((m, i) => ({ beat: i * 4, dur: 4, midi: m })), meter: 4, beats: n * 4, minor };
 }
 

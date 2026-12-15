@@ -3192,6 +3192,25 @@
    "itemIdVerified": true,
    "itemIdVerifiedPlain": true
   },
+  "k-rbr": {
+   "courseOfFamily": "keys",
+   "itemCourse": "keys",
+   "instrumentOf": "piano",
+   "instOfFamily": "piano",
+   "isGameKeyFamily": false,
+   "drillPrefix": {
+    "ear": false,
+    "voice": false,
+    "keys": true,
+    "guitar": false,
+    "bass": false,
+    "drums": false
+   },
+   "evenCvWrites": 1,
+   "gameKeyTitle": null,
+   "itemIdVerified": true,
+   "itemIdVerifiedPlain": true
+  },
   "k-read": {
    "courseOfFamily": "keys",
    "itemCourse": "keys",
@@ -4608,6 +4627,7 @@
   "k-ctone": "instrument/piano-tech@0.7 + cadences/reharm@0.3",
   "k-mediant": "instrument/piano-tech@0.7 + cadences/reharm@0.3",
   "k-organ": "instrument/piano-tech@0.7 + chords/voicing@0.3",
+  "k-rbr": "instrument/piano-tech@0.7 + cadences/reharm@0.3",
   "k-tpair": "instrument/piano-tech@0.7 + improv/vocab@0.3",
   "k-dimcol": "instrument/piano-tech@0.7 + chords/barry@0.3",
   "k-keylick": "instrument/piano-tech@0.8 + chords/extension@0.2",
