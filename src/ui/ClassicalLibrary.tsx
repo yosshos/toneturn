@@ -24,7 +24,9 @@ import { MARK_WORD, MarkGlyph, MarksLegend } from './PieceMarks';
 import { stepOf } from '../engine/library/levelStep';
 import { syllabusOf } from '../engine/library/syllabus';
 import { SyllabusLegend, SyllabusTag } from './SyllabusTag';
-import { courseLevelsOf } from './courseProgress';
+import { courseLevelsOf, trackLevelsOf } from './courseProgress';
+import { hasTracks } from '../engine/tracks';
+import { trackOfPiece, trackOfTag } from '../engine/styles';
 import { store } from './services';
 import '../classical.css';
 import { ReportButton } from './ReportProblem';
@@ -108,6 +110,9 @@ function useWide(): boolean {
   return w;
 }
 
+/** The track this library's pieces count toward (SPEC-MULTI-TRACK §0: an item surface reads its own track). */
+const LIB_TRACK = trackOfTag(trackOfPiece({ style: 'classical' }) ?? 'shared');
+
 export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrument = BOUNDARY_DEFAULTS.instrumentDefault, tabs }: { /** IA 2026-12-07: Repertoire's Jazz / Classical tabs under the head (RepTabs). */ tabs?: ReactNode; lang: Lang; onBack: () => void; /** A library piece is ready on this device: open it in the piece coach. */ onOpen: (storedId: string) => void; initial?: LibFilter; /** The piano library, or the guitar library (Beta; the same coach, piece/instrument.ts). */ instrument?: PieceInstrumentId }) {
   const he = lang === 'he';
   const inst = pieceInstrument(instrument);
@@ -123,6 +128,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const [allPieces, setAllPieces] = useState<StoredPiece[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [myLevel, setMyLevel] = useState<number | null>(null);
+  /** A learner without the library's track: the level the shelf opens at (the S level), with no "your level" mark. */
+  const [openAt, setOpenAt] = useState<number | null>(null);
   const [cq, setCq] = useState('');
   const wide = useWide();
   useEffect(() => {
@@ -135,11 +142,20 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
         setStored(ps.filter((x) => !!x.libId && pieceInstOf(x) === instrument));
       })
       .catch(() => undefined);
-    // §8.2: "Your level" = the course's shown level (the same source as Progress), on this device's synced progress
+    // §8.2: "Your level" = the course's shown level (the same source as Progress), on this device's synced progress.
+    // SPEC-MULTI-TRACK §2.7: in a course with tracks it is the library's own track (an item surface, §0: trackLevels);
+    // a learner without that track gets no "your level" mark, and the shelf opens at the shared core's level.
     const course = guitar ? 'guitar' : 'keys';
     void store
       .loadProgress()
-      .then((p) => alive && setMyLevel(courseLevelsOf([course], p)[course] ?? null))
+      .then((p) => {
+        if (!alive) return;
+        if (!hasTracks(course)) return setMyLevel(courseLevelsOf([course], p)[course] ?? null);
+        const v = trackLevelsOf(course, p);
+        const mine = v.tracks.find((t) => t.track === LIB_TRACK);
+        setMyLevel(mine ? mine.level : null);
+        setOpenAt(mine ? null : v.shared.level);
+      })
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -197,7 +213,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const continuing = useMemo(() => continuePieces(stored, lang), [stored, lang]);
   const contLevel = continuing.length ? libraryItem(stored.find((s) => s.id === continuing[0].id)?.libId ?? '')?.level : undefined;
   const yourLevel = myLevel !== null && levels.length ? nearest(myLevel) : null;
-  const defaultOpen = yourLevel ?? (contLevel !== undefined ? contLevel : levels[0] ?? 0);
+  const defaultOpen = yourLevel ?? (contLevel !== undefined ? contLevel : openAt !== null && levels.length ? nearest(openAt) : levels[0] ?? 0);
   const openLevels = openSaved ?? [defaultOpen];
   const toggleLevel = (lv: number) => {
     const next = openLevels.includes(lv) ? openLevels.filter((x) => x !== lv) : [...openLevels, lv];
