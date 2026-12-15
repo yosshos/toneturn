@@ -22,7 +22,7 @@ export const CANON: readonly CanonRow[] = [
   { id: 'summertime', title: 'Summertime', level: 2, lists: 6, status: 'missing', form: false },
   { id: 'body-and-soul', title: 'Body and Soul', level: 6, lists: 5, status: 'missing', form: false },
   { id: 'attya', title: 'All the Things You Are', level: 5, lists: 5, status: 'present', form: false },
-  { id: 'what-is-this-thing-called-love', title: 'What Is This Thing Called Love?', level: 4, lists: 5, status: 'missing', form: false },
+  { id: 'what-is-this-thing-called-love', title: 'What Is This Thing Called Love?', level: 4, lists: 5, status: 'present', form: false },
   { id: 'stella', title: 'Stella by Starlight', level: 5, lists: 5, status: 'present', form: false },
   { id: 'how-high-the-moon', title: 'How High the Moon', level: 4, lists: 5, status: 'missing', form: false },
   { id: 'a-train', title: 'Take the "A" Train', level: 3, lists: 5, status: 'present', form: false },

@@ -47,6 +47,8 @@ const EXPECTED: Record<string, FormClass> = {
   // added in the 2026-12-16 gap fill
   'std:gut-bucket-blues': B, 'std:really-the-blues': B, 'std:impressions': MO, 'std:joy-spring': F, 'std:donna-lee': F, 'std:groovin-high': F,
   'std:confirmation': F, 'std:cherokee': F, 'std:countdown': F,
+  // the two PD tunes with a melody (2026-12-16)
+  'std:what-is-this-thing-called-love': F, 'std:i-got-rhythm-1930': F,
   // chart templates
   'tpl:blues-f': B, 'tpl:jazz-blues': B, 'tpl:minor-blues': MB, 'tpl:rhythm-a': F, 'tpl:two-five-cycle': F, 'tpl:minor-two-five': F,
   'tpl:turnaround': F, 'tpl:pop-four': O, 'tpl:fifties': O, 'tpl:andalusian': O, 'tpl:rock-mixo': O, 'tpl:bossa': F, 'tpl:canon': O,

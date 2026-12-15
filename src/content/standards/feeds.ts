@@ -49,6 +49,8 @@ export const FEEDS: Record<string, DrillLink[]> = {
   'gut-bucket-blues': [{ area: 'listen', use: 'src/content/references.ts' }],
   'really-the-blues': [{ area: 'listen', use: 'src/content/references.ts' }],
   'impressions': [{ area: 'listen', use: 'src/content/references.ts' }],
+  'what-is-this-thing-called-love': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
+  'i-got-rhythm-1930': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'joy-spring': [{ area: 'listen', use: 'src/content/references.ts' }],
   'donna-lee': [{ area: 'listen', use: 'src/content/references.ts' }],
   'groovin-high': [{ area: 'listen', use: 'src/content/references.ts' }],

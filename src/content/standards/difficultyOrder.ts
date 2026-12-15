@@ -34,8 +34,10 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'tune-up', d: 1006.6 },
     { id: 'ladybird', d: 1054.6 },
     { id: 'donna-lee', d: 1059.4 },
+    { id: 'i-got-rhythm-1930', d: 1116.2 },
     { id: 'solar', d: 1162.9 },
     { id: 'rhythm-full', d: 1167.9 },
+    { id: 'what-is-this-thing-called-love', d: 1591.3 },
   ],
   5: [
     { id: 'attya', d: 1063.1 },

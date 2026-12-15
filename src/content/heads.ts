@@ -17,6 +17,7 @@
 // bar line). Every bar adds up to 4 beats (tests check it). Chords: the chart syntax of src/engine/charts.ts.
 
 import { folkHead } from './folkHeads';
+import { STANDARD_ENTRIES } from './standards';
 
 export type HeadForm = 'AABA' | 'ABAC' | 'blues' | 'minor' | 'ballad' | 'song';
 
@@ -24,6 +25,12 @@ export type HeadLicence =
   | { kind: 'pd-worldwide'; composers: { name: string; died: number }[]; published: number; source: string }
   /** A folk song, spiritual or traditional tune of the songbook: public domain in the US, printed by `published` (<= 1930). */
   | { kind: 'pd-folk'; credit: string; published: number; source: string }
+  /**
+   * A standard that is verified US public domain (first published <= pdCutoff(), src/engine/copyright.ts): its melody is the period
+   * sheet's, transcribed note for note, the freedjazz.org lead sheet agreeing (SPEC-STANDARDS-LIBRARY 14.8). The verification line
+   * (notice, both sources, date) is on the standards record's `melody` link; `source` here names the sheet.
+   */
+  | { kind: 'pd-us'; composers: { name: string; died: number }[]; published: number; source: string }
   /** A standard: the changes only. Never a melody. */
   | {
       kind: 'chart-only';
@@ -52,6 +59,14 @@ export interface Head {
 }
 
 const A8 = (l: string) => ({ label: l, bars: 8 });
+
+/** The chart of a standards record (its sections in `order`): a PD standard's head reads its chords from the record, never a second copy. */
+const recordChart = (id: string): string => {
+  const r = STANDARD_ENTRIES.find((e) => e.id === id);
+  if (!r || !('sections' in r)) throw new Error(`no standards record ${id}`);
+  const secs = new Map(r.sections.map((x) => [x.label, x.text]));
+  return r.order.map((l) => secs.get(l) ?? '').join(' | ');
+};
 
 // ───────────────────────────── folk tunes with a melody (slots 0–4) ─────────────────────────────
 // Built from the songbook (folkHeads.ts). Each takes the character of the app melody whose slot it holds (a swing 8-bar
@@ -255,6 +270,50 @@ const MUSIC_IN_THE_AIR: Head = {
   },
 };
 
+
+// ───────────────────────────── US public-domain standards with a melody (SPEC-STANDARDS-LIBRARY 14.8) ─────────────────────────────
+// First published 1930, so public domain in the US from 2026-01-01 (pdCutoff). The melody is the period sheet's refrain, pitch and
+// rhythm as printed, the freedjazz.org lead sheet agreeing bar by bar; the verification line is on the standards record. Never composed.
+// Two notes on the text: a tie is written as a hold ("-"), a triplet 8th-pair as 0.6666667 beats (three add to 2 beats within the
+// bar test's tolerance), and the pickup that the sheet prints before the refrain is written at the end of the last bar, where the
+// first ending prints it and where a looping chorus needs it.
+
+const WITCL: Head = {
+  id: 'what-is-this-thing-called-love',
+  title: { en: 'What Is This Thing Called Love?', he: 'What Is This Thing Called Love?' },
+  form: 'AABA',
+  sections: [A8('A1'), A8('A2'), A8('B'), A8('A3')],
+  home: { key: 0 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('what-is-this-thing-called-love'),
+  melody: 'Bb4 G4 G4:2 | -:2 Bb4:2 | Ab4:4 | r:3 Ab4 | Ab4:0.5 G4 G4:0.5 -:2 | -:2 D#4:2 | E4:4 | r:3 Bb4 | Bb4 G4 G4:2 | -:1 Bb4 Bb4:1.5 A4:0.5 | Ab4:4 | r:3 Ab4 | Ab4:0.5 G4 G4:0.5 -:2 | -:1 Eb4 Eb4:0.5 Eb4:1.5 | C4:4 | r:3 Eb5 | Eb5 C5 C5:2 | -:1 Eb5 Eb5:0.6666667 F5:0.6666667 Eb5:0.6666667 | D5:4 | r:3 D5 | C5 Ab4 Ab4:2 | -:1 C5 C5:0.6666667 Bb4:0.6666667 Ab4:0.6666667 | G4:4 | r:1 Bb4 Bb4 Bb4 | Bb4 G4 G4:2 | -:1 Bb4 Bb4:0.5 C5 Bb4:0.5 | Ab4:4 | r:3 Ab4 | Ab4 G4 G4:2 | -:2 Eb5:2 | C5:4 | r:3 Bb4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Cole Porter', died: 1964 }],
+    published: 1930,
+    source: 'archive.org what-is-this-thing-called-love-sheet-music-1929 (Harms, notice MCMXXX), refrain pp. 4-5; freedjazz.org lead sheet agreeing; checked bar by bar 2026-12-16',
+  },
+};
+
+const I_GOT_RHYTHM: Head = {
+  id: 'i-got-rhythm-1930',
+  title: { en: 'I Got Rhythm', he: 'I Got Rhythm' },
+  form: 'AABA',
+  sections: [A8('A1'), A8('A2'), A8('B'), { label: 'A3', bars: 10 }],
+  home: { key: 10 },
+  bpm: 160,
+  feel: 'swing',
+  chords: recordChart('i-got-rhythm-1930'),
+  melody: 'r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:2 | r:1 C5 -:0.5 Bb4:1.5 | G4:1.5 F4:0.5 -:2 | r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:0.5 Eb5 C5:0.5 | D5 D5 C5:0.5 D5:0.5 C5 | Bb4:3 r:1 | r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:2 | r:1 C5 -:0.5 Bb4:1.5 | G4:1.5 F4:0.5 -:2 | r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:0.5 Eb5 C5:0.5 | D5 D5 C5:0.5 D5:0.5 C5 | Bb4:4 | r:1 D5 -:0.5 D5:1.5 | D5:1.5 E5:0.5 -:2 | r:1 D5 -:0.5 D5:1.5 | D5:1.5 G4:0.5 -:2 | r:1 C5 -:0.5 C5:1.5 | C5:1.5 D5:0.5 -:2 | r:1 C5 -:0.5 C5:1.5 | C5:4 | r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:2 | r:1 C5 -:0.5 Bb4:1.5 | G4:1.5 F4:0.5 -:2 | r:1 F4 -:0.5 G4:1.5 | Bb4:1.5 C5:0.5 -:0.5 Eb5 C5:0.5 | D5 D5 C5:0.5 D5:0.5 Eb5 | F5:3 Eb5:0.5 B4:0.5 | D5 D5 C5:0.5 D5:0.5 C5 | Bb4:4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1930,
+    source: 'archive.org i-got-rhythm-1930-sheet-music (New World Music Corp., notice MCMXXX), refrain pp. 4-5, 34 bars as printed; freedjazz.org lead sheet agreeing; checked bar by bar 2026-12-16',
+  },
+};
+
 /**
  * Every head in the library. The order is the exercises' option order (an item option is HEADS index × 16 + a phrase):
  * a new head is appended, never inserted. Slots 0–4 once held the five app-written melodies; they now hold five folk
@@ -265,6 +324,7 @@ export const HEADS: Head[] = [
   INDIANA, LOVE_ME_OR_LEAVE_ME, MEAN_TO_ME, MY_BLUE_HEAVEN,
   HARD_TIMES, MUSIC_IN_THE_AIR,
   CORNER_BENCH, LONG_WAY, BACK_PORCH, NIGHT_FERRY, QUIET_HOURS,
+  WITCL, I_GOT_RHYTHM,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */
@@ -274,6 +334,8 @@ export const isStandard = (h: Head): boolean => h.licence.kind === 'chart-only';
  * The tunes the melody exercises use: those with a melody (a source-tagged folk song or PD head). Their index in HEADS is
  * the option the head drills store.
  */
-export const servedHeads = (): Head[] => HEADS.filter((h) => !!h.melody);
+// The verified US-PD standards (pd-us) are not served yet: the melody drills (harmonise, embellish, reharm, solo) meet them for the first time and
+// the shared engines flag new leaps and unsettable phrases on them (2026-12-16); they join once that is reviewed.
+export const servedHeads = (): Head[] => HEADS.filter((h) => !!h.melody && h.licence.kind !== 'pd-us');
 
 export const headById = (id: string): Head | undefined => HEADS.find((h) => h.id === id);
