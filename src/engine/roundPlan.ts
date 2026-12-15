@@ -24,7 +24,6 @@ import { lagOf } from './dailyAllocation';
 import { roundKindOf, roundPending, type RoundKind, type RoundRecord } from './promotion';
 import { freshLeadIn, freshRoundDrills, type AreaRow, type RoundPoolCand } from './progressView';
 import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
-import { techSubOf } from './techniqueAreas';
 
 /** §1.2 a second round in one session only when the session is planned this long (minutes). */
 export const ROUND2_MIN = 40;
@@ -153,8 +152,7 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
     const cands = pool.cands.filter((c) => !(c.exLast !== null && c.exLast >= start) && !(c.last !== null && ctx.now - c.last < COLD_GAP_MS) && !claimed(c));
     const passed = new Map<string, number>();
     for (const c of pool.cands) passed.set(c.exerciseId, Math.max(passed.get(c.exerciseId) ?? -1, c.tier));
-    const subs = pool.needSubs.length > 1 ? { subOf: (id: string) => techSubOf(row.course, id), needSubs: pool.needSubs } : {};
-    const opts = { passed, keyed: pool.keyed, ...subs };
+    const opts = { passed, keyed: pool.keyed };
     const first = ctx.first && ctx.first.area === row.area ? ctx.first.exerciseId : undefined;
     const got = (first ? composeColdRound(cands, t, { ...opts, first }) : null) ?? composeColdRound(cands, t, opts);
     if (!got) return none;

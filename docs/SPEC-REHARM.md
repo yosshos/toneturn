@@ -96,6 +96,8 @@ Counts are drill steps per content tier (STEP_SUB × `contentTier`, measured 202
 - `gatingSubs(L)` contains `reharm` for every L ≥ 1. The level bar (`levelBar.ts`) shows a Reharm segment with one cell per key of K_H(L) offered by that level's content.
 - **Enforcement gap (must be fixed with the build).** Today `keyCoverage` (keyState.ts) skips a key-based sub-area that has no counted pass at ≥ L (`takesPart`). So an area can turn ready without one of its sub-areas. The owner rule (D1; SPEC-PRACTICE-BY-SUBAREA §6.2 "needs every sub-area that exists at the level") needs `takesPart` replaced by "required" for every gating sub-area with content at L (minus KNOWN_EMPTY).
   - This is one change in the one gate (no second layer), and it applies to every area, not only Harmony.
+  - **Owner 2026-12-15: Technique too.** The exception that kept Technique on its own rule (the 2nd-best sub-area, `TWO_BEST_AREAS` / `takesPart`) is removed; D1 applies to every area, and `techniqueRank` / `techniqueCore` are deleted.
+  - **Pass by average, one rule in all areas (owner 2026-12-15):** a sub-area counts as passed at a level when (a) every item has passed, or (b) its average score at that level is >= 90 and no item is below 80 (the share-of-target score the level views draw, `src/engine/passByAverage.ts`, read by `stageAPasses` for every area and course). D1 then reads "every gating sub-area passed" with this definition.
   - Test §13.2 pins it.
   - Because it tightens every area, it is listed as an amendment to SPEC-PRACTICE-BY-SUBAREA (§12).
 - The Harmony area rank still reads `axes.ts` families (subAreas.ts header). The move stays inside Harmony, except `k-reharm-18` (Solo → Harmony) (§3.3).

@@ -10,8 +10,8 @@
 //     (the promotion round, or the breadth the tier test still needs).
 //   • Required: the area's gating sub-areas at the next level (subAreas.ts `firstLevelOf`), minus SPEC Q15's empty
 //     cells (subAreaLevels.ts KNOWN_EMPTY) and key-based sub-areas whose next-level content offers no key.
-//   • A key-free or fresh sub-area's one cell is ready once it has a counted pass at the next level (it takes part,
-//     keyState `takesPart`): the same "takes part" the key coverage reads.
+//   • A key-free or fresh sub-area's one cell is ready once it has a counted pass at the next level (a
+//     gating sub-area with no pass blocks the level, keyState D1, for every area).
 //   • `barGaps`: the gap line's items, closest first (fewest open cells), each with what a tap opens.
 //   • Per hand (owner 2026-12-12): a key that needs each hand (keyState `keyNeedsHands`) is ready once both hands passed;
 //     a left cell whose other hand passed carries `hand` (the one still missing) and its gap item names it.

@@ -7,7 +7,6 @@
 // API:
 //   • `axisRankStageA(input)` → `AxisRankCore`: status (SM §4.4 `AxisStatus`), rank, the new rank high-water, the
 //     band-ready tier, the display-only route waiver, and the bar to next (`barView`, never "0 of N", never full).
-//   • `techniqueRank(subRanks)`: the 2nd-best sub-area (SM §4.3); one sub-area → that one.
 //   • `instrumentAreaLevel(…)`: the `AreaLevel` row (progressModel.ts) from a rank, the shown high-water and placement.
 //   • `mergePassRecords()`: the sticky pass store's union (SM §4.8: by (exerciseId, key), earliest `at`).
 // Stage B (`RANK_GUARDED` with cold checks) is SM phase 7; `stage: 'B'` callers pass `checks` and get the guarded rule.
@@ -37,6 +36,9 @@ export interface AxisPass extends PassRecord {
   cls?: 'A' | 'B' | 'C';
   period?: string;
   src?: 'piece' | 'teacher' | 'std';
+  /** Owner 2026-12-15 (passByAverage.ts): the record of an item whose sub-area passed the level by average, not by its own
+   *  item pass. */
+  avg?: true;
   /** SPEC-AREA-MEASURE §5: a fresh pass (first-contact attempts: By ear, Sight-reading, unseen blocks). */
   fresh?: true;
   /** SPEC-REPERTOIRE-READING §2.9 (b): a transfer record (`xfer:<family>:<tier>`, a clean passage of that family inside a
@@ -50,10 +52,9 @@ export const XFER_WEIGHT = 0.5;
 
 /** SPEC-AREA-MEASURE §2.2 (SM §4.4, REP §4.1): the named conditions of an axis beside breadth and keys — the band step
  *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
- *  record at ≥ lo of t's range) and `subArea` (Technique: not a per-tier step — the area's ready tier is
- *  `techniqueRank` over the sub-areas' ready tiers, `techniqueCore`). Each per-tier step is waived where no available
+ *  record at ≥ lo of t's range). Each per-tier step is waived where no available
  *  exercise can meet it at t. */
-export type AxisCondition = 'band' | 'character' | 'transfer' | 'subArea' | 'combo' | 'slow';
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow';
 /** SPEC-LEVELS-BY-COMBINATION R3 / R4: a per-tier condition the caller reads from the learner's combination and slow
  *  records (levelReq.ts). `source(t)` false = waived at t (below its first level, no combination offerable on this input,
  *  no slow take served), as the band step is waived with no source. */
@@ -113,7 +114,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'round')[]; /** Technique: the sub-area holding the rank back (§3.3). */ sub?: string }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'round')[]; }) | null;
   provisional: boolean;
 }
 
@@ -270,50 +271,6 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   return { status, rank, rankHW, shownRank, ready: bandReady ? ready : null, placed, top, bandWaived: waived, bar, provisional: i.stage !== 'B' };
 }
 
-/** SM §4.3: Technique's rank is the 2nd-best sub-area's rank; with one sub-area (drums), that one. */
-export function techniqueRank(subRanks: (number | null)[]): number | null {
-  if (subRanks.length === 1) return subRanks[0];
-  const s = subRanks.map((r) => (r === null ? -1 : r)).sort((a, b) => b - a);
-  return s.length < 2 || s[1] < 0 ? null : s[1];
-}
-
-/** One Technique sub-area's Stage A core (each ranked on its own exercises, high-water null: the area holds it). */
-export interface SubCore {
-  sub: string;
-  core: AxisRankCore;
-}
-
-/**
- * SPEC-AREA-MEASURE §3.3 (D6) the Technique area from its sub-areas: the derived tier is `techniqueRank` over the
- * sub-areas' ranks; the high-water is the area's own (`rankHW`, never falls); the bar is the holding sub-area's bar to
- * the area's next tier, named (`sub`), so "Independence: 1 of 3 exercises". One sub-area (drums): that one's core. Pure.
- */
-export function techniqueCore(subs: readonly SubCore[], rankHW: number | null, courseTop: number, started: boolean): AxisRankCore {
-  if (subs.length === 1) {
-    const c = subs[0].core;
-    const derived = c.rank;
-    const hw = derived === null ? rankHW : Math.max(rankHW ?? -1, derived);
-    return { ...c, rank: hw, rankHW: hw, shownRank: hw === null ? c.shownRank : Math.max(hw, c.shownRank ?? -1) };
-  }
-  const derived = techniqueRank(subs.map((s) => s.core.rank));
-  const hw = derived === null ? rankHW : Math.max(rankHW ?? -1, derived);
-  const tops = subs.map((s) => s.core.top).filter((x): x is number => x !== null);
-  const top = tops.length ? Math.max(...tops) : null;
-  const anyPass = subs.some((s) => s.core.status !== 'not-started' && s.core.status !== 'started') || subs.some((s) => s.core.bar !== null && s.core.bar.have > 0);
-  let status: AxisStatus;
-  if (hw === null) status = started || anyPass ? 'started' : 'not-started';
-  else if (top !== null && hw >= top && top < courseTop) status = 'material-top';
-  else status = 'ranked';
-  // the holding sub-area: of the sub-areas below the next tier, the one closest to it (the 2nd best's place); its bar
-  const base = hw ?? -1;
-  const below = subs.filter((s) => (s.core.rank ?? -1) <= base && s.core.bar).sort((a, b) => (b.core.rank ?? -1) - (a.core.rank ?? -1) || (b.core.bar!.into ?? 0) - (a.core.bar!.into ?? 0));
-  const above = subs.filter((s) => (s.core.rank ?? -1) > base).length;
-  // two sub-areas must stand at the next tier: with one already above, the best one below holds it; else the 2nd below
-  const hold = below[above >= 1 ? 0 : 1] ?? below[0];
-  const bar = status === 'material-top' || !hold?.core.bar ? null : { ...hold.core.bar, sub: hold.sub };
-  return { status, rank: hw, rankHW: hw, shownRank: hw, ready: null, placed: subs[0].core.placed, top, bandWaived: null, bar, provisional: subs[0].core.provisional };
-}
-
 /** SPEC-REPERTOIRE-READING §2.6 / §5: Repertoire records (`rep:`) merge by exerciseId keeping the MAX tier (a piece
  *  learned again at a higher tempo upgrades its one record), then the earliest `at` for that tier. */
 export function mergeRepPasses<P extends PassRecord>(a: readonly P[], b: readonly P[]): P[] {
@@ -367,7 +324,7 @@ export function instrumentAreaLevel(course: CourseId, area: string, core: AxisRa
     status: core.status,
     placed: core.placed,
     provisional: s.provisional,
-    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing, ...(core.bar.sub ? { sub: core.bar.sub } : {}) },
+    bar: atTop || !core.bar ? null : { next: core.bar.next, have: core.bar.have, need: core.bar.need, into: core.bar.into, missing: core.bar.missing },
     counted,
     basis: s.basis,
     lastUp,

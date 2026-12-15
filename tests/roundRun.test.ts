@@ -254,7 +254,7 @@ describe('the lower ready tier (K5 open point): the waiting tier\'s round cannot
     // with Level 1 material in the pool, the Level 1 round is served
     const base = row.round!.pool!.cands[0];
     const cands = [0, 5, 7].map((key, i) => ({ ...base, exerciseId: `l1-ex${i}`, levelId: `l1-ex${i}`, family: `l1-${i}`, tier: 1, key, last: null, exLast: null }));
-    const r1 = { ...row, round: { ...row.round!, pool: { cands, keyed: true, needSubs: [], band: false } } };
+    const r1 = { ...row, round: { ...row.round!, pool: { cands, keyed: true, band: false } } };
     const c = nextRound([r1], ctxOf({ items: bad.items, now }), sess())!;
     expect(c).toMatchObject({ area: 'technique', t: 1, kind: 'cold-takes' });
     expect(c.items.every((x) => (x as DrillItem).tier === 1)).toBe(true);

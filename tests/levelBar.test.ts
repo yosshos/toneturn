@@ -5,6 +5,7 @@ import '../src/engine/topics';
 import { areaBar, barGaps, closedSince, courseBar, levelSteps, repertoireBar, requiredSubs, sessionsPerLevel, sessionsToNext } from '../src/engine/practice/levelBar';
 import { requiredKeys } from '../src/engine/practice/keyState';
 import { keyLabel } from '../src/engine/practice/keySets';
+import { subOf } from '../src/engine/subAreas';
 import { courseAreas } from '../src/engine/progressView';
 import { libraryExercises } from '../src/engine/repertoireArea';
 import { KEY_GAP_HW, KEY_GAP_PASSES } from './fixtures/keyGapLearner';
@@ -26,7 +27,8 @@ describe('level bar', () => {
     expect(g.seg.id).toBe('arpeggios');
     expect(g.target).toMatchObject({ key: 7, minor: false });
     // the current sub-area's gap leads the line
-    expect(barGaps(b, 'fingers')[0].seg.id).toBe('fingers');
+    const noHands = areaBar({ area: 'technique', level: 3, next: 4, learner: { passes: KEY_GAP_PASSES.filter((p) => subOf(p.exerciseId) !== 'hands'), now: T0 + 30 * DAY } });
+    expect(barGaps(noHands, 'hands')[0].seg.id).toBe('hands');
   });
 
   it('never full below the top: every cell ready, level not moved → an open check segment', () => {

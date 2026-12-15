@@ -126,7 +126,7 @@ export interface RoundTry {
 }
 
 export interface PromotionIn {
-  /** The tier the tier test holds at on practice evidence (axisRankStageA's rank, techniqueRank's for Technique). */
+  /** The tier the tier test holds at on practice evidence (axisRankStageA's rank, Technique's too since owner 2026-12-15). */
   ready: number | null;
   /** The stored promoted high-water (rankHW). */
   hw: number | null;

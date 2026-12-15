@@ -629,7 +629,7 @@ export interface AreaLevel {
 - **Stage B:** shown = max(`shownHW`, `stageAFrozen`, `axisRanks().rank`).
 - **`stageAFrozen[axis]`** is written once per axis, at the device's first Stage B derivation, into `ax:<course>:store`. It equals that device's Stage A rank then. Merge: max. A second device crossing the epoch later with a lower Stage A rank cannot lower it. Since Stage A records are synced and sticky, the devices converge anyway (m8).
 - **`shownAtEpoch[axis]`** = the shown level at that moment, stored the same way. §2.9 uses it.
-- **Technique** = the 2nd-best sub-area (SM §4.3).
+- **Technique** ranks like every area (owner 2026-12-15: the 2nd-best sub-area rule was removed; D1 applies to it, SM §4.3).
 - **The bar** comes from SM §4.5: `into` ≤ 0.95, drawn ≤ 92 %, never backward. It may be full only at `top`.
 
 **Ear:** §3.

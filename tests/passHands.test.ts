@@ -176,7 +176,8 @@ describe('a key that asks each hand needs both', () => {
     const passes = scalesPasses({ '0': ['L'] });
     const left = keysLeft('technique', L, learner(passes));
     expect(left.subs.find((s) => s.sub === 'scales')!.hand).toEqual({ '0': 'L' });
-    const gaps = keyGaps([{ area: 'technique', keys: { left } }]);
+    // (owner 2026-12-15: Technique's other sub-areas are required too, so they name their own gaps; this test reads scales)
+    const gaps = keyGaps([{ area: 'technique', keys: { left } }]).filter((g) => g.sub === 'scales');
     expect(gaps).toHaveLength(1);
     expect(gaps[0]).toMatchObject({ sub: 'scales', hand: 'L', keys: [C] });
     expect(gaps[0].target).toMatchObject({ key: 0, minor: false, hand: 'L', exerciseId: eachStep(C) });
@@ -187,7 +188,7 @@ describe('a key that asks each hand needs both', () => {
     // (at the first level with two keys that ask each hand)
     const L2 = [0, 1, 2, 3, 4, 5].find((lv) => requiredKeys('scales', lv).filter((k) => keyNeedsHands('scales', k, lv).length).length >= 2)!;
     const [k1, k2] = requiredKeys('scales', L2).filter((k) => keyNeedsHands('scales', k, L2).length);
-    const two = keyGaps([{ area: 'technique', keys: { left: keysLeft('technique', L2, learner(scalesPasses({ [keyId(k1)]: ['R'], [keyId(k2)]: ['L', 'R'] }, false, L2))) } }]);
+    const two = keyGaps([{ area: 'technique', keys: { left: keysLeft('technique', L2, learner(scalesPasses({ [keyId(k1)]: ['R'], [keyId(k2)]: ['L', 'R'] }, false, L2))) } }]).filter((g) => g.sub === 'scales');
     expect(two.map((g) => [g.hand ?? null, g.keys.map(keyId)])).toEqual([[null, [keyId(k2)]], ['R', [keyId(k1)]]]);
     expect(gapsText(two, 'en')).toBe(`Level ${L2}: Scales in ${keyLabel(k2)} · Right-hand scales in ${keyLabel(k1)}`);
     expect(gapsText(two, 'he')).toBe(`רמה ${L2}: סולמות ב־${keyLabel(k2)} · סולמות ביד ימין ב־${keyLabel(k1)}`);
@@ -237,7 +238,7 @@ describe('old records (no hand field) load and count', () => {
     const r = axisReaders({ 'ax:keys:store': row });
     const back = r.passes('keys', 'technique');
     expect(back).toHaveLength(old.length);
-    expect(keyCoverage('technique', L, back).ok).toBe(true);
+    expect(keyCoverage('technique', L, back).subs.find((s) => s.sub === 'scales')!.missing).toEqual([]);
   });
 
   it('migration: an untagged record takes the hand of the item that passed it, and the store keeps the tagged one', () => {

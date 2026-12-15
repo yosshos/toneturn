@@ -278,11 +278,6 @@ function keyLastAt(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): 
  *  inside the one gate, for every area: such a sub-area is "not measured" for a mic-only learner and never required. */
 export const MIC_UNMEASURED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['reharm']);
 export const subMeasurable = (sub: PianoSubId, micOnly?: boolean): boolean => !(micOnly && MIC_UNMEASURED.has(sub));
-/** D1 stops at an area whose level is by its own approved rule NOT every sub-area: Technique = the 2nd-best sub-area
- *  (SPEC-AREA-MEASURE §3.3). There a sub-area with no pass at L still stays under that rule (owner question, build report). */
-export const TWO_BEST_AREAS: ReadonlySet<string> = new Set(['technique']);
-/** Does the sub-area take part at L: a counted pass of its content at ≥ L? */
-export const takesPart = (sub: PianoSubId, level: number, passes: readonly PassLike[]): boolean => recsOf(passes, sub).some((r) => r.tier >= level);
 
 /** The key-based sub-areas of an area that a promotion to L can need (gating, first level ≤ L). */
 export const keySubsOf = (area: PianoAreaId | string, level: number, focus?: FocusLike): PianoSubId[] =>
@@ -312,7 +307,6 @@ export function keyCoverage(area: PianoAreaId | string, level: number, passes: r
   const subs: SubCoverage[] = [];
   for (const sub of keySubsOf(area, level, focus)) {
     if (!subMeasurable(sub, o.micOnly)) continue;
-    if (TWO_BEST_AREAS.has(area) && !takesPart(sub, level, passes)) continue;
     const required = requiredKeys(sub, level);
     if (!required.length) continue;
     const passed: KeyRef[] = [];

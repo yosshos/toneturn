@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { courseAreas, keyLearnerOf } from '../src/engine/progressView';
-import { TWO_BEST_AREAS, hasKeySets, keyCoverage, keyPassedAt, keySubsOf, requiredKeys, takesPart } from '../src/engine/practice/keyState';
-import { SUB_AREAS } from '../src/engine/subAreas';
+import { hasKeySets, keyCoverage, keyPassedAt, keySubsOf, requiredKeys } from '../src/engine/practice/keyState';
+import { SUB_AREAS, subOf } from '../src/engine/subAreas';
 import type { ItemState } from '../src/engine/drills/types';
 import type { AxisPass } from '../src/engine/axisRank';
 
@@ -43,17 +43,18 @@ describe('D1 gate sim (SPEC-REHARM v2 §3.1, G-R14) on the owner data shape', ()
     const learner = keyLearnerOf(rows) ?? { passes: [], now: 0 };
     const out: string[] = [];
     let changed = 0;
+    const recsHave = (sub: string, L: number) => learner.passes.some((p) => subOf(p.exerciseId) === sub && p.tier >= L && p.key !== null);
     for (const r of rows) {
       if (!SUB_AREAS.some((s) => s.area === r.area)) continue;
       const L = Math.min(8, (r.level ?? -1) + 1);
-      // every key-based gating sub-area with content at L (D1), and the subset that "takes part" (the gate before D1)
+      // every key-based gating sub-area with content at L (D1, every area incl. Technique since owner 2026-12-15), and the
+      // subset that "takes part" (the gate before D1)
       const subs = keySubsOf(r.area, L)
         .map((sub) => ({ sub, required: requiredKeys(sub, L) }))
         .filter((x) => x.required.length)
-        .map((x) => ({ ...x, missing: x.required.filter((k) => keyPassedAt(x.sub, k, L, learner.passes) === null), part: takesPart(x.sub, L, learner.passes) }));
+        .map((x) => ({ ...x, missing: x.required.filter((k) => keyPassedAt(x.sub, k, L, learner.passes) === null), part: recsHave(x.sub, L) }));
       const okOld = subs.filter((x) => x.part).every((x) => !x.missing.length);
-      // Technique keeps its own rule (the 2nd-best sub-area, SPEC-AREA-MEASURE §3.3): D1 stops there
-      const after = TWO_BEST_AREAS.has(r.area) ? subs.filter((x) => x.part) : subs;
+      const after = subs;
       const now = { ok: after.every((x) => !x.missing.length) };
       // the one gate agrees with the sim's "after"
       expect(keyCoverage(r.area, L, learner.passes).ok, r.area).toBe(now.ok);

@@ -7,7 +7,8 @@ import type { AxisStore } from '../src/engine/progressSources';
 import type { CourseId } from '../src/engine/courses';
 
 /** `keys` items of a family's level `lvN`, passed at the target (or only played, `played: true`). */
-export function passItems(fam: string, lvN: number, keys: number, played = false, cold?: { i: number; at: string }): Record<string, ItemState> {
+/** `last`: the day of the item's last take (a later one rests less, so a cold-takes round serves it after the older ones). */
+export function passItems(fam: string, lvN: number, keys: number, played = false, cold?: { i: number; at: string }, last = '2026-11-20T10:00:00Z'): Record<string, ItemState> {
   const lv = familyById(fam as FamilyId)!.levels[lvN];
   const ds = levelDrills(lv, DEFAULT_DRILL_SETTINGS.keyOrder).slice(0, keys);
   const out: Record<string, ItemState> = {};
@@ -16,7 +17,7 @@ export function passItems(fam: string, lvN: number, keys: number, played = false
     const bpm = played ? Math.round(t * 0.6) : t;
     out[d.itemId] = {
       itemId: d.itemId, family: d.spec.family, key: d.spec.key, hands: d.spec.hands, takes: 5, cleanBpm: bpm, goalBpm: t, targetBpm: t, streak: 0, fails: 0,
-      ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, last: '2026-11-20T10:00:00Z', history: [{ at: '2026-11-20T10:00:00Z', bpm, cv: 0 }],
+      ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, last, history: [{ at: last, bpm, cv: 0 }],
       passLog: [{ at: '2026-11-18T10:00:00Z', bpm }, { at: '2026-11-19T10:00:00Z', bpm }, { at: '2026-11-20T10:00:00Z', bpm }],
       // SPEC-AREA-MEASURE §4: a cold first take of a later session (the cold-takes promotion round's evidence)
       ...(cold && cold.i === i ? { cold: [{ at: cold.at, bpm, clean: true, gap: 2 * 86_400_000 }] } : {}),
@@ -43,6 +44,9 @@ export function comboItem(fam: string, lvN: number, suffix = ':x-artic-staccato'
   const h = ['2026-11-19T10:00:00Z', '2026-11-20T10:00:00Z'].map((at) => ({ at, bpm: t, cv: 0 }));
   return { [id]: { itemId: id, family: d.spec.family, key: d.spec.key, hands: d.spec.hands, takes: 4, cleanBpm: t, goalBpm: t, targetBpm: t, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, last: h[1].at, history: h, passLog: h.map(({ at, bpm }) => ({ at, bpm })) } as unknown as ItemState };
 }
+const LATER = '2026-11-21T10:00:00Z';
+/** The index of a level id in its family (passItems takes the index). */
+export const levelIdx = (fam: string, id: string): number => familyById(fam as FamilyId)!.levels.findIndex((l) => l.id === id);
 export const PIANO_ITEMS: Record<string, ItemState> = {
   // the arpeggio passes sit at Levels 4–6: R3's mastered combination keeps Arpeggios at Level 4
   ...comboItem('arpeggios', 6),
@@ -52,6 +56,13 @@ export const PIANO_ITEMS: Record<string, ItemState> = {
   ...passItems('arpeggios', 3, ALL, false, COLD(1, 1)),
   ...passItems('arpeggios', 4, ALL, false, COLD(2, 2)),
   ...passItems('arpeggios', 6, ALL),
+  // owner 2026-12-15 (D1 for Technique too): a Technique level also needs its Independence sub-areas (fingers, hands),
+  // so the learner holds them at Level 2 as well (fingers-4 / fingers-5 / fingers-6, k-indep-10 for the minors, k-keyx-5)
+  ...passItems('fingers', levelIdx('fingers', 'fingers-4'), ALL, false, undefined, LATER),
+  ...passItems('fingers', levelIdx('fingers', 'fingers-5'), ALL, false, undefined, LATER),
+  ...passItems('fingers', levelIdx('fingers', 'fingers-6'), ALL, false, undefined, LATER),
+  ...passItems('k-keyx', levelIdx('k-keyx', 'k-keyx-5'), ALL, false, undefined, LATER),
+  ...passItems('k-indep', levelIdx('k-indep', 'k-indep-10'), ALL, false, undefined, LATER),
   ...passItems('cadences', 0, 4),
   ...passItems('k-rhythm', 0, 3),
 };

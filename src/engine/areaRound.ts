@@ -1,8 +1,8 @@
 // The cold-takes promotion round (docs/SPEC-AREA-MEASURE.md §4, §3.3; owner Q1): for Technique and the drill-content
 // areas, a ready tier t is confirmed by 3 takes of 3 DIFFERENT exercises the learner has passed at tiers ≥ t (≥ 1 at
-// exactly t; ≥ 2 keys where keyed; Technique: from ≥ 2 sub-areas), each that exercise's first take of a session (cold:
+// exactly t; ≥ 2 keys where keyed), each that exercise's first take of a session (cold:
 // ≥ COLD_GAP_H after its last take), at ≥ 95 % of its target (`rungBpm` for a rung); ≥ 2 of the 3 clean. Technique
-// (§3.3): ≥ 1 take from each of the two highest sub-areas (`needSubs`), the third from any.
+// rounds like every area (owner 2026-12-15: no two-top-sub-areas rule).
 //
 // SKILLS-FIX §1.6 (B1, owner Q2): the round is no longer read from the logs. A try is the announced round record
 // (promotion.ts `recordTries`); `validComposition` is the composition rule its counted takes must meet (the planner
@@ -59,9 +59,6 @@ export interface ColdRoundOpts {
   passed: ReadonlyMap<string, number>;
   /** The area is keyed (≥ 2 keys needed among the 3 takes). */
   keyed: boolean;
-  /** Technique: the exercise's sub-area, and the sub-areas each needing ≥ 1 of the 3 takes (the two highest, §3.3). */
-  subOf?: (exerciseId: string) => string;
-  needSubs?: readonly string[];
   /** SPEC-PRACTICE-BY-SUBAREA §4.3 (round composition): a take counts toward the tier-t round only in a key of its
    *  sub-area's key set for t (practice/keyState.ts `roundKeyOk`); absent = any key. */
   keyOk?: (exerciseId: string, t: number, key: number | null) => boolean;
@@ -71,7 +68,7 @@ export interface ColdRoundOpts {
  * SKILLS-FIX §1.3 the cold-takes composition, the one rule the planner composes by and the record reader checks
  * (`recordTries`' `validate`): the round's first ROUND_TAKES counted takes are of ROUND_TAKES different exercises, each
  * passed at ≥ t and taken at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed, each in a key of its sub-area's key set for t
- * (`keyOk`), and Technique's `needSubs` each covered. Pure.
+ * (`keyOk`). Pure. (Owner 2026-12-15: Technique rounds like every area; the old two-top-sub-areas rule is gone.)
  */
 export function validComposition(takes: readonly { exerciseId: string; tier?: number; key: number | null }[], t: number, o: ColdRoundOpts): boolean {
   if (takes.length < ROUND_TAKES) return false;
@@ -81,9 +78,7 @@ export function validComposition(takes: readonly { exerciseId: string; tier?: nu
   if (xs.some((x) => tierOf(x) < t || (o.passed.get(x.exerciseId) ?? -1) < t)) return false;
   if (o.keyOk && xs.some((x) => !o.keyOk!(x.exerciseId, t, x.key))) return false;
   if (!xs.some((x) => tierOf(x) === t)) return false;
-  if (o.keyed && new Set(xs.map((x) => x.key)).size < 2) return false;
-  const need = o.subOf ? (o.needSubs ?? []) : [];
-  return need.every((s) => xs.some((x) => o.subOf!(x.exerciseId) === s));
+  return !(o.keyed && new Set(xs.map((x) => x.key)).size < 2);
 }
 
 /** One candidate of a cold-takes round: a passed exercise in one passed key (`last` = that item's last take, ms; null =
@@ -103,8 +98,7 @@ export const ROUND_SPARES = 2;
 
 /**
  * SKILLS-FIX §1.3 step 3 the cold-takes round the planner serves, by the one rule the reader checks (`validComposition`):
- * ROUND_TAKES candidates of different exercises, each passed at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed, Technique's
- * `needSubs` each covered. Preference (AM §4): the key not played for longest first (never-played first), then the tier
+ * ROUND_TAKES candidates of different exercises, each passed at ≥ t, ≥ 1 at exactly t, ≥ 2 keys where keyed. Preference (AM §4): the key not played for longest first (never-played first), then the tier
  * nearest t, then the id (deterministic). `first` = an exercise that must be in the round and lead it (§1.5 rule 4, the
  * learner's pick). Then ≤ ROUND_SPARES spares, each a further exercise that keeps the composition valid when swapped for
  * ANY one item. Null = no valid round from these candidates (nothing is served). Pure.
