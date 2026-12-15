@@ -18,7 +18,7 @@
 // a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
 // The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
 
-import type { TrackId } from './styles';
+import { DEFAULT_TRACK, type TrackId } from './styles';
 import { stageNumsOf } from './improv/stageLadder';
 import { AXIS_INFO, type ExprAxis } from './drills/expr';
 
@@ -280,7 +280,7 @@ export const sharedSubs = (): PianoSubId[] => SUB_AREAS.filter((s) => SUB_SCOPE[
 
 /** The learner's track for a gate (SPEC-TRACKS §3). Absent = the default track (jazz, as the default course record). */
 export type TrackLike = TrackId | null | undefined;
-export const DEFAULT_TRACK: TrackId = 'jazz';
+export { DEFAULT_TRACK };
 const trackOr = (t: TrackLike): TrackId => t ?? DEFAULT_TRACK;
 
 /** The first level whose promotion needs the sub-area in this track (null = never required: `sing`, or an O sub-area of

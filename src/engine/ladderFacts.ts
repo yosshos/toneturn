@@ -91,7 +91,7 @@ function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
   const inst = courseStored(course);
   if (!inst) return [];
   const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst));
-  return fams.flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f)) < 0).map((l) => l.id));
+  return fams.flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f), course) < 0).map((l) => l.id));
 }
 
 /**

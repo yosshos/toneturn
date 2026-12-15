@@ -50,8 +50,20 @@ export function pickStyleCells(cells: MatrixCell[], focus: StyleFocus, minutes: 
   const avg = open.reduce((n, c) => n + c.minutes, 0) / open.length;
   const n = Math.max(1, Math.round(minutes / Math.max(0.5, avg)));
   const present = [...new Set(open.map((c) => c.style as StyleId))];
-  const slots = allocateSlots(n, tierShares(focus, present), seedOf(`${day}|styleblock`));
   const out: MatrixCell[] = [];
+  // SPEC-TRACKS §3 (T3): with the track split the weights alone draw every slot (a style with no weight is not drawn)
+  const wf = focus as WeightedFocus;
+  if (wf.byWeight && wf.w) {
+    for (let k = 0; k < n; k++) {
+      const left = present.filter((x) => (wf.w![x] ?? 0) > 0 && open.some((c) => c.style === x && !out.includes(c)));
+      if (!left.length) break;
+      const st = drawStyle(left, (x) => wf.w![x] ?? 0, seedOf(`${day}|w|${k}`)) ?? left[0];
+      const c = open.find((x) => x.style === st && !out.includes(x));
+      if (c) out.push(c);
+    }
+    return out;
+  }
+  const slots = allocateSlots(n, tierShares(focus, present), seedOf(`${day}|styleblock`));
   for (const t of ['main', 'also', 'rest'] as StyleTier[]) {
     const pool = open.filter((c) => (c.tier ?? 'rest') === t);
     // one style after another inside the tier (the rest: a different style each day first)

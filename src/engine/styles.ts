@@ -181,6 +181,11 @@ export const TRACK_TAGS: readonly TrackTag[] = ['shared', 'classical', 'jazz', '
 export const isTrackTag = (x: unknown): x is TrackTag => typeof x === 'string' && (TRACK_TAGS as readonly string[]).includes(x);
 /** The piano tracks (§1): a learner chooses one or both. */
 export type TrackId = 'classical' | 'jazz';
+/** The default track (§1: the app is jazz first; the default course record). */
+export const DEFAULT_TRACK: TrackId = 'jazz';
+/** The courses with tracks (§7: each other course gets its own table, approved before it is built). */
+export const TRACK_COURSES: readonly CourseId[] = ['keys'];
+export const hasTracks = (course: CourseId | string | null | undefined): boolean => !!course && (TRACK_COURSES as readonly string[]).includes(course);
 /** The track a tag belongs to (null = shared: both). */
 export const trackOfTag = (t: TrackTag): TrackId | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');
 
