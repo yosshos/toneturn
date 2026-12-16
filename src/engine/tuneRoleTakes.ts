@@ -60,7 +60,8 @@ export const COMP_WAYS: readonly ChartWay[] = [
 ];
 
 export type SoloSubId = 'bass' | 'lhharmony' | 'chordmelody' | 'reharm';
-/** The Solo sub-areas' LH patterns over a tune (SOLO v0.6 §10.4 jazz column; each an existing step). */
+/** The Solo sub-areas' LH patterns over a tune (SOLO §4.2 the jazz column of the LH ladder; each an existing step, its
+ *  level the step's content tier). */
 export const SOLO_WAYS: Readonly<Record<'bass' | 'lhharmony', readonly ChartWay[]>> = {
   bass: [
     { step: 'k-lh-1', voicing: 'root', rhythm: 'whole' }, // the bass register: roots
@@ -68,12 +69,15 @@ export const SOLO_WAYS: Readonly<Record<'bass' | 'lhharmony', readonly ChartWay[
     { step: 'k-lh-10', voicing: 'stride-walk', rhythm: 'stride' }, // walking 10ths
   ],
   lhharmony: [
-    { step: 'k-lh-3', voicing: 'shell', rhythm: 'whole' }, // shells
+    { step: 'k-lh-4', voicing: 'shell', rhythm: 'whole' }, // two-note shells 3-7
     { step: 'k-lh-8', voicing: 'stride-single', rhythm: 'stride' }, // shell stride (mixed: also Bass)
+    { step: 'k-comp-1', voicing: 'shell', rhythm: 'charleston' }, // LH Charleston
     { step: 'accomp-3', voicing: 'stride-octave', rhythm: 'stride' }, // stride: octaves (mixed: also Bass)
-    { step: 'voicings-14', voicing: 'rootless', rhythm: 'charleston' }, // comping rhythms on standards
+    { step: 'voicings-14', voicing: 'rootless', rhythm: 'charleston' }, // LH comp patterns on standards
+    { step: 'k-comp-7', voicing: 'rootless', rhythm: 'reverse' }, // rootless LH, free comping
     { step: 'accomp-4', voicing: 'stride-tenth', rhythm: 'stride' }, // stride with 10ths (mixed: also Bass)
     { step: 'voicings-17', voicing: 'rootless', rhythm: 'anticip' }, // the LH comps under the RH
+    { step: 'accomp-18', voicing: 'stride-broken', rhythm: 'stride' }, // stride on standards: broken tenths
   ],
 };
 export const SOLO_HEAD_WAYS: Readonly<Record<'chordmelody' | 'reharm', readonly HeadWay[]>> = {
@@ -193,7 +197,7 @@ export interface PlanInput {
   now?: Date;
 }
 
-const LH_OF: Partial<Record<ChartVoicing, RealisationAsk['content']['lh']>> = { root: 'bassline', 'walk-lh': 'bassline', 'stride-walk': 'bassline', 'stride-single': 'mixed', 'stride-tenth': 'mixed', 'stride-octave': 'mixed' };
+const LH_OF: Partial<Record<ChartVoicing, RealisationAsk['content']['lh']>> = { root: 'bassline', 'walk-lh': 'bassline', 'stride-walk': 'tenths', 'stride-single': 'mixed', 'stride-tenth': 'mixed', 'stride-octave': 'mixed', 'stride-broken': 'mixed' };
 const chartFamily = (v: ChartVoicing) => (v.startsWith('stride') || v === 'walk-lh' ? 'accomp' : 'voicings');
 
 /** The take a Role asks at W in a key (null: the Role cannot be played on this tune at W). */

@@ -121,12 +121,13 @@ describe('Solo piano: an LH pattern per Solo sub-area + the RH by rights (§13.1
     const lh = (sub: 'bass' | 'lhharmony', W: number) => planRoleTake({ rec: SO_WHAT, role: 'solo', keyPc: SO_WHAT.home.key, W, improvLevel: W, sub })!.variant.id;
     expect(lh('bass', 2)).toBe('walk-lh~four');
     expect(lh('bass', 6)).toBe('stride-walk~stride');
-    expect(lh('lhharmony', 1)).toBe('shell~whole');
-    expect(lh('lhharmony', 3)).toBe('stride-single~stride');
+    expect(lh('lhharmony', 2)).toBe('shell~whole');
+    expect(lh('lhharmony', 5)).toBe('rootless~reverse');
     expect(lh('lhharmony', 6)).toBe('stride-tenth~stride');
+    expect(lh('lhharmony', 8)).toBe('stride-broken~stride');
   });
   it('a PD-melody tune: the LH pattern + the head melody in the RH, over the whole form, graded as notes', () => {
-    const p = planRoleTake({ rec: WITTCL, role: 'solo', keyPc: 2, W: 3, improvLevel: 3, sub: 'lhharmony' })!;
+    const p = planRoleTake({ rec: WITTCL, role: 'solo', keyPc: 2, W: 3, improvLevel: 3, sub: 'lhharmony', turn: 0 })!;
     expect(p.variant).toEqual({ id: 'stride-single~stride', sub: 'lhharmony', rh: 'melody' });
     expect(p.level).toBe(contentTier('k-lh-8'));
     expect(p.ask).toEqual({ content: { lh: 'mixed' } });
@@ -139,6 +140,7 @@ describe('Solo piano: an LH pattern per Solo sub-area + the RH by rights (§13.1
   it('a chords-only tune: the LH pattern written + an improvised RH by the level rule (one take, the stage goal)', () => {
     // two Level 4 LH harmony patterns rotate take by take (stride in octaves, rootless in Charleston)
     expect(planRoleTake({ rec: SO_WHAT, role: 'solo', keyPc: SO_WHAT.home.key, W: 4, improvLevel: 4, sub: 'lhharmony', turn: 0 })!.variant.id).toBe('stride-octave~stride');
+    expect(planRoleTake({ rec: SO_WHAT, role: 'solo', keyPc: SO_WHAT.home.key, W: 3, improvLevel: 3, sub: 'lhharmony', turn: 1 })!.variant.id).toBe('shell~charleston');
     const p = planRoleTake({ rec: SO_WHAT, role: 'solo', keyPc: SO_WHAT.home.key, W: 4, improvLevel: 4, sub: 'lhharmony', turn: 1 })!;
     expect(p.variant).toEqual({ id: 'rootless~charleston', sub: 'lhharmony', rh: 'improv' });
     expect(p.drill.spec.family).toBe('k-istage');
@@ -159,7 +161,7 @@ describe('Solo piano: an LH pattern per Solo sub-area + the RH by rights (§13.1
 });
 
 describe('components of one take (§13.5, §14.4): each from the one measurement', () => {
-  const p = planRoleTake({ rec: WITTCL, role: 'solo', keyPc: 2, W: 3, improvLevel: 3, sub: 'lhharmony' })!;
+  const p = planRoleTake({ rec: WITTCL, role: 'solo', keyPc: 2, W: 3, improvLevel: 3, sub: 'lhharmony', turn: 0 })!;
   const bpm = 100;
   it('all written notes played: LH and RH melody clean; the take clean with a head chorus and both stride parts', () => {
     const m = analyzeTake(p.drill, bpm, perfect(p.drill, bpm));

@@ -10,7 +10,7 @@ import { hasPdMelody, tunePage, type KeyRow, type RoleView, type TunePageView, t
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { MAJOR_KEY_NAMES_HE, MINOR_KEY_NAMES } from '../engine/keyNames';
 import { SUB_AREA, isPianoSub } from '../engine/subAreas';
-import { soloSubsFor, soloWayAt, wayId, type SoloSubId } from '../engine/tuneRoleTakes';
+import { soloSubsFor, soloWayAt, wayId, wayLevel, type SoloSubId } from '../engine/tuneRoleTakes';
 import { STAGES } from '../engine/improv/stageLadder';
 import { RULE_NAME } from '../engine/improvRules';
 import { KeyMark, KeyTiles } from './ByKey';
@@ -70,6 +70,7 @@ const PATTERN: Record<string, { en: string; he: string }> = {
   'stride-single': { en: 'stride', he: 'סטרייד' },
   'stride-octave': { en: 'stride in octaves', he: 'סטרייד באוקטבות' },
   'stride-tenth': { en: 'stride with 10ths', he: 'סטרייד עם עשיריות' },
+  'stride-broken': { en: 'stride, broken 10ths', he: 'סטרייד, עשיריות שבורות' },
   'hm-triad': { en: 'triads under the melody', he: 'משולשים מתחת למנגינה' },
   'tn-rh1': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
   'tn-rh2': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
@@ -427,6 +428,11 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   // §14.12 the Solo sub-areas this tune can be played in (a sub-area whose engine cannot set this tune is never suggested)
   const W0 = at ?? ctx.you ?? 0;
   const subs = useMemo(() => soloSubsFor(record, Math.max(W0, 0), now), [record, W0, now]);
+  // the suggestion asks a pattern of the level being played when a sub-area has one (a lower pattern counts lower, §13.2)
+  const subsAtW = useMemo(() => {
+    const at = subs.filter((s) => wayLevel(soloWayAt(s, W0) ?? { step: '' }) === W0);
+    return at.length ? at : subs;
+  }, [subs, W0]);
   const v = useMemo(
     () =>
       tunePage({
@@ -437,11 +443,11 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         practiseAt: at,
         pick,
         soloLevel: ctx.soloLevel,
-        soloFirst: (s) => (!subs.includes(s as SoloSubId) ? 99 : isPianoSub(s) ? SUB_AREA[s].first : null),
+        soloFirst: (s) => (!subsAtW.includes(s as SoloSubId) ? 99 : isPianoSub(s) ? SUB_AREA[s].first : null),
         byId: standardById,
         now,
       }),
-    [ctx.tt, record, ctx.store, ctx.you, at, pick, ctx.soloLevel, now, subs],
+    [ctx.tt, record, ctx.store, ctx.you, at, pick, ctx.soloLevel, now, subsAtW],
   );
   const minor = record.home.minor;
   const req = v.roles.filter((r) => r.required);
