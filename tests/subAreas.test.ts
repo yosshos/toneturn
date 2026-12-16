@@ -84,8 +84,8 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     accomp: [6],
     'k-reharm': [7, 21],
     // SOLO v0.6 §10.3 (the v0.5 moves landed with it): k-bebop-7/11, k-solo-11/12 and k-comp-1/2/6/7/8 to Solo · LH harmony;
-    // §10.6 item 7 moved k-harm, the Harmonize steps and jazz-8 in the live map too, so they left this list (k-harm-1 is
-    // Repertoire, the melody alone)
+    // §10.6 item 7 moved k-harm, the Harmonize steps and jazz-8 in the live map too, so they left this list (k-harm-1, the
+    // melody alone, is Repertoire in both: LEVEL_HOME, SKILL-MAP v7.2)
     'k-bebop': [7, 11],
     'k-solo': [11, 12],
     'k-comp': [1, 2, 6, 7, 8],
@@ -98,7 +98,6 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-vocab': [1, 10],
     'k-indep': [7, 12],
     'k-sharm': [27, 28, 29, 30, 45, 46],
-    'k-harm': [1],
     'k-tune': [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15],
     'k-ctx': [3, 7, 11, 12, 13],
     'k-harrisline': [8, 9],

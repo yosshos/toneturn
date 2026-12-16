@@ -11,17 +11,20 @@ import type { Drill, ExpNote, NoteResult } from './types';
 import type { TakePart } from '../subAreas';
 
 const onsetKey = (beat: number) => Math.round(beat * 96);
+/** The two parts (named once: no part literal is compared below). */
+const BASS: TakePart = 'bass';
+const CHORD: TakePart = 'chord';
 
 /** The part an LH onset group belongs to (§10.3 rules 3–5 on one onset). */
 export function groupPart(pitches: readonly number[]): TakePart {
   const ps = [...new Set(pitches)].sort((a, b) => a - b);
   const pcs = new Set(ps.map((p) => ((p % 12) + 12) % 12));
-  if (pcs.size <= 1) return 'bass';
+  if (pcs.size <= 1) return BASS;
   if (ps.length === 2) {
     const span = ps[1] - ps[0];
-    if (span % 12 === 7 || span % 12 === 0 || span >= 12) return 'bass';
+    if (span % 12 === 7 || span % 12 === 0 || span >= 12) return BASS;
   }
-  return 'chord';
+  return CHORD;
 }
 
 const pc = (p: number) => ((p % 12) + 12) % 12;
@@ -59,7 +62,7 @@ export function lhGroupParts(notes: readonly ExpNote[]): { beat: number; notes: 
   // 2. a two-hand grip
   for (const g of gs) {
     const r = rh.get(g.k) ?? [];
-    if (g.part === 'bass' && r.length >= 2 && Math.min(...r) > span(g) + g.ps[0] && Math.min(...r) - g.ps[g.ps.length - 1] < 12) g.part = 'chord';
+    if (g.part === BASS && r.length >= 2 && Math.min(...r) > span(g) + g.ps[0] && Math.min(...r) - g.ps[g.ps.length - 1] < 12) g.part = CHORD;
   }
   const near = (i: number) => [gs[i - 1], gs[i + 1]].filter((x): x is (typeof gs)[number] => !!x);
   // 3. the 5–6 shuffle (over the run of dyads on the same held root)
@@ -67,29 +70,29 @@ export function lhGroupParts(notes: readonly ExpNote[]): { beat: number; notes: 
   for (let i = 0; i < gs.length; i++) fifthOf[i] = dyad(gs[i]) && span(gs[i]) === 7;
   for (let i = 0; i < gs.length; i++) {
     const g = gs[i];
-    if (g.part !== 'chord' || !dyad(g) || ![8, 9].includes(span(g))) continue;
+    if (g.part !== CHORD || !dyad(g) || ![8, 9].includes(span(g))) continue;
     const run: number[] = [];
     for (let j = i - 1; j >= 0 && dyad(gs[j]) && gs[j].ps[0] === g.ps[0]; j--) run.push(j);
     for (let j = i + 1; j < gs.length && dyad(gs[j]) && gs[j].ps[0] === g.ps[0]; j++) run.push(j);
-    if (run.some((j) => fifthOf[j] && Math.abs(gs[j].ps[1] - g.ps[1]) <= 2)) g.part = 'bass';
+    if (run.some((j) => fifthOf[j] && Math.abs(gs[j].ps[1] - g.ps[1]) <= 2)) g.part = BASS;
   }
   // 4. guide-tone voice leading, along the chain
   for (let moved = true; moved; ) {
     moved = false;
     for (let i = 0; i < gs.length; i++) {
       const g = gs[i];
-      if (g.part !== 'bass' || !dyad(g) || span(g) !== 7) continue;
+      if (g.part !== BASS || !dyad(g) || span(g) !== 7) continue;
       const nb = near(i);
-      const chained = nb.some((n) => n.part === 'chord' && n.ps.length === 2 && Math.abs(n.ps[0] - g.ps[0]) <= 2 && Math.abs(n.ps[1] - g.ps[1]) <= 2) || (nb.length > 0 && nb.every((n) => n.part === 'chord' && n.ps.length >= 2));
+      const chained = nb.some((n) => n.part === CHORD && n.ps.length === 2 && Math.abs(n.ps[0] - g.ps[0]) <= 2 && Math.abs(n.ps[1] - g.ps[1]) <= 2) || (nb.length > 0 && nb.every((n) => n.part === CHORD && n.ps.length >= 2));
       if (chained) {
-        g.part = 'chord';
+        g.part = CHORD;
         moved = true;
       }
     }
   }
   // 5. broken chords
   const singles = new Map<number, typeof gs>();
-  for (const g of gs) if (g.ps.length === 1 && g.part === 'bass') {
+  for (const g of gs) if (g.ps.length === 1 && g.part === BASS) {
     const w = Math.floor(g.beat / FIGURE_BEATS + 1e-9);
     (singles.get(w) ?? singles.set(w, []).get(w)!).push(g);
   }
@@ -99,11 +102,11 @@ export function lhGroupParts(notes: readonly ExpNote[]): { beat: number; notes: 
     const again = new Set(w.map((g) => g.ps[0])).size < w.length;
     const pcs = [...new Set(w.map((g) => pc(g.ps[0])))];
     const spelt = pcs.some((a) => pcs.some((b) => [3, 4].includes(pc(b - a))));
-    if (fast && again && spelt) for (const g of w) g.part = 'chord';
+    if (fast && again && spelt) for (const g of w) g.part = CHORD;
   }
   // (the closing note of a broken-chord figure — the drill's last onset, alone after it — belongs to the figure)
   const last = gs[gs.length - 1];
-  if (last && last.ps.length === 1 && last.part === 'bass' && gs.length > 1 && gs[gs.length - 2].ps.length === 1 && gs[gs.length - 2].part === 'chord') last.part = 'chord';
+  if (last && last.ps.length === 1 && last.part === BASS && gs.length > 1 && gs[gs.length - 2].ps.length === 1 && gs[gs.length - 2].part === CHORD) last.part = CHORD;
   return gs.map((g) => ({ beat: g.beat, notes: g.notes, part: g.part }));
 }
 
@@ -152,8 +155,8 @@ export function playedLhParts(
     else groups.push({ t: p.on, pitches: [p.pitch] });
   }
   if (!groups.length) return null;
-  const bass = groups.filter((g) => groupPart(g.pitches) === 'bass');
-  const chord = groups.filter((g) => groupPart(g.pitches) === 'chord');
+  const bass = groups.filter((g) => groupPart(g.pitches) === BASS);
+  const chord = groups.filter((g) => groupPart(g.pitches) === CHORD);
   const bassOk = bass.every((g) => {
     const r = o.rootAt(g.t);
     return r !== null && ((Math.min(...g.pitches) % 12) + 12) % 12 === ((r % 12) + 12) % 12;

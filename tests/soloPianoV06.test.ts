@@ -10,6 +10,7 @@ import { alsoCreditsOf, alsoRecordsOf, STEP_ALSO, STEP_SUB, subOf, SUB_AREA, sub
 import { alsoPasses } from '../src/engine/alsoEvidence';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { soloSourceOf } from '../src/engine/soloEvidence';
+import { areaOf, areaDef, familyOfLevelId } from '../src/engine/areaMap';
 import type { Drill, ExpNote, NoteResult } from '../src/engine/drills/types';
 
 const LEVELS = catalog().flatMap((f) => f.levels);
@@ -165,5 +166,15 @@ describe('SP16: from L2 a Bass or LH-harmony level needs an item with the RH pla
   it('no LH + RH item in range: waived, and shown', () => {
     const r = rank([ex('a'), ex('b')], [...passes('a'), ...passes('b')]);
     expect(r.rank).toBe(2);
+  });
+});
+
+describe('§10.6 items 9–10: the skill map and the daily plan follow the move (one area map, TRACKS T3)', () => {
+  it('the Solo axis text (SKILL-MAP v7.2); the harmonize families and k-harm-2…13 rank and take their minutes in Solo piano; k-harm-1 in Repertoire', () => {
+    expect(areaDef('keys', 'solo')!.def).toEqual({ en: 'Both hands alone: a bass line, left-hand chords, harmonizing a melody, chord melody', he: 'שתי הידיים לבד: קו בס, אקורדים ביד שמאל, הרמוניזציה של מנגינה, מנגינה באקורדים' });
+    const area = (id: string) => areaOf('keys', familyOfLevelId(id), id);
+    for (const id of ['k-rbr-1', 'k-rbr-30', 'k-ctone-1', 'k-harm-2', 'k-harm-13', 'k-reharm-4', 'k-theory-5', 'k-tune-7']) expect(area(id), id).toBe('solo');
+    expect(area('k-harm-1')).toBe('repertoire');
+    expect(['k-rbr-1', 'k-harm-2', 'k-ctone-1'].map(area)).not.toContain('harmony');
   });
 });
