@@ -64,7 +64,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'F6 + E°7', he: 'F6 + E°7' } },
       },
       {
-        say: { en: 'Because the two share no note, every note of the scale belongs to exactly one of them. That is what lets Barry harmonise any melody note: 1, 3, 5 and 6 take the 6th chord, the notes between take the diminished.', he: 'מכיוון שאין להם צליל משותף, כל צליל בסולם שייך בדיוק לאחד מהם. זה מה שמאפשר לבארי להרמן כל צליל מנגינה: 1, ‏3, ‏5 ו־6 מקבלים את אקורד ה־6, הצלילים שביניהם את המוקטן.' },
+        say: { en: 'Because the two share no note, every note of the scale belongs to exactly one of them. That is what lets Barry harmonize any melody note: 1, 3, 5 and 6 take the 6th chord, the notes between take the diminished.', he: 'מכיוון שאין להם צליל משותף, כל צליל בסולם שייך בדיוק לאחד מהם. זה מה שמאפשר לבארי להרמן כל צליל מנגינה: 1, ‏3, ‏5 ו־6 מקבלים את אקורד ה־6, הצלילים שביניהם את המוקטן.' },
       },
       {
         say: { en: 'Two diminished chords together, C°7 and C♯°7, do not make the 6th-diminished scale. They make the half-whole diminished scale: eight notes with no tonic chord inside. That is where the two are easily confused.', he: 'שני מוקטנים יחד, C°7 ו־C♯°7, לא בונים את סולם 6־מוקטן. הם בונים את הסולם המוקטן חצי־שלם: שמונה צלילים בלי אקורד טוניקה בפנים. כאן קל להתבלבל בין השניים.' },
@@ -304,7 +304,7 @@ export const LESSONS: MiniLesson[] = [
         say: { en: 'Moving between sets: the same chord with the same top note can sit on two sets. Choose the one that keeps your hand in place, so the line on top stays smooth and the shapes change little.', he: 'מעבר בין קבוצות: אותו אקורד עם אותו צליל עליון יכול לשבת על שתי קבוצות. בוחרים את זו שמשאירה את היד במקום, כך שהקו העליון נשאר חלק והצורות משתנות מעט.' },
       },
       {
-        say: { en: 'A good routine: one key a day, the scale of chords up and down on each set, then a standard’s melody harmonised on 4–3–2–1.', he: 'שגרה טובה: סולם אחד ביום, סולם האקורדים למעלה ולמטה על כל קבוצה, ואז מנגינה של סטנדרט מהורמנת על 4–3–2–1.' },
+        say: { en: 'A good routine: one key a day, the scale of chords up and down on each set, then a standard’s melody harmonized on 4–3–2–1.', he: 'שגרה טובה: סולם אחד ביום, סולם האקורדים למעלה ולמטה על כל קבוצה, ואז מנגינה של סטנדרט מהורמנת על 4–3–2–1.' },
       },
       {
         say: { en: 'Recap: three sets, two chords, eight shapes per octave on each. The guitar levels name the set in every item.', he: 'לסיכום: שלוש קבוצות, שני אקורדים, שמונה צורות באוקטבה בכל אחת. רמות הגיטרה נותנות את שם הקבוצה בכל פריט.' },

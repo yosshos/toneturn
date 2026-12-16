@@ -171,7 +171,7 @@ export const LESSONS: MiniLesson[] = [
         show: { text: { en: 'C E G · D F A · B D F', he: 'דו מי סול · רה פה לה · סי רה פה' } },
       },
       {
-        say: { en: 'I, IV and V hold all seven notes of the scale between them. That is why three chords can harmonise so many simple songs.', he: 'ב־I, ‏IV ו־V יחד יש את כל שבעת הצלילים של הסולם. לכן שלושה אקורדים מספיקים להרבה שירים פשוטים.' },
+        say: { en: 'I, IV and V hold all seven notes of the scale between them. That is why three chords can harmonize so many simple songs.', he: 'ב־I, ‏IV ו־V יחד יש את כל שבעת הצלילים של הסולם. לכן שלושה אקורדים מספיקים להרבה שירים פשוטים.' },
         play: [chord([60, 64, 67], 0.9), chord([65, 69, 72], 0.9), chord([67, 71, 74], 0.9), notes(up(MAJOR), 0.25)],
         show: { text: { en: 'C E G + F A C + G B D', he: 'דו מי סול + פה לה דו + סול סי רה' } },
       },

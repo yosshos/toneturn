@@ -13,7 +13,7 @@ export const LESSONS: MiniLesson[] = [
     area: 'play',
     emoji: '𝄞',
     title: { en: 'Barry Harris chords', he: 'האקורדים של בארי האריס' },
-    takeaway: { en: 'C6 and B°7 share no note and together make an 8-note scale: harmonise each scale note with whichever of the two holds it.', he: 'ל-C6 ול-B°7 אין צליל משותף, ויחד הם סולם של 8 צלילים: כל צליל בסולם מקבל את האקורד מבין השניים שמכיל אותו.' },
+    takeaway: { en: 'C6 and B°7 share no note and together make an 8-note scale: harmonize each scale note with whichever of the two holds it.', he: 'ל-C6 ול-B°7 אין צליל משותף, ויחד הם סולם של 8 צלילים: כל צליל בסולם מקבל את האקורד מבין השניים שמכיל אותו.' },
     steps: [
       {
         say: { en: 'Hi {name}! Barry Harris built his harmony on two chords. The 6th chord: C, E, G, A.', he: 'היי {name}! בארי האריס בנה את ההרמוניה שלו על שני אקורדים. אקורד השישית: דו, מי, סול, לה.' },

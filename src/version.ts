@@ -740,7 +740,7 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     version: '0.146.0',
     date: '2026-11-28',
-    en: ['Piano, guitar and bass now reach the top levels (T7 and T8, Diploma): Harris lines at tempo, the full harmonised-scale track, octaves, polyrhythm, comping while soloing, bass duo lines and walking standards, guitar sequences; guitar and bass levels follow their own instrument syllabi; the first bass levels are fuller so they climb faster; minor key sessions no longer serve major-key options'],
+    en: ['Piano, guitar and bass now reach the top levels (T7 and T8, Diploma): Harris lines at tempo, the full harmonized-scale track, octaves, polyrhythm, comping while soloing, bass duo lines and walking standards, guitar sequences; guitar and bass levels follow their own instrument syllabi; the first bass levels are fuller so they climb faster; minor key sessions no longer serve major-key options'],
     he: ['פסנתר, גיטרה ובס מגיעים עכשיו לרמות העליונות (T7 ו־T8, דיפלומה): קווי האריס בטמפו, מסלול ההרמוניזציה המלא, אוקטבות, פוליריתמיקה, ליווי תוך כדי סולו, קווי דואט והליכה על סטנדרטים בבס, וסקוונסים בגיטרה. הרמות בגיטרה ובבס עוקבות אחרי תוכניות הלימוד של הכלי עצמו, הרמות הראשונות בבס מלאות יותר ומתקדמות מהר יותר, וסשן בסולם מינורי כבר לא מגיש אפשרויות של מז׳ור'],
   },
   {
@@ -1421,7 +1421,7 @@ export const CHANGELOG: ChangeEntry[] = [
     en: [
       'A new look for every icon and button: layered paper drawings in one language, with small, gentle motion when you tap (none if your device asks for reduced motion).',
       'Encore challenges: share a phrase you mastered and challenge friends to beat your tempo. React with "Encore!" plus groove, sound or idea, and give a friend a fermata, dedicate a phrase, or invite them to practice together now.',
-      'Deeper content: harmonise, embellish and reharmonise a tune, more public-domain tunes, and a tune ladder. Fixes: profile saving, Community tabs on small screens, and bottom-bar labels.',
+      'Deeper content: harmonize, embellish and reharmonize a tune, more public-domain tunes, and a tune ladder. Fixes: profile saving, Community tabs on small screens, and bottom-bar labels.',
     ],
     he: [
       'מראה חדש לכל האייקונים והכפתורים: ציורי נייר בשכבות בשפה אחת, עם תנועה קטנה ועדינה בלחיצה (בלי תנועה אם המכשיר מבקש להפחית תנועה).',
@@ -1968,7 +1968,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: '2026-11-11',
     en: [
       'Jazz piano: Barry Harris harmony (borrowing, oblique motion, spreads, diminished passing chords), bebop lines with trading fours, and advanced jazz harmony',
-      'Ear & theory: an audit of every question, plus an advanced jazz ear (extensions, voicings, ii–V chains, reharmonisation, transcription) and prog rhythm (odd meters, polymeter, metric modulation)',
+      'Ear & theory: an audit of every question, plus an advanced jazz ear (extensions, voicings, ii–V chains, reharmonization, transcription) and prog rhythm (odd meters, polymeter, metric modulation)',
       'Games have levels pp→ff inside each game and give XP; the daily challenge comes in three bands',
       'Sound fits phones: Lite / Standard / Studio quality, and lower latency when playing MIDI',
       'Fixes from playtesting: Continue workout and Next step work, Repeat replays the rhythm, answer time starts when you can answer, a steady device delay is taken out of tapping, quarters no longer count as held notes, Toni and the progress bar move again',
@@ -1996,7 +1996,7 @@ export const CHANGELOG: ChangeEntry[] = [
     date: '2026-11-10',
     en: [
       'Exam prep is now a mode of the Ear & theory course (the separate Exams course is gone; your progress moved with it)',
-      'Piano: a pianist’s ear (hear it, play it back, harmonise, transpose), reading both clefs, chords and scales as shapes',
+      'Piano: a pianist’s ear (hear it, play it back, harmonize, transpose), reading both clefs, chords and scales as shapes',
       'Piano: exam-grade target tempos, fingerings for every minor scale, cadences without parallel fifths, fairer timing at fast tempos',
       'Piano by microphone only: hide the levels that need MIDI (Technique settings)',
     ],

@@ -55,7 +55,7 @@ export const ROLE_NAME: Record<FacetRole, { en: string; he: string }> = {
   pattern: { en: 'Finger patterns', he: 'תבניות אצבעות' },
   control: { en: 'Control and dynamics', he: 'שליטה ודינמיקה' },
   harris: { en: 'Barry Harris', he: 'בארי האריס' },
-  harmony: { en: 'Scale harmonisation', he: 'הרמוניזציה של הסולם' },
+  harmony: { en: 'Scale harmonization', he: 'הרמוניזציה של הסולם' },
   voicing: { en: 'Voicings', he: 'ווייסינגים' },
   line: { en: 'Lines', he: 'קווים' },
   colour: { en: 'Colours', he: 'צבעים' },

@@ -79,7 +79,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'harmonize-melody',
     area: 'jazz',
     emoji: 'H',
-    title: { en: 'Harmonising a melody', he: 'הרמון של מנגינה' },
+    title: { en: 'Harmonizing a melody', he: 'הרמון של מנגינה' },
     takeaway: {
       en: 'The melody stays on top; under each strong melody note goes a voicing of the bar’s chord that contains it: shells, then four-way close, drop 2, drop 3.',
       he: 'המנגינה נשארת למעלה; מתחת לכל צליל חזק במנגינה בא קול של האקורד של התיבה שמכיל אותו: שלדים, ואז ארבעה קולות צמודים, דרופ 2, דרופ 3.',
@@ -143,7 +143,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'reharm-tune',
     area: 'jazz',
     emoji: 'R',
-    title: { en: 'Reharmonising a tune', he: 'הרמון מחדש של שיר' },
+    title: { en: 'Reharmonizing a tune', he: 'הרמון מחדש של שיר' },
     takeaway: {
       en: 'Learn the head’s changes step by step, then swap chords bar by bar: tritone sub, extra ii–V, backdoor, passing dim, line cliché, Coltrane. The melody must still fit each new chord.',
       he: 'לומדים את ההרמוניה של השיר שלב אחר שלב, ואז מחליפים אקורדים תיבה אחר תיבה: טריטון, ii–V נוסף, דלת אחורית, מוקטן עובר, קו קלישאה, קולטריין. המנגינה חייבת להתאים לכל אקורד חדש.',

@@ -33,6 +33,7 @@ import { progressStores, useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
 import { Icon } from './icons';
+import { KeyNames } from './keyNames';
 import { countNoun } from '../engine/plural';
 
 type Lang = 'he' | 'en';
@@ -71,7 +72,7 @@ const subBdi = (sub: string, full = false) => (
  *  isolate (owner 2026-12-14: no English sub-area names on the Hebrew key entry and exit). */
 const subWord = (sub: string, lang: Lang, full = false) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub, full));
 /** Keys as a list: each key its own isolate, the separators outside (Hebrew: "A, B ו־C"). */
-const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => joinList(ks.map((k) => <bdi dir="ltr" key={keyLabel(k)}>{keyLabel(k)}</bdi>), lang);
+const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => <KeyNames names={ks.map(keyLabel)} lang={lang} />;
 /** A list read in the line's own language (owner review 2026-12-13, bidi): every English name or key is its own
  *  isolate; the commas and the Hebrew "ו־" sit between the isolates, never inside one. */
 /** (`hebrew`: every item a Hebrew word — the "ו" joins it directly, as Hebrew spells it; the maqaf only before a

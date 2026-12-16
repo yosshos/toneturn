@@ -31,7 +31,7 @@ const TX = {
   en: {
     title: 'Reharm Spotter',
     back: 'Back',
-    blurb: 'You hear a progression, then the same progression reharmonised. Find the bar that changed, then name the substitution.',
+    blurb: 'You hear a progression, then the same progression reharmonized. Find the bar that changed, then name the substitution.',
     rules: 'Three lives. A case counts when the bar and the name are both right. Faster answers score more.',
     start: 'Play',
     cont: (n: number) => `Continue · case ${n}`,

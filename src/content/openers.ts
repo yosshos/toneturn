@@ -218,7 +218,7 @@ export const COURSE_OPENERS: Record<CourseId, CourseOpenerDef> = {
       { he: 'ידיים, אצבעות, קריאה', en: 'Hands, fingers, reading' },
       { he: 'קולות שלד ובלוז', en: 'Shells and the blues' },
       { he: 'סטנדרטים עם להקה', en: 'Standards with a band' },
-      { he: 'ריהרמוניזציה ובארי האריס', en: 'Reharmonisation, Barry Harris' },
+      { he: 'ריהרמוניזציה ובארי האריס', en: 'Reharmonization, Barry Harris' },
     ],
   },
   guitar: {
@@ -441,7 +441,7 @@ const COMP_SND: Snd = snd(ch([53, 59, 64], 0, 0.2, 0.5), ch([53, 59, 64], 0.53, 
 const SWING_SND: Snd = { p: [['ride', 0], ['ride', 0.4], ['ride', 0.667], ['ride', 0.8], ['ride', 1.2], ['ride', 1.467]] };
 export const JAZZ_LEG: Record<CourseId, JazzLeg> = {
   ear: {
-    station: { ref: { topic: 'bh-convert' }, glyph: 'sixdim', name: { he: 'הרמוניה של ג׳אז', en: 'Jazz harmony' }, desc: { he: 'בארי האריס, ריהרמוניזציה', en: 'Barry Harris, reharmonising' }, say: { he: 'ובסוף, ההרמוניה של ג׳אז: בארי האריס וריהרמוניזציה.', en: 'And at the top, jazz harmony: Barry Harris and reharmonising.' }, snd: BH_SND },
+    station: { ref: { topic: 'bh-convert' }, glyph: 'sixdim', name: { he: 'הרמוניה של ג׳אז', en: 'Jazz harmony' }, desc: { he: 'בארי האריס, ריהרמוניזציה', en: 'Barry Harris, reharmonizing' }, say: { he: 'ובסוף, ההרמוניה של ג׳אז: בארי האריס וריהרמוניזציה.', en: 'And at the top, jazz harmony: Barry Harris and reharmonizing.' }, snd: BH_SND },
     then: { he: 'בדרך: הרמוניה בתנועה, זיכרון, גרוב וקריאה', en: 'On the way: harmony moves, memory, groove and reading' },
     thenSay: { he: 'ובדרך, הרמוניה בתנועה, זיכרון, גרוב וקריאה.', en: 'And on the way, harmony moves, memory, groove and reading.' },
   },
@@ -799,7 +799,7 @@ export const UNIT_THEMES: Record<string, UnitThemeCopy> = {
     base: 47,
   },
   reharm: {
-    name: { he: 'הרמון מחדש וצבע', en: 'Reharmonising and colour' },
+    name: { he: 'הרמון מחדש וצבע', en: 'Reharmonizing and colour' },
     what: { he: 'אותה מנגינה, אקורדים אחרים.', en: 'The same melody, other chords.' },
     whatSay: { he: 'אותה מנגינה, עם אקורדים אחרים.', en: 'The same melody, with other chords.' },
     why: { he: 'כך עיבוד הופך שיר מוכר לחדש', en: 'How an arrangement makes a known song new' },

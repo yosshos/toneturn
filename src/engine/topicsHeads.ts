@@ -117,7 +117,7 @@ TOPIC_GEN['melody-fit'] = {
   skill: 'cadences',
   levels: [
     { en: 'Chord tone, tension or clash?', he: 'צליל אקורד, מתח או התנגשות?' },
-    { en: 'A head reharmonised: which device?', he: 'שיר בהרמון חדש: איזו תחבולה?' },
+    { en: 'A head reharmonized: which device?', he: 'שיר בהרמון חדש: איזו תחבולה?' },
     { en: 'Which bar changed?', he: 'איזו תיבה השתנתה?' },
     { en: '6th chord or diminished under the note?', he: 'אקורד שש או מוקטן מתחת לצליל?' },
     { en: 'A line, blocks or drop 2?', he: 'קו, בלוקים או דרופ 2?' },
@@ -141,7 +141,7 @@ TOPIC_GEN['melody-fit'] = {
       const names: Names = { six: nm('The 6th chord', 'אקורד השש', 'sixth', 'six chord'), dim: nm('The diminished', 'המוקטן', 'diminished', 'dim') };
       return choiceQ({
         id, topic: 'melody-fit', level, seed, skill: 'chords', difficulty: 1450,
-        ask: { en: 'Blocks under a melody: is the last note harmonised with the 6th chord or the diminished?', he: 'בלוקים מתחת למנגינה: הצליל האחרון מהורמן באקורד השש או במוקטן?' },
+        ask: { en: 'Blocks under a melody: is the last note harmonized with the 6th chord or the diminished?', he: 'בלוקים מתחת למנגינה: הצליל האחרון מהורמן באקורד השש או במוקטן?' },
         names, answer, choices: ['six', 'dim'], stimulus: blockStim(root, q, melody, pre),
       });
     }
@@ -208,7 +208,7 @@ TOPIC_GEN['melody-fit'] = {
         if (span.length !== 1) continue;
         return choiceQ({
           id, topic: 'melody-fit', level, seed, skill: 'cadences', difficulty: 1640,
-          ask: { en: 'Four bars as written, then with one bar reharmonised. Which bar changed?', he: 'ארבע תיבות כפי שנכתבו, ואז עם תיבה אחת בהרמון חדש. איזו תיבה השתנתה?' },
+          ask: { en: 'Four bars as written, then with one bar reharmonized. Which bar changed?', he: 'ארבע תיבות כפי שנכתבו, ואז עם תיבה אחת בהרמון חדש. איזו תיבה השתנתה?' },
           names, answer: `b${span[0] - b0 + 1}`, choices: ['b1', 'b2', 'b3', 'b4'], stimulus: [...stimulus, phraseStim(r1.text, hi.notes, b0)],
         });
       }
@@ -216,11 +216,11 @@ TOPIC_GEN['melody-fit'] = {
       const names: Names = Object.fromEntries(choices.map((d) => [d, nm(DEVICE_NAME[d].en, DEVICE_NAME[d].he)]));
       return choiceQ({
         id, topic: 'melody-fit', level, seed, skill: 'cadences', difficulty: 1480,
-        ask: { en: 'Four bars as written, then reharmonised. Which device changed them?', he: 'ארבע תיבות כפי שנכתבו, ואז בהרמון חדש. איזו תחבולה שינתה אותן?' },
+        ask: { en: 'Four bars as written, then reharmonized. Which device changed them?', he: 'ארבע תיבות כפי שנכתבו, ואז בהרמון חדש. איזו תחבולה שינתה אותן?' },
         names, answer: dev, choices, stimulus: [...stimulus, phraseStim(r.text, hi.notes, b0)],
       });
     }
-    throw new Error('melody-fit: no phrase to reharmonise');
+    throw new Error('melody-fit: no phrase to reharmonize');
   },
 };
 TOPIC_TAGS['melody-fit'] = (l) => (l >= 4 ? tg(['chords', 'voicing', 0.7], ['cadences', 'reharm', 0.3]) : l >= 2 ? tg(['cadences', 'reharm', 0.8], ['chords', 'voicing', 0.2]) : tg(['cadences', 'reharm', 0.6], ['chords', 'voicing', 0.4]));

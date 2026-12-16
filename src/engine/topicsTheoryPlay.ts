@@ -355,14 +355,14 @@ function chordWithMelody(pcs: number[], melody: number): Stimulus {
   return { kind: 'chord', midis: [...low, mel], duration: 1.8 };
 }
 TOPIC_GEN['reharm-own'] = {
-  title: { en: 'Reharmonise it yourself', he: 'ריהרמנו בעצמכם' },
+  title: { en: 'Reharmonize it yourself', he: 'ריהרמנו בעצמכם' },
   skill: 'cadences',
   levels: [
     { en: 'Name the device', he: 'מה הטכניקה?' },
     { en: 'Which substitute holds the melody?', he: 'איזה תחליף מחזיק את המנגינה?' },
     { en: 'Play the tritone sub under the melody', he: 'נגנו את תחליף הטריטון מתחת למנגינה' },
     { en: 'Lead into ii under the melody', he: 'הובילו ל־ii מתחת למנגינה' },
-    { en: 'Reharmonise the V your way', he: 'ריהרמנו את ה־V בדרך שלכם' },
+    { en: 'Reharmonize the V your way', he: 'ריהרמנו את ה־V בדרך שלכם' },
   ],
   gen(seed, level, id) {
     const rnd = rng(seed);
