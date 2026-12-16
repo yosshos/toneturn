@@ -69,6 +69,31 @@ export function octavePlacements(ps: number[], lo: number, hi: number): number[]
   return out;
 }
 
+/**
+ * Low interval limits: below these pitches an interval of that size sounds muddy (Berklee College of Music glossary, "low interval
+ * limit": the lowest point of an interval, minor 2nd to major 10th, below which it starts to sound muddy; a guideline, not an
+ * absolute; the chart itself, e.g. robin-hoffmann.com/dfsb/low-interval-limits, is an image). The published charts differ (one
+ * Sweetwater copy puts the minor 3rd at C2-E♭2 and the minor 2nd at E2-F2, an octave under the values here), so the table below is
+ * the stricter one the coordinator specified on 2026-12-17 and could NOT be checked against the printed chart: it is one table to change.
+ * The lowest allowed pitch of the LOWER note, by the interval's size in semitones (a compound interval takes its simple interval's
+ * limit; an octave has none): m2 E3, M2 E♭3, m3 C3, M3 B♭2, P4 B♭2, tritone B♭2, P5 B♭1, m6 / M6 F2, m7 / M7 F2.
+ */
+export const LOW_INTERVAL_LIMIT: Record<number, number> = { 1: 52, 2: 51, 3: 48, 4: 46, 5: 46, 6: 46, 7: 34, 8: 41, 9: 41, 10: 41, 11: 41 };
+/**
+ * Do the ADJACENT voices of a low voicing keep the limits? The one exception the jazz-piano literature documents is the shell idiom
+ * (Bud Powell, the stride left hand: A1-G2, A1-C♯3): the 7th or the 10th directly above the root may sit as low as the root. A 3rd
+ * directly above a low root is not allowed.
+ */
+export function lowIntervalsOk(v: number[], rootIdiom = true): boolean {
+  for (let i = 0; i + 1 < v.length; i++) {
+    const d = v[i + 1] - v[i];
+    if (d <= 0 || d % 12 === 0) continue;
+    if (i === 0 && rootIdiom && [10, 11, 15, 16].includes(d)) continue;
+    if (v[i] < LOW_INTERVAL_LIMIT[d % 12]) return false;
+  }
+  return true;
+}
+
 /** Options for leadNotes (the shared voice-leading pass). */
 export interface LeadOpts {
   /** The right hand's top note is the melody: it stays where it is (the voicing hangs under it). */
@@ -85,6 +110,8 @@ export interface LeadOpts {
   lhLo?: number;
   /** The left hand has no bass voice (rootless / guide-tone / drop voicings): every LH voice is led and measured. */
   noBass?: boolean;
+  /** The left hand keeps the low interval limits between adjacent voices (lowIntervalsOk): the shells. */
+  lowLimits?: boolean;
 }
 
 type LNote = { pitch: number; beat: number; hand?: string };
@@ -363,6 +390,8 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
       const span = ps[ps.length - 1] - ps[0];
       const out: C[] = [];
       const whole = o.wholeHands ? o.wholeHands.includes(hand) : o.whole;
+      // (a chord the plan could not voice inside the limits without a leap keeps its written shape: the leap-free path comes first)
+      const keepLow = hand === 'L' && !!o.lowLimits && lowIntervalsOk(ps);
       if (whole || ps.length > 6) {
         for (const sh of [-24, -12, 0, 12, 24]) {
           const v = ps.map((p) => p + sh);
@@ -381,6 +410,7 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
             // one hand's reach: a LH two-note grip (root–7th / root–10th) a 10th at most, unless it came wider
             if (v[v.length - 1] - v[0] > (hand === 'L' && v.length === 2 ? Math.max(span, 16) : Math.max(span, 12) + (bassLed ? 12 : 0))) return;
             if (v.some((p) => oth.includes(p))) return;
+            if (hand === 'L' && o.lowLimits && keepLow && !lowIntervalsOk(v)) return;
             out.push({ v, m: [...acc], i });
             return;
           }

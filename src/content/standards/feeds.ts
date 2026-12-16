@@ -60,9 +60,7 @@ export const FEEDS: Record<string, DrillLink[]> = {
   'star-dust': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'embraceable-you': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'blue-skies': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
-  'but-not-for-me': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'lover-come-back-to-me': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
-  'on-the-sunny-side-of-the-street': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'avalon': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
   'con-alma': [{ area: 'listen', use: 'src/content/references.ts' }],
   'along-came-betty': [{ area: 'listen', use: 'src/content/references.ts' }],
@@ -73,6 +71,4 @@ export const FEEDS: Record<string, DrillLink[]> = {
   'confirmation': [{ area: 'listen', use: 'src/content/references.ts' }],
   'cherokee': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'chart-drills', use: 'src/engine/drills/harrisLineDrills.ts' }, { area: 'engine', use: 'src/engine/harrisLines.ts' }],
   'countdown': [{ area: 'listen', use: 'src/content/references.ts' }, { area: 'games', use: 'src/engine/topicsAdvGames.ts' }, { area: 'engine', use: 'src/game/roomController.ts' }, { area: 'engine', use: 'src/game/tournamentController.ts' }, { area: 'ui', use: 'src/ui/Online.tsx' }, { area: 'ui', use: 'src/ui/Tournament.tsx' }],
-  'more-than-you-know': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
-  'tea-for-two': [{ area: 'engine', use: 'src/content/heads.ts' }, { area: 'listen', use: 'src/content/references.ts' }],
 };

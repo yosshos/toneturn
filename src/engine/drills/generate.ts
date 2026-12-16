@@ -6261,7 +6261,7 @@ function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
   // modal interchange: the RH only comps (graded by pitch class) unless the progression holds a tonic on top
   if (fk === 'k-reharm:rh-mi') return { keepTop: MI_PROGS[(s.option ?? 0) % MI_PROGS.length].top !== undefined };
   if (/ust/.test(s.kind)) return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), wholeHands: ['R'] };
-  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_NO_BASS.test(s.kind) ? { noBass: true } : {}), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}), ...(s.family === 'k-tune' && /^tn-(shell|melcomp|rhmel|ownmel)(~|$)/.test(s.kind) ? { lhLo: SHELL_ROOT_LO } : {}) };
+  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_NO_BASS.test(s.kind) ? { noBass: true } : {}), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}), ...(s.family === 'k-tune' && /^tn-(shell|melcomp|rhmel|ownmel)(~|$)/.test(s.kind) ? { lhLo: SHELL_ROOT_LO, lowLimits: true } : {}) };
 }
 // ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
 

@@ -14,7 +14,7 @@ import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type Cha
 import { autoScale } from '../improvRules';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
-import { motion as planMotion, pcOptimum, planAll } from './voicePlan';
+import { lowIntervalsOk, motion as planMotion, pcOptimum, planAll } from './voicePlan';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
 import { standardById, chartText } from '../standardsLib';
@@ -545,7 +545,7 @@ export const SHELL_ROOT_LO = 28;
 const SHELL_PAIR_LO = 36;
 /** The most a shell may span from its root to its top note: a 10th and an octave (the shared pass, voicePlan.leadNotes, allows the same). */
 const SHELL_REACH = 28;
-function shellCands(c: ChartChordEv, cap = SHELL_TOP): Voiced[] {
+function shellCands(c: ChartChordEv, cap = SHELL_TOP, limits = true): Voiced[] {
   const R = roles(c);
   const out: Voiced[] = [];
   for (let r = SHELL_ROOT_LO; r <= 52; r++) {
@@ -553,6 +553,8 @@ function shellCands(c: ChartChordEv, cap = SHELL_TOP): Voiced[] {
     const at = (off: number): number[] => [r + mod(off), r + mod(off) + 12, r + mod(off) + 24].filter((p) => p >= Math.max(r + 3, SHELL_PAIR_LO) && p <= Math.min(cap, SHELL_TOP) && p - r <= SHELL_REACH);
     for (const t of at(R.third)) for (const s of at(R.seventh)) {
       if (Math.abs(t - s) > 12) continue;
+      // the low interval limits between adjacent voices (the root-7th / root-10th idiom may sit low, a 3rd right above a low root may not)
+      if (limits && !lowIntervalsOk([r, Math.min(t, s), Math.max(t, s)])) continue;
       out.push({ lh: [r, Math.min(t, s), Math.max(t, s)], rh: [], form: t < s ? 'A' : 'B', root: c.root });
     }
   }
@@ -593,13 +595,13 @@ const SHELL_PLANS = new Map<string, Voiced[]>();
  * and the loop to bar 1 is as smooth as the changes allow. `caps`: a melody over the chords keeps each chord's top below
  * the melody's lowest note there (a chord with no placement under its cap is planned without it).
  */
-function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[]): Voiced[] {
-  const key = prev0 ? '' : chords.map((c, i) => `${c.root}:${c.iv.join(',')}:${caps?.[i] ?? ''}`).join('|');
+function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[], limits = true): Voiced[] {
+  const key = prev0 ? '' : chords.map((c, i) => `${c.root}:${c.iv.join(',')}:${caps?.[i] ?? ''}`).join('|') + (limits ? '' : '|free');
   const hit = key ? SHELL_PLANS.get(key) : undefined;
   if (hit) return hit.map((v) => ({ ...v, lh: [...v.lh], rh: [...v.rh] }));
   const cands = chords.map((c, i) => {
-    const under = caps?.[i] !== undefined ? shellCands(c, caps[i]) : [];
-    return under.length ? under : shellCands(c);
+    const under = caps?.[i] !== undefined ? shellCands(c, caps[i], limits) : [];
+    return under.length ? under : shellCands(c, SHELL_TOP, limits);
   });
   const solve = (only: number | null): { cost: number; path: number[] } => {
     let cost = cands[0].map((x, k) => (only !== null && k !== only ? Infinity : shellStep(prev0?.lh.length ? prev0 : null, x)));
@@ -764,7 +766,12 @@ export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced 
     let prev = prev0;
     return chords.map((c) => (prev = voice(c, v, prev)));
   }
-  return planShells(chords, prev0, win?.caps);
+  // The low interval limits (voicePlan.LOW_INTERVAL_LIMIT) are a hard constraint of the plan; where no path keeps them AND avoids a leap
+  // (a long cycle of 4ths in a narrow register), the leap-free path wins: the sweep's rule comes first, the limits wherever a path allows.
+  const kept = planShells(chords, prev0, win?.caps);
+  if (!shellLeaps(kept)) return kept;
+  const free = planShells(chords, prev0, win?.caps, false);
+  return shellLeaps(free) < shellLeaps(kept) ? free : kept;
 }
 
 // ---------------------------------------------------------------- the drill events
