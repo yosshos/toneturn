@@ -174,7 +174,9 @@ describe('ยง4 placedTier', () => {
     const out = testPlacement('keys', [run(chords, [[1, 'clean']])], MIDI, prev, AT);
     expect(out.records).toEqual({});
     expect(out.lines).toEqual([{ area: 'harmony', kind: 'kept', t: 6 }]);
-    const out2 = testPlacement('keys', [run(chords, [[1, 'clean'], [4, 'clean'], [7, 'not']])], MIDI, prev, AT);
+    // (the miss sits on k-sharm-37, a Harmony step: k-ctone and k-harm moved to Solo in SPEC-SOLO-PIANO v0.6 ง10.6, so a miss on
+    // k-harm-4 would measure Solo too, and a failed measured step removes a self-declared Solo claim by design)
+    const out2 = testPlacement('keys', [run(chords, [[1, 'clean'], [4, 'clean'], [8, 'not']])], MIDI, prev, AT);
     expect(out2.records.harmony).toMatchObject({ t: 6, src: 'test' });
     expect(out2.records.solo).toBeUndefined();
   });
