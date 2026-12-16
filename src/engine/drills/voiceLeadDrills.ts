@@ -280,7 +280,7 @@ export function pianoVoiceLeadFamily(): FamilyDef {
       L(5, 'Around the cycle of 5ths', 'במעגל הקווינטות', opts('vl-cycle', 3), CYC4, [50, 84]),
       L(6, 'Drop 2 through ii–V–I', 'דרופ 2 לאורך ii–V–I', opts('vl-drop2', 5, { hands: 'RL' }), CYC4, [60, 96]),
       L(7, 'Spread voicings in two hands', 'קולות פרוסים בשתי ידיים', opts('vl-spread', 3, { hands: 'RL' }), CYC4, [60, 96]),
-      L(8, 'Harmonize a melody: it stays on top', 'הרמוניזציה למנגינה: היא נשארת למעלה', opts('vl-melody', 4, { hands: 'RL' }), [0, 5, 7, 10, 3, 2], [56, 90]),
+      L(8, 'Harmonize a melody: it stays on top', 'הרמוניזציה של מנגינה: היא נשארת למעלה', opts('vl-melody', 4, { hands: 'RL' }), [0, 5, 7, 10, 3, 2], [56, 90]),
     ],
   };
 }

@@ -19,7 +19,7 @@ const seed = async (page: Page, lang: 'en' | 'he') => {
   await page.evaluate(
     async ({ lang, L }) => {
       const now = new Date().toISOString();
-      const axisRows = { 'ax:keys:store': { kind: 'store', passes: L.passes, rankHW: L.rankHW }, 'ax:keys:log:level': { kind: 'levels', ups: L.ups } };
+      const axisRows = { 'ax:keys:store': { kind: 'store', passes: L.passes, rankHW: L.rankHW, shownHW: L.rankHW }, 'ax:keys:log:level': { kind: 'levels', ups: L.ups } };
       const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [], drillItems: L.items, axisRows };
       const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, midiInput: true, miniLessons: false, noSing: true, noMic: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['piano'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: true, noMic: true }, courses: ['ear', 'keys'], activeCourse: 'keys', drillStart: { scales: 1 }, seenVersion: '9.9.9' };
       localStorage.clear();

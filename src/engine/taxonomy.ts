@@ -51,7 +51,7 @@ export const SUB_SKILLS: SubSkill[] = [
   S('cadences', 'cadence', 'Cadences', 'קדנצות'),
   S('cadences', 'progression', 'Progressions', 'מהלכי אקורדים'),
   S('cadences', 'modulation', 'Key changes', 'מעברי סולם'),
-  S('cadences', 'harmonize', 'Harmonizing a melody', 'הרמון מנגינה'),
+  S('cadences', 'harmonize', 'Harmonizing a melody', 'הרמוניזציה של מנגינה'),
   S('cadences', 'nct', 'Notes outside the chord', 'צלילים מחוץ לאקורד'),
   S('cadences', 'dictation', 'Harmonic dictation', 'הכתבה הרמונית'),
   S('cadences', 'reharm', 'Reharmonization', 'רה־הרמוניזציה'),

@@ -1148,7 +1148,7 @@ export function pianoHarmFamily(): FamilyDef {
   // the first phrase with a long note to borrow on (phraseFor).
   for (const st of builtStyles().filter((x) => !BASE_STYLES.includes(x.id)))
     levels.push(L(levels.length + 1, st.name.en, st.name.he, SERVED.filter((i) => harmable(i, `hm-${st.id}`, phraseFor(i, st.id)) && !(WRITTEN_STYLES.includes(st.id) && (shortNotes(i, phraseFor(i, st.id)) || blocksIn(i, st.id) < 2))).map((i) => ({ family: fam, kind: `hm-${st.id}`, hands: 'RL' as const, option: opt(i, phraseFor(i, st.id)), tempo: 60 })), [60, 100]));
-  return { id: fam, title: t('Harmonize a melody', 'הרמון מנגינה'), levels };
+  return { id: fam, title: t('Harmonize a melody', 'הרמוניזציה של מנגינה'), levels };
 }
 
 /** The piano tune ladder: [kind, en, he]. */

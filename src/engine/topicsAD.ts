@@ -178,7 +178,7 @@ TOPIC_GEN['modulation'] = {
 };
 
 TOPIC_GEN['harmonize'] = {
-  title: { en: 'Harmonize a melody', he: 'להרמן מנגינה' },
+  title: { en: 'Harmonize a melody', he: 'הרמוניזציה של מנגינה' },
   skill: 'cadences',
   levels: [
     { en: 'I, IV or V under the tune?', he: 'I, IV או V מתחת למנגינה?' },
