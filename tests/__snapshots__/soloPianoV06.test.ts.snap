@@ -1,0 +1,17 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SP13: every Solo step has one home, and the §10.3 rule reproduces the table from step data > rules 3–5 from the generated LH: Bass = only bass onsets; mixed (an also: Bass row) = both; LH harmony = a chord part 1`] = `
+[
+  "accomp-10: mixed ≠ bass",
+  "accomp-1: lhharmony ≠ bass",
+  "accomp-5: bass ≠ mixed",
+  "accomp-7: lhharmony ≠ bass",
+  "k-cadlib-19: mixed ≠ bass",
+  "k-harm-2: lhharmony ≠ bass",
+  "k-lh-2: bass ≠ mixed",
+  "k-lh-9: lhharmony ≠ mixed",
+  "k-nola-6: bass ≠ mixed",
+  "k-souljazz-4: lhharmony ≠ bass",
+  "k-souljazz-5: lhharmony ≠ mixed",
+]
+`;

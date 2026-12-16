@@ -115,7 +115,9 @@ describe('the round capacity (§10.2): every key-based sub-area within the round
         // third start — build item 6 put Improvisation · lines in the round, the closer serving it from 20 minutes)
         const runs = walk({ tier, gates: gatesAll(tier), minutes, sessions: Math.max(2 * W + 2, ROUND_MAX_SESSIONS + W + 1) });
         const open = runs[0].round.open;
-        expect(open, 'melody with chords is owed by the round').toContain('melodychords');
+        // SOLO v0.6: the Solo sub-areas by the LH role are owed by the round (Bass from L0, LH harmony from L1)
+        expect(open, 'Solo piano · bass is owed by the round').toContain('bass');
+        if (tier >= 1) expect(open, 'Solo piano · LH harmony is owed by the round').toContain('lhharmony');
         if (tier <= 2) expect(open, 'the arpeggios each hand (L0–L2) are owed by the round').toContain('arpeggios');
         const seen = new Set<string>();
         runs.slice(0, W).forEach((r) => r.areas.forEach((a) => seen.add(a)));
