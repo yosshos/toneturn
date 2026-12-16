@@ -93,12 +93,23 @@ describe('SP14: also-records by component', () => {
     expect(one).toEqual([]);
     const two = alsoPasses([{ levelId: 'accomp-3', tier: 3, key: 0, partLog: [{ at: at(9), bpm: 100, bass: true }, { at: at(13), bpm: 100, bass: true }] }]);
     expect(two).toMatchObject([{ exerciseId: 'also:bass:accomp-3:3', tier: 3, key: 0, also: true }]);
-    // E4: a Bass sub-area with one available exercise at the tier and only also-records never ranks
-    const ex: AxisExercise[] = [{ id: 'accomp-2', tier: 3, keys: 12, available: true } as AxisExercise];
-    const keys = (id: string, n: number): AxisPass[] => Array.from({ length: n }, (_, k) => ({ exerciseId: id, tier: 3, key: k, at: k + 1, also: true }));
+  });
+  // E4 (§10.5 item 4): a sub-area level needs at least two distinct sources. A Bass sub-area with two exercises of its own
+  // at Level 3 (a range of one exercise never ranks under fix 1, whatever its records: rankRange)
+  describe('E4: an also-record counts beside the sub-area\'s own pass, never alone', () => {
+    const ex: AxisExercise[] = [{ id: 'k-lh-1', tier: 3, keys: 12, available: true } as AxisExercise, { id: 'k-lh-2', tier: 3, keys: 12, available: true } as AxisExercise];
+    const p = (id: string, key: number, also = false): AxisPass => ({ exerciseId: id, tier: 3, key, at: key + 1, ...(also ? { also: true as const } : {}) });
     const rank = (passes: AxisPass[]) => axisRankStageA({ exercises: ex, passes, rankHW: null, placedTier: null, courseTop: 8, started: true, barHW: null }).rank;
-    expect(rank(keys('also:bass:accomp-3:3', 4))).toBeNull();
-
+    it('one source alone (one also-record id, in any number of keys) never ranks', () => {
+      expect(rank([0, 5, 7, 2].map((k) => p('also:bass:accomp-3:3', k, true)))).toBeNull();
+    });
+    it('beside an own pass it is the second exercise: Level 3', () => {
+      expect(rank([p('k-lh-1', 0)])).toBeNull();
+      expect(rank([p('k-lh-1', 0), p('also:bass:accomp-3:3', 7, true)])).toBe(3);
+    });
+    it('two distinct sources (two steps\' also-records) are two sources: Level 3', () => {
+      expect(rank([p('also:bass:accomp-3:3', 0, true), p('also:bass:k-nola-1:3', 7, true)])).toBe(3);
+    });
   });
 });
 
