@@ -121,6 +121,10 @@ export const REFERENCES: Record<string, StandardRef> = Object.fromEntries(
     tune('confirmation', 'Confirmation', [{ artist: 'Michael Brecker', album: 'Three Quartets', year: 1981, key: MAJ(5), sure: 'verified' }]),
     tune('cherokee', 'Cherokee', [{ artist: 'Wynton Marsalis', album: 'Marsalis Standard Time, Vol. 1', year: 1986, key: MAJ(10), sure: 'verified' }]),
     tune('countdown', 'Countdown', [{ artist: 'John Coltrane', album: 'Giant Steps', year: 1959, key: MAJ(10), sure: 'verified' }]),
+    tune('blue-seven', 'Blue Seven', [{ artist: 'Sonny Rollins', album: 'Saxophone Colossus (Prestige)', year: 1956, key: MAJ(10), sure: 'verified' }]),
+    tune('con-alma', 'Con Alma', [{ artist: 'Dizzy Gillespie', album: 'Afro', year: 1954, key: MAJ(0), sure: 'likely', q: 'Con Alma Dizzy Gillespie Afro' }]),
+    tune('along-came-betty', 'Along Came Betty', [{ artist: 'Art Blakey and the Jazz Messengers', album: 'Moanin\' (Blue Note)', year: 1958, key: MAJ(8), sure: 'likely', q: 'Along Came Betty Art Blakey Jazz Messengers' }]),
+    tune('ko-ko', 'Ko-Ko', [{ artist: 'Charlie Parker', album: 'Ko-Ko (Savoy 78)', year: 1945, key: MAJ(10), sure: 'verified' }]),
     // ---- Coltrane
     tune('giant', 'Giant Steps', [GIANT]),
     tune('giant-slow', 'Giant Steps', [GIANT]),
