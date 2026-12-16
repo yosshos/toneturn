@@ -107,6 +107,30 @@ const MARK_WORDS: Record<KeyMarkKind, { en: string; he: string }> = {
   none: { en: 'Extra key', he: 'סולם נוסף' },
 };
 
+/** SPEC-STANDARDS-LIBRARY v1.8 §13.2 a tune tile (tunePage.ts TileView). */
+export interface TuneTile {
+  key: KeyRef;
+  open: boolean;
+  count: boolean;
+  used: number;
+  mark: KeyMarkKind;
+}
+/** v1.8 the tune tiles' marks: dot = clean in this Role at this level; ring = counts now, not yet clean in this Role;
+ *  check = played clean outside the open set (free practice). */
+const TUNE_MARK_WORDS: Record<KeyMarkKind, { en: string; he: string }> = {
+  dot: { en: 'clean in this Role', he: 'נקי בתפקיד הזה' },
+  ring: { en: 'not yet clean in this Role', he: 'עוד לא נקי בתפקיד הזה' },
+  half: { en: 'fading', he: 'דוהה' },
+  check: { en: 'played clean, free practice', he: 'נוגן נקי, תרגול חופשי' },
+  none: { en: '', he: '' },
+};
+/** §14.15 the picked key's mark (inside the filled tile). */
+const SEL_CHECK = (
+  <svg className="bk-sel" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
 /** The five-row legend (symbol-legend rule), worded as the mockup; `level` is the level the required keys are for. */
 export function KeyLegend({ level, lang }: { level: number; lang: Lang }) {
   const L = <LevelName n={level} lang={lang} />;
@@ -193,8 +217,37 @@ export function LeftBox({ row, lang }: { row: AreaRow | undefined; lang: Lang })
 
 /** The 12 tiles: one mark each (MARK_OF of its keyState), optional keys dim on a dashed tile; `tiles` null = names only
  *  (a course without key sets). Buttons with `onKey`, else static. */
-export function KeyTiles({ tiles, minor, lang, onKey, cur = null, today }: { tiles: readonly GridTile[] | null; minor: boolean; lang: Lang; onKey?: (pc: number) => void; cur?: number | null; today?: Map<string, number> }) {
+export function KeyTiles({ tiles, minor, lang, onKey, cur = null, today, tune, sel = null }: { tiles: readonly GridTile[] | null; minor: boolean; lang: Lang; onKey?: (pc: number) => void; cur?: number | null; today?: Map<string, number>; /** SPEC-STANDARDS-LIBRARY v1.8 §13.2 / §14.15: a tune's tiles (engine/tunes/tunePage.ts): open or dashed, the `count` state (counts now), the used number, the Role's mark. */ tune?: readonly TuneTile[]; /** §14.15 the key picked for the take (the selection outline and check). */ sel?: number | null }) {
   const g = minor ? 'minor' : 'major';
+  if (tune) {
+    return (
+      <div className="key-grid bk-grid" dir="ltr" data-key-grid={g} data-tune-grid="1">
+        {tune.map(({ key, open, count, used, mark }) => {
+          const cls = `key-card bk-tile${open ? '' : ' opt'}${count ? ' cnt' : ''}${sel === key.pc ? ' sel' : ''}`;
+          const he = lang === 'he';
+          const words = [count ? (he ? 'נספר עכשיו' : 'counts now') : null, used ? (he ? `בשימוש של ${used}` : `used by ${used}`) : null, mark !== 'none' ? TUNE_MARK_WORDS[mark][lang] : null].filter(Boolean).join(', ');
+          const label = `${keyLabel(key)}${words ? `: ${words}` : ''}`;
+          const body = (
+            <>
+              {sel === key.pc ? SEL_CHECK : <KeyMark kind={mark} />}
+              <bdi>{keyLabel(key)}</bdi>
+              {used > 0 && <span className="bk-n">{used}</span>}
+            </>
+          );
+          const data = { 'data-key-card': key.pc, 'data-count': count ? '1' : undefined, 'data-used': used || undefined, 'data-mark': mark, 'data-open': open ? '1' : undefined };
+          return onKey ? (
+            <button key={key.pc} type="button" className={cls} onClick={() => onKey(key.pc)} aria-pressed={sel === key.pc} aria-label={label} title={label} {...data}>
+              {body}
+            </button>
+          ) : (
+            <span key={key.pc} className={cls} aria-label={label} {...data}>
+              {body}
+            </span>
+          );
+        })}
+      </div>
+    );
+  }
   return (
     <div className="key-grid bk-grid" dir="ltr" data-key-grid={g}>
       {(tiles ?? GRID_ORDER.map((pc) => ({ key: { pc, minor }, state: null }))).map(({ key, state }) => {

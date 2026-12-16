@@ -56,6 +56,13 @@ export interface RoleTake {
   memory?: boolean;
   /** A realisation Role only (SPEC-SOLO-PIANO v0.6 §10). */
   content?: RealisationContent;
+  /** v1.8 §13.5 the take's id (the take store's): one take, read through any card or area, is one take. */
+  id?: string;
+  /** v1.8 §13.5 a realisation take with an improvised RH: the improvisation rule's stage level and the learner's Improv
+   *  area level when played (the Improvise card's level = min of the two, at the take's tempo). */
+  improv?: { level: number; areaLevel: number | null };
+  /** v1.8 set on a take derived from a realisation take (the Improvise card's `in Solo piano` row). */
+  fromRole?: RoleId;
 }
 
 /** The parent tune of a record id (a view record counts as its parent, §14.3). */

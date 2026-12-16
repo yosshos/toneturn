@@ -4,3 +4,6 @@ export * from './tunesTrack';
 export * from './roles';
 export * from './credit';
 export * from './rank';
+export * from './fresh';
+export * from './takeStore';
+export * from './tunePage';

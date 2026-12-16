@@ -47,6 +47,10 @@ import { LineIcon } from './LineIcon';
 import { localDayOf } from '../engine/localDay';
 import { countNoun } from '../engine/plural';
 
+import { TunePage, type TuneCtx } from './TunePage';
+import { standardById } from '../engine/standardsLib';
+
+
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
 
@@ -90,6 +94,10 @@ export interface RepertoireProps {
   licksFit?: (text: string) => { id: string; name: Bi; bars: number[]; key: string }[];
   /** SPEC-EAR-AND-READING §3.3: the player's strong channel — its way to learn a melody comes first. */
   strong?: 'ear' | 'page';
+  /** SPEC-STANDARDS-LIBRARY v1.8: the piano Jazz track's tune page data (null: no tunes track for this learner). */
+  tuneCtx?: Omit<TuneCtx, 'onPractise'> | null;
+  /** v1.8 §14.15: start a take of a tune's Role in a key at a level (the shared session frame). */
+  onTuneRole?: (e: LibEntry, role: string, keyPc: number, level: number) => void;
 }
 
 /** The view in the address (#/repertoire/…), followed as it changes. */
@@ -244,7 +252,19 @@ export function RepertoireScreen(p: RepertoireProps) {
   if (memoFor) return <MemoPage lang={lang} id={memoFor.item?.id ?? memoFor.key} title={memoFor.title[lang]} memo={memo} setMemo={setMemo} onBack={() => setMemoFor(null)} onTopic={memoFor.item ? (topic) => p.onAction(memoFor, { k: 'way', way: { k: 'topic', topic, level: 1 } }) : undefined} />;
   if (lists) return <ListsPage lang={lang} entries={all} memo={memo} onBack={() => setLists(false)} onOpen={(k) => (setLists(false), openPiece(k))} />;
 
-  const piecePage = entry ? (
+  // SPEC-STANDARDS-LIBRARY v1.8 §13.2: a verified jazz tune of the library opens the tune page (Role cards, key choice)
+  // (a library record, or a road item whose standard it is: the same tune, one page)
+  const tuneRec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
+  const piecePage = entry && tuneRec && tuneRec.kind === 'tune' && tuneRec.status === 'verified' && p.tuneCtx ? (
+    <TunePage
+      key={entry.key}
+      lang={lang}
+      record={tuneRec}
+      ctx={{ ...p.tuneCtx, onPractise: (role, pc, level) => p.onTuneRole?.(entry, role, pc, level) }}
+      inPane={false}
+      onBack={closePiece}
+    />
+  ) : entry ? (
     <PiecePage
       key={entry.key}
       {...p}
@@ -260,7 +280,8 @@ export function RepertoireScreen(p: RepertoireProps) {
     />
   ) : null;
   // A piece opened from outside the list (path, Today, teacher), or any piece on a phone: the page alone.
-  if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice')) return piecePage;
+  // (the tune page is always alone: its Role cards take the width, three columns on a wide screen, as the mockup)
+  if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice' || tuneRec)) return piecePage;
 
   const shown = q.trim() ? searchLib(all, q) : [];
   const row = (x: LibEntry) => {

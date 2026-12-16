@@ -11,13 +11,13 @@ import { firstLevelOf, gatingSubs, subInTrack, SUB_AREA } from '../src/engine/su
 import { dirsOk, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { tunesRank } from '../src/engine/progressView';
 import {
-  hasPdMelody, openRoles, roleCard, roleOpensAt, roleTakeCredit, takeDir, tuneChip, tuneItemScore, tunePassId, tunesExercises, tunesPasses, tuneStates, tunesTrackOf, tunesTracks, tuneTagsOf,
+  hasPdMelody, homeSoloSub, newCounts, openRoles, roleCard, roleOpensAt, roleTakeCredit, takeDir, tuneChip, tuneItemScore, tunePassId, tunesExercises, tunesPasses, tuneStates, tunesTierChecks, tunesTrackOf, tunesTracks, tuneTagsOf,
   type RoleTake, type TunesTrack,
 } from '../src/engine/tunes';
 
 const base = standardById('autumn') as StandardRecord;
 /** A test record on Autumn Leaves' changes (functional, not modal) with a wide tempo range. */
-const rec = (id: string, over: Partial<StandardRecord> = {}): StandardRecord => ({ ...base, id, status: 'verified', tempo: { lo: 100, hi: 320, basis: 'test' }, bpm: 140, ...over });
+const rec = (id: string, over: Partial<StandardRecord> = {}): StandardRecord => ({ ...base, id, status: 'verified', home: { ...base.home, key: 0, minor: false }, tempo: { lo: 100, hi: 320, basis: 'test' }, bpm: 140, ...over });
 const PD = { headId: 'x', verification: { firstPublished: 1929, notice: 'none', periodSheet: 'https://example.org', leadSheetAgrees: 'all bars', sources: ['freedjazz.org'], checked: '2026-12-16' } };
 
 const piano = (): TunesTrack => {
@@ -161,84 +161,136 @@ describe('the Role card, the target tempo and the chip (R5-R9)', () => {
   });
 });
 
-// ---------------------------------------------------------------- the rank (S-R1 - S-R7)
+// ---------------------------------------------------------------- the rank (S-R1 - S-R7, at n = tunesPerLevel, v1.8)
 
-const ex = (id: string, tier: number, cls: 'A' | 'B' | 'C', period: string, melody = false): AxisExercise => ({ id, tier, available: true, keys: 12, cls, period, ...(melody ? { melody: true } : {}) });
-const pass = (id: string, tier: number, key: number, cls: 'A' | 'B' | 'C', period: string, dirs?: AxisPass['dirs'], memoryAt?: number): AxisPass => ({ exerciseId: id, tier, key, at: 1, cls, period, src: 'std', ...(dirs ? { dirs } : {}), ...(memoryAt !== undefined ? { memoryAt } : {}) });
-/** Six available tunes at `tier`: two classes and two feel families, the first one with a PD melody (unless `noMelody`). */
+const ex = (id: string, tier: number, cls: 'A' | 'B' | 'C', period: string, melody = false): AxisExercise => ({ id, tier, available: true, keys: 0, cls, period, ...(melody ? { melody: true } : {}) });
+const SUBS = ['bass', 'lhharmony', 'reharm', 'bass', 'lhharmony', 'reharm'];
+let nth = 0;
+/** A counted tune's pass (v1.8: the count's level); each pass files its Solo take under the next home Solo sub-area. */
+const pass = (id: string, tier: number, key: number, cls: 'A' | 'B' | 'C', period: string, dirs?: AxisPass['dirs'], memoryAt?: number): AxisPass => ({ exerciseId: id, tier, key, at: 1, cls, period, src: 'std', solos: { [SUBS[nth++ % SUBS.length]]: tier }, ...(dirs ? { dirs } : {}), ...(memoryAt !== undefined ? { memoryAt } : {}) });
+/** Six available tunes at `tier`: three classes and three feel families, the first one with a PD melody (unless `noMelody`). */
 const pool = (tier: number, noMelody = false): AxisExercise[] => [
   ex('a', tier, 'B', 'swing', !noMelody), ex('b', tier, 'A', 'swing'), ex('c', tier, 'C', 'latin'), ex('d', tier, 'B', 'swing'), ex('e', tier, 'A', 'swing'), ex('f', tier, 'C', 'ballad'),
 ];
+/** A class A tune counted at L2 (the tunes that made the level below, for the class span from L3). */
+const prevA = (): AxisPass => pass('b', 2, 5, 'A', 'swing');
 const M = (l: number) => ({ melody: l });
 const I = (l: number) => ({ improv: l });
 const B = (l: number) => ({ melody: l, improv: l });
 const rankOf = (tt: TunesTrack, exercises: AxisExercise[], passes: AxisPass[]) => tunesRank(tt, { exercises, passes, rankHW: null, placedTier: null, courseTop: 8 });
 
-/** S-R7 a fake TunesTrack on another instrument (bass, Roles head / solo; the direction Role 'solo-line'). */
-const fakeBass: TunesTrack = { course: 'bass', track: 'jazz', sub: 'standards', roles: [{ id: 'head', area: 'instrument', credit: 'area' }, { id: 'solo-line', area: 'instrument', credit: 'area' }], directionRole: 'solo-line', memoryFrom: 8 };
+/** S-R7 a fake TunesTrack on another instrument (bass, Roles head / solo; the direction Role 'solo-line'), n = 2. */
+const fakeBass: TunesTrack = { course: 'bass', track: 'jazz', sub: 'standards', roles: [{ id: 'head', area: 'instrument', credit: 'area', keySub: 'head' }, { id: 'solo-line', area: 'instrument', credit: 'area', keySub: 'line' }], directionRole: 'solo-line', memoryFrom: 8, tunesPerLevel: 2, soloSubs: [] };
 
 for (const [name, tt] of [['piano', piano()], ['a fake bass TunesTrack (S-R7)', fakeBass]] as const) {
   describe(`the tunes rank on ${name}`, () => {
-    it('S-R1 level L counts 3 distinct tunes with chip >= L; fewer fail', () => {
-      const ps = [pass('a', 3, 0, 'B', 'swing', M(3)), pass('b', 5, 5, 'A', 'swing', I(5)), pass('c', 3, 7, 'C', 'latin')];
+    it('S-R1 / S-R13 level L counts n = tunesPerLevel distinct tunes counted at >= L; fewer fail', () => {
+      expect(tt.tunesPerLevel).toBe(2);
+      // (the class A tune counted at L2 keeps the 2-level class span, S-R13)
+      const ps = [pass('a', 3, 0, 'B', 'swing', M(3)), pass('c', 5, 5, 'C', 'latin', I(5)), prevA()];
       expect(rankOf(tt, pool(3), ps).rank).toBe(3);
-      expect(rankOf(tt, pool(3), ps.slice(0, 2)).rank).toBeNull();
-      // a chip below the level does not count there
-      expect(rankOf(tt, pool(3), [...ps.slice(0, 2), pass('c', 2, 7, 'C', 'latin')]).rank).toBeNull();
+      expect(rankOf(tt, pool(3), [ps[0], prevA()]).rank).toBeNull();
+      // a count below the level does not count there
+      expect(rankOf(tt, pool(3), [ps[0], pass('c', 2, 7, 'C', 'latin', I(2)), prevA()]).rank).toBeNull();
     });
     it('S-R2 both directions in the direction Role: one tune per slot', () => {
       const cases: [AxisPass['dirs'][], boolean][] = [
-        [[M(3), M(3), M(3)], false], // three melody-only
-        [[I(3), I(3), I(3)], false], // three improv-only
-        [[B(3), B(3), M(3)], true], // two head-solo-head + one melody
-        [[B(3), B(3), B(3)], true],
-        [[M(3), M(3), undefined], false], // two melody, no improv
-        [[B(3), undefined, undefined], false], // one tune fills one slot only
-        [[M(3), I(3), undefined], true],
+        [[M(3), M(3)], false], // two melody-only
+        [[I(3), I(3)], false], // two improv-only
+        [[B(3), M(3)], true], // head-solo-head + melody
+        [[B(3), B(3)], true],
+        [[M(3), undefined], false], // melody, no improv
+        [[B(3), undefined], false], // one tune fills one slot only
+        [[M(3), I(3)], true],
       ];
       for (const [dirs, ok] of cases) {
-        const ps = [pass('a', 3, 0, 'B', 'swing', dirs[0]), pass('b', 3, 5, 'A', 'swing', dirs[1]), pass('c', 3, 7, 'C', 'latin', dirs[2])];
+        const ps = [pass('a', 3, 0, 'B', 'swing', dirs[0]), pass('c', 3, 7, 'C', 'latin', dirs[1]), prevA()];
         expect(rankOf(tt, pool(3), ps).rank === 3, JSON.stringify(dirs)).toBe(ok);
       }
       // the bar names the missing slot
-      const r = rankOf(tt, pool(3), [pass('a', 3, 0, 'B', 'swing', M(3)), pass('b', 3, 5, 'A', 'swing', M(3)), pass('c', 3, 7, 'C', 'latin', M(3))]);
+      const r = rankOf(tt, pool(3), [pass('a', 3, 0, 'B', 'swing', M(3)), pass('c', 3, 7, 'C', 'latin', M(3)), prevA()]);
       expect(r.bar?.missing).toContain('improv');
       // a slot filled only at a lower level does not count at a higher one
       expect(dirsOk([{ id: 'a', dirs: M(2) }, { id: 'b', dirs: I(3) }], 3, { melody: true, improv: true })).toBe(false);
     });
     it('S-R3 the melody slot is waived, and shown as waived, where no available tune has a PD melody', () => {
-      const ps = [pass('a', 3, 0, 'B', 'swing', I(3)), pass('b', 3, 5, 'A', 'swing', I(3)), pass('c', 3, 7, 'C', 'latin', I(3))];
+      const ps = [pass('a', 3, 0, 'B', 'swing', I(3)), pass('c', 3, 7, 'C', 'latin', I(3)), prevA()];
       expect(rankOf(tt, pool(3, true), ps).rank).toBe(3);
       expect(rankOf(tt, pool(3), ps).rank).toBeNull();
-      const bar = rankOf(tt, pool(3, true), ps.slice(0, 2)).bar;
+      const bar = rankOf(tt, pool(3, true), ps.slice(0, 1)).bar;
       expect(bar?.waived).toEqual(['melody']);
       expect(bar?.missing).not.toContain('melody');
     });
-    it('S-R4 variety: from L2 one class fails where two are available; from L4 one feel family fails likewise', () => {
-      const one = (t: number) => [pass('a', t, 0, 'B', 'swing', M(t)), pass('d', t, 5, 'B', 'swing', I(t)), pass('d2', t, 7, 'B', 'swing')];
-      const exs = (t: number) => [...pool(t), ex('d2', t, 'B', 'swing')];
-      expect(rankOf(tt, exs(2), one(2)).rank).toBeNull();
-      expect(rankOf(tt, exs(2), one(2)).bar?.missing).toContain('character');
-      // two classes, one feel family: passes at L3, fails at L4
-      const fam = (t: number) => [pass('a', t, 0, 'B', 'swing', M(t)), pass('b', t, 5, 'A', 'swing', I(t)), pass('d', t, 7, 'B', 'swing')];
-      expect(rankOf(tt, exs(3), fam(3)).rank).toBe(3);
-      expect(rankOf(tt, exs(4), fam(4)).rank).toBeNull();
-      expect(rankOf(tt, exs(4), fam(4)).bar?.missing).toContain('period');
+    it('S-R4 / S-R13 variety: from L2 one class fails where two are available; from L4 one feel family fails likewise', () => {
+      const one = (t: number) => [pass('a', t, 0, 'B', 'swing', M(t)), pass('d', t, 5, 'B', 'swing', I(t))];
+      expect(rankOf(tt, pool(2), one(2)).rank).toBeNull();
+      expect(rankOf(tt, pool(2), one(2)).bar?.missing).toContain('character');
+      // two classes, one feel family (and a class C tune counted at L - 1 for the span): passes at L3, fails at L4
+      const fam = (t: number) => [pass('a', t, 0, 'B', 'swing', M(t)), pass('b', t, 5, 'A', 'swing', I(t)), pass('c', t - 1, 7, 'C', 'swing')];
+      expect(rankOf(tt, pool(3), fam(3)).rank).toBe(3);
+      expect(rankOf(tt, pool(4), fam(4)).rank).toBeNull();
+      expect(rankOf(tt, pool(4), fam(4)).bar?.missing).toContain('period');
       // waived where the available tunes cannot meet it
       const flat = [ex('a', 4, 'B', 'swing', true), ex('d', 4, 'B', 'swing'), ex('d2', 4, 'B', 'swing')];
-      expect(rankOf(tt, flat, fam(4).map((p) => ({ ...p, cls: 'B' as const }))).rank).toBe(4);
+      expect(rankOf(tt, flat, [pass('a', 4, 0, 'B', 'swing', M(4)), pass('d', 4, 5, 'B', 'swing', I(4))]).rank).toBe(4);
+    });
+    it('S-R13 over 2 consecutive levels all 3 classes (from L3): {A, B} after {A, B} fails, after {B, C} passes; waived where the records cannot cover a class', () => {
+      const l3 = [pass('a', 3, 0, 'B', 'swing', M(3)), pass('b', 3, 5, 'A', 'latin', I(3))];
+      const r = rankOf(tt, pool(3), l3);
+      expect(r.rank).toBeNull();
+      expect(r.bar?.missing).toContain('span');
+      expect(rankOf(tt, pool(3), [...l3, pass('c', 2, 7, 'C', 'latin', I(2))]).rank).toBe(3);
+      // no class C record available at L2-L3: waived
+      const noC = pool(3).filter((e) => e.cls !== 'C');
+      expect(rankOf(tt, noC, l3).rank).toBe(3);
     });
     it('S-R6 Level 8 needs one counted tune with a from-memory take', () => {
-      const ps = [pass('a', 8, 0, 'B', 'swing', M(8)), pass('b', 8, 5, 'A', 'swing', I(8)), pass('c', 8, 7, 'C', 'latin')];
+      const ps = [pass('a', 8, 0, 'B', 'swing', M(8)), pass('c', 8, 7, 'C', 'latin', I(8)), pass('b', 7, 5, 'A', 'swing')];
       const r = rankOf(tt, pool(8), ps);
       expect(r.rank).toBeNull();
       expect(r.bar?.missing).toContain('memory');
       expect(rankOf(tt, pool(8), [{ ...ps[0], memoryAt: 8 }, ...ps.slice(1)]).rank).toBe(8);
-      // below the memory level nothing is asked
-      expect(rankOf(tt, pool(7), ps.map((p) => ({ ...p, tier: 7, dirs: p.dirs && Object.fromEntries(Object.keys(p.dirs).map((k) => [k, 7])) }))).rank).toBe(7);
+    });
+    it('S-R8 at least ceil(n/2) of the n tunes at their own level >= L; a simpler tune counted at L may be the other one', () => {
+      const exs = [ex('a', 3, 'B', 'swing', true), ex('own', 3, 'C', 'latin'), ex('low1', 1, 'A', 'swing'), ex('low2', 1, 'C', 'latin')];
+      const lows = [pass('low1', 3, 0, 'A', 'swing', M(3)), pass('low2', 3, 5, 'C', 'latin', I(3)), pass('x', 2, 7, 'B', 'swing')];
+      const r = rankOf(tt, exs, lows);
+      expect(r.rank).not.toBe(3);
+      // the simpler tune fills the melody slot beside one tune at its own level
+      expect(rankOf(tt, exs, [pass('low1', 3, 0, 'A', 'swing', M(3)), pass('own', 3, 5, 'C', 'latin', I(3)), pass('x', 2, 7, 'B', 'swing')]).rank).toBe(3);
     });
   });
 }
+
+describe('S-R9 / S-R13 Solo sub-areas across a level\'s tunes (piano)', () => {
+  const tt = piano();
+  const p = (id: string, cls: 'A' | 'B' | 'C', per: string, dirs: AxisPass['dirs'], solos: Record<string, number>): AxisPass => ({ exerciseId: id, tier: 3, key: 0, at: 1, cls, period: per, src: 'std', dirs, solos });
+  const extra = { exerciseId: 'b', tier: 2, key: 5, at: 1, cls: 'A' as const, period: 'swing', src: 'std' as const };
+  it('two tunes whose Solo takes home in one sub-area fail where >= 2 are open; two sub-areas pass; waived at L0', () => {
+    const same = [p('a', 'B', 'swing', M(3), { lhharmony: 3 }), p('c', 'C', 'latin', I(3), { lhharmony: 3 }), extra];
+    expect(rankOf(tt, pool(3), same).rank).toBeNull();
+    expect(rankOf(tt, pool(3), same).bar?.missing).toContain('solo-sub');
+    expect(rankOf(tt, pool(3), [p('a', 'B', 'swing', M(3), { lhharmony: 3 }), p('c', 'C', 'latin', I(3), { bass: 3 }), extra]).rank).toBe(3);
+    // one tune's two home sub-areas never make the pair alone (one sub-area per tune)
+    expect(rankOf(tt, pool(3), [p('a', 'B', 'swing', M(3), { lhharmony: 3, bass: 3 }), p('c', 'C', 'latin', I(3), { lhharmony: 3 }), extra]).rank).toBe(3);
+    expect(rankOf(tt, pool(3), [p('a', 'B', 'swing', M(3), { lhharmony: 3 }), p('c', 'C', 'latin', I(3), {}), extra]).rank).toBeNull();
+    // L0: only Bass is open: waived
+    const l0 = [p('a', 'B', 'swing', M(0), { bass: 0 }), p('c', 'C', 'latin', I(0), { bass: 0 })].map((x) => ({ ...x, tier: 0 }));
+    expect(rankOf(tt, pool(0), l0).rank).toBe(0);
+  });
+  it('a stride take\'s Bass also-record does not make a second sub-area (its home is LH harmony)', () => {
+    expect(homeSoloSub({ lh: 'mixed', parts: { bass: true, chord: true } })).toBe('lhharmony');
+    expect(homeSoloSub({ lh: 'tenths' })).toBe('bass');
+    expect(homeSoloSub({ lh: 'voicings', reharm: true })).toBe('reharm');
+  });
+  it('S-R13 the classical pieces keep 3; no literal 2 or 3 in the tunes rank code (n from the config)', () => {
+    const code = readFileSync('src/engine/tunes/rank.ts', 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/\b[23]\b/);
+    expect(tunesTierChecks(tt).need).toBe(2);
+    const cls = readFileSync('src/engine/progressView.ts', 'utf8');
+    expect(cls).toMatch(/conditions: \['character'\], creditDown: true/);
+  });
+});
 
 describe('the tunes rank from Role takes', () => {
   const tt = piano();
@@ -256,22 +308,22 @@ describe('the tunes rank from Role takes', () => {
     take({ tuneId, key, role: IMPROV, level: 3, bpm: 300, choruses: [{ kind: 'improv', clean: true }] }),
     take({ tuneId, key, role: SOLO, level: 3, bpm: 300, ...solo }),
   ];
-  const headOnly = { choruses: [{ kind: 'head' as const, clean: true }] };
-  const soloOnly = { choruses: [{ kind: 'improv' as const, clean: true }] };
+  const headOnly = { choruses: [{ kind: 'head' as const, clean: true }], content: { lh: 'voicings' as const } };
+  const soloOnly = { choruses: [{ kind: 'improv' as const, clean: true }], content: { lh: 'bassline' as const } };
+  const statesOf = (takes: RoleTake[]) => tuneStates(tt, takes, { byId, level: 3, now, counts: newCounts(tt, takes, [], byId) });
   it('S-R1 a view record counts as its parent; the exercises skip views; tags from the record', () => {
     expect(exercises.map((e) => e.id).sort()).toEqual(['blues', 'bossa', 'pd1'].map((id) => tunePassId(tt, id)).sort());
     expect(tuneTagsOf(recs.get('blues') as StandardRecord).cls).toBe('A');
     expect(tuneTagsOf(recs.get('bossa') as StandardRecord)).toEqual({ cls: 'C', period: 'latin' });
     expect(tuneTagsOf(recs.get('pd1') as StandardRecord)).toEqual({ cls: 'B', period: 'swing' });
     expect(exercises.find((e) => e.id === tunePassId(tt, 'pd1'))?.melody).toBe(true);
-    const st = tuneStates(tt, [...roles('view', 0, headOnly), ...roles('pd1', 2, headOnly)], { byId, level: 3, now });
+    const st = statesOf([...roles('view', 0, headOnly), ...roles('pd1', 5, headOnly)]);
     expect(st.map((s) => s.tuneId)).toEqual(['pd1']);
     expect(st[0].chip).toBe(3);
   });
   it('S-R2 an Improvise-Role take never sets the direction: Improvise cards + melody-only Solo takes fail', () => {
-    // pd1 head-only in Solo; the other two have no PD melody, so their Solo heads fill nothing; their Improvise takes fill no slot
     const takes = [...roles('pd1', 0, headOnly), ...roles('blues', 5, headOnly), ...roles('bossa', 7, headOnly)];
-    const passes = tunesPasses(tt, tuneStates(tt, takes, { byId, level: 3, now }), byId);
+    const passes = tunesPasses(tt, statesOf(takes), byId);
     expect(passes.map((p) => p.tier)).toEqual([3, 3, 3]);
     expect(passes.filter((p) => p.dirs?.improv !== undefined)).toEqual([]);
     const r = tunesRank(tt, { exercises, passes, rankHW: null, placedTier: null, courseTop: 8 });
@@ -279,7 +331,7 @@ describe('the tunes rank from Role takes', () => {
     expect(r.bar?.missing).toContain('improv');
     // one tune soloed in the Solo Role: the level stands
     const takes2 = [...roles('pd1', 0, headOnly), ...roles('blues', 5, soloOnly), ...roles('bossa', 7, headOnly)];
-    const passes2 = tunesPasses(tt, tuneStates(tt, takes2, { byId, level: 3, now }), byId);
+    const passes2 = tunesPasses(tt, statesOf(takes2), byId);
     expect(tunesRank(tt, { exercises, passes: passes2, rankHW: null, placedTier: null, courseTop: 8 }).rank).toBe(3);
   });
   it('S-R5 a classical-only learner never reads standards', () => {
@@ -298,10 +350,10 @@ describe('the tunes rank from Role takes', () => {
     expect(src).toMatch(/from '\.\.\/passByAverage'/);
     expect(src).not.toMatch(/\b(90|80|0\.9|0\.8)\b/);
   });
-  it('S-R7 the rank, Role and config code names no instrument, course or Role', () => {
-    for (const f of ['src/engine/tunes/rank.ts', 'src/engine/tunes/roles.ts', 'src/engine/tunes/tunesTrack.ts']) {
+  it('S-R7 the rank, Role, freshness, store and config code names no instrument, course or Role', () => {
+    for (const f of ['src/engine/tunes/rank.ts', 'src/engine/tunes/roles.ts', 'src/engine/tunes/tunesTrack.ts', 'src/engine/tunes/fresh.ts', 'src/engine/tunes/takeStore.ts']) {
       const code = readFileSync(f, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-      expect(code, f).not.toMatch(/'(comp|improvise|solo|piano|keys|guitar|bass|voice|jazz|classical|standards)'/);
+      expect(code, f).not.toMatch(/'(comp|improvise|solo|piano|keys|guitar|bass|voice|jazz|classical|standards|lhharmony|reharm|chordmelody)'/);
     }
   });
 });

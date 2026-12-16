@@ -77,6 +77,8 @@ export interface TunesRoleDef {
   readonly id: string;
   readonly area: string;
   readonly credit: 'area' | 'realisation';
+  /** v1.8 §13.2 item 3 the sub-area whose key table the Role reads (through `tuneKeyTarget`, never a copied table). */
+  readonly keySub: string;
 }
 /** §14.2 the `TunesTrack` config without its course (the registry entry it sits in names the course). */
 export interface TunesTrackDef {
@@ -88,6 +90,12 @@ export interface TunesTrackDef {
   readonly directionRole: string;
   /** §14.6 the level from which one counted tune needs a from-memory take. */
   readonly memoryFrom: number;
+  /** v1.8 §14.3 n: the tunes a level needs (owner 2026-12-17: 2 on the piano Jazz track). */
+  readonly tunesPerLevel: number;
+  /** v1.8 §13.5 the Role an improvised right hand in a realisation take also fills (one take id); absent: none. */
+  readonly improvRole?: string;
+  /** §14.12 the Solo sub-areas a realisation take files under (its home), for the coverage condition. */
+  readonly soloSubs: readonly string[];
 }
 
 export const INSTRUMENT_DEFS = {
@@ -128,12 +136,15 @@ export const COURSE_DEFS = {
         track: 'jazz',
         sub: 'standards',
         roles: [
-          { id: 'comp', area: 'comping', credit: 'area' },
-          { id: 'improvise', area: 'improv', credit: 'area' },
-          { id: 'solo', area: 'solo', credit: 'realisation' },
+          { id: 'comp', area: 'comping', credit: 'area', keySub: 'comping' },
+          { id: 'improvise', area: 'improv', credit: 'area', keySub: 'lines' },
+          { id: 'solo', area: 'solo', credit: 'realisation', keySub: 'bass' },
         ],
         directionRole: 'solo',
         memoryFrom: 8,
+        tunesPerLevel: 2,
+        improvRole: 'improvise',
+        soloSubs: ['bass', 'lhharmony', 'reharm', 'chordmelody'],
       },
     ],
   },

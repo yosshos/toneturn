@@ -47,6 +47,15 @@ export function soloSubsOf(c: RoleTake['content']): { subs: SoloSubId[]; vocabul
   return { subs, vocabulary: chordOk, time: bassOk };
 }
 
+/** §14.12 the home Solo sub-area of a realisation take: Harmonize when it reharmonised by a rule, Chord melody when the RH
+ *  voiced the melody inside the chords, else the LH pattern's home (a mixed pattern: LH harmony). Null: none. */
+export function homeSoloSub(c: RoleTake['content']): SoloSubId | null {
+  if (!c) return null;
+  if (c.reharm) return 'reharm';
+  if (c.voicedMelody) return 'chordmelody';
+  return soloSubsOf(c).subs[0] ?? null;
+}
+
 /** §13.5 what one Role take writes. */
 export function roleTakeCredit(tt: TunesTrack, take: RoleTake, record: StandardEntry, hasMelody: boolean): RoleCredit {
   const def = roleDefOf(tt, take.role);

@@ -6,10 +6,13 @@
 //
 //   • Exercise = a tune: the verified records (§4.5) at their content level (§1.4), with their list class and feel family
 //     (§14.5) and whether a verified PD melody exists (the melody slot's source).
-//   • Pass = the tune chip (§13.6): one `rep:<sub>:<tuneId>` record per tune (a view record counts as its parent), at the
-//     chip, with its direction slots and from-memory level; `src: 'std'` so the Repertoire row counts it in its own track.
-//   • Level L = 3 distinct tunes with chip >= L (`min(3, available)`, the keys rule unchanged), from L2 two classes, from
-//     L4 two feel families, both directions among them in the direction Role, from the memory level one from memory.
+//   • Pass = the tune's count (v1.8 §13.6, §14.14): one `rep:<sub>:<tuneId>` record per counted tune (a view record counts
+//     as its parent), at its highest count, with the count's key, its direction slots, Solo sub-areas and from-memory
+//     level; `src: 'std'` so the Repertoire row counts it in its own track.
+//   • Level L = n = `tunesPerLevel` distinct tunes counted at >= L (`min(n, available)`; no key demand beyond the one fresh
+//     key of each count), >= ceil(n/2) of them at their own level >= L, from L2 two classes, from L3 all 3 classes over L
+//     and L - 1, from L4 two feel families, both directions in the direction Role, >= min(2, n) Solo sub-areas, from the
+//     memory level one from memory.
 //   • The rank itself is progressView.ts `tunesRank` (the one caller of axisRankStageA, rr-one-engine).
 //   • The pass rule is frozen (§14.7): an item's score for the sub-area average is its best clean tempo as a share of the
 //     target of §13.4 (`tuneItemScore`, passByAverage.ts `itemScore`).
@@ -21,7 +24,10 @@ import { itemScore } from '../passByAverage';
 import { REP_PREFIX } from '../piece/repState';
 import { featuresOf } from '../standardsLib/level';
 import { targetTempo } from '../standardsLib/targetTempo';
-import { roleCard, tuneChip, tuneDirs, tuneIdOf, type RoleCard, type RoleTake } from './roles';
+import { roleCard, takeCardLevel, tuneChip, tuneDirs, tuneIdOf, type RoleCard, type RoleTake } from './roles';
+import { homeSoloSub } from './credit';
+import { keyRefOf, requiredRolesAt, withSoloImprov, type TuneCount } from './fresh';
+import { isPianoSub, SUB_AREA } from '../subAreas';
 import { openRoles, roleOpensAt, type TunesTrack } from './tunesTrack';
 
 const FEEL_C = new Set(['bossa', 'latin', 'calypso', 'ballad', 'modal']);
@@ -45,7 +51,7 @@ export const tunePassId = (tt: Pick<TunesTrack, 'sub'>, tuneId: string): string 
 export function tunesExercises(tt: Pick<TunesTrack, 'sub'>, records: readonly StandardRecord[], now: Date = new Date()): AxisExercise[] {
   return records
     .filter((e) => e.status === 'verified' && !e.viewOf && !e.retired)
-    .map((e) => ({ id: tunePassId(tt, e.id), tier: e.level, available: true, keys: 12, ...tuneTagsOf(e), ...(hasPdMelody(e, now) ? { melody: true } : {}) }));
+    .map((e) => ({ id: tunePassId(tt, e.id), tier: e.level, available: true, keys: 0, ...tuneTagsOf(e), ...(hasPdMelody(e, now) ? { melody: true } : {}) }));
 }
 
 export interface TuneState {
@@ -55,48 +61,66 @@ export interface TuneState {
   chip: number | null;
   dirs: { melody?: number; improv?: number };
   memoryAt?: number;
+  /** v1.8 §14.14 the tune's counts (level + key), never lost. */
+  counts: TuneCount[];
+  /** v1.8 §14.12 the home Solo sub-areas of its clean realisation takes, each at its highest card level. */
+  solos: Record<string, number>;
 }
 
 /**
- * Each tune's cards, chip and direction slots from the Role takes. `level` = the learner's level in the track (the Roles
- * open at it are required); `shown` = the chips already shown (stored high-waters, by tune id), so a chip never drops.
+ * Each tune's cards, chip, direction slots, counts and Solo sub-areas from the Role takes (a realisation take with a clean
+ * improvised RH also fills the improvisation Role, one take id: withSoloImprov). `level` = the learner's level in the track
+ * (the Roles required at it hold the chip, §13.3 with Q6); `shown` = the chips already shown (stored high-waters, by tune
+ * id), so a chip never drops; `counts` = the stored counts (§14.14).
  */
-export function tuneStates(tt: TunesTrack, takes: readonly RoleTake[], ctx: { byId: (id: string) => StandardEntry | undefined; level: number | null; shown?: Readonly<Record<string, number>>; now?: Date }): TuneState[] {
-  const open = openRoles(tt, ctx.level);
+export function tuneStates(tt: TunesTrack, takes: readonly RoleTake[], ctx: { byId: (id: string) => StandardEntry | undefined; level: number | null; shown?: Readonly<Record<string, number>>; now?: Date; counts?: readonly TuneCount[] }): TuneState[] {
   const byTune = new Map<string, RoleTake[]>();
   for (const t of takes) {
     const id = tuneIdOf(t.tuneId, ctx.byId);
     byTune.set(id, [...(byTune.get(id) ?? []), t]);
   }
+  const real = new Set(tt.roles.filter((r) => r.credit === 'realisation').map((r) => r.id));
   const out: TuneState[] = [];
   for (const [tuneId, ts] of byTune) {
     const rec = ctx.byId(tuneId);
     if (!rec) continue;
-    const cards = tt.roles.map((r) => roleCard(r.id, ts, rec));
-    const chip = tuneChip(cards, open, ctx.shown?.[tuneId] ?? null);
-    out.push({ tuneId, cards, chip, ...tuneDirs(tt, ts, rec, hasPdMelody(rec, ctx.now)) });
+    const all = withSoloImprov(tt, ts);
+    const cards = tt.roles.map((r) => roleCard(r.id, all, rec));
+    const req = requiredRolesAt(tt, rec, ctx.level ?? 0);
+    const chip = tuneChip(cards, req.length ? req : openRoles(tt, ctx.level), ctx.shown?.[tuneId] ?? null);
+    const solos: Record<string, number> = {};
+    for (const t of ts) {
+      if (!real.has(t.role) || !t.clean) continue;
+      const lv = takeCardLevel(t, rec);
+      const sub = homeSoloSub(t.content);
+      if (lv !== null && sub) solos[sub] = Math.max(solos[sub] ?? -1, lv);
+    }
+    out.push({ tuneId, cards, chip, ...tuneDirs(tt, ts, rec, hasPdMelody(rec, ctx.now)), counts: (ctx.counts ?? []).filter((c) => c.tuneId === tuneId), solos });
   }
   return out;
 }
 
-/** §14.2 the pass records: one per tune with a chip, at the chip, keyed by the parent id. The key is the take's that set
- *  the most recent card. */
+/** The numeric key of a pass record (a count's key: the pitch class, + 12 for a minor key). */
+export const countKeyNum = (key: string): number => keyRefOf(key).pc + (keyRefOf(key).minor ? 12 : 0);
+
+/** §14.2 / v1.8 §13.6 the pass records: one per COUNTED tune, at its highest count (the count, not the chip, is what the
+ *  rank reads; count ≤ chip), keyed by the parent id, with the count's key. */
 export function tunesPasses(tt: Pick<TunesTrack, 'sub'>, states: readonly TuneState[], byId: (id: string) => StandardEntry | undefined): AxisPass[] {
   const out: AxisPass[] = [];
   for (const s of states) {
-    if (s.chip === null) continue;
+    if (!s.counts.length) continue;
+    const top = s.counts.reduce((a, b) => (b.level > a.level ? b : a));
     const rec = byId(s.tuneId);
-    const last = s.cards.filter((c) => c.at !== null).sort((a, b) => b.at! - a.at!)[0];
-    const at = Math.max(...s.cards.map((c) => c.at ?? 0));
     out.push({
       exerciseId: tunePassId(tt, s.tuneId),
-      tier: s.chip,
-      key: last?.key ?? null,
-      at,
+      tier: top.level,
+      key: countKeyNum(top.key),
+      at: top.at,
       src: 'std',
       ...(rec && 'feel' in rec ? tuneTagsOf(rec) : {}),
       ...(Object.keys(s.dirs).length ? { dirs: s.dirs } : {}),
       ...(s.memoryAt !== undefined ? { memoryAt: s.memoryAt } : {}),
+      ...(Object.keys(s.solos).length ? { solos: s.solos } : {}),
     });
   }
   return out;
@@ -113,14 +137,15 @@ export interface TunesRankInput {
 }
 
 /** §14.3–§14.6 the tier checks of the tunes sub-area's rank (the one tier test runs in progressView.ts `tunesRank`, the
- *  one caller of axisRankStageA): the direction Role open from its area's first level, the improv slot's source, the
- *  memory level. */
-export function tunesTierChecks(tt: TunesTrack, improvSource?: (t: number) => boolean): TierChecks {
+ *  one caller of axisRankStageA): n (`tunesPerLevel`, v1.8), the direction Role open from its area's first level, the improv
+ *  slot's source, the memory level, and the Solo sub-areas open at t (§14.12, from the config's list). */
+export function tunesTierChecks(tt: TunesTrack, improvSource?: (t: number) => boolean, subFirst: (sub: string) => number | null = soloFirst): TierChecks {
   const dirFrom = roleOpensAt(tt, tt.roles.find((r) => r.id === tt.directionRole) ?? { area: '' });
-  return { dirRoleOpen: (t) => t >= dirFrom, ...(improvSource ? { improvSource } : {}), memoryFrom: tt.memoryFrom };
+  return { dirRoleOpen: (t) => t >= dirFrom, ...(improvSource ? { improvSource } : {}), memoryFrom: tt.memoryFrom, need: tt.tunesPerLevel, soloSubsOpen: (t) => tt.soloSubs.filter((s) => (subFirst(s) ?? 99) <= t).length };
 }
-/** §14.3–§14.6 the conditions of the tunes sub-area's rank beside breadth and keys. */
-export const TUNES_CONDITIONS: readonly AxisCondition[] = ['character', 'directions', 'memory'];
+const soloFirst = (sub: string): number | null => (isPianoSub(sub) ? SUB_AREA[sub].first : 0);
+/** §14.3–§14.6, v1.8 §14.3 / §14.5 / §14.12 the conditions of the tunes sub-area's rank beside breadth. */
+export const TUNES_CONDITIONS: readonly AxisCondition[] = ['character', 'directions', 'memory', 'own', 'span', 'solos'];
 
 /** §14.7 a tune's item score at a level for the frozen average rule: its best clean tempo as a share of that level's target. */
 export const tuneItemScore = (record: StandardEntry, level: number, bestBpm: number): number => itemScore(bestBpm, targetTempo(record, level));

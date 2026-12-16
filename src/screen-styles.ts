@@ -32,6 +32,7 @@ import './kitread.css';
 import './reharm.css';
 import './newgames.css';
 import './repertoire.css';
+import './tunePage.css';
 import './todaypm.css';
 import './drumGames.css';
 import './safety.css';
