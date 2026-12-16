@@ -449,6 +449,14 @@ export interface DrillSpec {
   /** B3b (AUDIT-BY-EAR §4.4 `transpose`): a transposition call's source key (pitch class); the item's `key` is the
    *  target — the key the learner plays in. Not part of the item id: the item is the stage in its target key. */
   src?: number;
+  /**
+   * SPEC-STANDARDS-LIBRARY v1.8 §13.1 (an improvisation stage only, family k-istage): a jazz tune's Role take — the stage's
+   * rule over the tune's whole form, one chorus. `std` = the standards record; `lh` = the left hand as a chart voicing and
+   * rhythm (`stride-single~stride`, `rootless~charleston`: the Solo-piano Role's LH pattern, written out by the chart
+   * engine and graded as notes); absent = roots (the Improvise Role, §13.1). Not part of the item id: the take is the
+   * stage's item in its key (the Improv item of the take's rule, §13.5).
+   */
+  tune?: { std: string; lh?: string };
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */

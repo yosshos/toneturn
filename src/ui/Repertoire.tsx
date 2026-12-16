@@ -97,7 +97,7 @@ export interface RepertoireProps {
   /** SPEC-STANDARDS-LIBRARY v1.8: the piano Jazz track's tune page data (null: no tunes track for this learner). */
   tuneCtx?: Omit<TuneCtx, 'onPractise'> | null;
   /** v1.8 §14.15: start a take of a tune's Role in a key at a level (the shared session frame). */
-  onTuneRole?: (e: LibEntry, role: string, keyPc: number, level: number) => void;
+  onTuneRole?: (e: LibEntry, role: string, keyPc: number, level: number, sub?: string | null) => void;
 }
 
 /** The view in the address (#/repertoire/…), followed as it changes. */
@@ -260,7 +260,7 @@ export function RepertoireScreen(p: RepertoireProps) {
       key={entry.key}
       lang={lang}
       record={tuneRec}
-      ctx={{ ...p.tuneCtx, onPractise: (role, pc, level) => p.onTuneRole?.(entry, role, pc, level) }}
+      ctx={{ ...p.tuneCtx, onPractise: (role, pc, level, sub) => p.onTuneRole?.(entry, role, pc, level, sub) }}
       inPane={false}
       onBack={closePiece}
     />

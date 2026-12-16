@@ -373,12 +373,13 @@ import { irealStyle } from '../engine/leadsheet';
 import type { ChartStyle } from '../engine/charts';
 import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, type RepItem, type RepWay } from '../engine/repertoire';
 import { repItemStyle } from '../engine/repStyleGoal';
-import { isDrillWay, repDrills, tuneRoleDrill } from '../engine/repertoireDrills';
-import { addTake, emptyTuneStore, makeTake, tunesTrackOf, tunesTracks, tuneStoreKey, type TakeVariant, type TunesTrack } from '../engine/tunes';
+import { isDrillWay, repDrills } from '../engine/repertoireDrills';
+import { planRoleTake, type SoloSubId } from '../engine/tuneRoleTakes';
+import { addTake, emptyTuneStore, makeTake, realisationResult, tunesTrackOf, tunesTracks, tuneStoreKey, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
 /** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
 const EMPTY_TUNES = emptyTuneStore();
 
-type TuneRun = { course: CourseId; track: TunesTrack['track']; tuneId: string; role: string; interval: number; variant: TakeVariant; level: number; itemId: string };
+type TuneRun = { course: CourseId; track: TunesTrack['track']; tuneId: string; role: string; interval: number; variant: TakeVariant; level: number; itemId: string; /** A realisation take: what it asked (graded by components). */ ask?: RealisationAsk };
 import { melodyByEar, melodyDrillOf } from '../engine/repMelody';
 import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes';
 import { realTuneById } from '../content/realMusic';
@@ -2933,7 +2934,7 @@ export function App() {
     return channelXp(xp, ch, profileOf(items, settings?.channelSelf?.[c], courseFamilies(c)), clean);
   };
   /** A take's facts (Drills.tsx TakeInfo): the verdict, plus what only the drill knows for the stretch band. */
-  type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean };
+  type TakeM = { verdict: string; hands: string; cv: number | null; improvLine?: ImprovLine; bpm?: number; stage?: 'rubato' | 'slow' | 'tempo'; status?: ItemStatus; tier?: number; easy?: boolean; test?: boolean; comp?: TakeComponents };
   /** SPEC-PRACTICE-SESSION §11.3: today's takes per item (the daily cap), ahead of the stored copy (writes are async). */
   const takeCounts = useRef<TakeCounts | undefined>(undefined);
   /** §11.3: easy takes in a row on one item (the 4th is comfort). */
@@ -3024,7 +3025,7 @@ export function App() {
     const [tc, nth] = bumpTake(takeCounts.current?.day === day ? takeCounts.current : progress?.takeCounts, day, st.itemId);
     takeCounts.current = tc;
     const clean = m?.verdict === 'clean';
-    noteTuneTake(st, clean, m?.bpm);
+    noteTuneTake(st, clean, m);
     const paid = stretchXp(xp, band, nth, boostFor(momentumNow.last));
     const final = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
     noteTake(final, m?.verdict, m?.test);
@@ -3224,16 +3225,24 @@ export function App() {
   /** SPEC-STANDARDS-LIBRARY v1.8 §13.1 / §14.15: the tune page's "Practise <Role> in <key>": the Role's drill of the tune in
    *  that key through the shared session frame (Drills: count-in, click, cursor, hands-free takes, debrief); every take is
    *  saved to the tune take store (`noteTuneTake`), and the queue's end comes back to the page. */
-  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number) => {
+  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number, sub?: string | null) => {
     if (!settings || !progress) return;
     const rec = standardById(e.ref.kind === 'std' ? e.ref.id : e.std);
     const tt = tuneTrackNow();
     if (!rec || !tt || !(role === 'comp' || role === 'improvise' || role === 'solo')) return;
     const interval = (((keyPc - rec.home.key) % 12) + 12) % 12;
     const way = e.item?.ways.find((w): w is Extract<RepWay, { k: 'chartDrill' }> => w.k === 'chartDrill');
-    const { drill, variant } = tuneRoleDrill(rec.id, role, interval, way && { voicing: way.voicing, rhythm: way.rhythm });
+    const areaOf = (r: string) => {
+      const def = tt.roles.find((x) => x.id === r);
+      return def ? (trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === def.area)?.level ?? null) : null;
+    };
+    // the take asks what the Role's ladder asks at the level played (§13.2): a Comping way, an improvisation rule, a Solo
+    // LH pattern + the RH by rights; the take count rotates the ways of one level
+    const turn = (settings.tunes?.[tuneStoreKey(tt)]?.takes ?? []).filter((t) => t.tuneId === rec.id && t.role === role).length;
+    const plan = planRoleTake({ rec, role, keyPc, W: level, improvLevel: areaOf(tt.improvRole ?? 'improvise'), sub: (sub as SoloSubId | null | undefined) ?? null, turn, ...(way ? { ownWay: { voicing: way.voicing, rhythm: way.rhythm } } : {}) });
+    if (!plan) return;
     repReturn.current = location.hash;
-    beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [drill], ...(e.item && e.ref.course ? { rep: { course: e.ref.course, id: e.item.id, after: lastSession(), at: Date.now() } } : {}), tune: { course: tt.course, track: tt.track, tuneId: rec.id, role, interval, variant, level, itemId: drill.itemId } });
+    beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [plan.drill], ...(e.item && e.ref.course ? { rep: { course: e.ref.course, id: e.item.id, after: lastSession(), at: Date.now() } } : {}), tune: { course: tt.course, track: tt.track, tuneId: rec.id, role, interval, variant: plan.variant, level: plan.level, itemId: plan.drill.itemId, ...(plan.ask ? { ask: plan.ask } : {}) } });
     go('drills');
   };
   /** v1.8 §13.2: the tune page's learner data on the piano Jazz track (null: another course, or no Jazz track). */
@@ -3249,15 +3258,23 @@ export function App() {
   };
   /** v1.8 §13.5: one take of a tune Role, saved with its key (home + interval), variant, level asked, the Role's area level
    *  when played, tempo and verdict; the counts it makes are stored with it (never lost). */
-  const noteTuneTake = (st: ItemState, clean: boolean, bpm: number | undefined) => {
+  const noteTuneTake = (st: ItemState, verdictClean: boolean, m: TakeM | undefined) => {
     const tr = runRef.current?.tune;
     const tt = tr ? tunesTrackOf(tr.course, tr.track) : null;
     const rec = tr ? standardById(tr.tuneId) : undefined;
     if (!tr || !tt || !rec || st.itemId !== tr.itemId || !progress) return;
-    const def = tt.roles.find((r) => r.id === tr.role);
-    const areaLevel = def ? (trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === def.area)?.level ?? null) : null;
+    const areas = trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas;
+    const areaOfRole = (r: string | undefined) => {
+      const def = r ? tt.roles.find((x) => x.id === r) : undefined;
+      return def ? (areas?.find((a) => a.area === def.area)?.level ?? null) : null;
+    };
+    const areaLevel = areaOfRole(tr.role);
+    // §13.5 a realisation take is graded by its components (the LH, the RH melody or improvisation), each from the one
+    // measurement; an area Role take by the take's verdict
+    const real = tr.ask && m?.comp ? realisationResult(tr.ask, m.comp, verdictClean, areaOfRole(tt.improvRole)) : null;
+    const clean = real ? real.clean : verdictClean;
     const at = Date.now();
-    const take = makeTake(rec, { tuneId: rec.id, role: tr.role, interval: tr.interval, variant: tr.variant, level: tr.level, areaLevel, bpm: Math.round(bpm ?? (clean ? st.cleanBpm : 0)), clean, at, ...(def?.credit === 'realisation' ? { content: { lh: 'mixed' as const, parts: { bass: clean, chord: clean } } } : {}) });
+    const take = makeTake(rec, { tuneId: rec.id, role: tr.role, interval: tr.interval, variant: tr.variant, level: tr.level, areaLevel, bpm: Math.round(m?.bpm ?? (clean ? st.cleanBpm : 0)), clean, at, ...(real ? { choruses: real.choruses, content: real.content, ...(real.improv ? { improv: real.improv } : {}) } : {}) });
     const key = tuneStoreKey(tt);
     updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: addTake(tt, cur.tunes?.[key] ?? emptyTuneStore(), take, standardById) } }));
   };

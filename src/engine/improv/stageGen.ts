@@ -26,7 +26,8 @@ import { MODE_NAMES, type ModeId } from '../modes';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
 import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
-import { COMP_HITS, voiceAll } from '../drills/chartDrills';
+import { chartDrillData, COMP_HITS, voiceAll } from '../drills/chartDrills';
+import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
 import { isoLatin } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
@@ -179,7 +180,8 @@ export function stageForm(st: ImprovStage, key: number, minor: boolean, salt?: s
     const s = standardById(std)!;
     text = chartText(s);
     if (s.style === 'waltz') meter = 3;
-    shift = key - (STD_TONIC[std]?.pc ?? 0);
+    // the table's tonic, else the record's own home (a tune's Role take, §13.1: any standard of the library)
+    shift = key - (STD_TONIC[std]?.pc ?? refHome(`std:${std}`).key);
   } else if (f.kind === 'quick') {
     const base = (minor ? QUICK_CHART_MIN : QUICK_CHART)[f.given];
     text = `${base} | ${(minor ? QUICK_CHART_MIN : QUICK_CHART)[f.free]}`;
@@ -487,10 +489,28 @@ export function takeLhRhythm(st: Pick<ImprovStage, 'lh' | 'lhRhythm' | 'level'>,
   return row ? row[stagePlayLevel(st)] : st.lhRhythm;
 }
 
+/**
+ * §13.1 the Solo-piano Role's left hand under an improvised right hand: the chart engine's pattern (`voicing~rhythm`) over
+ * the tune's whole form, moved to the take's tonic, written out (graded as notes). Null when the chart's form does not
+ * match the stage's chorus (a tune in 3/4: the chart engine writes 4/4).
+ */
+function tuneLhNotes(std: string, lh: string, key: number, chorusBeats: number, meter: number): ExpNote[] | null {
+  if (meter !== 4) return null;
+  const d = chartDrillData(`chart~std:${std}~${lh}~improv~form`, mod12(key - refHome(`std:${std}`).key));
+  if (!d || d.meter !== meter) return null;
+  const notes = d.evs.flatMap((e) => e.notes.filter((n) => n.hand === 'L').map((n): ExpNote => ({ pitch: n.pitch, beat: r6(e.beat), dur: r6(e.dur), hand: 'L' })));
+  const end = notes.reduce((a, n) => Math.max(a, n.beat + n.dur), 0);
+  return notes.length && end <= chorusBeats + 1e-6 ? notes : null;
+}
+
 /** Build one take of a stage (spec.option = the stage index, spec.salt = the take's fresh content). */
 export function genImprovStage(s: DrillSpec): Drill {
   const i = (s.option ?? 0) % STAGES.length;
-  const st = STAGES[i];
+  // SPEC-STANDARDS-LIBRARY §13.1: a tune's Role take plays the stage's rule over the tune's whole form, one chorus, the LH
+  // on roots (the Improvise Role) or on the Solo-piano Role's chart pattern (below)
+  const tuneRec = s.tune ? standardById(s.tune.std) : undefined;
+  // (the tune's own changes: no logical substitutions on a Role take, reharmonising is Harmonize's, SOLO §10.1)
+  const st: ImprovStage = tuneRec ? { ...STAGES[i], choruses: 1, lh: 'root', given: false, form: { kind: 'std', ids: [tuneRec.id] } } : STAGES[i];
   const key = mod12(s.key);
   const minor = st.mode === 'minor' || (st.mode === 'either' && !!s.minor);
   const turn = turnOf(s.salt);
@@ -538,7 +558,8 @@ export function genImprovStage(s: DrillSpec): Drill {
   const freeForm = f.kind === 'calls' || f.kind === 'motif' || f.kind === 'quick' || f.kind === 'trade';
   // the take's LH rhythm: the level's, or a ballad's long notes (Q20, by the standard's group)
   const lh0 = leftHand({ ...st, lhRhythm: takeLhRhythm(st, form.std) }, all, meter, chorusBeats, turn, (minor ? MIN : MAJ).map((x) => mod12(key + x)));
-  const lhPart = freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
+  const tuneLh = tuneRec && s.tune?.lh ? tuneLhNotes(tuneRec.id, s.tune.lh, key, chorusBeats, meter) : null;
+  const lhPart = tuneLh ? { notes: tuneLh, sets: [] as typeof lh0.sets } : freeForm ? { notes: lh0.notes.map(({ chordId: _c, ...n }) => n), sets: [] as typeof lh0.sets } : lh0;
   const notes: ExpNote[] = [...lhPart.notes];
   let windows: [number, number][] = [[0, beats]];
   let listen: Drill['listen'] | undefined;
@@ -653,7 +674,9 @@ export function genImprovStage(s: DrillSpec): Drill {
   const phrase = st.checks.includes('phrase') ? { phrase: { pass: level >= 8 ? (['varied'] as const).slice() : level >= 3 ? (['organized', 'varied'] as const).slice() : (['monotonous', 'organized', 'varied'] as const).slice() } } : {};
   // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash
   const nb = (x: string) => x.replace(/–/g, '⁠–⁠');
-  const title: T2 = { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };
+  const title: T2 = tuneRec
+    ? { en: `${tuneRec.title.en} · ${KEY_NAME(key, minor)}`, he: `${tuneRec.title.en} · ${KEY_NAME(key, minor)}` }
+    : { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   return {
     spec: { ...s, key, ...(minor && st.mode !== 'major' ? { minor: true } : {}) },
@@ -690,6 +713,12 @@ function specsOf(st: ImprovStage, i: number): SpecTemplate[] {
   if (st.mode === 'major') return [base];
   if (st.mode === 'minor') return [{ ...base, minor: true }];
   return [base, { ...base, minor: true }];
+}
+
+/** The spec template of stage `i` in a mode (the step's own template: its item id is the stage's item in a key). */
+export function stageSpecOf(i: number, minor: boolean): SpecTemplate {
+  const xs = specsOf(STAGES[i], i);
+  return xs.find((x) => !!x.minor === minor) ?? xs[0];
 }
 
 /** The family: one step per stage (`k-istage-<n>`), all 12 keys, the stage's tempo band as the step's tempo. */

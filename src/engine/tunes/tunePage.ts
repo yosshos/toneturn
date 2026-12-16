@@ -32,6 +32,8 @@ export interface KeyRow {
   variant: string;
   /** A realisation take's RH. */
   rh?: 'melody' | 'improv';
+  /** A realisation take's Solo sub-area (its LH pattern's). */
+  sub?: string;
   /** Filled by a take of another Role (the Solo-improv take): that Role's id. */
   fromRole?: RoleId;
   level: number | null;
@@ -203,6 +205,7 @@ export function tunePage(i: TunePageInput): TunePageView {
           key: keyRefOf(k),
           variant: src?.variant?.id ?? '',
           ...(src?.variant?.rh ? { rh: src.variant.rh } : {}),
+          ...(src?.variant?.sub ? { sub: src.variant.sub } : {}),
           ...(t.fromRole ? { fromRole: t.fromRole } : {}),
           level: takeCardLevel(t, rec),
           bpm: topIn(k),

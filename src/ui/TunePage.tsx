@@ -10,6 +10,9 @@ import { hasPdMelody, tunePage, type KeyRow, type RoleView, type TunePageView, t
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { MAJOR_KEY_NAMES_HE, MINOR_KEY_NAMES } from '../engine/keyNames';
 import { SUB_AREA, isPianoSub } from '../engine/subAreas';
+import { soloSubsFor, soloWayAt, wayId, type SoloSubId } from '../engine/tuneRoleTakes';
+import { STAGES } from '../engine/improv/stageLadder';
+import { RULE_NAME } from '../engine/improvRules';
 import { KeyMark, KeyTiles } from './ByKey';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
@@ -24,8 +27,9 @@ export interface TuneCtx {
   /** The learner's level in the track (null: none yet). */
   you: number | null;
   soloLevel: (sub: string) => number | null;
-  /** Start a take of `role` in the key `keyPc` at level `level` (the shared session frame). */
-  onPractise: (role: string, keyPc: number, level: number) => void;
+  /** Start a take of `role` in the key `keyPc` at level `level` (the shared session frame); `sub` = the Solo sub-area
+   *  whose LH pattern the take plays (§14.12, the learner's pick). */
+  onPractise: (role: string, keyPc: number, level: number, sub?: string | null) => void;
 }
 
 const he_ = (lang: Lang) => lang === 'he';
@@ -58,41 +62,70 @@ export function keyWord(k: KeyRef, lang: Lang): string {
 const inKey = (k: KeyRef, lang: Lang) => (he_(lang) ? `ב${keyWord(k, lang)}` : `in ${keyWord(k, lang)}`);
 
 const SUB_EN: Record<string, string> = { bass: 'Bass', lhharmony: 'LH harmony', chordmelody: 'Chord melody', reharm: 'Harmonize' };
-/** §14.12 the suggested LH pattern of a Solo sub-area (the mockup's words). */
-const SUB_PATTERN: Record<string, { en: string; he: string }> = {
-  bass: { en: 'walking 10ths', he: 'עשיריות מהלכות' },
-  lhharmony: { en: 'rootless voicings', he: 'קולות בלי שורש' },
-  chordmelody: { en: 'triads under the melody', he: 'משולשים מתחת למנגינה' },
-  reharm: { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
+/** A way in words (§13.2 per-key rows, §14.12 the Solo suggestion): the LH pattern or the voicing and rhythm. */
+const PATTERN: Record<string, { en: string; he: string }> = {
+  root: { en: 'roots in the bass', he: 'שורשים בבס' },
+  'walk-lh': { en: 'walking bass', he: 'בס מהלך' },
+  'stride-walk': { en: 'walking 10ths', he: 'עשיריות מהלכות' },
+  'stride-single': { en: 'stride', he: 'סטרייד' },
+  'stride-octave': { en: 'stride in octaves', he: 'סטרייד באוקטבות' },
+  'stride-tenth': { en: 'stride with 10ths', he: 'סטרייד עם עשיריות' },
+  'hm-triad': { en: 'triads under the melody', he: 'משולשים מתחת למנגינה' },
+  'tn-rh1': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
+  'tn-rh2': { en: 'a reharmonised chorus', he: 'פזמון בהרמוניה מחודשת' },
 };
 const VOICING: Record<string, { en: string; he: string }> = {
+  root: { en: 'LH root, RH the chord', he: 'שורש ביד שמאל, האקורד ביד ימין' },
   shell: { en: 'shells', he: 'שלדים' },
   rootless: { en: 'rootless voicings', he: 'קולות בלי שורש' },
   'rootless-a': { en: 'rootless voicings', he: 'קולות בלי שורש' },
   'rootless-b': { en: 'rootless voicings', he: 'קולות בלי שורש' },
-  guide: { en: 'guide tones', he: 'צלילי הנחיה' },
+  guide: { en: 'guide tones', he: 'צלילים מנחים' },
   'two-hand': { en: 'two-hand voicings', he: 'קולות בשתי ידיים' },
   block: { en: 'block chords', he: 'אקורדי בלוק' },
   quartal: { en: 'quartal voicings', he: 'קולות בקווארטות' },
 };
-const RHYTHM: Record<string, { en: string; he: string }> = { charleston: { en: 'Charleston', he: 'צ׳רלסטון' }, garland: { en: 'Garland', he: 'גרלנד' }, four: { en: 'four to the bar', he: 'ארבע בתיבה' } };
+const RHYTHM: Record<string, { en: string; he: string }> = {
+  charleston: { en: 'Charleston', he: 'צ׳רלסטון' },
+  garland: { en: 'Garland', he: 'גרלנד' },
+  anticip: { en: 'anticipations', he: 'הקדמות' },
+  reverse: { en: 'reverse Charleston', he: 'צ׳רלסטון הפוך' },
+  four: { en: 'four to the bar', he: 'ארבע בתיבה' },
+};
+/** A way id in words: `voicing~rhythm` (a stored take before v1.8.1: `voicing-rhythm`), a head engine's kind, a rule. */
+function wayWords(id: string, l: Lang, solo: boolean): string | null {
+  if (PATTERN[id]) return PATTERN[id][l];
+  const [v, r] = id.includes('~') ? id.split('~') : [id.replace(/-(charleston|garland|anticip|reverse|four|whole|stride)$/, ''), id.match(/-(charleston|garland|anticip|reverse|four|whole|stride)$/)?.[1]];
+  if (PATTERN[v] && (solo || v !== 'root')) return PATTERN[v][l];
+  const vv = VOICING[v];
+  if (!vv) return null;
+  const rr = r ? RHYTHM[r] : undefined;
+  return rr ? `${vv[l]}, ${rr[l]}` : vv[l];
+}
 
-/** The variant played in a key, in words (§13.2 per-key rows). */
-function variantText(row: KeyRow, lang: Lang, sub?: string): ReactNode {
+/** The variant played in a key, in words (§13.2 per-key rows: Comp the voicing and rhythm, Improvise the rule, Solo the
+ *  LH pattern and its sub-area, then melody or improvised RH). */
+function variantText(row: KeyRow, lang: Lang, solo: boolean): ReactNode {
   const l = he_(lang) ? 'he' : 'en';
   const id = row.variant;
-  let base: ReactNode = id;
-  if (id === 'roots') base = T(lang, 'over left-hand roots', 'מעל שורשים ביד שמאל');
-  else if (id.startsWith('stride')) base = <>{T(lang, 'stride', 'סטרייד')} ({A(SUB_EN[sub ?? 'lhharmony'] ?? 'LH harmony')})</>;
-  else {
-    const [v, ...r] = id.split('-');
-    const vv = VOICING[id] ?? VOICING[v] ?? VOICING[`${v}-${r[0]}`];
-    const rr = RHYTHM[r[r.length - 1]];
-    if (vv) base = rr ? `${vv[l]}, ${rr[l]}` : vv[l];
-  }
+  const roots = T(lang, 'over left-hand roots', 'מעל שורשים ביד שמאל');
+  let base: ReactNode = null;
+  if (id === 'roots') base = roots;
+  else if (id.startsWith('rule:')) {
+    const card = STAGES.find((x) => x.code === id.slice(5))?.cards[0]?.split('|')[0];
+    const nm = card ? (RULE_NAME as Record<string, { en: string; he: string } | undefined>)[card]?.[l] : undefined;
+    base = nm ? <>{nm}, {roots}</> : roots;
+  } else base = wayWords(id, l, solo) ?? id;
+  const sub = solo ? (row.sub ?? (id.startsWith('stride') ? 'lhharmony' : null)) : null;
+  if (sub && SUB_EN[sub]) base = <>{base} ({A(SUB_EN[sub])})</>;
   if (row.rh === 'melody') return <>{base}, {T(lang, 'melody', 'מנגינה')}</>;
   if (row.rh === 'improv') return <>{base}, {T(lang, 'improvised RH', 'יד ימין מאלתרת')}</>;
   return base;
+}
+/** §14.12 a Solo sub-area's pattern at W, in words. */
+function subPattern(sub: string, W: number, lang: Lang): string {
+  const w = soloWayAt(sub as SoloSubId, W);
+  return (w && wayWords(wayId(w), he_(lang) ? 'he' : 'en', true)) ?? '';
 }
 
 const DOES = (role: string, melody: boolean, lang: Lang): ReactNode =>
@@ -124,7 +157,7 @@ function Rows({ v, r, lang }: { v: TunePageView; r: RoleView; lang: Lang }) {
         <div className="pk-r" key={`${row.key.pc}${row.key.minor ? 'm' : ''}`} data-row-key={keyLabel(row.key)}>
           <b>{K(keyLabel(row.key))}</b>
           <span className="pv">
-            {variantText(row, lang, r.role === 'solo' ? 'lhharmony' : undefined)}
+            {variantText(row, lang, r.role === 'solo')}
             {row.fromRole && <span className="tag soft">{T(lang, <>in {A(roleName(row.fromRole))}</>, <>ב־{A(roleName(row.fromRole))}</>)}</span>}
             {row.counted.length > 0 && <span className="tag ct">{T(lang, `Counted for Level ${Math.max(...row.counted)}`, `נספר לרמה ${Math.max(...row.counted)}`)}</span>}
           </span>
@@ -193,7 +226,7 @@ function RoleCard({ v, r, lang, minor, melody }: { v: TunePageView; r: RoleView;
       )}
       {r.role === 'solo' && r.required && v.suggestSub && !v.below && (
         <p className="kl sg">
-          {T(lang, <>Suggested next: {SUB_PATTERN[v.suggestSub]?.en ?? ''} ({A(SUB_EN[v.suggestSub] ?? v.suggestSub)})</>, <>מוצע הבא: {SUB_PATTERN[v.suggestSub]?.he ?? ''} ({A(SUB_EN[v.suggestSub] ?? v.suggestSub)})</>)}
+          {T(lang, <>Suggested next: {subPattern(v.suggestSub, v.W, lang)} ({A(SUB_EN[v.suggestSub] ?? v.suggestSub)})</>, <>מוצע הבא: {subPattern(v.suggestSub, v.W, lang)} ({A(SUB_EN[v.suggestSub] ?? v.suggestSub)})</>)}
         </p>
       )}
     </div>
@@ -264,7 +297,7 @@ function BelowCard({ v, lang, req, melody, nReq }: { v: TunePageView; lang: Lang
       k: 'pattern',
       met: d.met,
       b: T(lang, <>{A('Solo piano')}: a Level {L} left-hand pattern</>, <>{A('Solo piano')}: תבנית ביד שמאל של רמה {L}</>),
-      s: sub ? T(lang, <>Suggested: {SUB_PATTERN[sub]?.en} ({A(SUB_EN[sub] ?? sub)})</>, <>מוצע: {SUB_PATTERN[sub]?.he} ({A(SUB_EN[sub] ?? sub)})</>) : null,
+      s: sub ? T(lang, <>Suggested: {subPattern(sub, L, lang)} ({A(SUB_EN[sub] ?? sub)})</>, <>מוצע: {subPattern(sub, L, lang)} ({A(SUB_EN[sub] ?? sub)})</>) : null,
     };
   });
   return (
@@ -305,7 +338,7 @@ function BelowCard({ v, lang, req, melody, nReq }: { v: TunePageView; lang: Lang
 }
 
 /** §14.15 the key choice before a take. */
-function PickCard({ v, lang, minor, onPick }: { v: TunePageView; lang: Lang; minor: boolean; onPick: (k: KeyRef) => void }) {
+function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: { v: TunePageView; lang: Lang; minor: boolean; onPick: (k: KeyRef) => void; subs: SoloSubId[]; sub: SoloSubId | null; onSub: (s: SoloSubId) => void; melody: boolean }) {
   const p = v.pick;
   const keyNames = (ks: KeyRef[]) =>
     ks.map((k, i) => (
@@ -360,6 +393,25 @@ function PickCard({ v, lang, minor, onPick }: { v: TunePageView; lang: Lang; min
       </p>
       <KeyTiles tiles={null} minor={minor} lang={lang} tune={v.pickTiles} sel={v.sel?.pc ?? null} onKey={(pc) => onPick({ pc, minor })} />
       {line}
+      {v.takeRole === 'solo' && subs.length > 0 && sub && (
+        <div className="sp" data-solo-subs={subs.join(' ')}>
+          <p className="kl kh">
+            <b>{T(lang, 'Left hand', 'יד שמאל')}</b>
+            {sub === v.suggestSub && <span className="tgt">{T(lang, 'suggested', 'מוצע')}</span>}
+          </p>
+          <div className="sp-row" role="radiogroup">
+            {subs.map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={s === sub} className={`sp-ch${s === sub ? ' on' : ''}`} onClick={() => onSub(s)} data-solo-sub={s}>
+                {A(SUB_EN[s] ?? s)}
+              </button>
+            ))}
+          </div>
+          <p className="kl sp-what">
+            {subPattern(sub, v.W, lang)}
+            {sub === 'chordmelody' || sub === 'reharm' ? null : melody ? T(lang, ', the melody on top', ', המנגינה מעליה') : T(lang, ', the right hand improvises', ', יד ימין מאלתרת')}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -371,6 +423,10 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   const [at, setAt] = useState<number | null>(null);
   const now = useMemo(() => new Date(), []);
   const melody = hasPdMelody(record, now);
+  const [subPick, setSubPick] = useState<SoloSubId | null>(null);
+  // §14.12 the Solo sub-areas this tune can be played in (a sub-area whose engine cannot set this tune is never suggested)
+  const W0 = at ?? ctx.you ?? 0;
+  const subs = useMemo(() => soloSubsFor(record, Math.max(W0, 0), now), [record, W0, now]);
   const v = useMemo(
     () =>
       tunePage({
@@ -381,11 +437,11 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         practiseAt: at,
         pick,
         soloLevel: ctx.soloLevel,
-        soloFirst: (s) => (isPianoSub(s) ? SUB_AREA[s].first : null),
+        soloFirst: (s) => (!subs.includes(s as SoloSubId) ? 99 : isPianoSub(s) ? SUB_AREA[s].first : null),
         byId: standardById,
         now,
       }),
-    [ctx.tt, record, ctx.store, ctx.you, at, pick, ctx.soloLevel, now],
+    [ctx.tt, record, ctx.store, ctx.you, at, pick, ctx.soloLevel, now, subs],
   );
   const minor = record.home.minor;
   const req = v.roles.filter((r) => r.required);
@@ -404,8 +460,9 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
       {'year' in record && record.year ? <> · {K(String(record.year))}</> : null}
     </>
   ) : null;
+  const sub: SoloSubId | null = subPick && subs.includes(subPick) ? subPick : ((v.suggestSub as SoloSubId | null) ?? subs[0] ?? null);
   const start = () => {
-    if (v.sel) ctx.onPractise(v.takeRole, v.sel.pc, v.W);
+    if (v.sel) ctx.onPractise(v.takeRole, v.sel.pc, v.W, v.takeRole === 'solo' ? sub : null);
   };
   const summary: ReactNode =
     v.chip === null || below ? null : (
@@ -485,7 +542,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         )}
         {picking && (
           <div className="tp-below">
-            <PickCard v={v} lang={lang} minor={minor} onPick={(k) => setPick(k)} />
+            <PickCard v={v} lang={lang} minor={minor} onPick={(k) => setPick(k)} subs={subs} sub={sub} onSub={setSubPick} melody={melody} />
             <div className="tp-go-side">{goBtn}</div>
           </div>
         )}
