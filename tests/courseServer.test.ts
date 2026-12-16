@@ -138,9 +138,12 @@ function srcFunctionsTexts(): { where: string; text: string }[] {
 describe('CR-SERVER-1: the server lists agree with the client (SPEC-COURSE-REGISTRY §6.1.1)', () => {
   const hits = serverTexts().flatMap((t) => scanLists(t.where, t.text));
   it('the helpers find the definitions the spec names', () => {
-    // step −1 put drums back (20270107120000); course_levels v2 (20270109010000) redefined it again, drums kept
-    expect(lastSqlDefinition('toneturn_clean_course_levels')?.file).toBe('20270109010000_toneturn_course_levels_v2.sql');
-    expect(lastSqlDefinition('toneturn_clean_course_levels')?.body).toContain("'drums'");
+    // step −1 put drums back (20270107120000); course_levels v2 (20270109010000) redefined it, drums kept;
+    // course_levels v3 (20270116000000, SPEC-MULTI-TRACK §4.3) redefined it again: drums kept, plus s / t / o
+    const cl = lastSqlDefinition('toneturn_clean_course_levels');
+    expect(cl?.file).toBe('20270116000000_toneturn_course_levels_v3.sql');
+    expect(cl?.body).toContain("'drums'");
+    for (const key of ["c.value ? 's'", "c.value->'t'", "c.value->'o'"]) expect(cl?.body, key).toContain(key);
     expect(lastSqlDefinition('toneturn_test_of')?.body).toContain(TEST_SESSION_RE.source);
     for (const [t, c] of CHECKS) expect(lastCheckDefinition(t, c), `${t}.${c}`).not.toBeNull();
   });

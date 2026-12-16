@@ -21,6 +21,7 @@ import { sharedAreas, type TrackLevel, type TrackLevelsView } from '../engine/tr
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { levelHint, lw, type Lang } from '../engine/levelLabel';
+import { countNoun } from '../engine/plural';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import { axisNameText } from './AxisName';
 import { LevelRadar } from './SkillMap';
@@ -96,7 +97,7 @@ const subWord = (sub: PianoSubId, lang: Lang) => {
   const n = SUB_AREA[sub]?.name[lang] ?? sub;
   return lang === 'he' ? n : n.charAt(0).toLowerCase() + n.slice(1);
 };
-const keysLeftWords = (n: number, lang: Lang) => (lang === 'he' ? (n === 1 ? 'נשאר סולם 1' : `נשארו ${n} סולמות`) : n === 1 ? '1 key left' : `${n} keys left`);
+const keysLeftWords = (n: number, lang: Lang) => (lang === 'he' ? `${n === 1 ? 'נשאר' : 'נשארו'} ${countNoun(n, 'סולמות', 'he')}` : `${countNoun(n, 'keys', 'en')} left`);
 
 /** §2.0 rule 4 (owner 2026-12-16): "Classical is ready for Level 6, held at 5 by Technique · scales (shared): 3 keys left." */
 export function HeldLine({ view, lang }: { view: TrackLevelsView; lang: Lang }) {
@@ -334,12 +335,12 @@ function leftOf(row: AreaRow, lang: Lang): { what: string | null; n: number; wor
     // a sub-area named like its area ("Sight-reading · sight-reading") says nothing more: the area name alone
     const w = subWord(s.sub, lang);
     const same = (SUB_AREA[s.sub]?.name.en ?? '').toLowerCase() === axisNameText(row.course, row.area).toLowerCase();
-    return { what: same ? null : w, n, words: he ? (n === 1 ? 'סולם 1' : `${n} סולמות`) : n === 1 ? '1 key' : `${n} keys` };
+    return { what: same ? null : w, n, words: he ? countNoun(n, 'סולמות', 'he') : countNoun(n, 'keys', 'en') };
   }
   const b = row.bar;
   if (b && b.need > b.have) {
     const n = b.need - b.have;
-    return { what: null, n, words: he ? (n === 1 ? 'תרגיל 1' : `${n} תרגילים`) : n === 1 ? '1 exercise' : `${n} exercises` };
+    return { what: null, n, words: he ? countNoun(n, 'תרגילים', 'he') : countNoun(n, 'exercises', 'en') };
   }
   if (row.round) return { what: null, n: 1, words: he ? 'בדיקה קצרה 1' : '1 short check' };
   return null;
@@ -421,7 +422,8 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
           const onlyDo = !!c.held && c.need.length === 1 && c.need[0] === d;
           const go = d ? start(d) : undefined;
           const lvTo = lw('level', lang, { n: c.to });
-          const head = c.need.length === 1 ? (he ? `ל${lvTo}: עוד תחום 1 ב${lvTo}` : `For Level ${c.to}: 1 more area at ${c.to}`) : c.all ? (he ? `ל${lvTo}: ${c.need.length} התחומים האלה ב${lvTo}` : `For Level ${c.to}: these ${c.need.length} areas at ${c.to}`) : he ? `ל${lvTo}: עוד ${c.need.length} תחומים ב${lvTo}` : `For Level ${c.to}: ${c.need.length} more areas at ${c.to}`;
+          const na = c.need.length;
+          const head = na === 1 ? (he ? `ל${lvTo}: עוד ${countNoun(1, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: 1 more area at ${c.to}`) : c.all ? (he ? `ל${lvTo}: ${na} התחומים האלה ב${lvTo}` : `For Level ${c.to}: these ${countNoun(na, 'areas', 'en')} at ${c.to}`) : he ? `ל${lvTo}: עוד ${countNoun(na, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: ${na} more areas at ${c.to}`;
           return (
             <section className="k-card trk-nx" key={c.track} data-next-card={c.track} data-next-to={c.to}>
               <div className="trk-nx-h">
