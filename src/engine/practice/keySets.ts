@@ -117,8 +117,9 @@ export function keyTableOf(sub: PianoSubId): KeyKind | null {
     case 'build':
     case 'connect':
     case 'reharm':
-    case 'lefthand':
-    case 'melodychords':
+    case 'bass':
+    case 'lhharmony':
+    case 'chordmelody':
     case 'melodic':
     case 'harmonic':
       return 'H';

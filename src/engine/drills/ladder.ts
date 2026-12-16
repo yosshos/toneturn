@@ -671,6 +671,14 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
   // the measuring take is the day's check too (the cold record), whatever its verdict
   if (!cold && !wu && meas) s.checks = capRecord([...(s.checks ?? []), { at, bpm: B, clean, meas: true as const, ind: indNow(s, at, B, s.targetBpm ?? 0), ...tag }]);
 
+  // A4: only takes at the goal (never after "Slower"), or in the level's pass band (≥ PASS_SHARE × the target, whatever
+  // the stored goal and "Slower" say: SPEC-HOLISTIC-2 §1.6 V1 counts every clean take there), count.
+  // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
+  const counting = ((atGoal && !opts.slower) || (!!target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc;
+  // SPEC-SOLO-PIANO v0.6 §10.2 item 3: a counting take's clean LH components, each on its own verdict (a failed part
+  // credits nothing; the home pass follows the whole take as above)
+  const cleanParts = metrics.parts ? { ...(metrics.parts.bass ? { bass: true as const } : {}), ...(metrics.parts.chord ? { chord: true as const } : {}) } : null;
+  if (counting && cleanParts && (cleanParts.bass || cleanParts.chord)) s.partLog = trimPassLog([...(s.partLog ?? []), { at, bpm: B, ...cleanParts }], 60);
   if (clean) {
     s.cleanBpm = Math.max(s.cleanBpm, B);
     const day = localDayOf(at);
@@ -680,10 +688,7 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       if (B >= lastH.bpm || lastH.kind) s.history[s.history.length - 1] = { at, bpm: B, cv: cv ?? 0 };
     } else s.history.push({ at, bpm: B, cv: cv ?? 0 });
     if (s.history.length > 200) s.history.splice(0, s.history.length - 200);
-    // A4: only takes at the goal (never after "Slower"), or in the level's pass band (≥ PASS_SHARE × the target, whatever
-    // the stored goal and "Slower" say: SPEC-HOLISTIC-2 §1.6 V1 counts every clean take there), count.
-    // SPEC-INPUT-SOURCE R5: a microphone take where MIDI is expected is not comparable — never a counting take.
-    if (((atGoal && !opts.slower) || (target && bpm >= PASS_SHARE * target - 1e-9)) && !metrics.nc) {
+    if (counting) {
       s.passLog!.push({ at, bpm: B, ...(cold ? { cold: true as const } : {}), ...(wu ? { wu } : {}), ...(meas ? { meas: true as const } : {}) });
       s.passLog = trimPassLog(s.passLog!, 60);
     }

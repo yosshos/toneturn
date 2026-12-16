@@ -121,7 +121,7 @@ describe('§18.7: the code differences closed', () => {
     expect(splitFrom('build')).toBe(3);
     expect(splitFrom('connect')).toBe(3);
     expect(splitFrom('arpeggios')).toBe(8);
-    for (const s of ['scales', 'fingers', 'hands', 'lefthand', 'melodychords']) expect(splitFrom(s), s).toBeNull();
+    for (const s of ['scales', 'fingers', 'hands', 'bass', 'lhharmony', 'chordmelody']) expect(splitFrom(s), s).toBeNull();
   });
   it('C5: swing from ♩60 (the owner’s floor), never under it', () => {
     for (const [lo] of Object.values(SWING_BPM)) expect(lo).toBe(SWING_FLOOR_BPM);

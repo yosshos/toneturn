@@ -28,9 +28,9 @@ describe('the Reharm matrix row (SPEC-REHARM v2 §10)', () => {
     for (const a of ['voicing', 'comp-rhythm', 'solo-texture'])
       for (const b of sides) if (b !== `axis:${a}`) expect(pairCell(`axis:${a}`, b), `${a}|${b}`).toBeDefined();
   });
-  it('solo-texture credits Melody with chords, never in k_req; key is never an axis', () => {
+  it('solo-texture credits LH harmony (matrix v1.5, SOLO v0.6), never in k_req; key is never an axis', () => {
     const st = MATRIX_AXIS_ROWS.find((a) => a.id === 'solo-texture')!;
-    expect(st.credits).toBe('melodychords');
+    expect(st.credits).toBe('lhharmony');
     expect(st.countsInKreq).toBe(false);
     expect(MATRIX_AXIS_ROWS.map((a) => a.id)).not.toContain('key');
   });

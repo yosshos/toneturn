@@ -1,8 +1,8 @@
 {
- "version": "1.4",
+ "version": "1.5",
  "spec": "docs/SPEC-VARIATION-LOAD.md §18",
  "generated": "2026-12-15",
- "note": "Reconciled piano compatibility matrix (26 sub-areas + 18 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a).",
+ "note": "Reconciled piano compatibility matrix (26 sub-areas + 18 variation axes). Docs only: load into src/engine/drills/load.ts (VL §8, not built yet). Pairs are unordered: look up (a, b) or (b, a). v1.5 (SPEC-SOLO-PIANO v0.6 §10, 2026-12-16): the Solo rows split by the LH role: lefthand rows -> bass and lhharmony, melodychords rows -> chordmelody, reharm moves to the solo group; the texture axis credits lhharmony.",
  "values": {
   "yes": "combines in one take",
   "no": "never in one take (why)",
@@ -181,10 +181,6 @@
    "group": "harmony"
   },
   {
-   "id": "reharm",
-   "group": "harmony"
-  },
-  {
    "id": "dynamics",
    "group": "touch"
   },
@@ -217,11 +213,19 @@
    "group": "comping"
   },
   {
-   "id": "lefthand",
+   "id": "bass",
    "group": "solo"
   },
   {
-   "id": "melodychords",
+   "id": "lhharmony",
+   "group": "solo"
+  },
+  {
+   "id": "reharm",
+   "group": "solo"
+  },
+  {
+   "id": "chordmelody",
    "group": "solo"
   },
   {
@@ -383,7 +387,7 @@
   },
   {
    "id": "solo-texture",
-   "credits": "melodychords",
+   "credits": "lhharmony",
    "slot": "texture",
    "countsInK": true,
    "countsInKreq": false
@@ -3758,7 +3762,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "axis:loud",
    "v": "yes",
    "src": [
@@ -3768,7 +3772,17 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:loud",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:loud-shape",
    "v": "from",
    "src": [
@@ -3779,7 +3793,18 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:loud-shape",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:accent",
    "v": "from",
    "src": [
@@ -3791,7 +3816,19 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:accent",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "from": 2,
+   "only": "metric values on Alberti / waltz / stride (beat-1, every-2, group-first)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:artic",
    "v": "only",
    "src": [
@@ -3802,7 +3839,18 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:artic",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "legato Alberti; staccato (stride) from L4; never with the pedal on",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:artic-shape",
    "v": "no",
    "src": [
@@ -3812,7 +3860,17 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:artic-shape",
+   "v": "no",
+   "src": [
+    "B§B5.3"
+   ],
+   "why": "[I]",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:balance",
    "v": "only",
    "src": [
@@ -3823,7 +3881,18 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:balance",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "B§B5.3"
+   ],
+   "only": "rh-over only when the item has an RH part; never LH alone",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:pedal",
    "v": "from",
    "src": [
@@ -3835,7 +3904,19 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:pedal",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "P§6.2"
+   ],
+   "from": 4,
+   "only": "Alberti, waltz and the ballad lane (legato, harmonic, half over pedal points); never stride, boogie, walking",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:swing",
    "v": "only",
    "src": [
@@ -3847,7 +3928,19 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:swing",
+   "v": "only",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "boogie 8ths only; never walking quarters or stride",
+   "rule": "eighthPairs",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:click",
    "v": "yes",
    "src": [
@@ -3858,7 +3951,18 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:click",
+   "v": "yes",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "24 on stride (the backbeat)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:place",
    "v": "from",
    "src": [
@@ -3869,7 +3973,18 @@
    "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:place",
+   "v": "from",
+   "src": [
+    "owner 2026-12-14"
+   ],
+   "load": "prior",
+   "from": 4,
+   "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:slow",
    "v": "from",
    "src": [
@@ -3881,7 +3996,19 @@
    "load": "c_slow by gap prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:slow",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "from": 3,
+   "only": "walking slow from L3; ballad lane ♩36 floor at L7–8",
+   "load": "c_slow by gap prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:hand-split",
    "v": "no",
    "src": [
@@ -3891,7 +4018,17 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:hand-split",
+   "v": "no",
+   "src": [
+    "A§8.3"
+   ],
+   "why": "the pattern fixes each hand",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:licks",
    "v": "na",
    "src": [],
@@ -3899,7 +4036,15 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:licks",
+   "v": "na",
+   "src": [],
+   "why": "licks ride on the RH line (lines)",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:constraints",
    "v": "only",
    "src": [
@@ -3909,7 +4054,17 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "axis:constraints",
+   "v": "only",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "the stage's LH part under a lines stage (credits Lines)",
+   "load": "prior"
+  },
+  {
+   "a": "sub:bass",
    "b": "axis:reg-rhy-col",
    "v": "yes",
    "src": [
@@ -3918,7 +4073,16 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "axis:reg-rhy-col",
+   "v": "yes",
+   "src": [
+    "VAR§3.3"
+   ],
+   "load": "prior"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "axis:loud",
    "v": "yes",
    "src": [
@@ -3929,7 +4093,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:loud-shape",
    "v": "from",
    "src": [
@@ -3941,7 +4105,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:accent",
    "v": "no",
    "src": [
@@ -3952,7 +4116,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:artic",
    "v": "from",
    "src": [
@@ -3964,7 +4128,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:artic-shape",
    "v": "no",
    "src": [
@@ -3974,7 +4138,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:balance",
    "v": "from",
    "src": [
@@ -3986,7 +4150,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:pedal",
    "v": "from",
    "src": [
@@ -3998,7 +4162,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:swing",
    "v": "only",
    "src": [
@@ -4010,7 +4174,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:click",
    "v": "yes",
    "src": [
@@ -4020,7 +4184,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:place",
    "v": "from",
    "src": [
@@ -4031,7 +4195,7 @@
    "only": "MIDI; against the learner's on-beat baseline (VS §10.2); target ±30 ms (owner 2026-12-14: a general axis, not improvisation-only)"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:slow",
    "v": "yes",
    "src": [
@@ -4042,7 +4206,7 @@
    "load": "c_slow by gap prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:hand-split",
    "v": "no",
    "src": [
@@ -4052,7 +4216,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:licks",
    "v": "only",
    "src": [
@@ -4062,7 +4226,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:constraints",
    "v": "link",
    "src": [
@@ -4072,7 +4236,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "axis:reg-rhy-col",
    "v": "yes",
    "src": [
@@ -5672,7 +5836,7 @@
   },
   {
    "a": "sub:dynamics",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -5683,7 +5847,18 @@
   },
   {
    "a": "sub:dynamics",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (loud, loud-shape, accent) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:dynamics",
+   "b": "sub:chordmelody",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -5925,7 +6100,7 @@
   },
   {
    "a": "sub:articulation",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -5936,7 +6111,18 @@
   },
   {
    "a": "sub:articulation",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (artic, artic-shape) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:articulation",
+   "b": "sub:chordmelody",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -6167,7 +6353,7 @@
   },
   {
    "a": "sub:balance",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -6178,7 +6364,18 @@
   },
   {
    "a": "sub:balance",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (balance) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:balance",
+   "b": "sub:chordmelody",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -6398,7 +6595,7 @@
   },
   {
    "a": "sub:pedal",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -6409,7 +6606,18 @@
   },
   {
    "a": "sub:pedal",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "via",
+   "src": [
+    "VAR§5.2",
+    "B§B5"
+   ],
+   "only": "a Touch axis (pedal) on the other sub-area's items: read the sub-area × axis rows",
+   "load": "none"
+  },
+  {
+   "a": "sub:pedal",
+   "b": "sub:chordmelody",
    "v": "via",
    "src": [
     "VAR§5.2",
@@ -6966,7 +7174,17 @@
   },
   {
    "a": "sub:scales",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:scales",
+   "b": "sub:lhharmony",
    "v": "no",
    "src": [
     "A§8.3",
@@ -6976,7 +7194,18 @@
   },
   {
    "a": "sub:arpeggios",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "mat",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "Alberti and broken 10ths are arpeggio shapes, counted in Left hand",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:arpeggios",
+   "b": "sub:lhharmony",
    "v": "mat",
    "src": [
     "D§D6.2"
@@ -6987,7 +7216,17 @@
   },
   {
    "a": "sub:fingers",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "no",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "load": "none"
+  },
+  {
+   "a": "sub:fingers",
+   "b": "sub:lhharmony",
    "v": "no",
    "src": [
     "A§8.3",
@@ -6997,7 +7236,18 @@
   },
   {
    "a": "sub:hands",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "link",
+   "src": [
+    "A§8.3",
+    "D§D6.2"
+   ],
+   "only": "one STEP_SUB row each: k-keyx-5, k-indep-4, k-indep-13 credit Hands; the LH-pattern items credit Left hand; no take credits both",
+   "load": "none"
+  },
+  {
+   "a": "sub:hands",
+   "b": "sub:lhharmony",
    "v": "link",
    "src": [
     "A§8.3",
@@ -7008,7 +7258,18 @@
   },
   {
    "a": "sub:build",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "prereq",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "shells; k-sharm-62 (shells / rootless in the LH) credits Build",
+   "load": "none"
+  },
+  {
+   "a": "sub:build",
+   "b": "sub:lhharmony",
    "v": "prereq",
    "src": [
     "D§D6.2",
@@ -7019,7 +7280,19 @@
   },
   {
    "a": "sub:connect",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "A§8.3"
+   ],
+   "only": "walking through changes and ballad LH progressions (k-lh) credit Left hand",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:connect",
+   "b": "sub:lhharmony",
    "v": "mat",
    "src": [
     "D§D6.2",
@@ -7031,7 +7304,7 @@
   },
   {
    "a": "sub:scales",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "A§8.3",
@@ -7041,7 +7314,7 @@
   },
   {
    "a": "sub:arpeggios",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "A§8.3",
@@ -7051,7 +7324,7 @@
   },
   {
    "a": "sub:fingers",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "mat",
    "src": [
     "D§D6.2"
@@ -7062,7 +7335,7 @@
   },
   {
    "a": "sub:hands",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "link",
    "src": [
     "A§8.3",
@@ -7073,7 +7346,7 @@
   },
   {
    "a": "sub:build",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "prereq",
    "src": [
     "D§D6.2",
@@ -7084,7 +7357,7 @@
   },
   {
    "a": "sub:connect",
-   "b": "sub:melodychords",
+   "b": "sub:chordmelody",
    "v": "link",
    "src": [
     "A§8.3",
@@ -7734,7 +8007,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:pulse",
    "v": "mat",
    "src": [
@@ -7746,7 +8019,19 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "sub:pulse",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "timed material; credits Pulse only through click / slow / place",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "sub:subdivision",
    "v": "mat",
    "src": [
@@ -7758,7 +8043,19 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:subdivision",
+   "v": "mat",
+   "src": [
+    "D§D6.2",
+    "T§4.4"
+   ],
+   "only": "the item's rhythm; credits Subdivision only through swing",
+   "credit": "lefthand",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:pulse",
    "v": "mat",
    "src": [
@@ -7770,7 +8067,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "sub:subdivision",
    "v": "mat",
    "src": [
@@ -7841,7 +8138,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:oddmeter",
    "v": "no",
    "src": [
@@ -7852,7 +8149,18 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:oddmeter",
+   "v": "no",
+   "src": [
+    "T§4.4",
+    "D§D6.2"
+   ],
+   "why": "no content (gap)",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:oddmeter",
    "v": "no",
    "src": [
@@ -8126,7 +8434,7 @@
   },
   {
    "a": "sub:comping",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "no",
    "src": [
     "D§D6.2"
@@ -8136,7 +8444,17 @@
   },
   {
    "a": "sub:comping",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "no",
+   "src": [
+    "D§D6.2"
+   ],
+   "why": "band role vs solo-piano role: the LH does one job",
+   "load": "none"
+  },
+  {
+   "a": "sub:comping",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "D§D6.2"
@@ -8167,8 +8485,8 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
-   "b": "sub:melodychords",
+   "a": "sub:bass",
+   "b": "sub:chordmelody",
    "v": "one",
    "src": [
     "D§D6.2"
@@ -8178,7 +8496,18 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "sub:chordmelody",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
+   "credit": "melodychords",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "sub:lines",
    "v": "one",
    "src": [
@@ -8189,7 +8518,18 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:lhharmony",
+   "b": "sub:lines",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "the stage's LH part; the ballad lane in 6f / 8c",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
    "b": "sub:vocabulary",
    "v": "one",
    "src": [
@@ -8200,7 +8540,18 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:vocabulary",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "via lines",
+   "credit": "lines",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:lines",
    "v": "one",
    "src": [
@@ -8210,7 +8561,7 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:chordmelody",
    "b": "sub:vocabulary",
    "v": "only",
    "src": [
@@ -8243,7 +8594,7 @@
    "load": "prior"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:reading",
    "v": "from",
    "src": [
@@ -8255,7 +8606,19 @@
    "load": "prior"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:reading",
+   "v": "from",
+   "src": [
+    "D§D6.2",
+    "E§9.3"
+   ],
+   "from": 5,
+   "only": "one STEP_SUB row each: an unseen chart / lead sheet item of lefthand credits lefthand; a lead-sheet reading passage credits Reading; no take credits both",
+   "load": "prior"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:reading",
    "v": "from",
    "src": [
@@ -8301,7 +8664,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:pieces",
    "v": "link",
    "src": [
@@ -8312,7 +8675,18 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:pieces",
+   "v": "link",
+   "src": [
+    "E§9.3",
+    "D§D6.2"
+   ],
+   "only": "PD pieces with stride / ragtime / Alberti LH link to the drills (k-nola); no credit (X7); V-LH not offered (variants credit Touch / Time only, owner)",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:pieces",
    "v": "link",
    "src": [
@@ -8354,7 +8728,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:memory",
    "v": "no",
    "src": [
@@ -8364,7 +8738,17 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:memory",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X12",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:memory",
    "v": "no",
    "src": [
@@ -8404,7 +8788,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:melodic",
    "v": "no",
    "src": [
@@ -8414,7 +8798,17 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:melodic",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:melodic",
    "v": "no",
    "src": [
@@ -8460,7 +8854,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:harmonic",
    "v": "mat",
    "src": [
@@ -8472,7 +8866,19 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:harmonic",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits harmonic only (never lefthand, X7)",
+   "credit": "harmonic",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:harmonic",
    "v": "mat",
    "src": [
@@ -8516,7 +8922,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:transpose",
    "v": "no",
    "src": [
@@ -8526,7 +8932,17 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:transpose",
+   "v": "no",
+   "src": [
+    "E§9.3"
+   ],
+   "why": "X5",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:transpose",
    "v": "no",
    "src": [
@@ -8572,7 +8988,7 @@
    "load": "none"
   },
   {
-   "a": "sub:lefthand",
+   "a": "sub:bass",
    "b": "sub:sing",
    "v": "mat",
    "src": [
@@ -8584,7 +9000,19 @@
    "load": "none"
   },
   {
-   "a": "sub:melodychords",
+   "a": "sub:lhharmony",
+   "b": "sub:sing",
+   "v": "mat",
+   "src": [
+    "E§9.3"
+   ],
+   "from": 6,
+   "only": "material inside the by-ear item; credits sing only (never lefthand, X7)",
+   "credit": "sing",
+   "load": "none"
+  },
+  {
+   "a": "sub:chordmelody",
    "b": "sub:sing",
    "v": "no",
    "src": [
@@ -9128,14 +9556,21 @@
   },
   {
    "a": "sub:reharm",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "no",
    "why": "LH patterns ride only inside solo-texture, which credits Melody with chords",
    "load": "none"
   },
   {
    "a": "sub:reharm",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "no",
+   "why": "LH patterns ride only inside solo-texture, which credits Melody with chords",
+   "load": "none"
+  },
+  {
+   "a": "sub:reharm",
+   "b": "sub:chordmelody",
    "v": "link",
    "only": "solo-texture credits it; Melody with chords L-1 before S2 (serving order)",
    "load": "none"
@@ -9348,7 +9783,7 @@
   },
   {
    "a": "axis:voicing",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -9358,7 +9793,17 @@
   },
   {
    "a": "axis:voicing",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:voicing",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -9768,7 +10213,7 @@
   },
   {
    "a": "axis:comp-rhythm",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -9778,7 +10223,17 @@
   },
   {
    "a": "axis:comp-rhythm",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:comp-rhythm",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -10178,7 +10633,7 @@
   },
   {
    "a": "axis:solo-texture",
-   "b": "sub:lefthand",
+   "b": "sub:bass",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -10188,7 +10643,17 @@
   },
   {
    "a": "axis:solo-texture",
-   "b": "sub:melodychords",
+   "b": "sub:lhharmony",
+   "v": "no",
+   "src": [
+    "SPEC-REHARM §10"
+   ],
+   "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "axis:solo-texture",
+   "b": "sub:chordmelody",
    "v": "no",
    "src": [
     "SPEC-REHARM §10"
@@ -10434,6 +10899,17 @@
     "SPEC-REHARM §10"
    ],
    "why": "new axis: not combined until a cell is set (SPEC-REHARM §10 default)",
+   "load": "none"
+  },
+  {
+   "a": "sub:bass",
+   "b": "sub:lhharmony",
+   "v": "one",
+   "src": [
+    "D§D6.2"
+   ],
+   "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
+   "credit": "melodychords",
    "load": "none"
   }
  ],

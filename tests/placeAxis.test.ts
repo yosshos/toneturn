@@ -73,7 +73,7 @@ describe('a device delay cancels: measured against the learner’s own beat', ()
 
 describe('the axis opens from L4 by Time · pulse wherever the matrix allows', () => {
   it('matrix v1.2: the improvisation-only cells are △4; hands items stay ✗; the axis × axis cells stand', () => {
-    for (const s of ['scales', 'arpeggios', 'fingers', 'build', 'connect', 'comping', 'lefthand', 'melodychords']) expect(subAxisFrom(s, 'place'), s).toBe(4);
+    for (const s of ['scales', 'arpeggios', 'fingers', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'chordmelody']) expect(subAxisFrom(s, 'place'), s).toBe(4);
     expect(subAxisFrom('hands', 'place')).toBeNull();
     expect(subAxisFrom('pieces', 'place')).toBeNull();
     expect(pairCell('axis:place', 'axis:accent')?.v).toBe('no');

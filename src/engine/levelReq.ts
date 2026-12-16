@@ -362,7 +362,7 @@ export function comboMet(t: number, xs: readonly ComboItem[], scope: ComboScope)
 }
 /** R3 on the microphone (red team #13): waived for Technique, Harmony, Solo and Comping (Touch is not measured and a Time
  *  partner would couple them to Time). */
-export const MIC_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'lefthand', 'melodychords']);
+export const MIC_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'chordmelody']);
 /**
  * R3's waiver (red team B4: keyed on axes and input, never on items): a combination is offerable for the scope when a
  * built, measurable value can ride its material (the one pair table's sub-area × axis cell, pairMatrix.ts) — or, for a
@@ -388,7 +388,7 @@ export const AREA_COMBO_SCOPE: Readonly<Record<string, ComboScope>> = {
   time: { kind: 'credited', subs: new Set<PianoSubId>(['pulse', 'subdivision', 'oddmeter']) },
   harmony: { kind: 'material', subs: new Set<PianoSubId>(['connect']) },
   comping: { kind: 'material', subs: new Set<PianoSubId>(['comping']) },
-  solo: { kind: 'material', subs: new Set<PianoSubId>(['lefthand', 'melodychords']) },
+  solo: { kind: 'material', subs: new Set<PianoSubId>(['bass', 'lhharmony', 'chordmelody']) },
   technique: { kind: 'material', subs: new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands']) },
 };
 /** Improvisation's concurrency is its constraint stack (variation.ts pickConstraints, K's improvisation column), not a

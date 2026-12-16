@@ -32,6 +32,7 @@ import { measureStage, stageFactors, stageLine, type StageGoal } from '../improv
 import { placeRaws, tfBaseline, tfMean } from './placement';
 import { countNoun } from '../plural';
 import { independenceOf, roleTakeOf, type Independence, type LhOnset, type RhOnset } from './independence';
+import { lhPartVerdicts } from './lhParts';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 /** Borrowing feedback: the voices of a 4-note chord, top to bottom. */
@@ -1637,6 +1638,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   }
   // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check, on the onsets matched above (never the pitches)
   const indep = soloIndependence(drill, bpm, perNote, played0, opts, { handsAbs, cvL: cv.L, sdLim: th.sd, handsLim: th.hands });
+  // SPEC-SOLO-PIANO v0.6 §10.2 item 3: the LH components' own note verdicts (two-hand instruments; never the voice)
+  const parts = !opts.voice && !drill.sung && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
 
   return {
     bpm,
@@ -1696,6 +1699,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(lvl && pianoTouch(drill, opts.mic) ? { vsdGraded: true } : {}),
     ...(swm ? { switch: swm } : {}),
     ...(indep ? { indep } : {}),
+    ...(parts ? { parts } : {}),
   };
 }
 
