@@ -114,7 +114,7 @@ function heldOf(_view: TrackLevelsView, t: TrackLevel): { sub: PianoSubId; area:
   return { sub: t.heldBy, area, left };
 }
 const subWord = (sub: PianoSubId, lang: Lang) => {
-  const n = SUB_AREA[sub].name[lang];
+  const n = SUB_AREA[sub]?.name[lang] ?? sub;
   return lang === 'he' ? n : n.charAt(0).toLowerCase() + n.slice(1);
 };
 const keysLeftWords = (n: number, lang: Lang) => (lang === 'he' ? (n === 1 ? 'נשאר סולם 1' : `נשארו ${n} סולמות`) : n === 1 ? '1 key left' : `${n} keys left`);

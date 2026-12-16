@@ -1453,11 +1453,10 @@ export function App() {
   // they stay read-only for one version.
   useEffect(() => {
     if (!settings) return;
-    const cs = settings.courses?.length ? settings.courses : (['ear'] as CourseId[]);
-    const m = migrateStyleFocus(settings, cs);
+    const m = migrateStyleFocus(settings, settings.courses?.length ? settings.courses : ['ear']);
     // SPEC-MULTI-TRACK §4.2: the course record is written once from the focus mapping (Settings.courseTracks, read by the
     // picker), so it stops depending on the style focus; never Settings.track (the intake path)
-    const ct = migrateCourseTracks({ ...settings, ...(m ? { styleFocus: m } : {}) }, cs);
+    const ct = migrateCourseTracks({ ...settings, ...(m ? { styleFocus: m } : {}) }, settings.courses ?? []);
     if (m || ct) updateSettings({ ...(m ? { styleFocus: m } : {}), ...(ct ? { courseTracks: ct } : {}) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!settings, settings?.courses?.join(',')]);
