@@ -334,8 +334,6 @@ export const isStandard = (h: Head): boolean => h.licence.kind === 'chart-only';
  * The tunes the melody exercises use: those with a melody (a source-tagged folk song or PD head). Their index in HEADS is
  * the option the head drills store.
  */
-// The verified US-PD standards (pd-us) are not served yet: the melody drills (harmonise, embellish, reharm, solo) meet them for the first time and
-// the shared engines flag new leaps and unsettable phrases on them (2026-12-16); they join once that is reviewed.
-export const servedHeads = (): Head[] => HEADS.filter((h) => !!h.melody && h.licence.kind !== 'pd-us');
+export const servedHeads = (): Head[] => HEADS.filter((h) => !!h.melody);
 
 export const headById = (id: string): Head | undefined => HEADS.find((h) => h.id === id);

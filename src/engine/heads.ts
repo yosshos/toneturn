@@ -27,32 +27,43 @@ export interface HNote {
 
 const LETTER: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
+/**
+ * Beats are kept as whole ticks (1/TICK of a beat) while a melody is read, so a triplet written 0.6666667 three times
+ * sums to exactly 2 beats and never drifts a bar line (a float sum would leave 1e-7 behind and break every `beat % 4`).
+ * 1/96 holds every duration the library writes: halves, quarters, eighths of a beat and triplets.
+ */
+const TICK = 96;
+const ticks = (d: number): number => Math.round(d * TICK);
+
 /** Parse a melody text (see src/content/heads.ts). `barBeats` = the beats written in each bar (tests: all 4). */
 export function parseMelody(text: string): { notes: HNote[]; barBeats: number[]; errors: string[] } {
   const notes: HNote[] = [];
   const barBeats: number[] = [];
   const errors: string[] = [];
-  let beat = 0;
+  const held: number[] = [];
+  let at = 0;
   text.split('|').forEach((bar) => {
     let inBar = 0;
     for (const tok of bar.trim().split(/\s+/).filter(Boolean)) {
       const n = /^([A-G])([#♯b♭]?)(-?\d)(?::([\d.]+))?$/.exec(tok);
       const r = /^r(?::([\d.]+))?$/.exec(tok);
       const h = /^-(?::([\d.]+))?$/.exec(tok);
-      const d = Number((n ? n[4] : r ? r[1] : h ? h[1] : undefined) ?? 1);
+      const d = ticks(Number((n ? n[4] : r ? r[1] : h ? h[1] : undefined) ?? 1));
       if (n) {
         const acc = n[2] === '#' || n[2] === '♯' ? 1 : n[2] ? -1 : 0;
-        notes.push({ pitch: (Number(n[3]) + 1) * 12 + LETTER[n[1]] + acc, beat, dur: d });
-      } else if (h && notes.length) notes[notes.length - 1].dur += d;
+        notes.push({ pitch: (Number(n[3]) + 1) * 12 + LETTER[n[1]] + acc, beat: at / TICK, dur: 0 });
+        held.push(d);
+      } else if (h && notes.length) held[held.length - 1] += d;
       else if (!r) {
         errors.push(tok);
         continue;
       }
-      beat += d;
+      at += d;
       inBar += d;
     }
-    barBeats.push(inBar);
+    barBeats.push(inBar / TICK);
   });
+  notes.forEach((x, i) => (x.dur = held[i] / TICK));
   return { notes, barBeats, errors };
 }
 

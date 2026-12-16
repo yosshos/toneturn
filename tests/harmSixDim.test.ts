@@ -5,7 +5,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { levelDrills } from '../src/engine/drills/plan';
 import { parseChart } from '../src/engine/charts';
 import { builtStyles, headIn, notesIn, sixDimUnder, sixthOf, spellFrom } from '../src/engine/heads';
-import { decodeHead, harmPlan, SERVED, WRITTEN_STYLES } from '../src/engine/drills/headDrills';
+import { decodeHead, harmable, harmGoal, harmPlan, NoPhraseError, SERVED, WRITTEN_STYLES } from '../src/engine/drills/headDrills';
 import { classify, gradeVoicings } from '../src/engine/drills/voiceLead';
 import { HEADS } from '../src/content/heads';
 import { KEYS_LEVEL_DIFF } from '../src/engine/path';
@@ -65,7 +65,7 @@ describe('k-harm 9–13: the new styles on every served head', () => {
   });
   it('voice-led styles: the clean path passes the grader, the melody on top, every note of the block in the style (12 keys)', () => {
     for (const [, id] of NEW.filter(([, x]) => !WRITTEN_STYLES.includes(x)))
-      for (const i of SERVED)
+      for (const i of SERVED.filter((x) => harmable(x, `hm-${id}`, 0)))
         for (let k = 0; k < 12; k++) {
           const s = { family: 'k-harm', kind: `hm-${id}`, key: k, hands: 'RL', option: i * 16 } as DrillSpec;
           const { goal, path } = harmPlan(s);
@@ -74,6 +74,16 @@ describe('k-harm 9–13: the new styles on every served head', () => {
           expect(steps.every((x) => x.cls.ok), `${HEADS[i].id} ${k} ${id}`).toBe(true);
           if (id === 'sixdim' || id === 'sixdrop2') for (const c of goal.chords) expect(['6', 'm6', 'dim7']).toContain(c.q);
         }
+  });
+  it('a phrase a style cannot set is "no phrase" (a typed error the catalogue skips), never another failure', () => {
+    // I Got Rhythm bars 1-4 carry a sixth and an anticipated step the triads cannot hold: fewer than two settable notes
+    const i = HEADS.findIndex((h) => h.id === 'i-got-rhythm-1930');
+    expect(SERVED).toContain(i);
+    expect(() => harmGoal({ family: 'k-harm', kind: 'hm-triad', key: 0, hands: 'RL', option: i * 16 })).toThrow(NoPhraseError);
+    expect(harmable(i, 'hm-triad', 0)).toBe(false);
+    // the catalogue's triad level then leaves that head's phrase out, and every item it does serve generates
+    for (const sp of lv(13).specs) expect(() => generate({ ...sp, key: 0 } as DrillSpec)).not.toThrow();
+    expect(lv(13).specs.some((sp) => decodeHead(sp.option).idx === i && decodeHead(sp.option).phrase === 0)).toBe(false);
   });
   it('borrowing: block, the same block with one inner voice a half step into the dim, the block again (oblique motion)', () => {
     for (const d of levelDrills(lv(11), 'fifths-up')) {

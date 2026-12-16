@@ -11,7 +11,7 @@ import { classify, gradeVoicings, fitOnSet } from '../src/engine/drills/voiceLea
 import { analyzeVoiceLeadTake } from '../src/engine/drills/voiceLeadAnalyze';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
 import { expTimeMs } from '../src/engine/drills/analyze';
-import { decodeHead, harmPlan, HEAD_KEYS, pianoHarmFamily, RH_SETS, SERVED, withApproaches } from '../src/engine/drills/headDrills';
+import { decodeHead, harmable, harmPlan, HEAD_KEYS, pianoHarmFamily, RH_SETS, SERVED, withApproaches } from '../src/engine/drills/headDrills';
 import { stepCatalogue } from '../src/engine/path';
 import { parseChart } from '../src/engine/charts';
 import { tuningById } from '../src/engine/fretboard';
@@ -91,7 +91,8 @@ describe('heads: the library and its licences', () => {
 });
 
 describe('harmonise a melody (C1): the melody on top, graded by voiceLead.ts', () => {
-  const items = SERVED.flatMap((i) => ['shell', 'close', 'drop2', 'drop3'].map((st) => ({ kind: `hm-${st}`, option: i * 16 })));
+  // the items the catalogue serves: a phrase a style cannot set (fewer than two melody notes its voicings fit) is left out
+  const items = SERVED.flatMap((i) => ['shell', 'close', 'drop2', 'drop3'].filter((st) => harmable(i, `hm-${st}`, 0)).map((st) => ({ kind: `hm-${st}`, option: i * 16 })));
   it('every item in every key: the model voicings grade clean, the melody is the top note of every chord', () => {
     for (const it of items)
       for (const key of HEAD_KEYS) {

@@ -5245,8 +5245,13 @@ const LINE_Q: Record<string, { ct: number[]; sc: number[]; guide: number[] }> = 
   hd7: { ct: [0, 3, 6, 10], sc: [0, 2, 3, 5, 6, 8, 10], guide: [3, 10] },
   dim7: { ct: [0, 3, 6, 9], sc: [0, 2, 3, 5, 6, 8, 9, 11], guide: [3, 9] },
 };
-type LChord = { r: number; q: string; beats: number };
-const lineChord = (c: LChord) => ({ ct: pcsOf(LINE_Q[c.q].ct, c.r), sc: pcsOf(LINE_Q[c.q].sc, c.r), guide: pcsOf(LINE_Q[c.q].guide, c.r) });
+type LChord = { r: number; q: string; beats: number; tones?: number[] };
+const lineChord = (c: LChord) => {
+  const own = c.tones;
+  // a chord whose own tones differ from its template (a triad, an augmented chord): they are the targets, the guide tones its 3rd and 7th
+  const guide = own ? own.filter((x) => x === 3 || x === 4 || x === 9 || x === 10 || x === 11).filter((x) => x !== 9 || own.some((y) => y === 3 || y === 4)) : LINE_Q[c.q].guide;
+  return { ct: pcsOf(own ?? LINE_Q[c.q].ct, c.r), sc: pcsOf(LINE_Q[c.q].sc, c.r), guide: pcsOf(guide.length ? guide : [own?.[0] ?? 0], c.r) };
+};
 
 /**
  * A bebop line over chords (8ths, generated, seeded): a chord tone on every beat — the next chord tone up or down, the

@@ -13,12 +13,19 @@ export function ruleSafe(make: (seed: number) => BN[], rules: NonNullable<BassGo
   const best: BN[] = make(0);
   const ok = (line: BN[]) => {
     const rep = ruleCheck(rules.kind, rules.chart, line.map((n) => ({ pitch: n.p, beat: n.b })), meter, 4);
-    return { good: rep.validShare === 1 && rep.beat1Ct >= 0.9, valid: rep.valid };
+    const valid = rep.validShare === 1 && rep.beat1Ct >= 0.9;
+    // the line also keeps its own repeated-note limit (a long chord over several bars can leave the walker stuck on a note)
+    return { valid: rep.valid, rules: valid, good: valid && (rules.maxRepeat === undefined || rep.repeats <= rules.maxRepeat + 1e-9), repeats: rep.repeats };
   };
+  // the first seed that keeps every rule; else the rule-keeping seed that repeats least
+  let fewest: { line: BN[]; repeats: number } | null = null;
   for (let k = 0; k < 8; k++) {
     const line = k ? make(k) : best;
-    if (ok(line).good) return line;
+    const r = ok(line);
+    if (r.good) return line;
+    if (r.rules && (!fewest || r.repeats < fewest.repeats)) fewest = { line, repeats: r.repeats };
   }
+  if (fewest) return fewest.line;
   // Safety net: the walker used to treat a 6th chord as a 7th (an F on Gm6; fixed in band.ts walkScale, 2026-11-12).
   // If a line still breaks a rule, move each note the rules refuse to the nearest chord tone of its chord (never the
   // same pitch as the note before).
@@ -32,11 +39,17 @@ export function ruleSafe(make: (seed: number) => BN[], rules: NonNullable<BassGo
     return rules.chart[rules.chart.length - 1];
   };
   const { valid } = ok(best);
-  return best.map((n, i) => {
-    if (valid[i]) return n;
+  const res: BN[] = [];
+  best.forEach((n, i) => {
+    if (valid[i]) return res.push(n);
     const c = chordAt(n.b);
-    const prev = best[i - 1]?.p;
-    const cand = [-2, -1, 1, 2, -3, 3, -4, 4].map((d) => n.p + d).filter((p) => p >= 28 && c.tones.includes(pc(p - c.root)) && p !== prev);
-    return cand.length ? { ...n, p: cand[0] } : n;
+    // never the note before as it is NOW (a note already moved included) and never the note after when that one stays
+    const prev = res[i - 1]?.p;
+    const next = valid[i + 1] ? best[i + 1]?.p : undefined;
+    const near = [-2, -1, 1, 2, -3, 3, -4, 4, -5, 5, -6, 6].map((d) => n.p + d).filter((p) => p >= 28 && c.tones.includes(pc(p - c.root)));
+    const cand = near.filter((p) => p !== prev && p !== next);
+    const pick = cand.length ? cand : near.filter((p) => p !== prev);
+    res.push(pick.length ? { ...n, p: pick[0] } : n);
   });
+  return res;
 }

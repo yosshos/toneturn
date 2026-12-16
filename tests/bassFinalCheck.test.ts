@@ -171,7 +171,16 @@ describe('chord names spelled for the key (final check)', () => {
         for (const d of levelDrills(l, 'fifths-up')) {
           const key = d.spec.key % 12;
           if (d.spec.minor || d.tonic?.minor /* a minor tune (Korobeiniki in Am): no sharp key, its reharm opens on B♭7 = the tritone sub of E7 */ || ![7, 2, 9, 4, 11].includes(key) || !d.chart || d.spec.family === 'b-walk' || d.spec.family === 'b-up-walk' || d.spec.family === 'b-keys' || /* HARMONY-REHARM: borrowed chords and mediants are spelled by function (♭VI in G = E♭) */ d.spec.family === 'b-counter' || /* b-ear 24: borrowed roots by ear, the same */ d.itemId.includes('mixear') || /^[A-G][♯♭]?m(?!aj)/.test(d.chart.find((c) => c) ?? '')) continue;
-          for (const c of d.chart) expect(c.includes('♭') && !c.includes('7♭') && !c.includes('♭5') && !c.includes('♭9'), `${l.id} ${d.title.en}: ${d.chart.join(' ')}`).toBe(false);
+          // a tune's borrowed chords are spelled by function (♭VI in D is B♭; the tune's own chart decides which chords are borrowed): a flat root there is right
+          // only on ♭II, ♭III, ♭VI or ♭VII of the key; every other chord of a sharp key is still spelled with sharps
+          const borrowed = (ch: string): boolean => {
+            const r = /^([A-G])♭/.exec(ch);
+            return !!r && [1, 3, 8, 10].includes((({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as Record<string, number>)[r[1]] - 1 - key + 24) % 12);
+          };
+          for (const c of d.chart) {
+            const bar = d.spec.family === 'b-tune' ? c.split(' ').filter((ch) => !borrowed(ch)).join(' ') : c;
+            expect(bar.includes('♭') && !bar.includes('7♭') && !bar.includes('♭5') && !bar.includes('♭9'), `${l.id} ${d.title.en}: ${d.chart.join(' ')}`).toBe(false);
+          }
         }
   });
 });

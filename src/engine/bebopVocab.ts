@@ -15,6 +15,7 @@
 // Pitches are MIDI in the register the caller gives (lo–hi); beats are quarter notes from beat 0.
 
 import { bebopLine } from './drills/generate';
+import { tonesOf } from './ruleCards';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -42,6 +43,27 @@ export interface VChord {
   r: number;
   q: VQ;
   beats: number;
+  /**
+   * The chord's own basic tones above the root (root, 3rd, 5th, 7th as the chart writes them), when the quality's template
+   * is only a near match: a triad, an augmented or a minor-major chord. The targets of a line are these, so a chord tone
+   * on the change is a tone the chart chord really has (the target-ct card judges against the chart).
+   */
+  tones?: number[];
+}
+
+/**
+ * A chart chord as a line chord (scales, model lines, voicings): the nearest quality template, plus the chart chord's own
+ * tones whenever the template's four differ from them (a C triad is not C6: its 6th is no chord tone). The one mapper
+ * for every drill that builds a line over a chart.
+ */
+export function chartVChord(c: { root: number; iv: number[]; beats: number }): VChord {
+  const has = (x: number) => c.iv.some((i) => mod12(i) === x);
+  const q: VQ = has(3) && has(6) ? (has(10) ? 'hd7' : 'dim7') : has(3) ? (has(10) ? 'm7' : 'm6') : has(10) ? (c.iv.includes(13) || has(1) ? '7b9' : '7') : has(11) ? 'maj7' : '6';
+  const t = tonesOf(c.iv);
+  const own = [t.root, t.third, t.fifth, t.seventh].filter((x): x is number => x !== undefined).sort((a, b) => a - b);
+  const tpl = VQ_DEF[q].ct.slice(0, 4).map(mod12).sort((a, b) => a - b);
+  const same = own.length === tpl.length && own.every((x, i) => x === tpl[i]);
+  return { r: mod12(c.root), q, beats: c.beats, ...(same ? {} : { tones: own }) };
 }
 /** One note of a line; `ct` = a chord tone or target the grader expects on its beat. */
 export interface VN {
@@ -73,7 +95,7 @@ export function chartOf(chords: VChord[], home: number, meter = 4): string[] {
   }
   return Array.from({ length: bars.length }, (_, i) => (bars[i] ? bars[i].join(' ') : '%'));
 }
-const ctPcs = (c: VChord): number[] => VQ_DEF[c.q].ct.map((x) => mod12(c.r + x));
+const ctPcs = (c: VChord): number[] => (c.tones ?? VQ_DEF[c.q].ct).map((x) => mod12(c.r + x));
 const scPcs = (c: VChord): number[] => VQ_DEF[c.q].sc.map((x) => mod12(c.r + x));
 /** The pitch of pitch class `pc` nearest `near` inside lo–hi. */
 export function nearestPc(pc: number, near: number, lo: number, hi: number): number {
