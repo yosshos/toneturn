@@ -87,6 +87,8 @@ export interface ClassifyOpts {
   shared?: boolean;
   /** The next chord (a functional dominant may be voiced as its tritone sub). */
   next?: VChord;
+  /** Internal: already reading against the tritone sub (no second hop). */
+  noSub?: boolean;
 }
 
 /** The type of a voicing against a chord (every graded role), or the best implied reading without one. */
@@ -111,7 +113,6 @@ function typeAgainst(ps: number[], c: VChord, opts: ClassifyOpts): Omit<VRead, '
   // two or three notes: tenths, shells, guide tones
   if (rel[0] === 0) {
     if (n === 2 && (rel[1] === 3 || rel[1] === 4) && ps[1] - ps[0] >= 15 && ps[1] - ps[0] <= 16) return res('tenth');
-    if (n === 3 && (rel[1] === 10 || rel[1] === 11 || rel[1] === 9) && (rel[2] === 3 || rel[2] === 4) && ps[2] - ps[0] >= 15 && ps[2] - ps[0] <= 16) return res('tenth');
     if (n === 2 && rel[1] === t) return res('shell-13');
     if (n === 2 && rel[1] === s) return res('shell-17');
     if (n === 3 && rel[1] === t && rel[2] === s) return res('shell-137');
@@ -177,9 +178,9 @@ function typeAgainst(ps: number[], c: VChord, opts: ClassifyOpts): Omit<VRead, '
   if (n >= 4 && rel[0] === 0 && ps[n - 1] - ps[0] > 12 && allFit) return res('spread');
 
   // a functional dominant voiced as its tritone sub (D♭7 over G7)
-  if (c.family === 'dom' && n >= 2) {
+  if (c.family === 'dom' && n >= 2 && !opts.noSub) {
     const sub = vchord(c.root + 6, [0, 4, 7, 10]);
-    const r = typeAgainst(ps, sub, {});
+    const r = typeAgainst(ps, sub, { noSub: true });
     if (/^(shell|rootless|guide|two-hand)/.test(r.type) && (S.has(6) || S.has(1))) return res('tritone-sub');
   }
 
@@ -202,7 +203,7 @@ function readImplied(ps: number[]): VRead {
   for (let r = 0; r < 12; r++)
     for (const iv of [[0, 4, 7, 10], [0, 4, 7, 11], [0, 3, 7, 10]]) {
       if (found.some((f) => f.root === r)) continue;
-      const t = typeAgainst(ps, vchord(r, iv), {}).type;
+      const t = typeAgainst(ps, vchord(r, iv), { noSub: true }).type;
       if (t === 'rootless-A' || t === 'rootless-B') found.push({ type: t, root: r });
     }
   if (!found.length) return { type: ps.length === 1 ? 'bass' : 'other', root: mod12(ps[0]), confidence: 0.2 };
