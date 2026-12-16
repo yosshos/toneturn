@@ -369,6 +369,222 @@ const SOFTLY_AS_IN_A_MORNING_SUNRISE: Head = {
   },
 };
 
+const THE_MAN_I_LOVE: Head = {
+  id: 'the-man-i-love',
+  title: { en: 'The Man I Love', he: 'The Man I Love' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 3 },
+  bpm: 66,
+  feel: 'ballad',
+  chords: recordChart('the-man-i-love'),
+  melody: 'r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5:2 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 C5:2 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Cb5 | r:0.5 G4:0.5 Ab4:0.5 G4:0.5 Bb4 Ab4 | G4:2 G4:2 | G4:4 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5:2 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 C5:2 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Cb5 | r:0.5 G4:0.5 Ab4:0.5 G4:0.5 Bb4 G4 | Eb4:2 Eb4:2 | Eb4:2 - r | Eb4:0.5 F4:0.5 G4:0.5 F#4:0.5 G4 Eb5 | Eb5 D5 Bb4 B4 | D5 C5 G4 A4 | B4:4 | Eb4:0.5 F4:0.5 G4:0.5 F#4:0.5 G4 Eb5 | Eb5 D5 Bb4 B4 | D5 C5 Bb4 Ab4 | G4 F4 G4 Ab4 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5:2 | r:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 C5:0.5 Bb4:0.5 Db5 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 C5:2 | r:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Bb4:0.5 Ab4:0.5 Cb5 | r:0.5 G4:0.5 Ab4:0.5 G4:0.5 Bb4 G4 | Eb4:2 Eb4:2 | Eb4:2 r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet the-man-i-love.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
+const MORE_THAN_YOU_KNOW: Head = {
+  id: 'more-than-you-know',
+  title: { en: 'More Than You Know', he: 'More Than You Know' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 0 },
+  bpm: 66,
+  feel: 'ballad',
+  chords: recordChart('more-than-you-know'),
+  melody: 'A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | E4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | E4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:4 | - r G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5:2 D5:2 | C5:4 | - r B4:0.5 A4:0.5 G4:0.5 F#4:0.5 | A4 G4:0.5 F#4:0.5 E4 G4 | F#4:0.5 E4:0.5 D4:0.5 C4:0.5 E4 D4 | C4 B3:3 | - r D5:0.5 C5:0.5 B4:0.5 A4:0.5 | C5 B4:0.5 A4:0.5 G4 B4 | A4:0.5 G4:0.5 F#4:0.5 E4:0.5 G4 F#4 | E4 D4:2 r | r:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | D5:2 E5:2 | C5:4 | - r G4:0.6666667 G#4:0.6666667 A4:0.6666667',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Vincent Youmans', died: 1946 }],
+    published: 1929,
+    source: 'freedjazz.org lead sheet more-than-you-know.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1929; checked 2026-12-17',
+  },
+};
+
+const AFTER_YOUVE_GONE: Head = {
+  id: 'after-youve-gone',
+  title: { en: 'After You\'ve Gone', he: 'After You\'ve Gone' },
+  form: 'song',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 4 }],
+  home: { key: 0 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('after-youve-gone'),
+  melody: 'A4:0.5 C5:0.5 D5:0.5 E5:0.5 -:2 | r:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:1.5 | E4:0.5 G4:0.5 A4:0.5 B4:0.5 -:2 | r:0.5 A4:0.5 B4:0.5 A4:0.5 B4:0.5 A4:1.5 | A4:0.5 E5 E5:0.5 -:2 | A4:0.5 D5 D5:0.5 -:2 | r:0.5 G4:0.5 A4:0.5 G4:0.5 B4:0.5 G4:0.5 A4:0.5 G4:0.5 | C5:0.5 E4 G4:0.5 -:2 | A4:0.5 C5:0.5 D5:0.5 E5:0.5 -:2 | r:0.5 D5:0.5 E5:0.5 D5:0.5 E5:0.5 D5:1.5 | E4:0.5 G4:0.5 A4:0.5 B4:0.5 -:2 | r:0.5 A4:0.5 B4:0.5 A4:0.5 B4:0.5 A4:1.5 | F5:2 E5:2 | D5:0.5 G#4:0.5 A4:0.5 E5:0.5 - D5 | r:0.5 D#5:0.5 E5:0.5 C5:0.5 D5:0.5 C#5:0.5 D5:0.5 B4:0.5 | C5:0.5 D#4:0.5 E4:0.5 B4:0.5 - A4 | G4:0.5 A4:0.5 C5:0.5 E5:0.5 -:2 | r:0.5 F4:0.5 G4:0.5 B4:0.5 D5 E5 | E5:0.5 C5:0.5 -:2 E5 | C5:2 -:0.5 r:0.5 r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Henry Creamer', died: 1930 }, { name: 'Turner Layton', died: 1978 }],
+    published: 1918,
+    source: 'freedjazz.org lead sheet after-youve-gone.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1918; checked 2026-12-17',
+  },
+};
+
+const STAR_DUST: Head = {
+  id: 'star-dust',
+  title: { en: 'Star Dust', he: 'Star Dust' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 0 },
+  bpm: 66,
+  feel: 'ballad',
+  chords: recordChart('star-dust'),
+  melody: 'D5 C5 A4 F4 | D4 F4 A4 E5 | E5:4 | D5:0.5 C5:0.5 Ab4:0.5 F4:0.5 D4:1.5 D5:0.5 | C5 G4 C5:2 | B4:0.5 E5:0.5 B4:0.5 G4:0.5 E4:2 | r:0.5 A4:0.5 C5:0.5 A4:0.5 F4:0.5 G4:0.5 E4:0.5 F4:0.5 | D4:2 -:0.5 E4 D4:0.5 | G4 G4 G4:2 | r:0.5 D4 E4:0.5 G4:0.5 D4:0.5 D#4:0.5 G4:0.5 | E4:2 A4:2 | -:3 E5 | E5:0.5 D5:0.5 C5:0.5 A4:0.5 E4 F#4 | B4:0.5 D4:0.5 Db4:0.5 C4:0.5 -:0.5 A4 D4:0.5 | G4 G4 A4:0.5 D5:0.5 D4:0.5 A4:0.5 | G4:3 C5 | D5 C5 A4 F4 | D4 F4 A4 E5 | E5:4 | D5:0.5 C5:0.5 Ab4:0.5 F4:0.5 D4:1.5 D5:0.5 | C5 G4 C5:2 | B4:0.5 E5:0.5 B4:0.5 G4:0.5 E4:2 | r:0.5 A4:0.5 C5:0.5 A4:0.5 F4:0.5 G4:0.5 E4:0.5 F4:0.5 | D4:2 -:0.5 E4 D4:0.5 | G4 Gb4 F4:2 | -:3 C4:0.5 D4:0.5 | E4 G4 C5 E5 | B4:3 C5 | D5:0.5 C5:0.5 A4:0.5 F4:0.5 A4:2 | -:0.5 G4:0.5 A4:0.5 F4:0.5 G4:0.5 E4:0.5 F4:0.5 D4:0.5 | C4:4 | r:2.5 B4:0.5 C5:0.5 C#5:0.5',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Hoagy Carmichael', died: 1981 }],
+    published: 1929,
+    source: 'freedjazz.org lead sheet stardust.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1929; checked 2026-12-17',
+  },
+};
+
+const EMBRACEABLE_YOU: Head = {
+  id: 'embraceable-you',
+  title: { en: 'Embraceable You', he: 'Embraceable You' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 7 },
+  bpm: 66,
+  feel: 'ballad',
+  chords: recordChart('embraceable-you'),
+  melody: 'r E4 F#4 G4 | r E4 F#4 G4 | A4:0.5 r:0.5 r:0.5 D4:0.5 D4 D4 | -:4 | r A4 B4 C5 | r A4 B4 C5 | D5:0.5 r:0.5 r:0.5 G4:0.5 G4 G4 | -:4 | B4 G4 A4 G4 | B4 G4 A4 G4 | B4:0.5 r:0.5 r:0.5 F#4:0.5 F#4 F#4 | -:4 | A4 F#4 G4 F#4 | G4 A4 B4 C#5 | D5:0.5 r:0.5 r:0.5 D4:0.5 D4 D4 | -:4 | r E4 F#4 G4 | r E4 F#4 G4 | A4:0.5 r:0.5 r:0.5 D4:0.5 D4 D4 | D4:4 | r A4 B4 C5 | r A4 B4 C5 | D5:0.5 r:0.5 r:0.5 G4:0.5 G4 G4 | G4:4 | r D5 C5 B4 | C5 B4 A4 B4 | r G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 G4:0.5 | G4:0.5 G4:0.5 B4:3 | r B4 C5 D5 | Eb5:0.5 r:0.5 r:0.5 G4:0.5 F#4:2 | G4:4 | r:4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1930,
+    source: 'freedjazz.org lead sheet embraceable-you.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1930; checked 2026-12-17',
+  },
+};
+
+const TEA_FOR_TWO: Head = {
+  id: 'tea-for-two',
+  title: { en: 'Tea for Two', he: 'Tea for Two' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 8 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('tea-for-two'),
+  melody: 'Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | C5:4 | - r r:2 | C5 C5:0.5 A4:0.5 Bb4 Bb4:0.5 A4:0.5 | C5 C5:0.5 A4:0.5 B4 B4:0.5 G4:0.5 | B4 B4:0.5 G4:0.5 A4 A4:0.5 G4:0.5 | B4 B4:0.5 G4:0.5 A4 A4:0.5 G4:0.5 | C5 C5:0.5 A4:0.5 B4 B4:0.5 A4:0.5 | C5 C5:0.5 A4:0.5 B4 B4 | E5:4 | Eb5:2 r:2 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | Eb5:4 | -:2 r:2 | F5:1.5 F5:0.5 Eb5:1.5 Eb5:0.5 | Db5:1.5 Db5:0.5 C5:1.5 C5:0.5 | Eb5:1.5 Eb5:0.5 Db5:1.5 Db5:0.5 | C5:1.5 C5:0.5 Bb4:1.5 Bb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 C5:0.5 | Ab4:4 | -:2 - r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Vincent Youmans', died: 1946 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet tea-for-two.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
+const OH_LADY_BE_GOOD: Head = {
+  id: 'oh-lady-be-good',
+  title: { en: 'Oh, Lady Be Good!', he: 'Oh, Lady Be Good!' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('oh-lady-be-good'),
+  melody: 'D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:3 r | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2 | E5:4 | r E5 E5 E5 | E5:2 D5:2 | -:2 r:2 | r B4 B4 B4 | B4 B4 B4 B4 | B4:2 A4:2 | r B4 C5 C#5 | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 E5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet oh-lady-be-good.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
+const BLUE_SKIES: Head = {
+  id: 'blue-skies',
+  title: { en: 'Blue Skies', he: 'Blue Skies' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('blue-skies'),
+  melody: 'E4:2 B4:2 | -:2 A4:0.5 G4:0.5 A4 | B4:4 | -:2 A4:0.5 G4:0.5 A4 | B4:2 D4:2 | -:2 D4:0.5 E4 G4:0.5 | -:4 | -:4 | E4:2 B4:2 | -:2 A4:0.5 G4:0.5 A4 | B4:4 | -:2 A4:0.5 G4:0.5 A4 | B4:2 D4:2 | -:2 D4:0.5 E4 G4:0.5 | -:4 | -:4 | G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:2 | Eb5:0.5 D5:0.5 C5 D5:2 | C5:0.5 B4:0.5 A4 B4:2 | A4:0.5 G4:0.5 F#4 G4:2 | G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:2 | Eb5:0.5 D5:0.5 C5 D5:2 | C5:0.5 B4:0.5 A4 B4:2 | A4:0.5 G4:0.5 F#4 G4:2 | E4:2 B4:2 | -:2 A4:0.5 G4:0.5 A4 | B4:4 | -:2 A4:0.5 G4:0.5 A4 | B4:2 D4:2 | -:2 D4:0.5 E4 G4:0.5 | G4:4 | -:4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Irving Berlin', died: 1989 }],
+    published: 1927,
+    source: 'freedjazz.org lead sheet blue-skies.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1927; checked 2026-12-17',
+  },
+};
+
+const BUT_NOT_FOR_ME: Head = {
+  id: 'but-not-for-me',
+  title: { en: 'But Not for Me', he: 'But Not for Me' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 3 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('but-not-for-me'),
+  melody: 'G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r G4 Ab4 Bb4 | B4:2 C5 Eb5 | r F4 G4 Ab4 | A4:2 Bb4 Eb5 | r Eb4 F4 G4 | G4:2 Ab4 Eb5 | r Eb5 C5 Ab4 | F4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r G4 Ab4 Bb4 | B4:2 C5 Eb5 | r F4 G4 Ab4 | A4:2 Bb4 F5 | r Eb5 C5 Ab4 | G4:4 | F4:4 | Eb4:4 | r F4 G4 F4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1930,
+    source: 'freedjazz.org lead sheet but-not-for-me.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1930; checked 2026-12-17',
+  },
+};
+
+const LOVER_COME_BACK_TO_ME: Head = {
+  id: 'lover-come-back-to-me',
+  title: { en: 'Lover, Come Back to Me', he: 'Lover, Come Back to Me' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('lover-come-back-to-me'),
+  melody: 'r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 F#4:0.5 F#4:0.5 G4:0.5 A4:2 | r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 E4:0.5 E4:0.5 F#4:0.5 G4:2 | r:0.5 D4:0.5 D4:0.5 E4:0.5 G4:0.5 A4:0.5 B4:0.5 D5:0.5 | B4:2 A4:2 | D4:0.5 E4:0.5 G4 G4 G4 | G4:2 D5 r | r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 F#4:0.5 F#4:0.5 G4:0.5 A4:2 | r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 E4:0.5 E4:0.5 F#4:0.5 G4:2 | r:0.5 D4:0.5 D4:0.5 E4:0.5 G4:0.5 A4:0.5 B4:0.5 D5:0.5 | B4:2 A4:2 | D4:0.5 E4:0.5 G4 G4 G4 | G4:2 F#4:2 | E4:0.5 F#4:0.5 G4:0.5 A4:0.5 B4:0.5 E5:0.5 D#5:0.5 E5:0.5 | C5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:2 | B4:2 F#4:2 | G4:2 F#4:2 | E4:0.5 F#4:0.5 G4:0.5 A4:0.5 B4:0.5 E5:0.5 D#5:0.5 E5:0.5 | C5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:2 | B4:2 E4:0.5 F#4:0.5 G4:0.5 B4:0.5 | D5:2 A4:2 | r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 F#4:0.5 F#4:0.5 G4:0.5 A4:2 | r:0.5 G4:0.5 G4:0.5 A4:0.5 B4:2 | r:0.5 B4:0.5 B4:0.5 C5:0.5 D5:2 | r:0.5 C5:0.5 C5:0.5 D5:0.5 E5:0.5 G5:0.5 E5:0.5 C5:0.5 | B4:0.5 D5:0.5 B4:0.5 G4:0.5 A4 B4 | D4:0.5 E4:0.5 G4 G4 G4 | G4:2 r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Sigmund Romberg', died: 1951 }],
+    published: 1928,
+    source: 'freedjazz.org lead sheet lover-come-back-to-me.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1928; checked 2026-12-17',
+  },
+};
+
+const ON_THE_SUNNY_SIDE_OF_THE_STREET: Head = {
+  id: 'on-the-sunny-side-of-the-street',
+  title: { en: 'On the Sunny Side of the Street', he: 'On the Sunny Side of the Street' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 0 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('on-the-sunny-side-of-the-street'),
+  melody: 'C4 D4 E4 G4 | E5:3 E5:0.5 Eb5:0.5 | D5 C5 A4 F4 | E4:2 D4:2 | C4 D4 E4 C5 | B4:3 G#4:0.5 A4:0.5 | C5 A4:0.5 F4:0.5 -:0.5 E4:0.5 D4 | C4:3 E4:0.5 D4:0.5 | C4 D4 E4 G4 | E5:3 E5:0.5 Eb5:0.5 | D5 C5 A4 F4 | E4:2 D4:2 | C4 D4 E4 C5 | B4:3 G#4:0.5 A4:0.5 | C5 A4:0.5 F4:0.5 -:0.5 E4:0.5 D4 | C4:0.5 r:0.5 C5 C5 C5 | C5:2 D4:0.5 F4 E4:0.5 | -:2 C5 C5 | C5:2 E4:0.5 G4 F4:0.5 | -:3 C5 | C5:2 E4:0.5 G4 F#4:0.5 | -:3 A4 | B4 D5 r E4 | F4 A4 r E4:0.5 D4:0.5 | C4 D4 E4 G4 | E5:3 E5:0.5 Eb5:0.5 | D5 C5 A4 F4 | E4:2 D4:2 | C4 D4 E4 C5 | B4:3 G#4:0.5 A4:0.5 | C5 A4:0.5 F4:0.5 -:0.5 E4:0.5 D4 | C4 r r E4:0.5 D4:0.5',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Jimmy McHugh', died: 1969 }],
+    published: 1930,
+    source: 'freedjazz.org lead sheet on-the-sunny-side-of-the-street.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1930; checked 2026-12-17',
+  },
+};
+
+const AVALON: Head = {
+  id: 'avalon',
+  title: { en: 'Avalon', he: 'Avalon' },
+  form: 'song',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('avalon'),
+  melody: 'A4:2 B4:2 | C5:2 D5:2 | C5 B4 A4:2 | - r D4:2 | G4:4 | -:2 A4:2 | B4:4 | - r D4:2 | F#4:2 G4:2 | A4:2 G4:2 | F#4 E4 D4:2 | - r E4:2 | B4:4 | - r E4:2 | B4:4 | - r E4:2 | B4:2 C5:2 | D5:2 E5:2 | D5 C5 B4:2 | - r E4:2 | A4:4 | -:2 B4:2 | C5:4 | - r E4:2 | D4:2 G4:2 | B4:2 D5:2 | F#5 E5 F#5:2 | -:2 E5:2 | C5:4 | B4:4 | G4:4 | - r D4:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Al Jolson', died: 1950 }, { name: 'Buddy DeSylva', died: 1950 }, { name: 'Vincent Rose', died: 1966 }],
+    published: 1920,
+    source: 'freedjazz.org lead sheet avalon.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1920; checked 2026-12-17',
+  },
+};
+
 /**
  * Every head in the library. The order is the exercises' option order (an item option is HEADS index × 16 + a phrase):
  * a new head is appended, never inserted. Slots 0–4 once held the five app-written melodies; they now hold five folk
@@ -383,6 +599,18 @@ export const HEADS: Head[] = [
   DINAH,
   ROSE_ROOM,
   SOFTLY_AS_IN_A_MORNING_SUNRISE,
+  THE_MAN_I_LOVE,
+  MORE_THAN_YOU_KNOW,
+  AFTER_YOUVE_GONE,
+  STAR_DUST,
+  EMBRACEABLE_YOU,
+  TEA_FOR_TWO,
+  OH_LADY_BE_GOOD,
+  BLUE_SKIES,
+  BUT_NOT_FOR_ME,
+  LOVER_COME_BACK_TO_ME,
+  ON_THE_SUNNY_SIDE_OF_THE_STREET,
+  AVALON,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */

@@ -33,6 +33,7 @@ import { catalog, generate, NINE_KINDS } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { roles } from '../src/engine/drills/chartDrills';
+import { HEADS } from '../src/content/heads';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { GOSPEL_DOUBLED_ROOT_KINDS } from '../src/engine/drills/soulStyles';
@@ -309,6 +310,29 @@ const IIV_EXEMPT: Record<string, string> = {
   'k-tune:tn-rh4': LEAD,
   'k-tune:tn-rhmel': LEAD,
 };
+/**
+ * The composer's own ii–V–I triples (owner 2026-12-07 LEAD rule): a served tune's lead sheet is the repertoire, not a generated
+ * progression, so a ii–V into a target of the other colour that the sheet itself writes (a half-diminished ii into a major I, a
+ * m7 ii into a minor chord that is the next ii: iii–VI–ii, or a ii–V whose goal is itself a V7) is judged against the sheet, not
+ * the rule. The set is read from every head's chart by its chord qualities, one entry per triple the sheet writes against the rule; a drill that
+ * generates a break the sheets do not write still fails. (The check read each 4-bar phrase alone, where the chord a chain goes on to
+ * is out of sight, and counted the sheet's own chain as a goal.)
+ */
+const leadTriples = (): Set<string> => {
+  const set = new Set<string>();
+  for (const h of HEADS) {
+    if (h.licence.kind === 'chart-only') continue;
+    const cs = parseChart(h.chords, 4).chords;
+    for (let i = 0; i + 2 < cs.length; i++) {
+      const [ii, V, I] = [cs[i], cs[i + 1], cs[i + 2]];
+      if (mod(V.root - ii.root) !== 5 || mod(I.root - V.root) !== 5) continue;
+      const [rii, rV, rI] = [roles(ii), roles(V), roles(I)];
+      if (!rV.dom || rii.third !== 3 || rii.seventh !== 10) continue;
+      if ((rI.third === 3) !== (rii.fifth === 6)) set.add([ii, V, I].map((c) => c.iv.join(',')).join('|')); // only the shapes the sheet writes against the rule
+    }
+  }
+  return set;
+};
 
 // ───────────────────────── what the sweep still finds ─────────────────────────
 const PENDING_LEAP: Record<string, string> = {
@@ -443,6 +467,7 @@ function sweep(): Found {
   const dbl = new Map<string, string[]>();
   const lt = new Map<string, string[]>();
   const iiV = new Set<string>();
+  const lead = leadTriples();
   const dom13 = new Set<string>();
   const tagged = new Map<string, number>();
   const add = (m: Map<string, string[]>, k: string, x: string) => (m.get(k) ?? m.set(k, []).get(k)!).push(x);
@@ -495,6 +520,7 @@ function sweep(): Found {
           if (nx && mod(nx.root - I.root) === 5 && roles(nx).dom) continue;
           const minorTarget = rI.third === 3;
           const halfDim = rii.fifth === 6;
+          if (lead.has([ii, V, I].map((c) => c.iv.join(',')).join('|'))) continue; // the composer's own ii–V–I, as written (see leadTriples)
           if (minorTarget !== halfDim && !(it.key in IIV_EXEMPT) && !Object.keys(IIV_EXEMPT).some((x) => x.startsWith('cad:') && it.spec.kind.includes(x.slice(4)))) iiV.add(`${it.key} ${it.id}: ${ii.sym} ${V.sym} ${I.sym} (${minorTarget ? 'minor target wants iiø7' : 'major target wants iim7'})`);
           if (minorTarget && V.iv.includes(21) && !V.iv.includes(20)) dom13.add(`${it.key} ${it.id}: ${V.sym} into ${I.sym}`);
         }
