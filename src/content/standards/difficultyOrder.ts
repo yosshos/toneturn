@@ -2,6 +2,7 @@
 // (src/engine/standardsLib/difficulty.ts, spec 14.9, weights [P]); ties by form length, then id. Offer order only, never a pass. Do not edit.
 export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
   0: [
+    { id: 'blue-seven', d: 907.5 },
     { id: 'blues-basic', d: 907.5 },
     { id: 'gut-bucket-blues', d: 907.5 },
   ],
@@ -47,9 +48,12 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'miss-jones', d: 1214.7 },
   ],
   6: [
+    { id: 'con-alma', d: 1185.7 },
+    { id: 'along-came-betty', d: 1224.2 },
     { id: 'joy-spring', d: 1249 },
   ],
   7: [
+    { id: 'ko-ko', d: 1007.6 },
     { id: 'cherokee', d: 1055.6 },
   ],
   8: [
