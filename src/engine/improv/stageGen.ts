@@ -29,7 +29,7 @@ import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD
 import { chartDrillData, COMP_HITS, voiceAll } from '../drills/chartDrills';
 import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
-import { FSI, isoLatin, PDI } from '../drills/isoLatin';
+import { FSI, isoLatin, isoLatinRest, PDI } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
 import { standardById, chartText } from '../standardsLib';
 
@@ -675,7 +675,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // a numeral progression never breaks at its dashes ("ii–V–" / "i" on a phone): word joiners around each en dash
   const nb = (x: string) => x.replace(/–/g, '⁠–⁠');
   const title: T2 = tuneRec
-    ? { en: `${tuneRec.title.en} · ${KEY_NAME(key, minor)}`, he: `${FSI}${tuneRec.title.en}${PDI} · ${KEY_NAME(key, minor)}` }
+    ? { en: `${tuneRec.title.en} · ${KEY_NAME(key, minor)}`, he: isoLatinRest(`${FSI}${tuneRec.title.en}${PDI} · ${KEY_NAME(key, minor)}`) }
     : { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   return {

@@ -58,6 +58,13 @@ export const isoKeyNames = (he: string): string =>
     : he;
 export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
+/** Every Latin run of a Hebrew string that is not inside an isolate yet, isolated (isoLatin on the plain parts only):
+ *  the drill titles' builder (a standard's title, a key, "A/B" each its own isolate, never one isolate over a "·" list).
+ *  Idempotent. */
+export const isoLatinRest = (he: string): string => he.split(/([⁦⁧⁨][^⁩]*⁩)/).map((p, i) => (i % 2 ? p : isoLatin(p))).join('');
+/** A form label in a Hebrew title without nested parentheses: "כל הצורה (AABA)" → "כל הצורה, AABA". */
+export const flatPartHe = (he: string): string => he.replace(/\s*\(([^()]*)\)\s*$/, ', $1');
+
 /**
  * A Hebrew title's Latin runs (a chorale's „Wachet auf, ruft uns die Stimme”, an "Op. 100") as left-to-right isolates,
  * their own quotes, commas and accented letters inside: in one RTL run the neutral quotes took the Hebrew side and landed

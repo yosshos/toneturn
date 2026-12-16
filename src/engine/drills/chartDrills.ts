@@ -25,7 +25,7 @@ import { standardById, chartText } from '../standardsLib';
 import { headById, type Head } from '../../content/heads';
 import { headIn } from '../heads';
 // a standard's English title in a Hebrew drill title: its own isolate (a title first, or one ending in "?", turned the line)
-import { FSI, PDI } from './isoLatin';
+import { flatPartHe, FSI, isoLatinRest, PDI } from './isoLatin';
 
 export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
@@ -195,7 +195,7 @@ export function chartRef(ref: string, whole = false): ChartRef | null {
     // a technique drill on a long form takes its first section (the whole tune is for improvising)
     const bars = s ? chartText(s).split('|') : [];
     const text = bars.length > 16 && !whole ? bars.slice(0, 8).join('|') : (s ? chartText(s) : undefined);
-    return s && text ? { text, title: { en: `${s.title.en} (${s.part.en})`, he: `${FSI}${s.title.en}${PDI} (${s.part.he})` }, bpm: s.bpm, style: s.style } : null;
+    return s && text ? { text, title: { en: `${s.title.en} (${s.part.en})`, he: `${FSI}${s.title.en}${PDI} (${flatPartHe(s.part.he)})` }, bpm: s.bpm, style: s.style } : null;
   }
   if (k === 'tpl') {
     const t = CHART_TEMPLATES.find((x) => x.id === id);
@@ -976,7 +976,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   const nm = nameInKey(ref.title, tonic);
   return {
     tonic,
-    title: { en: `${nm.en} · ${vt.en} · ${rt.en}${k.mode === 'improv' ? ' · RH improvises' : k.mode === 'head' ? ' · RH melody' : ''}`, he: `${nm.he} · ${vt.he} · ${rt.he}${k.mode === 'improv' ? ' · יד ימין מאלתרת' : k.mode === 'head' ? ' · מנגינה ביד ימין' : ''}` },
+    title: { en: `${nm.en} · ${vt.en} · ${rt.en}${k.mode === 'improv' ? ' · RH improvises' : k.mode === 'head' ? ' · RH melody' : ''}`, he: isoLatinRest(`${nm.he} · ${vt.he} · ${rt.he}${k.mode === 'improv' ? ' · יד ימין מאלתרת' : k.mode === 'head' ? ' · מנגינה ביד ימין' : ''}`) },
     evs,
     meter,
     startBpm: Math.max(50, Math.round(ref.bpm * 0.55)),
