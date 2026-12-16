@@ -49,7 +49,8 @@ async function seed(page: Page, settingsExtra: Record<string, unknown> = {}) {
 }
 
 test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
-  test('the chips at the instrument choice: jazz first, up to three, beside the self-ratings (he)', async ({ page }) => {
+  // SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks (the piano) picks its tracks in place of the style chips
+  test('the track picker at the instrument choice: the default track, a second one, the main track and its line (he)', async ({ page }) => {
     await page.goto('/?sim=1&welcome=1&lang=he');
     await page.locator('[data-ob="start"]').click();
     await page.locator('[data-ob="listen"]').click();
@@ -61,37 +62,49 @@ test.describe('style focus (SPEC-STYLE-FOCUS)', () => {
     await page.locator('[data-report="bit"]').click();
     const r = page.locator('[data-course-start="ratings"][data-cs-course="keys"]');
     await expect(r).toBeVisible();
-    const chips = r.locator('[data-style-focus="keys"]');
-    await expect(chips).toBeVisible();
-    // jazz pre-selected as the main style
-    await expect(chips.locator('[data-style-chip="jazz"]')).toHaveAttribute('data-style-rank', '1');
-    await expect(chips.locator('[data-style-chip="jazz"]')).toContainText('ראשי');
+    await expect(r.locator('[data-style-focus]')).toHaveCount(0);
+    const picker = r.locator('[data-track-picker="keys"]');
+    await expect(picker).toHaveAttribute('data-tracks', 'jazz');
+    // the last track can't go; one track has no main choice
+    await expect(picker.locator('[data-track-opt="jazz"]')).toBeDisabled();
+    await expect(picker.locator('[data-main-track]')).toHaveCount(0);
     await r.locator('[data-cs-rate="ear"] [data-rate="4"]').click();
     await r.locator('[data-cs-rate="reading"] [data-rate="3"]').click();
-    await chips.locator('[data-style-chip="brazil"]').click();
-    await chips.locator('[data-style-chip="afrocuban"]').click();
-    await expect(chips.locator('[data-style-chip="brazil"]')).toHaveAttribute('data-style-rank', '2');
-    // three picked: the others wait (disabled)
-    await expect(chips.locator('[data-style-chip="soul"]')).toBeDisabled();
-    await fits(page, 'ratings + chips');
-    await noSideScroll(page, 'ratings + chips');
-    await page.screenshot({ path: `${SHOTS}/chips-course-start-he.png` });
-    // the first tap on the main style hands "main" to the next pick
-    await chips.locator('[data-style-chip="jazz"]').click();
-    await expect(chips).toHaveAttribute('data-style-main', 'brazil');
+    await picker.locator('[data-track-opt="classical"]').click();
+    await expect(picker).toHaveAttribute('data-tracks', 'jazz,classical');
+    await expect(picker.locator('[data-track-note="add"]')).toBeVisible();
+    await expect(picker.locator('.trk-main-hint')).toContainText('המסלול הראשי: מוצג ראשון ומוביל ראשון');
+    await picker.locator('[data-main-opt="classical"]').click();
+    await expect(picker).toHaveAttribute('data-tracks', 'classical,jazz');
+    await fits(page, 'ratings + picker');
+    await noSideScroll(page, 'ratings + picker');
+    await page.screenshot({ path: `${SHOTS}/tracks-course-start-he.png` });
     await r.locator('[data-cs-ratings-done]').click();
     await expect(page.locator('[data-course-start="setup"], [data-opener]').first()).toBeVisible();
+    // the ordered record is stored (first = main), never Settings.track
+    const stored = await page.evaluate(
+      () =>
+        new Promise<unknown>((res) => {
+          const q = indexedDB.open('toneturn', 1);
+          q.onsuccess = () => {
+            const g = q.result.transaction('kv').objectStore('kv').get('settings');
+            g.onsuccess = () => res(g.result?.courseTracks?.keys?.tracks ?? null);
+          };
+        }),
+    );
+    expect(stored).toEqual(['classical', 'jazz']);
   });
 
-  test('the same chips per course in Settings (he)', async ({ page }) => {
-    await seed(page, { styleFocus: { keys: { main: 'brazil', also: ['jazz'] } } });
+  test('the Tracks row in Settings, the style chips only for courses without tracks (he)', async ({ page }) => {
+    await seed(page, { courseTracks: { keys: { tracks: ['classical', 'jazz'], electives: [] } } });
     await page.goto('/?unlock#/settings/learning');
-    const row = page.locator('[data-style-focus-course="keys"]').first();
+    const row = page.locator('[data-tracks-course="keys"] [data-track-picker="keys"]').first();
     await row.scrollIntoViewIfNeeded();
-    await expect(row.locator('[data-style-chip="brazil"]')).toHaveAttribute('data-style-rank', '1');
-    await expect(row.locator('[data-style-chip="jazz"]')).toHaveAttribute('data-style-rank', '2');
+    await expect(row).toHaveAttribute('data-tracks', 'classical,jazz');
+    await expect(row.locator('[data-main-track]')).toHaveAttribute('data-main-track', 'classical');
+    await expect(page.locator('[data-style-focus-course="keys"]')).toHaveCount(0);
     await noSideScroll(page, 'settings');
-    await row.screenshot({ path: `${SHOTS}/chips-settings-he.png` });
+    await row.screenshot({ path: `${SHOTS}/tracks-settings-he.png` });
   });
 
   test('the style taster from the Styles row on Practice (§6.2): three parts, a sentence, then add / not now / never (he)', async ({ page }) => {
