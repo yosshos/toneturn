@@ -30,6 +30,7 @@ import { voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
 import { HEADS, servedHeads, type Head } from '../../content/heads';
+import { frozenSharedPhrase } from './sharedFrozen';
 import { builtStyles, chordAt, chordKind, chordUnder, harmEvents, headIn, HARM_STYLES, notesIn, phraseCount, sixDimUnder, type HarmStyle, type HeadIn, type HNote } from '../heads';
 import { applyPlan, autoPlan, parsePlan, type Device } from '../reharm';
 import { embellish, keyScale, type EmbKind } from '../embellish';
@@ -192,7 +193,8 @@ export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
   // A note no voicing of the style fits in its register stays a single melody note (left out of the item).
   const evs = harmEvents(hi, phrase * 4, phrase * 4 + 4, style).filter((e) => candidates(e.chord, g0).length > 0);
   // A shared-hands window is timed by its chords' onsets, and a timing SD needs three (a window of two cannot show a sloppy take).
-  if (evs.length < (style.type === 'shared' ? 3 : 2)) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
+  const frozen = style.type === 'shared' && frozenSharedPhrase(head.id) === phrase; // a 0.214 window keeps its id whatever it holds (sharedFrozen.ts)
+  if (evs.length < (style.type === 'shared' && !frozen ? 3 : 2)) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
   const goal: VLGoal = {
     chords: evs.map((e) => e.chord),
     at: evs.map((e) => r6(e.note.beat - phrase * 16)),
@@ -1139,7 +1141,9 @@ function shortNotes(idx: number, phrase: number): boolean {
 /** The phrase a style's level uses for a head: phrase 0, or for borrowing the first phrase with a long 6th-chord note. */
 export function phraseFor(idx: number, style: string): number {
   if (style === 'shared') {
-    // the first phrase that sets three chords at least in all 12 keys (harmable); a head with none is not offered
+    // a 0.214 head keeps its window; a later head takes its first phrase that sets three chords at least in all 12 keys (harmable), else it is not offered
+    const fz = frozenSharedPhrase(HEADS[idx].id);
+    if (fz !== undefined) return fz;
     for (let p = 0; p < phraseCount(HEADS[idx]); p++) if (harmable(idx, 'hm-shared', p)) return p;
     return 0;
   }
