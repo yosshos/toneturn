@@ -18,7 +18,7 @@ const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const pcOf = (root: string): number => (PC[root[0]] + (root[1] === '#' ? 1 : root[1] === 'b' ? -1 : 0) + 12) % 12;
 
 export function lastChord(text: string): string {
-  const t = text.replace(/\|/g, ' ').split(/\s+/).filter(Boolean);
+  const t = text.replace(/\|/g, ' ').split(/\s+/).filter((c) => c && c !== '%' && c !== '/'); // a repeat sign (%) or a beat slash is not a chord: the last chord is the last one sounded
   return t[t.length - 1] ?? '';
 }
 
