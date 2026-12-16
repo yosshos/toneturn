@@ -11,6 +11,9 @@ import { alsoPasses } from '../src/engine/alsoEvidence';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { soloSourceOf } from '../src/engine/soloEvidence';
 import { areaOf, areaDef, familyOfLevelId } from '../src/engine/areaMap';
+import { alsoLine } from '../src/engine/sessionFrame/drills';
+import { effortLine, type FrameToday } from '../src/engine/sessionFrame/model';
+import type { ItemState } from '../src/engine/drills/types';
 import type { Drill, ExpNote, NoteResult } from '../src/engine/drills/types';
 
 const LEVELS = catalog().flatMap((f) => f.levels);
@@ -176,5 +179,22 @@ describe('§10.6 items 9–10: the skill map and the daily plan follow the move 
     for (const id of ['k-rbr-1', 'k-rbr-30', 'k-ctone-1', 'k-harm-2', 'k-harm-13', 'k-reharm-4', 'k-theory-5', 'k-tune-7']) expect(area(id), id).toBe('solo');
     expect(area('k-harm-1')).toBe('repertoire');
     expect(['k-rbr-1', 'k-harm-2', 'k-ctone-1'].map(area)).not.toContain('harmony');
+  });
+});
+
+describe('§10.6 item 11: the debrief names what a take also counted for', () => {
+  const T = Date.UTC(2026, 11, 16, 9);
+  const st = (part: { bass?: true; chord?: true }, at = T + 60_000): Record<string, ItemState> => ({ i: { itemId: 'i', partLog: [{ at: new Date(at).toISOString(), bpm: 90, ...part }] } as unknown as ItemState });
+  const step = new Map([['i', 'accomp-3']]);
+  it('a clean bass part of a stride take this session: "also counts for Bass"; none before the session, none for a chord part', () => {
+    expect(alsoLine(step, st({ bass: true }), T)).toEqual({ en: 'also counts for Bass', he: 'נחשב גם לבס' });
+    expect(alsoLine(step, st({ chord: true }), T)).toBeNull();
+    expect(alsoLine(step, st({ bass: true }, T - 3_600_000), T)).toBeNull();
+    expect(alsoLine(new Map([['i', 'k-lh-1']]), st({ bass: true }), T)).toBeNull();
+  });
+  it('the line is the effort line\'s last segment', () => {
+    const t = { effort: { minutes: 12, takes: 9, clean: 6, closest: null }, also: { en: 'also counts for Bass', he: 'נחשב גם לבס' } } as unknown as FrameToday;
+    expect(effortLine(t, 'en')).toBe('12 min · 9 takes · 6 clean · also counts for Bass');
+    expect(effortLine(t, 'he')).toBe('12 דק׳ · 9 טייקים · 6 נקיים · נחשב גם לבס');
   });
 });
