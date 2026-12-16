@@ -56,6 +56,8 @@ export interface AxisPass extends PassRecord {
   dirs?: { melody?: number; improv?: number };
   /** §14.6: the highest level of a clean direction-Role take of this tune played from memory. */
   memoryAt?: number;
+  /** v1.8 §14.12: the home Solo sub-areas of this tune's clean realisation takes, each at its highest level. */
+  solos?: Record<string, number>;
 }
 
 /** §2.9 (b): a transfer record counts this much of a drill pass in the breadth rule (context differs from the isolated
@@ -66,7 +68,7 @@ export const XFER_WEIGHT = 0.5;
  *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
  *  record at ≥ lo of t's range). Each per-tier step is waived where no available
  *  exercise can meet it at t. */
-export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow' | 'directions' | 'memory' | 'rh';
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow' | 'directions' | 'memory' | 'rh' | 'own' | 'span' | 'solos';
 /** SPEC-SOLO-PIANO v0.6 §10.2 item 2: the `rh` step's first level when the caller does not give one (SubAreaDef.rhFrom). */
 export const RH_FROM = 2;
 /** SPEC-LEVELS-BY-COMBINATION R3 / R4: a per-tier condition the caller reads from the learner's combination and slow
@@ -87,6 +89,20 @@ export interface TierChecks {
   memoryFrom?: number;
   /** SOLO v0.6 §10.2 item 2 the `rh` condition applies from this level (absent: RH_FROM). */
   rhFrom?: number;
+  /** SPEC-STANDARDS-LIBRARY v1.8 §14.3 n: the items a level needs (a tunes repertoire's `tunesPerLevel`); absent: 3. The
+   *  `own` condition reads ⌈n/2⌉ of them at their own level ≥ t (§14.3, asking fewer where fewer records allow). */
+  need?: number;
+  /** v1.8 §14.12 how many Solo sub-areas are open at t (the `solos` condition applies where ≥ 2 are). */
+  soloSubsOpen?: (t: number) => number;
+}
+
+/** v1.8 §14.5 over any 2 consecutive levels all 3 classes, from this level. */
+export const CLASS_SPAN_FROM = 3;
+/** v1.8 §14.12 two DIFFERENT tunes with two different home Solo sub-areas at ≥ t (one sub-area per tune). */
+export function solosOk(xs: readonly { id: string; solos?: Record<string, number> }[], t: number): boolean {
+  const sets = xs.map((x) => Object.entries(x.solos ?? {}).filter(([, lv]) => lv >= t).map(([s]) => s));
+  for (let i = 0; i < sets.length; i++) for (let j = 0; j < sets.length; j++) if (i !== j && xs[i].id !== xs[j].id) for (const a of sets[i]) for (const b of sets[j]) if (a !== b) return true;
+  return false;
 }
 
 /** SPEC-STANDARDS-LIBRARY §14.4 `dirsOk`, beside `classesOk`: among the counted tunes, one fills the melody slot and a
@@ -146,7 +162,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'round' | 'rh')[]; waived?: ('melody' | 'improv' | 'rh')[] }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'round' | 'rh' | 'own' | 'span' | 'solo-sub')[]; waived?: ('melody' | 'improv' | 'rh')[] }) | null;
   provisional: boolean;
 }
 
@@ -174,7 +190,8 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const rr = rankRange(ex, t, ceiling, o);
   if (!rr) return null;
   const { lo, avail, downward } = rr;
-  const need = o.minTwoExercises ? (downward ? 2 : Math.max(2, Math.min(3, avail.length))) : Math.min(3, avail.length);
+  const n = tc.need ?? 3;
+  const need = o.minTwoExercises ? (downward ? 2 : Math.max(2, Math.min(n, avail.length))) : Math.min(n, avail.length);
   const needKeys = Math.min(2, keyUnion(avail).size);
   const above = passes.filter((p) => p.tier >= lo);
   // §2.9 (b) the transfer caps: a transfer cell counts XFER_WEIGHT of a drill pass (shown floored, never "1.5 of 3"); at
@@ -238,8 +255,24 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const rhSource = rhAxis && rhIds.size > 0;
   const rhOk = !rhSource || above.some((p) => rhIds.has(p.exerciseId) && p.tier >= t);
   const rhWaived = rhAxis && !rhSource;
-  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk && dirOk && memOk && rhOk;
-  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, dirSource: melSource || impSource, dirOk, dirMissing, dirWaived, memSource, memOk, rhSource, rhOk, rhWaived, core, pass: core && bandOk };
+  // SPEC-STANDARDS-LIBRARY v1.8 §14.3 at least ⌈n/2⌉ of the counted items at their own level ≥ t (the exercise's tier),
+  // asking fewer where fewer such records are available (none available: waived)
+  const exTier = new Map(ex.map((e) => [e.id, e.tier]));
+  const needOwn = conds.includes('own') ? Math.min(Math.ceil(n / 2), avail.filter((e) => e.tier >= t).length) : 0;
+  const ownSource = needOwn > 0;
+  const ownOk = !ownSource || [...ids.keys()].filter((id) => (exTier.get(id) ?? -1) >= t).length >= needOwn;
+  // v1.8 §14.5 over any 2 consecutive levels all 3 classes: from CLASS_SPAN_FROM the classes of the items counted at t and
+  // t − 1 hold A, B and C; waived where the records available at the two levels cannot cover a class
+  const spanAxis = conds.includes('span') && t >= CLASS_SPAN_FROM;
+  const prevAvail = spanAxis ? (rankRange(ex, t - 1, ceiling, o)?.avail ?? []) : [];
+  const spanSource = spanAxis && new Set([...avail, ...prevAvail].map((e) => (e as AxisExercise).cls).filter(Boolean)).size >= 3;
+  const spanOk = !spanSource || new Set(passes.filter((p) => p.tier >= t - 1).map((p) => p.cls).filter(Boolean)).size >= 3;
+  // v1.8 §14.12 the counted items' realisation takes cover ≥ min(2, n) open Solo sub-areas, one per item; waived where
+  // fewer than 2 are open at t (shown on the bar)
+  const solosSource = conds.includes('solos') && n >= 2 && (tc.soloSubsOpen?.(t) ?? 0) >= 2;
+  const solosPass = !solosSource || solosOk([...new Map(above.map((p) => [p.exerciseId, { id: p.exerciseId, solos: p.solos }])).values()], t);
+  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk && dirOk && memOk && rhOk && ownOk && spanOk && solosPass;
+  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, dirSource: melSource || impSource, dirOk, dirMissing, dirWaived, memSource, memOk, rhSource, rhOk, rhWaived, ownSource, ownOk, spanSource, spanOk, solosSource, solosOk: solosPass, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -249,7 +282,7 @@ export interface TierGaps {
   have: number;
   keys: number;
   needKeys: number;
-  missing: ('exercise' | 'key' | 'character' | 'period' | 'melody' | 'improv' | 'memory' | 'rh')[];
+  missing: ('exercise' | 'key' | 'character' | 'period' | 'melody' | 'improv' | 'memory' | 'rh' | 'own' | 'span' | 'solo-sub')[];
   /** §14.4 the direction slots waived at t (no source), shown, never silent; SOLO §10.2 item 2 the RH step likewise. */
   waived: ('melody' | 'improv' | 'rh')[];
   core: boolean;
@@ -265,6 +298,9 @@ export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: numbe
   missing.push(...r.dirMissing);
   if (r.memSource && !r.memOk) missing.push('memory');
   if (r.rhSource && !r.rhOk) missing.push('rh');
+  if (r.ownSource && !r.ownOk) missing.push('own');
+  if (r.spanSource && !r.spanOk) missing.push('span');
+  if (r.solosSource && !r.solosOk) missing.push('solo-sub');
   return { need: r.need, have: r.have, keys: r.keys, needKeys: r.needKeys, missing, waived: [...r.dirWaived, ...(r.rhWaived ? ['rh' as const] : [])], core: r.core };
 }
 
@@ -318,7 +354,7 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   if (status !== 'material-top' && next !== undefined && base < i.courseTop) {
     const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown, i.tierChecks);
     if (r) {
-      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'rh')[] = [];
+      const missing: NonNullable<AxisRankCore['bar']>['missing'] = [];
       if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
       if (r.keys < r.needKeys) missing.push('key');
       if (r.bandSource && !r.bandOk) missing.push('band');
@@ -330,8 +366,11 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
       missing.push(...r.dirMissing);
       if (r.memSource && !r.memOk) missing.push('memory');
       if (r.rhSource && !r.rhOk) missing.push('rh');
-      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0) + (r.dirSource ? 1 : 0) + (r.memSource ? 1 : 0) + (r.rhSource ? 1 : 0);
-      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0) + (r.dirSource && r.dirOk ? 1 : 0) + (r.memSource && r.memOk ? 1 : 0) + (r.rhSource && r.rhOk ? 1 : 0);
+      if (r.ownSource && !r.ownOk) missing.push('own');
+      if (r.spanSource && !r.spanOk) missing.push('span');
+      if (r.solosSource && !r.solosOk) missing.push('solo-sub');
+      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0) + (r.dirSource ? 1 : 0) + (r.memSource ? 1 : 0) + (r.rhSource ? 1 : 0) + (r.ownSource ? 1 : 0) + (r.spanSource ? 1 : 0) + (r.solosSource ? 1 : 0);
+      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0) + (r.dirSource && r.dirOk ? 1 : 0) + (r.memSource && r.memOk ? 1 : 0) + (r.rhSource && r.rhOk ? 1 : 0) + (r.ownSource && r.ownOk ? 1 : 0) + (r.spanSource && r.spanOk ? 1 : 0) + (r.solosSource && r.solosOk ? 1 : 0);
       const bv = barView({ next, have: Math.min(r.have, r.need), need: r.need, conditions: { apply, met }, barHW: rank === null || i.barHW?.next === next ? i.barHW : null, atTop: false });
       const waived = [...r.dirWaived, ...(r.rhWaived ? ['rh' as const] : [])];
       if (bv) bar = { ...bv, missing, ...(waived.length ? { waived } : {}) };

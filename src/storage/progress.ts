@@ -12,6 +12,7 @@ import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../eng
 import { familyOwner } from '../engine/registry/owner';
 import { placementResults } from '../engine/placement';
 import { mergeRateBooks } from '../engine/mastery/learnerRate';
+import { mergeTuneMaps } from '../engine/tunes/takeStore';
 import { isLog, logMinutes } from '../engine/practiceLog';
 import type { MetricKey, VibratoStyle, VoiceRange } from '../engine/vocal';
 import { memoryFactor } from '../engine/vocal';
@@ -500,6 +501,9 @@ export interface Settings {
   pathKeep?: string[];
   /** Facts: finished steps, frozen units, test-outs. */
   pathFacts?: import('../engine/path').PathFacts;
+  /** SPEC-STANDARDS-LIBRARY v1.8: the tunes take stores (Role takes + counts), one per TunesTrack (`course:track`);
+   *  synced, joined by union (engine/tunes/takeStore.ts mergeTuneMaps). */
+  tunes?: Record<string, import('../engine/tunes/takeStore').TuneStore>;
   /** Courses (0.61, SPEC-COURSES): the player's courses and the active one. pathFacts / pathKeep hold the ACTIVE
    *  course's path; the other courses wait in pathFactsBy / pathKeepBy and swap in on a switch (engine/courses.ts). */
   courses?: import('../engine/courses').CourseId[];
@@ -713,6 +717,9 @@ export function mergeCloudSettings(local: Settings, remote: Partial<Settings>, p
   // the learning-rate book joins (both devices' events), never one copy over the other (never-lose-progress)
   const rates = mergeRateBooks(local.learnerRates, remote.learnerRates);
   if (rates) next.learnerRates = rates;
+  // the tunes take stores join (every take and count once), never one copy over the other (never-lose-progress)
+  const tunes = mergeTuneMaps(local.tunes, remote.tunes);
+  if (tunes) next.tunes = tunes;
   return next;
 }
 
