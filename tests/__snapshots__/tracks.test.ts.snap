@@ -103,6 +103,10 @@ exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
     0,
   ],
   [
+    "standards",
+    0,
+  ],
+  [
     "memory",
     8,
   ],

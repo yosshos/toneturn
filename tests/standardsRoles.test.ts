@@ -9,8 +9,9 @@ import { targetBpm } from '../src/engine/standardsLib/difficulty';
 import { AVG_FLOOR, AVG_MEAN, itemScore } from '../src/engine/passByAverage';
 import { firstLevelOf, gatingSubs, subInTrack, SUB_AREA } from '../src/engine/subAreas';
 import { dirsOk, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
+import { tunesRank } from '../src/engine/progressView';
 import {
-  hasPdMelody, openRoles, roleCard, roleOpensAt, roleTakeCredit, takeDir, tuneChip, tuneItemScore, tunePassId, tunesExercises, tunesPasses, tunesRank, tuneStates, tunesTrackOf, tunesTracks, tuneTagsOf,
+  hasPdMelody, openRoles, roleCard, roleOpensAt, roleTakeCredit, takeDir, tuneChip, tuneItemScore, tunePassId, tunesExercises, tunesPasses, tuneStates, tunesTrackOf, tunesTracks, tuneTagsOf,
   type RoleTake, type TunesTrack,
 } from '../src/engine/tunes';
 

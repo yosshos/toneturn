@@ -10,11 +10,12 @@
 //     chip, with its direction slots and from-memory level; `src: 'std'` so the Repertoire row counts it in its own track.
 //   • Level L = 3 distinct tunes with chip >= L (`min(3, available)`, the keys rule unchanged), from L2 two classes, from
 //     L4 two feel families, both directions among them in the direction Role, from the memory level one from memory.
+//   • The rank itself is progressView.ts `tunesRank` (the one caller of axisRankStageA, rr-one-engine).
 //   • The pass rule is frozen (§14.7): an item's score for the sub-area average is its best clean tempo as a share of the
 //     target of §13.4 (`tuneItemScore`, passByAverage.ts `itemScore`).
 
 import type { StandardEntry, StandardRecord } from '../../content/standards/schema';
-import { axisRankStageA, type AxisExercise, type AxisPass, type AxisRankCore } from '../axisRank';
+import type { AxisCondition, AxisExercise, AxisPass, TierChecks } from '../axisRank';
 import { isUsPublicDomain } from '../copyright';
 import { itemScore } from '../passByAverage';
 import { REP_PREFIX } from '../piece/repState';
@@ -111,21 +112,15 @@ export interface TunesRankInput {
   improvSource?: (t: number) => boolean;
 }
 
-/** §14.3–§14.6 the tunes sub-area's rank: the one tier test with character, directions and memory. */
-export function tunesRank(tt: TunesTrack, i: TunesRankInput): AxisRankCore {
+/** §14.3–§14.6 the tier checks of the tunes sub-area's rank (the one tier test runs in progressView.ts `tunesRank`, the
+ *  one caller of axisRankStageA): the direction Role open from its area's first level, the improv slot's source, the
+ *  memory level. */
+export function tunesTierChecks(tt: TunesTrack, improvSource?: (t: number) => boolean): TierChecks {
   const dirFrom = roleOpensAt(tt, tt.roles.find((r) => r.id === tt.directionRole) ?? { area: '' });
-  return axisRankStageA({
-    exercises: i.exercises,
-    passes: i.passes,
-    rankHW: i.rankHW,
-    placedTier: i.placedTier,
-    courseTop: i.courseTop,
-    started: i.passes.length > 0,
-    conditions: ['character', 'directions', 'memory'],
-    creditDown: true,
-    tierChecks: { dirRoleOpen: (t) => t >= dirFrom, ...(i.improvSource ? { improvSource: i.improvSource } : {}), memoryFrom: tt.memoryFrom },
-  });
+  return { dirRoleOpen: (t) => t >= dirFrom, ...(improvSource ? { improvSource } : {}), memoryFrom: tt.memoryFrom };
 }
+/** §14.3–§14.6 the conditions of the tunes sub-area's rank beside breadth and keys. */
+export const TUNES_CONDITIONS: readonly AxisCondition[] = ['character', 'directions', 'memory'];
 
 /** §14.7 a tune's item score at a level for the frozen average rule: its best clean tempo as a share of that level's target. */
 export const tuneItemScore = (record: StandardEntry, level: number, bestBpm: number): number => itemScore(bestBpm, targetTempo(record, level));

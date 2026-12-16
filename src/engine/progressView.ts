@@ -64,11 +64,20 @@ import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
 import { hasTracks, itemInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
+import { tunesTierChecks, TUNES_CONDITIONS, type TunesRankInput } from './tunes/rank';
+import type { TunesTrack } from './tunes/tunesTrack';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
-export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean; conditions?: AxisCondition[]; tierChecks?: TierChecks }): AxisRankCore {
-  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null, ...(o.conditions ? { conditions: o.conditions } : {}), ...(o.tierChecks ? { tierChecks: o.tierChecks } : {}) });
+export function subAreaCore(exercises: readonly AxisExercise[], passes: readonly AxisPass[], inSub: (id: string) => boolean, o: { placedTier: number | null; courseTop: number; started: boolean; conditions?: AxisCondition[]; tierChecks?: TierChecks; creditDown?: boolean; rankHW?: number | null }): AxisRankCore {
+  return axisRankStageA({ exercises: exercises.filter((e) => inSub(e.id)), passes: passes.filter((p) => inSub(p.exerciseId)), rankHW: o.rankHW ?? null, placedTier: o.placedTier, courseTop: o.courseTop, started: o.started, barHW: null, ...(o.conditions ? { conditions: o.conditions } : {}), ...(o.tierChecks ? { tierChecks: o.tierChecks } : {}), ...(o.creditDown ? { creditDown: true } : {}) });
+}
+
+/** SPEC-STANDARDS-LIBRARY v1.6 §14.3–§14.6: a tunes sub-area's core (Repertoire · standards on the piano's Jazz track, any
+ *  TunesTrack): the one rank rule over the tunes and their chips, with the character, directions and memory conditions,
+ *  credited down (a chip at L stands at every level below, as a piece), from the stored high-water. */
+export function tunesRank(tt: TunesTrack, i: TunesRankInput): AxisRankCore {
+  return subAreaCore(i.exercises, i.passes, () => true, { placedTier: i.placedTier, courseTop: i.courseTop, started: i.passes.length > 0, conditions: [...TUNES_CONDITIONS], tierChecks: tunesTierChecks(tt, i.improvSource), creditDown: true, rankHW: i.rankHW });
 }
 
 /** What subCore reads: the area's exercises and pass records (as courseAreas builds them), plus placement. */
