@@ -41,12 +41,14 @@ describe('public-domain heads', () => {
     const ids = HEADS.map((h) => h.id);
     // slots 0-4 held the five app melodies: they hold five folk tunes now (the stored item ids of the melody drills stay valid);
     // the PD standards (charts only) and the two checked PD melodies keep their slots; the five charts come after; the two verified US-PD standards with a melody (14.8) are appended last.
-    expect(ids).toEqual(['yankee', 'jingle', 'deck-halls', 'korobeiniki', 'swing-low', 'indiana', 'love-me-or-leave-me', 'mean-to-me', 'my-blue-heaven', 'hard-times', 'music-in-the-air', 'corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours', 'what-is-this-thing-called-love', 'i-got-rhythm-1930']);
+    expect(ids).toEqual(['yankee', 'jingle', 'deck-halls', 'korobeiniki', 'swing-low', 'indiana', 'love-me-or-leave-me', 'mean-to-me', 'my-blue-heaven', 'hard-times', 'music-in-the-air', 'corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours', 'what-is-this-thing-called-love', 'i-got-rhythm-1930',
+      // verified US-PD tunes with a melody, 2026-12-17 (appended in this order)
+      'dinah', 'rose-room', 'softly-as-in-a-morning-sunrise']);
   });
 
   it('served: both US-PD standards are in servedHeads, with every bar sum exact (triplets of 0.6666667 sum to whole beats, no float drift)', () => {
     const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
-    expect(pdUs.length).toBe(2);
+    expect(pdUs.length).toBe(2 + 3); // the two first tunes + the 2026-12-17 batch
     for (const h of pdUs) {
       expect(servedHeads(), h.id).toContain(h);
       const { notes, barBeats } = parseMelody(h.melody!);

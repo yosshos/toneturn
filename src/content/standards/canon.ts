@@ -47,7 +47,7 @@ export const CANON: readonly CanonRow[] = [
   { id: 'blue-bossa', title: 'Blue Bossa', level: 3, lists: 4, status: 'present', form: false },
   { id: 'ipanema', title: 'The Girl from Ipanema', level: 4, lists: 4, status: 'present', form: false },
   { id: 'all-blues', title: 'All Blues', level: 2, lists: 4, status: 'missing', form: false },
-  { id: 'softly-as-in-a-morning-sunrise', title: 'Softly, as in a Morning Sunrise', level: 4, lists: 4, status: 'missing', form: false },
+  { id: 'softly-as-in-a-morning-sunrise', title: 'Softly, as in a Morning Sunrise', level: 4, lists: 4, status: 'present', form: false },
   { id: 'solar', title: 'Solar', level: 4, lists: 4, status: 'present', form: false },
   { id: 'recorda-me', title: 'Recorda-Me', level: 4, lists: 4, status: 'missing', form: false },
   { id: 'four', title: 'Four', level: 4, lists: 4, status: 'missing', form: false },
