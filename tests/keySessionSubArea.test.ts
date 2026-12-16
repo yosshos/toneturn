@@ -47,7 +47,7 @@ function session(items: Record<string, ItemState>, map: KeyRoundMap, o: { root: 
     const m = metrics(t);
     const d = t.drill;
     const s0 = items[d.itemId] ?? newItem(d);
-    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
+    items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m, new Date(now).toISOString()) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
     if (t.level.stage?.area && !t.level.stage.closing) areas.add(t.level.stage.area);
     now += 40_000;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now);
@@ -115,7 +115,9 @@ describe('the round capacity (§10.2): every key-based sub-area within the round
         // third start — build item 6 put Improvisation · lines in the round, the closer serving it from 20 minutes)
         const runs = walk({ tier, gates: gatesAll(tier), minutes, sessions: Math.max(2 * W + 2, ROUND_MAX_SESSIONS + W + 1) });
         const open = runs[0].round.open;
-        expect(open, 'melody with chords is owed by the round').toContain('melodychords');
+        // SOLO v0.6: the Solo sub-areas by the LH role are owed by the round (Bass from L0, LH harmony from L1)
+        expect(open, 'Solo piano · bass is owed by the round').toContain('bass');
+        if (tier >= 1) expect(open, 'Solo piano · LH harmony is owed by the round').toContain('lhharmony');
         if (tier <= 2) expect(open, 'the arpeggios each hand (L0–L2) are owed by the round').toContain('arpeggios');
         const seen = new Set<string>();
         runs.slice(0, W).forEach((r) => r.areas.forEach((a) => seen.add(a)));
@@ -165,6 +167,17 @@ describe('the round state (§3.4) and its store', () => {
     const last = T0 + 60_000 + (ROUND_MAX_SESSIONS - 1) * DAY;
     expect(keyRoundState({ 'piano:0': T0 }, 'piano:0', subs, { a: many }, last + 5 * 60_000)).toMatchObject({ due: [], dropped: ['lines'] });
     expect(keyRoundState({ 'piano:0': T0 }, 'piano:0', subs, { a: many }, last + DAY).fresh).toBe(true);
+  });
+  it('due-ness (§10.2): a sub-area cut short is begun; the rubato stage takes count toward a visit; a round after takes in the key is known', () => {
+    // one ladder take of lines: begun, not visited
+    const r = keyRoundState({ 'piano:0': T0 }, 'piano:0', subs, { a: take(T0 + 60_000), b: take(T0 + 120_000, 1) }, T0 + DAY);
+    expect(r).toMatchObject({ visited: ['scales'], begun: ['lines'], due: ['lines'], known: false });
+    // plus two free-time takes (withStageTake's stageLog): a visit
+    const staged: ItemState = { ...take(T0 + 120_000, 1), stageLog: [{ at: new Date(T0 + 30_000).toISOString() }, { at: new Date(T0 + 60_000).toISOString() }] };
+    expect(keyRoundState({ 'piano:0': T0 }, 'piano:0', subs, { a: take(T0 + 60_000), b: staged }, T0 + 10 * 60_000).visited).toEqual(['scales', 'lines']);
+    // the next round in the key: known (its first session carries the quota); the first ever is not
+    expect(keyRoundState(undefined, 'piano:0', subs, {}, T0).known).toBe(false);
+    expect(keyRoundState(undefined, 'piano:0', subs, { a: take(T0 + 60_000) }, T0 + 30 * DAY)).toMatchObject({ fresh: true, known: true });
   });
   it('the key session carries the round; a due sub-area is marked on its visits; the key is per instrument and row', () => {
     const fam = keySessionLadder(P, 2, 'minor', 3, {}, { instrument: 'piano', now: T0, gates: gatesAll(3) })!;

@@ -113,12 +113,11 @@ type KeyKind = 'T' | 'H' | 'I' | 'R';
 /** Which table a key-based sub-area reads (SPEC §4.2); null = key-free (no key set). */
 export function keyTableOf(sub: PianoSubId): KeyKind | null {
   if (SUB_AREA[sub].keyKind !== 'key') return null;
+  // the Solo piano sub-areas (bass, LH harmony, harmonize, chord melody) read the harmony table
+  if (SUB_AREA[sub].area === 'solo') return 'H';
   switch (sub) {
     case 'build':
     case 'connect':
-    case 'reharm':
-    case 'lefthand':
-    case 'melodychords':
     case 'melodic':
     case 'harmonic':
       return 'H';

@@ -30,9 +30,9 @@ export type PianoSubId =
   | 'scales' | 'arpeggios' | 'fingers' | 'hands'
   | 'dynamics' | 'balance' | 'articulation' | 'pedal'
   | 'pulse' | 'subdivision' | 'oddmeter'
-  | 'build' | 'connect' | 'reharm'
+  | 'build' | 'connect'
   | 'comping'
-  | 'lefthand' | 'melodychords'
+  | 'bass' | 'lhharmony' | 'reharm' | 'chordmelody'
   | 'vocabulary' | 'lines'
   | 'melodic' | 'harmonic' | 'transpose' | 'sing'
   | 'reading'
@@ -58,6 +58,9 @@ export interface SubAreaDef {
   /** SPEC-REHARM v2 §11.1: served in the day's key like the fresh slot, it never holds a key round open (the round's owed
    *  list skips it). Gating and key sets are unchanged (it is NOT `fresh`: red team #1). */
   roundFree?: boolean;
+  /** SPEC-SOLO-PIANO v0.6 §10.2 item 2: from this level a pass at L needs one clean item at L whose take held the RH (a
+   *  melody or line over the LH); waived, shown, where no such item is available at L in the track. */
+  rhFrom?: number;
   /** Display name (the area name stays English; the sub-area name is translated). */
   name: { en: string; he: string };
 }
@@ -80,14 +83,19 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים'),
   S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
-  // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
-  // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
-  S('reharm', 'harmony', 1, 'key', 'Reharm', 'הרמון מחדש', { roundFree: true }),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
   // first level, L5, is gone with the style focus)
   S('comping', 'comping', 2, 'key', 'Comping', 'ליווי'),
-  S('lefthand', 'solo', 0, 'key', 'Left-hand patterns', 'דפוסי יד שמאל'),
-  S('melodychords', 'solo', 2, 'key', 'Melody with chords', 'מנגינה עם אקורדים'),
+  // SPEC-SOLO-PIANO v0.6 §10.1 (owner 2026-12-16): Solo piano = four sub-areas by the left hand's role; the RH (a melody or
+  // an improvisation) is the variable inside each. LH alone is each LH role's first stage (§10.2 item 1). The retired
+  // `lefthand` / `melodychords` have no second layer anywhere.
+  S('bass', 'solo', 0, 'key', 'Bass', 'בס', { rhFrom: 2 }),
+  S('lhharmony', 'solo', 1, 'key', 'Left-hand harmony', 'הרמוניה ביד שמאל', { rhFrom: 2 }),
+  // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
+  // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
+  // SOLO v0.6 §10.1: moved whole from Harmony to Solo piano; the id stays so no stored record changes.
+  S('reharm', 'solo', 1, 'key', 'Harmonize a melody', 'הרמוניזציה של מנגינה', { roundFree: true }),
+  S('chordmelody', 'solo', 5, 'key', 'Chord melody', 'מנגינה באקורדים'),
   S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים'),
   S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים'),
   // AUDIT-BY-EAR §4.1 / §6.1 (owner 2026-12-12): melodic L0; harmonic L3 (credit only L0–L2); transpose from L1, the
@@ -130,14 +138,17 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
-  ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], lefthand: [11, 14], melodychords: [17] }],
+  ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], lhharmony: [11, 14, 17] }],
   // SPEC-REHARM v2 §2 (owner Q2: moved together with the RBR rules): a melody note harmonized in a named role, or a stated
   // original and its substitute → Reharm. Ids never change.
   ['k-reharm', { connect: [2, 6, 9, 11, 12, 13, 14, 15, 17, 19, 20], build: [1, 3, 8, 10, 22], comping: [5, 7, 21], reharm: [4, 16, 18, 23, 24] }],
   ['k-theory', { lines: [1, 4, 6, 7], vocabulary: [8, 9, 10], build: [2, 3], reharm: [5] }],
-  ['jazz', { lines: [1, 6, 7, 8], vocabulary: [2, 9, 10], scales: [3, 5], build: [4] }],
-  ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [7, 8, 11] }],
-  ['accomp', { lefthand: [...range(1, 5), ...range(7, 15), 17], comping: [6], melodychords: [16, 18] }],
+  // SOLO v0.6 §10.3: jazz-8 (locked hands: the melody inside the voicing) is Chord melody
+  ['jazz', { lines: [1, 6, 7], vocabulary: [2, 9, 10], scales: [3, 5], build: [4], chordmelody: [8] }],
+  ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [8], lhharmony: [7, 11] }],
+  // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
+  // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
+  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], bass: [2, 5, 7, 8], comping: [6] }],
   ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
   ['k-vl', { connect: range(1, 8) }],
@@ -146,10 +157,12 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-indep', { hands: [4, 5, 6, 8, 11, 13, 14], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
   ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
-  ['k-harm', { melodychords: range(1, 13) }],
-  ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], reharm: [7, 8, 9, 10], melodychords: [6] }],
-  ['k-solo', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13], vocabulary: [9] }],
-  ['k-ctx', { lines: [1, 2, 4, 5, 6, 8, 9, 10], connect: [7, 11, 12], comping: [13], lefthand: [3] }],
+  // SOLO v0.6 §10.3: k-harm-1 (the melody alone) is Repertoire; k-harm-2 shells under the melody; 3–13 the melody in the voicing
+  ['k-harm', { pieces: [1], lhharmony: [2], chordmelody: range(3, 13) }],
+  // k-tune-11…15 have no LH part in the generator (the RH embellishes over the band): Improvisation, not Solo (read at build)
+  ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], reharm: [7, 8, 9, 10], lhharmony: [6] }],
+  ['k-solo', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 13], vocabulary: [9], lhharmony: [11, 12] }],
+  ['k-ctx', { lines: [1, 2, 4, 5, 6, 8, 9, 10], connect: [7, 11, 12], comping: [13], lhharmony: [3] }],
   ['k-harrisline', { lines: [2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 25, 28, 30, 33, 34, 35], comping: [8, 9] }],
   ['k-hlfast', { lines: range(1, 4) }],
   ['k-ctone', { reharm: range(1, 7) }],
@@ -157,31 +170,39 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-rbr', { reharm: [...range(1, 42), ...range(44, 52)] }],
   ['k-mediant', { connect: range(1, 8) }],
   ['k-organ', { comping: range(1, 11) }],
-  ['k-tpair', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16], connect: [17, 18], melodychords: [10], comping: [12] }],
+  // k-tpair-3 (the LH holds the root: a drone) and -7 (the LH doubles the pair's lower notes) stay Improvisation (read at build)
+  ['k-tpair', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16], connect: [17, 18], chordmelody: [10], comping: [12] }],
   ['k-dimcol', { build: range(1, 7) }],
   ['k-keylick', { vocabulary: range(1, 20) }],
   ['k-keyx', { fingers: [1, 2, 4, 6], hands: [3, 5, 7, 8] }],
-  ['k-lh', { lefthand: [...range(1, 10), 17] }],
-  ['k-tex', { melodychords: [...range(1, 10), 12, 13, 14, 15, 16, 17, 19, 20] }],
-  ['k-comp', { comping: [1, 2, 6, 7, 8] }],
+  // (the rule from generated LH, SP13: k-lh-2 "one chord, six places" plays the root alone, then grips — mixed, home LH
+  // harmony; k-lh-9 "shells on the strong beats" puts a bass note between the shells — mixed)
+  ['k-lh', { bass: [1, 10], lhharmony: [2, 3, 4, 5, 6, 7, 8, 9, 17] }],
+  // k-tex-4 (call and response: LH roots, then a shell answering) read at build: mixed (home LH harmony, also Bass)
+  ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20] }],
+  // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
+  ['k-comp', { lhharmony: [1, 2, 6, 7, 8] }],
   ['k-impro', { lines: range(1, 7) }],
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): the improvisation stages, on top of the 807 drill steps (§6.2 counts drill steps)
   ['k-istage', { lines: stageNumsOf('lines'), vocabulary: stageNumsOf('vocabulary') }],
   ['k-read', { reading: range(1, 15) }],
-  ['k-pop', { comping: range(1, 6) }],
-  ['k-brazil', { lefthand: [1, 10], comping: [...range(2, 9), ...range(11, 14)] }],
-  ['k-montuno', { lefthand: [19], comping: [...range(1, 18), 20] }],
+  // k-pop-6 (a tune over a root-5th LH): Solo · Bass (SOLO §1.3 row 15; its app-written tune is still G7)
+  ['k-pop', { comping: range(1, 5), bass: [6] }],
+  ['k-brazil', { bass: [1, 10], comping: [...range(2, 9), ...range(11, 14)] }],
+  ['k-montuno', { bass: [19], comping: [...range(1, 18), 20] }],
   ['k-gospel', { comping: [...range(1, 11), 13, 14], scales: [12] }],
-  ['k-souljazz', { lefthand: range(1, 7) }],
-  ['k-nola', { lefthand: range(1, 9) }],
+  // k-souljazz-7 (the LH shuffles guide-tone dyads with the band) read at build: LH harmony
+  ['k-souljazz', { bass: [3, 6], lhharmony: [1, 2, 4, 5, 7] }],
+  ['k-nola', { bass: [6, 7, 8], lhharmony: [1, 2, 3, 4, 5, 9] }],
   ['k-odd', { oddmeter: range(1, 7) }],
   ['k-pedal', { pedal: range(1, 7) }],
   ['k-classic', { pieces: range(1, 9) }],
-  ['k-gig', { connect: [1, 3, 5, 7, 9, 10, 11, 12], melodychords: [4, 6, 8], lefthand: [2] }],
+  // SOLO v0.6 §10.3: k-gig-4, 6, 8 are Comping (no melody on top); k-gig-2 ballad 10ths are Bass
+  ['k-gig', { connect: [1, 3, 5, 7, 9, 10, 11, 12], comping: [4, 6, 8], bass: [2] }],
   ['k-modes', { scales: range(1, 11) }],
   ['k-mmhm', { scales: range(1, 26) }],
   ['k-switch', { scales: range(1, 7) }],
-  ['k-cadlib', { connect: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41], lefthand: [7, 11, 13, 19] }],
+  ['k-cadlib', { connect: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41], bass: [7, 13], lhharmony: [11, 19] }],
 ];
 
 function range(a: number, b: number): number[] {
@@ -201,6 +222,54 @@ export const STEP_SUB: Readonly<Record<string, PianoSubId>> = (() => {
   return out;
 })();
 
+// ------------------------------------------------------------------------------------------------ STEP_ALSO
+
+/** A component of a take that credits a sub-area beside the step's home (SOLO v0.6 §10.2 item 3): the bass part (the LH
+ *  notes on the pattern's bass onsets) or the chord part (the other LH notes). */
+export type TakePart = 'bass' | 'chord';
+export interface AlsoCredit {
+  sub: PianoSubId;
+  part: TakePart;
+}
+/** SOLO v0.6 §10.2 item 3 / §10.3: steps that credit a second sub-area by one component of the take. Each keeps ONE home in
+ *  STEP_SUB (placement, Drills menu, minutes); a clean component writes `also:<sub>:<stepId>:<tier>`, read by `subOf` as
+ *  `<sub>`. The mixed patterns (stride, waltz, oom-pah, "bass first, shell on the beat"; grouped steps whose other option
+ *  is a bass line) home in LH harmony and credit Bass by their bass part; Chord melody over an LH bass (k-tex-7, -9)
+ *  credits Bass the same way. Data only: a course or instrument adds its rows here. */
+const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
+  // (k-lh-3, -4 and k-harm-2: options with the root a 10th below or alone in the bass register — the rule's Bass part)
+  ['k-lh', [2, 3, 4, 7, 8, 9, 17], [{ sub: 'bass', part: 'bass' }]],
+  ['k-harm', [2], [{ sub: 'bass', part: 'bass' }]],
+  ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [{ sub: 'bass', part: 'bass' }]],
+  ['k-nola', [1, 2, 3, 4, 5, 9], [{ sub: 'bass', part: 'bass' }]],
+  ['k-cadlib', [11, 19], [{ sub: 'bass', part: 'bass' }]],
+  ['k-tex', [4, 5, 7, 9, 13, 17], [{ sub: 'bass', part: 'bass' }]],
+];
+export const STEP_ALSO: Readonly<Record<string, readonly AlsoCredit[]>> = Object.fromEntries(ALSO_ROWS.flatMap(([fam, ns, cs]) => ns.map((n) => [`${fam}-${n}`, cs])));
+/** §10.2 item 3 "on harmonize material": a home sub-area whose takes carry whatever LH the player puts under the melody
+ *  credits by the components the take held — a plain bass or chord LH credits one more sub-area, a mixed one two. */
+export const HOME_ALSO: Readonly<Partial<Record<PianoSubId, readonly AlsoCredit[]>>> = {
+  reharm: [
+    { sub: 'bass', part: 'bass' },
+    { sub: 'lhharmony', part: 'chord' },
+  ],
+};
+/** The also-credits a step can write (its own row, else its home's). */
+export const alsoCreditsOf = (stepId: string): readonly AlsoCredit[] => STEP_ALSO[stepId] ?? HOME_ALSO[STEP_SUB[stepId]] ?? [];
+export const ALSO_PREFIX = 'also:';
+export const alsoRecordId = (sub: PianoSubId, stepId: string, tier: number): string => `${ALSO_PREFIX}${sub}:${stepId}:${tier}`;
+/** The parts of an also-record id, or null. */
+export function parseAlso(id: string): { sub: PianoSubId; stepId: string; tier: number } | null {
+  if (!id.startsWith(ALSO_PREFIX)) return null;
+  const [sub, stepId, tier] = id.slice(ALSO_PREFIX.length).split(':');
+  return isPianoSub(sub) && stepId && Number.isFinite(Number(tier)) ? { sub, stepId, tier: Number(tier) } : null;
+}
+/** The also-records one take of a step writes, from its component verdicts (a failed or absent component credits nothing;
+ *  the home credit follows the whole take's verdict, as every step). Pure. */
+export function alsoRecordsOf(stepId: string, tier: number, parts: Partial<Record<TakePart, boolean>> | null | undefined): string[] {
+  return alsoCreditsOf(stepId).filter((c) => parts?.[c.part] === true && c.sub !== STEP_SUB[stepId]).map((c) => alsoRecordId(c.sub, stepId, tier));
+}
+
 /** The sub-areas a family's steps sit in (a family is a container; it may span several). */
 export const familySubs = (family: string): PianoSubId[] => Object.keys(ROWS.find(([f]) => f === family)?.[1] ?? {}) as PianoSubId[];
 
@@ -209,6 +278,12 @@ export const familySubs = (family: string): PianoSubId[] => Object.keys(ROWS.fin
 export function subOf(id: string): PianoSubId | undefined {
   // SPEC-LEVELS-BY-COMBINATION R1: a Touch or Time cell record (`cell:<axis>:<value>:<family>`) counts in its axis's sub-area
   if (id.startsWith('cell:')) return AXIS_INFO[id.slice(5).split(':')[0] as ExprAxis]?.sub;
+  // SOLO v0.6 §10.2 item 3: an also-record (`also:<sub>:<stepId>:<tier>`) counts in the sub-area it names. (The realisation
+  // record `solo:<sub>:…` stays shadow until the 2027-01-08 review: never written, so not read here.)
+  if (id.startsWith(ALSO_PREFIX)) {
+    const sub = id.slice(id.indexOf(':') + 1).split(':')[0];
+    return isPianoSub(sub) ? sub : undefined;
+  }
   if (id.startsWith('xfer:')) {
     const subs = familySubs(id.slice(5).split(':')[0]);
     return subs.length === 1 ? subs[0] : undefined;
@@ -250,10 +325,12 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   oddmeter: { kind: 'S' },
   build: { kind: 'V', sBelow: 3 },
   connect: { kind: 'V' },
-  reharm: { kind: 'V' }, // v0.3 (owner 2026-12-15): harmonize a melody — classical functional / chorale, jazz reharm (SPEC-HARMONIZE)
   comping: { kind: 'O', track: 'jazz' },
-  lefthand: { kind: 'V' },
-  melodychords: { kind: 'V' },
+  // SOLO v0.6 §10.6 item 1: the four Solo sub-areas are V (a level per track from that track's items)
+  bass: { kind: 'V' },
+  lhharmony: { kind: 'V' },
+  reharm: { kind: 'V' }, // v0.3 (owner 2026-12-15): harmonize a melody — classical functional / chorale, jazz reharm (SPEC-HARMONIZE)
+  chordmelody: { kind: 'V' },
   vocabulary: { kind: 'O', track: 'jazz' },
   lines: { kind: 'O', track: 'jazz' },
   melodic: { kind: 'S' },

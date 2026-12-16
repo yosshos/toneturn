@@ -7,7 +7,7 @@ import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { genRbr, rbSalt } from '../src/engine/drills/rbrDrills';
 import { RBR_BY_ID, solveRule } from '../src/engine/reharmRules';
-import { isWrittenPiece, soloReadingOf, soloRecordOf, soloShadowRecord, soloSourceOf } from '../src/engine/soloEvidence';
+import { isWrittenPiece, soloReadingOf, soloRecordsOf, soloShadowRecord, soloSourceOf } from '../src/engine/soloEvidence';
 import { subOf } from '../src/engine/subAreas';
 import { FSI, PDI } from '../src/engine/drills/isoLatin';
 import type { Drill, NoteResult, PlayedNote } from '../src/engine/drills/types';
@@ -130,9 +130,9 @@ const playAll = (d: Drill, bpm: number, skip: (n: Drill['notes'][number]) => boo
   d.notes.filter((n) => !skip(n)).map((n) => ({ pitch: n.pitch, on: expTimeMs(d, n.beat, bpm), off: expTimeMs(d, n.beat, bpm) + 200, vel: n.accent ? 105 : 70 }));
 
 describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path', () => {
-  it('a Solo drill step (melodychords) carries I1–I4; it is its own item (no solo: record); the verdict never reads it', () => {
+  it('a Solo drill step (v0.6: Bass, melody over bass notes) carries I1–I4; it is its own item (no solo: record); the verdict never reads it', () => {
     const d = stepDrill('k-tex-1');
-    expect(subOf('k-tex-1')).toBe('melodychords');
+    expect(subOf('k-tex-1')).toBe('bass');
     expect(d.notes.some((n) => n.hand === 'L') && d.notes.some((n) => n.hand === 'R')).toBe(true);
     const bpm = 80;
     const m = analyzeTake(d, bpm, playAll(d, bpm));
@@ -140,12 +140,12 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     expect(m.indep).toBeDefined();
     expect(m.indep!.i1.dropped).toBe(0);
     const r = soloReadingOf(d, m)!;
-    expect(r.src).toMatchObject({ via: 'step', id: 'k-tex-1', kind: 'drill', record: null });
+    expect(r.src).toMatchObject({ via: 'step', id: 'k-tex-1', kind: 'drill', records: [] });
     expect(r.sh.clean).toBe(true);
-    expect(soloRecordOf(r.src, m)).toBeNull();
+    expect(soloRecordsOf(r.src, m)).toEqual([]);
     const rec = soloShadowRecord(r, d.itemId, m, 'now');
     expect(rec.ok.clean).toBe(true);
-    expect(rec.would).toBeNull();
+    expect(rec.would).toEqual([]);
   });
 
   it('SP6: a written piece run, any texture, is never a Solo source and runs no Solo check', () => {
@@ -157,10 +157,10 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     expect(soloSourceOf(piece)).toBeNull();
     // even when a caller names a Solo Role: a written PD jazz arrangement is a piece (§1.4), never a solo: record
     expect(soloSourceOf(piece, { role: { tuneId: 'pd-head', tier: 5, record: 'solo:lhharmony:pd-head:5' } })).toBeNull();
-    expect(soloRecordOf(soloSourceOf(piece), { verdict: 'clean' })).toBeNull();
+    expect(soloRecordsOf(soloSourceOf(piece), { verdict: 'clean' })).toEqual([]);
   });
 
-  it('SP11: a harmonize take writes one solo: record at the rule level when clean as material, none when not', () => {
+  it('SP11 (v0.6): a harmonize take is its own Harmonize item (Solo piano): no solo: record, the check runs; its LH writes also-records', () => {
     const d = genRbr({ family: 'k-rbr', kind: 'rb-I-V', key: 0, hands: 'RL', salt: rbSalt(4, undefined, 'k') });
     const rule = RBR_BY_ID.get('rb-I-V')!;
     const g = d.goal.rbr!;
@@ -172,12 +172,13 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     expect(m.indep).toBeDefined();
     const src = soloSourceOf(d)!;
     expect(src).toMatchObject({ via: 'harmonize', id: 'rb-I-V', tier: rule.level, kind: 'run' });
-    expect(soloRecordOf(src, m)).toBe(`solo:rb-I-V:${rule.level}`);
-    // not clean as material: no solo: record
+    expect(subOf('k-rbr-1')).toBe('reharm');
+    expect(soloRecordsOf(src, m)).toEqual([]);
+    // not clean as material: nothing either
     const tonic = timed(g.ctx.slots.map(() => [48, 52, 55]));
     const bad = analyzeTake(d, bpm, tonic);
     expect(bad.verdict).not.toBe('clean');
-    expect(soloRecordOf(src, bad)).toBeNull();
+    expect(soloRecordsOf(src, bad)).toEqual([]);
   });
 
   it('SP4: a harmonize take never moves Solo by its chord choice, and never moves Harmony by I1–I4', () => {
@@ -216,9 +217,9 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     const d = stepDrill('k-tex-1');
     const head: Drill = { ...d, itemId: 'k-head:x' };
     const src = soloSourceOf(head, { role: { tuneId: 'pd-st-louis-blues', tier: 5, record: 'solo:lhharmony:pd-st-louis-blues:5' } })!;
-    expect(src).toMatchObject({ via: 'role', tier: 5, record: 'solo:lhharmony:pd-st-louis-blues:5' });
-    expect(soloRecordOf(src, { verdict: 'clean' })).toBe('solo:lhharmony:pd-st-louis-blues:5');
-    expect(subOf(src.record!)).not.toBe('comping');
+    expect(src).toMatchObject({ via: 'role', tier: 5, records: ['solo:lhharmony:pd-st-louis-blues:5'] });
+    expect(soloRecordsOf(src, { verdict: 'clean' })).toEqual(['solo:lhharmony:pd-st-louis-blues:5']);
+    expect(src.records[0].split(':')[1]).not.toBe('comping');
     // the withdrawn v0.4 lead-sheet source (it credited Repertoire too) is gone: no source carries a Repertoire flag
     for (const s of [src, soloSourceOf(d), soloSourceOf(genRbr({ family: 'k-rbr', kind: 'rb-I-V', key: 0, hands: 'RL', salt: rbSalt(4, undefined, 'k') }))]) expect(s).not.toHaveProperty('alsoRepertoire');
   });

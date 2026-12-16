@@ -54,7 +54,7 @@ export function levelBarLearner(now: number, closesAt?: number): LevelBarLearner
     improv: [...cover('lines', 2, d(6)), ...cover('lines', 3, d(24)), ...cover('vocabulary', 3, d(25), (pc, minor) => !minor && pc === F)],
     time: [...one('pulse', 2, d(7)), ...one('subdivision', 4, d(26))],
     touch: [...one('dynamics', 3, d(8)), ...one('dynamics', 4, d(19)), ...one('balance', 4, d(21))],
-    solo: [...cover('lefthand', 3, d(9)), ...cover('lefthand', 4, d(23), (_pc, _m, i) => i === 2 || i === 5)],
+    solo: [...cover('bass', 3, d(9)), ...cover('bass', 4, d(23), (_pc, _m, i) => i === 2 || i === 5)],
     comping: [...cover('comping', 2, d(10)), ...cover('comping', 3, d(27), (_pc, _m, i) => i === 1)],
   };
   if (closesAt !== undefined) {

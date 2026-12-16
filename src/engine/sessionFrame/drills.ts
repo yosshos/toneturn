@@ -15,7 +15,7 @@ import { isoLatin } from '../drills/isoLatin';
 import type { Drill, ItemState } from '../drills/types';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { subShortName } from '../practice/keyGridView';
-import { isPianoSub, SUB_AREA } from '../subAreas';
+import { alsoCreditsOf, isPianoSub, SUB_AREA } from '../subAreas';
 import type { KsPlanRow } from '../drills/keyCoach';
 import { sessionsOf } from '../measureSession';
 import { isNewSession, type Bi, type Frame, type FrameGoal, type FrameSession, type FrameToday, type FrameUnit, type UnitState } from './model';
@@ -55,12 +55,16 @@ export const keyTitleIso = (root: number, minor: boolean, lang: 'he' | 'en'): st
 // ---------------------------------------------------------------- the cells
 
 /** By key: the key ladder's items by sub-area (rows, in the ladder's order) × hands (columns that occur). */
-export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill> } {
+/** A grid's item → its step id (the rung / level id), for the debrief's also-credits (SOLO v0.6 §10.6 item 11). */
+export type StepOf = Map<string, string>;
+
+export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill>; stepOf?: StepOf } {
   const byCell = new Map<string, DrillCell>();
   const rows: string[] = [];
   const cols = new Set<string>();
   const seen = new Set<string>();
   const drillOf = new Map<string, Drill>();
+  const stepOf: StepOf = new Map();
   for (const l of fam.levels) {
     const area = l.stage?.area ?? 'other';
     for (let k = 0; k < l.specs.length; k++) {
@@ -68,6 +72,7 @@ export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; 
       if (seen.has(d.itemId)) continue;
       seen.add(d.itemId);
       drillOf.set(d.itemId, d);
+      stepOf.set(d.itemId, l.stage?.rung ?? l.id);
       const h = handsOf(d);
       if (!rows.includes(area)) rows.push(area);
       cols.add(h);
@@ -84,17 +89,18 @@ export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; 
     const n = short.charAt(0).toUpperCase() + short.slice(1);
     return { en: n, he: isPianoSub(a) ? SUB_AREA[a].name.he : a === 'touchtime' ? 'מגע וזמן' : a === 'other' ? 'אחר' : n };
   };
-  return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf };
+  return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf, stepOf };
 }
 
 /** By topic: the current level's specs (rows, named by hands) × its keys (columns, in the circle of fifths). */
-export function topicCells(level: LevelDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill> } {
+export function topicCells(level: LevelDef): { cells: DrillCell[]; rows: string[]; rowLabels: Bi[]; cols: string[]; colLabels: Bi[]; drillOf: Map<string, Drill>; stepOf?: StepOf } {
   const cells: DrillCell[] = [];
   const rows: string[] = [];
   const rowLabels: Bi[] = [];
   const cols: string[] = [];
   const colLabels: Bi[] = [];
   const drillOf = new Map<string, Drill>();
+  const stepOf: StepOf = new Map();
   const handsSeen = new Map<string, number>();
   level.specs.forEach((_, k) => {
     const ds = specDrills(level, k, 'fifths-up');
@@ -110,10 +116,11 @@ export function topicCells(level: LevelDef): { cells: DrillCell[]; rows: string[
       const col = keyName(d.spec.key, !!d.spec.minor);
       if (!cols.includes(col)) (cols.push(col), colLabels.push({ en: col, he: col }));
       drillOf.set(d.itemId, d);
+      stepOf.set(d.itemId, level.id);
       cells.push({ id: `${row}|${col}`, row, col, items: [{ id: d.itemId, target: itemTargetBpm(d) }] });
     }
   });
-  return { cells, rows, rowLabels, cols, colLabels, drillOf };
+  return { cells, rows, rowLabels, cols, colLabels, drillOf, stepOf };
 }
 
 /**
@@ -317,6 +324,8 @@ export function drillFrame(o: DrillFrameInput): Frame {
       slower: null,
       ...(first && Number.isFinite(first.bpm) ? { first } : {}),
     };
+    const also = alsoLine(grid.stepOf, items, since);
+    if (also) today.also = also;
   }
   const work = summary?.work[0];
   const next: Bi | null = exit && work ? { en: `Next: ${head(work.title).en}`, he: `הבא: ${head(work.title).he}` } : null;
@@ -361,4 +370,24 @@ function fallbackOf(takes: readonly DrillSumTake[]): Bi | null {
   if (timed) return { en: `${head(timed.title).en} clean at ♩${timed.tempo}`, he: `${head(timed.title).he} נקי ב־♩${timed.tempo}` };
   if (untimed) return { en: `${head(untimed.title).en} clean, untimed`, he: `${head(untimed.title).he} נקי, בלי טמפו` };
   return null;
+}
+
+/**
+ * SOLO v0.6 §10.6 item 11: the debrief's "also counts for" line — the sub-areas a take of this session also credited by a
+ * clean LH component (STEP_ALSO / HOME_ALSO: the take's `partLog`, ladder.ts), in SUB_AREAS order; null when none.
+ */
+export function alsoLine(stepOf: StepOf | undefined, items: Record<string, ItemState>, since: number | null): Bi | null {
+  if (!stepOf || since === null) return null;
+  const subs = new Set<string>();
+  for (const [id, step] of stepOf) {
+    const cs = alsoCreditsOf(step);
+    if (!cs.length) continue;
+    for (const e of items[id]?.partLog ?? []) {
+      if (Date.parse(e.at) < since) continue;
+      for (const c of cs) if (e[c.part]) subs.add(c.sub);
+    }
+  }
+  const names = Object.keys(SUB_AREA).filter((s) => subs.has(s)).map((s) => SUB_AREA[s as keyof typeof SUB_AREA].name);
+  if (!names.length) return null;
+  return { en: `also counts for ${names.map((n) => n.en).join(', ')}`, he: `נחשב גם ל${names.map((n) => n.he).join(', ')}` };
 }

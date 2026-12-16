@@ -68,6 +68,9 @@ export interface FrameToday {
   head?: Bi[];
   /** …and its own small line, in place of the effort line. */
   small?: Bi | null;
+  /** SOLO v0.6 §10.6 item 11: the sub-areas a clean LH component also credited this session ("also counts for Bass"),
+   *  the effort line's last segment; absent = none. */
+  also?: Bi | null;
 }
 
 /** One number of a module without a tempo target (score, accuracy, minutes this week): the facts card's cells. */
@@ -206,6 +209,7 @@ export function effortLine(t: FrameToday, lang: Lang, streak?: string | null): s
   if (streak) parts.push(streak);
   else if (e.clean > 0) parts.push(he ? (e.clean === 1 ? 'נקי אחד' : `${e.clean} נקיים`) : `${e.clean} clean`);
   else if (e.closest !== null) parts.push(he ? `הכי קרוב ${Math.round(e.closest * 100)}%` : `closest ${Math.round(e.closest * 100)}%`);
+  if (t.also) parts.push(t.also[lang]);
   return parts.join(' · ');
 }
 

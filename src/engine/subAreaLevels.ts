@@ -67,6 +67,8 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'melodic@3': `${GAP} (melodic L3 row, AUDIT-BY-EAR §4.4)`,
   'harmonic@3': `${CALIB}: k-ear-7 (harmonise by ear) → L8; the L3 bass-line row is new (AUDIT-BY-EAR §4.4)`,
   'harmonic@4': `${GAP} (k-ear-5 sits at L5; the L4 row is new, AUDIT-BY-EAR §4.4)`,
+  'bass@1': 'SPEC-SOLO-PIANO v0.6 §10.3 rule 3 (SP13, the LH read from the generator): k-lh-2 "one chord, six places" is mixed (the root alone, then grips), home LH harmony, credits Bass by its also-record; an L1 bass line LH alone (roots and 5ths) is new content',
+  'bass@7': 'SPEC-SOLO-PIANO v0.6 §10.5 V4: jazz Bass L7 holds only mixed items (credited by their also-records: accomp-11, k-nola-4, k-tex-7 / -9); walking 10ths at tempo through a standard is new content',
   'pieces@8': 'the k-classic drill set ends at L7; the library has L8 pieces (CLASSICAL-CATALOGUE)',
   'memory@8': 'a run mode of pieces: no drill steps by design (SPEC §6.2)',
   'standards@0': STD,

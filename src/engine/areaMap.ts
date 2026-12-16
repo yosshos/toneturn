@@ -79,7 +79,7 @@ const AREA_ROWS: Record<CourseId, AreaRow[]> = {
     A('time', 'Time', 'Steady pulse and subdivision, with less and less click', 'דופק וחלוקה יציבים, עם פחות ופחות קליק'),
     A('harmony', 'Harmony & voicings', 'Building and connecting chords: shells to rootless, drop 2, 6th-diminished', 'בניית אקורדים וחיבורם: משלדים ועד rootless, drop 2 ו־6th-diminished'),
     A('comping', 'Comping', 'Voicings in rhythm behind a melody or a soloist', 'voicings בקצב, מאחורי מנגינה או סולן'),
-    A('solo', 'Solo piano', 'Both hands alone: left-hand patterns, stride, melody with chords', 'שתי הידיים לבד: דפוסי יד שמאל, stride, מנגינה עם אקורדים'),
+    A('solo', 'Solo piano', 'Both hands alone: a bass line, left-hand chords, harmonizing a melody, chord melody', 'שתי הידיים לבד: קו בס, אקורדים ביד שמאל, הרמוניזציה של מנגינה, מנגינה באקורדים'),
     A('improv', 'Improvisation', IMPROV_EN, IMPROV_HE),
     A('byear', 'By ear', 'Hear a phrase and play it back, up to transcribing a chorus', 'לשמוע משפט ולנגן אותו, עד תמלול של כורוס'),
     A('reading', 'Sight-reading', 'Play new music from the page at first sight; quick study at the top', 'לנגן מהדף מוזיקה שלא ראיתם; לימוד מהיר בשלבים העליונים'),
@@ -163,11 +163,8 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     'k-theory': { area: 'harmony' },
     'k-keys': { area: 'harmony' },
     'k-sharm': { area: 'harmony' },
-    'k-harm': { area: 'harmony' },
     'k-sixdim': { area: 'harmony' },
     'k-reharm': { area: 'harmony' },
-    'k-ctone': { area: 'harmony' },
-    'k-rbr': { area: 'harmony' },
     'k-mediant': { area: 'harmony' },
     'k-cadlib': { area: 'harmony' },
     'k-dimcol': { area: 'harmony' },
@@ -181,6 +178,11 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
     'k-lh': { area: 'solo' },
     'k-tex': { area: 'solo' },
     'k-nola': { area: 'solo' },
+    // SPEC-SOLO-PIANO v0.6 §10.6 item 7: Harmonize a melody (k-rbr, k-ctone) and the melody-in-the-voicing family moved
+    // to Solo piano
+    'k-harm': { area: 'solo' },
+    'k-ctone': { area: 'solo' },
+    'k-rbr': { area: 'solo' },
     harris: { area: 'improv' },
     jazz: { area: 'improv' },
     'k-bebop': { area: 'improv' },
@@ -444,6 +446,19 @@ export const LEVEL_HOME: Record<string, string> = {
   'harris-10': 'k-sixdim',
   'harris-13': 'k-sixdim',
   'jazz-8': 'k-tex',
+  // SOLO v0.6 §10.6 item 7: the reharm steps of other families moved with Harmonize to Solo piano
+  'k-reharm-4': 'k-rbr',
+  'k-reharm-16': 'k-rbr',
+  'k-reharm-18': 'k-rbr',
+  'k-reharm-23': 'k-rbr',
+  'k-reharm-24': 'k-rbr',
+  'k-theory-5': 'k-rbr',
+  // SKILL-MAP v7.2: k-harm-2…13 moved to Solo piano; k-harm-1 (the melody alone) is Repertoire, as STEP_SUB has it
+  'k-harm-1': 'k-tune',
+  'k-tune-7': 'k-rbr',
+  'k-tune-8': 'k-rbr',
+  'k-tune-9': 'k-rbr',
+  'k-tune-10': 'k-rbr',
   // SPEC-PRACTICE-BY-SUBAREA §10 B10: staccato double notes are Touch · articulation (STEP_SUB), not finger work
   'advanced-12': 'control',
   'advanced-13': 'control',
@@ -565,6 +580,7 @@ export function rankAreaOf(course: CourseId, family: string, levelId?: string): 
 export function areaOf(course: CourseId, family: string, levelId?: string): string | null {
   return rankAreaOf(course, family, levelId) ?? COVER_AREA.get(`${course}|${family}`) ?? null;
 }
+
 
 const TWIN_FIRST = new Map<string, string>();
 for (const set of LEVEL_TWINS) for (const id of set) TWIN_FIRST.set(id, set[0]);

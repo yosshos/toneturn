@@ -1,6 +1,6 @@
 // SPEC-PRACTICE-BY-SUBAREA v2 §10 B3a: key-session rungs for the piano sub-areas the session could not build:
-// - Solo piano · melody with chords (no rung at any level; owed by the key round since §10.2);
-// - Solo piano · left hand at L0–L1 and L7–L8 (its rungs were the L2–L6 style rungs and k-cadlib-7 only);
+// - Solo piano (SOLO v0.6 §10.1: Bass, LH harmony, Chord melody; each owed by the key round): the LH-alone and LH + RH
+//   steps the style rungs do not reach;
 // - the native Touch / Time steps (§3.7: key-free; one a session). Pure data.
 //
 // These rungs sit outside the RESEARCH-TOP-TIERS area ladders (topLadder.ts): most of their families are not in the §1.5
@@ -27,7 +27,8 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   ['arpeggios-1', 0, 'B'],
   ['arpeggios-22', 1, 'B'],
   ['arpeggios-23', 2, 'B'],
-  // Solo piano · left hand: L0–L1 (bass register, Alberti, one chord in six places, the two-note shell) and L7–L8 (stride
+  // Solo piano (SOLO v0.6 §10.1: the rungs file by their own sub-area, STEP_SUB): Bass L0–L1 (k-lh-1, -2), L6 walking 10ths
+  // and L8 (k-cadlib-13; L7 is a known-empty home cell, V4); LH harmony L1 (Alberti, the two-note shell) and L7–L8 (stride
   // tenths, broken tenths, stride in all keys, stride-style comping)
   ['k-lh-1', 0, 'E'],
   ['accomp-1', 1, 'E'],
@@ -37,7 +38,10 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   ['accomp-12', 8, 'E'],
   ['accomp-17', 8, 'E'],
   ['k-lh-17', 8, 'E'],
-  // Solo piano · melody with chords, L2–L8: melody over bass → shells → stride → triads and four-note blocks under it
+  ['k-lh-10', 6, 'E'],
+  ['k-cadlib-13', 8, 'E'],
+  // the LH + RH steps, L2–L8: melody over bass (Bass) → shells → stride (LH harmony) → triads and four-note blocks under it
+  // (Chord melody, from L5)
   ['k-tex-1', 2, 'E'],
   ['k-tex-2', 3, 'E'],
   ['k-tex-3', 4, 'E'],

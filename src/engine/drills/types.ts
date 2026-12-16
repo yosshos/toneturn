@@ -1142,6 +1142,8 @@ export interface TakeMetrics {
   /** SPEC-SOLO-PIANO §5.2 (SHADOW until the 2027-01-08 review): the two-role independence check (I1–I4) of a piano take
    *  whose plan holds an LH part and an RH part (drills/independence.ts). Nothing in the verdict reads it. */
   indep?: import('./independence').Independence;
+  /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: each LH component's own note verdict (lhParts.ts; only the parts the drill holds). */
+  parts?: Partial<Record<import('../subAreas').TakePart, boolean>>;
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;
@@ -1324,7 +1326,7 @@ export interface ItemState {
   itemId: string;
   /** SPEC-REHARM v2 §5 (k-rbr items): the cycle's stage (1 note / cell, 2 phrase rubato, 3 whole rubato, 4 tempo) and the
    *  rubato stage's piece-coach plan for its tune (rbrCycle.ts; dropped at the stage's clean run). Absent = S1. */
-  rbrStage?: 1 | 2 | 3 | 4;
+  rbrStage?: 0 | 1 | 2 | 3 | 4;
   rbrPlan?: import('./rbrCycle').RbCycleFields['rbrPlan'];
   family: FamilyId;
   key: number;
@@ -1352,6 +1354,13 @@ export interface ItemState {
   targetBpm?: number;
   /** Clean takes that count toward the level (at or above the goal, never after "Slower"): time and tempo, newest last. */
   passLog?: { at: string; bpm: number; /** SPEC-SPIRAL-PRACTICE §4.1: the take was cold (and clean). */ cold?: true; /** Owner Q44/Q46 (2026-12-06): the take was the item's measuring take (warmUp.ts) and clean. */ meas?: true; /** L-149 follow-up: the first qualifying take after a break, warmed up by one take of the item at this ♩ (ladder.ts passCold). */ wu?: number; /** SPEC-AREA-MEASURE §5 (absent = full click, no lens, MIDI, no band): the click heard, a touch lens, the input, a band take. Only full-click, lens-free, non-band entries count toward a rank pass (credit.ts entryCounts). */ click?: import('../credit').ClickKind; lens?: string; src?: 'midi' | 'mic'; band?: true }[];
+  /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: takes at a counting tempo whose LH components were clean on their own (whatever
+   *  the whole take's verdict): the also-records of STEP_ALSO read them (alsoEvidence.ts). Newest last, capped. */
+  partLog?: { at: string; bpm: number; bass?: true; chord?: true }[];
+  /** The times of the rubato stage takes (free time, quarters: rubato.ts withStageTake), newest last, capped. They stay out
+   *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
+   *  as the coach's visit does. */
+  stageLog?: { at: string }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
   endBpm?: { day: string; bpm: number; /** Owner 2026-12-09 (sessions): the take's time — the measuring take is due in a later session. */ at?: string };

@@ -96,8 +96,8 @@ describe('the cycle (SPEC §6.1)', () => {
       f = r.fields;
     }
   });
-  it('a second key of the rule enters at S4', () => {
-    expect(entryStage(false)).toBe(1);
+  it('the first key enters at the S0 scaffold (SOLO v0.6 §10.1); a second key of the rule enters at S4', () => {
+    expect(entryStage(false)).toBe(0);
     expect(entryStage(true)).toBe(4);
   });
   it('the take grader: two takes with different valid chords both pass; untimed takes go through rubato.ts', () => {

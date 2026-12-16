@@ -10,7 +10,7 @@ import { itemInTrack, itemTrack } from '../tracks';
 import { SUB_AREA, subOf } from '../subAreas';
 import { contentTier } from '../contentTier';
 
-export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'solo' | 'reading' | 'ear' | 'reharm' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
+export type StrandId = 'touch' | 'hands' | 'chords' | 'comp' | 'solo' | 'reading' | 'ear' | 'lines' | 'rhythm' | 'lead' | 'jazz' | 'time' | 'walk' | 'grooves' | 'fills' | 'indep' | 'meter' | 'fills-bass' | 'pick' | 'slap' | 'odd' | 'bow' | 'mideast' | 'latin' | 'form' | 'fingerstyle' | 'flamenco' | 'style';
 export type Verdict = 'clean' | 'almost' | 'not';
 
 /** One step of a section: a level of the catalogue, in a chosen key, and the start levels it proves when passed. */
@@ -38,7 +38,6 @@ export const STRAND_TITLE: Record<StrandId, T2> = {
   chords: { en: 'Chords', he: 'אקורדים' },
   comp: { en: 'Comping', he: 'ליווי' },
   solo: { en: 'Solo piano', he: 'פסנתר סולו' },
-  reharm: { en: 'Reharm by rule', he: 'הרמון מחדש לפי כלל' },
   reading: { en: 'Reading', he: 'קריאה' },
   ear: { en: 'Ear at the keys', he: 'אוזן על הקלידים' },
   lines: { en: 'Jazz lines', he: 'קווי ג׳אז' },
@@ -316,8 +315,11 @@ export function pianoStrands(tracks: readonly TrackId[], o: { mic?: boolean } = 
   };
   const chords = mine(has('jazz') && has('classical') ? mergeRungs(CHORDS_JAZZ, CHORDS_CLASSICAL) : has('jazz') ? CHORDS_JAZZ : CHORDS_CLASSICAL);
   const pool = mine(has('jazz') ? (has('classical') ? mergeRungs(COMP_JAZZ, COMP_CLASSICAL) : COMP_JAZZ) : COMP_CLASSICAL);
-  // without the jazz track there is no Comping section at all: what is left of the pool is Solo
-  const solo = pool.filter((x) => !has('jazz') || inSolo(x));
+  // without the jazz track there is no Comping section at all: what is left of the pool is Solo. SPEC-SOLO-PIANO v0.6
+  // §10.6 item 8 (LT v2.14): the harmonize rules join the Solo piano section (Harmonize is a Solo sub-area); the section's
+  // steps file by their own sub-area (STEP_SUB: Bass, LH harmony, Harmonize, Chord melody). Not on the microphone (a
+  // harmonize take is graded on its chords).
+  const solo = mergeRungs(pool.filter((x) => !has('jazz') || inSolo(x)), o.mic ? [] : mine(REHARM));
   const comp = has('jazz') ? pool.filter((x) => !inSolo(x)) : [];
   const ear = mine(has('jazz') ? [...EAR, r('k-ear-10', 2, { 'k-ear': 11 })] : EAR);
   const out: Strand[] = [
@@ -326,7 +328,6 @@ export function pianoStrands(tracks: readonly TrackId[], o: { mic?: boolean } = 
     { id: 'chords', title: STRAND_TITLE.chords, rungs: chords },
     { id: 'comp', title: STRAND_TITLE.comp, rungs: comp },
     { id: 'solo', title: STRAND_TITLE.solo, rungs: solo },
-    ...(o.mic ? [] : [{ id: 'reharm' as const, title: STRAND_TITLE.reharm, rungs: mine(REHARM) }]),
     { id: 'reading', title: STRAND_TITLE.reading, rungs: mine(READING) },
     // Progressions by ear (k-ear 10+): the jazz ear's top step — a ii–V–I played back as shells.
     { id: 'ear', title: STRAND_TITLE.ear, rungs: ear },

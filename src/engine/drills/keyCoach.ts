@@ -31,7 +31,7 @@ import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
 import { barOfBeat } from './slice';
 import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
-import { KEY_ROUND_BONUS, roundQuota, roundWindow } from '../practice/keyRound';
+import { KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow } from '../practice/keyRound';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
 import { CLOSER_MIN_MINUTES, closerMs } from '../improv/closer';
@@ -1032,9 +1032,11 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
  */
 function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands: readonly SelectCand[], today: string): string[] {
   const round = fam.keyRound;
-  // (the round's first session plays its set as before: the scale, the lead and its tempo build; the quota starts with
-  // the second session, over the window's sessions left)
-  if (!round?.due.length || round.fresh) return [];
+  // (the first round in a key plays its first session's set as before — the scale, the lead and its tempo build, every
+  // rung new — and its quota starts with the second session; so does a short session's round (its window of 6 has the
+  // room); a later round's first session from ROUND_SHORT_MINUTES carries its share: with 11–12 owed sub-areas from
+  // Level 3 on, a window of 4 cannot spare a session)
+  if (!round?.due.length || (round.fresh && (!round.known || minutesOf(c) < ROUND_SHORT_MINUTES))) return [];
   const q = roundQuota(round, roundWindow(minutesOf(c)));
   const owedOf = (id: string): string | undefined => {
     const s = inf(fam.levels[visitSteps(fam, Number(id))[0]]);
@@ -1046,7 +1048,9 @@ function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands
   let n = q - covered.size;
   if (n <= 0) return [];
   const out: string[] = [];
-  const ranked = cands.filter((x) => x.ready && !set.includes(x.id) && owedOf(x.id)).sort((a, b) => needOf(b, today) + (b.bonus ?? 0) - (needOf(a, today) + (a.bonus ?? 0)) || a.order - b.order);
+  // (due-ness first: an owed sub-area begun in this round but cut short by a session's end is finished before new ones)
+  const begun = (x: SelectCand) => (round.begun?.includes(owedOf(x.id)!) ? 1 : 0);
+  const ranked = cands.filter((x) => x.ready && !set.includes(x.id) && owedOf(x.id)).sort((a, b) => begun(b) - begun(a) || needOf(b, today) + (b.bonus ?? 0) - (needOf(a, today) + (a.bonus ?? 0)) || a.order - b.order);
   for (const x of ranked) {
     if (n <= 0) break;
     const a = owedOf(x.id)!;

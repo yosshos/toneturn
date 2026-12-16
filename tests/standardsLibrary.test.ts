@@ -249,7 +249,7 @@ describe('standards library: keys come from the shared engine (spec 3.0)', () =>
   it('no key is the original by privilege: the keys of a tune are the open keys of its mode at the level, whatever its home', () => {
     const major = standardById('satin')!; // home C
     const major2 = standardById('tune-up')!; // home D
-    for (let L = 0; L <= 8; L++) for (const sub of ['comping', 'lines', 'lefthand'] as const) {
+    for (let L = 0; L <= 8; L++) for (const sub of ['comping', 'lines', 'lhharmony'] as const) {
       expect(tuneKeyOrder(major, sub, L), `${sub} L${L}`).toEqual(tuneKeyOrder(major2, sub, L));
       expect(tuneKeyOrder(major, sub, L).map((k) => k.pc)).toEqual(keySet(sub, L, 'major'));
       expect(tuneKeyTarget(major, sub, L).map((k) => k.pc)).toEqual(keySet(sub, L, 'major'));

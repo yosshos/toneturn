@@ -61,6 +61,7 @@ import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboIt
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
+import { alsoPasses } from './alsoEvidence';
 import { hasTracks, itemInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
@@ -298,7 +299,10 @@ function familyExercises(family: string): ExerciseInfo[] {
     }
     // CALIBRATION-PIANO-GRADES §5.1: beyond Level 8 (diploma content) is playable but never an exercise of Level 0–8
     if (!countsTowardLevels(tier)) continue;
-    out.push({ ex: { id: lv.id, available: true, tier, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined }, family });
+    // SOLO v0.6 §10.2 item 2: a step whose take holds the RH over the LH (the `rh` condition's source; read only by the
+    // sub-areas with `rhFrom`)
+    const rh = drills.some((d) => d.notes.some((n) => n.hand === 'L') && (d.notes.some((n) => n.hand === 'R') || d.freeAbove !== undefined));
+    out.push({ ex: { id: lv.id, available: true, tier, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined, ...(rh ? { rh: true } : {}) }, family });
   }
   LEVEL_EX.set(family, out);
   return out;
@@ -423,6 +427,20 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     (cells ??= [...comboCells(items, comboBaseOf, { skipSub }), ...directCells(pieceTouchUnits(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString()).filter((u) => !skipSub(u.sub)))])
       .filter((c) => SUB_AREA[c.sub].area === area)
       .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
+  // SOLO v0.6 §10.2 item 3: the also-records of the played items (a clean LH component credits its sub-area beside the
+  // step's home), in the area of the sub-area they name
+  let alsos: AxisPass[] | null = null;
+  const alsoOf = (area: string): AxisPass[] =>
+    (alsos ??= alsoPasses(
+      playedItems.flatMap((st) => {
+        if (!st?.partLog?.length) return [];
+        const home = itemHome(st);
+        const tier = home ? contentTier(home.levelId) : null;
+        if (!home || tier === null) return [];
+        const k = home.drill.tonic ? home.drill.tonic.key : home.drill.spec.key;
+        return [{ levelId: home.levelId, tier, key: ((k % 12) + 12) % 12, partLog: st.partLog }];
+      }),
+    )).filter((p) => SUB_AREA[pianoSubOf(p.exerciseId)!]?.area === area);
   // R3: the learner's combination items, read once. Only a course with the Touch area (the expression axes' home) serves
   // combinations in v1; elsewhere none is offerable, so the condition is waived there (the spec's waiver rule)
   let combos: ComboItem[] | null = null;
@@ -432,7 +450,9 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let slows: SlowItem[] | null = null;
   const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
   const areaChecks = (area: string) => (lbc ? joinChecks(comboChecks(AREA_COMBO_SCOPE[area] ?? null, comboEv), area === 'time' ? slowChecks(['pulse', 'subdivision'], slowEv) : {}) : {});
-  const subChecks = (sub: PianoSubId) => (lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {});
+  // SOLO v0.6 §10.2 item 2: the RH step of a sub-area with `rhFrom` (Bass, LH harmony), beside the combination and slow ones
+  const rhChecks = (sub: PianoSubId) => (SUB_AREA[sub].rhFrom !== undefined ? { conditions: ['rh' as const], tierChecks: { rhFrom: SUB_AREA[sub].rhFrom } } : {});
+  const subChecks = (sub: PianoSubId) => joinChecks(lbc ? joinChecks(comboChecks(subComboScope(sub), comboEv), slowChecks([sub], slowEv)) : {}, rhChecks(sub));
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
@@ -482,6 +502,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (axis.id === 'improv') passes.push(...blockPasses(course, src.improv?.improvLog(course) ?? []));
     // SPEC-LEVELS-BY-COMBINATION R1: a met Touch or Time value of a clean combination take, as a cell record at its tier
     passes.push(...cellsOf(axis.id));
+    passes.push(...alsoOf(axis.id));
     // §3.3 rung exercises (Technique): a rung passes by itemPass at rungBpm on the level's items
     if (isTech) {
       const rungT = new Map(played.map((m) => [m.st.itemId, rungTiersOf(course, m.levelId, m.tier)]));
