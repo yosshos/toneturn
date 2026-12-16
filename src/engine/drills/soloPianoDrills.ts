@@ -23,7 +23,7 @@
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
-import { genHeadPiano, SERVED, decodeHead } from './headDrills';
+import { genHeadPiano, SERVED, decodeHead, harmable, phraseFor } from './headDrills';
 import { candidates, type VLChord } from './voiceLead';
 import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';
@@ -1092,6 +1092,11 @@ const BALLAD = SERVED.filter((i) => HEADS[i].feel === 'ballad');
 const MINOR = SERVED.find((i) => HEADS[i].home.minor) ?? SWING[0];
 /** One tune carries each step, then a second (C2): head A phrase 1, head B phrase 1. */
 const two = (heads: number[], k = 0): number[] => [heads[k % heads.length] * 16, heads[(k + 1) % heads.length] * 16];
+/** The window of the first head of a feel that has a shared-hands window of three chords or more (headDrills phraseFor). */
+const sharedOp = (heads: number[]): number => {
+  const i = heads.find((h) => harmable(h, 'hm-shared', phraseFor(h, 'shared'))) ?? heads[0];
+  return i * 16 + phraseFor(i, 'shared');
+};
 const ballads = (): number[] => [BALLAD[0] * 16, BALLAD[0] * 16 + 1];
 export const TEX_ROWS: Row[] = [
   { kind: 'tx-bass', ops: two(SWING, 0), rating: 1000, tempo: [60, 120] },
@@ -1107,7 +1112,7 @@ export const TEX_ROWS: Row[] = [
   { kind: 'tx-drop2', ops: two(SWING, 0), rating: 1560, tempo: [60, 112] },
   { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1600, tempo: [60, 112] },
   { kind: 'tx-stride', ops: two(SWING, 1), rating: 1620, tempo: [66, 132] },
-  { kind: 'tx-shared', ops: [BALLAD[0] * 16, SWING[0] * 16], rating: 1650, tempo: [48, 72] },
+  { kind: 'tx-shared', get ops() { return [sharedOp(BALLAD), sharedOp(SWING)]; }, rating: 1650, tempo: [48, 72] },
   { kind: 'tx-stop', ops: ballads(), rating: 1680, tempo: [56, 56] },
   { kind: 'tx-repq', ops: ballads(), rating: 1720, tempo: [48, 66] },
   { kind: 'tx-sballad', ops: [BALLAD[0] * 16], rating: 1760, tempo: [48, 72], items: [['tx-s8', BALLAD[0] * 16 + 1]] },

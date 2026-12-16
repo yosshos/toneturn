@@ -575,7 +575,6 @@ export const SUB_SPEC_ROWS: readonly SubSpecRow[] = [
   ["k-harm-6", "hm-drop2", 306, 'M', "backdoor chromatic-dominant", 'chart'],
   ["k-harm-7", "hm-drop3", 306, 'M', "backdoor chromatic-dominant", 'chart'],
   ["k-harm-7", "hm-drop3", 355, 'M', "backdoor chromatic-dominant", 'chart'],
-  ["k-harm-8", "hm-shared", 352, 'M', "backdoor chromatic-dominant", 'chart'],
   ["k-harm-8", "hm-shared", 368, 'M', "chromatic-dominant", 'chart'],
   ["k-harm-9", "hm-sixdim", 352, 'M', "backdoor chromatic-dominant", 'chart'],
   ["k-harm-9", "hm-sixdim", 368, 'M', "chromatic-dominant", 'chart'],
