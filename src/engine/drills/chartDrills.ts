@@ -745,13 +745,13 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   // SPEC-VOICING-ENGINE §11.1 (Q1, Q2 approved 2026-12-17): what a chord carries is the voicing engine's table in its
   // context (the next chord, the key) — chord tones and tensions, never the avoid note the whole chord-scale held
   const vOf = (c: ChartChordEv) => vchord(c.root, c.iv, c.bass);
-  const allowOf = (c: ChartChordEv) => {
+  const carried = (c: ChartChordEv) => {
     const nx = chords[chords.indexOf(c) + 1];
     return [...new Set([...pcsOf(c), ...allowedPcs(vOf(c), { ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' })])];
   };
   const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[]) => {
     if (!pitches.length) return;
-    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...allowOf(c), ...pitches.map((p) => mod(p.pitch))])], chord: { root: c.root, iv: c.iv } });
+    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...carried(c), ...pitches.map((p) => mod(p.pitch))])], chord: { root: c.root, iv: c.iv } });
   };
   const lowRoot = (pc: number, lo = 36) => lo + mod(pc - lo);
 
