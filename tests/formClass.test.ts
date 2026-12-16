@@ -50,6 +50,8 @@ const EXPECTED: Record<string, FormClass> = {
   'std:blue-seven': B, 'std:con-alma': F, 'std:along-came-betty': F, 'std:ko-ko': F,
   // the two PD tunes with a melody (2026-12-16)
   'std:what-is-this-thing-called-love': F, 'std:i-got-rhythm-1930': F,
+  // PD tunes with a melody, 2026-12-17
+  'std:dinah': F, 'std:rose-room': F, 'std:softly-as-in-a-morning-sunrise': F,
   // chart templates
   'tpl:blues-f': B, 'tpl:jazz-blues': B, 'tpl:minor-blues': MB, 'tpl:rhythm-a': F, 'tpl:two-five-cycle': F, 'tpl:minor-two-five': F,
   'tpl:turnaround': F, 'tpl:pop-four': O, 'tpl:fifties': O, 'tpl:andalusian': O, 'tpl:rock-mixo': O, 'tpl:bossa': F, 'tpl:canon': O,

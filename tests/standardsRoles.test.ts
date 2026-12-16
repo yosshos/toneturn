@@ -18,7 +18,7 @@ import {
 const base = standardById('autumn') as StandardRecord;
 /** A test record on Autumn Leaves' changes (functional, not modal) with a wide tempo range. */
 const rec = (id: string, over: Partial<StandardRecord> = {}): StandardRecord => ({ ...base, id, status: 'verified', tempo: { lo: 100, hi: 320, basis: 'test' }, bpm: 140, ...over });
-const PD = { headId: 'x', verification: { firstPublished: 1929, notice: 'none', periodSheet: 'https://example.org', leadSheetAgrees: 'all bars', checked: '2026-12-16' } };
+const PD = { headId: 'x', verification: { firstPublished: 1929, notice: 'none', periodSheet: 'https://example.org', leadSheetAgrees: 'all bars', sources: ['freedjazz.org'], checked: '2026-12-16' } };
 
 const piano = (): TunesTrack => {
   const tt = tunesTracks().find((t) => t.track === 'jazz' && t.roles.length === 3);

@@ -314,6 +314,61 @@ const I_GOT_RHYTHM: Head = {
   },
 };
 
+
+const DINAH: Head = {
+  id: 'dinah',
+  title: { en: 'Dinah', he: 'Dinah' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('dinah'),
+  melody: 'D4:2 G4:2 | - D4:0.5 E4:0.5 G4:0.5 A4:0.5 B4 | D5:0.5 B4:1.5 -:2 | - G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:0.5 B4:0.5 | D5:0.5 B4:1.5 -:2 | - A4:0.5 B4:0.5 D5:0.5 B4:0.5 A4 | G4:0.5 E4:1.5 -:2 | E4:0.5 D4:0.5 D4:0.5 D4:0.5 -:2 | D4:2 G4:2 | - D4:0.5 E4:0.5 G4:0.5 A4:0.5 B4 | D5:0.5 B4:1.5 -:2 | - G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:0.5 B4:0.5 | D5:0.5 B4:1.5 -:2 | - A4:0.5 B4:0.5 D5:0.5 B4:0.5 A4:0.5 B4:0.5 | G4:4 | - r r:2 | B4:0.5 G4 B4:0.5 -:2 | B4:0.5 G4 B4:0.5 -:2 | B4:0.5 G4 B4:0.5 -:2 | - B4 D5 C5 | B4:0.5 G4 B4:0.5 -:2 | B4:0.5 G4 G4:0.5 -:0.5 A4:0.5 B4 | A4:4 | -:3 r | D4:2 G4:2 | - D4:0.5 E4:0.5 G4:0.5 A4:0.5 B4 | D5:0.5 B4:1.5 -:2 | - G4:0.5 A4:0.5 B4:0.5 G4:0.5 A4:0.5 B4:0.5 | D5:0.5 B4:1.5 -:2 | - A4:0.5 B4:0.5 D5:0.5 B4:0.5 A4:0.5 B4:0.5 | G4:4 | - r r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Harry Akst', died: 1963 }],
+    published: 1925,
+    source: 'freedjazz.org lead sheet dinah.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1925; checked 2026-12-17',
+  },
+};
+
+const ROSE_ROOM: Head = {
+  id: 'rose-room',
+  title: { en: 'Rose Room', he: 'Rose Room' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 8 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('rose-room'),
+  melody: 'F4:2 C5:2 | r:0.5 Eb4:0.5 F4:0.5 F#4:0.5 G4:0.5 C5 G4:0.5 | Bb4:4 | Ab4:4 | Ab4:4 | r:0.5 Ab4:0.5 Bb4:0.5 B4:0.5 C5:0.5 F5 C5:0.5 | Eb5:4 | Db5:4 | Db5:4 | - Ab4:0.5 Bb4:0.5 Db5:0.5 Ab4 Bb4:0.5 | C5:4 | Eb4:4 | D4:2 D4:2 | - F4:0.5 G4:0.5 Ab4:0.5 Bb4:0.5 C5 | Bb4:4 | - Eb4 Eb4 E4 | F4:2 C5:2 | r:0.5 Eb4:0.5 F4:0.5 F#4:0.5 G4:0.5 C5 G4:0.5 | Bb4:4 | Ab4:4 | Ab4:4 | r:0.5 Ab4:0.5 Bb4:0.5 B4:0.5 C5:0.5 F5 C5:0.5 | Eb5:4 | Db5:4 | Db5:2 Db5:2 | - Ab4:0.5 Bb4:0.5 Db5:0.5 Ab4 Bb4:0.5 | C5:4 | Eb5 Eb4 Eb4 E4 | F4:2 C5:2 | r:0.5 Eb4:0.5 F4:0.5 F#4:0.5 G4:0.5 Eb5 C5:0.5 | Ab4:4 | - Eb4 Eb4 E4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Art Hickman', died: 1930 }],
+    published: 1917,
+    source: 'freedjazz.org lead sheet rose-room.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1917; checked 2026-12-17',
+  },
+};
+
+const SOFTLY_AS_IN_A_MORNING_SUNRISE: Head = {
+  id: 'softly-as-in-a-morning-sunrise',
+  title: { en: 'Softly, as in a Morning Sunrise', he: 'Softly, as in a Morning Sunrise' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('softly-as-in-a-morning-sunrise'),
+  melody: 'E5:2 B4:2 | r:0.5 A4:0.5 B4:0.5 A4:0.5 B4 A4 | E5:2 G4:2 | r:0.5 F#4:0.5 G4:0.5 F#4:0.5 G4 F#4 | B4:2 E4:2 | r:0.5 B4:0.5 C5:0.5 B4:0.5 G4 F#4 | E4:4 | B4:4 | E5:2 B4:2 | r:0.5 A4:0.5 B4:0.5 A4:0.5 B4 A4 | E5:2 G4:2 | r:0.5 F#4:0.5 G4:0.5 F#4:0.5 G4 F#4 | B4:2 E4:2 | r:0.5 B4:0.5 C5:0.5 B4:0.5 G4 F#4 | E4:4 | -:0.6666667 F#4:0.6666667 G4:0.6666667 A4:0.6666667 B4:0.6666667 C5:0.6666667 | D5:2 G4:2 | r:0.5 D5:0.5 E5:0.5 D5:0.5 E5 D5 | D5:2 G#4:2 | -:0.6666667 G#4:0.6666667 A4:0.6666667 B4:0.6666667 C5:0.6666667 D5:0.6666667 | E5:2 A4:2 | r:0.5 E5:0.5 F#5:0.5 E5:0.5 F#5 E5 | F#5:3 F#5 | A5 A5 G5 F#5 | E5:2 B4:2 | r:0.5 A4:0.5 B4:0.5 A4:0.5 B4 A4 | E5:2 G4:2 | r:0.5 F#4:0.5 G4:0.5 F#4:0.5 G4 F#4 | B4:2 E4:2 | r:0.5 B4:0.5 C5:0.5 B4:0.5 G5 F#5 | E5:4 | - r r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Sigmund Romberg', died: 1951 }],
+    published: 1928,
+    source: 'freedjazz.org lead sheet softly-as-in-a-morning-sunrise.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1928; checked 2026-12-17',
+  },
+};
+
 /**
  * Every head in the library. The order is the exercises' option order (an item option is HEADS index × 16 + a phrase):
  * a new head is appended, never inserted. Slots 0–4 once held the five app-written melodies; they now hold five folk
@@ -325,6 +380,9 @@ export const HEADS: Head[] = [
   HARD_TIMES, MUSIC_IN_THE_AIR,
   CORNER_BENCH, LONG_WAY, BACK_PORCH, NIGHT_FERRY, QUIET_HOURS,
   WITCL, I_GOT_RHYTHM,
+  DINAH,
+  ROSE_ROOM,
+  SOFTLY_AS_IN_A_MORNING_SUNRISE,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */
