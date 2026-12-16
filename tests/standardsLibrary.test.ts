@@ -81,6 +81,8 @@ function melodyProblems(m: { headId: string; verification: object }, date: Date 
   const v = m.verification as Record<string, unknown>;
   if (typeof v.firstPublished !== 'number' || v.firstPublished > pdCutoff(date)) out.push(`first published ${String(v.firstPublished)} is after the cut-off ${pdCutoff(date)}`);
   for (const f of ['notice', 'periodSheet', 'leadSheetAgrees', 'checked']) if (typeof v[f] !== 'string' || !(v[f] as string).trim()) out.push(`verification.${f} is empty`);
+  // owner 2026-12-17: one trusted source is enough, and the field names which one(s)
+  if (!Array.isArray(v.sources) || v.sources.length < 1 || v.sources.some((x) => typeof x !== 'string' || !x.trim())) out.push('verification.sources names no trusted source');
   const h = HEADS.find((x) => x.id === m.headId);
   if (!h || h.licence.kind === 'chart-only') out.push(`headId ${m.headId} is not a public-domain head`);
   return out;
@@ -94,8 +96,9 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
         expect(s.cite.length, r.id).toBeGreaterThan(3);
       }
       if (r.status === 'verified') {
-        expect(r.sources.length, r.id).toBeGreaterThanOrEqual(2);
-        expect(new Set(r.sources.map((s) => s.family)).size, r.id).toBeGreaterThanOrEqual(2);
+        // owner 2026-12-17: a record that links a verified PD melody needs one trusted source (its verification line names it); every other record keeps two families
+        expect(r.sources.length, r.id).toBeGreaterThanOrEqual(r.melody ? 1 : 2);
+        expect(new Set(r.sources.map((s) => s.family)).size, r.id).toBeGreaterThanOrEqual(r.melody ? 1 : 2);
         expect(r.sources.some((s) => s.family === 'community-chart'), `${r.id} community`).toBe(false);
         expect(r.verifiedBy && r.verifiedOn, r.id).toBeTruthy();
       }
@@ -132,7 +135,7 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
     }
   });
   it("T5' negative cases (fixed clock): a 1931 melody fails before 2027-01-01 and passes from it; an empty field or an unknown head fails; the cut-off moves each 1 January", () => {
-    const ok = { headId: 'hard-times', verification: { firstPublished: 1930, notice: 'none', periodSheet: 'https://example.org/sheet', leadSheetAgrees: 'all bars', checked: '2026-12-16' } };
+    const ok = { headId: 'hard-times', verification: { firstPublished: 1930, notice: 'none', periodSheet: 'https://example.org/sheet', leadSheetAgrees: 'all bars', sources: ['freedjazz.org'], checked: '2026-12-16' } };
     const before = new Date('2026-12-31T12:00:00Z'), after = new Date('2027-01-01T12:00:00Z');
     expect(pdCutoff(before)).toBe(1930);
     expect(pdCutoff(after)).toBe(1931);
@@ -142,6 +145,7 @@ describe('standards library: sources, status, no melody (T4, T5, T10)', () => {
     expect(melodyProblems(y31, after)).toEqual([]);
     expect(melodyProblems({ ...ok, verification: { ...ok.verification, periodSheet: ' ' } }, before).length).toBeGreaterThan(0);
     expect(melodyProblems({ ...ok, headId: 'no-such-head' }, before).length).toBeGreaterThan(0);
+    expect(melodyProblems({ ...ok, verification: { ...ok.verification, sources: [] } }, before).length).toBeGreaterThan(0); // the trusted source(s) must be named
     expect(melodyProblems({ ...ok, headId: 'corner-bench' }, before).length).toBeGreaterThan(0); // a chart-only head is not a PD melody
   });
   it('PD candidates: every row names its year and source; a candidate is eligible exactly when its year is within pdCutoff, and a record carries a melody exactly where its candidate row says linked', () => {
@@ -203,9 +207,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(23);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(24);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(51);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(50);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();

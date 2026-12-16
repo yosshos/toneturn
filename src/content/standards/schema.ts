@@ -108,8 +108,10 @@ export interface PdVerification {
   renewal?: string;
   /** The source of the notes: the period sheet (IMSLP, Library of Congress, a university collection), URL. */
   periodSheet: string;
-  /** The second family: the freedjazz.org typeset lead sheet agrees on every bar, or the bars that differ (owner 2026-12-15, q101). */
+  /** Where a second trusted source exists: how it compares bar by bar (the bars that differ); otherwise a line saying no second source was compared (owner 2026-12-17: one trusted source is enough). */
   leadSheetAgrees: string;
+  /** Which trusted source(s) the notes come from (owner 2026-12-17): 'freedjazz.org' (typeset lead sheets), 'Creole Jazz Band fake book' (archive.org creole_jazz), or a period sheet (IMSLP / Library of Congress / archive.org). At least one. */
+  sources: string[];
   /** ISO date. */
   checked: string;
 }

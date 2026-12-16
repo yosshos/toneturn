@@ -58,7 +58,8 @@ for (const e of STANDARDS) {
   }
   if (!isStudyForm(e)) {
     const fams = new Set(e.sources.map((s) => s.family));
-    if (e.status === 'verified' && (fams.size < 2 || fams.has('community-chart'))) flag(e.id, 'verified without two non-community families');
+    // owner 2026-12-17: a record that links a verified PD melody needs one trusted source
+    if (e.status === 'verified' && (fams.size < (e.melody ? 1 : 2) || fams.has('community-chart'))) flag(e.id, 'verified without two non-community families');
     if (e.status === 'legacy') console.log(`  ${e.id}: legacy (${e.sources.length} source(s))`);
   }
   // The home rule (spec 1.1): the home is the key of the final resolution; otherwise the record carries `centres` and a note.

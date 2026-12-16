@@ -151,6 +151,9 @@ export const NO_REFERENCE: Record<string, string> = {
   'coltrane-subs': 'Coltrane substitution study',
   'ballad-cliche': 'minor ballad practice form',
   'ballad-backcycle': 'ballad back-cycling study',
+  'dinah': 'PD melody tune: no recording is cited yet (none verified)',
+  'rose-room': 'PD melody tune: no recording is cited yet (none verified)',
+  'softly-as-in-a-morning-sunrise': 'PD melody tune: no recording is cited yet (none verified)',
 };
 
 export const referenceOf = (id: string | undefined | null): StandardRef | null => (id ? REFERENCES[id] ?? null : null);
