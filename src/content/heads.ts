@@ -495,6 +495,150 @@ const AVALON: Head = {
   },
 };
 
+const ARKANSAS_BLUES: Head = {
+  id: 'arkansas-blues',
+  title: { en: 'Arkansas Blues', he: 'Arkansas Blues' },
+  form: 'blues',
+  sections: [{ label: 'A', bars: 12 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('arkansas-blues'),
+  melody: 'C5:4 | -:0.5 D5:0.5 Eb5:0.5 D5:0.5 C5 Bb4 | A4 F4 Ab4 Ab4 | G4:2 r:0.5 Ab4 F4:0.5 | G4 Ab4 G4:0.5 F4 D4:0.5 | Ab4 G4 F4:0.5 F4 F4:0.5 | -:4 | r:2 r:0.5 C5 A4:0.5 | C5 Bb4 A4 G4 | Ab4:0.5 G4:0.5 F4 D5 Ab4 | F4:1.5 F4:0.5 -:2 | -:4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Anton Lada', died: 1944 }, { name: 'Spencer Williams', died: 1965 }],
+    published: 1921,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 300 of the book (PDF page 306)), the A strain (12 bars); notes read from the vector score, never retyped; first US publication 1921; checked 2026-12-17',
+  },
+};
+
+const ST_LOUIS_BLUES: Head = {
+  id: 'st-louis-blues',
+  title: { en: 'St. Louis Blues', he: 'St. Louis Blues' },
+  form: 'blues',
+  sections: [{ label: 'A', bars: 12 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('st-louis-blues'),
+  melody: 'F4 Ab4:0.5 A4:0.5 F4 Ab4:0.5 A4:0.5 | F4 Ab4:0.5 A4:0.5 F4:0.5 Ab4:0.5 A4 | F4:4 | -:2 r Ab4:0.5 A4:0.5 | G4 F4:0.5 D4:0.5 F4 G4:0.5 Ab4:0.5 | G4 F4:0.5 D4:0.5 F4:0.5 Ab4:0.5 G4:0.5 F4:0.5 | -:4 | -:2 r Ab4:0.5 A4:0.5 | C5 Ab4:0.5 A4:0.5 C4:0.5 Ab4:0.5 A4:0.5 Bb3:0.5 | -:0.5 Ab4:0.5 A4:0.5 C4:0.5 -:0.5 Ab4:0.5 A4:0.5 F4:0.5 | -:4 | -:3 r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'W. C. Handy', died: 1958 }],
+    published: 1914,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 181 of the book (PDF page 187), strain D), the final 12-bar blues strain, D (the refrain "St. Louis Blues, just as blue as I can be"); notes read from the vector score, never retyped; first US publication 1914; checked 2026-12-17',
+  },
+};
+
+const AUNT_HAGARS_BLUES: Head = {
+  id: 'aunt-hagars-blues',
+  title: { en: 'Aunt Hagar\'s Blues', he: 'Aunt Hagar\'s Blues' },
+  form: 'blues',
+  sections: [{ label: 'A', bars: 12 }],
+  home: { key: 3 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('aunt-hagars-blues'),
+  melody: 'Bb4:4 | Db5:0.5 C5:0.5 Bb4:0.5 F#4:0.5 G4:0.5 Eb4:1.5 | Bb4:4 | Db5:0.5 C5:0.5 Bb4:0.5 F#4:0.5 G4:0.5 F4:1.5 | r:0.5 Eb4:0.5 Eb4:0.5 F4:0.5 Gb4:0.5 F4:1.5 | r:0.5 Eb4:0.5 Eb4:0.5 F4:0.5 Gb4:0.5 F4:1.5 | r G4:0.5 F#4:0.5 G4:0.5 F#4:0.5 G4:0.5 F#4:0.5 | G4:0.5 Bb4:0.5 G4:0.5 E4:0.5 - r | Eb4:0.5 Eb4 Eb4:0.5 - r | r:0.5 D4:0.5 C4:0.5 D4:0.5 C4:0.5 D4:0.5 C4:0.5 Bb3:0.5 | Eb4:1.5 Bb3:0.5 C4:0.5 D4:0.5 C4:0.5 Bb3:0.5 | Eb4:3 r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'W. C. Handy', died: 1958 }, { name: 'J. Tim Brymn', died: 1946 }],
+    published: 1920,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 153 of the book (PDF page 159), strain D), strain D (12 bars, the refrain "Oh, taint no use you preachin""); notes read from the vector score, never retyped; first US publication 1920; checked 2026-12-17',
+  },
+};
+
+const UNDER_THE_BAMBOO_TREE: Head = {
+  id: 'under-the-bamboo-tree',
+  title: { en: 'Under the Bamboo Tree', he: 'Under the Bamboo Tree' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 8 }, { label: 'B', bars: 8 }],
+  home: { key: 8 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('under-the-bamboo-tree'),
+  melody: 'C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:4 | C5:0.5 Bb4 Eb4:0.5 Bb4:2 | C5:0.5 Bb4 Eb4:0.5 Bb4:2 | C5:0.5 Bb4 Eb4:0.5 Bb4 C5 | Ab4:0.5 F4:0.5 Eb4 - Eb4 | C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:0.5 Ab4 Eb4:0.5 F4 Ab4 | C5:4 | C5:0.5 Bb4 Eb4:0.5 Bb4:2 | C5:0.5 Bb4 Eb4:0.5 Bb4:2 | C5:0.5 Bb4 Eb4:0.5 Bb4 C5 | Ab4:3 r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Bob Cole', died: 1911 }, { name: 'J. Rosamond Johnson', died: 1954 }, { name: 'James Weldon Johnson', died: 1938 }],
+    published: 1902,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 223 of the book (PDF page 229), strain B (the refrain)), the refrain B (16 bars; the verse A is not used); notes read from the vector score, never retyped; first US publication 1902; checked 2026-12-17',
+  },
+};
+
+const WHEN_THE_SAINTS: Head = {
+  id: 'when-the-saints',
+  title: { en: 'When the Saints Go Marching In', he: 'When the Saints Go Marching In' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 16 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('when-the-saints'),
+  melody: 'C5:4 | - F4 A4 Bb4 | C5:4 | - F4 A4 Bb4 | C5:2 A4:2 | F4:2 A4:2 | G4:4 | - A4 A4 G4 | F4:3 F4 | A4:2 C5 C5 | C5 Bb4:3 | - A4:2 Bb4 | C5:2 A4:2 | F4:2 G4:2 | F4:4 | - r r:2',
+  licence: {
+    kind: 'pd-folk',
+    credit: 'Traditional',
+    published: 1923,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 239 of the book (PDF page 245), strain B (the chorus)), the chorus B (16 bars; the verse A is not used); notes read from the vector score, never retyped; first US publication 1923; checked 2026-12-17',
+  },
+};
+
+const DOWN_BY_THE_RIVERSIDE: Head = {
+  id: 'down-by-the-riverside',
+  title: { en: 'Down by the Riverside', he: 'Down by the Riverside' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 16 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('down-by-the-riverside'),
+  melody: 'Bb4:0.5 Bb4:1.5 Bb4 Bb4 | Bb4 F4 G4 G4:0.5 G4:0.5 | A4:0.5 A4 -:0.5 A4 G4 | F4:1.5 F4:0.5 E4 F4:0.5 F4:0.5 | G4 G4:2 G4 | F4:2 G4:1.5 A4:0.5 | -:4 | r:0.5 F4:0.5 - G4 A4:0.5 A4:0.5 | Bb4 Bb4 Bb4:0.5 Bb4 Bb4:0.5 | -:1.5 Bb4:0.5 F4 G4:0.5 G4:0.5 | A4 A4 A4 G4 | F4:1.5 F4:0.5 E4 F4 | G4:2 Bb4:2 | A4:2 G4:1.5 F4:0.5 | -:4 | -:2 r:2',
+  licence: {
+    kind: 'pd-folk',
+    credit: 'Traditional',
+    published: 1918,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 99 of the book (PDF page 105), strain B ("I ain\'t gonna study war no more")), the strain B (16 bars; the first strain A is not used); notes read from the vector score, never retyped; first US publication 1918; checked 2026-12-17',
+  },
+};
+
+const OH_LADY_BE_GOOD: Head = {
+  id: 'oh-lady-be-good',
+  title: { en: 'Oh, Lady Be Good!', he: 'Oh, Lady Be Good!' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('oh-lady-be-good'),
+  melody: 'D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:3 r | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2 | E5:4 | r E5 E5 E5 | E5:2 D5:2 | -:2 r:2 | r B4 B4 B4 | B4 B4 B4 B4 | B4:2 A4:2 | r B4 C5 C#5 | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 E5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet oh-lady-be-good.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
+const CARELESS_LOVE: Head = {
+  id: 'careless-love',
+  title: { en: 'Careless Love', he: 'Careless Love' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 16 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('careless-love'),
+  melody: 'A4:3 F4 | E4 C4 E4 G4 | F4:4 | -:3 C4 | A4:3 Bb4 | C5 C5 D5 C5:0.5 G4:0.5 | -:4 | -:3 C4 | A4:3 Bb4 | C5:3 C#5 | D5 D5:2 Bb4 | F4:2 C5 Bb4 | A4:3 F4 | E4 C4 E4 G4 | F4:4 | -:3 r',
+  licence: {
+    kind: 'pd-folk',
+    credit: 'Traditional',
+    published: 1921,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 182 of the book (PDF page 188), strain A (the three strains A, B, C repeat the same notes and chords)), the strain A (16 bars); notes read from the vector score, never retyped; first US publication 1921; checked 2026-12-17',
+  },
+};
+
 /**
  * Every head in the library. The order is the exercises' option order (an item option is HEADS index × 16 + a phrase):
  * a new head is appended, never inserted. Slots 0–4 once held the five app-written melodies; they now hold five folk
@@ -516,6 +660,14 @@ export const HEADS: Head[] = [
   BLUE_SKIES,
   LOVER_COME_BACK_TO_ME,
   AVALON,
+  ARKANSAS_BLUES,
+  ST_LOUIS_BLUES,
+  AUNT_HAGARS_BLUES,
+  UNDER_THE_BAMBOO_TREE,
+  WHEN_THE_SAINTS,
+  DOWN_BY_THE_RIVERSIDE,
+  CARELESS_LOVE,
+  OH_LADY_BE_GOOD,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */

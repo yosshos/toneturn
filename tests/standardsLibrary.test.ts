@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parseChart } from '../src/engine/charts';
 import { moved, recordHome, transposeTextIn } from '../src/engine/stdKey';
 import { STANDARDS, STANDARD_RECORDS, chartText, isStudyForm, standardById } from '../src/engine/standardsLib';
-import { tuneLevelOf } from '../src/engine/standardsLib/level';
+import { libraryLevelOf, tuneLevelOf } from '../src/engine/standardsLib/level';
 import { tuneIsRequired, tuneKeyOrder, tuneKeyTarget } from '../src/engine/standardsLib/keys';
 import { keySet } from '../src/engine/practice/keySets';
 import { CANON } from '../src/content/standards/canon';
@@ -179,17 +179,23 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
     }
   });
   const PARTIAL = new Set(CANON.filter((c) => c.status === 'partial').map((c) => c.id));
-  it('T7 level: the rule agrees within 1, a view reads its parent, nothing is above 8 or above a stage that names it', () => {
+  it('T7 level: level = max(harmony rule, melody at the reference tempo, external grade) with its basis, a view reads its parent, nothing is above 8, the harmony level is not above a stage that names it', () => {
     for (const e of STANDARDS) {
       expect(e.level, e.id).toBeGreaterThanOrEqual(0);
       expect(e.level, e.id).toBeLessThanOrEqual(8);
       if (isStudyForm(e) || PARTIAL.has(e.id)) continue;
       if (e.viewOf) expect(e.level, e.id).toBe(standardById(e.viewOf)!.level);
-      if (e.levelBasis === 'rule') expect(Math.abs(tuneLevelOf(e) - e.level), `${e.id} rule ${tuneLevelOf(e)} vs ${e.level}`).toBeLessThanOrEqual(1);
+      if (e.levelBasis !== 'owner') {
+        const L = libraryLevelOf(e);
+        expect(e.level, `${e.id} level (harmony ${L.harmony}, melody ${L.melody}, external ${L.external})`).toBe(L.level);
+        expect(e.levelBasis, `${e.id} basis`).toBe(L.basis);
+        if (L.basis !== 'rule') expect(e.levelNote, `${e.id} levelNote`).toBeTruthy();
+      }
     }
     for (const st of STAGES) {
       if (st.form.kind !== 'std') continue;
-      for (const id of st.form.ids) expect(standardById(id)!.level, `${id} at rung ${st.code} (level ${st.level})`).toBeLessThanOrEqual(st.level);
+      // a stage is an improvisation over the chords: the harmony level is what it must not exceed (a melody or an exam grade lifts the tune's level, not its changes)
+      for (const id of st.form.ids) expect(tuneLevelOf(standardById(id)!), `${id} at rung ${st.code} (level ${st.level})`).toBeLessThanOrEqual(st.level);
     }
   });
   it('T8 blues: a blues record names its variant and is 12 bars', () => {
@@ -207,9 +213,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(26);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(27);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(48);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(47);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();
@@ -244,7 +250,7 @@ describe('standards library: the order inside a level (spec 14.9, B12)', () => {
       });
     }
   });
-  it('S6 the harmonic score follows the level: Spearman >= 0.7 over the records [P]', () => {
+  it('S6 the max-of-axes score (harmony, melody at the reference tempo, external grade) follows the level: Spearman >= 0.7 over the records [P]', () => {
     expect(spearmanHarmVsLevel()).toBeGreaterThanOrEqual(0.7);
   });
 });

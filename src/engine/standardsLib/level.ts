@@ -7,6 +7,10 @@ import { parseChart } from '../charts';
 import { spansOfChart } from '../ruleCards';
 import { classifyForm, keyAreas } from '../rotation';
 import { chartText, standardById, type StandardEntry } from './index';
+import { levelOfD } from '../piece/pieceDifficulty';
+import { EXTERNAL_GRADES } from '../../content/standards/externalGrades';
+import { melodyDAt } from './difficulty';
+import { targetTempo } from './targetTempo';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 /** A key centre as its major-key tonic (a minor key and its relative major are one area). */
@@ -92,4 +96,45 @@ export function tuneLevelOf(e: StandardEntry): number {
   if (n >= 2 && f.homeMinor) return 4;
   if (f.bars >= 32) return 3;
   return 2;
+}
+
+/** The reference tempo of the melody axis (owner 2026-12-17, spec 1.4): the target tempo of the tune's HARMONY level, the
+ *  lowest tempo the tune is offered at, so the melody is rated at a moderate speed (tempo is its own axis) and not at the
+ *  fast target of the level the melody itself may lift the tune to. Defined once, here. */
+export const referenceBpm = (e: StandardEntry): number => targetTempo(e, tuneLevelOf(e));
+
+const clampLevel = (x: number) => Math.max(0, Math.min(8, Math.round(x)));
+
+/** The melody axis: the level of the linked PD melody on the piece scale (D = 700 + 90 L) at the reference tempo; null for a
+ *  tune without a linked melody (chords-only tunes are rated by harmony alone). */
+export function melodyLevelOf(e: StandardEntry): number | null {
+  const parent = 'viewOf' in e && e.viewOf ? standardById(e.viewOf) : undefined;
+  if (parent) return melodyLevelOf(parent);
+  const d = melodyDAt(e, referenceBpm(e));
+  return d == null ? null : clampLevel(levelOfD(d));
+}
+
+/** The melody axis on the piece scale before rounding (the max-of-axes score of sim S6). */
+export const melodyDRef = (e: StandardEntry): number | null => {
+  const parent = 'viewOf' in e && e.viewOf ? standardById(e.viewOf) : undefined;
+  return melodyDAt(parent ?? e, referenceBpm(parent ?? e));
+};
+
+/** The external axis (externalGrades.ts): the lowest grade (1-8) at which a counted jazz list has the tune, or null. */
+export const externalGradeOf = (e: StandardEntry) => {
+  const parent = 'viewOf' in e && e.viewOf ? standardById(e.viewOf) : undefined;
+  return EXTERNAL_GRADES[(parent ?? e).id] ?? null;
+};
+
+export interface LibraryLevel { level: number; basis: 'rule' | 'melody' | 'external'; harmony: number; melody: number | null; external: number | null }
+
+/** The tune's level (spec 1.4, v1.9): max(harmony level, melody level at the reference tempo, external grade). `basis` names
+ *  the axis that decides: external if it is strictly above the other two, else melody if above harmony, else rule. */
+export function libraryLevelOf(e: StandardEntry): LibraryLevel {
+  const harmony = tuneLevelOf(e);
+  const melody = melodyLevelOf(e);
+  const x = externalGradeOf(e)?.grade ?? null;
+  const level = Math.max(harmony, melody ?? 0, x ?? 0);
+  const basis = x != null && x > Math.max(harmony, melody ?? 0) ? 'external' : melody != null && melody > harmony ? 'melody' : 'rule';
+  return { level, basis, harmony, melody, external: x };
 }

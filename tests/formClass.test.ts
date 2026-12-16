@@ -53,7 +53,9 @@ const EXPECTED: Record<string, FormClass> = {
   // PD tunes with a melody, 2026-12-17
   'std:dinah': F, 'std:rose-room': F, 'std:softly-as-in-a-morning-sunrise': F,
   // the second batch of PD tunes with a melody, 2026-12-17
-  'std:the-man-i-love': F, 'std:after-youve-gone': F, 'std:star-dust': F, 'std:embraceable-you': F, 'std:blue-skies': F, 'std:lover-come-back-to-me': F, 'std:avalon': F,
+  'std:the-man-i-love': F, 'std:after-youve-gone': F, 'std:star-dust': F, 'std:embraceable-you': F, 'std:blue-skies': F, 'std:lover-come-back-to-me': F, 'std:avalon': F, 'std:oh-lady-be-good': F,
+  // the Creole Jazz Band tunes with a melody, 2026-12-17 (classified from the chords, as every other)
+  'std:arkansas-blues': B, 'std:st-louis-blues': B, 'std:aunt-hagars-blues': B, 'std:under-the-bamboo-tree': F, 'std:when-the-saints': F, 'std:down-by-the-riverside': F, 'std:careless-love': F,
   // chart templates
   'tpl:blues-f': B, 'tpl:jazz-blues': B, 'tpl:minor-blues': MB, 'tpl:rhythm-a': F, 'tpl:two-five-cycle': F, 'tpl:minor-two-five': F,
   'tpl:turnaround': F, 'tpl:pop-four': O, 'tpl:fifties': O, 'tpl:andalusian': O, 'tpl:rock-mixo': O, 'tpl:bossa': F, 'tpl:canon': O,

@@ -89,19 +89,38 @@ export function tempoTerm(eventsPerBeat: number, bpm: number): number {
 }
 
 /** D_harm on the piece scale: 700 + 90 (8 h) + T(b), h taken at the 80th percentile of the windows. */
-export function harmD(e: StandardEntry): number {
+export const harmD = (e: StandardEntry): number => harmDAt(e, targetBpm(e));
+/** D_harm at a given tempo (the max-of-axes score of sim S6 reads it at the reference tempo, level.ts). */
+export function harmDAt(e: StandardEntry, bpm: number): number {
   const ws = harmWindows(e);
   const h = p80(ws.map((w) => w.h));
   const p = parseChart(chartText(e), e.meter);
   const events = Math.max(1, new Set(p.chords.map((c) => `${c.bar}:${c.at}`)).size);
-  return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), targetBpm(e));
+  return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), bpm);
+}
+
+/** The key signature a printed score of this melody would carry: the one whose scale leaves the fewest of the melody's notes
+ *  outside it (ties: the home major key's signature, then the smaller one). It is not the home key's MAJOR signature, which
+ *  counted every note of a minor or modal melody (What Is This Thing Called Love in C minor: 3 flats) as an accidental,
+ *  a chromatic tune (measured D 1591, level 8, for a head of mostly long notes). */
+export function signatureOf(pitches: readonly number[], homeFifths: number): number {
+  const major = [0, 2, 4, 5, 7, 9, 11];
+  let best = homeFifths;
+  let bestOut = Infinity;
+  for (const f of [homeFifths, ...[0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7]]) {
+    const tonic = (((f * 7) % 12) + 12) % 12;
+    const scale = new Set(major.map((x) => (x + tonic) % 12));
+    const out = pitches.filter((m) => !scale.has(((m % 12) + 12) % 12)).length;
+    if (out < bestOut) { bestOut = out; best = f; }
+  }
+  return best;
 }
 
 /** The melody of a head as a piece (one hand, 4/4): the input of the piece engine's windows. */
 export function melodyPiece(h: Head): Piece {
   const ns = parseMelody(h.melody ?? '').notes;
   const nBars = h.chords.split('|').length;
-  const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][((h.home.key % 12) + 12) % 12];
+  const fifths = signatureOf(ns.map((n) => n.pitch), [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][((h.home.key % 12) + 12) % 12]);
   return {
     title: h.title.en,
     bars: Array.from({ length: nBars }, (_, i) => ({ number: String(i + 1), start: i * 4, beats: 4, sig: [4, 4] as [number, number] })),
@@ -112,12 +131,13 @@ export function melodyPiece(h: Head): Piece {
 }
 
 /** D_mel (spec 14.9): the piece engine's D at u = 1 over the 4-bar windows of the linked melody, at the target tempo; null without a melody. */
-export function melodyD(e: StandardEntry): number | null {
+export function melodyDAt(e: StandardEntry, bpm: number): number | null {
   const link = 'melody' in e ? e.melody : undefined;
   const h = link ? headById(link.headId) : undefined;
   if (!h || !h.melody) return null;
-  return pieceD(windowsOf(melodyPiece(h), targetBpm(e)), 1);
+  return pieceD(windowsOf(melodyPiece(h), bpm), 1);
 }
+export const melodyD = (e: StandardEntry): number | null => melodyDAt(e, targetBpm(e));
 
 /** The order key (spec 14.9): max(D_mel, D_harm) for a tune with a linked PD melody, D_harm otherwise; ties by form length, then id. */
 export const tuneD = (e: StandardEntry): number => Math.max(melodyD(e) ?? 0, harmD(e));

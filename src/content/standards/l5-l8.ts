@@ -94,7 +94,8 @@ export const LEVELS_5_8: Body[] = [
     bpm: 140,
     tempo: { lo: 140, hi: 140, basis: 'legacy default tempo; the usual range is set at verification' },
     level: 5,
-    levelBasis: 'rule',
+    levelBasis: 'external',
+    levelNote: 'LCM Jazz Piano Grades Repertoire List 2016: Grade 5: lowest grade 5 = level 5, above the harmony level 4; level = max(harmony, melody, external) (spec 1.4, v1.9)',
     checkLog: 'B3 2026-12-15: nothing new beyond the B2 probe. B2: B2 probe 2026-12-14: jazzstandards.com gives no chords (a bridge moving by major thirds only); pianogroove names the bridge as 2-5-1s in B-flat, G-flat and D, then F; Wikipedia (Coltrane changes) gives the same centres. The centres agree with the bridge held here, but no source gives the A section or the bridge bar by bar, and no recording analysis was found. Stays legacy.',
     sections: [
       { label: 'A', text: 'Bbmaj7 | Abm7 Db7 | Gbmaj7 | Em7 A7 | Dmaj7 | Abm7 Db7 | Gbmaj7 | Gm7 C7' },
@@ -435,8 +436,9 @@ export const LEVELS_5_8: Body[] = [
     part: { en: 'Whole form (AABA)', he: 'כל הצורה (AABA)' },
     bpm: 180,
     tempo: { lo: 180, hi: 209, basis: 'Weimar Jazz Database mean tempo 209 for the 1981 Brecker recording; the practice default is set below it' },
-    level: 5,
-    levelBasis: 'rule',
+    level: 8,
+    levelBasis: 'external',
+    levelNote: 'ABRSM Jazz Performance Grades from 2026, Jazz Piano syllabus (Sept 2025): Grade 8 List A (lead sheet: head, solo, head): grade 8 = level 8, above the harmony level 5; level = max(harmony, melody, external) (spec 1.4, v1.9)',
     sections: [
       { label: 'A1', text: 'Fmaj7 | Em7b5 A7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Am7b5 D7 | G7 | C7' },
       { label: 'A2', text: 'Fmaj7 | Em7b5 A7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Am7b5 D7 | Gm7 C7 | Fmaj7' },
@@ -505,9 +507,8 @@ export const LEVELS_5_8: Body[] = [
     part: { en: 'Whole form', he: 'כל הצורה' },
     bpm: 240,
     tempo: { lo: 240, hi: 338, basis: 'Weimar Jazz Database mean tempo 338 for the 1959 recording; the practice default is set below it' },
-    level: 8,
+    level: 7,
     levelBasis: 'rule',
-    levelNote: 'tuneLevelOf gives 7 (within 1 of the spec table value 8); the table value is kept, Countdown is the L8 reach tune that sits on the Giant Steps cycle',
     sections: [
       { label: 'A', text: 'Em7 F7 | Bbmaj7 Db7 | Gbmaj7 A7 | Dmaj7 | Dm7 Eb7 | Abmaj7 B7 | Emaj7 G7 | Cmaj7 | Cm7 Db7 | Gbmaj7 A7 | Dmaj7 F7 | Bbmaj7 | E7 | F7 | Bbmaj7 | Eb7' },
     ],
