@@ -484,7 +484,7 @@ export function genKeysCtx(s: DrillSpec): Drill {
       const ps = [...e.lh.map((p) => ({ p, h: 'L' as const })), ...e.rh.map((p) => ({ p, h: 'R' as const }))];
       for (const { p, h } of ps) notes.push({ pitch: p, beat: r6(e.beat), dur: r6(e.dur), hand: h, chordId: cid, chordTone: true });
       const req = [...new Set(ps.map((x) => mod12(x.p)))].sort((a, b) => a - b);
-      sets.push({ chordId: cid, required: req, allowed: [...new Set([...req, ...scalePcs(e.c)])].sort((a, b) => a - b) });
+      sets.push({ chordId: cid, required: req, allowed: [...new Set([...req, ...scalePcs(e.c)])].sort((a, b) => a - b), chord: { root: e.c.r, iv: CTX_IV[e.c.q] } });
     }
     if (it.what === 'basie') {
       for (const n of basieTag(key, 60, 84)) notes.push({ pitch: n.p, beat: r6(n.beat), dur: r6(n.dur), hand: 'R', chordTone: n.ct });
@@ -496,7 +496,8 @@ export function genKeysCtx(s: DrillSpec): Drill {
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   // One key is one note: a tag note on a comping note's key and beat (the Basie ending) is played once.
   for (let k = notes.length - 1; k > 0; k--) if (notes.slice(0, k).some((o) => o.pitch === notes[k].pitch && Math.abs(o.beat - notes[k].beat) < 1e-6)) notes.splice(k, 1);
-  // A tag note struck with a comping chord (the Basie ending's last hit, root on top) belongs to that chord.
+  // A tag note struck with a comping chord (the Basie ending's last hit, root on top) belongs to that chord: the written
+  // melody of its set (the engine's ctx.melody, SPEC-VOICING-ENGINE §3 — setPcs makes it required; the clash check reads it).
   for (const n of notes) {
     if (n.chordId !== undefined) continue;
     const with_ = notes.find((o) => o.chordId !== undefined && Math.abs(o.beat - n.beat) < 1e-6);
@@ -504,8 +505,7 @@ export function genKeysCtx(s: DrillSpec): Drill {
     if (!with_ || !set) continue;
     n.chordId = with_.chordId;
     n.dur = with_.dur;
-    if (!set.required.includes(mod12(n.pitch))) set.required = [...set.required, mod12(n.pitch)].sort((x, y) => x - y);
-    if (!set.allowed.includes(mod12(n.pitch))) set.allowed = [...set.allowed, mod12(n.pitch)].sort((x, y) => x - y);
+    set.melody = [...new Set([...(set.melody ?? []), mod12(n.pitch)])].sort((x, y) => x - y);
   }
   const hands = new Set(notes.map((n) => n.hand));
   const spec: DrillSpec = { ...s, key, hands: hands.size > 1 ? 'RL' : hands.has('L') ? 'L' : 'R' };

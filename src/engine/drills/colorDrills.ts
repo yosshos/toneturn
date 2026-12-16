@@ -186,6 +186,10 @@ interface CC {
   /** LH: root, root + 7th (shell), nothing, or a bass pitch class (a slash chord or a pedal). */
   lh?: 'root' | 'shell' | 'none';
   bass?: number;
+  /** Absolute LH pitches written beside `lh` (a two-hand shape's dropped voice). */
+  lhNotes?: number[];
+  /** The written melody pitch on top (the engine's ctx.melody: the clash check reads it). */
+  melody?: number;
   /** Start beat (default: after the chord before). */
   at?: number;
 }
@@ -233,6 +237,7 @@ function comp(s: DrillSpec, ccs: CC[], o: CompOpts): Drill {
       const s7 = SHELL7(c.q);
       if (lhMode === 'shell' && s7 !== null && c.bass === undefined && b + s7 < rh[0]) lh.push(b + s7);
     }
+    if (c.lhNotes) lh.push(...c.lhNotes);
     const beat = c.at ?? at;
     at = beat + c.beats;
     const tones = CT_Q[c.q].ints.map((x) => mod12(c.root + x));
@@ -243,6 +248,8 @@ function comp(s: DrillSpec, ccs: CC[], o: CompOpts): Drill {
       notes: [...rh.map((p) => ({ pitch: p, hand: 'R' as const })), ...lh.map((p) => ({ pitch: p, hand: 'L' as const }))],
       required: played,
       allowed: [...played, ...tones, ...RHQ[c.q].map((x) => mod12(c.root + x))],
+      chord: { root: c.root, iv: CT_Q[c.q].ints },
+      ...(c.melody !== undefined ? { melody: [mod12(c.melody)] } : {}),
     };
   });
   const sp: DrillSpec = { ...s, key: mod12(s.key), hands: 'RL' };
@@ -532,14 +539,11 @@ function genColorReharm(s: DrillSpec): Drill {
       ];
       const [shape, suf, nmT] = SHAPES[op % 3];
       const mel = [4, 2, 0, 9, 7, 9, 0, 4].map((d) => pin(key + d, 69));
-      const ccs: CC[] = mel.map((m) => ({ root: mod12(m), q: suf === 'm7' ? 'm7' : suf === 'maj7' ? 'maj7' : '7sus4', beats: 2, name: rootName(m, fl) + suf, rh: shape.slice(1).map((x) => m + x), lh: 'none' }));
-      // The lowest note of each shape goes to the LH (drop 2 is a two-hand shape on the piano).
+      // The lowest note of each shape goes to the LH (drop 2 is a two-hand shape on the piano); the melody on top is the
+      // engine's ctx.melody (SPEC-VOICING-ENGINE §3), so a note against it is named as a clash.
+      const ccs: CC[] = mel.map((m) => ({ root: mod12(m), q: suf === 'm7' ? 'm7' : suf === 'maj7' ? 'maj7' : '7sus4', beats: 2, name: rootName(m, fl) + suf, rh: shape.slice(1).map((x) => m + x), lh: 'none', lhNotes: [m + shape[0]], melody: m }));
       const d = comp(s, ccs, { title: t(`Planing under a melody in ${kn}: ${nmT.en} under every note`, `פליינינג מתחת למנגינה ב־${kn}: ${nmT.he} מתחת לכל צליל`), keySig: SIG[key] });
-      const notes = d.notes.slice();
-      mel.forEach((m, i) => notes.push({ pitch: m + shape[0], beat: i * 2, dur: 2, hand: 'L', chordId: d.notes.find((n) => Math.abs(n.beat - i * 2) < 1e-6)?.chordId }));
-      notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
-      const sets = d.goal.chordSets!.map((cs, i) => ({ ...cs, required: [...new Set([...cs.required, mod12(mel[i] + shape[0])])].sort((a, b) => a - b), allowed: [...new Set([...cs.allowed, mod12(mel[i] + shape[0])])].sort((a, b) => a - b) }));
-      return { ...d, notes, goal: { ...d.goal, chordSets: sets } };
+      return { ...d, notes: d.notes.slice().sort((a, b) => a.beat - b.beat || a.pitch - b.pitch) };
     }
     case 'rh-approach': {
       // Every target voicing is approached from a half step above with the same voicing (planed approach, C.6 L2).

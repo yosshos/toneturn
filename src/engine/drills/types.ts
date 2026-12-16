@@ -726,7 +726,9 @@ export interface DrillGoal {
   handArt?: { R?: Articulation; L?: Articulation };
   /** Voicing / chord correctness instead of exact pitches (voicing families): allowed pitch classes per chordId. */
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] } }[];
+  /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
+   *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the
