@@ -21,6 +21,7 @@ import { AxisName, axisDef } from './AxisName';
 import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
+import { KeyNames } from './keyNames';
 import '../progress-overview.css';
 import '../progress-levels.css';
 import { countNoun } from '../engine/plural';
@@ -61,14 +62,7 @@ function stateLine(r: AreaRow, lang: Lang): ReactNode {
 /** At most this many key names per sub-area in one line ("F♯, A♭, B, E +3"): the line must fit a phone row. */
 const KEYS_SHOWN = 4;
 function KeyList({ keys, hand, lang = 'en' }: { keys: readonly KeyRef[]; hand?: Record<string, OneHand>; lang?: Lang }) {
-  const list = (ks: readonly KeyRef[]) => {
-    const shown = ks.slice(0, KEYS_SHOWN).map(keyLabel).join(', ');
-    return (
-      <bdi dir="ltr" className="ar-keys">
-        {ks.length > KEYS_SHOWN ? `${shown} +${ks.length - KEYS_SHOWN}` : shown}
-      </bdi>
-    );
-  };
+  const list = (ks: readonly KeyRef[]) => <KeyNames names={ks.map(keyLabel)} lang={lang} max={KEYS_SHOWN} className="ar-keys" />;
   if (!hand) return list(keys);
   // per-hand tracking: the keys missing whole, then "left hand: D" for the keys whose other hand passed
   const id = (k: KeyRef) => `${((k.pc % 12) + 12) % 12}${k.minor ? 'm' : ''}`;
@@ -105,7 +99,7 @@ export function KeysLeftLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
       parts.push(
         <span key={`f-${s.sub}`} data-keys-fading={s.sub}>
           {he ? `${s.fading.length} ${s.fading.length === 1 ? 'דוהה' : 'דוהים'} ב־` : `${s.fading.length} fading in `}
-          {subName(s.sub)} (<KeyList keys={s.fading} />)
+          {subName(s.sub)} (<KeyList keys={s.fading} lang={lang} />)
         </span>,
       );
   }
@@ -198,7 +192,7 @@ export function KeysDoneLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
   return (
     <span className="ar-keydone" data-keys-done={k.level + 1}>
       <LevelText k="keysDoneHead" lang={lang} vars={{ n: k.level + 1 }} />{' '}
-      <KeyList keys={keys} />
+      <KeyList keys={keys} lang={lang} />
     </span>
   );
 }

@@ -99,9 +99,9 @@ export const CMARR_ROWS = (): Row[] => {
   const S = (kind: string) => SERVED.map((idx) => sp('g-cmarr', kind, { option: opt(idx) }));
   return [
     ['The melody over the bass line, a whole chorus', 'המנגינה מעל קו הבס, פזמון שלם', S('ar-walk'), HEAD_KEYS, [56, 104], 'melody + walking quarters', 9],
-    ['A reharmonised chorus in drop 2', 'פזמון בהרמון מחדש בדרופ 2', S('ar-reharm'), HEAD_KEYS, [56, 100], 'chord-melody', 10],
+    ['A reharmonized chorus in drop 2', 'פזמון בהרמון מחדש בדרופ 2', S('ar-reharm'), HEAD_KEYS, [56, 100], 'chord-melody', 10],
     ['Intro, chorus and a tag ending', 'פתיחה, פזמון וסיום בתג', S('ar-intro'), HEAD_KEYS, [56, 100], 'chord-melody', 10],
-    ['Two choruses: as written, then reharmonised', 'שני פזמונים: כפי שנכתב, ואז בהרמון מחדש', S('ar-two'), HEAD_KEYS, [56, 100], 'chord-melody', 11],
+    ['Two choruses: as written, then reharmonized', 'שני פזמונים: כפי שנכתב, ואז בהרמון מחדש', S('ar-two'), HEAD_KEYS, [56, 100], 'chord-melody', 11],
     ['A ballad chorus, rubato', 'פזמון בלדה, רובאטו', S('ar-ballad'), HEAD_KEYS, [56, 56], 'free time', 11],
   ];
 };
@@ -391,7 +391,7 @@ function arrange(s: DrillSpec, tu: Tuning): Drill {
       evs = chordMelodyEvs(tu, hi.notes, parseChart(rh.text).chords, s.kind === 'ar-ballad' ? 'dim' : 'drop2');
       chart = rh.bars;
       rubato = s.kind === 'ar-ballad';
-      what = s.kind === 'ar-ballad' ? t('a rubato ballad chorus, reharmonised', 'פזמון בלדה ברובאטו, בהרמון מחדש') : t('a reharmonised chorus', 'פזמון בהרמון מחדש');
+      what = s.kind === 'ar-ballad' ? t('a rubato ballad chorus, reharmonized', 'פזמון בלדה ברובאטו, בהרמון מחדש') : t('a reharmonized chorus', 'פזמון בהרמון מחדש');
       break;
     }
     case 'ar-intro': {
@@ -417,7 +417,7 @@ function arrange(s: DrillSpec, tu: Tuning): Drill {
       const two = chordMelodyEvs(tu, shift(hi.notes, beats), shiftChords(parseChart(rh.text).chords, hi.bars.length), 'dim');
       evs = [...one, ...two];
       chart = [...hi.bars, ...rh.bars];
-      what = t('two choruses: written, then reharmonised', 'שני פזמונים: כפי שנכתב, ואז בהרמון מחדש');
+      what = t('two choruses: written, then reharmonized', 'שני פזמונים: כפי שנכתב, ואז בהרמון מחדש');
     }
   }
   const k = keyLabel(hi.tonic);

@@ -291,7 +291,7 @@ export const LESSONS: MiniLesson[] = [
         play: [ch([50, 60, 65, 68, 79], 0.9), ch([43, 53, 59, 68, 80], 0.9), ch([48, 57, 63, 67, 74])],
       },
       {
-        say: { en: 'Harmonising a melody: first find which chord tone the melody is, then fill in the others below by the nearest notes.', he: 'הרמוניזציה למנגינה: קודם מוצאים איזה צליל אקורד המנגינה, ואז ממלאים את האחרים מתחת בצלילים הקרובים.' },
+        say: { en: 'Harmonizing a melody: first find which chord tone the melody is, then fill in the others below by the nearest notes.', he: 'הרמוניזציה למנגינה: קודם מוצאים איזה צליל אקורד המנגינה, ואז ממלאים את האחרים מתחת בצלילים הקרובים.' },
         show: { text: { en: 'melody = top voice', he: 'מנגינה = קול עליון' } },
       },
       {

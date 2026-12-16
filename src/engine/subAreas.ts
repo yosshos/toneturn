@@ -177,7 +177,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-keyx', { fingers: [1, 2, 4, 6], hands: [3, 5, 7, 8] }],
   // (the rule from generated LH, SP13: k-lh-2 "one chord, six places" plays the root alone, then grips — mixed, home LH
   // harmony; k-lh-9 "shells on the strong beats" puts a bass note between the shells — mixed)
-  ['k-lh', { bass: [1, 10], lhharmony: [2, 3, 4, 5, 6, 7, 8, 9, 17] }],
+  ['k-lh', { bass: [1, 10, 19], lhharmony: [2, 3, 4, 5, 6, 7, 8, 9, 17] }],
   // k-tex-4 (call and response: LH roots, then a shell answering) read at build: mixed (home LH harmony, also Bass)
   ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20] }],
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6

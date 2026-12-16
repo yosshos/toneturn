@@ -37,6 +37,9 @@ import { HEADS } from '../src/content/heads';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON as UNITS } from '../src/content/units';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
+import { STEP_SUB } from '../src/engine/subAreas';
+import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
+import { lhGroupParts } from '../src/engine/drills/lhParts';
 import '../src/engine/topics';
 
 const C = (q: 'maj7' | '7' | 'm7') => ({ root: 0, q });
@@ -167,12 +170,12 @@ describe('free comping by rule', () => {
 
 describe('the four families', () => {
   const fams = catalog().filter((f) => (SP_FAMILIES as string[]).includes(f.id));
-  it('counts: k-lh 18, k-tex 20, k-comp 8 (+ the jazz waltz), k-impro 7 levels built; on show without the hidden-until-verified ones', () => {
+  it('counts: k-lh 19, k-tex 20, k-comp 8 (+ the jazz waltz), k-impro 7 levels built; on show without the hidden-until-verified ones', () => {
     // src/engine/verifiedContent.ts: a head in 10ths, stride variations, the shuttle (k-lh); drop-2 sidesteps, the inner
     // voice (k-tex); Basie, push-off, accents (k-comp). Switched on 2026-11-15: walking 10ths, the call on the Charleston
     // on 3, the Charleston on 3.
-    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 11], ['k-tex', 18], ['k-comp', 5], ['k-impro', 7]]);
-    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(53);
+    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 12], ['k-tex', 18], ['k-comp', 5], ['k-impro', 7]]);
+    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(54);
   });
   it('every item generates in all 12 keys, the key in its id, notes on the keyboard', () => {
     for (const f of fams)
@@ -224,8 +227,9 @@ describe('wiring', () => {
   it('path: every level at its own rating, rising, under PATH_CAP; ratings in the asked ranges', () => {
     const cat = stepCatalogue();
     for (const f of SP_FAMILIES) {
-      // k-comp-8 (the jazz waltz, a new id appended after free comping) sits by its rating before k-comp-7.
-      const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8').sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
+      // k-comp-8 (the jazz waltz, a new id appended after free comping) sits by its rating before k-comp-7; k-lh-19 (the
+      // Bass L1 line) by its rating after the bass register.
+      const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8' && s.ladder.ref !== 'k-lh-19').sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
       expect(ds.length, f).toBeGreaterThan(0);
       expect(ds.every((d, i) => i === 0 || d >= ds[i - 1]), f).toBe(true);
       expect(Math.max(...ds)).toBeLessThanOrEqual(PATH_CAP);
@@ -241,7 +245,7 @@ describe('wiring', () => {
     // sp-stride is hidden until verified (its tenths, variations and shuttle): src/engine/verifiedContent.ts
     for (const id of ['sp-registers', 'sp-mango', 'sp-shells', 'sp-shared', 'sp-comping', 'sp-phrasing']) expect(MINI_LESSONS[id], id).toBeDefined();
     expect(MINI_LESSONS['sp-stride']).toBeUndefined();
-    for (let i = 1; i <= 18; i++) expect(MINI_LESSONS[UNITS[`tech:k-lh-${i}`]], `k-lh-${i}`).toBeDefined();
+    for (let i = 1; i <= 19; i++) expect(MINI_LESSONS[UNITS[`tech:k-lh-${i}`]], `k-lh-${i}`).toBeDefined();
     for (const t of ['lh-tex-ear', 'solo-tex-ear', 'comp-rhythm-ear']) {
       expect(TOPIC_GEN[t], t).toBeDefined();
       for (let lv = 1; lv <= TOPIC_GEN[t].levels.length; lv++)
@@ -275,6 +279,39 @@ describe('jazz waltz comping (k-comp, zoom-out A J6)', () => {
         const inBar = new Set(onsets.map((b) => Math.round((b % 3) * 2) / 2));
         expect([...inBar].sort()).toEqual(option ? [0, 1.5] : [1, 2]);
         expect(d.notes.every((n) => n.hand === 'L' && n.pitch >= 43 && n.pitch <= 72)).toBe(true);
+      }
+  });
+});
+
+describe('a bass line, roots and 5ths (k-lh-19: Solo · Bass Level 1, the cell k-lh-2 left)', () => {
+  const d19 = (key: number, option: number) => generate({ family: 'k-lh', kind: 'lh-bassline', key, hands: 'L', option });
+  it('a new id after the shuttle, rated between the bass register and one chord in six places; Bass, content tier 1, not a known-empty cell', () => {
+    expect(LH_ROWS[18].kind).toBe('lh-bassline');
+    const d = (id: string) => stepCatalogue().find((s) => s.id === `tech:${id}`)!.difficulty;
+    expect(d('k-lh-19')).toBeGreaterThan(d('k-lh-1'));
+    expect(d('k-lh-19')).toBeLessThan(d('k-lh-2'));
+    expect(STEP_SUB['k-lh-19']).toBe('bass');
+    expect(KNOWN_EMPTY['bass@1']).toBeUndefined();
+    expect(stepsOfSub('bass')).toContain('k-lh-19');
+    expect(MINI_LESSONS[UNITS['tech:k-lh-19']]).toBeDefined();
+  });
+  it('left hand alone, single notes: the chord root on 1 and its 5th on 3 (half notes) or root-5th-root-5th (quarters), I-IV-V-I, all 12 keys, every onset the bass part', () => {
+    for (let key = 0; key < 12; key++)
+      for (const option of [0, 1]) {
+        const d = d19(key, option);
+        expect(d.spec.hands).toBe('L');
+        expect(d.chart).toHaveLength(4);
+        expect(d.notes.every((n) => n.hand === 'L' && n.pitch >= 33 && n.pitch <= 52 && n.chordId === undefined)).toBe(true);
+        expect(d.notes).toHaveLength(option ? 16 : 8);
+        const roots = [0, 5, 7, 0].map((x) => (key + x) % 12);
+        d.notes.forEach((n, i) => {
+          const per = option ? 4 : 2;
+          const bar = Math.floor(i / per);
+          const isFifth = i % 2 === 1;
+          expect(n.pitch % 12, `${key} ${option} #${i}`).toBe((roots[bar] + (isFifth ? 7 : 0)) % 12);
+        });
+        expect(lhGroupParts(d.notes).every((g) => g.part === 'bass')).toBe(true);
+        expect(hasRubato(d)).toBe(true);
       }
   });
 });

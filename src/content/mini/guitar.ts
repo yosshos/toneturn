@@ -146,7 +146,7 @@ export const LESSONS: MiniLesson[] = [
         play: [notes([67, 65, 64, 62, 60, 59, 58, 57, 55], 0.3)],
       },
       {
-        say: { en: 'On the guitar we play it in position, swung, and harmonise each note with a drop-2 6th or diminished chord.', he: 'בגיטרה מנגנים את זה במצב, בסווינג, ומהרמנים כל צליל באקורד דרופ 2 של שישית או מוקטן.' },
+        say: { en: 'On the guitar we play it in position, swung, and harmonize each note with a drop-2 6th or diminished chord.', he: 'בגיטרה מנגנים את זה במצב, בסווינג, ומהרמנים כל צליל באקורד דרופ 2 של שישית או מוקטן.' },
         play: [chord([55, 60, 64, 69], 0.8), chord([56, 62, 65, 71], 0.8), chord([57, 64, 67, 72], 1.2)],
       },
       {

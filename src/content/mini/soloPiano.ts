@@ -92,7 +92,7 @@ export const LESSONS: MiniLesson[] = [
       { say: { en: 'The textures ladder climbs the same way: melody and bass, shells, call and response, shell stride, notes under the melody, filled octaves — then the right hand over a bass, the blocks, shared hands and the ballads.', he: 'סולם המרקמים מטפס באותה דרך: מנגינה ובס, שלדים, שאלה ותשובה, סטרייד שלדים, צלילים מתחת למנגינה, אוקטבות ממולאות — ואז יד ימין מעל בס, הבלוקים, ידיים משותפות והבלדות.' } },
       { say: { en: 'The last step is an arrangement: an intro, then each phrase in another texture.', he: 'השלב האחרון הוא עיבוד: פתיחה, ואז כל משפט במרקם אחר.' } },
       { say: { en: 'Mango one in sound: the left hand alone carries bass and chord while the melody floats above.', he: 'מנגו אחת בצליל: יד שמאל לבד נושאת בס ואקורד, והמנגינה מרחפת מעל.' }, play: [STRIDE] },
-      { say: { en: 'Mango four in sound: no bass at all, the melody harmonised in a block under the right hand.', he: 'מנגו ארבע בצליל: בלי בס בכלל, המנגינה מהורמנת בבלוק מתחת ליד ימין.' }, play: [chord([60, 64, 67, 72], 0.7), chord([62, 65, 69, 74], 0.7), chord([64, 67, 71, 76], 0.9)] },
+      { say: { en: 'Mango four in sound: no bass at all, the melody harmonized in a block under the right hand.', he: 'מנגו ארבע בצליל: בלי בס בכלל, המנגינה מהורמנת בבלוק מתחת ליד ימין.' }, play: [chord([60, 64, 67, 72], 0.7), chord([62, 65, 69, 74], 0.7), chord([64, 67, 71, 76], 0.9)] },
       { say: { en: 'A common mistake is to stay in one texture for the whole tune. Change every eight bars and the arrangement breathes.', he: 'טעות נפוצה היא להישאר במרקם אחד לאורך כל השיר. מחליפים כל שמונה תיבות, והעיבוד נושם.' } },
       { say: { en: 'Where it lives: in solo recordings the textures change every few bars — stride for a chorus, a bassline under a right-hand shuttle, then a quiet shared-hands ballad. The changes keep the listener with you.', he: 'איפה זה חי: בהקלטות סולו המרקמים מתחלפים כל כמה תיבות — סטרייד לפזמון, קו בס מתחת לשאטל ביד ימין, ואז בלדה שקטה בשתי ידיים. ההחלפות שומרות את המאזין איתכם.' } },
     ],
@@ -241,7 +241,7 @@ export const LESSONS: MiniLesson[] = [
 ];
 
 /** The lesson each level opens with (App.tsx gate: "tech:<level id>"), by its kind. */
-const LH_LESSON = (kind: string): string => (['lh-bass', 'lh-six'].includes(kind) ? 'sp-registers' : /^lh-(bp|sh|roll|sstride|strong)/.test(kind) || !lessonVerified('sp-stride') ? 'sp-shells' : 'sp-stride');
+const LH_LESSON = (kind: string): string => (/^lh-(bass|six)/.test(kind) ? 'sp-registers' : /^lh-(bp|sh|roll|sstride|strong)/.test(kind) || !lessonVerified('sp-stride') ? 'sp-shells' : 'sp-stride');
 const TEX_LESSON = (kind: string): string => (/^tx-(shared|stop|repq|sballad|inner|4v)/.test(kind) ? 'sp-shared' : 'sp-mango');
 export const UNITS: Record<string, string> = {
   'tech:k-lh': 'sp-registers',

@@ -4163,7 +4163,7 @@ function genKeysEar(s: DrillSpec): Drill {
       });
       windows.push([0, 16]);
       ask = t('Hear a melody — play a chord under each note: I, IV or V', 'שמעו מנגינה — נגנו אקורד מתחת לכל צליל: I, IV או V');
-      name = t('Harmonise a melody with I, IV, V', 'הרמוניזציה למנגינה ב-I, IV, V');
+      name = t('Harmonize a melody with I, IV, V', 'הרמוניזציה למנגינה ב-I, IV, V');
       break;
     }
     case 'transpose': {
@@ -5671,7 +5671,7 @@ function genReharm(s: DrillSpec): Drill {
         t('a ii added before every dominant: I – iiø–V/ii – ii – ii–V/V – ii–V – I', 'ii לפני כל דומיננט: I – iiø–V/ii – ii – ii–V/V – ii–V – I'),
       ][o];
       const chords: HCh[] = progs[o].map(([d, q, b]) => ({ r: R(d), lh: LH_Q[q], rh: RH_Q[q], beats: b, exact: true, more: MORE_Q[q] }));
-      return twoHand(s, chords, t(`Reharmonising in ${kn}: ${nm.en}`, `הרמוניה מחודשת ב-${kn}: ${nm.he}`), SIG[key], { lh: [36, 59], rh: [60, 81], rhAim: 70 });
+      return twoHand(s, chords, t(`Reharmonizing in ${kn}: ${nm.en}`, `הרמוניה מחודשת ב-${kn}: ${nm.he}`), SIG[key], { lh: [36, 59], rh: [60, 81], rhAim: 70 });
     }
     case 'rh-chains': {
       // Chains (two hands, LH root–7th, RH rootless): ii–Vs falling by whole steps into a new key (op 0), and the family
@@ -6071,7 +6071,7 @@ function genTheoryPlay(s: DrillSpec): Drill {
         evs.push(evOf(i * 4, 4, rh, [pitchIn(r, 36)]));
       });
       chart = prog.map(([d, q]) => keyName(key + d) + RQ_SYM[q].replace('°7', 'dim7'));
-      nm = op === 2 ? t(`A melody reharmonised in ${kn}: passing ${keyName(key + 1)}°7, tritone sub ${keyName(key + 1)}7, the melody on top`, `מנגינה בהרמוניה מחודשת ב־${kn}: ${keyName(key + 1)}°7 עובר, תחליף טריטון ${keyName(key + 1)}7, המנגינה למעלה`) : t(`The backdoor under a melody in ${kn}: ${keyName(key + 5)}m7 – ${keyName(key + 10)}7 – ${kn}maj7`, `הדלת האחורית מתחת למנגינה ב־${kn}: ${keyName(key + 5)}m7 – ${keyName(key + 10)}7 – ${kn}maj7`);
+      nm = op === 2 ? t(`A melody reharmonized in ${kn}: passing ${keyName(key + 1)}°7, tritone sub ${keyName(key + 1)}7, the melody on top`, `מנגינה בהרמוניה מחודשת ב־${kn}: ${keyName(key + 1)}°7 עובר, תחליף טריטון ${keyName(key + 1)}7, המנגינה למעלה`) : t(`The backdoor under a melody in ${kn}: ${keyName(key + 5)}m7 – ${keyName(key + 10)}7 – ${kn}maj7`, `הדלת האחורית מתחת למנגינה ב־${kn}: ${keyName(key + 5)}m7 – ${keyName(key + 10)}7 – ${kn}maj7`);
       const sp: DrillSpec = { ...s, hands: 'RL' };
       return { ...chordDrill(sp, evs, title([nm], sp), 60, {}, SIG[key]), chart };
     }
@@ -7778,7 +7778,7 @@ export function buildCatalog(): FamilyDef[] {
         JT('k-reharm', 1, 'Altered dominants in ii–V–I', 'דומיננטות אלטרד ב-ii–V–I', [0, 1, 2, 3].map((o) => rh('rh-altered', { option: o })), cyc4, [60, 100]),
         JT('k-reharm', 2, 'Minor ii–V–i in two hands', 'ii–V–i מינורי בשתי ידיים', [rh('rh-minor'), rh('rh-minor', { option: 1 })], [9, 2, 7, 0, 5, 10, 4, 11], [60, 100]),
         JT('k-reharm', 3, 'Ballad voicings', 'קולות בלדה', [rh('rh-ballad'), rh('rh-ballad', { option: 1 })], [0, 5, 10, 3, 7, 2], [50, 72]),
-        JT('k-reharm', 4, 'Reharmonising: tritone subs, backdoor, passing diminished, an added ii–V', 'הרמוניה מחודשת: תחליפי טריטון, דלת אחורית, מוקטנים עוברים, ii–V נוסף', [0, 1, 2, 3].map((o) => rh('rh-reharm', { option: o })), [0, 5, 10, 7, 3], [60, 100]),
+        JT('k-reharm', 4, 'Reharmonizing: tritone subs, backdoor, passing diminished, an added ii–V', 'הרמוניה מחודשת: תחליפי טריטון, דלת אחורית, מוקטנים עוברים, ii–V נוסף', [0, 1, 2, 3].map((o) => rh('rh-reharm', { option: o })), [0, 5, 10, 7, 3], [60, 100]),
         JT('k-reharm', 5, 'Modal comping over a pedal', 'ליווי מודאלי מעל פדל', [rh('rh-modal'), rh('rh-modal', { option: 1 })], [2, 7, 0, 9, 4, 5], [70, 120]),
         JT('k-reharm', 6, 'Chains: ii–Vs by whole steps, dominants by half steps', 'שרשראות: ii–V בטונים, דומיננטות בחצאי טונים', [rh('rh-chains'), rh('rh-chains', { option: 1 })], [0, 5, 10, 3, 7, 2], [60, 104]),
         JT('k-reharm', 7, 'Solo piano: walking bass, 10ths, two-feel', 'פסנתר סולו: בס מהלך, דצימות, בשניים', [0, 1, 2].map((o) => rh('rh-solo', { option: o, swing: true })), [0, 5, 7, 10, 3], [80, 140]),
@@ -7802,7 +7802,7 @@ export function buildCatalog(): FamilyDef[] {
         JT('k-theory', 2, 'Upper structures over maj7, m7 and ii–V–I', 'מבנים עליונים מעל maj7, ‏m7 ו־ii–V–I', [0, 1, 2, 3].map((o) => tp('tp-ust', { option: o, hands: 'RL' })), cyc4, [60, 100]),
         JT('k-theory', 3, "The V's colour: natural, lydian dominant, altered", 'הצבע של ה־V: טבעי, לידי דומיננטי, אלטרד', [0, 1, 2].map((o) => tp('tp-domcol', { option: o, hands: 'RL' })), cyc4, [60, 100]),
         JT('k-theory', 4, 'Triad pairs in inversions', 'זוגות משולשים בהיפוכים', [0, 1, 2, 3, 4].map((o) => tp('tp-pairs', { option: o })), cyc4, [60, 120]),
-        JT('k-theory', 5, 'Line clichés and a melody reharmonised', 'ליין קלישה ומנגינה בהרמוניה מחודשת', [0, 1, 2, 3].map((o) => tp('tp-cliche', { option: o, hands: 'RL' })), cyc4, [50, 90]),
+        JT('k-theory', 5, 'Line clichés and a melody reharmonized', 'ליין קלישה ומנגינה בהרמוניה מחודשת', [0, 1, 2, 3].map((o) => tp('tp-cliche', { option: o, hands: 'RL' })), cyc4, [50, 90]),
         JT('k-theory', 6, 'Triad-pair lines over a vamp', 'קווי זוגות משולשים מעל וואמפ', [0, 1, 2, 3, 4].map((o) => tp('tp-pairline', { option: o, swing: true })), cyc4, [70, 140]),
         JT('k-theory', 7, 'Colours through ii–V–I: pentatonics and the altered pair', 'צבעים לאורך ii–V–I: פנטטוניים והזוג האלטרד', [tp('tp-iivi', { swing: true })], cyc4, [70, 140]),
         // Zoom-out A J1–J2: digital patterns (Bergonzi, Inside Improvisation 1) — the 24 orders of 1-2-3-5, then 1-2-3-5
@@ -7934,7 +7934,7 @@ export function buildCatalog(): FamilyDef[] {
         E(4, 'A two-bar melody', 'מנגינה של שתי תיבות', [ke('echo-melody'), ke('echo-melody', 1)], [0, 7, 5, 2, 10]),
         E(5, 'The bass line of four chords', 'קו הבס של ארבעה אקורדים', [{ ...ke('bass-line'), hands: 'L' }, { ...ke('bass-line', 1), hands: 'L' }], [0, 7, 5, 2, 9]),
         E(6, 'A progression by ear', 'מהלך אקורדים בשמיעה', [ke('chords'), ke('chords', 1)], [0, 7, 5, 2, 10]),
-        E(7, 'Harmonise a melody with I, IV, V', 'הרמוניזציה למנגינה ב-I, IV, V', [{ ...ke('harmonise'), hands: 'RL' }], [0, 7, 5, 2, 10, 9]),
+        E(7, 'Harmonize a melody with I, IV, V', 'הרמוניזציה למנגינה ב-I, IV, V', [{ ...ke('harmonise'), hands: 'RL' }], [0, 7, 5, 2, 10, 9]),
         E(8, 'Transpose a melody', 'טרנספוזיציה של מנגינה', [ke('transpose'), ke('transpose', 1)], [0, 7, 5, 2, 10, 3]),
         // PIANO_AUDIT P3: two-part playback — a melody over a bass, both hands.
         E(9, 'Two parts: melody and bass', 'שני קולות: מנגינה ובס', [{ ...ke('two-part'), hands: 'RL' }, { ...ke('two-part', 1), hands: 'RL' }], [0, 7, 5, 2, 10]),

@@ -443,7 +443,7 @@ export const RUNG_TAG_NAME: Record<string, { en: string; he: string }> = {
   lydian: { en: 'Lydian', he: 'לידי' },
   mixolydian: { en: 'Mixolydian', he: 'מיקסולידי' },
   locrian: { en: 'Locrian', he: 'לוקרי' },
-  harris: { en: 'The 6th-diminished harmonisation', he: 'ההרמוניזציה בשישית-מוקטן' },
+  harris: { en: 'The 6th-diminished harmonization', he: 'ההרמוניזציה בשישית-מוקטן' },
   ctx: { en: 'In context', he: 'בהקשר' },
 };
 /** A rung's id in its row (the cell's `rung`): the level id, prefixed by its tag. */

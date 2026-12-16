@@ -647,7 +647,7 @@ export const LESSONS: MiniLesson[] = [
     ],
     more: [
       {
-        say: { en: 'A tune can be reharmonised in many ways. A rule makes the choice small enough to hear what each chord does to the melody.', he: 'אפשר להרמן שיר מחדש בדרכים רבות. כלל מצמצם את הבחירה עד שאפשר לשמוע מה כל אקורד עושה למנגינה.' },
+        say: { en: 'A tune can be reharmonized in many ways. A rule makes the choice small enough to hear what each chord does to the melody.', he: 'אפשר להרמן שיר מחדש בדרכים רבות. כלל מצמצם את הבחירה עד שאפשר לשמוע מה כל אקורד עושה למנגינה.' },
       },
       {
         say: { en: 'Higher rules use richer chords: sevenths, ninths, secondary dominants, tritone substitutions. The idea stays the same: the melody note keeps its job.', he: 'כללים גבוהים יותר משתמשים באקורדים עשירים יותר: ספטימות, נונות, דומיננטות משניות, תחליפי טריטון. הרעיון נשאר: צליל המנגינה שומר על תפקידו.' },

@@ -187,7 +187,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'reharm-own',
     area: 'jazz',
     emoji: '𝄞',
-    title: { en: 'Reharmonise it yourself', he: 'ריהרמנו בעצמכם' },
+    title: { en: 'Reharmonize it yourself', he: 'ריהרמנו בעצמכם' },
     takeaway: { en: 'A new chord works when it does the old one’s job (leads to the same place) and the melody note is its chord tone or tension.', he: 'אקורד חדש עובד כשהוא עושה את העבודה של הישן (מוביל לאותו מקום) וצליל המנגינה הוא צליל אקורד או מתח שלו.' },
     steps: [
       {
@@ -255,7 +255,7 @@ export const LESSONS: MiniLesson[] = [
         play: [pairStimOf('altered', 0)],
       },
       {
-        say: { en: 'Then a line cliché over a held minor chord, and a melody you reharmonise with a passing diminished and a tritone sub.', he: 'אחר כך ליין קלישה מעל אקורד מינור מוחזק, ומנגינה שאתם מרהרמנים עם מוקטן עובר ותחליף טריטון.' },
+        say: { en: 'Then a line cliché over a held minor chord, and a melody you reharmonize with a passing diminished and a tritone sub.', he: 'אחר כך ליין קלישה מעל אקורד מינור מוחזק, ומנגינה שאתם מרהרמנים עם מוקטן עובר ותחליף טריטון.' },
         play: [chord([48, 60, 63, 67], 0.7), chord([48, 59, 63, 67], 0.7), chord([48, 58, 63, 67], 0.7), chord([48, 57, 63, 67], 0.7)],
       },
       {

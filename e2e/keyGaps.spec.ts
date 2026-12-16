@@ -54,7 +54,7 @@ for (const lang of ['en', 'he'] as const) {
     // owner 2026-12-12: the Skill map row is the level bar now — its one gap line names the same keys
     const row = page.locator('[data-area-row="technique"]');
     await expect(row.locator('.lb-gap')).toBeVisible();
-    await expect(row.locator('.lb-gap .lb-link').first().locator('.lb-keys')).toHaveText('G, D');
+    await expect(row.locator('.lb-gap .lb-link').first().locator('.lb-keys')).toHaveText(lang === 'he' ? 'G · D' : 'G, D');
     if (SHOTS) {
       await row.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/skillmap-${lang}.png`, fullPage: false });

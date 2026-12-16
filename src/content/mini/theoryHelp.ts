@@ -401,7 +401,7 @@ export const LESSONS: MiniLesson[] = [
         play: [chord([64, 67, 69, 72, 76], 1.6)],
       },
       {
-        say: { en: 'A melody note that is not in the chord gets a diminished 7th chord under it, so every note of the line is harmonised.', he: 'צליל מנגינה שאינו באקורד מקבל מתחתיו ספטאקורד מוקטן, כך שכל צליל בקו מקבל הרמוניה.' },
+        say: { en: 'A melody note that is not in the chord gets a diminished 7th chord under it, so every note of the line is harmonized.', he: 'צליל מנגינה שאינו באקורד מקבל מתחתיו ספטאקורד מוקטן, כך שכל צליל בקו מקבל הרמוניה.' },
         play: [chord([64, 67, 69, 72, 76], 0.9), chord([62, 65, 68, 71, 74], 0.9), chord([60, 64, 67, 69, 72], 1.4)],
         show: { text: { en: 'C6 · B°7 · C6', he: 'C6 · B°7 · C6' } },
       },

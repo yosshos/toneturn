@@ -169,12 +169,12 @@ export class NoPhraseError extends Error {}
 export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: number } {
   const { head, phrase } = decodeHead(s.option);
   const style = HARM_STYLES[s.kind.slice(3)];
-  if (!style) throw new Error(`Unknown harmonisation style: ${s.kind}`);
+  if (!style) throw new Error(`Unknown harmonization style: ${s.kind}`);
   const hi = sharedRegister(headIn(head, s.key, 'piano'), style.type);
   const g0 = { type: style.type, lo: style.lo, hi: style.hi, over: style.over };
   // A note no voicing of the style fits in its register stays a single melody note (left out of the item).
   const evs = harmEvents(hi, phrase * 4, phrase * 4 + 4, style).filter((e) => candidates(e.chord, g0).length > 0);
-  if (evs.length < 2) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonise in ${style.id}`);
+  if (evs.length < 2) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
   const goal: VLGoal = {
     chords: evs.map((e) => e.chord),
     at: evs.map((e) => r6(e.note.beat - phrase * 16)),
@@ -1148,7 +1148,7 @@ export function pianoHarmFamily(): FamilyDef {
   // the first phrase with a long note to borrow on (phraseFor).
   for (const st of builtStyles().filter((x) => !BASE_STYLES.includes(x.id)))
     levels.push(L(levels.length + 1, st.name.en, st.name.he, SERVED.filter((i) => harmable(i, `hm-${st.id}`, phraseFor(i, st.id)) && !(WRITTEN_STYLES.includes(st.id) && (shortNotes(i, phraseFor(i, st.id)) || blocksIn(i, st.id) < 2))).map((i) => ({ family: fam, kind: `hm-${st.id}`, hands: 'RL' as const, option: opt(i, phraseFor(i, st.id)), tempo: 60 })), [60, 100]));
-  return { id: fam, title: t('Harmonise a melody', 'הרמון מנגינה'), levels };
+  return { id: fam, title: t('Harmonize a melody', 'הרמון מנגינה'), levels };
 }
 
 /** The piano tune ladder: [kind, en, he]. */

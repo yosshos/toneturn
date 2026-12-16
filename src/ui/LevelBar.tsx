@@ -10,7 +10,7 @@
 //   • `AreaBarCard`, `CourseBarCard`, `ByAreaRows`, `AdvanceLine`, `LevelSteps`, `PaceLine`: the contexts' blocks.
 // Area names stay English (AxisName); level words go through LevelName / LevelText; Latin and numbers sit in <bdi>.
 
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import type { Lang } from '../engine/levelLabel';
 import { practiceTakesOf, type AreaRow, type CourseViewModel } from '../engine/progressView';
@@ -26,6 +26,7 @@ import { AxisName } from './AxisName';
 import { Icon } from './icons';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
+import { KeyNames, latinSep } from './keyNames';
 import { AheadLegend, AheadTag } from './AheadTag';
 import { courseBarOf } from './AreaProgress';
 import { libraryIdOf, libraryItem } from '../content/classicalLibrary';
@@ -139,21 +140,7 @@ export function BarLegend({ lang, now = false, unit, hand = false, ahead = false
 
 /** Keys as a list (owner rule: no isolate may hold a list): every key its own <bdi dir="ltr">, the commas and the "+3" /
  *  "ועוד 3" outside the isolates, so the order and the punctuation follow the line's own language. */
-const keyList = (keys: readonly KeyRef[], lang: Lang = 'en') => {
-  const names = keys.map(keyLabel);
-  const more = names.length - KEYS_IN_GAP;
-  return (
-    <span className="lb-keys">
-      {names.slice(0, KEYS_IN_GAP).map((n, i) => (
-        <Fragment key={`${n}${i}`}>
-          {i > 0 && ', '}
-          <bdi dir="ltr">{n}</bdi>
-        </Fragment>
-      ))}
-      {more > 0 && (lang === 'he' ? <> ועוד <bdi>{more}</bdi></> : ` +${more}`)}
-    </span>
-  );
-};
+const keyList = (keys: readonly KeyRef[], lang: Lang = 'en') => <KeyNames names={keys.map(keyLabel)} lang={lang} max={KEYS_IN_GAP} className="lb-keys" />;
 
 function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string) => string): ReactNode {
   const he = lang === 'he';
@@ -523,7 +510,7 @@ export function AdvanceLine({ rows, since, lang, cur, inKey: k, open }: { rows: 
   const closed = closedSince(bar, since).filter((x) => segs.includes(x.seg));
   const left = segs.flatMap((s) => s.cells.filter((c) => c.mark === 'left').map((c) => ({ seg: s, cell: c })));
   if (!closed.length && !left.length) return null;
-  const names = (xs: { seg: BarSeg; cell: BarCell }[]) => (xs.every((x) => x.cell.key) ? keyList(xs.map((x) => x.cell.key!), lang) : <>{[...new Set(xs.map((x) => x.seg.sub))].map((sb, i) => <span key={sb ?? i}>{i > 0 && ', '}{subName(sb, lang)}</span>)}</>);
+  const names = (xs: { seg: BarSeg; cell: BarCell }[]) => (xs.every((x) => x.cell.key) ? keyList(xs.map((x) => x.cell.key!), lang) : <>{[...new Set(xs.map((x) => x.seg.sub))].map((sb, i) => <span key={sb ?? i}>{i > 0 && latinSep(lang)}{subName(sb, lang)}</span>)}</>);
   const first = left[0];
   // how many are left, for the Hebrew verb ("נשאר E♭m" / "נשארו E♭m, F"): the keys, else the distinct sub-areas
   const leftN = first ? (left.every((x) => x.cell.key) ? left.length : new Set(left.map((x) => x.seg.sub)).size) : 0;
