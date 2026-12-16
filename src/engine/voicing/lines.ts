@@ -1,6 +1,7 @@
 // The voicing engine's lines (SPEC-VOICING-ENGINE §8): case parameters for the one diagnostic catalogue
 // (diagnose/lines.ts, cases vx-*) — no strings of its own beyond names — plus the Why? expander. Pure.
 
+import { NOTE_NAMES } from '../keyNames';
 import { lineFor, type Line, type LineParams, type VxDeg } from '../diagnose/lines';
 import { isoLatin } from '../drills/isoLatin';
 import { mod12, type VChord } from './chord';
@@ -8,7 +9,7 @@ import { rolesByInterval, type VCtx } from './tensions';
 import type { VType } from './classify';
 import type { JudgedNote, SpanDemand } from './judge';
 
-const NOTE = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const NOTE = NOTE_NAMES;
 export const noteName = (p: number): string => NOTE[mod12(p)];
 
 /** A voicing type's display name (the Latin forms the app shows; en). */
