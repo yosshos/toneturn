@@ -102,11 +102,13 @@ export function sayOf(p: LineParams, en: string): string[] {
   return en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
 }
 
+/** The voicing engine's cases (SPEC-VOICING-ENGINE §8.1). */
+const VX_CASES: ReadonlySet<LineParams['case']> = new Set(['vx-avoid', 'vx-outside', 'vx-contradiction', 'vx-missing', 'vx-thin', 'vx-type', 'vx-extra-hit']);
 /** A phase 1a line (the cases its matchers can name), with its spoken parts. */
 export function lineFor(p: LineParams): Line {
   const l = lineText(p);
   // the voicing lines name values that are not recorded (notes, chords, bars): shown only, never spoken
-  if (p.case.startsWith('vx-')) return { ...l, say: [] };
+  if (VX_CASES.has(p.case)) return { ...l, say: [] };
   return { ...l, say: sayOf(p, l.en) };
 }
 
