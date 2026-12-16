@@ -735,6 +735,14 @@ Nothing was downloaded. One PDF fetch (a thesis) saved a binary into the tool-re
 - **But Not for Me and On the Sunny Side of the Street:** the sheets print ukulele diagrams without letter names at a resolution where the fingerings cannot be read safely, and the piano part was not analysed. jazzstandards.com gives prose by section only (Sunny Side B: I, III7, IV, iv-less V7, III7/inversion, vi, circle of fifths; But Not for Me: I vi ii7 V7 I, II7 V I, a B of IV iv I vi then ii7 for three bars and V7). No record yet.
 - Blocker for promotion everywhere: the only second-family text sources carry prose, not bars. A bar-level second family (a fake book of the owner's, or a Weimar chord track) is still the open item. Nothing was added to the canon; T11 is unchanged.
 
+**§13 + B10 engine (2026-12-16), built, no screens.** `src/engine/tunes/` (`tunesTrack.ts` the `TunesTrack` from the course registry's new `tunes` field; `roles.ts` Role takes, the card, the chip, the direction; `credit.ts` what one take writes; `rank.ts` exercises, chip passes, tags, tier checks), `standardsLib/targetTempo.ts` (the one §13.4 ladder; `targetBpm` now reads it), `axisRank.ts` conditions `directions` (`dirsOk`, `waived` on the bar) and `memory`, `progressView.ts` `tunesRank` (through `subAreaCore`, the one caller of the rank engine), `subAreas.ts` row `standards` (O-jazz, first 0, 9 known-empty cells), `tests/standardsRoles.test.ts` (R1–R9, S-R1–S-R7). T5′ and B11 were already in.
+Differences from the spec text:
+- A card counts a take at min(asked, area level when played), and only at that level's target tempo; with no area level yet the card shows no level (R8 read strictly).
+- A pass carries `dirs` (the highest level a clean direction-Role take fills each slot) and `memoryAt`, not one `dir`, so §14.4's "union over the takes at level ≥ L" holds per level.
+- Solo-Role records use SOLO v0.6 §10.2 `solo:<sub>:<tuneId>:<tier>` (sub = bass, lhharmony, chordmelody, reharm), shadow until 2027-01-08; the v0.4 lead-sheet source that also credited Repertoire is removed from `soloEvidence.ts`.
+- The pass key is the key of the most recent card take (one record per tune).
+- Not wired yet: a store for Role takes, the session frame that grades choruses, the Repertoire row reading the standards rank, the `memory` sub-area reading a standards take, the multi-track screens.
+
 ## 12. Jazz repertoire in the area map (owner 2026-12-15)
 
 Owner decisions, 2026-12-15:
