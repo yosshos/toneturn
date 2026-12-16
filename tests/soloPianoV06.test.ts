@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { genRbr, rbSalt } from '../src/engine/drills/rbrDrills';
 import { cycleStep, entryStage } from '../src/engine/drills/rbrCycle';
-import { groupPart, lhPartsOf, lhPartVerdicts, playedLhParts } from '../src/engine/drills/lhParts';
+import { groupPart, lhGroupParts, lhPartsOf, lhPartVerdicts, playedLhParts } from '../src/engine/drills/lhParts';
 import { alsoCreditsOf, alsoRecordsOf, STEP_ALSO, STEP_SUB, subOf, SUB_AREA, subsOfArea } from '../src/engine/subAreas';
 import { alsoPasses } from '../src/engine/alsoEvidence';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
@@ -30,17 +30,17 @@ describe('SP13: every Solo step has one home, and the §10.3 rule reproduces the
     for (const id of soloSteps) {
       const sub = STEP_SUB[id];
       if (sub === 'chordmelody') continue; // rule 2 reads the RH voicing (the melody inside the chords), not the LH
-      // a grouped step takes the row of its first option (§10.3)
-      const p = lhPartsOf(drillOf(id));
-      if (!p) continue; // the LH is the player's own (no written LH part)
+      // a grouped step: its options together (§10.3: the first option's row, the others as also-credits — over a bass option
+      // and a chord option that is the mixed row)
+      const ps = (LEVELS.find((l) => l.id === id)!.specs as unknown[]).map((_, k) => lhPartsOf(drillOf(id, k))).filter((x) => !!x);
+      if (!ps.length) continue; // the LH is the player's own (no written LH part)
+      const p = { bass: ps.some((x) => x!.bass), chord: ps.some((x) => x!.chord) };
       const mixed = (STEP_ALSO[id] ?? []).some((c) => c.sub === 'bass');
       const got = p.bass && p.chord ? 'mixed' : p.chord ? 'lhharmony' : 'bass';
       const want = mixed ? 'mixed' : sub;
       if (got !== want) off.push(`${id}: ${want} ≠ ${got}`);
     }
-    // the broken-chord figures (Alberti, the pop LH, the shell stride and walking groups) hold their 3rd across onsets:
-    // one note per onset reads as bass on onsets alone; the table files them by the figure (§10.3 rule 5), listed here
-    expect(off.sort()).toMatchSnapshot();
+    expect(off.sort()).toEqual([]);
   });
   it('the onset classifier: single notes, octaves, root–5th and tenths are bass; shells, guide tones, triads are chords', () => {
     expect(groupPart([36])).toBe('bass');
@@ -50,6 +50,25 @@ describe('SP13: every Solo step has one home, and the §10.3 rule reproduces the
     expect(groupPart([48, 58])).toBe('chord'); // root + 7th shell
     expect(groupPart([52, 58])).toBe('chord'); // guide tones
     expect(groupPart([48, 52, 55])).toBe('chord');
+  });
+  it('the figure decides what one onset cannot: broken chords, the 5–6 shuffle, guide-tone dyads, two-hand grips', () => {
+    const L = (beat: number, ...ps: number[]) => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'L' as const }));
+    const R = (beat: number, ...ps: number[]) => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'R' as const }));
+    const parts = (ns: ReturnType<typeof L>) => [...new Set(lhGroupParts(ns).map((g) => g.part))].sort();
+    // Alberti C–G–E–G (a note struck again, a 3rd spelt) and its closing note: chord
+    expect(parts([...L(0, 48), ...L(0.5, 55), ...L(1, 52), ...L(1.5, 55), ...L(2, 48)])).toEqual(['chord']);
+    // the boogie walk and the 1-5-8-9-10 sweep: lines, no note struck again in the window: bass
+    expect(parts([...L(0, 36), ...L(0.5, 40), ...L(1, 43), ...L(1.5, 45), ...L(2, 46), ...L(2.5, 45), ...L(3, 43), ...L(3.5, 40)])).toEqual(['bass']);
+    expect(parts([...L(0, 36), ...L(0.5, 43), ...L(1, 48), ...L(1.5, 50), ...L(2, 52), ...L(2.5, 50), ...L(3, 48), ...L(3.5, 43)])).toEqual(['bass']);
+    // walking quarters: bass
+    expect(parts([...L(0, 36), ...L(1, 40), ...L(2, 43), ...L(3, 42)])).toEqual(['bass']);
+    // the 5–6 shuffle over a held root: bass
+    expect(parts([...L(0, 36, 43), ...L(0.5, 36, 43), ...L(1, 36, 45), ...L(1.5, 36, 45)])).toEqual(['bass']);
+    // guide tones of Cm7 → Fm7 (E♭–B♭ → E♭–A♭): chord, the 5th apart one too
+    expect(parts([...L(0, 51, 58), ...L(1.5, 51, 58), ...L(4, 51, 56)])).toEqual(['chord']);
+    // the dropped voice of a two-hand drop 2 (G3 under C4 E4 B♭4): chord; a bass note under a far melody: bass
+    expect(parts([...L(0, 55), ...R(0, 60, 64, 70)])).toEqual(['chord']);
+    expect(parts([...L(0, 36), ...R(0, 72)])).toEqual(['bass']);
   });
 });
 

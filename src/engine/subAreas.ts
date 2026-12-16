@@ -147,8 +147,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['jazz', { lines: [1, 6, 7], vocabulary: [2, 9, 10], scales: [3, 5], build: [4], chordmelody: [8] }],
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [8], lhharmony: [7, 11] }],
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
-  // (STEP_ALSO); accomp-7 (pop LH: a broken root-5th-octave-9th-10th figure, the 3rd in it) read at build: LH harmony
-  ['accomp', { lhharmony: [1, 3, 4, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], bass: [2, 5, 8], comping: [6] }],
+  // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
+  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], bass: [2, 5, 7, 8], comping: [6] }],
   ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
   ['k-vl', { connect: range(1, 8) }],
@@ -175,7 +175,9 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-dimcol', { build: range(1, 7) }],
   ['k-keylick', { vocabulary: range(1, 20) }],
   ['k-keyx', { fingers: [1, 2, 4, 6], hands: [3, 5, 7, 8] }],
-  ['k-lh', { bass: [1, 2, 10], lhharmony: [3, 4, 5, 6, 7, 8, 9, 17] }],
+  // (the rule from generated LH, SP13: k-lh-2 "one chord, six places" plays the root alone, then grips — mixed, home LH
+  // harmony; k-lh-9 "shells on the strong beats" puts a bass note between the shells — mixed)
+  ['k-lh', { bass: [1, 10], lhharmony: [2, 3, 4, 5, 6, 7, 8, 9, 17] }],
   // k-tex-4 (call and response: LH roots, then a shell answering) read at build: mixed (home LH harmony, also Bass)
   ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20] }],
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
@@ -235,7 +237,9 @@ export interface AlsoCredit {
  *  is a bass line) home in LH harmony and credit Bass by their bass part; Chord melody over an LH bass (k-tex-7, -9)
  *  credits Bass the same way. Data only: a course or instrument adds its rows here. */
 const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
-  ['k-lh', [7, 8, 17], [{ sub: 'bass', part: 'bass' }]],
+  // (k-lh-3, -4 and k-harm-2: options with the root a 10th below or alone in the bass register — the rule's Bass part)
+  ['k-lh', [2, 3, 4, 7, 8, 9, 17], [{ sub: 'bass', part: 'bass' }]],
+  ['k-harm', [2], [{ sub: 'bass', part: 'bass' }]],
   ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [{ sub: 'bass', part: 'bass' }]],
   ['k-nola', [1, 2, 3, 4, 5, 9], [{ sub: 'bass', part: 'bass' }]],
   ['k-cadlib', [11, 19], [{ sub: 'bass', part: 'bass' }]],
