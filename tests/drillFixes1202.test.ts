@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { catalog } from '../src/engine/drills/generate';
+import { RBR_BY_ID, solveRule } from '../src/engine/reharm';
+import { analyzeRbrTake, genRbr, rbSalt, rbrMaterial } from '../src/engine/drills/rbrDrills';
 import { specDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs, setGradeTier, SLOW_SD_SHARE } from '../src/engine/drills/analyze';
 import { missLine } from '../src/engine/drills/coach';
@@ -35,6 +37,23 @@ function take(d: Drill, bpm: number, shift: (n: Drill['notes'][number], i: numbe
     const on = expTimeMs(d, n.beat, bpm);
     return { pitch: n.pitch + shift(n, i), on, off: on + (n.dur * 60000) / bpm - 20, vel: 72 };
   });
+}
+
+/** A k-rbr take: the passing melody notes, and at each slot the rule's own answer (solveRule) with its top note moved by `mel`, the rest by `ch`. */
+function rbrTake(d: Drill, bpm: number, mel: number, ch: number): PlayedNote[] {
+  const g = d.goal.rbr!;
+  const out: PlayedNote[] = [];
+  for (const n of d.notes) {
+    if (g.at.some((b) => Math.abs(b - n.beat) < 1e-6)) continue;
+    const on = expTimeMs(d, n.beat, bpm);
+    out.push({ pitch: n.pitch + mel, on, off: on + 300, vel: 72 });
+  }
+  solveRule(RBR_BY_ID.get(g.rule)!, g.ctx)!.forEach((v, k) => {
+    const on = expTimeMs(d, g.at[k], bpm);
+    const top = Math.max(...v);
+    for (const p of v) out.push({ pitch: p + (p === top ? mel : ch), on, off: on + 400, vel: 72 });
+  });
+  return out;
 }
 
 beforeEach(() => setGradeTier(-1));
@@ -88,15 +107,19 @@ describe('13 — a take in another octave is named, not just "wrong"', () => {
       } catch {
         continue;
       }
-      if (!x || x.notes.length < 4 || x.goal.improv || x.goal.vl || x.goal.ct || x.phrase || x.goal.freeComp || x.goal.rbr || x.freeAbove !== undefined || x.untimed) continue;
-      // (a harmonize-by-rule item (k-rbr) is graded on the chords' relation to the melody by rule, like vl / ct / freeComp above; since
-      // SOLO v0.6 §10.1 the learner plays its melody at every level, so this test's melody-only take
-      // an octave low is read as "no chord", which is true, so it has no octave line to give)
+      if (!x || x.notes.length < 4 || x.goal.improv || x.goal.vl || x.goal.ct || x.phrase || x.goal.freeComp || x.freeAbove !== undefined || x.untimed) continue;
       // (hands written less than an octave apart: an octave-low RH lands on the LH's written keys — the take then reads as
       // a right LH and a wrong RH, which no matcher can tell apart; left out)
       const rs = x.notes.filter((q) => q.hand === 'R').map((q) => q.pitch);
       const ls = x.notes.filter((q) => q.hand === 'L').map((q) => q.pitch);
       if (rs.length && ls.length && Math.min(...rs) - 12 <= Math.max(...ls)) continue;
+      // a harmonize-by-rule item (k-rbr): the melody + the rule's chord in one cluster (what the learner plays); the register is
+      // not part of the rule (the top voice is read by pitch class), so the whole take an octave low is clean — no octave line to give
+      if (x.goal.rbr) {
+        const mr = analyzeTake(x, x.startBpm, rbrTake(x, x.startBpm, -12, -12));
+        if (mr.verdict !== 'clean') missed.push(`${x.itemId}: ${mr.why.en}`);
+        continue;
+      }
       const m = analyzeTake(x, x.startBpm, take(x, x.startBpm, () => -12));
       // an any-octave item (comping, a bass landing): the notes count in any octave — nothing to say
       if (m.verdict === 'clean' || (m.wrong ?? 0) + (m.missing ?? 0) === 0) continue;
@@ -246,4 +269,33 @@ describe('10 — broken / double thirds end the same way in every key and scale'
         }
       }
   });
+});
+
+describe('k-rbr: the melody and the chord are read by pitch class, in any octave (SOLO v0.6: the learner plays the melody on top)', () => {
+  const id = (rule: string) => ({ family: 'k-rbr' as const, kind: rule, key: 0, hands: 'RL' as const });
+  const drillOf = (rule: string): Drill => genRbr({ ...id(rule), salt: rbSalt(4, rbrMaterial(RBR_BY_ID.get(rule)!, 0, 'phrase', 'seed-a')!.tune?.id ?? '', 'x') });
+  for (const rule of ['rb-I-IV-V', 'rb-third']) {
+    it(`${rule}: the whole take (melody + chord) in another octave is clean`, () => {
+      const d = drillOf(rule);
+      for (const s of [0, -12, 12, -24]) expect(analyzeRbrTake(d, d.startBpm, rbrTake(d, d.startBpm, s, s)).verdict, `${s}`).toBe('clean');
+    });
+    it(`${rule}: the chord in another octave under the melody is clean`, () => {
+      const d = drillOf(rule);
+      expect(analyzeRbrTake(d, d.startBpm, rbrTake(d, d.startBpm, 0, -12)).verdict).toBe('clean');
+    });
+    it(`${rule}: the melody below its chord says it is not on top; never "no chord"`, () => {
+      const d = drillOf(rule);
+      const m = analyzeRbrTake(d, d.startBpm, rbrTake(d, d.startBpm, -12, 0));
+      expect(m.verdict).toBe('not');
+      expect(m.why.en).toMatch(/wasn't on top.*top voice/);
+      expect(m.why.en).not.toMatch(/no chord/);
+    });
+    it(`${rule}: a passing melody note an octave low is still marked as played`, () => {
+      const d = drillOf(rule);
+      const m = analyzeRbrTake(d, d.startBpm, rbrTake(d, d.startBpm, -12, -12));
+      const slotBeats = d.goal.rbr!.at;
+      const passing = m.perNote!.filter((r) => !slotBeats.some((b) => Math.abs(b - r.exp.beat) < 1e-6));
+      for (const r of passing) expect(r.ok).toBe(true);
+    });
+  }
 });
