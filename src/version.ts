@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.214.0',
+    date: '2026-12-16',
+    en: ['Solo piano now has four areas: bass, left-hand harmony, harmonize a melody, chord melody', 'New Bass step: roots and fifths, left hand alone, in all keys', 'Key lists show each key clearly', 'Harmonize: a melody note in another octave is now read right, and the app tells you to put the melody on top', 'Four more jazz tunes with chords: Blue Seven, Con Alma, Along Came Betty, Ko-Ko', 'Area names in English on every screen'],
+    he: ['לפסנתר סולו יש עכשיו ארבעה תחומים: בס, הרמוניה ביד שמאל, הרמוניזציה של מנגינה, מלודיה באקורדים', 'צעד בס חדש: שורשים וקווינטות ביד שמאל לבד, בכל הסולמות', 'רשימות הסולמות מציגות כל סולם בבירור', 'הרמוניזציה: תו מנגינה באוקטבה אחרת נקרא נכון, והאפליקציה מבקשת לשים את המנגינה למעלה', 'ארבעה שירי ג׳אז נוספים עם אקורדים: Blue Seven, Con Alma, Along Came Betty, Ko-Ko', 'שמות התחומים באנגלית בכל המסכים'],
+  },
+  {
     version: '0.213.0',
     date: '2026-12-16',
     en: ['Two or three tracks in one course: pick a main track, each track keeps its own level', 'Skill map as a table with a column per track, and one radar per track', 'What is next: one card per track with the next step and what the next level needs', 'Today names the track that leads the session, with a one-tap swap', 'Level test by your tracks, with a Solo piano section', 'New harmonize rules, and two public-domain jazz tunes with their melodies'],
