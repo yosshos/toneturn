@@ -13,7 +13,7 @@ import { pianoCadenceFamily } from './cadenceLibrary';
 import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
 import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
-import { chartDrillData, chartIsStraight, roles } from './chartDrills';
+import { chartDrillData, chartIsStraight, roles, SHELL_ROOT_LO } from './chartDrills';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';
 import { genKeysRhythm, keysRhythmFamily } from './keysRhythm'; // AUDIT-CONTENT-THEORY R-1/R-2/R-5
@@ -6261,7 +6261,7 @@ function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
   // modal interchange: the RH only comps (graded by pitch class) unless the progression holds a tonic on top
   if (fk === 'k-reharm:rh-mi') return { keepTop: MI_PROGS[(s.option ?? 0) % MI_PROGS.length].top !== undefined };
   if (/ust/.test(s.kind)) return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), wholeHands: ['R'] };
-  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_NO_BASS.test(s.kind) ? { noBass: true } : {}), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}) };
+  return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), whole: LEAD_WHOLE.test(s.kind), ...(LEAD_NO_BASS.test(s.kind) ? { noBass: true } : {}), ...(LEAD_LH_ONLY.has(fk) ? { hands: ['L' as const] } : {}), ...(s.family === 'k-tpair' ? { lhLo: 36 } : {}), ...(s.family === 'k-tune' && /^tn-(shell|melcomp|rhmel|ownmel)(~|$)/.test(s.kind) ? { lhLo: SHELL_ROOT_LO } : {}) };
 }
 // ───────────────────────────── SPEC-SCALE-SWITCHING: the switch rungs SW0–SW4 (P0) ─────────────────────────────
 

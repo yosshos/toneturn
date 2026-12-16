@@ -91,7 +91,7 @@ type LNote = { pitch: number; beat: number; hand?: string };
 
 const OPT = new Map<string, number>();
 /** The smallest largest move reaching chord b's pitch classes from chord a (any assignment, any octave): the sweep's optimum. */
-function pcOptimum(a: number[], b: number[]): number {
+export function pcOptimum(a: number[], b: number[]): number {
   const m = (n: number) => ((n % 12) + 12) % 12;
   const k = a.map(m).join() + '|' + b.map(m).join();
   const hit = OPT.get(k);

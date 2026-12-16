@@ -418,7 +418,6 @@ const PENDING_LEAP: Record<string, string> = {
   'k-sixdim:sd-form': "generate.ts genSixDim — 2 takes; e.g. k-sixdim-9#0 key 1: L 4:[44,58] -> 20:[41,51] (moves 7, could 5) — the only two bars whose LH adds the root under the drop-2’s dropped voice, 8–16 beats apart: between them the LH plays the dropped voice as a stepwise line, so the measured jump is from one root dyad to the next, not a voice; to tag as the form, or to measure the LH line (sweep work)",
   'k-tex:tx-juggle': "soloPianoDrills.ts — 15 takes; e.g. k-tex-20#1 key 1: L 44:[39,46,49] -> 46:[44,48,54] (moves 5, could 4) — the shared-hands sections (Siskind’s candidates, the fewest hand leaps taken) and the melody-with-a-note-under section, where the melody leaps a 5th and the note under it follows; the shells alternate 7th / 10th (owner 2026-12-08)",
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 8 takes; e.g. k-vl-7#1 key 0: L 4:[43,53] -> 8:[36,45] (moves 8, could 5)',
-  'voicings:chart~shell': 'generate.ts voicings / chartDrills.ts — 1 take; e.g. voicings-17#4 key 3: L 23.5:[43,46,52] -> 25.5:[41,51,56] (moves 5, could 2)',
 };
 const PENDING_DOUBLE: Record<string, string> = {
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
