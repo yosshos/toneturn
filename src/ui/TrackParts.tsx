@@ -352,7 +352,10 @@ function leftOf(row: AreaRow, lang: Lang): { what: string | null; n: number; wor
   const s = row.keys?.left.subs.find((x) => x.left.length > 0);
   if (s) {
     const n = s.left.length;
-    return { what: subWord(s.sub, lang), n, words: he ? (n === 1 ? 'סולם 1' : `${n} סולמות`) : n === 1 ? '1 key' : `${n} keys` };
+    // a sub-area named like its area ("Sight-reading · sight-reading") says nothing more: the area name alone
+    const w = subWord(s.sub, lang);
+    const same = (SUB_AREA[s.sub]?.name.en ?? '').toLowerCase() === axisNameText(row.course, row.area).toLowerCase();
+    return { what: same ? null : w, n, words: he ? (n === 1 ? 'סולם 1' : `${n} סולמות`) : n === 1 ? '1 key' : `${n} keys` };
   }
   const b = row.bar;
   if (b && b.need > b.have) {

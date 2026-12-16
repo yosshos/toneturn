@@ -6146,7 +6146,7 @@ export function App() {
       )}
       {route === 'coursestart' &&
         (cStage === 'welcome' || csWelcomeAgain ? (
-          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} self={s.channelSelf?.[activeC]} onSelf={(v) => updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [activeC]: v } })} focus={focusOf(s, activeC)} onFocus={(f) => updateSettings({ styleFocus: withFocus(s, activeC, f) })} />
+          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} self={s.channelSelf?.[activeC]} onSelf={(v) => updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [activeC]: v } })} focus={focusOf(s, activeC)} onFocus={(f) => updateSettings({ styleFocus: withFocus(s, activeC, f) })} tracks={tracksOf(s, activeC)} onTracks={(r) => updateSettings({ courseTracks: { ...(s.courseTracks ?? {}), [activeC]: r } })} />
         ) : cStage === 'setup' ? (
           <CourseSetup
             key={activeC}
