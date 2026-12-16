@@ -5,17 +5,12 @@
 
 import type { Drill, PlayedNote, TakeMetrics } from './types';
 import { freeCompCheck, type TChord } from '../soloPiano';
+import { CLUSTER_MS, eventsOf, vxLine } from '../voicing';
 
-/** Played notes struck together (within 70 ms) are one comping hit; the hit's beat on the take's clock (swung "ands" at 2/3). */
+/** Played notes struck together (one voicing event: the voicing engine's CLUSTER_MS) are one comping hit; the hit's beat on the take's clock (swung "ands" at 2/3). */
 export function compHitsOfTake(played: PlayedNote[], bpm: number): { beat: number; pcs: number[]; dev: number }[] {
   const beatMs = 60000 / bpm;
-  const ps = [...played].sort((a, b) => a.on - b.on);
-  const out: { at: number; pcs: number[] }[] = [];
-  for (const p of ps) {
-    const last = out[out.length - 1];
-    if (last && p.on - last.at <= 70) last.pcs.push(p.pitch);
-    else out.push({ at: p.on, pcs: [p.pitch] });
-  }
+  const out = eventsOf(played.map((p) => ({ pitch: p.pitch, on: p.on })), CLUSTER_MS).map((e) => ({ at: e.on, pcs: e.pitches }));
   return out.map((h) => {
     const b = h.at / beatMs;
     const whole = Math.floor(b + 0.15);
@@ -53,7 +48,7 @@ export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNot
           ? { en: 'Three identical bars in a row — change one.', he: 'שלוש תיבות זהות ברצף — לשנות אחת.' }
           : r.anticipations.ok < r.anticipations.total
             ? { en: 'An anticipation must sound the next chord.', he: 'הקדמה צריכה להשמיע את האקורד הבא.' }
-            : { en: `${r.wrongHits} hits off the chord.`, he: `${r.wrongHits} מכות מחוץ לאקורד.` };
+            : r.line ? (({ en, he }) => ({ en, he }))(vxLine(r.line)) : { en: `${r.wrongHits} hits off the chord.`, he: `${r.wrongHits} מכות מחוץ לאקורד.` };
   return {
     bpm,
     nps: 0,
