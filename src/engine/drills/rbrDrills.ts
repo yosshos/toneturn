@@ -386,7 +386,8 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   const used = new Set<PlayedNote>();
   const perNote: NoteResult[] = drill.notes.map((e) => {
     const k = g.at.findIndex((b) => Math.abs(b - e.beat) < 1e-6);
-    const pl = k >= 0 ? tops[k] : (played.find((p) => p.pitch === e.pitch && !used.has(p)) ?? null);
+    // (the melody's register is not part of the rule, so a passing note is found in any octave, the exact one first)
+    const pl = k >= 0 ? tops[k] : (played.find((p) => p.pitch === e.pitch && !used.has(p)) ?? played.find((p) => (((p.pitch - e.pitch) % 12) + 12) % 12 === 0 && !used.has(p)) ?? null);
     if (pl) used.add(pl);
     return { exp: e, played: pl, dev: k >= 0 ? devs[k] : null, ok: k >= 0 ? gr.slots[k].ok : !!pl };
   });
