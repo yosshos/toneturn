@@ -1,6 +1,6 @@
-# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline, three Roles per tune, the jazz Repertoire rank (v1.6, 2026-12-16)
+# SPEC — The standards library: one verified chord-only record per tune, an 80-record canon, keys by level, a verification pipeline, three Roles per tune, every Role in every open key, the jazz Repertoire rank (v1.7, 2026-12-17)
 
-Doc status: draft — v1.6 (SPEC-SOLO-PIANO v0.6 §10, owner 2026-12-16): §13.5 and §14.4 note that a Solo-piano Role take credits the Solo sub-areas its LH pattern and RH content touch (Bass, LH harmony, Chord melody, Harmonize), by component; v1.5, owner decisions 2026-12-15 (§14): the Repertoire · `standards` sub-area (jazz track, O scope) as a general tunes-repertoire engine; level L = 3 tunes with chip ≥ L; both directions in the Solo piano Role only (≥ 1 PD-melody take, ≥ 1 improvised take; the Improvise Role fills neither); variety by the existing character condition (classes from L2, feels from L4); from memory at L8; pass rule unchanged; PD melodies allowed for verified US-PD records (≤ 1930, ≤ 1931 from 2027-01-01) with a per-tune verification line, T5 → T5′; a within-level difficulty order on the piece scale; the gap list; v1.4, owner decisions 2026-12-15 (pass-rule change by owner decision): a jazz tune has three Roles (Comp, Improvise, Solo piano, §13), each with its own card (highest clean level in the role, capped by the area level, and the top clean tempo), a target tempo per feel and level with a per-tune override, the tune chip = the lowest level among the open roles, which is what counts for Repertoire · standards; §12 item 2 replaced by §13 and Q5 answered (a comping chorus alone never marks a tune); v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
+Doc status: draft — v1.7 (owner 2026-12-17): every Role is played in the keys open at the level for its Role (Comp and Improvise `K_I`, Solo piano `K_H`; a minor tune's Role is not required at a level whose list holds no minor key, §13.3, Q6); **how many of those keys a Role level needs is OPEN (owner decision pending, §13.2 item 3), not encoded**; each Role card shows its keys as the Drills screen's key tiles plus a per-key list (variant, level, top tempo), §3.5 now points to it; §13.5's stale reharm line replaced by SOLO v0.6 (Harmonize a given melody is a Solo sub-area; a reharmonised Solo-role take credits it like any Solo-role take); §14.3 at least 2 of a level's 3 tunes have their own level ≥ L (a simpler tune may fill the melody slot at L's full demands); §14.12 the Solo-role takes of a level's tunes cover ≥ 2 open Solo sub-areas, the LH pattern suggested from the weakest open one; §14.13 a tune below the learner's level: what the page says, Play at Level L (default) or Practise at Level T, what each take counts for (tests S-R8–S-R10, R10–R14); mockup `docs/mock-jazz-tune-card.html`; v1.6 (SPEC-SOLO-PIANO v0.6 §10, owner 2026-12-16): §13.5 and §14.4 note that a Solo-piano Role take credits the Solo sub-areas its LH pattern and RH content touch (Bass, LH harmony, Chord melody, Harmonize), by component; v1.5, owner decisions 2026-12-15 (§14): the Repertoire · `standards` sub-area (jazz track, O scope) as a general tunes-repertoire engine; level L = 3 tunes with chip ≥ L; both directions in the Solo piano Role only (≥ 1 PD-melody take, ≥ 1 improvised take; the Improvise Role fills neither); variety by the existing character condition (classes from L2, feels from L4); from memory at L8; pass rule unchanged; PD melodies allowed for verified US-PD records (≤ 1930, ≤ 1931 from 2027-01-01) with a per-tune verification line, T5 → T5′; a within-level difficulty order on the piece scale; the gap list; v1.4, owner decisions 2026-12-15 (pass-rule change by owner decision): a jazz tune has three Roles (Comp, Improvise, Solo piano, §13), each with its own card (highest clean level in the role, capped by the area level, and the top clean tempo), a target tempo per feel and level with a per-tune override, the tune chip = the lowest level among the open roles, which is what counts for Repertoire · standards; §12 item 2 replaced by §13 and Q5 answered (a comping chorus alone never marks a tune); v1.3, owner definitions 2026-12-15 (SPEC-SOLO-PIANO v0.4): §12 item 2 reads "the melody over the player's own left hand" (a Solo realisation), the lead-sheet take credits Solo and Repertoire, a written arrangement is Repertoire only, Q5 open; v1.2, owner 2026-12-15: §12 jazz repertoire as a Repertoire sub-area by style; v1.1, owner answered 2026-12-14: Q1–Q3 accepted; Q4 and §3 replaced by the owner's key rule (§3.0); v1 for owner review (red-team round 1 applied, §11): the `StandardRecord` schema (chords only), the canon from 7 cited lists (80 records: 54 missing, 6 partial, 20 present), keys by level, the verification pipeline modelled on the classical library, the build order, tests and sims; 4 owner questions open (2026-12-14)
 
 **Reads with:** `AUDIT-CHART-PLAYER-STANDARDS-2026-12-14.md` parts B and C (the facts this spec builds on); `RESEARCH-BLUES-FORMS-2026-12-14.md` (blues variants); SPEC-CONTENT-REGISTRY v1 (the `tune` content type, the `verified` gate); SPEC-PRACTICE-BY-SUBAREA v2.1 (By key §3, key sets §4); SPEC-PROGRESS-MODEL v12.18 (§15, the one offer gate); SPEC-CHART-PLAYER (being written in parallel: it owns the one `HarmonicVariant` ladder, and this spec only references it).
 
@@ -18,7 +18,7 @@ Doc status: draft — v1.6 (SPEC-SOLO-PIANO v0.6 §10, owner 2026-12-16): §13.5
   - 4 are blues forms.
 
   Against the app's 45 entries, 20 are present, 6 are partial and 54 are missing.
-- **Keys** (§3): a tune is learned first in its original key. It then moves to the keys open at the learner's level in the sub-area being practised (`K_I` or `K_H` in `src/engine/practice/keySets.ts`). The order is nearest key first. Keys beyond the set count as extra. By key and the daily workout draw standards through the one offer gate.
+- **Keys** (§3): a tune is learned first in its original key. It then moves to the keys open at the learner's level in the sub-area being practised (`K_I` or `K_H` in `src/engine/practice/keySets.ts`). The order is nearest key first. Keys beyond the set count as extra. By key and the daily workout draw standards through the one offer gate. **v1.7 (owner 2026-12-17):** each Role card shows the keys open at the level for its Role and what was played in each (§13.2 item 3); how many keys a Role level needs is open.
 - **Pipeline** (§4): chart text through the one parser (`parseChart`), two-family source verification, a guard test per record, and a content audit.
 - **Build order** (§5): schema and migration, then the 6 partial charts, then a re-check of the present charts, then the missing tunes level by level.
 - **Changes nothing frozen.** There is no new pass rule, threshold or XP rule. A take on a standard is credited by the existing item ids and pass rules. Those ids are piano `chart~std:<id>~<voicing>~<rhythm>~comp`, bass `b-std:<id><sk>:<k>` / `b-walk:std:<id><sk>`, and Repertoire `rep:` with `std`; the key lives on the `AxisPass` record (`practice/keyState.ts`). Standards never add required keys for promotion (§3.1).
@@ -409,11 +409,12 @@ The workout hosts the comping or improvisation block (SPEC-DAILY-ALLOCATION). Th
 
 Nothing new is scored. The take is the same item a By key or By topic take would be, so it counts the same everywhere (PBS §3.2).
 
-### 3.5 Display: "X of Y keys"
+### 3.5 Display: the keys on each Role card (v1.7)
 
-On the tune's Repertoire card the line reads, for example, `Autumn Leaves · 3 of 5 keys at your level`, and `+2 extra` when extras exist. The English title goes in its own `<bdi>`, and the counts are numbers outside any isolate. Hebrew: `<bdi>Autumn Leaves</bdi> · 3 מתוך 5 סולמות ברמה שלך`.
-- **No zero.** Before the first pass the line reads `Start in G minor` / `מתחילים בסול מינור` ([[no-discouraging-zeros]]).
-- **Mockup first.** The card is an existing Repertoire item. The line needs a mockup frame approved before the build (§7), and is built in chunk B4 with the Hebrew and English screenshots of §7.
+The per-tune keys display is the **key grid and per-key list on each Role card** (§13.2 item 3). It is the one source of truth; nothing else on the tune page counts keys.
+- **Withdrawn (v1.7):** the single tune-wide line `Autumn Leaves · 3 of 5 keys at your level`. A jazz tune has a key set per Role (Comp and Improvise read `K_I`, Solo piano reads `K_H`), so one tune-wide count would mix two tables and hide which Role is short.
+- **No count line** while the key threshold is open (§13.2 item 3). Every key name is its own `<bdi>`; no zero is ever shown ([[no-discouraging-zeros]]): a Role with no take shows `Start in G minor` / `מתחילים בסול מינור` (the first key the shared rotation offers, §3.0).
+- **Mockup:** `docs/mock-jazz-tune-card.html` (v1.7, Hebrew and English, 390 and 1280 px). It supersedes frame 6 of `docs/mock-multi-track.html` for the tune page. Built in chunk B4 with the screenshots of §7.
 
 ---
 
@@ -498,7 +499,7 @@ Each chunk has its own commit, its tests, and `npx tsc -b`. Piano is first ([[co
 | **B1** | schema (`src/content/standards/`), helpers (`src/engine/standardsLib/`: `standardById`, `chartText`, `tuneLevelOf`, `tuneKeyOrder`, `tuneKeyTarget`); migrate the 45 entries; `standards.ts` is deleted, not kept as a barrel; `STANDARD_HOME`, references `appKey` and `StandardChanges.level` (1–5) are derived from the record and the old fields deleted (§8); `study-form` type | every consumer reads the record; T1–T11 green; old maps gone (grep) | 3 h |
 | **B2** | **the 6 partial charts become full forms, verified**: Misty, My Funny Valentine, Have You Met Miss Jones, There Will Never Be Another You, Song for My Father, Fly Me to the Moon | the 6 records `verified` with 2 sources; drills that used the part now use an `order` slice view, ids kept | 2 h |
 | **B3** | re-check the 16 present tunes and 4 forms (Autumn bars 27–28, Stella, ATTYA bridge, Blue Bossa bars 12–13, Lady Bird turnaround …) | `LEGACY_IDS` empty | 3 h |
-| **B4** | keys: the required set, the order, By key and the workout candidates, the "X of Y keys" line (after its mockup frame is approved) | T12–T14, S1, S3 green; screenshots reviewed | 3 h |
+| **B4** | keys: the required set, the order, By key and the workout candidates, the per-Role keys strip of §13.2 (mockup `docs/mock-jazz-tune-card.html`, v1.7) | T12–T14, S1, S3 green; screenshots reviewed | 3 h |
 | **B5** | missing L2 (5, without All Blues) + L3 (15) | 20 records verified | 4 h |
 | **B6a** | compound meters 6/8 and 6/4 in `parseChart` callers, `chartBacking` and rotation (one change on the shared path, `rotationMeter` / `improvEvidence` included), then All Blues and Footprints | both verified; backing plays the written meter | 2 h |
 | **B6** | missing L4 (21, without Footprints) | 21 verified | 4 h |
@@ -679,6 +680,9 @@ So no tuning is built; `tuneLevelOf` is fixed as written until real data (§1.4)
 **Q4 (ANSWERED 2026-12-14, owner: no special original key; see §3.0). A minor tune at a level whose key set has no minor keys** (comping and improvisation L0–L3). The home key alone is required, and other keys count as extra. The alternative maps the major keys to their relative minors, which would change the frozen key tables' meaning. **Default: home only.**
 עברית: שיר במינור ברמות 0–3 בליווי/אלתור: נדרש רק הסולם המקורי. ברירת מחדל: כן.
 
+**Q6 (v1.7). A minor tune in a Role whose key list has no minor key yet** (Comp and Improvise L0–L3, Solo piano L0). The Role is not required for that tune at that level, as if not open (§13.3); the chip comes from the other Roles, and the Role joins (without lowering the chip) when `K_I` L4 opens minor keys. The alternative counts that level on one clean take in any key. **Default: not required.**
+עברית: שיר במינור בתפקיד שאין בו עדיין סולמות מינור (ליווי ואלתור ברמות 0–3): התפקיד לא נדרש לשיר הזה ברמה הזאת, והשבב לא יורד כשהוא נפתח. ברירת מחדל: כן.
+
 **Q5 (ANSWERED 2026-12-15, owner: see §13). A chords-only record's "learned" take.** A comping chorus alone never marks a tune. It is a Comp Role take: it raises the tune's Comp card and credits Comping. The tune's level is the chip (§13.6), the lowest of the open Roles. A tune whose melody is still under copyright is not shut out: its Solo Role uses RH improvisation over the LH pattern instead of the melody (§13.1).
 עברית: נענה: כורוס של ליווי לבד לא מסמן שיר. הוא מעלה רק את כרטיס <bdi>Comp</bdi>. הרמה של השיר היא השבב (§13.6).
 
@@ -766,6 +770,8 @@ Owner decisions, 2026-12-15 [A]. The pass-rule change here is an owner decision 
 - לכל שיר ג׳אז שלושה תפקידים: <bdi>Comp</bdi> (שתי ידיים, בלי מנגינה), <bdi>Improvise</bdi> (יד ימין מאלתרת, יד שמאל שורשים), <bdi>Solo piano</bdi> (תבנית ביד שמאל, ומעליה המנגינה אם היא ברשות הציבור, אחרת אלתור).
 - בכל כרטיס: הרמה הגבוהה ביותר שבה השיר נוגן נקי בתפקיד הזה, עד הרמה בתחום, והטמפו הנקי הגבוה ביותר.
 - הרמה של השיר = הנמוכה מבין התפקידים הפתוחים, כל אחד בטמפו היעד. היא נספרת לרפרטואר.
+- (v1.7, 17.12) כל תפקיד מנוגן בסולמות הפתוחים ברמה בתחום שלו (<bdi>Comp</bdi> ו־<bdi>Improvise</bdi>: טבלת האלתור; <bdi>Solo piano</bdi>: טבלת ההרמוניה). בכל כרטיס: אריחי הסולמות כמו במסך התרגילים, ומתחת כל סולם שנוגן עם הגרסה והטמפו. כמה סולמות צריך לרמה של תפקיד: פתוח, מחכה להחלטה.
+- שיר במינור: תפקיד שאין בו עדיין סולמות מינור ברמה (ליווי ואלתור ברמות 0–3) לא נדרש לשיר הזה, כמו תפקיד שעוד לא נפתח.
 
 ### 13.1 The three Roles
 
@@ -790,6 +796,23 @@ Each Role of a tune has one card. It shows two numbers:
    - **Capped by the learner's level in that area** (Comping, Improv or Solo, on the Jazz track). The cap applies when the take is played: a take at level L needs the area open at L. The card shows the level of the take played and rises only from a new take at a higher level, never from an area level rising on its own (a card says what was played on this tune).
    - **Clean** = one clean run of the whole form at target by the Role's grader (as a piece is learned in one run, memory `piece-learned-one-run`). The area item's own credit follows SPEC-EVIDENCE-RULE unchanged (clean in 2 separate sessions).
 2. **Top clean tempo:** the fastest clean take in that Role, at any level.
+3. **Keys (owner 2026-12-17 [A], v1.7): every Role in the keys open at its level.**
+   - **The Role's table:** Comp → `K_I(L)` (Comping), Improvise → `K_I(L)` (Improv · `lines`), Solo piano → `K_H(L)` (every Solo sub-area, `keyTableOf`). Read through `tuneKeyTarget(record, sub, L)` (`standardsLib/keys.ts`), never a copied table.
+   - **The tune's mode picks the list:** major → `maj`, minor → `min`. A minor tune whose Role list holds no minor key at L is not required in that Role at L (§13.3, §3.0 Q4, Q6).
+   - **A key is passed at L** when one clean take of the tune in that Role, at a level ≥ L and at ≥ L's target tempo, was played in that key (keyState's existing rule: a pass at tier ≥ L covers its key). A clean take below target covers no key; it raises only the top clean tempo (R5).
+   - **OPEN (owner decision pending, 2026-12-17): the key threshold.** How many of the Role's open keys at L a card level L needs. The proposal "every required key" was reopened by the owner (3 tunes × 3 Roles × all keys judged too much). **Not encoded, no test**, until the owner decides; until then the card level follows items 1–2 only.
+   - **Extras:** clean takes in keys outside the set are shown (a check on a dashed tile) and count for display and for the badge families that already count extra keys only (§3.1).
+   - **Not a promotion set:** the display never adds a key to `keyState.requiredKeys` (§3.1 unchanged).
+
+**The keys on the card** (every card of a Role required for the tune):
+- **The level it shows (W) = the level being played:** by default the learner's level in the Role's area (the cap of item 1); a card already at the cap shows that level. A minor tune's Role shows the lowest level ≤ the cap at which it is required (§13.3). On a tune below the learner's level, "Practise at Level T" sets W = T (§14.13).
+- **The key grid is the Drills screen's** (`KeyTiles` in `src/ui/ByKey.tsx`, `drills.css` `.bk-tile` / `.bk-mk`, one component, no copy): 12 tiles in `GRID_ORDER`, the keys of W solid with a **dot** (required, passed) or a **ring** (required, not yet), the others dashed; a **check** on a dashed tile = an extra key played clean. The heading reads `Level 4 keys` with W's target tempo (`♩140`, its own isolate). No count while item 3 is open.
+- **Per-key results** under the grid (`Played clean`): one row per key played in this Role: the key (`<bdi>`), the variant played (Comp: the voicing / comp type; Improvise: the rule; Solo piano: the LH pattern and its Solo sub-area), the level it was played at, and its top clean tempo. It may fold to a tap on the phone.
+- **Next-step line:** the next key and W's target tempo: `Next: D major at ♩140` / `הבא: רה מז׳ור ב־♩140`; before any take `Start in D major`, never a zero.
+- **A Role not required for the tune** (not open, or a minor tune before its list has minor keys) shows the Role name and the reason in one line (`Minor keys open in this Role at Level 4`), plus the keys played free if any. No number, no grid, never `0`.
+- **Legend** under the cards: the Drills marks (dot, ring, check, dashed) beside the existing marks (chip, outline, Level, ♩) (memory `symbol-legend`).
+
+- **The Solo card's suggested LH pattern** (§14.12): one line `Suggested: stride (LH harmony)` / `מוצע: סטרייד (<bdi>LH harmony</bdi>)`; the learner may change it.
 
 - No discouraging zero: a Role with no clean take shows no number, only the Role name and what it asks next (memory `no-discouraging-zeros`, `never-bare-not-yet`).
 - The card's marks carry a legend (memory `symbol-legend`).
@@ -798,6 +821,7 @@ Each Role of a tune has one card. It shows two numbers:
 
 - **Required Roles = the Roles open at the learner's level** on the Jazz track: Comp when Comping is open, Improvise when Improv is open, Solo piano when the Solo jazz level is open (SOLO §2).
 - A Role that is not yet open is not required and is never shown as missing. A beginner without Solo open is not blocked; the learner adds the Solo Role later on the same tune.
+- **A minor tune (v1.7, §3.0 Q4, Q6 [P]):** a Role whose key list holds no minor key at the learner's level (Comp and Improvise at L0–L3 on `K_I`; Solo piano at L0 on `K_H`) is **not required for that minor tune** at that level, as if not yet open: it does not hold the chip, and its card shows no number. When the list opens minor keys (`K_I` L4), the Role becomes required and the rule below applies.
 - **When a Role opens [P]:** the chip never drops (memory `never-lose-progress`). The newly opened Role holds the chip where it is until that Role reaches it; then the chip rises with the lowest Role as usual. Formula: chip = max(chip already shown, the lowest Role level among the open Roles).
 
 ### 13.4 Target tempo
@@ -843,7 +867,7 @@ Every number below is a proposal [P]: no source giving per-level tempos for jazz
 
 - **v1.6 (SOLO v0.6 §10):** Solo piano now has four sub-areas by the LH's role. A Solo-piano Role take credits **the sub-areas its LH pattern and RH content touch**: the LH pattern's home (Bass for a bass line or tenths, LH harmony for voicings or a comp rhythm), plus Bass by an also-record when the pattern is mixed (stride: bass and chords, each by its own component grade; a failed component credits nothing); Chord melody when the RH voices the melody inside the chords; Harmonize when the take reharmonises the tune by a rule. The Solo card and the chip are unchanged; independence I1–I4 runs on the take (shadow).
 - **Repertoire · standards is credited by the chip only (§13.6),** never by one take.
-- A reharmonised chorus stays a Harmony · reharm take on the tune (from L4, SPEC-HARMONIZE); it is not a Role and does not enter the chip [P].
+- **v1.7 (SOLO v0.6 §10.1):** reharmonisation is the Solo-piano sub-area **Harmonize a given melody** (`reharm`, moved whole from Harmony, id kept). A reharmonised Solo-role take credits it like any Solo-role take (the sub-areas its LH pattern and RH content touch, the v1.6 note above), and its card level and keys follow §13.2. It is not a fourth Role.
 
 ### 13.6 The tune chip
 
@@ -851,7 +875,7 @@ Every number below is a proposal [P]: no source giving per-level tempos for jazz
 - It is **not** called "complete". It is the tune's level.
 - **It is what counts for the Repertoire rank on the Jazz track:** a tune with chip L is a Repertoire · standards item at L (§12 item 1, SPEC-TRACKS).
 - **It replaces** the v1.3 rule that a lead-sheet take credits Repertoire · standards, and the Q5 default: a comping chorus alone never marks a tune.
-- Keys (§3) are unchanged: the key rule applies to each Role take as it applies to any standard take.
+- **Keys (v1.7):** what a card level needs in keys is OPEN (§13.2 item 3); the chip follows the card levels whatever the owner decides.
 
 ### 13.7 Tests (added to §6.1 at build)
 
@@ -864,6 +888,11 @@ Every number below is a proposal [P]: no source giving per-level tempos for jazz
 - **R7** a ballad's target is the same at every level.
 - **R8** a Role card never shows a level above the learner's area level.
 - **R9** a protected melody is never served in the Solo Role; the RH improvises.
+- **R10** (v1.7) **pending the owner's key threshold (§13.2 item 3, OPEN):** not written until decided. Now: a take below target covers no key.
+- **R11** Comp and Improvise read `K_I`, Solo piano `K_H`, through `keyTableOf` (no copied table).
+- **R12** extras show as a check on a dashed tile and never raise a card or the chip.
+- **R13** a minor tune's Comp and Improvise at L0–L3 are not required and do not hold the chip; at L4 they become required and the chip does not drop.
+- **R14** the card's keys use the Drills `KeyTiles` (no second key-tile component); every key and the per-key rows are their own isolates, no isolate holds a separator; before any take the line is `Start …`, never a zero; a Role not required shows no number.
 
 ---
 
@@ -877,6 +906,9 @@ Owner decisions, 2026-12-15 [A]. This section specifies the Repertoire · `stand
 - בין השלושה, בתפקיד <bdi>Solo piano</bdi> בלבד: לפחות שיר אחד שבו יד ימין ניגנה את המנגינה (רק מנגינה ברשות הציבור), ולפחות שיר אחד שבו יד ימין אלתרה. אף פעם לא שלושה מאותו סוג. תפקיד <bdi>Improvise</bdi> לא נספר כאן.
 - מגוון: מרמה 2 לפחות שני סוגים (בלוז, שיר בצורת <bdi>AABA</bdi> או <bdi>ABAC</bdi>, לטיני או בלדה או מודאלי). מרמה 4 לפחות שני סגנונות נגינה.
 - ברמה 8: מהזיכרון, כמו בקלאסי.
+- (v1.7, 17.12) לפחות 2 מתוך 3 השירים ברמה L הם שירים שהרמה שלהם עצמם היא לפחות L. השלישי יכול להיות שיר פשוט יותר שנוגן בכל הדרישות של L (טמפו, כל הסולמות, תבנית יד שמאל של L), והוא יכול למלא את מקום המנגינה.
+- (v1.7) שיר מתחת לרמה שלך (רמה 3, ואתה ברמה 5): ברירת המחדל "לנגן ברמה 5" (טמפו, סולמות ותבנית של רמה 5), ואז הוא יכול להיות אחד משלושת השירים של רמה 5. קישור קטן "לתרגל ברמה 3": קל יותר, ונספר רק עד רמה 3.
+- (v1.7) אין תת־תחום סולו קבוע לשיר. בשלושת השירים של רמה L, הביצועים בתפקיד <bdi>Solo piano</bdi> מכסים לפחות 2 תתי־תחומים של סולו שפתוחים ב־L. האפליקציה מציעה תבנית ליד שמאל מהתת־תחום החלש ביותר, ואפשר להחליף.
 - כלל המעבר לא משתנה.
 
 ### 14.1 Sources (curricula read for the shape, not for numbers)
@@ -910,6 +942,7 @@ Every row is [M] (from memory, not opened this session). Before build, each row 
 
 - The existing tier test (`src/engine/axisRank.ts:145-146`): `need = min(3, available)`, counted over passes with `tier ≥ lo` (`:150`, `above`), with `needKeys = min(2, …)` and the keys rule of §3 unchanged. A tune counts at L when its chip is ≥ L; a tune learned at L5 counts at L3 too (`above`).
 - **Available** = the verified records (§4.5) whose `level` lies in the tier's range; where fewer than 3 exist, `min(3, available)` asks fewer, and with none the sub-area holds no cell at L (the empty-cell rule, SPEC-TRACKS Q15). That is the gap of §14.9: the rule is right, the library is short.
+- **At least 2 of the 3 at their own level (owner 2026-12-17 [A], v1.7):** of the 3 tunes that make level L, at least 2 have their own difficulty level ≥ L (the record's `level`, `tuneLevelOf`, §1.4). The third may be a simpler tune (`level` < L) played to L's full demands: chip ≥ L, so L's target tempo, L's keys in every required Role (§13.2; how many is OPEN), and the Solo LH pattern of L. That simpler tune may fill the melody slot of §14.4 (most PD melodies sit at L3–L4, §14.10). `needOwn = min(2, available records with level ≥ L)`, so a level short of records asks fewer, shown, never silent (the waiver pattern of §14.4).
 - **Distinct tunes.** Two records of one tune (a view record, `viewOf`, §2.5) are one tune: the pass carries the parent id.
 
 ### 14.4 Both directions: melody and improvisation
@@ -1038,6 +1071,29 @@ Present verified records per level today (§2.3 P column): L0 1, L1 2, L2 4, L3 
 - [M] = from memory, not opened this session; [V] = checked 2026-12-16 at the cited page; [U] = unverified candidate. Every year is re-checked at intake against the Catalog of Copyright Entries and the period sheet's notice (the `PdVerification` line); a tune whose first publication is later than claimed is dropped to chords only.
 - **Still no PD melody at L0, L1, L2, L5, L7, L8.** L2 and L5 are the realistic ones: the owner's PD early-jazz tier (≈ 15 pre-1923 tunes, memory `owner-answers-2026-12-15`, St. Louis Blues, Tiger Rag, Indiana, Whispering …) is levelled by `tuneLevelOf` at intake and fills whichever of these levels it lands in.
 
+### 14.12 Solo sub-areas across a level's tunes (owner 2026-12-17 [A], v1.7)
+
+- **No fixed Solo sub-area per tune.** A tune is not tied to one Solo sub-area; each Solo-role take files by its LH pattern and RH content (§13.5, SOLO v0.6 §10.2 item 6).
+- **Coverage:** across the 3 tunes that make level L, their clean Solo-role takes at ≥ L cover **at least 2 different Solo sub-areas open at L** (Bass, LH harmony, Harmonize a given melody; Chord melody from L5). A take counts for its **home** sub-area only [P] (the LH pattern's home; Chord melody when the melody is voiced inside the chords; Harmonize when the take reharmonises by a rule); an also-record (a stride take's Bass credit) does not count here, so one stride take never covers two by itself.
+- **Waiver:** where fewer than 2 Solo sub-areas are open at L (L0: Bass only), or the Solo Role is not open, the condition is waived, shown on the bar (`missing: 'solo-sub'`, with the next step), never silent.
+- **The suggestion:** in the Solo Role the app suggests the LH pattern from the learner's **weakest open Solo sub-area** through the shared rotation engine (the same weak-area emphasis and lead rotation as the drills, memory `spiral-one-engine-two-axes`, `lead-rotation-rule`); the pattern is one of that sub-area's items at the learner's level. The learner may change it; the card shows one line `Suggested: stride (LH harmony)`.
+- **Code:** a `solosOk` check beside `classesOk` and `dirsOk` in the same rank code, reading the sub-area of each counted take; the `TunesTrack` config names the instrument's Solo sub-areas (no piano name in the rank code, S-R7).
+
+### 14.13 A tune below your level (owner 2026-12-17 [A], v1.7)
+
+The general rule for any course with a `TunesTrack` (§14.2): a tune whose own level T (the record's `level`) is below the learner's level L on the track.
+
+- **Two ways to play it, chosen on the tune page:**
+  - **Play at Level L** (the primary button, the default every time the page opens; the choice is not stored): every Role take asks L's demands: L's target tempo (§13.4), the Role's keys at L (§13.2 item 3, threshold OPEN), and the Role's content at L (the Comp voicing of L, the Improv rule of L, a Solo LH pattern of L, §14.12's suggestion). A clean take raises the card up to L (lower levels covered by the tier rule). With chip ≥ L the tune can be one of L's 3 tunes as the **one** tune below the level (§14.3: at least 2 of the 3 have their own level ≥ L), and its Solo-role melody take may fill the melody slot (§14.4) when the tune has a linked PD melody.
+  - **Practise at Level T** (a small secondary link: easier): takes ask T's demands. The cards rise to T at most, the tune counts for Repertoire levels ≤ T only, and the area items are credited at T as any take (below the learner's level they raise no area level, the existing rule).
+- **What the page says (above the Role cards):**
+  - **Learned before** (chip ≥ 1): `You learned this tune at Level 3.` / `למדתם את השיר ברמה 3.` (no summary counts; the cards show each Role's level and keys). Then `To count at your Level 5:` and the demands list.
+  - **Never played:** `This tune is below your level (Level 3). It can be one of your Level 5 tunes if you play it to Level 5 demands:` and the demands list. Then the rule line: `Up to 1 of a level's 3 tunes may be below it; it can fill the melody slot` for a tune with a linked PD melody, `Up to 1 of a level's 3 tunes may be below it` for a chords-only tune.
+  - **The demands list** (three rows): target tempo (`♩160`), the Level L keys of each Role (shown on the cards; no count while §13.2 item 3 is open), and the Solo LH pattern of L (`Suggested: rootless voicings (LH harmony)`). Each row is **met** (a check) when every required Role meets it, else **left** (an open ring) with what is already there (`Comp is there: ♩164`) or the first step (`Start in E♭ major`), never a zero. A legend names both marks.
+- **The Role cards** are the same cards (§13.2), at W = L by default; their levels show what was learned (Level 3 each).
+- **Not shown** when T ≥ L: the page is the ordinary tune page.
+- **Code:** one `belowLevel(record, track, L)` view in the tunes engine (no piano name), read by the page; the rank code of §14.3 stays the only place that counts the tune.
+
 ### 14.11 Build (B10–B12, after B1–B3) and tests
 
 - **B10** the sub-area: `subAreas.ts` row, `SUB_SCOPE` O-jazz, the `TunesTrack` config for piano, the `directions` condition and `dirsOk`, `cls` / `period` from the record.
@@ -1051,4 +1107,7 @@ Present verified records per level today (§2.3 P column): L0 1, L1 2, L2 4, L3 
   - **S-R5** a classical-only learner's rank never reads `standards`.
   - **S-R6** L8 needs a from-memory take; `passByAverage` numbers unchanged (imports, no copies).
   - **S-R7** the rank code names no piano Role: a fake `TunesTrack` (bass, roles head/solo) passes S-R1–S-R4.
+  - **S-R8** (v1.7) 3 tunes with chip ≥ L of which only 1 has `level` ≥ L fail where 2 such records are available; 2 with `level` ≥ L + 1 simpler tune at chip ≥ L pass, and the simpler tune may fill the melody slot; with only 1 record at ≥ L available, 1 suffices and the waiver is shown.
+  - **S-R9** (v1.7) 3 tunes whose Solo-role takes all home in one Solo sub-area fail at a level with ≥ 2 open; a stride take's Bass also-record does not make a second; waived at L0; the suggested LH pattern comes from the weakest open Solo sub-area through the shared rotation and the learner's change is kept.
+  - **S-R10** (v1.7) a Level-5 learner on a Level-3 tune: the page defaults to Play at Level 5; clean Level-5 takes raise the cards to 5 (key threshold as the owner decides) and the tune counts as L5's one below-level tune; a Practise-at-Level-3 take never raises a card above 3 and the tune never counts at 4 or 5 from it; the rule line names the melody slot only when the tune has a linked PD melody; no demand row shows a zero.
   - **T5′** as §14.8.
