@@ -169,6 +169,22 @@ export function parseChart(text: string, meter = 4): ParsedChart {
   return { chords, bars: bars.length, errors };
 }
 
+/**
+ * One bar's chart text from its chords and their lengths: the chords split the bar evenly, a "/" holds the chord before
+ * it, so a 2 + 1 + 1 bar is "A / B C" and never "A B C" (which the parser reads as 1.33 beats each). Every writer that
+ * turns parsed chords back into text uses this, so a bar's lengths survive a rewrite. A bar with no chord is "%".
+ */
+export function barChartText(cs: { sym: string; beats: number }[]): string {
+  if (!cs.length) return '%';
+  const total = cs.reduce((s, c) => s + c.beats, 0);
+  for (let n = cs.length; n <= 16; n++) {
+    const unit = total / n;
+    const parts = cs.map((c) => c.beats / unit);
+    if (parts.every((x) => Math.abs(x - Math.round(x)) < 1e-6 && Math.round(x) >= 1)) return cs.flatMap((c, k) => [c.sym, ...Array(Math.round(parts[k]) - 1).fill('/')]).join(' ');
+  }
+  return cs.map((c) => c.sym).join(' ');
+}
+
 /** The chord at a beat of the loop (null for an empty chart). */
 export function chordAtBeat(p: ParsedChart, meter: number, beat: number): ChartChordEv | null {
   const total = p.bars * meter;

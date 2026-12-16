@@ -171,7 +171,7 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
     // on in plain values. Notation only: `at` (the cursor, the grading) is untouched.
     const trip = new Map<ExpNote, { d: number; g: number; end: number; rest?: number }>();
     /** A triplet beat opening with a rest (keyed by its first note) or with a tied-on part (keyed by the held note). */
-    const restLead = new Map<ExpNote, { at: number; d: number }>();
+    const restLead = new Map<ExpNote, { at: number; d: number; /** The beat of the triplet group (`at` moves up when a held note covers the start of the lead). */ g?: number }>();
     const tieLead = new Map<ExpNote, { at: number; d: number }>();
     const TRIP: Record<number, number[]> = { 0.5: [1 / 6, 1 / 3], 1: [1 / 6, 1 / 3, 2 / 3], 2: [1 / 3, 2 / 3, 4 / 3], 4: [2 / 3, 4 / 3, 8 / 3] };
     const on = (x: number, step: number) => Math.abs(x / step - Math.round(x / step)) < 1e-3;
@@ -336,6 +336,8 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
         // held on into a triplet beat that opens with a lead (later than the line's start): the held note's pieces already
         // cover that lead, so it is no rest (a second, rest lead would add the length again)
         if (rl && rl.at > lineStart + 1e-3 && Math.abs(end - bq(vxs[0])) < 1e-3) restLead.delete(vxs[0]);
+        // the held note ends inside the lead (a triplet beat: held part, rest, first note): the rest is what is left of the lead
+        else if (rl && rl.at > lineStart - 1e-3 && end > rl.at + 1e-3 && end < rl.at + rl.d - 1e-3) restLead.set(vxs[0], { at: end, d: rl.at + rl.d - end, g: rl.g ?? rl.at });
       } else
         while (end - a > 0.12) {
           const be = Math.min(end, barEndOf(a));
@@ -361,10 +363,12 @@ export function lineItems(o: LineItemsIn): LineItemsOut {
       const tr = trip.get(n);
       if (tr) {
         const rl = restLead.get(n);
-        if (rl) items.push({ n: null, dur: rl.d, at: rl.at, tup: rl.at });
+        if (rl) items.push({ n: null, dur: rl.d, at: rl.at, tup: rl.g ?? rl.at });
         items.push({ n, dur: tr.d, at: bq(n), extra: extraOf(n), tup: tr.g, ...(orn ? { orn } : {}) });
         if (tr.rest) {
           items.push({ n: null, dur: tr.rest, at: bq(n) + tr.d, tup: tr.g });
+          // the silence after the group, up to the next note (or the bar line), is written too
+          if (nextAt - tr.end > 0.12) pushRest(nextAt - tr.end, tr.end);
           return;
         }
         const ld = tieLead.get(n);
