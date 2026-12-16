@@ -1848,7 +1848,7 @@ export function buildPath(inp: PathInput): PathView {
       }
     // SPEC-STYLE-FOCUS §9: the core's neighbour-style moment — a unit with the core ii–V–I gets its versions over bossa
     // and in montuno ponchando (optional steps, never blocking; the styled levels themselves under "moment:" ids)
-    for (const x of neighbourMoments(order.map((p) => p.s.id), byId, taken)) {
+    for (const x of neighbourMoments(order.map((p) => p.s.id), byId, taken, inp.ladderHidden ?? [])) {
       if (!eligible(x, momentInput(x, inp))) continue;
       taken.add(x.id);
       steps.push(stateOf(x));
