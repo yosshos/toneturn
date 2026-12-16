@@ -10,7 +10,7 @@ import { alsoCreditsOf, alsoRecordsOf, STEP_ALSO, STEP_SUB, subOf, SUB_AREA, sub
 import { alsoPasses } from '../src/engine/alsoEvidence';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
 import { soloSourceOf } from '../src/engine/soloEvidence';
-import type { Drill, NoteResult } from '../src/engine/drills/types';
+import type { Drill, ExpNote, NoteResult } from '../src/engine/drills/types';
 
 const LEVELS = catalog().flatMap((f) => f.levels);
 const drillOf = (id: string, spec = 0): Drill => generate({ ...(LEVELS.find((l) => l.id === id)!.specs[spec] as object), key: 0 } as never);
@@ -52,9 +52,9 @@ describe('SP13: every Solo step has one home, and the §10.3 rule reproduces the
     expect(groupPart([48, 52, 55])).toBe('chord');
   });
   it('the figure decides what one onset cannot: broken chords, the 5–6 shuffle, guide-tone dyads, two-hand grips', () => {
-    const L = (beat: number, ...ps: number[]) => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'L' as const }));
-    const R = (beat: number, ...ps: number[]) => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'R' as const }));
-    const parts = (ns: ReturnType<typeof L>) => [...new Set(lhGroupParts(ns).map((g) => g.part))].sort();
+    const L = (beat: number, ...ps: number[]): ExpNote[] => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'L' }));
+    const R = (beat: number, ...ps: number[]): ExpNote[] => ps.map((pitch) => ({ pitch, beat, dur: 0.5, hand: 'R' }));
+    const parts = (ns: ExpNote[]) => [...new Set(lhGroupParts(ns).map((g) => g.part))].sort();
     // Alberti C–G–E–G (a note struck again, a 3rd spelt) and its closing note: chord
     expect(parts([...L(0, 48), ...L(0.5, 55), ...L(1, 52), ...L(1.5, 55), ...L(2, 48)])).toEqual(['chord']);
     // the boogie walk and the 1-5-8-9-10 sweep: lines, no note struck again in the window: bass
