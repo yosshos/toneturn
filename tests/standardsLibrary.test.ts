@@ -213,9 +213,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(26);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(27);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(48);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(47);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();

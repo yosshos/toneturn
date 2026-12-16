@@ -26,6 +26,7 @@ import { ruleSafe } from './bassRuleSafe';
 import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal } from './voiceLead';
+import { leapFreeExists, leaps } from './voicePlan';
 import { SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
@@ -128,7 +129,7 @@ export function cleanPath(g: VLGoal): number[][] {
       cands[k - 1].forEach((u, j) => {
         if (!Number.isFinite(cost[j])) return;
         // shared hands: a shared note may change hands, so each hand's own leaps are priced too
-        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total + (g.type === 'shared' ? 40 * sharedHandLeaps(u, g.chords[k - 1].melody!, v, g.chords[k].melody!) : 0);
+        const d = cost[j] + motion(measuredOf(u, g.type), measuredOf(v, g.type)).total + (g.type === 'shared' ? 40 * sharedHandLeaps(u, g.chords[k - 1].melody!, v, g.chords[k].melody!) : 0) + (g.type === 'guide' && g.over && leaps([...u, g.chords[k - 1].melody!], [...v, g.chords[k].melody!]) ? 40 : 0);
         if (d < best && clean(u, v, k)) {
           best = d;
           arg = j;
@@ -210,6 +211,9 @@ export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
   // A shared-hands window is timed by its chords' onsets, and a timing SD needs three (a window of two cannot show a sloppy take).
   const frozen = style.type === 'shared' && frozenSharedPhrase(head.id) === phrase; // a 0.214 window keeps its id whatever it holds (sharedFrozen.ts)
   if (evs.length < (style.type === 'shared' && !frozen ? 3 : 2)) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
+  // Shells under the melody (guide tones below a melody note): the melody's register can leave one chord only a leap away from the next
+  // (the voicing must stay under the melody note); no path through the phrase is leap-free then, so the item is not served (voice-leading sweep).
+  if (style.type === 'guide' && style.over && !leapFreeExists(evs.map((e) => candidates(e.chord, g0).map((v) => [...v, e.chord.melody!])))) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: no leap-free shell plan under the melody in ${style.id}`);
   const goal: VLGoal = {
     chords: evs.map((e) => e.chord),
     at: evs.map((e) => r6(e.note.beat - phrase * 16)),
@@ -1082,7 +1086,7 @@ export function generateBassHead(s: DrillSpec, tu: Tuning): Drill {
 export const HEAD_KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 /** Can a preset reharm kind change this head at all (a Coltrane sub needs a ii–V into a major I)? */
 const REHARMABLE = new Map<string, boolean>();
-const reharmable = (idx: number, kind: string): boolean => {
+export const reharmable = (idx: number, kind: string): boolean => {
   const k = `${idx}|${kind}`;
   if (!REHARMABLE.has(k)) {
     const hi = headIn(HEADS[idx], HEADS[idx].home.key);

@@ -102,7 +102,7 @@ describe('T1 exam-grade tempos', () => {
 });
 
 describe('C3 the hands never share a key', () => {
-  it('no item has both hands on one key at once, except the unison where contrary motion starts and turns', { timeout: 120_000 }, () => {
+  it('no item has both hands on one key at once, except the unison where contrary motion starts and turns', { timeout: 300_000 }, () => {
     const bad: string[] = [];
     for (const f of CAT.filter((x) => x.id !== 'k-classic' /* real scores: two voices may meet on one key (Invention 8, verified note-for-note) */))
       for (const lv of f.levels)

@@ -603,6 +603,24 @@ const DOWN_BY_THE_RIVERSIDE: Head = {
   },
 };
 
+const OH_LADY_BE_GOOD: Head = {
+  id: 'oh-lady-be-good',
+  title: { en: 'Oh, Lady Be Good!', he: 'Oh, Lady Be Good!' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 7 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('oh-lady-be-good'),
+  melody: 'D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:3 r | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 D5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2 | E5:4 | r E5 E5 E5 | E5:2 D5:2 | -:2 r:2 | r B4 B4 B4 | B4 B4 B4 B4 | B4:2 A4:2 | r B4 C5 C#5 | D5:2 C5 B4 | D5:2 D5:2 | D5:0.6666667 B4:0.6666667 G4:0.6666667 D4:2 | -:2 E5:2 | D5:0.6666667 C5:0.6666667 A4:0.6666667 D4:2 | -:2 B4:2 | G4:4 | -:2 r:2',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet oh-lady-be-good.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
 const CARELESS_LOVE: Head = {
   id: 'careless-love',
   title: { en: 'Careless Love', he: 'Careless Love' },
@@ -649,6 +667,7 @@ export const HEADS: Head[] = [
   WHEN_THE_SAINTS,
   DOWN_BY_THE_RIVERSIDE,
   CARELESS_LOVE,
+  OH_LADY_BE_GOOD,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */

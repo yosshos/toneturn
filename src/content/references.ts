@@ -161,6 +161,7 @@ export const NO_REFERENCE: Record<string, string> = {
   'blue-skies': 'PD melody tune: no recording is cited yet (none verified)',
   'lover-come-back-to-me': 'PD melody tune: no recording is cited yet (none verified)',
   'avalon': 'PD melody tune: no recording is cited yet (none verified)',
+  'oh-lady-be-good': 'PD melody tune: no recording is cited yet (none verified)',
   'arkansas-blues': 'PD melody tune: no recording is cited yet (none verified)',
   'st-louis-blues': 'PD melody tune: no recording is cited yet (none verified)',
   'aunt-hagars-blues': 'PD melody tune: no recording is cited yet (none verified)',

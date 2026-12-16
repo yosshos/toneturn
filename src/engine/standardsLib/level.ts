@@ -120,7 +120,7 @@ export const melodyDRef = (e: StandardEntry): number | null => {
   return melodyDAt(parent ?? e, referenceBpm(parent ?? e));
 };
 
-/** The external axis (externalGrades.ts): the grade 6-8 a jazz exam list gives the tune, or null. */
+/** The external axis (externalGrades.ts): the lowest grade (1-8) at which a counted jazz list has the tune, or null. */
 export const externalGradeOf = (e: StandardEntry) => {
   const parent = 'viewOf' in e && e.viewOf ? standardById(e.viewOf) : undefined;
   return EXTERNAL_GRADES[(parent ?? e).id] ?? null;

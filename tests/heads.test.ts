@@ -11,7 +11,7 @@ import { classify, gradeVoicings, fitOnSet } from '../src/engine/drills/voiceLea
 import { analyzeVoiceLeadTake } from '../src/engine/drills/voiceLeadAnalyze';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
 import { expTimeMs } from '../src/engine/drills/analyze';
-import { decodeHead, harmable, harmPlan, HEAD_KEYS, pianoHarmFamily, RH_SETS, SERVED, withApproaches } from '../src/engine/drills/headDrills';
+import { decodeHead, harmable, harmPlan, HEAD_KEYS, pianoHarmFamily, reharmable, RH_SETS, SERVED, withApproaches } from '../src/engine/drills/headDrills';
 import { stepCatalogue } from '../src/engine/path';
 import { parseChart } from '../src/engine/charts';
 import { tuningById } from '../src/engine/fretboard';
@@ -213,7 +213,9 @@ describe('reharmonise a head (C3): the melody checked against each new chord', (
           expect(r.conflicts, `${HEADS[i].id} ${kind} ${key}`).toEqual([]);
           expect(parseChart(r.text).errors).toEqual([]);
           // Coltrane needs a ii–V into a major I; the borrowed set a major key with a IV, a held I or a V into I.
-          if (kind !== 'tn-rh3' && kind !== 'tn-rh4') expect(r.changed.length, `${HEADS[i].id} ${kind}`).toBeGreaterThan(0);
+          // A head the generator offers a set for (`reharmable`: autoPlan finds a bar the melody allows) changes at least one bar;
+          // a head with none (a plain blues with a melody on every dominant) is not offered that set, so nothing is asked of it.
+          if (kind !== 'tn-rh3' && kind !== 'tn-rh4' && reharmable(i, kind)) expect(r.changed.length, `${HEADS[i].id} ${kind}`).toBeGreaterThan(0);
         }
       }
   });

@@ -131,6 +131,28 @@ export function pcOptimum(a: number[], b: number[]): number {
   OPT.set(k, best);
   return best;
 }
+/** Does the change a -> b leap as the sweep measures it (a voice moves a 4th or more where a smaller move would do)? */
+export function leaps(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  const x = [...a].sort((p, q) => p - q);
+  const y = [...b].sort((p, q) => p - q);
+  const mx = Math.max(...x.map((p, i) => Math.abs(p - y[i])));
+  return mx >= 5 && mx > pcOptimum(x, y);
+}
+/**
+ * Is there a path through the per-chord candidates (each a full set of voices, the melody included) in which no change leaps?
+ * The whole form is searched at once (reachability over the chords), so a greedy choice cannot hide a leap-free plan and a
+ * form whose melody leaves one only through a leap is known before an item is built (the item then stays out).
+ */
+export function leapFreeExists(cands: number[][][]): boolean {
+  if (!cands.length || cands.some((c) => !c.length)) return false;
+  let reach = cands[0].map(() => true);
+  for (let k = 1; k < cands.length; k++) {
+    reach = cands[k].map((v) => cands[k - 1].some((u, j) => reach[j] && !leaps(u, v)));
+    if (!reach.some(Boolean)) return false;
+  }
+  return reach.some(Boolean);
+}
 /**
  * The price of a voice re-placed away from where it was written, per semitone per chord: low enough that a passage
  * may sit an octave from its written register for a whole chorus rather than leap back (the register stall: at 0.15

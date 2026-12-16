@@ -99,11 +99,28 @@ export function harmDAt(e: StandardEntry, bpm: number): number {
   return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), bpm);
 }
 
+/** The key signature a printed score of this melody would carry: the one whose scale leaves the fewest of the melody's notes
+ *  outside it (ties: the home major key's signature, then the smaller one). It is not the home key's MAJOR signature, which
+ *  counted every note of a minor or modal melody (What Is This Thing Called Love in C minor: 3 flats) as an accidental,
+ *  a chromatic tune (measured D 1591, level 8, for a head of mostly long notes). */
+export function signatureOf(pitches: readonly number[], homeFifths: number): number {
+  const major = [0, 2, 4, 5, 7, 9, 11];
+  let best = homeFifths;
+  let bestOut = Infinity;
+  for (const f of [homeFifths, ...[0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7]]) {
+    const tonic = (((f * 7) % 12) + 12) % 12;
+    const scale = new Set(major.map((x) => (x + tonic) % 12));
+    const out = pitches.filter((m) => !scale.has(((m % 12) + 12) % 12)).length;
+    if (out < bestOut) { bestOut = out; best = f; }
+  }
+  return best;
+}
+
 /** The melody of a head as a piece (one hand, 4/4): the input of the piece engine's windows. */
 export function melodyPiece(h: Head): Piece {
   const ns = parseMelody(h.melody ?? '').notes;
   const nBars = h.chords.split('|').length;
-  const fifths = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][((h.home.key % 12) + 12) % 12];
+  const fifths = signatureOf(ns.map((n) => n.pitch), [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5][((h.home.key % 12) + 12) % 12]);
   return {
     title: h.title.en,
     bars: Array.from({ length: nBars }, (_, i) => ({ number: String(i + 1), start: i * 4, beats: 4, sig: [4, 4] as [number, number] })),

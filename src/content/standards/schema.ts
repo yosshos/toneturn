@@ -150,7 +150,7 @@ export interface StandardRecord {
   /** 0-8: the base skeleton's difficulty (spec §1.4). */
   level: number;
   /** SPEC-STANDARDS-LIBRARY v1.9 section 1.4: 'rule' = the chord rule (tuneLevelOf); 'melody' = the PD melody's level is higher
-   *  (melodyLevelOf, at the reference tempo); 'external' = a grade 6-8 list of ABRSM Jazz Performance or LCM jazz places the tune
+   *  (melodyLevelOf, at the reference tempo); 'external' = the lowest grade of a counted ABRSM or LCM jazz list places the tune
    *  higher (externalGrades.ts); 'owner' = an owner decision. `level` = libraryLevelOf(e).level for the first three. */
   levelBasis: 'rule' | 'melody' | 'external' | 'owner';
   levelNote?: string;

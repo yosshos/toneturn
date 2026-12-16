@@ -45,12 +45,16 @@ describe('public-domain heads', () => {
       // verified US-PD tunes with a melody, 2026-12-17 (appended in this order)
       'dinah', 'rose-room', 'softly-as-in-a-morning-sunrise',
       // second batch, 2026-12-17
-      'the-man-i-love', 'after-youve-gone', 'star-dust', 'embraceable-you', 'blue-skies', 'lover-come-back-to-me', 'avalon']);
+      'the-man-i-love', 'after-youve-gone', 'star-dust', 'embraceable-you', 'blue-skies', 'lover-come-back-to-me', 'avalon',
+      // the Creole Jazz Band tunes, 2026-12-17: four US-PD tunes with a composer, three traditional (pd-folk)
+      'arkansas-blues', 'st-louis-blues', 'aunt-hagars-blues', 'under-the-bamboo-tree', 'when-the-saints', 'down-by-the-riverside', 'careless-love',
+      // 2026-12-17, after the S6 re-test with the max-of-axes score
+      'oh-lady-be-good']);
   });
 
   it('served: both US-PD standards are in servedHeads, with every bar sum exact (triplets of 0.6666667 sum to whole beats, no float drift)', () => {
     const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
-    expect(pdUs.length).toBe(2 + 3 + 7); // the two first tunes + the 2026-12-17 batch (the second batch is 7 of its 12: five stay out, see the changelog)
+    expect(pdUs.length).toBe(2 + 3 + 7 + 4 + 1); // the two first tunes + the 2026-12-17 batch (the second batch is 7 of its 12: five stay out, see the changelog)
     for (const h of pdUs) {
       expect(servedHeads(), h.id).toContain(h);
       const { notes, barBeats } = parseMelody(h.melody!);
