@@ -210,10 +210,10 @@ export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
   const evs = harmEvents(hi, phrase * 4, phrase * 4 + 4, style).filter((e) => candidates(e.chord, g0).length > 0);
   // A shared-hands window is timed by its chords' onsets, and a timing SD needs three (a window of two cannot show a sloppy take).
   const frozen = style.type === 'shared' && frozenSharedPhrase(head.id) === phrase; // a 0.214 window keeps its id whatever it holds (sharedFrozen.ts)
-  if (evs.length < (style.type === 'shared' && !frozen ? 3 : 2)) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
+  if (evs.length < (style.type === 'shared' && !frozen ? 3 : 2)) throw new NoPhraseError(`${head.id}, bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonize in ${style.id}`);
   // Shells under the melody (guide tones below a melody note): the melody's register can leave one chord only a leap away from the next
   // (the voicing must stay under the melody note); no path through the phrase is leap-free then, so the item is not served (voice-leading sweep).
-  if (style.type === 'guide' && style.over && !leapFreeExists(evs.map((e) => candidates(e.chord, g0).map((v) => [...v, e.chord.melody!])))) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: no leap-free shell plan under the melody in ${style.id}`);
+  if (style.type === 'guide' && style.over && !leapFreeExists(evs.map((e) => candidates(e.chord, g0).map((v) => [...v, e.chord.melody!])))) throw new NoPhraseError(`${head.id}, bars ${phrase * 4 + 1}–${phrase * 4 + 4}: no leap-free shell plan under the melody in ${style.id}`);
   const goal: VLGoal = {
     chords: evs.map((e) => e.chord),
     at: evs.map((e) => r6(e.note.beat - phrase * 16)),
