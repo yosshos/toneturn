@@ -161,6 +161,13 @@ export const NO_REFERENCE: Record<string, string> = {
   'blue-skies': 'PD melody tune: no recording is cited yet (none verified)',
   'lover-come-back-to-me': 'PD melody tune: no recording is cited yet (none verified)',
   'avalon': 'PD melody tune: no recording is cited yet (none verified)',
+  'arkansas-blues': 'PD melody tune: no recording is cited yet (none verified)',
+  'st-louis-blues': 'PD melody tune: no recording is cited yet (none verified)',
+  'aunt-hagars-blues': 'PD melody tune: no recording is cited yet (none verified)',
+  'under-the-bamboo-tree': 'PD melody tune: no recording is cited yet (none verified)',
+  'when-the-saints': 'PD melody tune: no recording is cited yet (none verified)',
+  'down-by-the-riverside': 'PD melody tune: no recording is cited yet (none verified)',
+  'careless-love': 'PD melody tune: no recording is cited yet (none verified)',
 };
 
 export const referenceOf = (id: string | undefined | null): StandardRef | null => (id ? REFERENCES[id] ?? null : null);

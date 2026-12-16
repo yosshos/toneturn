@@ -89,12 +89,14 @@ export function tempoTerm(eventsPerBeat: number, bpm: number): number {
 }
 
 /** D_harm on the piece scale: 700 + 90 (8 h) + T(b), h taken at the 80th percentile of the windows. */
-export function harmD(e: StandardEntry): number {
+export const harmD = (e: StandardEntry): number => harmDAt(e, targetBpm(e));
+/** D_harm at a given tempo (the max-of-axes score of sim S6 reads it at the reference tempo, level.ts). */
+export function harmDAt(e: StandardEntry, bpm: number): number {
   const ws = harmWindows(e);
   const h = p80(ws.map((w) => w.h));
   const p = parseChart(chartText(e), e.meter);
   const events = Math.max(1, new Set(p.chords.map((c) => `${c.bar}:${c.at}`)).size);
-  return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), targetBpm(e));
+  return 700 + 90 * 8 * h + tempoTerm(events / (p.bars * e.meter), bpm);
 }
 
 /** The melody of a head as a piece (one hand, 4/4): the input of the piece engine's windows. */
@@ -112,12 +114,13 @@ export function melodyPiece(h: Head): Piece {
 }
 
 /** D_mel (spec 14.9): the piece engine's D at u = 1 over the 4-bar windows of the linked melody, at the target tempo; null without a melody. */
-export function melodyD(e: StandardEntry): number | null {
+export function melodyDAt(e: StandardEntry, bpm: number): number | null {
   const link = 'melody' in e ? e.melody : undefined;
   const h = link ? headById(link.headId) : undefined;
   if (!h || !h.melody) return null;
-  return pieceD(windowsOf(melodyPiece(h), targetBpm(e)), 1);
+  return pieceD(windowsOf(melodyPiece(h), bpm), 1);
 }
+export const melodyD = (e: StandardEntry): number | null => melodyDAt(e, targetBpm(e));
 
 /** The order key (spec 14.9): max(D_mel, D_harm) for a tune with a linked PD melody, D_harm otherwise; ties by form length, then id. */
 export const tuneD = (e: StandardEntry): number => Math.max(melodyD(e) ?? 0, harmD(e));
