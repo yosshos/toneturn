@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: a jazz tune page, Role cards with keys (SPEC-STANDARDS-LIBRARY v1.7)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI): copied from mock-level-progress.html */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar .grp { display: flex; gap: 4px; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.stage { padding: 18px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 12px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+.diff { font-size: 13px; color: #4b3d66; max-width: 1100px; line-height: 1.5; }
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #cbbfe6; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+
+/* ── app tokens: src/studio.css + src/studio-chrome.css (c2) + src/kit.css (pv-hero), as in mock-level-progress.html */
+.scr { --bg: #fbf8ff; --card: #ffffff; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-acc-ink: #ffffff; --c2-soft: #efe7ff; --lilac: #a7a4ea; --teal: #7fd8c4; --pink: #f6a6c1;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+.en { direction: ltr; unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.body { padding: 4px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.c2-title { font-size: 24px; font-weight: 500; line-height: 1.15; margin: 6px 4px 10px; }
+.c2-gt { font-size: 13px; font-weight: 500; color: var(--ink-dim); margin: 12px 4px 6px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 10px; }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: #fff; font-size: 16px; font-weight: 500; padding: 12px; min-height: 48px; box-sizing: border-box; white-space: nowrap; }
+.btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btns { display: flex; gap: 8px; margin-top: auto; }
+.btns .btn { flex: 1; }
+.c2-tabs { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 2px 0 10px; }
+.c2-tabs span { flex: 1; text-align: center; border-radius: 9px; padding: 8px 4px; font-size: 14.5px; font-weight: 500; color: var(--ink-dim); white-space: nowrap; }
+.c2-tabs span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.nav { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--card); flex: none; }
+.nav div { display: grid; justify-items: center; gap: 2px; padding: 8px 0 10px; font-size: 12px; color: var(--ink-dim); }
+.nav div.on { color: var(--c2-acc); font-weight: 700; }
+.tag { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 1px 7px; white-space: nowrap; border: 1px solid currentColor; color: var(--c2-acc); vertical-align: 1px; }
+.tag.soft { background: var(--c2-soft); border-color: var(--c2-soft); }
+.line { font-size: 13px; color: var(--ink-soft); line-height: 1.45; margin: 0; }
+.line b { color: var(--ink); font-weight: 600; }
+.line a { color: var(--c2-acc); font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+/* desktop shell */
+.side { width: 220px; flex: none; background: var(--card); border-inline-end: 1px solid var(--line); padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; }
+.side .brand { font-weight: 600; font-size: 15px; margin: 0 6px 14px; }
+.side .it { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 10px; color: var(--ink-soft); font-size: 14.5px; }
+.side .it.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side .it svg { color: var(--ink-dim); }
+.side .it.on svg { color: var(--c2-acc); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 18px 26px; box-sizing: border-box; overflow: hidden; }
+.main .c2-title { margin-top: 0; }
+.dcols { display: grid; gap: 20px; flex: 1; min-height: 0; align-items: start; }
+.dcols > div { min-width: 0; }
+
+/* ── course chip (§2.7: two lines when the course has tracks) */
+.cchip { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); max-width: 190px; box-sizing: border-box; }
+.cchip b { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.cchip small { font-size: 12px; color: var(--ink-soft); line-height: 1.3; }
+.pair { white-space: nowrap; }
+
+/* ── the track table (TrackTable, §2.1 option A) */
+.tt { display: grid; align-items: center; }
+.tt > div { min-height: 36px; display: flex; align-items: center; border-bottom: 1px solid var(--line); box-sizing: border-box; padding: 3px 0; }
+.tt > div.last { border-bottom: 0; }
+.tt.cmp > div { min-height: 31px; padding: 1px 0; }
+.tt.cmp .h { min-height: 40px; }
+.tt.cmp .nc { width: 23px; height: 23px; font-size: 12px; }
+.tt.cmp .span::before { inset: 5px 4px; }
+.tt .an { font-size: 13.5px; font-weight: 500; line-height: 1.2; padding-inline-end: 6px; }
+.tt .an bdi { direction: ltr; }
+.scr[dir='rtl'] .tt .an bdi { display: inline-block; text-align: right; }
+.tt .h { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0; min-height: 46px; }
+.tt .h b { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.tt .h small { font-size: 12px; color: var(--ink-dim); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
+.tt .h0 { font-size: 13px; color: var(--ink-dim); }
+.tt .c { justify-content: center; }
+.tt .span { justify-content: center; position: relative; }
+.tt .span::before { content: ''; position: absolute; inset: 7px 4px; border-radius: 10px; background: var(--c2-soft); }
+.nc { position: relative; width: 26px; height: 26px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; box-sizing: border-box; }
+.span .nc { background: var(--card); box-shadow: 0 0 0 1px var(--line-strong); }
+.capi { color: var(--c2-acc); display: inline-grid; }
+.held { margin: 10px 0 0; padding: 9px 10px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--ink-soft); display: flex; gap: 8px; align-items: flex-start; }
+.held .capi { margin-top: 2px; }
+.held b { color: var(--ink); font-weight: 600; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); margin: 10px 0 0; }
+.lg span { display: inline-flex; align-items: center; gap: 5px; }
+.lg .t { width: 100%; font-size: 11.5px; color: var(--ink-dim); }
+.lg .sw-band { width: 22px; height: 12px; border-radius: 4px; background: var(--c2-soft); flex: none; }
+.lg .sw-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c2-acc); flex: none; }
+.lg .sw-c { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+
+/* ── hero (kit.css pv-hero, one block per track) */
+.hero .k { font-size: 13px; color: var(--ink-dim); margin: 0 0 6px; }
+.hero .k b { color: var(--ink); font-weight: 500; font-size: 15px; }
+.tracks { display: flex; gap: 8px; }
+.trk { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.trk small { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.trk .big { font-size: 40px; font-weight: 500; line-height: 1; color: var(--c2-acc); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 4px; }
+.trk .hint { font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
+.one { display: flex; align-items: center; gap: 14px; }
+.one .bw { display: flex; flex-direction: column; align-items: center; min-width: 56px; }
+.one .bw small { font-size: 12px; color: var(--ink-dim); }
+.one .bw b { font-size: 44px; font-weight: 500; line-height: 1; color: var(--c2-acc); }
+.one .tx { display: flex; flex-direction: column; gap: 2px; }
+.one .tx b { font-weight: 500; font-size: 16px; }
+.one .tx small { font-size: 13px; color: var(--ink-dim); }
+.wk { display: flex; flex-direction: column; gap: 6px; }
+.wk div { font-size: 13.5px; display: flex; gap: 8px; align-items: baseline; }
+.wk div i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--c2-acc); transform: translateY(-2px); }
+
+/* ── workout */
+.wo-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+.wo-h b { font-size: 17px; font-weight: 500; flex: 1; }
+.wo-h span { font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+.lead { display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink-soft); margin: 0 0 8px; flex-wrap: wrap; }
+.lead i { width: 8px; height: 8px; border-radius: 50%; background: var(--c2-acc); flex: none; }
+.seg-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); margin: 8px 0 2px; }
+.seg-h i { width: 8px; height: 8px; border-radius: 50%; background: var(--c2-acc); flex: none; }
+.seg-h .m { margin-inline-start: auto; font-weight: 500; }
+.r { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 40px; box-sizing: border-box; }
+.r:last-child { border-bottom: 0; }
+.r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.r .t b { font-weight: 500; font-size: 14px; line-height: 1.3; }
+.r .t small { color: var(--ink-dim); font-size: 12px; }
+.r .min { font-size: 12.5px; color: var(--ink-dim); flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.r .dotc { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.split { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 6px 0 4px; }
+.split i { display: block; height: 100%; }
+
+/* ── level test */
+.st { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.st:last-child { border-bottom: 0; }
+.st .n { width: 24px; height: 24px; border-radius: 50%; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; font-size: 12.5px; font-weight: 700; flex: none; }
+.st .n.done { background: var(--c2-acc); color: #fff; }
+.st .n.next { background: var(--card); box-shadow: inset 0 0 0 2px var(--c2-acc); }
+.st .t { flex: 1; min-width: 0; }
+.st .t b { display: block; font-weight: 500; font-size: 14.5px; }
+.st .t small { display: block; color: var(--ink-dim); font-size: 12.5px; line-height: 1.4; }
+.st .min { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; flex: none; }
+
+/* ── What's next (Progress overview, v0.4): one card per track, Do next first, then what the next level needs */
+.nx { padding: 12px 12px 10px; }
+.nx-h { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 8px; }
+.nx-h b { font-size: 16px; font-weight: 600; flex: 1; min-width: 0; }
+.nx-h small { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.nx-held { margin: 0 2px 8px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+.nx-do { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: var(--c2-soft); box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+.scr[dir='rtl'] .nx-do { padding: 10px 12px 10px 10px; }
+.nx-do .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.nx-do .t small { font-size: 11.5px; font-weight: 600; color: var(--c2-acc); }
+.nx-do .t b { font-size: 15px; font-weight: 600; line-height: 1.3; }
+.nx-do .t span { font-size: 12.5px; color: var(--ink-soft); }
+.nx-do .t .tg { margin-top: 3px; }
+.nx-go { flex: none; background: var(--c2-acc); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.nx-need { margin: 10px 2px 0; }
+.nx-need .nh { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 0 2px; }
+.nx-need .nr { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.nx-need .nr:last-of-type { border-bottom: 0; }
+.nx-need .nr .t { flex: 1; min-width: 0; }
+.nx-need .nr .t b { display: block; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.nx-need .nr .t small { display: block; font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.nx-need .nr .lv { flex: none; font-size: 13px; font-weight: 600; color: var(--c2-acc); font-variant-numeric: tabular-nums; }
+.nx-also { margin: 4px 0 0; font-size: 12.5px; color: var(--ink-dim); line-height: 1.4; }
+.nx-have { display: flex; gap: 6px; align-items: flex-start; margin: 8px 2px 0; padding: 7px 0 0; border-top: 1px solid var(--line); font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+.nx-have svg { color: var(--c2-acc); flex: none; margin-top: 1px; }
+/* ── radars: one per track, side by side at 1280, stacked at 390 */
+.rdr { display: flex; flex-direction: column; gap: 6px; }
+.rdr.row { flex-direction: row; }
+.rdr > div { flex: 1; min-width: 0; }
+.rdr .rt { font-size: 14px; font-weight: 600; text-align: center; margin: 0; }
+.rdr .rt small { font-weight: 400; color: var(--ink-dim); font-size: 12.5px; }
+
+/* ── tune Roles */
+.chip { display: inline-flex; flex-direction: column; align-items: center; padding: 5px 12px; border-radius: 12px; background: var(--c2-acc); color: #fff; flex: none; line-height: 1.15; }
+.chip small { font-size: 11px; opacity: .9; white-space: nowrap; }
+.chip b { font-size: 20px; font-weight: 600; }
+.role { display: flex; gap: 12px; align-items: center; }
+.role.low { box-shadow: inset 0 0 0 2px var(--c2-acc); border-color: transparent; }
+.role .t { flex: 1; min-width: 0; }
+.role .t b { display: block; font-size: 15.5px; font-weight: 600; }
+.role .t small { display: block; color: var(--ink-dim); font-size: 12.5px; line-height: 1.4; }
+.role .nx { display: block; font-size: 12.5px; color: var(--ink-soft); margin-top: 4px; line-height: 1.4; }
+.role .v { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 66px; }
+.role .lv { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.role .lv small { font-size: 11px; color: var(--ink-dim); }
+.role .lv b { font-size: 22px; color: var(--c2-acc); font-weight: 600; }
+.role .tp { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.lg .sw-low { width: 14px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--c2-acc); flex: none; }
+.lg .sw-chip { width: 14px; height: 12px; border-radius: 4px; background: var(--c2-acc); flex: none; }
+.radar { display: block; margin: 4px auto 0; }
+/* ── tune page (SPEC-STANDARDS-LIBRARY v1.7 §13.2 keys strip, §14.12 suggestion, §14.13 below your level) */
+.ttl .sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.ttl .sub small { margin: 0; }
+.chip { display: inline-flex; flex-direction: column; align-items: center; padding: 5px 12px; border-radius: 12px; background: var(--c2-acc); color: #fff; flex: none; line-height: 1.15; }
+.chip small { font-size: 11px; opacity: .9; white-space: nowrap; }
+.chip b { font-size: 18px; font-weight: 600; white-space: nowrap; }
+.rc { padding: 10px 12px; }
+.rc.low { box-shadow: inset 0 0 0 2px var(--c2-acc); border-color: transparent; }
+.rc .hd { display: flex; gap: 10px; align-items: flex-start; }
+.rc .hd .t { flex: 1; min-width: 0; }
+.rc .hd .t b { display: block; font-size: 15px; font-weight: 600; }
+.rc .hd .t small { display: block; color: var(--ink-dim); font-size: 12px; line-height: 1.35; }
+.rc .v { flex: none; display: flex; align-items: center; gap: 10px; }
+.rc .lv { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.rc .lv small { font-size: 10.5px; color: var(--ink-dim); white-space: nowrap; }
+.rc .lv b { font-size: 20px; color: var(--c2-acc); font-weight: 600; }
+.rc .tp { font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.ks { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 4px; }
+.kc { min-width: 28px; height: 24px; box-sizing: border-box; padding: 0 6px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.kc.d { background: var(--c2-acc); color: #fff; }
+.kc.d svg { margin-inline-start: -1px; }
+.kc.l { background: var(--card); color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--line-strong); font-weight: 500; }
+.kc.x { background: var(--card); color: var(--c2-acc); border: 1.5px dashed var(--c2-acc); }
+.kl { font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; margin: 0; }
+.kl b { color: var(--ink); font-weight: 600; }
+.kl.kn { color: var(--ink); }
+.kl.sg { color: var(--c2-acc); font-weight: 500; }
+.kl.why { color: var(--ink-soft); margin-top: 6px; }
+.tgt { font-size: 11.5px; color: var(--ink-dim); white-space: nowrap; }
+/* below your level */
+.bl { background: var(--c2-soft); border: 0; }
+.bl .lead2 { font-size: 13.5px; line-height: 1.45; margin: 0 0 6px; color: var(--ink); }
+.bl .lead2 b { font-weight: 600; }
+.bl .h3 { font-size: 13px; font-weight: 600; margin: 8px 0 2px; }
+.dm { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-top: 1px solid var(--line-strong); }
+.dm:first-of-type { border-top: 0; }
+.dm .mk { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; margin-top: 1px; box-sizing: border-box; }
+.dm .mk.ok { background: var(--c2-acc); color: #fff; }
+.dm .mk.no { box-shadow: inset 0 0 0 2px var(--c2-acc); }
+.dm .t { flex: 1; min-width: 0; }
+.dm .t b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.dm .t small { display: block; font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
+.rule { font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; line-height: 1.4; }
+.lnk { color: var(--c2-acc); font-size: 14px; font-weight: 500; text-align: center; padding: 8px 4px 0; display: block; }
+.lnk u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.lnk small { display: block; text-decoration: none; color: var(--ink-dim); font-size: 12px; font-weight: 400; }
+.lg .sw-k { width: 22px; height: 14px; border-radius: 4px; flex: none; box-sizing: border-box; }
+.lg .sw-k.d { background: var(--c2-acc); }
+.lg .sw-k.l { box-shadow: inset 0 0 0 1.5px var(--line-strong); background: var(--card); }
+.lg .sw-k.x { border: 1.5px dashed var(--c2-acc); }
+.lg .sw-m { width: 12px; height: 12px; border-radius: 50%; flex: none; box-sizing: border-box; }
+.lg .sw-m.ok { background: var(--c2-acc); }
+.lg .sw-m.no { box-shadow: inset 0 0 0 2px var(--c2-acc); }
+.lg .sw-low { width: 14px; height: 12px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--c2-acc); flex: none; }
+.lg .sw-chip { width: 14px; height: 12px; border-radius: 4px; background: var(--c2-acc); flex: none; }
+.scrollw { display: flex; flex-direction: column; }
+
+/* Drills · By key tiles and marks (src/drills.css 747-763, as in the app) */
+.key-grid.bk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.key-card.bk-tile { box-sizing: border-box; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14.5px; min-width: 0; }
+.key-card.bk-tile.opt { color: var(--ink-dim); background: var(--bg); border-style: dashed; border-color: var(--line-strong); }
+.bk-mk { box-sizing: border-box; display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.bk-mk.dot { background: var(--c2-acc); }
+.bk-mk.ring { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
+svg.bk-mk.check { width: 11px; height: 11px; border-radius: 0; color: var(--ink-dim); flex: none; }
+.bk-mk.none { visibility: hidden; }
+.bk-mk.none.lg { visibility: visible; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.lg .bk-mk { margin: 0; }
+.kl.kh { display: flex; gap: 8px; align-items: baseline; margin: 8px 0 6px; }
+.kl.kh b { flex: 1; }
+.pk { margin: 8px 0 2px; }
+.pk-h { font-size: 11.5px; color: var(--ink-dim); margin: 0 0 2px; }
+.pk-r { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; padding: 3px 0; border-top: 1px solid var(--line); }
+.pk-r b { font-weight: 600; min-width: 30px; }
+.pk-r .pv { flex: 1; min-width: 0; color: var(--ink-soft); }
+.pk-r .pl { color: var(--ink-dim); font-size: 11.5px; white-space: nowrap; }
+.pk-r .pt { color: var(--ink-soft); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-STANDARDS-LIBRARY v1.7 · mockup</b><span>a jazz tune: Role cards with keys, a tune below your level</span><span class="sp"></span>
+  <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
+  <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
+  <button class="go" id="present">Present</button></div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── language helpers
+let he = false;
+const T = (en, h) => (he ? h : en);
+const LV = (n) => (he ? `רמה ${n}` : `Level ${n}`);
+const A = (name) => `<bdi class="en" dir="ltr">${name}</bdi>`;           // an English area / role / tune name, its own isolate
+const K = (k) => `<bdi dir="ltr" class="nw">${k}</bdi>`;                  // a key, tempo or range, its own isolate
+const TP = (n) => K(`♩${n}`);
+const TRN = { classical: ['Classical', 'קלאסי'], jazz: ['Jazz', 'ג׳אז'], rock: ['Rock', 'רוק'] };
+const TN = (t) => T(TRN[t][0], TRN[t][1]);
+const SEP = ' · ';
+// "Classical 5 · Jazz 3": each pair its own unit, the separator outside every isolate
+const pairs = (c) => c.tracks.map((t) => `<span class="pair">${TN(t)} ${c.lv[t].l}</span>`).join(SEP);
+// ───────────────────────────────── icons (from mock-level-progress.html, plus cap / check)
+const ICON = {
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+  cap: '<path d="M5 4h14"/><path d="M12 21V9"/><path d="M7.5 13.5 12 9l4.5 4.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+};
+const svg = (k, s = 24, cls = '', sw = 1.8) => `<svg class="${cls}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+const capI = (s = 13) => `<span class="capi">${svg('cap', s, '', 2.2)}</span>`;
+const backI = () => `<span class="ib flip">${svg('back', 18)}</span>`;
+const nav = (on) => `<div class="nav">${[['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']].map(([k, e, h]) => `<div class="${k === on ? 'on' : ''}">${svg(k, 22)}<span>${T(e, h)}</span></div>`).join('')}</div>`;
+function side(on) {
+  const it = [['today', 'Today', 'היום'], ['practice', 'Practice', 'תרגול'], ['drills', 'Drills', 'תרגילים'], ['rep', 'Repertoire', 'רפרטואר'], ['games', 'Games', 'משחקים'], ['progress', 'Progress', 'התקדמות'], ['me', 'Me', 'אני']];
+  return `<div class="side"><div class="brand"><bdi class="en">The 7th Sense</bdi></div>${it.map(([k, e, h]) => `<div class="it${k === on ? ' on' : ''}">${svg(k, 20)}<span>${T(e, h)}</span></div>`).join('')}<div class="c2-gt" style="margin-top:16px">${T('Tools', 'כלים')}</div><div class="it">${svg('encore', 20)}<span>${T('Encore', 'הדרן')}</span></div><div class="it">${svg('metronome', 20)}<span>${T('Metronome', 'מטרונום')}</span></div></div>`;
+}
+
+// ───────────────────────────────── tune page helpers (SPEC-STANDARDS-LIBRARY v1.7; the key grid = Drills · By key "Keys for your level", src/ui/ByKey.tsx KeyTiles + drills.css)
+ICON.chk = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+const chkI = (s = 11) => svg('chk', s, '', 3);
+const MAJ = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'], MIN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'B♭', 'B'];
+const GRID = [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5];                                 // keyGridView.ts GRID_ORDER
+const kname = (pc, minor) => (minor ? MIN[pc] + 'm' : MAJ[pc]);
+const PC = Object.fromEntries([...MAJ.map((n, i) => [n, i]), ...MIN.map((n, i) => [n + 'm', i])]);
+// keySets.ts: K_I and K_H, Levels 3-5 (the levels these frames use)
+const KT = { I: { 3: { maj: [0, 5, 7], min: [] }, 4: { maj: [0, 7, 5, 2, 9], min: [2, 9, 4, 7, 11] }, 5: { maj: [0, 7, 5, 2, 9, 10, 3], min: [2, 9, 4, 7, 11, 0] } },
+             H: { 3: { maj: [0, 7, 5, 2, 9], min: [2, 9, 4, 7] }, 4: { maj: [0, 7, 5, 2, 9, 10, 3], min: [2, 9, 4, 7, 11, 0] }, 5: { maj: [0, 7, 5, 2, 9, 10, 3, 11, 6, 8], min: [2, 9, 4, 7, 11, 0, 6, 5] } } };
+const tableOf = (role) => (role === 'Solo piano' ? 'H' : 'I');
+const MAJ_HE = { C: 'דו', G: 'סול', F: 'פה', D: 'רה', A: 'לה', 'B♭': 'סי♭', 'E♭': 'מי♭' };
+const keyWord = (k) => {
+  const minor = k.endsWith('m');
+  const t = minor ? k.slice(0, -1) : k;
+  return he ? `${MAJ_HE[t]} ${minor ? 'מינור' : 'מז׳ור'}` : `${t} ${minor ? 'minor' : 'major'}`;
+};
+const DOES = {
+  Comp: () => T('Two hands, no melody', 'שתי ידיים, בלי מנגינה'),
+  Improvise: () => T('Right hand improvises, left hand roots', 'יד ימין מאלתרת, יד שמאל שורשים'),
+  SoloMel: () => T('Left-hand pattern, the melody on top', 'תבנית ביד שמאל, המנגינה מעליה'),
+  SoloImp: () => T('Left-hand pattern, the right hand improvises', 'תבנית ביד שמאל, יד ימין מאלתרת'),
+};
+// the variants (sample names): what was played in a key, per Role
+const V = {
+  shells: () => T('shells, Charleston', 'שלדים, צ׳רלסטון'),
+  rootless: () => T('rootless voicings', 'קולות בלי שורש'),
+  guide: () => T('guide tones', 'צלילי הנחיה'),
+  ctones: () => T('chord tones on the beat', 'צלילי אקורד על הפעמה'),
+  soloShell: () => T(`shells (${A('LH harmony')})`, `שלדים (${A('LH harmony')})`),
+  stride: () => T(`stride (${A('LH harmony')})`, `סטרייד (${A('LH harmony')})`),
+  tenths: () => T(`walking 10ths (${A('Bass')})`, `עשיריות מהלכות (${A('Bass')})`),
+};
+const MARK = { dot: () => T('Required, passed', 'חובה, עבר'), ring: () => T('Required, not yet', 'חובה, עוד לא'), check: () => T('Extra key, passed', 'סולם נוסף, עבר'), none: () => T('Extra key', 'סולם נוסף') };
+const mkHTML = (k) => (k === 'check' ? '<svg class="bk-mk check" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : `<span class="bk-mk ${k}"></span>`);
+/** The Role's keys at level W, as the Drills grid shows them: 12 tiles, required keys solid with a dot (passed) or a ring
+ *  (not yet), the others dashed (an extra key), a check when an extra key was played clean. No count. */
+function grid(t, r) {
+  const set = KT[tableOf(r.role)][r.W][t.minor ? 'min' : 'maj'];
+  const done = new Set(Object.keys(r.done || {}).filter((k) => r.done[k][3] >= r.W).map((k) => PC[k]));
+  const extra = new Set(Object.keys(r.extra || {}).map((k) => PC[k]));
+  return `<div class="key-grid bk-grid" dir="ltr">${GRID.map((pc) => {
+    const req = set.includes(pc);
+    const mk = req ? (done.has(pc) ? 'dot' : 'ring') : extra.has(pc) ? 'check' : 'none';
+    return `<span class="key-card bk-tile${req ? '' : ' opt'}">${mkHTML(mk)}<bdi>${kname(pc, t.minor)}</bdi></span>`;
+  }).join('')}</div>`;
+}
+/** Per-key results: every key played in this Role, its variant and its top clean tempo (and the level it was played at). */
+function results(r) {
+  const all = { ...(r.done || {}), ...(r.extra || {}) };
+  const ks = Object.keys(all).sort((a, b) => GRID.indexOf(PC[a]) - GRID.indexOf(PC[b]));
+  if (!ks.length) return '';
+  return `<div class="pk"><p class="pk-h">${T('Played clean', 'נוגן נקי')}</p>${ks.map((k) => { const [v, , tp, lv] = all[k]; return `<div class="pk-r"><b>${K(k)}</b><span class="pv">${V[v]()}</span><span class="pl">${LV(lv)}</span><span class="pt">${TP(tp)}</span></div>`; }).join('')}</div>`;
+}
+function rcard(t, r) {
+  const req = t.roles.filter((x) => x.req !== false);
+  const low = r.lvl != null && r.lvl === t.chip && req.length > 1;
+  const v = r.lvl == null ? '' : `<div class="v"><span class="lv"><small>${T('Level', 'רמה')}</small><b>${r.lvl}</b></span><span class="tp">${TP(r.top)}</span></div>`;
+  const body = r.req === false
+    ? `<p class="kl why">${r.why}</p>${results(r)}`
+    : `<p class="kl kh"><b>${T(`Level ${r.W} keys`, `סולמות רמה ${r.W}`)}</b><span class="tgt">${T('target', 'יעד')} ${TP(r.tgt)}</span></p>${grid(t, r)}${results(r)}${r.next ? `<p class="kl kn">${r.next}</p>` : ''}`;
+  const sg = r.sugg ? `<p class="kl sg">${r.sugg}</p>` : '';
+  return `<div class="card rc${low ? ' low' : ''}"><div class="hd"><div class="t"><b>${A(r.role)}</b><small>${r.does}</small></div>${v}</div>${body}${sg}</div>`;
+}
+function legend(t, below) {
+  const anyLv = t.roles.some((r) => r.lvl != null);
+  const two = t.roles.filter((x) => x.req !== false).length > 1;
+  const used = new Set();
+  for (const r of t.roles) if (r.req !== false) { const set = KT[tableOf(r.role)][r.W][t.minor ? 'min' : 'maj']; for (const pc of GRID) { const d = Object.keys(r.done || {}).some((k) => PC[k] === pc && r.done[k][3] >= r.W); const x = Object.keys(r.extra || {}).some((k) => PC[k] === pc); used.add(set.includes(pc) ? (d ? 'dot' : 'ring') : x ? 'check' : 'none'); } }
+  const keyRows = ['dot', 'ring', 'check', 'none'].filter((k) => used.has(k)).map((k) => `<span>${mkHTML(k === 'none' ? 'none lg' : k)}${MARK[k]()}</span>`).join('');
+  return `<div class="lg" style="margin:2px 4px 10px"><span class="t">${T('Marks', 'סימנים')}</span>
+    ${below ? `<span><i class="sw-m ok"></i>${T('Met', 'הושג')}</span><span><i class="sw-m no"></i>${T('Still to do', 'עוד לעשות')}</span>` : ''}
+    ${keyRows}
+    ${t.chip != null ? `<span><i class="sw-chip"></i>${T('Tune level: the lowest required Role', 'רמת השיר: התפקיד הנמוך מבין הנדרשים')}</span>` : ''}
+    ${t.chip != null && two ? `<span><i class="sw-low"></i>${T('Sets the tune level', 'קובע את רמת השיר')}</span>` : ''}
+    ${anyLv ? `<span><b style="font-size:11px;color:var(--c2-acc)">${T('Level', 'רמה')}</b>${T('the Role’s level on this tune', 'הרמה של התפקיד בשיר הזה')}</span><span><b class="nw" style="direction:ltr">♩</b>${T('top clean tempo', 'הטמפו הנקי הגבוה')}</span>` : ''}</div>`;
+}
+const tagOf = (t) => `<span class="tag soft">${t.mel ? T('With melody', 'עם מלודיה') : T('Improvisation base only', 'בסיס לאלתור בלבד')}</span>`;
+function head(t, desk) {
+  const chip = t.chip != null ? `<span class="chip"><small>${T('Tune', 'השיר')}</small><b>${LV(t.chip)}</b></span>` : '';
+  return `<div class="top"${desk ? ' style="padding:0 0 10px"' : ''}>${desk ? '' : backI()}<div class="ttl"><h2>${A(t.name)}</h2><div class="sub"><small>${t.by}</small>${tagOf(t)}</div></div>${chip}</div>`;
+}
+const youLine = (t) => `<p class="line" style="margin:0 4px 8px">${TN('jazz')} · ${T('your level', 'הרמה שלכם')} ${t.you}</p>`;
+
+// ───────────────────────────────── sample tunes (keys from keySets.ts K_I / K_H; targets from targetTempo.ts; variants are samples)
+// done / extra: key → [variant, (unused), top clean tempo, level played at]
+const TUNES = {
+  // (a) the learner at Jazz Level 3. Autumn Leaves is G minor: K_I(3) has no minor key (§13.3, Q6).
+  autumn: () => ({ id: 'autumn', name: 'Autumn Leaves', by: T('Kosma · 1945', 'קוסמה · 1945'), mel: false, minor: true, chip: 3, you: 3,
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), req: false, why: T('Minor keys open in this Role at Level 4. Until then, any key, free.', 'סולמות מינור נפתחים בתפקיד הזה ברמה 4. עד אז: כל סולם, בחופשיות.'), extra: { Gm: ['shells', 0, 118, 3] } },
+      { role: 'Improvise', does: DOES.Improvise(), req: false, why: T('Minor keys open in this Role at Level 4. Until then, any key, free.', 'סולמות מינור נפתחים בתפקיד הזה ברמה 4. עד אז: כל סולם, בחופשיות.') },
+      { role: 'Solo piano', does: DOES.SoloImp(), lvl: 3, top: 126, W: 3, tgt: 120,
+        done: { Dm: ['soloShell', 0, 122, 3], Am: ['soloShell', 0, 120, 3], Em: ['tenths', 0, 120, 3], Gm: ['soloShell', 0, 126, 3] }, extra: { Cm: ['soloShell', 0, 120, 3] },
+        sugg: T(`Suggested next: walking 10ths (${A('Bass')})`, `מוצע הבא: עשיריות מהלכות (${A('Bass')})`) },
+    ],
+    next: T(`Tune level 3, set by ${A('Solo piano')}. ${A('Comp')} and ${A('Improvise')} join at Level 4 and never lower it.`, `רמת השיר 3, לפי ${A('Solo piano')}. ${A('Comp')} ו־${A('Improvise')} מצטרפים ברמה 4, והיא לא יורדת.`),
+    go: 'Solo piano' }),
+  // (b) the same learner at Jazz Level 4. C major: K_I(4) = C G F D A, K_H(4) = C G F D A B♭ E♭.
+  witcl: () => ({ id: 'witcl', name: 'What Is This Thing Called Love?', by: T('Porter · 1930', 'פורטר · 1930'), mel: true, chip: 3, you: 4,
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), lvl: 3, top: 150, W: 4, tgt: 140,
+        done: { C: ['rootless', 0, 150, 4], G: ['rootless', 0, 144, 4], F: ['rootless', 0, 140, 4] }, extra: { 'B♭': ['shells', 0, 132, 3], 'E♭': ['shells', 0, 126, 3] },
+        next: T(`Next: ${keyWord('D')} at ${TP(140)}`, `הבא: ${keyWord('D')} ב־${TP(140)}`) },
+      { role: 'Improvise', does: DOES.Improvise(), lvl: 3, top: 132, W: 4, tgt: 140,
+        done: { C: ['guide', 0, 132, 3], G: ['guide', 0, 126, 3], F: ['guide', 0, 120, 3] },
+        next: T(`Next: Level 4 in ${keyWord('A')}`, `הבא: רמה 4 ב${keyWord('A')}`) },
+      { role: 'Solo piano', does: DOES.SoloMel(), lvl: 4, top: 146, W: 4, tgt: 140,
+        done: { C: ['stride', 0, 146, 4], G: ['soloShell', 0, 140, 4], F: ['stride', 0, 140, 4], D: ['soloShell', 0, 142, 4], A: ['soloShell', 0, 140, 4], 'B♭': ['stride', 0, 140, 4], 'E♭': ['soloShell', 0, 140, 4] },
+        sugg: T(`Suggested next: walking 10ths (${A('Bass')})`, `מוצע הבא: עשיריות מהלכות (${A('Bass')})`) },
+    ],
+    next: T(`Tune level 3: ${A('Comp')} and ${A('Improvise')} hold it.`, `רמת השיר 3: ${A('Comp')} ו־${A('Improvise')} מחזיקים אותה.`),
+    go: 'Comp' }),
+  // (c) a Level-5 learner, a Level-3 tune learned before (sample: the record is a §14.10 candidate).
+  sgb: () => ({ id: 'sgb', name: 'Sweet Georgia Brown', by: T('Bernie, Pinkard, Casey · 1925', 'ברני, פינקרד, קייסי · 1925'), mel: true, chip: 3, you: 5, own: 3, tgt: 160,
+    learned: T(`You learned this tune at ${LV(3)}.`, `למדתם את השיר ב${LV(3)}.`),
+    dem: [
+      [true, T(`Target tempo ${TP(160)}`, `טמפו יעד ${TP(160)}`), T('Reached in all 3 Roles', 'הושג בכל 3 התפקידים')],
+      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: triads under the melody (${A('Chord melody')})`, `מוצע: משולשים מתחת למנגינה (${A('Chord melody')})`)],
+    ],
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), lvl: 3, top: 164, W: 5, tgt: 160, done: { C: ['rootless', 0, 164, 5], F: ['rootless', 0, 160, 5], G: ['shells', 0, 150, 3] } },
+      { role: 'Improvise', does: DOES.Improvise(), lvl: 3, top: 168, W: 5, tgt: 160, done: { C: ['ctones', 0, 168, 3], G: ['ctones', 0, 150, 3], F: ['ctones', 0, 146, 3] } },
+      { role: 'Solo piano', does: DOES.SoloMel(), lvl: 3, top: 162, W: 5, tgt: 160, done: { C: ['soloShell', 0, 162, 3], G: ['soloShell', 0, 150, 3], D: ['soloShell', 0, 140, 3], A: ['soloShell', 0, 140, 3], F: ['soloShell', 0, 144, 3] } },
+    ] }),
+  // (d) a Level-5 learner, a Level-3 tune never played, with melody (sample: §14.10 candidate).
+  lady: () => ({ id: 'lady', name: 'Oh, Lady Be Good!', by: T('G. and I. Gershwin · 1924', 'ג׳ורג׳ ואיירה גרשווין · 1924'), mel: true, chip: null, you: 5, own: 3, tgt: 160,
+    dem: [
+      [false, T(`Target tempo ${TP(160)}`, `טמפו יעד ${TP(160)}`), T('Builds up from a slow first take', 'בונים מביצוע ראשון איטי')],
+      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: triads under the melody (${A('Chord melody')})`, `מוצע: משולשים מתחת למנגינה (${A('Chord melody')})`)],
+    ],
+    rule: T("Up to 1 of a level's 3 tunes may be below it. It can fill the melody slot.", 'עד שיר 1 מתוך 3 השירים של רמה יכול להיות מתחתיה. הוא יכול למלא את מקום המנגינה.'),
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 160, next: T(`Start in ${keyWord('D')}`, `מתחילים ב${keyWord('D')}`) },
+      { role: 'Improvise', does: DOES.Improvise(), W: 5, tgt: 160, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
+      { role: 'Solo piano', does: DOES.SoloMel(), W: 5, tgt: 160, next: T(`Start in ${keyWord('G')}`, `מתחילים ב${keyWord('G')}`) },
+    ] }),
+  // (e) the same, chords only: the rule line has no melody slot. The record's tempo range ends at 150, so the target is 150.
+  atrain: () => ({ id: 'atrain', name: 'Take the A Train', by: T('Strayhorn · 1941', 'סטרייהורן · 1941'), mel: false, chip: null, you: 5, own: 3, tgt: 150,
+    dem: [
+      [false, T(`Target tempo ${TP(150)}`, `טמפו יעד ${TP(150)}`), T(`The tune's tempo range ends at ${TP(150)}`, `טווח הטמפו של השיר נגמר ב־${TP(150)}`)],
+      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: rootless voicings (${A('LH harmony')})`, `מוצע: קולות בלי שורש (${A('LH harmony')})`)],
+    ],
+    rule: T("Up to 1 of a level's 3 tunes may be below it.", 'עד שיר 1 מתוך 3 השירים של רמה יכול להיות מתחתיה.'),
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('F')}`, `מתחילים ב${keyWord('F')}`) },
+      { role: 'Improvise', does: DOES.Improvise(), W: 5, tgt: 150, next: T(`Start in ${keyWord('D')}`, `מתחילים ב${keyWord('D')}`) },
+      { role: 'Solo piano', does: DOES.SoloImp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
+    ] }),
+};
+
+// ───────────────────────────────── frames: the ordinary tune page
+const goBtn = (t, desk) => `<span class="btn"${desk ? ' style="padding:12px 28px"' : ''}><span>${T('Practise', 'לתרגל')} ${A(t.go)}</span></span>`;
+// phone frames: the page scrolled; part i of n shows offset max·i/(n−1) (max = the page's overflow under the fixed bar)
+const MAXS = { autumn: 125, witcl: 680, sgb: 760, lady: 440, atrain: 420 }, NPART = { sgb: 3 };
+const scrollOf = (t, part) => (part ? Math.round((MAXS[t.id] * part) / ((NPART[t.id] || 2) - 1)) : 0);
+function p_tune(id, part) {
+  const t = TUNES[id]();
+  return `${head(t)}<div class="body" style="padding-bottom:0"><div class="scrollw" style="margin-top:${-scrollOf(t, part)}px">${youLine(t)}
+    ${t.roles.map((r) => rcard(t, r)).join('')}
+    <p class="line" style="margin:0 4px 6px">${t.next}</p>
+    ${legend(t)}</div></div>
+    <div style="flex:none;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--card)"><div class="btns">${goBtn(t)}</div></div>`;
+}
+function d_tune(id) {
+  const t = TUNES[id]();
+  return `${side('rep')}<div class="main">${head(t, true)}${youLine(t).replace('margin:0 4px 8px', 'margin:0 0 12px')}
+    <div class="dcols" style="grid-template-columns:repeat(3, minmax(0, 1fr));flex:none">${t.roles.map((r) => `<div>${rcard(t, r)}</div>`).join('')}</div>
+    <p class="line" style="margin:2px 4px 8px">${t.next}</p>
+    ${legend(t)}
+    <div style="display:flex;margin-top:6px">${goBtn(t, true)}</div></div>`;
+}
+// ───────────────────────────────── frames: a tune below your level (§14.13)
+function blCard(t) {
+  const lead = t.learned
+    ? `<p class="lead2">${t.learned}</p><p class="h3">${T(`To count at your Level ${t.you}:`, `כדי להיספר ברמה ${t.you} שלכם:`)}</p>`
+    : `<p class="lead2">${T(`This tune is below your level (<b>${LV(t.own)}</b>). It can be one of your Level ${t.you} tunes if you play it to Level ${t.you} demands:`, `השיר הזה מתחת לרמה שלכם (<b>${LV(t.own)}</b>). הוא יכול להיות אחד מהשירים שלכם ברמה ${t.you} אם תנגנו אותו בדרישות של רמה ${t.you}:`)}</p>`;
+  const rows = t.dem.map(([ok, b, s]) => `<div class="dm"><span class="mk ${ok ? 'ok' : 'no'}">${ok ? chkI(11) : ''}</span><div class="t"><b>${b}</b><small>${s}</small></div></div>`).join('');
+  return `<div class="card bl">${lead}${rows}${t.rule ? `<p class="rule">${t.rule}</p>` : ''}</div>`;
+}
+const playBtns = (t, desk) => `<span class="btn"${desk ? ' style="width:100%"' : ''}><span>${T(`Play at Level ${t.you}`, `לנגן ברמה ${t.you}`)}</span></span>
+  <span class="lnk"><u>${T(`Practise at Level ${t.own}`, `לתרגל ברמה ${t.own}`)}</u><small>${T(`Easier. Counts only for Level ${t.own} and below.`, `קל יותר. נספר רק עד רמה ${t.own}.`)}</small></span>`;
+function p_below(id, part) {
+  const t = TUNES[id]();
+  const inner = `${blCard(t)}${t.roles.map((r) => rcard(t, r)).join('')}${legend(t, true)}`;
+  return `${head(t)}<div class="body" style="padding-bottom:0"><div class="scrollw" style="margin-top:${-scrollOf(t, part)}px">${youLine(t)}${inner}</div></div>
+    <div style="flex:none;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--card)">${playBtns(t)}</div>`;
+}
+function d_below(id) {
+  const t = TUNES[id]();
+  return `${side('rep')}<div class="main">${head(t, true)}${youLine(t).replace('margin:0 4px 8px', 'margin:0 0 12px')}
+    <div class="dcols" style="grid-template-columns:minmax(0, 1fr) 260px;flex:none;align-items:end">${blCard(t)}<div style="margin-bottom:10px">${playBtns(t, true)}</div></div>
+    <div class="dcols" style="grid-template-columns:repeat(3, minmax(0, 1fr));flex:none;margin-top:12px">${t.roles.map((r) => `<div>${rcard(t, r)}</div>`).join('')}</div>${legend(t, true)}</div>`;
+}
+
+// ───────────────────────────────── contexts (slides)
+const CTX = [
+  { t: ['1 · Autumn Leaves: improvisation base only (Jazz Level 3)', '1 · Autumn Leaves: בסיס לאלתור בלבד (ג׳אז רמה 3)'],
+    why: ['G minor, chords only, so Solo piano improvises over the left hand. At Level 3 Comp and Improvise have no minor keys (K_I), so this tune does not need them yet: no number, never a zero; the key played free is listed. Each required Role shows its keys as the Drills screen does (12 tiles, dot = required and passed, ring = required not yet, dashed = extra, check = extra played) and, under it, every key played clean with its variant, level and top tempo. The key threshold of a Role level is open (owner).',
+      'סול מינור, אקורדים בלבד, ולכן ב־Solo piano יד ימין מאלתרת. ברמה 3 אין סולמות מינור ב־Comp וב־Improvise, ולכן השיר עוד לא צריך אותם: בלי מספר, אף פעם לא אפס; הסולם שנוגן בחופשיות מופיע ברשימה. כל תפקיד נדרש מראה את הסולמות כמו מסך התרגילים (12 אריחים: נקודה = חובה ועבר, טבעת = חובה ועוד לא, מקווקו = נוסף, וי = נוסף שנוגן), ומתחת כל סולם שנוגן נקי, עם הגרסה, הרמה והטמפו. כמה סולמות צריך לרמה של תפקיד: פתוח (החלטת בעלים).'],
+    frames: [['phone', () => p_tune('autumn', 0)], ['phone', () => p_tune('autumn', 1)], ['desk', () => d_tune('autumn')]] },
+  { t: ['2 · What Is This Thing Called Love?: with melody (Jazz Level 4)', '2 · What Is This Thing Called Love?: עם מלודיה (ג׳אז רמה 4)'],
+    why: ['C major, Jazz Level 4. Comp shows the Level 4 keys (K_I): C, G, F passed with rootless voicings; B♭ and E♭ were played earlier with shells (extra keys, checked). Improvise has three keys from Level 3 (guide tones), none yet at Level 4. Solo piano shows the seven K_H keys, each with the left-hand pattern played (stride or shells, LH harmony). No count line: how many keys a Role level needs is open.',
+      'דו מז׳ור, ג׳אז רמה 4. Comp מראה את סולמות רמה 4: C, G, F עברו עם קולות בלי שורש; B♭ ו־E♭ נוגנו קודם עם שלדים (סולמות נוספים, עם וי). ב־Improvise שלושה סולמות מרמה 3 (צלילי הנחיה), עוד אף אחד ברמה 4. Solo piano מראה את שבעת הסולמות, ולכל אחד תבנית יד שמאל שנוגנה. בלי שורת ספירה: כמה סולמות צריך לרמה של תפקיד, פתוח.'],
+    frames: [['phone', () => p_tune('witcl', 0)], ['phone', () => p_tune('witcl', 1)], ['desk', () => d_tune('witcl')]] },
+  { t: ['3 · A tune below your level, learned before', '3 · שיר מתחת לרמה שלך, שנלמד כבר'],
+    why: ['A Level-5 learner opens a Level-3 tune learned at Level 3. The box says the level it was learned at and what it takes to count at Level 5: target tempo (met), the Level 5 keys of each Role (on the cards), and a Level 5 left-hand pattern in Solo piano. The cards show Level 5 keys. Play at Level 5 is the default; Practise at Level 3 is a small link and counts only up to Level 3. On the phone the actions stay at the bottom; the second frame is scrolled.',
+      'לומד ברמה 5 פותח שיר של רמה 3 שלמד ברמה 3. התיבה אומרת באיזו רמה נלמד ומה צריך כדי להיספר ברמה 5: טמפו יעד (הושג), סולמות רמה 5 של כל תפקיד (בכרטיסים), ותבנית יד שמאל של רמה 5 ב־Solo piano. הכרטיסים מראים את סולמות רמה 5. ברירת המחדל: לנגן ברמה 5; "לתרגל ברמה 3" הוא קישור קטן ונספר רק עד רמה 3. בטלפון הכפתורים נשארים למטה; המסגרת השנייה גלולה.'],
+    frames: [['phone', () => p_below('sgb', 0)], ['phone', () => p_below('sgb', 1)], ['phone', () => p_below('sgb', 2)], ['desk', () => d_below('sgb')]] },
+  { t: ['4 · A tune below your level, never played (with melody)', '4 · שיר מתחת לרמה שלך, שעוד לא נוגן (עם מלודיה)'],
+    why: ['Never played: no tune chip and no card numbers, no zero. The box names the tune\'s own level, the Level 5 demands, and the rule: up to 1 of a level\'s 3 tunes may be below it, and with a melody it can fill the melody slot.',
+      'עוד לא נוגן: בלי שבב לשיר ובלי מספרים בכרטיסים, בלי אפס. התיבה אומרת את הרמה של השיר, את הדרישות של רמה 5 ואת הכלל: עד שיר 1 מתוך 3 של רמה יכול להיות מתחתיה, ועם מלודיה הוא יכול למלא את מקום המנגינה.'],
+    frames: [['phone', () => p_below('lady', 0)], ['phone', () => p_below('lady', 1)], ['desk', () => d_below('lady')]] },
+  { t: ['5 · The same, chords only', '5 · אותו דבר, אקורדים בלבד'],
+    why: ['A chords-only tune: the rule line has no melody slot. The record\'s tempo range ends at 150, so the Level 5 target is 150, not the ladder\'s 160.',
+      'שיר של אקורדים בלבד: בשורת הכלל אין מקום מנגינה. טווח הטמפו של השיר נגמר ב־150, ולכן היעד ברמה 5 הוא 150 ולא 160 של הסולם.'],
+    frames: [['phone', () => p_below('atrain', 0)], ['phone', () => p_below('atrain', 1)], ['desk', () => d_below('atrain')]] },
+];
+const DIFF = `<div class="ctx"><h2>Differences from the brief and the spec text (v1.7)</h2><ol class="diff">
+<li>The keys are the Drills screen's "Keys for your level" tiles (ByKey.tsx KeyTiles, drills.css): 12 keys in the grid order, required ones solid with a dot or a ring, the rest dashed. No "X of Y" count: the key threshold of a Role level is open (owner).</li>
+<li>Per-key results are a "Played clean" list under the grid (key, variant, level, top tempo), always open; in the app it may fold to a tap.</li>
+<li>Autumn Leaves is G minor: at Level 3 Comp and Improvise have no minor keys (K_I), so they are shown as not needed yet (spec §13.3, Q6 default).</li>
+<li>Two learner states: Autumn Leaves at Jazz Level 3, What Is This Thing Called Love? at Level 4 (the tune is Level 4, so a Level-3 learner is not offered it).</li>
+<li>Variant names (shells, rootless voicings, guide tones, stride, walking 10ths) and every tempo are samples. Sweet Georgia Brown and Oh, Lady Be Good! are §14.10 candidates with no record yet. Take the A Train's target is 150 (its record's tempo range), not 160.</li>
+<li>On the phone the action buttons sit in a fixed bottom bar and the page scrolls (later frames).</li>
+</ol></div>`;
+
+const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .'%-]*[A-Za-z0-9♯♭%]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
+const FR = [];
+for (const c of CTX) for (const dev of ['phone', 'desk']) for (const lang of ['he', 'en']) {
+  const fs = c.frames.filter((f) => f[0] === dev);
+  fs.forEach(([, fn], j) => FR.push({ c, dev, lang, fn, part: fs.length > 1 ? j + 1 : 0, n: fs.length }));
+}
+FR.forEach((f, i) => (f.i = i));
+function frameHTML(f) {
+  he = f.lang === 'he';
+  const inner = f.fn();
+  return `<div class="${f.dev === 'phone' ? 'phone' : 'desk'}"><div class="scr" dir="${he ? 'rtl' : 'ltr'}" lang="${f.lang}">${inner}</div></div>`;
+}
+const W = (f) => (f.dev === 'phone' ? 406 : 1292), H = (f) => (f.dev === 'phone' ? 860 : 812);
+const label = (f) => `${f.dev === 'phone' ? '390' : '1280'} · ${f.lang === 'he' ? 'עברית' : 'English'}${f.part ? ` · ${f.part}/${f.n}` : ''}`;
+
+const q = new URLSearchParams(location.search);
+const stage = document.getElementById('stage');
+if (q.has('shot')) {
+  document.querySelector('.bar').remove();
+  stage.style.padding = '10px';
+  stage.innerHTML = `<div id="shot" style="width:max-content">${frameHTML(FR[+q.get('shot')])}</div>`;
+} else {
+  let fl = q.get('lang') || 'both', fd = q.get('dev') || 'both';
+  const sel = () => FR.filter((f) => (fl === 'both' || f.lang === fl) && (fd === 'both' || f.dev === fd));
+  const mark = () => { document.querySelectorAll('#fLang button').forEach((b) => b.classList.toggle('on', b.dataset.v === fl)); document.querySelectorAll('#fDev button').forEach((b) => b.classList.toggle('on', b.dataset.v === fd)); };
+  function draw() {
+    mark();
+    const list = sel();
+    stage.innerHTML = CTX.map((c) => {
+      const fs = list.filter((f) => f.c === c);
+      if (!fs.length) return '';
+      return `<div class="ctx"><h2>${c.t[0]} · <span dir="rtl">${c.t[1]}</span></h2><p class="why">${c.why[0]}</p><p class="why" dir="rtl" style="text-align:right">${heCap(c.why[1])}</p><div class="thumbs">${fs.map((f) => { const s = f.dev === 'phone' ? 0.5 : 0.36; return `<div class="thumb" data-i="${f.i}"><p class="lab">${label(f)}</p><div class="box" style="width:${W(f) * s}px;height:${H(f) * s}px"><div class="sc" style="transform:scale(${s})">${frameHTML(f)}</div></div></div>`; }).join('')}</div></div>`;
+    }).join('') + DIFF;
+    stage.querySelectorAll('.thumb').forEach((t) => (t.onclick = () => open(+t.dataset.i)));
+  }
+  document.querySelectorAll('#fLang button').forEach((b) => (b.onclick = () => { fl = b.dataset.v; draw(); }));
+  document.querySelectorAll('#fDev button').forEach((b) => (b.onclick = () => { fd = b.dataset.v; draw(); }));
+  const V = document.getElementById('viewer'), vf = document.getElementById('vf');
+  let cur = 0;
+  function show() {
+    const list = sel();
+    const f = list[cur];
+    document.getElementById('vc').textContent = `${cur + 1} / ${list.length}`;
+    document.getElementById('vt').textContent = `${f.lang === 'he' ? f.c.t[1] : f.c.t[0]} · ${label(f)}`;
+    const vn = document.getElementById('vn');
+    vn.innerHTML = f.lang === 'he' ? heCap(f.c.why[1]) : f.c.why[0];
+    vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+    const r = vf.getBoundingClientRect();
+    const s = Math.min(r.width / W(f), r.height / H(f), 1.4);
+    vf.innerHTML = `<div class="sc" style="width:${W(f)}px;height:${H(f)}px;transform:scale(${s})">${frameHTML(f)}</div>`;
+  }
+  function open(i) {
+    const list = sel();
+    cur = Math.max(0, list.findIndex((f) => f.i === i));
+    V.classList.add('open');
+    if (document.documentElement.requestFullscreen && !q.has('nofs')) document.documentElement.requestFullscreen().catch(() => {});
+    requestAnimationFrame(show);
+  }
+  const step = (d) => { const n = sel().length; cur = (cur + d + n) % n; show(); };
+  function close() { V.classList.remove('open'); if (document.fullscreenElement) document.exitFullscreen(); }
+  document.getElementById('vp').onclick = () => step(-1);
+  document.getElementById('vnx').onclick = () => step(1);
+  document.getElementById('vx').onclick = close;
+  document.getElementById('present').onclick = () => open(sel()[0].i);
+  addEventListener('keydown', (e) => { if (!V.classList.contains('open')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') close(); });
+  addEventListener('resize', () => V.classList.contains('open') && show());
+  draw();
+  if (q.has('view')) open(+q.get('view'));
+}
+</script>
+</body>
+</html>
