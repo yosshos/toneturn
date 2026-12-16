@@ -18,17 +18,17 @@ import type { StandardEntry } from '../../content/standards/schema';
 import { targetTempo } from '../standardsLib/targetTempo';
 import type { RoleId, TunesTrack } from './tunesTrack';
 
-/** §14.4 one chorus of a direction-Role take: a head chorus (graded against the PD melody) or a solo chorus (graded by one
- *  open improvisation rule). */
+/** §14.4 one chorus of a direction-Role take: a head chorus (graded against the PD melody) or an improvised (solo) chorus
+ *  (graded by one open improvisation rule). */
 export interface TuneChorus {
-  kind: 'head' | 'solo';
+  kind: 'head' | 'improv';
   clean: boolean;
 }
 
 /** The Solo-piano content of a realisation take (§13.5, SPEC-SOLO-PIANO v0.6 §10): what the LH did and what the RH did. */
 export interface RealisationContent {
   /** The LH pattern's role: a bass line (or tenths), voicings or a comp rhythm, or a mixed pattern (stride, waltz bass). */
-  lh: 'bass' | 'tenths' | 'voicings' | 'comp' | 'mixed';
+  lh: 'bassline' | 'tenths' | 'voicings' | 'comprhythm' | 'mixed';
   /** A mixed pattern's component verdicts (each part's own note verdict; a failed part credits nothing). */
   parts?: { bass: boolean; chord: boolean };
   /** The RH voiced the melody inside the chords (Chord melody). */
@@ -124,7 +124,7 @@ export type TuneDir = 'melody' | 'improv' | 'both';
 export function takeDir(t: Pick<RoleTake, 'choruses'>, hasMelody: boolean): TuneDir | null {
   const cs = t.choruses ?? [];
   const heads = hasMelody ? cs.filter((c) => c.kind === 'head') : [];
-  const solos = cs.filter((c) => c.kind === 'solo');
+  const solos = cs.filter((c) => c.kind === 'improv');
   const headsOk = heads.length > 0 && heads.every((c) => c.clean);
   const solosOk = solos.length > 0 && solos.every((c) => c.clean);
   if (headsOk && solosOk) return 'both';

@@ -40,8 +40,8 @@ export interface RoleCredit {
 /** §13.5 / SOLO §10.2 the Solo sub-areas one clean realisation take touches. */
 export function soloSubsOf(c: RoleTake['content']): { subs: SoloSubId[]; vocabulary: boolean; time: boolean } {
   if (!c) return { subs: [], vocabulary: false, time: false };
-  const bassOk = c.lh === 'bass' || c.lh === 'tenths' || (c.lh === 'mixed' && !!c.parts?.bass);
-  const chordOk = c.lh === 'voicings' || c.lh === 'comp' || (c.lh === 'mixed' && !!c.parts?.chord);
+  const bassOk = c.lh === 'bassline' || c.lh === 'tenths' || (c.lh === 'mixed' && !!c.parts?.bass);
+  const chordOk = c.lh === 'voicings' || c.lh === 'comprhythm' || (c.lh === 'mixed' && !!c.parts?.chord);
   // a mixed pattern's home is LH harmony, Bass its also-record (SOLO §10.2 item 3); order: home first
   const subs: SoloSubId[] = [...(chordOk ? ['lhharmony' as const] : []), ...(bassOk ? ['bass' as const] : []), ...(c.voicedMelody ? ['chordmelody' as const] : []), ...(c.reharm ? ['reharm' as const] : [])];
   return { subs, vocabulary: chordOk, time: bassOk };
