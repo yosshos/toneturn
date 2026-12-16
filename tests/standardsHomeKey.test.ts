@@ -35,6 +35,6 @@ describe('home key', () => {
   });
   it('an unsettled home counts in no key', () => {
     expect(countedKey({ key: 8, homeUnsettled: true }, 2)).toBeNull();
-    expect(STANDARDS.filter((e) => e.home.homeUnsettled).map((e) => e.id).sort()).toEqual(['along-came-betty', 'countdown']);
+    expect(STANDARDS.filter((e) => e.home.homeUnsettled).map((e) => e.id)).toEqual([]); // Betty (Ab) and Countdown (Bb) settled by the final-tonic rule, owner 2026-12-17
   });
 });
