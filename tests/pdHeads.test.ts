@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { HEADS, servedHeads } from '../src/content/heads';
 import { parseMelody } from '../src/engine/heads';
+import { chartVChord, VQ_DEF } from '../src/engine/bebopVocab';
+import { parseChart } from '../src/engine/charts';
 
 /** The first bar of each checked melody (MIDI): a regression anchor against the source. */
 const FIRST_BAR: Record<string, number[]> = {
@@ -40,5 +42,36 @@ describe('public-domain heads', () => {
     // slots 0-4 held the five app melodies: they hold five folk tunes now (the stored item ids of the melody drills stay valid);
     // the PD standards (charts only) and the two checked PD melodies keep their slots; the five charts come after; the two verified US-PD standards with a melody (14.8) are appended last.
     expect(ids).toEqual(['yankee', 'jingle', 'deck-halls', 'korobeiniki', 'swing-low', 'indiana', 'love-me-or-leave-me', 'mean-to-me', 'my-blue-heaven', 'hard-times', 'music-in-the-air', 'corner-bench', 'long-way-round', 'back-porch', 'night-ferry', 'quiet-hours', 'what-is-this-thing-called-love', 'i-got-rhythm-1930']);
+  });
+
+  it('served: both US-PD standards are in servedHeads, with every bar sum exact (triplets of 0.6666667 sum to whole beats, no float drift)', () => {
+    const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
+    expect(pdUs.length).toBe(2);
+    for (const h of pdUs) {
+      expect(servedHeads(), h.id).toContain(h);
+      const { notes, barBeats } = parseMelody(h.melody!);
+      expect(barBeats.every((b) => Number.isInteger(b)), h.id).toBe(true);
+      for (const n of notes) expect(Number.isInteger(n.beat * 96), `${h.id} ${n.beat}`).toBe(true);
+    }
+    // three written triplet eighths fill exactly one bar-half: the bar after them starts on the beat
+    const p = parseMelody('C5:0.6666667 D5:0.6666667 E5:0.6666667 F5:2 | G5:4');
+    expect(p.notes[3].beat).toBe(2);
+    expect(p.notes[4].beat).toBe(4);
+    expect(p.notes[4].beat % 4).toBe(0);
+  });
+  it('a line over a chart targets the chart chord\'s own tones: a triad is not a 6th chord, Fm(maj7) lands on its major 7th, an augmented chord on its raised 5th', () => {
+    const c = (sym: string) => parseChart(sym).chords[0];
+    const tones = (sym: string) => {
+      const v = chartVChord({ ...c(sym), beats: 4 });
+      return (v.tones ?? VQ_DEF[v.q].ct.slice(0, 4)).slice().sort((a, b) => a - b);
+    };
+    expect(tones('C')).toEqual([0, 4, 7]);
+    expect(tones('Am')).toEqual([0, 3, 7]);
+    expect(tones('Gaug')).toEqual([0, 4, 8]);
+    expect(tones('Fm(maj7)')).toEqual([0, 3, 7, 11]);
+    expect(tones('Cmaj7')).toEqual([0, 4, 7, 11]);
+    expect(tones('G7')).toEqual([0, 4, 7, 10]);
+    // a seventh chord keeps its template (no override carried)
+    expect(chartVChord({ ...c('Dm7'), beats: 4 }).tones).toBeUndefined();
   });
 });

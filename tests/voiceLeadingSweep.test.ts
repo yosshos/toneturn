@@ -215,7 +215,7 @@ const TAGS: Record<string, Tag> = {
   'k-harm:hm-shell': { outer: SHELL_OUTER },
   'k-harm:hm-shared': { leap: SHARED },
   'k-vl:vl-spread': { forms: 'the spread voicing (LH 1–7, RH from the 3rd up: 3–5–9 / 3–13–9): the 3rd at the bottom of the RH is the shape, so over roots by 5ths the new 3rd comes from a tritone away and one voice moves a 4th; the register stays continuous (checked)' },
-  'k-harm:hm-peaks': { outer: BLOCK_OUTER },
+  'k-harm:hm-peaks': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-drop2': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-drop3': { leap: BLOCK_MEL, outer: BLOCK_OUTER },
   'k-harm:hm-triad': { leap: BLOCK_MEL, outer: BLOCK_OUTER },

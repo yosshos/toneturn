@@ -58,7 +58,7 @@ const formBeats = (f: FormId): number => SOLO_FORMS[f].bars.length * 4;
 // ───────────────────────────── model lines (each keeps its item's cards) ─────────────────────────────
 
 export type ModelId = 'bebop' | 'pivot' | 'tpair' | 'pent' | 'lick' | 'three' | 'sparse' | 'callresp' | 'roots' | `enc:${string}`;
-const ctOf = (c: VChord): number[] => VQ_DEF[c.q].ct.slice(0, 4).map((x) => mod12(c.r + x));
+const ctOf = (c: VChord): number[] => (c.tones ?? VQ_DEF[c.q].ct.slice(0, 4)).map((x) => mod12(c.r + x));
 const scOf = (c: VChord): number[] => VQ_DEF[c.q].sc.map((x) => mod12(c.r + x));
 const guideOf = (c: VChord): number[] => [VQ_DEF[c.q].ct[1], VQ_DEF[c.q].ct[3]].map((x) => mod12(c.r + x));
 const pitchesIn = (pcs: number[], lo: number, hi: number): number[] => {

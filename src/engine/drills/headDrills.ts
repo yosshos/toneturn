@@ -33,7 +33,7 @@ import { HEADS, servedHeads, type Head } from '../../content/heads';
 import { builtStyles, chordAt, chordKind, chordUnder, harmEvents, headIn, HARM_STYLES, notesIn, phraseCount, sixDimUnder, type HarmStyle, type HeadIn, type HNote } from '../heads';
 import { applyPlan, autoPlan, parsePlan, type Device } from '../reharm';
 import { embellish, keyScale, type EmbKind } from '../embellish';
-import { VQ_DEF, nearestPc, type VChord, type VQ } from '../bebopVocab';
+import { VQ_DEF, chartVChord, nearestPc } from '../bebopVocab';
 import { modelLine } from './soloDrills';
 import { sharedHandLeaps, sharedHands, splitShared } from '../soloPiano';
 
@@ -161,8 +161,11 @@ export function harmPlan(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
   return { hi, goal, phrase, path: cleanPath(goal) };
 }
 
+/** A phrase no voicing of the style can set (fewer than two melody notes it fits): not a bug, the item is simply not served. */
+export class NoPhraseError extends Error {}
+
 /** harmPlan without its model path (load speed 2: the catalogue only asks whether a phrase can be set — harmable —
- *  and the clean path is most of the cost); throws exactly where harmPlan does. */
+ *  and the clean path is most of the cost); throws NoPhraseError exactly where harmPlan does. */
 export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: number } {
   const { head, phrase } = decodeHead(s.option);
   const style = HARM_STYLES[s.kind.slice(3)];
@@ -171,7 +174,7 @@ export function harmGoal(s: DrillSpec): { hi: HeadIn; goal: VLGoal; phrase: numb
   const g0 = { type: style.type, lo: style.lo, hi: style.hi, over: style.over };
   // A note no voicing of the style fits in its register stays a single melody note (left out of the item).
   const evs = harmEvents(hi, phrase * 4, phrase * 4 + 4, style).filter((e) => candidates(e.chord, g0).length > 0);
-  if (evs.length < 2) throw new Error(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonise in ${style.id}`);
+  if (evs.length < 2) throw new NoPhraseError(`${head.id} bars ${phrase * 4 + 1}–${phrase * 4 + 4}: nothing to harmonise in ${style.id}`);
   const goal: VLGoal = {
     chords: evs.map((e) => e.chord),
     at: evs.map((e) => r6(e.note.beat - phrase * 16)),
@@ -538,8 +541,58 @@ function drop2Cached(tu: Tuning, pcs: number[], strings: number[]): P[][] {
   }
   return v;
 }
+/**
+ * The drop-2 shapes of a chord (rootless: its 3rd, 5th, 7th and a 9th; a diminished chord has no 9th to add: its fourth tone is its root) the guitar can play, the candidates of a voice-led comp.
+ */
+function dropCands(tu: Tuning, c: ChartChordEv, mode: 'rootless' | 'drop2'): P[][] {
+  const f4 = fourOf(c).map((x) => c.root + x);
+  const [, T, , S] = f4;
+  const pcs = mode === 'rootless' ? [T, f4[2], S, c.root + (chordKind(c.iv) === 'dim' ? 0 : chordKind(c.iv) === 'half' ? 5 : 2)] : f4;
+  const d2 = drop2Cached(tu, pcs, [4, 3, 2, 1]);
+  return d2.length ? d2 : drop2Cached(tu, pcs, [5, 4, 3, 2]);
+}
+/**
+ * The drop-2 (or rootless) voicings of a whole chart as one voice-led path: over all the chords' candidates, the path whose
+ * voices move least (the largest single move first, then the top voice, then the hand staying near its fret). A greedy
+ * chord-by-chord pick cannot see that a diminished chord between two others eats the smooth route; this can.
+ */
+function dropPath(tu: Tuning, chords: ChartChordEv[], mode: 'rootless' | 'drop2'): P[][] | null {
+  const opts = chords.map((c) => dropCands(tu, c, mode));
+  if (opts.some((o) => !o.length)) return null;
+  const ps = (v: P[]) => v.map((p) => noteAt(tu, p.s, p.f)).sort((a, b) => a - b);
+  const step = (a: P[], b: P[]) => {
+    const [x, y] = [ps(a), ps(b)];
+    const move = x.length === y.length ? Math.max(...x.map((n, i) => Math.abs(n - y[i]))) : Math.abs(x[x.length - 1] - y[y.length - 1]);
+    return move + 0.5 * Math.abs(x[x.length - 1] - y[y.length - 1]) + 0.3 * Math.abs(lowFretOf(a) - lowFretOf(b));
+  };
+  let cost = opts[0].map((v) => 0.3 * Math.abs(lowFretOf(v) - 5));
+  const back: number[][] = [];
+  for (let i = 1; i < opts.length; i++) {
+    const nx: number[] = [];
+    const bk: number[] = [];
+    opts[i].forEach((v) => {
+      let best = 0;
+      let bc = Infinity;
+      opts[i - 1].forEach((u, k) => {
+        const c = cost[k] + step(u, v);
+        if (c < bc - 1e-9) [bc, best] = [c, k];
+      });
+      nx.push(bc);
+      bk.push(best);
+    });
+    cost = nx;
+    back.push(bk);
+  }
+  let j = cost.indexOf(Math.min(...cost));
+  const out: P[][] = [];
+  for (let i = opts.length - 1; i >= 0; i--) {
+    out[i] = opts[i][j];
+    if (i) j = back[i - 1][j];
+  }
+  return out;
+}
 /** One chord as a guitar voicing for a comping kind, near a fret. */
-function guitarVoicing(tu: Tuning, c: ChartChordEv, mode: 'root' | 'guide' | 'shell' | 'rootless' | 'drop2', near: number, topPrev: number): P[] {
+function guitarVoicing(tu: Tuning, c: ChartChordEv, mode: 'root' | 'guide' | 'shell' | 'rootless' | 'drop2', near: number): P[] {
   const f4 = fourOf(c).map((x) => c.root + x);
   const [R, T, , S] = f4;
   const opts: P[][] = [];
@@ -547,14 +600,7 @@ function guitarVoicing(tu: Tuning, c: ChartChordEv, mode: 'root' | 'guide' | 'sh
   else if (mode === 'guide') opts.push(...shapesOn(tu, [T, S], [4, 3]), ...shapesOn(tu, [S, T], [4, 3]), ...shapesOn(tu, [T, S], [3, 2]), ...shapesOn(tu, [S, T], [3, 2]));
   else if (mode === 'shell') opts.push(...shapesOn(tu, [R, S, T], [6, 4, 3]), ...shapesOn(tu, [R, T, S], [5, 4, 3]));
   else {
-    const pcs = mode === 'rootless' ? [T, f4[2], S, c.root + (chordKind(c.iv) === 'dim' ? 9 : chordKind(c.iv) === 'half' ? 5 : 2)] : f4;
-    const d2 = drop2Cached(tu, pcs, [4, 3, 2, 1]);
-    const cands = d2.length ? d2 : drop2Cached(tu, pcs, [5, 4, 3, 2]);
-    if (cands.length && topPrev > 0) {
-      const top = (v: P[]) => Math.max(...v.map((p) => noteAt(tu, p.s, p.f)));
-      return cands.reduce((a, b) => (Math.abs(top(b) - topPrev) + 0.3 * Math.abs(lowFretOf(b) - near) < Math.abs(top(a) - topPrev) + 0.3 * Math.abs(lowFretOf(a) - near) ? b : a));
-    }
-    opts.push(...cands);
+    opts.push(...dropCands(tu, c, mode));
   }
   return nearest(opts.filter((v) => lowFretOf(v) <= 12 || v.every((p) => p.f === 0)), near) ?? nearest(opts, near) ?? [{ s: 5, f: pc(c.root - 45) }];
 }
@@ -705,11 +751,10 @@ function genTuneGuitar(s: DrillSpec, tu: Tuning): Drill {
     const mode = guitarCompOf(s.kind);
     evs = [];
     let near = 5;
-    let top = -1;
-    for (const c of chords) {
-      const v = guitarVoicing(tu, c, mode, near, mode === 'drop2' || mode === 'rootless' ? top : -1);
+    const path = mode === 'drop2' || mode === 'rootless' ? dropPath(tu, chords, mode) : null;
+    for (const [ci, c] of chords.entries()) {
+      const v = path ? path[ci] : guitarVoicing(tu, c, mode, near);
       near = lowFretOf(v) < 99 ? lowFretOf(v) : near;
-      top = Math.max(...v.map((p) => noteAt(tu, p.s, p.f)));
       evs.push({ beat: c.bar * 4 + c.at, dur: c.beats, notes: mode === 'root' ? [{ ...v[0], stroke: 'D', ct: true }] : strum(v) });
     }
   }
@@ -883,12 +928,6 @@ function genEmbBass(s: DrillSpec, tu: Tuning): Drill {
 
 const SOLO_CARDS = ['target-ct', 'inside'];
 const isSoloKind = (kind: string): boolean => /^tn-(rh|own)solo(~|$)/.test(kind);
-/** A chart chord as a bebop-vocabulary chord (scales, model lines). */
-function vchordOf(c: ChartChordEv): VChord {
-  const has = (x: number) => c.iv.some((i) => pc(i) === x);
-  const q: VQ = has(3) && has(6) ? (has(10) ? 'hd7' : 'dim7') : has(3) ? (has(10) ? 'm7' : 'm6') : has(10) ? (has(13) || has(1) ? '7b9' : '7') : has(11) ? 'maj7' : '6';
-  return { r: pc(c.root), q, beats: c.beats };
-}
 /**
  * One chorus improvised over the reharmonised head (the preset reharm, or the player's own plan): the free goal over
  * the whole chorus (each chord's scale), the rule cards a chord tone on each change + inside the changes (analyze.ts
@@ -898,13 +937,14 @@ function vchordOf(c: ChartChordEv): VChord {
 export function soloPlan(hi: HeadIn, kind: string, lo: number, hiP: number) {
   const { text, bars } = chartFor(hi, kind);
   const chords = parseChart(text).chords;
-  const vcs = chords.map(vchordOf);
+  const vcs = chords.map(chartVChord);
   const total = bars.length * 4;
   const scale = chords.map((c, i) => ({ from: c.bar * 4 + c.at, to: c.bar * 4 + c.at + c.beats, pcs: [...new Set([...VQ_DEF[vcs[i].q].sc, ...VQ_DEF[vcs[i].q].ct].map((x) => pc(vcs[i].r + x)))] }));
   const spans = chords.map((c) => ({ at: c.bar * 4 + c.at, beats: c.beats, root: pc(c.root), iv: c.iv }));
   const model = modelLine('bebop', vcs, lo, hiP, `solo:${hi.head.id}:${hi.tonic.key}:${kind}`).map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.p }));
   const land = (c: ChartChordEv, first: boolean) => {
-    const ct = [...new Set(VQ_DEF[vchordOf(c).q].ct.map((x) => pc(c.root + x)))].sort((a, b) => a - b);
+    const vc = chartVChord(c);
+    const ct = [...new Set((vc.tones ?? VQ_DEF[vc.q].ct).map((x) => pc(c.root + x)))].sort((a, b) => a - b);
     const beat = c.bar * 4 + c.at;
     const m = model.find((n) => Math.abs(n.beat - beat) < 1e-6);
     // the first landing: the chord tone nearest the head's first melody note (each head starts its solo its own way)
@@ -1025,14 +1065,16 @@ const headsFor = (kind: string): number[] => (RH_SETS[kind] ? SERVED.filter((i) 
 /** Can a style harmonise this phrase of a head in all 12 keys (two chords at least)? A head with a phrase the style
  *  cannot set (a melody with no note its voicings fit) is left out of that level. */
 const HARMABLE = new Map<string, boolean>();
-function harmable(idx: number, kind: string, phrase: number): boolean {
+export function harmable(idx: number, kind: string, phrase: number): boolean {
   const k = `${idx}|${kind}|${phrase}`;
   if (!HARMABLE.has(k)) {
     let ok = true;
     for (let key = 0; key < 12 && ok; key++) {
       try {
         harmGoal({ family: 'k-harm', kind, key, hands: 'RL', option: opt(idx, phrase) });
-      } catch {
+      } catch (e) {
+        // only "this phrase has nothing to set" leaves a phrase out; any other error is a real bug and must surface
+        if (!(e instanceof NoPhraseError)) throw e;
         ok = false;
       }
     }

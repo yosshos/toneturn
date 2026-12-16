@@ -30,7 +30,7 @@ import { drop2Voicings, finish as gFinish, nearestVoicing, place } from './guita
 import { drillOf, alt, type BN } from './bass';
 import { voice } from './chartDrills';
 import type { ChartChordEv } from '../charts';
-import { VQ_DEF, chartOf, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
+import { VQ_DEF, chartOf, chartVChord, nearestPc, mod12, type VChord, type VQ, type VN } from '../bebopVocab';
 import { HEADS, type Head } from '../../content/heads';
 import { headIn, type HeadIn } from '../heads';
 import { chartFor } from './headDrills';
@@ -366,16 +366,8 @@ const SEC_NAME: Record<string, T2> = {
   ending: t('Ending', 'סיום'),
 };
 
-/** A chart chord's quality as a VQ (for scales, voicings and lines). */
-export function vqOf(iv: number[]): VQ {
-  const has = (x: number) => iv.includes(x);
-  if (has(3) && has(6)) return has(10) ? 'hd7' : 'dim7';
-  if (has(3)) return has(10) ? 'm7' : 'm6';
-  if (has(10)) return has(13) ? '7b9' : '7';
-  if (has(11)) return 'maj7';
-  return '6';
-}
-const vchordsOf = (cs: ChartChordEv[]): VChord[] => cs.map((c) => ({ r: mod12(c.root), q: vqOf(c.iv), beats: c.beats }));
+/** A chart chord as a line chord: the one mapper of bebopVocab.ts (a chord's own tones are the targets, the quality only a template). */
+const vchordsOf = (cs: ChartChordEv[]): VChord[] => cs.map(chartVChord);
 
 /** The plan of a whole-tune performance: the tune in the key, its sections' chords and beat spans. */
 export interface TunePlan {
@@ -435,10 +427,11 @@ function soloGoal(plan: TunePlan, b0: number, lo: number, hi: number, seed: stri
 function landingOf(plan: TunePlan, b0: number, goal: Pick<DrillGoal, 'free'>, lo: number, hi: number, first = false): { beat: number; dur: number; pitch: number; land: number[] } {
   const last = plan.hi.chords[first ? 0 : plan.hi.chords.length - 1];
   const beat = r6(b0 + last.bar * 4 + last.at);
-  const land = [...new Set(VQ_DEF[vqOf(last.iv)].ct.map((x) => mod12(last.root + x)))].sort((a, b) => a - b);
+  const lc = chartVChord(last);
+  const land = [...new Set((lc.tones ?? VQ_DEF[lc.q].ct).map((x) => mod12(last.root + x)))].sort((a, b) => a - b);
   const m = goal.free!.model.find((n) => Math.abs(n.beat - beat) < 1e-6);
   // The first landing shows the chord's root (any chord tone counts); the last, the model's note when it is a chord tone.
-  const pitch = first ? nearestPc(last.root, Math.round((lo + hi) / 2), lo, hi) : m && land.includes(mod12(m.pitch)) ? m.pitch : nearestPc(last.root + VQ_DEF[vqOf(last.iv)].ct[1], Math.round((lo + hi) / 2), lo, hi);
+  const pitch = first ? nearestPc(last.root, Math.round((lo + hi) / 2), lo, hi) : m && land.includes(mod12(m.pitch)) ? m.pitch : nearestPc(last.root + (lc.tones ?? VQ_DEF[lc.q].ct)[1], Math.round((lo + hi) / 2), lo, hi);
   return { beat, dur: first ? 1 : last.beats, pitch, land };
 }
 const sectionsGoal = (plan: TunePlan, only?: string): NonNullable<DrillGoal['sections']> =>
