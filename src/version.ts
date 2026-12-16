@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.215.0',
+    date: '2026-12-16',
+    en: ['Ten jazz tunes with their melody: Dinah, Rose Room, Softly as in a Morning Sunrise, The Man I Love, Blue Skies, Lover Come Back to Me, After You Have Gone, Star Dust, Embraceable You, Avalon', 'Every tune now has its home key checked against its final cadence', 'Triplet rests are now written exactly', 'Variations keep the chord lengths of a bar with three chords', 'Smoother left-hand voicings across a whole progression'],
+    he: ['עשרה שירי ג׳אז עם המלודיה: Dinah, Rose Room, Softly as in a Morning Sunrise, The Man I Love, Blue Skies, Lover Come Back to Me, After You Have Gone, Star Dust, Embraceable You, Avalon', 'הסולם של כל שיר נבדק עכשיו מול הסיום שלו', 'הפסקות בטריולות נכתבות עכשיו במדויק', 'וריאציות שומרות על אורכי האקורדים בתיבה עם שלושה אקורדים', 'קולות יד שמאל חלקים יותר לאורך כל המהלך'],
+  },
+  {
     version: '0.214.0',
     date: '2026-12-16',
     en: ['Solo piano now has four areas: bass, left-hand harmony, harmonize a melody, chord melody', 'New Bass step: roots and fifths, left hand alone, in all keys', 'Key lists show each key clearly', 'Harmonize: a melody note in another octave is now read right, and the app tells you to put the melody on top', 'Four more jazz tunes with chords: Blue Seven, Con Alma, Along Came Betty, Ko-Ko', 'Area names in English on every screen'],
