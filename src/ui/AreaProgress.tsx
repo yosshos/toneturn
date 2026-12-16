@@ -10,14 +10,13 @@ import { barView, BAR_DRAW_MAX } from '../engine/progressModel';
 import { levelHint, lw, roundBackOf, HINT_TIP, type Lang } from '../engine/levelLabel';
 import type { AreaKeys, AreaRow, CourseViewModel } from '../engine/progressView';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
-import { SUB_AREA } from '../engine/subAreas';
 import { GAPS_SHOWN, gapsText, gapWords, HAND_WORDS, keyGaps, type GapTarget, type KeyGap } from '../engine/practice/keyGaps';
 import type { OneHand } from '../engine/practice/passHand';
 import { msByDay, type PracticeLedger } from '../engine/practiceTime';
 import { maxByDay, resultMsByDay } from '../engine/resultMinutes';
 import { intlTag } from '../i18n/translate';
 import { localDay } from '../storage/progress';
-import { AxisName, axisDef } from './AxisName';
+import { AxisName, SubName, axisDef } from './AxisName';
 import { LevelMark } from './LevelMark';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
@@ -80,7 +79,7 @@ function KeyList({ keys, hand, lang = 'en' }: { keys: readonly KeyRef[]; hand?: 
   }
   return <>{parts}</>;
 }
-const subName = (sub: string) => <bdi dir="ltr">{SUB_AREA[sub as keyof typeof SUB_AREA]?.name.en ?? sub}</bdi>;
+const subName = (sub: string) => <SubName sub={sub} />;
 
 /** SPEC-PRACTICE-BY-SUBAREA §4.5 "Level 4 ready: 2 required keys left in Scales (F♯, A♭), 1 fading in Lines (E♭)".
  *  Sub-area names stay English (§0); key names are Latin in an LTR isolate. Null when nothing is left or fading. */
@@ -139,7 +138,7 @@ export function NextGapsLine({ gaps, lang, onOpen }: { gaps: readonly KeyGap[]; 
     ));
     return (
       <>
-        {w.sub}
+        <SubName sub={g.sub} hand={g.hand} lang={lang} />
         {he ? ' ' : ''}
         {keys}
         {w.more > 0 && <bdi dir="ltr">{` +${w.more}`}</bdi>}
