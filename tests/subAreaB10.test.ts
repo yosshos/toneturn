@@ -47,7 +47,7 @@ const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5
 /** Cells emptied later by an approved re-tier: SPEC-LEVELS-BY-COMBINATION R2 moved control-2 (portato) to L5. */
 // + the standards sub-area's cells (SPEC-STANDARDS-LIBRARY §14.2: tunes, no drill steps by design)
 // + SOLO v0.6 §10.5 V4: Bass L7 (only mixed items, credited by their also-records)
-const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`), 'bass@1', 'bass@7'];
+const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`), 'bass@7'];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 
 describe('B10: the filled cells', () => {
@@ -139,10 +139,10 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
         for (const b of openKeyRungs(P, root, g, t, { instrument: 'piano', gates: gatesAll(t) }).built) (by[rungSubOf(b.rung)] ??= new Set()).add(rungLevelOf(b.rung));
     return by;
   };
-  it('SOLO v0.6: Bass L0–L8 but its known-empty L1 and L7, LH harmony L1–L8, Chord melody L5–L8 in every key; Touch / Time as one group from L0', () => {
+  it('SOLO v0.6: Bass L0–L8 but its known-empty L7 (L1 filled by the generated k-lh-19), LH harmony L1–L8, Chord melody L5–L8 in every key; Touch / Time as one group from L0', () => {
     for (const root of ALL12) {
       const by = levelsOf(root);
-      expect([...(by.bass ?? [])].sort(), `bass, key ${root}`).toEqual([0, 2, 3, 4, 5, 6, 8]);
+      expect([...(by.bass ?? [])].sort(), `bass, key ${root}`).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
       expect([...(by.lhharmony ?? [])].sort(), `lhharmony, key ${root}`).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
       expect([...(by.chordmelody ?? [])].sort(), `chordmelody, key ${root}`).toEqual([5, 6, 7, 8]);
       expect(by[TOUCH_TIME_GROUP]?.has(0), `touch / time at L0, key ${root}`).toBe(true);

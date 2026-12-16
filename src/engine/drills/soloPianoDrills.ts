@@ -76,6 +76,8 @@ const QIV: Record<SQ, number[]> = { maj7: [0, 4, 7, 11], '7': [0, 4, 7, 10], m7:
 type Prog = { d: number; q: SQ; beats: number }[];
 /** ii–V–I–VI, a chord a bar (one screen). */
 const LOOP: Prog = [{ d: 2, q: 'm7', beats: 4 }, { d: 7, q: '7', beats: 4 }, { d: 0, q: 'maj7', beats: 4 }, { d: 9, q: '7', beats: 4 }];
+/** I–IV–V–I, a chord a bar: the plain changes of the first bass line (lh-bassline, Solo · Bass L1). */
+const BASIC: Prog = [{ d: 0, q: 'maj7', beats: 4 }, { d: 5, q: 'maj7', beats: 4 }, { d: 7, q: '7', beats: 4 }, { d: 0, q: 'maj7', beats: 4 }];
 /** ii–V–I with the I held (two-note shells, Ex. B.3). */
 const IIVI: Prog = [{ d: 2, q: 'm7', beats: 4 }, { d: 7, q: '7', beats: 4 }, { d: 0, q: 'maj7', beats: 8 }];
 /** The jazz blues (12 bars). */
@@ -179,6 +181,7 @@ const PROG_T: Record<string, T2> = {
   loop: t('ii–V–I–VI', 'ii–V–I–VI'),
   iivi: t('ii–V–I', 'ii–V–I'),
   blues: t('jazz blues', 'בלוז ג׳אז'),
+  basic: t('I–IV–V–I', 'I–IV–V–I'),
 };
 
 // ───────────────────────────── k-lh: the left hand for solo piano ─────────────────────────────
@@ -214,6 +217,7 @@ function lhChart(op: number, key: number, iivi = false): { cs: TChord[]; chart: 
 
 export const LH_TITLE: Record<string, T2> = {
   'lh-bass': t('Bass register', 'רגיסטר הבס'),
+  'lh-bassline': t('A bass line: roots and 5ths', 'קו בס: שורשים וקווינטות'),
   'lh-six': t('One chord, six places', 'אקורד אחד, שישה מקומות'),
   'lh-bp3': t('Two-note shells: the 3rd', 'שלד בשני צלילים: הטרצה'),
   'lh-bpalt': t('Two-note shells: 3rd and 7th', 'שלד בשני צלילים: טרצה וספטימה'),
@@ -259,6 +263,22 @@ function genLh(s: DrillSpec): Drill {
       const ch = lhChart(0, key);
       for (const c of ch.cs) for (let b = c.beat; b < c.beat + c.beats; b += 2) n.add(b, 2, 'L', bassNote(c, op === 1));
       return mk(s, n, { title: ttl(what, key, op === 1 ? t('root + 5th', 'שורש + קווינטה') : t('roots', 'שורשים')), bpm: 72, chart: ch.chart, tonic: ch.tonic });
+    }
+    case 'lh-bassline': {
+      // Solo · Bass L1 (SOLO v0.6 §10.3 rule 3: a line, never a grip): the left hand alone, single notes, the chord's root on 1
+      // and its 5th on 3 (op 0, half notes), then root-5th-root-5th (op 1, quarters), over I–IV–V–I; the bass register as
+      // lh-bass (bassNote), the 5th above its root.
+      const cs = tchords(BASIC, key);
+      for (const c of cs) {
+        const [root, fifth] = bassNote(c, true);
+        if (op === 0) {
+          n.add(c.beat, 2, 'L', [root]);
+          n.add(c.beat + 2, 2, 'L', [fifth]);
+        } else {
+          for (let b = 0; b < 4; b++) n.add(c.beat + b, 1, 'L', [b % 2 ? fifth : root]);
+        }
+      }
+      return mk(s, n, { title: ttl(what, key, t(op === 0 ? 'half notes' : 'quarter notes', op === 0 ? 'חצאים' : 'רבעים')), bpm: 72, chart: chartLine(cs, barsOf(cs), key), tonic: { key } });
     }
     case 'lh-six': {
       // [PSJP-B Ex. B.16] one chord through the six positions, free time first (the intervals change with the register).
@@ -1062,6 +1082,8 @@ export const LH_ROWS: Row[] = [
   { kind: 'lh-break', ops: [0, 1], rating: 1520, tempo: [90, 160] },
   { kind: 'lh-scomp', ops: [0, 1, 2, 3, 4], rating: 1580, tempo: [80, 150] },
   { kind: 'lh-shuttle', ops: [0, 1], rating: 1620, tempo: [60, 120] },
+  // Solo · Bass L1 (a new id, k-lh-19: ids never move), by its rating between the bass register and one chord in six places
+  { kind: 'lh-bassline', ops: [0, 1], rating: 790, tempo: [60, 112] },
 ];
 /** Heads by feel: the swing tunes and the ballad (Hard Times). */
 const SWING = SERVED.filter((i) => HEADS[i].feel === 'swing');

@@ -27,12 +27,13 @@ export const PIANO_SUB_RUNGS: readonly SubRung[] = [
   ['arpeggios-1', 0, 'B'],
   ['arpeggios-22', 1, 'B'],
   ['arpeggios-23', 2, 'B'],
-  // Solo piano (SOLO v0.6 §10.1: the rungs file by their own sub-area, STEP_SUB): Bass L0–L1 (k-lh-1, -2), L6 walking 10ths
+  // Solo piano (SOLO v0.6 §10.1: the rungs file by their own sub-area, STEP_SUB): Bass L0–L1 (k-lh-1, -19; -2 is mixed, home LH harmony), L6 walking 10ths
   // and L8 (k-cadlib-13; L7 is a known-empty home cell, V4); LH harmony L1 (Alberti, the two-note shell) and L7–L8 (stride
   // tenths, broken tenths, stride in all keys, stride-style comping)
   ['k-lh-1', 0, 'E'],
   ['accomp-1', 1, 'E'],
   ['k-lh-2', 1, 'E'],
+  ['k-lh-19', 1, 'E'],
   ['k-lh-3', 1, 'E'],
   ['accomp-11', 7, 'E'],
   ['accomp-12', 8, 'E'],
