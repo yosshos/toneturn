@@ -12,6 +12,7 @@ import type { Piece } from '../piece/score';
 import { headById, type Head } from '../../content/heads';
 import { parseMelody } from '../heads';
 import { chartText, type StandardEntry } from './index';
+import { targetTempo } from './targetTempo';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
@@ -78,22 +79,8 @@ export function harmWindows(e: StandardEntry): HarmWindow[] {
   return out;
 }
 
-/** The target tempo of spec 13.4.1 (quarter-note bpm) for the record's feel class and level, clamped to its tempo range. */
-export function targetBpm(e: StandardEntry): number {
-  if (!('tempo' in e)) return e.bpm;
-  if (e.feel === 'ballad') return e.bpm;
-  const lv = Math.max(0, Math.min(8, e.level));
-  const latin = e.feel === 'bossa' || e.feel === 'latin' || e.feel === 'calypso';
-  const up = e.feel === 'bebop' || e.tempo.lo >= 200;
-  const MED = [80, 80, 100, 120, 140, 160, 180, 200];
-  const UP = [80, 80, 100, 140, 170, 200, 230, 260];
-  const LAT = [80, 80, 100, 110, 120, 130];
-  let b: number;
-  if (lv >= 8) b = e.tempo.lo;
-  else if (latin) b = lv >= 6 ? e.tempo.lo : LAT[lv];
-  else b = (up ? UP : MED)[lv];
-  return Math.min(e.tempo.hi, b);
-}
+/** The target tempo at the tune's own level (spec 13.4, the one ladder: targetTempo.ts). */
+export const targetBpm = (e: StandardEntry): number => targetTempo(e, e.level);
 
 /** The tempo term of SPEC-TEMPO-ARC D(b), fast branch only, kappa = h = 1 (nu0 = 2 per s, alpha = 1.16, s0 = 0.2) [P]. */
 export function tempoTerm(eventsPerBeat: number, bpm: number): number {

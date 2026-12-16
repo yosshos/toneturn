@@ -66,6 +66,28 @@ export interface CourseEntry {
    *  course without tracks (one implicit track). A course gains tracks by data here plus its scope table
    *  (subAreas.ts scopeTableOf): no screen or engine branch per course. */
   readonly tracks: readonly string[];
+  /** SPEC-STANDARDS-LIBRARY v1.6 §14.2: the course's tunes repertoires, one `TunesTrack` each (data only; the rank, the Role
+   *  cards and the chip are one engine, engine/tunes/); [] = none. */
+  readonly tunes: readonly TunesTrackDef[];
+}
+
+/** §13.1 one Role of a tune on an instrument: the area whose level caps its card and opens it, and what a take credits
+ *  ('area': an item of that area; 'realisation': the realisation records of the Solo sub-areas its LH and RH touch). */
+export interface TunesRoleDef {
+  readonly id: string;
+  readonly area: string;
+  readonly credit: 'area' | 'realisation';
+}
+/** §14.2 the `TunesTrack` config without its course (the registry entry it sits in names the course). */
+export interface TunesTrackDef {
+  readonly track: string;
+  /** The Repertoire sub-area it feeds. */
+  readonly sub: string;
+  readonly roles: readonly TunesRoleDef[];
+  /** §14.4 the ONE Role whose takes are classified melody / improv (never an improvise-over-roots Role). */
+  readonly directionRole: string;
+  /** §14.6 the level from which one counted tune needs a from-memory take. */
+  readonly memoryFrom: number;
 }
 
 export const INSTRUMENT_DEFS = {
@@ -82,9 +104,9 @@ const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
   ear: { modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
-    playbackGames: false, channel: false, drills: false, tracks: [],
+    playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
   },
-  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: [] },
+  voice: { modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: [], tunes: [] },
   keys: {
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
@@ -100,8 +122,22 @@ export const COURSE_DEFS = {
     channel: true,
     drills: true,
     tracks: ['classical', 'jazz'],
+    // SPEC-STANDARDS-LIBRARY §13–§14: the jazz standards (three Roles; Solo piano is the direction Role; from memory at L8)
+    tunes: [
+      {
+        track: 'jazz',
+        sub: 'standards',
+        roles: [
+          { id: 'comp', area: 'comping', credit: 'area' },
+          { id: 'improvise', area: 'improv', credit: 'area' },
+          { id: 'solo', area: 'solo', credit: 'realisation' },
+        ],
+        directionRole: 'solo',
+        memoryFrom: 8,
+      },
+    ],
   },
-  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: [] },
+  guitar: { modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: [], tunes: [] },
   bass: {
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
@@ -117,8 +153,9 @@ export const COURSE_DEFS = {
     channel: true,
     drills: true,
     tracks: [],
+    tunes: [],
   },
-  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [] },
+  drums: { modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */

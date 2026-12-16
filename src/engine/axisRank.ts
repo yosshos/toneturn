@@ -23,6 +23,8 @@ export interface AxisExercise extends Exercise {
   /** Repertoire (SPEC-REPERTOIRE-READING §2.6): the piece's character class and its period or style. */
   cls?: 'A' | 'B' | 'C';
   period?: string;
+  /** SPEC-STANDARDS-LIBRARY §14.4: a tune with a verified public-domain melody (the melody slot's source). */
+  melody?: boolean;
 }
 /** A sticky pass record with the band flag (a passing take with the band or drums heard). */
 export interface AxisPass extends PassRecord {
@@ -44,6 +46,11 @@ export interface AxisPass extends PassRecord {
   /** SPEC-REPERTOIRE-READING §2.9 (b): a transfer record (`xfer:<family>:<tier>`, a clean passage of that family inside a
    *  piece run; library/transfer.ts). Counts XFER_WEIGHT in the breadth rule, never alone at a tier, never alone a rank. */
   transfer?: true;
+  /** SPEC-STANDARDS-LIBRARY §14.4 (a tunes repertoire): the highest level of a clean direction-Role take of this tune that
+   *  fills each slot (a head-only take: melody; an improvised take: improv; head–solo–head: both). Absent = none. */
+  dirs?: { melody?: number; improv?: number };
+  /** §14.6: the highest level of a clean direction-Role take of this tune played from memory. */
+  memoryAt?: number;
 }
 
 /** §2.9 (b): a transfer record counts this much of a drill pass in the breadth rule (context differs from the isolated
@@ -54,7 +61,7 @@ export const XFER_WEIGHT = 0.5;
  *  (Comping, Time), the character step (Repertoire), the transfer step (Improvisation: from Level 2 one fresh `blk:`
  *  record at ≥ lo of t's range). Each per-tier step is waived where no available
  *  exercise can meet it at t. */
-export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow';
+export type AxisCondition = 'band' | 'character' | 'transfer' | 'combo' | 'slow' | 'directions' | 'memory';
 /** SPEC-LEVELS-BY-COMBINATION R3 / R4: a per-tier condition the caller reads from the learner's combination and slow
  *  records (levelReq.ts). `source(t)` false = waived at t (below its first level, no combination offerable on this input,
  *  no slow take served), as the band step is waived with no source. */
@@ -65,6 +72,22 @@ export interface TierCheck {
 export interface TierChecks {
   combo?: TierCheck;
   slow?: TierCheck;
+  /** SPEC-STANDARDS-LIBRARY §14.4 the `directions` waivers beyond the melody source (which the exercises carry): the improv
+   *  slot's source (an improvisation rule open at t) and the direction Role open at t. Absent = true. */
+  improvSource?: (t: number) => boolean;
+  dirRoleOpen?: (t: number) => boolean;
+  /** §14.6 the `memory` condition applies from this level (absent: never). */
+  memoryFrom?: number;
+}
+
+/** SPEC-STANDARDS-LIBRARY §14.4 `dirsOk`, beside `classesOk`: among the counted tunes, one fills the melody slot and a
+ *  DIFFERENT one the improv slot (a head–solo–head tune fills either, one only). A waived slot asks nothing. Two lines, no
+ *  matching library: with 2 slots a pair of distinct ids is enough. */
+export function dirsOk(xs: readonly { id: string; dirs?: { melody?: number; improv?: number } }[], t: number, need: { melody: boolean; improv: boolean }): boolean {
+  const mel = xs.filter((x) => (x.dirs?.melody ?? -1) >= t).map((x) => x.id);
+  const imp = xs.filter((x) => (x.dirs?.improv ?? -1) >= t).map((x) => x.id);
+  if (need.melody && need.improv) return mel.some((m) => imp.some((i) => i !== m));
+  return (!need.melody || mel.length > 0) && (!need.improv || imp.length > 0);
 }
 /** §3.5 the transfer step applies from this level. */
 export const TRANSFER_FROM = 2;
@@ -114,7 +137,7 @@ export interface AxisRankCore {
   /** The highest non-empty available tier (`material-top` when the rank sits there below the course top). */
   top: number | null;
   bandWaived: 'no-source' | 'route' | null;
-  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'round')[]; }) | null;
+  bar: (BarView & { missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory' | 'round')[]; waived?: ('melody' | 'improv')[] }) | null;
   provisional: boolean;
 }
 
@@ -178,8 +201,27 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   const comboOk = !comboSource || tc.combo!.met(t);
   const slowSource = conds.includes('slow') && !!tc.slow?.source(t);
   const slowOk = !slowSource || tc.slow!.met(t);
-  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk;
-  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, core, pass: core && bandOk };
+  // SPEC-STANDARDS-LIBRARY §14.4 both directions (a tunes repertoire): the melody slot needs an available tune with a PD
+  // melody, the improv slot an open improvisation rule; both need the direction Role open. Waived slots are shown (`waived`)
+  const dirAxis = conds.includes('directions') && (tc.dirRoleOpen?.(t) ?? true);
+  const melSource = dirAxis && (avail as AxisExercise[]).some((e) => e.melody);
+  const impSource = dirAxis && (tc.improvSource?.(t) ?? true);
+  const tunes = [...new Map(above.map((p) => [p.exerciseId, { id: p.exerciseId, dirs: p.dirs, memoryAt: p.memoryAt }])).values()];
+  const dirOk = !(melSource || impSource) || dirsOk(tunes, t, { melody: melSource, improv: impSource });
+  // what to name when it fails: each slot no tune fills; else (one tune fills both, and fills one only) one more tune in
+  // the improvised direction, which any tune can take (a melody needs a PD head)
+  const dirMissing: ('melody' | 'improv')[] = [];
+  if (!dirOk) {
+    if (melSource && !tunes.some((x) => (x.dirs?.melody ?? -1) >= t)) dirMissing.push('melody');
+    if (impSource && !tunes.some((x) => (x.dirs?.improv ?? -1) >= t)) dirMissing.push('improv');
+    if (!dirMissing.length) dirMissing.push(impSource ? 'improv' : 'melody');
+  }
+  const dirWaived: ('melody' | 'improv')[] = conds.includes('directions') ? [...(melSource ? [] : ['melody' as const]), ...(impSource ? [] : ['improv' as const])] : [];
+  // §14.6 from memory: from `memoryFrom`, one counted tune with a clean direction-Role take from memory at ≥ t
+  const memSource = conds.includes('memory') && tc.memoryFrom !== undefined && t >= tc.memoryFrom;
+  const memOk = !memSource || tunes.some((x) => (x.memoryAt ?? -1) >= t);
+  const core = haveW >= Math.max(1, need) - 1e-9 && atT && drillIn && keys >= needKeys && guardOk && clsOk && perOk && xferOk && comboOk && slowOk && dirOk && memOk;
+  return { need, have, haveW, drillIn, needKeys, keys, atT, bandSource, bandOk, clsSource, clsOk, perSource, perOk, xferSource, xferOk, comboSource, comboOk, slowSource, slowOk, dirSource: melSource || impSource, dirOk, dirMissing, dirWaived, memSource, memOk, core, pass: core && bandOk };
 }
 
 /** What tier t still lacks under the same tier test the rank uses (the Repertoire shelf reads it, §6.1: which named
@@ -189,18 +231,22 @@ export interface TierGaps {
   have: number;
   keys: number;
   needKeys: number;
-  missing: ('exercise' | 'key' | 'character' | 'period')[];
+  missing: ('exercise' | 'key' | 'character' | 'period' | 'melody' | 'improv' | 'memory')[];
+  /** §14.4 the direction slots waived at t (no source), shown, never silent. */
+  waived: ('melody' | 'improv')[];
   core: boolean;
 }
-export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: number, conditions: AxisCondition[] = [], creditDown = false): TierGaps | null {
-  const r = tierTest(exercises, passes.filter(counting), t, t, RANK_FIX, conditions, undefined, creditDown);
+export function tierGaps(exercises: AxisExercise[], passes: AxisPass[], t: number, conditions: AxisCondition[] = [], creditDown = false, tierChecks?: TierChecks): TierGaps | null {
+  const r = tierTest(exercises, passes.filter(counting), t, t, RANK_FIX, conditions, undefined, creditDown, tierChecks);
   if (!r) return null;
   const missing: TierGaps['missing'] = [];
   if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
   if (r.keys < r.needKeys) missing.push('key');
   if (r.clsSource && !r.clsOk) missing.push('character');
   if (r.perSource && !r.perOk) missing.push('period');
-  return { need: r.need, have: r.have, keys: r.keys, needKeys: r.needKeys, missing, core: r.core };
+  missing.push(...r.dirMissing);
+  if (r.memSource && !r.memOk) missing.push('memory');
+  return { need: r.need, have: r.have, keys: r.keys, needKeys: r.needKeys, missing, waived: r.dirWaived, core: r.core };
 }
 
 /** SM §4.4 Stage A (or B with `checks`): rank, band step, route waiver, statuses and the bar. Pure. */
@@ -253,7 +299,7 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
   if (status !== 'material-top' && next !== undefined && base < i.courseTop) {
     const r = tierTest(i.exercises, passes, next, Math.max(ceiling, next), o, conds, i.checks, !!i.creditDown, i.tierChecks);
     if (r) {
-      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow')[] = [];
+      const missing: ('exercise' | 'key' | 'band' | 'character' | 'period' | 'transfer' | 'combo' | 'slow' | 'melody' | 'improv' | 'memory')[] = [];
       if (r.haveW < r.need - 1e-9 || !r.atT || !r.drillIn) missing.push('exercise');
       if (r.keys < r.needKeys) missing.push('key');
       if (r.bandSource && !r.bandOk) missing.push('band');
@@ -262,10 +308,12 @@ export function axisRankStageA(i: StageAInput): AxisRankCore {
       if (r.xferSource && !r.xferOk) missing.push('transfer');
       if (r.comboSource && !r.comboOk) missing.push('combo');
       if (r.slowSource && !r.slowOk) missing.push('slow');
-      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0);
-      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0);
+      missing.push(...r.dirMissing);
+      if (r.memSource && !r.memOk) missing.push('memory');
+      const apply = (r.needKeys > 1 ? 1 : 0) + (r.bandSource ? 1 : 0) + (r.clsSource ? 1 : 0) + (r.perSource ? 1 : 0) + (r.xferSource ? 1 : 0) + (r.comboSource ? 1 : 0) + (r.slowSource ? 1 : 0) + (r.dirSource ? 1 : 0) + (r.memSource ? 1 : 0);
+      const met = (r.needKeys > 1 && r.keys >= r.needKeys ? 1 : 0) + (r.bandSource && r.bandOk ? 1 : 0) + (r.clsSource && r.clsOk ? 1 : 0) + (r.perSource && r.perOk ? 1 : 0) + (r.xferSource && r.xferOk ? 1 : 0) + (r.comboSource && r.comboOk ? 1 : 0) + (r.slowSource && r.slowOk ? 1 : 0) + (r.dirSource && r.dirOk ? 1 : 0) + (r.memSource && r.memOk ? 1 : 0);
       const bv = barView({ next, have: Math.min(r.have, r.need), need: r.need, conditions: { apply, met }, barHW: rank === null || i.barHW?.next === next ? i.barHW : null, atTop: false });
-      if (bv) bar = { ...bv, missing };
+      if (bv) bar = { ...bv, missing, ...(r.dirWaived.length ? { waived: r.dirWaived } : {}) };
     }
   }
   return { status, rank, rankHW, shownRank, ready: bandReady ? ready : null, placed, top, bandWaived: waived, bar, provisional: i.stage !== 'B' };

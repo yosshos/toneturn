@@ -140,7 +140,7 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     expect(m.indep).toBeDefined();
     expect(m.indep!.i1.dropped).toBe(0);
     const r = soloReadingOf(d, m)!;
-    expect(r.src).toMatchObject({ via: 'step', id: 'k-tex-1', kind: 'drill', record: null, alsoRepertoire: false });
+    expect(r.src).toMatchObject({ via: 'step', id: 'k-tex-1', kind: 'drill', record: null });
     expect(r.sh.clean).toBe(true);
     expect(soloRecordOf(r.src, m)).toBeNull();
     const rec = soloShadowRecord(r, d.itemId, m, 'now');
@@ -155,8 +155,8 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     const m = analyzeTake(piece, 80, playAll(piece, 80));
     expect(m.indep).toBeUndefined();
     expect(soloSourceOf(piece)).toBeNull();
-    // even when a caller names a lead sheet: a written PD jazz arrangement is a piece (§1.4), never a solo: record
-    expect(soloSourceOf(piece, { leadSheet: { tuneId: 'pd-head', lhTier: 5 } })).toBeNull();
+    // even when a caller names a Solo Role: a written PD jazz arrangement is a piece (§1.4), never a solo: record
+    expect(soloSourceOf(piece, { role: { tuneId: 'pd-head', tier: 5, record: 'solo:lhharmony:pd-head:5' } })).toBeNull();
     expect(soloRecordOf(soloSourceOf(piece), { verdict: 'clean' })).toBeNull();
   });
 
@@ -171,10 +171,8 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     expect(m.verdict).toBe('clean');
     expect(m.indep).toBeDefined();
     const src = soloSourceOf(d)!;
-    expect(src).toMatchObject({ via: 'harmonize', id: 'rb-I-V', tier: rule.level, kind: 'run', alsoRepertoire: false });
+    expect(src).toMatchObject({ via: 'harmonize', id: 'rb-I-V', tier: rule.level, kind: 'run' });
     expect(soloRecordOf(src, m)).toBe(`solo:rb-I-V:${rule.level}`);
-    // no Repertoire item: the record is a Solo record only
-    expect(src.alsoRepertoire).toBe(false);
     // not clean as material: no solo: record
     const tonic = timed(g.ctx.slots.map(() => [48, 52, 55]));
     const bad = analyzeTake(d, bpm, tonic);
@@ -214,16 +212,15 @@ describe('SPEC-SOLO-PIANO §5.1 / §5.4: the one grader runs in the shared path'
     }
   });
 
-  it('SP12: a lead-sheet head over the player own LH credits both; a head-over-LH take never writes a Comping record', () => {
+  it('SP12 (STANDARDS v1.4 §13.5): a Solo-piano Role take is filed by the Role engine and never writes a Comping record; no source credits two areas', () => {
     const d = stepDrill('k-tex-1');
     const head: Drill = { ...d, itemId: 'k-head:x' };
-    const src = soloSourceOf(head, { leadSheet: { tuneId: 'pd-st-louis-blues', lhTier: 5 } })!;
-    expect(src).toMatchObject({ via: 'leadsheet', tier: 5, record: 'solo:pd-st-louis-blues:5', alsoRepertoire: true });
-    expect(soloRecordOf(src, { verdict: 'clean' })).toBe('solo:pd-st-louis-blues:5');
+    const src = soloSourceOf(head, { role: { tuneId: 'pd-st-louis-blues', tier: 5, record: 'solo:lhharmony:pd-st-louis-blues:5' } })!;
+    expect(src).toMatchObject({ via: 'role', tier: 5, record: 'solo:lhharmony:pd-st-louis-blues:5' });
+    expect(soloRecordOf(src, { verdict: 'clean' })).toBe('solo:lhharmony:pd-st-louis-blues:5');
     expect(subOf(src.record!)).not.toBe('comping');
-    // the only source that credits both areas
-    const others = [soloSourceOf(d), soloSourceOf(genRbr({ family: 'k-rbr', kind: 'rb-I-V', key: 0, hands: 'RL', salt: rbSalt(4, undefined, 'k') }))];
-    for (const s of others) expect(s!.alsoRepertoire).toBe(false);
+    // the withdrawn v0.4 lead-sheet source (it credited Repertoire too) is gone: no source carries a Repertoire flag
+    for (const s of [src, soloSourceOf(d), soloSourceOf(genRbr({ family: 'k-rbr', kind: 'rb-I-V', key: 0, hands: 'RL', salt: rbSalt(4, undefined, 'k') }))]) expect(s).not.toHaveProperty('alsoRepertoire');
   });
 
   it('a take with one role only (an LH-alone pattern) runs no Solo check', () => {

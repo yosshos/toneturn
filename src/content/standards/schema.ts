@@ -139,6 +139,9 @@ export interface StandardRecord {
   feeds: DrillLink[];
   /** A link to a verified US public-domain melody (spec 14.8); absent for every record without one. */
   melody?: PdMelodyLink;
+  /** Spec 13.4.2: the per-tune target tempo (quarter-note bpm) for the levels it names, replacing the feel x level ladder
+   *  there; `basis` cites why (a recording, a method book, a harmonic-rhythm reason). */
+  targetTempo?: { byLevel: Partial<Record<number, number>>; basis: string };
   /** references.ts id (recordings), or null for a generic form with no original. */
   listen: string | null;
 }
