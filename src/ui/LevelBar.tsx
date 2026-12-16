@@ -18,11 +18,11 @@ import { sessionsOf } from '../engine/measure/sessionsAdapter';
 import type { ItemState } from '../engine/drills/types';
 import type { RepPieceLike } from '../engine/repertoireArea';
 import { aheadOfRow, barGaps, closedSince, courseBar, levelSteps, sessionsPerLevel, sessionsToNext, type AreaBar, type BarCell, type BarGap, type BarSeg } from '../engine/practice/levelBar';
-import { HAND_WORDS, subWithHand, type GapTarget } from '../engine/practice/keyGaps';
+import { HAND_WORDS, type GapTarget } from '../engine/practice/keyGaps';
 import { keyLabel, sameKey, type KeyRef } from '../engine/practice/keySets';
-import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
+import { type PianoSubId } from '../engine/subAreas';
 import { courseOf } from '../engine/courses';
-import { AxisName } from './AxisName';
+import { AxisName, SubName } from './AxisName';
 import { Icon } from './icons';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
@@ -35,16 +35,9 @@ import '../level-bar.css';
 
 type L = 'en' | 'he';
 const lg = (lang: Lang): L => (lang === 'he' ? 'he' : 'en');
-/** SPEC-PRACTICE-BY-SUBAREA §1: area and sub-area names stay English in every UI language (the Hebrew name was shown
- *  here; B10's Touch L0 cells made "דינמיקה" visible to the G6 guard). */
-const subText = (sub: PianoSubId | null): string => (sub ? SUB_AREA[sub].name.en : '');
-/** A sub-area's name as an area name is shown (G6: never translated, isolated): "Sight-reading" is both. */
-const subName = (sub: PianoSubId | null, _lang?: Lang): ReactNode =>
-  sub ? (
-    <bdi translate="no" data-axis={`sub:${sub}`}>
-      {subText(sub)}
-    </bdi>
-  ) : null;
+/** SPEC-PRACTICE-BY-SUBAREA §1 (G6): sub-area names are English in every UI language, from the one shared source
+ *  (AxisName.tsx `SubName`, also read by the Overview gap line and the key lines). */
+const subName = (sub: PianoSubId | null, _lang?: Lang): ReactNode => <SubName sub={sub} />;
 const cellKey = (seg: BarSeg, c: BarCell) => `${seg.id}:${c.id}`;
 const ORDER = { ready: 0, fading: 1, left: 2 } as const;
 /** At most this many key names in one gap item ("F♯, A♭, B, E +3"). */
@@ -170,19 +163,7 @@ function gapWords(g: BarGap, bar: AreaBar, lang: Lang, pieceName?: (key: string)
   if (seg.kind === 'keys' && g.hand)
     return (
       <>
-        {he ? (
-          // the English name isolated, the hand in Hebrew after it ("Scales ביד שמאל")
-          <>
-            <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
-              {subText(seg.sub)}
-            </bdi>{' '}
-            ב{HAND_WORDS[g.hand].he}
-          </>
-        ) : (
-          <bdi translate="no" data-axis={`sub:${seg.sub}`} data-lb-hand={g.hand}>
-            {subWithHand(subText(seg.sub), g.hand, 'en')}
-          </bdi>
-        )}{' '}
+        <SubName sub={seg.sub} hand={g.hand} lang={lang} />{' '}
         {keyList(g.left.map((c) => c.key!), lang)}
       </>
     );

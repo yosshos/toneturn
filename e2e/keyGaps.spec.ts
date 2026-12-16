@@ -14,7 +14,7 @@ const seed = async (page: Page, lang: 'en' | 'he') => {
   await page.evaluate(
     async ({ lang, passes, hw }) => {
       const now = new Date().toISOString();
-      const axisRows = { 'ax:keys:store': { kind: 'store', passes: { technique: passes }, rankHW: { technique: hw } } };
+      const axisRows = { 'ax:keys:store': { kind: 'store', passes: { technique: passes }, rankHW: { technique: hw }, shownHW: { technique: hw } } };
       const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [], drillItems: {}, axisRows };
       const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, midiInput: true, miniLessons: false, noSing: true, noMic: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['piano'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: true, noMic: true }, courses: ['ear', 'keys'], activeCourse: 'keys', drillStart: { scales: 1 }, seenVersion: '9.9.9' };
       localStorage.clear();
@@ -45,8 +45,11 @@ for (const lang of ['en', 'he'] as const) {
     const line = page.locator('.pv-gaps .gap-line');
     await expect(line).toBeVisible();
     await expect(line).toHaveAttribute('data-gaps-level', '4');
-    await expect(line).toContainText(lang === 'he' ? 'ארפג׳יו' : 'Arpeggios');
-    await expect(line.locator('bdi')).toHaveText(['G', 'D']);
+    await expect(line).toContainText('Arpeggios');
+    // G6: the sub-area name is English in every language, in its own isolate (the same source as the level bar)
+    await expect(line.locator('bdi[data-axis="sub:arpeggios"]').first()).toHaveText('Arpeggios');
+    // D1 (keySets.test): the closest gap leads — Technique's arpeggios in G and D; Melodic's first steps follow it
+    await expect(line.locator('.gap-item').first().locator('bdi')).toHaveText(['Arpeggios', 'G', 'D']);
     await expect(line.locator('.gap-mark')).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/overview-${lang}.png`, fullPage: false });
     // the Skill map row of Technique carries the same line

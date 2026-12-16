@@ -172,7 +172,7 @@ describe('a key that asks each hand needs both', () => {
     expect(keyCoverage('technique', L, passes).subs.find((s) => s.sub === 'scales')!.missing).toEqual([]);
   });
 
-  it('the gap line names the hand ("Left-hand scales in C" / "סולמות ביד שמאל ב־C")', () => {
+  it('the gap line names the hand ("Left-hand scales in C" / "Scales ביד שמאל ב־C": the name English in every language, G6)', () => {
     const passes = scalesPasses({ '0': ['L'] });
     const left = keysLeft('technique', L, learner(passes));
     expect(left.subs.find((s) => s.sub === 'scales')!.hand).toEqual({ '0': 'L' });
@@ -183,7 +183,7 @@ describe('a key that asks each hand needs both', () => {
     expect(gaps[0].target).toMatchObject({ key: 0, minor: false, hand: 'L', exerciseId: eachStep(C) });
     expect(gapWords(gaps[0], 'en').sub).toBe('Left-hand scales');
     expect(gapsText(gaps, 'en')).toBe(`${levelLabel(L, 'en')}: Left-hand scales in C`);
-    expect(gapsText(gaps, 'he')).toBe(`${levelLabel(L, 'he')}: סולמות ביד שמאל ב־C`);
+    expect(gapsText(gaps, 'he')).toBe(`${levelLabel(L, 'he')}: Scales ביד שמאל ב־C`);
     // a whole key and a one-hand key are two items, the whole one unnamed
     // (at the first level with two keys that ask each hand)
     const L2 = [0, 1, 2, 3, 4, 5].find((lv) => requiredKeys('scales', lv).filter((k) => keyNeedsHands('scales', k, lv).length).length >= 2)!;
@@ -191,7 +191,7 @@ describe('a key that asks each hand needs both', () => {
     const two = keyGaps([{ area: 'technique', keys: { left: keysLeft('technique', L2, learner(scalesPasses({ [keyId(k1)]: ['R'], [keyId(k2)]: ['L', 'R'] }, false, L2))) } }]).filter((g) => g.sub === 'scales');
     expect(two.map((g) => [g.hand ?? null, g.keys.map(keyId)])).toEqual([[null, [keyId(k2)]], ['R', [keyId(k1)]]]);
     expect(gapsText(two, 'en')).toBe(`Level ${L2}: Scales in ${keyLabel(k2)} · Right-hand scales in ${keyLabel(k1)}`);
-    expect(gapsText(two, 'he')).toBe(`רמה ${L2}: סולמות ב־${keyLabel(k2)} · סולמות ביד ימין ב־${keyLabel(k1)}`);
+    expect(gapsText(two, 'he')).toBe(`רמה ${L2}: Scales ב־${keyLabel(k2)} · Scales ביד ימין ב־${keyLabel(k1)}`);
   });
 
   it('the level bar: the cell is left and carries the missing hand; its gap item names it', () => {

@@ -4,6 +4,9 @@
 
 import { areaDef } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
+import { HAND_WORDS, subWithHand } from '../engine/practice/keyGaps';
+import type { OneHand } from '../engine/practice/passHand';
+import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 
 export function AxisName({ course, axis, className }: { course: CourseId; axis: string; className?: string }) {
   const a = areaDef(course, axis);
@@ -22,4 +25,23 @@ export function axisDef(course: CourseId, axis: string, lang: 'he' | 'en'): stri
 /** The English name as plain text, for places a <bdi> cannot go (an SVG <text>, an aria-label). Never translated. */
 export function axisNameText(course: CourseId, axis: string): string {
   return areaDef(course, axis)?.name ?? axis;
+}
+
+/** SPEC-PRACTICE-BY-SUBAREA §1 (G6): a sub-area's name is English in every UI language. The one source every screen that
+ *  names a sub-area reads (the level bar, the key lines, the Overview gap line); plain text for the places a <bdi> cannot go. */
+export const subNameText = (sub: PianoSubId | string | null | undefined): string => (sub ? (SUB_AREA[sub as PianoSubId]?.name.en ?? String(sub)) : '');
+
+/** The name in its own isolate (never translated). With a hand: English "Left-hand arpeggios" in one isolate; Hebrew the
+ *  English name isolated, then the hand in Hebrew after it ("Arpeggios ביד שמאל"). */
+export function SubName({ sub, hand, lang = 'en' }: { sub: PianoSubId | string | null | undefined; hand?: OneHand | null; lang?: string }) {
+  if (!sub) return null;
+  const name = subNameText(sub);
+  const attrs = { translate: 'no' as const, 'data-axis': `sub:${sub}`, ...(hand ? { 'data-lb-hand': hand } : {}) };
+  if (hand && lang === 'he')
+    return (
+      <>
+        <bdi {...attrs}>{name}</bdi> ב{HAND_WORDS[hand].he}
+      </>
+    );
+  return <bdi {...attrs}>{hand ? subWithHand(name, hand, 'en') : name}</bdi>;
 }

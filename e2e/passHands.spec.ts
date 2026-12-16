@@ -22,7 +22,7 @@ const seed = async (page: Page, lang: 'en' | 'he') => {
   await page.evaluate(
     async ({ lang, passes, hw }) => {
       const now = new Date().toISOString();
-      const axisRows = { 'ax:keys:store': { kind: 'store', passes: { technique: passes }, rankHW: { technique: hw } } };
+      const axisRows = { 'ax:keys:store': { kind: 'store', passes: { technique: passes }, rankHW: { technique: hw }, shownHW: { technique: hw } } };
       const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [], drillItems: {}, axisRows };
       const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, midiInput: true, miniLessons: false, noSing: true, noMic: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['piano'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: true, noMic: true }, courses: ['ear', 'keys'], activeCourse: 'keys', drillStart: { scales: 1 }, seenVersion: '9.9.9' };
       localStorage.clear();
@@ -54,13 +54,13 @@ for (const lang of ['en', 'he'] as const) {
     await page.locator('#ps-tab-overview').click();
     const line = page.locator('.pv-gaps .gap-line');
     await expect(line).toBeVisible();
-    await expect(line).toContainText(lang === 'he' ? 'ארפג׳יו ביד שמאל' : 'Left-hand arpeggios');
+    await expect(line).toContainText(lang === 'he' ? 'Arpeggios ביד שמאל' : 'Left-hand arpeggios');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/overview-${lang}.png`, fullPage: false });
     await page.locator('[data-pv-radar="keys"]').click();
     const row = page.locator('[data-area-row="technique"]');
     await expect(row.locator('.lb-gap')).toBeVisible();
     await expect(row.locator('[data-lb-seg="arpeggios"] [data-lb-cell="7"]').first()).toHaveAttribute('data-lb-hand', 'L');
-    await expect(row.locator('.lb-gap')).toContainText(lang === 'he' ? 'ארפג׳יו ביד שמאל' : 'Left-hand arpeggios');
+    await expect(row.locator('.lb-gap')).toContainText(lang === 'he' ? 'Arpeggios ביד שמאל' : 'Left-hand arpeggios');
     if (SHOTS) {
       await row.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SHOTS}/skillmap-${lang}.png`, fullPage: false });

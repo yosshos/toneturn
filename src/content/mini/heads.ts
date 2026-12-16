@@ -79,7 +79,7 @@ export const LESSONS: MiniLesson[] = [
     id: 'harmonize-melody',
     area: 'jazz',
     emoji: 'H',
-    title: { en: 'Harmonizing a melody', he: 'הרמון של מנגינה' },
+    title: { en: 'Harmonizing a melody', he: 'הרמוניזציה של מנגינה' },
     takeaway: {
       en: 'The melody stays on top; under each strong melody note goes a voicing of the bar’s chord that contains it: shells, then four-way close, drop 2, drop 3.',
       he: 'המנגינה נשארת למעלה; מתחת לכל צליל חזק במנגינה בא קול של האקורד של התיבה שמכיל אותו: שלדים, ואז ארבעה קולות צמודים, דרופ 2, דרופ 3.',

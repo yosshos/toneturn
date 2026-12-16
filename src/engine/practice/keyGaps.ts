@@ -88,11 +88,11 @@ export function subWithHand(sub: string, hand: OneHand | null | undefined, lang:
 /** At most this many key names in one item ("in G, D, A, E +2"). */
 const KEYS_IN_ITEM = 4;
 
-/** One item's words: "Arpeggios in G and D" / "ארפג׳יו ב־G וב־D" (the sub-area name in the UI language; key names Latin,
+/** One item's words: "Arpeggios in G and D" / "Arpeggios ב־G וב־D" (the sub-area name English in every language, G6; key names Latin,
  *  for the caller to isolate). Returns the parts so a screen can wrap the key names in <bdi>. */
 export function gapWords(g: KeyGap, lang: 'en' | 'he'): { sub: string; keys: string[]; more: number; join: 'en' | 'he'; hand?: OneHand } {
   const names = g.keys.map(keyLabel);
-  return { sub: subWithHand(SUB_AREA[g.sub].name[lang], g.hand, lang), keys: names.slice(0, KEYS_IN_ITEM), more: Math.max(0, names.length - KEYS_IN_ITEM), join: lang, ...(g.hand ? { hand: g.hand } : {}) };
+  return { sub: subWithHand(SUB_AREA[g.sub].name.en, g.hand, lang), keys: names.slice(0, KEYS_IN_ITEM), more: Math.max(0, names.length - KEYS_IN_ITEM), join: lang, ...(g.hand ? { hand: g.hand } : {}) };
 }
 
 /** The whole line as plain text (tests, aria-label): "Level 5: Arpeggios in G and D · Lines in F · +2 more". */
