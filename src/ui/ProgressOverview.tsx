@@ -7,7 +7,9 @@ import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import { NextGapsLine } from './AreaProgress';
 import { useMemo, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
-import { useCourseView } from './courseProgress';
+import { useCourseView, useTrackLevels } from './courseProgress';
+import { isMulti, TrackHero, TrackNextCards, TrackTable, TrackWeek } from './TrackParts';
+import { dayRowsOf, ledgerFromDays, weekTrackMinutes } from '../engine/leadTrack';
 import { useLedger } from './useLedger';
 import { localDay, type Progress, type Settings } from '../storage/progress';
 import { courseOf } from '../engine/courses';
@@ -42,12 +44,15 @@ export function weekStartOfSettings(s: Pick<Settings, 'weekStart' | 'weekStartLo
 function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progress: Progress; promotion?: ReactNode; onOpenGap?: (t: GapTarget) => void }) {
   const { active: course } = useCourse();
   const view = useCourseView(course, progress);
+  const tv = useTrackLevels(course, progress);
   const c = courseOf(view.course);
   const lv = view.level;
   const shown = view.interim ? null : lv.level;
   const top = view.areas[0]?.top ?? 8;
   const bar = courseBarOf(view);
   const gaps = useMemo(() => keyGaps(view.areas), [view]);
+  // SPEC-MULTI-TRACK §2.1 (MT4): two or more tracks — one block per track, its own hint, the held line; one track as before
+  if (isMulti(tv)) return <TrackHero view={tv} lang={lang} after={promotion && <div className="pv-ready">{promotion}</div>} />;
   return (
     <Card className="pv-hero" data-course-level={shown ?? ''} data-course-fallback={lv.fallback ?? ''}>
       <div className="pv-hero-top">
@@ -105,8 +110,20 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
   const { active: course, jazzOn } = useCourse();
   const gated = (course === 'ear' || course === 'voice') && !jazzOn;
   const view = useCourseView(course, progress, gated);
+  const tv = useTrackLevels(course, progress);
   const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
   const played = areas.filter((a) => a.status !== 'not-started');
+  // SPEC-MULTI-TRACK §2.1: two or more tracks — the compact table (a column per track) in place of the one-shape radar
+  if (isMulti(tv))
+    return (
+      <section className="k-card pv-tracks" data-pv-tracks={course}>
+        <TrackTable view={tv} lang={lang} compact held={false} onArea={() => onAll()} />
+        <button type="button" className="pv-tracks-all" onClick={onAll}>
+          {he ? 'כל התחומים' : 'All areas'}
+          <LineIcon k="chev" size={14} className="c2-chev k-chev" />
+        </button>
+      </section>
+    );
   const strong = strongestArea(areas);
   const next = nextToWork(view, areas);
   const anyLevel = areas.some((a) => a.level !== null);
@@ -229,6 +246,33 @@ export function LastWeekSummary({ lang, progress, settings }: { lang: Lang; prog
   );
 }
 
+/** SPEC-MULTI-TRACK §3.6: the week's minutes per track (the ledger from the day credit log), with each track's next goal. */
+function TrackWeekCard({ lang, progress, settings }: { lang: Lang; progress: Progress; settings?: Settings }) {
+  const { active: course } = useCourse();
+  const tv = useTrackLevels(course, progress);
+  const ledgerAll = useLedger();
+  const today = localDay(new Date());
+  const history = progress.history ?? [];
+  const start = useMemo(() => learnerWeek(ledgerAll, history, today, settings).start, [ledgerAll, history, today, settings]);
+  const rows = progress.axisRows;
+  const minutes = useMemo(() => (isMulti(tv) ? weekTrackMinutes(ledgerFromDays(dayRowsOf(rows), course), course, tv.tracks.map((t) => t.track), start) : []), [tv, rows, course, start]);
+  if (!isMulti(tv)) return null;
+  return <TrackWeek view={tv} lang={lang} minutes={minutes} />;
+}
+
+/** SPEC-MULTI-TRACK §2.3 v0.4: "What's next", one card per track (two or more tracks; the path's list serves one). */
+function TrackNext({ lang, progress, onOpenGap, onArea }: { lang: Lang; progress: Progress; onOpenGap?: (t: GapTarget) => void; onArea: (area: string) => void }) {
+  const { active: course } = useCourse();
+  const tv = useTrackLevels(course, progress);
+  if (!isMulti(tv)) return null;
+  return (
+    <>
+      <GroupLabel>{lang === 'he' ? 'מה הלאה' : "What's next"}</GroupLabel>
+      <TrackNextCards view={tv} lang={lang} onOpenGap={onOpenGap} onArea={onArea} />
+    </>
+  );
+}
+
 export function ProgressOverview({ lang, progress, promotion, next, links, extra, settings, streak, onTab, onOpenGap }: { lang: Lang; progress: Progress; promotion?: ReactNode; next?: ReactNode; links?: ReactNode; extra?: ReactNode; settings?: Settings; streak?: number; onTab: (t: 'skills' | 'time') => void; onOpenGap?: (t: GapTarget) => void }) {
   const he = lang === 'he';
   return (
@@ -240,11 +284,13 @@ export function ProgressOverview({ lang, progress, promotion, next, links, extra
         <LevelHero lang={lang} progress={progress} promotion={promotion} onOpenGap={onOpenGap} />
         <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
         <RadarCard lang={lang} progress={progress} onAll={() => onTab('skills')} />
+        <TrackNext lang={lang} progress={progress} onOpenGap={onOpenGap} onArea={() => onTab('skills')} />
         {next}
       </div>
       <div className="pv-col">
         <GroupLabel>{he ? 'השבוע' : 'This week'}</GroupLabel>
         <ThisWeek lang={lang} progress={progress} settings={settings} streak={streak} />
+        <TrackWeekCard lang={lang} progress={progress} settings={settings} />
         <LastWeekSummary lang={lang} progress={progress} settings={settings} />
         {extra}
         {links && <nav className="pv-links" aria-label={he ? 'עוד' : 'More'}>{links}</nav>}

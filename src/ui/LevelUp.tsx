@@ -16,6 +16,11 @@ import { useCoachQuiet } from './coachQuiet';
 import { AxisName } from './AxisName';
 import { LevelMark } from './LevelMark';
 import { LevelText } from './LevelText';
+import { lw } from '../engine/levelLabel';
+import { hasTracks } from '../engine/tracks';
+import type { TrackId } from '../engine/styles';
+import { progressStores } from './courseProgress';
+import { trackName } from './TrackParts';
 import '../progress-levels.css';
 
 const SEEN_KEY = 'tt.levelUpSeen';
@@ -41,6 +46,38 @@ export const unseenLevelUps = (records: readonly LevelUp[]): LevelUp[] => {
   return records.filter((r) => !s.has(r.id));
 };
 
+/** SPEC-MULTI-TRACK §2.6: how a rise is named for a learner with two or more tracks in its course: a track's rise names
+ *  its track, a rise without one is the shared core's ("counts in every track"). Null: one track or a course without
+ *  tracks, named exactly as before. `tracks`: the learner's chosen tracks (the registered course record). */
+export function riseTrackOf(r: Pick<LevelUp, 'course' | 'track' | 'area'>, tracks: readonly string[] | undefined = progressStores().tracks): { track: TrackId } | { shared: true } | null {
+  if (!hasTracks(r.course) || (tracks?.length ?? 0) < 2) return null;
+  if (r.track) return { track: r.track as TrackId };
+  return r.area === '*' ? null : { shared: true };
+}
+const everyTrack = (lang: Lang) => (lang === 'he' ? 'נספר בכל המסלולים' : 'counts in every track');
+/** "Jazz · " before a track's rise (the separator outside the name). */
+export function TrackLead({ r, lang }: { r: LevelUp; lang: Lang }) {
+  const n = riseTrackOf(r);
+  return n && 'track' in n ? (
+    <span data-rise-track={n.track}>
+      {trackName(n.track, lang)}
+      {' · '}
+    </span>
+  ) : null;
+}
+/** " · counts in every track" after a shared rise. */
+export function SharedTail({ r, lang }: { r: LevelUp; lang: Lang }) {
+  const n = riseTrackOf(r);
+  return n && 'shared' in n ? <span data-rise-shared="1">{` · ${everyTrack(lang)}`}</span> : null;
+}
+/** A course rise: "Piano: Jazz · Level 4" for a track's, else the course line as before. */
+function CourseRise({ r, lang }: { r: LevelUp; lang: Lang }) {
+  const n = riseTrackOf(r);
+  const c = courseOf(r.course).short[lang];
+  if (n && 'track' in n) return <span data-rise-track={n.track}>{`${c}: ${trackName(n.track, lang)} · ${r.to <= 0 ? lw('first', lang) : lw('level', lang, { n: r.to })}`}</span>;
+  return r.to <= 0 ? <LevelText k="courseFirst" lang={lang} vars={{ course: c }} /> : <LevelText k="courseNow" lang={lang} vars={{ course: c, n: r.to }} />;
+}
+
 /** "About the standard of ABRSM 4." (Ear hidden until the reliability gate, §2.4). */
 function standardLine(course: CourseId, level: number, lang: Lang): string | null {
   const h = gradeHint(course, level);
@@ -57,6 +94,10 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { 
   const lead = sorted[0];
   const c = courseOf(lead.course);
   const std = standardLine(lead.course, lead.to, lang);
+  const leadN = riseTrackOf(lead);
+  // §2.6: with two or more tracks every track's course rise is its own line, in the learner's track order
+  const order: readonly string[] = progressStores().tracks ?? [];
+  const courseRises = hasTracks(lead.course) && order.length > 1 ? records.filter((r) => r.area === '*' && r.to >= 1 && r.course === lead.course && r.track).sort((a, b) => order.indexOf(a.track ?? '') - order.indexOf(b.track ?? '')) : rw.courseLine ? [rw.courseLine] : [];
   return (
     <div className="lu-backdrop" role="dialog" aria-modal="true" aria-labelledby="lu-title" data-level-up={lead.id}>
       <div className="lu-card">
@@ -69,23 +110,39 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { 
           </svg>
         </span>
         <span className="lu-kicker">
-          <AxisName course={lead.course} axis={lead.area} /> · {c.short[lang]}
+          {leadN && 'track' in leadN ? (
+            <>
+              <TrackLead r={lead} lang={lang} />
+              <AxisName course={lead.course} axis={lead.area} />
+            </>
+          ) : (
+            <>
+              <AxisName course={lead.course} axis={lead.area} /> · {c.short[lang]}
+            </>
+          )}
         </span>
         <h2 className="lu-title" id="lu-title">
           <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />
         </h2>
+        {leadN && 'shared' in leadN && (
+          <p className="lu-line" data-rise-shared="1">
+            {lang === 'he' ? 'נספר בכל המסלולים.' : 'Counts in every track.'}
+          </p>
+        )}
         {std && <p className="lu-line">{std}</p>}
         {lead.to < (lead.course === 'voice' ? 7 : 8) && (
           <p className="lu-line">
             <LevelText k="nextLevel" lang={lang} vars={{ n: lead.to + 1 }} />
           </p>
         )}
-        {(sorted.length > 1 || rw.courseLine || alsoBadges.length > 0) && (
+        {(sorted.length > 1 || courseRises.length > 0 || alsoBadges.length > 0) && (
           <p className="lu-also">
             {sorted.slice(1).map((r) => (
               <span key={r.id}>
                 {lang === 'he' ? 'וגם: ' : 'Also: '}
+                <TrackLead r={r} lang={lang} />
                 <AxisName course={r.course} axis={r.area} /> · <LevelText k="level" lang={lang} vars={{ n: r.to }} />
+                <SharedTail r={r} lang={lang} />
               </span>
             ))}
             {alsoBadges.length > 0 && (
@@ -94,11 +151,11 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [] }: { 
                 {alsoBadges.join(' · ')}
               </span>
             )}
-            {rw.courseLine && (
-              <span data-level-up-course={rw.courseLine.to}>
-                <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(rw.courseLine.course).short[lang], n: rw.courseLine.to }} />
+            {courseRises.map((r) => (
+              <span key={r.id} data-level-up-course={r.to}>
+                <CourseRise r={r} lang={lang} />
               </span>
-            )}
+            ))}
           </p>
         )}
         <button type="button" className="btn primary" onClick={onContinue} autoFocus>
@@ -118,11 +175,13 @@ export function LevelUpLines({ records, lang }: { records: readonly LevelUp[]; l
       {rw.sessionLines.map((r) =>
         r.area === '*' ? (
           <li key={r.id}>
-            {r.to <= 0 ? <LevelText k="courseFirst" lang={lang} vars={{ course: courseOf(r.course).short[lang] }} /> : <LevelText k="courseNow" lang={lang} vars={{ course: courseOf(r.course).short[lang], n: r.to }} />}
+            <CourseRise r={r} lang={lang} />
           </li>
         ) : (
           <li key={r.id}>
+            <TrackLead r={r} lang={lang} />
             <AxisName course={r.course} axis={r.area} /> · <LevelText k="first" lang={lang} />
+            <SharedTail r={r} lang={lang} />
           </li>
         ),
       )}

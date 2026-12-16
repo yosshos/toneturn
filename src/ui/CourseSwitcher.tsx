@@ -6,15 +6,26 @@ import { courseOf, type CourseId } from '../engine/courses';
 import { visibleCourses } from '../partner';
 import { Glyph } from './Glyph';
 import { Icon } from './icons';
+import type { TrackLevelsView } from '../engine/trackLevels';
+import { isMulti, TrackPairs } from './TrackPairs';
 
 type Lang = 'he' | 'en';
 
-export function CourseChip({ active, lang, onOpen, variant = 'top' }: { active: CourseId; lang: Lang; onOpen: () => void; variant?: 'top' | 'side' }) {
+export function CourseChip({ active, lang, onOpen, variant = 'top', tracks }: { active: CourseId; lang: Lang; onOpen: () => void; variant?: 'top' | 'side'; /** SPEC-MULTI-TRACK §2.7: two or more tracks — their short form as the chip's second line. */ tracks?: TrackLevelsView | null }) {
   const c = courseOf(active);
   return (
     <button className={`course-chip ${variant}`} onClick={onOpen} aria-haspopup="dialog" aria-label={lang === 'he' ? `קורס: ${c.name.he}. החלפה` : `Course: ${c.name.en}. Switch`} data-course-chip={c.id}>
       <Glyph kind={c.glyph} color={c.color} size={variant === 'side' ? 34 : 30} />
-      <span className="cc-name">{variant === 'side' ? c.name[lang] : c.short[lang]}</span>
+      {isMulti(tracks) && tracks.course === active ? (
+        <span className="cc-two" data-course-tracks={tracks.tracks.map((x) => x.track).join(',')}>
+          <span className="cc-name">{variant === 'side' ? c.name[lang] : c.short[lang]}</span>
+          <small className="cc-trk">
+            <TrackPairs view={tracks} lang={lang} />
+          </small>
+        </span>
+      ) : (
+        <span className="cc-name">{variant === 'side' ? c.name[lang] : c.short[lang]}</span>
+      )}
       <Icon k="down" size={14} className="cc-chev" />
     </button>
   );

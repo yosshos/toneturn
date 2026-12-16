@@ -15,7 +15,7 @@ const TX = {
   he: { title: 'מה הבא', now: 'הבא', later: 'אחרי השלב שלפניו', known: 'מוכר מהנגינה', skipped: 'דילגת: מוכר לך', unit: 'יחידה {n}', then: 'אחר כך: יחידה {n}', none: 'כל השלבים ביחידה הזו הושלמו. היחידה הבאה נפתחת באימון הבא.', rooms: 'חדרי תרגול ונושאים', roomsSub: 'כל הנושאים והחדרים של הקורס', hide: 'הסתרה', aboutUnit: 'על היחידה', aboutCourse: 'על הקורס', promo: 'בדיקת שלב פתוחה · יחידה {n}' },
 } as const;
 
-export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, onAboutUnit, onAboutCourse }: { lang: Lang; units: PathUnit[]; title: (x: UnitStep) => string; onOpen: (x: UnitStep, unit: PathUnit) => void; max?: number; /** Concepts skipped with "Skip, I know this" (settings.conceptSkips). */ skips?: Readonly<Record<string, string>>; /** The path's practice rooms and topics (PathExtras), opened from the last row. */ rooms?: ReactNode; /** Replays the unit opener (the path's "About this unit"). */ onAboutUnit?: (u: PathUnit) => void; /** Replays the course opener (once it has played). */ onAboutCourse?: () => void }) {
+export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, onAboutUnit, onAboutCourse, bare }: { lang: Lang; units: PathUnit[]; title: (x: UnitStep) => string; onOpen: (x: UnitStep, unit: PathUnit) => void; max?: number; /** Concepts skipped with "Skip, I know this" (settings.conceptSkips). */ skips?: Readonly<Record<string, string>>; /** The path's practice rooms and topics (PathExtras), opened from the last row. */ rooms?: ReactNode; /** Replays the unit opener (the path's "About this unit"). */ onAboutUnit?: (u: PathUnit) => void; /** Replays the course opener (once it has played). */ onAboutCourse?: () => void; /** SPEC-MULTI-TRACK §2.3: two or more tracks — the per-track cards are the section (TrackNextCards, under its own heading); only the rooms row stays, with no second heading. */ bare?: boolean }) {
   const t = TX[lang];
   const [roomsOpen, setRoomsOpen] = useState(false);
   const cur = units.find((u) => u.status === 'current');
@@ -39,7 +39,7 @@ export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, o
   if (!cur && !next)
     return (
       <section className="c2-next" aria-label={t.title} data-whats-next="">
-        <div className="c2-gt">{t.title}</div>
+        {!bare && <div className="c2-gt">{t.title}</div>}
         <div className="c2-rows">{roomsRow}</div>
       </section>
     );

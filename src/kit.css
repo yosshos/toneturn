@@ -266,6 +266,8 @@
 .me-courses { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .me-courses .k-stats { margin: 0; }
 .me-courses .k-stats b { font-size: 0.9375rem; }
+/* SPEC-MULTI-TRACK §2.7: a course's tracks in short form; each pair stays whole and a pair wraps to the next line */
+.me-trk { display: block; font-size: 0.875rem; line-height: 1.35; }
 .me-more { margin-top: 10px; }
 .me-edit-pic { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; }
 .me-edit-btns { display: flex; gap: 8px; flex-wrap: wrap; }

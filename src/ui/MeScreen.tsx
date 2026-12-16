@@ -10,6 +10,8 @@ import { Button, Card, GroupLabel, Row, RowIcon, Rows, Sheet, Stats } from './ki
 import { LineIcon } from './LineIcon';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
+import type { TrackLevelsView } from '../engine/trackLevels';
+import { TrackPairs, isMulti } from './TrackParts';
 import { openReportSheet, REPORT_TX } from './ReportProblem';
 
 type Lang = 'en' | 'he';
@@ -86,12 +88,25 @@ function EditProfileSheet({ lang, s, onChange, onClose }: { lang: Lang; s: Setti
   );
 }
 
-export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, onSettings, account, signedIn, onSignIn, settingsPane }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; courseLevels?: Record<string, number | null>; /** Kept for callers: Badges moved to Progress. */ onBadges?: () => void; onFindLevel: () => void; /** Kept for callers: the check moved to Settings › Instruments & devices. */ onCheck?: () => void; onSettings: () => void; /** The sign-in card (Settings' AccountCard), when there is one to show. */ account?: ReactNode; signedIn?: boolean; onSignIn?: () => void; /** §7.1 wide: Settings, shown beside Me on a computer. */ settingsPane?: ReactNode }) {
+export function MeScreen({ lang, settings, onChange, courseLevels, courseTracks, onFindLevel, onSettings, account, signedIn, onSignIn, settingsPane }: { lang: Lang; settings: Settings; onChange: (p: Partial<Settings>) => void; courseLevels?: Record<string, number | null>; /** SPEC-MULTI-TRACK §2.7: my courses with tracks (CourseLevels courseTrackViewsOf); two or more tracks show each track's level. */ courseTracks?: Record<string, TrackLevelsView>; /** Kept for callers: Badges moved to Progress. */ onBadges?: () => void; onFindLevel: () => void; /** Kept for callers: the check moved to Settings › Instruments & devices. */ onCheck?: () => void; onSettings: () => void; /** The sign-in card (Settings' AccountCard), when there is one to show. */ account?: ReactNode; signedIn?: boolean; onSignIn?: () => void; /** §7.1 wide: Settings, shown beside Me on a computer. */ settingsPane?: ReactNode }) {
   const t = TX[lang];
   const s = settings;
   const [edit, setEdit] = useState(false);
   const courses = (s.courses ?? ['ear']) as CourseId[];
   const two = useWide() && !!settingsPane;
+  /** A course's level line: its tracks in short form ("Classical 5 · Jazz 3") with two or more tracks, else as before. */
+  const levelOf = (c: CourseId): ReactNode => {
+    const v = courseTracks?.[c];
+    if (isMulti(v)) {
+      return (
+        <span className="me-trk" data-me-tracks={c}>
+          <TrackPairs view={v} lang={lang} />
+        </span>
+      );
+    }
+    const n = courseLevels?.[c];
+    return n !== null && n !== undefined ? <LevelName n={n} lang={lang} /> : <LevelText k="noLevel" lang={lang} />;
+  };
   const me = (
     <main className="screen c2-screen me-screen" data-me-screen="1">
       <h1 className="c2-title">{t.title}</h1>
@@ -117,12 +132,12 @@ export function MeScreen({ lang, settings, onChange, courseLevels, onFindLevel, 
               items={courses.slice(0, 3).map((c) => ({
                 id: c,
                 label: courseOf(c).short[lang],
-                value: courseLevels[c] !== null && courseLevels[c] !== undefined ? <LevelName n={courseLevels[c] as number} lang={lang} /> : <LevelText k="noLevel" lang={lang} />,
+                value: levelOf(c),
               }))}
             />
             {courses.length > 3 && (
               <div className="me-more">
-                <Stats items={courses.slice(3).map((c) => ({ id: c, label: courseOf(c).short[lang], value: courseLevels[c] !== null && courseLevels[c] !== undefined ? <LevelName n={courseLevels[c] as number} lang={lang} /> : <LevelText k="noLevel" lang={lang} /> }))} />
+                <Stats items={courses.slice(3).map((c) => ({ id: c, label: courseOf(c).short[lang], value: levelOf(c) }))} />
               </div>
             )}
           </div>

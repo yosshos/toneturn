@@ -1,6 +1,11 @@
 // Per-course community pieces (owner 2026-11-09): a row of my courses with their level (profile, Achievements), and
 // the league week's XP split by course (league card, Today). The league itself stays one across courses.
 import { courseOf, type CourseId } from '../engine/courses';
+import { hasTracks } from '../engine/tracks';
+import type { TrackLevelsView } from '../engine/trackLevels';
+import type { Progress } from '../storage/progress';
+import { trackLevelsOf } from './courseProgress';
+import { TrackPairs, isMulti, trackPairsText } from './TrackParts';
 import { leagueWeekBounds, weeklyCourseXp, type ResultLike } from '../engine/courseSocial';
 import { lw } from '../engine/levelLabel';
 import { Glyph } from './Glyph';
@@ -10,9 +15,38 @@ import '../progress-levels.css';
 
 type Lang = 'he' | 'en';
 
-/** PM §6.4: one course with its level — LevelMark 22 + "Piano · Level 2"; a dash while no level is shown. */
-export function CourseLevelChip({ course, level, lang, active = false }: { course: CourseId; level: number | null; lang: Lang; active?: boolean }) {
+/** SPEC-MULTI-TRACK §2.7: each of my courses with tracks, as the one engine call reads it (trackLevelsOf); the chips draw
+ *  the tracks when there are two or more. A course without tracks is not listed (its one level stays `courseLevelsOf`). */
+export function courseTrackViewsOf(courses: CourseId[], progress: Pick<Progress, 'drillItems' | 'vocal'>): Record<string, TrackLevelsView> {
+  const out: Record<string, TrackLevelsView> = {};
+  for (const c of courses.filter(hasTracks)) {
+    try {
+      out[c] = trackLevelsOf(c, progress);
+    } catch {
+      /* no level source yet: the chip shows the course level as before */
+    }
+  }
+  return out;
+}
+
+/** PM §6.4: one course with its level — LevelMark 22 + "Piano · Level 2"; a dash while no level is shown. SPEC-MULTI-TRACK
+ *  §2.7: a course with two or more tracks shows two lines inside the chip, "Piano" / "Classical 5 · Jazz 3" (a third
+ *  track wraps to a third line; the text never shrinks). */
+export function CourseLevelChip({ course, level, lang, active = false, view }: { course: CourseId; level: number | null; lang: Lang; active?: boolean; view?: TrackLevelsView | null }) {
   const c = courseOf(course);
+  if (isMulti(view)) {
+    return (
+      <span className={`cl-item cl-trk ${active ? 'on' : ''}`} data-course-level={course} data-course-tracks={view.tracks.map((t) => t.track).join(',')} aria-label={`${c.short[lang]}: ${trackPairsText(view, lang)}`}>
+        <Glyph kind={c.glyph} color={c.color} size={26} />
+        <span className="cl-trk-tx">
+          <span className="cl-name" data-label-kind="nav">{c.short[lang]}</span>
+          <small className="cl-trk-pairs">
+            <TrackPairs view={view} lang={lang} />
+          </small>
+        </span>
+      </span>
+    );
+  }
   return (
     <span className={`cl-item ${active ? 'on' : ''}`} data-course-level={course}>
       <Glyph kind={c.glyph} color={c.color} size={26} />
@@ -31,14 +65,14 @@ export function CourseLevelChip({ course, level, lang, active = false }: { cours
   );
 }
 
-/** My courses, each with its level (`levels`: courseProgress.courseLevelsOf). */
-export function CourseLevelsRow({ courses, levels, lang, active }: { courses: CourseId[]; levels: Record<string, number | null>; lang: Lang; active?: CourseId }) {
+/** My courses, each with its level (`levels`: courseProgress.courseLevelsOf; `views`: courseTrackViewsOf). */
+export function CourseLevelsRow({ courses, levels, lang, active, views }: { courses: CourseId[]; levels: Record<string, number | null>; lang: Lang; active?: CourseId; views?: Record<string, TrackLevelsView> }) {
   if (!courses.length) return null;
   return (
     <div className="cl-row" role="list" aria-label={lang === 'he' ? 'הרמה בכל קורס' : 'Your level in each course'}>
       {courses.map((c) => (
         <span role="listitem" key={c}>
-          <CourseLevelChip course={c} level={levels[c] ?? null} lang={lang} active={c === active} />
+          <CourseLevelChip course={c} level={levels[c] ?? null} lang={lang} active={c === active} view={views?.[c]} />
         </span>
       ))}
     </div>
