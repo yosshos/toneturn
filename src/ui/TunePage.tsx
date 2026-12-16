@@ -338,8 +338,8 @@ function BelowCard({ v, lang, req, melody, nReq }: { v: TunePageView; lang: Lang
   );
 }
 
-/** §14.15 the key choice before a take. */
-function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: { v: TunePageView; lang: Lang; minor: boolean; onPick: (k: KeyRef) => void; subs: SoloSubId[]; sub: SoloSubId | null; onSub: (s: SoloSubId) => void; melody: boolean }) {
+/** §14.15 the key choice before a take (and §14.12 the Solo take's left-hand choice). Exported for its render test. */
+export function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: { v: TunePageView; lang: Lang; minor: boolean; onPick: (k: KeyRef) => void; subs: SoloSubId[]; sub: SoloSubId | null; onSub: (s: SoloSubId) => void; melody: boolean }) {
   const p = v.pick;
   const keyNames = (ks: KeyRef[]) =>
     ks.map((k, i) => (
@@ -348,11 +348,16 @@ function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: { v: Tun
         {K(keyLabel(k))}
       </span>
     ));
-  const nm = (id: string) => (
-    <bdi className="en nw" dir="ltr">
-      {standardById(id)?.title.en ?? id}
-    </bdi>
-  );
+  // a tune title: its own isolate, in quotation marks in a Hebrew line (a title that ends in "?" or "!" would otherwise
+  // stand at the line's right edge, reading as the line's first mark: docs/mt-shots/rep-pickused-he-390.png)
+  const nm = (id: string) => {
+    const t = (
+      <bdi className="en nw" dir="ltr">
+        {standardById(id)?.title.en ?? id}
+      </bdi>
+    );
+    return he_(lang) ? <span className="nw">"{t}"</span> : t;
+  };
   let line: ReactNode = null;
   if (p.kind === 'counts')
     line = (

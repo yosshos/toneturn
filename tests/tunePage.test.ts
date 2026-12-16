@@ -10,7 +10,7 @@ import { standardById } from '../src/engine/standardsLib';
 import { keyId, keyLabel, type KeyRef } from '../src/engine/practice/keySets';
 import { addTake, emptyTuneStore, makeTake, newCounts, tuneFreshKeys, tunePage, tunesTracks, type TuneCount, type TuneStore, type TunesTrack } from '../src/engine/tunes';
 import { standardsLevel } from '../src/engine/progressView';
-import { TunePage, keyWord } from '../src/ui/TunePage';
+import { PickCard, TunePage, keyWord } from '../src/ui/TunePage';
 
 const base = standardById('autumn') as StandardRecord;
 const major = (id: string, over: Partial<StandardRecord> = {}): StandardRecord => ({ ...base, id, status: 'verified', melody: undefined, home: { ...base.home, key: 0, minor: false }, tempo: { lo: 80, hi: 320, basis: 'test' }, bpm: 140, level: 5, ...over });
@@ -25,6 +25,8 @@ const U5 = counts({ C: 3, F: 2, G: 2, D: 1, A: 1 });
 const view = (store: TuneStore, o: { you?: number; pick?: KeyRef | null; practiseAt?: number | null; rec?: StandardRecord } = {}) =>
   tunePage({ tt, record: o.rec ?? attya, store, you: o.you ?? 5, pick: o.pick ?? null, practiseAt: o.practiseAt ?? null, byId, soloFirst: () => 0, soloLevel: () => null });
 const ids = (ks: readonly KeyRef[]) => ks.map(keyId);
+/** The text of every <bdi>. */
+const bdis = (html: string) => [...html.matchAll(/<bdi[^>]*>([^<]*)<\/bdi>/g)].map((m) => m[1]);
 const take = (store: TuneStore, role: string, pc: number, at: number, o: { level?: number; bpm?: number; clean?: boolean } = {}) =>
   addTake(tt, store, makeTake(attya, { tuneId: 't5', role, interval: pc, variant: { id: 'shell-charleston' }, level: o.level ?? 5, areaLevel: 8, bpm: o.bpm ?? 300, clean: o.clean ?? true, at }), byId);
 const render = (store: TuneStore, lang: 'en' | 'he', you = 5, rec: StandardRecord = attya) =>
@@ -142,5 +144,32 @@ describe('R14 the take store feeds the standards sub-area (progressView standard
   it('no counts: no level (no zero); counts make a level through tunesRank', () => {
     expect(standardsLevel({ tunes: {} })).toBeNull();
     expect(standardsLevel({ tunes: { 'keys:jazz': emptyTuneStore() } })).toBeNull();
+  });
+});
+
+describe('the key choice line in Hebrew: a tune title never breaks the line order (docs/mt-shots/rep-pickused-he-390.png)', () => {
+  const named: TuneCount[] = [...U5.filter((c) => !c.key.startsWith('2')), { tuneId: 'what-is-this-thing-called-love', level: 4, key: KID('D'), at: 9 }];
+  const v = view({ takes: [], counts: named }, { pick: { pc: 2, minor: false } });
+  const pick = (lang: 'he' | 'en', subs: never[] = []) => renderToStaticMarkup(createElement(PickCard, { v, lang, minor: false, onPick: () => {}, subs, sub: null, onSub: () => {}, melody: false }));
+  it('Hebrew: the title is its own isolate inside quotation marks, so its "?" never stands at a line edge', () => {
+    const h = pick('he');
+    expect(v.pick.kind).toBe('used');
+    expect(h).toContain('<span class="nw">&quot;<bdi class="en nw" dir="ltr">What Is This Thing Called Love?</bdi>&quot;</span>');
+    expect(h).toContain('כבר בשימוש של <span class="nw">&quot;');
+    expect(bdis(h).filter((t) => t.includes(','))).toEqual([]);
+  });
+  it('English: the title in its own isolate, no quotation marks added', () => {
+    const h = pick('en');
+    expect(h).toContain('is already used by <bdi class="en nw" dir="ltr">What Is This Thing Called Love?</bdi>:');
+  });
+  it('the Solo take: one chip per Solo sub-area the tune allows, each name its own isolate, the pick marked', () => {
+    const solo = { ...v, takeRole: 'solo' as const, suggestSub: 'lhharmony' };
+    for (const lang of ['he', 'en'] as const) {
+      const h = renderToStaticMarkup(createElement(PickCard, { v: solo as never, lang, minor: false, onPick: () => {}, subs: ['bass', 'lhharmony'], sub: 'lhharmony', onSub: () => {}, melody: false }));
+      expect(h).toContain('data-solo-subs="bass lhharmony"');
+      expect(h).toMatch(/aria-checked="true"[^>]*data-solo-sub="lhharmony"/);
+      expect(bdis(h)).toEqual(expect.arrayContaining(['Bass', 'LH harmony']));
+      expect(bdis(h).filter((t) => t.includes(','))).toEqual([]);
+    }
   });
 });
