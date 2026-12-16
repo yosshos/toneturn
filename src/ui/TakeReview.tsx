@@ -320,6 +320,16 @@ export function TakeReview({
             <p className="sr-summary">
               {lang === 'he' ? `${r.notes.ok} ${tx.of} ${r.notes.total} תווים נכונים.` : `${r.notes.ok} of ${r.notes.total} notes right.`}
             </p>
+            {/* SPEC-VOICING-ENGINE §8.2: the first voicing fault's Why? — the voicing by type and degree, the rule, the fix */}
+            {!voided && m.verdict !== 'clean' && m.mistakeWhy?.length ? (
+              <ul className="tr-detail" data-vx-why={m.mistakeWhy.length}>
+                {m.mistakeWhy.map((l) => (
+                  <li key={l.en} dir="auto">
+                    {l[lang]}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {m.drum && (
               <p className="drum-limbs" dir="auto" data-drum-limbs="1">
                 {drumLimbLine(m.drum, m.wrong, lang)}

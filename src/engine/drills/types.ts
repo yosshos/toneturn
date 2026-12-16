@@ -1227,6 +1227,9 @@ export interface TakeMetrics {
   drift?: { ms: number; dir: 'rush' | 'drag'; only: boolean };
   /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
   mistake?: { en: string; he: string };
+  /** Display only (takeSpots spotWhy, SPEC-VOICING-ENGINE §8.2): the Why? sheet's lines for the first voicing fault — the
+   *  voicing by type and degree, the rule, the fix. Set by the screen with `mistake`; never read by the grade. */
+  mistakeWhy?: { en: string; he: string }[];
   /** Pedalling drills (MIDI CC64): changes done right / total; per change (MEASUREMENT-AUDIT B5) for the marks. */
   pedal?: { ok: number; total: number; pass: boolean; perChange?: { beat: number; ok: boolean; why?: string }[] };
   /** MEASUREMENT-AUDIT: the touch report (dynamics shape, fingers, lengths, drift, swing, chords, pedal). */

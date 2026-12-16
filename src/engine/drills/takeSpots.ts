@@ -10,14 +10,34 @@
 // becomes a spot: a wrong note (the written head pink, the note played as a ghost), a missing one (hollow), an extra
 // one (a small ✕), a column early / late (its tick), or a whole hand left out. From the spots: the result view's marks
 // (shownResult) and one concrete line naming the first fault (spotLine).
+//
+// A voicing goal's column is judged by the voicing engine (SPEC-VOICING-ENGINE §11.1: judgeSet, the grade's own judge):
+// each wrong or extra note carries the engine's class — colour the written voicing does not have, an avoid note, a note
+// foreign to the chord, a clash with another version of its degree or with the written melody — and the line and the
+// Why? sheet name it (spotLine, spotWhy). A note the engine accepts (a doubled tone, a tone the item allows) is no fault,
+// as in the grade. A written rhythm: a second voicing struck away from every written hit is one "extra hit".
 
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { beatAtMs, expTimeMs, gradedInput, isImprovised } from './analyze';
 import { markWin } from '../noteMarks';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics } from './types';
+import { lineFor, type LineParams } from '../diagnose/lines';
+import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
 
-export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand';
+export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand' | 'hit';
+/** The voicing engine's class of a wrong / extra note (SPEC-VOICING-ENGINE §7.1), as the take review names it. */
+export type SpotClass = 'colour' | 'avoid' | 'foreign' | 'clash';
+const spotClassOf = (c: NoteClass | undefined): SpotClass | undefined =>
+  c === 'avoid' ? 'avoid' : c === 'outside' ? 'foreign' : c === 'contradiction' ? 'clash' : c === 'available' || c === 'altered' ? 'colour' : undefined;
+/** A voicing goal's column as the engine judged it (the line and the Why? sheet read it). */
+export interface SpotVx {
+  chord: VChord;
+  sym: string;
+  pitches: number[];
+  notes: JudgedNote[];
+  melody: number[];
+}
 export interface Spot {
   kind: SpotKind;
   /** The column's onset (beats of the graded drill). */
@@ -34,6 +54,12 @@ export interface Spot {
   dev?: number;
   /** The hand left out ('hand'). */
   hand?: Hand;
+  /** A voicing goal: the engine's class of the note played (wrong / extra). */
+  cls?: SpotClass;
+  /** A voicing goal with a chord: the column as the engine judged it. */
+  vx?: SpotVx;
+  /** An extra hit ('hit'): the written hits of its bar. */
+  has?: number;
 }
 export interface TakeSpots {
   spots: Spot[];
@@ -105,13 +131,49 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   const meter = drill.meter || 4;
   const res: (NoteResult | null)[] = exp.map(() => null);
   const extraJ: number[] = [...strays];
+  const setOf = (c: Col) => {
+    const cid = c.notes.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
+    return cid !== undefined ? sets.get(cid) : undefined;
+  };
+  const barOfBeat = (b: number) => Math.floor(b / meter + EPS) + 1;
+  // the written hits of a bar (a chord column each), for the extra-hit line
+  const hitsIn = (bar: number) => cols.filter((x) => setOf(x) && barOfBeat(x.beat) === bar).length;
+  // the grade's chord window around a column (analyze chord-set mode: ½ beat, never past half the gap to a neighbour)
+  const hitWin = (k: number) => Math.min(beatMs / 2, k > 0 ? (cols[k].t - cols[k - 1].t) / 2 : Infinity, k < cols.length - 1 ? (cols[k + 1].t - cols[k].t) / 2 : Infinity);
+  /** Onset clusters of played notes (the engine's CLUSTER_MS) with at least MIN_PCS notes: a voicing struck. */
+  const hitsOf = (js: readonly number[]): number[][] => {
+    const gs: number[][] = [];
+    for (const j of [...js].sort((a, b) => played[a].on - played[b].on)) {
+      const g = gs[gs.length - 1];
+      if (g && played[j].on - played[g[0]].on <= CLUSTER_MS) g.push(j);
+      else gs.push([j]);
+    }
+    return gs.filter((g) => g.length >= MIN_PCS);
+  };
+  const hitSpot = (g: readonly number[], col: number) => {
+    const b = Math.max(0, beatAtMs(drill, played[g[0]].on, bpm));
+    const bar = barOfBeat(b);
+    out.spots.push({ kind: 'hit', beat: b, bar, col, has: Math.max(1, hitsIn(bar)) });
+  };
   cols.forEach((c, k) => {
     const bar = Math.floor(c.beat / meter + EPS) + 1;
     const col = k + 1;
     const free = new Set(at[k]);
     const matchedOn: number[] = [];
+    const used = new Set<number>();
+    // a voicing goal: the column judged by the engine (the grade's judgeSet), its notes' classes for the spots
+    const s = setOf(c);
+    const vc = s?.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
+    const judged = s ? judgeSet(at[k].map((j) => played[j].pitch), { required: s.required, allowed: s.allowed, ...(s.melody ? { melody: s.melody } : {}), ...(vc ? { chord: vc } : {}) }) : null;
+    const judgedOf = (j: number): JudgedNote | undefined => judged?.notes[at[k].indexOf(j)];
+    const vx: SpotVx | undefined = judged && vc ? { chord: vc, sym: chordAt(drill, c.beat) ?? symbolOf(vc, (pc) => noteName(drill, 60 + pc)), pitches: at[k].map((j) => played[j].pitch), notes: judged.notes, melody: (s?.melody ?? []).map(pcOf) } : undefined;
+    const voiced = (j: number) => {
+      const cls = spotClassOf(judgedOf(j)?.cls);
+      return { ...(cls ? { cls } : {}), ...(cls && vx ? { vx } : {}) };
+    };
     const take = (i: number, j: number) => {
       free.delete(j);
+      used.add(j);
       matchedOn.push(played[j].on);
       res[i] = { exp: exp[i], played: played[j], dev: played[j].on - c.t, ok: true };
     };
@@ -133,12 +195,9 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       const j = [...free].filter((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch)).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
       if (j !== undefined) take(i, j);
     }
-    // a played note the voicing allows (a doubled chord tone) is neither wrong nor extra
-    for (const j of [...free]) {
-      const cid = c.notes.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
-      const s = cid !== undefined ? sets.get(cid) : undefined;
-      if (s && s.allowed.includes(pcOf(played[j].pitch)) && s.required.includes(pcOf(played[j].pitch))) free.delete(j);
-    }
+    // a played note the written voicing has (a doubled chord tone, its melody note) is neither wrong nor extra
+    const req = s ? setPcs(s).required : [];
+    for (const j of [...free]) if (req.includes(pcOf(played[j].pitch))) free.delete(j);
     // 3. a written note left with a played note in its place (within an octave, the nearest first) = played instead
     // (L-085, owner 2026-12-06: a wrong key is the written head as a hollow target and the played note in red at its own
     // pitch — never only an ✕ over the staff, however far the slip went)
@@ -147,8 +206,9 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       const j = [...free].filter((x) => Math.abs(played[x].pitch - exp[i].pitch) <= WRONG_SPAN).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
       if (j === undefined) continue;
       free.delete(j);
+      used.add(j);
       res[i] = { exp: exp[i], played: played[j], dev: played[j].on - c.t, ok: false };
-      out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch });
+      out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch, ...voiced(j) });
     }
     // ...and the one written note of the column still open with the one played note still free (a wide slip, up to two
     // octaves): that note was played instead, too
@@ -158,8 +218,23 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       const i = open[0];
       const j = freeLeft[0];
       free.delete(j);
+      used.add(j);
       res[i] = { exp: exp[i], played: played[j], dev: played[j].on - c.t, ok: false };
-      out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch });
+      out.spots.push({ kind: 'wrong', beat: c.beat, bar, col, exp: exp[i], played: played[j].pitch, ...voiced(j) });
+    }
+    if (s) {
+      // a written rhythm (SPEC-VOICING-ENGINE §6.3, Q4): a voicing struck outside the grade's window of every written hit
+      // is one extra hit (the rhythm is the lesson), named once — never its notes one by one
+      const ref = matchedOn.length ? matchedOn.reduce((a, b) => a + b, 0) / matchedOn.length : c.t;
+      for (const g of hitsOf(at[k].filter((j) => !used.has(j) && Math.abs(played[j].on - ref) > hitWin(k)))) {
+        hitSpot(g, col);
+        for (const j of g) {
+          free.delete(j);
+          extraJ.push(j);
+        }
+      }
+      // what the engine accepts beside the written voicing (a tone the item allows) is no fault, as in the grade
+      for (const j of [...free]) if (judgedOf(j) && !judgedOf(j)!.wrong) free.delete(j);
     }
     for (const i of c.notes) {
       if (res[i]) continue;
@@ -170,7 +245,7 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     }
     for (const j of free) {
       extraJ.push(j);
-      out.spots.push({ kind: 'extra', beat: c.beat, bar, col, played: played[j].pitch });
+      out.spots.push({ kind: 'extra', beat: c.beat, bar, col, played: played[j].pitch, ...voiced(j) });
     }
     // 4. the column's time: the mean of its right notes; outside the marks' window the column is early / late
     if (matchedOn.length) {
@@ -182,6 +257,12 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       }
     }
   });
+  // strays between the columns of a chord drill: a voicing struck there is an extra hit too
+  if (sets.size)
+    for (const g of hitsOf(strays)) {
+      const k = cols.reduce((best, c, i) => (Math.abs(c.t - played[g[0]].on) < Math.abs(cols[best].t - played[g[0]].on) ? i : best), 0);
+      hitSpot(g, k + 1);
+    }
   handSpot(drill, out.spots, res);
   out.perNote = res.map((r, i) => r ?? { exp: exp[i], played: null, dev: null, ok: false });
   out.extras = extraJ
@@ -191,7 +272,7 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   return out;
 }
 
-type ChordSet = { chordId: number; required: number[]; allowed: number[] };
+type ChordSet = { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] };
 
 /**
  * The played notes to the onset columns, in order (owner 2026-12-06, B major contrary motion: "Bar 1: B is missing (+34
@@ -260,7 +341,8 @@ function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readon
     }
     const cid = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
     const s = cid !== undefined ? sets.get(cid) : undefined;
-    if (s) for (const j of [...free]) if (s.allowed.includes(pcOf(played[j].pitch)) && s.required.includes(pcOf(played[j].pitch))) free.delete(j);
+    const sp = s ? setPcs(s) : null;
+    if (sp) for (const j of [...free]) if (sp.required.includes(pcOf(played[j].pitch))) free.delete(j);
     // a near note in a written note's place: a wrong note (cheaper than a missing one and an extra)
     let cost = 0;
     const open: number[] = [];
@@ -279,7 +361,8 @@ function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readon
       const d = Math.abs(played[j].pitch - exp[open[0]].pitch);
       if (d <= 24 && d > 0) return cost + 0.6 + t;
     }
-    return cost + open.length + free.size + t;
+    // a tone the written item allows beside its voicing is no fault (as the column read and the grade take it)
+    return cost + open.length + [...free].filter((j) => !sp?.allowed.includes(pcOf(played[j].pitch))).length + t;
   };
   // the most notes one column may take: its written notes and two more (a doubled tone, a slip)
   const maxTake = (k: number) => cols[k].notes.length + 2;
@@ -392,7 +475,7 @@ function gradeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extr
   sortSpots(spots);
   return { spots, perNote, extras: extras.map((e) => ({ pitch: e.pitch, on: e.on, beat: e.beat })) };
 }
-const ORDER: Record<SpotKind, number> = { hand: 0, wrong: 1, missing: 2, extra: 3, late: 4, early: 5 };
+const ORDER: Record<SpotKind, number> = { hand: 0, wrong: 1, missing: 2, extra: 3, hit: 3, late: 4, early: 5 };
 
 /** The chord symbol written over a beat (a chart drill: each bar's chords share it evenly), or null. */
 export function chordAt(drill: Pick<Drill, 'chart' | 'meter'>, beat: number): string | null {
@@ -461,6 +544,9 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const tail = { en: '', he: '' };
   if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail);
   if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
+  // a voicing goal (SPEC-VOICING-ENGINE §8.1): the extra hit of a written rhythm; an extra note by its class
+  const vl = s.kind === 'wrong' ? null : vxSpotLine(drill, s, bar, meter);
+  if (vl) return vl;
   if (s.kind === 'wrong' && s.exp && s.played !== undefined) {
     const a = name(s.exp.pitch);
     const b = name(s.played);
@@ -469,7 +555,10 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
       return s.played > s.exp.pitch
         ? { en: `${where.en}: ${a} an octave too high${tail.en}`, he: `${where.he}: ${a} אוקטבה גבוה מדי${tail.he}` }
         : { en: `${where.en}: ${a} an octave too low${tail.en}`, he: `${where.he}: ${a} אוקטבה נמוך מדי${tail.he}` };
-    return { en: `${where.en}: ${b} instead of ${a}${tail.en}`, he: `${where.he}: ${b} במקום ${a}${tail.he}` };
+    // a voicing goal: what the note played is, by the engine's class ("— G♭ is not in E♭", "— F clashes with the 3rd")
+    const why = vxClassLine(drill, s);
+    const more = why ? { en: ` — ${why.en}`, he: ` — ${why.he}` } : { en: '', he: '' };
+    return { en: `${where.en}: ${b} instead of ${a}${more.en}${tail.en}`, he: `${where.he}: ${b} במקום ${a}${more.he}${tail.he}` };
   }
   if (s.kind === 'missing' && s.exp) {
     const a = name(s.exp.pitch);
@@ -492,6 +581,49 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
     return big ? { en: `${who.en} came a beat early${tail.en}`, he: `${who.he}: פעמה שלמה מוקדם מדי${tail.he}` } : { en: `${who.en} came early${tail.en}`, he: `${who.he}: מוקדם מדי${tail.he}` };
   }
   return null;
+}
+
+/** A catalogue line as a spot line (no full stop: the callers add theirs). */
+const spotOf = (p: LineParams): { en: string; he: string } => {
+  const l = lineFor(p);
+  const cut = (x: string) => x.replace(/\.(\s*)$/, '$1').trimEnd();
+  return { en: cut(l.en), he: cut(l.he) };
+};
+/** The judged notes with this played note first (the engine's line and Why? name the first wrong note). */
+const firstOf = (vx: SpotVx, pitch: number): JudgedNote[] => {
+  const k = vx.notes.findIndex((n) => n.pitch === pitch && n.wrong);
+  return k < 0 ? vx.notes.slice() : [vx.notes[k], ...vx.notes.filter((_, i) => i !== k)];
+};
+
+/**
+ * The voicing engine's line for a spot (SPEC-VOICING-ENGINE §8.1), or null: an extra hit in a written rhythm ("Bar 2:
+ * extra hit on beat 3. This rhythm has one"); a wrong or extra note by its class — colour the written voicing does not
+ * have, an avoid note, a note foreign to the chord, a clash with another version of its degree or the written melody.
+ */
+function vxSpotLine(drill: Drill, s: Spot, bar: number, meter: number): { en: string; he: string } | null {
+  if (s.kind === 'hit') return spotOf({ case: 'vx-extra-hit', beat: plainWhere(s.bar, s.beat, meter).beat, bar: plainWhere(s.bar, s.beat, meter).bar, has: s.has ?? 1 });
+  const l = vxClassLine(drill, s);
+  return l ? { en: `Bar ${bar}: ${l.en}`, he: `תיבה ${bar}: ${l.he}` } : null;
+}
+/** The engine's phrase for a wrong / extra note's class: colour not written, an avoid note, foreign, a clash. */
+function vxClassLine(drill: Drill, s: Spot): { en: string; he: string } | null {
+  if ((s.kind !== 'wrong' && s.kind !== 'extra') || !s.cls || !s.vx || s.played === undefined) return null;
+  const name = (p: number) => noteName(drill, 60 + pcOf(p));
+  if (s.cls === 'colour') return spotOf({ case: 'vx-colour', note: name(s.played), deg: degreeName(s.vx.chord, s.played) });
+  const p = noteLine(firstOf(s.vx, s.played), s.vx.chord, s.vx.sym, { melody: s.vx.melody }, undefined, name);
+  return p ? spotOf(p) : null;
+}
+
+/**
+ * The Why? sheet's lines for the take's first voicing fault (SPEC-VOICING-ENGINE §8.2): the voicing played, by type and
+ * degree ("Rootless B: 7–9–3–5"), the rule in one sentence, and the fix. Empty when the first fault is no voicing fault.
+ */
+export function spotWhy(drill: Drill, spots: readonly Spot[]): { en: string; he: string }[] {
+  const s = spots.find((x) => x.vx && x.cls && x.played !== undefined);
+  if (!s || !s.vx || s.played === undefined) return [];
+  const name = (p: number) => noteName(drill, 60 + pcOf(p));
+  const type = classifyVoicing(s.vx.pitches, s.vx.chord).type;
+  return whyOf(s.vx.pitches, firstOf(s.vx, s.played), s.vx.chord, s.vx.sym, { melody: s.vx.melody }, type, name).map((l) => ({ en: l.en, he: l.he }));
 }
 
 /**
