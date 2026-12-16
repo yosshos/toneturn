@@ -11,6 +11,7 @@ import { parseChart } from '../src/engine/charts';
 import { transposeTextIn, moved, recordHome } from '../src/engine/stdKey';
 import { STANDARDS, chartText, isStudyForm } from '../src/engine/standardsLib';
 import { tuneLevelOf } from '../src/engine/standardsLib/level';
+import { homeMatchesFinal, finalResolutions } from '../src/engine/standardsLib/homeCheck';
 import { CANON } from '../src/content/standards/canon';
 import { scanFeeds } from './standardsFeeds';
 import { orderByLevel, spearmanHarmVsLevel } from '../src/engine/standardsLib/order';
@@ -59,6 +60,12 @@ for (const e of STANDARDS) {
     const fams = new Set(e.sources.map((s) => s.family));
     if (e.status === 'verified' && (fams.size < 2 || fams.has('community-chart'))) flag(e.id, 'verified without two non-community families');
     if (e.status === 'legacy') console.log(`  ${e.id}: legacy (${e.sources.length} source(s))`);
+  }
+  // The home rule (spec 1.1): the home is the key of the final resolution; otherwise the record carries `centres` and a note.
+  if (!e.home.homeBasis) flag(e.id, 'home has no homeBasis');
+  else if (!homeMatchesFinal(text, e.home)) {
+    if (!e.home.centres?.length || !e.home.homeNote) flag(e.id, `home ${e.home.key}${e.home.minor ? 'm' : ''} is not the final resolution (${finalResolutions(text).map((r) => `${r.last} -> ${r.pc}`).join(' / ')}) and the record has no centres + homeNote`);
+    else console.log(`  ${e.id}: home differs from the final resolution, centres + note${e.home.homeUnsettled ? ' (UNSETTLED: not counted for key freshness)' : ''}`);
   }
   const lv = tuneLevelOf(e);
   if (!isStudyForm(e) && !PARTIAL.has(e.id) && Math.abs(lv - e.level) > 1) flag(e.id, `tuneLevelOf ${lv}, level ${e.level}`);
