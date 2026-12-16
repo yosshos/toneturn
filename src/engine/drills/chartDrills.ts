@@ -11,7 +11,7 @@
 //        "set:<id>" a built-in practice chart that is not a cadence (CHART_SETS, with its own home key)
 
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type ChartStyle } from '../charts';
-import { autoScale } from '../improvRules';
+import { chordScales } from '../voicing';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
 import { motion as planMotion, planAll } from './voicePlan';
@@ -434,7 +434,7 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
     case 'quartal': {
       // stacked fourths inside the chord-scale, from the first of 9, 3, 5, 1 (then the scale's other tones) that gives
       // perfect fourths holding every tone the symbol defines (a m7♭5's ♭5, a 7♭9's ♭9); else rootless A
-      const scale = MODE_STEPS[autoScale(c.iv)].map((x) => x % 12);
+      const scale = MODE_STEPS[chordScales(c.iv)[0]].map((x) => x % 12);
       for (const start of [...new Set([N % 12, T, F, 0, ...scale])]) {
         const notes = [start];
         let ok = true;
@@ -741,7 +741,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   };
   const pcsOf = (c: ChartChordEv) => c.iv.map((x) => mod(c.root + x));
   const allowOf = (c: ChartChordEv) => {
-    const scale = MODE_STEPS[autoScale(c.iv)].map((x) => mod(c.root + x));
+    const scale = MODE_STEPS[chordScales(c.iv)[0]].map((x) => mod(c.root + x));
     return [...new Set([...pcsOf(c), ...scale])];
   };
   const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[]) => {

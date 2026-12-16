@@ -16,7 +16,7 @@
 
 import { phrasesOf } from './improvPhrasing';
 import { MODE_STEPS } from './modes';
-import { autoScale } from './ruleCards';
+import { chordScales } from './voicing';
 
 type T2 = { en: string; he: string };
 export type PhraseBand = 'monotonous' | 'organized' | 'varied' | 'random';
@@ -89,7 +89,7 @@ export function noteChoice(notes: PNoteIn[], spans: PSpan[]): NoteBand | null {
     const rel = pc(n.midi - s.root);
     const cts = new Set([0, ...s.iv.filter((x) => x < 12).map(pc)]);
     if (cts.has(rel)) return 'ct';
-    const sc = new Set([...MODE_STEPS[autoScale(s.iv)].map(pc), ...s.iv.map(pc)]);
+    const sc = new Set([...MODE_STEPS[chordScales(s.iv)[0]].map(pc), ...s.iv.map(pc)]);
     return sc.has(rel) ? 'scale' : 'out';
   };
   let ct = 0;

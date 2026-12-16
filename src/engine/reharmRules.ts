@@ -1,11 +1,10 @@
 // Rule-based reharmonization (RBR): the rule table, the ONE chord reader and the rule checks (docs/SPEC-REHARM.md v2
 // §4, owner-approved 2026-12-15). Pure. Re-exported by reharm.ts (the sub-area's module: SPEC §4.1 "one reader").
 //
-//   • `readRuleChord(pitches, Q, extra)`: the tolerant reader. It finds (R, q), q in the rule's closed set Q, whose core
-//     tones are all sounding and every other sounding pitch class is an allowed tension of q (MELODY_OK, the same table
-//     as holdsMelody / commonTone.holdsNote; HARMONY-REHARM §2), never an avoid note. The smallest quality wins (C–E–G
-//     reads C, not Cmaj7), then the lowest note as root. `chordFinder.identifyChord` needs an exact set and
-//     `commonTone.identifyChord` reads a triad as a 7th: neither is used for rule items.
+//   • `readRuleChord(pitches, Q, extra)`: the voicing engine's one reader (voicing/read.ts) in its closed-set mode: (R, q),
+//     q in the rule's closed set Q, whose core tones are all sounding and every other sounding pitch class a tension q
+//     carries (voicing/tensions.ts with an unknown context: SPEC-VOICING-ENGINE T1), never an avoid note. The smallest
+//     quality wins (C–E–G reads C, not Cmaj7), then the lowest note as root.
 //   • `RBR_RULES`: 43 rules, append only (step `k-rbr-N` = index + 1). Ids `rb-…` are the display key.
 //   • `gradeRule(rule, ctx, played)`: the base check + the rule's slot predicate + its relation predicate, one verdict per
 //     slot and one line (measured vs target + a "Try" where one exists, memory never-bare-not-yet).
@@ -14,7 +13,7 @@
 //
 // Constants that are guesses (SPEC §9, calibration plan): the 80 ms cluster window lives with the take analyzer.
 
-import { MELODY_OK } from './theoryPlay';
+import { carries, readChord, readUst } from './voicing';
 import { rootName, sharpKey } from './commonTone';
 
 type T2 = { en: string; he: string };
@@ -25,38 +24,38 @@ const iso = (s: string): string => `⁨${s}⁩`;
 // ───────────────────────────── qualities ─────────────────────────────
 
 export type RbQ = 'M' | 'm' | 'dim' | 'aug' | 'maj7' | 'm7' | '7' | 'm7b5' | 'dim7' | '6' | 'm6' | '7sus4' | 'mMaj7' | 'maj7#5' | 'it6' | 'fr6';
-/** Core intervals, symbol, and the tensions the quality can carry (HARMONY-REHARM §2: triads the 9th; 7th chords
- *  MELODY_OK; sus the 9 and 13; maj7♯5 the 9 and ♯11). G-R12's added qualities: dim, 6, m6, 7sus4, m(maj7), maj7♯5. */
-export const RB_Q: Record<RbQ, { ints: number[]; sym: string; ok: readonly number[] }> = {
-  M: { ints: [0, 4, 7], sym: '', ok: [2] },
-  m: { ints: [0, 3, 7], sym: 'm', ok: [2] },
-  dim: { ints: [0, 3, 6], sym: '°', ok: [] },
-  aug: { ints: [0, 4, 8], sym: '+', ok: [] },
-  maj7: { ints: [0, 4, 7, 11], sym: 'maj7', ok: MELODY_OK.maj7 },
-  m7: { ints: [0, 3, 7, 10], sym: 'm7', ok: MELODY_OK.m7 },
-  '7': { ints: [0, 4, 7, 10], sym: '7', ok: MELODY_OK['7'] },
-  m7b5: { ints: [0, 3, 6, 10], sym: 'm7♭5', ok: MELODY_OK.m7b5 },
-  dim7: { ints: [0, 3, 6, 9], sym: '°7', ok: MELODY_OK.dim7 },
-  '6': { ints: [0, 4, 7, 9], sym: '6', ok: MELODY_OK.maj7 },
-  m6: { ints: [0, 3, 7, 9], sym: 'm6', ok: MELODY_OK.m6 },
-  '7sus4': { ints: [0, 5, 7, 10], sym: '7sus4', ok: [2, 9] },
-  mMaj7: { ints: [0, 3, 7, 11], sym: 'm(maj7)', ok: MELODY_OK.mmaj7 },
-  'maj7#5': { ints: [0, 4, 8, 11], sym: 'maj7♯5', ok: [2, 6] },
+/** Core intervals and symbol. The tensions each quality carries are the voicing engine's (voicing/tensions.ts, unknown
+ *  context): triads the 9th, 7th chords their chord-scale tensions, sus the 9 and 13, maj7♯5 the 9 and ♯11 (HARMONY-REHARM
+ *  §2). G-R12's added qualities: dim, 6, m6, 7sus4, m(maj7), maj7♯5. */
+export const RB_Q: Record<RbQ, { ints: number[]; sym: string }> = {
+  M: { ints: [0, 4, 7], sym: '' },
+  m: { ints: [0, 3, 7], sym: 'm' },
+  dim: { ints: [0, 3, 6], sym: '°' },
+  aug: { ints: [0, 4, 8], sym: '+' },
+  maj7: { ints: [0, 4, 7, 11], sym: 'maj7' },
+  m7: { ints: [0, 3, 7, 10], sym: 'm7' },
+  '7': { ints: [0, 4, 7, 10], sym: '7' },
+  m7b5: { ints: [0, 3, 6, 10], sym: 'm7♭5' },
+  dim7: { ints: [0, 3, 6, 9], sym: '°7' },
+  '6': { ints: [0, 4, 7, 9], sym: '6' },
+  m6: { ints: [0, 3, 7, 9], sym: 'm6' },
+  '7sus4': { ints: [0, 5, 7, 10], sym: '7sus4' },
+  mMaj7: { ints: [0, 3, 7, 11], sym: 'm(maj7)' },
+  'maj7#5': { ints: [0, 4, 8, 11], sym: 'maj7♯5' },
   // SPEC-HARMONIZE §3.5 rb-aug6: the Italian and French sixths, read from the ♭6 (the German sixth reads as a '7'). Never in
   // RB_ALL: only the rule that names them reads them.
-  it6: { ints: [0, 4, 10], sym: 'It+6', ok: [] },
-  fr6: { ints: [0, 4, 6, 10], sym: 'Fr+6', ok: [] },
+  it6: { ints: [0, 4, 10], sym: 'It+6' },
+  fr6: { ints: [0, 4, 6, 10], sym: 'Fr+6' },
 };
 export const RB_ALL: readonly RbQ[] = ['M', 'm', 'dim', 'aug', 'maj7', 'm7', '7', 'm7b5', 'dim7', '6', 'm6', '7sus4', 'mMaj7', 'maj7#5'];
 const TRIADS: readonly RbQ[] = ['M', 'm'];
 const SEVENTHS: readonly RbQ[] = ['maj7', 'm7', '7', 'm7b5'];
 const TERTIAN: readonly RbQ[] = ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5', 'dim7', '6', 'm6'];
 
-/** Can (R, q) carry the pitch class p: a core tone or an allowed tension? */
-export const rbHolds = (root: number, q: RbQ, p: number): boolean => {
-  const i = pc(p - root);
-  return RB_Q[q].ints.includes(i) || RB_Q[q].ok.includes(i);
-};
+/** The augmented sixths carry only their own tones (no chord-scale: SPEC-HARMONIZE §3.5). */
+const AUG6: readonly RbQ[] = ['it6', 'fr6'];
+/** Can (R, q) carry the pitch class p: a core tone or a tension of the voicing engine's table (unknown context)? */
+export const rbCarries = (root: number, q: RbQ, p: number): boolean => (AUG6.includes(q) ? RB_Q[q].ints.includes(pc(p - root)) : carries(root, RB_Q[q].ints, p));
 
 /** One chord as read (or as a solver candidate). */
 export interface RbChord {
@@ -73,22 +72,9 @@ const sameChord = (a: Pick<RbChord, 'root' | 'q'>, b: Pick<RbChord, 'root' | 'q'
  * app's melody below Level 4). The smallest quality first, then the lowest note as root, then the other roots.
  */
 export function readRuleChord(pitches: readonly number[], Q: readonly RbQ[], extra: readonly number[] = []): RbChord | null {
-  const ps = [...new Set(pitches)].sort((a, b) => a - b);
-  if (!ps.length) return null;
-  const pcs = [...new Set([...ps.map(pc), ...extra.map(pc)])];
-  const bass = pc(ps[0]);
-  const roots = [bass, ...pcs.filter((r) => r !== bass)];
-  const sizes = [...new Set(Q.map((q) => RB_Q[q].ints.length))].sort((a, b) => a - b);
-  for (const n of sizes)
-    for (const r of roots)
-      for (const q of Q) {
-        if (RB_Q[q].ints.length !== n) continue;
-        if (!corePcs({ root: r, q }).every((x) => pcs.includes(x))) continue;
-        if (!pcs.every((p) => rbHolds(r, q, p))) continue;
-        return { root: r, q, bass };
-      }
-  return null;
+  return readChord(pitches, { among: Q, ints: RB_INTS, extra, coreOnly: AUG6 });
 }
+const RB_INTS = Object.fromEntries(Object.entries(RB_Q).map(([q, v]) => [q, v.ints])) as Record<RbQ, number[]>;
 
 // ───────────────────────────── keys, numerals, names ─────────────────────────────
 
@@ -796,7 +782,7 @@ export const RBR_RULES: readonly RbRule[] = [
     id: 'rb-ust', step: 37, level: 8, kind: 'vocab', scope: 'phrase', minSlots: 1, Q: null, mode: 'both',
     name: T('Upper structures', 'מבנים עליונים'),
     card: () => T('A triad over a dominant\'s 3–7 shell; the melody on top of the triad', 'משולש מעל מעטפת 3–7 של דומיננטה; המנגינה בראש המשולש'),
-    shape: (ps, _s, x, i) => (ustRead(ps) !== null ? null : T(`Bar ${bar(x, i)}: no upper structure; rule: LH the 3rd and 7th, RH a triad of the chord's tensions.`, `תיבה ${bar(x, i)}: אין מבנה עליון; הכלל: ביד שמאל טרצה וספטימה, ביד ימין משולש מהטנשנים.`)),
+    shape: (ps, _s, x, i) => (readUst(ps) !== null ? null : T(`Bar ${bar(x, i)}: no upper structure; rule: LH the 3rd and 7th, RH a triad of the chord's tensions.`, `תיבה ${bar(x, i)}: אין מבנה עליון; הכלל: ביד שמאל טרצה וספטימה, ביד ימין משולש מהטנשנים.`)),
   },
   {
     id: 'rb-free-mod', step: 38, level: 7, kind: 'vocab', scope: 'phrase', minSlots: 3, Q: ['M', 'm', 'dim', 'maj7', 'm7', '7', 'm7b5'], mode: 'major', inv: true,
@@ -956,7 +942,7 @@ export const RBR_RULES: readonly RbRule[] = [
       if (k >= 2) return null;
       const at = x.slots.findIndex((s, i) => s.orig && funcOf(s.orig, x) && !replacedAt(cs[i], x, i));
       const o = at >= 0 ? x.slots[at].orig! : { root: x.key, q: 'M' as RbQ };
-      const alt = FUNC_SUBS[rbNumeral(o, x) ?? 'I']?.map((d): RbChord => ({ root: pc(x.key + d[0]), q: d[1], bass: pc(x.key + d[0]) })).find((c) => rbHolds(c.root, c.q, x.slots[Math.max(0, at)].m));
+      const alt = FUNC_SUBS[rbNumeral(o, x) ?? 'I']?.map((d): RbChord => ({ root: pc(x.key + d[0]), q: d[1], bass: pc(x.key + d[0]) })).find((c) => rbCarries(c.root, c.q, x.slots[Math.max(0, at)].m));
       const tryL = alt ? ` Try ${rbChordName(alt, x)} for ${rbChordName(o, x)}.` : '';
       const tryH = alt ? ` נסו ${iso(rbChordName(alt, x))} במקום ${iso(rbChordName(o, x))}.` : '';
       return none(`${k ? 'One given chord' : 'No given chord'} replaced yet; rule: at least two.${tryL}`, `${k ? 'רק אקורד נתון אחד הוחלף' : 'עוד לא הוחלף אקורד נתון'}; הכלל: לפחות שניים.${tryH}`, Math.max(0, at));
@@ -1034,24 +1020,6 @@ function drop2Vectors(q: RbQ): number[][] {
 }
 const PLANE_SHAPES: Record<string, number[][]> = { 'maj7-d2': drop2Vectors('maj7'), 'm7-d2': drop2Vectors('m7'), quartal: [[5, 10, 15]] };
 
-/** Upper structure: the LH 3–7 shell (a tritone, the two lowest notes) and a major / minor triad above, the triad not
- *  the chord's own I triad, all tones in the dominant's tones and tensions. Returns the dominant's root or null. */
-function ustRead(ps0: number[]): number | null {
-  const ps = [...new Set(ps0)].sort((a, b) => a - b);
-  if (ps.length < 5) return null;
-  const [a, b] = ps;
-  if (b - a !== 6) return null;
-  const rh = [...new Set(ps.slice(2).map(pc))];
-  for (const r of [pc(a - 4), pc(b - 4)]) {
-    const allowed = [0, 4, 7, 10, 1, 2, 3, 6, 8, 9].map((i) => pc(r + i));
-    if (!rh.every((p) => allowed.includes(p))) continue;
-    const tri = readRuleChord(ps.slice(2), TRIADS);
-    if (!tri || rh.length !== 3) continue;
-    if (tri.q === 'M' && tri.root === r) continue;
-    return r;
-  }
-  return null;
-}
 /** Negative harmony: pc → 2T + 7 − pc (the axis between the tonic and the dominant). */
 export const negPc = (p: number, key: number): number => pc(2 * key + 7 - p);
 
@@ -1112,7 +1080,7 @@ function gradeSlot(rule: RbRule, x: RbCtx, i: number, played: number[], prev: nu
     return { ok: false, miss: 'top', read: null, line: T(`Bar ${bar(x, i)}: the melody ${noteName(s.m, x)} didn't sound. Play it on top.`, `תיבה ${bar(x, i)}: ה־${iso(noteName(s.m, x))} של המנגינה לא נשמע. נגנו אותו למעלה.`) };
   if (rule.Q && s.also?.length) {
     const any = readRuleChord(ps, RB_ALL, x.top ? [] : [s.m]);
-    const clash = any ? s.also.find((p) => !rbHolds(any.root, any.q, p)) : undefined;
+    const clash = any ? s.also.find((p) => !rbCarries(any.root, any.q, p)) : undefined;
     if (any && clash !== undefined) return { ok: false, miss: 'avoid', read: any, line: T(`Bar ${bar(x, i)}: ${noteName(clash, x)} later in the bar clashes with ${rbChordName(any, x)}. Pick a chord that holds it.`, `תיבה ${bar(x, i)}: ${iso(noteName(clash, x))} בהמשך התיבה מתנגש עם ${iso(rbChordName(any, x))}. בחרו אקורד שמחזיק אותו.`) };
   }
   if (!rule.Q) {
@@ -1127,9 +1095,9 @@ function gradeSlot(rule: RbRule, x: RbCtx, i: number, played: number[], prev: nu
   }
   if (!c) {
     const any = readRuleChord(ps, RB_ALL);
-    if (any && rule.Q.includes(any.q) && !rbHolds(any.root, any.q, s.m)) {
+    if (any && rule.Q.includes(any.q) && !rbCarries(any.root, any.q, s.m)) {
       const name = rbChordName(any, x);
-      const soft = ['M', 'm'].includes(any.q) && rbHolds(any.root, any.q === 'M' ? 'maj7' : 'm7', s.m);
+      const soft = ['M', 'm'].includes(any.q) && rbCarries(any.root, any.q === 'M' ? 'maj7' : 'm7', s.m);
       return {
         ok: false,
         miss: 'avoid',
@@ -1145,7 +1113,7 @@ function gradeSlot(rule: RbRule, x: RbCtx, i: number, played: number[], prev: nu
     }
     return { ok: false, miss: 'unknown', read: null, line: T(`Bar ${bar(x, i)}: not a chord the app can read here. Play a chord the rule allows.`, `תיבה ${bar(x, i)}: לא אקורד שאפשר לזהות כאן. נגנו אקורד שהכלל מתיר.`) };
   }
-  if (!rbHolds(c.root, c.q, s.m)) {
+  if (!rbCarries(c.root, c.q, s.m)) {
     return { ok: false, miss: 'avoid', read: c, line: T(`Bar ${bar(x, i)}: ${noteName(s.m, x)} over ${rbChordName(c, x)} is an avoid note. Pick a chord that holds ${noteName(s.m, x)}.`, `תיבה ${bar(x, i)}: ${iso(noteName(s.m, x))} מעל ${iso(rbChordName(c, x))} הוא צליל להימנע ממנו. בחרו אקורד שמחזיק את ${iso(noteName(s.m, x))}.`) };
   }
   const own2 = rule.slot?.(c, s, x, i) ?? null;
@@ -1167,7 +1135,7 @@ function candidatesAt(rule: RbRule, x: RbCtx, i: number): RbChord[] {
   const out: { c: RbChord; score: number }[] = [];
   for (const q of rule.Q)
     for (let r = 0; r < 12; r++) {
-      if (!rbHolds(r, q, s.m) || (s.also ?? []).some((a) => !rbHolds(r, q, a))) continue;
+      if (!rbCarries(r, q, s.m) || (s.also ?? []).some((a) => !rbCarries(r, q, a))) continue;
       const basses = rule.overBass ? [...new Set([...corePcs({ root: r, q }), pc(x.key), pc(x.key + 7)])] : rule.inv ? corePcs({ root: r, q }) : [r];
       for (const b of basses) {
         const c: RbChord = { root: r, q, bass: b };
@@ -1281,7 +1249,7 @@ export function solveRule(rule0: RbRule, x0: RbCtx, opt: { alt?: boolean } = {})
 /** The forced chords that make an existence rule true (none = a plain search), tried in order. */
 function* plants(rule: RbRule, x: RbCtx, cands: RbChord[][]): Generator<Map<number, RbChord>> {
   const n = x.slots.length;
-  const holds = (i: number, c: Omit<RbChord, 'bass'>): RbChord | null => (i < n && rbHolds(c.root, c.q, x.slots[i].m) ? { ...c, root: pc(c.root), bass: pc(c.root) } : null);
+  const holds = (i: number, c: Omit<RbChord, 'bass'>): RbChord | null => (i < n && rbCarries(c.root, c.q, x.slots[i].m) ? { ...c, root: pc(c.root), bass: pc(c.root) } : null);
   const M = (...xs: [number, RbChord | null][]) => (xs.every(([, c]) => c) ? new Map(xs as [number, RbChord][]) : null);
   const tonicish = (i: number) => cands[i].filter((c) => !isDom(c));
   /** A forced chord with its own bass that keeps slot i's base and own checks (melody, strong notes, the rule's slot). */
@@ -1289,7 +1257,7 @@ function* plants(rule: RbRule, x: RbCtx, cands: RbChord[][]): Generator<Map<numb
     if (i < 0 || i >= n) return null;
     const c = { ...c0, root: pc(c0.root), bass: pc(c0.bass) };
     const s = x.slots[i];
-    if (!rbHolds(c.root, c.q, s.m) || (s.also ?? []).some((a) => !rbHolds(c.root, c.q, a))) return null;
+    if (!rbCarries(c.root, c.q, s.m) || (s.also ?? []).some((a) => !rbCarries(c.root, c.q, a))) return null;
     return rule.slot?.(c, s, x, i) ? null : c;
   };
   let any = false;

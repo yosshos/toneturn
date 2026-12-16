@@ -7,7 +7,9 @@ export type CaseId =
   | 'subdivision-slower' | 'subdivision-faster' | 'swing' | 'beat-offset' | 'previous-item' | 'inversion' | 'voicing'
   | 'cadence-key' | 'progression' | 'comp-pattern' | 'lick-key' | 'line-scale' | 'read-octave' | 'read-clef'
   | 'read-accidental' | 'section' | 'string' | 'position' | 'shape' | 'bass-role' | 'sung-octave' | 'sung-interval'
-  | 'sung-start' | 'ear-concept' | 'drum-voice' | 'groove';
+  | 'sung-start' | 'ear-concept' | 'drum-voice' | 'groove'
+  // SPEC-VOICING-ENGINE §8.1: the voicing engine's verdict lines
+  | 'vx-avoid' | 'vx-outside' | 'vx-contradiction' | 'vx-missing' | 'vx-thin' | 'vx-type' | 'vx-extra-hit';
 
 /** §2: void (V) for a genuine misunderstanding only; everything else is graded + line ("נבדק + הסבר"). */
 export type DiagClass = 'void' | 'graded';
@@ -78,6 +80,14 @@ export const CASES: readonly CaseRow[] = [
   { case: 'ear-concept', area: 'ear', cls: 'G', midi: 'na', mic: 'na', pri: 1, phase: 3 },
   { case: 'drum-voice', area: 'drums', cls: 'V*', midi: 'yes', mic: 'partial', pri: 2, phase: 5, cond: 'ride ↔ hat; a hand hi-hat (42) for the pedal (44) is G' },
   { case: 'groove', area: 'drums', cls: 'V*', midi: 'yes', mic: 'partial', pri: 3, phase: 5, cond: 'within the same feel; straight ↔ swung is G (V14)' },
+  // SPEC-VOICING-ENGINE §8.1 (graded lines of the voicing engine; never a variant of the item)
+  { case: 'vx-avoid', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
+  { case: 'vx-outside', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
+  { case: 'vx-contradiction', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
+  { case: 'vx-missing', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
+  { case: 'vx-thin', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
+  { case: 'vx-type', area: 'harmony', cls: 'G', midi: 'yes', mic: 'no', pri: 2, phase: 5 },
+  { case: 'vx-extra-hit', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
 ];
 
 const BY_ID = new Map(CASES.map((r) => [r.case, r]));

@@ -10,6 +10,8 @@
 // lydian pair over Cmaj7♯11 is D + Em; D minor pentatonic holds F (the avoid 11th over Cmaj7), so the lydian
 // pentatonic over Cmaj7 is D major (= B minor) and D minor pentatonic is used over Cm7 (dorian).
 
+import { holds, vchord } from './voicing';
+
 type Bi = { en: string; he: string };
 export const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 const set = (xs: number[]): number[] => [...new Set(xs.map(mod12))].sort((a, b) => a - b);
@@ -179,20 +181,6 @@ export function scalesHolding(pcsOverRoot: number[], candidates: (keyof typeof T
 export type RQ = '7' | 'maj7' | 'm7' | 'dim7' | 'm6' | 'mmaj7' | 'm7b5';
 export const RQ_TONES: Record<RQ, number[]> = { '7': [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], dim7: [0, 3, 6, 9], m6: [0, 3, 7, 9], mmaj7: [0, 3, 7, 11], m7b5: [0, 3, 6, 10] };
 export const RQ_SYM: Record<RQ, string> = { '7': '7', maj7: 'maj7', m7: 'm7', dim7: '°7', m6: 'm6', mmaj7: 'm(maj7)', m7b5: 'm7♭5' };
-/**
- * Melody notes a chord can carry (chord tone or available tension, intervals above its root): a dominant takes every
- * tension but the natural 11 and the major 7; maj7 / 6 the lydian-major tones; m7 dorian; °7 the whole-half scale.
- */
-export const MELODY_OK: Record<RQ, number[]> = {
-  '7': [0, 1, 2, 3, 4, 6, 7, 8, 9, 10],
-  maj7: [0, 2, 4, 6, 7, 9, 11],
-  m7: [0, 2, 3, 5, 7, 9, 10],
-  dim7: [0, 2, 3, 5, 6, 8, 9, 11],
-  m6: [0, 2, 3, 5, 7, 9, 11],
-  mmaj7: [0, 2, 3, 5, 7, 9, 11],
-  m7b5: [0, 2, 3, 5, 6, 8, 10],
-};
-export const holdsMelody = (root: number, q: RQ, melody: number): boolean => MELODY_OK[q].includes(mod12(melody - root));
 
 export interface RChord {
   /** Root above the key's tonic. */
@@ -228,7 +216,7 @@ export const SLOT_CHORDS: Record<Slot, { c: RChord; device: Device | 'original' 
 /** Is a chord a valid reharmonisation of the slot holding the melody (a pitch class above the tonic)? */
 export function reharmValid(slot: Slot, c: RChord, melody: number): boolean {
   const ok = SLOT_CHORDS[slot].some((x) => mod12(x.c.d - c.d) === 0 && x.c.q === c.q) || (slot === 'into-ii' && c.q === 'dim7' && RQ_TONES.dim7.some((x) => mod12(1 + x - c.d) === 0));
-  return ok && holdsMelody(c.d, c.q, melody);
+  return ok && holds(vchord(c.d, RQ_TONES[c.q]), melody);
 }
 /**
  * The voicings accepted for a chord holding the melody (pitch-class sets, any octave): root + 3rd + 7th + melody, with

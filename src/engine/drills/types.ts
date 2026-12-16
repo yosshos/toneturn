@@ -767,7 +767,7 @@ export interface DrillGoal {
   vl?: import('./voiceLead').VLGoal;
   /**
    * One note, many chords — the player's own choice (k-ctone, ctFreeAnalyze.ts): `count` chords, each with the held
-   * pitch on top, a chord that can carry it (commonTone.holdsNote), none repeated, the inner voices moving at most
+   * pitch on top, a chord that can carry it (voicing engine: holds), none repeated, the inner voices moving at most
    * `tol` semitones a voice on average from the chord before. `at` = the beat of each chord (timed takes).
    */
   ct?: { held: number; count: number; at: number[]; tol: number; /** The guitar: the held note anywhere in the chord, no motion check (gradeHeldChoices). */ loose?: boolean };

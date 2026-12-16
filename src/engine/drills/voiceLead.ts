@@ -8,6 +8,7 @@
 
 import type { Verdict } from './types';
 import { tuningById } from '../fretboard';
+import { isClose, isDrop2, isDrop3 } from '../voicing';
 import { sharedCandidates, sharedPalette, sharedRules, splitShared, type SQ } from '../soloPiano';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -115,23 +116,7 @@ export function typePcs(c: VLChord, type: VLType): number[] {
   return Q.ints.map((i) => mod12(c.root + i));
 }
 
-/** Close position: distinct pitch classes inside an octave. */
-const isClose = (v: number[]): boolean => new Set(v.map(mod12)).size === v.length && v[v.length - 1] - v[0] <= 11;
 const sortN = (v: number[]): number[] => v.slice().sort((a, b) => a - b);
-/** Drop 2 (four voices): the lowest note an octave up gives close position with it second from the top. */
-export function isDrop2(v0: number[]): boolean {
-  if (v0.length !== 4) return false;
-  const v = sortN(v0);
-  const w = sortN([v[1], v[2], v[3], v[0] + 12]);
-  return isClose(w) && w[2] === v[0] + 12;
-}
-/** Drop 3: the lowest note an octave up gives close position with it third from the top. */
-export function isDrop3(v0: number[]): boolean {
-  if (v0.length !== 4) return false;
-  const v = sortN(v0);
-  const w = sortN([v[1], v[2], v[3], v[0] + 12]);
-  return isClose(w) && w[1] === v[0] + 12;
-}
 
 /** Every close-position voicing of the pitch classes inside [lo, hi]. */
 export function closeShapes(pcs: number[], lo: number, hi: number): number[][] {

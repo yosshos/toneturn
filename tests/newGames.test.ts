@@ -1,11 +1,12 @@
 // AUDIT-GAMES §4.2 #1–#5: the five new games' engines — generation (theory), grading, the run, all 12 keys.
+import { holds, readChord, vchord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import { GT_STANDARDS, gtJudge, gtLap, gtMissed, gtResult, guideNames, guidePcs, isGtSave, lapBpm, newGtSave, gtLapDone, gtWindow } from '../src/engine/guideTone';
 import { callItem, callPcs, gradeCall, lcsMatch, CALL_TAKES } from '../src/engine/call5432';
 import { encItem, gradeEnc, leadSemis, chordScale } from '../src/engine/enclosure';
 import { CW_TEMPLATES, cwAdd, cwGrade, cwPuzzle, cwResult, emptyCells, fixBars, locksOf, newCwSave, isCwSave, cwCredit, CW_PUZZLES } from '../src/engine/crossword';
 import { HOLD_WAYS, holdAnswer, holdItem, holdPick, holdResult, isHoldSave, newHoldSave, playedWay, heldName } from '../src/engine/holdNote';
-import { CT_Q, holdsNote, identifyChord } from '../src/engine/commonTone';
+import { CT_Q } from '../src/engine/commonTone';
 import { cycleKey, pc } from '../src/engine/newGamesKit';
 import { degSemis } from '../src/engine/progGrid';
 
@@ -245,7 +246,7 @@ describe('Hold the Note', () => {
       const q = holdItem(3, 3, i);
       if (q.kind !== 'degree') throw new Error('kind');
       expect(q.choices.map((c) => c.id)).toContain(q.chord.degree);
-      expect(holdsNote(q.chord.root, q.chord.q, q.held)).toBe(true);
+      expect(holds(vchord(q.chord.root, CT_Q[q.chord.q].ints), q.held)).toBe(true);
     }
     const tens = Array.from({ length: 30 }, (_, i) => holdItem(3, 4, i)).filter((q) => q.kind === 'degree') as Extract<ReturnType<typeof holdItem>, { kind: 'degree' }>[];
     expect(tens.every((q) => ['9', '11', '13', '♭9', '♯9', '♯11', '♭13'].includes(q.chord.degree))).toBe(true);
@@ -267,7 +268,7 @@ describe('Hold the Note', () => {
     expect(q.chips.filter((c) => c.holds).length).toBeGreaterThanOrEqual(HOLD_WAYS);
     for (const c of q.chips) {
       const [r, qq] = c.id.split('.');
-      expect(holdsNote(Number(r), qq as never, q.held), c.label).toBe(c.holds);
+      expect(holds(vchord(Number(r), CT_Q[qq as keyof typeof CT_Q].ints), q.held), c.label).toBe(c.holds);
     }
     let s = newHoldSave(2, 6, 'touch', 'ff');
     const yes = q.chips.filter((c) => c.holds);
@@ -279,8 +280,8 @@ describe('Hold the Note', () => {
     expect(s.i).toBe(1);
     expect(s.found).toEqual([]);
     // a played Fmaj7 holds C (its 5th); a B triad does not
-    expect(playedWay(0, identifyChord([53, 57, 60, 64]))?.holds).toBe(true);
-    expect(playedWay(0, identifyChord([59, 63, 66]))?.holds).toBe(false);
+    expect(playedWay(0, readChord([53, 57, 60, 64], { tolerant: true }))?.holds).toBe(true);
+    expect(playedWay(0, readChord([59, 63, 66], { tolerant: true }))?.holds).toBe(false);
   });
   it('the run: speed scores, a wrong answer costs a life', () => {
     let s = newHoldSave(1, 1, 'touch', 'pp');

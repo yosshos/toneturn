@@ -8,12 +8,13 @@
 //                    graded by pitch classes, every voicing that holds the melody and does the job is accepted
 // The music is in theoryPlay.ts. Pure and seeded like every topic.
 
+import { holds, vchord } from './voicing';
 import type { ChoiceQuestion, NoteEvent, PlaceQuestion, Stimulus } from './lesson';
 import { placeKey } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, pcName, pcNameHe } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import {
-  DEVICE_NAME, LINE_CLICHE, PENTS, TP_SCALES, RQ_SYM, RQ_TONES, SHELL, SLASH_NAME, SLOT_CHORDS, TRIAD_PAIRS, USTS, degName, domColour, hexatonic, holdsMelody, mod12, pairById, pairName, pairTriads, pentDegrees,
+  DEVICE_NAME, LINE_CLICHE, PENTS, TP_SCALES, RQ_SYM, RQ_TONES, SHELL, SLASH_NAME, SLOT_CHORDS, TRIAD_PAIRS, USTS, degName, domColour, hexatonic, mod12, pairById, pairName, pairTriads, pentDegrees,
   pentName, pentNotes, reharmValid, slashKind, triadOf, voicingSets,
   type Device, type PairId, type PentSuper, type RChord, type TriadPair, type Ust,
 } from './theoryPlay';
@@ -377,7 +378,7 @@ TOPIC_GEN['reharm-own'] = {
     }
     if (level === 2) {
       // The melody note that exactly one of the two dominant substitutes holds (1, ♭3, ♭5, 6 of the key).
-      const mel = pickR(rnd, [0, 3, 6, 9].filter((m) => holdsMelody(1, '7', m) !== holdsMelody(10, '7', m)));
+      const mel = pickR(rnd, [0, 3, 6, 9].filter((m) => holds(vchord(1, RQ_TONES['7']), m) !== holds(vchord(10, RQ_TONES['7']), m)));
       const cands: { key: string; c: RChord }[] = [
         { key: 'tritone', c: { d: 1, q: '7' } },
         { key: 'backdoor', c: { d: 10, q: '7' } },

@@ -5,7 +5,8 @@
 import type { Drill, TakeMetrics } from './types';
 import type { Piece, PieceChord } from '../piece/score';
 import { FAM_TAG, scaleShort, type RotationSheet } from '../rotationSheet';
-import { TARGET_CARDS, autoScale, targetPcs } from '../ruleCards';
+import { TARGET_CARDS, targetPcs } from '../ruleCards';
+import { chordScales } from '../voicing';
 import { MODE_STEPS } from '../modes';
 
 const PC = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -149,7 +150,7 @@ export type NoteRole = 'chord' | 'tension' | 'outside';
 export function noteRole(pitch: number, span: { root: number; iv: number[] }): NoteRole {
   const rel = (((pitch - span.root) % 12) + 12) % 12;
   if (span.iv.some((x) => ((x % 12) + 12) % 12 === rel)) return 'chord';
-  return MODE_STEPS[autoScale(span.iv)].some((x) => x % 12 === rel) ? 'tension' : 'outside';
+  return MODE_STEPS[chordScales(span.iv)[0]].some((x) => x % 12 === rel) ? 'tension' : 'outside';
 }
 
 /** Dots shown under a bar at most (the last ones played). */

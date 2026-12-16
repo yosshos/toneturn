@@ -12,10 +12,11 @@
 // the chord), reharm-spot 5 (jazz deceptive resolutions).
 // Compact questions; spelled chord names; enharmonics are the same note and never a decoy.
 
+import { holds, vchord } from './voicing';
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, notesStim, nm, type TopicDef } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
-import { CT_Q, DEVICE_FAMILY, LADDER, COUNTER_LINE, counterLineNames, commonTones, doublyChromatic, holdsNote, mod12, plrBetween, P, L, R, rootName, spellHeld, triadName, triadPcs, type CtQ, type PLR, type Triad } from './commonTone';
+import { CT_Q, DEVICE_FAMILY, LADDER, COUNTER_LINE, counterLineNames, commonTones, doublyChromatic, mod12, plrBetween, P, L, R, rootName, spellHeld, triadName, triadPcs, type CtQ, type PLR, type Triad } from './commonTone';
 
 type Names = ChoiceQuestion['names'];
 type Ch = { midis: number[]; dur?: number };
@@ -165,7 +166,7 @@ TOPIC_GEN['ct-degree'] = {
     const bad = pickR(rnd, CLASH);
     const goods = shuffleR(rnd, OK).filter(([iv]) => mod12(iv) !== mod12(bad[0])).slice(0, 3);
     const all = shuffleR(rnd, [bad, ...goods]).map(([iv, q]) => ({ c: spellHeld(h - iv, q, h) ?? { root: mod12(h - iv), q, sym: rootName(h - iv) + CT_Q[q].sym, degree: '', rootName: '', held: hn }, q }));
-    const ans = all.find((x) => !holdsNote(x.c.root, x.q, h))!;
+    const ans = all.find((x) => !holds(vchord(x.c.root, CT_Q[x.q].ints), h))!;
     const names: Names = Object.fromEntries(all.map((x) => [x.c.sym, nm(x.c.sym, x.c.sym)]));
     return choiceQ({
       ...base, difficulty: 1800,

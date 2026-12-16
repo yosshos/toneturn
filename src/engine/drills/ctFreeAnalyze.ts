@@ -1,14 +1,15 @@
 // One note, many chords — the player's own choice (k-ctone "harmonize the note eight ways", HARMONY-REHARM §2). Pure.
 //
 // The player chooses every chord. A chord counts when (a) the held pitch is its top note, (b) the notes played make a
-// chord that can carry the held note (commonTone.identifyChord + holdsNote: a chord tone or an available tension, never
-// an avoid note — the same table as holdsMelody), and (c) it was not played before (root + quality). The inner voices
+// chord that can carry the held note (the voicing engine: readChord + holds, a chord tone or an available tension, never
+// an avoid note), and (c) it was not played before (root + quality). The inner voices
 // should move smoothly: on average at most `tol` semitones a voice from the chord before (voiceLead.ts tolerance idea);
 // a jumpier change makes the take "almost". Timed takes: one chord a bar on the click; rubato: each chord when ready.
 
+import { holds, vchord, readChord } from '../voicing';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
-import { CT_Q, holdsNote, identifyChord, mod12, rootName } from '../commonTone';
+import { CT_Q, mod12, rootName } from '../commonTone';
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
 const sd = (xs: number[]): number => {
@@ -39,14 +40,14 @@ export function gradeHeldChoices(voicings: number[][], held: number, loose = fal
     const v = [...new Set(v0)].sort((a, b) => a - b);
     if (!v.length) return { kind: 'empty', chord: null, voicing: v, motion: null };
     if (loose ? !v.some((p) => mod12(p) === mod12(held)) : mod12(v[v.length - 1]) !== mod12(held)) return { kind: loose ? 'held' : 'top', chord: null, voicing: v, motion: null };
-    const chord = identifyChord(v);
+    const chord = readChord(v, { tolerant: true });
     if (!chord) {
       // The chord under the held note, when the held note itself is what spoils it (C E G B under F: an avoid note).
-      const under = identifyChord(v.slice(0, -1));
-      if (under && !holdsNote(under.root, under.q, held)) return { kind: 'clash', chord: under, voicing: v, motion: null };
+      const under = readChord(v.slice(0, -1), { tolerant: true });
+      if (under && !holds(vchord(under.root, CT_Q[under.q].ints), held)) return { kind: 'clash', chord: under, voicing: v, motion: null };
       return { kind: 'unknown', chord: null, voicing: v, motion: null };
     }
-    if (!holdsNote(chord.root, chord.q, held)) return { kind: 'clash', chord, voicing: v, motion: null };
+    if (!holds(vchord(chord.root, CT_Q[chord.q].ints), held)) return { kind: 'clash', chord, voicing: v, motion: null };
     const id = `${chord.root}:${CT_Q[chord.q].ints.map((x) => mod12(x)).sort((a, b) => a - b).join('.')}`;
     if (seen.has(id)) return { kind: 'repeat', chord, voicing: v, motion: null };
     seen.add(id);

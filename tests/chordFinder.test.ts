@@ -1,6 +1,7 @@
+import { readChord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import { bassFromMagnitude, chromaFromMagnitude, meanSpectrum, QUALITY_INTS, type ChordQuality } from '../src/engine/chordRecognize';
-import { chordSymbol, chordWords, findChord, identifyChord, judgeStrum, OPEN_QUALITIES, recognizeOpen, shapesFor, smoothNames, strumCandidates, strumOnset, strumWindow, type StrumFrame } from '../src/engine/chordFinder';
+import { chordSymbol, chordWords, findChord, judgeStrum, OPEN_QUALITIES, recognizeOpen, shapesFor, smoothNames, strumCandidates, strumOnset, strumWindow, type StrumFrame } from '../src/engine/chordFinder';
 import { pluckSamples } from '../src/audio/pluck';
 import { noteAt, TUNINGS } from '../src/engine/fretboard';
 
@@ -58,10 +59,10 @@ describe('chord finder: names and spelling', () => {
     expect(chordWords({ root: 0, quality: 'M', bass: 4 }).en).toMatch(/over E/);
   });
   it('identifies the chord a set of notes spells, the lowest note as bass', () => {
-    expect(identifyChord([48, 52, 55])).toEqual({ root: 0, quality: 'M' });
-    expect(identifyChord([52, 55, 60])).toEqual({ root: 0, quality: 'M', bass: 4 });
-    expect(identifyChord([57, 64, 67, 72])).toEqual({ root: 9, quality: 'm7' });
-    expect(identifyChord([60, 61, 62])).toBeNull();
+    expect(readChord([48, 52, 55], { exact: OPEN_QUALITIES })).toEqual({ root: 0, quality: 'M' });
+    expect(readChord([52, 55, 60], { exact: OPEN_QUALITIES })).toEqual({ root: 0, quality: 'M', bass: 4 });
+    expect(readChord([57, 64, 67, 72], { exact: OPEN_QUALITIES })).toEqual({ root: 9, quality: 'm7' });
+    expect(readChord([60, 61, 62], { exact: OPEN_QUALITIES })).toBeNull();
   });
 });
 

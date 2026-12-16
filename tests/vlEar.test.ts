@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { TOPIC_GEN, asChoice, genTopic } from '../src/engine/topicKit';
 import { drop2, heldCount, rootPositionVoicings, smoothVoicings, totalMotion, triadPcs, twoFiveOne, scaleStep } from '../src/engine/topicsVoiceLeadEar';
-import { isDrop2 } from '../src/engine/drills/voiceLead';
+import { isDrop2 } from '../src/engine/voicing';
 import { courseInput } from '../src/engine/courses';
 import { eligible, KEYS_LEVEL_DIFF, ladderOrder, stepCatalogue, type PathInput, type PathStep } from '../src/engine/path';
 import { LEVEL_PLACEMENT } from '../src/engine/levelPlacement';

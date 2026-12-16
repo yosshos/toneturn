@@ -38,7 +38,7 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import type { InputCheckMode } from '../engine/inputCheck';
 import { tuningById } from '../engine/fretboard';
 import { boxOfNotes, ChordPair } from './Instrument';
-import { identifyChord } from '../engine/chordFinder';
+import { readChord } from '../engine/voicing';
 import type { ChordQuality } from '../engine/chordRecognize';
 import type { Diagram } from '../engine/lesson';
 import { GT } from '../i18n/guitarText';
@@ -216,7 +216,7 @@ export function strummedChords(ns: ExpNote[]): { beat: number; sig: string; box:
   return [...by.values()]
     .filter((g) => new Set(g.map((n) => n.string)).size >= 3)
     .map((g) => {
-      const c = identifyChord(g.filter((n) => n.technique !== 'dead').map((n) => n.pitch), CHORD_Q);
+      const c = readChord(g.filter((n) => n.technique !== 'dead').map((n) => n.pitch), { exact: CHORD_Q });
       const name = c ? `${PC_NAME[c.root]}${Q_SHOW[c.quality] ?? ''}${c.bass !== undefined ? `/${PC_NAME[c.bass]}` : ''}` : '';
       return { beat: Math.min(...g.map((n) => n.beat)), sig: g.map((n) => `${n.string}:${n.fret}`).sort().join(','), box: boxOfNotes(g), name };
     })

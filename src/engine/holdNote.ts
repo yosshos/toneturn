@@ -4,10 +4,11 @@
 //
 // Tiers: pp which triad has the note · p which 7th chord · mp its degree over a 7th chord · mf its degree over a
 // tension chord (9, 11, 13, ♭9, ♯9, ♯11, ♭13 — spelled: a held F is the ♯11 of B7♯11 written E♯) · f a 4-bar chain
-// holding the note: which bar drops it · ff 8 ways. Built on commonTone.ts (degreeIn, spellHeld, LADDER, holdsNote,
-// identifyChord); every held note of the 12 in turn (cycle of 4ths from a random start). Pure.
+// holding the note: which bar drops it · ff 8 ways. Built on commonTone.ts (degreeIn, spellHeld, LADDER) and
+// the voicing engine (holds, readChord); every held note of the 12 in turn (cycle of 4ths from a random start). Pure.
 
-import { CT_Q, LADDER, chordsHolding, degreeIn, holdsNote, rootName, spellHeld, type CtQ, type HeldChord } from './commonTone';
+import { holds, vchord } from './voicing';
+import { CT_Q, LADDER, chordsHolding, degreeIn, rootName, spellHeld, type CtQ, type HeldChord } from './commonTone';
 import { cycleKey, itemSeed, pc, pickOf, rng, shuffled } from './newGamesKit';
 import type { DynName } from './courseSocial';
 
@@ -46,7 +47,7 @@ function notHolding(rnd: () => number, held: number, quals: CtQ[], n: number, st
   for (let guard = 0; out.length < n && guard < 400; guard++) {
     const root = Math.floor(rnd() * 12);
     const q = pickOf(rnd, quals);
-    if (strict ? holdsNote(root, q, held) : has(root, q, held)) continue;
+    if (strict ? holds(vchord(root, CT_Q[q].ints), held) : has(root, q, held)) continue;
     const sym = symOf(root, q);
     if (avoid.has(sym)) continue;
     avoid.add(sym);
@@ -112,9 +113,9 @@ export function holdItem(seed: number, level: number, i: number): HoldQ {
 /** A chord played on the keys at ff: does it hold the note, and its id (root.quality) for "no repeats". */
 export function playedWay(held: number, chord: { root: number; q: CtQ } | null): { id: string; holds: boolean; label: string; deg: string | null } | null {
   if (!chord) return null;
-  const holds = holdsNote(chord.root, chord.q, held);
+  const ok = holds(vchord(chord.root, CT_Q[chord.q].ints), held);
   const d = degreeIn(held - chord.root, chord.q);
-  return { id: `${pc(chord.root)}.${chord.q}`, holds, label: symOf(chord.root, chord.q), deg: d?.label ?? null };
+  return { id: `${pc(chord.root)}.${chord.q}`, holds: ok, label: symOf(chord.root, chord.q), deg: d?.label ?? null };
 }
 
 /** Speed bonus: × 1.5 within 2.5 s, falling to × 1 at 15 s. */

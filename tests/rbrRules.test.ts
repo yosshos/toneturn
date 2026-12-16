@@ -220,7 +220,7 @@ describe('rbr: the frozen k-ctone-7 grader and the one reader agree on its cases
   it('every ladder chord under a held note: gradeHeldChoices ok ⇔ readRuleChord reads a chord that holds it', async () => {
     const { gradeHeldChoices } = await import('../src/engine/drills/ctFreeAnalyze');
     const { LADDER, CT_Q } = await import('../src/engine/commonTone');
-    const { RB_ALL, rbHolds } = await import('../src/engine/reharm');
+    const { RB_ALL, rbCarries } = await import('../src/engine/reharm');
     let n = 0;
     for (let held = 60; held < 72; held++)
       for (const [iv, q] of [...LADDER.triads, ...LADDER.sevenths]) {
@@ -229,7 +229,7 @@ describe('rbr: the frozen k-ctone-7 grader and the one reader agree on its cases
         const v = [...new Set([...tones, held])].sort((a, b) => a - b);
         const old = gradeHeldChoices([v], held)[0].kind === 'ok';
         const c = readRuleChord(v, RB_ALL);
-        expect(c !== null && rbHolds(c.root, c.q, held), `held ${held} ${q}`).toBe(old);
+        expect(c !== null && rbCarries(c.root, c.q, held), `held ${held} ${q}`).toBe(old);
         n++;
       }
     expect(n).toBe(12 * 13);

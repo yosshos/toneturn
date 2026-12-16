@@ -1,5 +1,6 @@
 // GUITAR_DEEPENING P2: the chord recognizer in Chord Rush (played) and the neck topics, comping a standard's whole
 // chart (g-jazz 13, the repertoire's guitar standards), the lick quest in the guitar course.
+import { readChord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import { guitarCatalog, MAX_FRET } from '../src/engine/drills/guitar';
@@ -10,7 +11,7 @@ import { repertoireFor } from '../src/engine/repertoire';
 import { isDrillWay, repDrills } from '../src/engine/repertoireDrills';
 import { ladderOf, newRush, currentItem, rushAnswer, rushResult, strumTarget, PLAY_LEVELS } from '../src/engine/rush';
 import { candidatePcs, QUALITY_INTS } from '../src/engine/chordRecognize';
-import { heardMidis, identifyChord } from '../src/engine/chordFinder';
+import { OPEN_QUALITIES, heardMidis } from '../src/engine/chordFinder';
 import { genTopic } from '../src/engine/topicKit';
 import '../src/engine/topics';
 import { dailyQuests } from '../src/engine/quests';
@@ -48,7 +49,7 @@ describe('fret-chords answered by strumming', () => {
       for (let seed = 1; seed < 30; seed++) {
         const q = genTopic('fret-chords', seed, level, `t${seed}`);
         if (q.kind !== 'place') continue;
-        const c = identifyChord(q.target);
+        const c = readChord(q.target, { exact: OPEN_QUALITIES });
         expect(c, `${level} ${q.target.join(',')}`).not.toBeNull();
         const set = new Set(QUALITY_INTS[c!.quality].map((i) => pc(c!.root + i)));
         expect(new Set(q.target.map(pc))).toEqual(set);

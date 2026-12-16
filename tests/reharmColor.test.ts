@@ -1,8 +1,9 @@
 // HARMONY-REHARM (docs/HARMONY-REHARM.md): the pure engine (commonTone.ts) against the reference tables, the borrowed
 // devices of reharm.ts validated against melodies, and the ear topics.
+import { holds, readChord, vchord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import {
-  CT_Q, LADDER, MEDIANT_MOVES, chordsHolding, commonTones, coltraneRoots, counterLineNames, degreeIn, doublyChromatic, hexatonicCycle, holdsNote, identifyChord, ladderChords,
+  CT_Q, LADDER, MEDIANT_MOVES, chordsHolding, commonTones, coltraneRoots, counterLineNames, degreeIn, doublyChromatic, hexatonicCycle, ladderChords,
   mediantsOf, octatonicCycle, octatonicRoots, plrBetween, spellHeld, triadName, BORROWED, MINOR_PLAGAL, DEVICE_FAMILY, type CtQ,
 } from '../src/engine/commonTone';
 import { applyPlan, autoPlan, deviceBars, barsOf, DEVICES, DEVICES_BORROWED, DEVICES_FUNCTIONAL, parsePlan, planCode } from '../src/engine/reharm';
@@ -54,18 +55,18 @@ describe('one note, many chords: the degree of a held note', () => {
     expect(chordsHolding(F, ['7', 'm7', 'm7b5'], '♭7').map((c) => c.sym).sort()).toEqual(['G7', 'Gm7', 'Gm7♭5']);
   });
   it('holdsNote follows the melody table: F over Cmaj7 (the 11th) and Gmaj7 (a ♭7 over major) clash', () => {
-    expect(holdsNote(0, 'maj7', F)).toBe(false);
-    expect(holdsNote(7, 'maj7', F)).toBe(false);
-    expect(holdsNote(9, 'm7', F)).toBe(false); // the ♭13 over a minor 7th
-    expect(holdsNote(3, 'maj7', F)).toBe(true); // the 9th of E♭maj7
-    expect(holdsNote(4, '7', F)).toBe(true); // the ♭9 of E7
+    expect(holds(vchord(0, CT_Q['maj7'].ints), F)).toBe(false);
+    expect(holds(vchord(7, CT_Q['maj7'].ints), F)).toBe(false);
+    expect(holds(vchord(9, CT_Q['m7'].ints), F)).toBe(false); // the ♭13 over a minor 7th
+    expect(holds(vchord(3, CT_Q['maj7'].ints), F)).toBe(true); // the 9th of E♭maj7
+    expect(holds(vchord(4, CT_Q['7'].ints), F)).toBe(true); // the ♭9 of E7
   });
   it('identifyChord names played chords (a maj9 is a maj7, F A C D over F is F6)', () => {
-    expect(identifyChord([53, 64, 67, 69, 72, 77])).toEqual({ root: 5, q: 'maj7' });
-    expect(identifyChord([53, 57, 60, 62])).toEqual({ root: 5, q: '6' });
-    expect(identifyChord([50, 53, 57, 60])).toEqual({ root: 2, q: 'm7' });
-    expect(identifyChord([55, 59, 62, 65])).toEqual({ root: 7, q: '7' });
-    expect(identifyChord([60, 61])).toBeNull();
+    expect(readChord([53, 64, 67, 69, 72, 77], { tolerant: true })).toEqual({ root: 5, q: 'maj7' });
+    expect(readChord([53, 57, 60, 62], { tolerant: true })).toEqual({ root: 5, q: '6' });
+    expect(readChord([50, 53, 57, 60], { tolerant: true })).toEqual({ root: 2, q: 'm7' });
+    expect(readChord([55, 59, 62, 65], { tolerant: true })).toEqual({ root: 7, q: '7' });
+    expect(readChord([60, 61], { tolerant: true })).toBeNull();
   });
   it('every quality symbol is written without emoji and with real accidentals', () => {
     for (const q of Object.keys(CT_Q) as CtQ[]) expect(CT_Q[q].sym).not.toMatch(/[#b](?!$)|\p{Extended_Pictographic}/u);

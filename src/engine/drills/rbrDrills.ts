@@ -19,7 +19,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
 import { expTimeMs, npsOf, soloIndependence, tempoBand, thresholds } from './analyze';
 import { playedLhParts } from './lhParts';
-import { RBR_BY_ID, RBR_RULES, gradeRule, rbChordName, rbrOfStep, rbrStepId, solveRule, rbHolds, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
+import { RBR_BY_ID, RBR_RULES, gradeRule, rbChordName, rbrOfStep, rbrStepId, solveRule, rbCarries, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
 import { SONGBOOK, songChords, songNotes, type SongDef } from '../../content/songbook';
 import { rootName, sharpKey } from '../commonTone';
 
@@ -171,7 +171,7 @@ function generated(rule: RbRule, key: number, level: number, scope: 'note' | 'ce
 export const ctxOf = (rule: RbRule, key: number, mat: RbMaterial, param?: string | number): RbCtx => ({ key, minor: mat.minor, slots: mat.slots, top: rbTop(Math.min(8, rule.level)), ...(param !== undefined ? { param } : {}) });
 
 /** The tonic holds every strong note: a tonic-only take would pass, so the material does not test the rule. */
-const tonicHoldsAll = (mat: RbMaterial, key: number): boolean => mat.slots.every((s) => rbHolds(key, mat.minor ? 'm' : 'M', s.m) && (s.also ?? []).every((a) => rbHolds(key, mat.minor ? 'm' : 'M', a)));
+const tonicHoldsAll = (mat: RbMaterial, key: number): boolean => mat.slots.every((s) => rbCarries(key, mat.minor ? 'm' : 'M', s.m) && (s.also ?? []).every((a) => rbCarries(key, mat.minor ? 'm' : 'M', a)));
 
 /** Is the material usable for the rule (solvable; for phrases, a strong note the tonic does not hold)? */
 export function usable(rule: RbRule, key: number, mat: RbMaterial, param?: string | number): boolean {
