@@ -176,7 +176,7 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form (AABA)', he: 'כל הצורה (AABA)' },
     bpm: 126,
     tempo: { lo: 126, hi: 126, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 3,
+    level: 4,
     levelBasis: 'rule',
     sections: [
       { label: 'A', text: 'Dm7 G7 | Dm7 G7 | Em7 A7 | Em7 A7 | Am7 D7 | Abm7 Db7 | Cmaj7 | Cmaj7' },
@@ -207,7 +207,7 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form', he: 'כל הצורה' },
     bpm: 160,
     tempo: { lo: 160, hi: 160, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 4,
+    level: 5,
     levelBasis: 'rule',
     sections: [
       { label: 'A', text: 'Em7 | A7 | Dmaj7 | Dmaj7 | Dm7 | G7 | Cmaj7 | Cmaj7' },
@@ -238,8 +238,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'First half', he: 'החצי הראשון' },
     bpm: 150,
     tempo: { lo: 150, hi: 150, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 3,
-    levelBasis: 'rule',
+    level: 6,
+    levelBasis: 'external',
+    levelNote: 'ABRSM Jazz Performance Grades from 2026, Jazz Piano syllabus (Sept 2025): Grade 6 List A (lead sheet: head, solo, head): grade 6 = level 6, above the harmony level 4; level = max(harmony, melody, external) (spec 1.4, v1.9)',
     checkLog: 'B3 2026-12-15: nothing new beyond the B2 probe. B2: B2 probe 2026-12-14: two recordings in the Weimar Jazz Database (Chet Baker 1954, David Liebman 1996) give all 32 bars and agree with each other and with jazzstandards.com on bars 1-16 (jazzstandards.com: I, III7, vi, I7, IV, iv, I, then II7 V7) except bar 10, kept in `variants`. In the last 8 bars the two recordings agree on bars 25, 27, 31 and 32 but not on 26 and 28-30; jazzstandards.com agrees with Liebman on bars 29-30 only, and says nothing of bar 28. A core chord is in conflict (bar 28), and the third source asked for (a Joe Pass transcription page) answered 403. The base is not completed; bars 1-16 stay as held and the record stays legacy.',
     variants: [{ bars: [10, 10], base: 'Db7', alt: 'Fm7b5 Bb7', sources: ['Chet Baker 1954 (Db7)', 'David Liebman 1996 (Fm7b5 Bb7)'] }],
     sources: [
@@ -274,8 +275,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'A section', he: 'חלק A' },
     bpm: 66,
     tempo: { lo: 66, hi: 66, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 3,
-    levelBasis: 'rule',
+    level: 8,
+    levelBasis: 'external',
+    levelNote: 'LCM Jazz Piano Grades Repertoire List 2016 (extended until further notice): Grade 8, The Real Book (lead-sheet option): grade 8 = level 8, above the harmony level 4; level = max(harmony, melody, external) (spec 1.4, v1.9)',
     checkLog: 'B3 2026-12-15: nothing new beyond the B2 probe. B2: B2 probe 2026-12-14: the jazzstandards.com analysis gives fragments only (the B section and an ending, a resemblance to Cherokee in the A); a jazzguitar.be page answered 403 and was not retried; no Weimar Jazz Database solo of the tune was found. No second source with the whole form, so the held A section stays legacy.',
     sections: [
       { label: 'A', text: 'Ebmaj7 | Bbm7 Eb7 | Abmaj7 | Abm7 Db7 | Ebmaj7 Cm7 | Fm7 Bb7 | Gm7 C7 | Fm7 Bb7' },
@@ -304,7 +306,7 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'A section', he: 'חלק A' },
     bpm: 60,
     tempo: { lo: 60, hi: 60, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 4,
+    level: 2,
     levelBasis: 'rule',
     checkLog: 'B3 2026-12-15: nothing new beyond the B2 probe. B2: B2 probe 2026-12-14: two Weimar Jazz Database transcriptions (Getz and J.J. Johnson, one 1957 recording, in F minor) read the held A section as the minor-line changes written here, but they are one recording, and their bridge is not the lead-sheet bridge (jazzstandards.com: bridge in E-flat major, I vi ii7 V7, back to minor through vii half-diminished and V7). jazzstandards.com writes the A with a different bass-line voicing. No bridge or final A agreed by two sources, so the part stays legacy.',
     sections: [
@@ -334,7 +336,7 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form', he: 'כל הצורה' },
     bpm: 140,
     tempo: { lo: 140, hi: 140, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 3,
+    level: 4,
     levelBasis: 'rule',
     sections: [
       { label: 'A', text: 'Cm7 | Cm7 | Fm7 | Fm7 | Dm7b5 | G7alt | Cm7 | Cm7' },
@@ -397,7 +399,7 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form', he: 'כל הצורה' },
     bpm: 140,
     tempo: { lo: 140, hi: 140, basis: 'legacy default tempo; the usual range is set at verification' },
-    level: 4,
+    level: 5,
     levelBasis: 'rule',
     sections: [
       {
@@ -461,8 +463,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form (AABA)', he: 'כל הצורה (AABA)' },
     bpm: 120,
     tempo: { lo: 100, hi: 160, basis: 'no recording tempo was measured; the period sheet marks the refrain Slow (in the manner of a Blues), the practice default is a relaxed medium swing' },
-    level: 4,
-    levelBasis: 'rule',
+    level: 8,
+    levelBasis: 'melody',
+    levelNote: 'Melody level 8 (the linked PD melody on the piece scale, D 1591, at 140 bpm = the target tempo of harmony level 4) is above the harmony level 4 (tuneLevelOf); level = max(harmony, melody, external) (spec 1.4, v1.9)',
     sections: [
       { label: 'A1', text: 'C7 | C7 | Fm | Fm | G7 | Gaug | C C7 | C' },
       { label: 'A2', text: 'C7 | C#dim A | Fm | Fm | G7 | Gaug | C C7 | Fm C' },
@@ -611,8 +614,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form (ABAC)', he: 'כל הצורה (ABAC)' },
     bpm: 120,
     tempo: { lo: 100, hi: 160, basis: 'no recording tempo was measured; the practice default for a swing tune' },
-    level: 4,
-    levelBasis: 'rule',
+    level: 5,
+    levelBasis: 'melody',
+    levelNote: 'Melody level 5 (the linked PD melody on the piece scale, D 1163, at 140 bpm = the target tempo of harmony level 4) is above the harmony level 4 (tuneLevelOf); level = max(harmony, melody, external) (spec 1.4, v1.9)',
     sections: [
       { label: 'A1', text: 'Bb7 | Eb7 | Ab6 | % | Ebm7 | Ab7 | Db6 | %' },
       { label: 'B', text: 'Dbm7 | Gb7 | Abmaj7 | F7 | Bb7 | % | Bbm7 | Eb7' },
@@ -701,8 +705,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form (AABA)', he: 'כל הצורה (AABA)' },
     bpm: 66,
     tempo: { lo: 52, hi: 84, basis: 'no recording tempo was measured; the practice default for a ballad' },
-    level: 3,
-    levelBasis: 'rule',
+    level: 4,
+    levelBasis: 'melody',
+    levelNote: 'Melody level 4 (the linked PD melody on the piece scale, D 1104, at 66 bpm = the target tempo of harmony level 3) is above the harmony level 3 (tuneLevelOf); level = max(harmony, melody, external) (spec 1.4, v1.9)',
     sections: [
       { label: 'A1', text: 'Eb6 | Ebm7 | Gm7b5 | C7b9 | Fm7b5 | Bb7 | G7 C7 | F7 Bb7' },
       { label: 'A2', text: 'Eb6 | Ebm7 | Gm7b5 | C7b9 | Fm7b5 | Bb7 | Eb6 Ab7 | Eb6 / D7 G7' },
@@ -792,8 +797,9 @@ export const LEVELS_3_4: Body[] = [
     part: { en: 'Whole form (ABAC)', he: 'כל הצורה (ABAC)' },
     bpm: 66,
     tempo: { lo: 52, hi: 84, basis: 'no recording tempo was measured; the practice default for a ballad' },
-    level: 4,
-    levelBasis: 'rule',
+    level: 7,
+    levelBasis: 'external',
+    levelNote: 'ABRSM Jazz Performance Grades from 2026, Jazz Piano syllabus (Sept 2025): Grade 7 List B (lead sheet: head, solo, head): grade 7 = level 7, above the harmony level 4; melody level 1; level = max(harmony, melody, external) (spec 1.4, v1.9)',
     sections: [
       { label: 'A1', text: 'Fmaj7 | % | Fm(maj7) | Fm7 Bb7 | Cmaj7 | Em7 A7 | Dm7 A7 | Dm7' },
       { label: 'B', text: 'G7 | Dm7 G7 | Cmaj7 / Dm7 Ebdim | Em7 Am7 | D7 | Am7 D7 | G7 Dm7 | G7 C7' },

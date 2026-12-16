@@ -2,7 +2,8 @@
 // The stored result is src/content/standards/difficultyOrder.ts (generated); this file computes it.
 
 import { STANDARDS, isStudyForm } from './index';
-import { tuneD } from './difficulty';
+import { harmDAt, tuneD } from './difficulty';
+import { externalGradeOf, melodyDRef, referenceBpm } from './level';
 
 export interface OrderRow { id: string; d: number }
 
@@ -30,10 +31,18 @@ const rank = (xs: number[]) => {
   return r;
 };
 
-/** Sim S6: Spearman correlation of D_harm against the record's level over the orderable records. */
+/** The max-of-axes score a record's level is built from (spec 1.4, v1.9), on the piece scale: max(D_harm at the reference tempo,
+ *  D_mel at the reference tempo, 700 + 90 x the external grade). The level is the max of the three axes' levels, so it is
+ *  compared with the max of the three scores. */
+export function levelAxesScore(e: Parameters<typeof tuneD>[0]): number {
+  const x = externalGradeOf(e);
+  return Math.max(harmDAt(e, referenceBpm(e)), melodyDRef(e) ?? 0, x ? 700 + 90 * x.grade : 0);
+}
+
+/** Sim S6 (v1.9): Spearman correlation of the max-of-axes score against the record's level over the orderable records. */
 export function spearmanHarmVsLevel(): number {
   const es = orderable();
-  const a = rank(es.map((e) => tuneD(e))), b = rank(es.map((e) => e.level));
+  const a = rank(es.map((e) => levelAxesScore(e))), b = rank(es.map((e) => e.level));
   const n = es.length, ma = a.reduce((s, x) => s + x, 0) / n, mb = b.reduce((s, x) => s + x, 0) / n;
   let sab = 0, saa = 0, sbb = 0;
   for (let i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; }
