@@ -9,7 +9,7 @@ import { standardById } from '../engine/standardsLib';
 import { hasPdMelody, tunePage, type KeyRow, type RoleView, type TunePageView, type TuneStore, type TunesTrack } from '../engine/tunes';
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { MAJOR_KEY_NAMES_HE, MINOR_KEY_NAMES } from '../engine/keyNames';
-import { SUB_AREA, isPianoSub } from '../engine/subAreas';
+import { firstLevelOf, isPianoSub, type TrackLike } from '../engine/subAreas';
 import { soloSubsFor, soloWayAt, wayId, wayLevel, type SoloSubId } from '../engine/tuneRoleTakes';
 import { STAGES } from '../engine/improv/stageLadder';
 import { RULE_NAME } from '../engine/improvRules';
@@ -204,7 +204,7 @@ function RoleCard({ v, r, lang, minor, melody }: { v: TunePageView; r: RoleView;
       ) : (
         <>
           <p className="kl kh">
-            <b>{T(lang, `Level ${r.W} keys`, `סולמות רמה ${r.W}`)}</b>
+            <b>{T(lang, <>{LV(r.W, lang)} keys</>, <>סולמות {LV(r.W, lang)}</>)}</b>
             <span className="tgt">
               {T(lang, 'target', 'יעד')} {TP(r.target)}
             </span>
@@ -448,7 +448,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         practiseAt: at,
         pick,
         soloLevel: ctx.soloLevel,
-        soloFirst: (s) => (!subsAtW.includes(s as SoloSubId) ? 99 : isPianoSub(s) ? SUB_AREA[s].first : null),
+        soloFirst: (s) => (!subsAtW.includes(s as SoloSubId) ? 99 : isPianoSub(s) ? firstLevelOf(s, ctx.tt.track as TrackLike) : null),
         byId: standardById,
         now,
       }),

@@ -62,7 +62,7 @@ export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9�
  *  the drill titles' builder (a standard's title, a key, "A/B" each its own isolate, never one isolate over a "·" list).
  *  Idempotent. */
 export const isoLatinRest = (he: string): string => he.split(/([⁦⁧⁨][^⁩]*⁩)/).map((p, i) => (i % 2 ? p : isoLatin(p))).join('');
-/** A form label in a Hebrew title without nested parentheses: "כל הצורה (AABA)" → "כל הצורה, AABA". */
+/** A form label inside a title's parentheses, never nested: "כל הצורה (AABA)" → "כל הצורה, AABA" (English the same). */
 export const flatPartHe = (he: string): string => he.replace(/\s*\(([^()]*)\)\s*$/, ', $1');
 
 /**

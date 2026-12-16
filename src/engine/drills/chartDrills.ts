@@ -195,7 +195,7 @@ export function chartRef(ref: string, whole = false): ChartRef | null {
     // a technique drill on a long form takes its first section (the whole tune is for improvising)
     const bars = s ? chartText(s).split('|') : [];
     const text = bars.length > 16 && !whole ? bars.slice(0, 8).join('|') : (s ? chartText(s) : undefined);
-    return s && text ? { text, title: { en: `${s.title.en} (${s.part.en})`, he: `${FSI}${s.title.en}${PDI} (${flatPartHe(s.part.he)})` }, bpm: s.bpm, style: s.style } : null;
+    return s && text ? { text, title: { en: `${s.title.en} (${flatPartHe(s.part.en)})`, he: `${FSI}${s.title.en}${PDI} (${flatPartHe(s.part.he)})` }, bpm: s.bpm, style: s.style } : null;
   }
   if (k === 'tpl') {
     const t = CHART_TEMPLATES.find((x) => x.id === id);

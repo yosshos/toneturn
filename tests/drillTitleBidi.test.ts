@@ -32,8 +32,8 @@ describe('a standard\'s chart drill title in Hebrew', () => {
       expect(out).not.toMatch(/\(\s*[^()]*\([^()]*\)\s*\)/);
       expect(out).not.toMatch(/[A-Za-z]/); // no Latin outside an isolate
     });
-  it('English is unchanged: the title and the form label as written', () => {
-    expect(d.title.en.startsWith('What Is This Thing Called Love? (Whole form (AABA)) · G')).toBe(true);
+  it('English: one pair of parentheses too', () => {
+    expect(d.title.en.startsWith('What Is This Thing Called Love? (Whole form, AABA) · G')).toBe(true);
   });
   it('the tune Role takes on the improvisation stages: the tune title and the key isolated', () => {
     const rec = standardById('so-what') as StandardRecord;

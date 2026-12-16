@@ -612,7 +612,7 @@ function RunSub({ text }: { text: string }) {
         <Fragment key={i}>
           {i > 0 && ' '}
           <span className="st-part">
-            {/[֐-׿]/.test(p) ? <BidiText text={p} /> : <bdi dir="ltr">{p}</bdi>}
+            {/[֐-׿]/.test(p) ? <BidiText text={p} /> : <bdi dir="ltr">{p.replace(/[⁦⁧⁨⁩]/g, '')}</bdi>}
             {i < parts.length - 1 && ' ·'}
           </span>
         </Fragment>
