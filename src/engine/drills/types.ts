@@ -1326,7 +1326,7 @@ export interface ItemState {
   itemId: string;
   /** SPEC-REHARM v2 §5 (k-rbr items): the cycle's stage (1 note / cell, 2 phrase rubato, 3 whole rubato, 4 tempo) and the
    *  rubato stage's piece-coach plan for its tune (rbrCycle.ts; dropped at the stage's clean run). Absent = S1. */
-  rbrStage?: 1 | 2 | 3 | 4;
+  rbrStage?: 0 | 1 | 2 | 3 | 4;
   rbrPlan?: import('./rbrCycle').RbCycleFields['rbrPlan'];
   family: FamilyId;
   key: number;

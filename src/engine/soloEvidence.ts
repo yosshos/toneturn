@@ -72,7 +72,7 @@ export function soloSourceOf(drill: Drill, ctx: { role?: SoloRoleCtx } = {}): So
     const rule = RBR_BY_ID.get(rb.rule);
     // §10.1: a harmonize take is its own Harmonize item (and, by its LH, the also-records); the S0 scaffold (the app plays
     // the melody) holds no RH and is never a Solo take
-    if (rule) return hasRh(drill) ? { via: 'harmonize', id: rule.id, tier: rule.level, kind: 'run', records: [] } : null;
+    if (rule) return rb.ctx.top && hasRh(drill) ? { via: 'harmonize', id: rule.id, tier: rule.level, kind: 'run', records: [] } : null;
   }
   const lv = levelOfDrill(drill);
   const sub = lv ? subOf(lv.id) : undefined;

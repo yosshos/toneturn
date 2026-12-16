@@ -51,3 +51,30 @@ export function lhPartVerdicts(drill: Pick<Drill, 'notes'>, per: readonly NoteRe
   const verdict = (xs: ExpNote[]) => xs.every((n) => ok.get(key(n)) === true);
   return { ...(parts.bass.length ? { bass: verdict(parts.bass) } : {}), ...(parts.chord.length ? { chord: verdict(parts.chord) } : {}) };
 }
+
+/**
+ * §10.2 item 3 "on harmonize material": the LH components of a harmonize take, read from what was played (the LH is the
+ * player's own): the played onset groups below the melody's lowest note, classified by `groupPart`. The chord part is
+ * graded by the rule (`ruleClean`, the chord choice); the bass part by its own notes — each bass onset's lowest note is
+ * the root of the slot it sounds in (`rootAt`; null = no chord read there: not clean). Absent parts are left out.
+ */
+export function playedLhParts(
+  played: readonly { pitch: number; on: number }[],
+  o: { below: number; clusterMs: number; ruleClean: boolean; rootAt: (ms: number) => number | null },
+): Partial<Record<TakePart, boolean>> | null {
+  const ps = played.filter((p) => p.pitch < o.below).sort((a, b) => a.on - b.on);
+  const groups: { t: number; pitches: number[] }[] = [];
+  for (const p of ps) {
+    const last = groups[groups.length - 1];
+    if (last && p.on - last.t <= o.clusterMs) last.pitches.push(p.pitch);
+    else groups.push({ t: p.on, pitches: [p.pitch] });
+  }
+  if (!groups.length) return null;
+  const bass = groups.filter((g) => groupPart(g.pitches) === 'bass');
+  const chord = groups.filter((g) => groupPart(g.pitches) === 'chord');
+  const bassOk = bass.every((g) => {
+    const r = o.rootAt(g.t);
+    return r !== null && ((Math.min(...g.pitches) % 12) + 12) % 12 === ((r % 12) + 12) % 12;
+  });
+  return { ...(bass.length ? { bass: bassOk } : {}), ...(chord.length ? { chord: o.ruleClean } : {}) };
+}

@@ -18,6 +18,7 @@ import type { Drill, DrillSpec, ExpNote, NoteResult, PlayedNote, TakeMetrics, Ve
 import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
 import { expTimeMs, npsOf, soloIndependence, tempoBand, thresholds } from './analyze';
+import { playedLhParts } from './lhParts';
 import { RBR_BY_ID, RBR_RULES, gradeRule, rbChordName, rbrOfStep, rbrStepId, solveRule, rbHolds, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
 import { SONGBOOK, songChords, songNotes, type SongDef } from '../../content/songbook';
 import { rootName, sharpKey } from '../commonTone';
@@ -31,16 +32,18 @@ const KEYS = [0, 5, 10, 3, 8, 1, 6, 11, 4, 9, 2, 7];
 export const RB_CLUSTER_MS = 80;
 /** Tempo targets by level (♩; guesses, SPEC §9): the floor, then the target. */
 export const rbTempo = (level: number): [number, number] => (level <= 3 ? [40, 60] : level <= 5 ? [50, 80] : [60, 100]);
-/** From Level 4 the learner plays the melody too, on top (SPEC §7.1). */
-export const rbTop = (level: number): boolean => level >= 4;
+/** SOLO v0.6 §10.1 (owner 2026-12-16; replaces REHARM §7.1 "from Level 4"): the learner plays the melody at every level;
+ *  the app playing it is only the S0 scaffold stage (rbrCycle.ts), never a passing take. */
+export const rbTop = (_level: number): boolean => true;
 
-export type RbStage = 1 | 2 | 3 | 4;
+/** SOLO v0.6 §10.1: S0 = the scaffold before S1 in the rule's first key (the app plays the melody, the learner the chords). */
+export type RbStage = 0 | 1 | 2 | 3 | 4;
 export type RbScope = 'note' | 'cell' | 'phrase' | 'whole';
 /** The scope each stage plays (§5): role rules at note scope skip S2–S3 (straight to S4 on notes). */
 export function scopeOf(rule: RbRule, stage: RbStage): RbScope {
-  if (rule.scope === 'note') return stage === 1 || stage === 4 ? 'note' : stage === 2 ? 'phrase' : 'whole';
+  if (rule.scope === 'note') return stage <= 1 || stage === 4 ? 'note' : stage === 2 ? 'phrase' : 'whole';
   if (rule.scope === 'cell') return stage === 3 ? 'phrase' : 'cell';
-  return stage === 1 ? 'cell' : stage === 3 ? 'whole' : 'phrase';
+  return stage <= 1 ? 'cell' : stage === 3 ? 'whole' : 'phrase';
 }
 /** Note-scope rules below Level 2 have no phrase stages (S1 then S4, §5). */
 export const skipsRubatoStages = (rule: RbRule): boolean => rule.scope === 'note' && rule.level <= 1;
@@ -249,7 +252,7 @@ export function rbrFamily(): FamilyDef {
 
 /** The stage and pinned tune a take's salt carries (`rbr:<stage>:<tune|->:<rest>`); no salt = S4 on the item seed. */
 export function parseRbSalt(salt: string | undefined): { stage: RbStage; tune?: string; seed: string } {
-  const m = /^rbr:([1-4]):([^:]*):(.*)$/.exec(salt ?? '');
+  const m = /^rbr:([0-4]):([^:]*):(.*)$/.exec(salt ?? '');
   if (!m) return { stage: 4, seed: salt ?? '' };
   return { stage: Number(m[1]) as RbStage, ...(m[2] && m[2] !== '-' ? { tune: m[2] } : {}), seed: m[3] };
 }
@@ -264,12 +267,13 @@ export function genRbr(s: DrillSpec): Drill {
   const scope = scopeOf(rule, skipsRubatoStages(rule) && (stage === 2 || stage === 3) ? 4 : stage);
   const mat = rbrMaterial(rule, key, scope, seed || itemIdOf(s), { tune, param }) ?? rbrMaterial(rule, key, scope === 'whole' ? 'phrase' : 'note', seed || itemIdOf(s), { param });
   const level = Math.min(8, rule.level);
-  const top = rbTop(level);
+  // S0 (SOLO v0.6 §10.1): the app plays the melody; from S1 on the learner plays it on top
+  const top = stage === 0 ? false : rbTop(level);
   const fl = !sharpKey(mat?.minor ? key + 3 : key);
   const kn = rootName(key, fl) + (mat?.minor ? 'm' : '');
   const card = rule.card(param);
   const notes: ExpNote[] = (mat?.melody ?? []).map((n) => ({ pitch: n.midi, beat: n.beat, dur: n.dur, hand: 'R' as const, ...(top ? {} : { accent: false }) }));
-  const ctx = mat ? ctxOf(rule, key, mat, param) : { key, top, slots: [] };
+  const ctx = mat ? { ...ctxOf(rule, key, mat, param), top } : { key, top, slots: [] };
   const meter = mat?.meter ?? 4;
   const bars = Math.max(1, Math.round((mat?.beats ?? 4) / meter));
   // a rule that reads the given chords shows them (rb-func-sub, rb-negative: SPEC-HARMONIZE §4.5 "the given chords shown")
@@ -390,8 +394,20 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   // SPEC-SOLO-PIANO §5.4 (shadow): a harmonize take holds both roles — the player's chords at their slots under the melody.
   // The independence check reads their onsets only, never the chord choice (SP4: the rule's grade above never reads it)
   const indep = soloIndependence(drill, bpm, perNote, played, { rubato }, { handsAbs: null, cvL: null, sdLim: th.sd, handsLim: th.hands, lhSlots: g.at.map((b, k) => ({ beat: b, t: T[k], on: onsets[k] })) });
+  // SOLO v0.6 §10.2 item 3: the LH components the player put under the melody (a stride LH: bass + chord), each on its
+  // own verdict; the also-records of the Harmonize home read them (subAreas.ts HOME_ALSO). Only when the learner plays the
+  // melody (the S0 scaffold, the app on the melody, writes none)
+  const lowMel = drill.notes.length ? Math.min(...drill.notes.map((x) => x.pitch)) : 60;
+  const rootAt = (ms: number): number | null => {
+    let k = -1;
+    for (let i = 0; i < T.length; i++) if (T[i] <= ms + RB_CLUSTER_MS) k = i;
+    const rd = k >= 0 ? gr.slots[k]?.read : undefined;
+    return rd ? rd.root : null;
+  };
+  const parts = g.ctx.top && !rubato ? playedLhParts(played, { below: lowMel, clusterMs: RB_CLUSTER_MS, ruleClean: gr.clean, rootAt }) : null;
   return {
     ...(indep ? { indep } : {}),
+    ...(parts ? { parts } : {}),
     bpm,
     nps,
     accuracy,

@@ -31,9 +31,10 @@ export interface RbCycleFields {
   rbrPlan?: { key: string; tune: string; stage: 2 | 3; plan: PlanState; spot?: [number, number] | null };
 }
 
-/** The stage a key of a rule starts at: S1 in the rule's first key, S4 in every later key (SPEC §6.3 "per key"). */
+/** The stage a key of a rule starts at: S0 in the rule's first key (SOLO v0.6 §10.1, the scaffold before S1), S4 in every
+ *  later key (SPEC §6.3 "per key"). */
 export function entryStage(firstKeyDone: boolean): RbStage {
-  return firstKeyDone ? 4 : 1;
+  return firstKeyDone ? 4 : 0;
 }
 
 /** The piece-coach plan key of a rubato stage (SPEC §6.2). */
@@ -106,6 +107,12 @@ export function cycleStep(o: {
 }): RbCycleStep {
   const rule = RBR_BY_ID.get(o.rule)!;
   const stage = o.fields.rbrStage ?? 1;
+  // S0 (SOLO v0.6 §10.1): the app plays the melody, the learner only the chords, untimed. One clean take opens S1; the
+  // take never passes the item, never covers a key and never writes an also-record (untimed, and no LH part is read)
+  if (stage === 0)
+    return o.clean
+      ? { fields: { rbrStage: 1 }, next: { stage: 1, spot: null }, line: T('The chords hold. Next: you play the melody too, no click.', 'האקורדים נשמרים. הבא: גם המנגינה אצלכם, בלי קליק.') }
+      : { fields: { rbrStage: 0 }, next: { stage: 0, spot: null }, line: T('Again: the app plays the melody, you play the chords.', 'שוב: האפליקציה מנגנת את המנגינה, ואתם את האקורדים.') };
   if (stage >= 4) return { fields: { rbrStage: 4 }, next: { stage: 4, spot: null }, line: T('In tempo.', 'בטמפו.') };
   if (stage === 1) {
     if (!o.clean) return { fields: { rbrStage: 1 }, next: { stage: 1, spot: null }, line: T('Again, no click: a fresh note.', 'שוב, בלי קליק: צליל חדש.') };
