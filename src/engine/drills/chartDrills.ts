@@ -14,7 +14,7 @@ import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type Cha
 import { autoScale } from '../improvRules';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
-import { motion as planMotion, planAll } from './voicePlan';
+import { lowIntervalsOk, motion as planMotion, pcOptimum, planAll } from './voicePlan';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
 import { standardById, chartText } from '../standardsLib';
@@ -359,6 +359,8 @@ export interface VoiceWindow {
   lo: number;
   hi: number;
   ref?: number;
+  /** Shells under a melody: per chord, the top of the voicing stays below this pitch (the melody's lowest note over the chord). */
+  caps?: number[];
 }
 
 export interface Voiced {
@@ -531,26 +533,117 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
 }
 
 /**
- * Shell voicings (owner 2026-12-07, minimal motion): every placement of 1-3-7 (A) and 1-7-3 (B), the root from A1 to
- * E3 (a 1-7-3 on a low root, A1-G2-C♯3, is the classic Bud Powell left hand), the top at F♯4 or below.
+ * Shell voicings (owner 2026-12-07, minimal motion): the root from E1 to E3 (a 1-7-3 on a low root, A1-G2-C♯3, is the classic
+ * Bud Powell left hand) and the 3rd and 7th (from C2 up) each in every octave that keeps the hand's grip: the pair within an octave, the
+ * lower one a minor 3rd to a 10th above the root, the whole shape inside SHELL_REACH, the top at `cap` or below.
+ * A = the 3rd under the 7th (1-3-7), B = the 7th under the 3rd (1-7-3). A progression drifts about a semitone a chord down a
+ * cycle of 4ths, so the planner needs the whole register to place a form that never has to reset (see planShells).
  */
-function shellCands(c: ChartChordEv): Voiced[] {
+const SHELL_TOP = 74;
+/** The lowest root (E1, the bass's open string) and the lowest 3rd / 7th (C2) of a shell: the register a planned path may use. */
+export const SHELL_ROOT_LO = 28;
+const SHELL_PAIR_LO = 36;
+/** The most a shell may span from its root to its top note: a 10th and an octave (the shared pass, voicePlan.leadNotes, allows the same). */
+const SHELL_REACH = 28;
+function shellCands(c: ChartChordEv, cap = SHELL_TOP, limits = true): Voiced[] {
   const R = roles(c);
-  const forms: ['A' | 'B', number[]][] = [['A', [0, R.third, R.seventh]], ['B', [0, R.seventh, R.third + 12]]];
-  return forms.flatMap(([form, offs]) => [21, 33, 45].map((lo) => place(c.root, offs, lo)).filter((x) => x[0] >= 33 && x[0] <= 52 && x[x.length - 1] <= 66).map((lh) => ({ lh, rh: [], form, root: c.root })));
+  const out: Voiced[] = [];
+  for (let r = SHELL_ROOT_LO; r <= 52; r++) {
+    if (mod(r - c.root) !== 0) continue;
+    const at = (off: number): number[] => [r + mod(off), r + mod(off) + 12, r + mod(off) + 24].filter((p) => p >= Math.max(r + 3, SHELL_PAIR_LO) && p <= Math.min(cap, SHELL_TOP) && p - r <= SHELL_REACH);
+    for (const t of at(R.third)) for (const s of at(R.seventh)) {
+      if (Math.abs(t - s) > 12) continue;
+      // the low interval limits between adjacent voices (the root-7th / root-10th idiom may sit low, a 3rd right above a low root may not)
+      if (limits && !lowIntervalsOk([r, Math.min(t, s), Math.max(t, s)])) continue;
+      out.push({ lh: [r, Math.min(t, s), Math.max(t, s)], rh: [], form: t < s ? 'A' : 'B', root: c.root });
+    }
+  }
+  // the nearest placements first: on a tie the plan keeps the register the voicing has always had (3rd / 7th within an octave of the root)
+  return out.sort((x, y) => x.lh[2] - x.lh[0] - (y.lh[2] - y.lh[0]) || x.lh[0] - y.lh[0]);
 }
-/** The cost of one shell step: the upper voices' motion, the root kept near B2 (both forms stay in reach), the forms
- * alternating on 4th / 5th root motion. */
+/** The cost of one shell step: the upper voices' motion (a leap as the sweep measures it, a 4th or more where the chord's own
+ * notes lie nearer, priced heavily), the root kept near B2 (both forms stay in reach), the forms alternating on 4th / 5th root motion. */
+const SHELL_LEAP = 40;
 function shellStep(prev: Voiced | null, x: Voiced): number {
   const pull = Math.abs(x.lh[0] - 47) * 0.1;
   if (!prev?.lh.length) return pull;
   const same = prev.form && prev.root !== undefined && [5, 7].includes(mod((x.root ?? 0) - prev.root)) && x.form === prev.form ? 3 : 0;
-  // the upper voices by step (a leap of a 4th or more costs extra); the root moves freely (a little: a 4th rather than a 5th)
-  const up = x.lh.slice(1).reduce((a, m, i) => {
-    const d = Math.abs(m - prev.lh[i + 1]);
-    return a + d + (d >= 5 ? 40 : 0);
-  }, 0);
-  return up + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
+  const a = prev.lh.slice(1);
+  const b = x.lh.slice(1);
+  const moves = b.map((m, i) => Math.abs(m - a[i]));
+  const up = moves.reduce((t, d) => t + d, 0);
+  const mx = Math.max(...moves);
+  return up + (mx >= 5 && mx > pcOptimum(a, b) ? SHELL_LEAP : 0) + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
+}
+/** The leaps of a planned shell path as the voice-leading sweep measures them: an upper voice that moves a 4th or more where the chord's own notes lie nearer. */
+export function shellLeaps(path: Voiced[]): number {
+  let n = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1].lh.slice(1);
+    const b = path[i].lh.slice(1);
+    const mx = Math.max(...b.map((m, j) => Math.abs(m - a[j])));
+    if (mx >= 5 && mx > pcOptimum(a, b)) n++;
+  }
+  return n;
+}
+const SHELL_PLANS = new Map<string, Voiced[]>();
+/**
+ * The shells of a whole progression (owner 2026-12-07, minimal motion): the cheapest path over every placement of every
+ * chord, with the form's own loop priced in. The upper voices drift down a semitone a chord through a cycle of 4ths, so a
+ * chord-by-chord pick (or a path that starts low) runs out of register and resets by an octave mid-form; the path is
+ * planned from the first chord to the last AND back to the first (half price), so it starts where the whole form fits
+ * and the loop to bar 1 is as smooth as the changes allow. `caps`: a melody over the chords keeps each chord's top below
+ * the melody's lowest note there (a chord with no placement under its cap is planned without it).
+ */
+function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[], limits = true): Voiced[] {
+  const key = prev0 ? '' : chords.map((c, i) => `${c.root}:${c.iv.join(',')}:${caps?.[i] ?? ''}`).join('|') + (limits ? '' : '|free');
+  const hit = key ? SHELL_PLANS.get(key) : undefined;
+  if (hit) return hit.map((v) => ({ ...v, lh: [...v.lh], rh: [...v.rh] }));
+  const cands = chords.map((c, i) => {
+    const under = caps?.[i] !== undefined ? shellCands(c, caps[i], limits) : [];
+    return under.length ? under : shellCands(c, SHELL_TOP, limits);
+  });
+  const solve = (only: number | null): { cost: number; path: number[] } => {
+    let cost = cands[0].map((x, k) => (only !== null && k !== only ? Infinity : shellStep(prev0?.lh.length ? prev0 : null, x)));
+    const back: number[][] = [];
+    for (let i = 1; i < chords.length; i++) {
+      const step = cands[i].map((x) => {
+        let c = Infinity;
+        let j = 0;
+        cands[i - 1].forEach((p, q) => {
+          const t = cost[q] + shellStep(p, x);
+          if (t < c) [c, j] = [t, q];
+        });
+        return { c, j };
+      });
+      back.push(step.map((x) => x.j));
+      cost = step.map((x) => x.c);
+    }
+    let best = Infinity;
+    let k = 0;
+    cost.forEach((c, q) => {
+      const t = c + (only !== null ? 0.5 * (shellStep(cands[chords.length - 1][q], cands[0][only]) - Math.abs(cands[0][only].lh[0] - 47) * 0.1) : 0);
+      if (t < best) [best, k] = [t, q];
+    });
+    const path: number[] = [];
+    for (let i = chords.length - 1; i >= 0; i--) {
+      path.unshift(k);
+      if (i > 0) k = back[i - 1][k];
+    }
+    return { cost: best, path };
+  };
+  let pick = solve(null);
+  // a form that loops (planned from nothing, two chords or more): the best start for the whole round
+  if (!prev0 && chords.length > 1) {
+    let best = Infinity;
+    for (let k = 0; k < cands[0].length; k++) {
+      const r = solve(k);
+      if (r.cost < best - 1e-9) [best, pick] = [r.cost, r];
+    }
+  }
+  const out = pick.path.map((k, i) => cands[i][k]);
+  if (key) SHELL_PLANS.set(key, out.map((v) => ({ ...v, lh: [...v.lh], rh: [...v.rh] })));
+  return out;
 }
 /** Rootless A (3-5-7-9) and B (7-9-3-5): every octave placement with the bottom at A2 or above and the top at C5 or
  * below (two for every form: room to lead; the V's B keeps the ii's A bottom note, so its wider top needs C5). A caller
@@ -673,25 +766,12 @@ export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced 
     let prev = prev0;
     return chords.map((c) => (prev = voice(c, v, prev)));
   }
-  const cands = chords.map(shellCands);
-  let cost = cands[0].map((x) => shellStep(prev0?.lh.length ? prev0 : null, x));
-  const back: number[][] = [];
-  for (let i = 1; i < chords.length; i++) {
-    const step = cands[i].map((x) => {
-      const via = cands[i - 1].map((p, j) => cost[j] + shellStep(p, x));
-      const j = via.indexOf(Math.min(...via));
-      return { c: via[j], j };
-    });
-    back.push(step.map((x) => x.j));
-    cost = step.map((x) => x.c);
-  }
-  let k = cost.indexOf(Math.min(...cost));
-  const out: Voiced[] = [];
-  for (let i = chords.length - 1; i >= 0; i--) {
-    out.unshift(cands[i][k]);
-    if (i > 0) k = back[i - 1][k];
-  }
-  return out;
+  // The low interval limits (voicePlan.LOW_INTERVAL_LIMIT) are a hard constraint of the plan; where no path keeps them AND avoids a leap
+  // (a long cycle of 4ths in a narrow register), the leap-free path wins: the sweep's rule comes first, the limits wherever a path allows.
+  const kept = planShells(chords, prev0, win?.caps);
+  if (!shellLeaps(kept)) return kept;
+  const free = planShells(chords, prev0, win?.caps, false);
+  return shellLeaps(free) < shellLeaps(kept) ? free : kept;
 }
 
 // ---------------------------------------------------------------- the drill events

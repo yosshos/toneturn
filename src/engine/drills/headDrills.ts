@@ -26,7 +26,7 @@ import { ruleSafe } from './bassRuleSafe';
 import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal } from './voiceLead';
-import { voiceAll, type Voiced } from './chartDrills';
+import { SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
 import { HEADS, servedHeads, type Head } from '../../content/heads';
@@ -162,15 +162,30 @@ function sharedRegister(hi: HeadIn, type: string): HeadIn {
 }
 
 /**
- * Melody + comp (the shells under the head): the planned left hand reaches F♯4 (shellCands) and must stay under the melody, so a head
- * whose low notes sit inside that reach moves up an octave for this item when its high notes stay inside the piano window
- * (headIn's 62–86). Without it the shell path is squeezed under the melody and the left hand has to leap to keep below it.
+ * Melody + comp (the shells under the head): the left hand stays under the melody, so the melody's octave is part of the plan.
+ * A head whose low notes sit inside the shells' reach moves up an octave for this item when its high notes stay inside the
+ * piano window (headIn's 62–86, up to 91 here); when that octave leaves a leap in the shell path, an octave up to C7 is tried too:
+ * the path with no leap wins, the default (up when it fits) on a tie. A shell path drifts down about a semitone a chord, and what room it has depends on how high the tune sits.
  */
-function compRegister(hi: HeadIn): HeadIn {
-  if (!hi.notes.length) return hi;
-  const low = Math.min(...hi.notes.map((n) => n.pitch));
-  const high = Math.max(...hi.notes.map((n) => n.pitch));
-  return low < 67 && high + 12 <= 91 ? { ...hi, notes: hi.notes.map((n) => ({ ...n, pitch: n.pitch + 12 })) } : hi;
+export function compPlan(hi0: HeadIn, chords: ChartChordEv[]): { hi: HeadIn; planned: Voiced[] } {
+  const low = hi0.notes.length ? Math.min(...hi0.notes.map((n) => n.pitch)) : 60;
+  const high = hi0.notes.length ? Math.max(...hi0.notes.map((n) => n.pitch)) : 60;
+  const up = low < 67 && high + 12 <= 91;
+  let best: { hi: HeadIn; planned: Voiced[]; leaps: number } | null = null;
+  for (const sh of up ? [12, 0] : [0, 12].filter((x) => x === 0 || high + x <= 96)) {
+    const hi = sh ? { ...hi0, notes: hi0.notes.map((n) => ({ ...n, pitch: n.pitch + sh })) } : hi0;
+    const floorOf = (c: ChartChordEv): number => {
+      const beat = c.bar * 4 + c.at;
+      const over = hi.notes.filter((n) => n.beat < beat + c.beats - 1e-6 && n.beat + n.dur > beat + 1e-6).map((n) => n.pitch);
+      return over.length ? Math.min(...over) : 128;
+    };
+    // (under a melody each chord's shell stays below the melody's lowest note over that chord: planned in, never shifted after)
+    const planned = voiceAll(chords, 'shell', null, { lo: SHELL_ROOT_LO, hi: 74, caps: chords.map((c) => floorOf(c) - 1) });
+    const leaps = shellLeaps(planned);
+    if (!best || leaps < best.leaps) best = { hi, planned, leaps };
+    if (!leaps) break;
+  }
+  return best!;
 }
 
 /** The voice-leading goal of a harmonising item (one phrase in one style). */
@@ -487,12 +502,14 @@ function genTunePiano(s: DrillSpec): Drill {
   if (s.kind.startsWith('hm-') || s.kind === 'tn-mel') return pianoMelody(s);
   const { head } = decodeHead(s.option);
   const mode = pianoCompOf(s.kind);
-  const hi = mode === 'melody' ? compRegister(headIn(head, s.key, 'piano')) : headIn(head, s.key, 'piano');
-  const { text, bars } = chartFor(hi, s.kind);
+  const hi0 = headIn(head, s.key, 'piano');
+  const { text, bars } = chartFor(hi0, s.kind);
   const chords = parseChart(text).chords;
   const evs: CEv[] = [];
   // the whole progression voiced at once (shells planned over it: minimal motion, owner 2026-12-07)
-  const planned = mode === 'root' ? [] : voiceAll(chords, mode === 'melody' ? 'shell' : mode);
+  const plan = mode === 'melody' ? compPlan(hi0, chords) : null;
+  const hi = plan?.hi ?? hi0;
+  const planned = plan ? plan.planned : mode === 'root' || mode === 'melody' ? [] : voiceAll(chords, mode);
   for (const [ci, c] of chords.entries()) {
     const beat = c.bar * 4 + c.at;
     let v: Voiced;
