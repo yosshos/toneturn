@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: a jazz tune page, Role cards with keys (SPEC-STANDARDS-LIBRARY v1.7)</title>
+<title>Mockup: a jazz tune page, Role cards with keys that count (SPEC-STANDARDS-LIBRARY v1.8)</title>
 <style>
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
@@ -288,6 +288,26 @@ bdi { unicode-bidi: isolate; }
 .key-grid.bk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .key-card.bk-tile { box-sizing: border-box; display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 14.5px; min-width: 0; }
 .key-card.bk-tile.opt { color: var(--ink-dim); background: var(--bg); border-style: dashed; border-color: var(--line-strong); }
+.key-card.bk-tile { position: relative; }
+/* v1.8 one new tile state in KeyTiles: counts for Level W now (the .cur outline on the soft accent fill) */
+.key-card.bk-tile.cnt { background: var(--c2-soft); border-color: var(--c2-acc); box-shadow: inset 0 0 0 1px var(--c2-acc); font-weight: 600; }
+/* v1.8 used by counted tunes: how many (never 0) */
+.bk-n { position: absolute; top: 2px; right: 5px; font-size: 10.5px; line-height: 1; font-weight: 600; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+.lg .sw-t { position: relative; width: 24px; height: 16px; border-radius: 5px; box-sizing: border-box; border: 1px solid var(--line); background: var(--card); flex: none; }
+.lg .sw-t.cnt { background: var(--c2-soft); border-color: var(--c2-acc); box-shadow: inset 0 0 0 1px var(--c2-acc); }
+.lg .sw-t.opt { background: var(--bg); border-style: dashed; border-color: var(--line-strong); }
+.lg .sw-t .bk-n { top: 1px; right: 3px; font-size: 9.5px; }
+.bk-mk.big { width: 12px; height: 12px; }
+/* key choice: the selected tile */
+.key-card.bk-tile.sel { background: var(--c2-acc); color: #fff; border-color: var(--c2-acc); box-shadow: none; font-weight: 600; }
+.key-card.bk-tile.sel .bk-n { color: #fff; }
+svg.bk-sel { flex: none; margin: 0 -2px 0 -1px; }
+.lg .sw-t.sel { background: var(--c2-acc); border-color: var(--c2-acc); }
+.kp-ok { margin: 10px 0 2px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.kp-no { margin: 10px 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.kp-sw { min-height: 40px; padding: 8px 12px; font-size: 14.5px; }
+.pk-r .pv .tag { margin-inline-start: 4px; font-size: 10.5px; padding: 0 6px; }
+.pk-r .pv .tag.ct { background: var(--c2-acc); border-color: var(--c2-acc); color: #fff; }
 .bk-mk { box-sizing: border-box; display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .bk-mk.dot { background: var(--c2-acc); }
 .bk-mk.ring { box-shadow: inset 0 0 0 1.5px var(--c2-acc); }
@@ -307,7 +327,7 @@ svg.bk-mk.check { width: 11px; height: 11px; border-radius: 0; color: var(--ink-
 </style>
 </head>
 <body>
-<div class="bar"><b>SPEC-STANDARDS-LIBRARY v1.7 · mockup</b><span>a jazz tune: Role cards with keys, a tune below your level</span><span class="sp"></span>
+<div class="bar"><b>SPEC-STANDARDS-LIBRARY v1.8 · mockup</b><span>a jazz tune: Role cards, the keys that count now, a tune below your level</span><span class="sp"></span>
   <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
   <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
   <button class="go" id="present">Present</button></div>
@@ -363,7 +383,7 @@ const PC = Object.fromEntries([...MAJ.map((n, i) => [n, i]), ...MIN.map((n, i) =
 const KT = { I: { 3: { maj: [0, 5, 7], min: [] }, 4: { maj: [0, 7, 5, 2, 9], min: [2, 9, 4, 7, 11] }, 5: { maj: [0, 7, 5, 2, 9, 10, 3], min: [2, 9, 4, 7, 11, 0] } },
              H: { 3: { maj: [0, 7, 5, 2, 9], min: [2, 9, 4, 7] }, 4: { maj: [0, 7, 5, 2, 9, 10, 3], min: [2, 9, 4, 7, 11, 0] }, 5: { maj: [0, 7, 5, 2, 9, 10, 3, 11, 6, 8], min: [2, 9, 4, 7, 11, 0, 6, 5] } } };
 const tableOf = (role) => (role === 'Solo piano' ? 'H' : 'I');
-const MAJ_HE = { C: 'דו', G: 'סול', F: 'פה', D: 'רה', A: 'לה', 'B♭': 'סי♭', 'E♭': 'מי♭' };
+const MAJ_HE = { C: 'דו', G: 'סול', F: 'פה', D: 'רה', A: 'לה', E: 'מי', B: 'סי', 'B♭': 'סי♭', 'E♭': 'מי♭' };
 const keyWord = (k) => {
   const minor = k.endsWith('m');
   const t = minor ? k.slice(0, -1) : k;
@@ -385,49 +405,82 @@ const V = {
   stride: () => T(`stride (${A('LH harmony')})`, `סטרייד (${A('LH harmony')})`),
   tenths: () => T(`walking 10ths (${A('Bass')})`, `עשיריות מהלכות (${A('Bass')})`),
 };
-const MARK = { dot: () => T('Required, passed', 'חובה, עבר'), ring: () => T('Required, not yet', 'חובה, עוד לא'), check: () => T('Extra key, passed', 'סולם נוסף, עבר'), none: () => T('Extra key', 'סולם נוסף') };
-const mkHTML = (k) => (k === 'check' ? '<svg class="bk-mk check" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : `<span class="bk-mk ${k}"></span>`);
-/** The Role's keys at level W, as the Drills grid shows them: 12 tiles, required keys solid with a dot (passed) or a ring
- *  (not yet), the others dashed (an extra key), a check when an extra key was played clean. No count. */
+const mkHTML = (k, big) => (k === 'check' ? '<svg class="bk-mk check" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5l2.6 2.5L10 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>' : `<span class="bk-mk ${k}${big ? ' big' : ''}"></span>`);
+const isReq = (r) => r.req !== false;
+const setOf = (t, r) => KT[tableOf(r.role)][r.W][t.minor ? 'min' : 'maj'];
+/** §14.14 freshKeys: the tune's open set (the intersection of the required Roles' lists), then unused keys; else the
+ *  least-used, widened tier by tier to >= 3. Empty when the tune already counts at W. */
+function freshOf(t) {
+  const req = t.roles.filter(isReq);
+  if (!req.length || t.countedAt === req[0].W) return [];
+  const open = setOf(t, req[0]).filter((pc) => req.every((r) => setOf(t, r).includes(pc)));
+  const n = (pc) => t.U[kname(pc, t.minor)] || 0;
+  const unused = open.filter((pc) => !n(pc));
+  if (unused.length) return unused;
+  const counts = [...new Set(open.map(n))].sort((a, b) => a - b);
+  let out = [];
+  for (const c of counts) { if (out.length >= 3) break; out = out.concat(open.filter((pc) => n(pc) === c)); }
+  return out;
+}
+/** The Role's keys at level W, as the Drills grid shows them (v1.8): open keys solid, the others dashed; the keys that
+ *  count now highlighted; a small number = how many counted tunes use the key; dot = clean in this Role at W; ring =
+ *  counts now, not yet clean in this Role; check = played clean outside the open set. */
 function grid(t, r) {
-  const set = KT[tableOf(r.role)][r.W][t.minor ? 'min' : 'maj'];
+  const set = setOf(t, r), fresh = new Set(freshOf(t));
   const done = new Set(Object.keys(r.done || {}).filter((k) => r.done[k][3] >= r.W).map((k) => PC[k]));
   const extra = new Set(Object.keys(r.extra || {}).map((k) => PC[k]));
   return `<div class="key-grid bk-grid" dir="ltr">${GRID.map((pc) => {
-    const req = set.includes(pc);
-    const mk = req ? (done.has(pc) ? 'dot' : 'ring') : extra.has(pc) ? 'check' : 'none';
-    return `<span class="key-card bk-tile${req ? '' : ' opt'}">${mkHTML(mk)}<bdi>${kname(pc, t.minor)}</bdi></span>`;
+    const open = set.includes(pc), cnt = fresh.has(pc);
+    const mk = done.has(pc) && open ? 'dot' : cnt ? 'ring' : !open && (extra.has(pc) || done.has(pc)) ? 'check' : 'none';
+    const used = t.U[kname(pc, t.minor)];
+    return `<span class="key-card bk-tile${open ? '' : ' opt'}${cnt ? ' cnt' : ''}">${mkHTML(mk)}<bdi>${kname(pc, t.minor)}</bdi>${used ? `<span class="bk-n">${used}</span>` : ''}</span>`;
   }).join('')}</div>`;
 }
-/** Per-key results: every key played in this Role, its variant and its top clean tempo (and the level it was played at). */
-function results(r) {
+const HOW = { mel: () => T('melody', 'מנגינה'), imp: () => T('improvised RH', 'יד ימין מאלתרת'), solo: () => `${T('in ', 'ב־')}${A('Solo piano')}` };
+/** Per-key results: every key played clean in this Role: variant (+ melody / improvised RH, or "in Solo piano"), level, top tempo. */
+function results(t, r) {
   const all = { ...(r.done || {}), ...(r.extra || {}) };
   const ks = Object.keys(all).sort((a, b) => GRID.indexOf(PC[a]) - GRID.indexOf(PC[b]));
   if (!ks.length) return '';
-  return `<div class="pk"><p class="pk-h">${T('Played clean', 'נוגן נקי')}</p>${ks.map((k) => { const [v, , tp, lv] = all[k]; return `<div class="pk-r"><b>${K(k)}</b><span class="pv">${V[v]()}</span><span class="pl">${LV(lv)}</span><span class="pt">${TP(tp)}</span></div>`; }).join('')}</div>`;
+  return `<div class="pk"><p class="pk-h">${T('Played clean', 'נוגן נקי')}</p>${ks.map((k) => {
+    const [v, how, tp, lv] = all[k];
+    const tags = `${how === 'solo' ? `<span class="tag soft">${HOW.solo()}</span>` : ''}${t.countKey === k && isReq(r) ? `<span class="tag ct">${T(`Counted for Level ${t.countedAt}`, `נספר לרמה ${t.countedAt}`)}</span>` : ''}`;
+    const v2 = how === 'mel' || how === 'imp' ? `${V[v]()}, ${HOW[how]()}` : V[v]();
+    return `<div class="pk-r"><b>${K(k)}</b><span class="pv">${v2}${tags}</span><span class="pl">${LV(lv)}</span><span class="pt">${TP(tp)}</span></div>`;
+  }).join('')}</div>`;
 }
 function rcard(t, r) {
-  const req = t.roles.filter((x) => x.req !== false);
+  const req = t.roles.filter(isReq);
   const low = r.lvl != null && r.lvl === t.chip && req.length > 1;
   const v = r.lvl == null ? '' : `<div class="v"><span class="lv"><small>${T('Level', 'רמה')}</small><b>${r.lvl}</b></span><span class="tp">${TP(r.top)}</span></div>`;
-  const body = r.req === false
-    ? `<p class="kl why">${r.why}</p>${results(r)}`
-    : `<p class="kl kh"><b>${T(`Level ${r.W} keys`, `סולמות רמה ${r.W}`)}</b><span class="tgt">${T('target', 'יעד')} ${TP(r.tgt)}</span></p>${grid(t, r)}${results(r)}${r.next ? `<p class="kl kn">${r.next}</p>` : ''}`;
+  const body = !isReq(r)
+    ? `<p class="kl why">${r.why}</p>${results(t, r)}`
+    : `<p class="kl kh"><b>${T(`Level ${r.W} keys`, `סולמות רמה ${r.W}`)}</b><span class="tgt">${T('target', 'יעד')} ${TP(r.tgt)}</span></p>${grid(t, r)}${results(t, r)}${r.next ? `<p class="kl kn">${r.next}</p>` : ''}`;
   const sg = r.sugg ? `<p class="kl sg">${r.sugg}</p>` : '';
   return `<div class="card rc${low ? ' low' : ''}"><div class="hd"><div class="t"><b>${A(r.role)}</b><small>${r.does}</small></div>${v}</div>${body}${sg}</div>`;
 }
+/** ONE legend for the page (v1.8): the tile states and marks once, the demand marks are the same dot and ring. */
 function legend(t, below) {
   const anyLv = t.roles.some((r) => r.lvl != null);
-  const two = t.roles.filter((x) => x.req !== false).length > 1;
-  const used = new Set();
-  for (const r of t.roles) if (r.req !== false) { const set = KT[tableOf(r.role)][r.W][t.minor ? 'min' : 'maj']; for (const pc of GRID) { const d = Object.keys(r.done || {}).some((k) => PC[k] === pc && r.done[k][3] >= r.W); const x = Object.keys(r.extra || {}).some((k) => PC[k] === pc); used.add(set.includes(pc) ? (d ? 'dot' : 'ring') : x ? 'check' : 'none'); } }
-  const keyRows = ['dot', 'ring', 'check', 'none'].filter((k) => used.has(k)).map((k) => `<span>${mkHTML(k === 'none' ? 'none lg' : k)}${MARK[k]()}</span>`).join('');
-  return `<div class="lg" style="margin:2px 4px 10px"><span class="t">${T('Marks', 'סימנים')}</span>
-    ${below ? `<span><i class="sw-m ok"></i>${T('Met', 'הושג')}</span><span><i class="sw-m no"></i>${T('Still to do', 'עוד לעשות')}</span>` : ''}
-    ${keyRows}
-    ${t.chip != null ? `<span><i class="sw-chip"></i>${T('Tune level: the lowest required Role', 'רמת השיר: התפקיד הנמוך מבין הנדרשים')}</span>` : ''}
-    ${t.chip != null && two ? `<span><i class="sw-low"></i>${T('Sets the tune level', 'קובע את רמת השיר')}</span>` : ''}
-    ${anyLv ? `<span><b style="font-size:11px;color:var(--c2-acc)">${T('Level', 'רמה')}</b>${T('the Role’s level on this tune', 'הרמה של התפקיד בשיר הזה')}</span><span><b class="nw" style="direction:ltr">♩</b>${T('top clean tempo', 'הטמפו הנקי הגבוה')}</span>` : ''}</div>`;
+  const two = t.roles.filter(isReq).length > 1;
+  const W = (t.roles.find(isReq) || {}).W;
+  const fresh = freshOf(t).length > 0;
+  const anyUsed = t.roles.filter(isReq).some((r) => setOf(t, r).some((pc) => t.U[kname(pc, t.minor)]));
+  const anySolo = t.roles.some((r) => Object.values({ ...(r.done || {}), ...(r.extra || {}) }).some((x) => x[1] === 'solo'));
+  const anyCheck = t.roles.some((r) => isReq(r) && Object.keys({ ...(r.done || {}), ...(r.extra || {}) }).some((k) => !setOf(t, r).includes(PC[k])));
+  const anyDot = below || t.roles.some((r) => isReq(r) && Object.keys(r.done || {}).some((k) => r.done[k][3] >= r.W));
+  const it = [];
+  if (fresh) it.push(`<span><i class="sw-t cnt"></i>${T(`Counts for Level ${W} now: the tune counts in this key`, `נספר לרמה ${W} עכשיו: השיר נספר בסולם הזה`)}</span>`);
+  if (anyUsed) it.push(`<span><i class="sw-t"><span class="bk-n">2</span></i>${T('Used by tunes already counted (how many)', 'כמה שירים שכבר נספרו משתמשים בו')}</span>`);
+  it.push(`<span><i class="sw-t opt"></i>${T('Not open in this Role at this level', 'לא פתוח בתפקיד הזה ברמה הזאת')}</span>`);
+  if (anyDot) it.push(`<span>${mkHTML('dot')}${below ? T('Done: clean in this Role, or a demand met', 'בוצע: נקי בתפקיד הזה, או דרישה שהושגה') : T('Clean in this Role at this level', 'נקי בתפקיד הזה ברמה הזאת')}</span>`);
+  if (fresh || below) it.push(`<span>${mkHTML('ring')}${below ? T('Still to do', 'עוד לעשות') : T('Counts now, not yet clean in this Role', 'נספר עכשיו, עוד לא נקי בתפקיד הזה')}</span>`);
+  if (anyCheck) it.push(`<span>${mkHTML('check')}${T('Played clean, free practice', 'נוגן נקי, תרגול חופשי')}</span>`);
+  if (anySolo) it.push(`<span><span class="tag soft" style="font-size:10.5px">${HOW.solo()}</span>${T('one Solo piano take with an improvised right hand', 'ביצוע אחד של Solo piano עם יד ימין מאלתרת').replace('Solo piano', he ? A('Solo piano') : 'Solo piano')}</span>`);
+  if (t.chip != null) it.push(`<span><i class="sw-chip"></i>${T('Tune level: the lowest required Role', 'רמת השיר: התפקיד הנמוך מבין הנדרשים')}</span>`);
+  if (t.chip != null && two) it.push(`<span><i class="sw-low"></i>${T('Sets the tune level', 'קובע את רמת השיר')}</span>`);
+  if (anyLv) it.push(`<span><b style="font-size:11px;color:var(--c2-acc)">${T('Level', 'רמה')}</b>${T('the Role’s level on this tune', 'הרמה של התפקיד בשיר הזה')}</span><span><b class="nw" style="direction:ltr">♩</b>${T('top clean tempo', 'הטמפו הנקי הגבוה')}</span>`);
+  return `<div class="lg" style="margin:2px 4px 10px"><span class="t">${T('Marks', 'סימנים')}</span>${it.join('')}</div>`;
 }
 const tagOf = (t) => `<span class="tag soft">${t.mel ? T('With melody', 'עם מלודיה') : T('Improvisation base only', 'בסיס לאלתור בלבד')}</span>`;
 function head(t, desk) {
@@ -437,79 +490,99 @@ function head(t, desk) {
 const youLine = (t) => `<p class="line" style="margin:0 4px 8px">${TN('jazz')} · ${T('your level', 'הרמה שלכם')} ${t.you}</p>`;
 
 // ───────────────────────────────── sample tunes (keys from keySets.ts K_I / K_H; targets from targetTempo.ts; variants are samples)
-// done / extra: key → [variant, (unused), top clean tempo, level played at]
+// done / extra: key → [variant, how ('mel' | 'imp' Solo RH; 'solo' = filled by a Solo piano take), top clean tempo, level played at]
+// U = the keys of the learner's counted tunes (§14.14), one sample learner growing L0 → L5:
+//   L0 C C C · L1 F G F · L2 G (all 3 open keys widened) · L3 Dm Am Gm (minor tunes: Solo piano only, Q6) · L4 D A Bm
+const U3 = { C: 3, F: 2, G: 2, Dm: 1, Am: 1, Gm: 1 };
+const U4 = { C: 3, F: 2, G: 2, Dm: 1, Am: 1, Gm: 1 };
+const U5 = { C: 3, F: 2, G: 2, D: 1, A: 1, Dm: 1, Am: 1, Gm: 1, Bm: 1 };
+// two sentences, each starting in Hebrew / English words, never an English isolate after a full stop
+const two = (a, b) => `<span style="display:block">${a}</span><span style="display:block">${b}</span>`;
 const TUNES = {
-  // (a) the learner at Jazz Level 3. Autumn Leaves is G minor: K_I(3) has no minor key (§13.3, Q6).
-  autumn: () => ({ id: 'autumn', name: 'Autumn Leaves', by: T('Kosma · 1945', 'קוסמה · 1945'), mel: false, minor: true, chip: 3, you: 3,
+  // (a) the learner at Jazz Level 3. Autumn Leaves is G minor: K_I(3) has no minor key, so only Solo piano is required
+  // (§13.3, Q6); its open set K_H(3) minor = Dm Am Em Gm. It counted at Level 3 in G minor.
+  autumn: () => ({ id: 'autumn', name: 'Autumn Leaves', by: T('Kosma · 1945', 'קוסמה · 1945'), mel: false, minor: true, chip: 3, you: 3, U: U3, countedAt: 3, countKey: 'Gm',
     roles: [
       { role: 'Comp', does: DOES.Comp(), req: false, why: T('Minor keys open in this Role at Level 4. Until then, any key, free.', 'סולמות מינור נפתחים בתפקיד הזה ברמה 4. עד אז: כל סולם, בחופשיות.'), extra: { Gm: ['shells', 0, 118, 3] } },
-      { role: 'Improvise', does: DOES.Improvise(), req: false, why: T('Minor keys open in this Role at Level 4. Until then, any key, free.', 'סולמות מינור נפתחים בתפקיד הזה ברמה 4. עד אז: כל סולם, בחופשיות.') },
+      { role: 'Improvise', does: DOES.Improvise(), req: false, why: T('Minor keys open in this Role at Level 4. Until then, any key, free.', 'סולמות מינור נפתחים בתפקיד הזה ברמה 4. עד אז: כל סולם, בחופשיות.'), extra: { Gm: ['ctones', 'solo', 126, 3] } },
       { role: 'Solo piano', does: DOES.SoloImp(), lvl: 3, top: 126, W: 3, tgt: 120,
-        done: { Dm: ['soloShell', 0, 122, 3], Am: ['soloShell', 0, 120, 3], Em: ['tenths', 0, 120, 3], Gm: ['soloShell', 0, 126, 3] }, extra: { Cm: ['soloShell', 0, 120, 3] },
+        done: { Dm: ['soloShell', 'imp', 122, 3], Am: ['soloShell', 'imp', 120, 3], Em: ['tenths', 'imp', 120, 3], Gm: ['soloShell', 'imp', 126, 3] }, extra: { Cm: ['soloShell', 'imp', 120, 3] },
         sugg: T(`Suggested next: walking 10ths (${A('Bass')})`, `מוצע הבא: עשיריות מהלכות (${A('Bass')})`) },
     ],
-    next: T(`Tune level 3, set by ${A('Solo piano')}. ${A('Comp')} and ${A('Improvise')} join at Level 4 and never lower it.`, `רמת השיר 3, לפי ${A('Solo piano')}. ${A('Comp')} ו־${A('Improvise')} מצטרפים ברמה 4, והיא לא יורדת.`),
+    next: two(T(`Tune level 3. It counted for Level 3 in ${keyWord('Gm')}.`, `רמת השיר 3. השיר נספר לרמה 3 ב${keyWord('Gm')}.`),
+      T(`${A('Comp')} and ${A('Improvise')} join at Level 4. The tune level never drops.`, `התפקידים ${A('Comp')} ו־${A('Improvise')} מצטרפים ברמה 4. רמת השיר לא יורדת.`)),
     go: 'Solo piano' }),
-  // (b) the same learner at Jazz Level 4. C major: K_I(4) = C G F D A, K_H(4) = C G F D A B♭ E♭.
-  witcl: () => ({ id: 'witcl', name: 'What Is This Thing Called Love?', by: T('Porter · 1930', 'פורטר · 1930'), mel: true, chip: 3, you: 4,
+  // (b) the same learner at Jazz Level 4. C major: open set K_I(4) = C G F D A; U holds C F G, so D and A count now.
+  // Solo piano in D with an improvised RH also filled Improvise in D; Comp in D is the last step.
+  witcl: () => ({ id: 'witcl', name: 'What Is This Thing Called Love?', by: T('Porter · 1930', 'פורטר · 1930'), mel: true, chip: 4, you: 4, U: U4,
     roles: [
-      { role: 'Comp', does: DOES.Comp(), lvl: 3, top: 150, W: 4, tgt: 140,
-        done: { C: ['rootless', 0, 150, 4], G: ['rootless', 0, 144, 4], F: ['rootless', 0, 140, 4] }, extra: { 'B♭': ['shells', 0, 132, 3], 'E♭': ['shells', 0, 126, 3] },
-        next: T(`Next: ${keyWord('D')} at ${TP(140)}`, `הבא: ${keyWord('D')} ב־${TP(140)}`) },
-      { role: 'Improvise', does: DOES.Improvise(), lvl: 3, top: 132, W: 4, tgt: 140,
-        done: { C: ['guide', 0, 132, 3], G: ['guide', 0, 126, 3], F: ['guide', 0, 120, 3] },
-        next: T(`Next: Level 4 in ${keyWord('A')}`, `הבא: רמה 4 ב${keyWord('A')}`) },
+      { role: 'Comp', does: DOES.Comp(), lvl: 4, top: 150, W: 4, tgt: 140,
+        done: { C: ['rootless', 0, 150, 4], G: ['rootless', 0, 144, 4], F: ['rootless', 0, 140, 4] }, extra: { 'B♭': ['shells', 0, 132, 3] },
+        next: T(`Next: ${keyWord('D')} at ${TP(140)}. Then the tune counts.`, `הבא: ${keyWord('D')} ב־${TP(140)}. אז השיר נספר.`) },
+      { role: 'Improvise', does: DOES.Improvise(), lvl: 4, top: 142, W: 4, tgt: 140,
+        done: { C: ['guide', 0, 132, 3], G: ['guide', 0, 126, 3], D: ['guide', 'solo', 142, 4] } },
       { role: 'Solo piano', does: DOES.SoloMel(), lvl: 4, top: 146, W: 4, tgt: 140,
-        done: { C: ['stride', 0, 146, 4], G: ['soloShell', 0, 140, 4], F: ['stride', 0, 140, 4], D: ['soloShell', 0, 142, 4], A: ['soloShell', 0, 140, 4], 'B♭': ['stride', 0, 140, 4], 'E♭': ['soloShell', 0, 140, 4] },
+        done: { C: ['stride', 'mel', 146, 4], G: ['soloShell', 'mel', 140, 4], D: ['soloShell', 'imp', 142, 4], 'B♭': ['stride', 'mel', 140, 4] },
         sugg: T(`Suggested next: walking 10ths (${A('Bass')})`, `מוצע הבא: עשיריות מהלכות (${A('Bass')})`) },
     ],
-    next: T(`Tune level 3: ${A('Comp')} and ${A('Improvise')} hold it.`, `רמת השיר 3: ${A('Comp')} ו־${A('Improvise')} מחזיקים אותה.`),
+    next: two(T(`Tune level 4. Not counted yet: it counts in one key that counts now, all three Roles clean.`, `רמת השיר 4. השיר עוד לא נספר: הוא נספר בסולם אחד מהמודגשים, כששלושת התפקידים נקיים בו.`),
+      T(`In ${keyWord('D')} only ${A('Comp')} is left.`, `ב${keyWord('D')} נשאר רק ${A('Comp')}.`)),
     go: 'Comp' }),
-  // (c) a Level-5 learner, a Level-3 tune learned before (sample: the record is a §14.10 candidate).
-  sgb: () => ({ id: 'sgb', name: 'Sweet Georgia Brown', by: T('Bernie, Pinkard, Casey · 1925', 'ברני, פינקרד, קייסי · 1925'), mel: true, chip: 3, you: 5, own: 3, tgt: 160,
+  // (c) a Level-5 learner, a Level-3 tune counted at Level 3 in F (sample: the record is a §14.10 candidate).
+  // Open set K_I(5) = C G F D A B♭ E♭; U holds C G F D A, so B♭ and E♭ count now.
+  sgb: () => ({ id: 'sgb', name: 'Sweet Georgia Brown', by: T('Bernie, Pinkard, Casey · 1925', 'ברני, פינקרד, קייסי · 1925'), mel: true, chip: 3, you: 5, own: 3, tgt: 160, U: U5, countedAt: 3, countKey: 'F',
     learned: T(`You learned this tune at ${LV(3)}.`, `למדתם את השיר ב${LV(3)}.`),
     dem: [
       [true, T(`Target tempo ${TP(160)}`, `טמפו יעד ${TP(160)}`), T('Reached in all 3 Roles', 'הושג בכל 3 התפקידים')],
-      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T('One key that counts for Level 5', 'סולם אחד שנספר לרמה 5'), T('All three Roles clean in it. Highlighted on the cards.', 'שלושת התפקידים נקיים בו. מודגש בכרטיסים.')],
       [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: triads under the melody (${A('Chord melody')})`, `מוצע: משולשים מתחת למנגינה (${A('Chord melody')})`)],
     ],
     roles: [
-      { role: 'Comp', does: DOES.Comp(), lvl: 3, top: 164, W: 5, tgt: 160, done: { C: ['rootless', 0, 164, 5], F: ['rootless', 0, 160, 5], G: ['shells', 0, 150, 3] } },
-      { role: 'Improvise', does: DOES.Improvise(), lvl: 3, top: 168, W: 5, tgt: 160, done: { C: ['ctones', 0, 168, 3], G: ['ctones', 0, 150, 3], F: ['ctones', 0, 146, 3] } },
-      { role: 'Solo piano', does: DOES.SoloMel(), lvl: 3, top: 162, W: 5, tgt: 160, done: { C: ['soloShell', 0, 162, 3], G: ['soloShell', 0, 150, 3], D: ['soloShell', 0, 140, 3], A: ['soloShell', 0, 140, 3], F: ['soloShell', 0, 144, 3] } },
+      { role: 'Comp', does: DOES.Comp(), lvl: 5, top: 164, W: 5, tgt: 160, done: { C: ['rootless', 0, 164, 5], F: ['shells', 0, 150, 3] } },
+      { role: 'Improvise', does: DOES.Improvise(), lvl: 3, top: 168, W: 5, tgt: 160, done: { C: ['ctones', 0, 168, 3], F: ['ctones', 'solo', 146, 3] } },
+      { role: 'Solo piano', does: DOES.SoloMel(), lvl: 3, top: 162, W: 5, tgt: 160, done: { C: ['soloShell', 'mel', 162, 3], F: ['soloShell', 'imp', 146, 3], D: ['soloShell', 'mel', 140, 3] } },
     ] }),
-  // (d) a Level-5 learner, a Level-3 tune never played, with melody (sample: §14.10 candidate).
-  lady: () => ({ id: 'lady', name: 'Oh, Lady Be Good!', by: T('G. and I. Gershwin · 1924', 'ג׳ורג׳ ואיירה גרשווין · 1924'), mel: true, chip: null, you: 5, own: 3, tgt: 160,
+  // (d) a Level-5 learner, a Level-3 tune never played, with melody (sample: §14.10 candidate). Every Role starts in the
+  // same key that counts, so one key completes first.
+  lady: () => ({ id: 'lady', name: 'Oh, Lady Be Good!', by: T('G. and I. Gershwin · 1924', 'ג׳ורג׳ ואיירה גרשווין · 1924'), mel: true, chip: null, you: 5, own: 3, tgt: 160, U: U5,
     dem: [
       [false, T(`Target tempo ${TP(160)}`, `טמפו יעד ${TP(160)}`), T('Builds up from a slow first take', 'בונים מביצוע ראשון איטי')],
-      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T('One key that counts for Level 5', 'סולם אחד שנספר לרמה 5'), T('All three Roles clean in it. Highlighted on the cards.', 'שלושת התפקידים נקיים בו. מודגש בכרטיסים.')],
       [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: triads under the melody (${A('Chord melody')})`, `מוצע: משולשים מתחת למנגינה (${A('Chord melody')})`)],
     ],
-    rule: T("Up to 1 of a level's 3 tunes may be below it. It can fill the melody slot.", 'עד שיר 1 מתוך 3 השירים של רמה יכול להיות מתחתיה. הוא יכול למלא את מקום המנגינה.'),
+    rule: T("Up to 1 of a level's 2 tunes may be below it. It can fill the melody slot.", 'עד שיר 1 מתוך 2 השירים של רמה יכול להיות מתחתיה. הוא יכול למלא את מקום המנגינה.'),
     roles: [
-      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 160, next: T(`Start in ${keyWord('D')}`, `מתחילים ב${keyWord('D')}`) },
+      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 160, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
       { role: 'Improvise', does: DOES.Improvise(), W: 5, tgt: 160, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
-      { role: 'Solo piano', does: DOES.SoloMel(), W: 5, tgt: 160, next: T(`Start in ${keyWord('G')}`, `מתחילים ב${keyWord('G')}`) },
+      { role: 'Solo piano', does: DOES.SoloMel(), W: 5, tgt: 160, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
     ] }),
   // (e) the same, chords only: the rule line has no melody slot. The record's tempo range ends at 150, so the target is 150.
-  atrain: () => ({ id: 'atrain', name: 'Take the A Train', by: T('Strayhorn · 1941', 'סטרייהורן · 1941'), mel: false, chip: null, you: 5, own: 3, tgt: 150,
+  atrain: () => ({ id: 'atrain', name: 'Take the A Train', by: T('Strayhorn · 1941', 'סטרייהורן · 1941'), mel: false, chip: null, you: 5, own: 3, tgt: 150, U: U5,
     dem: [
       [false, T(`Target tempo ${TP(150)}`, `טמפו יעד ${TP(150)}`), T(`The tune's tempo range ends at ${TP(150)}`, `טווח הטמפו של השיר נגמר ב־${TP(150)}`)],
-      [false, T('The Level 5 keys of each Role', 'הסולמות של רמה 5 בכל תפקיד'), T('Each card shows its keys', 'כל כרטיס מראה את הסולמות שלו')],
+      [false, T('One key that counts for Level 5', 'סולם אחד שנספר לרמה 5'), T('All three Roles clean in it. Highlighted on the cards.', 'שלושת התפקידים נקיים בו. מודגש בכרטיסים.')],
       [false, T(`${A('Solo piano')}: a Level 5 left-hand pattern`, `${A('Solo piano')}: תבנית ביד שמאל של רמה 5`), T(`Suggested: rootless voicings (${A('LH harmony')})`, `מוצע: קולות בלי שורש (${A('LH harmony')})`)],
     ],
-    rule: T("Up to 1 of a level's 3 tunes may be below it.", 'עד שיר 1 מתוך 3 השירים של רמה יכול להיות מתחתיה.'),
+    rule: T("Up to 1 of a level's 2 tunes may be below it.", 'עד שיר 1 מתוך 2 השירים של רמה יכול להיות מתחתיה.'),
     roles: [
-      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('F')}`, `מתחילים ב${keyWord('F')}`) },
-      { role: 'Improvise', does: DOES.Improvise(), W: 5, tgt: 150, next: T(`Start in ${keyWord('D')}`, `מתחילים ב${keyWord('D')}`) },
-      { role: 'Solo piano', does: DOES.SoloImp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('B♭')}`, `מתחילים ב${keyWord('B♭')}`) },
+      { role: 'Comp', does: DOES.Comp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('E♭')}`, `מתחילים ב${keyWord('E♭')}`) },
+      { role: 'Improvise', does: DOES.Improvise(), W: 5, tgt: 150, next: T(`Start in ${keyWord('E♭')}`, `מתחילים ב${keyWord('E♭')}`) },
+      { role: 'Solo piano', does: DOES.SoloImp(), W: 5, tgt: 150, next: T(`Start in ${keyWord('E♭')}`, `מתחילים ב${keyWord('E♭')}`) },
     ] }),
-};
-
+  // (f) key choice: All the Things You Are (sample level 5), a Level-5 learner; open set K_I(5) = C G F D A B♭ E♭; U5 →
+  // B♭ and E♭ count now; suggested E♭ (weakest that counts; Solo piano already clean there).
+  attya: () => ({ id: 'attya', name: 'All the Things You Are', by: T('Kern · 1939', 'קרן · 1939'), mel: false, chip: null, you: 5, tgt: 160, U: U5, sug: 'E♭',
+    roles: [
+      { role: 'Comp', does: DOES.Comp(), lvl: 5, top: 160, W: 5, tgt: 160, done: { C: ['rootless', 0, 160, 5] }, extra: { 'A♭': ['rootless', 0, 152, 5] } },
+      { role: 'Improvise', does: DOES.Improvise(), lvl: 5, top: 162, W: 5, tgt: 160, done: { 'E♭': ['ctones', 'solo', 162, 5] } },
+      { role: 'Solo piano', does: DOES.SoloImp(), lvl: 5, top: 162, W: 5, tgt: 160, done: { 'E♭': ['stride', 'imp', 162, 5] } },
+    ] }),
+};
+
 // ───────────────────────────────── frames: the ordinary tune page
 const goBtn = (t, desk) => `<span class="btn"${desk ? ' style="padding:12px 28px"' : ''}><span>${T('Practise', 'לתרגל')} ${A(t.go)}</span></span>`;
 // phone frames: the page scrolled; part i of n shows offset max·i/(n−1) (max = the page's overflow under the fixed bar)
-const MAXS = { autumn: 125, witcl: 680, sgb: 760, lady: 440, atrain: 420 }, NPART = { sgb: 3 };
+const MAXS = { autumn: 330, witcl: 700, sgb: 780, lady: 470, atrain: 450, attya: 0 }, NPART = { sgb: 3 };
 const scrollOf = (t, part) => (part ? Math.round((MAXS[t.id] * part) / ((NPART[t.id] || 2) - 1)) : 0);
 function p_tune(id, part) {
   const t = TUNES[id]();
@@ -532,7 +605,7 @@ function blCard(t) {
   const lead = t.learned
     ? `<p class="lead2">${t.learned}</p><p class="h3">${T(`To count at your Level ${t.you}:`, `כדי להיספר ברמה ${t.you} שלכם:`)}</p>`
     : `<p class="lead2">${T(`This tune is below your level (<b>${LV(t.own)}</b>). It can be one of your Level ${t.you} tunes if you play it to Level ${t.you} demands:`, `השיר הזה מתחת לרמה שלכם (<b>${LV(t.own)}</b>). הוא יכול להיות אחד מהשירים שלכם ברמה ${t.you} אם תנגנו אותו בדרישות של רמה ${t.you}:`)}</p>`;
-  const rows = t.dem.map(([ok, b, s]) => `<div class="dm"><span class="mk ${ok ? 'ok' : 'no'}">${ok ? chkI(11) : ''}</span><div class="t"><b>${b}</b><small>${s}</small></div></div>`).join('');
+  const rows = t.dem.map(([ok, b, s]) => `<div class="dm"><span style="flex:none;margin-top:4px">${mkHTML(ok ? 'dot' : 'ring', true)}</span><div class="t"><b>${b}</b><small>${s}</small></div></div>`).join('');
   return `<div class="card bl">${lead}${rows}${t.rule ? `<p class="rule">${t.rule}</p>` : ''}</div>`;
 }
 const playBtns = (t, desk) => `<span class="btn"${desk ? ' style="width:100%"' : ''}><span>${T(`Play at Level ${t.you}`, `לנגן ברמה ${t.you}`)}</span></span>
@@ -550,36 +623,96 @@ function d_below(id) {
     <div class="dcols" style="grid-template-columns:repeat(3, minmax(0, 1fr));flex:none;margin-top:12px">${t.roles.map((r) => `<div>${rcard(t, r)}</div>`).join('')}</div>${legend(t, true)}</div>`;
 }
 
+// ───────────────────────────────── frames: key choice (§14.15). The tiles = KeyTiles for the tune as a whole at W; the
+// highlight, the suggestion and the line all read the one freshKeys (here freshOf).
+const USED_BY = { D: ['What Is This Thing Called Love?'], C: ['C Jam Blues', 'Tune Up', 'Blue Monk'] };
+const keyList = (ks) => ks.map((k) => K(k)).join(he ? ', ' : ', ');
+function pickCard(t, sel) {
+  const req = t.roles.filter(isReq);
+  const open = setOf(t, req[0]).filter((pc) => req.every((r) => setOf(t, r).includes(pc)));
+  const fresh = freshOf(t), freshN = fresh.map((pc) => kname(pc, t.minor));
+  const sug = t.sug;
+  const tiles = `<div class="key-grid bk-grid" dir="ltr">${GRID.map((pc) => {
+    const k = kname(pc, t.minor), o = open.includes(pc), c = fresh.includes(pc), used = t.U[k];
+    return `<span class="key-card bk-tile${o ? '' : ' opt'}${c ? ' cnt' : ''}${k === sel ? ' sel' : ''}">${k === sel ? svg('check', 12, 'bk-sel', 3) : mkHTML('none')}<bdi>${k}</bdi>${used ? `<span class="bk-n">${used}</span>` : ''}</span>`;
+  }).join('')}</div>`;
+  let line;
+  if (freshN.includes(sel)) {
+    line = `<p class="kp-ok">${T(`${keyWord(sel)} counts for Level ${t.you}.`, `${keyWord(sel)} נספר לרמה ${t.you}.`)}</p>${sel === sug ? `<p class="kl">${T('Suggested: your weakest key that counts, and Solo piano is already clean in it.', `מוצע: הסולם החלש שלכם מבין הנספרים, ו־${A('Solo piano')} כבר נקי בו.`)}</p>` : ''}`;
+  } else {
+    const by = USED_BY[sel] || [];
+    const nm = (x) => `<bdi class="en nw" dir="ltr">${x}</bdi>`;
+    const who = by.length > 1 ? T(`${nm(by[0])} and ${by.length - 1} more`, `${nm(by[0])} ועוד ${by.length - 1}`) : nm(by[0]);
+    line = `<p class="kp-no">${T(`${keyWord(sel)} is already used by ${who}: this take won't count toward Level ${t.you}. Keys that count: ${keyList(freshN)}.`,
+      `${keyWord(sel)} כבר בשימוש של ${who}: הביצוע הזה לא ייספר לרמה ${t.you}. סולמות שנספרים: ${keyList(freshN)}.`)}</p>
+      <span class="btn alt kp-sw">${T(`Switch to ${keyWord(sug)}`, `לעבור ל${keyWord(sug)}`)}</span>`;
+  }
+  return `<div class="card kp"><p class="kl kh"><b>${T('Key for this take', 'הסולם לביצוע הזה')}</b><span class="tgt">${A('Comp')} · ${T('target', 'יעד')} ${TP(t.tgt)}</span></p>${tiles}${line}</div>`;
+}
+function legendPick(t) {
+  return `<div class="lg" style="margin:2px 4px 10px"><span class="t">${T('Marks', 'סימנים')}</span>
+    <span><i class="sw-t cnt"></i>${T(`Counts for Level ${t.you} now`, `נספר לרמה ${t.you} עכשיו`)}</span>
+    <span><i class="sw-t"><span class="bk-n">2</span></i>${T('Used by tunes already counted (how many)', 'כמה שירים שכבר נספרו משתמשים בו')}</span>
+    <span><i class="sw-t"></i>${T('Open at this level, practice only', 'פתוח ברמה הזאת, תרגול בלבד')}</span>
+    <span><i class="sw-t opt"></i>${T('Not open at this level', 'לא פתוח ברמה הזאת')}</span>
+    <span><i class="sw-t sel"></i>${T('Your choice', 'הבחירה שלכם')}</span>
+    <span>${mkHTML('dot')}${T('Clean in this Role at this level', 'נקי בתפקיד הזה ברמה הזאת')}</span>
+    <span>${mkHTML('ring')}${T('Counts now, not yet clean in this Role', 'נספר עכשיו, עוד לא נקי בתפקיד הזה')}</span>
+    <span><b style="font-size:11px;color:var(--c2-acc)">${T('Level', 'רמה')}</b>${T('the Role’s level on this tune', 'הרמה של התפקיד בשיר הזה')}</span><span><b class="nw" style="direction:ltr">♩</b>${T('top clean tempo', 'הטמפו הנקי הגבוה')}</span></div>`;
+}
+const playBtn = (t, sel, desk) => `<span class="btn"${desk ? ' style="width:100%"' : ''}><span>${T(`Practise ${A('Comp')} in ${keyWord(sel)}`, `לתרגל ${A('Comp')} ב${keyWord(sel)}`)}</span></span>`;
+function p_pick(sel, part) {
+  const t = TUNES.attya();
+  return `${head(t)}<div class="body" style="padding-bottom:0"><div class="scrollw" style="margin-top:${-scrollOf(t, part)}px">${youLine(t)}${pickCard(t, sel)}${t.roles.map((r) => rcard(t, r)).join('')}${legendPick(t)}</div></div>
+    <div style="flex:none;padding:8px 14px 10px;border-top:1px solid var(--line);background:var(--card)"><div class="btns">${playBtn(t, sel)}</div></div>`;
+}
+function d_pick(sel) {
+  const t = TUNES.attya();
+  return `${side('rep')}<div class="main">${head(t, true)}${youLine(t).replace('margin:0 4px 8px', 'margin:0 0 12px')}
+    <div class="dcols" style="grid-template-columns:minmax(0, 560px) 280px;flex:none;align-items:end">${pickCard(t, sel)}<div style="margin-bottom:10px">${playBtn(t, sel, true)}</div></div>
+    <div class="dcols" style="grid-template-columns:repeat(3, minmax(0, 1fr));flex:none;margin-top:6px">${t.roles.map((r) => `<div>${rcard(t, r)}</div>`).join('')}</div>${legendPick(t)}</div>`;
+}
+
 // ───────────────────────────────── contexts (slides)
 const CTX = [
-  { t: ['1 · Autumn Leaves: improvisation base only (Jazz Level 3)', '1 · Autumn Leaves: בסיס לאלתור בלבד (ג׳אז רמה 3)'],
-    why: ['G minor, chords only, so Solo piano improvises over the left hand. At Level 3 Comp and Improvise have no minor keys (K_I), so this tune does not need them yet: no number, never a zero; the key played free is listed. Each required Role shows its keys as the Drills screen does (12 tiles, dot = required and passed, ring = required not yet, dashed = extra, check = extra played) and, under it, every key played clean with its variant, level and top tempo. The key threshold of a Role level is open (owner).',
-      'סול מינור, אקורדים בלבד, ולכן ב־Solo piano יד ימין מאלתרת. ברמה 3 אין סולמות מינור ב־Comp וב־Improvise, ולכן השיר עוד לא צריך אותם: בלי מספר, אף פעם לא אפס; הסולם שנוגן בחופשיות מופיע ברשימה. כל תפקיד נדרש מראה את הסולמות כמו מסך התרגילים (12 אריחים: נקודה = חובה ועבר, טבעת = חובה ועוד לא, מקווקו = נוסף, וי = נוסף שנוגן), ומתחת כל סולם שנוגן נקי, עם הגרסה, הרמה והטמפו. כמה סולמות צריך לרמה של תפקיד: פתוח (החלטת בעלים).'],
+  { t: ['1 · Autumn Leaves: counted in G minor (Jazz Level 3)', '1 · Autumn Leaves: נספר בסול מינור (ג׳אז רמה 3)'],
+    why: ['G minor, chords only. At Level 3 Comp and Improvise have no minor keys, so only Solo piano is required (Q6). Solo piano was clean in G minor, a key no counted tune had used, so the tune counted for Level 3 there (the dark tag). The small numbers are how many counted tunes already use a key. The Solo take in G minor had an improvised right hand, so it also filled Improvise in G minor: the Improvise card lists it "in Solo piano".',
+      'סול מינור, אקורדים בלבד. ברמה 3 אין סולמות מינור ב־Comp וב־Improvise, ולכן נדרש רק Solo piano. הוא נוגן נקי בסול מינור, סולם שאף שיר שנספר לא השתמש בו, ולכן השיר נספר לרמה 3 בסולם הזה (התווית הכהה). המספרים הקטנים: כמה שירים שנספרו כבר משתמשים בסולם. בביצוע ב־Solo piano יד ימין אלתרה, ולכן הוא מילא גם את Improvise בסול מינור: בכרטיס של Improvise הוא מופיע "ב־Solo piano".'],
     frames: [['phone', () => p_tune('autumn', 0)], ['phone', () => p_tune('autumn', 1)], ['desk', () => d_tune('autumn')]] },
-  { t: ['2 · What Is This Thing Called Love?: with melody (Jazz Level 4)', '2 · What Is This Thing Called Love?: עם מלודיה (ג׳אז רמה 4)'],
-    why: ['C major, Jazz Level 4. Comp shows the Level 4 keys (K_I): C, G, F passed with rootless voicings; B♭ and E♭ were played earlier with shells (extra keys, checked). Improvise has three keys from Level 3 (guide tones), none yet at Level 4. Solo piano shows the seven K_H keys, each with the left-hand pattern played (stride or shells, LH harmony). No count line: how many keys a Role level needs is open.',
-      'דו מז׳ור, ג׳אז רמה 4. Comp מראה את סולמות רמה 4: C, G, F עברו עם קולות בלי שורש; B♭ ו־E♭ נוגנו קודם עם שלדים (סולמות נוספים, עם וי). ב־Improvise שלושה סולמות מרמה 3 (צלילי הנחיה), עוד אף אחד ברמה 4. Solo piano מראה את שבעת הסולמות, ולכל אחד תבנית יד שמאל שנוגנה. בלי שורת ספירה: כמה סולמות צריך לרמה של תפקיד, פתוח.'],
+  { t: ['2 · What Is This Thing Called Love?: the keys that count now (Jazz Level 4)', '2 · What Is This Thing Called Love?: הסולמות שנספרים עכשיו (ג׳אז רמה 4)'],
+    why: ['C major, Jazz Level 4. The tune can count in D or A major (highlighted): the open keys no counted tune uses yet. C, F and G are open but already used, so takes there raise the cards only. In D, Solo piano with an improvised right hand also filled Improvise; Comp in D is the one take left, then the tune counts for Level 4 in D. No key count line: a tune counts in one key.',
+      'דו מז׳ור, ג׳אז רמה 4. השיר יכול להיספר ברה מז׳ור או בלה מז׳ור (מודגשים): הסולמות הפתוחים שעוד אף שיר שנספר לא השתמש בהם. C, F ו־G פתוחים אבל כבר בשימוש, ולכן ביצועים בהם מעלים רק את הכרטיסים. ברה, Solo piano עם יד ימין מאלתרת מילא גם את Improvise; נשאר רק Comp ברה, ואז השיר נספר לרמה 4 ברה. בלי שורת ספירת סולמות: שיר נספר בסולם אחד.'],
     frames: [['phone', () => p_tune('witcl', 0)], ['phone', () => p_tune('witcl', 1)], ['desk', () => d_tune('witcl')]] },
-  { t: ['3 · A tune below your level, learned before', '3 · שיר מתחת לרמה שלך, שנלמד כבר'],
-    why: ['A Level-5 learner opens a Level-3 tune learned at Level 3. The box says the level it was learned at and what it takes to count at Level 5: target tempo (met), the Level 5 keys of each Role (on the cards), and a Level 5 left-hand pattern in Solo piano. The cards show Level 5 keys. Play at Level 5 is the default; Practise at Level 3 is a small link and counts only up to Level 3. On the phone the actions stay at the bottom; the second frame is scrolled.',
-      'לומד ברמה 5 פותח שיר של רמה 3 שלמד ברמה 3. התיבה אומרת באיזו רמה נלמד ומה צריך כדי להיספר ברמה 5: טמפו יעד (הושג), סולמות רמה 5 של כל תפקיד (בכרטיסים), ותבנית יד שמאל של רמה 5 ב־Solo piano. הכרטיסים מראים את סולמות רמה 5. ברירת המחדל: לנגן ברמה 5; "לתרגל ברמה 3" הוא קישור קטן ונספר רק עד רמה 3. בטלפון הכפתורים נשארים למטה; המסגרת השנייה גלולה.'],
+  { t: ['3 · A tune below your level, counted before', '3 · שיר מתחת לרמה שלך, שכבר נספר'],
+    why: ['A Level-5 learner opens a Level-3 tune that counted for Level 3 in F. To count at Level 5 it needs one key that counts for Level 5 (B♭ or E♭, the keys no counted tune uses yet) with all three Roles clean there, plus the target tempo (met) and a Level 5 left-hand pattern. The demand marks are the same dot and ring as the keys, so one legend covers both.',
+      'לומד ברמה 5 פותח שיר של רמה 3 שנספר לרמה 3 בפה. כדי להיספר ברמה 5 צריך סולם אחד שנספר לרמה 5 (סי במול או מי במול, שעוד לא בשימוש), עם שלושת התפקידים נקיים בו, וגם טמפו יעד (הושג) ותבנית יד שמאל של רמה 5. סימני הדרישות הם אותה נקודה ואותה טבעת של הסולמות, ולכן מקרא אחד לשניהם.'],
     frames: [['phone', () => p_below('sgb', 0)], ['phone', () => p_below('sgb', 1)], ['phone', () => p_below('sgb', 2)], ['desk', () => d_below('sgb')]] },
   { t: ['4 · A tune below your level, never played (with melody)', '4 · שיר מתחת לרמה שלך, שעוד לא נוגן (עם מלודיה)'],
-    why: ['Never played: no tune chip and no card numbers, no zero. The box names the tune\'s own level, the Level 5 demands, and the rule: up to 1 of a level\'s 3 tunes may be below it, and with a melody it can fill the melody slot.',
-      'עוד לא נוגן: בלי שבב לשיר ובלי מספרים בכרטיסים, בלי אפס. התיבה אומרת את הרמה של השיר, את הדרישות של רמה 5 ואת הכלל: עד שיר 1 מתוך 3 של רמה יכול להיות מתחתיה, ועם מלודיה הוא יכול למלא את מקום המנגינה.'],
+    why: ['Never played: no tune chip, no card numbers, no zero. Every Role starts in the same key that counts (B♭ major), so one key completes first.',
+      'עוד לא נוגן: בלי שבב לשיר, בלי מספרים בכרטיסים, בלי אפס. כל התפקידים מתחילים באותו סולם שנספר (סי במול מז׳ור), כדי שסולם אחד יושלם קודם.'],
     frames: [['phone', () => p_below('lady', 0)], ['phone', () => p_below('lady', 1)], ['desk', () => d_below('lady')]] },
   { t: ['5 · The same, chords only', '5 · אותו דבר, אקורדים בלבד'],
-    why: ['A chords-only tune: the rule line has no melody slot. The record\'s tempo range ends at 150, so the Level 5 target is 150, not the ladder\'s 160.',
-      'שיר של אקורדים בלבד: בשורת הכלל אין מקום מנגינה. טווח הטמפו של השיר נגמר ב־150, ולכן היעד ברמה 5 הוא 150 ולא 160 של הסולם.'],
+    why: ['A chords-only tune: the rule line has no melody slot. The record\'s tempo range ends at 150, so the Level 5 target is 150, not the ladder\'s 160. The rotation starts it in E♭, the other key that counts.',
+      'שיר של אקורדים בלבד: בשורת הכלל אין מקום מנגינה. טווח הטמפו של השיר נגמר ב־150, ולכן היעד ברמה 5 הוא 150 ולא 160. הסבב מתחיל אותו במי במול, הסולם השני שנספר.'],
     frames: [['phone', () => p_below('atrain', 0)], ['phone', () => p_below('atrain', 1)], ['desk', () => d_below('atrain')]] },
+  { t: ['6 · Key choice: the suggested key that counts', '6 · בחירת סולם: הסולם המוצע שנספר'],
+    why: ['Before a take the page shows the tune\'s keys at Level 5: B♭ and E♭ count now (highlighted), C, G, F, D and A are open but already used by counted tunes (the small number), the dashed keys are not open at Level 5. E♭ is pre-selected: the weakest key that counts, and Solo piano is already clean there, so this Comp take would make the count.',
+      'לפני ביצוע הדף מראה את הסולמות של השיר ברמה 5: B♭ ו־E♭ נספרים עכשיו (מודגשים); C, G, F, D ו־A פתוחים אבל כבר בשימוש של שירים שנספרו (המספר הקטן); המקווקווים לא פתוחים ברמה 5. E♭ נבחר מראש: הסולם החלש מבין הנספרים, ו־Solo piano כבר נקי בו, כך שהביצוע הזה ב־Comp ישלים את הספירה.'],
+    frames: [['phone', () => p_pick('E♭', 0)], ['desk', () => d_pick('E♭')]] },
+  { t: ['7 · Key choice: a key that will not count', '7 · בחירת סולם: סולם שלא ייספר'],
+    why: ['The learner picked D major. It is allowed; one line says D major is already used by What Is This Thing Called Love?, that this take will not count toward Level 5, and which keys do, with a one-tap switch to the suggested key.',
+      'הלומד בחר רה מז׳ור. זה מותר; שורה אחת אומרת שרה מז׳ור כבר בשימוש של What Is This Thing Called Love?, שהביצוע לא ייספר לרמה 5, ואילו סולמות כן, עם כפתור מעבר בנגיעה אחת לסולם המוצע.'],
+    frames: [['phone', () => p_pick('D', 0)], ['desk', () => d_pick('D')]] },
 ];
-const DIFF = `<div class="ctx"><h2>Differences from the brief and the spec text (v1.7)</h2><ol class="diff">
-<li>The keys are the Drills screen's "Keys for your level" tiles (ByKey.tsx KeyTiles, drills.css): 12 keys in the grid order, required ones solid with a dot or a ring, the rest dashed. No "X of Y" count: the key threshold of a Role level is open (owner).</li>
-<li>Per-key results are a "Played clean" list under the grid (key, variant, level, top tempo), always open; in the app it may fold to a tap.</li>
-<li>Autumn Leaves is G minor: at Level 3 Comp and Improvise have no minor keys (K_I), so they are shown as not needed yet (spec §13.3, Q6 default).</li>
-<li>Two learner states: Autumn Leaves at Jazz Level 3, What Is This Thing Called Love? at Level 4 (the tune is Level 4, so a Level-3 learner is not offered it).</li>
-<li>Variant names (shells, rootless voicings, guide tones, stride, walking 10ths) and every tempo are samples. Sweet Georgia Brown and Oh, Lady Be Good! are §14.10 candidates with no record yet. Take the A Train's target is 150 (its record's tempo range), not 160.</li>
-<li>On the phone the action buttons sit in a fixed bottom bar and the page scrolls (later frames).</li>
+const DIFF = `<div class="ctx"><h2>Differences from the brief and the spec text (v1.8)</h2><ol class="diff">
+<li>The key tiles are the Drills screen's (ByKey.tsx KeyTiles, drills.css) with one new tile state, "counts now": the .cur accent outline on the soft accent fill. "Used by counted tunes" is a small number in the tile corner (never 0), not a mark, because a key can be both used and counting (the least-used tier).</li>
+<li>Dot and ring keep the Drills shapes with v1.8 meanings: dot = clean in this Role at this level; ring = a key that counts now, not yet clean in this Role. The below-your-level demand rows use the same dot and ring (were a check disc and a ring), so the page has one legend.</li>
+<li>The Hebrew bottom line is two sentences, each opening with a Hebrew word ("התפקידים Comp ו־Improvise…"), so no English isolate follows a full stop.</li>
+<li>The "Counted for Level 3" tag sits on the per-key row of the counting key; the tune header keeps the chip only.</li>
+<li>Sample learner history (U): L0 C×3, L1 F G F, L2 G, L3 Dm Am Gm, L4 D A Bm. Variant names, tempos and the Level 3 / Level 5 samples are samples; Sweet Georgia Brown and Oh, Lady Be Good! are §14.10 candidates with no record yet.</li>
+<li>Key choice (frames 6–7) sits on the tune page above the Role cards, not in a sheet. Used keys show the count on the tile; the tune that uses a key is named in the line when that key is picked (a tile is too small for a tune name). The picker legend is that page's one legend.</li>
+<li>All the Things You Are (1939, chords only) is shown at a sample Level 5; the names of the tunes that used C are samples.</li>
+<li>On the phone the action buttons sit in a fixed bottom bar and the page scrolls (later frames). Per-key rows are always open; in the app they may fold to a tap.</li>
 </ol></div>`;
 
 const heCap = (s) => s.replace(/[A-Za-z0-9][A-Za-z0-9♯♭ .'%-]*[A-Za-z0-9♯♭%]|[A-Za-z0-9]/g, (m) => `<bdi>${m}</bdi>`);
