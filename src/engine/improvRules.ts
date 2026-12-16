@@ -6,6 +6,7 @@
 // chord tones / guide tones / tensions only, targeting, enclosures, thirds- and fourths-only lines, continuous eighths,
 // off-beat phrasing, rhythmic motifs, register and contour limits, call and response. Pure.
 
+import { chordScales } from './voicing';
 import { MODE_STEPS, type ModeId } from './modes';
 import type { ParsedChart } from './charts';
 import { chordAtBeat } from './charts';
@@ -322,23 +323,6 @@ export const activeRules = (r: RuleSet): AnyRule[] => [r.note, r.interval, r.rhy
 /** Scales a bar can be set to (chord-scale theory + blues / pentatonics). */
 export const BAR_SCALES: ModeId[] = ['ionian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian', 'melodic-minor', 'lydian-dominant', 'altered', 'diminished', 'whole-tone', 'harmonic-minor', 'phrygian-dominant', 'bebop-dominant', 'major-pentatonic', 'minor-pentatonic', 'blues'];
 
-/** The usual chord-scale for a chord (by its intervals) — the default when nobody set one. */
-export function autoScale(iv: number[]): ModeId {
-  const has = (x: number) => iv.includes(x);
-  if (has(3) && has(6) && has(9)) return 'diminished';
-  if (has(3) && has(6)) return 'locrian';
-  if (has(3) && has(11)) return 'melodic-minor';
-  if (has(3)) return 'dorian';
-  if (has(11) && has(18)) return 'lydian';
-  if (has(4) && has(8) && has(10)) return 'whole-tone';
-  if (has(5) && has(10) && has(13)) return 'phrygian';
-  if (has(4) && has(10) && (has(13) || has(15) || has(20))) return 'altered';
-  if (has(4) && has(10) && has(18)) return 'lydian-dominant';
-  if (has(4) && has(10)) return 'mixolydian';
-  if (has(5) && has(10)) return 'mixolydian';
-  if (has(4) && has(8)) return 'whole-tone';
-  return 'ionian';
-}
 
 export interface PlayedNote {
   /** Seconds from the chart's first beat. */
@@ -399,7 +383,7 @@ export function checkRules(played: PlayedNote[], chart: ParsedChart, meter: numb
   for (const n of notes) bars[barOf(n.start)].notes++;
   const chordAt = (t: number) => chordAtBeat(chart, meter, Math.floor(beatOf(t) + 0.15));
   const chartBar = (t: number) => Math.floor(Math.floor(beatOf(t) + 0.15) / meter) % Math.max(1, chart.bars);
-  const scaleAt = (t: number, iv: number[]) => MODE_STEPS[scales[chartBar(t)] ?? autoScale(iv)].map((x) => x % 12);
+  const scaleAt = (t: number, iv: number[]) => MODE_STEPS[scales[chartBar(t)] ?? chordScales(iv)[0]].map((x) => x % 12);
   const frac = (t: number) => {
     const b = beatOf(t);
     return b - Math.floor(b);

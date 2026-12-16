@@ -1,6 +1,6 @@
 // Chord and cadence builder (guitar roadmap "Next"; a Tools page of the keys and guitar courses).
 //   Chord: pick a root and a quality, or tap notes on the keys / the neck → the chord's name, its notes, how it sounds,
-//   and where it sits on both instruments (chordFinder.identifyChord / shapesFor).
+//   and where it sits on both instruments (voicing readChord exact / chordFinder.shapesFor).
 //   Cadence: pick a key (major or minor) and a cadence — authentic, plagal, half, deceptive, ii–V–I, backdoor — and get
 //   its chords with voicings that move as little as possible (a root in the bass, the upper voices in close position by
 //   the nearest move; on the guitar the shape nearest the last one), then play it: each chord is measured by MIDI (the

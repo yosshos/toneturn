@@ -5,7 +5,7 @@ import { guitarCatalog, generateGuitar } from '../src/engine/drills/guitar';
 import { levelDrills } from '../src/engine/drills/plan';
 import { decodeHead } from '../src/engine/drills/headDrills';
 import { chordAt, headIn, notesIn, sixDimUnder } from '../src/engine/heads';
-import { isDrop2 } from '../src/engine/drills/voiceLead';
+import { isDrop2 } from '../src/engine/voicing';
 import type { DrillSpec } from '../src/engine/drills/types';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;

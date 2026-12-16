@@ -11,7 +11,7 @@
 //        "set:<id>" a built-in practice chart that is not a cadence (CHART_SETS, with its own home key)
 
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type ChartStyle } from '../charts';
-import { autoScale } from '../improvRules';
+import { allowedPcs, chordScales, vchord } from '../voicing';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
 import { lowIntervalsOk, motion as planMotion, pcOptimum, planAll } from './voicePlan';
@@ -436,7 +436,7 @@ export function voice(c: ChartChordEv, v: ChartVoicing, prev: Voiced | null): Vo
     case 'quartal': {
       // stacked fourths inside the chord-scale, from the first of 9, 3, 5, 1 (then the scale's other tones) that gives
       // perfect fourths holding every tone the symbol defines (a m7♭5's ♭5, a 7♭9's ♭9); else rootless A
-      const scale = MODE_STEPS[autoScale(c.iv)].map((x) => x % 12);
+      const scale = MODE_STEPS[chordScales(c.iv)[0]].map((x) => x % 12);
       for (const start of [...new Set([N % 12, T, F, 0, ...scale])]) {
         const notes = [start];
         let ok = true;
@@ -782,6 +782,8 @@ export interface ChartEv {
   notes: { pitch: number; hand: Hand; accent?: boolean }[];
   required: number[];
   allowed: number[];
+  /** The chord symbol's root and intervals: the voicing engine judges contradictions against it (Q6). */
+  chord?: { root: number; iv: number[] };
 }
 export interface ChartDrillData {
   title: Bi;
@@ -820,13 +822,16 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
     return cur;
   };
   const pcsOf = (c: ChartChordEv) => c.iv.map((x) => mod(c.root + x));
-  const allowOf = (c: ChartChordEv) => {
-    const scale = MODE_STEPS[autoScale(c.iv)].map((x) => mod(c.root + x));
-    return [...new Set([...pcsOf(c), ...scale])];
+  // SPEC-VOICING-ENGINE §11.1 (Q1, Q2 approved 2026-12-17): what a chord carries is the voicing engine's table in its
+  // context (the next chord, the key) — chord tones and tensions, never the avoid note the whole chord-scale held
+  const vOf = (c: ChartChordEv) => vchord(c.root, c.iv, c.bass);
+  const carried = (c: ChartChordEv) => {
+    const nx = chords[chords.indexOf(c) + 1];
+    return [...new Set([...pcsOf(c), ...allowedPcs(vOf(c), { ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' })])];
   };
   const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[]) => {
     if (!pitches.length) return;
-    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...allowOf(c), ...pitches.map((p) => mod(p.pitch))])] });
+    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...carried(c), ...pitches.map((p) => mod(p.pitch))])], chord: { root: c.root, iv: c.iv } });
   };
   const lowRoot = (pc: number, lo = 36) => lo + mod(pc - lo);
 

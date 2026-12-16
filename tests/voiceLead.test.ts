@@ -1,5 +1,6 @@
+import { isDrop2, isDrop3 } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
-import { bestMove, candidates, classify, fitOnSet, gradeVoicings, isDrop2, isDrop3, motion, optimalPath, stepLine, type VLChord, type VLGoal } from '../src/engine/drills/voiceLead';
+import { bestMove, candidates, classify, fitOnSet, gradeVoicings, motion, optimalPath, stepLine, type VLChord, type VLGoal } from '../src/engine/drills/voiceLead';
 import { analyzeVoiceLeadTake, voicingsOfTake } from '../src/engine/drills/voiceLeadAnalyze';
 import { analyzeTake, micUnmeasurable } from '../src/engine/drills/analyze';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';

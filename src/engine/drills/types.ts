@@ -725,7 +725,8 @@ export interface DrillGoal {
   /** Hand independence: a different touch per hand (legato in one, staccato in the other). MIDI only. */
   handArt?: { R?: Articulation; L?: Articulation };
   /** Voicing / chord correctness instead of exact pitches (voicing families): allowed pitch classes per chordId. */
-  chordSets?: { chordId: number; required: number[]; allowed: number[] }[];
+  /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] } }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the
@@ -767,7 +768,7 @@ export interface DrillGoal {
   vl?: import('./voiceLead').VLGoal;
   /**
    * One note, many chords — the player's own choice (k-ctone, ctFreeAnalyze.ts): `count` chords, each with the held
-   * pitch on top, a chord that can carry it (commonTone.holdsNote), none repeated, the inner voices moving at most
+   * pitch on top, a chord that can carry it (voicing engine: holds), none repeated, the inner voices moving at most
    * `tol` semitones a voice on average from the chord before. `at` = the beat of each chord (timed takes).
    */
   ct?: { held: number; count: number; at: number[]; tol: number; /** The guitar: the held note anywhere in the chord, no motion check (gradeHeldChoices). */ loose?: boolean };

@@ -20,7 +20,8 @@ import { segmentNotes } from '../engine/memory';
 import { midi } from '../speech/midi';
 import { keysByMidi } from '../speech/inputSource';
 import { MODE_NAMES, type ModeId } from '../engine/modes';
-import { BAR_SCALES, RULE_NAME, autoScale, challengeOf, checkRules, type PlayedNote, type RuleSet, type RulesReport } from '../engine/improvRules';
+import { chordScales } from '../engine/voicing';
+import { BAR_SCALES, RULE_NAME, challengeOf, checkRules, type PlayedNote, type RuleSet, type RulesReport } from '../engine/improvRules';
 import { LeadSheetImport, RulesPanel } from './ImprovRules';
 import { improvCaptureOpts } from '../engine/drills/bassNiche';
 import { irealStyle, type LeadSheet } from '../engine/leadsheet';
@@ -641,7 +642,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
             chord: (hideSheet && playing) || (compNow !== 'off' && !revealed) ? null : cs.map((c) => c.sym).join(' ') || null,
             ...(rulesRep && !playing && rulesRep.bars.some((_x, j) => j % parsed.bars === i) ? { tab: { kind: rulesRep.bars.some((x, j) => j % parsed.bars === i && x.breaks > 0) ? ('bad' as const) : ('ok' as const), rules: [] } } : {}),
             ...(foundBars.has(i) ? { lick: 'found' as const } : fitBars.has(i) && !playing ? { lick: 'fits' as const } : {}),
-            ...(rules.note === 'scale' && cs[0] ? { note: scales[i] || cs.length === 1 ? MODE_NAMES[scales[i] ?? autoScale(cs[0].iv)][lang].replace(/ \(.*\)$/, '') : rx.auto, noteSet: !!scales[i] } : {}),
+            ...(rules.note === 'scale' && cs[0] ? { note: scales[i] || cs.length === 1 ? MODE_NAMES[scales[i] ?? chordScales(cs[0].iv)[0]][lang].replace(/ \(.*\)$/, '') : rx.auto, noteSet: !!scales[i] } : {}),
           }))}
           lang={lang}
           onBar={

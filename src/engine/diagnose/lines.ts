@@ -68,7 +68,23 @@ export type LineParams =
   | { case: 'broken-block'; what: BlockWhat; played: 'broken' | 'block' }
   | { case: 'subdivision-faster' | 'subdivision-slower'; played: number; intended: number }
   | { case: 'swing'; played: 'swung' | 'straight' }
-  | { case: 'beat-offset'; beats: number };
+  | { case: 'beat-offset'; beats: number }
+  // SPEC-VOICING-ENGINE §8.1 (the voicing engine: src/engine/voicing/lines.ts fills them)
+  | { case: 'vx-avoid'; type?: VxType; note: string; chord: string; against: VxDeg }
+  | { case: 'vx-outside'; type?: VxType; note: string; chord: string }
+  | { case: 'vx-contradiction'; note: string; chord: string; with: string; melody: boolean }
+  | { case: 'vx-missing'; bar: number; chord: string; missing: VxDeg[] }
+  | { case: 'vx-thin'; bar: number }
+  | { case: 'vx-type'; played: VxType; intended: VxType }
+  | { case: 'vx-extra-hit'; beat: number };
+
+/** A voicing type's display name in both languages (SPEC-VOICING-ENGINE §8.1: the glossary's words). */
+export type VxType = { en: string; he: string };
+/** A chord degree named in a voicing line. */
+export type VxDeg = 'root' | '3rd' | '4th' | '5th' | '6th' | '7th';
+const DEG_EN: Record<VxDeg, string> = { root: 'root', '3rd': '3rd', '4th': '4th', '5th': '5th', '6th': '6th', '7th': '7th' };
+const DEG_HE: Record<VxDeg, string> = { root: 'השורש', '3rd': 'הטרצה', '4th': 'הקוורטה', '5th': 'הקווינטה', '6th': 'הסקסטה', '7th': 'הספטימה' };
+const DEG_HE_BARE: Record<VxDeg, string> = { root: 'שורש', '3rd': 'טרצה', '4th': 'קוורטה', '5th': 'קווינטה', '6th': 'סקסטה', '7th': 'ספטימה' };
 
 /** Cases whose line names a value that is not recorded (a key, a pitch, the previous item): a generic spoken part. */
 const GENERIC_SAY: Partial<Record<LineParams['case'], string>> = {
@@ -86,9 +102,13 @@ export function sayOf(p: LineParams, en: string): string[] {
   return en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
 }
 
+/** The voicing engine's cases (SPEC-VOICING-ENGINE §8.1). */
+const VX_CASES: ReadonlySet<LineParams['case']> = new Set(['vx-avoid', 'vx-outside', 'vx-contradiction', 'vx-missing', 'vx-thin', 'vx-type', 'vx-extra-hit']);
 /** A phase 1a line (the cases its matchers can name), with its spoken parts. */
 export function lineFor(p: LineParams): Line {
   const l = lineText(p);
+  // the voicing lines name values that are not recorded (notes, chords, bars): shown only, never spoken
+  if (VX_CASES.has(p.case)) return { ...l, say: [] };
   return { ...l, say: sayOf(p, l.en) };
 }
 
@@ -157,6 +177,26 @@ function lineText(p: LineParams): Line {
     case 'beat-offset':
       if (Math.abs(p.beats) === 0.5) return two('You played on the off-beats. This one is on the beat.', 'ניגנתם בין הפעמות. כאן — על הפעמה.');
       return p.beats > 0 ? two('You started a beat late. The first note is on 1.', 'התחלתם פעמה מאוחר. הצליל הראשון על 1.') : two('You started a beat early. The first note is on 1.', 'התחלתם פעמה מוקדם. הצליל הראשון על 1.');
+    case 'vx-avoid': {
+      const [te, th] = p.type ? [`${p.type.en}. `, `${p.type.he}. `] : ['', ''];
+      return two(`${te}${p.note} over ${p.chord} clashes with the ${DEG_EN[p.against]}.`, `${th}${p.note} מעל ${p.chord} מתנגש עם ${DEG_HE[p.against]}.`);
+    }
+    case 'vx-outside': {
+      const [te, th] = p.type ? [`${p.type.en}. `, `${p.type.he}. `] : ['', ''];
+      return two(`${te}${p.note} is not in ${p.chord}.`, `${th}${p.note} לא שייך ל־${p.chord}.`);
+    }
+    case 'vx-contradiction':
+      return p.melody ? two(`${p.note} over ${p.chord} clashes with the melody's ${p.with}.`, `${p.note} מעל ${p.chord} מתנגש עם ${p.with} של המנגינה.`) : two(`${p.note} and ${p.with} over ${p.chord} clash.`, `${p.note} ו־${p.with} מעל ${p.chord} מתנגשים.`);
+    case 'vx-missing': {
+      const [a, b] = p.missing;
+      return b ? two(`Bar ${p.bar}, ${p.chord}: no ${DEG_EN[a]} or ${DEG_EN[b]}.`, `תיבה ${p.bar}, ${p.chord}: אין ${DEG_HE_BARE[a]} ואין ${DEG_HE_BARE[b]}.`) : two(`Bar ${p.bar}, ${p.chord}: no ${DEG_EN[a]}.`, `תיבה ${p.bar}, ${p.chord}: אין ${DEG_HE_BARE[a]}.`);
+    }
+    case 'vx-thin':
+      return two(`Bar ${p.bar}: one note. Play at least the 3rd and 7th.`, `תיבה ${p.bar}: צליל אחד. נגנו לפחות טרצה וספטימה.`);
+    case 'vx-type':
+      return two(`You played ${p.played.en}. This one is ${p.intended.en}.`, `ניגנתם ${p.played.he}. כאן — ${p.intended.he}.`);
+    case 'vx-extra-hit':
+      return two(`Extra hit on beat ${p.beat}. This rhythm has one.`, `מכה נוספת בפעמה ${p.beat}. בקצב הזה יש אחת.`);
   }
 }
 
@@ -231,4 +271,12 @@ export const CATALOGUE: readonly { case: CaseId; en: string; he: string }[] = [
   { case: 'drum-voice', en: 'You played the ride. This one is on the hi-hat.', he: 'ניגנתם על הרייד. כאן — על ההיי־האט.' },
   { case: 'drum-voice', en: 'You played the hi-hat by hand. This one is the pedal.', he: 'ניגנתם היי־האט ביד. כאן — בפדל.' },
   { case: 'groove', en: 'You played a rock beat. This one is a funk beat.', he: 'ניגנתם ביט רוק. כאן — ביט פאנק.' },
+  // voicing engine (SPEC-VOICING-ENGINE §8.1)
+  { case: 'vx-avoid', en: 'Rootless B. F over Cmaj7 clashes with the 3rd.', he: 'בלי שורש B. F מעל Cmaj7 מתנגש עם הטרצה.' },
+  { case: 'vx-outside', en: 'Drop 2. D♭ is not in Cmaj7.', he: 'דרופ 2. D♭ לא שייך ל־Cmaj7.' },
+  { case: 'vx-contradiction', en: "A over G7 clashes with the melody's A♭.", he: 'A מעל G7 מתנגש עם A♭ של המנגינה.' },
+  { case: 'vx-missing', en: 'Bar 3, Dm7: no 3rd or 7th.', he: 'תיבה 3, Dm7: אין טרצה ואין ספטימה.' },
+  { case: 'vx-thin', en: 'Bar 3: one note. Play at least the 3rd and 7th.', he: 'תיבה 3: צליל אחד. נגנו לפחות טרצה וספטימה.' },
+  { case: 'vx-type', en: 'You played Rootless B. This one is Rootless A.', he: 'ניגנתם בלי שורש B. כאן — בלי שורש A.' },
+  { case: 'vx-extra-hit', en: 'Extra hit on beat 3. This rhythm has one.', he: 'מכה נוספת בפעמה 3. בקצב הזה יש אחת.' },
 ].map((r) => ({ ...r, case: r.case as CaseId, he: isoLatin(r.he) }));

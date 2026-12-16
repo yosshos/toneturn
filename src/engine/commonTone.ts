@@ -10,7 +10,6 @@
 //
 // Every drill and ear item builds its notes here, so the lessons, the drills and the tests agree.
 
-import { MELODY_OK, type RQ } from './theoryPlay';
 
 export const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 type T2 = { en: string; he: string };
@@ -148,48 +147,6 @@ export function chordsHolding(heldPc: number, quals: CtQ[], degree?: string, fla
       if (c && (!degree || c.degree === degree)) out.push(c);
     }
   return out;
-}
-
-/** Map a ladder quality to the melody-fit table of theoryPlay.ts (holdsMelody), where one exists. */
-const RQ_OF: Partial<Record<CtQ, RQ>> = { maj7: 'maj7', '6': 'maj7', m7: 'm7', '7': '7', '9': '7', '13': '7', '7b9': '7', '7#9': '7', '7#11': '7', '7b13': '7', m7b5: 'm7b5', m6: 'm6', dim7: 'dim7' };
-/**
- * Can a chord carry the held note (a chord tone, or a tension the chord allows — never an avoid note)? 7th chords use
- * MELODY_OK (the same table as holdsMelody); triads take their own tones and the 9th; sus chords the 9, 11, 13.
- */
-export function holdsNote(root: number, q: CtQ, notePc: number): boolean {
-  const i = mod12(notePc - root);
-  if (CT_Q[q].ints.some((x) => mod12(x) === i)) return true;
-  const rq = RQ_OF[q];
-  if (rq) return MELODY_OK[rq].includes(i);
-  if (q === 'M' || q === 'm') return i === 2;
-  if (q === '7sus4') return [2, 9].includes(i);
-  if (q === 'maj7#5') return [2, 6].includes(i);
-  return false;
-}
-
-/**
- * Identify a played chord (pitches): a root that is played (the bass first) and a quality with at least three of its
- * tones played, every other note an available tension of it (a maj9 is a maj7, a 13 a 7). Null when nothing fits.
- */
-export function identifyChord(pitches: number[]): { root: number; q: CtQ } | null {
-  const ps = [...new Set(pitches)].sort((a, b) => a - b);
-  if (ps.length < 3) return null;
-  const pcs = [...new Set(ps.map(mod12))];
-  const order: CtQ[] = ['maj7', 'm7', '7', 'm7b5', '6', 'm6', 'dim7', '7sus4', 'maj7#5', 'M', 'm', 'aug'];
-  // Prefer the bass as the root, then any root; the first quality (7th chords before triads) that explains the notes.
-  const roots = [mod12(ps[0]), ...pcs.filter((r) => r !== mod12(ps[0]))];
-  // Pass 1: every note a chord tone (F A C D over F = F6, not Fmaj7 with a 13); pass 2: tensions allowed.
-  for (const strict of [true, false])
-    for (const r of roots)
-      for (const q of order) {
-        const tones = CT_Q[q].ints.map((x) => mod12(r + x));
-        const hit = tones.filter((x) => pcs.includes(x)).length;
-        const needs = q === 'M' || q === 'm' || q === 'aug' ? 3 : Math.min(3, tones.length);
-        // the 3rd (or the sus 4th) must be there: without it the quality is a guess
-        const third = mod12(r + CT_Q[q].ints[1]);
-        if (hit >= needs && pcs.includes(third) && pcs.every((p) => tones.includes(p) || (!strict && holdsNote(r, q, p)))) return { root: r, q };
-      }
-  return null;
 }
 
 // ───────────────────────────── chromatic mediants and P / L / R ─────────────────────────────

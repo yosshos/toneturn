@@ -1,6 +1,7 @@
 // Technique drills: one take → metrics + verdict (spec AI §6, research §5.2). Pure.
 // Thresholds are the research's starting numbers (⚙, not yet calibrated with the owner's playing).
 
+import { judgeSet, vchord } from '../voicing';
 import { tempoMark } from './isoLatin';
 import { absorbGraces, type GraceAbsorb } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
@@ -301,18 +302,20 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     const nextT = ci < chordList.length - 1 ? chordList[ci + 1].t : Infinity;
     const w = Math.min(beatMs / 2, (c.t - prevT) / 2, (nextT - c.t) / 2);
     const set = sets.get(c.id)!;
-    const allowed = new Set(set.allowed);
     const required = new Set(set.required);
     // A note the written line has on its own beside the chord (a melody note half a beat after it, no chord on it) is that
     // note's when it is nearer to it in time and the same pitch: the chord's window never takes it (it would read as missing).
     const own = (j: number) => lone.some((i) => exp[i].pitch === played[j].pitch && Math.abs(played[j].on - T[i]) < Math.abs(played[j].on - c.t) - EPS);
     const members = valid.filter((j) => !used.has(j) && Math.abs(played[j].on - c.t) <= w && !own(j));
     const pcs = new Set(members.map((j) => mod12(played[j].pitch)));
+    // the voicing engine's chord-set judge (SPEC-VOICING-ENGINE §7.2): a pc outside the set, or one that contradicts
+    // another sounding version of its degree (♮9 with ♭9, 13 with ♭13: Q6), is wrong
+    const verdict = judgeSet(members.map((j) => played[j].pitch), { required: set.required, allowed: set.allowed, ...(set.chord ? { chord: vchord(set.chord.root, set.chord.iv) } : {}) });
     let bad = 0;
-    for (const j of members) {
+    members.forEach((j, k) => {
       used.add(j);
-      if (!allowed.has(mod12(played[j].pitch))) bad++;
-    }
+      if (verdict.wrong[k]) bad++;
+    });
     wrong += bad;
     const correct = bad === 0 && [...required].every((p) => pcs.has(p));
     const taken = new Set<number>();

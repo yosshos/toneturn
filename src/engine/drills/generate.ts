@@ -1059,6 +1059,7 @@ interface ChordEv {
   notes: SN[];
   required: number[];
   allowed: number[];
+  chord?: { root: number; iv: number[] };
 }
 function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, more: Partial<DrillGoal> = {}, keySig?: string, meter = 4): Drill {
   const buf = new Buf();
@@ -1069,6 +1070,7 @@ function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, mor
       chordId: id,
       required: [...new Set(e.required.map((p) => mod(p, 12)))].sort((a, b) => a - b),
       allowed: [...new Set(e.allowed.map((p) => mod(p, 12)))].sort((a, b) => a - b),
+      ...(e.chord ? { chord: e.chord } : {}),
     });
   }
   const handsSet = new Set(evs.flatMap((e) => e.notes.map((n) => n.hand)));
@@ -1080,7 +1082,7 @@ function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, mor
 function genChart(s: DrillSpec): Drill {
   const d = chartDrillData(s.kind, s.key);
   if (!d) throw new Error(`Unknown chart drill: ${s.kind}`);
-  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: e.notes, required: e.required, allowed: e.allowed }));
+  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: e.notes, required: e.required, allowed: e.allowed, ...(e.chord ? { chord: e.chord } : {}) }));
   const sp: DrillSpec = { ...s, hands: evs.some((e) => e.notes.some((n) => n.hand === 'R')) ? 'RL' : 'L', swing: s.swing ?? !chartIsStraight(s.kind) };
   // AUDIT-DEPTH-3 C5: the improvising right hand (voicings 17, accomp 16) is graded by rule cards — inside the changes,
   // a chord tone on every change, something played in most bars — not only shown against the chord-scales.

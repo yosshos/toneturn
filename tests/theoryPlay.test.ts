@@ -2,9 +2,10 @@
 // named tone, pentatonic degrees, polychord labels from the notes, reharm validity), the topics generate and grade, the
 // keys family and the guitar levels generate in every key and pass a steady human take, and everything is wired
 // (path, symbols, badges, lessons, tags).
+import { holds, vchord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import {
-  PENTS, SLOT_CHORDS, TP_SCALES, TRIAD_PAIRS, USTS, domClass, domColour, hexatonic, holdsMelody, mod12, pairTriads, pentDegrees, pentNotes, reharmValid, scalesHolding, slashKind, triadOf, ustPcs, voicingSets,
+  PENTS, RQ_TONES, SLOT_CHORDS, TP_SCALES, TRIAD_PAIRS, USTS, domClass, domColour, hexatonic, mod12, pairTriads, pentDegrees, pentNotes, reharmValid, scalesHolding, slashKind, triadOf, ustPcs, voicingSets,
 } from '../src/engine/theoryPlay';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { gradePlace, type ChoiceQuestion, type PlaceQuestion } from '../src/engine/lesson';
@@ -98,7 +99,7 @@ describe('the music is exact', () => {
     for (const slot of ['dominant', 'into-ii'] as const)
       for (const x of SLOT_CHORDS[slot])
         for (let m = 0; m < 12; m++) {
-          if (!holdsMelody(x.c.d, x.c.q, m)) continue;
+          if (!holds(vchord(x.c.d, RQ_TONES[x.c.q]), m)) continue;
           for (const v of voicingSets(x.c, 5, m)) expect(v.includes(mod12(5 + m)), `${slot} ${x.device} ${m}`).toBe(true);
         }
   });

@@ -36,7 +36,7 @@ import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/
 import { sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { cleanAxisRow, improvLogRow, roundRecordRow, mergeAxisRow, axisReaders, improvLogRowId, roundRecordRowId } from '../src/storage/axisRows';
 import { parseChart } from '../src/engine/charts';
-import { autoScale } from '../src/engine/improvRules';
+import { chordScales } from '../src/engine/voicing';
 import { MODE_STEPS } from '../src/engine/modes';
 
 const H = 3600_000;
@@ -56,7 +56,7 @@ function goodLine(n: number, key: number, bars: number, seed = 0): { beat: numbe
     const third = tones.find((x) => x % 12 === 3 || x % 12 === 4) ?? tones[0];
     // the rules that land on a tone (target-3, guide-beats) want the 3rd or 7th on the beat
     const on = L.rules.note === 'target-3' || L.rules.note === 'guide-beats' ? third : tones[(b + seed) % tones.length];
-    const scale = MODE_STEPS[autoScale(ch.iv)];
+    const scale = MODE_STEPS[chordScales(ch.iv)[0]];
     const up = scale.find((x) => x % 12 > on % 12) ?? scale[0] + 12;
     out.push({ beat: b, midi: 60 + ch.root + (on % 12), dur: 0.45 });
     if (L.rules.rhythm !== 'quarters') out.push({ beat: b + 0.5, midi: 60 + ch.root + (((seed + b) % 2 ? up : on) % 12), dur: 0.45 });
@@ -188,7 +188,7 @@ function freshLine(key: number, seed: number): { beat: number; midi: number; dur
     const bar = Math.floor(b / 4);
     const ch = [...p.chords].reverse().find((c) => c.bar <= bar) ?? p.chords[0];
     const guide = ch.iv.filter((v) => [3, 4, 10, 11].includes(v % 12));
-    const scale = MODE_STEPS[autoScale(ch.iv)];
+    const scale = MODE_STEPS[chordScales(ch.iv)[0]];
     out.push({ beat: b, midi: 60 + ch.root + (guide[Math.floor(rnd() * guide.length)] % 12), dur: 0.45 });
     out.push({ beat: b + 0.5, midi: 60 + ch.root + (scale[Math.floor(rnd() * scale.length)] % 12), dur: 0.45 });
   }

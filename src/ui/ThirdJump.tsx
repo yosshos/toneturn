@@ -3,9 +3,10 @@
 // mp: which jump keeps nothing · mf: hear the jump, name it · f: the glowing note's degree in the new chord · ff: play
 // the jump on a MIDI keyboard. Three lives; saved after every answer. Engine: src/engine/thirdJump.ts.
 
+import { readChord } from '../engine/voicing';
 import { useEffect, useRef, useState } from 'react';
 import { JUMP_CUE, JUMP_ITEMS, JUMP_LIVES, isJumpSave, jumpAnswer, jumpItem, jumpLevel, jumpOver, jumpResult, jumpSpeed, jumpWhy, newJumpSave, playedJump, toneName, type JChord, type JumpQ, type JumpSave } from '../engine/thirdJump';
-import { commonTones, identifyChord, triadPcs } from '../engine/commonTone';
+import { commonTones, triadPcs } from '../engine/commonTone';
 import { pc } from '../engine/newGamesKit';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
 import type { NoteEvent } from '../engine/lesson';
@@ -186,7 +187,7 @@ export function ThirdJump({ lang, settings, saved, onSave, onExit, onResult, bes
         const r = runRef.current;
         if (!r) return;
         const it = jumpItem(r.seed, r.level, r.i);
-        const ch = identifyChord([...held]);
+        const ch = readChord([...held], { tolerant: true });
         const ok = playedJump(it, ch);
         answer(ok ? it.answer : 'played', true, ok ? undefined : [...held].sort((a, b) => a - b).map((m) => toneName(it.from, m)).join(' '));
       }, 150);

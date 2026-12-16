@@ -8,7 +8,8 @@
 // phrase is a run of notes with rests shorter than 0.9 beat between them (as in checkRules). "Once every 4 bars" cards
 // count the 4-bar windows that have notes in them (total) and the windows where the device was found (ok).
 
-import { MODE_STEPS, type ModeId } from './modes';
+import { chordScales } from './voicing';
+import { MODE_STEPS } from './modes';
 import type { ParsedChart } from './charts';
 import { LICKS, type Lick } from './licks';
 import { findLick, qualityOfIntervals, type ChartSpan, type ImpNote, type LickHit } from './lickDetect';
@@ -104,23 +105,6 @@ export interface CardDef {
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
 const EPS = 1e-6;
 
-/** The usual chord-scale for a chord (by its intervals) — the default when nobody set one. */
-export function autoScale(iv: number[]): ModeId {
-  const has = (x: number) => iv.includes(x);
-  if (has(3) && has(6) && has(9)) return 'diminished';
-  if (has(3) && has(6)) return 'locrian';
-  if (has(3) && has(11)) return 'melodic-minor';
-  if (has(3)) return 'dorian';
-  if (has(11) && has(18)) return 'lydian';
-  if (has(4) && has(8) && has(10)) return 'whole-tone';
-  if (has(5) && has(10) && has(13)) return 'phrygian';
-  if (has(4) && has(10) && (has(13) || has(15) || has(20))) return 'altered';
-  if (has(4) && has(10) && has(18)) return 'lydian-dominant';
-  if (has(4) && has(10)) return 'mixolydian';
-  if (has(5) && has(10)) return 'mixolydian';
-  if (has(4) && has(8)) return 'whole-tone';
-  return 'ionian';
-}
 
 /** The basic chord tones (relative pitch classes): root, 3rd, 5th, 7th (each may be missing). */
 export function tonesOf(iv: number[]): { root: number; third?: number; fifth?: number; seventh?: number } {
@@ -134,7 +118,7 @@ const basicOf = (iv: number[]): number[] => {
   const t = tonesOf(iv);
   return [t.root, t.third, t.fifth, t.seventh].filter((x): x is number => x !== undefined);
 };
-const scaleOf = (iv: number[]): number[] => [...new Set(MODE_STEPS[autoScale(iv)].map((x) => x % 12))];
+const scaleOf = (iv: number[]): number[] => [...new Set(MODE_STEPS[chordScales(iv)[0]].map((x) => x % 12))];
 const isDom = (iv: number[]): boolean => {
   const t = tonesOf(iv);
   return t.third === 4 && t.seventh === 10;

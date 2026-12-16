@@ -1,5 +1,6 @@
 // Small leftovers (DRUMS_NICHE_PLAN "Not built", guitar, bass): game badges and quests, the foot splash, the drum
 // speed records, the drum-style topic, the guitar trade's model line.
+import { readChord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import { dailyQuests, ADV_QUEST_GAMES, DRUM_QUEST_GAMES } from '../src/engine/quests';
 import { pedalKind, splashCheck, withSplash } from '../src/engine/drills/drumSplash';
@@ -11,7 +12,7 @@ import { TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
 import { buildChord, cadenceMotion, cadenceRunDetail, CADENCES, checkHeld, closeVoicings, voiceCadence } from '../src/engine/chordBuilder';
-import { identifyChord } from '../src/engine/chordFinder';
+import { OPEN_QUALITIES } from '../src/engine/chordFinder';
 
 
 describe('game quests', () => {
@@ -116,7 +117,7 @@ describe('chord & cadence builder', () => {
   it('builds a chord in root position, names tapped notes in any inversion', () => {
     expect(buildChord(0, 'maj7')).toEqual([48, 52, 55, 59]);
     expect(buildChord(2, '9')).toEqual([50, 54, 57, 60, 64]);
-    expect(identifyChord([52, 55, 60])).toMatchObject({ root: 0, quality: 'M', bass: 4 });
+    expect(readChord([52, 55, 60], { exact: OPEN_QUALITIES })).toMatchObject({ root: 0, quality: 'M', bass: 4 });
     expect(closeVoicings([0, 4, 7]).length).toBe(3);
   });
   it('every cadence in every key, major and minor: right chords, small moves, a guitar shape', () => {

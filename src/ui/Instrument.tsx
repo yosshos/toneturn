@@ -1,6 +1,7 @@
 // Instrument pictures and answer surfaces (spec AE §3): the neck (frets / fingerboard), the chord box, keys and an
 // editable staff. Physical pictures never mirror in RTL (dir="ltr"); left-handed players get a mirrored neck.
 
+import { readChord } from '../engine/voicing';
 import { LineIcon } from './LineIcon';
 import { IconButton } from './kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +17,7 @@ import { spellMidi } from '../engine/aids';
 import { bassTuningOf, courseInstrumentOf, neckTuningOf, type Settings } from '../storage/progress';
 import { piano } from './services';
 import { courseInstrument, noteViewsOf, playedShift } from './noteViewPref';
-import { heardMidis, identifyChord, judgeStrum } from '../engine/chordFinder';
+import { OPEN_QUALITIES, heardMidis, judgeStrum } from '../engine/chordFinder';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
 import { GT } from '../i18n/guitarText';
@@ -575,7 +576,7 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
   }, [midiLive, q]);
   // GUITAR_DEEPENING §6: a chord on the neck (a set of 3+ notes) can be answered by strumming it — the closed-set
   // recognizer decides whether the asked chord sounded (any voicing; an inversion question checks the bass too).
-  const target = useMemo(() => (q.as === 'set' && q.target.length >= 3 ? identifyChord(q.target) : null), [q]);
+  const target = useMemo(() => (q.as === 'set' && q.target.length >= 3 ? readChord(q.target, { exact: OPEN_QUALITIES }) : null), [q]);
   const canStrum = !disabled && surface === 'neck' && !!target && inst === 'guitar' && !settings.midiInput;
   const needBass = /inversion|root position|היפוך|מצב יסודי/.test(q.ask.en + q.ask.he) && !/any inversion|כל היפוך/.test(q.ask.en + q.ask.he);
   const [strumming, setStrumming] = useState(false);

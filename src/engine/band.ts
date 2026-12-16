@@ -18,7 +18,7 @@
 import type { ChartChordEv, ParsedChart } from './charts';
 import { chordAtBeat } from './charts';
 import { MODE_STEPS } from './modes';
-import { autoScale } from './improvRules';
+import { chordScales } from './voicing';
 import { GROOVES } from './grooves';
 
 /** A small seeded random generator (mulberry32). */
@@ -62,7 +62,7 @@ export interface BassNote {
 export function walkScale(iv: number[]): number[] {
   const m = iv.map((x) => ((x % 12) + 12) % 12);
   const has = (x: number) => m.includes(x);
-  const steps = MODE_STEPS[autoScale(iv)];
+  const steps = MODE_STEPS[chordScales(iv)[0]];
   if (has(3) && has(6) && has(9) && !has(10)) return [0, 2, 3, 5, 6, 9, 12];
   if (has(9) && !has(10) && !has(11) && (has(3) || has(4))) return steps.filter((x) => x !== 10 && x !== 11);
   return steps;

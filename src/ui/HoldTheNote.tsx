@@ -3,9 +3,10 @@
 // repeats" — tap eight chords that hold it, or play them on a MIDI keyboard. Three lives; saved after every answer.
 // Engine: src/engine/holdNote.ts.
 
+import { readChord } from '../engine/voicing';
 import { useEffect, useRef, useState } from 'react';
 import { HOLD_LIVES, HOLD_WAYS, heldName, holdAnswer, holdItem, holdItems, holdLevel, holdOver, holdPick, holdResult, holdSpeed, holdWhy, isHoldSave, newHoldSave, playedWay, type HoldQ, type HoldSave } from '../engine/holdNote';
-import { CT_Q, identifyChord, type CtQ } from '../engine/commonTone';
+import { CT_Q, type CtQ } from '../engine/commonTone';
 import { pc } from '../engine/newGamesKit';
 import { startTier, tierAllowed, type DynName } from '../engine/gameTiers';
 import type { NoteEvent } from '../engine/lesson';
@@ -205,7 +206,7 @@ export function HoldTheNote({ lang, settings, saved, onSave, onExit, onResult, b
       timer = window.setTimeout(() => {
         const r = runRef.current;
         if (!r) return;
-        const w = playedWay(holdItem(r.seed, r.level, r.i).held, identifyChord([...held]));
+        const w = playedWay(holdItem(r.seed, r.level, r.i).held, readChord([...held], { tolerant: true }));
         if (w) pick(w.id, w.holds, w.label);
       }, 150);
     });

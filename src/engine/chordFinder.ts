@@ -40,21 +40,6 @@ export function chordWords(c: Pick<ChordCandidate, 'root' | 'quality' | 'bass'>)
   };
 }
 
-/** The chord a set of notes spells (any inversion), or null. The lowest note becomes the bass when it isn't the root. */
-export function identifyChord(midis: number[], qualities: ChordQuality[] = OPEN_QUALITIES): ChordCandidate | null {
-  if (!midis.length) return null;
-  const want = [...new Set(midis.map(pc12))].sort((a, b) => a - b).join(',');
-  const low = pc12(Math.min(...midis));
-  // The lowest note as root first (root position wins over a rootless reading of the same notes).
-  const roots = [low, ...[...new Set(midis.map(pc12))].filter((p) => p !== low)];
-  for (const r of roots)
-    for (const q of qualities) {
-      const set = [...new Set(QUALITY_INTS[q].map((i) => pc12(r + i)))].sort((a, b) => a - b).join(',');
-      if (set === want) return { root: r, quality: q, ...(low !== r ? { bass: low } : {}) };
-    }
-  return null;
-}
-
 // ───────────────────────────── strum frames ─────────────────────────────
 
 /** A live analysis frame (pitchCapture: t in ms here, YIN pitch, loudness, 12-bin chroma). */

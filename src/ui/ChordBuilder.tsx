@@ -4,11 +4,12 @@
 //   each chord measured by MIDI (keys held) or the microphone (the strum recognizer). A finished run counts like a
 //   game (ratings, XP, path evidence) through onResult. One phone screen; the microphone is open only while playing.
 
+import { readChord } from '../engine/voicing';
 import '../chordfinder.css';
 import '../chordbuilder.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BUILD_QUALITIES, buildChord, CADENCES, cadenceRunDetail, checkHeld, voiceCadence, type CadenceId } from '../engine/chordBuilder';
-import { chordSymbol, chordWords, identifyChord, judgeStrum, noteNameBi, qualityName, shapesFor } from '../engine/chordFinder';
+import { chordSymbol, chordWords, judgeStrum, noteNameBi, qualityName, shapesFor } from '../engine/chordFinder';
 import type { ChordQuality } from '../engine/chordRecognize';
 import { noteAt, TUNINGS } from '../engine/fretboard';
 import type { Settings } from '../storage/progress';
@@ -92,7 +93,7 @@ function ChordPane({ lang, settings, course }: { lang: Lang; settings: Settings;
   const tapOnNeck = mode === 'tap' && course === 'guitar';
   const neckNotes = Object.entries(neck).map(([str, f]) => noteAt(STD, Number(str), f));
   const notes = mode === 'pick' ? picked : [...(tapOnNeck ? neckNotes : tapped)].sort((a, b) => a - b);
-  const named = mode === 'pick' ? { root, quality } : notes.length >= 2 ? identifyChord(notes, BUILD_QUALITIES) : null;
+  const named = mode === 'pick' ? { root, quality } : notes.length >= 2 ? readChord(notes, { exact: BUILD_QUALITIES }) : null;
   const shapes = named ? shapesFor(named.root, named.quality) : [];
   const shape = shapes[0] ?? null;
   const toggle = (m: number) => setTapped((xs) => (xs.includes(m) ? xs.filter((x) => x !== m) : [...xs, m]));

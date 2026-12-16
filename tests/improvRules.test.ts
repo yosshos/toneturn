@@ -1,5 +1,6 @@
+import { chordScales } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
-import { CHALLENGES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, autoScale, challengeOf, checkRules, randomChallenge, type PlayedNote, type RuleSet } from '../src/engine/improvRules';
+import { CHALLENGES, INTERVAL_RULES, NOTE_RULES, RHYTHM_RULES, RULE_NAME, SHAPE_RULES, challengeOf, checkRules, randomChallenge, type PlayedNote, type RuleSet } from '../src/engine/improvRules';
 import { parseChart } from '../src/engine/charts';
 
 const bpm = 120;
@@ -10,12 +11,12 @@ const line = (ps: [number, number][]): PlayedNote[] => ps.map(([beat, midi], i) 
 
 describe('improvising under rules', () => {
   it('chord-scales by chord', () => {
-    expect(autoScale([0, 3, 7, 10])).toBe('dorian');
-    expect(autoScale([0, 4, 7, 10])).toBe('mixolydian');
-    expect(autoScale([0, 4, 7, 11])).toBe('ionian');
-    expect(autoScale([0, 3, 6, 10])).toBe('locrian');
-    expect(autoScale([0, 4, 10, 13, 15, 20])).toBe('altered');
-    expect(autoScale([0, 3, 6, 9])).toBe('diminished');
+    expect(chordScales([0, 3, 7, 10])[0]).toBe('dorian');
+    expect(chordScales([0, 4, 7, 10])[0]).toBe('mixolydian');
+    expect(chordScales([0, 4, 7, 11])[0]).toBe('ionian');
+    expect(chordScales([0, 3, 6, 10])[0]).toBe('locrian');
+    expect(chordScales([0, 4, 10, 13, 15, 20])[0]).toBe('altered');
+    expect(chordScales([0, 3, 6, 9])[0]).toBe('diminished');
   });
 
   it('chord tones only: an arpeggio line passes, a scale run does not', () => {
@@ -73,10 +74,10 @@ describe('improvising under rules', () => {
 });
 describe('auto scales for the extended chords', () => {
   it('maj7#11 lydian, 7#5 whole-tone, 7b9sus phrygian, 7#11 lydian dominant', () => {
-    expect(autoScale([0, 4, 7, 11, 18])).toBe('lydian');
-    expect(autoScale([0, 4, 8, 10])).toBe('whole-tone');
-    expect(autoScale([0, 5, 7, 10, 13])).toBe('phrygian');
-    expect(autoScale([0, 4, 7, 10, 18])).toBe('lydian-dominant');
+    expect(chordScales([0, 4, 7, 11, 18])[0]).toBe('lydian');
+    expect(chordScales([0, 4, 8, 10])[0]).toBe('whole-tone');
+    expect(chordScales([0, 5, 7, 10, 13])[0]).toBe('phrygian');
+    expect(chordScales([0, 4, 7, 10, 18])[0]).toBe('lydian-dominant');
   });
 });
 

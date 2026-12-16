@@ -17,6 +17,9 @@
 // Procedures the free sources only name are marked `verify` exactly as the doc marks them (Part A3 "Procedures I
 // inferred", A2 "verify against Ex. B.3", A5 "verify the spacing taste").
 
+import { APPROACH_RESOLVE_BEATS, approachKind, assignSpan, demandLine, guideInts, isApproachNote, judgeEvent, noteLine, noteName, spanDemand, vchord, type VChord, type VCtx, type VSpan } from './voicing';
+import type { LineParams } from './diagnose/lines';
+
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 
@@ -484,49 +487,94 @@ export function compHits(cs: TChord[], bars: number, id: CompRhythmId): { beat: 
  * Free comping by rule (doc C3, final level; JPF2 U6 "free comping"): the player varies the rhythm, the grader checks
  * the density band (1–4 hits a bar), at least three different bar rhythms per chorus, no more than two identical bars in
  * a row, and anticipations (a hit in the last 8th before a change) that sound the next chord. The rule numbers are ours.
+ * The notes of every hit are the voicing engine's verdict (SPEC-VOICING-ENGINE §11.1, Q2–Q5 approved 2026-12-17):
+ * tensions in context (altered colour on a resolving dominant is right), re-voicing inside a span, one approach chord in
+ * a span's last beat, approach notes, and every chord span holding its defining tones.
  */
 export interface FreeCompReport {
   density: boolean;
   variety: number;
   repeats: boolean;
   anticipations: { ok: number; total: number };
-  /** Hits whose notes are not the chord (or, for an anticipation, the next chord). */
+  /** Hits whose notes clash with the chord (or, for an anticipation, the next chord), plus chord spans without their defining tones. */
   wrongHits: number;
   ok: boolean;
+  /** The first wrong hit or span, as a voicing-engine line (diagnose catalogue vx-*). */
+  line?: LineParams;
 }
+/** A free-comping chord as the voicing engine's chord. */
+export const vOfS = (c: SChord): VChord => vchord(c.root, [0, SQI[c.q].third, SQI[c.q].fifth, SQI[c.q].seventh]);
+const symOfS = (c: SChord): string => `${noteName(c.root)}${SQI[c.q].label}`;
 export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChord[], bars: number): FreeCompReport {
   const perBar: string[] = [];
   let density = true;
   let wrongHits = 0;
+  let line: LineParams | undefined;
   const ant = { ok: 0, total: 0 };
   for (let bar = 0; bar < bars; bar++) {
     const hs = hits.filter((h) => h.beat >= bar * 4 - 0.25 && h.beat < bar * 4 + 4 - 0.25);
     if (hs.length < 1 || hs.length > 4) density = false;
     perBar.push(hs.map((h) => Math.round((h.beat - bar * 4) * 2) / 2).join(','));
   }
-  for (const h of hits) {
-    const c = chordAt(cs, h.beat + 0.01);
-    const nextC = chordAt(cs, Math.floor(h.beat + 0.75) + 0.01);
-    const inChord = (x: SChord) => {
-      const Q = SQI[x.q];
-      // chord tones, the 9th, the 13th on major / dominant, the 11th on minor [PSJP-B colour-tone rules]
-      const ok = [0, Q.third, Q.fifth, Q.seventh, Q.ninth, ...(x.q === 'maj7' || x.q === '7' || x.q === '6' ? [9] : []), ...(isMinorish(x.q) ? [5] : [])].map((i) => mod12(x.root + i));
-      return h.pcs.every((p) => ok.includes(mod12(p)));
-    };
+  const end = bars * 4;
+  const spans: VSpan[] = cs.map((c, i) => ({ chord: vOfS(c), start: c.beat, end: cs[i + 1]?.beat ?? Math.max(end, c.beat + c.beats) }));
+  const ctxOf = (i: number): VCtx => ({ ...(spans[i + 1] ? { next: spans[i + 1].chord } : {}), role: 'free', rhythm: 'free', style: 'jazz' });
+  const hs = [...hits].sort((a, b) => a.beat - b.beat);
+  // each hit's span (§6.2): an anticipation (the last 8th before a change) is the next chord's; the rest by the engine
+  const spanOf = hs.map((h) => {
     const frac = h.beat - Math.floor(h.beat);
-    const change = cs.find((x) => x.beat > h.beat && x.beat - h.beat <= 0.6);
-    if (change && frac >= 0.4) {
-      ant.total++;
-      if (inChord(change) && h.pcs.some((p) => [SQI[change.q].third, SQI[change.q].seventh].map((i) => mod12(change.root + i)).includes(mod12(p)))) ant.ok++;
-      continue;
+    const change = cs.findIndex((x) => x.beat > h.beat && x.beat - h.beat <= 0.6);
+    if (change >= 0 && frac >= 0.4) return { k: change, ant: true };
+    return { k: assignSpan(h.beat, h.pcs, spans, ctxOf), ant: false };
+  });
+  const later = hs.flatMap((h, i) => (spanOf[i].k >= 0 ? [{ beat: h.beat, pitches: h.pcs, chord: spans[spanOf[i].k].chord }] : []));
+  const rightFor = (i: number, k: number) => judgeEvent(hs[i].pcs, spans[k].chord, ctxOf(k)).wrong === 0;
+  const approached = new Set<number>();
+  const spanEvents: number[][][] = spans.map(() => []);
+  hs.forEach((h, i) => {
+    const { k, ant: isAnt } = spanOf[i];
+    if (k < 0) return;
+    const X = spans[k];
+    const v = judgeEvent(h.pcs, X.chord, ctxOf(k));
+    // approach notes (§6.4): a clash that resolves by step to a chord tone within a beat
+    const left = v.notes.filter((n) => n.wrong && (n.cls === 'contradiction' || !isApproachNote(n.pitch, h.beat, later, X.chord, spans[k + 1]?.chord, X.end)));
+    let ok = left.length === 0;
+    let approach = false;
+    if (!ok && !isAnt && k + 1 < spans.length && !approached.has(k)) {
+      // one approach chord in the span's last beat (Q4), resolving into the next chord's first voicing
+      const Y = spans[k + 1];
+      const j = i + 1;
+      const nextOk = j < hs.length && spanOf[j].k === k + 1 && Math.abs(hs[j].beat - Y.start) <= APPROACH_RESOLVE_BEATS + 1e-6 && rightFor(j, k + 1);
+      const sounded = hs.some((_, m) => m < i && spanOf[m].k === k && !spanOf[m].ant && rightFor(m, k));
+      if (X.end - X.start > 1 + 1e-6 && X.end - h.beat <= 1 + 1e-6 && nextOk && sounded && approachKind(h.pcs, hs[j].pcs, Y.chord)) {
+        approached.add(k);
+        ok = approach = true;
+      }
     }
-    if (!inChord(c) && !inChord(nextC)) wrongHits++;
-  }
+    if (isAnt) {
+      ant.total++;
+      const g = guideInts(X.chord).map((x) => mod12(X.chord.root + x));
+      if (ok && h.pcs.some((p) => g.includes(mod12(p)))) ant.ok++;
+    } else if (!ok) {
+      wrongHits++;
+      line ??= noteLine(v.notes, X.chord, symOfS(cs[k]), ctxOf(k)) ?? undefined;
+    }
+    if (ok && !approach) spanEvents[k].push(h.pcs);
+  });
+  // every chord span holds its defining tones (Q5): the union of its right events
+  spans.forEach((sp, k) => {
+    if (sp.start >= end - 1e-6) return;
+    const d = spanDemand(spanEvents[k], sp.chord, ctxOf(k));
+    if (!d.ok) {
+      wrongHits++;
+      line ??= demandLine(d, Math.floor(sp.start / 4) + 1, symOfS(cs[k])) ?? undefined;
+    }
+  });
   const variety = new Set(perBar).size;
   let repeats = false;
   for (let i = 2; i < perBar.length; i++) if (perBar[i] === perBar[i - 1] && perBar[i] === perBar[i - 2]) repeats = true;
   const ok = density && variety >= Math.min(3, bars) && !repeats && ant.ok === ant.total && wrongHits <= Math.max(1, Math.floor(hits.length * 0.1));
-  return { density, variety, repeats, anticipations: ant, wrongHits, ok };
+  return { density, variety, repeats, anticipations: ant, wrongHits, ok, ...(line ? { line } : {}) };
 }
 
 // ───────────────────────────── shared-hands voicings [SHV] ─────────────────────────────
