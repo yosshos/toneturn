@@ -1,6 +1,6 @@
 // SPEC-STANDARDS-LIBRARY v1.8 §14.14 key freshness and §13.5 the Solo-improv take: S-R11, S-R12, R10, R12 (engine side),
 // R13, the take store, and sim S7 (scripts/sim/standards-fresh.ts, real functions). The page side (R14, S-R14) is in
-// tests/tunePage.test.tsx.
+// tests/tunePage.test.ts.
 import { describe, expect, it } from 'vitest';
 import type { StandardEntry, StandardRecord } from '../src/content/standards/schema';
 import { standardById } from '../src/engine/standardsLib';

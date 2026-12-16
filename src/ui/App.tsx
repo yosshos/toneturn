@@ -373,7 +373,12 @@ import { irealStyle } from '../engine/leadsheet';
 import type { ChartStyle } from '../engine/charts';
 import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, type RepItem, type RepWay } from '../engine/repertoire';
 import { repItemStyle } from '../engine/repStyleGoal';
-import { isDrillWay, repDrills } from '../engine/repertoireDrills';
+import { isDrillWay, repDrills, tuneRoleDrill } from '../engine/repertoireDrills';
+import { addTake, emptyTuneStore, makeTake, tunesTrackOf, tuneStoreKey, type TakeVariant } from '../engine/tunes';
+/** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
+const EMPTY_TUNES = emptyTuneStore();
+
+type TuneRun = { tuneId: string; role: string; interval: number; variant: TakeVariant; level: number; itemId: string };
 import { melodyByEar, melodyDrillOf } from '../engine/repMelody';
 import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes';
 import { realTuneById } from '../content/realMusic';
@@ -579,6 +584,8 @@ export function App() {
   const topCourse = settings?.activeCourse;
   const topTracks = useMemo(() => (tracksMulti && topCourse ? trackLevelsOf(topCourse, { drillItems: topItems, vocal: undefined }) : null), [tracksMulti, topCourse, topItems, progress.axisRows, tracksNow?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores({ track: tracksNow?.[0], tracks: tracksNow });
+  // SPEC-STANDARDS-LIBRARY v1.8 §14.2: the tune take stores feed the `standards` sub-area (progressView standardsLevel)
+  if (settings && progressStores().tunes !== settings.tunes) registerProgressStores({ tunes: settings.tunes ?? null });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
   // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and
@@ -1710,7 +1717,7 @@ export function App() {
   type CheckTechT = { id: string; drills: Drill[]; steps: string[]; t0: string; qStars: number | null; clean: Set<string> };
   /** A piece's session or chart way (a drill way lives in the run as `rep`); `way` names what may score it. */
   type RepOpenT = { course: RepCourse; id: string; after: string | null; kind: 'session' | 'chart'; way?: { k: 'topic'; topic: string; level: number } | { k: 'vocal'; level: number }; /** When it opened: its minutes count for the piece's style (SPEC-STYLE-FOCUS §9.4). */ at?: number };
-  type AppRun = Omit<ActiveRun<Drill[], { id: string; level: number }, { x: UnitStep; channel?: StepChannel }>, 'drillFrom'> & { drillFrom: DrillFrom | null; /** Opened by the workout's runCurrent: its end clears `workoutPending`. */ fromWorkout?: boolean };
+  type AppRun = Omit<ActiveRun<Drill[], { id: string; level: number }, { x: UnitStep; channel?: StepChannel }>, 'drillFrom'> & { drillFrom: DrillFrom | null; /** Opened by the workout's runCurrent: its end clears `workoutPending`. */ fromWorkout?: boolean; /** SPEC-STANDARDS-LIBRARY v1.8 §13.5: a tune page's Role take (each take of this drill is saved in the tune take store). */ tune?: TuneRun };
   type PendingT = PendingResult<PStep, CheckTechT, RepOpenT>;
   const runRef = useRef<AppRun | null>(null);
   /** The technique run's activity record (owner 2026-12-07): its id is the row's session id, fixed at the run's (or the
@@ -3017,6 +3024,7 @@ export function App() {
     const [tc, nth] = bumpTake(takeCounts.current?.day === day ? takeCounts.current : progress?.takeCounts, day, st.itemId);
     takeCounts.current = tc;
     const clean = m?.verdict === 'clean';
+    noteTuneTake(st, clean, m?.bpm);
     const paid = stretchXp(xp, band, nth, boostFor(momentumNow.last));
     const final = paid + (paid > 0 && clean && ch && channelGroup(ch) === 'memory' ? MEMORY_XP : 0);
     noteTake(final, m?.verdict, m?.test);
@@ -3212,6 +3220,43 @@ export function App() {
     repOpen.current = null;
     noteRepStyle(rp);
     void store.recordCompletion(repResult(rp.course, rp.id, r.firstTry / r.total, 0, new Date(), true)).then(setProgress);
+  };
+  /** SPEC-STANDARDS-LIBRARY v1.8 §13.1 / §14.15: the tune page's "Practise <Role> in <key>": the Role's drill of the tune in
+   *  that key through the shared session frame (Drills: count-in, click, cursor, hands-free takes, debrief); every take is
+   *  saved to the tune take store (`noteTuneTake`), and the queue's end comes back to the page. */
+  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number) => {
+    if (!settings || !progress || e.ref.kind !== 'std') return;
+    const rec = standardById(e.ref.id);
+    const tt = tunesTrackOf('keys', 'jazz');
+    if (!rec || !tt || !(role === 'comp' || role === 'improvise' || role === 'solo')) return;
+    const interval = (((keyPc - rec.home.key) % 12) + 12) % 12;
+    const way = e.item?.ways.find((w): w is Extract<RepWay, { k: 'chartDrill' }> => w.k === 'chartDrill');
+    const { drill, variant } = tuneRoleDrill(rec.id, role, interval, way && { voicing: way.voicing, rhythm: way.rhythm });
+    repReturn.current = location.hash;
+    beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [drill], tune: { tuneId: rec.id, role, interval, variant, level, itemId: drill.itemId } });
+    go('drills');
+  };
+  /** v1.8 §13.2: the tune page's learner data on the piano Jazz track (null: another course, or no Jazz track). */
+  const tuneCtxOf = () => {
+    const tt = tunesTrackOf('keys', 'jazz');
+    if (!settings || !progress || !tt || settings.activeCourse !== 'keys' || !(tracksNow ?? []).includes('jazz')) return null;
+    const jazz = trackLevelsOf('keys', progress).tracks.find((x) => x.track === tt.track);
+    const solo = jazz?.areas.find((a) => a.area === 'solo');
+    return { tt, store: settings.tunes?.[tuneStoreKey(tt)] ?? EMPTY_TUNES, you: jazz?.level ?? null, soloLevel: (sub: string) => (solo?.subs as Record<string, number | null> | undefined)?.[sub] ?? null };
+  };
+  /** v1.8 §13.5: one take of a tune Role, saved with its key (home + interval), variant, level asked, the Role's area level
+   *  when played, tempo and verdict; the counts it makes are stored with it (never lost). */
+  const noteTuneTake = (st: ItemState, clean: boolean, bpm: number | undefined) => {
+    const tr = runRef.current?.tune;
+    const tt = tunesTrackOf('keys', 'jazz');
+    const rec = tr ? standardById(tr.tuneId) : undefined;
+    if (!tr || !tt || !rec || st.itemId !== tr.itemId || !progress) return;
+    const def = tt.roles.find((r) => r.id === tr.role);
+    const areaLevel = def ? (trackLevelsOf('keys', progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === def.area)?.level ?? null) : null;
+    const at = Date.now();
+    const take = makeTake(rec, { tuneId: rec.id, role: tr.role, interval: tr.interval, variant: tr.variant, level: tr.level, areaLevel, bpm: Math.round(bpm ?? (clean ? st.cleanBpm : 0)), clean, at, ...(def?.credit === 'realisation' ? { content: { lh: 'mixed' as const, parts: { bass: clean, chord: clean } } } : {}) });
+    const key = tuneStoreKey(tt);
+    updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: addTake(tt, cur.tunes?.[key] ?? emptyTuneStore(), take, standardById) } }));
   };
   /** Phase 3: a piece page's action (SPEC-PRACTICE-IA-3 §3): its own measured way, the band, Improvise with this chart,
    *  the piece coach, My song, or the technique hub at the chart's key. Each comes back to the page it left. */
@@ -6902,6 +6947,8 @@ export function App() {
           onBack={() => (workoutPending.current?.live ? go('workoutrun') : go('arcade'))}
           onLeavePiece={(from) => go(workoutPending.current?.live ? 'workoutrun' : from === 'path' ? 'path' : from === 'teacher' ? 'friends' : 'home')}
           onAction={repAction}
+          tuneCtx={tuneCtxOf()}
+          onTuneRole={openTuneRole}
           licksFit={(text) => {
             const v = vocabCtx();
             return licksThatFit(v.pool, text, { today: v.today?.id }).map((f) => ({ id: f.lick.id, name: f.lick.name, bars: f.bars, key: keyNameOf(f.key, !!isMinorLick(f.lick)) + (isMinorLick(f.lick) ? 'm' : '') }));

@@ -34,6 +34,8 @@ export interface ProgressStores {
   track?: import('../engine/styles').TrackId;
   /** All the learner's piano tracks (the key session opens a V item at its own track's sub-area level). */
   tracks?: readonly import('../engine/styles').TrackId[];
+  /** SPEC-STANDARDS-LIBRARY v1.8: the tune take stores (Settings.tunes): the `standards` sub-area's evidence. */
+  tunes?: Readonly<Record<string, import('../engine/tunes/takeStore').TuneStore>> | null;
 }
 
 let STORES: ProgressStores = {};

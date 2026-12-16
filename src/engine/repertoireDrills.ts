@@ -4,6 +4,7 @@
 import type { RepCourse } from './repertoire';
 import type { RepWay } from './repertoire';
 import type { Drill, DrillSettings, ItemState } from './drills/types';
+import type { ChartVoicing, CompRhythm } from './drills/chartDrills';
 import { generate, keysInOrder } from './drills/generate';
 import { itemPassIn } from './practice/passUnion';
 import { itemTargetBpm } from './drills/plan';
@@ -72,4 +73,26 @@ export function repDrills(w: RepWay, course: RepCourse, items: Record<string, It
     default:
       return [];
   }
+}
+
+/**
+ * SPEC-STANDARDS-LIBRARY v1.8 §13.1 / §14.15: one take of a tune's Role in one chosen key, on the Drills screen (the shared
+ * session frame: count-in, click, cursor, hands-free takes, debrief). The drill is the tune's own chart drill moved by
+ * `interval` semitones from its home (stdKey: a standard's `spec.key` is that offset); `variant` names what it asks, kept
+ * on the take (§13.2 per-key rows). Comp: the tune's own piano comping way where the library has one (its voicing and
+ * rhythm), else shells in Charleston; Improvise: the same chart in improv mode (the RH free, the LH roots graded); Solo
+ * piano: the chart with a stride LH (the realisation LH pattern, LH harmony + Bass components).
+ */
+export function tuneRoleDrill(std: string, role: 'comp' | 'improvise' | 'solo', interval: number, way?: { voicing: ChartVoicing; rhythm: CompRhythm }): { drill: Drill; variant: { id: string; sub?: string; rh?: 'melody' | 'improv' } } {
+  const swing = !isStraightStd(std);
+  const key = ((interval % 12) + 12) % 12;
+  if (role === 'solo') {
+    const kind = `chart~std:${std}~stride-single~stride~comp`;
+    return { drill: generate({ family: 'accomp', kind, key, hands: 'L', swing }), variant: { id: 'stride-single', sub: 'lhharmony' } };
+  }
+  // Improvise: the LH plays roots (§13.1), on the beat of each chord
+  const v = role === 'improvise' ? { voicing: 'root' as ChartVoicing, rhythm: 'whole' as CompRhythm } : (way ?? { voicing: 'shell' as ChartVoicing, rhythm: 'charleston' as CompRhythm });
+  const rhythm = v.rhythm === 'stride' || v.voicing.startsWith('stride') ? 'stride' : v.rhythm;
+  const kind = `chart~std:${std}~${v.voicing}~${rhythm}~${role === 'improvise' ? 'improv' : 'comp'}`;
+  return { drill: generate({ family: v.voicing.startsWith('stride') ? 'accomp' : 'voicings', kind, key, hands: 'L', swing }), variant: { id: role === 'improvise' ? 'roots' : `${v.voicing}-${rhythm}` } };
 }

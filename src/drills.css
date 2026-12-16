@@ -757,6 +757,16 @@ button.key-card.bk-tile { cursor: pointer; }
 svg.bk-mk.check { width: 11px; height: 11px; min-height: 0; border-radius: 0; color: var(--ink-dim); flex: none; }
 .bk-mk.none { visibility: hidden; }
 .bk-mk.none.lg { visibility: visible; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* SPEC-STANDARDS-LIBRARY v1.8 §13.2 / §14.15 the tune tiles (KeyTiles `tune`): one new state, counts now (the .cur
+   accent outline on the soft accent fill); used by counted tunes = a small number in the corner (never 0); the key
+   picked for the take (filled, with a check) */
+.key-card.bk-tile { position: relative; }
+.key-card.bk-tile.cnt { background: var(--c2-soft); border-color: var(--c2-acc); box-shadow: inset 0 0 0 1px var(--c2-acc); font-weight: 600; }
+.key-card.bk-tile.sel { background: var(--c2-acc); color: var(--c2-acc-ink, #fff); border-color: var(--c2-acc); box-shadow: none; font-weight: 600; }
+.bk-n { position: absolute; top: 2px; inset-inline-end: 5px; font-size: 10.5px; line-height: 1; font-weight: 600; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+[dir='ltr'] > .key-card > .bk-n, .bk-grid[dir='ltr'] .bk-n { right: 5px; left: auto; }
+.key-card.bk-tile.sel .bk-n { color: inherit; }
+svg.bk-sel { flex: none; margin: 0 -2px 0 -1px; }
 .bk-legend { display: grid; gap: 7px; margin: 10px 0 8px; }
 .bk-legend > div { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--ink-soft); line-height: 1.35; }
 .bk-legend b { color: var(--ink); font-weight: 500; }
