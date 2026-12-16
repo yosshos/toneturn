@@ -133,7 +133,7 @@ import type { DomainId } from '../engine/rating';
 import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
-import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf } from './courseProgress';
+import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
 import { shortName } from '../engine/pathNames';
@@ -574,6 +574,10 @@ export function App() {
   const tracksNow = settings ? shownTracks(settings) : undefined;
   // SPEC-MULTI-TRACK §2.3: two or more tracks on the active course — "What's next" is one card per track (ProgressOverview)
   const tracksMulti = !!settings && hasTracks(settings.activeCourse) && (tracksNow?.length ?? 0) > 1;
+  // §2.7 the course chip in the top bar: two or more tracks add their short form ("Classical 5 · Jazz 3") as a second line
+  const topItems = progress.drillItems;
+  const topCourse = settings?.activeCourse;
+  const topTracks = useMemo(() => (tracksMulti && topCourse ? trackLevelsOf(topCourse, { drillItems: topItems, vocal: undefined }) : null), [tracksMulti, topCourse, topItems, progress.axisRows, tracksNow?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores({ track: tracksNow?.[0], tracks: tracksNow });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
@@ -5676,7 +5680,7 @@ export function App() {
       )}
       {isTab && route !== 'home' && !mini && (
         <div className="tab-topbar">
-          <TopBar bell={bellBtn} keysSound={keysSound} t={t} lang={s.uiLang} streak={gems.streak} onStreak={() => setStreakOpen(true)} whatsNew={{ unseen: news.length > 0, onSeen: () => updateSettings({ seenVersion: APP_VERSION }) }} headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />} onMenu={() => setMenuOpen(true)} />
+          <TopBar bell={bellBtn} keysSound={keysSound} tracks={topTracks} t={t} lang={s.uiLang} streak={gems.streak} onStreak={() => setStreakOpen(true)} whatsNew={{ unseen: news.length > 0, onSeen: () => updateSettings({ seenVersion: APP_VERSION }) }} headerExtra={<MonthReviewIcon t={t} lang={s.uiLang} progress={progress} seenMonth={s.monthReviewSeen} onSeen={(monthReviewSeen) => updateSettings({ monthReviewSeen })} />} onMenu={() => setMenuOpen(true)} />
         </div>
       )}
       {/* platform floor: a screen that throws is reported and replaced by a way back; resets on the next route */}

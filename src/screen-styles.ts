@@ -60,6 +60,8 @@ import './tonnetz.css';
 import './polylock.css';
 import './opener.css';
 import './progress-levels.css';
+// SPEC-MULTI-TRACK: the track table, radars, hero blocks, What's next cards, the picker and the lead line (TrackParts.tsx)
+import './track-parts.css';
 // the skeleton a lazy screen shows while its chunk loads (ScreenBoundary)
 import './skeleton.css';
 // Report a problem (the sheet and its edge tab; ReportProblem.tsx)

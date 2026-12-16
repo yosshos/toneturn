@@ -207,7 +207,7 @@ export function Home({ t, settings, progress, streak, onStreak, onPractice, onBu
  * The app's top bar (owner 2026-11-07): logo, streak, what's new / gift, month review, install / update, menu — the
  * same on every main tab (Today, Path, Progress, Play, Friends), never inside an exercise.
  */
-export function TopBar({ t, lang, streak, onStreak, whatsNew, onMenu, home = false, keysSound, bell }: { /** The class bell. */ bell?: React.ReactNode; t: Strings; lang: 'he' | 'en'; streak: StreakState; onStreak: () => void; whatsNew: { unseen: boolean; onSeen: () => void }; headerExtra?: React.ReactNode; onMenu: () => void; /** The home screen: the lit streak flame flickers softly. */ home?: boolean; /** The app sound for MIDI keys (shown while a keyboard is connected). */ keysSound?: KeysSoundProp }) {
+export function TopBar({ t, lang, streak, onStreak, whatsNew, onMenu, home = false, keysSound, bell, tracks }: { /** SPEC-MULTI-TRACK §2.7: the active course's tracks (two or more): the course chip's second line. */ tracks?: import('../engine/trackLevels').TrackLevelsView | null; /** The class bell. */ bell?: React.ReactNode; t: Strings; lang: 'he' | 'en'; streak: StreakState; onStreak: () => void; whatsNew: { unseen: boolean; onSeen: () => void }; headerExtra?: React.ReactNode; onMenu: () => void; /** The home screen: the lit streak flame flickers softly. */ home?: boolean; /** The app sound for MIDI keys (shown while a keyboard is connected). */ keysSound?: KeysSoundProp }) {
   // 0.61 (SPEC-REDESIGN, NavMap): course · streak · menu. "What's new" and the month review live in the menu (a dot
   // on the menu button says there is something new); update / install stay a small icon.
   const p = useSyncExternalStore(pwa.subscribe, pwa.get);
@@ -215,7 +215,7 @@ export function TopBar({ t, lang, streak, onStreak, whatsNew, onMenu, home = fal
   const course = useCourse();
   return (
     <header className={`topbar v2-topbar ${pwaUp ? 'pwa-up' : ''}`}>
-      <CourseChip active={course.active} lang={lang} onOpen={course.open} />
+      <CourseChip active={course.active} lang={lang} onOpen={course.open} tracks={tracks} />
       <div className="stats">
         <StreakChip t={t} st={streak} onOpen={onStreak} home={home} />
         <HeaderPwa t={t} lang={lang} />

@@ -92,6 +92,8 @@ for (const lang of ['en', 'he'] as const) {
           await expect(hero.locator('[data-hero-track="classical"]')).toHaveAttribute('data-level', '5');
           await expect(hero.locator('[data-hero-track="jazz"]')).toHaveAttribute('data-level', '3');
           await expect(page.locator('[data-next-card]')).toHaveCount(2);
+          // §2.7 the top bar's course chip carries the short form on a phone
+          if (width < 600) await expect(page.locator('.v2-topbar [data-course-tracks="classical,jazz"] [data-track-pair]')).toHaveCount(2);
           await fits(page, '.trk-nx b, .trk-nx small, .trk-go');
         } else {
           await expect(page.locator('[data-track-hero], [data-track-table], [data-next-card]')).toHaveCount(0);

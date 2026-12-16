@@ -112,3 +112,8 @@
 .trk-main-l { font-size: 13px; color: var(--ink-dim); }
 .trk-main .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .trk-main-hint { margin: 0; white-space: normal; }
+/* a two-line English area name in a Hebrew table keeps the start edge (the right) */
+[dir='rtl'] .trk-table .an bdi { display: inline-block; text-align: right; }
+/* the top bar's course chip with tracks: the course, then its tracks in short form (§2.7) */
+.course-chip .cc-two { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; line-height: 1.2; }
+.course-chip .cc-trk { font-size: 12px; font-weight: 400; color: var(--ink-dim); white-space: nowrap; }

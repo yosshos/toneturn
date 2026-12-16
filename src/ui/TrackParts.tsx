@@ -29,10 +29,9 @@ import '../track-parts.css';
 const SEP = ' · ';
 
 import { trackName } from './trackName';
-export { trackName };
+import { isMulti, startingWord, TrackPairs, trackPairsText } from './TrackPairs';
+export { trackName, isMulti, TrackPairs, trackPairsText };
 
-/** More than one track: the screens draw the per-track parts; one track looks exactly as before (§2.0 rule 2). */
-export const isMulti = (v: TrackLevelsView | null | undefined): v is TrackLevelsView => !!v && v.tracks.length > 1;
 
 /** An English area name in its own isolate (never a list inside one). */
 function Area({ course, area }: { course: CourseId; area: string }) {
@@ -58,26 +57,6 @@ function AreaList({ course, areas }: { course: CourseId; areas: readonly string[
   );
 }
 
-/** §2.0 rule 5: a track with no level yet is never "0" or a dash. */
-const startingWord = (lang: Lang) => (lang === 'he' ? 'בהתחלה' : 'starting');
-
-/** "Classical 5 · Jazz 3": each "track + level" pair its own unit; the separator outside it. */
-export function TrackPairs({ view, lang }: { view: TrackLevelsView; lang: Lang }) {
-  return (
-    <>
-      {view.tracks.map((t, i) => (
-        <Fragment key={t.track}>
-          {i > 0 && SEP}
-          <span className="trk-pair" data-track-pair={t.track} data-level={t.level ?? ''}>
-            {trackName(t.track, lang)} {t.level ?? startingWord(lang)}
-          </span>
-        </Fragment>
-      ))}
-    </>
-  );
-}
-/** The same pairs as plain text (aria labels, tests). */
-export const trackPairsText = (view: TrackLevelsView, lang: Lang): string => view.tracks.map((t) => `${trackName(t.track, lang)} ${t.level ?? startingWord(lang)}`).join(SEP);
 
 /** §2.7 the course chip in a course header: the course, then its tracks in short form, two lines. Nothing with one track
  *  (one track looks exactly as before). */
