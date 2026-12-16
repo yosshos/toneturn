@@ -34,6 +34,7 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
 import { roles } from '../src/engine/drills/chartDrills';
 import { HEADS } from '../src/content/heads';
+import { decodeHead } from '../src/engine/drills/headDrills';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { GOSPEL_DOUBLED_ROOT_KINDS } from '../src/engine/drills/soulStyles';
@@ -312,26 +313,39 @@ const IIV_EXEMPT: Record<string, string> = {
 };
 /**
  * The composer's own ii–V–I triples (owner 2026-12-07 LEAD rule): a served tune's lead sheet is the repertoire, not a generated
- * progression, so a ii–V into a target of the other colour that the sheet itself writes (a half-diminished ii into a major I, a
- * m7 ii into a minor chord that is the next ii: iii–VI–ii, or a ii–V whose goal is itself a V7) is judged against the sheet, not
- * the rule. The set is read from every head's chart by its chord qualities, one entry per triple the sheet writes against the rule; a drill that
- * generates a break the sheets do not write still fails. (The check read each 4-bar phrase alone, where the chord a chain goes on to
- * is out of sight, and counted the sheet's own chain as a goal.)
+ * progression, so a ii–V into a target of the other colour that the sheet itself writes (a m7 ii into a minor chord, or a
+ * half-diminished ii into a major one) is judged against the sheet, not the rule. The set is kept PER HEAD and read from that
+ * head's own chart, by the qualities of the three chords (the target as minor / major only, so a reharm that dresses the target,
+ * Dm7 as a Dm Dm(maj7) Dm7 Dm6 cliché, still reads as the sheet's chord). It applies only to an item built on that head (a
+ * tune or chord-melody item whose option names it): a generated progression, or another head's, is judged by the rule in full.
  */
-const leadTriples = (): Set<string> => {
-  const set = new Set<string>();
+const HEAD_FAMILIES = new Set(['k-tune', 'k-harm', 'g-tune', 'g-cmarr', 'g-cmel', 'g-solojazz']);
+const triKey = (ii: { iv: number[] }, V: { iv: number[] }, minorTarget: boolean) => [ii.iv.join(','), V.iv.join(','), minorTarget ? 'min' : 'maj'].join('|');
+const leadTriples = (): Map<string, Set<string>> => {
+  const byHead = new Map<string, Set<string>>();
   for (const h of HEADS) {
     if (h.licence.kind === 'chart-only') continue;
     const cs = parseChart(h.chords, 4).chords;
+    const set = new Set<string>();
     for (let i = 0; i + 2 < cs.length; i++) {
       const [ii, V, I] = [cs[i], cs[i + 1], cs[i + 2]];
       if (mod(V.root - ii.root) !== 5 || mod(I.root - V.root) !== 5) continue;
       const [rii, rV, rI] = [roles(ii), roles(V), roles(I)];
       if (!rV.dom || rii.third !== 3 || rii.seventh !== 10) continue;
-      if ((rI.third === 3) !== (rii.fifth === 6)) set.add([ii, V, I].map((c) => c.iv.join(',')).join('|')); // only the shapes the sheet writes against the rule
+      if ((rI.third === 3) !== (rii.fifth === 6)) set.add(triKey(ii, V, rI.third === 3)); // only what the sheet writes against the rule
     }
+    byHead.set(h.id, set);
   }
-  return set;
+  return byHead;
+};
+/** The head an item is built on (its option names it), or null: not a head item. */
+const headOfItem = (spec: DrillSpec): string | null => {
+  if (!HEAD_FAMILIES.has(spec.family) || spec.option === undefined) return null;
+  try {
+    return HEADS[decodeHead(spec.option).idx]?.id ?? null;
+  } catch {
+    return null;
+  }
 };
 
 // ───────────────────────── what the sweep still finds ─────────────────────────
@@ -478,6 +492,7 @@ function sweep(): Found {
     const d0 = gen(it.spec, 0);
     if (!d0 || !isProgression(d0)) continue;
     const tag = tagOf(it.spec);
+    const headLead = lead.get(headOfItem(it.spec) ?? '');
     for (let key = 0; key < 12; key++) {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
@@ -520,7 +535,7 @@ function sweep(): Found {
           if (nx && mod(nx.root - I.root) === 5 && roles(nx).dom) continue;
           const minorTarget = rI.third === 3;
           const halfDim = rii.fifth === 6;
-          if (lead.has([ii, V, I].map((c) => c.iv.join(',')).join('|'))) continue; // the composer's own ii–V–I, as written (see leadTriples)
+          if (headLead?.has(triKey(ii, V, minorTarget))) continue; // the composer's own ii–V–I on this head, as written (see leadTriples)
           if (minorTarget !== halfDim && !(it.key in IIV_EXEMPT) && !Object.keys(IIV_EXEMPT).some((x) => x.startsWith('cad:') && it.spec.kind.includes(x.slice(4)))) iiV.add(`${it.key} ${it.id}: ${ii.sym} ${V.sym} ${I.sym} (${minorTarget ? 'minor target wants iiø7' : 'major target wants iim7'})`);
           if (minorTarget && V.iv.includes(21) && !V.iv.includes(20)) dom13.add(`${it.key} ${it.id}: ${V.sym} into ${I.sym}`);
         }

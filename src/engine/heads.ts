@@ -312,7 +312,7 @@ const everyNote = (n: HarmNote): boolean => n.note.dur >= 0.5 - 1e-6;
 const sixChordFor = (n: HarmNote): VLChord | null => sixDimUnder(n.note.pitch, n.chord);
 
 registerHarmStyle({ id: 'sixdim', name: { en: '6-dim blocks under the melody', he: 'בלוקים שש-מוקטן מתחת למנגינה' }, type: 'close', over: false, lo: 52, hi: 88, tol: 3, chordFor: sixChordFor, pick: everyNote }, 'shared');
-registerHarmStyle({ id: 'sixdrop2', name: { en: '6-dim blocks in drop 2', he: 'בלוקים שש-מוקטן בדרופ 2' }, type: 'drop2', over: false, lo: 45, hi: 88, tol: 4, chordFor: sixChordFor, pick: everyNote }, 'sixdim');
+registerHarmStyle({ id: 'sixdrop2', name: { en: '6-dim blocks in drop 2', he: 'בלוקים שש-מוקטן בדרופ 2' }, type: 'drop2', over: false, lo: 47, hi: 88, tol: 4, chordFor: sixChordFor, pick: everyNote }, 'sixdim');
 // Borrowing: the blocks of the 6-dim style; on a long melody note one inner voice goes to the dim and back while the
 // melody and the other voices hold (headDrills.ts writes the oblique motion out).
 registerHarmStyle({ id: 'borrow', name: { en: 'Borrowing on long melody notes', he: 'השאלה על צלילים ארוכים של המנגינה' }, type: 'close', over: false, lo: 52, hi: 88, tol: 3, chordFor: sixChordFor, pick: everyNote }, 'sixdrop2');

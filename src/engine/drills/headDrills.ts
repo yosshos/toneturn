@@ -96,6 +96,13 @@ const RH_CACHE = new Map<string, ReturnType<typeof applyPlan>>();
 
 // ───────────────────────────── piano: harmonise a melody (k-harm) ─────────────────────────────
 
+/** The bass note of a voicing: the chord's bass pitch class from G♯1 up, an octave down while it would sit at or above the voicing's lowest note (the grader reads the lowest note as the bass). */
+export function bassBelow(bassPc: number, lowest: number): number {
+  let b = 36 + pc(bassPc - 36);
+  while (b >= lowest) b -= 12;
+  return b;
+}
+
 /**
  * The model path a player can copy and pass: the smallest total motion through the events using only changes the
  * grader calls clean (the LH root and, over a melody, the melody note added as the player plays them).
@@ -104,9 +111,7 @@ export function cleanPath(g: VLGoal): number[][] {
   const full = (v: number[], k: number): number[] => {
     const out = g.over && g.chords[k].melody !== undefined ? [...v, g.chords[k].melody!] : [...v];
     if (!g.bass) return out;
-    let b = 36 + pc((g.chords[k].bassPc ?? g.chords[k].root) - 36);
-    while (b >= Math.min(...out)) b -= 12;
-    return [b, ...out];
+    return [bassBelow(g.chords[k].bassPc ?? g.chords[k].root, Math.min(...out)), ...out];
   };
   const cands = g.chords.map((c) => candidates(c, g));
   if (cands.some((c) => !c.length)) return optimalPath(g);
@@ -153,6 +158,18 @@ function sharedRegister(hi: HeadIn, type: string): HeadIn {
   const mean = hi.notes.reduce((a, n) => a + n.pitch, 0) / hi.notes.length;
   const low = Math.min(...hi.notes.map((n) => n.pitch)) - 12;
   return mean > 69 && low >= 57 ? { ...hi, notes: hi.notes.map((n) => ({ ...n, pitch: n.pitch - 12 })) } : hi;
+}
+
+/**
+ * Melody + comp (the shells under the head): the planned left hand reaches F♯4 (shellCands) and must stay under the melody, so a head
+ * whose low notes sit inside that reach moves up an octave for this item when its high notes stay inside the piano window
+ * (headIn's 62–86). Without it the shell path is squeezed under the melody and the left hand has to leap to keep below it.
+ */
+function compRegister(hi: HeadIn): HeadIn {
+  if (!hi.notes.length) return hi;
+  const low = Math.min(...hi.notes.map((n) => n.pitch));
+  const high = Math.max(...hi.notes.map((n) => n.pitch));
+  return low < 67 && high + 12 <= 91 ? { ...hi, notes: hi.notes.map((n) => ({ ...n, pitch: n.pitch + 12 })) } : hi;
 }
 
 /** The voice-leading goal of a harmonising item (one phrase in one style). */
@@ -466,10 +483,10 @@ const chordPcsOf = (c: ChartChordEv): number[] => c.iv.map((x) => pc(c.root + x)
 function genTunePiano(s: DrillSpec): Drill {
   if (s.kind.startsWith('hm-') || s.kind === 'tn-mel') return pianoMelody(s);
   const { head } = decodeHead(s.option);
-  const hi = headIn(head, s.key, 'piano');
+  const mode = pianoCompOf(s.kind);
+  const hi = mode === 'melody' ? compRegister(headIn(head, s.key, 'piano')) : headIn(head, s.key, 'piano');
   const { text, bars } = chartFor(hi, s.kind);
   const chords = parseChart(text).chords;
-  const mode = pianoCompOf(s.kind);
   const evs: CEv[] = [];
   // the whole progression voiced at once (shells planned over it: minimal motion, owner 2026-12-07)
   const planned = mode === 'root' ? [] : voiceAll(chords, mode === 'melody' ? 'shell' : mode);
@@ -646,7 +663,11 @@ export function chordMelodyEvs(tu: Tuning, notes: HNote[], chords: ChartChordEv[
   for (const n of notes) {
     const c = chordAt(chords, n.beat);
     const inBar = n.beat - Math.floor(n.beat / 4 + 1e-9) * 4;
-    const picked = dense ? n.dur >= 0.5 - 1e-6 : Math.abs(inBar) < 1e-6 || Math.abs(inBar - 2) < 1e-6 || Math.abs(c.bar * 4 + c.at - n.beat) < 1e-6;
+    // Bass and guide-tone modes put the low voice on the downbeat. Where the melody rests on a chord's downbeat (a tune
+    // that enters on the 'and' of 1), the chord sounds with the first melody note under it: it is never left without one.
+    const cStart = c.bar * 4 + c.at;
+    const entry = (mode === 'bass' || mode === 'guide') && n.beat > cStart + 1e-6 && !notes.some((m) => m.beat > cStart - 1e-6 && m.beat < n.beat - 1e-6);
+    const picked = dense ? n.dur >= 0.5 - 1e-6 : Math.abs(inBar) < 1e-6 || Math.abs(inBar - 2) < 1e-6 || Math.abs(cStart - n.beat) < 1e-6 || entry;
     const q = chordUnder(n.pitch, c);
     const single = (): Ev => {
       const p = melodyPlace(tu, n.pitch, near);
@@ -658,7 +679,7 @@ export function chordMelodyEvs(tu: Tuning, notes: HNote[], chords: ChartChordEv[
       continue;
     }
     if (mode === 'bass' || mode === 'guide') {
-      const downbeat = Math.abs(inBar) < 1e-6 || Math.abs(c.bar * 4 + c.at - n.beat) < 1e-6;
+      const downbeat = Math.abs(inBar) < 1e-6 || Math.abs(cStart - n.beat) < 1e-6 || entry;
       if (!downbeat) {
         evs.push(single());
         continue;
@@ -769,9 +790,12 @@ export function withApproaches(tu: Tuning, line: BN[], text: string): BN[] {
   const chords = parseChart(text).chords;
   const starts = chords.slice(1).map((c) => ({ beat: c.bar * 4 + c.at, root: c.root }));
   const out = line.map((n) => ({ ...n }));
+  const allStarts = chords.map((c) => c.bar * 4 + c.at);
   for (const st of starts) {
     const i = out.findIndex((n) => Math.abs(n.b + n.d - st.beat) < 1e-6 && n.b < st.beat);
     if (i < 0) continue;
+    // a chord a beat long keeps its only note: an approach replaces a note that is not the chord's first
+    if (allStarts.some((b) => Math.abs(b - out[i].b) < 1e-6)) continue;
     const next = out.find((n) => Math.abs(n.b - st.beat) < 1e-6);
     const target = next?.p ?? rootOf(tu, st.root);
     const prevP = out[i - 1]?.p ?? target;
