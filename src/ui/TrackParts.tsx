@@ -16,7 +16,7 @@
 import { Fragment, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
-import { STYLE_TEXT, type StyleId, type TrackId } from '../engine/styles';
+import type { TrackId } from '../engine/styles';
 import { sharedAreas, type TrackLevel, type TrackLevelsView } from '../engine/trackLevels';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
@@ -28,8 +28,8 @@ import '../track-parts.css';
 
 const SEP = ' · ';
 
-/** A track's name in the UI language (the style name: Classical / קלאסי, Jazz / ג׳אז). */
-export const trackName = (t: TrackId, lang: Lang): string => STYLE_TEXT[t as StyleId]?.[lang] ?? t;
+import { trackName } from './trackName';
+export { trackName };
 
 /** More than one track: the screens draw the per-track parts; one track looks exactly as before (§2.0 rule 2). */
 export const isMulti = (v: TrackLevelsView | null | undefined): v is TrackLevelsView => !!v && v.tracks.length > 1;
@@ -533,5 +533,64 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
         </div>
       )}
     </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------------ the week per track (§3.6)
+
+const TRACK_SWATCH = ['var(--teal, #7fd8c4)', 'var(--lilac, #a7a4ea)', 'var(--pink, #f6a6c1)'];
+
+/** §3.6 (owner Q8): the week's minutes per track, information only — a split bar of the tracks practised, its legend,
+ *  then one positive line per track with its next goal. A track with no minutes this week gets only its next goal:
+ *  never a zero, a "0 min" or a guilt line. */
+export function TrackWeek({ view, lang, minutes }: { view: TrackLevelsView; lang: Lang; minutes: readonly { track: TrackId; minutes: number }[] }) {
+  if (!isMulti(view)) return null;
+  const he = lang === 'he';
+  const color = (t: TrackId) => TRACK_SWATCH[view.tracks.findIndex((x) => x.track === t) % TRACK_SWATCH.length];
+  const played = minutes.filter((m) => Math.round(m.minutes) >= 1);
+  const tot = played.reduce((a, m) => a + m.minutes, 0);
+  const nexts = view.tracks.map((t) => trackNextOf(view, t)).filter((x): x is TrackNext => !!x && !!x.doNext);
+  if (!played.length && !nexts.length) return null;
+  return (
+    <section className="k-card trk-week" data-track-week={played.map((m) => `${m.track}:${Math.round(m.minutes)}`).join(',')}>
+      <div className="c2-gt" style={{ margin: '0 0 4px' }}>
+        {he ? 'דקות המסלולים השבוע' : 'Track minutes this week'}
+      </div>
+      {played.length > 0 && (
+        <>
+          <div className="trk-split" aria-hidden="true">
+            {played.map((m) => (
+              <i key={m.track} style={{ width: `${(m.minutes / tot) * 100}%`, background: color(m.track) }} />
+            ))}
+          </div>
+          <div className="trk-lg" style={{ marginTop: 6 }}>
+            {played.map((m) => (
+              <span key={m.track}>
+                <i className="sw-c" style={{ background: color(m.track) }} />
+                {trackName(m.track, lang)} <bdi dir="ltr">{Math.round(m.minutes)}</bdi> {he ? 'דק׳' : 'min'}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+      {nexts.map((x) => {
+        const d = x.doNext!;
+        const l = leftOf(d, lang);
+        return (
+          <p className="trk-week-next" key={x.track} data-week-next={x.track}>
+            {he ? `הבא ב${trackName(x.track, lang)}: ` : `Next in ${trackName(x.track, lang)}: `}
+            <Area course={view.course} area={d.area} />
+            {l?.what && (
+              <>
+                {SEP}
+                {l.what}
+              </>
+            )}
+            {l && `, ${leftSentence(l, lang)}`}
+            {` (${lw('level', lang, { n: x.to })})`}
+          </p>
+        );
+      })}
+    </section>
   );
 }

@@ -173,7 +173,8 @@ import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
 import { hasTracks, shownTracks } from '../engine/tracks';
-import { dayRowsOf, ledgerFromDays } from '../engine/leadTrack';
+import { dayRowsOf, ledgerFromDays, swapLead } from '../engine/leadTrack';
+import { sharedAreas } from '../engine/trackLevels';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
 import type { EarArea, RoundOffer } from '../engine/earLevel';
@@ -4092,7 +4093,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, dsW.emphasis, mainStyle)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
+  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, s.pathMode, teacherTp, s.drills?.emphasis, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
   const comeback = useMemo(() => {
@@ -4619,6 +4620,20 @@ export function App() {
       waiting: da.waiting,
       weekly: da.pace.label === 'daily' ? 7 : da.pace.label === '3x' ? 3 : da.pace.label === '1x' ? 1 : da.pace.sessions,
       noInput: da.noInput,
+      // SPEC-MULTI-TRACK §2.2, §3.1: the lead track's one line (two or more tracks), its one-tap swap, the shared core minutes
+      ...(da.lead
+        ? {
+            lead: {
+              track: da.lead.track,
+              shared: da.blocks.filter((b) => sharedAreas().includes((b.target as { axis?: string }).axis ?? '')).reduce((m, b) => m + b.minutes, 0),
+              onSwap: () => {
+                const lead = da.lead!.track;
+                dropIdleRun();
+                updateSettings((cur) => ({ trackLead: { ...(cur.trackLead ?? {}), [wCourse]: swapLead(cur.trackLead?.[wCourse], tracksOf(cur, wCourse as CourseId).tracks, today, lead) } }));
+              },
+            },
+          }
+        : {}),
       onPace: (label) => {
         const p = presetPace(wCourse as CourseId, da.group, label);
         dropIdleRun();

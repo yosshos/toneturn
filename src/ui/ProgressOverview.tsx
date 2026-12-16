@@ -8,7 +8,8 @@ import { NextGapsLine } from './AreaProgress';
 import { useMemo, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
 import { useCourseView, useTrackLevels } from './courseProgress';
-import { isMulti, TrackHero, TrackNextCards, TrackTable } from './TrackParts';
+import { isMulti, TrackHero, TrackNextCards, TrackTable, TrackWeek } from './TrackParts';
+import { dayRowsOf, ledgerFromDays, weekTrackMinutes } from '../engine/leadTrack';
 import { useLedger } from './useLedger';
 import { localDay, type Progress, type Settings } from '../storage/progress';
 import { courseOf } from '../engine/courses';
@@ -245,6 +246,20 @@ export function LastWeekSummary({ lang, progress, settings }: { lang: Lang; prog
   );
 }
 
+/** SPEC-MULTI-TRACK §3.6: the week's minutes per track (the ledger from the day credit log), with each track's next goal. */
+function TrackWeekCard({ lang, progress, settings }: { lang: Lang; progress: Progress; settings?: Settings }) {
+  const { active: course } = useCourse();
+  const tv = useTrackLevels(course, progress);
+  const ledgerAll = useLedger();
+  const today = localDay(new Date());
+  const history = progress.history ?? [];
+  const start = useMemo(() => learnerWeek(ledgerAll, history, today, settings).start, [ledgerAll, history, today, settings]);
+  const rows = progress.axisRows;
+  const minutes = useMemo(() => (isMulti(tv) ? weekTrackMinutes(ledgerFromDays(dayRowsOf(rows), course), course, tv.tracks.map((t) => t.track), start) : []), [tv, rows, course, start]);
+  if (!isMulti(tv)) return null;
+  return <TrackWeek view={tv} lang={lang} minutes={minutes} />;
+}
+
 /** SPEC-MULTI-TRACK §2.3 v0.4: "What's next", one card per track (two or more tracks; the path's list serves one). */
 function TrackNext({ lang, progress, onOpenGap, onArea }: { lang: Lang; progress: Progress; onOpenGap?: (t: GapTarget) => void; onArea: (area: string) => void }) {
   const { active: course } = useCourse();
@@ -275,6 +290,7 @@ export function ProgressOverview({ lang, progress, promotion, next, links, extra
       <div className="pv-col">
         <GroupLabel>{he ? 'השבוע' : 'This week'}</GroupLabel>
         <ThisWeek lang={lang} progress={progress} settings={settings} streak={streak} />
+        <TrackWeekCard lang={lang} progress={progress} settings={settings} />
         <LastWeekSummary lang={lang} progress={progress} settings={settings} />
         {extra}
         {links && <nav className="pv-links" aria-label={he ? 'עוד' : 'More'}>{links}</nav>}

@@ -29,6 +29,8 @@ import { lw } from '../engine/levelLabel';
 import type { Pace, PaceLabel } from '../engine/dailyAllocation';
 import { isTypingTarget } from './typingTarget';
 import { BidiText } from './BidiText';
+import type { TrackId } from '../engine/styles';
+import { trackName } from './trackName';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -400,6 +402,8 @@ export interface DaCardInfo {
   waiting: string[];
   weekly: number;
   noInput: boolean;
+  /** SPEC-MULTI-TRACK §2.2, §3.1: two or more tracks — today's lead track, the shared core minutes, the one-tap swap. */
+  lead?: { track: TrackId; shared: number; onSwap: () => void };
   onPace: (label: Exclude<PaceLabel, 'custom'>) => void;
   onClassic: () => void;
 }
@@ -464,6 +468,34 @@ export const nextLength = (T: number, dir: 1 | -1): number => {
 /** Blocks that are not one of the skills (the path's new steps, review, the teacher, the warm-up): the legend names
  *  them after the skills, so "all 7 skills" beside 9 colours reads right. */
 const NOT_A_SKILL = new Set(['path', 'warmup', 'mistakes', 'teacher', 'rubato']);
+
+/** SPEC-MULTI-TRACK §2.2 "Today: Jazz leads · shared core 10 min" and the one-tap swap (§3.1: no question, no warning);
+ *  the dot is the lead mark, its legend beside it. */
+function LeadLine({ lead, lang }: { lead: NonNullable<DaCardInfo['lead']>; lang: Lang }) {
+  const he = lang === 'he';
+  const n = trackName(lead.track, lang);
+  return (
+    <div className="trk-lead" data-lead-track={lead.track}>
+      <i aria-hidden="true" />
+      <span>{he ? `היום: ${n} מוביל` : `Today: ${n} leads`}</span>
+      {lead.shared > 0 && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{he ? `ליבה משותפת ${lead.shared} דק׳` : `shared core ${lead.shared} min`}</span>
+        </>
+      )}
+      <button type="button" className="trk-swap" onClick={lead.onSwap} data-lead-swap="1">
+        {he ? 'להחליף' : 'Swap'}
+      </button>
+      <span className="trk-lg" style={{ margin: 0, width: '100%' }}>
+        <span>
+          <i className="sw-dot" />
+          {he ? 'מוביל היום: מקבל את רוב דקות המסלולים' : 'Leads today: gets most of the track minutes'}
+        </span>
+      </span>
+    </div>
+  );
+}
 
 function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset, leadsTo, subs, extra, focus, focusAreas, onFocus, onLength, reason, focusModes, loadSheet, focusLabel, da, ctx, onCtx }: { ctx?: WorkoutCtx; onCtx?: (c: WorkoutCtx) => void; da?: DaCardInfo | null; t: Strings; lang: Lang; blocks: Block[]; nextLine: string | null; edited: boolean; onStart: () => void; onEdit: () => void; onReset: () => void; leadsTo?: string | null; subs?: Partial<Record<string, string>>; extra?: React.ReactNode; focus: string; focusAreas: DomainId[]; onFocus: (f: string) => void; onLength: (m: number) => void; reason?: { en: string; he: string } | null; focusModes: FocusMode[]; loadSheet?: (which: SheetWhich) => SheetData | null; focusLabel?: string | null }) {
   const tx = W[lang];
@@ -534,6 +566,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onEdit, onReset,
           </>
         )}
       </h2>
+      {da?.lead && <LeadLine lead={da.lead} lang={lang} />}
       {ctx && onCtx && (ctxOpen ? <WorkoutCtxChips ctx={ctx} onCtx={onCtx} lang={lang} /> : ctxOn && <p className="wk-ctx-line" dir="auto" data-wk-ctx-line="1">{ctxNames.join(' · ')}</p>)}
       {/* one row of controls: the length (− / +), the focus and the pace — each one small pill, nothing cut */}
       {(adjust || focus !== 'plan') && (

@@ -9,7 +9,7 @@ import { courseOf } from '../engine/courses';
 import { courseTrackIds, type TrackId } from '../engine/styles';
 import { toggleTrack, withMainTrack, type CourseTracks } from '../engine/styleFocus';
 import type { Lang } from '../engine/levelLabel';
-import { trackName } from './TrackParts';
+import { trackName } from './trackName';
 import '../track-parts.css';
 
 /** §2.9 the add / remove line ("Jazz starts from your shared core (Level 4) …" / "Classical is hidden. …"). */
