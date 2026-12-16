@@ -154,6 +154,18 @@ export const NO_REFERENCE: Record<string, string> = {
   'dinah': 'PD melody tune: no recording is cited yet (none verified)',
   'rose-room': 'PD melody tune: no recording is cited yet (none verified)',
   'softly-as-in-a-morning-sunrise': 'PD melody tune: no recording is cited yet (none verified)',
+  'the-man-i-love': 'PD melody tune: no recording is cited yet (none verified)',
+  'more-than-you-know': 'PD melody tune: no recording is cited yet (none verified)',
+  'after-youve-gone': 'PD melody tune: no recording is cited yet (none verified)',
+  'star-dust': 'PD melody tune: no recording is cited yet (none verified)',
+  'embraceable-you': 'PD melody tune: no recording is cited yet (none verified)',
+  'tea-for-two': 'PD melody tune: no recording is cited yet (none verified)',
+  'oh-lady-be-good': 'PD melody tune: no recording is cited yet (none verified)',
+  'blue-skies': 'PD melody tune: no recording is cited yet (none verified)',
+  'but-not-for-me': 'PD melody tune: no recording is cited yet (none verified)',
+  'lover-come-back-to-me': 'PD melody tune: no recording is cited yet (none verified)',
+  'on-the-sunny-side-of-the-street': 'PD melody tune: no recording is cited yet (none verified)',
+  'avalon': 'PD melody tune: no recording is cited yet (none verified)',
 };
 
 export const referenceOf = (id: string | undefined | null): StandardRef | null => (id ? REFERENCES[id] ?? null : null);
