@@ -413,7 +413,11 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
         {cards.map((c) => {
           const tn = trackName(c.track, lang);
           const d = c.doNext;
-          const dl = d ? leftOf(d, lang) : null;
+          // a held track's Do next names the holding sub-skill and its keys left (mock: "Technique · scales", "3 keys left")
+          const hd = c.held && d && d.area === c.held.area ? c.held : null;
+          const dl0 = d ? leftOf(d, lang) : null;
+          const dl = hd ? { what: subWord(hd.sub, lang), n: hd.left, words: '' } : dl0;
+          const dlLine = hd ? (hd.left > 0 ? keysLeftWords(hd.left, lang) : null) : dl0 ? leftSentence(dl0, lang) : null;
           const onlyDo = !!c.held && c.need.length === 1 && c.need[0] === d;
           const go = d ? start(d) : undefined;
           const lvTo = lw('level', lang, { n: c.to });
@@ -448,7 +452,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
                         </>
                       )}
                     </b>
-                    {dl && <span>{leftSentence(dl, lang)}</span>}
+                    {dlLine && <span data-next-left="1">{dlLine}</span>}
                     {S.has(d.area) && <span className="tg">{tag}</span>}
                   </span>
                   {go && (

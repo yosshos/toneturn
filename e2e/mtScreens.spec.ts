@@ -23,7 +23,18 @@ const seed = async (page: Page, lang: 'en' | 'he', tracks: string[]) => {
       for (const [k, v] of Object.entries(CLASSICAL)) wide[k] = Math.max(wide[k] ?? 0, v);
       const store = { kind: 'store', shownHW: wide, rankHW: wide, courseHW: { l: 5, nLast: 0 }, tracks: Object.fromEntries(tracks.map((t) => [t, per[t]])) };
       const axisRows = { 'ax:keys:store': store };
-      const progress = { version: 1, xp: 300, applied: [], lessons: {}, history: [{ lessonId: 'practice-log', lessonVersion: 1, sessionId: 's1', completedAt: now, firstTry: 1, total: 1, xp: 20, missed: [], course: 'keys' }], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [], drillItems: {}, axisRows };
+      // scales passed in G, D, A and E: the technique area has counted passes, so its key lines (keys left) show
+      const ago = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+      const drillItems: Record<string, unknown> = {};
+      for (const k of [7, 2, 9, 4]) {
+        const id = `scales:scale:${k}:R:o1`;
+        drillItems[id] = {
+          itemId: id, family: 'scales', key: k, hands: 'R', cleanBpm: 90, goalBpm: 90, streak: 0, fails: 0,
+          ewma: { cv: 0.03, sd: 10, vsd: 5, hands: 0, acc: 0.98 }, takes: 6, last: ago(1), history: [{ at: ago(1), bpm: 90, cv: 0.03 }], targetBpm: 83,
+          passLog: [{ at: ago(3), bpm: 88 }, { at: ago(3), bpm: 88 }, { at: ago(1), bpm: 90 }],
+        };
+      }
+      const progress = { version: 1, xp: 300, applied: [], lessons: {}, history: [{ lessonId: 'practice-log', lessonVersion: 1, sessionId: 's1', completedAt: now, firstTry: 1, total: 1, xp: 20, missed: [], course: 'keys' }], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [], drillItems, axisRows };
       const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, midiInput: true, miniLessons: false, noSing: true, noMic: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['piano'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: true, noMic: true }, courses: ['keys', 'ear'], activeCourse: 'keys', courseTracks: { keys: { tracks, electives: [] } }, drillStart: { scales: 1 }, seenVersion: '9.9.9', courseStart: { keys: { legacy: true }, ear: { legacy: true } }, openers: { course: { keys: now, ear: now } } };
       localStorage.clear();
       sessionStorage.clear();

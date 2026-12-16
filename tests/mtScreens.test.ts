@@ -88,6 +88,8 @@ describe("What's next (§2.3 v0.4)", () => {
     expect(n.have).toContain('repertoire');
     const h = html(createElement(TrackNextCards, { view: two, lang: 'en', onArea: () => undefined }));
     expect(h).toContain(`data-next-held="scales"`);
+    // the Do next row names the holding sub-skill (mock: "Technique · scales")
+    expect(h).toMatch(/data-next-do="[^"]+"[\s\S]*?<b>[\s\S]*? · scales<\/b>/);
     expect(h).not.toMatch(new RegExp(`data-next-card="${A}"[\\s\\S]*?For Level 6[\\s\\S]*?data-next-card="${B}"`));
   });
   it('the majority rule: only the areas that reach the next level, closest first; "or" names the others one step away', () => {
