@@ -67,6 +67,35 @@ export interface HomeKey {
   key: number;
   minor: boolean;
   mode?: Bi;
+  /** How the home was decided (spec 1.1, the home rule): never the first chord. Required. */
+  homeBasis: HomeBasis;
+  /**
+   * For a tune with no single tonic: the key centres of the form (data; the home is one of them, by the spec's rule: the key of the form's
+   * final resolution, or, when the form loops, of bar 1's resolution target). Required when the home is not the root of the final
+   * resolution chord (scripts/standards-check.ts), together with `homeNote`.
+   */
+  centres?: HomeCentre[];
+  /** Why the home differs from the final chord's key, in one line (English, a catalogue note). */
+  homeNote?: string;
+  /** True when the sources leave the home open: key freshness (spec 14.14) does not count the tune until it is settled. */
+  homeUnsettled?: true;
+}
+export interface HomeCentre {
+  key: number;
+  minor: boolean;
+  mode?: Bi;
+}
+/**
+ * `final-tonic`: the last chord of the published form is the tonic. `final-cadence`: the form ends on a dominant that resolves into the
+ * home (a loop). `loop-same-chord`: the form ends on a dominant of its own tonic chord and loops onto it. `centres`: the form has several
+ * centres; the home is named by the rule and the note. `cite`: the source of the chart whose final bar was read (a family name from
+ * `sources` or, for a record with no source yet, the legacy marker).
+ */
+export interface HomeBasis {
+  how: 'final-tonic' | 'final-cadence' | 'loop-same-chord' | 'centres';
+  /** The final chord of the base chart as written. */
+  finalChord: string;
+  cite: string;
 }
 
 /** The verification line of a public-domain melody (spec 14.8): one per tune, every field non-empty. */

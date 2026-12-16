@@ -42,7 +42,7 @@ export interface StandardRecord {
   yearBasis: string;                // what `year` rests on ("jazzstandards.com page", "Library of Congress Catalog of Copyright Entries")
   form: FormSpec;                   // §1.2
   meter: 3 | 4;                     // beats per bar given to parseChart; style 'waltz' ⇔ meter 3 (chartBacking forces 3 for waltz; T3). 6/8 and 6/4 are not supported in v1 (§5 B6a)
-  home: { key: number; minor: boolean }; // the original key: the key of the composer's lead sheet / first recording; replaces stdKey.STANDARD_HOME
+  home: { key: number; minor: boolean; homeBasis: HomeBasis; centres?: HomeCentre[]; homeNote?: string; homeUnsettled?: true }; // the home key by the home rule below (never the first chord); replaces stdKey.STANDARD_HOME
   feel: 'swing' | 'ballad' | 'bossa' | 'latin' | 'waltz' | 'modal' | 'funk' | 'calypso' | 'bebop' | 'rock' | 'pop'; // the label shown
   style: ChartStyle;                // what the engine plays (charts.ts: swing|pop|rock|bossa|ballad|waltz); `isStraightStd`, backing and rotation read it
   bpm: number;                      // the default practice tempo, inside `tempo`
@@ -82,6 +82,8 @@ export interface DrillLink { area: string; use: string }  // { area: 'comping', 
 - it fails if any record object carries one of those keys at any depth (recursive), and if `schema.ts` declares any of them;
 - it fails if any bar of the base holds more than `MAX_CHORDS_PER_BAR` (2) chord events, except the bars listed in `busyBars` with both sources. `parseChord` accepts a bare letter as a major triad, so `C D E G` would otherwise smuggle a melody in as "chords";
 - it fails if a run of 4 or more consecutive chord events are all plain triads a step apart. This is the test the owner asked for on 2026-12-14. Melody skills live on the PD folk tunes ([[standards-chords-only]]); they are outside this spec.
+
+**Home rule (owner 2026-12-17; one rule for every tune):** `home` is the key of the form's final resolution (the last chord of the published form, or the tonic its closing dominant resolves into); when the form loops and ends on a dominant, the key of bar 1's resolution target; never the key of the first chord. `homeBasis` records how it was read and from which source. A tune with no single tonic (or whose home differs from its final chord) carries `centres` and a `homeNote`; one whose sources leave the home open carries `homeUnsettled` and is not counted for key freshness (§14.14). `scripts/standards-check.ts` fails any record that breaks this; key counting is `home` + the take's interval (`countedKey`).
 
 ### 1.2 Form names
 
