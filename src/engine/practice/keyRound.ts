@@ -82,11 +82,19 @@ export interface KeyRoundState {
   sessions: number;
   /** Sub-areas dropped from the round that ran out of sessions (content gaps to log). */
   dropped: string[];
+  /** §10.2 due-ness: owed sub-areas with takes in this round but no visit yet (cut short by a session's end): the next
+   *  session finishes them first. */
+  begun: string[];
+  /** The key was played before this round started (any take of the round's items before `start`): a round that is not
+   *  the learner's first in the key carries its quota from its first session. */
+  known: boolean;
 }
 
 const takeTimes = (st: ItemState | undefined): number[] => {
   if (!st) return [];
-  const log = st.takeLog?.map((x) => Date.parse(x.at)).filter((t) => Number.isFinite(t)) ?? [];
+  // (every take of the visit: the ladder's takes and the rubato stage takes — free time, quarters — as the coach counts
+  // the visit's takes; a first exposure's free-time take is one of its VISIT_TAKES)
+  const log = [...(st.takeLog ?? []), ...(st.stageLog ?? [])].map((x) => Date.parse(x.at)).filter((t) => Number.isFinite(t));
   if (log.length) return log;
   const l = st.last ? Date.parse(st.last) : NaN;
   return Number.isFinite(l) ? [l] : [];
@@ -102,13 +110,17 @@ const sessionCount = (ts: number[]): number => {
 
 function stateSince(start: number, subs: readonly RoundSub[], items: Record<string, ItemState>, now = Infinity) {
   const visited: string[] = [];
+  const begun: string[] = [];
   const all: number[] = [];
+  let known = false;
   for (const s of subs) {
     let takes = 0;
     let clean = 0;
     for (const id of new Set(s.itemIds)) {
+      const tt = takeTimes(items[id]);
+      if (tt.some((t) => t < start)) known = true;
       // (a take stamped after now — another device's clock — is not counted: it would hold a closed round open)
-      const ts = takeTimes(items[id]).filter((t) => t >= start && t <= now);
+      const ts = tt.filter((t) => t >= start && t <= now);
       takes += ts.length;
       all.push(...ts);
       // an acquisition is one item's (ACQUIRE_CLEAN clean takes of the same exercise, spiral.ts): two single passes on
@@ -116,27 +128,29 @@ function stateSince(start: number, subs: readonly RoundSub[], items: Record<stri
       clean = Math.max(clean, cleanTimes(items[id]).filter((t) => t >= start && t <= now).length);
     }
     if (takes >= VISIT_TAKES || clean >= ACQUIRE_CLEAN) visited.push(s.sub);
+    else if (takes > 0) begun.push(s.sub);
   }
-  return { visited, sessions: sessionCount(all), last: all.length ? Math.max(...all) : null };
+  return { visited, begun, known, sessions: sessionCount(all), last: all.length ? Math.max(...all) : null };
 }
 
 /** The key's round now (§3.4): derived from the stored start and the items' takes. */
 export function keyRoundState(map: KeyRoundMap | undefined, key: string, subs: readonly RoundSub[], items: Record<string, ItemState>, now: number): KeyRoundState {
   const open = subs.map((s) => s.sub);
   const stored = map?.[key];
-  const fresh = (): KeyRoundState => ({ key, start: now, fresh: true, open, visited: [], due: [...open], sessions: 0, dropped: [] });
+  const fresh = (): KeyRoundState => ({ key, start: now, fresh: true, open, visited: [], due: [...open], sessions: 0, dropped: [], begun: [], known: stateSince(now, subs, items, now).known });
   if (stored === undefined || !Number.isFinite(stored) || stored > now) return fresh();
   const st = stateSince(stored, subs, items, now);
   // stale: no session in the key for ROUND_STALE_MS (or none since a start that long ago)
   if (now - (st.last ?? stored) >= ROUND_STALE_MS) return fresh();
+  const rest = { begun: st.begun, known: st.known };
   const due = open.filter((s) => !st.visited.includes(s));
   // closed: every open sub-area visited, or out of sessions — the next session starts a new round
   if (!due.length || st.sessions >= ROUND_MAX_SESSIONS) {
     // a session still running (its last take within COLD_GAP_MS) keeps the round it closed; the next one starts anew
-    if (st.last !== null && now - st.last < COLD_GAP_MS) return { key, start: stored, fresh: false, open, visited: st.visited, due: [], sessions: st.sessions, dropped: due };
+    if (st.last !== null && now - st.last < COLD_GAP_MS) return { key, start: stored, fresh: false, open, visited: st.visited, due: [], sessions: st.sessions, dropped: due, ...rest, begun: [] };
     return fresh();
   }
-  return { key, start: stored, fresh: false, open, visited: st.visited, due, sessions: st.sessions, dropped: [] };
+  return { key, start: stored, fresh: false, open, visited: st.visited, due, sessions: st.sessions, dropped: [], ...rest };
 }
 
 // ------------------------------------------------------------------------------------------------ the session lead

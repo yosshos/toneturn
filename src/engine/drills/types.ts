@@ -1357,6 +1357,10 @@ export interface ItemState {
   /** SPEC-SOLO-PIANO v0.6 §10.2 item 3: takes at a counting tempo whose LH components were clean on their own (whatever
    *  the whole take's verdict): the also-records of STEP_ALSO read them (alsoEvidence.ts). Newest last, capped. */
   partLog?: { at: string; bpm: number; bass?: true; chord?: true }[];
+  /** The times of the rubato stage takes (free time, quarters: rubato.ts withStageTake), newest last, capped. They stay out
+   *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
+   *  as the coach's visit does. */
+  stageLog?: { at: string }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
   endBpm?: { day: string; bpm: number; /** Owner 2026-12-09 (sessions): the take's time — the measuring take is due in a later session. */ at?: string };

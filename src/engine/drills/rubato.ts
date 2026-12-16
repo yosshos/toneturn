@@ -56,11 +56,14 @@ export function rubatoStage(st: ItemState | undefined, drill: Drill): RubatoStag
   return null;
 }
 
-/** The state after one stage take (a clean take moves the stage on). */
-export function withStageTake(st: ItemState, stage: RubatoStage, m: TakeMetrics): ItemState {
+/** Stage-take times kept per item (ItemState.stageLog). */
+export const STAGE_LOG_CAP = 30;
+
+/** The state after one stage take (a clean take moves the stage on); `at` = the take's time (now by default). */
+export function withStageTake(st: ItemState, stage: RubatoStage, m: TakeMetrics, at: string = new Date().toISOString()): ItemState {
   const r: RubatoState = { free: st.rubato?.free ?? 0, quarters: st.rubato?.quarters ?? 0 };
   if (m.verdict === 'clean') r[stage]++;
-  return { ...st, rubato: r, last: new Date().toISOString() };
+  return { ...st, rubato: r, last: at, stageLog: [...(st.stageLog ?? []), { at }].slice(-STAGE_LOG_CAP) };
 }
 
 export const skipRubato = (st: ItemState): ItemState => ({ ...st, rubato: { free: st.rubato?.free ?? 0, quarters: st.rubato?.quarters ?? 0, skipped: true } });
