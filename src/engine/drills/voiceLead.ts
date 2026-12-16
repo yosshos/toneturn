@@ -8,7 +8,7 @@
 
 import type { Verdict } from './types';
 import { tuningById } from '../fretboard';
-import { isClose, isDrop2, isDrop3 } from '../voicing';
+import { classifyVoicing, isClose, isDrop2, isDrop3, tensionsOf, vchord, type NoteClass, type VType } from '../voicing';
 import { sharedCandidates, sharedPalette, sharedRules, splitShared, type SQ } from '../soloPiano';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -207,12 +207,21 @@ export interface VLClass {
   bass: number | null;
   wrongPcs: number[];
   missingPcs: number[];
+  /** The voicing type actually played (the voicing engine's classifyVoicing), when it is not the item's: the line names it (SPEC-VOICING-ENGINE §7.2). */
+  played?: VType;
+  /** Each wrong pc's class in the engine's table (avoid / outside …): the line names the clash. */
+  wrongClass?: NoteClass[];
 }
 
 /** Is a played set of pitches a right voicing of the chord for the goal (and which voices are measured)? */
 export function classify(played: number[], c: VLChord, g: Pick<VLGoal, 'type' | 'bass' | 'strings' | 'tuning' | 'over'>): VLClass {
   let ps = [...new Set(played)].sort((a, b) => a - b);
-  const res = (kind: VLKind, voices: number[], bass: number | null, wrongPcs: number[] = [], missingPcs: number[] = []): VLClass => ({ ok: kind === 'ok', kind, voices, bass, wrongPcs, missingPcs });
+  const vc = vchord(c.root, QUAL[c.q].ints, c.bassPc);
+  const res = (kind: VLKind, voices: number[], bass: number | null, wrongPcs: number[] = [], missingPcs: number[] = []): VLClass => ({
+    ok: kind === 'ok', kind, voices, bass, wrongPcs, missingPcs,
+    ...(wrongPcs.length ? { wrongClass: wrongPcs.map((p) => tensionsOf(vc)[mod12(p)]) } : {}),
+    ...(kind === 'type' || kind === 'wrong' ? { played: classifyVoicing(voices, vc).type } : {}),
+  });
   if (!ps.length) return res('empty', [], null);
   // Over a melody: the top note must be the melody; the voicing below it is classified as usual.
   const over = !!g.over && c.melody !== undefined;

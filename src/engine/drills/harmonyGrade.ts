@@ -7,6 +7,7 @@
 import { expTimeMs } from './analyze';
 import type { Drill, PlayedNote, TakeMetrics } from './types';
 import { bassPcOf, chordPcs, colourPcs, GQ_IV, type GChord } from '../progGrid';
+import { allowedPcs, contradictionsOf, vchord, type VChord } from '../voicing';
 
 const mod12 = (n: number) => ((Math.round(n) % 12) + 12) % 12;
 
@@ -63,6 +64,9 @@ export function harmonyChord(c: Pick<GChord, 'root' | 'q' | 'x' | 'sym'>, beat: 
   return { beat, dur, sym: c.sym, root: mod12(c.root), pcs: chordPcs(c), colour: colourPcs(c), guide, bass: bassPcOf(c) };
 }
 
+/** The voicing engine's chord of a plan chord (its tones and colours over the root). */
+const vOfH = (c: HarmonyChord): VChord => vchord(c.root, [...new Set([0, ...c.pcs.map((p) => mod12(p - c.root))])]);
+
 /** Grade evidence against the plan. */
 export function gradeHarmony(plan: HarmonyPlan, ev: (HarmonyEvidence | null)[]): HarmonyReport {
   const chords: HarmonyChordResult[] = plan.chords.map((c, i) => {
@@ -75,8 +79,14 @@ export function gradeHarmony(plan: HarmonyPlan, ev: (HarmonyEvidence | null)[]):
     if (!e || !heard.size) return { sym: c.sym, root: false, colour: false, bass: plan.bassCounts ? false : null };
     const lowWrong = plan.bassCounts && e.bass !== null && e.bass !== c.bass && e.bass !== c.root;
     const root = !lowWrong && (heard.has(c.root) || c.guide.every((p) => heard.has(p)));
-    const allowed = new Set([...c.pcs, c.root, mod12(c.root + 7), c.bass]);
-    const foreign = [...heard].filter((p) => !allowed.has(p)).length;
+    // the voicing engine (SPEC-VOICING-ENGINE §11.1, Q2 / Q3 approved 2026-12-17): the chord's tones, its 5th and bass,
+    // and every tension it carries in context are not foreign; an avoid note, an outside note or a contradiction is
+    const v = vOfH(c);
+    const nx = plan.chords[i + 1];
+    const ctx = { ...(nx ? { next: vOfH(nx) } : {}), role: 'free' as const, style: 'jazz' as const, ...(e.fuzzy ? { input: 'mic' as const } : {}) };
+    const allowed = new Set([...c.pcs, c.root, mod12(c.root + 7), c.bass, ...allowedPcs(v, ctx)]);
+    const contra = new Set(contradictionsOf([...heard], v, ctx, c.pcs));
+    const foreign = [...heard].filter((p) => !allowed.has(p) || contra.has(p)).length;
     const colour = c.colour.every((p) => heard.has(p)) && foreign <= (e.fuzzy ? 1 : 0);
     const bass = plan.bassCounts ? e.bass !== null && e.bass === c.bass : null;
     return { sym: c.sym, root, colour, bass };
