@@ -11,7 +11,7 @@ import type { JudgedNote, SpanDemand } from './judge';
 const NOTE = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const noteName = (p: number): string => NOTE[mod12(p)];
 
-/** A voicing type's display name (the Latin forms the app shows). */
+/** A voicing type's display name (the Latin forms the app shows; en). */
 export const VTYPE_NAME: Record<VType, string> = {
   'shell-13': 'Shell 1–3', 'shell-17': 'Shell 1–7', 'shell-137': 'Shell 1–3–7', 'shell-173': 'Shell 1–7–3', guide: 'Guide tones',
   'rootless-A': 'Rootless A', 'rootless-B': 'Rootless B', 'two-hand-A': 'Two-hand A', 'two-hand-B': 'Two-hand B',
@@ -20,6 +20,16 @@ export const VTYPE_NAME: Record<VType, string> = {
   'six-nine': '6/9', tenth: 'Tenth', locked: 'Locked hands', 'filled-octave': 'Filled octave', shared: 'Shared hands',
   bass: 'Bass', other: '',
 };
+/** Hebrew names (the glossary's words: שלד, בלי שורש, דרופ 2 / דרופ 3, קוורטלי). */
+export const VTYPE_NAME_HE: Record<VType, string> = {
+  'shell-13': 'שלד 1–3', 'shell-17': 'שלד 1–7', 'shell-137': 'שלד 1–3–7', 'shell-173': 'שלד 1–7–3', guide: 'צלילים מנחים',
+  'rootless-A': 'בלי שורש A', 'rootless-B': 'בלי שורש B', 'two-hand-A': 'שתי ידיים A', 'two-hand-B': 'שתי ידיים B',
+  close: 'צפוף', drop2: 'דרופ 2', drop3: 'דרופ 3', quartal: 'קוורטלי', 'so-what': 'So What', sus: 'sus',
+  ust: 'מבנה עליון', spread: 'פתוח', 'tritone-sub': 'תחליף טריטון', cluster: 'אשכול',
+  'six-nine': '6/9', tenth: 'דצימה', locked: 'ידיים נעולות', 'filled-octave': 'אוקטבה מלאה', shared: 'ידיים משותפות',
+  bass: 'בס', other: '',
+};
+const nameOf = (t: VType) => ({ en: VTYPE_NAME[t], he: VTYPE_NAME_HE[t] });
 
 /** The degree an interval names (for the avoid line: the chord tone a half step below the avoid note). */
 const DEG: Record<number, VxDeg> = { 0: 'root', 3: '3rd', 4: '3rd', 5: '4th', 6: '5th', 7: '5th', 8: '5th', 9: '6th', 10: '7th', 11: '7th' };
@@ -28,7 +38,7 @@ const DEG: Record<number, VxDeg> = { 0: 'root', 3: '3rd', 4: '3rd', 5: '4th', 6:
 export function noteLine(notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType): LineParams | null {
   const w = notes.find((n) => n.wrong);
   if (!w) return null;
-  const t = type && VTYPE_NAME[type] ? VTYPE_NAME[type] : undefined;
+  const t = type && VTYPE_NAME[type] ? nameOf(type) : undefined;
   const note = noteName(w.pitch);
   if (w.cls === 'avoid') {
     const below = mod12(w.pitch - 1 - c.root);
@@ -50,7 +60,7 @@ export function demandLine(d: SpanDemand, bar: number, sym: string): LineParams 
 }
 
 /** A written role played as another type (§7.2): the line, through the catalogue. */
-export const typeLine = (played: VType, intended: VType): LineParams | null => (played !== intended && VTYPE_NAME[played] && VTYPE_NAME[intended] ? { case: 'vx-type', played: VTYPE_NAME[played], intended: VTYPE_NAME[intended] } : null);
+export const typeLine = (played: VType, intended: VType): LineParams | null => (played !== intended && VTYPE_NAME[played] && VTYPE_NAME[intended] ? { case: 'vx-type', played: nameOf(played), intended: nameOf(intended) } : null);
 
 export const vxLine = (p: LineParams): Line => lineFor(p);
 
@@ -71,9 +81,9 @@ const degTxt = (c: VChord, p: number): string => {
 export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType): Line[] {
   const ps = [...pitches].sort((a, b) => a - b);
   const out: Line[] = [];
-  const t = type && VTYPE_NAME[type] ? VTYPE_NAME[type] : '';
+  const t = type && VTYPE_NAME[type] ? nameOf(type) : null;
   const degs = ps.map((p) => degTxt(c, p)).join('–');
-  out.push({ en: `${t ? `${t}: ` : ''}${degs}`, he: isoLatin(`${t ? `${t}: ` : ''}${degs}`) });
+  out.push({ en: `${t ? `${t.en}: ` : ''}${degs}`, he: isoLatin(`${t ? `${t.he}: ` : ''}${degs}`) });
   const w = notes.find((n) => n.wrong);
   if (w && w.cls === 'avoid') {
     const d = degTxt(c, w.pitch);
