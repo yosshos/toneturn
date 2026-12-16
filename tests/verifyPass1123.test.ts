@@ -63,22 +63,40 @@ describe('neighbour-style moments reach the default jazz player (§9)', () => {
       }
     }
   });
+  it('the selector offers a moment only for a hidden source level', () => {
+    const all = neighbourMoments(['tech:voicings-3'], byId).map((m) => m.id);
+    expect(all).toEqual(['moment:keys:iivi-bossa', 'moment:keys:iivi-ponchando']);
+    // visible sources (nothing hidden): no copy beside the step itself
+    expect(neighbourMoments(['tech:voicings-3'], byId, new Set(), [])).toEqual([]);
+    // the piano's Jazz track holds Latin: both styled levels are visible, so neither moment
+    expect(neighbourMoments(['tech:voicings-3'], byId, new Set(), inputOf('keys').ladderHidden)).toEqual([]);
+    // a learner whose tracks leave Latin out: its levels are hidden, so the moments stand in
+    expect(neighbourMoments(['tech:voicings-3'], byId, new Set(), ['k-brazil-2']).map((m) => m.id)).toEqual(['moment:keys:iivi-bossa']);
+    expect(neighbourMoments(['tech:voicings-3'], byId, new Set(), ['k-brazil-2', 'k-montuno-12']).map((m) => m.id)).toEqual(all);
+    // guitar, bass and drums hide their styled level under a jazz focus: their moments stay
+    for (const [course, core] of [['guitar', 'tech:g-jazz-1'], ['bass', 'tech:b-walk-1'], ['drums', 'tech:d-jazz-1']] as const)
+      expect(neighbourMoments([core], byId, new Set(), inputOf(course).ladderHidden).length, course).toBe(1);
+  });
   it('another reason to hide the level stays (listed once per reason)', () => {
     const m = neighbourMoments(['tech:d-jazz-1'], byId)[0];
     const inp = { ...inputOf('drums'), ladderHidden: ['d-latin-1', ...inputOf('drums').ladderHidden!] };
     expect(eligible(m, momentInput(m, inp))).toBe(false);
   });
-  it('a path unit holding the core ii–V–I shows its moments to the jazz player', () => {
+  // A neighbour moment stands in for a step the learner's tracks / focus hide (every course, one selector): where the
+  // styled level is visible (the piano's Jazz track holds Latin) the moment would copy a step that is on the path.
+  it.each([['keys', 'tech:voicings-3'], ['guitar', 'tech:g-jazz-1'], ['bass', 'tech:b-walk-1'], ['drums', 'tech:d-jazz-1']] as const)('a path unit holding the core step shows %s moments only where the styled level is hidden', (course, core) => {
     let facts: PathFacts = {};
     let seen = false;
     for (let u = 0; u < 60 && !seen; u++) {
-      const v = buildPath({ ...inputOf('keys', facts), packs: ['jazz'] });
+      const v = buildPath({ ...inputOf(course, facts), packs: ['jazz'] });
       const cur = v.units.find((x) => x.status === 'current');
       if (!cur) break;
       const ids = cur.steps.map((x) => x.step.id);
-      if (ids.includes('tech:voicings-3')) {
+      if (ids.includes(core)) {
         seen = true;
-        expect(ids).toContain('moment:keys:iivi-bossa');
+        const moments = neighbourMoments([core], byId).filter((m) => ids.includes(m.id));
+        if (hasTracks(course)) expect(ids.filter((i) => i.startsWith('moment:')), course).toEqual([]);
+        else expect(moments.map((m) => m.id), course).toEqual(neighbourMoments([core], byId).map((m) => m.id));
       }
       const steps = { ...(facts.steps ?? {}) };
       for (const x of cur.steps) steps[x.step.id] = { stars: 3, at: '2026-11-23T10:00:00Z' };

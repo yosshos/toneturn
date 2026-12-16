@@ -216,14 +216,17 @@ export const NEIGHBOUR_MOMENTS: { core: string; moments: { id: string; level: st
  * The neighbour-style moments of a unit's steps: optional copies of the styled levels (ids "moment:…"), once each. They
  * keep the base level's ladder ref (they count for it); the path shows them to every player, whatever the style focus
  * (path.ts momentInput: §9 "the jazz core itself shows the styles") — only the style part of the hidden ladder is lifted.
+ * A moment stands in for a step the learner's tracks / focus leave out of the path: when `ladderHidden` is given, the
+ * moment appears only if its source level is in it (a visible source is the step itself, never copied beside it).
  */
-export function neighbourMoments(unitStepIds: string[], byId: Map<string, PathStep>, taken: Set<string> = new Set()): PathStep[] {
+export function neighbourMoments(unitStepIds: string[], byId: Map<string, PathStep>, taken: Set<string> = new Set(), ladderHidden?: readonly string[]): PathStep[] {
   const out: PathStep[] = [];
   for (const m of NEIGHBOUR_MOMENTS) {
     if (!unitStepIds.includes(m.core)) continue;
     for (const x of m.moments) {
       const base = byId.get(x.level);
       if (!base || taken.has(x.id)) continue;
+      if (ladderHidden && !(base.ladder && ladderHidden.includes(base.ladder.ref))) continue;
       out.push({ ...base, id: x.id, bonus: true, title: x.title });
     }
   }
