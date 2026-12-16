@@ -23,7 +23,7 @@ import { useCourse } from '../courseContext';
 import { progressStores } from '../courseProgress';
 import { writeAxisSession } from '../axisWriters';
 import { axisReaders } from '../../storage/axisRows';
-import { LevelUpLines, LevelUpMoment, useSessionLevelUps } from '../LevelUp';
+import { LevelUpLines, LevelUpMoment, SharedTail, TrackLead, useSessionLevelUps } from '../LevelUp';
 import { LevelMark } from '../LevelMark';
 import { LevelText } from '../LevelText';
 import { AxisName } from '../AxisName';
@@ -231,7 +231,9 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
                 <LevelMark n={top.to} size={40} />
               </span>
               <p>
+                <TrackLead r={top} lang={lang} />
                 <AxisName course={top.course} axis={top.area} /> · <LevelText k="reached" lang={lang} vars={{ n: top.to }} />
+                <SharedTail r={top} lang={lang} />
               </p>
             </section>
           ) : (

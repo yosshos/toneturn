@@ -4,6 +4,7 @@
 // (the server's rule, §4.2). Every count is shown only when > 0 (memory no-discouraging-zeros); XP, streak and league
 // feed only the profile line, never a status, order or flag.
 
+import { payloadTrackView, trackPairText } from './peopleTracks';
 import { levelLabel } from './levelLabel';
 import { COURSES, type CourseId } from './courses';
 
@@ -296,8 +297,8 @@ const courseShort = (c: string, lang: Lang) => COURSES.find((x) => x.id === c)?.
 
 /** Phases 0–1: one course-level chip per course (PM `course_levels` v2 `.l`; "First steps" when `.l` is absent but an
  *  area exists; no chip otherwise). Any non-v2 value hides the chip — a retired mark is never shown. */
-export function courseChips(cl: Record<string, unknown> | null | undefined, lang: Lang): { course: CourseId; level: number; text: string }[] {
-  const out: { course: CourseId; level: number; text: string }[] = [];
+export function courseChips(cl: Record<string, unknown> | null | undefined, lang: Lang): { course: CourseId; level: number; text: string; tracks?: string[] }[] {
+  const out: { course: CourseId; level: number; text: string; tracks?: string[] }[] = [];
   for (const c of COURSE_ORDER) {
     const v = cl?.[c];
     if (!v || typeof v !== 'object' || Array.isArray(v)) continue;
@@ -310,6 +311,12 @@ export function courseChips(cl: Record<string, unknown> | null | undefined, lang
       level = rec.l;
     } else if (a && Object.keys(a as object).length) level = 0;
     if (level == null) continue;
+    // SPEC-MULTI-TRACK §2.8: a student with two or more tracks — "Piano: Classical 5 · Jazz 3", in the student's order
+    const tv = payloadTrackView(cl, c);
+    if (tv && tv.tracks.length > 1) {
+      out.push({ course: c, level, text: `${courseShort(c, lang)}: ${tv.tracks.map((x) => trackPairText(x, lang)).join(' · ')}`, tracks: tv.tracks.map((x) => x.track) });
+      continue;
+    }
     out.push({ course: c, level, text: `${courseShort(c, lang)} · ${levelLabel(level, lang)}` });
   }
   return out;
