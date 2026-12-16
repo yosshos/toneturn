@@ -138,8 +138,30 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   const nps = npsOf(drill, bpm);
   const th = thresholds(tempoBand(nps));
   const timingMean = dv.length ? mean(dv) : null;
-  const timingSD = !rubato && dv.length >= 3 ? sd(dv) * Math.sqrt(dv.length / (dv.length - 1)) : null;
-  const worst = !rubato && dv.length >= 3 ? Math.max(...dv.map((x) => Math.abs(x - mean(dv)))) : null;
+  // A window of two chords has two onsets: no SD. Each hand's own struck notes are an onset then (the hands' onsets are
+  // counted apart in analyze.ts too), so a 2-chord window of two hands has four samples and a sloppy take shows
+  // (PIANO_AUDIT A3: it passed clean 2–3 times in 4 with its timing unmeasured). Three chords or more: the chord's own onset, as before.
+  let samples = dv;
+  if (!rubato && dv.length < 3) {
+    const handAt = (k: number, pitch: number): string | null => {
+      const ex = drill.notes.filter((x) => Math.abs(x.beat - g.at[k]) < 0.25);
+      const hit = ex.find((x) => x.pitch === pitch) ?? ex.slice().sort((x, y) => Math.abs(x.pitch - pitch) - Math.abs(y.pitch - pitch))[0];
+      return hit ? hit.hand : null;
+    };
+    const per: number[] = [];
+    clusters.forEach((c, k) => {
+      if (!c) return;
+      const by = new Map<string, number[]>();
+      for (const p of c.notes) {
+        const h = handAt(k, p.pitch);
+        if (h) by.set(h, [...(by.get(h) ?? []), p.on - T[k]]);
+      }
+      for (const v of by.values()) per.push(mean(v));
+    });
+    if (per.length >= 3) samples = per;
+  }
+  const timingSD = !rubato && samples.length >= 3 ? sd(samples) * Math.sqrt(samples.length / (samples.length - 1)) : null;
+  const worst = !rubato && samples.length >= 3 ? Math.max(...samples.map((x) => Math.abs(x - mean(samples)))) : null;
   const spreads = clusters.filter((c): c is Cluster => !!c && c.notes.length > 1).map((c) => c.t1 - c.t0);
   const chordSpread = !rubato && spreads.length ? Math.max(...spreads) : null;
   let hesitations = 0;

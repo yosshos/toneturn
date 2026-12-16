@@ -6,7 +6,7 @@
 // dominant chord, a major 7th over a dominant, a ♭9 over a major or minor chord …). Conflicts come back as one short line
 // each. The result is an ordinary chart text (charts.ts syntax) that the comping, walking and melody drills read.
 
-import { parseChart, type ChartChordEv } from './charts';
+import { barChartText, parseChart, type ChartChordEv } from './charts';
 import { noteIn, noteNameIn, sharpKey, type Home } from './stdKey';
 import { chordKind, type HNote } from './heads';
 
@@ -294,6 +294,8 @@ export interface Reharm {
 /** Apply a plan to a chart (in its key `h`) and check the melody in every changed bar. */
 export function applyPlan(text: string, plan: Plan, h: Home, melody: HNote[] = []): Reharm {
   const bars = barsOf(text);
+  // a bar keeps its chord lengths (2 + 1 + 1 stays "A / B C"): the text a bar is written back as is `out[i]`, joined below
+  const lens = bars.map((b) => b.map((c) => c.beats));
   const out = bars.map((b) => b.map((c) => c.sym));
   const changed: number[] = [];
   const skipped: number[] = [];
@@ -306,11 +308,13 @@ export function applyPlan(text: string, plan: Plan, h: Home, melody: HNote[] = [
     }
     nb.forEach((cs, k) => {
       out[i + k] = cs;
+      if (cs.length !== lens[i + k].length) lens[i + k] = [];
       changed.push(i + k);
     });
   }
-  const newText = out.map((b) => b.join(' ')).join(' | ');
-  return { text: newText, bars: out.map((b) => b.join(' ')), changed: changed.sort((a, b) => a - b), skipped, conflicts: melody.length ? checkMelody(melody, newText, h, changed) : [] };
+  const barStrs = out.map((b, i) => (lens[i].length === b.length ? barChartText(b.map((s, k) => ({ sym: s, beats: lens[i][k] }))) : b.join(' ')));
+  const newText = barStrs.join(' | ');
+  return { text: newText, bars: barStrs, changed: changed.sort((a, b) => a - b), skipped, conflicts: melody.length ? checkMelody(melody, newText, h, changed) : [] };
 }
 
 /**

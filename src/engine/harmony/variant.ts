@@ -7,7 +7,7 @@
 // never copied. The half-bar subs of the improvisation tiers are rotation.ts's (subsWith), wrapped by applyVariant so a
 // Level 5 improviser meets exactly the chords of today's tiers (T4b).
 
-import { parseChart } from '../charts';
+import { barChartText, parseChart } from '../charts';
 import { harmonyOf, qualityOf, subCap, subRootName, subsWith, tierSubDevices, type ChordSpan, type HarmonySpan, type SubDevice } from '../rotation';
 import { barsOf, deviceBars, applyPlan, type Device, type Plan } from '../reharm';
 import { noteIn, type Home } from '../stdKey';
@@ -140,7 +140,6 @@ const STEP_REHARM: Partial<Record<VariantStep, Device[]>> = {
 const STEP_SUBS: Partial<Record<VariantStep, SubDevice[]>> = { V2: ['vi7', 'iii'], V3: ['sus', 'tmp'] };
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 const IV_SUFFIX: [number[], string][] = [
   [[0, 4, 7, 10], '7'],
   [[0, 3, 7, 10], 'm7'],
@@ -241,11 +240,7 @@ export function variantText(base: string, v: VariantInput, ctx: { home: Home; me
     return { at, beats: nx ? nx.bar * meter + nx.at - at : p.bars * meter - at, root: c.root, iv: c.iv };
   });
   const h = harmonyOf(spans, home.key, meter);
-  const barText = (cs: { sym: string; beats: number }[]) => {
-    if (!cs.length) return '%';
-    const u = cs.every((c) => Number.isInteger(c.beats)) ? cs.reduce((g, c) => gcd(g, c.beats), 0) || 1 : 0.5;
-    return cs.flatMap((c) => [c.sym, ...Array(Math.max(0, Math.round(c.beats / u) - 1)).fill('/')]).join(' ');
-  };
+  const barText = barChartText;
   const inBar = (b: number) => p.chords.map((c, i) => ({ c, i })).filter(({ c }) => c.bar === b);
   const baseBars = Array.from({ length: p.bars }, (_, b) => barText(inBar(b).map(({ c }) => ({ sym: c.sym, beats: c.beats }))));
   if (v.step === 'V1') {
