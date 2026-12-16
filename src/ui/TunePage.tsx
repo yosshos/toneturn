@@ -12,6 +12,7 @@ import { MAJOR_KEY_NAMES_HE, MINOR_KEY_NAMES } from '../engine/keyNames';
 import { SUB_AREA, isPianoSub } from '../engine/subAreas';
 import { KeyMark, KeyTiles } from './ByKey';
 import { Icon } from './icons';
+import { ReportButton } from './ReportProblem';
 import '../tunePage.css';
 
 type Lang = 'he' | 'en';
@@ -249,9 +250,13 @@ function BelowCard({ v, lang, req, melody, nReq }: { v: TunePageView; lang: Lang
           ? req === 3
             ? T(lang, 'Reached in all 3 Roles', 'הושג בכל 3 התפקידים')
             : T(lang, 'Reached in every required Role', 'הושג בכל התפקידים הנדרשים')
-          : d.clamped
-            ? T(lang, <>The tune's tempo range ends at {TP(d.bpm!)}</>, <>טווח הטמפו של השיר נגמר ב־{TP(d.bpm!)}</>)
-            : T(lang, 'Builds up from a slow first take', 'בונים מביצוע ראשון איטי'),
+          : d.there?.length
+            ? T(lang, <>Reached in {roleList(d.there.map((x) => x.role), lang)}</>, <>הושג ב־{roleList(d.there.map((x) => x.role), lang)}</>)
+            : d.best
+              ? T(lang, <>Your top clean tempo so far: {TP(d.best)}</>, <>הטמפו הנקי הגבוה שלכם עד עכשיו: {TP(d.best)}</>)
+              : d.clamped
+                ? T(lang, <>The tune's tempo range ends at {TP(d.bpm!)}</>, <>טווח הטמפו של השיר נגמר ב־{TP(d.bpm!)}</>)
+                : T(lang, 'Builds up from a slow first take', 'בונים מביצוע ראשון איטי'),
       };
     if (d.kind === 'key') return { k: 'key', met: d.met, b: T(lang, `One key that counts for Level ${L}`, `סולם אחד שנספר לרמה ${L}`), s: <>{allN} {T(lang, 'Highlighted on the cards.', 'מודגש בכרטיסים.')}</> };
     const sub = v.suggestSub;
@@ -386,7 +391,19 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   const req = v.roles.filter((r) => r.required);
   const notReq = v.roles.filter((r) => !r.required && r.joinsAt !== null);
   const below = v.below && at === null && !picking;
-  const by = 'composers' in record ? `${record.composers.join(', ')}${record.year ? ` · ${record.year}` : ''}` : '';
+  // each composer its own isolate (no isolate holds a list), the separators outside
+  const comps = 'composers' in record ? record.composers : [];
+  const by: ReactNode = comps.length ? (
+    <>
+      {comps.map((c, i) => (
+        <span key={c}>
+          {i > 0 && ', '}
+          {A(c)}
+        </span>
+      ))}
+      {'year' in record && record.year ? <> · {K(String(record.year))}</> : null}
+    </>
+  ) : null;
   const start = () => {
     if (v.sel) ctx.onPractise(v.takeRole, v.sel.pc, v.W);
   };
@@ -446,7 +463,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
         <div className="ttl">
           <h2>{A(record.title.en)}</h2>
           <div className="sub">
-            {by && <small>{A(by)}</small>}
+            {by && <small>{by}</small>}
             <span className="tag soft">{melody ? T(lang, 'With melody', 'עם מלודיה') : T(lang, 'Improvisation base only', 'בסיס לאלתור בלבד')}</span>
           </div>
         </div>
@@ -456,6 +473,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
             <b>{LV(v.chip, lang)}</b>
           </span>
         )}
+        <ReportButton lang={lang} />
       </div>
       <div className="tp-body">
         {youLine}

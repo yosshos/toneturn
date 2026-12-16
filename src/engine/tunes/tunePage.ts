@@ -79,6 +79,8 @@ export interface Demand {
   /** tempo / key: the Roles already there and their tempo. */
   there?: { role: RoleId; bpm: number }[];
   key?: KeyRef;
+  /** tempo: the fastest clean take so far in a required Role (absent: none yet). */
+  best?: number;
 }
 
 export interface BelowView {
@@ -283,7 +285,7 @@ export function tunePage(i: TunePageInput): TunePageView {
       maxBelow: n - Math.ceil(n / 2),
       melodySlot: melody,
       demands: [
-        { kind: 'tempo', met: reqL.length > 0 && tempoThere.length === reqL.length, bpm: tgt, clamped: ladder > tgt, there: tops.filter((x) => x.bpm >= tgt) },
+        { kind: 'tempo', met: reqL.length > 0 && tempoThere.length === reqL.length, bpm: tgt, clamped: ladder > tgt, there: tempoThere, ...(tops.some((x) => x.bpm > 0) ? { best: Math.max(...tops.map((x) => x.bpm)) } : {}) },
         { kind: 'key', met: counted, ...(started ? { key: started.k, there: started.rs.map((r) => ({ role: r, bpm: 0 })) } : {}) },
         ...(real && reqL.includes(real.id) ? [{ kind: 'pattern' as const, met: realCard !== null && realCard >= L }] : []),
       ],

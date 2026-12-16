@@ -374,11 +374,11 @@ import type { ChartStyle } from '../engine/charts';
 import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, type RepItem, type RepWay } from '../engine/repertoire';
 import { repItemStyle } from '../engine/repStyleGoal';
 import { isDrillWay, repDrills, tuneRoleDrill } from '../engine/repertoireDrills';
-import { addTake, emptyTuneStore, makeTake, tunesTrackOf, tuneStoreKey, type TakeVariant } from '../engine/tunes';
+import { addTake, emptyTuneStore, makeTake, tunesTrackOf, tunesTracks, tuneStoreKey, type TakeVariant, type TunesTrack } from '../engine/tunes';
 /** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
 const EMPTY_TUNES = emptyTuneStore();
 
-type TuneRun = { tuneId: string; role: string; interval: number; variant: TakeVariant; level: number; itemId: string };
+type TuneRun = { course: CourseId; track: TunesTrack['track']; tuneId: string; role: string; interval: number; variant: TakeVariant; level: number; itemId: string };
 import { melodyByEar, melodyDrillOf } from '../engine/repMelody';
 import { tuneBassSpec, tuneDrumText, tuneGuitarSpec } from '../engine/realTunes';
 import { realTuneById } from '../content/realMusic';
@@ -3225,34 +3225,37 @@ export function App() {
    *  that key through the shared session frame (Drills: count-in, click, cursor, hands-free takes, debrief); every take is
    *  saved to the tune take store (`noteTuneTake`), and the queue's end comes back to the page. */
   const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number) => {
-    if (!settings || !progress || e.ref.kind !== 'std') return;
-    const rec = standardById(e.ref.id);
-    const tt = tunesTrackOf('keys', 'jazz');
+    if (!settings || !progress) return;
+    const rec = standardById(e.ref.kind === 'std' ? e.ref.id : e.std);
+    const tt = tuneTrackNow();
     if (!rec || !tt || !(role === 'comp' || role === 'improvise' || role === 'solo')) return;
     const interval = (((keyPc - rec.home.key) % 12) + 12) % 12;
     const way = e.item?.ways.find((w): w is Extract<RepWay, { k: 'chartDrill' }> => w.k === 'chartDrill');
     const { drill, variant } = tuneRoleDrill(rec.id, role, interval, way && { voicing: way.voicing, rhythm: way.rhythm });
     repReturn.current = location.hash;
-    beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [drill], tune: { tuneId: rec.id, role, interval, variant, level, itemId: drill.itemId } });
+    beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [drill], ...(e.item && e.ref.course ? { rep: { course: e.ref.course, id: e.item.id, after: lastSession(), at: Date.now() } } : {}), tune: { course: tt.course, track: tt.track, tuneId: rec.id, role, interval, variant, level, itemId: drill.itemId } });
     go('drills');
   };
   /** v1.8 §13.2: the tune page's learner data on the piano Jazz track (null: another course, or no Jazz track). */
+  /** The active course's tunes track among the learner's tracks (the registry's TunesTrack config; null: none). */
+  const tuneTrackNow = () => (settings ? (tunesTracks().find((t) => t.course === settings.activeCourse && (tracksNow ?? []).some((x) => x === t.track)) ?? null) : null);
   const tuneCtxOf = () => {
-    const tt = tunesTrackOf('keys', 'jazz');
-    if (!settings || !progress || !tt || settings.activeCourse !== 'keys' || !(tracksNow ?? []).includes('jazz')) return null;
-    const jazz = trackLevelsOf('keys', progress).tracks.find((x) => x.track === tt.track);
-    const solo = jazz?.areas.find((a) => a.area === 'solo');
-    return { tt, store: settings.tunes?.[tuneStoreKey(tt)] ?? EMPTY_TUNES, you: jazz?.level ?? null, soloLevel: (sub: string) => (solo?.subs as Record<string, number | null> | undefined)?.[sub] ?? null };
+    const tt = tuneTrackNow();
+    if (!settings || !progress || !tt) return null;
+    const tl = trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track);
+    // §14.12 the realisation Role's area holds the Solo sub-areas (their levels pick the suggested LH pattern)
+    const real = tl?.areas.find((a) => a.area === tt.roles.find((r) => r.credit === 'realisation')?.area);
+    return { tt, store: settings.tunes?.[tuneStoreKey(tt)] ?? EMPTY_TUNES, you: tl?.level ?? null, soloLevel: (sub: string) => (real?.subs as Record<string, number | null> | undefined)?.[sub] ?? null };
   };
   /** v1.8 §13.5: one take of a tune Role, saved with its key (home + interval), variant, level asked, the Role's area level
    *  when played, tempo and verdict; the counts it makes are stored with it (never lost). */
   const noteTuneTake = (st: ItemState, clean: boolean, bpm: number | undefined) => {
     const tr = runRef.current?.tune;
-    const tt = tunesTrackOf('keys', 'jazz');
+    const tt = tr ? tunesTrackOf(tr.course, tr.track) : null;
     const rec = tr ? standardById(tr.tuneId) : undefined;
     if (!tr || !tt || !rec || st.itemId !== tr.itemId || !progress) return;
     const def = tt.roles.find((r) => r.id === tr.role);
-    const areaLevel = def ? (trackLevelsOf('keys', progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === def.area)?.level ?? null) : null;
+    const areaLevel = def ? (trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === def.area)?.level ?? null) : null;
     const at = Date.now();
     const take = makeTake(rec, { tuneId: rec.id, role: tr.role, interval: tr.interval, variant: tr.variant, level: tr.level, areaLevel, bpm: Math.round(bpm ?? (clean ? st.cleanBpm : 0)), clean, at, ...(def?.credit === 'realisation' ? { content: { lh: 'mixed' as const, parts: { bass: clean, chord: clean } } } : {}) });
     const key = tuneStoreKey(tt);

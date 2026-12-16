@@ -5,7 +5,7 @@
 .tune-page bdi { unicode-bidi: isolate; }
 .tune-page .nw { white-space: nowrap; }
 .tune-page .tp-top { display: flex; align-items: center; gap: 10px; padding: 4px 0 6px; }
-.tune-page .ib { all: unset; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; cursor: pointer; }
+:root:root .tune-page .ib { all: unset; width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; cursor: pointer; }
 .tune-page[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
 .tune-page .ttl { min-width: 0; flex: 1; }
 .tune-page .ttl h2 { margin: 0; font-size: 18px; font-weight: 500; }
@@ -51,7 +51,7 @@
 .tune-page .pk-r .pv .tag { margin-inline-start: 4px; font-size: 10.5px; padding: 0 6px; }
 .tune-page .pk-r .pv .tag.ct { background: var(--c2-acc); border-color: var(--c2-acc); color: var(--c2-acc-ink, #fff); }
 /* below your level */
-.tune-page .bl { background: var(--c2-soft); border: 0; }
+:root:root .tune-page .card.bl { background: var(--c2-soft); border: 0; box-shadow: none; }
 .tune-page .bl .lead2 { font-size: 13.5px; line-height: 1.45; margin: 0 0 6px; color: var(--ink); }
 .tune-page .bl .lead2 b { font-weight: 600; }
 .tune-page .bl .h3 { font-size: 13px; font-weight: 600; margin: 8px 0 2px; }
@@ -64,11 +64,11 @@
 .tune-page .dm .t small { display: block; font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
 .tune-page .rule { font-size: 12px; color: var(--ink-soft); margin: 6px 0 0; line-height: 1.4; }
 /* the buttons */
-.tune-page .btn { all: unset; box-sizing: border-box; display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: var(--c2-acc-ink, #fff); font-size: 16px; font-weight: 500; padding: 12px; min-height: 48px; white-space: nowrap; cursor: pointer; width: 100%; text-align: center; }
+:root:root .tune-page .btn { box-shadow: none; text-shadow: none; letter-spacing: normal; all: unset; box-sizing: border-box; display: flex; justify-content: center; align-items: center; border-radius: 14px; background: var(--c2-acc); color: var(--c2-acc-ink, #fff); font-size: 16px; font-weight: 500; padding: 12px; min-height: 48px; white-space: nowrap; cursor: pointer; width: 100%; text-align: center; }
 .tune-page .btn:focus-visible, .tune-page .lnk:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.tune-page .btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
-.tune-page .btn.kp-sw { min-height: 40px; padding: 8px 12px; font-size: 14.5px; width: auto; }
-.tune-page .lnk { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; color: var(--c2-acc); font-size: 14px; font-weight: 500; text-align: center; padding: 8px 4px 0; }
+:root:root .tune-page .btn.alt { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+:root:root .tune-page .btn.kp-sw { min-height: 40px; padding: 8px 12px; font-size: 14.5px; width: auto; }
+:root:root .tune-page .lnk { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; color: var(--c2-acc); font-size: 14px; font-weight: 500; text-align: center; padding: 8px 4px 0; }
 .tune-page .lnk u { text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tune-page .lnk small { display: block; color: var(--ink-dim); font-size: 12px; font-weight: 400; }
 .tune-page .kp-ok { margin: 10px 0 2px; font-size: 14px; font-weight: 600; color: var(--ink); }
@@ -97,6 +97,6 @@
   .tune-page .tp-below { display: grid; grid-template-columns: minmax(0, 560px) 280px; gap: 20px; align-items: end; margin-bottom: 6px; }
   .tune-page .tp-go-side { display: block; margin-bottom: 10px; }
   .tune-page .tp-go-row { display: flex; margin-top: 6px; }
-  .tune-page .tp-go-row .btn { width: auto; padding: 12px 28px; }
+  :root:root .tune-page .tp-go-row .btn { width: auto; padding: 12px 28px; }
   .tune-page .tp-bar { display: none; }
 }

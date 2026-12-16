@@ -66,7 +66,7 @@ import { hasTracks, itemInTrack } from './tracks';
 import { axisForTrack } from './trackStore';
 import type { TrackId } from './styles';
 import { tunesTierChecks, TUNES_CONDITIONS, type TunesRankInput } from './tunes/rank';
-import { tunesTrackOf, type TunesTrack } from './tunes/tunesTrack';
+import { tunesTracks, type TunesTrack } from './tunes/tunesTrack';
 import { tunesExercises, tunesPasses, tuneStates } from './tunes/rank';
 import { tuneStoreKey, type TuneStore } from './tunes/takeStore';
 import { STANDARD_RECORDS, standardById } from './standardsLib';
@@ -84,9 +84,9 @@ export function tunesRank(tt: TunesTrack, i: TunesRankInput): AxisRankCore {
   return subAreaCore(i.exercises, i.passes, () => true, { placedTier: i.placedTier, courseTop: i.courseTop, started: i.passes.length > 0, conditions: [...TUNES_CONDITIONS], tierChecks: tunesTierChecks(tt, i.improvSource), creditDown: true, rankHW: i.rankHW });
 }
 
-/** v1.8 §14.2 / §14.3: the piano Jazz track's `standards` sub-area level from the tune take store (null: no tune counted). */
-export function standardsLevel(src: Pick<ProgressSources, 'tunes' | 'now'>): number | null {
-  const tt = tunesTrackOf('keys', 'jazz');
+/** v1.8 §14.2 / §14.3: a tunes sub-area's level (the piano Jazz track's `standards`) from its TunesTrack's take store
+ *  (null: no tune counted). */
+export function standardsLevel(src: Pick<ProgressSources, 'tunes' | 'now'>, tt: TunesTrack | null = tunesTracks()[0] ?? null): number | null {
   const store = tt ? src.tunes?.[tuneStoreKey(tt)] : undefined;
   if (!tt || !store?.counts.length) return null;
   const now = new Date(src.now ?? Date.now());
@@ -474,12 +474,14 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   // B3 §3.3: each piano sub-area's level over every drill area's exercises and records (a sub-area's steps can sit on
   // another area's row until the promotion chunk moves the rank to sub-areas)
   let subLv: Map<PianoSubId, number | null> | null = null;
+  // v1.8 §14.2: the sub-area a TunesTrack of this course feeds ranks its tunes' counts (`standards` on the piano Jazz track)
+  const tunesSub = (sub: string): TunesTrack | null => tunesTracks().find((t) => t.course === course && t.sub === sub) ?? null;
   const subLevelsOf = (): Map<PianoSubId, number | null> => {
     if (subLv) return subLv;
     const exercises = drillAxes.flatMap((a) => evidenceOf(a).exs).filter((e) => inT(e.id));
     const passes = coursePassesOf();
     // v1.8 §14.2: `standards` ranks the tunes' counts (one tune = one item), the other sub-areas their drill passes
-    subLv = new Map(SUB_AREAS.map((s) => [s.id, s.id === 'standards' && course === 'keys' ? standardsLevel(src) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
+    subLv = new Map(SUB_AREAS.map((s) => [s.id, tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
   const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);

@@ -253,14 +253,15 @@ export function RepertoireScreen(p: RepertoireProps) {
   if (lists) return <ListsPage lang={lang} entries={all} memo={memo} onBack={() => setLists(false)} onOpen={(k) => (setLists(false), openPiece(k))} />;
 
   // SPEC-STANDARDS-LIBRARY v1.8 §13.2: a verified jazz tune of the library opens the tune page (Role cards, key choice)
-  const tuneRec = entry && entry.ref.kind === 'std' && p.tuneCtx ? standardById(entry.ref.id) : undefined;
+  // (a library record, or a road item whose standard it is: the same tune, one page)
+  const tuneRec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
   const piecePage = entry && tuneRec && tuneRec.kind === 'tune' && tuneRec.status === 'verified' && p.tuneCtx ? (
     <TunePage
       key={entry.key}
       lang={lang}
       record={tuneRec}
       ctx={{ ...p.tuneCtx, onPractise: (role, pc, level) => p.onTuneRole?.(entry, role, pc, level) }}
-      inPane={wide && !!view.piece && (view.from ?? 'practice') === 'practice'}
+      inPane={false}
       onBack={closePiece}
     />
   ) : entry ? (
@@ -279,7 +280,8 @@ export function RepertoireScreen(p: RepertoireProps) {
     />
   ) : null;
   // A piece opened from outside the list (path, Today, teacher), or any piece on a phone: the page alone.
-  if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice')) return piecePage;
+  // (the tune page is always alone: its Role cards take the width, three columns on a wide screen, as the mockup)
+  if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice' || tuneRec)) return piecePage;
 
   const shown = q.trim() ? searchLib(all, q) : [];
   const row = (x: LibEntry) => {
