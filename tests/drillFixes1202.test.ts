@@ -88,7 +88,10 @@ describe('13 — a take in another octave is named, not just "wrong"', () => {
       } catch {
         continue;
       }
-      if (!x || x.notes.length < 4 || x.goal.improv || x.goal.vl || x.goal.ct || x.phrase || x.goal.freeComp || x.freeAbove !== undefined || x.untimed) continue;
+      if (!x || x.notes.length < 4 || x.goal.improv || x.goal.vl || x.goal.ct || x.phrase || x.goal.freeComp || x.goal.rbr || x.freeAbove !== undefined || x.untimed) continue;
+      // (a harmonize-by-rule item (k-rbr) is graded on the chords' relation to the melody by rule, like vl / ct / freeComp above; since
+      // SOLO v0.6 §10.1 the learner plays its melody at every level, so this test's melody-only take
+      // an octave low is read as "no chord", which is true, so it has no octave line to give)
       // (hands written less than an octave apart: an octave-low RH lands on the LH's written keys — the take then reads as
       // a right LH and a wrong RH, which no matcher can tell apart; left out)
       const rs = x.notes.filter((q) => q.hand === 'R').map((q) => q.pitch);

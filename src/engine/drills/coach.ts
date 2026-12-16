@@ -24,7 +24,7 @@ import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
-import { STEP_MAX } from './tempoRule';
+import { STEP_MAX, VARY_SHARE } from './tempoRule';
 import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
 import { arcStartRec, noteArcStart } from './tempoArc';
 import { TF } from './placement';
@@ -2065,6 +2065,9 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
       const ar = arcStartRec(st, built.drill, { expectedBpm: comboRho(v.c, li) * baseBpm, baseBpm, targetBpm: (li.base.targetNps * 60) / npb, firstContact: true, slowAxis: v.c.some((x) => x.axis === 'slow') });
       if (ar) noteArcStart(built.drill.itemId, ar);
       if (!st) return done;
+      // the first take is never above VARY_SHARE x the straight take's tempo (the one variation rule, varyNps): when the musical
+      // floor would lift the start over it (a base just above the floor), the combination is not offered on this base
+      if ('bpm' in st && st.bpm > baseBpm * VARY_SHARE + 1e-6) return done;
       nps0 = 'bpm' in st ? (st.bpm * npb) / 60 : straight;
     }
   } else nps0 = varyFirst(built.drill, v, straight, items);

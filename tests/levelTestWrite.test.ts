@@ -16,7 +16,7 @@ function run(x: Strand, takes: [number, Verdict][]): Run {
   for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);
   return { kind: 'section', x, s };
 }
-const result = (o: Partial<LevelTestResult> = {}): LevelTestResult => ({ course: 'keys', starts: { voicings: 4 }, runs: [run(chords, [[1, 'clean'], [4, 'clean'], [7, 'not']])], setup: { byMic: false }, lowerAreas: [], takes: 3, clean: 2, ...o });
+const result = (o: Partial<LevelTestResult> = {}): LevelTestResult => ({ course: 'keys', starts: { voicings: 4 }, runs: [run(chords, [[1, 'clean'], [3, 'clean'], [7, 'not']])], setup: { byMic: false }, lowerAreas: [], takes: 3, clean: 2, ...o });
 const NOW = new Date('2026-12-01T10:00:00Z');
 
 describe('the level test write', () => {
