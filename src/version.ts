@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.213.0',
+    date: '2026-12-16',
+    en: ['Two or three tracks in one course: pick a main track, each track keeps its own level', 'Skill map as a table with a column per track, and one radar per track', 'What is next: one card per track with the next step and what the next level needs', 'Today names the track that leads the session, with a one-tap swap', 'Level test by your tracks, with a Solo piano section', 'New harmonize rules, and two public-domain jazz tunes with their melodies'],
+    he: ['שניים או שלושה מסלולים בקורס אחד: בוחרים מסלול ראשי, ולכל מסלול רמה משלו', 'מפת המיומנויות כטבלה עם עמודה לכל מסלול, ורדאר לכל מסלול', 'מה הלאה: כרטיס לכל מסלול עם הצעד הבא ומה חסר לרמה הבאה', 'היום מראה איזה מסלול מוביל את האימון, עם החלפה בנגיעה', 'מבחן רמה לפי המסלולים שלך, עם חלק לסולו פסנתר', 'כללי הרמוניזציה חדשים, ושני סטנדרטים מנחלת הכלל עם המלודיה'],
+  },
+  {
     version: '0.212.0',
     date: '2026-12-15',
     en: ['Pieces: touch is taught by level; fully learned adds the written touch and ornaments in one step', 'One short touch line per take: what was measured and the aim', 'The piece page says what is left for fully learned', 'Session summaries: each number once, clearer verdicts in voice sets and the progression puzzle', 'Week bars and calendar read right to left in Hebrew'],
