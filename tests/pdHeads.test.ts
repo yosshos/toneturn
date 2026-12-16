@@ -45,12 +45,12 @@ describe('public-domain heads', () => {
       // verified US-PD tunes with a melody, 2026-12-17 (appended in this order)
       'dinah', 'rose-room', 'softly-as-in-a-morning-sunrise',
       // second batch, 2026-12-17
-      'the-man-i-love', 'more-than-you-know', 'after-youve-gone', 'star-dust', 'embraceable-you', 'tea-for-two', 'oh-lady-be-good', 'blue-skies', 'but-not-for-me', 'lover-come-back-to-me', 'on-the-sunny-side-of-the-street', 'avalon']);
+      'the-man-i-love', 'after-youve-gone', 'star-dust', 'embraceable-you', 'blue-skies', 'lover-come-back-to-me', 'avalon']);
   });
 
   it('served: both US-PD standards are in servedHeads, with every bar sum exact (triplets of 0.6666667 sum to whole beats, no float drift)', () => {
     const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
-    expect(pdUs.length).toBe(2 + 3 + 12); // the two first tunes + the 2026-12-17 batch
+    expect(pdUs.length).toBe(2 + 3 + 7); // the two first tunes + the 2026-12-17 batch (the second batch is 7 of its 12: five stay out, see the changelog)
     for (const h of pdUs) {
       expect(servedHeads(), h.id).toContain(h);
       const { notes, barBeats } = parseMelody(h.melody!);

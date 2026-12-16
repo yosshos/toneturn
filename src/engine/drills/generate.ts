@@ -5264,12 +5264,17 @@ export function bebopLine(chords: LChord[], seed: string, o: { lo: number; hi: n
   let beat = 0;
   let dir = -1;
   let p = nearestIn(lineChord(chords[0]).guide, o.start, o.lo, o.hi);
+  let start = 0;
   chords.forEach((c, ci) => {
     const lc = lineChord(c);
     const last = ci === chords.length - 1;
     const play = last ? Math.max(0, c.beats - 2) : c.beats;
-    for (let b = 0; b < play; b++) {
-      const toNew = b === play - 1;
+    // a chord of a fractional length (three chords in a bar: 1⅓ beats each) plays whole beats from its own start, so the line
+    // stays on the chart: the next chord's landing is on its own first beat, not drifted by the part-beat before it
+    beat = start;
+    start += c.beats;
+    for (let b = 0; b < Math.max(play > 1e-9 ? 1 : 0, Math.floor(play + 1e-9)); b++) {
+      const toNew = b === Math.max(1, Math.floor(play + 1e-9)) - 1;
       let q: number;
       if (toNew) {
         const nx = last ? lc : lineChord(chords[ci + 1]);

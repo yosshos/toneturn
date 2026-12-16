@@ -5,7 +5,7 @@ import { catalog, generate } from '../src/engine/drills/generate';
 import { levelDrills } from '../src/engine/drills/plan';
 import { parseChart } from '../src/engine/charts';
 import { builtStyles, headIn, notesIn, sixDimUnder, sixthOf, spellFrom } from '../src/engine/heads';
-import { decodeHead, harmable, harmGoal, harmPlan, NoPhraseError, SERVED, WRITTEN_STYLES } from '../src/engine/drills/headDrills';
+import { bassBelow, decodeHead, harmable, harmGoal, harmPlan, NoPhraseError, SERVED, WRITTEN_STYLES } from '../src/engine/drills/headDrills';
 import { classify, gradeVoicings } from '../src/engine/drills/voiceLead';
 import { HEADS } from '../src/content/heads';
 import { KEYS_LEVEL_DIFF } from '../src/engine/path';
@@ -70,7 +70,7 @@ describe('k-harm 9–13: the new styles on every served head', () => {
           const s = { family: 'k-harm', kind: `hm-${id}`, key: k, hands: 'RL', option: i * 16 } as DrillSpec;
           const { goal, path } = harmPlan(s);
           path.forEach((v, j) => expect(Math.max(...v), `${HEADS[i].id} ${k} ${id}`).toBe(goal.chords[j].melody));
-          const steps = gradeVoicings(path.map((v, j) => [36 + pc((goal.chords[j].bassPc ?? goal.chords[j].root) - 36), ...v]), goal);
+          const steps = gradeVoicings(path.map((v, j) => [bassBelow(goal.chords[j].bassPc ?? goal.chords[j].root, Math.min(...v)), ...v]), goal);
           expect(steps.every((x) => x.cls.ok), `${HEADS[i].id} ${k} ${id}`).toBe(true);
           if (id === 'sixdim' || id === 'sixdrop2') for (const c of goal.chords) expect(['6', 'm6', 'dim7']).toContain(c.q);
         }

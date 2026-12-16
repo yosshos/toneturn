@@ -614,6 +614,19 @@ function upperParts(c: ChartChordEv): { lh: number[][]; rh: number[][] } | null 
 function voiceCands(c: ChartChordEv, v: ChartVoicing, win?: VoiceWindow): Voiced[] | null {
   if (v === 'rootless' || v === 'rootless-a' || v === 'rootless-b') return rootlessCands(c, win);
   if (v === 'two-hand') return twoHandCands(c);
+  if (v === 'close4' || v === 'drop2' || v === 'drop3') {
+    // the four inversions of the chord's own four tones, in every octave that fits: planned over the progression like the other
+    // voicings (a chord-by-chord pick of the nearest inversion boxes the next chord in and leaves a leap)
+    const pcs = fourTones(c);
+    const inv = [0, 1, 2, 3].map((k) => place(c.root, [...pcs.slice(k), ...pcs.slice(0, k).map((x) => x + 12)], v === 'close4' ? 57 : 60));
+    if (v === 'close4') return inv.flatMap((x) => octaves(x, 55, 79)).map((rh) => ({ lh: [], rh }));
+    const dropped = inv.map((cl) => {
+      const top = cl.slice().sort((x, y) => y - x);
+      const d = v === 'drop2' ? top[1] : top[2];
+      return cl.map((m) => (m === d ? m - 12 : m)).sort((x, y) => x - y);
+    });
+    return dropped.flatMap((x) => octaves(x, 48, 79)).map((pick) => ({ lh: [pick[0]], rh: pick.slice(1) }));
+  }
   if (v === 'upper') {
     const u = upperParts(c);
     if (!u) return twoHandCands(c);
