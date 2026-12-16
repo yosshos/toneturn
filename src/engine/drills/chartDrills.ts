@@ -3,9 +3,13 @@
 // open, two-handed, quartal, upper structures, block chords) in a comping rhythm (whole, Charleston, reverse
 // Charleston, Red Garland, anticipation, four to the bar) — or as a stride left hand (single, octave, tenths, broken
 // tenths, walking). Mode "improv": only the left hand is written; the right hand improvises above it (not graded as
-// notes — the screen checks it against the chord-scales). Pure: returns the events; generate.ts turns them into a Drill.
+// notes — the screen checks it against the chord-scales). Mode "head" (SPEC-STANDARDS-LIBRARY §13.1, a tune's Solo-piano
+// take): the left hand as in "improv", the right hand the standard's linked public-domain melody (its head, heads.ts),
+// graded note for note. Pure: returns the events; generate.ts turns them into a Drill.
 //
-// The spec's kind encodes everything:  chart~<ref>~<voicing>~<rhythm>~<mode>
+// The spec's kind encodes everything:  chart~<ref>~<voicing>~<rhythm>~<mode>[~form]
+//   form: the whole form of a long standard (a Role take of a tune, §13.2: one run of the whole form); without it a
+//         technique drill on a long form takes its first section.
 //   ref: "lv:<id>" improvisation level · "std:<id>" standard · "tpl:<id>" template · "txt:<uri-encoded text>" own chart ·
 //        "cad:<id>" a cadence of the cadence library (cadences.ts, written in C / C minor) ·
 //        "set:<id>" a built-in practice chart that is not a cadence (CHART_SETS, with its own home key)
@@ -18,10 +22,14 @@ import { lowIntervalsOk, motion as planMotion, pcOptimum, planAll } from './voic
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
 import { cadenceById, cadencePlayText, cadenceTitle } from '../cadences';
 import { standardById, chartText } from '../standardsLib';
+import { headById, type Head } from '../../content/heads';
+import { headIn } from '../heads';
+// a standard's English title in a Hebrew drill title: its own isolate (a title first, or one ending in "?", turned the line)
+import { flatPartHe, FSI, isoLatinRest, PDI } from './isoLatin';
 
 export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
-export type ChartMode = 'comp' | 'improv';
+export type ChartMode = 'comp' | 'improv' | 'head';
 
 export const VOICINGS: ChartVoicing[] = ['shell', 'guide', 'rootless', 'rootless-a', 'rootless-b', 'close4', 'drop2', 'drop3', 'open', 'two-hand', 'quartal', 'upper', 'block'];
 export const STRIDES: ChartVoicing[] = ['stride-single', 'stride-octave', 'stride-tenth', 'stride-broken', 'stride-walk'];
@@ -175,7 +183,7 @@ export const WAVE4_KINDS = ['v', 'iiv', 'tt', 'bd'] as const;
 export type Wave4Kind = (typeof WAVE4_KINDS)[number];
 
 /** Resolve a chart reference. */
-export function chartRef(ref: string): ChartRef | null {
+export function chartRef(ref: string, whole = false): ChartRef | null {
   const [k, ...rest] = ref.split(':');
   const id = rest.join(':');
   if (k === 'lv') {
@@ -186,8 +194,8 @@ export function chartRef(ref: string): ChartRef | null {
     const s = standardById(id);
     // a technique drill on a long form takes its first section (the whole tune is for improvising)
     const bars = s ? chartText(s).split('|') : [];
-    const text = bars.length > 16 ? bars.slice(0, 8).join('|') : (s ? chartText(s) : undefined);
-    return s && text ? { text, title: { en: `${s.title.en} (${s.part.en})`, he: `${s.title.en} (${s.part.he})` }, bpm: s.bpm, style: s.style } : null;
+    const text = bars.length > 16 && !whole ? bars.slice(0, 8).join('|') : (s ? chartText(s) : undefined);
+    return s && text ? { text, title: { en: `${s.title.en} (${flatPartHe(s.part.en)})`, he: `${FSI}${s.title.en}${PDI} (${flatPartHe(s.part.he)})` }, bpm: s.bpm, style: s.style } : null;
   }
   if (k === 'tpl') {
     const t = CHART_TEMPLATES.find((x) => x.id === id);
@@ -221,10 +229,10 @@ export function chartIsStraight(kind: string): boolean {
   return !!k && chartRef(k.ref)?.style === 'bossa';
 }
 
-export function parseChartKind(kind: string): { ref: string; voicing: ChartVoicing; rhythm: CompRhythm; mode: ChartMode } | null {
+export function parseChartKind(kind: string): { ref: string; voicing: ChartVoicing; rhythm: CompRhythm; mode: ChartMode; form: boolean } | null {
   const p = kind.split('~');
   if (p[0] !== 'chart' || p.length < 5) return null;
-  return { ref: p[1], voicing: p[2] as ChartVoicing, rhythm: p[3] as CompRhythm, mode: (p[4] as ChartMode) || 'comp' };
+  return { ref: p[1], voicing: p[2] as ChartVoicing, rhythm: p[3] as CompRhythm, mode: (p[4] as ChartMode) || 'comp', form: p[5] === 'form' };
 }
 
 // ---------------------------------------------------------------- chord roles
@@ -801,11 +809,51 @@ export interface ChartDrillData {
 /** The comping rhythms' hit positions in a 4/4 bar (beats): the chart drills and the improvisation stages' LH pool share them. */
 export const COMP_HITS: Record<Exclude<CompRhythm, 'stride' | 'whole'>, number[]> = { charleston: [0, 1.5], reverse: [0.5, 2], garland: [1.5, 3.5], anticip: [0, 3.5], four: [0, 1, 2, 3] };
 
+/** The linked PD head of a standard ref (`std:<id>`, its record's `melody.headId`), when it has a melody and its chart has
+ *  the record's bars (a head reads its chords from the record: the same form). Null otherwise. */
+export function headOfRef(ref: string): Head | null {
+  if (!ref.startsWith('std:')) return null;
+  const r = standardById(ref.slice(4));
+  const id = r && 'melody' in r && r.melody ? r.melody.headId : null;
+  const h = id ? headById(id) : undefined;
+  return h?.melody && h.chords.split('|').length === chartText(r!).split('|').length ? h : null;
+}
+
+/**
+ * Mode "head": the head's melody (headIn: moved to the drill's tonic, in the piano's register) added as right-hand notes;
+ * a left-hand event that would reach the melody sounding over it moves down an octave (never under A1), as the solo
+ * textures keep the LH under the melody. False when the ref has no usable head.
+ */
+function withHead(evs: ChartEv[], ref: string, tonic: Home, bars: number, meter: number, allowOf: (c: ChartChordEv) => number[], chordAt: (beat: number) => ChartChordEv): boolean {
+  const h = headOfRef(ref);
+  if (!h || meter !== 4) return false;
+  const mel = headIn(h, tonic.key, 'piano').notes.filter((n) => n.beat < bars * meter - 1e-6);
+  if (!mel.length) return false;
+  for (const e of evs) {
+    const over = mel.filter((m) => m.beat < e.beat + e.dur - 1e-6 && m.beat + m.dur > e.beat + 1e-6).map((m) => m.pitch);
+    if (!over.length) continue;
+    const ceiling = Math.min(...over);
+    while (Math.max(...e.notes.map((n) => n.pitch)) >= ceiling && Math.min(...e.notes.map((n) => n.pitch)) - 12 >= 33) for (const n of e.notes) n.pitch -= 12;
+  }
+  // a melody note on a LH hit joins its chord (as the stride melody drills write it: the shared chord grader reads the
+  // chord whole); between hits it is its own event
+  for (const m of mel) {
+    const at = evs.find((e) => Math.abs(e.beat - m.beat) < 1e-6);
+    if (at) {
+      at.notes.push({ pitch: m.pitch, hand: 'R', accent: true });
+      at.required = [...new Set([...at.required, mod(m.pitch)])];
+      at.allowed = [...new Set([...at.allowed, mod(m.pitch)])];
+    } else evs.push({ beat: m.beat, dur: m.dur, notes: [{ pitch: m.pitch, hand: 'R', accent: true }], required: [mod(m.pitch)], allowed: [...new Set([...allowOf(chordAt(m.beat)), mod(m.pitch)])] });
+  }
+  evs.sort((a, b) => a.beat - b.beat);
+  return true;
+}
+
 /** Build the events for a chart drill in key offset `key` (semitones from the chart as written). */
 export function chartDrillData(kind: string, key: number): ChartDrillData | null {
   const k = parseChartKind(kind);
   if (!k) return null;
-  const ref = chartRef(k.ref);
+  const ref = chartRef(k.ref, k.form);
   if (!ref) return null;
   const meter = 4;
   const parsed0 = parseChart(ref.text, meter);
@@ -916,10 +964,11 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
     hits.forEach((h, i) => {
       const next = hits[i + 1]?.beat ?? bars * meter;
       const v = voiced.get(h.c)!;
-      const pitches = [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...(k.mode === 'improv' ? [] : v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand })))];
+      const pitches = [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...(k.mode !== 'comp' ? [] : v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand })))];
       push(h.beat, Math.max(0.5, Math.min(next - h.beat, k.rhythm === 'four' ? 0.9 : 4)), h.c, pitches);
     });
   }
+  if (k.mode === 'head' && !withHead(evs, k.ref, tonic, bars, meter, allowOf, chordAt)) return null;
   const text = chords
     .reduce<string[][]>((acc, c) => {
       (acc[c.bar] ??= []).push(transposeSymIn(c.sym, key, tonic));
@@ -932,7 +981,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   const nm = nameInKey(ref.title, tonic);
   return {
     tonic,
-    title: { en: `${nm.en} · ${vt.en} · ${rt.en}${k.mode === 'improv' ? ' · RH improvises' : ''}`, he: `${nm.he} · ${vt.he} · ${rt.he}${k.mode === 'improv' ? ' · יד ימין מאלתרת' : ''}` },
+    title: { en: `${nm.en} · ${vt.en} · ${rt.en}${k.mode === 'improv' ? ' · RH improvises' : k.mode === 'head' ? ' · RH melody' : ''}`, he: isoLatinRest(`${nm.he} · ${vt.he} · ${rt.he}${k.mode === 'improv' ? ' · יד ימין מאלתרת' : k.mode === 'head' ? ' · מנגינה ביד ימין' : ''}`) },
     evs,
     meter,
     startBpm: Math.max(50, Math.round(ref.bpm * 0.55)),

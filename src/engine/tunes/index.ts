@@ -7,3 +7,4 @@ export * from './rank';
 export * from './fresh';
 export * from './takeStore';
 export * from './tunePage';
+export * from './components';

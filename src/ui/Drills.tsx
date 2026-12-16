@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { takeComponents, type TakeComponents } from '../engine/tunes/components';
 import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
 import { glueTempo, tempoMark } from '../engine/drills/isoLatin';
@@ -381,7 +382,8 @@ const T = {
 
 const takeInfo = (d: Drill, m: TakeMetrics, band?: Omit<TakeFacts, 'bpm'>): TakeInfo => {
   const cvs = [m.cvR, m.cvL].filter((x): x is number => x !== null);
-  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}) };
+  // SPEC-STANDARDS-LIBRARY §13.5: a take's components (LH, RH melody or improvisation) from this one measurement
+  return { verdict: m.verdict, hands: d.spec.hands, cv: cvs.length ? Math.max(...cvs) : null, ...(m.improvLine ? { improvLine: m.improvLine } : {}), ...(m.bpm ? { bpm: m.bpm } : {}), ...(band ?? {}), ...(m.perNote ? { comp: takeComponents(d, m) } : {}) };
 };
 /** SPEC-PRACTICE-SESSION §11.3: what the take's stretch band reads that only the drill knows (the rest is in the item). */
 export interface TakeFacts {
@@ -396,7 +398,7 @@ export interface TakeFacts {
   /** coach.ts easyTake: clean with room to spare. */
   easy?: boolean;
 }
-export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine']; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
+export type TakeInfo = { verdict: string; hands: string; cv: number | null; improvLine?: TakeMetrics['improvLine']; /** §13.5 the take's components (a tune Role take reads them). */ comp?: TakeComponents; /** A level-test take (A-PM-3 step 3): no XP, no session tally, booked under clock kind `test`. */ test?: boolean } & TakeFacts;
 /** The band facts of a take at tempo. */
 const tempoFacts = (d: Drill, st0: ItemState, m: TakeMetrics): Omit<TakeFacts, 'bpm'> => ({ stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, d.startBpm, itemTargetBpm(d)), tier: itemTier(d), easy: easyTake(m, d) });
 /** The drill calibration with the input's calibrated delay (MIDI when a keyboard is connected, else the microphone). */
@@ -610,7 +612,7 @@ function RunSub({ text }: { text: string }) {
         <Fragment key={i}>
           {i > 0 && ' '}
           <span className="st-part">
-            {/[֐-׿]/.test(p) ? <BidiText text={p} /> : <bdi dir="ltr">{p}</bdi>}
+            {/[֐-׿]/.test(p) ? <BidiText text={p} /> : <bdi dir="ltr">{p.replace(/[⁦⁧⁨⁩]/g, '')}</bdi>}
             {i < parts.length - 1 && ' ·'}
           </span>
         </Fragment>
