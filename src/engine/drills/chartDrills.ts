@@ -968,7 +968,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
       push(h.beat, Math.max(0.5, Math.min(next - h.beat, k.rhythm === 'four' ? 0.9 : 4)), h.c, pitches);
     });
   }
-  if (k.mode === 'head' && !withHead(evs, k.ref, tonic, bars, meter, allowOf, chordAt)) return null;
+  if (k.mode === 'head' && !withHead(evs, k.ref, tonic, bars, meter, carried, chordAt)) return null;
   const text = chords
     .reduce<string[][]>((acc, c) => {
       (acc[c.bar] ??= []).push(transposeSymIn(c.sym, key, tonic));
