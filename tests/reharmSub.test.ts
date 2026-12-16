@@ -25,14 +25,14 @@ const KEPT: Record<string, PianoSubId> = {
 };
 
 describe('the Reharm sub-area (SPEC-REHARM v2 §3.1)', () => {
-  it('Harmony, first 1, key-based, never fresh; key table H', () => {
+  it('Solo piano (SOLO v0.6, moved from Harmony), first 1, key-based, never fresh; key table H', () => {
     const s = SUB_AREA.reharm;
     expect(s.area).toBe('solo'); // SOLO v0.6 §10.1: moved whole to Solo piano, id kept
     expect(s.first).toBe(1);
     expect(s.keyKind).toBe('key');
     expect(s.fresh).toBeFalsy();
     expect(keyTableOf('reharm')).toBe('H');
-    expect(SUB_AREAS.findIndex((x) => x.id === 'reharm')).toBe(SUB_AREAS.findIndex((x) => x.id === 'connect') + 1);
+    expect(SUB_AREAS.findIndex((x) => x.id === 'reharm')).toBe(SUB_AREAS.findIndex((x) => x.id === 'lhharmony') + 1);
   });
   it('gates from L1, not at L0 (Q1); V (SPEC-TRACKS v0.3 §2): in both tracks, each with its own items', () => {
     for (const t of ['jazz', 'classical'] as const) {
@@ -50,7 +50,8 @@ describe('the Reharm sub-area (SPEC-REHARM v2 §3.1)', () => {
   it('never holds a key round open (roundFree), still gates', () => {
     expect(isKeyBasedSub('reharm')).toBe(false);
     expect(isKeyBasedSub('connect')).toBe(true);
-    expect(keySubsOf('harmony', 4)).toContain('reharm');
+    expect(keySubsOf('solo', 4)).toContain('reharm');
+    expect(keySubsOf('harmony', 4)).not.toContain('reharm');
   });
 });
 
@@ -83,16 +84,16 @@ function cover(sub: PianoSubId, L: number): PassLike[] {
 }
 
 describe('D1: the one gate needs every gating sub-area with content at L (G-R14), mic-only aside (G-R19)', () => {
-  it('Harmony: Build and Connect covered, Reharm never played → not ready, Reharm named', () => {
+  it('Solo piano (SOLO v0.6): Bass and LH harmony covered, Harmonize never played → not ready, Harmonize named', () => {
     const L = 4;
-    const others = keySubsOf('harmony', L).filter((s) => s !== 'reharm' && requiredKeys(s, L).length);
+    const others = keySubsOf('solo', L).filter((s) => s !== 'reharm' && requiredKeys(s, L).length);
     const passes = others.flatMap((s) => cover(s, L));
-    const c = keyCoverage('harmony', L, passes);
+    const c = keyCoverage('solo', L, passes);
     expect(c.ok).toBe(false);
     expect(c.subs.find((s) => s.sub === 'reharm')!.passed).toEqual([]);
     expect(c.subs.filter((s) => s.missing.length).map((s) => s.sub)).toEqual(['reharm']);
-    // with Reharm covered too: ready
-    expect(keyCoverage('harmony', L, [...passes, ...cover('reharm', L)]).ok).toBe(true);
+    // with Harmonize covered too: ready
+    expect(keyCoverage('solo', L, [...passes, ...cover('reharm', L)]).ok).toBe(true);
   });
   it('every area, Technique included (owner 2026-12-15): a gating sub-area with no pass blocks', () => {
     const L = 3;

@@ -55,20 +55,24 @@ exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
     0,
   ],
   [
-    "reharm",
-    1,
-  ],
-  [
     "comping",
     2,
   ],
   [
-    "lefthand",
+    "bass",
     0,
   ],
   [
-    "melodychords",
-    2,
+    "lhharmony",
+    1,
+  ],
+  [
+    "reharm",
+    1,
+  ],
+  [
+    "chordmelody",
+    5,
   ],
   [
     "vocabulary",

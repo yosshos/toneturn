@@ -7,7 +7,10 @@ import { MATRIX_AXIS_ROWS, MATRIX_SUB_IDS, pairCell } from '../src/engine/drills
 const spec = readFileSync('docs/SPEC-REHARM.md', 'utf8');
 const sec = spec.slice(spec.indexOf('## 10. The matrix row'));
 const block = sec.slice(sec.indexOf('```json') + 7, sec.indexOf('```', sec.indexOf('```json') + 7));
-const CELLS = JSON.parse(block) as { a: string; b: string; v: string; from?: number; credit?: string }[];
+// SPEC-SOLO-PIANO v0.6 §10 (matrix v1.5): the retired Solo rows split by the LH's role — the spec's `lefthand` cells are read
+// on `bass` (and `lhharmony`, the same values), its `melodychords` cells on `chordmelody`; the texture axis credits LH harmony
+const V06: Record<string, string> = { 'sub:lefthand': 'sub:bass', 'sub:melodychords': 'sub:chordmelody', lefthand: 'bass', melodychords: 'chordmelody' };
+const CELLS = (JSON.parse(block) as { a: string; b: string; v: string; from?: number; credit?: string }[]).map((c) => ({ ...c, a: V06[c.a] ?? c.a, b: V06[c.b] ?? c.b, ...(c.credit ? { credit: c.credit === 'melodychords' ? 'lhharmony' : c.credit } : {}) }));
 
 describe('the Reharm matrix row (SPEC-REHARM v2 §10)', () => {
   it('every §10 cell loads through pairMatrix, unordered, with its value, level and credit', () => {
@@ -20,8 +23,8 @@ describe('the Reharm matrix row (SPEC-REHARM v2 §10)', () => {
       if (c.credit) expect(x!.credit, `${c.a}|${c.b}`).toBe(c.credit);
     }
   });
-  it('26 sub-areas, 18 axes; each new axis has a full row', () => {
-    expect(MATRIX_SUB_IDS).toHaveLength(26);
+  it('27 sub-areas (v1.5: the four Solo rows), 18 axes; each new axis has a full row', () => {
+    expect(MATRIX_SUB_IDS).toHaveLength(27);
     expect(MATRIX_SUB_IDS).toContain('reharm');
     expect(MATRIX_AXIS_ROWS).toHaveLength(18);
     const sides = [...MATRIX_SUB_IDS.map((s) => `sub:${s}`), ...MATRIX_AXIS_ROWS.map((a) => `axis:${a.id}`)];

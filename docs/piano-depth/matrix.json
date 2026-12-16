@@ -7200,7 +7200,7 @@
     "D§D6.2"
    ],
    "only": "Alberti and broken 10ths are arpeggio shapes, counted in Left hand",
-   "credit": "lefthand",
+   "credit": "bass",
    "load": "none"
   },
   {
@@ -7211,7 +7211,7 @@
     "D§D6.2"
    ],
    "only": "Alberti and broken 10ths are arpeggio shapes, counted in Left hand",
-   "credit": "lefthand",
+   "credit": "lhharmony",
    "load": "none"
   },
   {
@@ -7287,7 +7287,7 @@
     "A§8.3"
    ],
    "only": "walking through changes and ballad LH progressions (k-lh) credit Left hand",
-   "credit": "lefthand",
+   "credit": "bass",
    "load": "none"
   },
   {
@@ -7299,7 +7299,7 @@
     "A§8.3"
    ],
    "only": "walking through changes and ballad LH progressions (k-lh) credit Left hand",
-   "credit": "lefthand",
+   "credit": "lhharmony",
    "load": "none"
   },
   {
@@ -7330,7 +7330,7 @@
     "D§D6.2"
    ],
    "only": "finger legato in the top voice (locked hands, drop 2), counted once in Melody with chords",
-   "credit": "melodychords",
+   "credit": "chordmelody",
    "load": "none"
   },
   {
@@ -8015,7 +8015,7 @@
     "T§4.4"
    ],
    "only": "timed material; credits Pulse only through click / slow / place",
-   "credit": "lefthand",
+   "credit": "bass",
    "load": "none"
   },
   {
@@ -8027,7 +8027,7 @@
     "T§4.4"
    ],
    "only": "timed material; credits Pulse only through click / slow / place",
-   "credit": "lefthand",
+   "credit": "lhharmony",
    "load": "none"
   },
   {
@@ -8039,7 +8039,7 @@
     "T§4.4"
    ],
    "only": "the item's rhythm; credits Subdivision only through swing",
-   "credit": "lefthand",
+   "credit": "bass",
    "load": "none"
   },
   {
@@ -8051,7 +8051,7 @@
     "T§4.4"
    ],
    "only": "the item's rhythm; credits Subdivision only through swing",
-   "credit": "lefthand",
+   "credit": "lhharmony",
    "load": "none"
   },
   {
@@ -8063,7 +8063,7 @@
     "T§4.4"
    ],
    "only": "timed material; credits Pulse only through click / slow / place",
-   "credit": "melodychords",
+   "credit": "chordmelody",
    "load": "none"
   },
   {
@@ -8075,7 +8075,7 @@
     "T§4.4"
    ],
    "only": "the item's rhythm; credits Subdivision only through swing",
-   "credit": "melodychords",
+   "credit": "chordmelody",
    "load": "none"
   },
   {
@@ -8492,7 +8492,7 @@
     "D§D6.2"
    ],
    "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
-   "credit": "melodychords",
+   "credit": "bass",
    "load": "none"
   },
   {
@@ -8503,7 +8503,7 @@
     "D§D6.2"
    ],
    "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
-   "credit": "melodychords",
+   "credit": "lhharmony",
    "load": "none"
   },
   {
@@ -9449,7 +9449,7 @@
    "v": "from",
    "from": 5,
    "only": "melody on top over an LH pattern or two-hand voicing; counts in K, never k_req",
-   "credit": "melodychords",
+   "credit": "lhharmony",
    "src": [
     "SPEC-REHARM §8",
     "owner Q3 v1"
@@ -10909,7 +10909,7 @@
     "D§D6.2"
    ],
    "only": "that is solo piano: the LH pattern under the head (Melody with chords credits; the LH pattern is its scope)",
-   "credit": "melodychords",
+   "credit": "bass",
    "load": "none"
   }
  ],

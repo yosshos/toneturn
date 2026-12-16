@@ -15,9 +15,11 @@ describe('level test: sections follow the chosen tracks', () => {
     const s = ids(['classical']);
     expect(s).not.toContain('comp');
     expect(s).not.toContain('lines');
-    // SPEC-HARMONIZE v0.3: harmonize has a shared base and a classical ladder, so a classical-only learner meets it (jazz-only rules stay out, below).
-    expect(s).toContain('reharm');
+    // SPEC-HARMONIZE v0.3: harmonize has a shared base and a classical ladder, so a classical-only learner meets it (jazz-only
+    // rules stay out, below); SOLO v0.6 §10.6 item 8: inside the Solo piano section (Harmonize is a Solo sub-area)
+    expect(s).not.toContain('reharm');
     expect(s).toContain('solo');
+    expect(strandsFor('piano', ['classical']).find((x) => x.id === 'solo')!.rungs.some((r) => subOf(r.level) === 'reharm')).toBe(true);
     for (const x of strandsFor('piano', ['classical'])) for (const r of x.rungs) expect(area(r.level), r.level).not.toBe('comping');
   });
   it('a jazz-only learner gets Comping, Solo piano and the jazz lines; none of the classical-only chord steps', () => {
@@ -51,8 +53,9 @@ describe('level test: comp steps are filed by STEP_SUB', () => {
   });
   it('the Solo section of a classical-only learner holds the left-hand pattern (Alberti) and no Comping-area step', () => {
     const solo = strand(['classical'], 'solo')!.rungs.map((r) => r.level);
-    // accomp-3 (stride) is a jazz-tagged step: the classical track has the Alberti step and the touch step
-    expect(solo).toEqual(['accomp-1', 'control-7']);
+    // accomp-3 (stride) is a jazz-tagged step: the classical track has the Alberti step and the touch step, and (SOLO v0.6
+    // §10.6 item 8) the harmonize rule its learner meets, inside the section
+    expect(solo).toEqual(['accomp-1', 'k-rbr-3', 'control-7']);
   });
   it('the SPEC-SOLO-PIANO 1.3 moves, re-filed by v0.6 §10.3, are in the step table (ids unchanged)', () => {
     for (const id of ['voicings-11', 'voicings-14', 'k-ctx-3', 'voicings-17', 'accomp-16']) expect(subOf(id), id).toBe('lhharmony');

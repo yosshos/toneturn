@@ -15,9 +15,11 @@ const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((
 const fam = (ns: Record<string, number[]>): string[] => Object.entries(ns).flatMap(([f, xs]) => xs.map((n) => `${f}-${n}`));
 
 describe('sub-area ids', () => {
-  it('27 sub-areas in the ten piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards)', () => {
-    expect(SUB_AREAS).toHaveLength(27);
-    expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(27);
+  it('28 sub-areas in the ten piano areas, ids unique, names en + he (SPEC-REHARM v2: reharm; STANDARDS §14.2: standards; SOLO v0.6: four Solo rows)', () => {
+    expect(SUB_AREAS).toHaveLength(28);
+    expect(new Set(SUB_AREAS.map((s) => s.id)).size).toBe(28);
+    expect(subsOfArea('solo')).toEqual(['bass', 'lhharmony', 'reharm', 'chordmelody']);
+    expect(subsOfArea('harmony')).toEqual(['build', 'connect']);
     const areas = AXES.keys.map((a) => a.id);
     for (const s of SUB_AREAS) {
       expect(areas, s.id).toContain(s.area);
@@ -31,7 +33,7 @@ describe('sub-area ids', () => {
   it('key kinds follow SPEC §3.1 (transpose key-based, AUDIT-BY-EAR §4.9)', () => {
     const kind = (k: string) => SUB_AREAS.filter((s) => s.keyKind === k).map((s) => s.id);
     // B3b (owner 2026-12-12): Sight-reading and melody / harmony by ear are key-based with fresh content (`fresh`)
-    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'reharm', 'comping', 'lefthand', 'melodychords', 'vocabulary', 'lines', 'melodic', 'harmonic', 'transpose', 'reading']);
+    expect(kind('key')).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'reharm', 'chordmelody', 'vocabulary', 'lines', 'melodic', 'harmonic', 'transpose', 'reading']);
     expect(SUB_AREAS.filter((s) => s.fresh).map((s) => s.id)).toEqual(['melodic', 'harmonic', 'reading']);
     expect(kind('free')).toEqual(['dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'subdivision', 'oddmeter']);
     expect(kind('fresh')).toEqual(['sing']);
@@ -81,17 +83,23 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     // (voicings, k-ctx-3, k-souljazz, k-brazil, k-montuno-19) to Solo lefthand, voicings-17 to Solo melodychords, jazz-8 to Improv lines
     accomp: [6],
     'k-reharm': [7, 21],
+    // SOLO v0.6 §10.3 (the v0.5 moves landed with it): k-bebop-7/11, k-solo-11/12 and k-comp-1/2/6/7/8 to Solo · LH harmony;
+    // §10.6 item 7 moved k-harm, the Harmonize steps and jazz-8 in the live map too, so they left this list (k-harm-1 is
+    // Repertoire, the melody alone)
+    'k-bebop': [7, 11],
+    'k-solo': [11, 12],
+    'k-comp': [1, 2, 6, 7, 8],
     'k-brazil': [1, 10],
     'k-montuno': [19],
     'k-souljazz': [1, 2, 3, 4, 5, 6, 7],
     voicings: [11, 14, 17],
     'k-theory': [1, 4, 6, 7, 8, 9, 10],
-    jazz: [3, 4, 5, 8],
+    jazz: [3, 4, 5],
     'k-vocab': [1, 10],
     'k-indep': [7, 12],
     'k-sharm': [27, 28, 29, 30, 45, 46],
-    'k-harm': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    'k-tune': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+    'k-harm': [1],
+    'k-tune': [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15],
     'k-ctx': [3, 7, 11, 12, 13],
     'k-harrisline': [8, 9],
     'k-tpair': [10, 12, 17, 18],
@@ -126,7 +134,7 @@ describe('gates', () => {
     expect(SUB_AREA.sing.gates).toBe(false);
   });
   it('gatingSubs grows by level and track; sing never gates', () => {
-    expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'build', 'connect', 'lefthand', 'lines', 'melodic', 'reading', 'pieces', 'standards']);
+    expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'build', 'connect', 'bass', 'lines', 'melodic', 'reading', 'pieces', 'standards']);
     expect(gatingSubs(1, 'jazz')).toEqual(expect.arrayContaining(['hands', 'balance', 'transpose']));
     expect(gatingSubs(2, 'jazz')).toContain('comping');
     for (let L = 0; L <= 8; L++) for (const o of ['comping', 'lines', 'vocabulary'] as const) expect(gatingSubs(L, 'classical')).not.toContain(o);
@@ -134,7 +142,7 @@ describe('gates', () => {
     expect(gatingSubs(6, 'jazz')).toContain('oddmeter');
     expect(gatingSubs(7, 'jazz')).not.toContain('memory');
     const all = gatingSubs(8, 'jazz');
-    expect(all).toHaveLength(26);
+    expect(all).toHaveLength(27);
     expect(all).not.toContain('sing');
   });
 });

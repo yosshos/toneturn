@@ -266,17 +266,17 @@ describe('am2-alias-once (rule 10, H12)', () => {
     expect(set).toBeDefined();
     expect(set).toContain('k-harm-8');
     expect(set![0]).toBe('k-harm-8'); // k-harm comes before k-tex in the piano catalogue
-    expect(primaryArea('keys', 'k-tex-14')).toBe('harmony');
-    expect(primaryArea('keys', 'k-harm-8')).toBe('harmony');
-    // rank: one exercise, in Harmony only; Solo piano no longer lists it
+    // SOLO v0.6 §10.6 item 7: k-harm moved to Solo piano, so both members rank there
+    expect(primaryArea('keys', 'k-tex-14')).toBe('solo');
+    expect(primaryArea('keys', 'k-harm-8')).toBe('solo');
+    // rank: both in Solo piano now, as the accomp-5 / k-nola set (twins inside one area are listed as before)
     const ex = (area: string) => instrumentExercises('keys', AREA_MAP.keys.find((a) => a.id === area)!).map((e) => e.id);
-    expect(ex('harmony')).toContain('k-harm-8');
-    expect(ex('harmony')).not.toContain('k-tex-14');
-    expect(ex('solo')).not.toContain('k-tex-14');
-    expect(AREA_MAP.keys.filter((a) => keepStoredPass('keys', a.id, 'k-tex-14')).map((a) => a.id)).toEqual(['harmony']);
+    expect(ex('solo')).toContain('k-harm-8');
+    expect(ex('harmony')).not.toContain('k-harm-8');
+    expect(AREA_MAP.keys.filter((a) => keepStoredPass('keys', a.id, 'k-tex-14')).map((a) => a.id)).toEqual(['solo']);
     // minutes: each level keeps its own area
     expect(areaOf('keys', 'k-tex', 'k-tex-14')).toBe('solo');
-    expect(areaOf('keys', 'k-harm', 'k-harm-8')).toBe('harmony');
+    expect(areaOf('keys', 'k-harm', 'k-harm-8')).toBe('solo');
   });
   it('every alias set: one primary area for all its members', () => {
     for (const g of LEVEL_TWINS) {

@@ -46,7 +46,8 @@ const EMPTY_BEFORE = 46;
 const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8', 'pulse@0', 'pulse@1', 'pulse@3', 'pulse@5', 'pulse@6', 'pulse@7'];
 /** Cells emptied later by an approved re-tier: SPEC-LEVELS-BY-COMBINATION R2 moved control-2 (portato) to L5. */
 // + the standards sub-area's cells (SPEC-STANDARDS-LIBRARY §14.2: tunes, no drill steps by design)
-const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`)];
+// + SOLO v0.6 §10.5 V4: Bass L7 (only mixed items, credited by their also-records)
+const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`), 'bass@7'];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 
 describe('B10: the filled cells', () => {
@@ -138,11 +139,12 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
         for (const b of openKeyRungs(P, root, g, t, { instrument: 'piano', gates: gatesAll(t) }).built) (by[rungSubOf(b.rung)] ??= new Set()).add(rungLevelOf(b.rung));
     return by;
   };
-  it('melody with chords L2–L8 and left hand L0–L8 in every key; Touch / Time as one group from L0', () => {
+  it('SOLO v0.6: Bass L0–L8 but its known-empty L7, LH harmony L1–L8, Chord melody L5–L8 in every key; Touch / Time as one group from L0', () => {
     for (const root of ALL12) {
       const by = levelsOf(root);
-      expect([...(by.melodychords ?? [])].sort(), `melodychords, key ${root}`).toEqual([2, 3, 4, 5, 6, 7, 8]);
-      expect([...(by.lefthand ?? [])].sort(), `lefthand, key ${root}`).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect([...(by.bass ?? [])].sort(), `bass, key ${root}`).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
+      expect([...(by.lhharmony ?? [])].sort(), `lhharmony, key ${root}`).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect([...(by.chordmelody ?? [])].sort(), `chordmelody, key ${root}`).toEqual([5, 6, 7, 8]);
       expect(by[TOUCH_TIME_GROUP]?.has(0), `touch / time at L0, key ${root}`).toBe(true);
       for (const s of SUB_AREAS) if (s.keyKind === 'free') expect(by[s.id], `${s.id} never its own group`).toBeUndefined();
     }
@@ -154,7 +156,7 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
       expect(contentTier(id), id).toBe(min);
       expect(l.keys === 'major' || l.keys === 'minor' || (Array.isArray(l.keys) && new Set(l.keys).size === 12), id).toBe(true);
       const sub = STEP_SUB[id];
-      expect(block === 'D' ? SUB_AREA[sub].keyKind === 'free' : block === 'B' ? sub === 'arpeggios' : ['lefthand', 'melodychords'].includes(sub), `${id} (${sub})`).toBe(true);
+      expect(block === 'D' ? SUB_AREA[sub].keyKind === 'free' : block === 'B' ? sub === 'arpeggios' : SUB_AREA[sub].area === 'solo', `${id} (${sub})`).toBe(true);
     }
   });
   it('a session takes at most one Touch / Time candidate', () => {
