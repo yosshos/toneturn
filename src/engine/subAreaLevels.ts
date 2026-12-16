@@ -45,6 +45,7 @@ export function stepsOfSub(sub: PianoSubId, level?: number): string[] {
 
 const CALIB = 'CALIBRATION-PIANO-GRADES §8.3 move';
 const GAP = 'content gap, PIANO-SUBAREAS §5';
+const STD = 'one tune = one item, its pass the tune chip (SPEC-STANDARDS-LIBRARY §14.2, engine/tunes/): no drill steps by design';
 /** Gating cells (first level ≤ L ≤ 8, in a jazz or a classical focus) that hold no drill step, with the reason. The
  *  CALIBRATION moves left are §8.4's emptied area cells seen per sub-area: byear@3 = harmonic@3, time@5 = subdivision@5,
  *  plus pedal@5 that the area view hid. Its harmony@1 is not empty here (`k-first-10` block chords count in Harmony ·
@@ -68,4 +69,13 @@ export const KNOWN_EMPTY: Readonly<Record<string, string>> = {
   'harmonic@4': `${GAP} (k-ear-5 sits at L5; the L4 row is new, AUDIT-BY-EAR §4.4)`,
   'pieces@8': 'the k-classic drill set ends at L7; the library has L8 pieces (CLASSICAL-CATALOGUE)',
   'memory@8': 'a run mode of pieces: no drill steps by design (SPEC §6.2)',
+  'standards@0': STD,
+  'standards@1': STD,
+  'standards@2': STD,
+  'standards@3': STD,
+  'standards@4': STD,
+  'standards@5': STD,
+  'standards@6': STD,
+  'standards@7': STD,
+  'standards@8': STD,
 };

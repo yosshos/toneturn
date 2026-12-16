@@ -36,7 +36,7 @@ export type PianoSubId =
   | 'vocabulary' | 'lines'
   | 'melodic' | 'harmonic' | 'transpose' | 'sing'
   | 'reading'
-  | 'pieces' | 'memory';
+  | 'pieces' | 'standards' | 'memory';
 
 /** SPEC §3.1: key-based (a pass counts per key, promotion needs K(L)); key-free (Touch, Time: the key is not tested);
  *  fresh (a new item each take: sight-reading, play back, sing); outside (Repertoire: a piece has its own key). */
@@ -103,6 +103,9 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // set K_R(L) (SPEC-SIGHT-READING-LADDER §3.4)
   S('reading', 'reading', 0, 'key', 'Sight-reading', 'קריאה מהדף', { fresh: true }),
   S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
+  // SPEC-STANDARDS-LIBRARY §14.2 (owner 2026-12-15): jazz standards, one tune = one item, its pass = the tune chip (the
+  // tunes engine, engine/tunes/); no drill steps by design (subAreaLevels.ts KNOWN_EMPTY)
+  S('standards', 'repertoire', 0, 'outside', 'Standards', 'סטנדרטים'),
   // owner 2026-12-11: optional credit L1–L7, required at L8 (a run mode of pieces: no drill steps by design)
   S('memory', 'repertoire', 8, 'outside', 'From memory', 'מהזיכרון'),
 ];
@@ -259,6 +262,7 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   sing: { kind: 'S' },
   reading: { kind: 'V', sBelow: 4 },
   pieces: { kind: 'V' },
+  standards: { kind: 'O', track: 'jazz' }, // STANDARDS §14.2: the jazz column of Repertoire · pieces / tunes (TRACKS §2 V row) as its own sub-area
   memory: { kind: 'S' },
 };
 

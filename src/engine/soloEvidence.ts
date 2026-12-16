@@ -1,7 +1,9 @@
 // SPEC-SOLO-PIANO v0.4 §1.4 / §5.1 / §5.4 (owner 2026-12-15): which takes are Solo evidence, and what one take writes.
 // The line is who chose the notes: a written piece of any texture (a `piece:` run, a written PD jazz arrangement) is
 // Repertoire only and never a Solo source; a realisation by rules is (a Solo drill step, a harmonize take, an
-// improvisation stage with an LH role, a lead-sheet head over the player's own LH — the only take that credits both).
+// improvisation stage with an LH role, a jazz tune's Solo-piano Role take). STANDARDS v1.4 §13.5 / SOLO v0.5: no take
+// credits two areas' levels — a Solo-piano Role take writes Solo only (its records: tunes/credit.ts); Repertoire ·
+// standards reads the tune chip (tunes/rank.ts). The v0.4 lead-sheet source that credited both is withdrawn.
 //
 // SHADOW (owner Q6, until the 2027-01-08 review): the independence check (drills/independence.ts) is measured, logged and
 // shown as a trial line; it never moves a verdict, and the `solo:` record is only computed and logged (`would`), never
@@ -13,7 +15,7 @@ import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
 import { RBR_BY_ID } from './reharmRules';
 
-export type SoloVia = 'step' | 'harmonize' | 'stage' | 'leadsheet';
+export type SoloVia = 'step' | 'harmonize' | 'stage' | 'role';
 export interface SoloSource {
   via: SoloVia;
   /** The source: a `melodychords` step id, a harmonize rule id, a stage code or a tune id. */
@@ -24,18 +26,22 @@ export interface SoloSource {
   kind: SoloTakeKind;
   /** The `solo:<sourceId>:<tier>` record the take writes when clean; null for a Solo drill step (the item itself). */
   record: string | null;
-  /** The same take also credits Repertoire · standards (the lead-sheet head only, §1.4.5). */
-  alsoRepertoire: boolean;
 }
 
-/** A lead-sheet head over the player's own LH (STANDARDS §12): the tune and the LH role the plan assigned. */
-export interface LeadSheetCtx {
+/** A jazz tune's Solo-piano Role take (STANDARDS §13): the tune, the LH pattern's level and the home record the Role engine
+ *  files it under (tunes/credit.ts roleTakeCredit). */
+export interface SoloRoleCtx {
   tuneId: string;
-  lhTier: number;
+  tier: number;
+  record: string;
 }
 
 export const SOLO_PREFIX = 'solo:';
 export const soloRecordId = (sourceId: string, tier: number): string => `${SOLO_PREFIX}${sourceId}:${tier}`;
+/** SPEC-SOLO-PIANO v0.6 §10.2 item 6: a realisation record filed by the Solo sub-area its LH (or RH) content touched. */
+export const soloSubRecordId = (sub: string, sourceId: string, tier: number): string => `${SOLO_PREFIX}${sub}:${sourceId}:${tier}`;
+/** Owner Q6: Solo records stay shadow (computed and logged, never written to the pass log) until this review date. */
+export const SOLO_SHADOW_UNTIL = '2027-01-08';
 
 /** A written piece run (§1.4): never a Solo source, whatever its texture. */
 export const isWrittenPiece = (drill: Pick<Drill, 'itemId'>): boolean => drill.itemId.startsWith('piece:');
@@ -43,21 +49,18 @@ export const isWrittenPiece = (drill: Pick<Drill, 'itemId'>): boolean => drill.i
 const hasLh = (drill: Drill) => drill.notes.some((n) => n.hand === 'L');
 
 /** §5.4: the Solo source of a take, or null (not a realisation that holds both roles). Pure. */
-export function soloSourceOf(drill: Drill, ctx: { leadSheet?: LeadSheetCtx } = {}): SoloSource | null {
+export function soloSourceOf(drill: Drill, ctx: { role?: SoloRoleCtx } = {}): SoloSource | null {
   if (isWrittenPiece(drill)) return null;
-  if (ctx.leadSheet) {
-    const { tuneId, lhTier } = ctx.leadSheet;
-    return { via: 'leadsheet', id: tuneId, tier: lhTier, kind: 'run', record: soloRecordId(tuneId, lhTier), alsoRepertoire: true };
-  }
+  if (ctx.role) return { via: 'role', id: ctx.role.tuneId, tier: ctx.role.tier, kind: 'run', record: ctx.role.record };
   const lv = levelOfDrill(drill);
-  if (lv && subOf(lv.id) === 'melodychords') return { via: 'step', id: lv.id, tier: contentTier(lv.id) ?? lv.level, kind: 'drill', record: null, alsoRepertoire: false };
+  if (lv && subOf(lv.id) === 'melodychords') return { via: 'step', id: lv.id, tier: contentTier(lv.id) ?? lv.level, kind: 'drill', record: null };
   const rb = drill.goal.rbr;
   if (rb) {
     const rule = RBR_BY_ID.get(rb.rule);
-    if (rule) return { via: 'harmonize', id: rule.id, tier: rule.level, kind: 'run', record: soloRecordId(rule.id, rule.level), alsoRepertoire: false };
+    if (rule) return { via: 'harmonize', id: rule.id, tier: rule.level, kind: 'run', record: soloRecordId(rule.id, rule.level) };
   }
   const st = drill.goal.stage;
-  if (st && hasLh(drill)) return { via: 'stage', id: st.code, tier: st.level, kind: 'run', record: soloRecordId(st.code, st.level), alsoRepertoire: false };
+  if (st && hasLh(drill)) return { via: 'stage', id: st.code, tier: st.level, kind: 'run', record: soloRecordId(st.code, st.level) };
   return null;
 }
 
@@ -73,7 +76,7 @@ export interface SoloReading {
   ind: Independence;
   sh: SoloShadow;
 }
-export function soloReadingOf(drill: Drill, m: Pick<TakeMetrics, 'indep'>, ctx: { leadSheet?: LeadSheetCtx } = {}): SoloReading | null {
+export function soloReadingOf(drill: Drill, m: Pick<TakeMetrics, 'indep'>, ctx: { role?: SoloRoleCtx } = {}): SoloReading | null {
   if (!m.indep) return null;
   const src = soloSourceOf(drill, ctx);
   if (!src) return null;
