@@ -3,6 +3,7 @@
 
 import type { SungFrame } from './sing';
 import type { NoteEvent } from './lesson';
+import { onTimeWindow } from './onTimeWindow';
 import { bandScore, finish, holdMetrics, inBandScore, M, passCents, reachScore, UNCLEAR, type MetricScore, type TakeGrade, type VocalItem } from './vocal';
 import { gridMatch, swingBand, swingRatioOf, timeFeel, voiceOnsets, type TimeFeel } from './voiceTime';
 import { gradeSongTake, pitchChanges, type PhraseScore, type PlanNote, type SongGrade, type SongPlan } from './voiceSongs';
@@ -50,8 +51,7 @@ export interface TimeResult {
 export const isVoice2Level = (level: number): boolean => level >= 2401 && level <= 2455;
 /** A time item's in-time window (s): ST's max(120 ms, ⅓ beat) on the new levels, the older items' own elsewhere. */
 export function timeWindow(item: VocalItem): number {
-  const beat = 60 / (item.time?.bpm ?? 120);
-  return isVoice2Level(item.level) ? Math.max(0.12, beat / 3) : Math.min(0.25, beat * 0.4);
+  return onTimeWindow({ bpm: item.time?.bpm ?? 120 }, isVoice2Level(item.level) ? 'sung' : 'sungLegacy');
 }
 
 /**

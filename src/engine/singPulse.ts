@@ -4,6 +4,7 @@
 
 import type { SingRunQuestion, SingSeqQuestion } from './lesson';
 import { segmentNotes } from './memory';
+import { onTimeWindow } from './onTimeWindow';
 import type { SungFrame } from './sing';
 import { countInBeats } from './drills/timeline';
 
@@ -63,7 +64,7 @@ export interface SeqTiming {
 export function seqTiming(frames: SungFrame[], pulse: SeqPulse, zero: number): SeqTiming | null {
   const segs = segmentNotes(frames).filter((s) => s.start >= zero - pulse.beat * 0.6);
   if (!segs.length) return null;
-  const win = Math.max(0.12, pulse.beat / 3);
+  const win = onTimeWindow({ beat: pulse.beat }, 'sung');
   let used = 0;
   let inTime = 0;
   const offs: number[] = [];
