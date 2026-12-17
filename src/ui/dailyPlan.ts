@@ -36,7 +36,7 @@ import {
   VOICE_DA_ON,
   dosesOwed,
   gameBlockMinutes,
-  lagOf,
+  areaGapShares,
   paceOf,
   pickCells,
   cellPieceBonuses,
@@ -597,7 +597,8 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const axes = axesOf(c.course, group, also, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
-  const lag = lagOf(Object.fromEntries(axes.map((a) => [a.id, areaTier[a.id] ?? null])));
+  // the level-gap term (owner 2026-12-17 late): one share per area, behind the learner's other areas (variation/rank.ts)
+  const lag = areaGapShares(axes, areaTier);
   const log = c.cover ?? loadCover();
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
   const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
@@ -609,7 +610,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
-    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), lag: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
+    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
     weeklyCount: count,
     daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions, ws),
     reviewsDue: c.reviewsDue,
@@ -620,7 +621,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
     ...(src.vocalWarm ? { vocalWarm: true } : {}),
   });
   const side = ['improv', 'repertoire'];
-  const order = sessionOrder(alloc, { side, lag, share: Object.fromEntries(axes.map((a) => [a.id, a.share])) });
+  const order = sessionOrder(alloc, { side, gap: lag, share: Object.fromEntries(axes.map((a) => [a.id, a.share])) });
   // 0.151.1: every block picks only items homed in its own area (cellAxis: the area map); no exercise or family appears in two
   // blocks; an area with nothing allowed drops its block and gives its minutes to the next lagging area
   type Planned = { id: string; target: BlockTarget; minutes: number; axis?: string };

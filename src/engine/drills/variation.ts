@@ -140,6 +140,9 @@ export interface VaryCtx {
   axes?: AxisVar[];
   /** The learner's use of each axis over all keys (variationAxes axisUse): the least used comes first. */
   use?: Partial<Record<AxisId, number>>;
+  /** The level-gap term per axis (variationAxes axisGaps; variation/rank.ts): the share of the sub-area the axis credits,
+   *  while it lags the learner's other areas. */
+  gap?: Partial<Record<AxisId, number>>;
   /** B11 (owner 2026-12-13): the learner's measured success on each axis, 0..1 (variationAxes axisWeak): with the use,
    *  the weakest comes first (score = use ÷ the most used candidate's use + success; unknown success counts as 0). */
   weak?: Partial<Record<AxisId, number>>;

@@ -20,7 +20,7 @@ import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOw
 import { MIN_BPM as KS_MIN_BPM, ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
-import { axesFor, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
+import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
@@ -82,6 +82,9 @@ export interface CoachState {
    *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
    *  for every sub-area (the seam until the level rules R3/R4 land). */
   subW?: Partial<Record<PianoSubId, number>>;
+  /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares; owner 2026-12-17 late): the variation
+   *  selector weighs the axis whose sub-area lags the learner's other areas (variation/rank.ts). */
+  subGap?: Partial<Record<PianoSubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
   /** VS §10.2 (owner 2026-12-14, time feel a general axis): this session's on-beat baseline, from the learner's last plain
@@ -421,6 +424,8 @@ export interface CoachBackground {
    *  else its area's level − 1 or the placement: subGatesFrom). Each axis opens by its own sub-area's level; the count
    *  cap follows the weakest of the take's. Absent (another instrument, a test): the item's tier stands in. */
   subW?: Partial<Record<PianoSubId, number>>;
+  /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares): see CoachState.subGap. */
+  subGap?: Partial<Record<PianoSubId, number>>;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -442,7 +447,8 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // SPEC-VARIATION-STEPS §2.6: the step-down returns left owed in an earlier session come back with their items
   const owed = bg.exact ? undefined : owedOfItems(items);
   const c0 = coachStartCore(fam0, items, order, now, owed ? { ...bg, owed } : bg);
-  const sub = bg.subW ? { ...c0, subW: bg.subW } : c0;
+  const sub0 = bg.subW ? { ...c0, subW: bg.subW } : c0;
+  const sub = bg.subGap && Object.keys(bg.subGap).length ? { ...sub0, subGap: bg.subGap } : sub0;
   const c = owed && !c0.ks ? { ...sub, owed } : sub;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
@@ -569,7 +575,11 @@ function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemS
   const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
   const cands = ids.map((i) => {
     const l = levelOf(fam, c.steps[i]);
-    return slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+    const sc = slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+    // the level-gap term (owner 2026-12-17 late): the step's sub-area share, capped by the set (select.ts)
+    const sub = subOf(l.id);
+    const lg = sub ? c.subGap?.[sub] : undefined;
+    return lg ? { ...sc, levelGap: lg } : sc;
   });
   const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   const first = Number(sel.order[0]);
@@ -2079,7 +2089,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // base item; a candidate the gate does not offer is dropped and the next one drawn
   const gateInst = c0.gate?.inst;
   const offered = gateInst ? (cv: Variation): boolean => { const b = variationDrill(pd, cv, take.level, take.spec, visit); return !!b && gateDrills([b.drill], 'coach.next', gateInst, items).length > 0; } : undefined;
-  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !stageG && !!nextLickStep(pd, items, visit)) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built0) return done;
   // a time-feel take carries the baseline it is read against (axisGrade gradePlace)

@@ -5,7 +5,8 @@
 //     (passed, failed or abandoned); never 2 of one area; Ear at most 1. An offer the learner put off (Later) counts as
 //     that session's offer, so a session never sees a third (§1.5 rule 8) and a short one never a second.
 //   • which first: Later carried over from the previous session first (§1.5 rule 2), then counted areas, then the
-//     largest lag (dailyAllocation `lagOf` on the shown levels), then the oldest ready tier, then the AXES order.
+//     largest level gap (variation/rank.ts `levelGaps` on the shown levels: the one level-gap term), then the oldest
+//     ready tier, then the AXES order.
 //   • eligible: ONLY the row's gate — `row.round.countsNow` (promotion.ts `roundCountsNow`, the gate `promote()` itself
 //     uses: B4) or a lower ready tier through the same gate (`row.round.serveTier`) — and the round kind wired
 //     (`roundPending` null); no second rule. No round of an area already offered this session.
@@ -20,7 +21,7 @@
 import type { CourseId } from './courses';
 import type { Drill, ItemState } from './drills/types';
 import { composeColdRound } from './areaRound';
-import { lagOf } from './dailyAllocation';
+import { levelGaps } from './variation/rank';
 import { roundKindOf, roundPending, type RoundKind, type RoundRecord } from './promotion';
 import { freshLeadIn, freshRoundDrills, type AreaRow, type RoundPoolCand } from './progressView';
 import { COLD_GAP_MS, type Session } from './measure/sessionsAdapter';
@@ -184,11 +185,11 @@ export function roundItems(row: AreaRow, kind: RoundKind, ctx: RoundCtx): Pick<R
 
 /**
  * §1.2 the eligible rounds that can be served now, in order: carried over by Later first, then counted areas, the
- * largest lag, the oldest ready tier, the AXES order (the rows' order). An eligible round that cannot be composed is
+ * largest level gap, the oldest ready tier, the AXES order (the rows' order). An eligible round that cannot be composed is
  * skipped (and reported through `onSupplyGap`).
  */
 export function roundQueue(rows: readonly AreaRow[], ctx: RoundCtx, session?: SessionRounds, limit = Infinity): RoundCand[] {
-  const lag = lagOf(Object.fromEntries(rows.map((r) => [r.area, r.level])));
+  const lag = levelGaps(rows.map((r) => ({ id: r.area, level: r.level })));
   const carried = session?.carried ?? new Set<string>();
   const order = rows
     .map((row, i) => ({ row, i }))

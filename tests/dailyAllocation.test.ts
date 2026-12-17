@@ -10,7 +10,7 @@ import {
   dosesOwed,
   gameBlockMinutes,
   labelOf,
-  lagOf,
+  areaGapShares,
   noteCover,
   paceOf,
   pickCells,
@@ -29,7 +29,7 @@ import { addSession, nextBlock, startRun, total, type Block } from '../src/engin
 const pianoAxes = (cov: Partial<Record<string, boolean>> = {}): AllocAxis[] =>
   axesOf('keys', 'jazz')
     .filter((a) => !a.dose)
-    .map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: cov[a.id] ?? true, lag: 0 }));
+    .map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: cov[a.id] ?? true, gap: 0 }));
 const base = { weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
 
 describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () => {
@@ -111,8 +111,8 @@ describe('allocate (DA §3.1–§3.5)', () => {
             expect(a.segments.every((s) => s.minutes >= 1)).toBe(true);
           }
   });
-  it('F order: the concept line first, then the daily-class doses; the edge share goes to the most lagging area', () => {
-    const lag = pianoAxes().map((x) => (x.id === 'byear' ? { ...x, lag: 1 } : x));
+  it('F order: the concept line first, then the daily-class doses; the level-gap minutes go to the lagging area', () => {
+    const lag = pianoAxes().map((x) => (x.id === 'byear' ? { ...x, gap: 0.2 } : x));
     const a = allocate({ ...base, T: 45, concept: true, doses: { time: true, touch: true, reserved: false }, axes: lag });
     expect(a.concept).toBe(2);
     expect(a.doses).toEqual({ time: 4, touch: 3 });
@@ -134,8 +134,21 @@ describe('allocate (DA §3.1–§3.5)', () => {
     expect(a.warm?.axis).toBe('harmony');
     expect(a.warm!.minutes).toBeGreaterThanOrEqual(2);
   });
-  it('lag: 0 until an area has a level; half the gap to the median, clamped', () => {
-    expect(lagOf({ a: 4, b: 4, c: 2, d: null })).toEqual({ a: 0, b: 0, c: 1, d: 0 });
+  it('the level-gap term (owner 2026-12-17 late): 0 until an area has a level, 0 on an even profile, GAP_PER_LEVEL a level below the others', () => {
+    const ax = [{ id: 'a', share: 1 }, { id: 'b', share: 1 }, { id: 'c', share: 1 }, { id: 'd', share: 1 }];
+    const g = areaGapShares(ax, { a: 4, b: 4, c: 2, d: null });
+    expect(g.a).toBe(0);
+    expect(g.d).toBe(0);
+    expect(g.c).toBeCloseTo(0.2);
+    expect(Object.values(areaGapShares(ax, { a: 3, b: 3, c: 3, d: 3 })).every((x) => x === 0)).toBe(true);
+  });
+  it('an even profile adds nothing; a lagging area gains, and the level-gap minutes stay within a third of the session', () => {
+    const even = allocate({ ...base, T: 60, axes: pianoAxes() });
+    const shares = Object.fromEntries(pianoAxes().map((x) => [x.id, x.id === 'reading' ? 0.3333 : 0]));
+    const gapped = allocate({ ...base, T: 60, axes: pianoAxes().map((x) => ({ ...x, gap: shares[x.id] })) });
+    const r = (a: typeof even) => a.segments.find((s) => s.axis === 'reading')?.minutes ?? 0;
+    expect(r(gapped)).toBeGreaterThan(r(even));
+    expect(r(gapped) - r(even)).toBeLessThanOrEqual(Math.floor(60 / 3));
   });
 });
 
@@ -150,7 +163,7 @@ describe('the session order (DA §4.2 rule 3)', () => {
     expect(o.reduce((n, l) => n + l.minutes, 0)).toBe(45);
   });
   it('the side host goes ahead of the main host when its area is the day\'s most owed', () => {
-    const o = sessionOrder(a, { side: ['improv'], lag: { improv: 1 } });
+    const o = sessionOrder(a, { side: ['improv'], gap: { improv: 0.1 } });
     const segs = o.filter((l) => l.kind === 'segment');
     expect(segs[0].axis).toBe('improv');
   });

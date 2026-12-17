@@ -8,7 +8,9 @@
 // An axis is `built` when the engine has a transform for it (axesFor offers it on the drills it fits); the rest are listed
 // with the reason they are held, so the table stays the one place that says what varies and what does not yet. Pure.
 
-import { exprMark, isExprId, parseExpr, type ExprValue } from './expr';
+import { AXIS_INFO, exprMark, isExprId, parseExpr, type ExprValue } from './expr';
+import { axisVariantHome, type VarAxisKind } from '../levelReq';
+import type { PianoSubId } from '../subAreas';
 import type { Drill, ItemState } from './types';
 import { generate } from './generate';
 import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDrills';
@@ -497,6 +499,28 @@ export function axisUse(items: Record<string, ItemState>): Partial<Record<AxisId
     }
     if (id.split(':')[0] === LICK_FAMILY) add('licks', n);
   }
+  return out;
+}
+
+/** The cell kind (levelReq.ts VarAxisKind) of an axis variation: the one home rule (axisVariantHome) reads it. */
+export const varKindOf = (v: AxisVar): VarAxisKind => (v.kind === 'colour' ? 'col' : v.kind);
+
+/**
+ * The level-gap term per selector axis (owner 2026-12-17 late; variation/rank.ts RankEvidence.gap): each candidate axis
+ * takes the share of the sub-area its take credits — an expression value its own sub-area (expr.ts AXIS_INFO), an axis
+ * variation its home (levelReq.ts axisVariantHome on the base's sub-area), a lick Improvisation · vocabulary — the
+ * largest when an axis credits several. `subGap`: practice/subGate.ts subGapShares. Absent shares: none.
+ */
+export function axisGaps(subGap: Partial<Record<PianoSubId, number>> | undefined, xs: readonly ExprValue[], axs: readonly AxisVar[], baseSub?: PianoSubId, lick = false): Partial<Record<AxisId, number>> {
+  const out: Partial<Record<AxisId, number>> = {};
+  if (!subGap) return out;
+  const put = (a: AxisId, sub: PianoSubId | null | undefined) => {
+    const g = sub ? subGap[sub] ?? 0 : 0;
+    if (g > (out[a] ?? 0)) out[a] = g;
+  };
+  for (const v of xs) put(exprAxisId(v), AXIS_INFO[v.axis]?.sub);
+  for (const v of axs) put(axisOfVar(v), axisVariantHome(varKindOf(v), { sub: baseSub }));
+  if (lick) put('licks', 'vocabulary');
   return out;
 }
 

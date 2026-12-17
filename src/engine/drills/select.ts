@@ -12,6 +12,8 @@
 //     the other rungs keep the +0.35 boost (a due scale taking a slot pushed the next element out).
 // The chosen slots are returned in teaching order (easier first); the rest follow by need (they join when a slot leaves).
 
+import { gapCarriers } from '../variation/rank';
+
 export interface SelectCand {
   /** The slot id (a visit index on the key axis, a key on the topic axis). */
   id: string;
@@ -37,7 +39,14 @@ export interface SelectCand {
   /** §3.4 the key round's coverage term: a sub-area the round still owes — its first visit in this key is not held back
    *  first among the free slots, before the review (the skill is the learner's level; only the key is new). */
   cover?: boolean;
+  /** The level-gap term (variation/rank.ts gapShares, owner 2026-12-17 late): the extra session share of the candidate's
+   *  sub-area, behind the learner's level in the other areas. At most a third of the set's slots carry it (gapCarriers);
+   *  it adds GAP_NEED × the share to their need. Absent = 0. */
+  levelGap?: number;
 }
+
+/** A session's whole need range, the need units a gap share is read in (the full cap on one sub-area ≈ +0.4). */
+export const GAP_NEED = 1.2;
 
 /** SPEC-KEY-SESSION §3: every open element at least twice a week. */
 export const SELECT_WEEK = 2;
@@ -87,7 +96,10 @@ export interface SelectResult {
 export function pickSet(cands: SelectCand[], slots: number, today: string, newMax = SELECT_NEW_MAX, dueFirst = false): SelectResult {
   const ready = cands.filter((c) => c.ready || c.must);
   const tier = (c: SelectCand): number => (c.must ? 2 : dueFirst && c.due ? 1 : 0);
-  const ranked = ready.map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
+  // the level-gap term, capped: only a third of the slots' candidates carry it (rank.ts gapCarriers)
+  const carriers = gapCarriers(ready, slots);
+  const gapOf = (c: SelectCand): number => (carriers.has(c.id) ? GAP_NEED * (c.levelGap ?? 0) : 0);
+  const ranked = ready.map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) + gapOf(c) })).sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order);
   const set: SelectCand[] = [];
   let fresh = 0;
   // §3.4: once the key has review material, a sub-area the round owes may be the set's second new element

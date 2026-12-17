@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { subGapShares } from '../engine/practice/subGate';
 import { takeComponents, type TakeComponents } from '../engine/tunes/components';
 import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
@@ -169,10 +170,12 @@ function CoachDebrief({ lang, c, fam }: { lang: Lang; c: CoachState; fam: Family
 }
 
 /** SPEC-VARIATION-LOAD §2: the coach's per-sub-area working levels are the piano sub-area gates (one source). */
-const subWOf = (g: import('../engine/practice/subGate').SubGates | undefined): Pick<CoachBackground, 'subW'> => {
+const subWOf = (g: import('../engine/practice/subGate').SubGates | undefined): Pick<CoachBackground, 'subW' | 'subGap'> => {
   if (!g) return {};
-  const { byTrack: _t, ...plain } = g;
-  return { subW: plain as CoachBackground['subW'] };
+  const { byTrack: _t, levels: _l, ...plain } = g;
+  // the level-gap term (owner 2026-12-17 late): the variation selector's per-sub-area share, from the measured levels
+  const gap = subGapShares(g);
+  return { subW: plain as CoachBackground['subW'], ...(Object.keys(gap).length ? { subGap: gap } : {}) };
 };
 
 export function coachBackground(settings: Settings, ds: DrillSettings, fam: FamilyId, tier = -1, starts: Starts = {}, tested = false): CoachBackground {
