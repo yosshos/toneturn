@@ -18,12 +18,100 @@
 // the least used (its use term is 0), but a measured axis that is clearly worse than the learner's average, and not
 // over-used, now comes first.
 
+//
+// THE LEVEL-GAP TERM (owner 2026-12-17 late; SPEC-PRESENTATION-MODES "Owner decisions 2026-12-17 (late)" item 2,
+// SPEC-WORKOUT-SUBAREA last section): every area and sub-area gets extra weight in proportion to its gap BELOW the
+// learner's weighted level in the OTHER areas (the target profile is even: exams test every component at one grade).
+// One term, here, read by every pick of an area or a sub-area: an axis variation's home sub-area (rankAxes `gap`), the key
+// session's sub-area slots and a list run's slots (select.ts pickSet), the daily workout's area minutes
+// (dailyAllocation.ts allocate). Capped at about one third of a session (GAP_CAP): the shares of all units together never
+// pass it, a slot pick lets at most a third of its slots carry the term (gapCarriers), the workout gives it at most a
+// third of its minutes. An even profile adds nothing.
+
+/** The level-gap term's cap: about one third of a session. */
+export const GAP_CAP = 1 / 3;
+/** The share of a session one level of gap asks for (a guess constant: calibrate on the two calibration accounts). */
+export const GAP_PER_LEVEL = 0.1;
+/** A score point per this much share in rankAxes: the full cap on one axis is worth one point (the use term's range). */
+export const GAP_SCORE = 1 / GAP_CAP;
+
+/** One unit the gap is read for: an area or a sub-area, its level (null / undefined: not measured, no gap and not in
+ *  anyone's reference), its group (the area: the reference reads only the OTHER groups; absent = its own id) and its
+ *  weight in the reference (the area's minutes share; absent = 1). */
+export interface GapUnit {
+  id: string;
+  level: number | null | undefined;
+  group?: string;
+  weight?: number;
+}
+const known = (u: GapUnit): u is GapUnit & { level: number } => typeof u.level === 'number' && Number.isFinite(u.level) && u.level >= 0;
+
+/** Each unit's gap in levels below the weighted mean level of the units in the other groups (0 when level with or above
+ *  it, unmeasured, or alone). Pure. */
+export function levelGaps(units: readonly GapUnit[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  const ks = units.filter(known);
+  for (const u of units) {
+    out[u.id] = 0;
+    if (!known(u)) continue;
+    const g = u.group ?? u.id;
+    const others = ks.filter((x) => (x.group ?? x.id) !== g && (x.weight ?? 1) > 0);
+    const W = others.reduce((a, x) => a + (x.weight ?? 1), 0);
+    if (W <= 0) continue;
+    const ref = others.reduce((a, x) => a + (x.weight ?? 1) * x.level, 0) / W;
+    out[u.id] = Math.max(0, ref - u.level);
+  }
+  return out;
+}
+
+/** Each unit's extra share of a session: GAP_PER_LEVEL per level of gap, all of them together scaled down to GAP_CAP at
+ *  most. An even profile: every share 0. */
+export function gapShares(units: readonly GapUnit[]): Record<string, number> {
+  const gaps = levelGaps(units);
+  const raw = Object.fromEntries(Object.entries(gaps).map(([id, g]) => [id, GAP_PER_LEVEL * g]));
+  const sum = Object.values(raw).reduce((a, x) => a + x, 0);
+  const k = sum > GAP_CAP ? GAP_CAP / sum : 1;
+  return Object.fromEntries(Object.entries(raw).map(([id, x]) => [id, x * k]));
+}
+
+/** How many of a pick's `slots` may carry the gap term: about a third (at least one when there is a slot). */
+export const gapSlots = (slots: number): number => (slots > 0 ? Math.max(1, Math.round(slots * GAP_CAP)) : 0);
+
+/** The candidates that carry the gap term in a pick of `slots`: the largest shares first, one per group (a sub-area),
+ *  at most gapSlots(slots). Others keep their need as it was (the cap). */
+export function gapCarriers<T extends { id: string; levelGap?: number; group?: string }>(cands: readonly T[], slots: number, o?: { size: (c: T) => number; budget: number }): Set<string> {
+  const out = new Set<string>();
+  const groups = new Set<string>();
+  const n = gapSlots(slots);
+  // a minutes budget (select.ts pickBudget): the carriers' minutes stay within a third of it (the first one always)
+  const room = o ? o.budget * GAP_CAP : 0;
+  let used = 0;
+  for (const c of [...cands].filter((x) => (x.levelGap ?? 0) > 0).sort((a, b) => (b.levelGap ?? 0) - (a.levelGap ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+    if (o ? out.size > 0 && used + o.size(c) > room + 1e-9 : out.size >= n) {
+      if (o) continue;
+      break;
+    }
+    const g = c.group ?? c.id;
+    if (groups.has(g)) continue;
+    groups.add(g);
+    out.add(c.id);
+    if (o) used += o.size(c);
+  }
+  return out;
+}
+/** The next-visit pick's share of the cap (select.ts nextVisit): a visit may go to a gap carrier while the carried visits
+ *  stay within a third of the session's visits, this one included (gapSlots: rounded, at least one). */
+export const gapVisitOpen = (s: { visits: number; carried: number }): boolean => s.carried + 1 <= gapSlots(s.visits + 1);
+
 /** What the learner's record says of the axes (variationAxes axisUse / axisWeak, or a step's own tallies). */
 export interface RankEvidence {
   /** Takes per axis over every key and piece (absent: none). */
   use?: Partial<Record<string, number>>;
   /** Measured clean share per axis, 0..1 (absent: not measured). */
   weak?: Partial<Record<string, number>>;
+  /** The level-gap term per axis: the gapShares share of the sub-area the axis credits (absent: 0). It lowers the score
+   *  by GAP_SCORE × share, so the axis of a sub-area behind the learner's other areas comes earlier. */
+  gap?: Partial<Record<string, number>>;
 }
 
 /** The prior share of an unmeasured axis when nothing at all is measured (it is the same for every axis then). */
@@ -40,7 +128,7 @@ export function successPrior(weak: RankEvidence['weak']): number {
 export function axisScorer(ev: RankEvidence, axes: readonly string[]): (a: string) => number {
   const top = Math.max(1, ...axes.map((a) => ev.use?.[a] ?? 0));
   const prior = successPrior(ev.weak);
-  return (a) => (ev.use?.[a] ?? 0) / top + (ev.weak?.[a] ?? prior);
+  return (a) => (ev.use?.[a] ?? 0) / top + (ev.weak?.[a] ?? prior) - GAP_SCORE * (ev.gap?.[a] ?? 0);
 }
 
 export interface RankOpts<T> {
@@ -89,7 +177,7 @@ export function rankAxes<T>(cands: readonly T[], ev: RankEvidence, o: RankOpts<T
   const top = Math.max(1, ...(o.scope ?? [...new Set(kept.map(({ c }) => o.axisOf(c)))]).map((a) => ev.use?.[a] ?? 0));
   const prior = successPrior(ev.weak);
   const share = (axis: string) => ev.weak?.[axis] ?? prior;
-  const rows = kept.map(({ c, at }) => ({ c, at, axis: o.axisOf(c), score: o.weakFirst ? share(o.axisOf(c)) : score(o.axisOf(c)) }));
+  const rows = kept.map(({ c, at }) => ({ c, at, axis: o.axisOf(c), score: o.weakFirst ? share(o.axisOf(c)) - GAP_SCORE * (ev.gap?.[o.axisOf(c)] ?? 0) : score(o.axisOf(c)) }));
   return rows.sort((x, y) => {
     if (o.first) {
       const d = Number(o.first(y.c)) - Number(o.first(x.c));

@@ -1,9 +1,10 @@
 // The new daily workout, slice 1 (docs/BUILD-DA-SLICE-1.md; docs/SPEC-DAILY-ALLOCATION.md v16.5 = DA, with
 // docs/SPEC-PROGRESS-MODEL.md v12.6 = PM). Pure: the pace and its presets, the dose quota, the recommended minimum,
-// the split of today's minutes by skill area (floors, the edge share, the rotation at sub-daily paces), the session
+// the split of today's minutes by skill area (floors, the level-gap term, the rotation at sub-daily paces), the session
 // order and the game-block rule. Every pick goes through the one offer gate (src/engine/offer/gate.ts) in
 // src/ui/dailyPlan.ts, which builds the blocks.
 
+import { GAP_CAP, GAP_PER_LEVEL, gapShares } from './variation/rank';
 import type { CourseId } from './courses';
 import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
@@ -11,7 +12,7 @@ import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } fro
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { hasTracks } from './styles';
-import { sharedAreaIds } from './subAreas';
+import { sharedAreaIds, subOf } from './subAreas';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -333,7 +334,7 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
     pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
   );
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[] } = {}): string[] {
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>> } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -342,7 +343,10 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
     const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0);
+    const sub = o.subGap ? subOf(c.rung) : undefined;
+    const lg = sub ? o.subGap?.[sub] ?? 0 : 0;
     return {
+      ...(lg > 0 && sub ? { levelGap: lg, gapGroup: sub } : {}),
       id: c.key,
       group: c.rung,
       order: c.i,
@@ -365,8 +369,10 @@ export interface AllocAxis {
   floor: number;
   /** Coverable today: offerable content and the input it needs (DA §3.1; leave-out is modes and hardware only). */
   coverable: boolean;
-  /** DA §3.2 lag: (median area level − this area's level) / 2, clamped 0..1; 0 until the first measured take. */
-  lag: number;
+  /** The level-gap term (owner 2026-12-17 late; variation/rank.ts gapShares, via areaGapShares): the area's extra share
+   *  of the session while it is behind the learner's weighted level in the other areas; 0 until the first measured take
+   *  and on an even profile. Replaces DA §3.2's lag and its edge share (no two layers). */
+  gap: number;
   /** This week: sessions the area was practised (fed) so far, and the days since it was last practised. */
   weekDone?: number;
   daysSince?: number;
@@ -416,8 +422,9 @@ const roundUp = (x: number) => Math.floor(x + 0.5);
 
 /**
  * DA §3.1–§3.5 for one session. The fixed cost first (floors, overhead, the review, the reserved doses); the areas that
- * fit by the ordered key (owed this week first, then priority = owed / days left + 0.3 × lag + days since); then F in
- * DA's order — the concept line, the daily-class doses, the edge share to the most lagging area, the rest by share
+ * fit by the ordered key (owed this week first, then priority = owed / days left + 0.3 × the gap in levels / 2 + days
+ * since); then F in DA's order — the concept line, the daily-class doses, the level-gap minutes (each lagging area its
+ * gap share of T, all together at most a third of T), the rest by share
  * (largest remainder). Deterministic. The deficit factor and the ledger are not in slice 1 (r = 0 for every area).
  */
 export function allocate(inp: AllocInput): Allocation {
@@ -426,7 +433,7 @@ export function allocate(inp: AllocInput): Allocation {
   const reservedDoses = (inp.doses.reserved && inp.doses.time ? DOSE_MIN.time : 0) + (inp.doses.reserved && inp.doses.touch ? DOSE_MIN.touch : 0);
   const cov = inp.axes.filter((a) => a.coverable && a.share > 0);
   const owed = (a: AllocAxis) => Math.max(0, inp.weeklyCount - (a.weekDone ?? 0));
-  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.daysLeft) + 0.3 * a.lag + Math.min(14, a.daysSince ?? 14) / 14;
+  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.daysLeft) + 0.3 * Math.min(1, a.gap / (2 * GAP_PER_LEVEL)) + Math.min(14, a.daysSince ?? 14) / 14;
   const ordered = [...cov].sort((a, b) => Number(owed(b) > 0) - Number(owed(a) > 0) || prio(b) - prio(a) || b.share - a.share || a.id.localeCompare(b.id));
   // the areas that fit today: floors + overhead + the fixed lines ≤ T (the review shrinks first, then the reserved doses)
   let fixedLines = review + reservedDoses;
@@ -464,12 +471,17 @@ export function allocate(inp: AllocInput): Allocation {
     if (inp.doses.touch && F >= DOSE_MIN.touch) (touch = DOSE_MIN.touch), (F -= DOSE_MIN.touch);
   }
   const mins = new Map(planned.map((a) => [a.id, a.floor]));
-  // the edge share: the planned area with the largest lag (then share), min(F, round(max(0.15 F, 0.10 T)))
+  // the level-gap term (owner 2026-12-17 late; replaces the edge share): each planned area behind the learner's other
+  // areas takes its gap share of T, the largest first, all together at most GAP_CAP of T (and never more than F)
   if (planned.length && F > 0) {
-    const edge = [...planned].sort((a, b) => b.lag - a.lag || b.share - a.share || a.id.localeCompare(b.id))[0];
-    const e = Math.min(F, roundUp(Math.max(0.15 * F, 0.1 * T)));
-    mins.set(edge.id, mins.get(edge.id)! + e);
-    F -= e;
+    let room = Math.min(F, Math.floor(GAP_CAP * T));
+    for (const a of planned.filter((x) => x.gap > 0).sort((x, y) => y.gap - x.gap || y.share - x.share || x.id.localeCompare(y.id))) {
+      const e = Math.min(room, roundUp(a.gap * T));
+      if (e <= 0) continue;
+      mins.set(a.id, mins.get(a.id)! + e);
+      F -= e;
+      room -= e;
+    }
   }
   // the rest by share, largest remainder; then the overhead, spent inside the segments (by share too)
   const spread = (m: number) => {
@@ -529,18 +541,18 @@ export interface SessionLine {
 }
 /**
  * DA §4.2 rule 3 for instruments: the warm-up, the review, the owed doses, the concept line, then the main host's
- * segments most owed first (here: most lagging first, then the largest share — slice 1 has no ledger), and the side
+ * segments most owed first (here: the largest level gap first, then the largest share — slice 1 has no ledger), and the side
  * host (Improvisation / Repertoire) after the main host unless its area is the day's most owed. An early stop cuts
  * from the end of this order.
  */
-export function sessionOrder(a: Allocation, opts: { side?: readonly string[]; lag?: Partial<Record<string, number>>; share?: Partial<Record<string, number>> } = {}): SessionLine[] {
+export function sessionOrder(a: Allocation, opts: { side?: readonly string[]; gap?: Partial<Record<string, number>>; share?: Partial<Record<string, number>> } = {}): SessionLine[] {
   const out: SessionLine[] = [];
   if (a.warm) out.push({ kind: 'warm', axis: a.warm.axis, minutes: a.warm.minutes });
   if (a.review) out.push({ kind: 'review', minutes: a.review });
   if (a.doses.time) out.push({ kind: 'dose-time', axis: 'time', minutes: a.doses.time });
   if (a.doses.touch) out.push({ kind: 'dose-touch', axis: 'touch', minutes: a.doses.touch });
   if (a.concept) out.push({ kind: 'concept', minutes: a.concept });
-  const lag = (id: string) => opts.lag?.[id] ?? 0;
+  const lag = (id: string) => opts.gap?.[id] ?? 0;
   const share = (id: string) => opts.share?.[id] ?? 0;
   const side = new Set(opts.side ?? []);
   // the warm-up's area continues first (rule 3), then by debt
@@ -555,14 +567,10 @@ export function sessionOrder(a: Allocation, opts: { side?: readonly string[]; la
   return out;
 }
 
-/** DA §3.2 lag from the area tiers (null / < 0 = not started: lag 0, PM m13). */
-export function lagOf(tiers: Partial<Record<string, number | null>>): Record<string, number> {
-  const started = Object.values(tiers).filter((t): t is number => t !== null && t !== undefined && t >= 0);
-  const sorted = [...started].sort((a, b) => a - b);
-  const median = sorted.length ? (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : 0;
-  const out: Record<string, number> = {};
-  for (const [id, t] of Object.entries(tiers)) out[id] = t === null || t === undefined || t < 0 ? 0 : Math.max(0, Math.min(1, (median - t) / 2));
-  return out;
+/** The level-gap term per area (variation/rank.ts gapShares, owner 2026-12-17 late): each area against the learner's
+ *  level in the other areas, weighted by their minutes shares; null / < 0 = not started (no gap, PM m13). */
+export function areaGapShares(axes: readonly Pick<AxisDef, 'id' | 'share'>[], tiers: Partial<Record<string, number | null>>): Record<string, number> {
+  return gapShares(axes.map((a) => ({ id: a.id, level: tiers[a.id], weight: a.share })));
 }
 
 /** The weekly count a pace promises each area (DA §5.1: daily 7, 3× 3, 1× 1; Custom: projected). */

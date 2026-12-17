@@ -27,6 +27,7 @@ import { headIn } from '../heads';
 // a standard's English title in a Hebrew drill title: its own isolate (a title first, or one ending in "?", turned the line)
 import { flatPartHe, FSI, isoLatinRest, PDI } from './isoLatin';
 import { writtenStartBpm } from '../tempo/start';
+import { routeChart, type RouteForm } from './voicingRoutes';
 
 export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
@@ -209,6 +210,11 @@ export function chartRef(ref: string, whole = false): ChartRef | null {
   if (k === 'set') {
     const at = id.indexOf('@');
     return at < 0 ? (CHART_SETS[id] ?? null) : colourSet(id.slice(0, at), id.slice(at + 1) as DomColour);
+  }
+  if (k === 'rte') {
+    // a voicing route (voicingRoutes.ts, owner 2026-12-17 late): its chart in C, moved by the drill's key
+    const r = routeChart(id);
+    return r ? { text: r.text, title: r.route.name, bpm: 72, home: { key: 0, ...(r.minor ? { minor: true } : {}) } } : null;
   }
   if (k === 'txt') {
     try {
@@ -780,8 +786,11 @@ function voiceCands(c: ChartChordEv, v: ChartVoicing, win?: VoiceWindow): Voiced
 }
 /** One planned step: each hand's motion (a voice leaping a 4th or more priced heavily), the top voice twice, and the A / B
  * forms never the same twice on 4th / 5th root motion. */
-function plannedStep(a: Voiced, b: Voiced): number {
-  if (a.form && b.form && a.root !== undefined && b.root !== undefined && [5, 7].includes(mod(b.root - a.root)) && a.form === b.form) return 1e6;
+function plannedStep(a: Voiced, b: Voiced, rule?: RouteForm): number {
+  // a voicing route (voicingRoutes.ts): one form throughout never alternates; an alternating route alternates on every
+  // diatonic 4th, the tritone one (IV–vii) included — the same step (the 7th falls to the next 3rd)
+  const alt = rule === 'alt' ? [5, 6, 7] : rule ? [] : [5, 7];
+  if (a.form && b.form && a.root !== undefined && b.root !== undefined && alt.includes(mod(b.root - a.root)) && a.form === b.form) return 1e6;
   const hand = (x: number[], y: number[]) => (x.length && y.length ? planMotion(x, y) : 0);
   const top = (x: Voiced) => Math.max(...x.lh, ...x.rh);
   return hand(a.lh, b.lh) + hand(a.rh, b.rh) + 2 * Math.abs(top(a) - top(b));
@@ -791,15 +800,16 @@ function plannedStep(a: Voiced, b: Voiced): number {
  * progression (the smoothest path through every placement and form, so no chord boxes the next one in at the edge of
  * the range); every other voicing chord by chord, each led from the one before.
  */
-export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null, win?: VoiceWindow): Voiced[] {
-  const planned = chords.map((c) => voiceCands(c, v, win));
+export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced | null = null, win?: VoiceWindow, rule?: RouteForm): Voiced[] {
+  // a one-form route (A only / B only): that form's placements alone
+  const planned = chords.map((c) => voiceCands(c, v, win)?.filter((x) => rule !== 'A' && rule !== 'B' ? true : x.form === rule) ?? null);
   if (v !== 'shell' && chords.length && planned.every((x) => !!x && x.length > 0)) {
     const p0 = prev0 && prev0.lh.length + prev0.rh.length ? prev0 : null;
     const startForm = v === 'rootless-a' ? 'A' : v === 'rootless-b' ? 'B' : null;
     const ref = win?.ref ?? (v === 'two-hand' ? 74 : 66);
     const first = (planned as Voiced[][])[0][0];
-    return planAll(planned as Voiced[][], plannedStep, (x) => {
-      if (p0) return plannedStep(p0, x);
+    return planAll(planned as Voiced[][], (a, b) => plannedStep(a, b, rule), (x) => {
+      if (p0) return plannedStep(p0, x, rule);
       if (startForm && x.form !== startForm) return 1e6;
       const top = Math.max(...x.lh, ...x.rh);
       return x.form ? Math.abs(top - ref) : Math.abs(top - Math.max(...first.lh, ...first.rh));
@@ -981,7 +991,8 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   } else {
     // Comping: hits per bar in the rhythm; every chord gets at least one hit; an anticipation sounds the next chord.
     const voiced = new Map<ChartChordEv, Voiced>();
-    voiceAll(chords, k.voicing, prev, k.voicing === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, ((s) => (s ? phraseStartBars(s) : null))(sectionBarsOfRef(k.ref))) } : undefined).forEach((v, i) => voiced.set(chords[i], v));
+    const rule = k.ref.startsWith('rte:') ? routeChart(k.ref.slice(4))?.route.form : undefined;
+    voiceAll(chords, k.voicing, prev, k.voicing === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, ((s) => (s ? phraseStartBars(s) : null))(sectionBarsOfRef(k.ref))) } : undefined, rule).forEach((v, i) => voiced.set(chords[i], v));
     const hits: { beat: number; c: ChartChordEv }[] = [];
     for (let bar = 0; bar < bars; bar++) {
       const inBar = chords.filter((c) => c.bar === bar);

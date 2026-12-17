@@ -1055,7 +1055,9 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     // (a beginner's set of 2 is the scale and the harmonised spine: the steering needs a free slot)
     const unlock = !!inf(fam.levels[visitSteps(fam, x.v)[0]]).unlock && sessionSlots(minutesOf(c), !c.skilled) >= 3;
     const bonus = (a.due ? KEY_ROUND_BONUS : 0) + (unlock ? UNLOCK_BONUS : 0) + (!x.scale ? balanceBonus(inf(fam.levels[visitSteps(fam, x.v)[0]]), a.due) : 0);
-    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
+    // the level-gap term (owner 2026-12-17 late): the sub-area's share, capped by the set (select.ts gapCarriers)
+    const lg = a.area ? inf(fam.levels[visitSteps(fam, x.v)[0]]).levelGap : undefined;
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}), ...(lg ? { levelGap: lg } : {}) };
   });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   // SPEC-WARMUP Q6 (owner 2026-12-18): no fixed scale opener — the scale leads only as a prerequisite (`must`: a key's

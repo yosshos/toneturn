@@ -133,6 +133,8 @@ export const PHRASES = {
   varySplit: { en: 'Now the same chords, split another way between the hands.', he: 'עכשיו אותם אקורדים, בחלוקה אחרת בין הידיים.' },
   // B11 (owner 2026-12-13): an improvisation round under its constraints (the brief names them)
   varyCon: { en: 'Now the same form, with this round’s rules.', he: 'עכשיו אותה צורה, עם הכללים של הסבב הזה.' },
+  // owner 2026-12-17 late: a voicing route (the brief names the route and its start voicing)
+  varyRoute: { en: 'Now the same voicing along a route of roots.', he: 'עכשיו אותו ווייסינג לאורך מסלול של שורשים.' },
   backStraight: { en: 'Back to the plain version.', he: 'חוזרים לגרסה הרגילה.' },
 } as const satisfies Record<string, T2>;
 

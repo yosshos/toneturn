@@ -62,6 +62,15 @@
 // its cell now leads its own area's block and its minutes stay there; 124 had a warm line with no cell to give (the
 // minutes had been carried to the most lagging segment) — the area now keeps them and no longer opens the plan as the
 // warm-up's area (DA rule 3's "warm-up area first"). No other cause.
+// Re-recorded 2026-12-17 for the level-gap term (owner 2026-12-17 late, SPEC-PRESENTATION-MODES / SPEC-WORKOUT-SUBAREA:
+// variation/rank.ts gapShares replaces DA §3.2's lag priority and the edge share — one term, capped at a third of the
+// session): 710 of 1,270 cases, keys 240, guitar 245, bass 225. Classified: 673 keep the same blocks in the same order
+// with minutes moved between areas (534 of them with the area's cells following its minutes); 37 gain or lose the
+// improvisation studio block (24 gain, 13 lose: the minutes the old edge share took are now given by the gap term or
+// left to the studio's share). No other cause.
+// Re-recorded 2026-12-17 for the level-gap term inside a block (the block's minutes budget, select.ts pickBudget, reads each
+// measured sub-area's share): 27 of 1,270 cases, all keys `adv` (the only profile with measured sub-area levels apart);
+// the same blocks and minutes in every one, the cells inside a block changed (a lagging sub-area's cell enters). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -19,10 +19,16 @@ import { contentTier } from '../contentTier';
 import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subInTrack, type PianoAreaId, type PianoSubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
 import type { TrackId } from '../styles';
+import { gapShares } from '../variation/rank';
 
 /** The gate level per sub-area (absent sub-areas: the caller's tier). SPEC-TRACKS §3, §5: `byTrack` holds a V sub-area's
  *  level in each of the learner's tracks (a V item opens at its own track's level; S and O items read the plain row). */
-export type SubGates = Partial<Record<PianoSubId, number>> & { byTrack?: Partial<Record<TrackId, Partial<Record<PianoSubId, number>>>> };
+export type SubGates = Partial<Record<PianoSubId, number>> & {
+  byTrack?: Partial<Record<TrackId, Partial<Record<PianoSubId, number>>>>;
+  /** The MEASURED level per sub-area (its own evidence; the gate's fallbacks left out): the level-gap term reads these
+   *  (subGapShares), never a fallback (a fallback one under the area would read as a gap of one level everywhere). */
+  levels?: Partial<Record<PianoSubId, number>>;
+};
 
 /** §3.3: a step opens up to this many levels above the gate (the stretch) … */
 export const GATE_STRETCH = 1;
@@ -108,13 +114,33 @@ export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SU
  */
 export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; placed?: number | null }): SubGates {
   const out: SubGates = {};
+  const levels: Partial<Record<PianoSubId, number>> = {};
   for (const s of SUB_AREAS) {
     const own = o.subLevel(s.id);
     const area = o.areaLevel(s.area);
     out[s.id] = own !== null && own !== undefined ? own : Math.max(0, (area ?? 0) - 1, o.placed ?? 0);
+    if (own !== null && own !== undefined) levels[s.id] = own;
   }
+  if (Object.keys(levels).length) out.levels = levels;
+  return out;
+}
+
+/**
+ * The level-gap term per sub-area (variation/rank.ts gapShares, owner 2026-12-17 late): each measured gating sub-area
+ * against the learner's level in the OTHER areas (each area weighs one: its measured sub-areas share the weight), the
+ * target profile even, all shares together at most a third of a session. Sub-areas with no measured level: none.
+ */
+export function subGapShares(gates: SubGates | undefined): Partial<Record<PianoSubId, number>> {
+  const lv = gates?.levels;
+  if (!lv) return {};
+  const subs = SUB_AREAS.filter((s) => s.gates && typeof lv[s.id] === 'number');
+  const per = new Map<string, number>();
+  for (const s of subs) per.set(s.area, (per.get(s.area) ?? 0) + 1);
+  const shares = gapShares(subs.map((s) => ({ id: s.id, level: lv[s.id], group: s.area, weight: 1 / per.get(s.area)! })));
+  const out: Partial<Record<PianoSubId, number>> = {};
+  for (const [id, x] of Object.entries(shares)) if (x > 0) out[id as PianoSubId] = x;
   return out;
 }
 
 /** A short signature of the gates (cache keys). */
-export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') : '');
+export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${SUB_AREAS.map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') : '');

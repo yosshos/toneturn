@@ -140,6 +140,9 @@ export interface VaryCtx {
   axes?: AxisVar[];
   /** The learner's use of each axis over all keys (variationAxes axisUse): the least used comes first. */
   use?: Partial<Record<AxisId, number>>;
+  /** The level-gap term per axis (variationAxes axisGaps; variation/rank.ts): the share of the sub-area the axis credits,
+   *  while it lags the learner's other areas. */
+  gap?: Partial<Record<AxisId, number>>;
   /** B11 (owner 2026-12-13): the learner's measured success on each axis, 0..1 (variationAxes axisWeak): with the use,
    *  the weakest comes first (score = use ÷ the most used candidate's use + success; unknown success counts as 0). */
   weak?: Partial<Record<AxisId, number>>;
@@ -289,7 +292,10 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   for (const v of xs) byAxis.set(exprAxisId(v), [...(byAxis.get(exprAxisId(v)) ?? []), v]);
   for (const vs of byAxis.values()) cands.push(one(vs[h % vs.length]));
   if (lick) cands.push(lick);
-  for (const a of ctx.axes ?? []) if (axisVarMark(a) !== prevMain) cands.push({ kind: 'axis', v: a });
+  for (const a of ctx.axes ?? []) if (a.kind !== 'rte' && axisVarMark(a) !== prevMain) cands.push({ kind: 'axis', v: a });
+  // the voicing routes (and their start voicings) are ONE selector axis: one route a visit, rotated by the draw
+  const rts = (ctx.axes ?? []).filter((a) => a.kind === 'rte' && axisVarMark(a) !== prevMain);
+  if (rts.length) cands.push({ kind: 'axis', v: rts[(h >>> 4) % rts.length] });
   if (!cands.length) return null;
   // two varied visits in three (the straight one keeps the plain item fresh)
   if ((h >>> 8) % 3 === 0) return null;
@@ -445,8 +451,8 @@ export const varyLong = (v: Variation, level?: number): T2 => {
 };
 
 /** The coach phrase id that announces a variation (coachPhrases PHRASES). */
-export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' | 'varySplit' | 'varyCon' {
-  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour', split: 'varySplit', con: 'varyCon' } as const)[v.v.kind];
+export function varyPhrase(v: Variation): 'varyCresc' | 'varyAccent' | 'varyP' | 'varyF' | 'varyStacc' | 'varyLick1' | 'varyLick2' | 'varyLick3' | 'varyFeel' | 'varyReg' | 'varyRhy' | 'varyColour' | 'varySplit' | 'varyCon' | 'varyRoute' {
+  if (v.kind === 'axis') return ({ feel: 'varyFeel', reg: 'varyReg', rhy: 'varyRhy', colour: 'varyColour', split: 'varySplit', con: 'varyCon', rte: 'varyRoute' } as const)[v.v.kind];
   if (v.kind === 'lick') return v.step.n === 1 ? 'varyLick1' : v.step.n === 2 ? 'varyLick2' : 'varyLick3';
   // a combination: the phrase of its first value (the label names them all)
   const x = v.c[0];
@@ -505,6 +511,9 @@ export interface VaryPending {
   visit?: number;
   /** A step-down's easier take: the open step-down, the full combination owed back (the take it left) and the axis off. */
   step?: { s: StepOpen; full: VaryPending; off: T2 };
+  /** Rubato first (owner rule, memory rubato-then-tempo; a voicing route): the take's free-time stage while the item's own
+   *  record asks for one (coach.ts coachStage, the stage technique items use); absent / null = timed. */
+  stage?: 'free' | 'quarters' | null;
 }
 
 export const varyMemory = (m: VaryMemory | undefined): VaryMemory => {

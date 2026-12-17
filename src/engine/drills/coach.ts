@@ -20,7 +20,7 @@ import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOw
 import { MIN_BPM as KS_MIN_BPM, ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
-import { axesFor, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
+import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
@@ -82,6 +82,9 @@ export interface CoachState {
    *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
    *  for every sub-area (the seam until the level rules R3/R4 land). */
   subW?: Partial<Record<PianoSubId, number>>;
+  /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares; owner 2026-12-17 late): the variation
+   *  selector weighs the axis whose sub-area lags the learner's other areas (variation/rank.ts). */
+  subGap?: Partial<Record<PianoSubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
   /** VS §10.2 (owner 2026-12-14, time feel a general axis): this session's on-beat baseline, from the learner's last plain
@@ -421,6 +424,8 @@ export interface CoachBackground {
    *  else its area's level − 1 or the placement: subGatesFrom). Each axis opens by its own sub-area's level; the count
    *  cap follows the weakest of the take's. Absent (another instrument, a test): the item's tier stands in. */
   subW?: Partial<Record<PianoSubId, number>>;
+  /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares): see CoachState.subGap. */
+  subGap?: Partial<Record<PianoSubId, number>>;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -442,7 +447,8 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   // SPEC-VARIATION-STEPS §2.6: the step-down returns left owed in an earlier session come back with their items
   const owed = bg.exact ? undefined : owedOfItems(items);
   const c0 = coachStartCore(fam0, items, order, now, owed ? { ...bg, owed } : bg);
-  const sub = bg.subW ? { ...c0, subW: bg.subW } : c0;
+  const sub0 = bg.subW ? { ...c0, subW: bg.subW } : c0;
+  const sub = bg.subGap && Object.keys(bg.subGap).length ? { ...sub0, subGap: bg.subGap } : sub0;
   const c = owed && !c0.ks ? { ...sub, owed } : sub;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
@@ -569,7 +575,11 @@ function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemS
   const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
   const cands = ids.map((i) => {
     const l = levelOf(fam, c.steps[i]);
-    return slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+    const sc = slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+    // the level-gap term (owner 2026-12-17 late): the step's sub-area share, capped by the set (select.ts)
+    const sub = subOf(l.id);
+    const lg = sub ? c.subGap?.[sub] : undefined;
+    return lg ? { ...sc, levelGap: lg } : sc;
   });
   const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   const first = Number(sel.order[0]);
@@ -1987,7 +1997,7 @@ function varyTempo(vd: Drill, nps0: number, per?: number): { bpm: number; nps: n
 }
 
 function varyTake(p: VaryPending): CoachTake {
-  return { drill: p.drill, level: p.level, stage: null, bpm: p.bpm, demo: p.demo && p.tries === 0, kind: 'main', spec: p.spec, ...(p.play ? { play: p.play } : {}), nps: p.nps, ...(p.stageInfo ? { stageInfo: p.stageInfo as StageInfo } : {}), variation: { kind: p.kind, name: p.name, mark: p.mark, item: p.item, ...(p.step ? { step: true as const, off: p.step.off } : {}) } };
+  return { drill: p.drill, level: p.level, stage: p.stage ?? null, bpm: p.bpm, demo: p.demo && p.tries === 0, kind: 'main', spec: p.spec, ...(p.play ? { play: p.play } : {}), nps: p.nps, ...(p.stageInfo ? { stageInfo: p.stageInfo as StageInfo } : {}), variation: { kind: p.kind, name: p.name, mark: p.mark, item: p.item, ...(p.step ? { step: true as const, off: p.step.off } : {}) } };
 }
 
 /** The variation take's brief: what it adds, then the stage's own ("Crescendo out, diminuendo back. Right hand, …"). */
@@ -2057,7 +2067,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}), placeBase: !!pb });
   // the count cap, the budget and the one-new rule are comboRoom's (K by the weakest credited area OF THE TAKE, VL §4.1)
   const linesW = c0.subW?.lines;
-  const axs = axesFor(pd, c0.subW?.hands ?? ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}) });
+  const axs = axesFor(pd, c0.subW?.hands ?? ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}), subLevel: subW });
   // SPEC-VARIATION-STEPS §2.6: an owed step-down return is paid first. At this unit's first visit that arms a variation,
   // the full combination replaces the selector's pick once, at the tempo it left (never above this take); dropped, logged
   // 'owedGone', when it can no longer be played; a time-feel combination waits for the session's baseline
@@ -2079,7 +2089,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // base item; a candidate the gate does not offer is dropped and the next one drawn
   const gateInst = c0.gate?.inst;
   const offered = gateInst ? (cv: Variation): boolean => { const b = variationDrill(pd, cv, take.level, take.spec, visit); return !!b && gateDrills([b.drill], 'coach.next', gateInst, items).length > 0; } : undefined;
-  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !stageG && !!nextLickStep(pd, items, visit)) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built0) return done;
   // a time-feel take carries the baseline it is read against (axisGrade gradePlace)
@@ -2114,13 +2124,16 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;
   const lvl = stageG?.level;
-  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v, lvl), drill: built.drill, level: built.level, spec: built.spec, ...tp, v, plain: pd, visit, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v, lvl), long: varyLong(v, lvl), brief: varyBrief(v, take.stageInfo.brief, lvl) } } : {}), tries: 0 };
+  // rubato first (owner rule, memory rubato-then-tempo): a voicing route's first takes are in free time — the stage
+  // technique items use (coachStage over the item's own free-time record), then timed takes from the tempo engine
+  const rStage = v.kind === 'axis' && v.v.kind === 'rte' ? coachStage(built.level, built.spec, built.drill, items, order) : null;
+  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v, lvl), drill: built.drill, level: built.level, spec: built.spec, ...tp, v, plain: pd, visit, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v, lvl), long: varyLong(v, lvl), brief: varyBrief(v, take.stageInfo.brief, lvl) } } : {}), tries: 0, ...(rStage ? { stage: rStage } : {}) };
   // the owed return says why it comes first (§6: "First, swing again: it came off last time.")
   if (owedV) {
     const say = stepLine({ k: 'owed', axis: ow?.off ?? varyName(v) });
     return { ...done, line: { en: say.en, he: say.he, ...tempoPart(varyTake(mem.pending)) } as CoachLine };
   }
-  return { ...done, line: line('clean', varyPhrase(v), tempoPart(varyTake(mem.pending))) };
+  return { ...done, line: line('clean', varyPhrase(v), rStage === 'free' ? 'free' : tempoPart(varyTake(mem.pending))) };
 }
 
 const capFirst = (x: string): string => (x ? x[0].toUpperCase() + x.slice(1) : x);
@@ -2149,7 +2162,10 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   const clean = m.verdict === 'clean';
   const state: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), vary: mem };
   // (SPEC-PRACTICE-LOOP I18: a variation take is a timed take of the session — the challenge's slump reads it)
-  if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
+  // (a free-time take is not timed: it stays out)
+  if (take.stage !== null) {
+    /* a free-time route take: below */
+  } else if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
   else if (state.chal) state.chal = { ...state.chal, recent: [...(state.chal.recent ?? []), clean].slice(-10) };
   // the unit (key session: the rung; else the plain item) and its one run
   const unit = take.stageInfo?.rung ?? p.item;
@@ -2169,6 +2185,16 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
     const ln = ln0 ?? line(clean ? 'nice' : 'notYet', 'backStraight', tempoPart(next));
     return { state, line: clean || ln0 ? ln : withDiag(ln, m), end: false };
   };
+  // ── a free-time take of a voicing route (rubato first): the item's own record (rubato.ts withStageTake, written by the
+  // take's screen) says whether the next take is free again or timed; it feeds no run and no step-down (no tempo was
+  // measured). Missed STEP_RUN_MISSES times in a row: back to the plain item (the route waits for the next visit).
+  if (take.stage !== null && p.stage) {
+    const st = coachStage(p.level, p.spec, p.drill, items, order);
+    if (!clean && p.tries >= STEP_RUN_MISSES - 1) return back(null);
+    mem.pending = { ...p, stage: st, tries: clean ? 0 : p.tries + 1 };
+    const nextLine = st === 'free' ? line(clean ? 'clean' : 'notYet', 'again', 'free') : line('clean', tempoPart(varyTake(mem.pending)));
+    return { state, line: clean ? nextLine : withDiag(nextLine, m), end: false };
+  }
   // ── an easier take of an open step-down (it writes nothing that can pass: takeKindOf → remedy)
   if (p.step) {
     const e = stepEasy(p.step.s, rv);

@@ -17,7 +17,8 @@ import { newItem } from './ladder';
 import { keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderOpts } from './keyIndex';
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
-import { gateOf, isKeyBasedSub, subWindow } from '../practice/subGate';
+import { gateOf, isKeyBasedSub, subGapShares, subWindow } from '../practice/subGate';
+import type { PianoSubId } from '../subAreas';
 import { tracksFromFocus } from '../tracks';
 import { keyRoundState, roundKeyOf, sessionStartsOf, takeTimes } from '../practice/keyRound';
 import { freshPick, type FreshKind } from '../practice/freshSlot';
@@ -91,6 +92,9 @@ export interface StageInfo {
    *  (absent: never played here), `across` = its takes in all 12 keys. The coach's set weighs them (keyCoach keySelect). */
   last?: number;
   across?: number;
+  /** The level-gap term of the visit's sub-area (practice/subGate.ts subGapShares over the session's gates): its extra
+   *  session share while it lags the learner's other areas. The coach's set reads it (keyCoach keySelect, select.ts). */
+  levelGap?: number;
   /** BYKEY-AUDIT P5: the visit is the Harmony step that opens a waiting Comping / Solo sub-area — the coach's set favours it. */
   unlock?: true;
 }
@@ -670,6 +674,12 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
     for (const l of levels) {
       const s = l.stage?.area ? stat.get(l.stage.area) : undefined;
       if (s && !l.stage!.fresh) l.stage = { ...l.stage!, ...(s.last !== undefined ? { last: s.last } : {}), across: s.across };
+    }
+    // the level-gap term (owner 2026-12-17 late): each visit carries its sub-area's share (the set caps it)
+    const gaps = subGapShares(opts.gates);
+    for (const l of levels) {
+      const g = l.stage?.area && !l.stage.fresh && !l.stage.closer && !l.stage.closing ? gaps[l.stage.area as PianoSubId] : undefined;
+      if (g) l.stage = { ...l.stage!, levelGap: g };
     }
   }
   return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, levels, keyRound: round, ...(keySessions ? { keySessions } : {}), ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };

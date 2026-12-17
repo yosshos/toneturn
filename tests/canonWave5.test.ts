@@ -26,7 +26,8 @@ describe('the table', () => {
     for (const a of VARIATION_AXES) expect(a.built || !!a.held, a.id).toBe(true);
     // B11: the improvisation constraint axes are built too (their transform is the constraint take)
     // SPEC-VARIATION-STEPS §9–§10: note pool, target, space, sequence, time feel (improvisation constraints)
-    expect(BUILT_AXES.sort()).toEqual(['colour', 'density-contrast', 'dynamics', 'feel', 'hand-split', 'interval-set', 'licks', 'note-pool', 'register', 'rhythm', 'sequence', 'skip-step', 'space', 'target', 'time-feel', 'touch']);
+    // owner 2026-12-17 late: the voicing route and its start voicing (voicingRoutes.ts)
+    expect(BUILT_AXES.sort()).toEqual(['colour', 'density-contrast', 'dynamics', 'feel', 'hand-split', 'interval-set', 'licks', 'note-pool', 'register', 'rhythm', 'route', 'sequence', 'skip-step', 'space', 'start', 'target', 'time-feel', 'touch']);
     for (const c of ['parameter', 'organisation', 'material', 'progression', 'memory', 'constraint']) expect(VARIATION_AXES.some((a) => a.cls === c), c).toBe(true);
   });
 });

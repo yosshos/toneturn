@@ -16,7 +16,7 @@ const REASON = { en: 'In 14 days the drills closed 4 items and improvisation non
 describe('the tilt shifts the Technique / Improvisation time within bounds', () => {
   const jazz = axesOf('keys', 'jazz').filter((a) => !a.dose);
   const alloc = (ax: typeof jazz, T: number, tilt?: { gain: string; give: string; frac: number } | null, o: { weekDone?: Record<string, number> } = {}) =>
-    allocate({ T, axes: ax.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, lag: 0, weekDone: o.weekDone?.[a.id] ?? 0 })), weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
+    allocate({ T, axes: ax.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: o.weekDone?.[a.id] ?? 0 })), weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
   const m = (a: ReturnType<typeof alloc>, id: string) => a.segments.find((s) => s.axis === id)?.minutes ?? 0;
   const sum = (a: ReturnType<typeof alloc>) => a.segments.reduce((n, s) => n + s.minutes, 0) + a.review + a.concept + a.doses.time + a.doses.touch + (a.warm?.minutes ?? 0);
 
@@ -60,7 +60,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   it('a giving area not planned today is never pulled in, and nothing moves', () => {
     // a 1× pace: Technique already got its one session this week, so it waits
     const short = (tilt: { gain: string; give: string; frac: number } | null) =>
-      allocate({ T: 10, axes: jazz.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, lag: 0, weekDone: a.id === 'technique' ? 1 : 0 })), weeklyCount: 1, daysLeft: 3, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
+      allocate({ T: 10, axes: jazz.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: a.id === 'technique' ? 1 : 0 })), weeklyCount: 1, daysLeft: 3, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
     const base = short(null);
     expect(base.segments.some((s) => s.axis === 'technique')).toBe(false);
     const r = short({ gain: 'improv', give: 'technique', frac: 0.1 });
