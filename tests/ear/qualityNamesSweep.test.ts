@@ -26,7 +26,7 @@ describe('one chord-quality name table', () => {
       expect(n.he.split(/⁦[^⁩]*⁩/).join('')).not.toMatch(/[A-Za-z♭♯°]/);
       expect(qualityWord(q).he.split(/⁦[^⁩]*⁩/).join('')).not.toMatch(/[A-Za-z]/);
     }
-    expect(qualityName('m7b5')).toEqual({ en: 'm7♭5 (half-diminished)', he: '⁦m7♭5⁩ (חצי מוקטן)' });
+    expect(qualityName('m7b5')).toEqual({ en: 'm7♭5 (half-dim.)', he: '⁦m7♭5⁩ (חצי מוקטן)' });
   });
 
   it('the jazz qualities keep their symbols (chord symbols and choice keys unchanged)', () => {

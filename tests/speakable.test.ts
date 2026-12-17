@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shown, speakable, unspoken } from '../src/speech/speakable';
+import { PRONOUN_VERBS, shown, speakable, unspoken } from '../src/speech/speakable';
 import { FSI, isoKeyNames, isoLatin, PDI } from '../src/engine/drills/isoLatin';
 
 describe('isoLatin keeps a fingering pattern outside the isolate of the key', () => {
@@ -146,7 +146,7 @@ describe('every key-ladder title reaches the voice as words (§6)', () => {
       if (y.includes('/')) bad.push(`slash: ${y}`);
       if (/[()°]/.test(y)) bad.push(`symbol: ${y}`);
       if (/(^|[\s,])(VII|III|IV|VI|II|V|vii|iii|iv|vi|ii|v|i)(?=$|[\s,.;:!?])/.test(y)) bad.push(`roman: ${y}`);
-      if (lang === 'en' && /(^|[\s,])I(?=$|[\s,.;:!?])/.test(y) && !/\bI (think|hope|am|can|will)\b/.test(y)) bad.push(`roman I: ${y}`);
+      if (lang === 'en' && /(^|[\s,])I(?=$|[\s,.;:!?])/.test(y) && ![...y.matchAll(/(?:^|[\s,])I\s+([A-Za-z]+)/g)].some((m) => PRONOUN_VERBS.has(m[1].toLowerCase()))) bad.push(`roman I: ${y}`);
     }
     expect(bad).toEqual([]);
   }, 120_000); // the whole key ladder in 3 instruments; slow under a full parallel run

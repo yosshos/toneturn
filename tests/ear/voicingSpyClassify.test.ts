@@ -1,7 +1,9 @@
 // EAR-UNIFY-AUDIT item 2: the jazz-voicing ear items against the voicing engine. Every Voicing Spy answer is the type
-// classifyVoicing names (known differences pinned below, kept as they are until a content decision), the rootless and
-// upper-structure items read as what they claim, and the copies moved onto the engine give identical output.
+// classifyVoicing names (no pinned differences left: rootless dominant is the compact A form, quartal is a stack of 4ths
+// of chord tones and diatonic tensions, upper structure is rootless 3–7 under a whole triad), the upper-structure items
+// read as what they claim on every root, and the copies moved onto the engine give identical output.
 import { describe, it, expect } from 'vitest';
+const mod12 = (n: number) => ((n % 12) + 12) % 12;
 import { voiceAs, VOICING_NAMES, VOICING_VTYPE, type VoicingKind } from '../../src/engine/topicsAdvGames';
 import { JQ, UST5, ustVoicing, rootless251, guideLine, type JQId } from '../../src/engine/topicsJazzEar';
 import { drop2, smoothVoicings } from '../../src/engine/topicsVoiceLeadEar';
@@ -15,29 +17,26 @@ type QId = keyof typeof Q;
 const PLAYED: VoicingKind[] = ['closed', 'drop2', 'drop3', 'shell', 'rootless', 'quartal', 'upper'];
 const qualitiesOf = (k: VoicingKind): QId[] => (k === 'upper' ? ['dom7'] : ['maj7', 'dom7', 'm7']);
 
-/**
- * Today's differences, kept (stimuli unchanged; content decision pending). Each holds for all 12 roots:
- * - rootless on a dominant is 3–7–9–13 spread over 17 semitones (its comment says 3–13–7–9, the compact A form);
- * - quartal on maj7 (3 13 9 5) is the 6/9 shape; on m7 the 4ths from the ♭3 carry ♭13 / ♭9 / ♭5 (not chord tones);
- * - upper keeps the root in the bass under the 3–7 shell; the engine's upper structure starts on the 3–7 tritone.
- */
-const KNOWN: Record<string, string> = {
-  'rootless dom7': 'other', 'quartal maj7': 'six-nine', 'quartal m7': 'other', 'upper dom7': 'spread',
-};
-
 describe('Voicing Spy answers agree with classifyVoicing', () => {
-  it('every played kind, root and quality (known differences pinned)', () => {
-    const seen: Record<string, string> = {};
+  it('every played kind, root and quality: the answer is the type the engine reads', () => {
     for (const k of PLAYED)
       for (const q of qualitiesOf(k))
-        for (let r = 0; r < 12; r++) {
-          const t = classifyVoicing(voiceAs(k, r, q), vchord(r, Q[q])).type;
-          if (t === VOICING_VTYPE[k]) continue;
-          const key = `${k} ${q}`;
-          expect(seen[key] ?? t, `${key} r=${r}`).toBe(t);
-          seen[key] = t;
-        }
-    expect(seen).toEqual(KNOWN);
+        for (let r = 0; r < 12; r++)
+          expect(classifyVoicing(voiceAs(k, r, q), vchord(r, Q[q])).type, `${k} ${q} r=${r}`).toBe(VOICING_VTYPE[k]);
+  });
+  it('rootless dominant is the compact A form 3–13–♭7–9; quartal is stacked 4ths of tones; upper has no root', () => {
+    for (let r = 0; r < 12; r++) {
+      const rl = voiceAs('rootless', r, 'dom7').map((m) => mod12(m - r));
+      expect(rl).toEqual([4, 9, 10, 2]);
+      expect(Math.max(...voiceAs('rootless', r, 'dom7')) - Math.min(...voiceAs('rootless', r, 'dom7'))).toBeLessThanOrEqual(11);
+      for (const q of ['maj7', 'dom7', 'm7'] as const) {
+        const v = voiceAs('quartal', r, q);
+        expect(v.slice(1).map((m, i) => m - v[i]), `${q} r=${r}`).toEqual([5, 5, 5]);
+        expect(v.map((m) => mod12(m - r)).every((x) => (Q[q] as readonly number[]).includes(x) || [2, 5, 9].includes(x)), `${q} r=${r}`).toBe(true);
+      }
+      const up = voiceAs('upper', r, 'dom7');
+      expect(up.map((m) => mod12(m - r)).sort((a, b) => a - b)).toEqual([2, 4, 6, 9, 10].sort((a, b) => a - b));
+    }
   });
   it('every generated item: the answer is the stimulus of its own key, names exist', () => {
     for (let lv = 1; lv <= 5; lv++)
@@ -85,16 +84,15 @@ describe('moved onto the engine: identical output', () => {
   });
   it('upper structures: names from UST_NAME, and each voicing reads as that upper structure', () => {
     expect(Object.values(UST5).map((u) => u.n.en)).toEqual(['II (9 ♯11 13)', '♭III (♯9 5 ♭7)', '♭V (♯11 ♭7 ♭9)', '♭VI (♭13 1 ♯9)', 'VI (13 ♭9 3)']);
-    // Known, kept: on these dominant roots ustVoicing drops triad notes that fall under the 3–7 shell, so the item
-    // plays the shell plus one or two notes, not a triad (content decision pending).
-    const KNOWN_UST: Record<string, number[]> = { II: [11], bIII: [10, 11], bV: [7, 8, 9, 10, 11], bVI: [5, 6, 7, 8, 9, 10, 11], VI: [4, 5, 6, 7, 8, 9, 10, 11] };
+    // Every root: the guide tones (3, ♭7) below the complete major triad, the triad wholly above the ♭7.
     for (const [k, u] of Object.entries(UST5))
       for (let pc = 0; pc < 12; pc++) {
-        const r = classifyVoicing(ustVoicing(pc, u.at), vchord(pc, Q.dom7));
-        if (KNOWN_UST[k].includes(pc)) {
-          expect(r.type, `${k} pc=${pc}`).not.toBe('ust');
-          continue;
-        }
+        const v = ustVoicing(pc, u.at);
+        expect(v, `${k} pc=${pc}`).toHaveLength(5);
+        expect([v[0], v[1]].map((m) => mod12(m - pc)), `${k} pc=${pc}`).toEqual([4, 10]);
+        expect(v.slice(2).map((m) => mod12(m - pc - u.at)).sort((a, b) => a - b), `${k} pc=${pc}`).toEqual([0, 4, 7]);
+        expect(v[2], `${k} pc=${pc}`).toBeGreaterThan(v[1]);
+        const r = classifyVoicing(v, vchord(pc, Q.dom7));
         expect(r.type, `${k} pc=${pc}`).toBe('ust');
         expect(r.ust?.name).toBe(UST_NAME[u.at]);
       }
