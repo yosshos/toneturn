@@ -69,3 +69,24 @@ describe('owner decision 2: XP', () => {
     expect(testXpRow).toBeTypeOf('function');
   });
 });
+
+describe('§5.4 the Today resume card', () => {
+  it('names the part, the next unit, what is placed and what is left; never a zero placed line', async () => {
+    const { resumeFacts } = await import('../../src/ui/LevelTestSummary');
+    const ctx = ctxOf(units);
+    let st = openLevelTest({ kind: 'course' }, ctx, { seed: 's', catalogue: '1' });
+    const f0 = resumeFacts(st, units);
+    expect(f0).toMatchObject({ part: 1, placed: 0, toGo: 3 });
+    expect(f0.next?.key).toBe('scales');
+    for (let k = 0; k < 12 && !st.units.scales?.result; k++) {
+      const n = nextProbe(st, ctx);
+      if (n.kind !== 'probe') break;
+      st = recordTake(n.state, ctx, 'miss');
+    }
+    st = nextProbe(st, ctx).state;
+    const f1 = resumeFacts(st, units);
+    expect(f1.placed + f1.toGo).toBe(3);
+    expect(f1.next?.key).not.toBe('scales');
+    expect(f1.minutes).toBeGreaterThan(0);
+  });
+});

@@ -3,11 +3,13 @@
 // (the area with the most lowered families; the rest behind "More (k)"), the family starts folded behind "Details" as
 // "Stage n", and Done. Never a level reached: the shown level, rank and ✓ come only from practice.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
 import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName } from './AxisName';
+import { TEST_SITTING_MIN, type TestState as LtState } from '../engine/levelTest/run';
+import type { TestUnit as LtUnit } from '../engine/levelTest/types';
 
 type Lang = 'he' | 'en';
 export const LT_SUMMARY_TX = {
@@ -220,6 +222,155 @@ export function RetestCard({ lang, course, areas, down, onTest, onLater }: { lan
         <button className="btn ghost small" onClick={onLater} data-retest-later="1">
           {tx.later}
         </button>
+      </div>
+    </div>
+  );
+}
+
+// SPEC-LEVEL-TEST-ADAPTIVE §5.4 (mockup lt-resume): the Today card that offers the rest of a saved level test: the part,
+// "Continue the level test (about N min)", the next sub-area, what is placed and what is left; Later hides it for today.
+const RESUME_TX = {
+  en: {
+    part: (n: number, of: number) => (of > n ? `Level test · part ${n} of ${of}` : `Level test · part ${n}`),
+    go: (m: number) => `Continue the level test (about ${m} min)`,
+    next: 'Next',
+    left: (p: number, g: number) => `${p === 1 ? 'One sub-area' : `${p} sub-areas`} placed · ${g} to go`,
+    leftFirst: (g: number) => `${g === 1 ? 'One sub-area' : `${g} sub-areas`} to go`,
+    later: 'Later',
+    cont: 'Continue',
+  },
+  he: {
+    part: (n: number, of: number) => (of > n ? `מבחן רמה · חלק ${n} מתוך ${of}` : `מבחן רמה · חלק ${n}`),
+    go: (m: number) => `להמשיך את מבחן הרמה (כ־${m} דק׳)`,
+    next: 'הבא',
+    left: (p: number, g: number) => `${p === 1 ? 'תת־תחום אחד שובץ' : `${p} תת־תחומים שובצו`} · עוד ${g}`,
+    leftFirst: (g: number) => `עוד ${g === 1 ? 'תת־תחום אחד' : `${g} תת־תחומים`}`,
+    later: 'אחר כך',
+    cont: 'להמשיך',
+  },
+} as const;
+
+/** The rest of a saved test, in numbers the card shows (pure; `units` from testUnits for the names and areas). */
+export function resumeFacts(st: LtState, units: readonly LtUnit[]): { part: number; parts: number; minutes: number; placed: number; toGo: number; next: LtUnit | null } {
+  const left = st.queue.filter((k) => !st.units[k]?.result);
+  const placed = st.queue.filter((k) => st.units[k]?.result && st.units[k].result!.how !== 'notReached').length;
+  // §5.1: ≈ 2.5 takes per unit at the runner's 45 s a take; a part is at most TEST_SITTING_MIN
+  const estMin = Math.max(1, Math.round((left.length * 2.5 * 45) / 60));
+  const part = st.sitting.ended ? st.sitting.n + 1 : st.sitting.n;
+  const minutes = Math.min(TEST_SITTING_MIN, estMin);
+  const parts = part - 1 + Math.max(1, Math.ceil(estMin / TEST_SITTING_MIN));
+  return { part, parts, minutes, placed, toGo: left.length, next: units.find((u) => u.key === left[0]) ?? null };
+}
+
+export function TestResumeCard({ lang, course, st, units, onContinue, onLater }: { lang: Lang; course: CourseId; st: LtState; units: readonly LtUnit[]; onContinue: () => void; onLater: () => void }) {
+  const tx = RESUME_TX[lang];
+  const f = resumeFacts(st, units);
+  if (!f.toGo) return null;
+  return (
+    <div className="cs-card lt-resume" data-lt-resume={course}>
+      <span className="eyebrow">{tx.part(f.part, f.parts)}</span>
+      <b>{tx.go(f.minutes)}</b>
+      {f.next && (
+        <small>
+          {tx.next}: <AxisName course={course} axis={f.next.area} />
+          {f.next.sub !== f.next.area ? <> › {f.next.name[lang]}</> : null}
+        </small>
+      )}
+      <small>{f.placed ? tx.left(f.placed, f.toGo) : tx.leftFirst(f.toGo)}</small>
+      <div className="row">
+        <button className="btn ghost small" onClick={onLater} data-lt-resume-later="1">
+          {tx.later}
+        </button>
+        <button className="btn primary small" onClick={onContinue} data-lt-resume-go="1">
+          {tx.cont}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// SPEC-LEVEL-TEST-ADAPTIVE §2.3 (mockup lt-scope / lt-check): one sheet for the three scopes, the tapped one preselected,
+// each with its time; only the whole course carries the test bonus; every take earns XP. From a level's check the lead
+// line says the test places and the level itself opens by practice (owner decision 2026-12-18, 1).
+const SHEET_TX = {
+  en: {
+    title: 'Find my level',
+    lead: 'How much to test? You can stop after any sub-area.',
+    leadCheck: (lv: number | null) => `A test of this area places its sub-areas; ${lv !== null ? `Level ${lv}` : 'the next level'} itself opens by practice.`,
+    course: 'The whole course',
+    area: 'This area',
+    areaWhole: 'The whole area',
+    sub: 'One sub-area',
+    subs: (n: number) => (n === 1 ? 'one sub-area' : `${n} sub-areas`),
+    min: (m: number) => `about ${m} min`,
+    parts: (m: number, p: number) => (p > 1 ? `about ${m} min in ${p} parts` : `about ${m} min`),
+    bonus: 'test bonus',
+    note: 'Every take earns XP, as in practice.',
+    notNow: 'Not now',
+    start: 'Start',
+  },
+  he: {
+    title: 'מציאת הרמה שלי',
+    lead: 'כמה לבדוק? אפשר לעצור אחרי כל תת־תחום.',
+    leadCheck: (lv: number | null) => `מבחן של התחום הזה משבץ את תתי־התחומים שלו; פתיחת ${lv !== null ? `רמה ${lv}` : 'הרמה הבאה'} עצמה היא בתרגול.`,
+    course: 'כל הקורס',
+    area: 'התחום',
+    areaWhole: 'התחום כולו',
+    sub: 'תת־תחום',
+    subs: (n: number) => (n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`),
+    min: (m: number) => `כ־${m} דק׳`,
+    parts: (m: number, p: number) => (p === 2 ? `כ־${m} דק׳ בשני חלקים` : p > 2 ? `כ־${m} דק׳ ב־${p} חלקים` : `כ־${m} דק׳`),
+    bonus: 'בונוס מבחן',
+    note: 'כל ניסיון מזכה בנקודות XP, כמו בתרגול.',
+    notNow: 'לא עכשיו',
+    start: 'להתחיל',
+  },
+} as const;
+
+/** §5.1 sketch: ≈ 2.5 takes of ≈ 45 s per unit. */
+const unitMin = (n: number): number => Math.max(1, Math.round((n * 2.5 * 45) / 60));
+
+export type SheetScope = { kind: 'course' } | { kind: 'area'; areas: readonly string[] } | { kind: 'units'; units: readonly string[] };
+
+export function LevelTestScopeSheet({ lang, course, units, area, check, onStart, onClose }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; /** The tapped area (preselected). */ area: string; /** Opened from a level's check: the level it leads to (the lead line), or null. */ check?: { level: number | null }; onStart: (scope: SheetScope) => void; onClose: () => void }) {
+  const tx = SHEET_TX[lang];
+  const tested = units.filter((u) => u.probe && !u.repertoire);
+  const inArea = tested.filter((u) => u.area === area);
+  const subs = inArea.filter((u) => u.sub !== u.area);
+  const [on, setOn] = useState<string>('area');
+  const courseMin = unitMin(tested.length);
+  const parts = Math.max(1, Math.ceil(courseMin / TEST_SITTING_MIN));
+  const opts: { id: string; title: ReactNode; sub: string; scope: SheetScope }[] = [
+    ...(check ? [] : [{ id: 'course', title: <>{tx.course}</>, sub: `${tx.subs(tested.length)} · ${tx.parts(courseMin, parts)} · ${tx.bonus}`, scope: { kind: 'course' } as SheetScope }]),
+    { id: 'area', title: <>{check ? tx.areaWhole : tx.area}: <AxisName course={course} axis={area} /></>, sub: `${tx.subs(inArea.length)} · ${tx.min(unitMin(inArea.length))}`, scope: { kind: 'area', areas: [area] } },
+    ...subs.map((u) => ({ id: u.key, title: <>{tx.sub}: {u.name[lang]}</>, sub: tx.min(unitMin(1)), scope: { kind: 'units', units: [u.key] } as SheetScope })),
+  ];
+  const pick = opts.find((o) => o.id === on) ?? opts[0];
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet lt-sheet" role="dialog" aria-modal="true" aria-labelledby="lt-sheet-title" onClick={(e) => e.stopPropagation()} data-lt-sheet={check ? 'check' : 'scope'}>
+        <h3 id="lt-sheet-title">{tx.title}</h3>
+        <p className="lead">{check ? tx.leadCheck(check.level) : tx.lead}</p>
+        <div className="lt-opts" role="radiogroup">
+          {opts.map((o) => (
+            <button key={o.id} type="button" role="radio" aria-checked={o.id === pick.id} className={`lt-opt${o.id === pick.id ? ' on' : ''}`} onClick={() => setOn(o.id)} data-lt-opt={o.id}>
+              <span className="rd" />
+              <span>
+                <b>{o.title}</b>
+                <small>{o.sub}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="note">{tx.note}</p>
+        <div className="row">
+          <button className="btn ghost" onClick={onClose}>
+            {tx.notNow}
+          </button>
+          <button className="btn primary" onClick={() => onStart(pick.scope)} data-lt-sheet-start="1">
+            {tx.start}
+          </button>
+        </div>
       </div>
     </div>
   );

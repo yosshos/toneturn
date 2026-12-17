@@ -216,6 +216,8 @@ import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
 import { drawVary, generate, hasDrawTable, itemIdOf } from '../engine/drills/generate';
 import { passiveSeverity } from '../engine/levelTest/passive';
+import { loadSavedTest, saveTest } from './levelTestSaved';
+import { LevelTestScopeSheet } from './LevelTestSummary';
 import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
@@ -744,6 +746,8 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     tt && tt.plan.length && today ? { k: 'run', queue: [], i: 0, from, coach: planFamily(tt.plan, { en: "Today's drills", he: 'התרגילים של היום' }), ladder: true, today: { at: tt.at, minutes: today.left >= 2 ? Math.round(today.left) : today.minutes }, rk: `today:${inst}` } : null;
   // the level test runner's progress line, shown as the header's subtitle (mockup head)
   const [ltHead, setLtHead] = useState<string | null>(null);
+  // §2.3: the scope sheet (opened from a level's check), the tapped area preselected
+  const [ltSheet, setLtSheet] = useState<{ area: string; level: number | null } | null>(null);
   const [view, setView] = useState<View>(() =>
     startCoach
       ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: startCoach.fam, ladder: true, block: { minutes: startCoach.minutes, ...(startCoach.walk ? { walk: true } : {}), ...(startCoach.assign ? { assign: true, ...(startCoach.note ? { note: startCoach.note } : {}) } : {}), ...(startCoach.exact ? { exact: true } : {}) }, ...(startCoach.resumeKey ? { rk: startCoach.resumeKey } : {}) }
@@ -1373,6 +1377,18 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     />
   ) : null;
   return (
+    <>
+      {ltSheet && (
+        <LevelTestScopeSheet
+          lang={lang}
+          course={courseOfInstrument(ds.instrument)}
+          units={testUnits(courseOfInstrument(ds.instrument), { tracks: tracksOf(settings, courseOfInstrument(ds.instrument)).tracks })}
+          area={ltSheet.area}
+          check={{ level: ltSheet.level }}
+          onClose={() => setLtSheet(null)}
+          onStart={(sc) => (setLtSheet(null), setView({ k: 'test', scope: sc as LtScope }))}
+        />
+      )}
     <Hub
       starts={starts}
       lang={lang}
@@ -1389,7 +1405,14 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
       onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: { k: 'hub' } })}
       onSettings={() => setView({ k: 'settings' })}
       onCreate={(edit) => setView({ k: 'creator', edit })}
-      onTest={(scope) => setView(ds.instrument === 'drums' && !settings.drumKit?.done ? { k: 'kit' } : { k: 'test', ...(scope ? { scope } : {}) })}
+      onTest={(scope, level) =>
+        ds.instrument === 'drums' && !settings.drumKit?.done
+          ? setView({ k: 'kit' })
+          : // §2.3 (mockup lt-check): a level's check opens the scope sheet, the area preselected
+            scope?.kind === 'area' && scope.areas.length === 1 && level !== undefined
+            ? setLtSheet({ area: scope.areas[0], level })
+            : setView({ k: 'test', ...(scope ? { scope } : {}) })
+      }
       onInstrument={(i) => setDs({ instrument: i })}
       onVoice={onVoice}
       onKit={(start) => setView({ k: 'kit', start })}
@@ -1409,6 +1432,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
         }} onKey={(root) => setView({ k: 'keypage', root })} general={general} /> : keyIdxLoading ? () => <KeysLoading lang={lang} k={keyIdxKey} /> : null
       }
     />
+    </>
   );
 }
 
@@ -1567,7 +1591,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: (scope?: LtScope, /** From a level's check: the level it leads to (opens the scope sheet). */ level?: number | null) => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1762,7 +1786,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </div>
       {topic === 'all' && todayPart}
       {/* one area's tab: its level bar (the approved card, ui/LevelBar.tsx), never on "All" */}
-      {areaRow && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [areaRow.def.id] })} />}
+      {areaRow && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} onCheck={() => onTest({ kind: 'area', areas: [areaRow.def.id] }, areaRow.bar?.next ?? null)} />}
       {tree && (topic === 'all' || treeTopics.includes(topic)) ? (
         <TopicTree
           tree={tree}
@@ -4858,25 +4882,6 @@ const AreaName = ({ course, area }: { course: CourseId; area: string }) => (
   </bdi>
 );
 
-/** §5.4: the saved test of a course (resumable after Back, reload or a sitting's end). */
-const ltKey = (course: CourseId) => `tt:levelTest2:${course}`;
-function loadSavedTest(course: CourseId): LtState | null {
-  try {
-    const raw = localStorage.getItem(ltKey(course));
-    const v = raw ? (JSON.parse(raw) as LtState) : null;
-    return v && v.v === 1 && !v.done ? v : null;
-  } catch {
-    return null;
-  }
-}
-const saveTest = (course: CourseId, st: LtState | null) => {
-  try {
-    if (st && !st.done) localStorage.setItem(ltKey(course), JSON.stringify(st));
-    else localStorage.removeItem(ltKey(course));
-  } catch {
-    /* storage full: the test still runs */
-  }
-};
 
 /** §3.6: what a take shows the passive units — notes clean, notes played, the timing severity (1 = at its limit). */
 function passiveObsOf(m: TakeMetrics, d: Drill): LtPassiveObs {
@@ -5221,6 +5226,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const nextUnit = after?.kind === 'probe' && (mv?.kind === 'placed' || mv?.kind === 'agree') && after.probe.unit !== probe.unit ? (c.units.find((u) => u.key === after.probe.unit) ?? null) : null;
   // a new area starts: the area card (§6.3; no card for a new sub-area of the same area, the header lights up instead)
   const nextArea = nextUnit && after?.kind === 'probe' && after.probe.firstOfArea && nextUnit.area !== unit.area ? nextUnit : null;
+  const whyMv = !probe.firstOfUnit && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
   const autoLeft = autoAt && review ? Math.max(1, Math.ceil((autoAt.at - (nowMs || Date.now())) / 1000)) : null;
   return (
     <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
@@ -5254,6 +5260,16 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         {anyFresh && <i />}
         {anyFresh ? tx.lgNew : tx.lgFirst}
       </span>
+      {/* §6.3: every probe says why it is at this level (the move that brought the test here; a new unit's first probe
+          is explained by its header and the line before it) */}
+      {!last && !review && whyMv && (
+        <p className="lt2-move lt2-why" data-lt-why={whyMv.kind}>
+          <span className="mi">
+            <Icon k={moveIcon(whyMv)} />
+          </span>
+          <span>{moveLine(whyMv, view!.state)}</span>
+        </p>
+      )}
       {last && (
         <div className="lt2-rev">
           <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
