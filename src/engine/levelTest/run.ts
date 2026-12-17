@@ -259,9 +259,12 @@ function passiveBracket(st: TestState, u: TestUnit): { low: number; high: number
 const isPassive = (u: TestUnit): boolean => !!u.passiveFrom;
 const hasMeasure = (u: TestUnit): boolean => !!u.passiveFrom?.measure;
 
-/** The hook where a probe's presentation is chosen. TODO(SPEC-PRESENTATION-MODES, pending owner OK): non-reading units
- *  in a neutral mode (chord symbol / keyboard diagram), Reading and by-ear in their own; today every probe is 'staff'. */
-export function presentationFor(_u: TestUnit): Presentation {
+/** The hook where a probe's presentation is chosen (a parameter of the probe; the modes themselves are not built here).
+ *  TODO(SPEC-PRESENTATION-MODES, owner decisions 2026-12-18 items 4-5): Reading and by-ear units in their own mode; every
+ *  other unit in a neutral mode by level: the keyboard diagram only BELOW the sub-area's diagram threshold (recommended
+ *  Level 4; Level 3 for Technique; registry data), at or above it chord symbol + voicing name (staff for Technique). The
+ *  diagram is a support mode only, never trained. Until the modes exist every probe is 'staff'. */
+export function presentationFor(_u: TestUnit, _level: number): Presentation {
   return 'staff';
 }
 
@@ -440,7 +443,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       }
       const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
       const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id), ctx.use, keyAsked, st.seed);
-      const probe: Probe = { unit: key, level: L, i: d.at, step: pick.step.id, anchor: pick.anchor.id, key: k, presentation: presentationFor(u), dedicated: dims[0] ?? 'dedicated', ...(run.probes.length ? {} : { firstOfUnit: true as const }) };
+      const probe: Probe = { unit: key, level: L, i: d.at, step: pick.step.id, anchor: pick.anchor.id, key: k, presentation: presentationFor(u, L), dedicated: dims[0] ?? 'dedicated', ...(run.probes.length ? {} : { firstOfUnit: true as const }) };
       st = { ...st, units: { ...st.units, [key]: { ...run, anchor: pick.anchor.id } }, pending: probe };
       return { kind: 'probe', probe, state: st };
     }
@@ -484,7 +487,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       step: pick.step.id,
       anchor: mv.kind === 'confirm' ? pick.anchor.id : (anchor?.id ?? pick.anchor.id),
       key: k,
-      presentation: presentationFor(u),
+      presentation: presentationFor(u, L),
       ...(mv.kind === 'confirm' ? { confirm: true as const } : {}),
       ...(pick.sameAnchor ? { sameAnchor: true as const } : {}),
       ...(run.probes.length ? {} : { firstOfUnit: true as const }),

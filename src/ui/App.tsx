@@ -29,6 +29,7 @@ import { techLevel, techQueue, workoutCreditsStep } from '../engine/ladderFacts'
 import { CourseContext } from './courseContext';
 import { CourseSheet } from './CourseSwitcher';
 import { COURSE_AREAS, coursePlacementSkills, courseGoal, courseOf, switchCourse, type CourseId } from '../engine/courses';
+import type { Scope as LtScope } from '../engine/levelTest/types';
 import { CHALLENGES } from '../engine/improvRules';
 import { InsightsScreen } from './lazyScreens';
 import { Sidebar, type NavId } from './Sidebar';
@@ -3015,10 +3016,10 @@ export function App() {
   const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xp: number, m?: TakeM, chained = false): TakeBand => {
     const items = progress?.drillItems ?? {};
     const prev = items[st.itemId];
-    // A-PM-3 step 3: a level-test take books nothing (no take count, session tally, band time, channel note, XP or
-    // bonus): only the item's test tally and its test-flagged events are saved
+    // A-PM-3 step 3: a level-test take books no take count, session tally, band time, channel note or bonus: only the
+    // item's test tally, its test-flagged events and (owner 2026-12-18, SPEC-LEVEL-TEST-ADAPTIVE) the per-take XP
     if (m?.test) {
-      const write = () => store.recordDrill(st, evs, 0, m, { test: true });
+      const write = () => store.recordDrill(st, evs, xp, m, { test: true });
       if (chained) void (drillWrites.current = drillWrites.current.then(write).then(setProgress).catch(() => {}));
       else void write().then(setProgress);
       return { band: 'work', factor: 0, reason: 'working' };
@@ -3458,9 +3459,19 @@ export function App() {
   const techAfterPlacement = useRef(false);
   /** 0.61: an instrument course's "find my level" is the playing test (it sets the start level of every technique family). */
   const instrumentCourse = !!settings && ['keys', 'guitar', 'bass', 'drums'].includes(settings.activeCourse ?? 'ear');
-  const openTechTest = () => {
-    beginRun({ origin: 'drills', label: 'technique', drillFrom: 'test' });
-    go('drills');
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: the one entry to a level test — the whole course, one area or one sub-area. The
+   *  instrument courses run engine/levelTest (Drills' test view); voice and the Ear course still open their own tests. */
+  const levelTestScope = useRef<LtScope>({ kind: 'course' });
+  const openLevelTest = (scope: LtScope = { kind: 'course' }, course?: CourseId) => {
+    const c = course ?? settings?.activeCourse ?? 'ear';
+    if (c === 'keys' || c === 'guitar' || c === 'bass' || c === 'drums') {
+      levelTestScope.current = scope;
+      beginRun({ origin: 'drills', label: 'technique', drillFrom: 'test' });
+      go('drills');
+      return;
+    }
+    if (c === 'voice') return openVoiceTest();
+    return scope.kind === 'area' ? openEarAreaRetest(scope.areas) : openPlacement();
   };
   // 0.84: the voice course's Find my level is its own sectioned test (VoiceLevelTest), like the playing tests.
   const openVoiceTest = () => {
@@ -3857,7 +3868,7 @@ export function App() {
   /** The taste's takes (playing tastes): best note accuracy and bars played, for the measured first win. */
   const tasteTake = useRef({ acc: 0, bars: 0 });
   /** Find my level, per course: the playing test (instruments), the voice placement, the ear placement (ear / jazz). */
-  const findLevel = () => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement());
+  const findLevel = () => openLevelTest();
   /** The jazz "I play well" taste: sung by a singer, played by a pianist or bassist (owner 2026-11-11). */
   // SPEC-JAZZ-FOLD: a course in jazz focus opens with its jazz taste.
   const tasteJazz = (c: CourseId) => jazzFocusOn(s, c);
@@ -5501,7 +5512,7 @@ export function App() {
       course={activeC}
       areas={csRetest.areas}
       down={csRetest.down}
-      onTest={() => (updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString())), activeC === 'ear' ? openEarAreaRetest(csRetest.areas) : findLevel())}
+      onTest={() => (updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString())), openLevelTest({ kind: 'area', areas: csRetest.areas }))}
       onLater={() => updateCourseStart((m) => answerRetest(m, activeC, new Date().toISOString()))}
     />
   ) : null;
@@ -5957,8 +5968,8 @@ export function App() {
                   c={{ ...pending, ...(intakeDraft && pending.intake === null ? { intake: 'later' as const } : {}), ...(savedPlacement ? { unmeasured: [] } : {}) }}
                   draft={intakeDraft}
                   onIntake={() => go('intake')}
-                  onMeasure={() => (instrumentCourse ? openTechTest() : openCatchUpPlacement(pending.unmeasured))}
-                  onFindLevel={() => (instrumentCourse ? openTechTest() : s.activeCourse === 'voice' ? openVoiceTest() : openPlacement())}
+                  onMeasure={() => (instrumentCourse ? openLevelTest() : openCatchUpPlacement(pending.unmeasured))}
+                  onFindLevel={() => openLevelTest()}
                   onHide={() => updateSettings({ catchUpHidden: catchUpKey })}
                 />
               )}
@@ -6345,7 +6356,7 @@ export function App() {
             if (then === 'placement') {
               // Chosen explicitly in the full questionnaire: the course's own level test (SPEC-COURSE-START, level test).
               go('home');
-              window.setTimeout(() => (['keys', 'guitar', 'bass', 'drums'].includes(c) ? openTechTest() : c === 'voice' ? openVoiceTest() : openPlacement()), 0);
+              window.setTimeout(() => openLevelTest({ kind: 'course' }, c), 0);
             } else if (then === 'basics') {
               go('home');
               // A course not started yet starts with its welcome card and taste; a started one with the first lesson.
@@ -6366,7 +6377,7 @@ export function App() {
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
             <p>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Your last answers are well above what this unit expects. Take the short jump-ahead test and skip what you already know?' : 'התשובות האחרונות שלכם הרבה מעל מה שהיחידה מצפה לו. לעשות את מבחן הקפיצה הקצר ולדלג על מה שאתם כבר יודעים?') : s.uiLang === 'en' ? 'A quick re-test (about 8 questions) puts your path back where you are.' : 'מבחן קצר מחדש (כ־8 שאלות) מחזיר את המסלול למקום שבו אתם נמצאים.'}</p>
             <div className="row">
-              <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else if (instrumentCourse) openTechTest(); else openPlacement(o.area ?? null, true); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
+              <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else if (instrumentCourse) openLevelTest(); else openPlacement(o.area ?? null, true); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
               <button className="btn ghost" onClick={() => snoozeRecal()}>{s.uiLang === 'en' ? 'Not now' : 'לא עכשיו'}</button>
             </div>
           </div>
@@ -6979,6 +6990,7 @@ export function App() {
           }}
           atTarget={drillFrom.current === 'check'}
           startTest={drillFrom.current === 'test'}
+          testScope={drillFrom.current === 'test' ? levelTestScope.current : undefined}
           onTestDone={() => {
             // TV §4.2 step 5: the test's row is written by onTestEnd (its unmount); practice takes after it (none here:
             // the test opened the screen) would be the run's
