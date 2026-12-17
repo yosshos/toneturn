@@ -18,10 +18,12 @@ export function hashOf(seed: string, s: string): number {
   return h >>> 0;
 }
 
-/** The anchor's steps at one level: its families' steps, the chain's earlier family first. */
+/** The anchor's steps at one level: the chain continues where the previous family ends, so at a level the LATEST family
+ *  of the chain with steps there is the anchor's material (its steps only). */
 export function anchorStepsAt(u: Pick<TestUnit, 'steps'>, a: AnchorDef, level: number): UnitStep[] {
-  const rank = (f: string) => a.families.indexOf(f);
-  return u.steps.filter((s) => s.level === level && rank(s.family) >= 0).sort((x, y) => rank(x.family) - rank(y.family) || x.load - y.load);
+  const at = u.steps.filter((s) => s.level === level && a.families.includes(s.family));
+  const fam = [...a.families].reverse().find((f) => at.some((s) => s.family === f));
+  return at.filter((s) => s.family === fam).sort((x, y) => x.load - y.load);
 }
 
 /** §3.5: the valid anchors with a step at `level` (the registry already filtered the track and the input). */

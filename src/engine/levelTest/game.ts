@@ -6,8 +6,9 @@
 
 import type { Outcome } from './types';
 
-/** §4.2 item 7: own probes per unit (the confirmation on top). **guess** */
-export const UNIT_TAKES_MAX = 5;
+/** §4.2 item 7: own probes per unit (the confirmation on top). **guess**: the spec's 5 left some levels of a nine-level
+ *  unit unreachable from L1 (sweep 7d: L6 needs L1 → L2 → L4 → L7 → L5 → L6, the §4.3 jump example's six takes), so 6. */
+export const UNIT_TAKES_MAX = 6;
 /** §4.1: a clean within this of the clean threshold is near-clean (marks the level for confirmation). **guess** */
 export const NEAR_ACC = 0.03;
 

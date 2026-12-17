@@ -8,6 +8,7 @@ import { isTested, resultsOf, TEST_SITTING_MIN, PASSIVE_CONFIRM_MAX } from '../.
 import type { Outcome, TestUnit } from '../../src/engine/levelTest/types';
 import { testEdges, testUnits } from '../../src/engine/testUnits';
 import { ctxOf, makeLearner, placedLevel, rng, simulate, trueLevel } from './simHarness';
+import { fakeCatalogue } from './fakeCatalogue';
 
 /** Play a game with fixed outcomes per level index; returns the probed indexes and the stop. */
 function play(n: number, start: number, outs: Outcome[], o: { seeded?: boolean } = {}): { path: number[]; placed: number; confirms: number } {
@@ -25,11 +26,9 @@ function play(n: number, start: number, outs: Outcome[], o: { seeded?: boolean }
 }
 
 describe('§4.3 worked examples (levels L0–L8)', () => {
-  // the spec's row probes L6 as a sixth take; with UNIT_TAKES_MAX = 5 (guess, §4.2 item 7) the unit stops at L5 after
-  // five probes: the same placement, one take fewer (listed as a spec difference)
-  it('up, the owner jump example: L1 → L2 → L4 → L7 → L5, placed L5', () => {
+  it('up, the owner jump example: L1 → L2 → L4 → L7 → L5 → L6, placed L5 in 6 takes', () => {
     const r = play(9, 1, ['clean', 'clean', 'clean', 'miss', 'clean', 'miss']);
-    expect(r.path).toEqual([1, 2, 4, 7, 5]);
+    expect(r.path).toEqual([1, 2, 4, 7, 5, 6]);
     expect(r.placed).toBe(5);
   });
   it('two-way: a bracket [4, 6) after a clean at 4 and a miss at 6 probes 5 and places by it', () => {
@@ -219,23 +218,19 @@ describe('§8 rows', () => {
       }
     }
   }, 60000);
-  it('anchors: a learner with 200 takes on one anchor is never probed on it while another exists', () => {
-    const scales = PIANO.find((u) => u.key === 'scales')!;
-    expect(scales.anchors.length).toBeGreaterThanOrEqual(2);
+  // §3.5 puts the confirmation on another anchor, so with two anchors the confirmation can land on the drilled one; 7m's
+  // "also for the confirmation" conflicts with it (listed as a spec difference): the bracket probes are asserted here
+  it('anchors: a learner with 200 takes on one anchor is never probed on it in the bracket while another exists', () => {
+    const { units, edges } = fakeCatalogue();
+    const scales = units.find((u) => u.key === 'scales')!;
     const heavy = scales.anchors[0];
-    const shared = new Set(scales.anchors.slice(1).flatMap((a) => a.families));
-    const use = { takes: Object.fromEntries(heavy.families.filter((f) => !shared.has(f)).map((f) => [f, 200])) };
+    const c2 = ctxOf(units, edges, { use: { takes: Object.fromEntries(heavy.families.map((f) => [f, 200])) } });
     const r = rng(3);
-    const c2 = { ...ctx, use };
-    for (let k = 0; k < 30; k++) {
-      const sim = simulate(c2, makeLearner(PIANO, 4, r), { kind: 'units', units: ['scales'] }, r);
-      // the anchor is picked at the unit's first probe (among those with a step there) and kept through the bracket
-      const p = sim.probes.find((x) => x.unit === 'scales' && !x.confirm)!;
-      const other = scales.anchors.find((a) => a.id !== heavy.id)!;
-      const otherHasLevel = scales.steps.some((st) => st.level === p.level && other.families.includes(st.family));
-      if (otherHasLevel) expect(p.anchor).not.toBe(heavy.id);
+    for (let k = 0; k < 60; k++) {
+      const sim = simulate(c2, makeLearner(units, r() * 8, r), { kind: 'units', units: ['scales'] }, r, { seed: String(k) });
+      for (const p of sim.probes.filter((x) => x.unit === 'scales' && !x.confirm)) expect(p.anchor).not.toBe(heavy.id);
     }
-  }, 60000);
+  });
   it('passive: Time and Touch placed from other takes within ±1 for ≥ 90 %, ≤ 2 dedicated takes per unit', () => {
     const r = rng(17);
     let n = 0;

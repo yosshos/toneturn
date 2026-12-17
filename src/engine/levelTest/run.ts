@@ -398,6 +398,11 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
         st = { ...st, queue: [...st.queue.filter((k) => k !== key), key] };
         continue;
       }
+      if (hasMeasure(u) && !others.length && !run0?.ded) {
+        // every other unit is done: placed from what the test saw, when it saw enough (else ordinary probes)
+        st = placePassives(st, ctx, true);
+        if (st.units[key]?.result || st.units[key]?.ded) continue;
+      }
       if (isPassive(u) && !hasMeasure(u) && !run0?.ded) {
         // baseline = the area's passive level (its measure units' placements), snapped into V
         const base = median(ctx.units.filter((x) => x.area === u.area && hasMeasure(x)).map((x) => placedOf(st, x.key)).filter((x): x is number => x !== null));

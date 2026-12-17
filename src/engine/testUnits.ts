@@ -50,23 +50,33 @@ export function defaultAnchors(steps: readonly UnitStep[], levels: readonly numb
   const count = new Map<string, number>();
   for (const s of steps) count.set(s.family, (count.get(s.family) ?? 0) + 1);
   const famsAt = (L: number): string[] => [...new Set(steps.filter((s) => s.level === L).map((s) => s.family))].sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b));
-  const chain = (avoid: ReadonlySet<string>): string[] => {
+  // a chain: level by level, a family not used by an earlier chain first (the most steps), else the most-steps family
+  const chain = (used: ReadonlySet<string>): string[] => {
     const out: string[] = [];
     for (const L of levels) {
       const at = famsAt(L);
-      if (at.some((f) => out.includes(f))) continue;
-      const pick = at.find((f) => !avoid.has(f)) ?? at[0];
-      if (pick) out.push(pick);
+      if (at.some((f) => out.includes(f) && !used.has(f))) continue;
+      const pick = at.find((f) => !used.has(f)) ?? (at.some((f) => out.includes(f)) ? undefined : at[0]);
+      if (pick && !out.includes(pick)) out.push(pick);
     }
     return out;
   };
-  const a1 = chain(new Set());
-  const a2 = chain(new Set(a1));
-  const anchors: AnchorDef[] = [{ id: 'a1', families: a1 }];
-  if (a2.join() !== a1.join()) anchors.push({ id: 'a2', families: a2 });
-  const gap = levels.filter((L) => famsAt(L).length < 2);
+  // chains until every family is in one (§3.5 cover), at most ANCHOR_MAX
+  const anchors: AnchorDef[] = [];
+  const used = new Set<string>();
+  while (anchors.length < ANCHOR_MAX && [...count.keys()].some((f) => !used.has(f))) {
+    const c = chain(used);
+    if (!c.length || !c.some((f) => !used.has(f))) break;
+    anchors.push({ id: `a${anchors.length + 1}`, families: c });
+    for (const f of c) used.add(f);
+  }
+  // a gap: a level where the anchors do not play two different families (the first of each chain with a step there)
+  const firstAt = (a: AnchorDef, L: number): string | undefined => [...a.families].reverse().find((f) => steps.some((s) => s.level === L && s.family === f));
+  const gap = levels.filter((L) => new Set(anchors.map((a) => firstAt(a, L)).filter(Boolean)).size < 2);
   return { anchors, gap };
 }
+/** §3.5: at most this many default anchor chains per unit. */
+const ANCHOR_MAX = 12;
 
 /** The step's load inside its level (§3.2): its catalogue level number (the path order inside a family). */
 const loadOf = (id: string): number => levelDef(id)?.level ?? 0;
