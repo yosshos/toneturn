@@ -8145,6 +8145,8 @@ export const LF2_BUILT: readonly string[] = [
   'k-sharm-71', 'k-comp-17', 'k-comp-18',
   // §12.5 A: the RH rungs
   ...Array.from({ length: 19 }, (_, i) => `k-tex-${28 + i}`), 'k-comp-11', 'k-comp-12', 'accomp-19', 'accomp-20',
+  // Q2: S6 / S7 and their R2 rungs
+  'k-tex-26', 'k-tex-27', 'k-tex-55', 'k-tex-56',
 ];
 export const LF_STEPS: ReadonlySet<string> = new Set([
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),

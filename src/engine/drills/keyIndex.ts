@@ -1054,6 +1054,25 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
       return established(fams, k, { fam: src.fam, id: src.id, ...(src.pick ? { pick: Object.assign((sp: LevelDef['specs'][number]) => pickMatches(src.pick!, sp as { kind?: string; option?: number }), { src: src.pick }) } : {}) }, items, m);
     },
     touched: (fam) => ix.cleanFams.has(fam),
+    cleanTake: (node) => {
+      const k = `clean|${node}`;
+      let v = m.get(k);
+      if (v === undefined) {
+        const l = levelOf(node);
+        v = !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && [...srcIdsByKey(l).values()].some((ids) => ids.some((id) => (items[id]?.cleanBpm ?? 0) > 0));
+        m.set(k, v);
+      }
+      return v;
+    },
+    cleanIn: (node, key) => {
+      const l = levelOf(node);
+      return !!l && (srcIdsByKey(l).get(((key % 12) + 12) % 12) ?? []).some((id) => (items[id]?.cleanBpm ?? 0) > 0);
+    },
+    cleanKeys: (node) => {
+      const l = levelOf(node);
+      if (!l || !ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, ''))) return 0;
+      return [...srcIdsByKey(l).values()].filter((ids) => ids.some((id) => (items[id]?.cleanBpm ?? 0) > 0)).length;
+    },
     levelDone: (node) => {
       const k = `done|${node}`;
       let v = m.get(k);

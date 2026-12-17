@@ -5,12 +5,15 @@
 import { describe, expect, it } from 'vitest';
 import { families } from '../src/engine/drills/plan';
 import { generate, itemIdOf, LF2_BUILT, type LevelDef, type SpecTemplate } from '../src/engine/drills/generate';
-import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { stepCatalogue } from '../src/engine/path';
 import { STEP_SUB } from '../src/engine/subAreas';
 import { classifyVoicing, vchord, type VType } from '../src/engine/voicing';
 import { harmonyAt, harmonyCoverage } from '../src/engine/drills/chordSymbols';
+import { closedBy, harmonyStepFor, needsOf, VOICING_CLASS } from '../src/engine/needs';
+import { harmonyNeedsOf } from '../src/engine/offer/needsEdges';
+import { edgesInto, isRows13 } from '../src/engine/offer/graph';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const SOLO = new Set(['bass', 'lhharmony', 'chordmelody']);
@@ -19,11 +22,8 @@ const HARMONY = new Set(['build', 'connect']);
 /** W2: Harmonize has no LH-alone stage by design (the chords are a rule, not a fixed LH part). */
 const SKIP = new Set(['reharm']);
 
-/** Voicing classes the rules name (the VType of SPEC-VOICING-ENGINE §5 + LH-FOUNDATIONS §6.2, A / B forms merged). */
-const CLASS: Partial<Record<VType, string>> = {
-  'shell-137': 'shell', 'shell-173': 'shell', 'shell-13': 'shell2', 'shell-17': 'shell2', 'rootless-A': 'rootless', 'rootless-B': 'rootless', 'two-hand-A': 'two-hand', 'two-hand-B': 'two-hand',
-  tenth: 'tenth', drop2: 'drop2', drop3: 'drop3', quartal: 'quartal', 'so-what': 'quartal', 'six-nine': 'six-nine', 'filled-octave': 'filled-octave', locked: 'locked', ust: 'ust',
-};
+/** Voicing classes the rules name: the one map (needs.ts VOICING_CLASS, also read by harmonyStepFor). */
+const CLASS: Partial<Record<VType, string>> = VOICING_CLASS;
 
 type Step = { id: string; sub: string; tier: number; rating: number; level: LevelDef };
 const CAT = families('piano');
@@ -124,9 +124,7 @@ const LF1_ALLOW: Record<string, string> = {
   'k-tex-8': '[check] its LH plays 3-note fourths in 2 under the filled octaves; k-tex-24 (So What, LH alone) holds 2 of them',
 };
 /** LF2 known exceptions: step → reason. Only shrinks. */
-const LF2_ALLOW: Record<string, string> = {
-  'k-tex-28': "v0.2 §12.5 R1: the bass and the RH's one guide tone read as a two-note shell across the hands (not an LH voicing); k-sharm-71 writes it at 855, the rung sits at 800 by the table",
-};
+const LF2_ALLOW: Record<string, string> = {};
 
 describe('SPEC-LH-FOUNDATIONS sweeps', () => {
   it('LF1 prep rule: every LH role of a hands-together Solo / Comping item is practised LH alone first', () => {
@@ -213,8 +211,8 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
       expect(DIFF.get(id), id).toBeGreaterThan(0);
       expect(l!.title.he.length && l!.title.en.length, id).toBeTruthy();
     }
-    // the reserved and skipped ids stay free: Q2 (drop 2 / 3 re-split) not applied, H8 not built
-    for (const id of ['k-tex-26', 'k-tex-27', 'k-sharm-70']) expect(byId.has(id), id).toBe(false);
+    // the reserved and skipped ids stay free: H8 not built; the full-ladder ids (Q5 compressed), the Latin rungs
+    for (const id of ['k-sharm-70', 'k-comp-13', 'k-comp-14', 'k-comp-15', 'k-comp-16', 'k-tex-47', 'k-tex-57', 'k-montuno-41', 'k-harrisline-39']) expect(byId.has(id), id).toBe(false);
   });
 
   it('LF4 timing and keys: each new step plays in every key of its set, with a timing cue, and fits the screen budget', () => {
@@ -443,6 +441,8 @@ const RUNGS: [pattern: string, steps: string[]][] = [
   ['locked hands', ['k-tex-44']],
   ['So What', ['k-tex-45']],
   ['shared hands', ['k-tex-46']],
+  ['drop 2 (Q2)', ['k-tex-26', 'k-tex-55']],
+  ['drop 3 (Q2)', ['k-tex-27', 'k-tex-56']],
 ];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const LF7C_HASH = 1846713655;
@@ -476,6 +476,7 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §12 the right-hand ladder', () => {
       for (let i = 1; i < steps.length; i++) expect(before(steps[i - 1], steps[i]), `${pattern}: ${ids[i - 1]} before ${ids[i]}`).toBe(true);
       for (const s of steps)
         for (const sp of s.level.specs) {
+          if (sp.part === 'L') continue; // an R0 step (the LH alone): LF6
           const d = generate({ ...sp, key: 0 } as DrillSpec);
           const want = sp.part === 'L+top' ? 3 : sp.rung!;
           expect(want, s.id).toBeTruthy();
@@ -507,6 +508,7 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §12 the right-hand ladder', () => {
     for (const [, ids] of RUNGS)
       for (const id of ids)
         for (const sp of byId.get(id)!.specs) {
+          if (sp.part === 'L') continue;
           const src = generate({ ...sp, rung: undefined, rungOp: undefined, part: undefined, key: 0 } as DrillSpec);
           expect(src.chords?.length, `${id} ${src.itemId}`).toBeGreaterThan(0);
           const c = src.chords!;
@@ -530,5 +532,133 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §12 the right-hand ladder', () => {
     for (const [, ids] of RUNGS) for (const id of ids) expect(ex.get(id), id).toBe(false);
     // the R4 steps keep it
     for (const id of ['k-tex-1', 'k-tex-2', 'accomp-18']) expect(ex.get(id), id).toBe(true);
+  });
+});
+
+describe('SPEC-LH-FOUNDATIONS v0.2 §7 the Harmony prerequisite closes (owner 2026-12-18)', () => {
+  const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
+  /** A clean take of one item of a step, in one key (an ItemState as the store keeps it). */
+  const cleanOf = (stepId: string, key: number): Record<string, ItemState> => {
+    const l = byId.get(stepId)!;
+    const d = generate({ ...l.specs[0], key } as DrillSpec);
+    return { [d.itemId]: { itemId: d.itemId, family: d.spec.family, cleanBpm: d.startBpm, takes: 1 } as unknown as ItemState };
+  };
+  const STEP = 'k-lh-3';
+
+  it('the edges are the one gate\'s: musical, enforced like rows 1–3, one per Harmony prerequisite', () => {
+    const es = edgesInto(`tech:${STEP}`).filter((e) => e.source === 'needs');
+    expect(es.map((e) => e.from[0].node.replace(/^tech:/, '')).sort()).toEqual(harmonyNeedsOf(STEP).sort());
+    for (const e of es) {
+      expect(e.class).toBe('musical');
+      expect(isRows13(e)).toBe(true);
+    }
+    // a Harmony step itself never closes by this rule
+    expect(closedBy('cadences-1', {})).toBeNull();
+  });
+
+  it('closed until every Harmony prerequisite passes; the tap opens the first one not passed', () => {
+    const need = needsOf(STEP).filter((s) => harmonyNeedsOf(STEP).includes(s));
+    expect(need.length).toBeGreaterThan(0);
+    const c0 = closedBy(STEP, {});
+    expect(c0?.open).toBe(need[0]);
+    expect(c0?.all).toEqual(need);
+    expect(c0?.line.en.startsWith('Needs: ')).toBe(true);
+    expect(c0?.line.he.startsWith('צריך: ')).toBe(true);
+    // one passed: the tap moves to the next
+    if (need.length > 1) expect(closedBy(STEP, cleanOf(need[0], 0))?.open).toBe(need[1]);
+    // all passed (one clean take each, any key): open
+    const all = Object.assign({}, ...need.map((s, i) => cleanOf(s, [0, 7, 5][i % 3])));
+    expect(closedBy(STEP, all)).toBeNull();
+  });
+
+  it('an earlier clean take of the Harmony step opens it at once (no hold-back, any key)', () => {
+    for (const id of ['k-comp-17', 'k-comp-18', 'k-lh-3']) {
+      const need = harmonyNeedsOf(id);
+      const items = Object.assign({}, ...need.map((s) => cleanOf(s, 10)));
+      expect(closedBy(id, items), id).toBeNull();
+    }
+  });
+
+  it('every Comping / Solo step with a Harmony prerequisite is closed on a fresh account, and only those', () => {
+    for (const s of STEPS) {
+      const c = closedBy(s.id, {});
+      if (harmonyNeedsOf(s.id).length) expect(c?.open, s.id).toBeTruthy();
+      else expect(c, s.id).toBeNull();
+      if (c) expect(HARMONY.has(STEP_SUB[c.open] ?? ''), `${s.id} → ${c.open}`).toBe(true);
+    }
+  }, 300_000);
+
+  it('harmonyStepFor: one lookup for a step or a voicing type (the Harmony crediting branch reads it)', () => {
+    expect(harmonyStepFor('shell-13')).toBe('k-sharm-71');
+    expect(harmonyStepFor('shell2')).toBe('k-sharm-71');
+    expect(harmonyStepFor('voicing:shell2')).toBe('k-sharm-71');
+    expect(harmonyStepFor(STEP)).toBe(closedBy(STEP, {})!.open);
+    expect(harmonyStepFor('cadences-1')).toBeUndefined();
+  });
+});
+
+describe('SPEC-LH-FOUNDATIONS Q2 (owner 2026-12-18): drop 2 / drop 3 under the melody, split as the sources teach', () => {
+  const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
+  it('k-harm-4…7: the LH holds the bass and the dropped voice, the RH the upper voices and the melody, within an octave', () => {
+    for (const id of ['k-harm-4', 'k-harm-5', 'k-harm-6', 'k-harm-7'])
+      for (const sp of byId.get(id)!.specs.slice(0, 3))
+        for (const key of [0, 7]) {
+          const d = generate({ ...sp, key } as DrillSpec);
+          const byChord = new Map<number, { L: number[]; R: number[] }>();
+          for (const n of d.notes) {
+            const g = byChord.get(n.chordId ?? -1) ?? { L: [], R: [] };
+            g[n.hand === 'L' ? 'L' : 'R'].push(n.pitch);
+            byChord.set(n.chordId ?? -1, g);
+          }
+          let split = 0;
+          for (const [, g] of byChord) {
+            if (g.L.length === 2) split++;
+            expect(Math.max(...g.L), d.itemId).toBeLessThan(Math.min(...g.R));
+            expect(Math.max(...g.R) - Math.min(...g.R), d.itemId).toBeLessThanOrEqual(12);
+          }
+          expect(split, d.itemId).toBeGreaterThan(0);
+          // the id is the one it always had (no rung, no part)
+          expect(d.itemId, id).toBe(itemIdOf({ ...sp, key } as DrillSpec));
+        }
+  });
+});
+
+describe('SPEC-LH-FOUNDATIONS Q8 / Q9 (owner 2026-12-18): the instruction fades by level; keys from the staff first', () => {
+  const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
+  it('Q8: exact to L4 (Comping) / L5 (Solo), the family to L6 / L7, free above; Harmony steps have none', async () => {
+    const { instructionMode, INSTRUCTION_FADE } = await import('../src/engine/drills/typeInstruction');
+    for (const s of STEPS) {
+      const m = instructionMode(s.id);
+      const f = COMPING.has(s.sub) ? INSTRUCTION_FADE.comping : SOLO.has(s.sub) ? INSTRUCTION_FADE.solo : null;
+      if (!f) expect(m, s.id).toBeNull();
+      else expect(m, s.id).toBe(s.tier <= f.exactTo ? 'exact' : s.tier <= f.familyTo ? 'family' : 'free');
+    }
+  });
+
+  it('Q8 data: the form of each chord (A / B) of a rootless from-symbols item', async () => {
+    const { chordFormsOf } = await import('../src/engine/drills/typeInstruction');
+    const sp = byId.get('k-comp-17')!.specs[0];
+    const forms = chordFormsOf(generate({ ...sp, key: 0 } as DrillSpec));
+    expect(forms.length).toBeGreaterThan(4);
+    expect(new Set(forms.map((f) => f.form))).toEqual(new Set(['A', 'B']));
+    expect(forms.every((f) => f.type === 'rootless')).toBe(true);
+  });
+
+  it('Q9: a keyed offer waits for the Harmony shape clean in that key, every key once the item is clean in 3', async () => {
+    const { edgeMet } = await import('../src/engine/offer/graph');
+    const e = edgesInto('tech:k-lh-3').find((x) => x.source === 'needs')!;
+    const src = e.from[0].node;
+    const learner = (cleanSrc: number[], cleanTarget: number) => ({
+      ticked: new Set<string>(), memo: new Map<string, boolean>(),
+      cleanTake: (n: string) => n === src && cleanSrc.length > 0,
+      cleanIn: (n: string, k: number) => n === src && cleanSrc.includes(k),
+      cleanKeys: (n: string) => (n === e.to ? cleanTarget : cleanSrc.length),
+    });
+    expect(edgeMet(e, learner([0], 0), 0)).toBe(true);
+    expect(edgeMet(e, learner([0], 0), 7)).toBe(false);
+    expect(edgeMet(e, learner([0], 3), 7)).toBe(true);
+    // not keyed (a browse surface, a whole-level offer): any clean take opens it
+    expect(edgeMet(e, learner([0], 0))).toBe(true);
+    expect(edgeMet(e, learner([], 0))).toBe(false);
   });
 });

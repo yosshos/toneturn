@@ -22,17 +22,20 @@ export const RUNG_T: Record<1 | 2 | 3, T2> = {
   3: { en: 'RH: a short line', he: 'יד ימין: קו קצר' },
 };
 
-/** The chord's guide tones as intervals: 3rd and 7th (a triad or a 6th chord: 3rd and 5th / 6th). */
+/** The chord's guide tones as intervals, only from its own tones: 3rd and 7th (a triad or a 6th chord: 3rd and 5th, so a
+ *  rung never sounds the added 6th, which Harmony teaches later). */
 function guides(iv: number[]): [number, number] {
-  const third = iv.includes(4) ? 4 : iv.includes(3) ? 3 : iv.includes(5) ? 5 : 4;
-  const sev = iv.find((x) => x === 10 || x === 11) ?? (iv.includes(9) ? 9 : iv.includes(6) && !iv.includes(7) ? 6 : 7);
+  const third = [4, 3, 5, 2].find((x) => iv.includes(x)) ?? iv[1] ?? 0;
+  const sev = [10, 11].find((x) => iv.includes(x)) ?? [7, 6, 8].find((x) => iv.includes(x)) ?? iv[iv.length - 1];
   return [third, sev];
 }
-/** The chord tones 1-3-5-7 as intervals (a triad: 1-3-5-8). */
+/** The chord tones up from the root, only its own tones (1-3-5-7; a triad 1-3-5-8). */
 function tones(iv: number[]): number[] {
   const [third, sev] = guides(iv);
-  const fifth = iv.includes(7) ? 7 : iv.includes(6) ? 6 : iv.includes(8) ? 8 : 7;
-  return [0, third, fifth, sev === 7 ? 12 : sev];
+  const fifth = [7, 6, 8].find((x) => iv.includes(x));
+  const up = [...new Set([0, third, ...(fifth !== undefined ? [fifth] : []), sev])].sort((a, b) => a - b);
+  for (let i = 0; up.length < 4; i++) up.push(up[i] + 12);
+  return up.slice(0, 4);
 }
 /**
  * The one RH voice-leading step (D9): the pitch in [lo, hi] of one of `pcs` nearest `p` (the lower on a tie), never
@@ -112,9 +115,10 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
     for (const c of harm) {
       if (op === 1) {
         const ts = tones(c.iv);
-        let base = nearest(c.root, last, lo, hi - 12);
+        // the root in the octave above the LH, so the arpeggio stays inside [lo, lo + 23]
+        let base = nearest(c.root, last, lo, lo + 11);
         grid(c, 1).forEach(([b, d], i) => {
-          if (i % 4 === 0 && i) base = nearest(c.root, last - 7, lo, hi - 12);
+          if (i % 4 === 0 && i) base = nearest(c.root, last - 7, lo, lo + 11);
           const p = base + ts[i % 4];
           last = p;
           rh.push({ pitch: p, beat: b, dur: d, hand: 'R' });
@@ -135,7 +139,7 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
   else delete goal.chordSets;
   const out: Drill = {
     ...src,
-    spec: { ...src.spec, hands: 'RL', rung },
+    spec: { ...src.spec, hands: 'RL', rung, ...(spec.rungOp ? { rungOp: spec.rungOp } : {}) },
     itemId: itemIdOf({ ...spec, hands: 'RL' }),
     title: { en: `${src.title.en} · ${RUNG_T[rung].en}`, he: `${src.title.he} · ${RUNG_T[rung].he}` },
     notes: [...lh.map((n) => ({ ...n })), ...rh].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch),

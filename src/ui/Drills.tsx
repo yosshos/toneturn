@@ -202,7 +202,7 @@ import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drill
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
+import { needPassed, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
 import { families as familiesOf, levelDone, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
@@ -3261,7 +3261,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const needsFor = (): { en: string; he: string } | null => {
     if ((drill.spec.instrument ?? 'piano') !== 'piano') return null;
     const id = coach && cTake ? cTake.level.id : stepOfItem(drill.spec);
-    return id ? needsLine(id, (n) => { const l = needLevel(n); return !l || levelDone(l, items, ds.keyOrder); }) : null;
+    return id ? needsLine(id, (n) => !needLevel(n) || needPassed(n, items)) : null;
   };
   const briefFor = (): BriefProp => gate.prop(taskBriefOf(briefDrill, { needs: needsFor(), prev: briefPrev.current.prev, ...(coach && cTake ? { level: cTake.level.id } : {}), ...(coach && cTake?.stageInfo ? { stage: { code: cTake.stageInfo.code, what: cTake.stageInfo.brief } } : {}), ...(ksPlay ? { per: ksPlay.per, why: startLine(coachRef.current?.ks?.startWhy, ksPlay.per) } : {}), bpm: playBpm, free: stage === 'free', ...(shownIds.has(drill.itemId) ? {} : briefModeOf(pres)) }));
   /** Review 28a65dab B1/S3: while Toni says the session's brief, its text stays on screen (also when the line is read,

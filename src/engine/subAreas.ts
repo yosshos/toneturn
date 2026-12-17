@@ -185,7 +185,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SPEC-LH-FOUNDATIONS §4.2 S1–S5 (Q1 default (a)): k-tex-21…25, the LH part of each chord-melody texture alone, homed in
   // Chord melody (its first stage); S1 and S2 (a bass part) also credit Bass (STEP_ALSO)
   // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the RH rungs k-tex-28…46 homed with their R4 steps
-  ['k-tex', { bass: [1, 28, 29, 30], lhharmony: [2, 3, 4, 5, 13, 17, 31, 32, 33, 34, 35, 36, 37], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, ...range(38, 46)] }],
+  ['k-tex', { bass: [1, 28, 29, 30], lhharmony: [2, 3, 4, 5, 13, 17, 31, 32, 33, 34, 35, 36, 37], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, ...range(38, 46), 55, 56] }],
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
   // SPEC-LH-FOUNDATIONS §4.2 S8: k-comp-9 shells in the comp rhythms (LH harmony); §4.3 C1: k-comp-10 the two-hand grip
   // alone in the comp rhythms (Comping)

@@ -373,12 +373,18 @@ function genHarm(s: DrillSpec): Drill {
     const dur = r6(Math.max(0.5, (goal.at[k + 1] ?? 16) - beat));
     const id = k + 1;
     const c = goal.chords[k];
-    const rh = [...v, ...(goal.over ? [c.melody!] : [])].sort((a, b) => a - b);
+    const block = [...v, ...(goal.over ? [c.melody!] : [])].sort((a, b) => a - b);
+    // SPEC-LH-FOUNDATIONS Q2 (owner 2026-12-18): drop 2 / drop 3 under the melody split as the sources teach — the dropped
+    // voice (the block's lowest note) in the LH with the bass, the upper voices and the melody in the RH (a drop 3 block
+    // spans more than an octave). Item ids unchanged; the chord sets are the same pitch classes.
+    const split = (s.kind === 'hm-drop2' || s.kind === 'hm-drop3') && block.length >= 4 && block[0] !== c.melody;
+    const rh = split ? block.slice(1) : block;
+    if (split) notes.push({ pitch: block[0], beat, dur, hand: 'L', chordId: id });
     rh.forEach((p) => notes.push({ pitch: p, beat, dur, hand: 'R', chordId: id, ...(p === c.melody ? { accent: true } : {}) }));
     const br = c.bassPc ?? c.root;
-    const opts = [36, 48].map((o) => o + pc(br - o)).filter((p) => p >= 36 && p <= 55 && p < rh[0]);
+    const opts = [36, 48].map((o) => o + pc(br - o)).filter((p) => p >= 36 && p <= 55 && p < block[0]);
     let b = (opts.length ? opts : [36 + pc(br - 36)]).sort((a, z) => Math.abs(a - bassPrev) - Math.abs(z - bassPrev))[0];
-    while (b >= rh[0]) b -= 12;
+    while (b >= block[0]) b -= 12;
     bassPrev = b;
     notes.push({ pitch: b, beat, dur, hand: 'L', chordId: id });
   });

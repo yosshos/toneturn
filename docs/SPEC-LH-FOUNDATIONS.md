@@ -1,6 +1,6 @@
 # SPEC-LH-FOUNDATIONS v0.2 (2026-12-18): every voicing written in Harmony before Comping and Solo use it; LH alone (and the two-hand grip alone) before hands together; in Solo piano a right-hand ladder over every new LH pattern; balance and explicit prerequisites across Harmony, Comping and Solo piano
 
-Doc status: draft — v0.2 for owner review: the owner's three-area model as the opening rule (Harmony from the staff, Comping and Solo from chord symbols plus a type instruction) with a catalogue check and Q8–Q9; the right-hand ladder R0–R4 over every new Solo LH pattern (§12: inventory, 23 append-only steps, LF7, Q5); a balance audit of Harmony, Comping and Solo per level (§13); one generated prerequisite map with the LF8 sweep and a Needs line on the brief (§14); Q2, Q6, Q7 restated. v0.1 (built in 0.217.0, Q1 and Q4 applied): the owner's model of 2026-12-17, 5 audit findings, 18 + 6 steps, the prep and written-first sweeps, two waivers. Docs only (2026-12-18)
+Doc status: **approved** 2026-12-18 (owner: every recommendation, Q2 / Q5 compressed / Q7 / Q8 / Q9 by their defaults; Harmony prerequisites close, §7) and built (§15 lists where the build differs). Q6 (other hand greyed), the per-chord A / B tag, the faded instruction and the closed look wait for their mockups. Was: v0.2 for owner review: the owner's three-area model as the opening rule (Harmony from the staff, Comping and Solo from chord symbols plus a type instruction) with a catalogue check and Q8–Q9; the right-hand ladder R0–R4 over every new Solo LH pattern (§12: inventory, 23 append-only steps, LF7, Q5); a balance audit of Harmony, Comping and Solo per level (§13); one generated prerequisite map with the LF8 sweep and a Needs line on the brief (§14); Q2, Q6, Q7 restated. v0.1 (built in 0.217.0, Q1 and Q4 applied): the owner's model of 2026-12-17, 5 audit findings, 18 + 6 steps, the prep and written-first sweeps, two waivers. Docs only (2026-12-18)
 
 Docs only. This spec changes no app code. Code references are verified on commit `e8197b9f7` (0.215.0) plus `docs/SPEC-VOICING-ENGINE.md` v0.1. The catalogue dump used for the audit lists every shown piano step as `sub-area | content tier | step | title | items/hands`.
 
@@ -18,6 +18,7 @@ Docs only. This spec changes no app code. Code references are verified on commit
 - **דרישות קדם:** טבלה אחת שנוצרת אוטומטית אומרת לכל שלב איזה שלב בהרמוניה מלמד קודם את מה שהוא דורש. נמצאה הפרה אמיתית אחת: שלדים בשני צלילים מופיעים לפני שההרמוניה מלמדת אותם. התיקון הוא שלב הרמוניה חדש ברמה ‏⁨1⁩. בכרטיס התרגיל תופיע שורה קצרה ״צריך: …״.
 - **מודל שלושת התחומים (אישרת):** בהרמוניה לומדים כל פריסה מהתווים. בליווי מנגנים אותה מסימני אקורדים ומהנחיה שאומרת איזה סוג פריסה. בסולו יד שמאל עושה אותו דבר, ואחר כך מצטרפת יד ימין בהדרגה. חסר היום: תווית ‏⁨A⁩/‏⁨B⁩ מעל כל אקורד. זה צריך סקיצה.
 - **6 שאלות פתוחות:** רמפה מלאה או מקוצרת, דרופ 2/3, יד ימין באפור בתרגילי יד שמאל, ‏⁨7⁩ החריגים, האם ההנחיה מתרופפת עם הרמה, ואילו סולמות פתוחים בתרגילים מסימני אקורדים. לכל אחת ברירת מחדל.
+- **אושר ונבנה (‏⁨2026-12-18⁩):** כל ההמלצות אושרו. שלב בליווי או בסולו נסגר עד שעוברים את השלב בהרמוניה שהוא צריך. לחיצה עליו פותחת את השלב בהרמוניה. טייק נקי אחד מספיק כדי לפתוח. המראה של שלב סגור, התגיות A/B וההנחיה המתרופפת מחכים לסקיצה. ההבדלים מהמפרט בסעיף ‏⁨15⁩.
 
 ## The three-area model (owner 2026-12-18 [A]; the opening rule of this spec)
 
@@ -274,7 +275,11 @@ Every voicing taught in Harmony is therefore a `written` item before any `free` 
 
 - **Ids:** no existing step, item or level id changes or is removed. Every new step is append-only. Item ids of part items differ by their hands.
 - **Levels:** adding items to a tier changes its item set; pass rules are frozen, but a tier's outcome can move. Before switching, levels are recomputed for the owner's accounts and the per-area change is shown (the SOLO §10.6 item 13 procedure).
-- **Offers:** the new prerequisites are **offers** through the one offer gate (PM §15 `canOffer`), never locks. An earlier clean take of a step counts when its prerequisite opens (SOLO §10.2 item 5).
+- **Offers, and one closing rule (owner 2026-12-18):** the new prerequisites are offers through the one offer gate (PM §15 `canOffer`), with one exception. A Comping or Solo step whose **Harmony** prerequisite (§14.2 `NEEDS`, every feature except a Solo pattern) is not passed is **closed**: it cannot be opened directly. On the skill map, in the Drills library and on the path it shows the closed look and one line, "Needs: <Harmony step>". One tap on it opens that Harmony step. This replaces "offers, never locks" for these edges only; the LH-alone and rung prerequisites stay offers.
+  - **Passed** means the Harmony step's level closed, or any earlier clean take of it, in any key. That opens the step at once, so an advanced player is never held back.
+  - **One gate:** the edges are musical edges of the one prerequisite graph (`offer/needsEdges.ts`, source `needs`, enforced like rows 1–3). The daily workout and the sessions read them through `canOffer`, the coach through its redirect. Every browse surface reads `closedBy(stepId)` (`needs.ts`): no per-screen check. `harmonyStepFor(stepId | voicing type)` is the one lookup for "the Harmony step for this".
+  - **Display:** the closed look waits for its mockup. Until it is approved the surfaces keep today's display; only `closedBy` and the brief's Needs line exist.
+  - An earlier clean take of a step still counts when its prerequisite opens (SOLO §10.2 item 5).
 - **No old layer:** no "LH version" generator per module; the part filter is the one mechanism. The retired `lefthand` / `melodychords` stay retired.
 - **Display:** showing chord symbols instead of notes in `free` steps (Q3) is a display change. It needs an approved mockup before it is built (CLAUDE.md), and Hebrew and English screenshots at 390 and 1280 px.
 
@@ -606,7 +611,7 @@ Q3 (from symbols) stays open as in v0.1. Its mockup is `docs/mock-from-symbols.h
 
 | Learner | What happens | Holds? |
 |---|---|---|
-| A strong player who skips the rungs | Rungs are offers, never locks (§7). A clean R4 take still counts. | yes |
+| A strong player who skips the rungs | Rungs are offers, never locks (§7; only Harmony prerequisites close). A clean R4 take still counts. | yes |
 | Farms R1 items for a level | D11 and LF7d: a level with an R4 item in range needs it. | yes |
 | A beginner at tier 1–2 meets 6 new steps (bass in 2, two-note shells) | Each is one more small step between steps they already had, with options and untimed first. The added load at tiers 1–2 is listed in the D7 level-change review. | yes; shown to you before the switch |
 | A classical-only learner | The new steps carry the R4 step's track tags. Bass in 2 (`k-tex-1`) is shared, so its rungs are shared; the rest are jazz. | yes, tags at build |
@@ -690,7 +695,7 @@ Each feature is read from the generated items, against the chord symbol, never f
 - Nothing is typed by hand per step, so there is no second layer.
 - One declared map, `NEEDS_EXTRA`, beside it holds what the readers cannot see: a named comp rhythm whose onsets equal another's. It starts empty and every entry has a reason.
 - LF8 regenerates the table and fails when the file is stale, the same check as the repo's goldens.
-- The offer gate (PM §15 `canOffer`) and the brief read `NEEDS`. Prerequisites stay **offers**, never locks (§7).
+- The offer gate (PM §15 `canOffer`), the brief and `closedBy` read `NEEDS`. A **Harmony** prerequisite closes its step until it is passed (a clean take or the level closed); a Solo pattern's prerequisite stays an offer (§7, owner 2026-12-18).
 
 ### 14.3 Violations today (measured on `6b6b49fa2`, against Harmony steps at a lower level, or the same level and earlier on the path)
 
@@ -736,3 +741,15 @@ Each feature is read from the generated items, against the chord symbol, never f
 | 2 | The B6 spike (186′) came from whole heads, not new material; calling it overload would be wrong. | Stated as volume only. |
 | 2 | The F-B2 ids would collide with Q5 (a)'s `k-comp-13…16`. | Fixes start at `k-comp-17`. |
 | 2 | Showing "Needs" for steps already clean would clutter a one-screen brief. | Shown only while a named step is not clean; at most two names. |
+
+## 15. Build notes (v0.2, 2026-12-18): where the build differs from this spec
+
+- **Chord symbols (§14.3 item 1):** `Drill.chords` is `{ beat, beats, root, iv }[]`, one chord at a time, filled by each generator that holds its chords and otherwise from the chart or the complete chord sets (`chordSymbols.ts`). Data only, never graded: `chordSets[].chord` is graded, so it is not filled.
+- **One RH writer (D9):** `genStrideMelody` and `genFormLine` keep their own rhythms and call the rung writer's one voice-leading step (`nearestIn`, moved into `rhRung.ts`), not `rhRung` itself. Their notes and ids are unchanged (LF7c: the same hash on the commit before).
+- **Rung options:** R1 whole / on 1 and 3; R2 halves / quarters / the Charleston; R3 the guide-tone line / the 1-3-5-7 arpeggio. A rung never sounds an added 6th (the 5th stands in). `k-tex-29` and `k-tex-32` (L1–L2) have two items, without the Charleston, which Comping teaches later.
+- **Placement:** `k-tex-28`, `-29` are rated 860 and 880, not 800 / 850: with the bass, their guide tones sound a two-note shell and a 7th chord, which Harmony writes at 850–855 (`k-sharm-65`, `-71`; LF2, LF8). `k-tex-34` and `k-tex-35` sit at tier 3 (rated 1260, 1280), not tier 2 / 3 at 1045 / 1100: the R0 of their pattern (bass shells, held) is `k-cadlib-1` (tier 3, 1250), and a rung comes after its R0.
+- **Sources:** `k-tex-38…40` use the S1 phrase items (`k-harm-13`, `k-harm-3`); `k-tex-44` uses `tx-closed` only (`locked` is not a k-tex kind). `k-comp-17` runs Autumn Leaves in the reverse Charleston and Fly Me to the Moon in the Charleston (voicings-14 has the other pairings); `k-comp-18` runs drop 2 in the Charleston on ii–V–I and the F blues (a 12-bar blues is 48 beats; LF4's budget is 48).
+- **Titles:** a rung item's title is its source item's title, then "RH: …".
+- **Q2:** `hm-drop2` / `hm-drop3` put the block's lowest note (the dropped voice) in the LH with the bass; ids unchanged. `k-tex-26`, `-27` (LH alone) and the R2 rungs `k-tex-55`, `-56` are built.
+- **Q9** is in the gate: a keyed `needs` edge is met in a key where the Harmony step has a clean take, and in every key once the item is clean in 3 keys.
+- **Allow-lists:** none added.

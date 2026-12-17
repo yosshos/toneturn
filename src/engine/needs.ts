@@ -1,7 +1,11 @@
 // SPEC-LH-FOUNDATIONS v0.2 §14.2 / §14.5: the prerequisites of a step and its "Needs: …" line on the brief. One table,
 // generated (needs.gen.ts, LF8 keeps it current), never typed per step; NEEDS_EXTRA holds only what the readers cannot see
-// (a named comp rhythm whose onsets equal another's), each entry with its reason. Prerequisites are offers, never locks:
-// the line only names what is not yet clean (no count, never a discouraging zero).
+// (a named comp rhythm whose onsets equal another's), each entry with its reason. The line only names what is not yet
+// clean (no count, never a discouraging zero).
+// Owner decision 2026-12-18 (§7, §14.2): a Comping or Solo step whose Harmony prerequisite is not passed is CLOSED on every
+// browse surface (`closedBy`; one tap opens the Harmony step), and the sessions read the same edges as musical edges of
+// the one gate (offer/needsEdges.ts). A clean take of the Harmony step opens it at once. The closed LOOK waits for its
+// mockup: today the surfaces keep their display and only this result exists.
 
 import { NEEDS } from './needs.gen';
 import { families } from './drills/plan';
@@ -9,6 +13,11 @@ import { contentTier } from './contentTier';
 import { SUB_AREAS, STEP_SUB } from './subAreas';
 import { itemIdOf, type LevelDef } from './drills/generate';
 import { isoTokens } from './drills/isoLatin';
+import { edgeMet, edgesInto } from './offer/graph';
+import { harmonyNeedsOf } from './offer/needsEdges';
+import { keyLearner } from './drills/keyIndex';
+import type { ItemState } from './drills/types';
+import type { VType } from './voicing';
 
 type T2 = { en: string; he: string };
 
@@ -75,3 +84,68 @@ export function stepOfItem(spec: import('./drills/types').DrillSpec): string | u
 }
 /** A step's level definition (for the clean check). */
 export const needLevel = (id: string): LevelDef | undefined => levelOf(id);
+
+/** The voicing classes the NEEDS features name (SPEC-VOICING-ENGINE §5 + LH-FOUNDATIONS §6.2, A / B forms merged);
+ *  LF8 (tests/lhFoundations.test.ts) reads the same map. */
+export const VOICING_CLASS: Partial<Record<VType, string>> = {
+  'shell-137': 'shell', 'shell-173': 'shell', 'shell-13': 'shell2', 'shell-17': 'shell2', 'rootless-A': 'rootless', 'rootless-B': 'rootless', 'two-hand-A': 'two-hand', 'two-hand-B': 'two-hand',
+  tenth: 'tenth', drop2: 'drop2', drop3: 'drop3', quartal: 'quartal', 'so-what': 'quartal', 'six-nine': 'six-nine', 'filled-octave': 'filled-octave', locked: 'locked', ust: 'ust',
+};
+let FEATURE_STEP: Map<string, string> | null = null;
+/**
+ * The Harmony step for a step or a voicing type, through the one NEEDS table: a step id → its first Harmony prerequisite
+ * (first taught first); a voicing type ('shell-13', 'rootless-A') or class ('shell2', 'voicing:drop2') → the Harmony step
+ * that first teaches it. Undefined when the table names none. (A take of LH-with-notes credits that step to Harmony.)
+ */
+export function harmonyStepFor(x: string): string | undefined {
+  if (NEEDS[x] || levelOf(x)) {
+    const hs = harmonyNeedsOf(x);
+    return needsOf(x).find((s) => hs.includes(s));
+  }
+  if (!FEATURE_STEP) {
+    FEATURE_STEP = new Map();
+    // the teacher of a feature is the same for every step that uses it (LF8: the earliest Harmony step); keep the earliest
+    for (const rows of Object.values(NEEDS))
+      for (const r of rows) {
+        if (r.feature.startsWith('pattern:')) continue;
+        const cur = FEATURE_STEP.get(r.feature);
+        if (!cur || (contentTier(r.step) ?? 9) < (contentTier(cur) ?? 9)) FEATURE_STEP.set(r.feature, r.step);
+      }
+  }
+  const cls = VOICING_CLASS[x as VType] ?? x.replace(/^voicing:/, '');
+  return FEATURE_STEP.get(x.includes(':') ? x : `voicing:${cls}`);
+}
+
+/** Is a needed step passed: its level closed, or any clean take of it in any key (the one rule the gate's 'needs' edges,
+ *  closedBy and the brief's Needs line share). */
+export function needPassed(stepId: string, items: Record<string, ItemState>): boolean {
+  const learner = keyLearner(families('piano'), 'piano', items);
+  const node = `tech:${stepId}`;
+  return !!learner.cleanTake?.(node) || !!learner.levelDone?.(node);
+}
+
+export interface ClosedBy {
+  /** The Harmony step one tap opens (the first not passed, first taught first). */
+  open: string;
+  /** Every Harmony prerequisite not yet passed, first taught first. */
+  all: string[];
+  /** The one line under the closed step ("Needs: …"). */
+  line: T2;
+}
+/**
+ * Is a Comping or Solo step closed by a Harmony prerequisite (§7, owner 2026-12-18)? Read through the one gate's edges
+ * ('needs', offer/graph.ts) and the shared learner (keyLearner): an edge is met by a clean take of the Harmony step or
+ * by its level closing. Null = open. Every browse surface (Drills library, skill map, path) reads this, never a check of
+ * its own; the closed look waits for its mockup.
+ */
+export function closedBy(stepId: string, items: Record<string, ItemState>): ClosedBy | null {
+  const edges = edgesInto(`tech:${stepId}`).filter((e) => e.source === 'needs');
+  if (!edges.length) return null;
+  const learner = keyLearner(families('piano'), 'piano', items);
+  const unmet = edges.filter((e) => !edgeMet(e, learner)).map((e) => e.from[0].node.replace(/^tech:/, ''));
+  if (!unmet.length) return null;
+  const all = needsOf(stepId).filter((s) => unmet.includes(s));
+  const open = all[0] ?? unmet[0];
+  const line = needsLine(stepId, (s) => !all.includes(s));
+  return { open, all: all.length ? all : unmet, line: line ?? { en: 'Needs: a Harmony step', he: 'צריך: שלב בהרמוניה' } };
+}

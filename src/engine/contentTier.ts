@@ -264,6 +264,11 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-tex-44', 6, 'SPEC-LH-FOUNDATIONS §12.5', 'locked hands · R2'],
     ['k-tex-45', 7, 'SPEC-LH-FOUNDATIONS §12.5', 'So What · R2'],
     ['k-tex-46', 7, 'SPEC-LH-FOUNDATIONS §12.5', 'shared hands · R2'],
+    // Q2 (owner 2026-12-18): S6 / S7 and their R2 rungs
+    ['k-tex-26', 7, 'SPEC-LH-FOUNDATIONS §4.2 S6', 'drop 2 LH (bass + dropped voice) alone, before k-harm-4 (7)'],
+    ['k-tex-27', 8, 'SPEC-LH-FOUNDATIONS §4.2 S7', 'drop 3 LH (bass + dropped voice) alone, before k-harm-5, 7 (8)'],
+    ['k-tex-55', 7, 'SPEC-LH-FOUNDATIONS §12.5 D', 'drop 2 · R2'],
+    ['k-tex-56', 8, 'SPEC-LH-FOUNDATIONS §12.5 D', 'drop 3 · R2'],
     ['k-comp-17', 5, 'SPEC-LH-FOUNDATIONS §13.3 F-B2', 'rootless A / B on a standard, Charleston and reverse: Comping L5 was the thinnest level'],
     ['k-comp-18', 5, 'SPEC-LH-FOUNDATIONS §13.3 F-B2', 'drop 2 comping in the Charleston: drop 2 is written at L4–5, first comped at L6 before this'],
   ]),
