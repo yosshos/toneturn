@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.219.0',
+    date: '2026-12-17',
+    en: ['Take screens: a one-line header during a take, a Clear button for the marks, and marks clear on Pause', 'Played both hands when one was asked? Both are graded, and a clean pair skips the other-hand step', 'One tempo engine: the first tempo follows your own record, then your sub-area level and the exercise', 'Left-hand foundations: chord names, no doubled notes, the right hand completes the left', 'Drills shows your level per area and sub-area; a step that needs a Harmony step first shows what it needs and takes you there', 'Ear: a promotion round at every level', 'Variations choose by what you practised least and where you are weakest, and every variation take counts for its sub-area', 'Every game opens with the same short brief'],
+    he: ['מסכי טייק: כותרת בשורה אחת בזמן הנגינה, כפתור ניקוי לסימונים, והסימונים מתנקים בהשהיה', 'ניגנת בשתי ידיים כשנתבקשה יד אחת? שתיהן נבדקות, וזוג נקי מדלג על שלב היד השנייה', 'מנוע טמפו אחד: הטמפו הראשון לפי מה שכבר הראית, אחר כך לפי הרמה שלך בתת-התחום ולפי התרגיל', 'יסודות יד שמאל: שמות אקורדים, בלי צלילים כפולים, יד ימין משלימה את השמאלית', 'בתרגילים רואים רמה לכל תחום ותת-תחום; צעד שצריך קודם צעד הרמוניה מראה מה הוא צריך ומוביל אליו', 'שמיעה: סבב קידום בכל רמה', 'וריאציות נבחרות לפי מה שתרגלת הכי מעט ואיפה אתה הכי חלש, וכל טייק וריאציה נספר לתת-התחום שלו', 'כל משחק נפתח באותו תדריך קצר'],
+  },
+  {
     version: '0.218.0',
     date: '2026-12-17',
     en: ['Piece coach: no more silent stalls after Toni speaks; feedback starts right after the take', 'Toni says one short sentence per step everywhere: how the take went and what comes next', 'Show left-hand notes: the melody is always shown; a take with left-hand notes counts for Harmony', 'Drills by topic: progress counts what you practised up to your level; broken thirds now show as practised', 'Thumb-under and Hanon-style drills: no repeated note where groups join', 'Drills start at a more comfortable tempo, and a slow take says why', 'Ear: one map of seven areas; Play It Back and Roots by Ear grade each take like the rest', 'Take games: no lives, each take graded clean or not, one shared end screen'],
