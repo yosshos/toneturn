@@ -69,6 +69,11 @@ export interface PrereqEdge {
   appliesTo?: { options?: number[]; kind?: string; notKind?: string; tag?: string };
   source: EdgeSource;
   reason: string;
+  /**
+   * SPEC-HARMONY-ORDER §5 / D4: 'soft' = shown (the Needs line) and ranked, never a filter (no selector or browse surface
+   * holds an item back by it); absent = 'hard'.
+   */
+  strength?: 'hard' | 'soft';
 }
 
 /** §15.3.1: other keys a keyed prerequisite closed in counts for a new key (CAD_TRANSFER_KEYS). */

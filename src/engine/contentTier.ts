@@ -37,6 +37,7 @@ import { EAR_TIER } from '../content/earTier';
 import { STAGES, stageStepId } from './improv/stageLadder';
 import { countNoun } from './plural';
 import { RBR_RULES, rbrStepId } from './reharmRules';
+import { HARMONY_ORDER_TIER } from './harmonyOrder';
 
 export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
@@ -81,7 +82,7 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ...many(['k-cadlib-1', 'k-cadlib-2'], ov(3, 'SM §4.1 anchor', 'shells / guide tones over cadences (piano)')),
   ['k-cadlib-6', ov(4, 'SM §4.1 anchor', 'rootless voicings over ii–V–I')],
   ...many(['g-jblues-2', 'g-jblues-3'], ov(2, 'SM §4.1 anchor', 'blues shells and guide tones (guitar)')),
-  ...many(['k-sharm-13', 'k-sharm-43'], ov(4, 'SM §4.1 anchor', 'block 7ths, triad inversions')),
+  ['k-sharm-13', ov(4, 'SM §4.1 anchor', 'block 7ths')], // (k-sharm-43, the triad inversions: SPEC-HARMONY-ORDER, L2)
   ...many(['k-sharm-15', 'k-sharm-47'], ov(5, 'SM §4.1 anchor', 'drop 2, 9ths on every degree')),
   ...many(['k-sharm-12:9', 'k-sharm-12:10', 'k-sharm-12:11', 'k-sharm-12:12'], ov(6, 'SM §4.1 anchor', 'the 6th-diminished harmonization (the Harris options of k-sharm-12)')),
   ['g-jblues-4', ov(2, 'SM §4.1 anchor', 'Charleston, four to the bar')],
@@ -104,7 +105,6 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ...many(['voicings-17:1', 'voicings-17:4'], ov(7, 'SM §4.2', 'anchor: task "shell comping under a line"')),
   ...many(['voicings-17:0', 'voicings-17:2', 'voicings-17:3', 'voicings-17:5'], ov(8, 'SM §4.2', 'anchors: rootless comping while soloing; Coltrane changes')),
   ['k-reharm-5', ov(6, 'SM §4.2', 'audit (no anchor)')],
-  ['voicings-13', ov(4, 'SM §4.2 / Appendix B note', 'anchor: rootless (T4), not its r8 proposal')],
   ...many(['k-odd-1', 'k-odd-2'], ov(4, 'SM §4.2', 'audit')),
   ['k-odd-3', ov(5, 'SM §4.2', 'audit')],
   ...many(['k-odd-4', 'k-odd-5'], ov(6, 'SM §4.2', 'audit')),
@@ -181,7 +181,6 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['scales-25', 6, 'piano-depth A §12 A3', 'Phrygian hands together, one level after each hand (scales-24, L5)'],
     ['scales-27', 6, 'piano-depth A §12 A3', 'Locrian hands together, one level after each hand (scales-26, L5)'],
     ['scales-30', 5, 'piano-depth A §12 A4', '6th-diminished 1 octave, with harris-1 (L5) and before the minor scales-31 (L6)'],
-    ['harris-25', 6, 'piano-depth A §12 A4', 'the minor 6th-diminished scale after the major, with scales-31 (L6)'],
     ['k-rhythm-8', 2, 'SPEC-TIME-DEPTH §3.3 S2.2', 'dotted crotchet + quaver and ties: ABRSM G2 (A2-S, CAL dotted at G2)'],
     ['k-rhythm-9', 3, 'SPEC-TIME-DEPTH §3.3 S3.2, S3.3', 'the 16th cells and 3/8: ABRSM G3 semiquavers (A3-S)'],
     ['k-rhythm-10', 4, 'SPEC-TIME-DEPTH §3.3 S4.1', '6/8 with an anacrusis (A4-S)'],
@@ -217,11 +216,8 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   ...depth([
     ['k-sharm-65', 1, 'SPEC-LH-FOUNDATIONS §4.1 H1', 'LH tenths written: first used by k-lh-3 option 1 (L1)'],
     ['k-sharm-66', 2, 'SPEC-LH-FOUNDATIONS §4.1 H2', 'three-note shells LH, then in the Charleston: first used by k-lh-5, 6, k-brazil-2 (L2)'],
-    ['voicings-18', 2, 'SPEC-LH-FOUNDATIONS §4.1 H3', 'rootless A / B written: first used by k-brazil-3 (L2)'],
-    ['k-sharm-67', 3, 'SPEC-LH-FOUNDATIONS §4.1 H4', '6/9 and 4ths written: first used by k-brazil-7 (L3)'],
     ['k-cadlib-42', 4, 'SPEC-LH-FOUNDATIONS §4.1 H5', 'drop 2 written: first used by k-souljazz-4 (L4)'],
     ['k-sharm-68', 6, 'SPEC-LH-FOUNDATIONS §4.1 H6', 'filled octaves written: before k-tex-8 (L7)'],
-    ['k-sharm-69', 6, 'SPEC-LH-FOUNDATIONS §4.1 H7', 'locked hands written: before jazz-8 (L7)'],
     ['k-tex-21', 5, 'SPEC-LH-FOUNDATIONS §4.2 S1', 'the bass under the melody blocks, LH alone: with k-harm-13 (L5)'],
     ['k-tex-22', 6, 'SPEC-LH-FOUNDATIONS §4.2 S2', 'bass in 2 under the head, LH alone: before k-tex-7, 9 (L7)'],
     ['k-tex-23', 6, 'SPEC-LH-FOUNDATIONS §4.2 S3', 'the melody an octave below, LH alone: before jazz-8, k-tex-10 (L7–8)'],
@@ -249,7 +245,6 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-tex-33', 3, 'SPEC-LH-FOUNDATIONS §12.5', 'two-note shells · R3'],
     ['k-tex-34', 3, 'SPEC-LH-FOUNDATIONS §12.5', 'bass shells · R1 (tier 3, after its R0 k-cadlib-1: the table said 2)'],
     ['k-tex-35', 3, 'SPEC-LH-FOUNDATIONS §12.5', 'bass shells · R2'],
-    ['k-tex-36', 4, 'SPEC-LH-FOUNDATIONS §12.5', 'bass shells · R3'],
     ['k-comp-11', 3, 'SPEC-LH-FOUNDATIONS §12.5', 'shells in comp rhythms · R2'],
     ['k-tex-37', 4, 'SPEC-LH-FOUNDATIONS §12.5', 'shell stride · R2'],
     ['k-comp-12', 5, 'SPEC-LH-FOUNDATIONS §12.5', 'rootless comp rhythms · R2'],
@@ -275,6 +270,9 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
   // SPEC-HARMONIZE v0.3 §4.3 / §7 (owner 2026-12-15, Q4 the jazz spread): the moved steps of Harmony · reharm follow their
   // rules — the given form sits right before its rule; planing goes beyond Level 8 (a record, never gating)
   ...depth(HARMONIZE_MOVED.map(([id, t, why]): [string, number, string, string] => [id, t, 'SPEC-HARMONIZE §4.3', why])),
+  // SPEC-HARMONY-ORDER v0.2 §3 / §18 (owner 2026-12-18): the Harmony teaching order — the new steps, the moved steps,
+  // the two scale moves of the colour ↔ scale link and the Comping steps moved after their voicing's teacher
+  ...depth(HARMONY_ORDER_TIER.map(([id, t, why]): [string, number, string, string] => [id, t, 'SPEC-HARMONY-ORDER §3', why])),
 ]);
 
 /**
@@ -305,7 +303,14 @@ export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set([
  * Levels where two spec sources give different tiers, each with how the specs themselves resolve it (the coverage test
  * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
  */
+/** SPEC-HARMONY-ORDER v0.2 (owner 2026-12-18): the levels the Harmony order sets. A newer owner decision than the skill
+ *  map's tables (SM §4.1 / §4.2, Appendix B, the key-ladder rungs): the order wins wherever they differ. */
+export const HARMONY_ORDER_LEVELS: ReadonlySet<string> = new Set(HARMONY_ORDER_TIER.map(([id]) => id));
+const orderWins = (ids: string[]): [string, string][] =>
+  ids.map((id) => [id, `another source gives another level; SPEC-HARMONY-ORDER v0.2 (owner 2026-12-18) places it at L${HARMONY_ORDER_TIER.find(([x]) => x === id)![1]} (${HARMONY_ORDER_TIER.find(([x]) => x === id)![2]}). The newer owner decision wins.`]);
 export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
+  // SPEC-HARMONY-ORDER v0.2 §3 (owner 2026-12-18): the Harmony teaching order
+  ...Object.fromEntries(orderWins(['harris-1', 'jazz-4', 'k-brazil-3', 'k-brazil-4', 'k-brazil-7', 'k-cadlib-17', 'k-gospel-5', 'k-reharm-1', 'k-reharm-2', 'k-sharm-43', 'k-sharm-44', 'k-sharm-49', 'k-sharm-50'])),
   // SPEC-HARMONIZE v0.3 §4.3 (owner 2026-12-15, Q4 the jazz spread): the moved reharm steps follow their rules
   'k-reharm-4': 'Appendix B R8; SPEC-HARMONIZE §4.3 moves it to L6 (its devices sit at L5–L6 now). The newer owner decision wins.',
   'k-ctone-6': 'Appendix B r8; SPEC-HARMONIZE §4.3 puts it at L7, right before its rule rb-bass-chrom (L7). The newer owner decision wins.',

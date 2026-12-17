@@ -157,7 +157,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-indep', { hands: [4, 5, 6, 8, 11, 13, 14], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
   // SPEC-LH-FOUNDATIONS §4.1 (append only): k-sharm-65…69 written voicings (tenths, LH shells, 6/9 and 4ths, filled octaves,
   // locked hands) in Building chords; voicings-18 (rootless A / B, the first written ii–V–I) and k-cadlib-42 (drop 2 ii–V–I)
-  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69), 71], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
+  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69), 71, ...range(72, 77)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
   // SOLO v0.6 §10.3: k-harm-1 (the melody alone) is Repertoire; k-harm-2 shells under the melody; 3–13 the melody in the voicing
   ['k-harm', { pieces: [1], lhharmony: [2], chordmelody: range(3, 13) }],

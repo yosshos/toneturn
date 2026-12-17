@@ -3,113 +3,19 @@
 // `classifyVoicing` reads each chord of each item in C. Each allow-list holds today's exceptions with a reason and
 // can only shrink: an entry that passes fails the test until it is removed.
 import { describe, expect, it } from 'vitest';
-import { families } from '../src/engine/drills/plan';
-import { generate, itemIdOf, LF2_BUILT, type LevelDef, type SpecTemplate } from '../src/engine/drills/generate';
+import { generate, itemIdOf, LF2_BUILT } from '../src/engine/drills/generate';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
-import { contentTier } from '../src/engine/contentTier';
-import { stepCatalogue } from '../src/engine/path';
 import { STEP_SUB } from '../src/engine/subAreas';
-import { allowedPcs, classifyVoicing, vchord, type VType } from '../src/engine/voicing';
+import { allowedPcs, vchord } from '../src/engine/voicing';
 import { harmonyAt, harmonyCoverage } from '../src/engine/drills/chordSymbols';
-import { closedBy, harmonyStepFor, needsOf, VOICING_CLASS } from '../src/engine/needs';
+import { closedBy, harmonyStepFor, needsOf } from '../src/engine/needs';
 import { harmonyNeedsOf } from '../src/engine/offer/needsEdges';
 import { edgesInto, isRows13 } from '../src/engine/offer/graph';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { TEACHER_OF, COLOUR_SCALE } from '../src/engine/harmonyOrder';
+import { specCore, withoutColourLimit } from '../src/engine/drills/colourLimit';
 
-const SOLO = new Set(['bass', 'lhharmony', 'chordmelody']);
-const COMPING = new Set(['comping']);
-const HARMONY = new Set(['build', 'connect']);
-/** W2: Harmonize has no LH-alone stage by design (the chords are a rule, not a fixed LH part). */
-const SKIP = new Set(['reharm']);
-
-/** Voicing classes the rules name: the one map (needs.ts VOICING_CLASS, also read by harmonyStepFor). */
-const CLASS: Partial<Record<VType, string>> = VOICING_CLASS;
-
-type Step = { id: string; sub: string; tier: number; rating: number; level: LevelDef };
-const CAT = families('piano');
-const DIFF = new Map(stepCatalogue().map((s) => [s.id.replace(/^tech:/, ''), s.difficulty]));
-const STEPS: Step[] = CAT.flatMap((f) => f.levels)
-  .filter((l) => STEP_SUB[l.id] !== undefined && DIFF.has(l.id))
-  .map((l) => ({ id: l.id, sub: STEP_SUB[l.id]!, tier: contentTier(l.id) ?? 9, rating: DIFF.get(l.id)!, level: l }));
-const before = (a: { tier: number; rating: number }, b: { tier: number; rating: number }) => a.tier < b.tier || (a.tier === b.tier && a.rating < b.rating);
-
-const gen = new Map<string, Drill | null>();
-function item(sp: SpecTemplate): Drill | null {
-  const spec = { ...sp, key: 0 } as DrillSpec;
-  const k = itemIdOf(spec) + '|' + (sp.tempo ?? '');
-  if (!gen.has(k)) {
-    try {
-      gen.set(k, generate(spec));
-    } catch {
-      gen.set(k, null);
-    }
-  }
-  return gen.get(k)!;
-}
-
-/** The chords of one hand (or both together: 'B'), by onset. */
-function groups(d: Drill, hand: 'L' | 'R' | 'B'): { beat: number; ps: number[] }[] {
-  const m = new Map<number, number[]>();
-  for (const n of d.notes) if (hand === 'B' || n.hand === hand) m.set(n.beat, [...(m.get(n.beat) ?? []), n.pitch]);
-  return [...m].sort((a, b) => a[0] - b[0]).map(([beat, ps]) => ({ beat, ps }));
-}
-/** Rooted readings: the lowest note as the root of a major 7th, dominant, minor 7th or half-diminished chord (a shell or a
- *  10th has its root at the bottom; the implied reader needs three distinct tones). */
-const ROOTED = [[0, 4, 7, 11], [0, 4, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10]];
-const rootedClass = (ps: number[]): string | undefined => {
-  const lo = Math.min(...ps);
-  for (const iv of ROOTED) {
-    const c = CLASS[classifyVoicing(ps, vchord(lo % 12, iv)).type];
-    if (c) return c;
-  }
-  return undefined;
-};
-const anyRootClasses = (ps: number[]): string[] => {
-  const out: string[] = [];
-  if (ps.length < 2) return out;
-  for (let r = 0; r < 12; r++) for (const iv of ROOTED) { const c = CLASS[classifyVoicing(ps, vchord(r, iv)).type]; if (c) out.push(c); }
-  return out;
-};
-const classOf = (ps: number[]): string | undefined => (ps.length >= 2 ? (CLASS[classifyVoicing(ps).type] ?? rootedClass(ps)) : undefined);
-const classesWithAlt = (ps: number[]): string[] => {
-  if (ps.length < 2) return [];
-  const r = classifyVoicing(ps);
-  const rooted = rootedClass(ps);
-  return [...[r.type, ...(r.alternatives ?? []).map((a) => a.type)].map((t) => CLASS[t]), rooted].filter((x): x is string => !!x);
-};
-
-/** The rhythm class of the LH's onsets (§1.1). */
-function rhythmOf(d: Drill): string {
-  const g = groups(d, 'L');
-  if (!g.length) return 'none';
-  const bars = Math.max(1, Math.ceil(d.beats / (d.meter || 4)));
-  const singles = g.filter((x) => x.ps.length === 1).length;
-  if (singles / g.length > 0.6 && g.length / bars >= 3) return 'line';
-  if (g.some((x) => Math.abs(x.beat - Math.round(x.beat)) > 1e-6)) return 'comp-rhythm';
-  const m = d.meter || 4;
-  if (g.length / bars <= 1.01) return 'held';
-  if (g.every((x) => [0, 2].includes(Math.round(x.beat) % m))) return 'in-2';
-  return 'beats';
-}
-
-/** The LH roles of an item: (voicing class, rhythm class); a bass line is 'bass', a single-note line 'line'. */
-function lhRoles(d: Drill): Set<string> {
-  const g = groups(d, 'L');
-  const rh = rhythmOf(d);
-  const out = new Set<string>();
-  if (!g.length) return out;
-  const count = new Map<string, number>();
-  for (const x of g) {
-    // (the two-note shell is a v0.2 LF8 feature; LF1's roles keep v0.1's classes, so it reads as a free chord here)
-    const k = x.ps.length === 1 ? (rh === 'line' ? 'line' : 'bass') : (classOf(x.ps) ?? 'chord');
-    const c = k === 'shell2' ? 'chord' : k;
-    count.set(c, (count.get(c) ?? 0) + 1);
-  }
-  for (const [c, k] of count) if (k / g.length >= 0.25) out.add(`${c}×${rh}`);
-  return out;
-}
-const isAlone = (sp: SpecTemplate) => sp.hands === 'L' || sp.part === 'L';
-const isTogether = (sp: SpecTemplate, d: Drill) => sp.hands === 'RL' && !sp.part && d.notes.some((n) => n.hand === 'R') && d.notes.some((n) => n.hand === 'L');
+import { SOLO, COMPING, HARMONY, SKIP, CAT, DIFF, STEPS, before, item, groups, classOf, classesWithAlt, anyRootClasses, lhRoles, isAlone, isTogether, featuresOf, type Step } from './helpers/harmonyFeatures';
 
 /** LF1 known exceptions (§4.3 †, §8 [check]): step → reason. Only shrinks. */
 const HELD = '[check] a held root under the RH (one bass note a bar): no LH-alone step holds it; not in §4 (owner question)';
@@ -278,86 +184,21 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
 // the voicing class, the chord quality, the extensions (vertical groups of 3+ notes), the comp rhythm. Each must be taught
 // by a Harmony step (build / connect) at a lower level, or at the same level and rated below. NEEDS names the first such
 // step per feature (and, for a Solo LH pattern, its LH-alone step: LF1's role); the generated file must be current.
-/** The quality the group sounds (§14.1): the symbol's 7th played → '7th'; a 6th chord's 6th played → '6th'; its 3rd → 'triad'. */
-const QUAL = (ps: number[], root: number, iv: number[]): string | undefined => {
-  const has = new Set(ps.map((p) => (((p - root) % 12) + 12) % 12));
-  const sev = iv.find((x) => x === 10 || x === 11);
-  if (sev !== undefined && has.has(sev)) return '7th';
-  if (sev === undefined && iv.includes(9) && has.has(9)) return '6th';
-  return has.has(4) || has.has(3) ? 'triad' : undefined;
-};
-function extsOf(ps: number[], root: number, iv: number[]): string[] {
-  const has = (x: number) => iv.includes(x);
-  const third = has(4) ? 4 : has(3) ? 3 : undefined;
-  const fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : 7;
-  const sev = has(10) ? 10 : has(11) ? 11 : has(9) && !has(2) ? 9 : undefined;
-  const tones = new Set([0, fifth, ...(third !== undefined ? [third] : [5]), ...(sev !== undefined ? [sev] : [])]);
-  const out = new Set<string>();
-  for (const p of ps) {
-    const x = (((p - root) % 12) + 12) % 12;
-    if (tones.has(x)) continue;
-    const name = x === 1 ? 'b9' : x === 2 ? '9' : x === 3 && third === 4 ? '#9' : x === 5 ? '11' : x === 6 && fifth === 7 ? '#11' : x === 8 && fifth === 7 ? 'b13' : x === 9 && sev !== 9 ? '13' : undefined;
-    if (name) out.add(name);
-  }
-  return [...out];
-}
-/** The §14.1 features of one item; `min` = how often a feature must sound to count (a user: 2 or a quarter; a teacher: 1). */
-function featuresOf(d: Drill, teach: boolean): Set<string> {
-  const out = new Set<string>();
-  const harm = d.chords;
-  if (!harm?.length) return out;
-  const at = (b: number) => harmonyAt(harm, b);
-  for (const h of ['L', 'R', 'B'] as const) {
-    const gs = groups(d, h).filter((g) => g.ps.length >= 2 && at(g.beat));
-    const count = new Map<string, number>();
-    const add = (f: string) => count.set(f, (count.get(f) ?? 0) + 1);
-    for (const g of gs) {
-      const c = at(g.beat)!;
-      const v = CLASS[classifyVoicing(g.ps, vchord(c.root, c.iv)).type];
-      if (v) add(`voicing:${v}`);
-      if (h === 'B') {
-        const q = QUAL(g.ps, c.root, c.iv);
-        if (q) add(`quality:${q}`);
-        if (g.ps.length >= 3) for (const e of extsOf(g.ps, c.root, c.iv)) add(`ext:${e}`);
-      }
-    }
-    for (const [f, k] of count) if (teach ? k >= 1 : k >= 2 && (k >= 3 || k / Math.max(1, gs.length) >= 0.25)) out.add(f);
-  }
-  // the comp rhythm: chords (2+ notes) struck off the beat, two or more times
-  const off = groups(d, 'B').filter((g) => g.ps.length >= 2 && Math.abs(g.beat - Math.round(g.beat)) > 1e-6).length;
-  if (off >= (teach ? 1 : 2)) out.add('rhythm:comp');
-  return out;
-}
-/** LF8 known exceptions: step → reason. Only shrinks. Found once every chord group carried its symbol (v0.2 build, after
- *  §14.3 was measured): each is a feature used before Harmony writes it, for the owner to decide (an earlier Harmony
- *  step, or a content restriction at that level). */
-const SIXTH = '[owner] the major 6th chord (tonic colour) sounds at L2 before Harmony writes a 6th chord (k-vl-3, L2, rated after it)';
-const LF8_ALLOW: Record<string, string> = {
-  'k-lh-2': '[owner] one chord, six places (L1, 820): 7th chords, the 3-note shell, the 9th and 13th before k-sharm-65 (L1, 850) and voicings-18 (L2)',
-  'k-lh-3': '[owner] the 9th under the thumb (bpShell thumb9, PSJP-B) at L1 before Harmony writes a 9th (voicings-18, L2)',
-  'k-lh-5': SIXTH,
-  'k-lh-6': '[owner] a ♯11 in the 1-7-10 grip at L2 before Harmony writes it (k-sharm-67, L3)',
-  'k-pop-3': '[owner] the 11 (sus / add 4) at L3 rated before k-reharm-1 (L3, 1120)',
-  'k-brazil-2': SIXTH,
-  'k-brazil-3': SIXTH,
-  'k-brazil-4': `${SIXTH}; the ♭9 at L2 before k-reharm-1 (L3)`,
-  'k-brazil-5': '[owner] the ♭9 at L3 rated before k-reharm-1 (L3, 1120)',
-  'k-brazil-6': '[owner] the ♭9 and ♯11 at L3 rated before k-reharm-1 and k-sharm-67 (L3)',
-  'k-gospel-5': '[owner] quartal at L3 rated before k-sharm-67 (L3, 1130)',
-};
+/** LF8 known exceptions: step → reason. Only shrinks. Empty since SPEC-HARMONY-ORDER v0.2 (§4.2, §18): every feature a
+ *  Comping / Solo step uses comes after its teaching step (moved, or the colour limited by colourLimit.ts). */
+const LF8_ALLOW: Record<string, string> = {};
+/** A colour feature → the colour limit's name (colourLimit.ts colourOf). */
+const CAP_NAME: Record<string, string> = { 'ext:b9': 'b9', 'ext:9': '9', 'ext:#9': '#9', 'ext:11': '11', 'ext:#11': '#11', 'ext:b13': 'b13', 'ext:13': '13', 'quality:6th': 'six' };
 
-function needsTable(): { needs: Record<string, { feature: string; step: string }[]>; fails: Record<string, string[]> } {
-  const taught = new Map<string, Step[]>();
-  for (const s of STEPS) {
-    if (!HARMONY.has(s.sub)) continue;
-    const fs = new Set<string>();
-    for (const sp of s.level.specs) {
-      const d = item(sp);
-      if (d) for (const f of featuresOf(d, true)) fs.add(f);
-    }
-    for (const f of fs) taught.set(f, [...(taught.get(f) ?? []), s]);
-  }
-  for (const v of taught.values()) v.sort((a, b) => a.tier - b.tier || a.rating - b.rating || a.id.localeCompare(b.id));
+type NeedRow = { feature: string; step: string; strength?: 'soft' };
+/**
+ * NEEDS and COLOUR_CAP from the one teaching map (SPEC-HARMONY-ORDER §2.1): each Comping / Solo step's features (the
+ * user threshold, read after the colour limit) name their teaching step (HARMONY_TEACHES), hard; a Solo LH pattern its
+ * LH-alone step (LF1, unchanged); a Harmony teaching step its colour's scale, soft (§5). COLOUR_CAP: the colours an item
+ * of a Comping / Solo step uses (the user threshold, before the limit) whose teaching step comes after the step.
+ */
+function needsTable(): { needs: Record<string, NeedRow[]>; fails: Record<string, string[]>; cap: Record<string, string[]> } {
+  const byId = new Map(STEPS.map((s) => [s.id, s] as const));
   // the LH-alone steps by role (LF1), for the Solo patterns
   const alone = new Map<string, Step[]>();
   for (const s of STEPS)
@@ -367,11 +208,23 @@ function needsTable(): { needs: Record<string, { feature: string; step: string }
       if (d) for (const r of lhRoles(d)) if (!r.startsWith('chord×') && !r.endsWith('×none')) alone.set(r, [...(alone.get(r) ?? []), s]);
     }
   for (const v of alone.values()) v.sort((a, b) => a.tier - b.tier || a.rating - b.rating || a.id.localeCompare(b.id));
-  const needs: Record<string, { feature: string; step: string }[]> = {};
+  const needs: Record<string, NeedRow[]> = {};
   const fails: Record<string, string[]> = {};
+  const cap: Record<string, string[]> = {};
   const earlier = (a: Step, s: Step) => a.tier < s.tier || (a.tier === s.tier && a.rating < s.rating);
+  const taughtBefore = (f: string, s: Step) => {
+    const t = TEACHER_OF[f] ? byId.get(TEACHER_OF[f]) : undefined;
+    return t && earlier(t, s) ? t : undefined;
+  };
   for (const s of STEPS) {
     if (!(SOLO.has(s.sub) || COMPING.has(s.sub)) || SKIP.has(s.sub)) continue;
+    // the colour limit: what the generator writes, before the limit
+    for (const sp of s.level.specs) {
+      const raw = withoutColourLimit(() => { try { return generate({ ...sp, key: 0 } as DrillSpec); } catch { return null; } });
+      if (!raw) continue;
+      const drop = [...featuresOf(raw, false)].filter((f) => CAP_NAME[f] && TEACHER_OF[f] && !taughtBefore(f, s)).map((f) => CAP_NAME[f]);
+      if (drop.length) cap[specCore(sp)] = [...new Set([...(cap[specCore(sp)] ?? []), ...drop])].sort();
+    }
     const fs = new Set<string>();
     const roles = new Set<string>();
     for (const sp of s.level.specs) {
@@ -380,11 +233,11 @@ function needsTable(): { needs: Record<string, { feature: string; step: string }
       for (const f of featuresOf(d, false)) fs.add(f);
       if (SOLO.has(s.sub) && isTogether(sp, d)) for (const r of lhRoles(d)) if (!r.startsWith('chord×') && !r.endsWith('×none')) roles.add(r);
     }
-    const row: { feature: string; step: string }[] = [];
+    const row: NeedRow[] = [];
     for (const f of [...fs].sort()) {
-      const first = (taught.get(f) ?? []).find((a) => earlier(a, s));
-      if (first) row.push({ feature: f, step: first.id });
-      else (fails[s.id] ??= []).push(process.env.LF8_DEBUG ? `${f}@${s.tier}/${s.rating}<-${(taught.get(f) ?? []).slice(0, 2).map((a) => `${a.id}@${a.tier}/${a.rating}`).join('|')}` : f);
+      const t = taughtBefore(f, s);
+      if (t) row.push({ feature: f, step: t.id });
+      else (fails[s.id] ??= []).push(process.env.LF8_DEBUG ? `${f}@${s.tier}/${s.rating}<-${TEACHER_OF[f] ?? 'untaught'}` : f);
     }
     for (const r of [...roles].sort()) {
       const first = (alone.get(r) ?? []).find((a) => a.id !== s.id && (earlier(a, s) || (a.tier <= s.tier && a.rating <= s.rating)));
@@ -392,7 +245,12 @@ function needsTable(): { needs: Record<string, { feature: string; step: string }
     }
     if (row.length) needs[s.id] = row;
   }
-  return { needs, fails };
+  // the colour ↔ scale soft link (§5): on each colour's teaching step
+  for (const c of COLOUR_SCALE) {
+    const t = TEACHER_OF[c.feature];
+    if (t) (needs[t] ??= []).push({ feature: `scale:${c.scale}`, step: c.step, strength: 'soft' });
+  }
+  return { needs, fails, cap };
 }
 
 describe('SPEC-LH-FOUNDATIONS v0.2 §14 prerequisites', () => {
@@ -412,17 +270,22 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §14 prerequisites', () => {
     expect(named / total).toBeGreaterThanOrEqual(0.95);
   }, 600_000);
 
-  it('LF8: every feature a Comping / Solo step uses is taught in Harmony first, and NEEDS (needs.gen.ts) is current', () => {
-    const { needs, fails } = needsTable();
-    const body = Object.keys(needs).sort().map((k) => `  ${JSON.stringify(k)}: [${needs[k].map((x) => `{ feature: ${JSON.stringify(x.feature)}, step: ${JSON.stringify(x.step)} }`).join(', ')}],`).join('\n');
-    const file = 'src/engine/needs.gen.ts';
-    const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-    if (process.env.GEN_NEEDS) writeFileSync(file, src.replace(/(\/\/ <generated>)[\s\S]*?(\r?\n\s*\/\/ <\/generated>)/, `$1\n${body}$2`));
-    else expect(src.includes(body), 'needs.gen.ts is stale: run GEN_NEEDS=1 npx vitest run tests/lhFoundations.test.ts').toBe(true);
+  it('LF8: every feature a Comping / Solo step uses is taught in Harmony first, and NEEDS (needs.gen.ts) and COLOUR_CAP (colourCap.gen.ts) are current', () => {
+    const { needs, fails, cap } = needsTable();
+    const row = (x: NeedRow) => `{ feature: ${JSON.stringify(x.feature)}, step: ${JSON.stringify(x.step)}${x.strength ? `, strength: ${JSON.stringify(x.strength)}` : ''} }`;
+    const body = Object.keys(needs).sort().map((k) => `  ${JSON.stringify(k)}: [${needs[k].map(row).join(', ')}],`).join('\n');
+    const capBody = Object.keys(cap).sort().map((k) => `  ${JSON.stringify(k)}: [${cap[k].map((x) => JSON.stringify(x)).join(', ')}],`).join('\n');
+    for (const [file, b] of [['src/engine/needs.gen.ts', body], ['src/engine/drills/colourCap.gen.ts', capBody]] as const) {
+      const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      if (process.env.GEN_NEEDS) writeFileSync(file, src.replace(/(\/\/ <generated>)[\s\S]*?(\n\s*\/\/ <\/generated>)/, b ? `$1\n${b}$2` : '$1$2'));
+      else expect(src.includes(`// <generated>${b ? `\n${b}` : ''}\n  // </generated>`), `${file} is stale: run GEN_NEEDS=1 npx vitest run tests/lhFoundations.test.ts (twice: the cap changes the items)`).toBe(true);
+    }
     const unexpected = Object.keys(fails).filter((k) => !LF8_ALLOW[k]);
     const stale = Object.keys(LF8_ALLOW).filter((k) => !fails[k]);
     expect(unexpected.map((k) => `${k}: ${fails[k].join(', ')}`)).toEqual([]);
     expect(stale).toEqual([]);
+    // the exception list is empty (SPEC-HARMONY-ORDER §4.2)
+    expect(Object.keys(LF8_ALLOW)).toEqual([]);
   }, 900_000);
 });
 

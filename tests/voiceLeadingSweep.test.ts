@@ -196,6 +196,13 @@ const TAGS: Record<string, Tag> = {
   // SPEC-LH-FOUNDATIONS §4.1: the written grips on every degree / through ii–V–I (the grip is the content)
   'k-sharm:hl-10': { leap: 'tenths, then 1-7-10, in root position on every degree and through ii–V–I: the root is the bass by definition' },
   'k-sharm:hl-69': { leap: SHAPE },
+  // SPEC-HARMONY-ORDER v0.2 §3.1 stage steps (Building chords): the grip is the lesson
+  'k-sharm:hl-six': { leap: '6th chords through every inversion up and back, then the 6th shells 1-3-6 then 1-6-3 on I and IV: every position on purpose' },
+  'k-sharm:hl-sus': { leap: 'sus shells 1-4-♭7 and 4-♭7-1 on V, then sus → V7 → Imaj7 as root shells: the root is the bass by definition' },
+  'k-sharm:hl-ext': { leap: 'guide-tone grips 3-7-9 / 7-3-13 over the LH root, then the other forms 7-9-3 / 3-13-7: the second pass starts on the other form on purpose' },
+  'k-sharm:hl-g69': { leap: SHAPE },
+  'k-sharm:hl-alt': { leap: 'rootless ii–V–I with ♭9, ♯9, then alt on V, B form then A form: the next pass starts on the other form on purpose' },
+  'k-sharm:hl-lyd': { leap: SHAPE },
   'k-sharm:hl-fill': { leap: SHAPE, doubles: 'filled octaves (PSJP-B): the RH octave doubles one chord tone by definition' },
   'k-sharm:locked': { doubles: LOCKED },
   'k-comp:cp-shell': { leap: 'shells 1-3-7 / 1-7-3 in the comp rhythms (k-comp-9): the grip moves whole, the nearer of its two forms' },

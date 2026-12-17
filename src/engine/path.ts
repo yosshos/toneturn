@@ -702,7 +702,7 @@ const spreadCount = (levels: { id: string }[]): number => levels.filter((l) => !
 export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // AUDIT-DEPTH-3 §0: the Harris levels sat at 980–2170 by index, and the half-step rules (h14) and ii–V–I by the rules
   // (h15) came after the pivot levels that use them. Now the whole family sits inside 980–1760 with the rules first.
-  'harris-1': 980, 'harris-2': 1020, 'harris-3': 1060, 'harris-4': 1100, 'harris-5': 1140, 'harris-6': 1180, 'harris-7': 1220,
+  'harris-1': 1000, 'harris-2': 1020, 'harris-3': 1060, 'harris-4': 1100, 'harris-5': 1140, 'harris-6': 1180, 'harris-7': 1220,
   'harris-8': 1240, 'harris-9': 1260, 'harris-10': 1280, 'harris-11': 1320, 'harris-12': 1340, 'harris-13': 1360,
   'harris-14': 1390, 'harris-15': 1420,
   'harris-19': 1440, 'harris-20': 1480, 'harris-21': 1520, 'harris-22': 1560, 'harris-23': 1600, 'harris-24': 1650,
@@ -774,7 +774,7 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // comping vocabulary 1250–1650, improvisation habits 780–1200 — each level at its own rating.
   ...SP_LEVEL_DIFF,
   // SPEC-LH-FOUNDATIONS §4.1 H3: rootless A / B written (voicings-18), before k-brazil-3 (980) and the shells-in-rhythm k-comp-9
-  'voicings-18': 930,
+  'voicings-18': 1065, // SPEC-HARMONY-ORDER S4: rootless after 7ths, shells, sus and 9 / 13 (L3)
   // Siskind's shared hands as k-harm 8 (heads.ts hm-shared): after drop 3 (1750), inside the heads' 1300–1800 band.
   'k-harm-8': 1780,
   // AUDIT-DEPTH-3 C1, #1, #3 (heads.ts): triads under a melody first (1250), then the 6-dim ladder — blocks, drop 2,
