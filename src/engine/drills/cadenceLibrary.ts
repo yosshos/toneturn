@@ -22,6 +22,7 @@ import { noteAt, type Tuning } from '../fretboard';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, moved, nameInKey, transposeTextIn, type Home } from '../stdKey';
 import { CADENCES, cadenceById, cadencePlayText, cadenceTitle, type Cadence } from '../cadences';
+import { writtenStartBpm } from '../tempo/start';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -314,7 +315,7 @@ export function generateGuitarCadence(s: DrillSpec, tu: Tuning): Drill {
   }
   const nm = nameInKey(cadenceTitle(c), ch.tonic);
   const vn = G_VOICING[v] ?? G_VOICING.shell;
-  const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, Math.round(c.bpm * 0.45)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
+  const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, writtenStartBpm(c.bpm, 0.45)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
   return { ...d, tonic: ch.tonic, chart: ch.bars, drums: { groove: 'swing' }, band: { style: 'swing', bass: true } };
 }
 
@@ -386,7 +387,7 @@ function generateGuitarPlain(s: DrillSpec, tu: Tuning, set: NonNullable<ReturnTy
   const evs: Ev[] = ch.chords.map((x, i) => ({ beat: x.bar * 4 + x.at, dur: x.beats, notes: voicings[i].map((p): GN => ({ ...p, tech: 'strum-down', stroke: 'D' })) }));
   const nm = nameInKey(set.title, ch.tonic);
   const vn = G_VOICING[v] ?? G_VOICING.triad;
-  const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, Math.round(set.bpm * 0.6)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
+  const d = finish(s, tu, evs, { title: t(`${nm.en} · ${vn.en}`, `${nm.he} · ${vn.he}`), bpm: Math.max(50, writtenStartBpm(set.bpm, 0.6)), evenness: false, keySig: SIG[ch.tonic.minor ? mod(ch.tonic.key + 3, 12) : ch.tonic.key] });
   return { ...d, tonic: ch.tonic, chart: ch.bars, band: { style: 'pop', bass: true, comp: false } };
 }
 

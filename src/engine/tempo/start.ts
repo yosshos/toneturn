@@ -102,6 +102,20 @@ export function pieceFluentStart(bpm: number, npb: number, target: number, floor
 /** A repeat's start: the tempo its learned copy reached (evidence), clamped to the target; 0 = no evidence. */
 export const repeatStartBpm = (target: number, reached: number): number => (reached > 0 ? Math.min(target, reached) : 0);
 
+/** A passage's slow start (a hand alone, a slowed pass): this share of the target, never under the musical floor. */
+export const PIECE_SLOW_SHARE = 0.4;
+export const pieceSlowStartBpm = (target: number, floor: number): number => Math.max(floor, Math.round(target * PIECE_SLOW_SHARE));
+
+// ───────────────────────────── catalogue starts and licks ─────────────────────────────
+
+/** A catalogue item's written start: its own share of a reference tempo (a chart's, a head's, a piece's), on a ♩ grid.
+ *  The share is the item's content (its ladder's first rung); the engine reads it only as the catalogue fallback
+ *  (drillStart.ts startBpm) when there is no evidence and no learner level. */
+export const writtenStartBpm = (refBpm: number, share: number, grid = 1): number => Math.round((refBpm * share) / grid) * grid;
+/** A lick assigned at a goal tempo is planned from this share of it (the played tempo its plan starts from). */
+export const LICK_START_SHARE = 0.8;
+export const lickPlannedFrom = (goalBpm: number): number => goalBpm * LICK_START_SHARE;
+
 // ───────────────────────────── stretch ─────────────────────────────
 
 /** A take at least this share of the clean best is at the working tempo (stretch.ts SLOW_SHARE). */

@@ -17,6 +17,7 @@ import { ARP_SYM, pivotArp, pivotEnclosureLine, scalePivotLine, type ArpQuality,
 import { GIANT_STEPS, LINE_CLICHE, ROOTLESS, SO_WHAT, pairById, pairLineUp, pairName, pairTriads, pentById, pentGroups, pentName, pentNotes, triadOf, ustById, type PairId, type UstId } from '../theoryPlay';
 import { countNoun } from '../plural';
 import { STANDARDS, isStraightStd, standardById, chartText } from '../standardsLib';
+import { writtenStartBpm } from '../tempo/start';
 
 type P = { s: number; f: number };
 const strum = (ps: P[]): GN[] => ps.map((x) => ({ ...x, tech: 'strum-down' as const, stroke: 'D' as const }));
@@ -133,7 +134,7 @@ export function decodeGuitarStd(op: number): { id: string; voicing: GuitarStdVoi
 export function guitarStdTempo(id: string): [number, number] {
   const bpm = standardById(id)?.bpm ?? 120;
   const target = Math.min(180, bpm);
-  return [Math.max(60, Math.round((target * 0.6) / 5) * 5), target];
+  return [Math.max(60, writtenStartBpm(target, 0.6, 5)), target];
 }
 
 function compChart(s: DrillSpec, tu: Tuning): Drill {

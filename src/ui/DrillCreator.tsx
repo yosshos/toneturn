@@ -45,6 +45,7 @@ import { piano } from './services';
 import { midi } from '../speech/midi';
 import { Icon } from './icons';
 import type { IdsIn } from '../engine/registry';
+import { notchUnder } from '../engine/tempo/start';
 
 type Lang = 'he' | 'en';
 export type Inst = IdsIn<'inDrillCreatorInst'>;
@@ -387,7 +388,7 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
         if (mode === 'L' || mode === 'independent') set({ handsMode: 'R' });
         setRhText(rowToText(r.rh));
       }
-      if (r.rh.length || r.lh.length) set({ startBpm: Math.max(30, Math.min(200, Math.round(r.bpm * 0.9))) });
+      if (r.rh.length || r.lh.length) set({ startBpm: Math.max(30, Math.min(200, Math.round(notchUnder(r.bpm)))) });
       return;
     }
     recNotes.current = [];

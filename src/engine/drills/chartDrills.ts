@@ -26,6 +26,7 @@ import { headById, type Head } from '../../content/heads';
 import { headIn } from '../heads';
 // a standard's English title in a Hebrew drill title: its own isolate (a title first, or one ending in "?", turned the line)
 import { flatPartHe, FSI, isoLatinRest, PDI } from './isoLatin';
+import { writtenStartBpm } from '../tempo/start';
 
 export type ChartVoicing = 'shell' | 'guide' | 'rootless-a' | 'rootless-b' | 'rootless' | 'close4' | 'drop2' | 'drop3' | 'open' | 'two-hand' | 'quartal' | 'upper' | 'block' | 'stride-single' | 'stride-octave' | 'stride-tenth' | 'stride-broken' | 'stride-walk' | 'walk-lh' | 'sowhat1' | 'sowhat2' | 'barron' | 'root' | 'inv';
 export type CompRhythm = 'whole' | 'charleston' | 'reverse' | 'garland' | 'anticip' | 'four' | 'stride';
@@ -1018,7 +1019,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
     title: { en: `${nm.en} · ${vt.en} · ${rt.en}${k.mode === 'improv' ? ' · RH improvises' : k.mode === 'head' ? ' · RH melody' : ''}`, he: isoLatinRest(`${nm.he} · ${vt.he} · ${rt.he}${k.mode === 'improv' ? ' · יד ימין מאלתרת' : k.mode === 'head' ? ' · מנגינה ביד ימין' : ''}`) },
     evs,
     meter,
-    startBpm: Math.max(50, Math.round(ref.bpm * 0.55)),
+    startBpm: Math.max(50, writtenStartBpm(ref.bpm, 0.55)),
     // the right hand starts just above the left hand's highest note (never below middle C)
     ...(k.mode === 'improv' ? { freeAbove: Math.max(60, ...evs.flatMap((e) => e.notes.map((n) => n.pitch + 1))) } : {}),
     text,

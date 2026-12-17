@@ -8,6 +8,7 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { itemIdOf } from './generate';
 import { PD_PIECES, pdNotes, pdOrnaments, pdPiece, pdSharps, type PdPiece } from '../../content/classicalPD';
+import { writtenStartBpm } from '../tempo/start';
 
 const r6 = (x: number): number => Math.round(x * 1e6) / 1e6;
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
@@ -44,7 +45,7 @@ export function pdSectionDrill(s: DrillSpec, p: PdPiece, section: number): Drill
     meter: p.meter,
     keySig: FIFTHS_KEY[p.fifths + 7],
     goal: { evenness: false, hands: both },
-    startBpm: s.tempo ?? Math.round(p.tempo * 0.6),
+    startBpm: s.tempo ?? writtenStartBpm(p.tempo, 0.6),
     tonic: { key: p.tonic, ...(p.minor ? { minor: true } : {}) },
     ...(eighths ? { pulse: 8 as const, groups: [p.meter] } : {}),
     ...(bars > 8 ? { paged: true } : {}),
@@ -69,7 +70,7 @@ export function keysClassicFamily(): FamilyDef {
     .sort((a, b) => a.grade - b.grade)
     .map((p, i): LevelDef => {
       const target = p.tempo;
-      const start = Math.round(target * 0.6);
+      const start = writtenStartBpm(target, 0.6);
       const specs: SpecTemplate[] = p.sections.map((_, k) => ({ family: fam, kind: `pd~${p.id}`, hands: 'RL', option: k, tempo: start }));
       return { id: `${fam}-${i + 1}`, level: i + 1, title: { en: `${p.title.en} (${p.composer.en})`, he: `${p.title.he} (${p.composer.he})` }, specs, keys: [p.tonic], tempo: [start, target] };
     });
