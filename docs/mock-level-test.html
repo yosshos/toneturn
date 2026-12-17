@@ -390,6 +390,10 @@ const W = {
     mvStart: (s) => `${s}: just starting`,
     mvAgree: (a, n) => `${a} agrees at Level ${n} — the rest placed with it`,
     mvNext: (a, s) => `Next: ${a} › ${s}`,
+    // v0.4 additions (§3.6, §2.2; added before the UI build, SPEC §13)
+    mvPassive: (s, n) => `${s}: Level ${n}, from your other takes`,
+    mvDedicated: (d) => `One check for what other takes cannot show: ${d}`,
+    mvCapped: (s, n, p) => `${s} up to Level ${n} — ${p} is at Level ${n}`,
     areaCard: (a, n) => `${a}<span class="cnt">${n} sub-areas</span>`, nextArea: 'Next area',
   },
   he: {
@@ -414,6 +418,9 @@ const W = {
     mvStart: (s) => `${s}: בהתחלה`,
     mvAgree: (a, n) => `${a} מסכים על רמה ${n} — השאר ממוקם איתו`,
     mvNext: (a, s) => `הבא: ${a} › ${s}`,
+    mvPassive: (s, n) => `${s}: רמה ${n}, מהנגינה שלך עד עכשיו`,
+    mvDedicated: (d) => `בדיקה אחת למה שלא נשמע בשאר: ${d}`,
+    mvCapped: (s, n, p) => `${s} עד רמה ${n} — ${p} ברמה ${n}`,
     areaCard: (a, n) => `${a}<span class="cnt">${n} תת־תחומים</span>`, nextArea: 'התחום הבא',
   },
 };
@@ -622,11 +629,12 @@ function catalogue(lang, size) {
   const w = W[lang];
   const he = lang === 'he';
   const K = he
-    ? ['נקי, הטווח למעלה עוד פתוח (קפיצה שגדלה)', 'נקי, הטווח כבר סגור (חציה)', 'לא יצא', 'כמעט', 'בדיקה נוספת', 'תת־תחום שובץ', 'תת־תחום בהתחלה', 'הסכמה בתחום', 'תת־התחום הבא']
-    : ['Clean, top still open (a growing jump)', 'Clean, the bracket closed (halving)', 'Missed', 'Almost', 'One more check', 'Sub-area placed', 'Sub-area just starting', 'The area agrees', 'Next sub-area'];
+    ? ['נקי, הטווח למעלה עוד פתוח (קפיצה שגדלה)', 'נקי, הטווח כבר סגור (חציה)', 'לא יצא', 'כמעט', 'בדיקה נוספת', 'תת־תחום שובץ', 'תת־תחום בהתחלה', 'הסכמה בתחום', 'תת־התחום הבא', 'שובץ מהנגינה האחרת', 'ניסיון משלו', 'מוגבל בגלל תחום קודם']
+    : ['Clean, top still open (a growing jump)', 'Clean, the bracket closed (halving)', 'Missed', 'Almost', 'One more check', 'Sub-area placed', 'Sub-area just starting', 'The area agrees', 'Next sub-area', 'Placed from the other takes', 'Its own take', 'Capped by a prerequisite'];
   const rows = [
     ['up', w.mvUpRoom(6)], ['up', w.mvUp(6)], ['down', w.mvMiss(5, 4)], ['down', w.mvAlmost(5, 4)], ['again', w.mvConfirm(5)],
     ['placed', w.mvPlaced(sn('build', lang), 5)], ['placed', w.mvStart(sn('harmonic', lang))], ['agree', w.mvAgree(an('technique'), 5)], ['next', w.mvNext(an('harmony'), sn('build', lang))],
+    ['placed', w.mvPassive(sn('pulse', lang), 5)], ['again', w.mvDedicated(lang === 'he' ? 'סווינג' : 'swing')], ['placed', w.mvCapped(an('comping'), 4, an('harmony'))],
   ];
   const inner = `${head(lang, he ? 'שורות המעבר' : 'The move lines', he ? 'שורה אחת אחרי כל ניסיון, מתחת לשורת הניסיון' : 'One line after every take, under the take line', [])}
   <div class="body"><div class="cat">${rows.map(([i, t], k) => `<span class="ck">${K[k]}</span>${moveLine(i, t)}`).join('')}</div></div>`;
@@ -677,11 +685,13 @@ function todayResume(lang, size) {
 // ---------- results ----------
 const RES = [
   { a: 'technique', lv: 5, subs: [['scales', 5], ['arpeggios', 4], ['fingers', 5], ['hands', 5, 'agreed']] },
-  { a: 'touch', lv: 3, subs: [['dynamics', 3], ['balance', 3], ['articulation', 4], ['pedal', 4]] },
-  { a: 'time', lv: 4, subs: [['pulse', 4], ['subdivision', 4], ['oddmeter', 'reach', 6]] },
+  // v0.4 (§3.6, §2.2): Touch and Time placed from the other takes (Dynamics, Pulse) or with 1–2 own takes (Balance,
+  // Articulation, Pedal, Subdivision); Comping capped by Harmony; Chord melody comes after Harmony
+  { a: 'touch', lv: 3, subs: [['dynamics', 3, 'passive'], ['balance', 3, 'own'], ['articulation', 4, 'own'], ['pedal', 4, 'own']] },
+  { a: 'time', lv: 4, subs: [['pulse', 4, 'passive'], ['subdivision', 4, 'own'], ['oddmeter', 'reach', 6]] },
   { a: 'harmony', lv: 4, subs: [['build', 5], ['connect', 4]] },
-  { a: 'comping', lv: 4, subs: [['comping', 4]] },
-  { a: 'solo', lv: 3, subs: [['bass', 4], ['lhharmony', 3], ['reharm', 3], ['chordmelody', 'reach', 5]] },
+  { a: 'comping', lv: 4, subs: [['comping', 4, 'capped']] },
+  { a: 'solo', lv: 3, subs: [['bass', 4], ['lhharmony', 3], ['reharm', 3], ['chordmelody', 'after', 'harmony']] },
   { a: 'improv', lv: 2, subs: [['vocabulary', 2], ['lines', 3]] },
   { a: 'byear', lv: 2, subs: [['melodic', 3], ['transpose', 2], ['harmonic', 'start'], ['sing', 'practice']] },
   { a: 'reading', lv: 3, subs: [['reading', 3]] },
@@ -698,6 +708,10 @@ function subRow(lang, id, v, kind, marks) {
   else if (v === 'practice') { right = `<span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span>`; marks.add('practice'); }
   else if (v === 'start') { right = `<span class="stag">${he ? 'בהתחלה' : 'just starting'}</span>`; marks.add('start'); }
   else if (kind === 'agreed') { right = plc(lang, v, 'agreed'); extra = `<small class="w">${he ? 'עם סולמות ואצבעות' : 'with Scales and Fingers'}</small>`; marks.add('agreed'); }
+  else if (v === 'after') { right = `<span class="stag">${he ? `אחרי ${an(kind)}` : `comes after ${an(kind)}`}</span>`; marks.add('after'); }
+  else if (kind === 'passive') { right = plc(lang, v); extra = `<small class="w">${he ? 'מהנגינה שלך עד עכשיו' : 'from your other takes'}</small>`; marks.add('passive'); }
+  else if (kind === 'own') { right = plc(lang, v); extra = `<small class="w">${he ? 'מהנגינה שלך ועוד ניסיון משלו' : 'from your other takes + its own take'}</small>`; marks.add('ownTake'); }
+  else if (kind === 'capped') { right = plc(lang, v); extra = `<small class="w">${he ? `מוגבל בגלל ${an('harmony')}` : `capped by ${an('harmony')}`}</small>`; marks.add('capped'); }
   else { right = plc(lang, v); marks.add('placed'); }
   return `<div class="srow"><span class="nm">${sn(id, lang)}${extra}</span>${right}</div>`;
 }
@@ -706,6 +720,10 @@ function resLegend(lang, marks) {
   const L = [];
   L.push(`<div><dt>${plc(lang, 5)}</dt><dd>${he ? 'שובץ במבחן הזה. התרגול מאשר אותו; שום דבר לא נעול.' : 'Placed by this test. Practice confirms it; nothing is locked.'}</dd></div>`);
   if (marks.has('agreed')) L.push(`<div><dt>${plc(lang, 5, 'agreed')}</dt><dd>${he ? 'שובץ עם שני תת־תחומים של התחום שהסכימו. אפשר לבדוק אותו לבד מתי שרוצים.' : 'Placed with two sub-areas of its area that agreed. Test it alone any time.'}</dd></div>`);
+  if (marks.has('passive')) L.push(`<div><dt><small class="w">${he ? 'מהנגינה שלך עד עכשיו' : 'from your other takes'}</small></dt><dd>${he ? 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.' : 'Measured inside the takes of the other sub-areas (timing only from takes with every note right); no take of its own.'}</dd></div>`);
+  if (marks.has('ownTake')) L.push(`<div><dt><small class="w">${he ? 'ועוד ניסיון משלו' : '+ its own take'}</small></dt><dd>${he ? 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).' : 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).'}</dd></div>`);
+  if (marks.has('capped')) L.push(`<div><dt><small class="w">${he ? `מוגבל בגלל ${an('harmony')}` : `capped by ${an('harmony')}`}</small></dt><dd>${he ? `לא נבדק מעל מה ש־${an('harmony')} הוכיח. כש־${an('harmony')} עולה, אפשר לבדוק אותו שוב בנגיעה.` : `Not tested above what ${an('harmony')} proved. When ${an('harmony')} rises, test it again with one tap.`}</dd></div>`);
+  if (marks.has('after')) L.push(`<div><dt><span class="stag">${he ? `אחרי ${an('harmony')}` : `comes after ${an('harmony')}`}</span></dt><dd>${he ? 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.' : 'Its exercises build on an area not proven yet; it joins when that area reaches its level.'}</dd></div>`);
   if (marks.has('reach')) L.push(`<div><dt><span class="stag">${he ? 'מתחיל ברמה 6' : 'Starts at Level 6'}</span></dt><dd>${he ? 'התרגילים שלו מתחילים ברמה הזו, שתי רמות מעל התחום שלך. הוא נכנס למבחן כשהתחום מגיע לרמה אחת מתחתיה; עד אז אפשר לתרגל אותו חופשי.' : 'Its exercises start at that level, two above your area. It joins the test when the area is one level below it; you can practise it any time.'}</dd></div>`);
   if (marks.has('start')) L.push(`<div><dt><span class="stag">${he ? 'בהתחלה' : 'just starting'}</span></dt><dd>${he ? 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.' : 'Its first level is still ahead; practice starts there.'}</dd></div>`);
   if (marks.has('practice')) L.push(`<div><dt><span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span></dt><dd>${he ? 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.' : 'One take cannot judge it; your practice measures it.'}</dd></div>`);
