@@ -66,7 +66,36 @@ export function setSpeechLog(fn: ((from: number, to: number) => void) | null) {
   speechLog = fn;
 }
 
+/**
+ * Owner-blocking bug 2026-12-17 (diagnostics): when each take ended and when Toni's line started and ended, in
+ * performance.now() ms — "take-end" (the host marks it), "speech-start", "speech-end" (said, read or cut off), "speech-cut"
+ * (the host cut a line that never ended). The last 60 entries.
+ */
+export interface SpeechTraceEntry {
+  kind: 'take-end' | 'speech-start' | 'speech-end' | 'speech-cut';
+  at: number;
+  /** The line (first 40 characters), for the speech entries. */
+  text?: string;
+}
+const trace: SpeechTraceEntry[] = [];
+export function traceSpeech(kind: SpeechTraceEntry['kind'], text?: string): void {
+  trace.push({ kind, at: typeof performance !== 'undefined' ? performance.now() : Date.now(), ...(text ? { text: text.slice(0, 40) } : {}) });
+  if (trace.length > 60) trace.shift();
+}
+export const speechTrace = (): readonly SpeechTraceEntry[] => trace.slice();
+export const clearSpeechTrace = () => void (trace.length = 0);
+
 export class BrowserPromptPlayer implements PromptPlayer {
+  /** After one manifest wait ran out (a slow or offline network), the rest of the session never waits for it again: a
+   *  line is read at once, and the list keeps loading in the background (owner-blocking bug 2026-12-17). */
+  private manifestGaveUp = false;
+  private async waitList(rec: Recordings): Promise<void> {
+    if (rec.loaded) return;
+    if (this.manifestGaveUp) return void rec.load().catch(() => false);
+    const ok = await Promise.race([rec.load().catch(() => false), new Promise<boolean>((r) => setTimeout(() => r(false), MANIFEST_WAIT_MS))]);
+    if (!ok && !rec.loaded) this.manifestGaveUp = true;
+  }
+
   /** Narration speed (Settings: slow / normal / fast). */
   rate = 1.0;
   /** On-device Kokoro; set by the app (services.ts). */
@@ -127,7 +156,7 @@ export class BrowserPromptPlayer implements PromptPlayer {
   async prepare(lang: 'he' | 'en'): Promise<void> {
     const rec = this.localeRec() ?? this.recordings;
     if (!rec || rec.loaded || !this.wanted(lang)) return;
-    await Promise.race([rec.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
+    await this.waitList(rec);
   }
 
   /**
@@ -193,36 +222,40 @@ export class BrowserPromptPlayer implements PromptPlayer {
     return this.speak(xs.join(' '), 'en', signal, undefined, xs.length > 1 ? xs : undefined);
   }
 
-  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[]): Promise<void> {
+  /** `quick` (the line after a take): a line that is not recorded is read at once when the voice is not ready — it never
+   *  waits for the voice to load (the voice loads in the background for the next one). */
+  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[], o: { quick?: boolean } = {}): Promise<void> {
     // SPEC-PRACTICE-CAPTURE §3: Toni's line as a blanking window (start and end, performance.now() ms)
     const log = speechLog;
-    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal) : this.speakLine(raw, lang, signal, variant));
-    if (!log) return run();
+    const quick = !!o.quick;
+    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal, quick) : this.speakLine(raw, lang, signal, variant, quick));
+    traceSpeech('speech-start', raw);
     const from = performance.now();
     try {
       return await run();
     } finally {
-      if (this.wanted(lang)) log(from, performance.now());
+      traceSpeech('speech-end', raw);
+      if (log && this.wanted(lang)) log(from, performance.now());
     }
   }
 
   /** One line made of parts: a voice that can say the whole line (on-device) says it whole; else each part in turn, from
    *  its recording (prefetched), with no reading pause in between; reading mode reads the whole line once. */
-  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal): Promise<void> {
+  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal, quick = false): Promise<void> {
     if (signal.aborted) throw new Cancelled();
     if (!this.wanted(lang)) return readPause(raw, signal);
     const rec = this.recordings;
-    if (rec && !rec.loaded) await Promise.race([rec.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
+    if (rec && !rec.loaded) await this.waitList(rec);
     const allRec = !this.localeRec() && !!rec && parts.every((p) => rec.has(p));
-    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal);
+    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal, undefined, quick);
     this.prefetch([...parts], lang);
     for (const p of parts) {
       if (signal.aborted) throw new Cancelled();
-      await this.speakLine(p, lang, signal);
+      await this.speakLine(p, lang, signal, undefined, quick);
     }
   }
 
-  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string): Promise<void> {
+  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, quick = false): Promise<void> {
     if (signal.aborted) throw new Cancelled();
     if (!raw.trim()) return;
     if (this.recordings?.loaded !== false) this.decisions.set(shown(raw), this.speaksLine(raw, lang, variant));
@@ -231,7 +264,7 @@ export class BrowserPromptPlayer implements PromptPlayer {
     // a translated locale: its own recording of the translated line, or reading (never the English voices)
     const lr = this.localeRec();
     if (lr) {
-      if (!lr.loaded) await Promise.race([lr.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
+      if (!lr.loaded) await this.waitList(lr);
       for (const v of variant && variant !== raw ? [raw, variant] : [raw]) {
         const line = this.localeLine(v);
         if (line && lr.has(line) && (await lr.speak(line, this.rate, signal, shown(raw)))) return;
@@ -241,7 +274,7 @@ export class BrowserPromptPlayer implements PromptPlayer {
     // 1. a recording (the manifest is tiny; on the very first line wait for it briefly)
     const rec = this.recordings;
     if (rec) {
-      if (!rec.loaded) await Promise.race([rec.load(), new Promise((r) => setTimeout(r, MANIFEST_WAIT_MS))]);
+      if (!rec.loaded) await this.waitList(rec);
       for (const v of variant && variant !== raw ? [raw, variant] : [raw]) if (rec.has(v) && (await rec.speak(v, this.rate, signal, shown(raw)))) return;
     }
     // 2. on-device Kokoro, only where it's fast
@@ -252,6 +285,11 @@ export class BrowserPromptPlayer implements PromptPlayer {
     if (!n.isReady) {
       if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return readPause(raw, signal);
       const loading = n.ensure();
+      // after a take: the voice is not ready, so this line is read now (it keeps loading for the next one)
+      if (quick && !this.force) {
+        void loading.catch(() => false);
+        return readPause(raw, signal);
+      }
       // item 9: a voice already loading (warm) is waited for a moment, so a session's first lines are spoken too
       const ok = this.force ? await loading : await Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(false), VOICE_WAIT_MS))]);
       if (signal.aborted) throw new Cancelled();

@@ -13,12 +13,16 @@ import { ClipCache, fromPcm16, idbClipStore, memoryClipStore, toPcm16, type Clip
 import { clipKey, normText } from './hash';
 import { KOKORO_MB, KOKORO_MODEL, KOKORO_VOICE, pickBackend, SLOW_FACTOR, type KokoroDevice, type KokoroDtype, type KokoroStatus } from './decide';
 import type { FromWorker, ToWorker } from './protocol';
+import { END_GRACE_MS, withDeadline } from '../voice/files';
 
 /** How many recent generations the rolling real-time factor averages. */
 export const RTF_WINDOW = 3;
 /** While slow: the first background probe waits this long after the last one, doubling up to PROBE_MAX_MS. */
 export const PROBE_GAP_MS = 10_000;
 export const PROBE_MAX_MS = 120_000;
+/** Owner-blocking bug 2026-12-17: a line whose clip is not made in this long (a stuck worker) is read instead; one whose
+ *  playback has not ended by its own length + END_GRACE_MS is over. Neither may hold the next take. */
+export const CLIP_DEADLINE_MS = 8000;
 
 export interface WorkerLike {
   postMessage(m: ToWorker): void;
@@ -292,7 +296,7 @@ export class KokoroNarrator {
       throw new Error('slow');
     }
     if (signal.aborted) throw new Cancelled();
-    const clip = await abortable(this.clip(text, true), signal);
+    const clip = await abortable(withDeadline(this.clip(text, true), CLIP_DEADLINE_MS, 'clip'), signal);
     const out = this.deps.out();
     if (!out) throw new Error('unavailable');
     this.stop();
@@ -303,9 +307,11 @@ export class KokoroNarrator {
     this.playing = h;
     const onAbort = () => h.stop();
     signal.addEventListener('abort', onAbort, { once: true });
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      await h.done;
+      await Promise.race([h.done, new Promise<void>((r) => (deadline = setTimeout(() => (h.stop(), r()), ms + END_GRACE_MS)))]);
     } finally {
+      clearTimeout(deadline);
       signal.removeEventListener('abort', onAbort);
       if (this.playing === h) this.playing = null;
     }

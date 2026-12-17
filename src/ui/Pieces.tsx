@@ -67,12 +67,14 @@ import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
-import { restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
+import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
+import { traceSpeech } from '../speech/tts';
+import { useAnyNote } from './anyNote';
 import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes } from '../engine/piece/between';
+import { BetweenTakes, untilAbort } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -1375,10 +1377,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
   const between = useRef<BetweenTakes | null>(null);
   const goRef = useRef<() => void>(() => {});
-  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal) => Promise<void>>(() => Promise.resolve());
+  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { quick?: boolean }) => Promise<void>>(() => Promise.resolve());
   if (!between.current)
     between.current = new BetweenTakes({
-      speak: (lines, signal) => sayRef.current(lines, signal),
+      // the line after a take: a line that is not recorded is read at once, never waited for (tts quick)
+      speak: (lines, signal) => sayRef.current(lines, signal, { quick: true }),
+      onCut: () => traceSpeech('speech-cut'),
       go: () => goRef.current(),
       gapMs: NEXT_MS,
     });
@@ -1562,7 +1566,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (!task && ft.stage !== 'meet' && !summary && hasTakes() && !pending.current) endSession();
   }, [task]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Toni says these lines one after another (the talk switch decides whether they are heard); `signal` stops them too. */
-  const say = (lines: (string | null)[], signal?: AbortSignal): Promise<void> => {
+  const say = (lines: (string | null)[], signal?: AbortSignal, o: { quick?: boolean } = {}): Promise<void> => {
     speech.current?.abort();
     const ac = new AbortController();
     speech.current = ac;
@@ -1571,13 +1575,28 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setTalking(true);
     // Owner 2026-12-06 (Q47): one utterance — the lines' parts back to back inside it, never "line, pause, line"
     const xs = lines.filter((x): x is string => !!x).map((x) => spoken(x, lang));
-    return (xs.length ? tts.speak(xs.join(' '), lang, ac.signal, undefined, xs.length > 1 ? xs : undefined) : Promise.resolve())
+    // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
+    // audio output) — `talking` (a hold on the next take) never outlives the abort
+    const said = xs.length ? tts.speak(xs.join(' '), lang, ac.signal, undefined, xs.length > 1 ? xs : undefined, o) : Promise.resolve();
+    return untilAbort(said, ac.signal)
       .catch(() => {})
       .finally(() => {
         if (speech.current === ac) setTalking(false);
       });
   };
   sayRef.current = say;
+  // owner-blocking bug 2026-12-17 (the feedback came 5-7 s late): the voice's list and the fixed lines Toni says after
+  // a take are fetched as the session opens, so the first feedback is ready (nothing here waits)
+  useEffect(() => {
+    tts.warm(lang);
+    void tts
+      .prepare(lang)
+      .then(() => tts.prefetch([PASSED[lang], NOT_CLEAN[lang], countLine(1, lang, false), countLine(2, lang, false), countLine(3, lang, false), countLine(1, lang, true)].map((x) => spoken(x, lang)), lang))
+      .catch(() => {});
+  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // safety net (same bug): while Toni's line holds the next take and a note is played, the line is skipped (the Next
+  // button's way) so the take arms, however the speech got stuck. Armed after 1 s of the line.
+  useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => next(), 1000, { keys: false });
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;
@@ -1655,6 +1674,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     }
     // the result stays on the score while Toni says its one line, then the next take (hands-free)
     pending.current = { pl, fl, auto: true, brief: short ?? brief, ahead };
+    traceSpeech('take-end');
     setWaiting(true);
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
