@@ -755,6 +755,16 @@ With B10's content and B3b's fresh slot, a Level 3 round holds about 10 key-base
 
 The first round of a first key ever may take up to `ROUND_MAX_SESSIONS`, as §3.4 allows ("first key ever: about 5–8"). Every later round closes within its window.
 
+### 10.3 The by-key rotation over everything open (owner wish 2026-12-18, BYKEY-AUDIT)
+
+The key session rotates over every sub-area open at the learner's level in the key, through the one selection engine (`keyCoach.ts keySelect`, `select.ts pickSet`). Pass rules are unchanged.
+- **Harmonize a melody** (`roundFree`) is the fresh slot's 4th kind (`freshSlot.ts reharmPick`): a `k-rbr` rule of the sub-area's window, item = rule × the session key. Ear (play back, transposition) stays in the fresh slot and is served in the session's key. Repertoire (pieces, standards) stays out of the key session (owner).
+- **Touch and Time** are two groups, each owed a light visit per round window (§10.1).
+- **Unlock steering:** a sub-area whose built rungs are all closed by an unmet Harmony prerequisite (Comping, Chord melody) adds the Harmony step that opens it as a rung (`keyIndex.ts unlockStepsOf`, `unlockIds`) and favours it (`UNLOCK_BONUS`, from a set of 3 slots); it leaves by itself once the step has a clean take.
+- **Lead rotation by area:** two consecutive leads never share a sub-area (the key's last lead stores its area, `KeyLead.a`), but for the tempo build and the hierarchy gate.
+- **Balance terms:** a sub-area not played in the key for two sessions (+`AREA_BALANCE_BONUS`, half again for its whole area) and the sub-area least practised across all keys (up to `LEAST_PRACTISED_BONUS`), under the round's coverage term. The warm-up scale stays; the improvisation closer rests a session when lines were played last session and the round does not owe them (`linesRest`).
+- Regression: `tests/keySessionSubArea.test.ts` "the by-key rotation" (L2 and L4 jazz profiles).
+
 ## 11. Completeness check (spec-check)
 
 **Step 0, the resolution gate.** v2 changes **no pass threshold**: not the item pass rule, the cold rule, cross-key retention, the 120 % margin, readiness or the round's size. It changes:

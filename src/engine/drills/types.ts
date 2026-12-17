@@ -1577,7 +1577,7 @@ export interface DrillSettings {
   keyRound?: Record<string, number>;
   /** Owner 2026-12-12 (lead rotation): the exercise that led the last session in each key, by `<inst>:<key>`
    *  (practice/keyRound.ts KeyLeadMap) — the next session in the key starts with a different one. Synced like keyRound. */
-  keyLead?: Record<string, { r: string; at: number }>;
+  keyLead?: Record<string, { r: string; at: number; a?: string }>;
   /** Build item 6 (AUDIT-IMPROV-FINAL §5): the improvisation closers played in By key — a count and the start of the
    *  session that played the last (improv/closer.ts withCloser); every third closer is the unseen stage. Synced like keyLead. */
   keyCloser?: { n: number; at: number };

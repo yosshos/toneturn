@@ -174,6 +174,9 @@ export interface KeyLead {
   r: string;
   /** When its lead take was played (ms): a session that starts a cold gap (2 h) after it is a new one and rotates the lead. */
   at: number;
+  /** BYKEY-AUDIT P4 (owner 2026-12-18): the sub-area of the lead — two consecutive leads never share one (absent in a lead
+   *  stored before: read from the rung in the ladder). */
+  a?: string;
 }
 export type KeyLeadMap = Record<string, KeyLead>;
 

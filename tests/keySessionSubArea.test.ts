@@ -37,7 +37,8 @@ function metrics(t: CoachTake): TakeMetrics {
 
 /** One key session as the screen runs it: the ladder with the stored round, the start stored when fresh, the coach to its end. */
 function session(items: Record<string, ItemState>, map: KeyRoundMap, o: { root: number; tier: number; gates: SubGates; minutes: number; now: number; jazz?: boolean; keyLead?: KeyLeadMap }) {
-  const fam = keySessionLadder(P, o.root, 'major', o.tier, items, { instrument: 'piano', now: o.now, gates: o.gates, keyRound: map, ...(o.jazz ? { jazz: true } : {}), ...(o.keyLead ? { keyLead: o.keyLead } : {}) }) as FamilyDef;
+  // (the screen hands the ladder a new items object after every take: the learner snapshot is cached by its identity)
+  const fam = keySessionLadder(P, o.root, 'major', o.tier, { ...items }, { instrument: 'piano', now: o.now, gates: o.gates, keyRound: map, ...(o.jazz ? { jazz: true } : {}), ...(o.keyLead ? { keyLead: o.keyLead } : {}) }) as FamilyDef;
   const round = fam.keyRound!;
   const stored = round.fresh ? withKeyRound(map, round) : map;
   let now = o.now;
@@ -254,22 +255,58 @@ describe('the key suggestion (§3.4 / §4.4): required keys first, by B7a key st
   });
 });
 
-// SPEC-PRACTICE-BY-SUBAREA / BYKEY-AUDIT 2026-12-18: the key session rotates over EVERYTHING open at the learner's level in
-// the key, through the one selection engine: every open sub-area (Touch and Time and Harmonize a melody included) shows
-// within two round windows and the lead's area never repeats back to back.
+// BYKEY-AUDIT 2026-12-18 (owner wish): the key session rotates over EVERYTHING open at the learner's level in the key,
+// across all the piano areas, through the one selection engine (select.ts, keyCoach keySelect): every open sub-area —
+// Touch, Time, Harmonize a melody (the fresh slot's 4th kind) and the Comping / Chord melody a Harmony step unlocks
+// included — shows within two round windows, and the lead's AREA never repeats back to back.
 describe('the by-key rotation over every open sub-area (BYKEY-AUDIT)', () => {
-  const profiles: [string, number, number, boolean][] = [
-    ['L2 (20 min)', 2, 20, false],
-    ['L4 jazz (30 min)', 4, 30, true],
+  const profiles: { label: string; tier: number; minutes: number; jazz: boolean; open: string[] }[] = [
+    { label: 'L2 (20 min)', tier: 2, minutes: 20, jazz: false, open: ['scales', 'arpeggios', 'fingers', 'hands', 'touch', 'time', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'reharm', 'vocabulary', 'lines', 'reading', 'melodic'] },
+    { label: 'L4 jazz (30 min)', tier: 4, minutes: 30, jazz: true, open: ['scales', 'arpeggios', 'fingers', 'hands', 'touch', 'time', 'build', 'connect', 'comping', 'chordmelody', 'bass', 'lhharmony', 'reharm', 'vocabulary', 'lines', 'reading', 'melodic', 'transpose'] },
   ];
-  for (const [label, tier, minutes, jazz] of profiles)
-    it(`${label}: the session-by-area table`, () => {
-      const runs = walk({ tier, gates: gatesAll(tier), minutes, jazz, lead: true, sessions: 12 });
-      const count = new Map<string, number>();
-      for (const r of runs) for (const a of r.areas) count.set(a, (count.get(a) ?? 0) + 1);
-      const fresh = new Map<string, number>();
-      for (const r of runs) for (const a of r.fresh) fresh.set(a, (fresh.get(a) ?? 0) + 1);
-      const leads = runs.map((r) => `${r.lead.area ?? '?'}`);
-      if (process.env.BYKEY_PROFILE) appendFileSync(process.env.BYKEY_PROFILE, `${label}\n` + [...count].sort().map(([a, n]) => `${a} ${n}`).join(', ') + `\nfresh: ` + [...fresh].map(([a, n]) => `${a} ${n}`).join(', ') + `\nleads: ${leads.join(' ')}\n`);
+  for (const { label, tier, minutes, jazz, open } of profiles) {
+    const runs = walk({ tier, gates: gatesAll(tier), minutes, jazz, lead: true, sessions: 12 });
+    const W = roundWindow(minutes);
+    it(`${label}: every open sub-area appears within two round windows (${2 * W} sessions)`, () => {
+      const seen = (sess: number) => new Set(runs.slice(0, sess).flatMap((r) => [...r.areas]));
+      const within = seen(2 * W);
+      expect(open.filter((a) => !within.has(a)), `${label}: missing within ${2 * W} sessions`).toEqual([]);
+      // … and none goes a whole two windows without a visit afterwards (12 sessions: the third window's first 4)
+      for (const a of open) {
+        let gap = 0;
+        for (const r of runs) {
+          gap = r.areas.has(a) ? 0 : gap + 1;
+          expect(gap, `${label}: ${a} unvisited for ${gap} sessions`).toBeLessThanOrEqual(2 * W);
+        }
+      }
+      if (process.env.BYKEY_PROFILE) {
+        const count = new Map<string, number>();
+        for (const r of runs) for (const a of r.areas) count.set(a, (count.get(a) ?? 0) + 1);
+        const leads = runs.map((r) => `${r.lead.area ?? '?'}${r.lead.why && r.lead.why !== 'rotated' && r.lead.why !== 'other' ? '(' + r.lead.why + ')' : ''}`);
+        appendFileSync(process.env.BYKEY_PROFILE, `${label}\n` + [...count].sort().map(([a, n]) => `${a} ${n}`).join(', ') + `\nleads: ${leads.join(' ')}\n`);
+      }
     }, 240000);
+    it(`${label}: the lead's area never repeats back to back (but the tempo build and the hierarchy gate)`, () => {
+      for (let i = 1; i < runs.length; i++) {
+        const [a, b] = [runs[i - 1].lead, runs[i].lead];
+        if (!a.area || !b.area || b.why === 'tempo' || b.why === 'gate') continue;
+        expect(b.area, `${label}: session ${i + 1} led ${b.area} after ${a.area}`).not.toBe(a.area);
+      }
+    }, 240000);
+  }
+  it('L4 jazz, nothing seeded: Chord melody is closed by a Harmony step — the session steers to it, and it opens within a round', () => {
+    const runs = walk({ tier: 4, gates: gatesAll(4), minutes: 30, jazz: true, lead: true, sessions: 5 });
+    expect(runs[0].fam.levels.some((l) => l.stage?.unlock), 'session 1 carries the unlocking Harmony step').toBe(true);
+    const first = runs.findIndex((r) => r.areas.has('chordmelody'));
+    expect(first, 'Chord melody opens').toBeGreaterThan(0);
+    expect(first, 'within the first round window').toBeLessThan(roundWindow(30));
+    // the step leaves the ladder once it has a clean take
+    expect(runs[first].fam.levels.some((l) => l.stage?.unlock)).toBe(false);
+  }, 240000);
+  it('Touch and Time are two groups of their own, each owed a light visit per round window; the lead never takes the scale', () => {
+    const p = keyLadderPicks(P, 0, 'major', 4, {}, { instrument: 'piano', gates: gatesAll(4), now: T0 })!;
+    expect(p.chosenR.some((x) => x.sub === 'touch')).toBe(true);
+    expect(p.chosenR.some((x) => x.sub === 'time')).toBe(true);
+    expect(p.chosenR.some((x) => x.sub === 'touchtime')).toBe(false);
+  });
 });
