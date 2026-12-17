@@ -195,7 +195,7 @@ describe('the plan list under the plan line (Q5)', () => {
     grid.rows.forEach((row, i) => {
       const l = grid.rowLabels[i];
       expect(l.en).toMatch(/^[A-Z]/);
-      if (isPianoSub(row) || row === 'touchtime') {
+      if (isPianoSub(row) || row === 'touch' || row === 'time') {
         expect(l.he, row).toMatch(/[\u0590-\u05ff]/);
         expect(l.he, row).not.toMatch(/[A-Za-z]/);
       }

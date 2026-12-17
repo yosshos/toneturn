@@ -10,7 +10,7 @@ import { generate } from '../src/engine/drills/generate';
 import type { DrillSpec } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { openKeyRungs, keyLadderPicks } from '../src/engine/drills/keyIndex';
-import { rungSubOf, rungLevelOf, TOUCH_TIME_GROUP, type SubGates } from '../src/engine/practice/subGate';
+import { rungSubOf, rungLevelOf, TIME_GROUP, TOUCH_GROUP, type SubGates } from '../src/engine/practice/subGate';
 import { STEP_SUB, SUB_AREA, SUB_AREAS, type PianoSubId } from '../src/engine/subAreas';
 import { KNOWN_EMPTY, stepsOfSub } from '../src/engine/subAreaLevels';
 import { PIANO_SUB_RUNGS } from '../src/engine/drills/subRungs';
@@ -139,13 +139,15 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
         for (const b of openKeyRungs(P, root, g, t, { instrument: 'piano', gates: gatesAll(t) }).built) (by[rungSubOf(b.rung)] ??= new Set()).add(rungLevelOf(b.rung));
     return by;
   };
-  it('SOLO v0.6: Bass L0–L8 but its known-empty L7 (L1 filled by the generated k-lh-19), LH harmony L1–L8, Chord melody L5–L8 in every key; Touch / Time as one group from L0', () => {
+  it('SOLO v0.6: Bass L0–L8 but its known-empty L7 (L1 filled by the generated k-lh-19), LH harmony L1–L8, Chord melody L5–L8 in every key; Touch and Time as two groups, Touch from L0', () => {
     for (const root of ALL12) {
       const by = levelsOf(root);
       expect([...(by.bass ?? [])].sort(), `bass, key ${root}`).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
       expect([...(by.lhharmony ?? [])].sort(), `lhharmony, key ${root}`).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
       expect([...(by.chordmelody ?? [])].sort(), `chordmelody, key ${root}`).toEqual([5, 6, 7, 8]);
-      expect(by[TOUCH_TIME_GROUP]?.has(0), `touch / time at L0, key ${root}`).toBe(true);
+      expect(by[TOUCH_GROUP]?.has(0), `touch at L0, key ${root}`).toBe(true);
+      // (Time's native steps start at L2: k-rhythm-1 — a content fact, not a gate)
+      expect(Math.min(...(by[TIME_GROUP] ?? [99])), `time's first rung, key ${root}`).toBe(2);
       for (const s of SUB_AREAS) if (s.keyKind === 'free') expect(by[s.id], `${s.id} never its own group`).toBeUndefined();
     }
   }, 120000);
@@ -159,12 +161,15 @@ describe('B3a: key-session rungs for the sub-areas the session could not build',
       expect(block === 'D' ? SUB_AREA[sub].keyKind === 'free' : block === 'B' ? sub === 'arpeggios' : SUB_AREA[sub].area === 'solo', `${id} (${sub})`).toBe(true);
     }
   });
-  it('a session takes at most one Touch / Time candidate', () => {
+  it('a session takes at most one Touch candidate and one Time candidate (BYKEY-AUDIT G2: two groups of their own)', () => {
     for (const t of [0, 2, 4, 7])
       for (const g of ['major', 'minor'] as const) {
         const p = keyLadderPicks(P, 0, g, t, {}, { instrument: 'piano', gates: gatesAll(t), now: Date.parse('2026-12-01T09:00:00') })!;
-        expect(p.chosenR.filter((x) => x.sub === TOUCH_TIME_GROUP).length, `T${t} ${g}`).toBeLessThanOrEqual(1);
-        expect(p.chosenR.some((x) => x.sub === TOUCH_TIME_GROUP), `T${t} ${g}: one Touch / Time candidate`).toBe(true);
+        for (const grp of [TOUCH_GROUP, TIME_GROUP]) {
+          expect(p.chosenR.filter((x) => x.sub === grp).length, `T${t} ${g} ${grp}`).toBeLessThanOrEqual(1);
+          // (Time's rhythm steps run in major rows from L2: the minor row has none yet)
+          if (grp === TOUCH_GROUP || (t >= 2 && g === 'major')) expect(p.chosenR.some((x) => x.sub === grp), `T${t} ${g}: one ${grp} candidate`).toBe(true);
+        }
       }
   });
 });

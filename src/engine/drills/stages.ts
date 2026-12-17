@@ -19,7 +19,7 @@ import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subWindow } from '../practice/subGate';
 import { tracksFromFocus } from '../tracks';
-import { keyRoundState, roundKeyOf } from '../practice/keyRound';
+import { keyRoundState, roundKeyOf, sessionStartsOf, takeTimes } from '../practice/keyRound';
 import { freshPick, type FreshKind } from '../practice/freshSlot';
 import type { FacetGroup } from './keyFacet';
 import type { PhraseId, T2 } from './coachPhrases';
@@ -86,6 +86,11 @@ export interface StageInfo {
    *  (improv/closer.ts closerStage). The coach plays one closer, last before the closing, in sessions of
    *  CLOSER_MIN_MINUTES or more: the `lick` one when the set has a vocabulary slot, else the given / unseen one. */
   closer?: CloserKind;
+  /** BYKEY-AUDIT P2/P3 (owner wish 2026-12-18), piano: where the visit's sub-area stands, read over ALL its gated rungs
+   *  (the session's candidate rotates, the sub-area does not): `last` = the time (ms) of its latest take in THIS key
+   *  (absent: never played here), `across` = its takes in all 12 keys. The coach's set weighs them (keyCoach keySelect). */
+  last?: number;
+  across?: number;
 }
 
 // ───────────────────────────── tempo in notes per second (§3) ─────────────────────────────
@@ -651,8 +656,18 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   levels.forEach((l, k) => (l.level = k + 1));
   if (levels.length < 2) return null;
   // (a sub-area's second candidate is no coverage: never `roundDue`)
-  for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
-  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, levels, keyRound: round, ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
+  for (const l of levels) if (l.stage?.area && round.due.includes(l.stage.area) && !l.stage.closing && !moreV.has(l.stage.visit)) l.stage = { ...l.stage, roundDue: true };
+  // BYKEY-AUDIT P2/P3: each sub-area's standing over all its gated rungs, for the coach's balance terms
+  let keySessions: number[] | undefined;
+  if (inst === 'piano') {
+    const stat = subStanding(p.all, items);
+    keySessions = sessionStartsOf([...stat.values()].flatMap((s) => s.times));
+    for (const l of levels) {
+      const s = l.stage?.area ? stat.get(l.stage.area) : undefined;
+      if (s && !l.stage!.fresh && !l.stage!.closer) l.stage = { ...l.stage!, ...(s.last !== undefined ? { last: s.last } : {}), across: s.across };
+    }
+  }
+  return { id: 'scales' as FamilyDef['id'], title: { en: 'Practice in the key', he: 'תרגול בסולם' }, levels, keyRound: round, ...(keySessions ? { keySessions } : {}), ...(opts.keyLead?.[round.key] ? { lastLead: opts.keyLead[round.key] } : {}) };
 }
 
 /** English stage names start lower-case after "Improvise:" (not a name: Barry Harris, Bird, Latin, a numeral). */
@@ -701,6 +716,32 @@ function closerLevels(fams: FamilyDef[], root: number, minor: boolean, t: number
     });
   for (const l of out) ids.push(...itemIdsOf(l));
   return { levels: out, ids };
+}
+
+/** A sub-area's standing: its latest take in this key over every gated rung (`last`, absent = never played here) and its
+ *  takes in all 12 keys (`across`), by the items' ids (the key is the id's third part). */
+function subStanding(all: readonly { sub: string; lvl: LevelDef }[], items: Record<string, ItemState>): Map<string, { last?: number; across: number; times: number[] }> {
+  const out = new Map<string, { last?: number; across: number; times: number[] }>();
+  const seen = new Set<string>();
+  const keyed = (id: string, k: number): string => {
+    const p = id.split(':');
+    if (p.length < 4 || !/^\d+$/.test(p[2])) return id;
+    p[2] = String(k);
+    return p.join(':');
+  };
+  for (const x of all) {
+    const s = out.get(x.sub) ?? out.set(x.sub, { across: 0, times: [] }).get(x.sub)!;
+    for (const id of itemIdsOf(x.lvl)) {
+      if (seen.has(`${x.sub}|${id}`)) continue;
+      seen.add(`${x.sub}|${id}`);
+      for (const t of takeTimes(items[id])) {
+        s.last = Math.max(s.last ?? -Infinity, t);
+        s.times.push(t);
+      }
+      for (let k = 0; k < 12; k++) s.across += items[keyed(id, k)]?.takes ?? 0;
+    }
+  }
+  return out;
 }
 
 /** The family is a key session of stages (the coach walks it with keyCoach.ts). */

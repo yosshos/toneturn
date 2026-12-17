@@ -6910,6 +6910,9 @@ export interface FamilyDef {
   keyRound?: import('../practice/keyRound').KeyRoundState;
   /** Lead rotation (owner 2026-12-12): the exercise that led the last session in this key (DrillSettings.keyLead). */
   lastLead?: import('../practice/keyRound').KeyLead;
+  /** BYKEY-AUDIT P2/P3: the start (ms) of every session played in this key (any item of any gated rung), ascending — the
+   *  clock the coach's balance terms count "sessions since" on (keyCoach keySelect). */
+  keySessions?: number[];
 }
 
 /**

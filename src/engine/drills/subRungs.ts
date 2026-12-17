@@ -15,8 +15,8 @@
 //   short visits a Level 1 round of 9 key-based sub-areas closes in its window, tests/keySessionSubArea.test.ts).
 //
 // Blocks: 'B' the arpeggios (BLOCK_OF in topLadder.ts), 'E' the solo-piano textures and left-hand patterns (they connect chords in the key), 'D'
-// Touch / Time (focusSheet's 'control' role). The session groups every key-free rung as ONE candidate (subGate.ts
-// rungSubOf, TOUCH_TIME_GROUP), so Touch / Time adds one slot a session, never one per sub-area (§3.7).
+// Touch / Time (focusSheet's 'control' role). The session groups the key-free rungs as one candidate per area (subGate.ts
+// rungSubOf, TOUCH_GROUP / TIME_GROUP): at most one Touch and one Time a session, never one per sub-area (§3.7).
 
 /** [level id, home level (its content tier), block]. Teaching order inside each block = the order written here. */
 type SubRung = readonly [id: string, min: number, block: 'B' | 'D' | 'E'];

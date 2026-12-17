@@ -33,7 +33,8 @@ import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
-import { KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow } from '../practice/keyRound';
+import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
+import { isFreeGroup } from '../practice/subGate';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
 import { CLOSER_MIN_MINUTES, closerMs } from '../improv/closer';
@@ -1023,6 +1024,19 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   });
   // §10.2 the round's quota: owed sub-areas past the set's own come in as short visits, right after the lead
   const short = roundShort(fam, c, set, cands, today);
+  // BYKEY-AUDIT G2: the key-free groups (Touch, Time) are owed a light visit per round window: one short visit at most
+  const light = freeShort(fam, c, set, short, cands);
+  short.push(...light);
+  // (the light visit takes the place of the set's least needed element — never the scale, the lead or a must — so the
+  // session keeps its length and the round's own short visits keep theirs)
+  if (light.length && set.length > 2) {
+    const lead = c.ks!.lead;
+    const drop = set
+      .filter((id) => id !== scale?.id && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
+      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
+      .sort((a, b) => a.n - b.n)[0];
+    if (drop) set = set.filter((id) => id !== drop.id);
+  }
   if (short.length) {
     const at = Math.min(set.length, (scale && set[0] === scale.id ? 1 : 0) + 1);
     set = [...set.slice(0, at), ...short, ...set.slice(at)];
@@ -1066,6 +1080,24 @@ function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands
     n--;
   }
   return out;
+}
+
+/**
+ * BYKEY-AUDIT G2 (owner wish 2026-12-18; P2): Touch and Time are key-free, so the key round never owes them and the
+ * rotation left them out (one session in ten). Each is owed a light visit: once `freeGap` sessions in this key passed
+ * without a take of the group, ONE short visit of the neediest owed group (never two a session), ready ones only, not
+ * already in the set. The sessions are counted over the takes of every candidate in the key (one clock for all groups).
+ */
+function freeShort(fam: FamilyDef, c: CoachState, set: readonly string[], short: readonly string[], cands: readonly SelectCand[]): string[] {
+  const groups = cands.filter((x) => x.ready && isFreeGroup(x.group) && !set.includes(x.id) && !short.includes(x.id));
+  if (!groups.length || set.some((id) => isFreeGroup(cands.find((x) => x.id === id)?.group))) return [];
+  const starts = fam.keySessions ?? [];
+  const gap = freeGap(roundWindow(minutesOf(c)));
+  const owed = groups
+    .map((x) => ({ x, n: sessionsSince(starts, inf(fam.levels[visitSteps(fam, Number(x.id))[0]]).last ?? null) }))
+    .filter((y) => y.n >= gap)
+    .sort((a, b) => b.n - a.n || a.x.order - b.x.order);
+  return owed.length ? [owed[0].x.id] : [];
 }
 
 /** §10.2 the time a short visit of the key round is given (its VISIT_TAKES takes and the brief between). */

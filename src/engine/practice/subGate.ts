@@ -78,16 +78,22 @@ export function rungLevelOf(r: { id: string; min: number; mode?: string }): numb
 /** The group of block R (the by-ear call): the fresh slot's hook (B3b), never in the key round. */
 export const FRESH_GROUP = 'fresh';
 
-/** The one group of every key-free rung (Touch, Time: SPEC §3.7, one a session; B3a). */
-export const TOUCH_TIME_GROUP = 'touchtime';
+/** The groups of the key-free rungs (BYKEY-AUDIT G2, owner 2026-12-18): one group per AREA — Touch and Time — so each is a
+ *  candidate of its own in the rotation (one of each at most a session, never one per sub-area; B3a). They were one shared
+ *  group (`touchtime`) and starved: one session in ten. */
+export const TOUCH_GROUP = 'touch';
+export const TIME_GROUP = 'time';
+export const FREE_GROUPS: readonly string[] = [TOUCH_GROUP, TIME_GROUP];
+/** Is the group a key-free one (Touch, Time)? Not a key-round sub-area: the coach gives it a light quota (keyCoach). */
+export const isFreeGroup = (g: string | undefined): boolean => !!g && FREE_GROUPS.includes(g);
 
 /** A rung's sub-area (piano), else its block as the group ('M' for a later rung's mode view). A key-free sub-area's
- *  rung (Touch, Time) groups as TOUCH_TIME_GROUP: one candidate a session among them all, never one per sub-area. */
+ *  rung (Touch, Time) groups as its area (TOUCH_GROUP / TIME_GROUP): one candidate each a session, never one per sub-area. */
 export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: string }): string {
   if (r.block === 'R') return FRESH_GROUP;
   if (r.block === 'G') return 'vocabulary';
   const sub = STEP_SUB[r.id];
-  if (sub && SUB_AREA[sub].keyKind === 'free') return TOUCH_TIME_GROUP;
+  if (sub && SUB_AREA[sub].keyKind === 'free') return SUB_AREA[sub].area === 'time' ? TIME_GROUP : TOUCH_GROUP;
   return sub ?? `blk:${r.mode ? 'M' : r.block}`;
 }
 

@@ -691,7 +691,7 @@ v1 was 76–120 h for B1–B9. The increase is B3b (+12–18), B5 grown from a 4
   - With it, a Level 3 round would hold 10 sub-areas. Beside the fresh slot it gets about 2 owed visits a session, so comping would miss the 4-session round (`tests/keySessionSubArea.test.ts`).
   - **Settled in §10.2 (2026-12-13):** it is owed by the round; the round's quota and short visits serve the larger round.
 - **Touch / Time:** the native control, pedal, rhythm and pulse steps L0–L8 are rungs.
-  - They group as **one** candidate a session (`subGate.ts` `TOUCH_TIME_GROUP`), never one per sub-area (§3.7).
+  - They group as **two** candidates (`subGate.ts` `TOUCH_GROUP`, `TIME_GROUP`, one per area; BYKEY-AUDIT 2026-12-18), never one per sub-area (§3.7). As one shared group they starved (one session in ten). Key-free, they are not owed by the key round: each is owed a **light** visit, one short visit once a round window of sessions in the key passed without it (`keyCoach.ts freeShort`), taking the place of the set's least needed element.
 - **Built in §10.2 (2026-12-13):** the arpeggios each hand L0–L2 (`arpeggios-1`, `-22`, `-23`), block B, owed by the round.
   - With them, a Level 1 round holds 9 key-based sub-areas against `ROUND_MAX_SESSIONS` 6. They join under the same condition as melody with chords.
 
