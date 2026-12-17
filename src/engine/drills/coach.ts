@@ -33,7 +33,7 @@ import { subOf, type PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
 import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
-import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
+import { classH, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
@@ -2071,7 +2071,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
       if (sp.pay) owedV = ov;
     }
   }
-  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  // P1 (VARIATION-AUDIT): the variation item itself goes through the offer gate (its own spec, row and key), not only the
+  // base item; a candidate the gate does not offer is dropped and the next one drawn
+  const gateInst = c0.gate?.inst;
+  const offered = gateInst ? (cv: Variation): boolean => { const b = variationDrill(pd, cv, take.level, take.spec, visit); return !!b && gateDrills([b.drill], 'coach.next', gateInst, items).length > 0; } : undefined;
+  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built0) return done;
   // a time-feel take carries the baseline it is read against (axisGrade gradePlace)
