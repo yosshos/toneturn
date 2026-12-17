@@ -108,6 +108,8 @@ export const PASS_TWINS: readonly (readonly [readonly string[], string?])[] = [
   [["g-prog:odd-riff:{0}:R:op2:inguitar","g-meter:odd-riff:{0}:R:op2:inguitar"]],
   [["g-prog:poly:{0}:R:op0:inguitar","g-meter:poly:{0}:R:op0:inguitar"]],
   [["g-prog:poly:{0}:R:op1:inguitar","g-meter:poly:{0}:R:op1:inguitar"]],
+  [["jazz:locked:{0}:RL","k-sharm:locked:{0}:RL"]],
+  [["jazz:locked:{0}:RL:m","k-sharm:locked:{0}:RL:m"]],
   [["k-brazil:sb-ant:{0}:RL:op0","k-brazil:sb-band:{0}:RL:op0"]],
   [["k-brazil:sb-ant:{0}:RL:op1","k-brazil:sb-band:{0}:RL:op1"]],
   [["k-gospel:gs-68:{0}:RL:op0","k-gospel:gs-band:{0}:RL:op0"]],

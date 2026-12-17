@@ -86,6 +86,7 @@ export const COMFORT_ALIAS: Readonly<Record<string, string>> = {
   "k-montuno:mb-fast:RL": "k-montuno:mt-hands:RL",
   "k-montuno:mt-band:RL": "k-montuno:mt-ant:RL",
   "k-nola:boogie:L": "accomp:boogie:L",
+  "k-sharm:locked:RL": "jazz:locked:RL",
   "k-sharm:sf-borrow:R": "k-sharm:bw-walk:R",
   "k-switch:sw-degree:R:op0": "scales:scale:R",
   "k-tex:tx-shared:RL": "k-harm:hm-shared:RL",
