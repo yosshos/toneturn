@@ -82,6 +82,9 @@ export interface TaskBrief {
   plays?: T2;
   /** SPEC-LH-FOUNDATIONS v0.2 §14.5: "Needs: …" (an offer, never a lock), in the optional-line slot. */
   needs?: T2;
+  /** The legend of the marks the board draws (owner rule: every set of marks has a legend): one line under the how line.
+   *  A game's brief (engine/gameBrief.ts) carries it; a drill's marks keep their own legend after the take. */
+  legend?: T2;
 }
 
 /** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */

@@ -373,7 +373,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
   if (stage === 'setup') {
     return (
       <main className={`rush rush-setup ${calm ? 'calm' : ''}`}>
-        <G2Head title={title} backLabel={tx(T.back, lang)} onBack={exit} />
+        <G2Head title={title} backLabel={tx(T.back, lang)} onBack={exit} game={`rush-${mode}`} />
         <section className="g2-card rush-card">
           <p>{tx(BLURB[mode], lang)}</p>
           <p className="g2-dim">{tx(streak ? T.streakRules : rounds ? T.roundsRules : T.timedRules, lang)}</p>
@@ -476,7 +476,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
 
   return (
     <main className={`rush rush-play ${calm ? 'calm' : ''} ${fb ? (fb.correct ? 'fb-ok' : 'fb-bad') : ''}`}>
-      <G2Head title={title} backLabel={tx(T.back, lang)} onBack={exit}>
+      <G2Head title={title} backLabel={tx(T.back, lang)} onBack={exit} game={`rush-${mode}`}>
         {/* the round counter (→ segmented progress) and the score sit in the top row */}
         {rounds && (
           <span className="g2-hud-mini" dir="ltr">

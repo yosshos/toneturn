@@ -198,6 +198,28 @@
   line-height: 1.45;
   color: var(--ink-dim);
 }
+/* the game's brief (the ONE TaskBrief, ONE-ENGINE-AUDIT item 4): what it is, how it is graded, the legend of its marks */
+:root:root .gs-title .task-brief {
+  padding: 8px 12px;
+  gap: 3px;
+  background: var(--gs-tint-2);
+}
+:root:root .gs-title .task-brief .tb-what {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+:root:root .gs-title .task-brief .tb-how {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+:root:root .gs-title .task-brief .tb-legend {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
 :root:root .gs-howto {
   align-self: flex-start;
   display: inline-flex;
@@ -825,7 +847,7 @@
 /* short phones: a smaller cover panel keeps Play on the first screen */
 @media (max-height: 760px) {
   :root:root .gs-hero {
-    block-size: clamp(84px, 19dvh, 150px);
+    block-size: clamp(72px, 15dvh, 130px);
   }
   :root:root .gs-title h2 {
     font-size: 1.3rem;
@@ -1725,8 +1747,8 @@
   :root:root main[data-gframe].hw-setup .gs-title h2 {
     font-size: 1.15rem;
   }
-  /* the goal line waits behind "How to play" with the rest of the rules */
-  :root:root main[data-gframe].hw-setup[data-howto='0'] .gs-title p {
+  /* the goal line of the brief waits behind "How to play" with the rest of the rules; how it is graded stays */
+  :root:root main[data-gframe].hw-setup[data-howto='0'] .gs-title .tb-what {
     display: none;
   }
   :root:root main[data-gframe].hw-setup :is(.seg, .rush-seg) > button {
