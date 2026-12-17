@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.220.0',
+    date: '2026-12-17',
+    en: ['Harmony in a new order: 6th chords before 7th chords, rootless after 7ths, altered and upper structures later; a colour not taught yet plays as its plain chord', 'Six new Harmony steps; every step says what it teaches, and a step that needs one first opens it as a short lead-in', 'By key now rotates over everything open at your level: reharmonising, Touch and Time each get their turn, and the opening area changes each session', 'Pieces: the first tempo follows your own record, then your level and the piece, never below a comfortable floor'],
+    he: ['הרמוניה בסדר חדש: אקורדי שש לפני אקורדי ספטימה, בלי שורש אחרי הספטימות, אלטרד ומבנים עליונים בהמשך; צבע שעוד לא נלמד מנוגן כאקורד הפשוט', 'שישה שלבי הרמוניה חדשים; כל שלב אומר מה הוא מלמד, ושלב שצריך קודם שלב אחר פותח אותו כהקדמה קצרה', 'לפי סולם עובר עכשיו על כל מה שפתוח ברמה שלך: הרמוניזציה, מגע וזמן מקבלים כל אחד את התור שלו, והתחום הפותח מתחלף בכל אימון', 'יצירות: הטמפו הראשון לפי מה שכבר הראית, אחר כך לפי הרמה והיצירה, ואף פעם לא מתחת לרצפה נוחה'],
+  },
+  {
     version: '0.219.0',
     date: '2026-12-17',
     en: ['Take screens: a one-line header during a take, a Clear button for the marks, and marks clear on Pause', 'Played both hands when one was asked? Both are graded, and a clean pair skips the other-hand step', 'One tempo engine: the first tempo follows your own record, then your sub-area level and the exercise', 'Left-hand foundations: chord names, no doubled notes, the right hand completes the left', 'Drills shows your level per area and sub-area; a step that needs a Harmony step first shows what it needs and takes you there', 'Ear: a promotion round at every level', 'Variations choose by what you practised least and where you are weakest, and every variation take counts for its sub-area', 'Every game opens with the same short brief'],
