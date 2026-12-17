@@ -81,6 +81,7 @@ import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
+import { holdTaking } from './takeFrame';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
@@ -1292,7 +1293,12 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   useEffect(() => {
     onCount?.(phase === 'count');
     onTaking?.(phase !== 'ready');
-    return () => void (phase !== 'ready' && onTaking?.(false));
+    // the one take frame (takeFrame.ts): the count-in and the take shrink the screen's chrome above the staff
+    const release = phase !== 'ready' ? holdTaking() : undefined;
+    return () => {
+      release?.();
+      if (phase !== 'ready') onTaking?.(false);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   // Drums (0.65): an e-kit by MIDI, or a practice pad by microphone (single-surface items only — never self-report).

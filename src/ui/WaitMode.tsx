@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
 import { ORN_STEP } from '../engine/piece/accept';
+import { holdTaking } from './takeFrame';
 
 export { WAIT_STOP_MS };
 
@@ -181,11 +182,12 @@ export function waitPartial(j: WaitJudge, now: number): { acc: number; stops: nu
   return { acc, stops: j.stops, miss: j.miss, log: { acc, notes: total, durMs: Math.max(0, now - j.t0), ...j.log, left: j.i } };
 }
 
-export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; /** No last result is on screen waiting to be read: the take frame shrinks the chrome now, not at the pass's first key (takeFrame.ts). */ quiet?: boolean; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const judge = useMemo(() => new WaitJudge(piece, from, to, hand, bpm), [piece, from, to, hand, bpm]);
   const groups = judge.groups;
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
+  const [ended, setEnded] = useState(false);
   const hasMidi = midi.devices.length > 0;
   const leftRef = useRef(onLeft);
   leftRef.current = onLeft;
@@ -197,6 +199,10 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   // SPEC-PRACTICE-CAPTURE §1: the data capture's stream opens ahead (only with its switch on); a pass is one take, from
   // its first key (judge.t0; the ring holds the second before) to 'done'
   useEffect(() => (hasMidi ? armCapture() : undefined), [hasMidi]);
+  // the one take frame (takeFrame.ts): a wait pass is a take — the chrome above the staff steps aside from the pass's first
+  // key (or at once, `quiet`: no result line is on screen waiting to be read) until the pass is done or left
+  const [begun, setBegun] = useState(false);
+  useEffect(() => (hasMidi && !ended && (begun || quiet) ? holdTaking() : undefined), [hasMidi, begun, quiet, ended]);
   useEffect(() => {
     let cap: CaptureHandle | null = null;
     let gone = false;
@@ -204,6 +210,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
       const now = performance.now();
       const fresh = judge.t0 === null;
       const e = judge.note(m, on, now);
+      if (judge.t0 !== null) setBegun(true);
       // off the MIDI path: the take is set up after this key's listeners (its own event comes from the capture's ring)
       if (fresh && judge.t0 !== null && !cap) {
         const t0 = judge.t0;
@@ -220,6 +227,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         onMarks(new Map(judge.marks), new Map(judge.playedAt));
         setI(judge.i);
         if (e === 'done') {
+          setEnded(true);
           cap?.outcome({ acc: judge.acc, stops: judge.stops });
           cap?.end('done');
           cap = null;

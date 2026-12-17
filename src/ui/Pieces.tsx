@@ -2202,7 +2202,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }
   if (entry && entryFrame && !doneNow && !summary) return <SessionFrame mode="entry" frame={entryFrame} lang={lang} onBack={leave} onStart={startEntry} />;
   return (
-    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-take-running={running ? '1' : undefined} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">
@@ -2519,6 +2519,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               from={task.from}
               to={task.to}
               {...(hand ? { hand } : {})}
+              quiet={!line}
               lang={lang}
               onCursor={(b) => {
                 waitBeat.current = b === null ? null : b + fromStart.current;
