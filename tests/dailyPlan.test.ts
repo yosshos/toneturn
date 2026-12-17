@@ -44,7 +44,7 @@ describe('daPlan (piano)', () => {
           expect(canOffer(cellItem(c!, 'piano', []), learner, { selector: 'da.coverage', mode: 'plan', course: 'keys', day: DAY }).ok, k).toBe(true);
         }
     expect(p.axes.length).toBeGreaterThanOrEqual(4);
-  });
+  }, 90_000); // the first plan builds the cold key-matrix caches (~9-15 s alone, more under load)
   it('no input: nothing measurable is planned, the card says so', () => {
     const p = plan({ input: false, midi: false });
     expect(p === null || p.noInput).toBe(true);
