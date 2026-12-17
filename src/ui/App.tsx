@@ -212,7 +212,7 @@ import { drillSettingsOf } from './drillSettings';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
 import type { EarTestLessonDef } from '../engine/earLevelTest';
 import { EAR_AREA_IDS } from '../engine/earAreas';
-import { RetestCard, TestResumeCard } from './LevelTestSummary';
+import { LevelTestScopeSheet, RetestCard, TestResumeCard } from './LevelTestSummary';
 import { loadSavedTest } from './levelTestSaved';
 import { testUnits as ltTestUnits } from '../engine/testUnits';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
@@ -3443,6 +3443,8 @@ export function App() {
   /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: the one entry to a level test — the whole course, one area or one sub-area. The
    *  instrument courses run engine/levelTest (Drills' test view); voice and the Ear course still open their own tests. */
   const levelTestScope = useRef<LtScope>({ kind: 'course' });
+  // §2.3 (mockup lt-scope): the scope sheet opened from the skill map's "Test this area"
+  const [ltScopeSheet, setLtScopeSheet] = useState<string | null>(null);
   const openLevelTest = (scope: LtScope = { kind: 'course' }, course?: CourseId) => {
     const c = course ?? settings?.activeCourse;
     // a course with a Drill hub instrument (the registry) runs the one adaptive engine in Drills
@@ -6175,10 +6177,20 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onCheckNow={checkNowArea} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onTestArea={courseStored(s.activeCourse) && s.activeCourse !== 'voice' && s.activeCourse !== 'ear' ? (a) => setLtScopeSheet(a) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
+      )}
+      {ltScopeSheet && (
+        <LevelTestScopeSheet
+          lang={s.uiLang === 'he' ? 'he' : 'en'}
+          course={(s.activeCourse ?? 'keys') as CourseId}
+          units={ltTestUnits((s.activeCourse ?? 'keys') as CourseId, { tracks: tracksOf(s, (s.activeCourse ?? 'keys') as CourseId).tracks })}
+          area={ltScopeSheet}
+          onClose={() => setLtScopeSheet(null)}
+          onStart={(sc) => (setLtScopeSheet(null), openLevelTest(sc as LtScope))}
+        />
       )}
       <SoundBlocked lang={s.uiLang} />
       <CaptureIndicator lang={s.uiLang} />
