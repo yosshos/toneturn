@@ -21,6 +21,7 @@ import { noTempoPenalty } from '../src/engine/drills/tempoRule';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { cleanTake, practiseBars, weakSpots, type SummaryTake } from '../src/engine/piece/summary';
 import { takeFeedbackParts } from '../src/engine/piece/feedback';
+import { composeTake } from '../src/speech/takeSpeech';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import type { PlanState } from '../src/engine/piece/coach';
 
@@ -269,7 +270,8 @@ describe('the piece coach: counts and weak bars agree with the staff (L-144, S-1
       for (const clean of [true, false])
         for (const next of [null, 'Bars 5–8, ♩ = 60.'])
           for (const result of [null, 'A little slower, ♩ = 58.', 'Up to ♩ = 86.']) {
-            const s = takeFeedbackParts({ wrong, clean, issue: clean ? null : 'Bar 3: F♯4 instead of G4.', result, same: true, next }, 'en').join(' ');
+            // (owner 2026-12-17: the take's words and the next instruction are ONE sentence — speech/takeSpeech.ts)
+            const s = composeTake({ feedback: takeFeedbackParts({ wrong, clean, issue: clean ? null : 'Bar 3: F♯4 instead of G4.', result, same: !next }, 'en'), next: next ? [next] : [] }, { sentence: true }).line;
             if (wordCount(s) > 14 || RAW_TOKEN.test(s)) over.push(s);
           }
     expect(over).toEqual([]);

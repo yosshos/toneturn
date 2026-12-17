@@ -67,7 +67,9 @@ import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
-import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, takeFeedbackParts, type RestState } from '../engine/piece/feedback';
+import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, type RestState } from '../engine/piece/feedback';
+import { speakTake } from '../speech/takeSpeech';
+import { takeTransition } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
 import { useAnyNote } from './anyNote';
 import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, ltrRuns, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
@@ -316,7 +318,7 @@ export const stageName = (st: StageId, lang: 'en' | 'he', inst: PieceInstrument 
  * Toni's brief for the next task (FIXES 2026-12-02 item 3): what to play, where and how fast — spoken when the task
  * changes (a new kind, passage or stage), as in the key session. Written for the ear: "tempo 60", not "♩ = 60".
  */
-export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO, level?: number | null): string | null {
+export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceInstrument = PIANO, level?: number | null, terse = false): string | null {
   const t = ft.task;
   if (!t) return null;
   const he = lang === 'he';
@@ -342,11 +344,13 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'trouble': return he ? `התיבה שחוזרת להכשיל: ${bars}, ${at}.` : `The bar that keeps tripping you: ${bars}, ${at}.`;
     case 'review': return he ? `ניגון חזרה של כל היצירה, ${at}.` : `A review run of the whole piece, ${at}.`;
   }
+  // (`terse`: the line after a take is one sentence — the standing reminder stays on the brief card)
+  if (terse) return he ? `${bars} ${at}.` : `${cap(bars)} ${at}.`;
   return he ? `${bars} ${at}. כל ניגון נקי — מהר יותר.` : `${cap(bars)} ${at}. Every clean take goes a little faster.`;
 }
 /**
- * The next passage in a few words (review 2 S3), said after the count when the same kind of take moves on: "Next:
- * bars 5–8, ♩ = 60." — the bars once, the tempo, nothing else.
+ * The next passage in a few words (review 2 S3), said with the take's feedback when the same kind of take moves on:
+ * "Passed — now bars 5–8, ♩ = 60." — the bars once, the tempo, nothing else.
  */
 export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | null {
   const t = ft.task;
@@ -354,7 +358,7 @@ export function nextLine(ft: FlowTask, p: Piece, lang: 'en' | 'he'): string | nu
   const he = lang === 'he';
   const bars = barLabel(p, t.from, t.to, lang);
   const pace = ft.pre ? (he ? 'בלי טמפו' : 'no tempo') : tempoMark(t.tempo, lang, ' = ');
-  return he ? `הבא: ${bars}, ${pace}.` : `Next: ${bars}, ${pace}.`;
+  return he ? `עכשיו ${bars}, ${pace}.` : `Now ${bars}, ${pace}.`;
 }
 /**
  * SPEC-SESSION-SUMMARY §2.5: the next session in one line, from the task the coach will serve tomorrow (so it can never
@@ -960,6 +964,10 @@ export function newFirstLine(e: { from: number; to: number; pre: PreStage }, p: 
   const hand = partAlone(inst, e.pre === 'hands-R' ? 'R' : 'L', lang);
   return he ? ltrRuns(`${bars}: קודם ${hand}, בלי טמפו.`) : `${cap(bars)}: first ${hand.toLowerCase()}, no tempo.`;
 }
+/** Flow events whose line announces the next step itself (the hand, the stage, the passage): beside the brief of that
+ *  step the line is not said (owner 2026-12-17: the next step once, in one sentence with the take's feedback). */
+export const NEXT_STEP_EVENTS: ReadonlySet<string> = new Set(['handDone', 'probe', 'rubatoDone', 'newFirst', 'freeStart', 'musicOn']);
+export const announcesNext = (evs: readonly { k: string }[]): boolean => evs.some((e) => NEXT_STEP_EVENTS.has(e.k));
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
@@ -1573,11 +1581,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (signal?.aborted) ac.abort();
     else signal?.addEventListener('abort', () => ac.abort(), { once: true });
     setTalking(true);
-    // Owner 2026-12-06 (Q47): one utterance — the lines' parts back to back inside it, never "line, pause, line"
-    const xs = lines.filter((x): x is string => !!x).map((x) => spoken(x, lang));
+    // Owner 2026-12-17: ONE utterance, the one shared take speaker (speech/takeSpeech.ts) — never "line, pause, line"
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
-    const said = xs.length ? tts.speak(xs.join(' '), lang, ac.signal, undefined, xs.length > 1 ? xs : undefined, o) : Promise.resolve();
+    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang) }).done;
     return untilAbort(said, ac.signal)
       .catch(() => {})
       .finally(() => {
@@ -1636,13 +1643,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
   const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
   const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean; /** The flow line announces the next step itself (NEXT_STEP_EVENTS): the brief of that step is said instead of it. */ stepLine?: boolean } = {}) => {
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst, lvl) : null;
+    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst, lvl, true) : null;
     const flowOn = sameKind(ft, nft);
     const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
     // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
@@ -1654,11 +1661,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // the coach event's bars, not by matching text)
     const t1 = nft.task;
     const twice = !!(brief && t1 && o.bars && o.bars.from <= t1.to && o.bars.to >= t1.from);
-    const result = o.rest || next || twice ? null : ln0;
-    // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least; each part its
-    // own utterance (a fixed part plays from its recording even when the rest of the line is new)
-    const parts = o.take ? takeFeedbackParts({ wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, result, same: !o.rest && !changed(ft, nft), next }, lang) : ln0 ? [ln0] : [];
-    const ln = parts.join(' ') || null;
+    // Owner 2026-12-17: the next step is said ONCE, in ONE sentence with what the take earned (engine/piece/transition.ts);
+    // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least. The line on
+    // screen is the line Toni says.
+    const tr = takeTransition({ lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine });
+    const ln = tr.line;
     setLine(ln);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
@@ -1669,7 +1676,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (!o.take) {
       between.current?.stop();
       apply(pl, fl, false);
-      void say([[ln, brief].filter(Boolean).join(' ') || null]);
+      void say([takeTransition({ lang, take: false, rest: false, wrong: 0, clean: false, issue: null, recovery: null, coachLine: ln, same: false, flowOn, brief, ahead: false, short: null, twice: false, stepLine: false }).line]);
       return;
     }
     // the result stays on the score while Toni says its one line, then the next take (hands-free)
@@ -1680,12 +1687,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
     if (o.rest) {
       setRest((r) => restStep(r, 'rest'));
-      between.current?.after([...parts, lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?'], { rest: true });
+      between.current?.after([tr.restLine ?? ''].filter((x) => !!x), { rest: true });
       return;
     }
     // a new kind: its brief in the same breath; the same kind on a new passage: the short "Next:" is already in the line
     if (ahead) setPreview(ahead);
-    between.current?.after([...parts, ...(!flowOn || (ahead && !short) ? [brief] : [])].filter((x): x is string => !!x));
+    between.current?.after([ln ?? ''].filter((x) => !!x));
   };
   /** The rest prompt answered: Continue → the next take (its brief first when it has one); Stop here → the summary. */
   const answerRest = (a: 'continue' | 'stop') => {
@@ -1778,7 +1785,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // a missed untimed pass has no step to name ("not clean yet — again" only repeats the count's "again")
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
     // (announced = marked: the next bars named when the next take is new material elsewhere — stages.ts withNextUp)
-    after(r.plan, r.flow, ok ? flowLine(withNextUp(r.plan, r.flow, p, r.events as FlowEvent[], task) as FlowEvent[], lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok });
+    const evs = withNextUp(r.plan, r.flow, p, r.events as FlowEvent[], task) as FlowEvent[];
+    after(r.plan, r.flow, ok ? flowLine(evs, lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok, stepLine: announcesNext(evs) });
   };
   /**
    * A wait pass begun and left before its end (coordinator 2026-12-13: the owner's Applicatio passes were graded on
@@ -1876,7 +1884,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
-      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), said);
+      return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), { ...said, stepLine: announcesNext(out.events) });
     }
     if (out.kind === 'memory') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
@@ -1925,7 +1933,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
     const ornNote = out.clean && out.ornWhy && !(topK && ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone'].includes(topK)) ? out.ornWhy : null;
-    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)) });
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), stepLine: announcesNext(flowEvs) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
   const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
