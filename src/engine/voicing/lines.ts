@@ -95,8 +95,9 @@ export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], 
   const ps = [...pitches].sort((a, b) => a - b);
   const out: Line[] = [];
   const t = type && VTYPE_NAME[type] ? nameOf(type) : null;
-  const degs = ps.map((p) => degTxt(c, p)).join('–');
-  out.push({ en: `${t ? `${t.en}: ` : ''}${degs}`, he: isoLatin(`${t ? `${t.he}: ` : ''}${degs}`) });
+  // each degree once, low to high (a doubled root is one degree); the type, else the chord, names the voicing
+  const degs = [...new Set(ps.map((p) => degTxt(c, p)))].join('–');
+  out.push({ en: `${t ? t.en : sym}: ${degs}`, he: isoLatin(`${t ? t.he : sym}: ${degs}`) });
   const w = notes.find((n) => n.wrong);
   if (w && w.cls === 'avoid') {
     const d = degTxt(c, w.pitch);

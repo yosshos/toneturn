@@ -23,6 +23,7 @@ import { beatAtMs, expTimeMs, gradedInput, isImprovised } from './analyze';
 import { markWin } from '../noteMarks';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { lineFor, type LineParams } from '../diagnose/lines';
+import { isoLatin } from './isoLatin';
 import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
 
 export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand' | 'hit';
@@ -642,7 +643,11 @@ export function spotWhy(drill: Drill, spots: readonly Spot[]): { en: string; he:
   if (!s || !s.vx || s.played === undefined) return [];
   const name = (p: number) => noteName(drill, 60 + pcOf(p));
   const type = classifyVoicing(s.vx.pitches, s.vx.chord).type;
-  return whyOf(s.vx.pitches, firstOf(s.vx, s.played), s.vx.chord, s.vx.sym, { melody: s.vx.melody }, type, name).map((l) => ({ en: l.en, he: l.he }));
+  const lines = whyOf(s.vx.pitches, firstOf(s.vx, s.played), s.vx.chord, s.vx.sym, { melody: s.vx.melody }, type, name).map((l) => ({ en: l.en, he: l.he }));
+  // a written item (exact): the fix is the written note (played instead of it), or leaving the extra note out
+  if (s.cls === 'colour') return lines;
+  const fix = s.kind === 'wrong' && s.exp ? { en: `Play ${name(s.exp.pitch)}, as written.`, he: isoLatin(`נגנו ${name(s.exp.pitch)}, כפי שכתוב.`) } : { en: `Leave ${name(s.played)} out.`, he: isoLatin(`בלי ${name(s.played)}.`) };
+  return [...lines.slice(0, 2), fix];
 }
 
 /**

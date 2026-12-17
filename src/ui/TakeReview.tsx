@@ -324,7 +324,7 @@ export function TakeReview({
             {!voided && m.verdict !== 'clean' && m.mistakeWhy?.length ? (
               <ul className="tr-detail" data-vx-why={m.mistakeWhy.length}>
                 {m.mistakeWhy.map((l) => (
-                  <li key={l.en} dir="auto">
+                  <li key={l.en} dir={lang === 'he' ? 'rtl' : 'ltr'}>
                     {l[lang]}
                   </li>
                 ))}
