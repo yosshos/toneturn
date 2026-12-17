@@ -437,7 +437,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
         }
       }
       if (!st.units[key]?.ded && !inReach(st, ctx, u) && st.preTop[key] === undefined) {
-        st = setResult(st, key, { level: null, how: 'notReached' });
+        const pre0 = prereqUnits(ctx.units, ctx.edges, key);
+        st = setResult(st, key, { level: null, how: 'notReached', ...(pre0.length ? { with: pre0 } : {}) });
         continue;
       }
     }

@@ -4751,6 +4751,7 @@ const LT_TX = {
     ownTake: 'from your other takes + its own take',
     capped: (a: string) => `capped by ${a}`,
     after: (a: string) => `comes after ${a}`,
+    afterPre: 'comes after what it builds on',
     notMeasured: 'measured in practice',
     marks: 'What the marks mean',
     lgPlaced: 'Placed by this test. Practice confirms it; nothing is locked.',
@@ -4811,6 +4812,7 @@ const LT_TX = {
     ownTake: 'מהנגינה שלך ועוד ניסיון משלו',
     capped: (a: string) => `מוגבל בגלל ${a}`,
     after: (a: string) => `אחרי ${a}`,
+    afterPre: 'אחרי מה שהוא בנוי עליו',
     notMeasured: 'נמדד בתרגול',
     marks: 'מה הסימנים אומרים',
     lgPlaced: 'שובץ במבחן הזה. התרגול מאשר אותו; שום דבר לא נעול.',
@@ -4866,7 +4868,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const inst = ds.instrument ?? 'piano';
   const course = courseOfInstrument(ds.instrument);
   const byMic = inputSource(inputKindOf(inst)).src !== 'midi';
-  const lane = inst === 'piano' && (tracks?.length ?? 0) > 1 ? (tracks?.[0] ?? '') : '';
+  // the main track: piano units carry a track whenever tracks exist (one chosen track too; testUnits defaults to classical first)
+  const lane = inst === 'piano' ? (tracks?.[0] ?? 'classical') : '';
   const loaded = useRef<Progress | null>(null);
   useEffect(() => {
     let live = true;
@@ -5250,7 +5253,7 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
       right = <span className="lt2-stag">{tx.notMeasured}</span>;
       marks.add('practice');
     } else if (u.how === 'notReached') {
-      right = <span className="lt2-stag">{tx.after(u.with?.[0] ? nameOf(u.with[0]) : nameOf(u.key))}</span>;
+      right = <span className="lt2-stag">{u.with?.[0] ? tx.after(nameOf(u.with[0])) : tx.afterPre}</span>;
       marks.add('after');
     } else if (u.level === null || u.how === 'just') {
       right = <span className="lt2-stag">{tx.areaStart}</span>;
