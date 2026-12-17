@@ -9,6 +9,7 @@
 // SPEC-CHART-PLAYER §1.2, §5: a bar the take's variant changed carries the purple corner beside its result tab; `nums`
 // puts the bar number at the bottom right (the feedback line names the bar); ChartLegend names the marks in use.
 
+import { Fragment } from 'react';
 import type { ChartCell, ChordTab } from '../engine/drills/chartCells';
 import { prettyChord, TAB_GLYPH } from '../engine/drills/chartCells';
 
@@ -197,10 +198,10 @@ export function ChartLegend({ cells, loop, lang, okLabel, exact = false, noNow =
               <>
                 {' ('}
                 {colours.map((x, k) => (
-                  <span key={x}>
-                    {k > 0 && (lang === 'he' ? ', ' : ' ')}
+                  <Fragment key={x}>
+                    {k > 0 && ', '}
                     <bdi dir="ltr">{x}</bdi>
-                  </span>
+                  </Fragment>
                 ))}
                 {')'}
               </>

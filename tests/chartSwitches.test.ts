@@ -48,4 +48,13 @@ describe('per-chord marks and their legend', () => {
     expect(he).toContain('אקורד מדויק');
     expect(he).toContain('אקורד לא כמו שכתוב');
   });
+  it('the tensions in the legend: each its own LTR isolate, joined by ", " outside them, in he and en', () => {
+    for (const lang of ['he', 'en'] as const) {
+      const html = renderToStaticMarkup(h(ChartLegend, { cells, lang, noNow: true }));
+      const col = html.slice(html.indexOf('data-legend-mark="col"'));
+      expect(col).toContain('(<bdi dir="ltr">♭9</bdi>, <bdi dir="ltr">♯9</bdi>, <bdi dir="ltr">♯11</bdi>, <bdi dir="ltr">♭13</bdi>)');
+      // no isolate holds a list
+      for (const b of col.match(/<bdi[^>]*>[^<]*<\/bdi>/g) ?? []) expect(b).not.toContain(',');
+    }
+  });
 });
