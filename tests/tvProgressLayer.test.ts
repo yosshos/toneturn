@@ -249,9 +249,9 @@ describe('refusals (constraint violations only)', () => {
 describe('level-test rows (A-PM-3 steps 0, 0b, 5)', () => {
   const placement = (id: string, i: number, course?: LessonResult['course']): LessonResult =>
     row(id, i, { lessonId: 'placement', xp: 0, ...(course ? { course } : {}), items: [{ id: `${id}:place:intervals`, skill: 'intervals', difficulty: 1100, correct: true, tag: 'place:intervals', set: 1100 }] as never });
-  it('tv-placement-not-practice: no XP, no stats; a streak day (owner 2026-12-01); the lesson, applied and set events stay (test: true)', () => {
+  it('tv-placement-not-practice: its answers\' XP (owner 2026-12-18), no stats; a streak day (owner 2026-12-01); the lesson, applied and set events stay (test: true)', () => {
     const p = applyResult(emptyProgress(), { ...placement('test-ear-c-1764000000000', 0), xp: 40 }, new Date(at(0)));
-    expect(p.xp).toBe(0);
+    expect(p.xp).toBe(40);
     expect(streakDays(p).size).toBe(1);
     expect(p.stats?.goodSessions).toBe(0);
     expect(p.statsDays).toBeUndefined();

@@ -68,6 +68,12 @@ describe('owner decision 2: XP', () => {
     expect(testBonusDue(paid, 'keys', '2027-01-02T10:00:00Z')).toBe(true);
     expect(testXpRow).toBeTypeOf('function');
   });
+  it('an Ear area test pays no bonus; a whole-course Ear test does (owner decision 2)', () => {
+    const p = emptyProgress();
+    const row = { lessonId: 'placement', lessonVersion: 4, sessionId: 'test-ear-c-1766000000000', completedAt: '2026-12-18T10:00:00Z', firstTry: 5, total: 8, xp: 30, missed: [], items: [], course: 'ear' } as never;
+    expect(testXpRow(p, row)).not.toBeNull();
+    expect(testXpRow(p, { ...(row as object), partialTest: true } as never)).toBeNull();
+  });
 });
 
 describe('§5.4 the Today resume card', () => {

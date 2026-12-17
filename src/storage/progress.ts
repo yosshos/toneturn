@@ -119,6 +119,8 @@ export interface LessonResult {
   uid?: string;
   /** Weekly puzzle outcome (only for lessonId "weekly-puzzle"). */
   puzzle?: { week: string; band: string; medal: Medal };
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: an area or sub-area test (no fixed test bonus; local, read when recorded). */
+  partialTest?: true;
   /** AUDIT-5: the player's own note on an off-app practice block ("What did you work on?") or a log entry. */
   note?: string;
   /** AUDIT-5 #1: active practice time of the session (idle-trimmed, storage/practice.ts); logs: their minutes. */
@@ -1040,11 +1042,15 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
     completedAt: now.toISOString(),
     firstTry: s.records.filter((r) => r.outcome === 'correct').length,
     total: s.records.length,
-    // BADGES D18 / TV §4.2 step 5: a level test pays no XP of its own (its 20 XP is the separate `test-xp` row)
-    xp: s.lesson.id === 'placement' ? 0 : s.xp,
+    // SPEC-LEVEL-TEST-ADAPTIVE owner decision 2026-12-18 (2), superseding BADGES D18 here: every test answer earns the
+    // practice XP; the fixed bonus stays the separate `test-xp` row
+    xp: s.xp,
     missed,
     items,
   };
+  // the bonus only on a whole-course test (an area test of the Ear course is partial)
+  const ltScope = (s.lesson as { placementScope?: { kind: string } }).placementScope;
+  if (s.lesson.id === 'placement' && ltScope && ltScope.kind !== 'course') result.partialTest = true;
   // Find my level (SPEC-LEVEL-TEST-ADAPTIVE §6.1): each skill's rating is SET from its placed tier.
   if (s.lesson.id === 'placement' && s.lesson.version >= 4) {
     const sets = earTestResults(s).map((x) => ({ id: `${sessionId}:place:${x.skill}`, skill: x.skill, difficulty: x.rating, correct: x.tier !== null, tag: `place:${x.skill}`, set: x.rating, ...(x.n !== undefined ? { setN: x.n } : {}), ...(x.fast ? { fast: x.fast } : {}), low: x.low, asked: x.asked }));
@@ -1106,14 +1112,15 @@ export function applyResult(p: Progress, r: LessonResult, now: Date): Progress {
   const unlocks = r.lessonId === 'placement' ? [...new Set([...(p.placementUnlocks ?? []), ...placementUnlocks(ratingsOf(withEvents2))])] : p.placementUnlocks;
   // 3c: an xpCounted row's own XP leaves the open take XP (its takes added it), in the same section
   const open = r.xpCounted && p.openTakeXp ? { openTakeXp: Math.max(0, p.openTakeXp - Math.max(0, r.xp)) } : {};
-  // Owner 2026-12-01: a level test keeps the streak (its day counts) but adds no XP, good session or XP-by-day of its own;
-  // its 20 XP comes from the separate `test-xp` row (BADGES D18).
-  const kept = isTest ? { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, { ...r, xp: 0, total: 0 }) } : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
+  // Owner 2026-12-01: a level test keeps the streak (its day counts) but adds no good session; owner 2026-12-18
+  // (SPEC-LEVEL-TEST-ADAPTIVE decision 2): its answers earn the per-answer XP of any practice (an instrument test's rows
+  // carry 0, their takes paid as they were played); the fixed bonus is the separate `test-xp` row.
+  const kept = isTest ? { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, { ...r, total: 0 }) } : { streak: bumpStreak(p.streak, now), stats: addSessionStats(p.stats, r) };
   return {
     ...withEvents2,
     ...(unlocks ? { placementUnlocks: unlocks } : {}),
     ...(isTest ? {} : { snapshots: snapshot(withEvents2, now) }),
-    xp: p.xp + (r.xpCounted || isTest ? 0 : r.xp),
+    xp: p.xp + (r.xpCounted ? 0 : r.xp),
     ...open,
     ...testFields(p, r, kind),
     // SPEC-LEVEL-TEST §6.2 / SPEC-PLACEMENT §9.5: placed Ear marks, own answers, quick-check passes and counts
@@ -2305,7 +2312,7 @@ export function testBonusDue(p: Pick<Progress, 'lastTestXpAt'>, course: import('
 /** BADGES D18: the `test-xp` row a finished test pays, or null (abandoned, no takes, or paid in the last 30 days for
  *  this course). Pure: the window reads `lastTestXpAt`, which is rebuilt from synced rows. */
 export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
-  if (resultKind(r.sessionId, r.lessonId) !== 'test' || !(r.total > 0)) return null;
+  if (resultKind(r.sessionId, r.lessonId) !== 'test' || !(r.total > 0) || r.partialTest) return null;
   const t = testOf(r.sessionId);
   if (t && !t.complete) return null;
   const course = normCourse(t?.course ?? (r.lessonId === 'placement' ? 'ear' : r.course));
