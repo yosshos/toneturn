@@ -6,7 +6,7 @@
 
 import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
-import { onTimeWindowMs } from './onTimeWindow';
+import { gradeSlots, type Slot, type SlotGrade, type SlotMark } from './takeSlots';
 import { analyzeTake } from './drills/analyze';
 import type { Drill, ExpNote, FamilyId, PlayedNote, TakeMetrics } from './drills/types';
 import { BOUNDARY_DEFAULTS, familyNeckStored, keyFamilyPrefix } from './registry/owner';
@@ -450,52 +450,17 @@ export function keepsRule(t: BeatTarget, c: WalkChart, midi: number): boolean {
   }
 }
 
-export interface WalkGrade {
-  /** Per beat: 'hit' (time + rule), 'note' (in time, rule broken), 'miss' (no note in time). */
-  marks: ('hit' | 'note' | 'miss')[];
-  inTime: number;
-  ruleKept: number;
-  score: number;
-  meanOffsetMs: number | null;
-}
-/** Grade a walking take: one note per beat in the window; on a rule beat the note must keep the rule. */
-export function gradeWalk(c: WalkChart, played: Played[], bpm: number, windowMs = onTimeWindowMs(bpm)): WalkGrade {
-  const beat = 60000 / bpm;
-  const used = new Set<number>();
-  const offs: number[] = [];
-  let pts = 0;
-  let inTime = 0;
-  let kept = 0;
-  let rules = 0;
-  const targets = walkTargets(c);
-  const marks = targets.map((t) => {
-    const want = t.beat * beat;
-    let best = -1;
-    let bd = Infinity;
-    played.forEach((p, i) => {
-      const d = Math.abs(p.ms - want);
-      if (!used.has(i) && d <= windowMs && d < bd) {
-        best = i;
-        bd = d;
-      }
-    });
-    if (t.rule) rules++;
-    if (best < 0) return 'miss' as const;
-    used.add(best);
-    inTime++;
-    offs.push(played[best].ms - want);
-    const ok = keepsRule(t, c, played[best].midi);
-    if (t.rule && ok) kept++;
-    pts += t.rule ? (ok ? 1 : 0.5) : 1;
-    return (ok ? 'hit' : 'note') as 'hit' | 'note';
+/** The slots of a walk: one note a beat; on a rule beat the note must keep the rule, else any note in time (bass range). */
+export function walkSlots(c: WalkChart): Slot[] {
+  return walkTargets(c).map((t) => {
+    const root = 28 + pc12(c.chords[t.chord].root - 28);
+    const pitch = t.rule === null ? root : (Array.from({ length: 12 }, (_, i) => 28 + i).find((m) => keepsRule(t, c, m)) ?? root);
+    return { beat: t.beat, pitch, accepts: (m: number) => keepsRule(t, c, m) };
   });
-  return {
-    marks,
-    inTime,
-    ruleKept: rules ? kept / rules : 1,
-    score: Math.round((100 * pts) / Math.max(1, targets.length)),
-    meanOffsetMs: offs.length ? Math.round(offs.reduce((a, b) => a + b, 0) / offs.length) : null,
-  };
+}
+/** Grade a walking take on the shared take path: the shared verdict is the pass; per beat a mark (hit, late, wrong note, miss). */
+export function gradeWalk(c: WalkChart, played: Played[], bpm: number, o: { mic?: boolean } = {}): SlotGrade {
+  return gradeSlots({ game: 'walkchanges', key: c.key, inst: 'bass', slots: walkSlots(c), played, bpm, ...(o.mic ? { mic: true } : {}) });
 }
 
 // ---------------------------------------------------------------- Chord Change Race
@@ -537,13 +502,6 @@ export interface StrumHit {
   /** The chord this strum was judged against (index). */
   chord: number;
 }
-export interface ChangeGrade {
-  marks: ('hit' | 'late' | 'unclear' | 'wrong' | 'miss')[];
-  offsets: (number | null)[];
-  score: number;
-}
-/** Strum window (± ms) for "on the beat": a strum onset is less sharp than a key press. */
-export const STRUM_WINDOW_MS = 130;
 /** Which chord slot a strum at `ms` belongs to (the slot whose downbeat it is nearest, from 300 ms before it). */
 export function slotOf(chords: Chord[], ms: number, bpm: number): number {
   const beat = 60000 / bpm;
@@ -555,48 +513,36 @@ export function slotOf(chords: Chord[], ms: number, bpm: number): number {
   }
   return ms > t ? -1 : best;
 }
-/** Grade a take: each chord's first strum, its verdict and how close to the downbeat. */
-export function gradeChanges(chords: Chord[], strums: StrumHit[], bpm: number): ChangeGrade {
-  const beat = 60000 / bpm;
-  let t = 0;
-  const marks: ChangeGrade['marks'] = [];
-  const offsets: (number | null)[] = [];
-  let pts = 0;
-  chords.forEach((c, i) => {
-    const s = strums.filter((x) => x.chord === i).sort((a, b) => a.ms - b.ms)[0];
-    if (!s) {
-      marks.push('miss');
-      offsets.push(null);
-    } else {
-      const off = s.ms - t;
-      offsets.push(Math.round(off));
-      const onTime = Math.abs(off) <= STRUM_WINDOW_MS;
-      const close = Math.abs(off) <= 2.5 * STRUM_WINDOW_MS;
-      if (s.verdict === 'right') {
-        marks.push(onTime ? 'hit' : close ? 'late' : 'late');
-        pts += onTime ? 1 : close ? 0.6 : 0.3;
-      } else if (s.verdict === 'again') {
-        marks.push('unclear');
-        pts += onTime ? 0.3 : 0;
-      } else marks.push('wrong');
-    }
-    t += c.beats * beat;
+/** The chord changes' slots: one strum a chord on its first beat (the chord's root, as the pitch the strum is read as). */
+export function changeSlots(chords: Chord[]): Slot[] {
+  let b = 0;
+  return chords.map((c) => {
+    const pitch = 40 + pc12(c.root - 40);
+    const s: Slot = { beat: b, pitch, accepts: (m) => m === pitch };
+    b += c.beats;
+    return s;
   });
-  return { marks, offsets, score: Math.round((100 * pts) / Math.max(1, chords.length)) };
+}
+/**
+ * Grade a take of strums on the shared take path: the closed-set chord recognizer's verdict per strum (right = the chord,
+ * wrong = another chord, again = not clear) is read as a note — the chord's root, another note, or nothing heard — and the
+ * shared grader measures them against the chords' downbeats. The marks add 'unclear' for a strum that was not clear.
+ */
+export function gradeChanges(chords: Chord[], strums: StrumHit[], bpm: number, o: { mic?: boolean } = {}): Omit<SlotGrade, 'marks'> & { marks: (SlotMark | 'unclear')[] } {
+  const slots = changeSlots(chords);
+  const first = new Map<number, StrumHit>();
+  for (const x of [...strums].sort((a, b) => a.ms - b.ms)) if (!first.has(x.chord)) first.set(x.chord, x);
+  const played: Played[] = [...first.values()].filter((x) => x.verdict !== 'again').map((x) => ({ ms: x.ms, midi: x.verdict === 'right' ? slots[x.chord].pitch : slots[x.chord].pitch + 1 }));
+  const g = gradeSlots({ game: 'changerace', key: chords[0]?.root ?? 0, inst: 'guitar', slots, played, bpm, ...(o.mic ? { mic: true } : {}) });
+  return { ...g, marks: g.marks.map((m, k) => (m === 'miss' && first.get(k)?.verdict === 'again' ? ('unclear' as const) : m)) };
 }
 
 // ---------------------------------------------------------------- the take-based run (Play It Back, Roots by Ear, Walk, Changes)
 
 export type TakeGame = 'playback' | 'rootsear' | 'walkchanges' | 'changerace' | 'call5432' | 'enclosure';
 export const TAKES_PER_RUN: Record<TakeGame, number> = { playback: 6, rootsear: 8, walkchanges: 4, changerace: 4, call5432: 6, enclosure: 8 };
-export const TAKE_LIVES = 3;
-/** A take under this costs a life (the score-graded take games: Walk the Changes, Chord Change Race, 5-4-3-2, Enclosure),
- *  and a key take under it is not clean (gameKeys.ts). */
-export const TAKE_PASS = 70;
-/** The take games graded by the shared drill grader (owner 2026-12-18): a take passes on its clean verdict, no lives, the
- *  run is its takes. */
-export const SHARED_TAKE_GAMES: ReadonlySet<TakeGame> = new Set(['playback', 'rootsear']);
-export const sharedTake = (g: TakeGame): boolean => SHARED_TAKE_GAMES.has(g);
+/** Every take game is on the shared take path (owner 2026-12-18): the drill grader's clean verdict is a take's pass, the run is its
+ *  takes: no lives, no score line. */
 
 export interface TakeSave {
   v: 1;
@@ -606,15 +552,13 @@ export interface TakeSave {
   bpm: number;
   tier?: DynName;
   takes: number[];
-  /** Shared-take games: each take's verdict was clean (the pass). */
-  clean?: boolean[];
-  /** The score-graded take games' lives (none on the shared-take games). */
-  lives: number;
+  /** Each take's verdict was clean (the pass). */
+  clean: boolean[];
 }
-export const newTakeSave = (game: TakeGame, seed: number, level: number, bpm: number, tier?: DynName): TakeSave => ({ v: 1, game, seed: seed >>> 0, level: game === 'playback' ? clampPb(level) : clampLv(level), bpm, ...(tier ? { tier } : {}), takes: [], ...(sharedTake(game) ? { clean: [], lives: 0 } : { lives: TAKE_LIVES }) });
+export const newTakeSave = (game: TakeGame, seed: number, level: number, bpm: number, tier?: DynName): TakeSave => ({ v: 1, game, seed: seed >>> 0, level: game === 'playback' ? clampPb(level) : clampLv(level), bpm, ...(tier ? { tier } : {}), takes: [], clean: [] });
 export function isTakeSave(x: unknown, game: TakeGame): x is TakeSave {
   const s = x as TakeSave | null;
-  return !!s && s.v === 1 && s.game === game && typeof s.seed === 'number' && Array.isArray(s.takes) && (sharedTake(game) || s.lives > 0) && s.takes.length < TAKES_PER_RUN[game];
+  return !!s && s.v === 1 && s.game === game && typeof s.seed === 'number' && Array.isArray(s.takes) && Array.isArray(s.clean) && s.clean.length === s.takes.length && s.takes.length < TAKES_PER_RUN[game];
 }
 /** The seed of take i (each take its own item). */
 export const takeSeed = (s: TakeSave, i = s.takes.length) => (s.seed + Math.imul(i + 1, 0x9e3779b1)) >>> 0;
@@ -623,17 +567,13 @@ export const takeSeed = (s: TakeSave, i = s.takes.length) => (s.seed + Math.imul
  * bebop scale) to 9 (altered tensions) over its six phrases. Below ff the tier's level.
  */
 export const playbackLevelAt = (s: Pick<TakeSave, 'level'>, i: number): number => (s.level >= 6 ? Math.min(PLAYBACK_MAX, 6 + Math.floor((Math.max(0, i) * 4) / TAKES_PER_RUN.playback)) : s.level);
-/** The take passed: the shared verdict on the shared-take games, else the score against TAKE_PASS. */
-export const takePassed = (s: Pick<TakeSave, 'game' | 'clean'>, score: number, i: number): boolean => (sharedTake(s.game) ? !!s.clean?.[i] : score >= TAKE_PASS);
-export function addTakeScore(s: TakeSave, score: number, clean?: boolean): TakeSave {
-  if (sharedTake(s.game)) return { ...s, takes: [...s.takes, Math.round(score)], clean: [...(s.clean ?? []), !!clean] };
-  return { ...s, takes: [...s.takes, Math.round(score)], lives: score < TAKE_PASS ? s.lives - 1 : s.lives };
-}
-export const takeRunOver = (s: TakeSave) => (!sharedTake(s.game) && s.lives <= 0) || s.takes.length >= TAKES_PER_RUN[s.game];
+/** Take i passed: the shared verdict was clean. */
+export const takePassed = (s: Pick<TakeSave, 'clean'>, i: number): boolean => !!s.clean[i];
+export const addTakeScore = (s: TakeSave, score: number, clean: boolean): TakeSave => ({ ...s, takes: [...s.takes, Math.round(score)], clean: [...s.clean, clean] });
+export const takeRunOver = (s: TakeSave) => s.takes.length >= TAKES_PER_RUN[s.game];
 export function takeRunResult(s: TakeSave, input: string) {
   const accuracy = s.takes.length ? Math.round(s.takes.reduce((a, b) => a + b, 0) / s.takes.length) : 0;
-  const clean = sharedTake(s.game) ? { clean: (s.clean ?? []).filter(Boolean).length } : {};
-  return { game: s.game, score: s.takes.reduce((a, b) => a + b, 0) * s.level, detail: { accuracy, takes: s.takes.length, rounds: s.takes.length, input, level: s.level, ...clean, ...(s.tier ? { tier: s.tier } : {}) } };
+  return { game: s.game, score: s.takes.reduce((a, b) => a + b, 0) * s.level, detail: { accuracy, takes: s.takes.length, rounds: s.takes.length, input, level: s.level, clean: s.clean.filter(Boolean).length, ...(s.tier ? { tier: s.tier } : {}) } };
 }
 
 // ---------------------------------------------------------------- Voicing Sprint

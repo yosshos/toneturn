@@ -18,6 +18,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { piano } from './services';
 import { countInAt } from '../engine/drills/timeline';
+import { GameDebrief } from './session/GameDebrief';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -219,6 +220,22 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
   const avg = run && run.takes.length ? Math.round(run.takes.reduce((a, b) => a + b, 0) / run.takes.length) : null;
   const n = run ? Math.min(HOLD_TAKES, run.takes.length + (phase === 'review' || phase === 'over' ? 0 : 1)) : 0;
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'harmonyhold', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={0}
+        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        note={run?.takes.length ? run.takes.map((x) => `${x}%`).join(' · ') : null}
+        againLabel={tx(TX.playAgain, lang)}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 vgame ${calm ? 'g2-calm' : ''}`} data-game="harmonyhold" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -315,26 +332,6 @@ export function HarmonyHold({ lang, settings, saved, onSave, onExit, onResult, b
             )}
           </div>
         </>
-      )}
-
-      {phase === 'over' && final && (
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx(TX.over, lang)}</h2>
-          <p className="riff-final">
-            <span>{tx(TX.accuracy, lang)}</span> <b dir="ltr">{final.detail.accuracy}%</b>
-          </p>
-          <p className="g2-dim" dir="ltr">
-            {run?.takes.map((x) => `${x}%`).join(' · ')}
-          </p>
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => ((autoFirst.current = true), begin(false))}>
-              {tx(TX.playAgain, lang)}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx(TX.back, lang)}
-            </button>
-          </div>
-        </section>
       )}
     </main>
   );

@@ -8,7 +8,7 @@ import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard } from './instCapture';
 import { midiName } from './Instrument';
 import { piano } from './services';
-import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
 import { countInAt } from '../engine/drills/timeline';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -129,6 +129,15 @@ function HearBoard({ item, phase, outcome, cell, lang }: { item: HearItem; save:
   );
 }
 
+/** The key to the board's cells after a take. */
+const HEAR_LEGEND: TakeLegend = {
+  cls: 'inst-cell',
+  items: [
+    { k: 'hit', en: 'Right', he: 'נכון' },
+    { k: 'pitch', en: 'Another note', he: 'צליל אחר' },
+    { k: 'miss', en: 'Missed', he: 'חסר' },
+  ],
+};
 /** Play It Back on the course's instrument (owner 2026-11-14): keys, guitar or bass. */
 const playbackInstOf = (course: string | undefined): PlaybackInst => neckCourse(course) ?? BOUNDARY_DEFAULTS.soundCourseDefault;
 const PB_ON: Record<PlaybackInst, { en: string; he: string }> = {
@@ -147,6 +156,7 @@ export function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
       play: { en: 'Play it back', he: 'לנגן בחזרה' },
       playing: { en: 'Your turn — play it', he: 'תורכם — נגנו' },
     },
+    legend: HEAR_LEGEND,
     inputs: inst === 'keys' ? ['midi', 'mic'] : ['mic', 'midi'],
     defaultInput: () => (inst === 'keys' ? 'midi' : 'mic'),
     item: (s, i) => playbackItem(takeSeed(s, i), playbackLevelAt(s, i), inst),
@@ -167,6 +177,7 @@ const ROOTS: TakeGameCfg<HearItem> = {
     play: { en: 'Play the roots', he: 'לנגן את השורשים' },
     playing: { en: 'Your turn — the roots, in order', he: 'תורכם — השורשים, לפי הסדר' },
   },
+  legend: HEAR_LEGEND,
   inputs: ['mic', 'midi'],
   defaultInput: () => 'mic',
   item: (s, i) => rootsItem(takeSeed(s, i), s.level),

@@ -122,8 +122,9 @@ describe('lesson controller: the course decides', () => {
     await c.start();
     await until(() => c.getView().stage === 'complete');
     expect(c.getView().session.records.map((r) => r.outcome)).toEqual(['correct', 'correct', 'correct']);
-    expect(tts.spoken).toContain('Right note — a little high (+40¢)');
-    expect(tts.spoken).toContain('Right note — a little low (−45¢)');
+    // (the feedback leads the one line it shares with the next round's prompt: speech/takeSpeech.ts)
+    expect(tts.spoken.some((t) => t.startsWith('Right note — a little high (+40¢)'))).toBe(true);
+    expect(tts.spoken.some((t) => t.startsWith('Right note — a little low (−45¢)'))).toBe(true);
   });
 
   it('a single note above the Voice band fails in Voice; a semitone off fails in Ear', async () => {

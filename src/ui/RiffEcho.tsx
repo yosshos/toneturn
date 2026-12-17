@@ -17,6 +17,7 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { piano } from './services';
+import { GameDebrief } from './session/GameDebrief';
 
 type Lang = 'he' | 'en';
 type Input = 'mic' | 'midi';
@@ -245,6 +246,22 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
     return k < 0 ? '' : grade.marks[k];
   };
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'riffecho', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={0}
+        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        note={run?.takes.length ? run.takes.map((x) => `${x}%`).join(' · ') : null}
+        againLabel={tx(TX.playAgain, lang)}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 riff ${calm ? 'g2-calm' : ''}`} data-game="riffecho" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -386,26 +403,6 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
             )}
           </div>
         </>
-      )}
-
-      {phase === 'over' && final && (
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx(TX.over, lang)}</h2>
-          <p className="riff-final">
-            <span>{tx(TX.accuracy, lang)}</span> <b dir="ltr">{final.detail.accuracy}%</b>
-          </p>
-          <p className="g2-dim" dir="ltr">
-            {run?.takes.map((x) => `${x}%`).join(' · ')}
-          </p>
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => ((autoFirst.current = true), begin(false))}>
-              {tx(TX.playAgain, lang)}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx(TX.back, lang)}
-            </button>
-          </div>
-        </section>
       )}
     </main>
   );

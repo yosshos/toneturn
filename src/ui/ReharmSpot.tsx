@@ -26,6 +26,7 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { piano } from './services';
 import { TierStage } from './TierStage';
+import { GameDebrief } from './session/GameDebrief';
 
 const TX = {
   en: {
@@ -216,39 +217,22 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
     );
   }
 
-  if (phase === 'over' && run) {
+  if (phase === 'over' && run)
     return (
-      <main className={`panel-screen g2 rh ${calm ? 'g2-calm' : ''}`} data-game="reharm" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx.over}</h2>
-          <div className="adv-hud">
-            <span>
-              <small>{tx.score}</small>
-              <b dir="ltr">{run.score}</b>
-            </span>
-            <span>
-              <small>{tx.solved}</small>
-              <b dir="ltr">{run.right}</b>
-            </span>
-            <span>
-              <small>{tx.best}</small>
-              <b dir="ltr">{Math.max(best ?? 0, run.score)}</b>
-            </span>
-          </div>
-          {record && <p className="adv-line ok">{tx.newBest}</p>}
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => begin(false)}>
-              {tx.again}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx.back}
-            </button>
-          </div>
-        </section>
-      </main>
+      <GameDebrief
+        title={tx.title}
+        data={{ 'data-game': 'reharm', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx.over}
+        score={run.score}
+        best={Math.max(best ?? 0, run.score)}
+        newBest={record}
+        stats={[{ label: tx.solved, value: run.right }]}
+        againLabel={tx.again}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
     );
-  }
 
   if (!run || !c) return null;
   const shown = reveal?.c ?? c;

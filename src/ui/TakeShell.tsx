@@ -1,9 +1,9 @@
 // The screen of the take-based instrument games (0.76: Play It Back, Roots by Ear, Walk the Changes, Chord Change
-// Race): setup (input, tier, start / continue), then per take Listen (where the game has one) and Play — a count-in and
-// the measured take — a one-line verdict, and the results. The score-graded games have three lives (a take under 70 %
-// costs one); Play It Back and Roots by Ear are graded by the shared drill grader (owner 2026-12-18): a take passes on its
-// clean verdict, its one line is the shared one (missWhy), no lives. The game supplies
-// its item, its sound, its measured take and its board (src/engine/instGames.ts has the pure parts).
+// Race, 5-4-3-2 Call, Enclosure Target): setup (input, tier, start / continue), then per take Listen (where the game has
+// one) and Play, a count-in and the measured take, a one-line verdict, and the results. Every take is graded by the
+// shared drill grader (owner 2026-12-18): a take passes on its clean verdict and its one line is the shared one (missWhy);
+// no lives, no score line (ONE-ENGINE item 3). The game supplies its item, its sound, its measured take and its board
+// (src/engine/instGames.ts has the pure parts).
 
 import { TakeButton } from './TakeButton';
 import { IsoMix } from './Iso';
@@ -11,7 +11,7 @@ import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import '../advgames.css';
 import '../instgames.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { addTakeScore, isTakeSave, newTakeSave, sharedTake, takePassed, takeRunOver, takeRunResult, TAKE_LIVES, TAKE_PASS, TAKES_PER_RUN, type TakeGame, type TakeSave } from '../engine/instGames';
+import { addTakeScore, isTakeSave, newTakeSave, takePassed, takeRunOver, takeRunResult, TAKES_PER_RUN, type TakeGame, type TakeSave } from '../engine/instGames';
 import { startTier, tierAllowed, tierDef, type DynName } from '../engine/gameTiers';
 import type { Settings } from '../storage/progress';
 import type { GameScreenProps } from './gameProps';
@@ -20,17 +20,18 @@ import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
-import { ACTIVITY_CLEAN_SCORE, activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
+import { activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
 export type TakePhase = 'setup' | 'ready' | 'hear' | 'open' | 'play' | 'review' | 'over' | 'mic-error';
 export interface TakeOutcome {
+  /** 0-100, the share of notes right (the run's average). */
   score: number;
-  /** Shared-take games: the shared verdict was clean (the pass). */
-  clean?: boolean;
-  /** Shared-take games: the verdict word (TakeReview verdictWord) shown in place of the score. */
-  head?: string;
+  /** The shared verdict was clean (the pass). */
+  clean: boolean;
+  /** The verdict word (TakeReview verdictWord), shown as the take's headline. */
+  head: string;
   /** One line under the verdict (what was right / missed). */
   line: string;
   /** Per-cell marks for the board. */
@@ -49,7 +50,16 @@ export interface TakeCtx<I> {
   /** The instrument the take is played on (the game's keyOf), for the shared grader's by-ear family. */
   inst?: KeyInstrument;
 }
+/** The key to a board's marks (every set of marks has a legend): the swatch wears the board's own mark class, so it is the colour
+ *  on the board. `box` is a class the board's mark rule needs on an ancestor (the dots). */
+export interface TakeLegend {
+  cls: string;
+  box?: string;
+  items: { k: string; en: string; he: string }[];
+}
 export interface TakeGameCfg<I> {
+  /** The legend of the board's marks, shown after a take. */
+  legend: TakeLegend;
   game: TakeGame;
   className: string;
   tx: { title: Bi; blurb: Bi; unit: Bi; play: Bi; playing: Bi };
@@ -77,7 +87,6 @@ const TX = {
   start: { en: 'Start', he: 'להתחיל' },
   cont: { en: 'Continue', he: 'להמשיך' },
   newRun: { en: 'New run', he: 'ריצה חדשה' },
-  lives: { en: 'Lives', he: 'חיים' },
   avg: { en: 'Average', he: 'ממוצע' },
   listen: { en: 'Listen', he: 'להקשיב' },
   hearing: { en: 'Listening…', he: 'מקשיבים…' },
@@ -85,8 +94,6 @@ const TX = {
   micErr: { en: 'The microphone did not open. Try MIDI, or allow the microphone.', he: 'המיקרופון לא נפתח. נסו MIDI, או אשרו גישה למיקרופון.' },
   next: { en: 'Next', he: 'הבא' },
   finish: { en: 'See results', he: 'לתוצאות' },
-  take: { en: 'Take', he: 'טייק' },
-  lifeLost: { en: 'Under 70 % — one life lost.', he: 'מתחת ל־70% — ירד חיים אחד.' },
   over: { en: 'Results', he: 'תוצאות' },
   accuracy: { en: 'Accuracy', he: 'דיוק' },
   playAgain: { en: 'Play again', he: 'לשחק שוב' },
@@ -183,7 +190,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       return;
     }
     setOutcome(res);
-    if (activityInnerClock(cfg.click?.(item), res.score >= ACTIVITY_CLEAN_SCORE)) innerClock.current++;
+    if (activityInnerClock(cfg.click?.(item), res.clean)) innerClock.current++;
     const next = addTakeScore(run, res.score, res.clean);
     setRun(next);
     if (takeRunOver(next)) {
@@ -194,7 +201,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       setFinal(r);
       // Key mastery (AUDIT-GAMES §1): each take's key and accuracy (the items are seeded, so resumed runs keep them).
       const keyed = cfg.keyOf ? next.takes.map((acc, i) => ({ k: cfg.keyOf!(cfg.item(next, i), settings, next, i), acc })).filter((x) => x.k) : [];
-      onResult(keyed.length ? { ...r, detail: { ...r.detail, keyInst: keyed[0].k!.inst, keyTakes: keyed.map((x, i) => ({ key: x.k!.key, acc: x.acc, bpm: next.bpm, ...(shared ? { clean: !!next.clean?.[i] } : {}) })) } } : r);
+      onResult(keyed.length ? { ...r, detail: { ...r.detail, keyInst: keyed[0].k!.inst, keyTakes: keyed.map((x, i) => ({ key: x.k!.key, acc: x.acc, bpm: next.bpm, clean: next.clean[i] })) } } : r);
     } else onSave(next);
     setPhase('review');
   };
@@ -203,8 +210,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     stop();
     onExit();
   };
-  const shared = sharedTake(cfg.game);
-  const passed = outcome ? (shared ? !!outcome.clean : outcome.score >= TAKE_PASS) : false;
+  const passed = !!outcome?.clean;
   const avg = run && run.takes.length ? Math.round(run.takes.reduce((a, b) => a + b, 0) / run.takes.length) : null;
   const shown = run ? Math.min(total, run.takes.length + (phase === 'review' ? 0 : 1)) : 0;
   const takeClick = item ? (cfg.click?.(item) ?? null) : null;
@@ -219,7 +225,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
         lang={lang}
         heading={tx(TX.over, lang)}
         score={0}
-        stats={[...(shared && run && run.clean?.some(Boolean) ? [{ label: tx(TX.cleanTakes, lang), value: `${(run.clean ?? []).filter(Boolean).length}/${run.takes.length}` }] : []), { label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        stats={[...(run && run.clean.some(Boolean) ? [{ label: tx(TX.cleanTakes, lang), value: `${run.clean.filter(Boolean).length}/${run.takes.length}` }] : []), { label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
         note={run?.takes.length ? run.takes.map((x) => `${x}%`).join(' · ') : null}
         againLabel={tx(TX.playAgain, lang)}
         onAgain={() => ((autoFirst.current = true), begin(false))}
@@ -236,8 +242,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
         score={final.score}
         best={best}
         newBest={final.score > 0 && final.score > (best ?? 0)}
-        right={run.takes.filter((x, i) => takePassed(run, x, i)).length}
-        wrong={run.takes.filter((x, i) => !takePassed(run, x, i)).length}
+        right={run.takes.filter((_x, i) => takePassed(run, i)).length}
+        wrong={run.takes.filter((_x, i) => !takePassed(run, i)).length}
         stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
         onAgain={() => ((autoFirst.current = true), begin(false))}
         onBack={back}
@@ -311,14 +317,6 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
                 {shown}/{total}
               </b>
             </span>
-            {!shared && (
-              <span>
-                <small>{tx(TX.lives, lang)}</small>
-                <b dir="ltr">
-                  {run.lives}/{TAKE_LIVES}
-                </b>
-              </span>
-            )}
             <span>
               <small>{tx(TX.avg, lang)}</small>
               <b dir="ltr">{avg === null ? '–' : `${avg}%`}</b>
@@ -332,14 +330,22 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
             </p>
           )}
           <p className={`adv-line ${phase === 'review' && outcome ? (passed ? 'ok' : 'bad') : ''}`} aria-live="polite">
-            {phase === 'hear' ? tx(TX.hearing, lang) : phase === 'open' ? tx(TX.opening, lang) : phase === 'play' ? tx(cfg.tx.playing, lang) : phase === 'review' && outcome ? (outcome.head ?? `${tx(TX.take, lang)} ${outcome.score}%`) : ''}
+            {phase === 'hear' ? tx(TX.hearing, lang) : phase === 'open' ? tx(TX.opening, lang) : phase === 'play' ? tx(cfg.tx.playing, lang) : phase === 'review' && outcome ? outcome.head : ''}
           </p>
           {phase === 'review' && outcome && (
-            <p className="g2-dim inst-detail">
-              {outcome.line}
-              {!shared && outcome.score < TAKE_PASS ? ` · ${tx(TX.lifeLost, lang)}` : ''}
-            </p>
+            <p className="g2-dim inst-detail">{outcome.line}</p>
           )}
+          {/* every set of marks has a legend: the board's cells after a take */}
+          {phase === 'review' && outcome?.marks?.length ? (
+            <p className={`take-legend ${cfg.legend.box ?? ''}`} data-take-legend="1">
+              {cfg.legend.items.map((x) => (
+                <span key={x.k} className="tl-item">
+                  <i className={`tl-sw ${cfg.legend.cls} ${x.k}`} aria-hidden="true" />
+                  {x[lang]}
+                </span>
+              ))}
+            </p>
+          ) : null}
           {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={input} arm={{ start: armAt, due: armAt }} />}
           <div className="g2-col inst-actions">
             {phase === 'ready' && (

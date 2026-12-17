@@ -7,7 +7,7 @@ import { onTimeWindow, onTimeWindowMs } from '../../src/engine/onTimeWindow';
 import { timeWindow as voiceWindow } from '../../src/engine/voiceGrade';
 import type { VocalItem } from '../../src/engine/vocal';
 
-// the old rules, copied from the callers as they were (instGames.ts:287, sungWindows.ts:71 + singPulse.ts seqTiming, voiceGrade.ts:52)
+// the old rules, copied from the callers as they were (instGames.ts:287, now takeSlots.ts; sungWindows.ts:71 + singPulse.ts seqTiming, voiceGrade.ts:52)
 const oldPlayMs = (bpm: number) => Math.round(Math.max(80, Math.min(160, (60000 / bpm) * 0.3)));
 const oldSung = (beat: number) => Math.max(0.12, beat / 3);
 const oldVoice = (bpm: number | undefined, voice2: boolean) => {
@@ -17,7 +17,7 @@ const oldVoice = (bpm: number | undefined, voice2: boolean) => {
 const BPMS = Array.from({ length: (320 - 20) * 8 + 1 }, (_, i) => 20 + i / 8).concat([72.3, 99.99, 112.5, 160, 225, 133.33]);
 
 describe('onTimeWindow: identical outputs for each caller', () => {
-  it('played games (instGames gradeSequence / gradeWalk): whole ms, 80–160', () => {
+  it('played games (takeSlots, the shared take path): whole ms, 80–160', () => {
     for (const bpm of BPMS) expect(onTimeWindowMs(bpm), `bpm ${bpm}`).toBe(oldPlayMs(bpm));
   });
   it('sung windows and seqTiming: a third of a beat, at least 120 ms', () => {
@@ -32,7 +32,7 @@ describe('onTimeWindow: identical outputs for each caller', () => {
   });
   it('no caller keeps its own copy of the rule', () => {
     const src = (f: string) => readFileSync(join(__dirname, '../../src/engine', f), 'utf8');
-    for (const f of ['instGames.ts', 'sungWindows.ts', 'voiceGrade.ts', 'singPulse.ts']) {
+    for (const f of ['takeSlots.ts', 'sungWindows.ts', 'voiceGrade.ts', 'singPulse.ts']) {
       expect(src(f), f).not.toMatch(/Math\.max\(0\.12,|Math\.min\(0\.25,|Math\.max\(80, Math\.min\(160/);
       expect(src(f), f).toMatch(/onTimeWindow/);
     }

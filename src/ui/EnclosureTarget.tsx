@@ -1,14 +1,16 @@
 // Enclosure Target (AUDIT-GAMES §4.2 #3): a chord tone is the target — approach it with the named enclosure and land it
-// on the beat (pp rubato: the shape first). Eight takes, three lives, MIDI or the microphone, the shared take shell.
+// on the beat (pp rubato: the shape first). Eight takes, MIDI or the microphone, the shared take shell.
 // Engine: src/engine/enclosure.ts.
 
-import { DEG_NAME, ENC_BPM, ENC_FREE, encItem, gradeEnc, leadName, type EncItem, type EncMark } from '../engine/enclosure';
+import { DEG_NAME, ENC_BPM, ENC_FREE, encItem, gradeEnc, leadName, type EncItem } from '../engine/enclosure';
+import { missWhy } from '../engine/diagnose/missWhy';
+import { notesSummary, verdictWord } from './TakeReview';
 import { letterOf, onLetter } from '../engine/commonTone';
 import { LINE_RANGE, pc } from '../engine/newGamesKit';
 import { takeSeed, type TakeSave } from '../engine/instGames';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
-import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
 import { countInAt } from '../engine/drills/timeline';
 import { chordEvents, freeTake, timedTake } from './ngTake';
@@ -55,22 +57,17 @@ async function hear(c: { item: EncItem; save: TakeSave; signal: AbortSignal; set
 
 async function take(c: TakeCtx<EncItem>): Promise<TakeOutcome | 'mic-error' | null> {
   const it = c.item;
-  const L = c.lang === 'he';
   const bass = instOf(c.settings) === 'bass';
   const played =
     it.time === 'free'
       ? await freeTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chord: it.chords[0], need: it.targets[0].semis.length + 1, ...ENC_FREE })
       : await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: it.chords, bpm: bpmOf(c.save), setCell: c.setCell });
   if (played === null || played === 'mic-error') return played;
-  const g = gradeEnc(it, played, it.time === 'free' ? 0 : bpmOf(c.save));
-  const m = g.marks;
-  const shape = Math.round((100 * m.reduce((a, x) => a + x.shape, 0)) / m.length);
-  const parts = [`${L ? 'מטרה' : 'target'} ${m.filter((x) => x.found).length}/${m.length}`, `${L ? 'כיתור' : 'shape'} ${shape}%`];
-  const off = m.find((x) => x.offMs !== null && Math.abs(x.offMs) > 40);
-  if (off && off.offMs !== null) parts.push(`${Math.abs(off.offMs)} ms ${off.offMs > 0 ? (L ? 'מאחר' : 'late') : L ? 'מקדים' : 'early'}`);
-  return { score: g.score, line: parts.join(' · '), marks: m.map(markOf) };
+  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass, its one line the shared one
+  const g = gradeEnc(it, played, it.time === 'free' ? 0 : bpmOf(c.save), { mic: c.input === 'mic', ...(c.inst ? { inst: c.inst } : {}) });
+  const right = g.marks.filter((m) => m === 'hit' || m === 'late').length;
+  return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, c.lang), line: g.clean ? notesSummary(right, g.marks.length, c.lang) : missWhy(g.metrics)[c.lang], marks: g.targetMarks };
 }
-const markOf = (m: EncMark): string => (!m.found ? 'miss' : m.shape < 1 ? 'shape' : m.timing !== null && m.timing < 1 ? 'late' : 'hit');
 
 const TXB = {
   target: { en: 'Target', he: 'מטרה' },
@@ -113,17 +110,25 @@ function EncBoard({ item, save, phase, outcome, cell, lang }: { item: EncItem; s
       ) : (
         phase !== 'review' && <p className="g2-dim c5-mode">{TXB.rubato[lang]}</p>
       )}
-      {phase === 'review' && outcome && outcome.score < 70 && <WhyLine lang={lang} ok={false} line={`${outcome.score}%`} why={`${TXB.why[lang]} ${item.targets.map((_, k) => figureNames(item, k)).join(' | ')}`} />}
+      {phase === 'review' && outcome && !outcome.clean && <WhyLine lang={lang} ok={false} line="" why={`${TXB.why[lang]} ${item.targets.map((_, k) => figureNames(item, k)).join(' | ')}`} />}
     </div>
   );
 }
 
+const LEGEND: TakeLegend = {
+  cls: 'enc-target',
+  items: [
+    { k: 'hit', en: 'Right', he: 'נכון' },
+    { k: 'miss', en: 'Figure, landing or beat off', he: 'הכיתור, הנחיתה או הפעמה לא מדויקים' },
+  ],
+};
 const ENC: TakeGameCfg<EncItem> = {
+  legend: LEGEND,
   game: 'enclosure',
   className: 'enclosure ng',
   tx: {
     title: { en: 'Enclosure Target', he: 'מטרת הכיתור' },
-    blurb: { en: 'A chord tone is the target. Approach it with the named enclosure and land it on the marked beat. Eight targets, three lives.', he: 'צליל של האקורד הוא המטרה. מתקרבים אליו בכיתור שנקרא ונוחתים עליו בפעמה המסומנת. שמונה מטרות, שלושה חיים.' },
+    blurb: { en: 'A chord tone is the target. Approach it with the named enclosure and land it on the marked beat. Eight targets.', he: 'צליל של האקורד הוא המטרה. מתקרבים אליו בכיתור שנקרא ונוחתים עליו בפעמה המסומנת. שמונה מטרות.' },
     unit: { en: 'Target', he: 'מטרה' },
     play: { en: 'Play it', he: 'לנגן' },
     playing: { en: 'Land the target on the beat', he: 'נוחתים על המטרה בפעמה' },

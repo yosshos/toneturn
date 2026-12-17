@@ -33,6 +33,7 @@ import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
+import { GameDebrief } from './session/GameDebrief';
 
 type Lang = 'he' | 'en';
 const TEXT = {
@@ -256,6 +257,24 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
   const takeNo = run ? Math.min(TAKES, run.takes.length + (phase === 'review' ? 0 : 1)) : 1;
   const curBar = take ? take.bars[Math.max(0, bar)] : null;
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx.title}
+        data={{ 'data-game': 'bhtime', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx.over}
+        score={0}
+        best={best}
+        newBest={final.record}
+        stats={[{ label: tx.accuracy, value: `${final.accuracy}%` }]}
+        note={run?.input === 'touch' ? tx.practice : null}
+        againLabel={tx.again}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 bht ${calm ? 'g2-calm' : ''}`} data-game="bhtime" data-phase={phase}>
       <G2Head title={tx.title} backLabel={tx.back} onBack={back}>
@@ -351,25 +370,6 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
 
           {phase !== 'review' && <Keys lo={LOW} hi={HIGH - 1} lit={lastKey} onKey={tapKey} label={tx.keys} />}
         </>
-      )}
-
-      {phase === 'over' && final && (
-        <section className="g2-card bht-review" aria-live="polite">
-          <h2>{tx.over}</h2>
-          <p className="bht-acc">
-            <span>{tx.accuracy}</span> <b dir="ltr">{final.accuracy}%</b>
-          </p>
-          {final.record ? <p className="g2-best">{tx.newBest}</p> : best ? <p className="g2-dim">{tx.best}: {best}</p> : null}
-          {run?.input === 'touch' && <p className="g2-dim">{tx.practice}</p>}
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => ((autoFirst.current = true), begin(false))}>
-              {tx.again}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx.back}
-            </button>
-          </div>
-        </section>
       )}
     </main>
   );
