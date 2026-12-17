@@ -3,6 +3,7 @@
 // one take per step, a clean step jumps ahead, a miss brackets the level and the section moves on. The result is where
 // each family starts on the voice path (the levels before it are ✓ by test). Pure.
 
+import { verdictAgainstPass } from './drills/analyze';
 import { advance, recordTake, startState, type StrandState, type Verdict } from './drills/levelTest';
 import { itemFits, type VocalItem, type VocalKind, type VoiceRange } from './vocal';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
@@ -75,9 +76,7 @@ export function voiceStrands(range: VoiceRange): VoiceStrand[] {
 }
 
 /** A take against its level's pass mark: clean, "almost" (within 15 points: one more take), or not yet. */
-export function verdictOf(score: number, pass: number): Verdict {
-  return score >= pass ? 'clean' : score >= pass - 0.15 ? 'almost' : 'not';
-}
+export const verdictOf: (score: number, pass: number) => Verdict = verdictAgainstPass;
 
 /** One take of the current step; the state moves to its next step (at = −1: the section is done). */
 export function voiceTake(s: StrandState, strand: VoiceStrand, score: number, pass: number): StrandState {

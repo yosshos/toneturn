@@ -109,7 +109,31 @@ export const VERDICT_PROFILES = {
   // SPEC-AREA-MEASURE §3.11 / REP §3.4: reading at sight — continuity and pulse before notes; >= 85 % of the notes
   // (key-signature misses count as wrong notes), flat across levels (the excerpt's tier carries the difficulty) [J]
   sight: { clean: 0.85, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  // ONE-ENGINE item 1 (owner 2026-12-18): the SCORE-based modules lifted into named profiles (pass rules frozen: the numbers
+  // are the ones each module had; the only change is My song's "almost", 0.60 -> 0.70, like everything else).
+  /** My song take / phrase stars: one score 0..1 (timing + notes). Clean 85 %, "almost" 70 % (owner: one "almost"). */
+  song: { clean: 0.85, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** Transcribe phrase compare: clean is decided by every note in time (the caller's `faults`), "almost" from a 70 % score. */
+  phrase: { clean: 1, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** A single pass line (no "almost" band): a tapped tempo / rhythm reading passes at 70 %. */
+  rhythm: { clean: 0.7, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** A single pass line: a game round counts as correct at 70 % accuracy. */
+  gameRound: { clean: 0.7, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** A single pass line: a sung song phrase without its own `need`. */
+  sungPhrase: { clean: 0.7, almost: 0.7, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** Chord-tone / reading-by-block drills: clean is structural (every note, in time); "almost" from 75 % of the notes. */
+  looseNotes: { clean: 1, almost: 0.75, cleanWrong: () => 0, almostWrong: () => Infinity },
+  /** A sung / played run (engine/runs.ts): a pass at an 85 % score (the caller adds its note checks). */
+  run: { clean: 0.85, almost: 0.85, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** The improvisation debrief: rules kept — solid from 85 %, "nearly there" from 60 % (a message ladder, owner 2026-12-18 kept). */
+  rulesKept: { clean: 0.85, almost: 0.6, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** The sung take's logged detail verdict (ui/Vocal): a pass at 60 %. */
+  sungTake: { clean: 0.6, almost: 0.6, cleanWrong: () => Infinity, almostWrong: () => Infinity },
+  /** Voice-leading drills: clean is structural; "almost" from 85 % of the notes. */
+  voiceLead: { clean: 1, almost: 0.85, cleanWrong: () => 0, almostWrong: () => Infinity },
 } satisfies Record<string, VerdictProfile>;
+/** The voice level test's "almost": within this many points under a level's own pass mark. */
+export const PASS_ALMOST_MARGIN = 0.15;
 export type VerdictProfileName = keyof typeof VERDICT_PROFILES;
 
 export interface VerdictIn {
@@ -138,6 +162,20 @@ export function verdictOf(v: VerdictIn): Verdict {
   if (right >= p.almost - EPS && wrongOk(p.almostWrong) && worst <= ALMOST_SEV + EPS) return 'almost';
   return 'not';
 }
+
+/** A continuous score 0..1 on a profile's two cut-offs (no wrong-note allowance, no other factor): the one way a
+ *  score-based module (My song, transcribe, the voice test) reads clean / almost / not. Pure. */
+export function verdictOfScore(score: number, profile: VerdictProfileName): Verdict {
+  const p: VerdictProfile = VERDICT_PROFILES[profile];
+  return score >= p.clean ? 'clean' : score >= p.almost ? 'almost' : 'not';
+}
+/** Stars (0-3) of a share right on the untimed profile: 3 clean, 2 "almost", 1 from this share, else 0 (the free game run). */
+export const ONE_STAR_SHARE = 0.6;
+export const starsOfShare = (acc: number): number => (acc >= VERDICT_PROFILES.untimed.clean ? 3 : acc >= VERDICT_PROFILES.untimed.almost ? 2 : acc >= ONE_STAR_SHARE ? 1 : 0);
+/** A score against a profile's pass line (its `clean`). */
+export const passesScore = (score: number, profile: VerdictProfileName): boolean => score >= VERDICT_PROFILES[profile].clean;
+/** A score against a level's own pass mark: clean at the mark, "almost" within PASS_ALMOST_MARGIN under it. */
+export const verdictAgainstPass = (score: number, pass: number): Verdict => (score >= pass ? 'clean' : score >= pass - PASS_ALMOST_MARGIN ? 'almost' : 'not');
 
 /** §3.11 a stop over one beat: a played note that comes more than one beat later than its written place after the
  *  previous played note (the gap beyond the written distance). Pure. */

@@ -2,6 +2,7 @@
 // pitch trace, per-take metric cards with a tip and listen-back, the range map and per-metric trends.
 
 import { legacyStarts, startsMirror, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
+import { passesScore } from '../engine/drills/analyze';
 import { Icon } from './icons';
 import { SessionFrame } from './session/SessionFrame';
 import { voiceSetFrame } from '../engine/sessionFrame/summary';
@@ -1285,7 +1286,7 @@ function VocalSession({
       for (const x of g.metrics) if (m[x.key] === undefined) m[x.key] = x.value;
       // the key as a pitch class, as the timed rows write it (review round 2)
       const key = targets.length ? keyPc(targets[0] - (item.steps?.[0] ?? 0)) : null;
-      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: g.score >= 0.6 ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, seed: item.seed ?? null, ...(agc !== undefined ? { agc } : {}) }));
+      emitDetail(sungDetailOf({ id: multiNote(item) ? `${item.id}#${noteIdx}` : item.id, rule: 'voice', form: 'vocal', passCents: pass, lesson: typeof level === 'number' ? `vocal-${level}` : String(level), verdict: passesScore(g.score, 'sungTake') ? 'clean' : 'not', acc: g.score, tempo: item.bpm ?? null, notes, why: g.weakest, m, key, seed: item.seed ?? null, ...(agc !== undefined ? { agc } : {}) }));
     } catch {
       /* never in the way of the take */
     }

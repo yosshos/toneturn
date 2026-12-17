@@ -38,6 +38,26 @@ export function untilAbort<T>(p: Promise<T>, signal: AbortSignal): Promise<T | v
   return Promise.race([p, stopped]);
 }
 
+/** A line's speech with the cap (ONE-ENGINE item 2): resolves when `done` settles, when `ac` aborts, or at the cap — a speech
+ *  that never settles cannot hold what waits on it. At the cap the line is cut off (`ac` aborts just after the resolution, so
+ *  the waiter sees a line that ended, not one that was stopped). */
+export function speechWithCap(done: Promise<unknown>, ac: AbortController, lines: readonly string[], onCut?: () => void): Promise<void> {
+  const cap = Math.max(SPEECH_CAP_MIN_MS, 1.5 * estimateSpeechMs(lines));
+  return new Promise<void>((resolve) => {
+    const t = setTimeout(() => {
+      onCut?.();
+      resolve();
+      setTimeout(() => ac.abort(), 0);
+    }, cap);
+    untilAbort(done, ac.signal)
+      .catch(() => {})
+      .then(() => {
+        clearTimeout(t);
+        resolve();
+      });
+  });
+}
+
 export class BetweenTakes {
   phase: BetweenPhase = 'idle';
   private run = 0;

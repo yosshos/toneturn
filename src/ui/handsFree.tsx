@@ -1,9 +1,11 @@
 // Hands-free between takes (owner 2026-11-21, made app-wide 2026-11-25: "practice IS continuous"): after a take one short
 // line (spoken / shown), then the next take follows by itself — again, slower, faster, or the next item — with no button.
 // A small Pause holds it; any other button of the review (Again, Slower, Loop, Share …) takes over. A new kind of task
-// still opens with its brief (taskBrief.ts: the count-in waits for Ready). Used by the Licks tile and Encore; the
-// technique screen has its own copy inside its run (Drills.tsx).
+// still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
+// item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
 import { useEffect, useRef, useState } from 'react';
+import { BetweenTakes, untilAbort, type BetweenPhase } from '../engine/piece/between';
+import { speakTake } from '../speech/takeSpeech';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
 import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
@@ -72,85 +74,141 @@ export function hfShown<T>(cur: T, next: T | null | undefined, o: { ahead: boole
   return { item: next, ahead: true };
 }
 
+/** What the hands-free bar shows: the line, and its colour (ok / miss / void — a void or diagnosis line has no verdict). */
+export interface HfShow {
+  line: T2;
+  clean: boolean | null;
+  ahead?: boolean;
+}
+
+export interface HfLoopDeps {
+  /** Say the line (one utterance). Resolves when done or aborted; may never settle (the cap then cuts it off). */
+  speak(line: string, signal: AbortSignal): Promise<void>;
+  /** The line / pause state changed (the host re-renders). */
+  onChange(): void;
+  /** A host holds the next take for a moment (an open report window): given the take's start, true = the host will start it. */
+  defer?: (go: () => void) => boolean;
+  gapMs?: number;
+  setTimer?: (fn: () => void, ms: number) => unknown;
+  clearTimer?: (id: unknown) => void;
+  now?: () => number;
+  onCut?: () => void;
+}
+
+/**
+ * THE hands-free loop (ONE-ENGINE item 2, owner 2026-12-18): one line after a take, said once and capped, a short review gap,
+ * then the next take by itself; Pause holds it, a rest suggestion holds it until Resume, any note / button takes over. A plain
+ * class over BetweenTakes (the piece coach's machine: the speech cap, the skip, pause and rest), so Drills, Licks and Encore —
+ * and the piece coach — wait on speech the same way. The hook below only mirrors its state into React.
+ */
+export class HandsFreeLoop {
+  show: HfShow | null = null;
+  private act: (() => void) | null = null;
+  private readonly between: BetweenTakes;
+  constructor(private readonly d: HfLoopDeps) {
+    this.between = new BetweenTakes({
+      speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal), signal),
+      go: () => this.fired(),
+      gapMs: d.gapMs ?? HF_REVIEW_MS + 300,
+      ...(d.setTimer ? { setTimer: d.setTimer } : {}),
+      ...(d.clearTimer ? { clearTimer: d.clearTimer } : {}),
+      ...(d.now ? { now: d.now } : {}),
+      ...(d.onCut ? { onCut: d.onCut } : {}),
+      onPhase: () => d.onChange(),
+    });
+  }
+  get phase(): BetweenPhase {
+    return this.between.phase;
+  }
+  /** Paused by the player, or holding for a rest: nothing starts until Resume. */
+  get paused(): boolean {
+    return this.between.phase === 'paused' || this.between.phase === 'rest';
+  }
+  private fired() {
+    const a = this.act;
+    this.act = null;
+    this.show = null;
+    this.d.onChange();
+    if (a && !this.d.defer?.(a)) a?.();
+  }
+  /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. */
+  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean } = {}) {
+    this.act = act;
+    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}) };
+    this.between.after([line.en], { rest: !!o.rest });
+    this.d.onChange();
+  }
+  /** The Pause / Resume button. */
+  toggle() {
+    if (this.between.phase === 'paused') this.between.resume();
+    else if (this.between.phase === 'rest') this.between.continueRest();
+    else this.between.pause();
+  }
+  /** Skip the rest of the line and the gap (a note played, "Next"). */
+  skip() {
+    this.between.skip();
+  }
+  /** The player takes over (another button), or the screen closes: nothing pending fires. */
+  stop() {
+    this.between.stop();
+    this.act = null;
+    this.show = null;
+    this.d.onChange();
+  }
+}
+
 /** The hands-free bar and its timer: schedule a line and what follows it; Pause holds it; any other review button takes over.
- *  `ahead` (hfShown): the scheduled line announces the next item — the run shows it at once, until Pause. */
-export function useHandsFree(lang: Lang) {
-  const [hf, setHf] = useState<{ line: T2; clean: boolean; ahead?: boolean } | null>(null);
-  const [paused, setPaused] = useState(false);
-  const timer = useRef<number | null>(null);
-  const speech = useRef<AbortController | null>(null);
-  const action = useRef<(() => void) | null>(null);
+ *  `ahead` (hfShown): the scheduled line announces the next item — the run shows it at once, until Pause.
+ *  `defer`: a host that holds the next count-in (Drills: an open fingering report window) is handed the take to start. */
+export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolean } = {}) {
+  const [, setRev] = useState(0);
+  const opts = useRef(o);
+  opts.current = o;
+  const ref = useRef<HandsFreeLoop | null>(null);
+  if (!ref.current)
+    ref.current = new HandsFreeLoop({
+      // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language (the one take speaker)
+      speak: (line, signal) => speakTake(tts, 'en', signal, { feedback: [line] }).done.catch(() => {}),
+      onChange: () => setRev((n) => n + 1),
+      defer: (go) => opts.current.defer?.(go) ?? false,
+    });
+  const loop = ref.current;
+  useEffect(() => () => loop.stop(), [loop]);
   const miss = useRef<HfMemory>(hfFresh());
-  const stop = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    speech.current?.abort();
-    action.current = null;
-    setHf(null);
-    setPaused(false);
-  };
-  useEffect(() => () => (timer.current && window.clearTimeout(timer.current), speech.current?.abort()), []);
-  const schedule = (line: T2, clean: boolean, act: () => void, o: { ahead?: boolean } = {}) => {
-    action.current = act;
-    setHf({ line, clean, ...(o.ahead ? { ahead: true } : {}) });
-    setPaused(false);
-    speech.current?.abort();
-    const sp = new AbortController();
-    speech.current = sp;
-    const t0 = performance.now();
-    void tts
-      // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language
-      .speakOne([line.en], sp.signal)
-      .catch(() => {})
-      .then(() => {
-        if (sp.signal.aborted) return;
-        timer.current = window.setTimeout(() => {
-          timer.current = null;
-          const a = action.current;
-          action.current = null;
-          setHf(null);
-          a?.();
-        }, Math.max(0, HF_REVIEW_MS - (performance.now() - t0)) + 300);
-      });
-  };
   const he = lang === 'he';
-  const bar = hf ? (
-    <div className={`coach-bar ${hf.clean ? 'ok' : 'miss'}`} data-hf-bar="1">
-      <p className="coach-line" aria-live="polite">
-        {glueTempo(hf.line[lang])}
-      </p>
-      <span className="coach-btns">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => {
-            if (paused) {
-              setPaused(false);
-              const a = action.current;
-              action.current = null;
-              setHf(null);
-              a?.();
-            } else {
-              setPaused(true);
-              if (timer.current) window.clearTimeout(timer.current);
-              timer.current = null;
-              speech.current?.abort();
-            }
-          }}
-          aria-label={paused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'}
-          data-hf-pause={paused ? 'paused' : 'running'}
-        >
-          <Icon k={paused ? 'play' : 'pause'} size={18} />
-        </button>
-      </span>
-    </div>
-  ) : null;
-  /** A button of the review pressed (not the bar's): the player takes over, the timer stops. */
+  const hf = loop.show;
+  const paused = loop.paused;
+  /** The bar over a review; `lineAttrs` rides on its line (Drills: the diagnosis line marker). */
+  const barWith = (lineAttrs?: Record<string, string>) =>
+    hf ? (
+      <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
+        <p className="coach-line" aria-live="polite" {...lineAttrs}>
+          {glueTempo(hf.line[lang])}
+        </p>
+        <span className="coach-btns">
+          <button type="button" className="icon-btn" onClick={() => loop.toggle()} aria-label={paused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'} data-hf-pause={paused ? 'paused' : 'running'}>
+            <Icon k={paused ? 'play' : 'pause'} size={18} />
+          </button>
+        </span>
+      </div>
+    ) : null;
+  /** A button of the review pressed (not the bar's, not a calibration label's): the player takes over, the timer stops. */
   const takeOver = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (hf && b && !b.closest('[data-hf-bar]')) stop();
+    if (hf && b && !b.closest('[data-hf-bar]') && !b.closest('[data-diag-ask]')) loop.stop();
   };
   /** The line announced the next item and the run is not paused: show it (hfShown). */
   const ahead = !!hf?.ahead && !paused;
-  return { hf, paused, bar, schedule, stop, takeOver, miss, ahead };
+  return {
+    hf,
+    paused,
+    bar: barWith(),
+    barWith,
+    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean } = {}) => loop.schedule(line, clean, act, so),
+    stop: () => loop.stop(),
+    skip: () => loop.skip(),
+    takeOver,
+    miss,
+    ahead,
+  };
 }

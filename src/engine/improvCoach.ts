@@ -3,6 +3,7 @@
 // a harder one or an easier one, and at which tempo. Pure.
 
 import type { ParsedChart } from './charts';
+import { passesScore, verdictOfScore } from './drills/analyze';
 import { CHALLENGES, RULE_NAME, challengeOf, type Challenge, type RuleSet, type RulesReport } from './improvRules';
 
 type Bi = { en: string; he: string };
@@ -36,9 +37,9 @@ export function debrief(rep: RulesReport, chart: ParsedChart, meter: number, rul
   const headline: Bi =
     rep.notes < 4
       ? { en: 'Too few notes to judge — play a whole chorus.', he: 'מעט מדי צלילים כדי לשפוט — נגנו סבב שלם.' }
-      : score >= 0.85
+      : passesScore(score, 'rulesKept')
         ? { en: `Rules kept: ${pct(score)}. That is solid.`, he: `עמידה בכללים: ${pct(score)}. זה יציב.` }
-        : score >= 0.6
+        : verdictOfScore(score, 'rulesKept') === 'almost'
           ? { en: `Rules kept: ${pct(score)}. Nearly there.`, he: `עמידה בכללים: ${pct(score)}. כמעט שם.` }
           : { en: `Rules kept: ${pct(score)}. Slow it down and keep the rule first.`, he: `עמידה בכללים: ${pct(score)}. האטו, וקודם כל שמרו על הכלל.` };
   const good = best && best.r >= 0.75 ? { en: `${RULE_NAME[best.rule].en}: ${pct(best.r)} — keep that.`, he: `${RULE_NAME[best.rule].he}: ${pct(best.r)} — לשמור על זה.` } : null;
@@ -65,7 +66,7 @@ export function debrief(rep: RulesReport, chart: ParsedChart, meter: number, rul
   let next: Debrief['next'];
   if (rep.notes < 4) {
     next = { kind: 'again', challenge: cur, bpm, why: { en: 'Play through the whole chorus, then we can talk.', he: 'נגנו את כל הסבב, ואז נדבר.' } };
-  } else if (score >= 0.85) {
+  } else if (passesScore(score, 'rulesKept')) {
     const up = cur ? stepChallenge(cur, 1) : null;
     next = up
       ? { kind: 'harder', challenge: up, bpm, why: { en: `Ready for more: ${up.title.en}.`, he: `מוכנים ליותר: ${up.title.he}.` } }

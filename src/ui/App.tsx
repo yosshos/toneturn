@@ -74,7 +74,7 @@ import { coolDown, loadPricing, myPlan, type MyPlan, type Pricing } from '../clo
 import { GrooveTrainerScreen } from './lazyScreens';
 import { MixerScreen } from './lazyScreens';
 import type { Drill, FamilyId, ItemState } from '../engine/drills/types';
-import { verdictOfStars } from '../engine/drills/analyze';
+import { starsOfShare, verdictOfStars } from '../engine/drills/analyze';
 import { catalog, generate, type FamilyDef } from '../engine/drills/generate';
 import { drumMicOf, VOICE_PERC } from '../engine/drumKit';
 import { guitarCatalog } from '../engine/drills/guitar';
@@ -3991,7 +3991,7 @@ export function App() {
     const d = (detail ?? {}) as Record<string, unknown>;
     const acc = gameAccuracy(game, score, d);
     // A step with a tier (GAMES_TIERS_PLAN): 3 stars when the run met the rule at that tier or above, else at most 2.
-    const stars = ps.tier ? tierStepStars(ps.tier, isTier(d.tier) ? d.tier : null, isTier(d.tier) && clearsRun(game, d.tier, score, d), acc) : acc >= 0.95 ? 3 : acc >= 0.8 ? 2 : acc >= 0.6 ? 1 : 0;
+    const stars = ps.tier ? tierStepStars(ps.tier, isTier(d.tier) ? d.tier : null, isTier(d.tier) && clearsRun(game, d.tier, score, d), acc) : starsOfShare(acc);
     updateSettings({ pathFacts: recordStep(settings.pathFacts ?? {}, ps.id, stars, new Date().toISOString()) });
   };
   /** The tier a game opens at (GAMES_TIERS_PLAN §2.2); a path game step asks for its own tier. */

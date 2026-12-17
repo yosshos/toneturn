@@ -8,7 +8,7 @@
 
 import { holds, vchord, readChord } from '../voicing';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
-import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
+import { expTimeMs, npsOf, tempoBand, thresholds, VERDICT_PROFILES } from './analyze';
 import { CT_Q, mod12, rootName } from '../commonTone';
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -129,7 +129,7 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
   const bad = steps.findIndex((s) => s.kind !== 'ok');
   let verdict: Verdict;
   if (bad < 0 && !jumpy.length && extra === 0 && (timingSD === null || timingSD <= th.sd)) verdict = 'clean';
-  else if (accuracy >= 0.75 && extra <= 2) verdict = 'almost';
+  else if (accuracy >= VERDICT_PROFILES.looseNotes.almost && extra <= 2) verdict = 'almost';
   else verdict = 'not';
   const why =
     bad >= 0

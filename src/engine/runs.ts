@@ -4,6 +4,7 @@
 
 import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
+import { passesScore } from './drills/analyze';
 import { mulberry32, pick } from './lesson';
 
 export type RunMaterial = 'major' | 'minor' | 'maj-penta' | 'min-penta' | 'blues';
@@ -258,7 +259,7 @@ export function gradeRun(frames: SungFrame[], targetMidis: number[], nps: number
     evenness = Math.max(0, Math.min(1, 1 - sd / mean / 0.6));
   } else if (durs.length === 1 && n === 1) evenness = 1;
   const accuracy = Math.round((0.6 * pitch + 0.25 * clarity + 0.15 * evenness) * 1000) / 1000;
-  return { notes, extra, pitch, clarity, evenness, accuracy, pass: accuracy >= 0.85 && extra === 0 && notes.every((x) => x.status !== 'missed' && x.status !== 'wrong'), unclear: false };
+  return { notes, extra, pitch, clarity, evenness, accuracy, pass: passesScore(accuracy, 'run') && extra === 0 && notes.every((x) => x.status !== 'missed' && x.status !== 'wrong'), unclear: false };
 }
 
 /** Frames of a sung run for tests and demos: each note `cents` off, optional glide (smear) between notes. */

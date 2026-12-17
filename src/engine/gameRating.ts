@@ -8,6 +8,7 @@ import type { RatingEvent } from './rating';
 import type { SkillId } from './lesson';
 import { isTier, runDifficulty } from './gameTiers';
 import { withInnerClock } from './drills/timeline';
+import { passesScore } from './drills/analyze';
 
 /** The topic level a Rush run ended on (tiered runs report it as "topic#level"), as [topic, level]. */
 const rungOf = (d: Record<string, unknown>): [string, number] | null => {
@@ -164,6 +165,6 @@ export function gameEvents(game: string, score: number, detail: unknown, at: str
   }
   const acc = gameAccuracy(game, score, d);
   const rounds = Math.max(3, Math.min(6, Number(d.rounds) || Number(d.puzzles) || 4));
-  for (let i = 0; i < rounds; i++) out.push({ id: `g:${game}:${sessionId}:${i}`, skill, difficulty, correct: acc >= 0.7, score: Math.round(acc * 1000) / 1000, tags, at });
+  for (let i = 0; i < rounds; i++) out.push({ id: `g:${game}:${sessionId}:${i}`, skill, difficulty, correct: passesScore(acc, 'gameRound'), score: Math.round(acc * 1000) / 1000, tags, at });
   return out;
 }
