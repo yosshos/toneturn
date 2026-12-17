@@ -284,7 +284,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
           onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) }, waitBoth(piece, from, to, hand, bpm, keys, judge) ?? undefined);
         } else onCursor(groups[judge.i].at);
       }
-    });
+    }, { tag: 'wait' });
     return () => {
       gone = true;
       off();

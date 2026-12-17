@@ -5,12 +5,13 @@ import { Cancelled } from '../../game/adapters';
 import { lookup, voiceUrl, type VoiceManifest } from './manifest';
 import { KOKORO_VOICE } from '../kokoro/decide';
 import type { SpeechLang } from '../speakable';
+import type { SpeechProgress } from '../speechProgress';
 
 export interface FilesDeps {
   /** Fetch public/voice/en/manifest.json (null when missing / offline). */
   loadManifest: () => Promise<VoiceManifest | null>;
   /** Play a file at a speed (pitch kept); resolves when it ends; rejects on failure. Abort stops it. */
-  play: (url: string, rate: number, signal: AbortSignal) => Promise<void>;
+  play: (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => Promise<void>;
   /** Warm the cache for a file. */
   warm: (url: string) => void;
   /** Stop whatever is playing. */
@@ -78,13 +79,13 @@ export class VoiceFiles {
   }
 
   /** Play the recording of a line. False when there is none (the caller falls back); throws Cancelled on abort. */
-  async speak(raw: string, rate: number, signal: AbortSignal, shownText = raw): Promise<boolean> {
+  async speak(raw: string, rate: number, signal: AbortSignal, shownText = raw, progress?: SpeechProgress): Promise<boolean> {
     if (signal.aborted) throw new Cancelled();
     const hit = this.hit(raw);
     if (!hit) return false;
     this.lineListeners.forEach((l) => l({ text: shownText, ms: hit.ms / rate }));
     try {
-      await this.deps.play(this.url(hit.id), rate, signal);
+      await this.deps.play(this.url(hit.id), rate, signal, progress);
     } catch (e) {
       if (signal.aborted || e instanceof Cancelled) throw new Cancelled();
       return false;
@@ -167,7 +168,7 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     return p;
   };
   let src: AudioBufferSourceNode | null = null;
-  const viaWebAudio = async (url: string, rate: number, signal: AbortSignal) => {
+  const viaWebAudio = async (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
     const g = webAudio();
     if (!g) throw new Error('no audio context');
     if (g.ctx.state !== 'running') {
@@ -210,9 +211,10 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
         { once: true },
       );
       node.start();
+      progress?.length((1000 * buf.duration) / Math.max(0.1, rate)); // the audio began; its own length
     });
   };
-  const viaElement = async (url: string, rate: number, signal: AbortSignal) => {
+  const viaElement = async (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
     const a = audio();
     a.src = url;
     a.playbackRate = rate;
@@ -226,6 +228,8 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     } finally {
       clearTimeout(timer);
     }
+    progress?.length(Number.isFinite(a.duration) && a.duration > 0 ? (1000 * a.duration) / Math.max(0.1, rate) : 0); // the audio began
+    progress?.start();
     await new Promise<void>((res, rej) => {
       // an element that never fires `ended` (a stalled sink): over by its own length + a grace
       const len = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 12;
@@ -279,12 +283,12 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
       src = null;
     },
     warm: (url) => void getBytes(url).catch(() => {}),
-    play: async (url, rate, signal) => {
+    play: async (url, rate, signal, progress) => {
       let last: unknown = null;
       for (const way of playOrder(rate, webAudio()?.ctx.state === 'running')) {
         if (signal.aborted) throw new Cancelled();
         try {
-          return await (way === 'webaudio' ? viaWebAudio(url, rate, signal) : viaElement(url, rate, signal));
+          return await (way === 'webaudio' ? viaWebAudio(url, rate, signal, progress) : viaElement(url, rate, signal, progress));
         } catch (e) {
           if (signal.aborted || e instanceof Cancelled) throw new Cancelled();
           last = e;

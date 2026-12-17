@@ -159,6 +159,12 @@ export function setReportProbe(fn: () => ReportProbe) {
   probe = fn;
 }
 
+let evidenceSource: (() => unknown) | null = null;
+/** App registers the stalled-take evidence (cloud/evidence.ts): it travels with the technical details the player ticks. */
+export function setEvidenceSource(fn: (() => unknown) | null) {
+  evidenceSource = fn;
+}
+
 export interface ReportDetails {
   version: string;
   course: string | null;
@@ -171,6 +177,8 @@ export interface ReportDetails {
   audio: string;
   lang: string;
   console: ConsoleLine[];
+  /** A stalled take's evidence (cloud/evidence.ts): the piece state, speech and hold events, note events with their listeners. */
+  evidence?: unknown;
 }
 
 /** The technical details as they will be sent (scrubbed). Every reading is guarded: a report never fails to open. */
@@ -196,6 +204,14 @@ export function collectDetails(c: ReportContext = reportContext(), p: ReportProb
     lang: c.lang,
     console: lines.slice(-BUG_LIMITS.consoleLines),
   };
+  // (the whole details row must stay under 16 KB on the server: the evidence is cut to ~9 KB, the console lines to 20 x 300)
+  if (evidenceSource) {
+    try {
+      d.evidence = evidenceSource();
+    } catch {
+      /* the evidence never stops a report */
+    }
+  }
   const clean = scrubDeep(d);
   clean.device.ua = clip(clean.device.ua, 200);
   for (const k of ['route', 'exercise', 'item', 'course'] as const) if (typeof clean[k] === 'string') clean[k] = clip(clean[k] as string, 120);

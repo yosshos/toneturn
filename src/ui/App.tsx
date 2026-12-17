@@ -364,7 +364,8 @@ import { overallRating } from '../engine/rating';
 import { APP_VERSION, unseenChanges } from '../version';
 import { params, piano, SIMULATED, store, tts } from './services';
 import { midi } from '../speech/midi';
-import { installBugReportFlush, setReportContext, setReportProbe } from '../cloud/bugReport';
+import { installBugReportFlush, setEvidenceSource, setReportContext, setReportProbe } from '../cloud/bugReport';
+import { collectEvidence, setEvidenceAudio } from '../cloud/evidence';
 import { ReportHost, ReportTab } from './ReportProblem';
 import { syncRepMarks } from './repMarksSync';
 import { RepertoireScreen } from './lazyScreens';
@@ -959,6 +960,8 @@ export function App() {
   // the device is back online or the player signs in.
   useEffect(() => {
     setReportProbe(() => ({ midi: midi.enabled ? midi.devices.length > 0 : null, audio: piano.audioState() }));
+    setEvidenceAudio(() => piano.audioState());
+    setEvidenceSource(() => collectEvidence());
     installBugReportFlush((cb) => onAuthChange((u) => u && cb()));
   }, []);
 
@@ -1319,7 +1322,7 @@ export function App() {
     // An e-kit's module plays its own drums: no piano notes for kit hits in the drums course.
     if ((!s.midiInput && !s.computerKeys) || s.midiSound === false || s.activeCourse === 'drums') return;
     // 0.69: the sound is the first listener (before any screen reacts), started from the key's own MIDI timestamp.
-    const offN = midi.onNote((m, on, at, vel) => (piano.context ? piano.liveNote(m, on, vel, at) : void piano.unlock().then(() => piano.liveNote(m, on, vel), () => {})), { first: true });
+    const offN = midi.onNote((m, on, at, vel) => (piano.context ? piano.liveNote(m, on, vel, at) : void piano.unlock().then(() => piano.liveNote(m, on, vel), () => {})), { first: true, tag: 'live-sound' });
     const offC = midi.onCC((cc, v) => piano.liveControl(cc, v), { first: true });
     // A keyboard unplugged mid-note, or the app sent to the background: no note may keep sounding.
     const offS = midi.onState(() => piano.liveAllOff());

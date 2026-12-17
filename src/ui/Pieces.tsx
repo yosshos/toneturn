@@ -78,12 +78,15 @@ import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, 
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes, speechWithCap } from '../engine/piece/between';
+import { BetweenTakes, speechCeilingMs, speechWithCap } from '../engine/piece/between';
+import { SpeechProgress } from '../speech/speechProgress';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
 import { useHasMidi } from './useHasMidi';
 import { Icon } from './icons';
+import { recordHold } from '../speech/evidenceRing';
+import { HELD_EVIDENCE_MS, keepHeldEvidence, setPieceEvidence } from '../cloud/evidence';
 import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
@@ -1398,6 +1401,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // the line after a take: a line that is not recorded is read at once, never waited for (tts quick)
       speak: (lines, signal) => sayRef.current(lines, signal, { quick: true }),
       onCut: () => traceSpeech('speech-cut'),
+      // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
+      capMs: speechCeilingMs,
       go: () => goRef.current(),
       gapMs: NEXT_MS,
     });
@@ -1591,10 +1596,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-17: ONE utterance, the one shared take speaker (speech/takeSpeech.ts) — never "line, pause, line"
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
-    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang) }).done;
+    // (owner 2026-12-17: a line is cut when its speech NEVER STARTS, not when it starts late or runs long: the engine reports its start and length)
+    const progress = new SpeechProgress();
+    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang), progress }).done;
     // ONE speech engine (between.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
     // speech that never settles frees `talking` (the hold on the take) after 8 s at the most, not only between takes
-    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'))
+    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'), progress)
       .catch(() => {})
       .finally(() => {
         if (speech.current === ac) setTalking(false);
@@ -1616,6 +1623,35 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   // listens to every note), a timed take that waits for a note starts on it (goNote, DrillTake startOn)
   const [goNote, setGoNote] = useState(0);
   useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
+  // Evidence of a stalled take (cloud/evidence.ts; owner 2026-12-17): the local state of this piece, on demand, for Report a problem
+  // (its technical details) — and the same kept as a trace when the take stays held for 20 s (the upload path of the calibration traces)
+  const evidenceNow = () => ({
+    id: sp.libId ?? 'own',
+    stage: ft.stage,
+    pre: ft.pre ?? null,
+    memory: ft.memory ?? null,
+    task: task ? { chunk: task.chunk, kind: task.kind, from: task.from, to: task.to, tempo: task.tempo, spot: task.spot ?? null } : null,
+    flags: { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, round: !!round, untimed, wait, hasMidi, src, hand: hand ?? null, canDefer },
+    flowChunk: task ? (flow.chunks[task.chunk] ?? null) : null,
+    plan: { target: plan.target, day: plan.day, done: plan.done, chunks: plan.chunks.length, ownSteps: ownSteps ?? null },
+    session: { takes: sp.session?.takes.length ?? 0, startedAt: sp.session?.startedAt ?? null, closed: sp.closed?.length ?? 0, stale: !!stale },
+  });
+  const evidenceRef = useRef(evidenceNow);
+  evidenceRef.current = evidenceNow;
+  useEffect(() => {
+    setPieceEvidence(() => evidenceRef.current());
+    return () => setPieceEvidence(null);
+  }, []);
+  useEffect(() => {
+    recordHold('piece', { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, untimed, wait });
+  }, [talking, waiting, paused, running, listening, rest, entry, summary, auto, untimed, wait]);
+  // held: Toni's line or the gap holds the next take, nothing paused or asked — for 20 s it is a stall
+  const heldNow = (talking || waiting) && !paused && !summary && !entry && !running && rest === 'closed';
+  useEffect(() => {
+    if (!heldNow) return;
+    const t = window.setTimeout(() => void keepHeldEvidence('take-held'), HELD_EVIDENCE_MS);
+    return () => window.clearTimeout(t);
+  }, [heldNow]);
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;
