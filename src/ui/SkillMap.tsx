@@ -97,7 +97,7 @@ export function SkillMap({
   const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
   const items = progress.drillItems ?? {};
   // docs/mock-closed-step.html: a gap whose step waits for its Harmony step shows closed (the one gate, needs.ts)
-  const closedOf = course === 'keys' ? (id: string) => closedSteps(items).get(id) ?? null : undefined;
+  const closedOf = (id: string) => closedSteps(items).get(id) ?? null; // piano step ids only
   const [open, setOpen] = useState<string | null>(null);
   // SPEC-VOICE-2 §4.3.1 (:147): Voice lists its families too — done = passed here or a sticky pass record (placed is not)
   const vocal = progress.vocal;

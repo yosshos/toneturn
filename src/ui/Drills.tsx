@@ -207,7 +207,7 @@ import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drill
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { needPassed, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
+import { closedSteps, needPassed, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
 import { families as familiesOf, levelDone, levelProgress, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
@@ -320,18 +320,22 @@ import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBrief
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
 import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
-import { countLabel, lw } from '../engine/levelLabel';
+import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
-import { isoRuns, StepMeta, stepMarks, TopicTree, TreeLegend, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
-import { useCourseView } from './courseProgress';
+import { isoRuns, LevelPill, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { keySubGates, useCourseView } from './courseProgress';
+import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
+import { AreaBarCard } from './LevelBar';
+import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
+import { openGapTarget } from './gapOpen';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
 import { SessionFrame } from './session/SessionFrame';
 import { summaryFrame } from '../engine/sessionFrame/summary';
 import { drillFrame, keyCells, keyPlanLead, keySessionSub, keyTitle, keyTitleIso, topicCells } from '../engine/sessionFrame/drills';
-import { subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
+import { isPianoSub, SUB_AREA, subOf as subOfStep, type PianoSubId } from '../engine/subAreas';
 /** The sub-area a By topic session practises: its row's steps' sub-area (the most steps; a warm-up take is not it). */
 const mainSubOf = (f: FamilyDef | undefined): PianoSubId | null => {
   const n = new Map<PianoSubId, number>();
@@ -693,7 +697,7 @@ const JUMP_LABEL = {
   key: { en: 'More in this key', he: 'עוד בסולם הזה' },
 } as const;
 
-type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The learner's level in the row's area then (its step list's "above your level"). */ learner?: number | null } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
+type View = { k: 'test' } | { k: 'hub' } | { k: 'songs' } | { k: 'family'; f: FamilyDef; /** A By topic row (SPEC-PRACTICE-BY-SUBAREA §2): `f` holds only its steps, under its name. */ row?: string; /** The row's sub-area: its name and its marks then (subMarks.ts: the step list's bands and "above your level"). */ sub?: { name: { en: string; he: string }; marks: SubMarks | null } } | { k: 'run'; queue: Drill[]; i: number; from: View; /** The practice coach on this family (coach.ts). */ coach?: FamilyDef; /** The coach over a key's ladder (no placement probe). */ ladder?: boolean; /** §12: a workout block's coach run — its minutes, and walked step by step in order. */ block?: { minutes: number; walk?: boolean; assign?: boolean; note?: string; exact?: boolean }; /** Today's technique plan (walked cell by cell, resumed where it stopped, as long as the block). */ today?: { at: number; minutes: number }; /** Owner 2026-11-25: the run's key for the day (storage/coachRun.ts) — stopped, it continues there. */ rk?: string; /** Reopened after a reload: `coach` is the saved ladder (Start over builds it afresh). */ reopened?: boolean; /** Owner 2026-12-10 (jump between axes): the session this run was jumped to from (its run key, saved where it stopped) — the "Back to …" chip resumes it. */ back?: RunBack; /** By topic opened from a key session: the run starts in that key. */ startKey?: number } | { k: 'settings' } | { k: 'calib' } | { k: 'creator'; edit?: CustomDrill } | { k: 'kit'; then?: 'test'; start?: KitKind } | { k: 'keypage'; root: number; /** SPEC-PATH-TODAY-PRACTICE §2: the rung's item page lit on the key page, and how it was reached. */ rung?: { id: string; wayIn: WayIn }; /** Where Back goes (a family's level row, Today's cells). */ from?: View };
 
 /**
  * L-024: the key pages are still being built (in slices, keyIndexStore.ts): how far the build is, as a bar and a
@@ -1083,6 +1087,8 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     return (
       <main className="drills-screen" data-drills="run" data-run-item={(runQueue[runIdx ?? view.i] ?? view.queue[view.i])?.itemId}>
         {head((view.coach ? (coachTitle ?? view.coach.title[lang]) : null) ?? runQueue[runIdx ?? view.i]?.title[lang] ?? view.queue[view.i]?.title[lang] ?? tx.title, () => (queue?.length || (startToday && view.today) || view.block ? onBack() : setView(view.from)))}
+        {/* docs/mock-closed-step.html: a Harmony step's run says what it opens; its first clean take, what opened */}
+        {!view.coach && <RunOpens key={`opens:${view.queue[view.i]?.itemId ?? ''}`} items={items} stepId={(() => { const d = runQueue[runIdx ?? view.i] ?? view.queue[view.i]; return d ? stepOfItem(d.spec) : null; })()} lang={lang} />}
         {onFullPractice && !view.coach && (
           // SPEC-PATH-TODAY-PRACTICE §3.1: a technique step's full practice — the key page with this rung lit
           <button className="link ex-full drill-full" onClick={onFullPractice} data-brief-full="tech">
@@ -1312,7 +1318,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView row={view.row ? { learner: view.learner ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
@@ -1353,7 +1359,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
       todayPart={todayPart}
       head={head(tx.title, onBack, <PlaceSpark place="technique" course={(settings.activeCourse ?? 'keys') as CourseId} lang={lang} />)}
       channelStrip={<ChannelStrip noMix lang={lang} mix={chMix.mix} strong={chStrong} measured={weekShares(settings.channelWeek, weekOfDay(chDay))} sight={sight ? { drill: sight.drill, done: sight.done } : null} onSight={(d) => setView({ k: 'run', queue: [d], i: 0, from: { k: 'hub' } })} excerpt={excerpt ? { composer: excerpt.item.composer, bars: excerpt.w.to - excerpt.w.from + 1 } : null} onExcerpt={() => void openExcerpt()} />}
-      onFamily={(f, row, learner) => setView({ k: 'family', f, ...(row ? { row, learner: learner ?? null } : {}) })}
+      onFamily={(f, row, sub) => setView({ k: 'family', f, ...(row ? { row, ...(sub ? { sub } : {}) } : {}) })}
       onFamilyPractise={(f, row) => gateRound('by-topic', hasCoachRun(`fam:${inst}:${row ?? f.id}`), () => setView({ k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: f, rk: `fam:${inst}:${row ?? f.id}` }), { family: f.id })}
       todayLevels={todayTopicLevels}
       onRun={(q) => setView({ k: 'run', queue: q, i: 0, from: { k: 'hub' } })}
@@ -1537,7 +1543,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
   );
 }
 
-function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, learner?: number | null) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
+function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, onFamilyPractise, onRun, onSettings, onCreate, onTest, onInstrument, onVoice, onKit, onKitSave, pView, onPView, keyGrid, todayPart, todayLevels, onEtude }: { /** SPEC-LEVEL-TEST §5.2: the starts (drillStartOf). */ starts: Starts; /** The library's études under Technique (keys). */ onEtude?: (libId: string) => void; /** Phase 2: part of today's workout (replaces the old private "Today"). */ todayPart?: React.ReactNode; /** §3.4: today's technique levels (the family cards' mark). */ todayLevels?: Set<string> | null; /** By topic / by key (SPEC-PRACTICE-KEYS). */ pView?: PracticeView; onPView?: (v: PracticeView) => void; keyGrid?: ((general: React.ReactNode) => React.ReactNode) | null; /** Phase 6: the week's channel mix and today's sight dose. */ channelStrip?: React.ReactNode; onAddOns?: (v: NonNullable<DrillSettings['guitarAddOns']>) => void; onKit?: (start?: KitKind) => void; onKitSave?: (k: NonNullable<Settings['drumKit']>) => void; onVoice?: () => void; lang: Lang; ds: DrillSettings; settings: Settings; items: Record<string, ItemState>; head: React.ReactNode; /** A family, or a By topic row (its family with the row's name and steps; `row` = its id). */ onFamily: (f: FamilyDef, row?: string, sub?: { name: { en: string; he: string }; marks: SubMarks | null }) => void; /** Owner 2026-11-25: a family whose page holds nothing beyond its levels starts at once (brief, then practice). */ onFamilyPractise?: (f: FamilyDef, row?: string) => void; onRun: (q: Drill[]) => void; onSettings: () => void; onCreate: (edit?: CustomDrill) => void; onTest: () => void; onInstrument: (i: 'piano' | 'guitar' | 'bass' | 'drums') => void }) {
   const tx = T[lang];
   // N10: the bass tuning hides the low-B levels on a bass without a low B.
   const bassTuning = bassTuningOf(settings);
@@ -1610,6 +1616,19 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
   // in the sub-area's own level (progressView.ts subLevel) once progressView ranks sub-areas.
   const cview = useCourseView((tree ? drillCourseOf(ds.instrument) : 'keys') as CourseId, { drillItems: tree ? items : undefined, vocal: undefined });
   const areaLevel = (area: string): number | null => (tree ? (cview.areas.find((r) => r.def.id === area)?.level ?? null) : null);
+  // docs/mock-drills-levels.html (owner 2026-12-18): each sub-area's own level (progressView subLevel, the area rows' subs)
+  // and the session gate's level (keySubGates): the pill, "Now", "above your level", the row bar and the step bands
+  const pianoTree = !!tree; // the sub-area ids are the piano's (isPianoSub below): another tree reads no marks
+  const gates = useMemo(() => (pianoTree ? keySubGates(items, priorTier(settings, ds, starts)) : undefined), [pianoTree, items, settings, ds, starts]);
+  const subLv = useMemo(() => new Map(cview.areas.flatMap((r) => Object.entries(r.subs ?? {}))), [cview]);
+  const subMarks = (sub: string): SubMarks | null => (pianoTree && isPianoSub(sub) ? subMarksOf(sub, gates?.[sub] ?? Math.max(0, (areaLevel(SUB_AREA[sub].area) ?? 0) - 1), subLv.get(sub) ?? null) : null);
+  // the selected area chip in view (Hebrew: a chip past the frame's edge stayed hidden)
+  const chipsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = chipsRef.current?.querySelector<HTMLElement>('.chip.on');
+    if (on && typeof on.scrollIntoView === 'function') on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [topic]);
+  const areaRow = tree && topic !== 'all' ? cview.areas.find((r) => r.def.id === topic && r.levelBar) : undefined;
   /** A row as a family the screens already run: the family's id (its lessons, its coach), the row's name, its steps. */
   const rowFamily = (r: TreeExercise): FamilyDef => ({ ...famById.get(r.family as FamilyId)!, title: { en: r.name.en, he: isoRuns(r.name.he) }, levels: r.steps.map((s) => s.def) });
   const famCard = (f: FamilyDef) => {
@@ -1699,14 +1718,18 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
-      <div className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
+      <div ref={chipsRef} className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
             {tree && x !== 'other' && treeTopics.includes(x) ? (
               // an area name stays English in every language (owner 2026-11-29), Repertoire included
-              <bdi translate="no" data-axis="1">
-                {tree.areas.find((a) => a.id === x)!.name}
-              </bdi>
+              <>
+                <bdi translate="no" data-axis="1">
+                  {tree.areas.find((a) => a.id === x)!.name}
+                </bdi>
+                {/* the area's level, lighter; none yet = the name alone, never "0" */}
+                {levelText(areaLevel(x), lang) && <span className="tt-cl" data-topic-level={areaLevel(x)!}>{` · ${levelText(areaLevel(x), lang)}`}</span>}
+              </>
             ) : (
               <TopicLabel k={x} inst={ds.instrument} lang={lang} />
             )}
@@ -1714,6 +1737,8 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
         ))}
       </div>
       {topic === 'all' && todayPart}
+      {/* one area's tab: its level bar (the approved card, ui/LevelBar.tsx), never on "All" */}
+      {areaRow && <AreaBarCard row={areaRow} lang={lang} open={{ drill: openGapTarget, closed: (id) => closedSteps(items).get(id) ?? null }} />}
       {tree && (topic === 'all' || treeTopics.includes(topic)) ? (
         <TopicTree
           tree={tree}
@@ -1721,6 +1746,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           topic={topic}
           items={items}
           areaLevel={areaLevel}
+          subMarks={subMarks}
           progressOf={(s) => levelProgress(s.def, items, ds.keyOrder)}
           directOf={(r) => (onFamilyPractise ? cards.get(r.family)?.direct : false)}
           todayOf={todayLevels ? (r) => r.steps.some((s) => todayLevels.has(s.id)) : undefined}
@@ -1731,7 +1757,10 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             const rf = rowFamily(r);
             // review 1 (S2): a row still being read answers a tap at once (its "starts practice" test, one drill)
             if (!steps && onFamilyPractise && (cards.get(r.family)?.direct ?? familyDirect(rf, ds))) onFamilyPractise(rf, r.id);
-            else onFamily(rf, r.id, areaLevel(tree.areas.find((a) => a.subs.some((x) => x.id === r.sub))?.id ?? ''));
+            else {
+              const sub = tree.areas.flatMap((a) => a.subs).find((x) => x.id === r.sub);
+              onFamily(rf, r.id, sub ? { name: sub.name, marks: subMarks(sub.id) } : undefined);
+            }
           }}
           onExtra={(k) => {
             if (k === 'licks') location.hash = licksHash('library');
@@ -1900,7 +1929,24 @@ function FamilyLesson({ family, settings }: { family: string; settings: Settings
   );
 }
 
-function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend. */ row?: { learner: number | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
+/** The steps shown closed on this device (their "New" tag shows once when they open; docs/mock-closed-step.html). */
+const CLOSED_SEEN_KEY = 'toneturn.closedSeen';
+function readClosedSeen(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(CLOSED_SEEN_KEY) ?? '[]') as string[]);
+  } catch {
+    return new Set();
+  }
+}
+function writeClosedSeen(s: ReadonlySet<string>): void {
+  try {
+    localStorage.setItem(CLOSED_SEEN_KEY, JSON.stringify([...s]));
+  } catch {
+    /* private mode */
+  }
+}
+
+function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, onPage, pieceLevels, row }: { /** A By topic row's step list (SPEC-PRACTICE-BY-SUBAREA §2.1): each step's level, keys and marks, with their legend; its sub-area's level and bands (docs/mock-drills-levels.html). */ row?: { sub: { name: { en: string; he: string }; marks: SubMarks | null } | null }; /** SPEC-REPERTOIRE-READING §2.9 (c): levels used in a piece in progress (level id → the piece's title). */ pieceLevels?: Map<string, string> | null; /** A level's item page (its rung on the key page; the week's key first). */ onPage?: (levelId: string, root: number) => void; lang: Lang; ds: DrillSettings; f: FamilyDef; items: Record<string, ItemState>; start?: number; onRun: (q: Drill[], i: number) => void; /** §3.4 / §5.1: the marks — part of today, assigned. */ todayLevels?: Set<string> | null; assigned?: Set<string> }) {
   const cur = hubFamilyLevel(f, items, ds.keyOrder, start, ds.instrument ?? 'piano');
   const [open, setOpen] = useState<string>(cur.id);
   // SPEC-PRACTICE-KEYS §3: the family split by scale family (major · minor · melodic/harmonic modes · symmetric) where
@@ -1920,6 +1966,24 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
   // drills perf: each level's "done" and status ladder, read once per item snapshot (not on every open / close of a row)
   const status = useMemo(() => new Map(pool.map((l) => [l.id, { done: levelDone(l, items, ds.keyOrder), ladder: levelLadder(l, items, ds.keyOrder) }])), [pool, items, ds.keyOrder]);
   const treeSteps = useMemo(() => (row ? new Map((rowSteps(f) ?? []).map((s) => [s.id, s])) : null), [row, f, ds.instrument]);
+  const sm = row?.sub?.marks ?? null;
+  // the closed steps (docs/mock-closed-step.html), the piano's only; a step shown closed here and open now gets "New" once
+  const closedMap = closedSteps(items); // piano step ids only: another instrument's steps are never in it
+  const anyClosed = !!closedMap && levels.some((l) => closedMap.has(l.id));
+  const newlyOpen = useMemo(() => {
+    const seen = readClosedSeen();
+    return new Set(f.levels.filter((l) => seen.has(l.id) && !closedMap?.has(l.id)).map((l) => l.id));
+  }, [f, closedMap]);
+  useEffect(() => {
+    const seen = readClosedSeen();
+    for (const l of f.levels) {
+      if (closedMap?.has(l.id)) seen.add(l.id);
+      else seen.delete(l.id);
+    }
+    writeClosedSeen(seen);
+  }, [f, closedMap]);
+  const [showRev, setShowRev] = useState(false);
+  const [showUp, setShowUp] = useState(false);
   return (
     <div className="drill-levels">
       {ds.instrument !== 'drums' && <SkillKeyMap lang={lang} ds={ds} f={f} items={items} start={start} onRun={onRun} />}
@@ -1932,19 +1996,42 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
           ))}
         </div>
       )}
-      {levels.map((l) => {
+      {(() => {
+      const levelRow = (l: LevelDef, band?: StepBand) => {
         const { done, ladder } = status.get(l.id)!;
+        // docs/mock-closed-step.html: a step waiting for its Harmony step keeps its place, dimmed, the lock in the
+        // ladder's slot and one "Needs:" line; the whole row opens that Harmony step (the one gate, needs.ts)
+        const c = closedMap?.get(l.id);
+        if (c)
+          return (
+            <div key={l.id} className="drill-level-block">
+              <button type="button" className={`drill-level cs-closed ${band === 'now' ? 'tt-now' : ''}`} onClick={() => openStep(c.open)} data-level={l.id} data-step-band={band} data-closed-open={c.open}>
+                <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
+                <span>
+                  {l.title[lang]}
+                  <LevelMeta l={l} lang={lang} />
+                  {treeSteps?.get(l.id) && <StepMeta step={treeSteps.get(l.id)!} marks={sm} lang={lang} />}
+                  <NeedsLine c={c} lang={lang} />
+                </span>
+                <span className="lvl-ladder cs-ladder" aria-label={lang === 'he' ? 'סגור' : 'closed'}>
+                  <LockIcon />
+                </span>
+              </button>
+            </div>
+          );
+        const fresh = newlyOpen.has(l.id);
         return (
           <div key={l.id} className="drill-level-block">
-            <button className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id}>
+            <button className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''} ${band === 'now' ? 'tt-now' : ''} ${fresh ? 'cs-opened' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id} data-step-band={band} data-opened-new={fresh ? '1' : undefined}>
               <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
               <span>
                 {l.title[lang]}
+                {fresh && <span className="cs-new">{lang === 'he' ? 'חדש' : 'New'}</span>}
                 {todayLevels?.has(l.id) && <TodayMark lang={lang} short />}
                 {assigned?.has(`level:${l.id}`) && <AssignMark lang={lang} />}
                 {pieceLevels?.has(l.id) && <PieceMark lang={lang} title={pieceLevels.get(l.id)} />}
                 <LevelMeta l={l} lang={lang} />
-                {treeSteps?.get(l.id) && <StepMeta step={treeSteps.get(l.id)!} learner={row!.learner} lang={lang} />}
+                {treeSteps?.get(l.id) && <StepMeta step={treeSteps.get(l.id)!} marks={sm} lang={lang} />}
               </span>
               {/* BUILD-PLAN D4: the one status ladder (the five stars stay internal: badges, XP, the path's seal). */}
               <span className="lvl-ladder" data-level-status={ladder.top}>
@@ -1955,8 +2042,68 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
             {open === l.id && <LevelGrid lang={lang} ds={ds} level={l} items={items} onRun={onRun} />}
           </div>
         );
-      })}
-      {treeSteps && <TreeLegend marks={stepMarks([...treeSteps.values()], row!.learner)} lang={lang} />}
+      };
+      // docs/mock-drills-levels.html (owner 2026-12-18): a By topic row's steps in three bands by the SUB-AREA's level —
+      // Review (folded to one line), Now (the level worked toward, open, edged in the accent), Above (two, then "N more")
+      if (!treeSteps || !sm || sm.now === null) return levels.map((l) => levelRow(l));
+      const lvOf = (l: LevelDef) => treeSteps.get(l.id)?.level ?? null;
+      const by = (b: StepBand) => levels.filter((l) => stepBand(lvOf(l), sm.now) === b);
+      const rev = by('review');
+      const nowL = by('now');
+      const up = by('above');
+      const upShown = showUp ? up : up.slice(0, 2);
+      const revLv = rev.map(lvOf).filter((x): x is number => x !== null);
+      const span = revLv.length ? (Math.min(...revLv) === Math.max(...revLv) ? `${Math.min(...revLv)}` : `${Math.min(...revLv)}–${Math.max(...revLv)}`) : '';
+      const he = lang === 'he';
+      return (
+        <>
+          {row?.sub && sm?.level != null && (
+            <div className="tt-sub-h tt-steps-sub" data-steps-sub-level={sm.level}>
+              <span dir="auto">
+                <BidiText text={treeText(row.sub.name, lang)} />
+              </span>
+              <LevelPill n={sm.level} lang={lang} />
+            </div>
+          )}
+          {rev.length > 0 && (
+            <>
+              <div className="tt-band" data-band="review"><b>{he ? 'חזרה' : 'Review'}</b></div>
+              {showRev ? (
+                rev.map((l) => levelRow(l, 'review'))
+              ) : (
+                <button type="button" className="tt-fold" onClick={() => setShowRev(true)} data-band-fold="review">
+                  <span>
+                    {he ? 'רמה ' : 'Level '}
+                    <bdi dir="ltr">{span}</bdi>
+                    {` · ${he ? (rev.length === 1 ? 'שלב אחד' : countNoun(rev.length, 'שלבים', 'he')) : rev.length === 1 ? '1 step' : countNoun(rev.length, 'steps', 'en')}`}
+                  </span>
+                  <span className="tt-fold-go">{he ? 'להציג' : 'Show'}</span>
+                  <LineIcon k="down" size={16} />
+                </button>
+              )}
+            </>
+          )}
+          {nowL.length > 0 && (
+            <>
+              <div className="tt-band tt-band-now" data-band="now"><b>{he ? `עכשיו · לקראת ${levelLabel(sm.now, lang)}` : `Now · toward ${levelLabel(sm.now, lang)}`}</b></div>
+              {nowL.map((l) => levelRow(l, 'now'))}
+            </>
+          )}
+          {up.length > 0 && (
+            <>
+              <div className="tt-band" data-band="above"><b>{he ? 'מעל הרמה שלך' : 'Above your level'}</b></div>
+              {upShown.map((l) => levelRow(l, 'above'))}
+              {up.length > upShown.length && (
+                <button type="button" className="c2-link c2-more" onClick={() => setShowUp(true)} data-band-more="above">
+                  {he ? `עוד ${countNoun(up.length - upShown.length, 'שלבים', 'he')}` : up.length - upShown.length === 1 ? '1 more step' : `${up.length - upShown.length} more steps`}
+                </button>
+              )}
+            </>
+          )}
+        </>
+      );
+      })()}
+      {(treeSteps || anyClosed) && <TreeLegend marks={new Set([...(treeSteps ? stepMarks([...treeSteps.values()], sm) : []), ...(treeSteps && sm?.level != null ? (['pill'] as const) : []), ...(treeSteps && sm && sm.now !== null ? (['bandRev', 'bandNow'] as const) : []), ...(anyClosed ? (['closed'] as const) : [])])} lang={lang} />}
     </div>
   );
 }

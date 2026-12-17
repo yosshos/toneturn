@@ -517,8 +517,8 @@ export function PathView2({
   }, [roadKey]);
 
   // docs/mock-closed-step.html: a piano step waiting for its Harmony step (the one gate, needs.ts closedSteps)
-  const closedMap = settings.activeCourse === 'keys' ? closedSteps(progress.drillItems ?? {}) : null;
-  const closedOfStep = (x: UnitStep) => (closedMap && x.step.kind === 'tech' && x.step.ladder?.instrument === 'piano' && x.state !== 'done' && x.state !== 'mastered' ? (closedMap.get(x.step.ladder.ref) ?? null) : null);
+  const closedMap = closedSteps(progress.drillItems ?? {}); // piano step ids only (another course's steps never match)
+  const closedOfStep = (x: UnitStep) => (closedMap && x.step.kind === 'tech' && x.step.ladder && x.state !== 'done' && x.state !== 'mastered' ? (closedMap.get(x.step.ladder.ref) ?? null) : null);
   const node = (x: UnitStep, unit: PathUnit, slot: number) => {
     const st = x.state;
     const shut = closedOfStep(x);
