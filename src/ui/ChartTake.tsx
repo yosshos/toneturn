@@ -14,7 +14,7 @@ import { adoptBalanced } from '../engine/piece/balanced';
 import { chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
 import { noteIn } from '../engine/stdKey';
 import { chartTakeKey, homeOfKey } from '../engine/piece/chartKeys';
-import { openSteps, pickStep, STEP_NAME, STEP_SHORT, variantSeed, type VariantStep } from '../engine/harmony/variant';
+import { openSteps, pickStep, stepEvidence, STEP_NAME, STEP_SHORT, variantSeed, type VariantStep } from '../engine/harmony/variant';
 import { keyLabel, toKeyRef, type Home } from '../engine/stdKey';
 import { chartBacking } from '../engine/charts';
 import { NO_COUNT_IN } from '../engine/drills/timeline';
@@ -153,8 +153,9 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const step: VariantStep = useMemo(() => {
     // (dev builds only: a stored step for design screenshots, stripped from production)
     const dev = import.meta.env.DEV ? (localStorage.getItem('tt.dev.chartStep') as VariantStep | null) : null;
-    return dev ?? pickStep(openSteps({ area: 'comp', level: lv.level ?? 0 }), seed);
-  }, [lv.level, seed]);
+    // by the tune's own take log (use, measured clean share, the last step): the one variation ranker
+    return dev ?? pickStep(openSteps({ area: 'comp', level: lv.level ?? 0 }), seed, stepEvidence(loadPlan(entry.id)?.log ?? []));
+  }, [lv.level, seed, entry.id]);
   const [showBase, setShowBase] = useState(false);
   const piece = useMemo(() => pieceFromChart({ kind: 'std', entry }, { key, variant: { kind: 'ladder', step: showBase ? 'V0' : step, seed }, part: 'comp', bpm: entry.bpm }), [entry, key.key, key.minor, step, seed, showBase]); // eslint-disable-line react-hooks/exhaustive-deps
   const [plan, setPlan] = useState<PlanState>(() => {

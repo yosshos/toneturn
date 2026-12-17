@@ -25,6 +25,7 @@ import { PLACE_TARGET_MS, PLACE_WINDOW_MS, tfOffered } from '../drills/placement
 import { AXIS_INFO, exprCandidates, exprMark, exprSuffix, fits, materialOf as drillMaterial, parseExpr, SWING_BPM, SWING_FLOOR_BPM, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from '../drills/expr';
 import { comboLoadOf, comboRoom, comboStart, isMastered, loadIn, slowNext, type LoadIn } from '../drills/load';
 import { axisUse, axisWeak, exprAxisId } from '../drills/variationAxes';
+import { rankAxes } from '../variation/rank';
 import { touched } from '../drills/achievement';
 import { chunkDrill } from './toDrill';
 
@@ -377,17 +378,19 @@ export function pieceVariantOffer(vp: VariantPiece, L: VariantLearner, max = 3):
   const use = axisUse(L.items);
   const own = pvItems(L.items, vp.key);
   const lead = (c: VariantCand): ExprValue => c.combo[c.combo.length - 1];
-  const shareOf = (c: VariantCand): number => weak[exprAxisId(lead(c))] ?? 0.5;
   const subW = (c: VariantCand): number => W(AXIS_INFO[lead(c).axis].sub);
   const usedHere = (c: VariantCand): number => own.filter(([id]) => parseExpr(id).some((v) => v.axis === lead(c).axis)).reduce((a, [, st]) => a + (st.takes ?? 0), 0);
-  const usedAll = (c: VariantCand): number => use[exprAxisId(lead(c))] ?? 0;
-  const ranked = all
-    .map((c) => ({ c, k: [shareOf(c), subW(c), usedHere(c), usedAll(c), comboLoadOf(c.combo.filter((v) => v.axis !== 'slow'), li), c.combo.length] }))
-    .sort((x, y) => {
-      for (let i = 0; i < x.k.length; i++) if (Math.abs(x.k[i] - y.k[i]) > 1e-9) return x.k[i] - y.k[i];
-      return 0;
-    })
-    .map((x) => x.c);
+  // the one ranker (variation/rank.ts, weakest first: §6.4): the lead axis's measured clean share (an unmeasured axis
+  // reads as the learner's mean share), then its use over every key and piece; the variant played last on this piece comes
+  // after the others; then the lowest working level of the credited sub-area, the least used on this piece, the load
+  const lastPlayed = own.filter(([, st]) => touched(st)).sort((a, b) => ((b[1].last ?? '') < (a[1].last ?? '') ? -1 : (b[1].last ?? '') > (a[1].last ?? '') ? 1 : 0))[0];
+  const ranked = rankAxes(all, { use, weak }, {
+    axisOf: (c) => exprAxisId(lead(c)),
+    weakFirst: true,
+    markOf: (c) => exprSuffix(c.combo),
+    ...(lastPlayed ? { avoid: [exprSuffix(parseExpr(lastPlayed[0]))], avoidMode: 'last' as const } : {}),
+    then: (c) => [subW(c), usedHere(c), comboLoadOf(c.combo.filter((v) => v.axis !== 'slow'), li), c.combo.length],
+  }).map((r) => r.c);
   const out: VariantOffer[] = [];
   for (const c of ranked) {
     if (out.length >= max) break;

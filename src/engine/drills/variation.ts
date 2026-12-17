@@ -27,6 +27,7 @@ import { varyNps } from '../tempo/step';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
 import type { StepOpen } from '../challenge';
+import { drawBest, rankAxes } from '../variation/rank';
 import { axisDrill, axisOfVar, exprAxisId, axisVarLong, axisVarMark, axisVarName, conById, conFits, conInputOk, sessionSlotOf, type AxisId, type AxisVar, type ConInputs } from './variationAxes';
 
 /** One approach-lick step for a shape: the k-keylick level and the lick kinds of that step (lick 2 has two orders). */
@@ -170,6 +171,9 @@ export interface VaryCtx {
    *  `bpm`): velocity and time-feel constraints are drawn only when they hold (variationAxes conInputOk, the one rule
    *  constraintsFor applies too). Absent: never drawn. */
   inputs?: ConInputs;
+  /** The variation item itself through the offer gate (P1, VARIATION-AUDIT): not only its base item. The pick that is not
+   *  offered is dropped and the next candidate drawn. Absent: every candidate is offered. */
+  offered?: (v: Variation) => boolean;
 }
 
 /** Plain takes between two variation takes (a variation varies the practice, it never takes it over). */
@@ -201,28 +205,19 @@ export function varyEligible(ctx: Pick<VaryCtx, 'take' | 'acquired' | 'off'>): b
 /** A combination's key: the same constraints in any order are the same combination. */
 export const comboKey = (mark: string): string => mark.split('+').sort().join('+');
 
-/** The selector's order (B11): the least practised and the weakest axis first — use ÷ the most used candidate's use, plus
- *  the measured success (unknown: 0). Without success evidence this is the least-used order of before. */
-function axisScore(ctx: Pick<VaryCtx, 'use' | 'weak'>, axes: AxisId[]): (a: AxisId) => number {
-  const top = Math.max(1, ...axes.map((a) => ctx.use?.[a] ?? 0));
-  return (a) => (ctx.use?.[a] ?? 0) / top + (ctx.weak?.[a] ?? 0);
-}
-
 /**
  * B11: an improvisation round's constraints — a main constraint and, from L4, one more (two from L6) that fit with it
  * (variationAxes conFits), each by the selector's order, a slot the session has not met first; never the same
  * combination as the session's last round or this item's last visit. Null when no combination is new.
  */
 function pickConstraints(ctx: VaryCtx, cons: Extract<AxisVar, { kind: 'con' }>[], h: number, prevMark: string): Variation | null {
-  const axes = [...new Set(cons.map(axisOfVar))];
-  const score = axisScore(ctx, axes);
   const fresh = (v: Extract<AxisVar, { kind: 'con' }>) => {
     const s = sessionSlotOf(conById(v.id));
     return s !== null && !(ctx.hadSlots?.[s] ?? 0);
   };
-  // the order: an unmet session slot first, then the score, ties by the draw (stable per item, visit and session)
-  const tie = (v: AxisVar) => varyHash(`${axisVarMark(v)}|${h}`);
-  const ordered = [...cons].sort((a, b) => Number(fresh(b)) - Number(fresh(a)) || score(axisOfVar(a)) - score(axisOfVar(b)) || tie(a) - tie(b));
+  // the order (the one ranker, variation/rank.ts): an unmet session slot first, then the score, ties by the draw (stable
+  // per item, visit and session)
+  const ordered = rankAxes(cons, ctx, { axisOf: axisOfVar, first: fresh, tie: (v) => varyHash(`${axisVarMark(v)}|${h}`) }).map((r) => r.c);
   // VL §4.1 / §18.7 C8: the stack by the learner's Improvisation · lines level (K's improvisation column), within the
   // load budget (each rule's gap prior from its opening level, plus the interaction cost) — never the stage's level
   const wl = ctx.linesW ?? ctx.level ?? 0;
@@ -264,7 +259,17 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
     // below L3 the Drills share (a random third straight); from L3 two constrained visits in three (the run rule above)
     if (!(improv && (ctx.level ?? 0) >= 3) && (h0 >>> 8) % 3 === 0) return null;
     const lastCon = [...ctx.hist].reverse().find((x) => x.startsWith('con:')) ?? '';
-    return pickConstraints(ctx, cons, h0, lastCon);
+    // the round through the offer gate: a constraint whose round is not offered is dropped, the next ranked tried
+    let left = cons;
+    while (left.length) {
+      const v = pickConstraints(ctx, left, h0, lastCon);
+      if (!v) return null;
+      if (!ctx.offered || ctx.offered(v)) return v;
+      const out = v.kind === 'axis' && v.v.kind === 'con' ? v.v.id : null;
+      if (out === null) return null;
+      left = left.filter((a) => a.id !== out);
+    }
+    return null;
   }
   const lick: Variation | null = ctx.lick && !prevMain.startsWith(`lick:${ctx.lick.level}:${ctx.lick.n}`) ? { kind: 'lick', step: ctx.lick } : null;
   const h = varyHash(`${ctx.itemId}|${n}|${ctx.seed}`);
@@ -272,8 +277,12 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   const prevX = new Set(prev.split('+').filter((x) => x.startsWith('x:')));
   const xs = ctx.expr.filter((v) => !prevX.has(exprMark(v)));
   const one = (v: ExprValue): Variation => ({ kind: 'expr', c: [v] });
-  if (lick && ctx.had.lick === 0) return lick;
-  if (xs.length && ctx.had.expr === 0) return stack(ctx, { kind: 'expr', c: [xs[h % xs.length]] }, xs, h);
+  const offered = (v: Variation): boolean => !ctx.offered || ctx.offered(v);
+  if (lick && ctx.had.lick === 0 && offered(lick)) return lick;
+  if (xs.length && ctx.had.expr === 0) {
+    const first = stack(ctx, { kind: 'expr', c: [xs[h % xs.length]] }, xs, h);
+    if (offered(first)) return first;
+  }
   // one candidate per selector axis (dynamics, touch, time, …), never the previous visit's
   const cands: Variation[] = [];
   const byAxis = new Map<AxisId, ExprValue[]>();
@@ -284,17 +293,17 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
   if (!cands.length) return null;
   // two varied visits in three (the straight one keeps the plain item fresh)
   if ((h >>> 8) % 3 === 0) return null;
-  // the axis this learner used least (over every key) and did worst on (B11: measured success), ties by the draw
-  const sc = axisScore(ctx, [...new Set(cands.map(axisOf))]);
-  const use = (v: Variation) => sc(axisOf(v));
-  const least = Math.min(...cands.map(use));
-  const tied = cands.filter((v) => Math.abs(use(v) - least) < 1e-9);
-  // the draw picks an axis first, then one of its candidates (the hand split offers several splits: one axis)
-  const tiedAxes = [...new Set(tied.map(axisOf))];
-  const axis = tiedAxes[(h >>> 12) % tiedAxes.length];
-  const pool = tied.filter((v) => axisOf(v) === axis);
-  const pick: Variation = pool.length === 1 ? pool[0] : pool[(h >>> 16) % pool.length];
-  return pick.kind === 'expr' ? stack(ctx, pick, xs, h) : pick;
+  // the axis this learner used least (over every key) and did worst on (B11: measured success), ties by the draw — the one
+  // ranker (variation/rank.ts); a pick the offer gate does not offer is dropped, the next drawn
+  let left = cands;
+  while (left.length) {
+    const pick = drawBest(rankAxes(left, ctx, { axisOf }), h);
+    if (!pick) return null;
+    const out: Variation = pick.kind === 'expr' ? stack(ctx, pick, xs, h) : pick;
+    if (offered(out)) return out;
+    left = left.filter((v) => v !== pick);
+  }
+  return null;
 }
 
 /**
@@ -304,8 +313,7 @@ export function pickVariation(ctx: VaryCtx): Variation | null {
  */
 function stack(ctx: VaryCtx, pick: Extract<Variation, { kind: 'expr' }>, xs: ExprValue[], h: number): Variation {
   if (!ctx.exprRoom) return pick;
-  const sc = axisScore(ctx, [...new Set(xs.map(exprAxisId))]);
-  const order = xs.filter((v) => !pick.c.some((p) => p.axis === v.axis)).sort((a, b) => sc(exprAxisId(a)) - sc(exprAxisId(b)) || varyHash(`${exprMark(a)}|${h}`) - varyHash(`${exprMark(b)}|${h}`));
+  const order = rankAxes(xs.filter((v) => !pick.c.some((p) => p.axis === v.axis)), ctx, { axisOf: exprAxisId, scope: [...new Set(xs.map(exprAxisId))], tie: (v) => varyHash(`${exprMark(v)}|${h}`) }).map((r) => r.c);
   const c = [...pick.c];
   for (const v of order) {
     const W = (x: ExprValue) => ctx.exprWOf?.(AXIS_INFO[x.axis].sub) ?? 0;

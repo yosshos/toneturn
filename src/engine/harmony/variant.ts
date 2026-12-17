@@ -11,6 +11,7 @@ import { barChartText, parseChart } from '../charts';
 import { harmonyOf, qualityOf, subCap, subRootName, subsWith, tierSubDevices, type ChordSpan, type HarmonySpan, type SubDevice } from '../rotation';
 import { barsOf, deviceBars, applyPlan, type Device, type Plan } from '../reharm';
 import { noteIn, type Home } from '../stdKey';
+import { rankAxes, type RankEvidence } from '../variation/rank';
 
 type Bi = { en: string; he: string };
 
@@ -109,13 +110,41 @@ export function variantSeed(tune: string, session: string, take: number): number
   for (const ch of `${tune}|${session}|${take}`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return h;
 }
-/** The step of one take. */
-export function pickStep(open: VariantStep[], seed: number): VariantStep {
+/** What this learner's takes on a tune say of its steps (P1, VARIATION-AUDIT): takes per step, the clean share of each
+ *  step measured, and the step of the last take. */
+export interface StepEvidence extends RankEvidence {
+  prev?: VariantStep;
+}
+/** The step evidence of a tune's take log (the piece coach's RepLog: `step`, `clean`; a take with no step: none). */
+export function stepEvidence(log: readonly { step?: string; clean: boolean }[]): StepEvidence {
+  const use: Partial<Record<string, number>> = {};
+  const ok: Partial<Record<string, number>> = {};
+  let prev: VariantStep | undefined;
+  for (const r of log) {
+    if (!r.step || !VARIANT_STEPS.includes(r.step as VariantStep)) continue;
+    use[r.step] = (use[r.step] ?? 0) + 1;
+    if (r.clean) ok[r.step] = (ok[r.step] ?? 0) + 1;
+    prev = r.step as VariantStep;
+  }
+  const weak: Partial<Record<string, number>> = {};
+  for (const s of Object.keys(use)) weak[s] = (ok[s] ?? 0) / use[s]!;
+  return { use, weak, ...(prev ? { prev } : {}) };
+}
+/**
+ * The step of one take, by the one ranker (variation/rank.ts). The newest open step leads 1 take in 3 (the lead share,
+ * unchanged) unless it is the step of the last take; the other takes rank the lower open steps by use and measured clean
+ * share (the least used and weakest first), never the last take's step while another is open, ties by the seed's draw.
+ * Without evidence every step ties and the draw is the plain rotation of before.
+ */
+export function pickStep(open: VariantStep[], seed: number, ev: StepEvidence = {}): VariantStep {
   if (open.length <= 1) return open[0] ?? 'V0';
   const r = seed >>> 0;
-  if (r % 3 === 0) return open[open.length - 1];
+  const newest = open[open.length - 1];
+  if (r % 3 === 0 && newest !== ev.prev) return newest;
   const lower = open.slice(0, -1);
-  return lower[Math.floor(r / 3) % lower.length];
+  const ranked = rankAxes(lower, ev, { axisOf: (s) => s, markOf: (s) => s, ...(ev.prev ? { avoid: [ev.prev], avoidMode: 'last' as const } : {}) });
+  const best = ranked.filter((x) => Math.abs(x.score - ranked[0].score) < 1e-9 && (x.c === ev.prev) === (ranked[0].c === ev.prev));
+  return best[Math.floor(r / 3) % best.length].c;
 }
 
 // ───────────────────────────── the load model (§2.5) ─────────────────────────────
