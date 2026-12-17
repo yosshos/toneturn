@@ -2,6 +2,7 @@
 // relied on is renamed or removed (§5 "no existing id changes"). The golden is the id set at P8; new ids may be added.
 //   TZ=UTC npx vitest run tests/rrIds.test.ts
 //   RR_IDS_WRITE=1 TZ=UTC npx vitest run tests/rrIds.test.ts      rewrites the golden (only with a reviewed reason)
+import { EAR_AREA_ALIAS } from '../src/engine/earAreas';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COURSE_IDS } from '../src/engine/courses';
@@ -33,7 +34,10 @@ describe('rr-ids: no level / axis / library / technique-tag id differs from the 
   if (process.env.RR_IDS_WRITE) writeFileSync(FILE, JSON.stringify(now, null, 1) + '\n');
   const gold = JSON.parse(readFileSync(FILE, 'utf8')) as ReturnType<typeof current>;
   it('every axis id of every course is still there', () => {
-    for (const [c, ids] of Object.entries(gold.axes)) expect(ids.filter((x) => !(now.axes[c] ?? []).includes(x)), c).toEqual([]);
+    // A retired axis id still counts when a declared read-time alias resolves it (Ear: melody → pitch, theory → reading).
+    const alias: Record<string, Readonly<Record<string, string>>> = { ear: EAR_AREA_ALIAS };
+    const kept = (c: string, x: string) => (now.axes[c] ?? []).includes(x) || (alias[c]?.[x] !== undefined && (now.axes[c] ?? []).includes(alias[c][x]));
+    for (const [c, ids] of Object.entries(gold.axes)) expect(ids.filter((x) => !kept(c, x)), c).toEqual([]);
   });
   it('every level id is still there', () => {
     const have = new Set(now.levels);
