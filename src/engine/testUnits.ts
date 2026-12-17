@@ -11,6 +11,8 @@
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
 import type { CourseId } from './courses';
+import { COURSE_IDS, type HubInst } from './registry';
+import { courseStored } from './registry/owner';
 import type { FamilyId } from './drills/types';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
@@ -26,13 +28,16 @@ import { voiceAxisOf, voiceTierOf, VOICE_COVERAGE_ONLY } from './voiceTier';
 import type { TrackId } from './styles';
 import type { AnchorDef, StepEdge, TestUnit, UnitStep } from './levelTest/types';
 
-type Inst = 'piano' | 'guitar' | 'bass' | 'drums';
-export const instOfTestCourse = (c: CourseId): Inst | null => (c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null);
+type Inst = HubInst;
+/** The Drill hub instrument of a course (the registry), null for Ear and voice. */
+export const instOfTestCourse = (c: CourseId): Inst | null => courseStored(c);
+/** Every Drill hub instrument (the registry's courses, once each). */
+const HUB_INSTS: readonly Inst[] = [...new Set(COURSE_IDS.map((c) => courseStored(c)).filter((x): x is Inst => !!x))];
 
 /** The catalogue's level defs by id (every instrument). */
 const LEVELS = new Map<string, { keys?: unknown; level: number; family: string }>();
 function levelDef(id: string): { keys?: unknown; level: number; family: string } | undefined {
-  if (!LEVELS.size) for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id });
+  if (!LEVELS.size) for (const inst of HUB_INSTS) for (const f of families(inst)) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { keys: (l as { keys?: unknown }).keys, level: l.level, family: f.id });
   return LEVELS.get(id);
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
@@ -193,12 +198,17 @@ function earUnits(): TestUnit[] {
 
 /** §2.1: the units of a course's level test. */
 export function testUnits(course: CourseId, o: TestUnitOpts = {}): TestUnit[] {
-  if (course === 'ear') return earUnits();
-  if (course === 'voice') return voiceUnits();
-  const inst = instOfTestCourse(course);
-  if (!inst) return [];
-  return inst === 'piano' ? pianoUnits(o) : areaUnits(course, inst, o);
+  return UNIT_BUILDERS[course](o);
 }
+/** Every course, explicitly (a new course fails the type check here): piano by sub-area, other instruments by area. */
+const UNIT_BUILDERS: Readonly<Record<CourseId, (o: TestUnitOpts) => TestUnit[]>> = {
+  ear: () => earUnits(),
+  voice: () => voiceUnits(),
+  keys: (o) => pianoUnits(o),
+  guitar: (o) => areaUnits('guitar', courseStored('guitar')!, o),
+  bass: (o) => areaUnits('bass', courseStored('bass')!, o),
+  drums: (o) => areaUnits('drums', courseStored('drums')!, o),
+};
 
 /** §2.2: the hard step edges of the one graph between the units' steps (`tech:` nodes; a family `*` expanded). */
 export function testEdges(units: readonly TestUnit[]): StepEdge[] {

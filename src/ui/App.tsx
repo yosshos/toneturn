@@ -11,6 +11,7 @@ import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
+import { courseStored } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
 import { roundMissText, type RoundMeas } from '../engine/roundMiss';
@@ -3463,8 +3464,9 @@ export function App() {
    *  instrument courses run engine/levelTest (Drills' test view); voice and the Ear course still open their own tests. */
   const levelTestScope = useRef<LtScope>({ kind: 'course' });
   const openLevelTest = (scope: LtScope = { kind: 'course' }, course?: CourseId) => {
-    const c = course ?? settings?.activeCourse ?? 'ear';
-    if (c === 'keys' || c === 'guitar' || c === 'bass' || c === 'drums') {
+    const c = course ?? settings?.activeCourse;
+    // a course with a Drill hub instrument (the registry) runs the one adaptive engine in Drills
+    if (courseStored(c)) {
       levelTestScope.current = scope;
       beginRun({ origin: 'drills', label: 'technique', drillFrom: 'test' });
       go('drills');
