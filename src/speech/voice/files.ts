@@ -105,6 +105,27 @@ export function playOrder(rate: number, ctxRunning: boolean): ('webaudio' | 'ele
 /** Give up on an <audio> element that neither starts nor fails within this long (then the next output is tried). */
 export const ELEMENT_START_MS = 4000;
 
+/** Owner-blocking bug 2026-12-17: nothing in a recording's path may wait for ever (a stalled audio output left Toni's line
+ *  pending, and the next take never started). A file's fetch, its decode, and its end each have a deadline; past it the
+ *  output counts as failed (fetch / decode: the next output, then the read pause) or as ended (the end: the line is done). */
+export const FETCH_MS = 3000;
+export const DECODE_MS = 3000;
+/** A line that has not ended this long after its own length is over. */
+export const END_GRACE_MS = 1500;
+/** The manifest fetch (small): a request that hangs fails, so the next line asks again. */
+export const MANIFEST_FETCH_MS = 5000;
+
+/** `p`, or a rejection when it has not settled in `ms`. */
+export function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((res, rej) => {
+    const t = setTimeout(() => rej(new Error(`${what} timed out`)), ms);
+    p.then(
+      (v) => (clearTimeout(t), res(v)),
+      (e) => (clearTimeout(t), rej(e)),
+    );
+  });
+}
+
 /** The last reason a recording could not play (Diagnostics). */
 export let lastVoiceFailure: string | null = null;
 
@@ -131,10 +152,14 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
   const getBytes = (url: string): Promise<ArrayBuffer> => {
     let p = bytes.get(url);
     if (!p) {
-      p = fetch(url).then((r) => {
-        if (!r.ok) throw new Error(`voice file ${r.status}`); // a manifest entry without a file (0.68): next output / read
-        return r.arrayBuffer();
-      });
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), FETCH_MS);
+      p = fetch(url, { signal: ac.signal })
+        .then((r) => {
+          if (!r.ok) throw new Error(`voice file ${r.status}`); // a manifest entry without a file (0.68): next output / read
+          return r.arrayBuffer();
+        })
+        .finally(() => clearTimeout(t));
       p.catch(() => bytes.delete(url));
       bytes.set(url, p);
       while (bytes.size > 8) bytes.delete(bytes.keys().next().value!);
@@ -149,7 +174,7 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
       await Promise.race([g.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
       if ((g.ctx.state as string) !== 'running') throw new Error('audio locked'); // never wait on a line that can't sound
     }
-    const buf = await g.ctx.decodeAudioData((await getBytes(url)).slice(0));
+    const buf = await withDeadline(g.ctx.decodeAudioData((await getBytes(url)).slice(0)), DECODE_MS, 'decode');
     if (signal.aborted) throw new Cancelled();
     const node = g.ctx.createBufferSource();
     node.buffer = buf;
@@ -157,7 +182,17 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     node.connect(g.out);
     src = node;
     await new Promise<void>((res) => {
+      // a context that stalls (a Bluetooth sink) never fires onended: the line is over by its own length + a grace
+      const deadline = setTimeout(() => {
+        try {
+          node.stop();
+        } catch {
+          /* ended */
+        }
+        end();
+      }, (1000 * (Number.isFinite(buf.duration) && buf.duration > 0 ? buf.duration : 12)) / Math.max(0.1, rate) + END_GRACE_MS);
       const end = () => {
+        clearTimeout(deadline);
         if (src === node) src = null;
         res();
       };
@@ -192,12 +227,20 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
       clearTimeout(timer);
     }
     await new Promise<void>((res, rej) => {
+      // an element that never fires `ended` (a stalled sink): over by its own length + a grace
+      const len = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : 12;
+      const deadline = setTimeout(() => {
+        a.pause();
+        done();
+      }, (1000 * len) / Math.max(0.1, rate) + END_GRACE_MS);
       const done = () => {
+        clearTimeout(deadline);
         a.removeEventListener('ended', done);
         a.removeEventListener('error', fail);
         res();
       };
       const fail = () => {
+        clearTimeout(deadline);
         a.removeEventListener('ended', done);
         a.removeEventListener('error', fail);
         rej(new Error('audio error'));
@@ -217,8 +260,14 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
   return {
     base,
     loadManifest: async () => {
-      const r = await fetch(`${base}voice/${folder}/manifest.json`);
-      return r.ok ? ((await r.json()) as VoiceManifest) : null;
+      const ac = new AbortController();
+      const t = setTimeout(() => ac.abort(), MANIFEST_FETCH_MS);
+      try {
+        const r = await fetch(`${base}voice/${folder}/manifest.json`, { signal: ac.signal });
+        return r.ok ? ((await r.json()) as VoiceManifest) : null;
+      } finally {
+        clearTimeout(t);
+      }
     },
     stop: () => {
       el?.pause();
