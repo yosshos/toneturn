@@ -11,7 +11,7 @@ import { hfFresh, hfShown, hfStep, type HfMemory } from '../src/ui/handsFree';
 
 type Item = { itemId: string; name: { en: string; he: string } };
 const queue: Item[] = ['a', 'b', 'c', 'd'].map((x) => ({ itemId: `lick:${x}`, name: { en: `Lick ${x.toUpperCase()}`, he: `ליק ${x}` } }));
-const take = (verdict: 'clean' | 'almost' | 'not', bpm: number): TakeMetrics => ({ verdict, bpm, nps: bpm / 30, accuracy: verdict === 'not' ? 0.7 : 1, wrong: verdict === 'not' ? 5 : 0, missing: 0, hesitations: 0, worst: 1, perNote: Array(16).fill(null) }) as unknown as TakeMetrics;
+const take = (verdict: 'clean' | 'almost' | 'not', bpm: number): TakeMetrics => ({ verdict, bpm, nps: bpm / 30, accuracy: verdict === 'not' ? 0.7 : 1, wrong: verdict === 'not' ? 5 : 0, missing: 0, hesitations: 0, worst: 1, perNote: Array.from({ length: 16 }, (_, i) => ({ ok: verdict !== 'not' || i >= 5 })) }) as unknown as TakeMetrics;
 
 describe('hfShown: the one next-item preview of every hands-free list run', () => {
   it('the pure rule: the next item once announced; the item just played when paused, with no next, or when the same', () => {

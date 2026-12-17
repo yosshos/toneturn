@@ -87,8 +87,8 @@ describe('between takes: one line, said once, then the next take by itself', () 
       for (const clean of [true, false])
         for (const issue of [null, 'Bar 2 rushed.'])
           for (const result of [null, 'Up to ♩ = 66.'])
-            for (const next of [null, 'Next: bars 5–8, ♩ = 60.'])
-              for (const lang of ['en', 'he'] as const) expect(takeFeedback({ wrong, clean, issue, result, same: !next, next }, lang).trim().length).toBeGreaterThan(0);
+            for (const same of [true, false])
+              for (const lang of ['en', 'he'] as const) expect(takeFeedback({ wrong, clean, issue, result, same }, lang).trim().length).toBeGreaterThan(0);
   });
   it('a take ending while the last line still plays: the old line stops, the new one is said once, one start', async () => {
     const r = rig({ manual: true });
@@ -184,7 +184,8 @@ describe('Pause stops the auto-start in every phase', () => {
 describe('wiring (Pieces.tsx)', () => {
   const p = readFileSync('src/ui/Pieces.tsx', 'utf8');
   it('the take line goes through BetweenTakes, the take holds while paused and is not mounted', () => {
-    expect(p).toMatch(/between\.current\?\.after\(\[\.\.\.parts/);
+    // (2026-12-17: the one composed line, engine/piece/transition.ts — takeSpeechSweep.test.ts)
+    expect(p).toMatch(/between\.current\?\.after\(\[ln \?\? ''\]/);
     expect(p).toMatch(/hold=\{waiting \|\| talking \|\| paused \|\| listening \|\| restHolds\(rest\)\}/); // (2026-12-13: and while Listen plays)
     expect(p).toMatch(/\{paused \? \(/);
     expect(p).toMatch(/data-piece-pause/);

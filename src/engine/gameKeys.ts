@@ -7,6 +7,7 @@
 import type { FamilyId, ItemState } from './drills/types';
 import type { KeyInstrument } from './analysis/keyMastery';
 import { familyOwner, keyFamilyPrefix } from './registry/owner';
+import { TAKE_PASS } from './instGames';
 
 /** The games that feed key mastery. */
 export const KEY_GAMES = ['bhtime', 'voicingsprint', 'walkchanges', 'changerace', 'rootsear', 'playback', 'whichbrother', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'staffrunner', 'rootcatch', 'strumchange', 'thirdjump', 'whichpair'] as const;
@@ -18,10 +19,10 @@ export interface GameKeyTake {
   key: number;
   acc: number;
   bpm?: number;
+  /** The take's pass when the game is on the shared take path (the drill grader's clean verdict: Play It Back, Roots by
+   *  Ear); absent = the take games' pass rule on the accuracy (instGames TAKE_PASS). */
+  clean?: boolean;
 }
-
-/** A take at or above this accuracy is clean (the take games' pass line). */
-export const GAME_KEY_CLEAN = 70;
 
 /** The skill (family id) of a game on an instrument, e.g. `g-game-rootsear`: the instrument's course prefix, from the
  *  registry (SPEC-COURSE-REGISTRY step 3; k- piano, g- guitar, b- bass, v- voice). */
@@ -35,7 +36,7 @@ export function noteGameKeyTake(prev: ItemState | undefined, game: string, inst:
   const family = gameKeyFamily(game, inst);
   const acc = Math.max(0, Math.min(1, t.acc / 100));
   const bpm = t.bpm && t.bpm > 0 ? Math.round(t.bpm) : 100;
-  const clean = t.acc >= GAME_KEY_CLEAN;
+  const clean = t.clean ?? t.acc >= TAKE_PASS;
   const base: ItemState = prev ?? {
     itemId: `${family}:game:${key}:RL`,
     family,
@@ -84,7 +85,7 @@ export function keyTakesOf(detail: Record<string, unknown> | undefined): { inst:
   const inst = detail?.keyInst;
   const takes = detail?.keyTakes;
   if ((inst !== 'piano' && inst !== 'guitar' && inst !== 'bass' && inst !== 'voice') || !Array.isArray(takes) || !takes.length) return null;
-  return { inst, takes: (takes as GameKeyTake[]).filter((t) => t && typeof t.key === 'number' && typeof t.acc === 'number') };
+  return { inst, takes: (takes as GameKeyTake[]).filter((t) => t && typeof t.key === 'number' && typeof t.acc === 'number').map((t) => ({ key: t.key, acc: t.acc, ...(t.bpm !== undefined ? { bpm: t.bpm } : {}), ...(typeof t.clean === 'boolean' ? { clean: t.clean } : {}) })) };
 }
 
 const TITLES: Record<KeyGame, { en: string; he: string }> = {

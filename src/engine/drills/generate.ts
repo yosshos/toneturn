@@ -1562,8 +1562,14 @@ export const HANON_STYLE: number[][] = [
   [0, 2, 1, 2, 3, 2, 3, 4],
 ];
 
-/** Sequence a motif up by step `steps` times, then the mirrored motif down from the top, ending on the tonic. */
-function sequenceMotif(motif: number[], steps: number, downSteps = steps): { deg: number; up: boolean; group: number[] }[] {
+/** A motif as it is sequenced (owner 2026-12-17): a motif that ends on the degree the next group starts on (its own first
+ *  note one step up, degree 1) would play that note twice at every group boundary, so its last note is left out. */
+export const sequenced = (motif: readonly number[]): number[] => (motif[motif.length - 1] === motif[0] + 1 ? motif.slice(0, -1) : [...motif]);
+
+/** Sequence a motif up by step `steps` times, then the mirrored motif down from the top, ending on the tonic. No group
+ *  repeats the note the one before it ended on (see `sequenced`). */
+function sequenceMotif(motif0: number[], steps: number, downSteps = steps): { deg: number; up: boolean; group: number[] }[] {
+  const motif = sequenced(motif0);
   const out: { deg: number; up: boolean; group: number[] }[] = [];
   for (let s = 0; s < steps; s++) for (const m of motif) out.push({ deg: s + m, up: true, group: motif.map((x) => x + s) });
   const mirror = motif.map((m) => -m);
@@ -1576,7 +1582,8 @@ function sequenceMotif(motif: number[], steps: number, downSteps = steps): { deg
         group: mirror.map((x) => x + top - s),
       });
   out.push({ deg: 0, up: false, group: [0] });
-  return out;
+  // the turn at the top and the closing tonic can repeat a note too (a pattern that ends on its highest note): played once
+  return out.filter((e, i) => i === 0 || e.deg !== out[i - 1].deg);
 }
 
 /** Finger by rank inside the 5-note group (RH thumb on the lowest; LH thumb on the highest). */
@@ -3271,16 +3278,18 @@ function genOrnament(s: DrillSpec): Drill {
   return finish(s, buf, title([t(`Ornaments: ${ORN_T[op].en} in ${keyLabel(s)}`, `קישוטים: ${ORN_T[op].he} ב-${keyLabel(s)}`)], s), goal, 60);
 }
 
-/** Thumb-under preparation (Hanon Part II / Cortot ch. 2): the thumb passes under 3 (option 0) or 4 (option 1) and back. */
+/** Thumb-under preparation: the thumb passes under 3 (option 0) or 4 (option 1) and back. Each group stops one note short
+ *  of the next one's first (0-1-2-3-2, then 1-2-3-4-3 …), so no note is played twice at a group boundary. */
 function genThumbUnder(s: DrillSpec): Drill {
   const four = s.option === 1;
   const motif = four ? [0, 1, 2, 3, 4, 3, 2, 1] : [0, 1, 2, 3, 2, 1];
-  const fUp = four ? [1, 2, 3, 4, 1, 4, 3, 2] : [1, 2, 3, 1, 3, 2];
-  const fDown = four ? [4, 3, 2, 1, 4, 1, 2, 3] : [3, 2, 1, 3, 1, 2];
+  const cut = <T,>(xs: T[]): T[] => xs.slice(0, sequenced(motif).length);
+  const fUp = cut(four ? [1, 2, 3, 4, 1, 4, 3, 2] : [1, 2, 3, 1, 3, 2]);
+  const fDown = cut(four ? [4, 3, 2, 1, 4, 1, 2, 3] : [3, 2, 1, 3, 1, 2]);
   const ints = s.minor ? SCALE_INTERVALS.natural : SCALE_INTERVALS.major;
   const base = rhBase(s.key);
   const seq = sequenceMotif(motif, 7);
-  const m = motif.length;
+  const m = fUp.length;
   const steps: Step[] = seq.map((e, i) =>
     handsOf(s).map((h) => {
       // RH up = thumb under; RH down = 3 / 4 over; the LH mirrors (its way up is the RH's way down).

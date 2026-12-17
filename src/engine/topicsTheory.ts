@@ -4,7 +4,7 @@
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, nm } from './topicKit';
-import { QUALITIES, qualityWord, type QualityId } from './voicing/qualities';
+import { qualityRead, type QualityId } from './voicing/qualities';
 
 // ---------------------------------------------------------------- spelling
 
@@ -153,7 +153,7 @@ TOPIC_GEN['interval-spelling'] = {
 // ---------------------------------------------------------------- chords
 
 /** The chord symbol (en) and the Hebrew word after the note name, from the one quality table. */
-const sw = (q: QualityId) => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
+const sw = (q: QualityId) => qualityRead(q);
 const CHORDS: Record<string, { tones: [number, number][]; en: string; he: string; say: string }> = {
   maj: { tones: [[1, 0], [3, 4], [5, 7]], ...sw('maj'), say: 'major' },
   min: { tones: [[1, 0], [3, 3], [5, 7]], ...sw('min'), say: 'minor' },

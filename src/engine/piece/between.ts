@@ -8,6 +8,12 @@
 
 export type BetweenPhase = 'idle' | 'speaking' | 'gap' | 'rest' | 'paused';
 
+/** Owner-blocking bug 2026-12-17: a line whose speech never settled (a stalled audio output) held the next take for ever.
+ *  A line is cut off after this long at the least — or 1.5 x its estimated length, whichever is longer. */
+export const SPEECH_CAP_MIN_MS = 8000;
+/** A rough spoken length (ms) of lines: about 14 characters a second. */
+export const estimateSpeechMs = (lines: readonly string[]): number => lines.join(' ').length * 70;
+
 export interface BetweenDeps {
   /** Say these lines one after another; resolves when done or cancelled (the signal aborts). */
   speak(lines: string[], signal: AbortSignal): Promise<void>;
@@ -15,10 +21,41 @@ export interface BetweenDeps {
   go(): void;
   /** The least time from the take's end to the next count-in (the result stays on screen that long). */
   gapMs: number;
+  /** The spoken length of these lines, in ms (the cap is 1.5 x this, 8 s at the least). */
+  estimateMs?: (lines: string[]) => number;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
   onPhase?: (p: BetweenPhase) => void;
+  /** A line was cut off at the cap (the host logs it). */
+  onCut?: () => void;
+}
+
+/** `p`, or (when the signal aborts first) an early end: an abort settles a line at once, even when the speech under it
+ *  never does (a stalled audio output), so what waits on the line (Toni "talking", a hold on the next take) is released. */
+export function untilAbort<T>(p: Promise<T>, signal: AbortSignal): Promise<T | void> {
+  const stopped = new Promise<void>((r) => (signal.aborted ? r() : signal.addEventListener('abort', () => r(), { once: true })));
+  return Promise.race([p, stopped]);
+}
+
+/** A line's speech with the cap (ONE-ENGINE item 2): resolves when `done` settles, when `ac` aborts, or at the cap — a speech
+ *  that never settles cannot hold what waits on it. At the cap the line is cut off (`ac` aborts just after the resolution, so
+ *  the waiter sees a line that ended, not one that was stopped). */
+export function speechWithCap(done: Promise<unknown>, ac: AbortController, lines: readonly string[], onCut?: () => void): Promise<void> {
+  const cap = Math.max(SPEECH_CAP_MIN_MS, 1.5 * estimateSpeechMs(lines));
+  return new Promise<void>((resolve) => {
+    const t = setTimeout(() => {
+      onCut?.();
+      resolve();
+      setTimeout(() => ac.abort(), 0);
+    }, cap);
+    untilAbort(done, ac.signal)
+      .catch(() => {})
+      .then(() => {
+        clearTimeout(t);
+        resolve();
+      });
+  });
 }
 
 export class BetweenTakes {
@@ -26,6 +63,7 @@ export class BetweenTakes {
   private run = 0;
   private ac: AbortController | null = null;
   private timer: unknown = null;
+  private capTimer: unknown = null;
   constructor(private readonly d: BetweenDeps) {}
 
   private set(p: BetweenPhase) {
@@ -41,8 +79,11 @@ export class BetweenTakes {
     this.run++;
     this.ac?.abort();
     this.ac = null;
-    if (this.timer !== null) (this.d.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>)))(this.timer);
+    const clear = this.d.clearTimer ?? ((id) => clearTimeout(id as ReturnType<typeof setTimeout>));
+    if (this.timer !== null) clear(this.timer);
     this.timer = null;
+    if (this.capTimer !== null) clear(this.capTimer);
+    this.capTimer = null;
   }
   private fire() {
     this.cancel();
@@ -62,20 +103,36 @@ export class BetweenTakes {
     const ac = new AbortController();
     this.ac = ac;
     const said = lines.filter((x) => !!x && !!x.trim());
-    void (said.length ? this.d.speak(said, ac.signal) : Promise.resolve())
-      .catch(() => {})
-      .then(() => {
-        if (id !== this.run) return;
-        // the line is over: nothing left to stop (a later cancel must not reach a line that already ended)
-        if (this.ac === ac) this.ac = null;
-        if (this.phase !== 'speaking') return;
-        this.set('gap');
-        const left = Math.max(0, this.d.gapMs - (this.now() - t0));
-        this.timer = (this.d.setTimer ?? ((fn, ms) => setTimeout(fn, ms)))(() => {
-          this.timer = null;
-          if (id === this.run && this.phase === 'gap') this.fire();
-        }, left);
-      });
+    const setT = this.d.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
+    let over = false;
+    // the line is over (said, or cut off at the cap): the gap, then the next take
+    const lineOver = () => {
+      if (over || id !== this.run) return;
+      over = true;
+      if (this.capTimer !== null) (this.d.clearTimer ?? ((x) => clearTimeout(x as ReturnType<typeof setTimeout>)))(this.capTimer);
+      this.capTimer = null;
+      // the line is over: nothing left to stop (a later cancel must not reach a line that already ended)
+      if (this.ac === ac) this.ac = null;
+      if (this.phase !== 'speaking') return;
+      this.set('gap');
+      const left = Math.max(0, this.d.gapMs - (this.now() - t0));
+      this.timer = setT(() => {
+        this.timer = null;
+        if (id === this.run && this.phase === 'gap') this.fire();
+      }, left);
+    };
+    if (said.length) {
+      // a speech that never settles must not hold the take: cut it off and go on
+      const cap = Math.max(SPEECH_CAP_MIN_MS, 1.5 * (this.d.estimateMs ?? estimateSpeechMs)(said));
+      this.capTimer = setT(() => {
+        this.capTimer = null;
+        if (over || id !== this.run) return;
+        ac.abort();
+        this.d.onCut?.();
+        lineOver();
+      }, cap);
+    }
+    void (said.length ? this.d.speak(said, ac.signal) : Promise.resolve()).catch(() => {}).then(lineOver);
   }
   /** The rest question answered with Continue: the next task's brief (if any), then its take. */
   continueRest(brief?: string[]): void {

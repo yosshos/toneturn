@@ -102,7 +102,7 @@ describe('the mark on screen', () => {
 describe('By topic: the same mark and its legend', () => {
   const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
   const html = (lang: 'en' | 'he', level: number | null, topic: string) =>
-    renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, doneOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
+    renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, progressOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
   for (const lang of ['en', 'he'] as const) {
     it(`${lang}: Time at Level 2 marks Odd meters "from Level 6", keeps its rows, and the legend explains it`, () => {
       const h = html(lang, 2, 'time');

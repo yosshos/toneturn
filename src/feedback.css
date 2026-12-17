@@ -603,3 +603,28 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-scale { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .cc-ftag { flex: none; padding: 0 4px; border-radius: 4px; background: var(--fam); color: #10131c; font-size: 0.62rem; font-weight: 700; line-height: 1.45; }
 .cc-sname { font-size: 0.64rem; color: var(--ink-soft); white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+
+/* Owner 2026-12-18 (mock-from-symbols.html, mock-voicing-marks.html + the Extensions switch): the chart's two small
+   switches (app chrome, never an exercise button), a step from chord symbols, the per-chord tabs above their chords. */
+.chart-top { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; }
+.switch-row .hint { font-size: 12.5px; color: var(--ink-dim); }
+.sw-btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px 4px 6px; background: var(--card); cursor: pointer; min-height: 28px; }
+[dir='rtl'] .sw-btn { padding: 4px 6px 4px 10px; }
+.sw-btn i { width: 30px; height: 18px; border-radius: 9px; background: var(--line-strong, #ddd3ec); position: relative; flex: none; }
+.sw-btn i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+.sw-btn.on i { background: var(--acc, var(--purple)); }
+.sw-btn.on i::after { left: 14px; }
+[dir='rtl'] .sw-btn i::after { left: auto; right: 2px; }
+[dir='rtl'] .sw-btn.on i::after { right: 14px; }
+.symbols-view { display: grid; gap: 0; width: 100%; max-width: 760px; margin-inline: auto; }
+.symbols-view .cap { font-size: 12.5px; color: var(--ink-dim); margin: 4px 2px 0; line-height: 1.4; }
+.symbols-view .cc-legend { margin-top: 8px; }
+.chord-chart .cc-one { position: relative; }
+.chord-chart .cc-bar.marked { padding-top: 24px; align-content: end; }
+.cc-mk { position: absolute; bottom: calc(100% + 3px); left: 0; min-width: 17px; height: 16px; padding: 0 3px; display: grid; place-items: center; font: 700 11px/1 'Segoe UI', Arial, sans-serif; color: var(--ink-c); border: 1.5px solid var(--ink-c); border-radius: 5px; box-sizing: border-box; background: var(--card); }
+.cc-mk.lg { position: static; flex: none; height: 15px; font-size: 10.5px; border-radius: 4px; }
+.cc-mk.t-ok { background: var(--teal); }
+.cc-mk.t-col { background: var(--lilac); }
+.cc-mk.t-no, .cc-mk.t-avoid, .cc-mk.t-out, .cc-mk.t-clash { background: var(--pink); }
+.cc-mk.t-miss { background: var(--card); border-style: dashed; }

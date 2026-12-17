@@ -4,6 +4,7 @@
 // subtracts settings.tapLatencyMs before grading, as for every rhythm-read item).
 
 import type { ClickPattern, RhythmReadQuestion } from './lesson';
+import { passesScore } from './drills/analyze';
 import { activityClick, NO_COUNT_IN, type ActivityClick } from './drills/timeline';
 import { gradeReading, onsetBeats, type Rhythm, type RhythmLevel } from './rhythm';
 
@@ -151,7 +152,7 @@ export function gradeTempo(tapsMs: number[], goal: { bpm: number; beats: number;
   const cv = sd / mean;
   const steadiness = clamp01(1 - (cv - 0.03) / 0.12);
   const accuracy = 0.75 * tempo + 0.25 * steadiness;
-  return { accuracy, bpm: Math.round(bpm * 10) / 10, errPct: Math.round(errPct * 10) / 10, steadiness, pass: accuracy >= 0.7 };
+  return { accuracy, bpm: Math.round(bpm * 10) / 10, errPct: Math.round(errPct * 10) / 10, steadiness, pass: passesScore(accuracy, 'rhythm') };
 }
 
 /**

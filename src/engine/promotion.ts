@@ -10,7 +10,9 @@
 //   • performance (Repertoire): one cold whole-piece run of a learned piece credited at ≥ t;
 //   • unseen-blocks (Improvisation from Level 2 on a block route, SPEC-SKILLS-FIX §3.4): 3 studio block takes in the
 //     levels' held-out keys, ≥ 2 clean and none with a failed card (a failed card is a `not`: the cold-takes rule);
-//   • ear-sprt (Ear, earLevel.ts until M6) is registered, not wired here yet.
+//   • ear-sprt (Ear): the shared runner's shell (roundRun.ts: brief, Later = next session, one round a session, the end
+//     card; the record is a RoundRecord with the SPRT fields) around earLevel.ts's frozen readiness and SPRT decision;
+//     its retry wait is `retryWait` in qualifying sessions (owner 2026-12-18), not calendar days.
 // Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
 // the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
 // a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
@@ -94,7 +96,6 @@ export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = 
  * they keep their pre-spec rule until then (tests/areaMeasure.test.ts `am-one-round` reads this list).
  */
 export const ROUND_PENDING: Readonly<Record<string, string>> = {
-  'ear:*': 'M6 (Ear keeps earLevel.ts readiness + SPRT; its cooldown is retryWait)',
   'voice:*': 'M5 (sung cold-takes round, legacy records)',
 };
 export const roundPending = (course: CourseId, area: string): string | null =>

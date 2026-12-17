@@ -24,7 +24,7 @@ import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm, pcName, pcNam
 import { TOPIC_TAGS, tg, type Tag } from './taxonomy';
 import './topicsHarmony'; // extensions, voicings (deepened below)
 import { guideInts, vchord } from './voicing/chord';
-import { QUALITIES, qualityNm, qualityWord, type QualityId } from './voicing/qualities';
+import { QUALITIES, qualityNm, qualityRead, type QualityId } from './voicing/qualities';
 import { UST_NAME } from './voicing/classify';
 
 type Names = ChoiceQuestion['names'];
@@ -65,7 +65,7 @@ export type JQId = keyof typeof JQ;
 /** A jazz quality's chord symbol (the one quality table's). */
 export const jqSym = (q: JQId): string => QUALITIES[JQ[q].q].sym;
 /** The symbol after an English note name, the word after a Hebrew one ("Cmaj9", "דו מז׳ור 9"). */
-const symWord = (q: QualityId): Bi => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
+const symWord = (q: QualityId): Bi => qualityRead(q);
 
 /** Bass note of a root pitch class: E1–D♯2 (low, but in the upright's range). */
 const bassOf = (pc: number) => 28 + mod12(pc - 28) + (mod12(pc - 28) < 8 ? 12 : 0);

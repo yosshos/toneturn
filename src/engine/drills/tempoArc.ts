@@ -48,6 +48,8 @@ export const SLOW_GRID_UNITS = 0.9;
 /** §5.4: the slow grid's marks: the metronome marks plus ♩36 (MAELZEL starts at ♩40; tempoRule.ts). */
 const SLOW_MARKS = [36, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 63, 66, 69, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 126, 132, 138, 144, 152, 160, 168, 176, 184, 192, 200, 208];
 
+const snapUp = (b: number): number => SLOW_MARKS.find((m) => m >= b - 1e-9) ?? Math.round(b);
+
 // ───────────────────────────── the function (§3) ─────────────────────────────
 
 /** The material, tempo-free: n̄ notes per beat, κ the complexity, g the timed gap in beats, ν₀ the instrument's pivot. */
@@ -357,9 +359,34 @@ export function arcSwingBand(r: number, g: number, L?: number): [number | null, 
   return [lo, top];
 }
 
+// ───────────────────────────── the comfortable start (owner 2026-12-18) ─────────────────────────────
+
+const COMFORT_START = new WeakMap<Drill, Map<number, number>>();
+/**
+ * The first timed ♩ of an item nobody has played: never below the arc's comfortable floor — the slow-branch tempo
+ * ARC_UNITS.comfort (0.5 unit) above the trough b*, so measured by note density and the timed gap, not ♩ alone (a ♩40 start
+ * is slow on quarters and comfortable on 16ths) — capped at TROUGH_MAX_SHARE × the target (§2.3), snapped up to a mark.
+ * The ONE place a start tempo reads the curve (achievement.ts startBpm; the key session's fresh start, keyCoach.ts). The
+ * pass rules and the targets never read it: an item's start for the pass and its target stay the catalogue's own.
+ */
+export function arcComfortStart(d: Drill, targetBpm?: number): number {
+  const cap = targetBpm && targetBpm > 0 && Number.isFinite(targetBpm) ? Math.round(TROUGH_MAX_SHARE * targetBpm) : 0;
+  const memo = COMFORT_START.get(d) ?? COMFORT_START.set(d, new Map()).get(d)!;
+  let b = memo.get(cap);
+  if (b === undefined) {
+    const x = arcMaterialOf(d);
+    const M: ArcMaterial = { npb: x.npb, kappa: x.kappa, g: x.g, nu0: x.nu0 };
+    const trough = arcTrough(M);
+    const floor = arcMove(trough, ARC_UNITS.comfort, 'slow', M) ?? trough;
+    // (snapped up to a mark, but never past the cap: a target of ♩33 caps at ♩26, not the ♩36 mark)
+    b = cap > 0 ? Math.min(cap, snapUp(Math.min(floor, cap))) : snapUp(floor);
+    memo.set(cap, b);
+  }
+  return b;
+}
+
 // ───────────────────────────── combination start (§5.5, Q4) ─────────────────────────────
 
-const snapUp = (b: number): number => SLOW_MARKS.find((m) => m >= b - 1e-9) ?? Math.round(b);
 /** §5.5 Phase 3 (Q4): a combination without the `slow` axis never starts below min(b*, its expected tempo). Expected ≥
  *  b*: a start below b* is raised to b* (snapped up to a mark). Expected < b*: the first take is untimed; after it the
  *  timed start is the expected tempo snapped up. Never above the plain tempo; `today` null / untimed is kept. */

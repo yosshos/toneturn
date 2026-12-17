@@ -9,3 +9,4 @@ export * from './build';
 export * from './timeline';
 export * from './judge';
 export * from './lines';
+export * from './names';

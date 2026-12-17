@@ -6,7 +6,7 @@ import { memoryKV } from '../src/storage/kv';
 import type { EarTrial } from '../src/engine/earLevel';
 import type { LevelUp } from '../src/engine/progressModel';
 
-const trial = (id: string, t = 2, ts = 1): EarTrial => ({ id, area: 'melody', t, ex: 'intervals-all:2', k: 4, s: 1, v: 1, aided: false, twoChoice: false, inRound: true, roundAnswer: false, cold: true, ch: 'lesson', ts, deviceId: 'd' }) as EarTrial;
+const trial = (id: string, t = 2, ts = 1): EarTrial => ({ id, area: 'pitch', t, ex: 'intervals-all:2', k: 4, s: 1, v: 1, aided: false, twoChoice: false, inRound: true, roundAnswer: false, cold: true, ch: 'lesson', ts, deviceId: 'd' }) as EarTrial;
 const KNOWN = () => ['tech', 'improv'];
 const TIER = (_c: string, _a: string, l: number) => l;
 
@@ -19,7 +19,7 @@ describe('ax: rows', () => {
     expect([ba.rankHW('keys', 'tech'), ba.rankHW('keys', 'improv'), ba.barHW('keys', 'tech'), ba.trials().map((x) => x.id).sort()]).toEqual([3, 1, { next: 4, into: 0.6 }, ['x1', 'x2']]);
     expect(mergeAxisRows(ab, ab)).toEqual(ab);
     const r = axisReaders(ab);
-    expect(r.trials('melody').map((x) => x.id).sort()).toEqual(['x1', 'x2']);
+    expect(r.trials('pitch').map((x) => x.id).sort()).toEqual(['x1', 'x2']);
     expect(r.rankHW('keys', 'tech')).toBe(3);
     expect(r.rankHW('keys', 'improv')).toBe(1);
     expect(r.barHW('keys', 'tech')).toEqual({ next: 4, into: 0.6 });

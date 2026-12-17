@@ -7,7 +7,7 @@
 
 import { tempoMark } from './isoLatin';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
-import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
+import { expTimeMs, npsOf, tempoBand, thresholds, ALMOST_SEV, VERDICT_PROFILES } from './analyze';
 import { gradeVoicings, stepLine, type VLGoal, type VLStep } from './voiceLead';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -176,7 +176,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   const worstF = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   let verdict: Verdict;
   if (bad.length === 0 && !extra && F.every((f) => f.sev <= 1) && hesitations === 0) verdict = 'clean';
-  else if (accuracy >= 0.85 && extra <= 1 && F.every((f) => f.sev <= 1.5)) verdict = 'almost';
+  else if (accuracy >= VERDICT_PROFILES.voiceLead.almost && extra <= 1 && F.every((f) => f.sev <= ALMOST_SEV)) verdict = 'almost';
   else verdict = 'not';
   const why =
     verdict === 'clean'

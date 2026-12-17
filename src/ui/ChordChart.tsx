@@ -9,8 +9,9 @@
 // SPEC-CHART-PLAYER §1.2, §5: a bar the take's variant changed carries the purple corner beside its result tab; `nums`
 // puts the bar number at the bottom right (the feedback line names the bar); ChartLegend names the marks in use.
 
-import type { ChartCell } from '../engine/drills/chartCells';
-import { prettyChord } from '../engine/drills/chartCells';
+import { Fragment } from 'react';
+import type { ChartCell, ChordTab } from '../engine/drills/chartCells';
+import { prettyChord, TAB_GLYPH } from '../engine/drills/chartCells';
 
 type Lang = 'he' | 'en';
 
@@ -28,6 +29,13 @@ export function ChordSymbol({ c }: { c: string }) {
     </>
   );
 }
+
+/** The per-chord tabs' words (owner 2026-12-18, mock-from-symbols + mock-voicing-marks): the legend and the cell's label. */
+const TAB_WORD: Record<Lang, Record<ChordTab, string>> = {
+  en: { ok: 'Clean', no: 'Chord not as written', col: 'Clean, with colour', avoid: 'Avoid note: a half step above a chord tone', out: 'A note not in the chord', miss: 'Missing the 3rd or the 7th', clash: 'Clash: two versions of one note' },
+  he: { ok: 'נקי', no: 'אקורד לא כמו שכתוב', col: 'נקי, עם צבע', avoid: 'צליל שנמנעים ממנו: חצי טון מעל צליל של האקורד', out: 'צליל שלא שייך לאקורד', miss: 'חסרה הטרצה או הספטימה', clash: 'התנגשות: שתי גרסאות של אותו צליל' },
+};
+const EXACT: Record<Lang, string> = { en: 'Chord exact', he: 'אקורד מדויק' };
 
 const ROLE_NAME: Record<Lang, Record<'chord' | 'tension' | 'outside', string>> = {
   en: { chord: 'chord tone', tension: 'tension', outside: 'outside' },
@@ -80,7 +88,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
             const now = i === cur;
             const inLoop = !!loop && i >= loop[0] && i <= loop[1];
             const chords = c.chord ? c.chord.split(/\s+/).filter(Boolean) : [];
-            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.changed && c.tab?.kind !== 'changed' ? (he ? ', אקורד ששונה' : ', chord changed') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}`;
+            const label = `${c.chord ? chords.map(prettyChord).join(' ') : c.chord === undefined ? '' : '%'} · ${he ? 'תיבה' : 'bar'} ${first + i + 1}${c.role === 'band' ? (he ? ', הקשבה' : ', listen') : ''}${c.tab ? (c.tab.kind === 'ok' ? (he ? ', נשמר' : ', kept') : c.tab.kind === 'changed' ? (he ? ', שונה' : ', changed') : he ? ', נשבר' : ', broken') : ''}${c.changed && c.tab?.kind !== 'changed' ? (he ? ', אקורד ששונה' : ', chord changed') : ''}${c.lick === 'found' ? (he ? ', ליק שלכם' : ', a lick of yours') : c.lick === 'fits' ? (he ? ', כאן הליק של היום מתאים' : ", today's lick fits here") : ''}${c.marks?.some(Boolean) ? `, ${c.marks.map((m) => (m ? TAB_WORD[lang][m] : '')).filter(Boolean).join(', ')}` : ''}`;
             const tap = onBar
               ? {
                   role: 'button',
@@ -91,7 +99,7 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                 }
               : {};
             return (
-              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${chords.length > 2 ? 'multi3' : ''} ${c.role ?? ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
+              <li key={i} className={`cc-bar ${now ? 'now' : ''} ${inLoop ? 'loop' : ''} ${sel === i ? 'sel' : ''} ${chords.length > 1 ? 'multi' : ''} ${chords.length > 2 ? 'multi3' : ''} ${c.role ?? ''}${c.marks?.some(Boolean) ? ' marked' : ''}`} data-bar={first + i} aria-label={label} aria-current={now ? 'true' : undefined} {...tap}>
                 {c.tab && (
                   <span className={`cc-tab ${c.tab.kind}`} aria-hidden="true" data-tab={c.tab.kind}>
                     {c.tab.kind === 'ok' ? '✓' : c.tab.kind === 'changed' ? '' : c.tab.rules.join('·') || '✕'}
@@ -103,6 +111,12 @@ export function ChordChart({ cells, meter, beat = -1, first = 0, maxRows = 4, si
                     {c.chord
                       ? chords.map((x, k) => (
                           <span key={k} className="cc-one">
+                            {/* the per-chord tab sits above its own chord (owner 2026-12-18) */}
+                            {c.marks?.[k] && (
+                              <span className={`cc-mk t-${c.marks[k]}`} aria-hidden="true" data-mark={c.marks[k]!}>
+                                {TAB_GLYPH[c.marks[k]!]}
+                              </span>
+                            )}
                             <ChordSymbol c={x} />
                           </span>
                         ))
@@ -163,15 +177,38 @@ const LEGEND: Record<Lang, { title: string; now: string; loop: string; changed: 
 
 /** SPEC-CHART-PLAYER §5 item 3 (memory symbol-legend): the chart's marks in use, each with its swatch. The cursor strip
  *  is always named (it is the take's now-cue); the loop, the purple corner and the result tabs only when on screen. */
-export function ChartLegend({ cells, loop, lang, okLabel }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang; /** What the ✓ tab means on this chart (the scale rotation: a colour note played). */ okLabel?: string }) {
+export function ChartLegend({ cells, loop, lang, okLabel, exact = false, noNow = false }: { cells: readonly ChartCell[]; loop?: [number, number] | null; lang: Lang; /** What the ✓ tab means on this chart (the scale rotation: a colour note played). */ okLabel?: string; /** Per-chord ✓ of a written role: the chord exact. */ exact?: boolean; /** After the take (no bar is being played): the now-strip is not named. */ noNow?: boolean }) {
   const t = { ...LEGEND[lang], ...(okLabel ? { ok: okLabel } : {}) };
   const changed = cells.some((c) => c.changed || c.tab?.kind === 'changed');
   const ok = cells.some((c) => c.tab?.kind === 'ok');
   const bad = cells.some((c) => c.tab?.kind === 'bad');
+  // the per-chord tabs in use, in the legend's fixed order (only the marks on screen, mockup choice 10)
+  const marks = (Object.keys(TAB_GLYPH) as ChordTab[]).filter((m) => cells.some((c) => c.marks?.includes(m)));
+  const colours = ['♭9', '♯9', '♯11', '♭13'];
   return (
-    <div className="cc-legend" data-chart-legend={[loop ? 'loop' : '', changed ? 'changed' : '', ok ? 'ok' : '', bad ? 'bad' : ''].filter(Boolean).join(' ')}>
-      <span className="cc-lg-title">{t.title}</span>
-      <span><i className="cc-sw now" aria-hidden="true" />{t.now}</span>
+    <div className="cc-legend" data-chart-legend={[loop ? 'loop' : '', changed ? 'changed' : '', ok ? 'ok' : '', bad ? 'bad' : '', ...marks.map((m) => `mk-${m}`)].filter(Boolean).join(' ')}>
+      <span className="cc-lg-title">{marks.length ? (lang === 'he' ? 'סימנים לכל אקורד' : 'Marks per chord') : t.title}</span>
+      {!(noNow && marks.length) && <span><i className="cc-sw now" aria-hidden="true" />{t.now}</span>}
+      {marks.map((m) => (
+        <span key={m} data-legend-mark={m}>
+          <i className={`cc-mk lg t-${m}`} aria-hidden="true">{TAB_GLYPH[m]}</i>
+          <span>
+            {m === 'ok' && exact ? EXACT[lang] : TAB_WORD[lang][m]}
+            {m === 'col' && (
+              <>
+                {' ('}
+                {colours.map((x, k) => (
+                  <Fragment key={x}>
+                    {k > 0 && ', '}
+                    <bdi dir="ltr">{x}</bdi>
+                  </Fragment>
+                ))}
+                {')'}
+              </>
+            )}
+          </span>
+        </span>
+      ))}
       {loop && <span><i className="cc-sw loop" aria-hidden="true" />{t.loop}</span>}
       {changed && <span><i className="cc-sw cc-swt changed" aria-hidden="true" />{t.changed}</span>}
       {ok && <span><i className="cc-sw cc-swt ok" data-g="✓" aria-hidden="true" />{t.ok}</span>}

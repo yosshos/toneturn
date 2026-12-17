@@ -7,7 +7,7 @@ import { barryLine, DIM7, moveDim, pivot, SIX_OVER, type DimMove, type HalfStepR
 
 export { TOPIC_GEN, rng, pickR, shuffleR, pcName, pcNameHe, choiceQ, topicLesson, type TopicDef } from './topicKit';
 import { TOPIC_GEN, rng, pickR, shuffleR, pcName, pcNameHe, choiceQ, chordStim, notesStim } from './topicKit';
-import { QUALITIES, qualityNm, qualityWord, type QualityId } from './voicing/qualities';
+import { QUALITIES, qualityNm, qualityRead, type QualityId } from './voicing/qualities';
 import './topicsHarmony';
 import './topicsEar';
 import './topicsTheory';
@@ -82,7 +82,7 @@ export function dimConvert(root: number, i: number, dir: 'down' | 'up'): { midis
 }
 const chordName = (kind: 'dom' | 'm6', rootPc: number) => ({
   en: `${pcName(rootPc)}${QUALITIES[kind === 'dom' ? 'dom7' : 'm6'].sym}`,
-  he: `${pcNameHe(rootPc)} ${qualityWord(kind === 'dom' ? 'dom7' : 'm6').he}`,
+  he: `${pcNameHe(rootPc)} ${qualityRead(kind === 'dom' ? 'dom7' : 'm6').he}`,
   say: [`${pcName(rootPc).replace('♭', ' flat')} ${kind === 'dom' ? 'seven' : 'minor six'}`, `${pcName(rootPc).replace('♭', 'b')}${kind === 'dom' ? '7' : 'm6'}`],
 });
 
@@ -264,7 +264,7 @@ const KIND_NAME = {
 };
 const nameOf = (kind: 'dom7' | 'm6' | 'maj6', root: number) => ({
   en: `${pcName(root)}${QUALITIES[KIND_Q[kind]].sym}`,
-  he: `${pcNameHe(root)} ${qualityWord(KIND_Q[kind]).he}`,
+  he: `${pcNameHe(root)} ${qualityRead(KIND_Q[kind]).he}`,
   say: [`${pcName(root).replace('♭', ' flat')} ${kind === 'dom7' ? 'seven' : kind === 'm6' ? 'minor six' : 'six'}`],
 });
 
@@ -310,7 +310,7 @@ TOPIC_GEN['bh-convert-2'] = {
 };
 
 /** The chord under Barry's 6 (its key in SIX_OVER); the symbol (en) and the word after the note (he) from the one quality table. */
-const over = (chord: keyof typeof SIX_OVER, q: QualityId, iv: number[]) => ({ chord, en: QUALITIES[q].sym, he: qualityWord(q).he, iv });
+const over = (chord: keyof typeof SIX_OVER, q: QualityId, iv: number[]) => ({ chord, ...qualityRead(q), iv });
 const OVER: { chord: keyof typeof SIX_OVER; en: string; he: string; iv: number[] }[] = [
   over('maj7', 'maj7', [0, 4, 7, 11]),
   over('m7', 'm7', [0, 3, 7, 10]),

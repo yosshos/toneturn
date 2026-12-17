@@ -2,7 +2,7 @@
 // coverage, round records and their merge (G5-th, G8-i, Ear-MAP-2 `ear-map-2-improv`, the R6 case, pm-ear-trial-*).
 import { describe, expect, it } from 'vitest';
 import {
-  abandonRound, ageRound, answerRound, asSeenBy, coldRuleOk, contentReport, cooldownDays, coveragePicks, earAreaLevel, earLevelOf, earReadiness,
+  abandonRound, ageRound, answerRound, asSeenBy, coldRuleOk, contentReport, coveragePicks, earAreaLevel, earLevelOf, earReadiness,
   eligibleSet, isPlacedOnly, isRetryAt, itemFloorOk, markCold, mergeEarTrials, mergeRound, mergeRounds, newRound, readinessThreshold, resumeRound,
   roundOffer, roundTiers, roundView, seededCap, sprtBounds, sprtDecide, sprtStep, workingTier, compactRounds, retainTrials,
   type EarArea, type EarRound, type EarTierEntry, type EarTrial,
@@ -28,22 +28,22 @@ function practise(area: EarArea, t: number, exs: string[], o: { days: number; pe
 
 describe('§3.4 content, grouping and placed-only', () => {
   it('E(t) excludes written dictation; |E| per tier as the §3.4 table', () => {
-    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => eligibleSet(T, 'melody', t).length)).toEqual([3, 4, 1, 3, 1, 1, 3, 0, 3]);
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 8].map((t) => eligibleSet(T, 'pitch', t).length)).toEqual([3, 4, 1, 3, 1, 1, 3, 0, 3]);
     expect([0, 1, 2, 3, 4, 5, 6, 7].map((t) => eligibleSet(T, 'harmony', t).length)).toEqual([1, 1, 2, 2, 3, 4, 4, 6]);
   });
   it('Melody T7 has no content: after Level 6 the working tier is T8 (m7); a placed area works at its placed tier', () => {
-    expect(roundTiers(T, 'melody')).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
-    expect(workingTier(T, 'melody', 6, null)).toBe(8);
-    expect(workingTier(T, 'melody', null, null)).toBe(0);
-    expect(workingTier(T, 'melody', 1, 4)).toBe(4);
-    expect(workingTier(T, 'melody', 8, null)).toBeNull(); // top of the content
+    expect(roundTiers(T, 'pitch')).toEqual([0, 1, 2, 3, 4, 5, 6, 8]);
+    expect(workingTier(T, 'pitch', 6, null)).toBe(8);
+    expect(workingTier(T, 'pitch', null, null)).toBe(0);
+    expect(workingTier(T, 'pitch', 1, 4)).toBe(4);
+    expect(workingTier(T, 'pitch', 8, null)).toBeNull(); // top of the content
     expect(workingTier(T, 'reading', null, null)).toBe(4); // first content tier, never a T0 that does not exist
   });
   it('ear-map-2-improv: Improvisation is placed-only (a warning, not an error), outside N, never offered a round', () => {
     const rep = contentReport(T);
     expect(rep.errors).toEqual([]);
     expect(rep.placedOnly).toEqual(['improv']);
-    expect(rep.gaps).toContainEqual({ area: 'melody', tier: 2, eligible: 1 });
+    expect(rep.gaps).toContainEqual({ area: 'pitch', tier: 2, eligible: 1 });
     expect(isPlacedOnly(T, 'improv', null, 2)).toBe(true);
     expect(isPlacedOnly(T, 'improv', null, null)).toBe(true);
     const row = earAreaLevel({ table: T, area: 'improv', placed: 2, trials: [], rounds: [], me: 'A', now: T0 });
@@ -53,25 +53,25 @@ describe('§3.4 content, grouping and placed-only', () => {
     expect(roundOffer({ table: T, area: 'improv', level: null, placed: 2, trials: [], rounds: [], me: 'A', now: T0, today: '2026-12-01', warmth: [], dueToday: () => false, inEarSession: true }).reason).toBe('placed-only');
   });
   it('pm-course-placed-only: the Ear course majority leaves the placed-only area out', () => {
-    const areas = [3, 3, 3, 2, 2].map((l, i) => ({ area: ['melody', 'harmony', 'rhythm', 'reading', 'theory'][i], status: 'ranked' as const, level: l }));
+    const areas = [3, 3, 3, 2, 2].map((l, i) => ({ area: ['pitch', 'harmony', 'rhythm', 'reading', 'theory'][i], status: 'ranked' as const, level: l }));
     expect(courseLevel([...areas, { area: 'improv', status: 'placed-only', level: null }], { l: 3, nLast: 5 }, { practised: true }).counted).toBe(5);
   });
 });
 
 describe('§3.2a trials: cold, merge, retention (pm-ear-trial-*)', () => {
   it('first 5 per exercise per 8 hours are cold, re-evaluated over the merged order of two devices', () => {
-    const a = [0, 1, 2, 3].map((i) => trial('melody', 0, 'octave:1', T0 + i * 1000, 1, 4, { id: `A${i}`, deviceId: 'A', cold: true }));
-    const b = [0, 1, 2, 3].map((i) => trial('melody', 0, 'octave:1', T0 + 500 + i * 1000, 1, 4, { id: `B${i}`, deviceId: 'B', cold: true }));
+    const a = [0, 1, 2, 3].map((i) => trial('pitch', 0, 'octave:1', T0 + i * 1000, 1, 4, { id: `A${i}`, deviceId: 'A', cold: true }));
+    const b = [0, 1, 2, 3].map((i) => trial('pitch', 0, 'octave:1', T0 + 500 + i * 1000, 1, 4, { id: `B${i}`, deviceId: 'B', cold: true }));
     const m = mergeEarTrials(a, b);
     expect(m.filter((x) => x.cold)).toHaveLength(5);
     expect(mergeEarTrials(m, a)).toEqual(m);
-    const later = markCold([...m, trial('melody', 0, 'octave:1', T0 + 9 * H, 1)]);
+    const later = markCold([...m, trial('pitch', 0, 'octave:1', T0 + 9 * H, 1)]);
     expect(later[later.length - 1].cold).toBe(true);
   });
   it('the trial type carries every readiness field; retention keeps everything since the boundary plus 400 per exercise', () => {
-    const x = trial('melody', 0, 'octave:1', T0, 1);
+    const x = trial('pitch', 0, 'octave:1', T0, 1);
     for (const f of ['id', 'area', 't', 'ex', 'k', 's', 'v', 'aided', 'twoChoice', 'inRound', 'roundAnswer', 'cold', 'ch', 'ts', 'deviceId']) expect(x).toHaveProperty(f);
-    const many = Array.from({ length: 450 }, (_, i) => trial('melody', 0, 'octave:1', T0 + i * H, 1));
+    const many = Array.from({ length: 450 }, (_, i) => trial('pitch', 0, 'octave:1', T0 + i * H, 1));
     expect(retainTrials(many, null)).toHaveLength(400);
     expect(retainTrials(many, T0 + 10 * H)).toHaveLength(439);
   });
@@ -115,17 +115,17 @@ describe('§3.2 readiness (G5-th)', () => {
     expect(r.uncovered).toEqual([ex[3]]);
   });
   it('aided (hinted), two-choice, out-of-round and round answers never count (R-hint, m9)', () => {
-    const ex = eligibleSet(T, 'melody', 0);
+    const ex = eligibleSet(T, 'pitch', 0);
     const flags: Partial<EarTrial>[] = [{ aided: true }, { twoChoice: true }, { inRound: false }, { roundAnswer: true }];
     for (const f of flags) {
-      const tr = practise('melody', 0, ex, { days: 4, perDay: 5, correct: () => true }).map((x) => ({ ...x, ...f }));
-      expect(earReadiness({ table: T, area: 'melody', t: 0, trials: tr, now: T0 + 9 * D, dayOf: utcDay }).statReady).toBe(false);
+      const tr = practise('pitch', 0, ex, { days: 4, perDay: 5, correct: () => true }).map((x) => ({ ...x, ...f }));
+      expect(earReadiness({ table: T, area: 'pitch', t: 0, trials: tr, now: T0 + 9 * D, dayOf: utcDay }).statReady).toBe(false);
     }
   });
   it('the R6 case: readiness never creates a level', () => {
-    const ex = eligibleSet(T, 'melody', 0);
-    const tr = practise('melody', 0, ex, { days: 4, perDay: 5, correct: () => true });
-    const a = earAreaLevel({ table: T, area: 'melody', placed: null, trials: tr, rounds: [], me: 'A', now: T0 + 9 * D, dayOf: utcDay });
+    const ex = eligibleSet(T, 'pitch', 0);
+    const tr = practise('pitch', 0, ex, { days: 4, perDay: 5, correct: () => true });
+    const a = earAreaLevel({ table: T, area: 'pitch', placed: null, trials: tr, rounds: [], me: 'A', now: T0 + 9 * D, dayOf: utcDay });
     expect(a.row.level).toBeNull();
     expect(a.state).toBe('ready');
     expect(a.row.status).toBe('ear-ready');
@@ -166,11 +166,11 @@ describe('§3.3 the SPRT (G8-i)', () => {
     expect(sprtBounds(true).alpha).toBe(0.005);
   });
   it('a round decides as answers come; round answers carry the decision', () => {
-    let r = newRound({ area: 'melody', t: 0, deviceId: 'A', startedAt: T0, localDay: '2026-12-01', retry: false });
+    let r = newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0, localDay: '2026-12-01', retry: false });
     for (let i = 0; i < 30 && r.status === 'open'; i++) r = answerRound(r, { k: 4, correct: true }, T0 + i);
     expect(r.status).toBe('passed');
     expect(r.answered).toBeGreaterThanOrEqual(10);
-    expect(earLevelOf([r], 'melody')).toBe(0);
+    expect(earLevelOf([r], 'pitch')).toBe(0);
   });
 });
 
@@ -188,9 +188,10 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
     const a = abandonRound(open({ answered: 4 }), T0 + 1);
     expect(resumeRound(a, 'B')).toBeNull();
     expect(asSeenBy([a], 'B')[0].status).toBe('closed');
-    const v = roundView([a], 'harmony', 3, 'B');
+    const v = roundView([a], 'harmony', 3, 'B', undefined, [], T0 + 2);
     expect(v.k).toBe(1);
-    expect(v.cooldownUntil).toBe(T0 + 3 * D);
+    expect(v.retryIn).toBe(3);
+    expect(v.waiting).toBe(true);
     expect(roundView([a], 'harmony', 3, 'A').k).toBe(0);
   });
   it('the 7-day close counts offerable days only (5 item-blocked days do not age it); LLR ≥ 0 is not a freshness fail', () => {
@@ -203,11 +204,29 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
     expect(v.k).toBe(1);
     expect(v.freshFrom).toBeNull();
   });
-  it('growing cooldown 3 · 2^(k − 1) days', () => {
-    expect([1, 2, 3, 4].map(cooldownDays)).toEqual([3, 6, 12, 24]);
+  // owner 2026-12-18: the shared retry wait, in practice sessions (cold = a new session ≥ 2 h later), not calendar days
+  const sess = (start: number, n = 3) => ({ id: `s${start}`, start, end: start + (n >= 3 ? 10 : 1) * 60_000, n });
+  it('growing retry wait 3 · 2^(k − 1) qualifying sessions after the failed one (the current session not counted)', () => {
     const f1 = open({ status: 'failed', closedAt: T0, id: 'f1' });
     const f2 = open({ status: 'failed', closedAt: T0 + 10 * D, id: 'f2', startedAt: T0 + 10 * D });
-    expect(roundView([f1, f2], 'harmony', 3, 'A').cooldownUntil).toBe(T0 + 16 * D);
+    expect(roundView([f1, f2], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(6);
+    expect(roundView([f1], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(3);
+  });
+  it('Later is the next session: sessions, not days, count down the wait; tiny sessions and the current one do not', () => {
+    const f = open({ status: 'failed', closedAt: T0 + 5 * 60_000, id: 'f' });
+    const failed = sess(T0 - 60_000);
+    // ten days with no practice: still 3 sessions to go
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed], T0 + 10 * D).retryIn).toBe(3);
+    // three qualifying sessions 2 h+ apart the same day clear it (after the 20 h floor)
+    const three = [failed, sess(T0 + 3 * H), sess(T0 + 6 * H), sess(T0 + 9 * H)];
+    const v = roundView([f], 'harmony', 3, 'A', undefined, three, T0 + 21 * H);
+    expect(v.retryIn).toBe(0);
+    expect(v.waiting).toBe(false);
+    // inside the floor it still waits
+    expect(roundView([f], 'harmony', 3, 'A', undefined, three, T0 + 10 * H).waiting).toBe(true);
+    // the session still running is not counted; a one-take session never counts
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed, sess(T0 + 3 * H), sess(T0 + 6 * H), sess(T0 + 21 * H)], T0 + 21 * H + 11 * 60_000).retryIn).toBe(1);
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed, sess(T0 + 3 * H, 1), sess(T0 + 6 * H), sess(T0 + 9 * H)], T0 + 21 * H).retryIn).toBe(1);
   });
   it('retry: within 365 days of a fail in the area, reset only by a pass at a tier ≥ the failed tier', () => {
     const f = open({ status: 'failed', closedAt: T0 });
@@ -252,33 +271,38 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
 });
 
 describe('§3.3 the offer and §3A.4 the seeded cap', () => {
-  const ex0 = eligibleSet(T, 'melody', 0);
-  const ready0 = practise('melody', 0, ex0, { days: 4, perDay: 5, correct: () => true });
-  const base = { table: T, area: 'melody' as const, level: null, placed: null, trials: ready0, rounds: [] as EarRound[], me: 'A', now: T0 + 9 * D, today: '2026-12-10', warmth: [], dueToday: () => false, inEarSession: true, dayOf: utcDay };
+  const ex0 = eligibleSet(T, 'pitch', 0);
+  const ready0 = practise('pitch', 0, ex0, { days: 4, perDay: 5, correct: () => true });
+  const base = { table: T, area: 'pitch' as const, level: null, placed: null, trials: ready0, rounds: [] as EarRound[], me: 'A', now: T0 + 9 * D, today: '2026-12-10', warmth: [], dueToday: () => false, inEarSession: true, dayOf: utcDay };
   it('offered when ready, cold, inside an Ear session, and the item floor holds', () => {
     expect(roundOffer(base)).toMatchObject({ kind: 'new', t: 0, retry: false, minutes: 3 });
     expect(roundOffer({ ...base, inEarSession: false }).reason).toBe('not-ear-session');
-    expect(roundOffer({ ...base, warmth: [{ area: 'melody', at: base.now - 2 * H, localDay: '2026-12-10', deviceId: 'A' }] }).reason).toBe('warm');
+    expect(roundOffer({ ...base, warmth: [{ area: 'pitch', at: base.now - 2 * H, localDay: '2026-12-10', deviceId: 'A' }] }).reason).toBe('warm');
     expect(roundOffer({ ...base, warmth: [{ area: 'harmony', at: base.now - 2 * H, localDay: '2026-12-10', deviceId: 'A' }] }).kind).toBe('new');
     expect(roundOffer({ ...base, dueToday: (e) => e !== ex0[0] }).reason).toBe('item-floor');
   });
-  it('after a fail: cooldown, then fresh readiness (only trials newer than the round count), and the next round is a retry', () => {
-    const f = { ...newRound({ area: 'melody', t: 0, deviceId: 'A', startedAt: T0 + 5 * D, localDay: 'x', retry: false }), status: 'failed' as const, closedAt: T0 + 5 * D, llr: -2 };
+  it('after a fail: the shared retry wait in sessions, then fresh readiness (only trials newer than the round count), and the next round is a retry', () => {
+    const f = { ...newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0 + 5 * D, localDay: 'x', retry: false }), status: 'failed' as const, closedAt: T0 + 5 * D, llr: -2 };
     expect(roundOffer({ ...base, rounds: [f] }).reason).toBe('not-ready'); // old trials no longer count
-    const fresh = practise('melody', 0, ex0, { days: 4, perDay: 5, correct: () => true, start: T0 + 6 * D });
-    expect(roundOffer({ ...base, rounds: [f], trials: fresh, now: T0 + 7 * D }).reason).toBe('cooldown');
+    // a second fail: 3 · 2 = 6 qualifying sessions; four practice sessions after it are ready by the numbers but wait
+    const f0 = { ...f, id: 'f0', startedAt: T0 + D, closedAt: T0 + D };
+    const fresh = practise('pitch', 0, ex0, { days: 4, perDay: 5, correct: () => true, start: T0 + 6 * D });
+    expect(roundOffer({ ...base, rounds: [f0, f], trials: fresh, now: T0 + 11 * D }).reason).toBe('cooldown');
+    // one failed round: three sessions after it clear the wait (sessions, not days)
     const o = roundOffer({ ...base, rounds: [f], trials: fresh, now: T0 + 12 * D, today: '2026-12-13' });
     expect(o).toMatchObject({ kind: 'new', retry: true, minutes: 4.5 });
+    const more = practise('pitch', 0, ex0, { days: 7, perDay: 5, correct: () => true, start: T0 + 6 * D });
+    expect(roundOffer({ ...base, rounds: [f0, f], trials: more, now: T0 + 14 * D, today: '2026-12-15' })).toMatchObject({ kind: 'new', retry: true });
   });
   it('a resume of this device’s abandoned round comes first', () => {
-    const a = abandonRound({ ...newRound({ area: 'melody', t: 0, deviceId: 'A', startedAt: T0, localDay: 'x', retry: false }), answered: 3 }, T0);
+    const a = abandonRound({ ...newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0, localDay: 'x', retry: false }), answered: 3 }, T0);
     expect(roundOffer({ ...base, rounds: [a] }).kind).toBe('resume');
   });
   it('seeded cap: t ≤ related shown level + 1, Level 1 without one', () => {
     expect(seededCap(null)).toBe(1);
     expect(seededCap(2)).toBe(3);
-    const ex3 = eligibleSet(T, 'melody', 3);
-    const tr3 = practise('melody', 3, ex3, { days: 4, perDay: 5, correct: () => true });
+    const ex3 = eligibleSet(T, 'pitch', 3);
+    const tr3 = practise('pitch', 3, ex3, { days: 4, perDay: 5, correct: () => true });
     const all = [...ready0, ...tr3];
     expect(roundOffer({ ...base, trials: all }).t).toBe(3); // the highest ready tier
     expect(roundOffer({ ...base, trials: all, seed: { relatedLevel: null, from: 'piano' } }).t).toBe(0);
@@ -301,8 +325,8 @@ describe('A-DA-COV coverage: least-covered-first on the working tier', () => {
     expect(new Set(picks.slice(0, 2))).toEqual(new Set([ex[2], ex[3]]));
     expect(picks.every((p) => ex.includes(p))).toBe(true);
     expect(coveragePicks({ table: T, area: 'harmony', level: 4, placed: null, trials: tr, now: T0, open: false })).toEqual([]);
-    const ready = practise('melody', 0, eligibleSet(T, 'melody', 0), { days: 4, perDay: 5, correct: () => true });
-    expect(coveragePicks({ table: T, area: 'melody', level: null, placed: null, trials: ready, now: T0 + 9 * D, open: true, dayOf: utcDay })).toEqual([]);
+    const ready = practise('pitch', 0, eligibleSet(T, 'pitch', 0), { days: 4, perDay: 5, correct: () => true });
+    expect(coveragePicks({ table: T, area: 'pitch', level: null, placed: null, trials: ready, now: T0 + 9 * D, open: true, dayOf: utcDay })).toEqual([]);
     expect(coveragePicks({ table: T, area: 'improv', level: null, placed: 1, trials: [], now: T0, open: true })).toEqual([]);
   });
 });

@@ -1212,6 +1212,9 @@ export interface TakeMetrics {
   /** Voice-leading distance (voicing families). */
   voiceLeading: number | null;
   perNote: NoteResult[];
+  /** A free comping take (goal.freeComp): the voicing engine's marks per chord span and per hit (soloPiano VxMarks;
+   *  owner 2026-12-18) — the chart's per-chord tabs and the review staff read them. */
+  vx?: import('../soloPiano').VxMarks;
   /** Played notes that are not in the score (matched to no written note): pitch, onset (ms) and drill beat — drawn as a
    *  small ✕ above the staff (drums: a pink ✕ in the lane of `voice`). Absent when there are none. */
   extras?: { pitch: number; on: number; beat: number; voice?: DrumVoice }[];
@@ -1228,6 +1231,8 @@ export interface TakeMetrics {
   /** R5 / R6: not comparable — a microphone take on a keys item that expects MIDI: never a counting check, never
    *  calibration (the trace and the upload skip it). */
   nc?: boolean;
+  /** Owner rule 2026-12-18: a take of a step played from chord symbols with Show notes on at any moment (count-in included) — practice only: no writer credits it (notesShown.ts). */
+  notesShown?: true;
   /** The one-line reason (worst factor), EN / HE. */
   why: { en: string; he: string };
   /** Owner 2026-12-11 (no bare "not yet"): what the `why` line's measure should have been ("under 30 ms", "34–64"), on a
@@ -1404,6 +1409,8 @@ export interface ItemState {
    *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
    *  as the coach's visit does. */
   stageLog?: { at: string }[];
+  /** Owner rule 2026-12-18 (notesShown.ts): takes of a step played from chord symbols with Show notes on — practice only, kept here (when, verdict, tempo) and read by nothing that credits. */
+  notesLog?: { at: string; v: string; bpm?: number }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----
   /** Last time's finishing tempo: the tempo (♩) of the item's last clean working take, and its local day. */
   endBpm?: { day: string; bpm: number; /** Owner 2026-12-09 (sessions): the take's time — the measuring take is due in a later session. */ at?: string };

@@ -12,9 +12,9 @@ import { applyResult, emptyProgress, type LessonResult } from '../src/storage/pr
 import type { LessonDef, Question } from '../src/engine/lesson';
 
 const ELIG = earEligible();
-/** A round-eligible exercise at the lowest melody tier that has one. */
-const melodyTier = ELIG.melody.findIndex((xs) => xs.length > 0);
-const EX = ELIG.melody[melodyTier][0];
+/** A round-eligible exercise at the lowest pitch tier that has one. */
+const melodyTier = ELIG.pitch.findIndex((xs) => xs.length > 0);
+const EX = ELIG.pitch[melodyTier][0];
 const topicOf = (ex: string) => ex.slice(0, ex.lastIndexOf(':'));
 const levelOf = (ex: string) => Number(ex.slice(ex.lastIndexOf(':') + 1));
 const qOf = (ex: string, seed: number, id = `q${seed}`) => genTopic(topicOf(ex), seed, levelOf(ex), id) as Question;
@@ -83,11 +83,11 @@ describe('E0 source tags (§3A.1)', () => {
 describe('E0 the promotion round (§3.3)', () => {
   const table = engineTable();
   it('fresh quick-answer items in equal shares from E(t), no aids, one attempt', () => {
-    const l = earRoundLesson({ table, area: 'melody', t: melodyTier, seed: 42 })!;
+    const l = earRoundLesson({ table, area: 'pitch', t: melodyTier, seed: 42 })!;
     expect(l.questions.length).toBe(30);
     expect(l.noAids && l.exam).toBe(true);
     expect(l.scoring.attemptLimit).toBe(1);
-    const E = ELIG.melody[melodyTier];
+    const E = ELIG.pitch[melodyTier];
     const counts = new Map<string, number>();
     for (const q of l.questions) {
       const x = q as { topic: string; level: number };
@@ -97,12 +97,12 @@ describe('E0 the promotion round (§3.3)', () => {
     expect([...counts.keys()].every((k) => E.includes(k))).toBe(true);
     const c = [...counts.values()];
     expect(Math.max(...c) - Math.min(...c)).toBeLessThanOrEqual(1);
-    expect(earRoundLesson({ table, area: 'melody', t: melodyTier, seed: 1, dueToday: () => true })).toBeNull();
+    expect(earRoundLesson({ table, area: 'pitch', t: melodyTier, seed: 1, dueToday: () => true })).toBeNull();
   });
 
   it('the SPRT folds over the lesson; a clean run passes, a wrong run fails', () => {
-    const l = earRoundLesson({ table, area: 'melody', t: melodyTier, seed: 7 })!;
-    const base = newRound({ area: 'melody', t: melodyTier, deviceId: 'd', startedAt: 1, localDay: '2026-12-01', retry: false });
+    const l = earRoundLesson({ table, area: 'pitch', t: melodyTier, seed: 7 })!;
+    const base = newRound({ area: 'pitch', t: melodyTier, deviceId: 'd', startedAt: 1, localDay: '2026-12-01', retry: false });
     const all = (ok: boolean) => ({ ...createSession(l), records: l.questions.map(() => rec(ok)) });
     expect(roundAfter(base, all(true), 5).status).toBe('passed');
     expect(roundAfter(base, all(false), 5).status).toBe('failed');
@@ -112,7 +112,7 @@ describe('E0 the promotion round (§3.3)', () => {
   });
 
   it('housekeeping: a crashed open round is abandoned, a resumed one left again fails, the close ages once a day', () => {
-    const r0 = newRound({ area: 'melody', t: 2, deviceId: 'me', startedAt: 1, localDay: '2026-12-01', retry: false });
+    const r0 = newRound({ area: 'pitch', t: 2, deviceId: 'me', startedAt: 1, localDay: '2026-12-01', retry: false });
     const other = { ...r0, id: 'other', deviceId: 'them' };
     const resumed: EarRound = { ...r0, id: 'res', status: 'abandoned', resumed: true };
     const out = earRoundHousekeeping([r0, other, resumed], 'me', { now: 100, today: '2026-12-02', offerable: true });
@@ -123,7 +123,7 @@ describe('E0 the promotion round (§3.3)', () => {
   });
 
   it('a stored round keeps its growing close count through the merge (tie on status)', () => {
-    const r0: EarRound = { ...newRound({ area: 'melody', t: 2, deviceId: 'me', startedAt: 1, localDay: '2026-12-01', retry: false }), status: 'abandoned' };
+    const r0: EarRound = { ...newRound({ area: 'pitch', t: 2, deviceId: 'me', startedAt: 1, localDay: '2026-12-01', retry: false }), status: 'abandoned' };
     const aged = ageRound(r0, true, 5, '2026-12-02');
     expect(mergeRound(r0, aged).offerableDays).toBe(1);
     expect(ageRound(aged, true, 6, '2026-12-02')).toBe(aged);
@@ -138,15 +138,15 @@ describe('E0 the session-end write (§2.8, §10.1)', () => {
     expect(first.seeded).toBe(true);
     expect(first.ups).toEqual([]);
     let rows: Record<string, AxisRow> = first.rows;
-    const passed: EarRound = { ...newRound({ area: 'melody', t: 2, deviceId: 'me', startedAt: now.getTime() - 1000, localDay: '2026-12-01', retry: false }), status: 'passed', shown: true, closedAt: now.getTime() };
-    rows = mergeAxisRows(rows, earRoundRow('melody', [passed]))!;
-    expect(earLevelOf(axisReaders(rows).rounds(), 'melody')).toBe(2);
+    const passed: EarRound = { ...newRound({ area: 'pitch', t: 2, deviceId: 'me', startedAt: now.getTime() - 1000, localDay: '2026-12-01', retry: false }), status: 'passed', shown: true, closedAt: now.getTime() };
+    rows = mergeAxisRows(rows, earRoundRow('pitch', [passed]))!;
+    expect(earLevelOf(axisReaders(rows).rounds(), 'pitch')).toBe(2);
     const w = axisSessionWrite({ ...base, rows });
-    expect(w.ups.map((u) => [u.id, u.from, u.to])).toContainEqual(['ear:melody:2', -1, 2]);
-    expect(w.xp).toEqual([{ key: 'levelup:ear:melody:2', xp: 100 }]);
+    expect(w.ups.map((u) => [u.id, u.from, u.to])).toContainEqual(['ear:pitch:2', -1, 2]);
+    expect(w.xp).toEqual([{ key: 'levelup:ear:pitch:2', xp: 100 }]);
     rows = mergeAxisRows(rows, w.rows)!;
-    expect(axisReaders(rows).shownHW('ear', 'melody')).toBe(2);
-    expect(axisReaders(rows).levelUps('ear').map((u) => u.id)).toContain('ear:melody:2');
+    expect(axisReaders(rows).shownHW('ear', 'pitch')).toBe(2);
+    expect(axisReaders(rows).levelUps('ear').map((u) => u.id)).toContain('ear:pitch:2');
     // a repeat writes no new level-up
     expect(axisSessionWrite({ ...base, rows }).ups).toEqual([]);
   });

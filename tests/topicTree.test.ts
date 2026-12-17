@@ -9,7 +9,7 @@ import { isAbove, isoRuns, TopicTree } from '../src/ui/TopicTree';
 
 const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
 const html = (lang: 'en' | 'he', level: number | null, topic = 'improv') =>
-  renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, doneOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
+  renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => level, progressOf: () => undefined, directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));
 
 describe('TopicTree marks and legend', () => {
   it('"above your level" only more than one level above a known level', () => {

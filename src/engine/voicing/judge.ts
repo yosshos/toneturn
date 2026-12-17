@@ -166,3 +166,21 @@ export function judgeSet(pitches: readonly number[], set: WrittenSet): { wrong: 
   const have = new Set(pitches.map(mod12));
   return { wrong, notes, correct: !wrong.some(Boolean) && required.every((p) => have.has(p)) };
 }
+
+/**
+ * The per-chord mark of a free role (owner 2026-12-18, mock-from-symbols.html): one class per chord span, the strongest
+ * fault first — clash (contradiction), then avoid, then a note not in the chord, then missing its defining tones (or
+ * thin); else clean with altered colour (♭9 ♯9 ♯11 ♭13), else clean. 9, 11 and 13 are normal voicing notes: plain clean.
+ * `notes`: the span's judged notes still wrong after the time model (approach notes and chords already cleared), plus
+ * its right notes; `demandOk`: the span demand (§7.2) held.
+ */
+export type ChordMark = 'ok' | 'col' | 'avoid' | 'out' | 'miss' | 'clash';
+export const CHORD_MARKS: readonly ChordMark[] = ['ok', 'col', 'avoid', 'out', 'miss', 'clash'];
+export function chordMarkOf(notes: readonly JudgedNote[], demandOk: boolean): ChordMark {
+  const wrong = notes.filter((n) => n.wrong);
+  if (wrong.some((n) => n.cls === 'contradiction')) return 'clash';
+  if (wrong.some((n) => n.cls === 'avoid')) return 'avoid';
+  if (wrong.length) return 'out';
+  if (!demandOk) return 'miss';
+  return notes.some((n) => n.cls === 'altered') ? 'col' : 'ok';
+}

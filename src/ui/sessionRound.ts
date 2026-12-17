@@ -17,6 +17,16 @@ import type { RoundRecord } from '../engine/promotion';
 import { courseTakeState, type AreaRow } from '../engine/progressView';
 import { nextRound, roundQueue, servedTier, sessionStartOf, type RoundCand, type RoundCtx, type RoundPrecedence, type RoundRoute, type SessionRounds } from '../engine/roundPlan';
 import { sessionRoundsOf, sessionsWithLater, type LaterMark } from '../engine/roundRun';
+import type { Session } from '../engine/measure/sessionsAdapter';
+import { EAR_AREAS, earSessionsOf, localDay, type EarArea, type RoundOffer } from '../engine/earLevel';
+import { roundKindOf } from '../engine/promotion';
+import { axisReaders } from '../storage/axisRows';
+import { earRoundOfferOf } from '../engine/progressView';
+import { derivedPace, earRateEvents } from '../engine/mastery/rateEvents';
+import type { RateBook } from '../engine/mastery/learnerRate';
+import type { Progress } from '../storage/progress';
+import { sourcesOf } from './courseProgress';
+import { registerFromProgress } from './axisWriters';
 
 /** Every way a session starts. */
 export type RoundModule = 'workout' | 'by-key' | 'by-topic' | 'licks' | 'encore' | 'path' | 'check-now' | 'end-row' | 'assignment' | 'level-test' | 'game' | 'piece-run' | 'encore-live';
@@ -45,6 +55,10 @@ export interface RoundWorld {
   claimed?: ReadonlySet<string>;
   /** The learner's local day (the fresh round's passage seed: a reload the same day shows the same passage). */
   day?: string;
+  /** The course's practice sessions when they are not its drill takes (Ear: its trials, `earSessionsOf`). */
+  sessions?: readonly Session[];
+  /** Ear: the SPRT round on offer (`earOfferOf`); the planner places it under the shared session rules. */
+  earOffer?: RoundCtx['earOffer'];
 }
 
 /** The planner's context and this session's rounds for one module start. */
@@ -52,10 +66,10 @@ export function roundSetup(w: RoundWorld, module: RoundModule, first?: RoundCtx[
   const taken = courseTakeState(w.course, w.items);
   const areaLast = taken.areaLast;
   // a Later tap is session activity: "this session" includes a Later at its brief, before its first take
-  const sessions = sessionsWithLater(taken.sessions, w.later, w.course);
+  const sessions = sessionsWithLater(w.sessions ?? taken.sessions, w.later, w.course);
   const start = sessionStartOf(sessions, w.now);
   const areaTakenThisSession = new Set([...areaLast].filter(([, at]) => at >= start).map(([a]) => a));
-  const ctx: RoundCtx = { course: w.course, items: w.items as Record<string, ItemState>, sessions, now: w.now, route: w.route, deviceId: w.deviceId, claimed: w.claimed ?? new Set(), areaTakenThisSession, ...(first ? { first } : {}), ...(w.day ? { day: w.day } : {}) };
+  const ctx: RoundCtx = { course: w.course, items: w.items as Record<string, ItemState>, sessions, now: w.now, route: w.route, deviceId: w.deviceId, claimed: w.claimed ?? new Set(), areaTakenThisSession, ...(first ? { first } : {}), ...(w.day ? { day: w.day } : {}), ...(w.earOffer !== undefined ? { earOffer: w.earOffer } : {}) };
   const precedence = MODULE_PRECEDENCE[module] ?? null;
   const session = sessionRoundsOf({ course: w.course, records: w.records, later: w.later, sessions, now: w.now, minutes: w.minutes, ...(precedence ? { precedence } : {}) });
   return { ctx, session };
@@ -143,4 +157,39 @@ export function addLater(m: LaterMark): void {
 /** Tests: forget the memory copy. */
 export function resetLaterForTests(): void {
   MEM = null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Ear: the SPRT round on offer (the planner's `earOffer`; the brief, Later and the session rules are the shared ones)
+
+/** The first Ear area with a round on offer (earLevel.ts `roundOffer`: the highest ready tier, the cold rule, the item
+ *  floor, the retry wait in sessions; a resume of this device's own round first). `rates` (Settings.learnerRates): the
+ *  learner's pace per Ear area — above 1 a round is offered on a little less counted evidence (earKnobs); the round and
+ *  its pass rule never change. `book`: the rate book to keep, when it changed. */
+export function earOfferOf(progress: Pick<Progress, 'drillItems' | 'vocal' | 'axisRows'>, rates?: RateBook, now = Date.now()): { area: EarArea; offer: RoundOffer; book?: RateBook } | null {
+  registerFromProgress(progress);
+  const src = sourcesOf(progress);
+  const today = localDay(now);
+  let book = rates;
+  let hit: { area: EarArea; offer: RoundOffer } | null = null;
+  for (const area of EAR_AREAS) {
+    const r = src.earTrials ? derivedPace(book, `ear:${area}`, earRateEvents(src.earTrials.trials(area)), today) : { pace: 1, book };
+    book = r.book;
+    const offer = earRoundOfferOf(area, src, { inEarSession: true, today, pace: r.pace });
+    if (offer.kind !== 'none' && offer.t !== null) {
+      hit = { area, offer };
+      break;
+    }
+  }
+  const changed = book !== rates && book ? { book } : {};
+  return hit ? { ...hit, ...changed } : 'book' in changed ? { area: EAR_AREAS[0], offer: { kind: 'none', t: null, retry: false, minutes: 0, reason: 'not-ready', readiness: null }, ...changed } : null;
+}
+
+/** The round world's Ear part (the course whose rounds are SPRT rounds, roundKindOf): its sessions are its trials'
+ *  (≥ 2 h apart) and its round on offer; nothing for any other course. */
+export function earRoundWorld(course: CourseId, progress: Pick<Progress, 'drillItems' | 'vocal' | 'axisRows'>, rates?: RateBook, now = Date.now()): Pick<RoundWorld, 'sessions' | 'earOffer'> {
+  if (roundKindOf(course, '') !== 'ear-sprt') return {};
+  const ear = earOfferOf(progress, rates, now);
+  const offer = ear && ear.offer.kind !== 'none' && ear.offer.t !== null ? { area: ear.area, t: ear.offer.t, retry: ear.offer.retry } : null;
+  return { sessions: earSessionsOf(axisReaders(progress.axisRows).trials()), earOffer: offer };
 }

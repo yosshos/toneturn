@@ -6,7 +6,8 @@ import type { Drill, TakeMetrics } from './types';
 import type { Piece, PieceChord } from '../piece/score';
 import { FAM_TAG, scaleShort, type RotationSheet } from '../rotationSheet';
 import { TARGET_CARDS, targetPcs } from '../ruleCards';
-import { chordScales } from '../voicing';
+import { chordScales, extendedSymbol, vchord, type VChord } from '../voicing';
+import { parseChord } from '../charts';
 import { MODE_STEPS } from '../modes';
 
 const PC = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -40,6 +41,27 @@ export interface ChartCell {
   /** SPEC-LICKS-IN-IMPROV §4 (phase 4): a lick of mine was found in this bar (after the take), or today's lick fits here
    *  (before it). A small mark only: no sound, no popup. */
   lick?: 'found' | 'fits';
+  /** After a take, one tab per chord of the bar (parallel to the chord symbols; null = none): a written role's ✓ / ✕ or a
+   *  free role's class (symbolsView.ts, owner 2026-12-18). Drawn above its own chord. */
+  marks?: (ChordTab | null)[];
+}
+
+/** A per-chord tab: a written role's ✓ / ✕ (exact or not: 'ok' / 'no'), or a free role's six classes (the voicing
+ *  engine's ChordMark: clean, colour, avoid note, not in the chord, missing, clash). */
+export type ChordTab = import('../voicing').ChordMark | 'no';
+export const TAB_GLYPH: Readonly<Record<ChordTab, string>> = { ok: '✓', no: '✕', col: '+', avoid: '!', out: '×', miss: '−', clash: '≠' };
+
+/** The chord of a chart symbol (the voicing engine's VChord), or null. */
+export function chordOfSym(sym: string): VChord | null {
+  const p = parseChord(sym.replace(/♭/g, 'b').replace(/♯/g, '#'));
+  return p ? vchord(p.root, p.iv, p.bass) : null;
+}
+/** A chart symbol named with the extensions of the voicing that sounds it (owner 2026-12-18, the Extensions switch;
+ *  voicing engine extendedSymbol): "G7" + F A B E → "G13"; as written when the voicing adds none. */
+export function extName(sym: string, pitches: readonly number[], next?: string): string {
+  const c = chordOfSym(sym);
+  const n = next ? chordOfSym(next) : null;
+  return c ? extendedSymbol(sym, c, pitches, n ? { next: n } : {}) : sym;
 }
 
 /** The band's bars of an ear / trading item (its listen windows). */

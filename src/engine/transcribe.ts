@@ -8,6 +8,7 @@
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { LICKS, lickPitches, type Lick, type LickChord } from './licks';
 import type { RatingEvent } from './rating';
+import { passesScore, verdictOf, verdictOfScore } from './drills/analyze';
 
 type T2 = { en: string; he: string };
 export interface PNote {
@@ -330,7 +331,7 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
   const rhythmAcc = pitched ? timed / pitched : 0;
   const score = Math.round(Math.max(0, pitchAcc * (0.6 + 0.4 * rhythmAcc) - Math.min(0.2, extra * 0.05)) * 1000) / 1000;
   const allOk = timed === n && extra <= Math.floor(n / 6);
-  const verdict = allOk ? 'clean' : score >= 0.7 ? 'almost' : 'not';
+  const verdict = verdictOf({ right: score, faults: allOk ? 0 : 1, profile: 'phrase' });
   const fi = notes.findIndex((x) => x.verdict !== 'ok');
   const first = fi >= 0 ? { i: fi, what: notes[fi].verdict } : extra > Math.floor(n / 6) ? { i: -1, what: 'extra' as const } : null;
   return { notes, extra, octave, pitchAcc, rhythmAcc, score, verdict, first, tempo: Math.round((beatS / len) * 100) / 100, why: whyOf(notes, first, extra) };
@@ -372,7 +373,7 @@ export function phraseStars(play: PhraseResult | null, written: { ok: number; to
   const w = !!written && written.total > 0 && written.ok === written.total;
   if (p && w) return 3;
   if (p || w) return 2;
-  return (play?.score ?? 0) >= 0.7 ? 1 : 0;
+  return verdictOfScore(play?.score ?? 0, 'phrase') === 'not' ? 0 : 1;
 }
 
 /** Difficulty on the rating scale by level and length. */
@@ -389,7 +390,7 @@ export function phraseEvents(p: Phrase, play: PhraseResult | null, written: { ok
       id: `g:tx:${sessionId}:${index}`,
       skill: 'dictation',
       difficulty: phraseDifficulty(p),
-      correct: score >= 0.85,
+      correct: passesScore(score, 'song'),
       score: Math.round(score * 1000) / 1000,
       tags: [
         { skill: 'dictation', sub: 'dictation/transcribe', w: 0.6 },

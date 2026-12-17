@@ -4,14 +4,13 @@
 // confetti, no emoji. A Level 0 rise is never a moment: it is one SessionEnd line (D5), as is a course rise caused only by
 // Level 0 rises. XP is written with the LevelUp record by its writer (TV pass 2), never here (a course rise pays 0).
 //
-// Also: `LevelUpLines` (the SessionEnd lines) and `EarRoundCard` (the promotion round's entry copy, §3.3).
+// Also: `LevelUpLines` (the SessionEnd lines).
 
 import { useEffect, useState } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { levelUpRewards, type LevelUp } from '../engine/progressModel';
 import { gradeHint } from '../engine/progressModel';
 import type { Lang } from '../engine/levelLabel';
-import type { RoundOffer } from '../engine/earLevel';
 import { useCoachQuiet } from './coachQuiet';
 import { AxisName } from './AxisName';
 import { LevelMark } from './LevelMark';
@@ -215,28 +214,5 @@ export function useSessionLevelUps(records: readonly LevelUp[], since: number): 
       setOpen(false);
     },
   };
-}
-
-/** §3.3 the promotion round's entry (planned only inside an Ear session): the round copy, Start and Later. */
-export function EarRoundCard({ area, offer, lang, onStart, onLater }: { area: string; offer: RoundOffer; lang: Lang; onStart: () => void; onLater: () => void }) {
-  if (offer.kind === 'none' || offer.t === null) return null;
-  const he = lang === 'he';
-  const copy = offer.retry ? (he ? 'בדיקה קצרה: בערך 5 דקות (לכל היותר כ־6), בלי רמזים.' : 'A short check: about 5 minutes (at most about 6), no hints.') : he ? 'בדיקה קצרה: בערך 3 דקות (לכל היותר כ־6), בלי רמזים.' : 'A short check: about 3 minutes (at most about 6), no hints.';
-  return (
-    <section className="ov-card ear-round" data-ear-round={`${area}:${offer.t}`} data-ear-round-kind={offer.kind}>
-      <p>
-        <AxisName course="ear" axis={area} /> · <LevelText k="ready" lang={lang} vars={{ n: offer.t }} />
-      </p>
-      <p className="field-hint">{copy}</p>
-      <div className="sheet-actions">
-        <button type="button" className="btn primary" onClick={onStart}>
-          {he ? 'להתחיל' : 'Start'}
-        </button>
-        <button type="button" className="btn ghost" onClick={onLater}>
-          {he ? 'אחר כך' : 'Later'}
-        </button>
-      </div>
-    </section>
-  );
 }
 

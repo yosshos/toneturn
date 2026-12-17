@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { countLine, restHolds, restStep, takeFeedback } from '../src/engine/piece/feedback';
+import { countLine, restHolds, restStep, takeFeedback, takeFeedbackParts } from '../src/engine/piece/feedback';
+import { composeTake } from '../src/speech/takeSpeech';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { initPlan } from '../src/engine/piece/coach';
 import { coachBars, coachLine, flowLine } from '../src/ui/Pieces';
@@ -31,14 +32,15 @@ describe('the line after a take', () => {
     expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: 'Clean — up to ♩ = 66.', same: true }, 'en')).toBe('Clean — up to ♩ = 66.');
     expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: null, same: true }, 'en')).toBe('Passed.');
   });
-  it('a new passage of the same kind: the count and "Next:", the bars named once (review 2 S3)', () => {
-    const next = 'Next: bars 5–8, ♩ = 60.';
-    expect(takeFeedback({ wrong: 2, clean: false, issue: null, result: 'Adding the next part: bars 5–8.', same: false, next }, 'en')).toBe('2 wrong notes. Next: bars 5–8, ♩ = 60.');
-    expect(takeFeedback({ wrong: 0, clean: true, issue: null, result: 'Clean — up to ♩ = 66.', same: false, next }, 'en')).toBe(`Passed. ${next}`);
-    expect(takeFeedback({ wrong: 1, clean: false, issue: null, result: null, same: false, next: 'הבא: תיבות 5–8, ♩ = 60.' }, 'he')).toBe('צליל שגוי אחד. הבא: תיבות 5–8, ♩ = 60.');
-    const l = takeFeedback({ wrong: 3, clean: false, issue: null, result: 'Now put it together: bars 1–8 in one go.', same: false, next: 'Next: bars 1–8, ♩ = 60.' }, 'en')!;
+  it('a new passage of the same kind: the count and "Next:" in ONE sentence, the bars named once (review 2 S3, 2026-12-17)', () => {
+    const next = 'Now bars 5–8, ♩ = 60.';
+    const line = (t: Parameters<typeof takeFeedbackParts>[0], n: string) => composeTake({ feedback: takeFeedbackParts(t, 'en'), next: [n] }, { sentence: true }).line;
+    expect(line({ wrong: 2, clean: false, issue: null, result: null, same: false }, next)).toBe('2 wrong notes — now bars 5–8, ♩ = 60.');
+    expect(line({ wrong: 0, clean: true, issue: null, result: null, same: false }, next)).toBe('Passed — now bars 5–8, ♩ = 60.');
+    expect(composeTake({ feedback: takeFeedbackParts({ wrong: 1, clean: false, issue: null, result: null, same: false }, 'he'), next: ['עכשיו תיבות 5–8, ♩ = 60.'] }, { sentence: true }).line).toBe('צליל שגוי אחד — עכשיו תיבות 5–8, ♩ = 60.');
+    // a coach line that already names the bars is not followed by an instruction naming them again
+    const l = line({ wrong: 3, clean: false, issue: null, result: 'Now put it together: bars 1–8 in one go.', same: false }, 'Now bars 1–8, ♩ = 60.');
     expect(l.match(/bars 1–8/g)).toHaveLength(1);
-    expect(l.split('. ').length).toBe(2);
   });
   it('the rest take: the count without "again" (said with "Take a break?")', () => {
     expect(takeFeedback({ wrong: 2, clean: false, issue: null, result: null, same: false }, 'en')).toBe('2 wrong notes.');
@@ -100,7 +102,9 @@ describe('which bars the coach line names (review 3 S2)', () => {
 describe('wiring', () => {
   it('the coach speaks one line a take, the rest is a modal, the debrief is at the end', () => {
     const p = src('src/ui/Pieces.tsx');
-    expect(p).toMatch(/takeFeedbackParts\(/);
+    // (2026-12-17: one sentence a transition — engine/piece/transition.ts builds it from takeFeedbackParts)
+    expect(p).toMatch(/takeTransition\(/);
+    expect(src('src/engine/piece/transition.ts')).toMatch(/takeFeedbackParts\(/);
     expect(p).toMatch(/data-rest-prompt/);
     // SPEC-SESSION-FRAME: the debrief is the session frame's EXIT (PieceSummary is gone)
     expect(p).toMatch(/<SessionFrame[\s\S]*?mode="exit"/);
@@ -109,22 +113,23 @@ describe('wiring', () => {
     expect(p).toMatch(/restHolds\(rest\)/);
     // owner 2026-12-05: Continue says the saved brief, then the next take starts by itself (pieceBetween.test.ts)
     expect(p).toMatch(/continueRest\(pc\.brief \? \[pc\.brief\] : undefined\)/);
-    // review 2 S3: the same kind on a new passage says the short "Next:" inside the line, never the long brief too
+    // review 2 S3: the same kind on a new passage says the short "Now bars…" inside the line, never the long brief too
     expect(p).toMatch(/nextLine\(nft, p, lang\)/);
     // review 2 S1: DrillTake's auto-start waits for the hold
     expect(src('src/ui/DrillTake.tsx')).toMatch(/if \(!autoGo \|\| hold \|\| autoFired\.current\) return;/);
     // review 2 N4 / N1 / N3: the rest prompt says the count; a pass with a wrong key is not "clean"; the count = pink notes
-    expect(p).toMatch(/\[\.\.\.parts, lang === 'he' \? '[^']+' : 'Take a break\?'\], \{ rest: true \}/);
+    expect(p).toMatch(/between\.current\?\.after\(\[tr\.restLine \?\? ''\]\.filter\(\(x\) => !!x\), \{ rest: true \}\)/);
+    expect(src('src/engine/piece/transition.ts')).toMatch(/question = i\.lang === 'he' \? '[^']+' : 'Take a break\?'/);
     expect(p).toMatch(/Passed \(\$\{e\.n\} of/);
     expect(p).not.toMatch(/const wrong = miss\?\.wrongs/);
     // review 3 S1: memory starts keep their "(2 of 3)" line and their brief (no short "Next:")
     expect(p).toMatch(/flowOn && ahead && !nft\.memory \? nextLine\(nft, p, lang\)/);
-    expect(p).toMatch(/!flowOn \|\| \(ahead && !short\) \? \[brief\] : \[\]/);
+    expect(src('src/engine/piece/transition.ts')).toMatch(/\(!i\.flowOn \|\| i\.ahead\) && i\.brief \? i\.brief : null/);
     // review 3 S2: bars-twice by the coach event's bars, not by text
     expect(p).not.toMatch(/ln0\?\.includes\(/);
     expect(p).toMatch(/bars: fl0 \? null : coachBars\(coachEvs, out\.plan\)/);
     // review 3 N3: the DrillTake untimed path passes the pink-note count too
-    expect(p).toMatch(/flowLine\(out\.events as FlowEvent\[\], lang, inst, w\.wrong, p\), said\)/);
+    expect(p).toMatch(/flowLine\(out\.events as FlowEvent\[\], lang, inst, w\.wrong, p\), \{ \.\.\.said, stepLine: announcesNext\(out\.events\) \}\)/);
     // review 3 N1: a Play press marks the auto-start as used
     expect(src('src/ui/DrillTake.tsx')).toMatch(/const startTake = async \(\) => \{\s+\/\/[^\n]*\n\s+autoFired\.current = true;/);
     // owner (round-1 N5): every plan the coach moves to is seeded with the repeat's reached tempo

@@ -149,7 +149,8 @@ describe('lesson controller: the course decides', () => {
     await e.c.start();
     await until(() => e.c.getView().stage === 'complete');
     expect(e.c.getView().session.records.map((r) => r.outcome)).toEqual(['correct', 'correct', 'correct']);
-    expect(e.tts.spoken.some((x) => /^Right notes — sung a little low throughout \(−40¢\); note 3 in another octave$/.test(x))).toBe(true);
+    // (2026-12-17: the verdict and this remark are ONE utterance — speech/takeSpeech.ts)
+    expect(e.tts.spoken.some((x) => /Right notes — sung a little low throughout \(−40¢\); note 3 in another octave$/.test(x))).toBe(true);
     const v = lessonRun('sing-degrees', (qs) => [...steps(qs), ...qs.map((q) => ({ midis: (q as SingSeqQuestion).midis }))], 'voice');
     await v.c.start();
     await until(() => v.c.getView().session.records[0].outcome !== 'pending');

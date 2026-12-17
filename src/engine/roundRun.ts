@@ -236,6 +236,16 @@ export function runLeave(run: RoundRun): RunOut & { deferred: boolean } {
 }
 
 /**
+ * Ear's SPRT round (the `external` step) has decided or was left: the module wrote Ear's record (earLevel.ts, the SPRT
+ * fields on the shared record type) as the round went; the run ends with that status. Null = left before any answer:
+ * nothing counted, and the round is that session's offer (Later).
+ */
+export function runExternalEnd(run: RoundRun, status: RoundStatus | null): RunOut & { deferred: boolean } {
+  if (run.phase !== 'running' || runStep(run).kind !== 'external') return { run, write: null, deferred: false };
+  return { run: { ...run, queue: [], phase: 'done', status }, write: null, deferred: status === null };
+}
+
+/**
  * §1.4 step 4 for a drill item: did the writer make this take a check of the round? A `cold` entry carrying the rid, or a
  * `checks` entry carrying it that passes `passCold` (one light warm-up at ≤ WARM_EXCUSE_SHARE of its tempo).
  */

@@ -12,8 +12,7 @@ import type { StoredPiece } from '../../storage/pieceStore';
 import type { SongMeta } from '../../storage/mySongs';
 import type { PieceState } from '../piece/pieceMerge';
 import { pieceSyncKey } from '../piece/pieceMerge';
-import { VERDICT_PROFILES } from '../drills/analyze';
-import { verdictOf as voiceVerdict } from '../voiceLevelTest';
+import { VERDICT_PROFILES, verdictAgainstPass, verdictOfScore } from '../drills/analyze';
 import { vocalLevelByRef, familyOfRef } from '../voiceFamilies';
 import { resultKind } from '../resultKind';
 import { familyOwner } from '../registry/owner';
@@ -142,7 +141,7 @@ export function vocalTakes(v: VocalProgress | undefined): TakeRecord[] {
     key: null,
     bpm: null,
     nps: null,
-    verdict: voiceVerdict(t.score, voicePass(t.level)),
+    verdict: verdictAgainstPass(t.score, voicePass(t.level)),
     accuracy: Number.isFinite(t.score) ? t.score : null,
     timing: typeof t.m?.timing === 'number' ? t.m.timing : null,
     cold: null,
@@ -207,7 +206,7 @@ export function mySongTakes(history: readonly LessonResult[] | undefined, songs:
       if (!course || !v || !Number.isFinite(v.score)) continue;
       const t = Date.parse(v.at);
       if ((rowAt.get(course) ?? []).some((u) => Math.abs(u - t) < SONG_ROW_MS)) continue;
-      out.push({ at: v.at, course, kind: 'song', area: `${course}:mysong`, itemId: s.id, key: null, bpm: null, nps: null, verdict: v.score >= 0.85 ? 'clean' : v.score >= 0.7 ? 'almost' : 'not', accuracy: v.score, timing: null, cold: null, channel: null, source: 'mySong' });
+      out.push({ at: v.at, course, kind: 'song', area: `${course}:mysong`, itemId: s.id, key: null, bpm: null, nps: null, verdict: verdictOfScore(v.score, 'song'), accuracy: v.score, timing: null, cold: null, channel: null, source: 'mySong' });
     }
   return out;
 }

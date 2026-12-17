@@ -4,7 +4,13 @@
 // first fault named and its Why? sheet — `at=mid` puts the wrong key on the chord's middle note): the performance marks on the real
 // shared staff (DrillStaff → NoteStaff for a reading item, ScoreView for a library piece) with the "Marks" legend, for
 // screenshots (owner 2026-12-12). Not in the app's flow.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DrillScore } from '../Drills';
+import { ChartPrefsProvider } from '../ChartPrefs';
+import { stepOfDrill } from '../../engine/drills/symbolsView';
+import { analyzeFreeCompTake } from '../../engine/drills/freeCompAnalyze';
+import { DEFAULT_DRILL_SETTINGS } from '../../engine/drills/types';
+import type { Settings } from '../../storage/progress';
 import { generate } from '../../engine/drills/generate';
 import { familyById } from '../../engine/drills/plan';
 import type { Drill } from '../../engine/drills/types';
@@ -18,6 +24,8 @@ import { catalog } from '../../engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../engine/drills/analyze';
 import { shownResult, spotLine, spotWhy, takeSpots } from '../../engine/drills/takeSpots';
 import { TakeReview } from '../TakeReview';
+import { DiagLine } from '../DiagLine';
+import { harmonyItemOf, notesLine } from '../../engine/drills/notesShown';
 import { liveGrade } from '../../engine/drills/liveGrade';
 import type { PlayedNote, TakeMetrics } from '../../engine/drills/types';
 import type { LiveTake } from '../../engine/drills/liveGrade';
@@ -66,6 +74,45 @@ function waitMarks(p: Piece, from: number, to: number): Map<number, NoteMark> {
   return new Map(j.marks);
 }
 
+/** Owner 2026-12-18 (mock-from-symbols / mock-voicing-marks): a step from chord symbols — #/dev/marks?part=symbols&kind=
+ *  cp-free|cp-charleston&state=count|notes|after&ext=1&lang=en. The free take shows one of each class of chord mark. */
+function SymbolsPart() {
+  const kind = q.get('kind') ?? 'cp-free';
+  const st = q.get('state') ?? 'count';
+  const [drill] = useState(() => generate({ family: 'k-comp', kind, key: 0, hands: 'L', option: 0 } as Parameters<typeof generate>[0]));
+  const step = stepOfDrill(drill) ?? '';
+  // line=1: the review after a take played with the left-hand notes shown (void, one line: counted for Harmony)
+  const withLine = q.get('line') === '1';
+  const result = useMemo((): TakeMetrics | null => {
+    if (st !== 'after' && !withLine) return null;
+    const bpm = 96;
+    const tweak = (bar: number, ps: number[]): number[] => {
+      if (bar === 1) return ps.map((p) => (p % 12 === 4 ? p - 1 : p)); // G7: E → E♭ (♭13, colour into C)
+      if (bar === 2) return [...ps, 65]; // Cmaj7: F, an avoid note
+      if (bar === 3) return [...ps, 68]; // A7: G♯, not in the chord
+      if (bar === 4) return ps.slice(0, 1); // Dm7: one note, no 3rd and 7th
+      if (bar === 5) return [...ps, 56]; // G7: A♭ beside the A (♭9 with 9: a clash)
+      return ps;
+    };
+    const onsets = [...new Set(drill.notes.map((n) => n.beat))];
+    const played: PlayedNote[] = onsets.flatMap((b) => {
+      const ps = tweak(Math.floor((b + (b % 1 ? 0.5 : 0)) / 4), drill.notes.filter((n) => n.beat === b).map((n) => n.pitch));
+      return ps.map((pitch) => ({ pitch, on: expTimeMs(drill, b, bpm), off: expTimeMs(drill, b + 0.5, bpm), vel: 70 }));
+    });
+    return kind === 'cp-free' ? analyzeFreeCompTake(drill, bpm, played) : analyzeTake(drill, bpm, played);
+  }, [drill, st, kind, withLine]);
+  const settings = { chartExtensions: q.get('ext') === '1', showNotesBy: { [step]: st === 'notes' } } as unknown as Settings;
+  return (
+    <ChartPrefsProvider settings={settings}>
+      <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 17 }}>{drill.title[lang]}</h2>
+        <DrillScore drill={drill} ds={DEFAULT_DRILL_SETTINGS} result={st === 'after' ? result : null} beat={st === 'count' ? 0 : st === 'notes' ? 5.2 : -1} lang={lang} />
+        {withLine && result && <TakeReview drill={drill} m={{ ...result, notesShown: true }} lang={lang} voided diagLine={<DiagLine line={notesLine(drill, harmonyItemOf(drill, DEFAULT_DRILL_SETTINGS.keyOrder))} lang={lang} bare={false} />} onAgain={() => undefined} onNext={() => undefined} />}
+      </div>
+    </ChartPrefsProvider>
+  );
+}
+
 export function MarksGallery() {
   useEffect(() => {
     const r = document.documentElement;
@@ -90,6 +137,7 @@ export function MarksGallery() {
         </div>
       )}
       {(part === 'take' || part === 'live') && <TakePart />}
+      {part === 'symbols' && <SymbolsPart />}
       {part === 'wait' && piece && (
         <div className="pc-practice" style={{ display: 'grid', gap: 8 }}>
           <h2 style={{ margin: 0, fontSize: 17 }}>{piece.title}</h2>

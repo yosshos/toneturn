@@ -15,6 +15,7 @@ import { beatGrid, BEAT_CONFIDENT, type BeatGrid } from './beatTrack';
 import { framesFromSamples, melodyFromFrames, type MyMelody } from './voiceMySong';
 import { downsample, yin } from './yin';
 import { segmentNotes } from './memory';
+import { passesScore, verdictOfScore } from './drills/analyze';
 import { phraseDifficulty, phraseStars, type Phrase, type PhraseResult } from './transcribe';
 import { analyseChords, chordCoverage, gradeChordsAlong, type ChordTrack, type SongKey } from './chordTrack';
 
@@ -427,7 +428,8 @@ export function gradePlayAlong(t: PlayAlongTarget, heard: { onsets: number[]; no
     pitch = found / targets.length;
   }
   const score = Math.round((timing !== null && pitch !== null ? 0.4 * timing + 0.6 * pitch : (timing ?? pitch ?? 0)) * 1000) / 1000;
-  const verdict = score >= 0.85 ? 'clean' : score >= 0.6 ? 'almost' : 'not';
+  // ONE-ENGINE item 1 (owner 2026-12-18): the one 'song' profile, "almost" from 70 % (was 60 % here, 70 % in Progress)
+  const verdict = verdictOfScore(score, 'song');
   const why: T2 =
     offsetMs !== null && Math.abs(offsetMs) > 60
       ? offsetMs > 0
@@ -567,7 +569,7 @@ export function sessionResult(course: CourseId, takes: TakeLog[], sessionId: str
  */
 export function phraseTake(section: number, phrase: Phrase, r: PhraseResult, speed: number, at: string, sessionId: string, written?: { ok: number; total: number }): TakeLog {
   const w = written && written.total > 0 ? written.ok / written.total : null;
-  const stars = written ? phraseStars(r, written) : r.verdict === 'clean' ? 3 : r.score >= 0.85 ? 2 : r.score >= 0.7 ? 1 : 0;
+  const stars = written ? phraseStars(r, written) : r.verdict === 'clean' ? 3 : { clean: 2, almost: 1, not: 0 }[verdictOfScore(r.score, 'song')];
   const slow = speed < 1 ? 0.85 : 1;
   const score = Math.round(Math.max(0, Math.min(1, (w === null ? r.score : 0.6 * r.score + 0.4 * w) * slow)) * 1000) / 1000;
   return {
@@ -578,7 +580,7 @@ export function phraseTake(section: number, phrase: Phrase, r: PhraseResult, spe
     verdict: r.verdict,
     speed,
     stars,
-    events: [{ id: `g:mysong:${sessionId}:${section}`, skill: 'dictation', difficulty: phraseDifficulty(phrase), correct: score >= 0.85, score, tags: [{ skill: 'dictation', sub: 'dictation/transcribe', w: 0.6 }, { skill: 'sequences', sub: 'sequences/melody', w: 0.4 }], at }],
+    events: [{ id: `g:mysong:${sessionId}:${section}`, skill: 'dictation', difficulty: phraseDifficulty(phrase), correct: passesScore(score, 'song'), score, tags: [{ skill: 'dictation', sub: 'dictation/transcribe', w: 0.6 }, { skill: 'sequences', sub: 'sequences/melody', w: 0.4 }], at }],
   };
 }
 

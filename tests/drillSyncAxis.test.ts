@@ -23,7 +23,7 @@ const D = 24 * H;
 const T0 = Date.parse('2026-11-01T08:00:00Z');
 
 const trial = (dev: string, ts: number, ex = 'intervals-asc:2', o: Partial<EarTrial> = {}): EarTrial => ({
-  id: earTrialId(dev, ts, ex), area: 'melody', t: 2, ex, k: 4, s: 1, v: 1, aided: false, twoChoice: false, inRound: true, roundAnswer: false, cold: true, ch: 'ear-fresh', ts, deviceId: dev, ...o,
+  id: earTrialId(dev, ts, ex), area: 'pitch', t: 2, ex, k: 4, s: 1, v: 1, aided: false, twoChoice: false, inRound: true, roundAnswer: false, cold: true, ch: 'ear-fresh', ts, deviceId: dev, ...o,
 });
 const up = (id: string, area: string, to: number, at: string) => ({ id, course: 'keys', area, from: to - 1, to, at, day: at.slice(0, 10) }) as unknown as LevelUp;
 
@@ -131,7 +131,7 @@ describe('ax: rows between two devices (SM-PASS-2)', () => {
     expect(r.barHW('keys', 'tech')).toEqual({ next: 4, into: 0.7 });
     expect(r.courseHW('keys')).toEqual({ l: 2, nLast: 10 });
     expect(r.levelUps('keys').map((x) => x.id).sort()).toEqual(['a1', 'b1']);
-    expect(r.trials('melody')).toHaveLength(3);
+    expect(r.trials('pitch')).toHaveLength(3);
     // the server holds the same rows as the devices
     for (const [id, row] of Object.entries(ra)) expect(stableJson(srv.rows.get(id)!.state)).toBe(stableJson(row));
     // a stale write on one device (a lower high-water) never lowers the merged one
@@ -190,26 +190,26 @@ describe('ax: rows between two devices (SM-PASS-2)', () => {
     S.setDrillSyncBackend(server().fn);
     const A = device();
     const B = device();
-    let r: EarRound = newRound({ area: 'melody', t: 2, deviceId: 'devA', startedAt: T0, localDay: '2026-11-01', retry: false });
+    let r: EarRound = newRound({ area: 'pitch', t: 2, deviceId: 'devA', startedAt: T0, localDay: '2026-11-01', retry: false });
     for (let i = 0; i < 4; i++) r = answerRound(r, { k: 4, correct: true }, T0 + i * 1000);
     r = abandonRound(r, T0 + 5000);
     expect(r.status).toBe('abandoned');
-    await A.write(earRoundRow('melody', [r]));
+    await A.write(earRoundRow('pitch', [r]));
     await A.sync(S);
     await B.sync(S);
-    const onB = axisReaders(await B.rows()).rounds('melody');
+    const onB = axisReaders(await B.rows()).rounds('pitch');
     expect(onB).toHaveLength(1);
     expect(resumeRound(onB[0], 'devB')).toBeNull();
-    expect(roundView(onB, 'melody', 2, 'devB').own).toBeNull();
-    expect(roundView(onB, 'melody', 2, 'devB').k).toBe(1);
-    const onA = axisReaders(await A.rows()).rounds('melody');
+    expect(roundView(onB, 'pitch', 2, 'devB').own).toBeNull();
+    expect(roundView(onB, 'pitch', 2, 'devB').k).toBe(1);
+    const onA = axisReaders(await A.rows()).rounds('pitch');
     expect(resumeRound(onA[0], 'devA')?.status).toBe('open');
     // a pass shown on A survives B's closed view, and the level never falls on either device
     const passed: EarRound = { ...resumeRound(onA[0], 'devA')!, status: 'passed', shown: true, closedAt: T0 + D };
-    await A.write(earRoundRow('melody', [passed]));
+    await A.write(earRoundRow('pitch', [passed]));
     await A.sync(S);
     await B.sync(S);
-    for (const d of [A, B]) expect(earLevelOf(axisReaders(await d.rows()).rounds('melody'), 'melody')).toBe(2);
+    for (const d of [A, B]) expect(earLevelOf(axisReaders(await d.rows()).rounds('pitch'), 'pitch')).toBe(2);
   });
 });
 
@@ -223,7 +223,7 @@ describe('ax: row sizes, retention and compaction', () => {
     const ids = Object.keys(rows);
     expect(ids.length).toBeGreaterThan(1);
     for (const id of ids) {
-      expect(parseTrialRowId(id)).toMatchObject({ area: 'melody', t: 2 });
+      expect(parseTrialRowId(id)).toMatchObject({ area: 'pitch', t: 2 });
       expect(JSON.stringify(rows[id]).length).toBeLessThanOrEqual(AX_ROW_MAX_BYTES);
     }
     const kept = axisReaders(rows).trials();
@@ -239,20 +239,20 @@ describe('ax: row sizes, retention and compaction', () => {
 
   it('retention keeps every trial since the last failed round (the freshness boundary)', () => {
     const xs = Array.from({ length: 900 }, (_, i) => trial('devA', T0 + i * H));
-    const fail: EarRound = { ...newRound({ area: 'melody', t: 2, deviceId: 'devA', startedAt: T0 + 100 * H, localDay: '2026-11-05', retry: false }), status: 'failed', llr: -2, closedAt: T0 + 100 * H };
-    const rows = normalizeAxisRows({ ...earTrialRows(xs), ...earRoundRow('melody', [fail]) }, T0 + 1000 * H);
+    const fail: EarRound = { ...newRound({ area: 'pitch', t: 2, deviceId: 'devA', startedAt: T0 + 100 * H, localDay: '2026-11-05', retry: false }), status: 'failed', llr: -2, closedAt: T0 + 100 * H };
+    const rows = normalizeAxisRows({ ...earTrialRows(xs), ...earRoundRow('pitch', [fail]) }, T0 + 1000 * H);
     expect(axisReaders(rows).trials()).toHaveLength(799);
   });
 
   it('a round folded into a summary on one device is not counted twice when the other still holds it', () => {
-    const old: EarRound = { ...newRound({ area: 'melody', t: 2, deviceId: 'devB', startedAt: T0, localDay: '2026-11-01', retry: false }), status: 'failed', llr: -3, answered: 12, closedAt: T0 + H };
-    const raw = earRoundRow('melody', [old]);
-    const compacted = { [roundRowId('melody')]: compactRoundRow(raw[roundRowId('melody')] as Extract<AxisRow, { kind: 'rounds' }>, T0 + 400 * D) };
+    const old: EarRound = { ...newRound({ area: 'pitch', t: 2, deviceId: 'devB', startedAt: T0, localDay: '2026-11-01', retry: false }), status: 'failed', llr: -3, answered: 12, closedAt: T0 + H };
+    const raw = earRoundRow('pitch', [old]);
+    const compacted = { [roundRowId('pitch')]: compactRoundRow(raw[roundRowId('pitch')] as Extract<AxisRow, { kind: 'rounds' }>, T0 + 400 * D) };
     expect(axisReaders(compacted).rounds()).toHaveLength(0);
     for (const m of [mergeAxisRows(raw, compacted)!, mergeAxisRows(compacted, raw)!]) {
       const r = axisReaders(m);
-      const sum = r.summaries().find((s) => s.area === 'melody' && s.t === 2);
-      expect(roundView(r.rounds('melody'), 'melody', 2, 'devA', sum).k).toBe(1);
+      const sum = r.summaries().find((s) => s.area === 'pitch' && s.t === 2);
+      expect(roundView(r.rounds('pitch'), 'pitch', 2, 'devA', sum).k).toBe(1);
       expect(stableJson(normalizeAxisRows(m, T0 + 400 * D))).toBe(stableJson(compacted));
     }
   });

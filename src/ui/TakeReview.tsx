@@ -23,6 +23,7 @@ const DRUM_SHORT: Partial<Record<DrumVoice, { en: string; he: string }>> = {
 };
 import { drumLimbLine } from '../engine/drills/drumAnalyze';
 import { EvennessStrip, MarkLegend, VelocityCurve } from './DrillTake';
+import { isFromSymbols } from '../engine/drills/symbolsView';
 import { KeepButton } from './encore/bits';
 import { Icon } from './icons';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
@@ -62,6 +63,9 @@ export function sheetTitle(m: TakeMetrics, word: string, voided: boolean, lang: 
   if (voided || m.verdict === 'clean') return word;
   return missWhy(m)[lang].split(' — ')[0];
 }
+
+/** The take's verdict word (the one table: this review, and the take games on the shared take path). */
+export const verdictWord = (v: TakeMetrics['verdict'], lang: Lang): string => (v === 'clean' ? TX[lang].clean : v === 'almost' ? TX[lang].almost : TX[lang].not);
 
 /** The not-right notes, counted: none right says what is left to fix, never "0 of n" (no discouraging zero). */
 export function notesSummary(ok: number, total: number, lang: 'en' | 'he'): string {
@@ -187,7 +191,7 @@ export function TakeReview({
   const tx = TX[lang];
   const r = reviewOf(m, { free, canFree: !!onFree });
   const [why, setWhy] = useState(false);
-  const word = r.verdict === 'clean' ? tx.clean : r.verdict === 'almost' ? tx.almost : tx.not;
+  const word = verdictWord(r.verdict, lang);
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
   // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat; S-100: at the item's start
   // tempo (nothing slower) one take in free time instead
@@ -396,7 +400,8 @@ export function TakeReview({
             </ul>
             {/* MEASUREMENT-AUDIT: one line per touch point, a "Why?" on the misses */}
             <TouchLines t={m.touch} lang={lang} />
-            <MarkLegend lang={lang} />
+            {/* a step from chord symbols draws its one legend under its chart and staff (mock-voicing-marks choice 9) */}
+            {!(drill && isFromSymbols(drill)) && <MarkLegend lang={lang} />}
             {!free && <EvennessStrip m={m} lang={lang} />}
             <VelocityCurve m={m} lang={lang} drill={drill} cal={cal} />
             {/* ZOOMOUT-B: what this take is not measured on (and a skipped timing calibration), one line each */}
