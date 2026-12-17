@@ -19,6 +19,7 @@ import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
 import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
 import { LRI, PDI, tempoMark } from './isoLatin';
 import { countNoun } from '../plural';
+import { MT_TOP_OUT } from '../../i18n/measureText';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
 export const AXIS_THRESH = {
@@ -264,7 +265,7 @@ function gradeBalance(v: ExprValue, c: Ctx): AxisVerdict {
     if (tot < 3) return { ...base, ok: false, n: 0, sev: 0, line: NOT_ENOUGH };
     const share = okN / tot;
     const ok = share >= AXIS_THRESH.share;
-    return { ...base, ok, n: 1, m: okN, sev: ok ? 0 : (AXIS_THRESH.share - share) / AXIS_THRESH.share, line: { en: `Top note louder in ${okN} of ${tot} chords, aim ${Math.ceil(AXIS_THRESH.share * tot)}.`, he: `הצליל העליון חזק יותר ב־${okN} מתוך ${tot} אקורדים, היעד ${Math.ceil(AXIS_THRESH.share * tot)}.` } };
+    return { ...base, ok, n: 1, m: okN, sev: ok ? 0 : (AXIS_THRESH.share - share) / AXIS_THRESH.share, line: okN > 0 ? { en: `Top note louder in ${okN} of ${tot} chords, aim ${Math.ceil(AXIS_THRESH.share * tot)}.`, he: `הצליל העליון חזק יותר ב־${okN} מתוך ${tot} אקורדים, היעד ${Math.ceil(AXIS_THRESH.share * tot)}.` } : { en: `${MT_TOP_OUT.en}, aim ${Math.ceil(AXIS_THRESH.share * tot)} of ${tot} chords.`, he: `${MT_TOP_OUT.he}, היעד ${Math.ceil(AXIS_THRESH.share * tot)} מתוך ${tot} אקורדים.` } };
   }
   const loud: Hand = v.value === 'lh-over' ? 'L' : 'R';
   const soft: Hand = loud === 'R' ? 'L' : 'R';

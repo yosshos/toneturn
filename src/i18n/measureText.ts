@@ -17,6 +17,9 @@ export const barsLabel = (a: number, b: number): L => (a === b ? { en: `Bar ${a}
 /** How many of n a share-of-80 % pass needs (staccato, slurs). */
 const passNeed = (n: number): number => Math.ceil(0.8 * n - 1e-9);
 
+/** A top note that never came out: what to do instead (the touch line and the axis grade share it). */
+export const MT_TOP_OUT: L = { en: 'Bring the top note out: play it a little louder than the others', he: 'להוציא את הצליל העליון: לנגן אותו קצת חזק יותר מהשאר' };
+
 export const MT = {
   // ---- crescendo / diminuendo halves (G2, E1–E3) ----
   crescOk: { en: 'Crescendo smooth', he: 'קרשנדו חלק' },
@@ -47,6 +50,11 @@ export const MT = {
   handsDynOk: { en: 'Hands matched in loudness', he: 'הידיים שוות בעוצמה' },
   handsDynApart: { en: "Hands' dynamics went apart", he: 'העוצמה של הידיים לא הלכה יחד' },
   handsLouder: (h: 'R' | 'L', d: number): L => ({ en: `${HAND_EN[h]} louder (+${d})`, he: `${HAND_HE[h]} חזקה יותר (+${d})` }),
+  /** The hands-together spread at shared onsets, rounded: under 1 ms is a success ("together"), never "0 ms". */
+  handsSpread: (ms: number): L => {
+    const r = Math.round(ms);
+    return r > 0 ? { en: `Hands together: ${r} ms`, he: `שתי הידיים יחד: ${r} מ״ש` } : { en: 'Hands together', he: 'שתי הידיים יחד' };
+  },
   whyHandsDyn: { en: 'Both hands grow and fade together, at one level.', he: 'שתי הידיים מתחזקות ונחלשות יחד, באותה רמה.' },
   // ---- written levels: terraced zones, piece dynamics (E3b, G1) ----
   zonesOk: (marks: string): L => ({ en: `Levels held: ${marks}`, he: `הרמות נשמרו: ${marks}` }),
@@ -121,7 +129,8 @@ export const MT = {
   chordsOk: { en: 'Chords together', he: 'האקורדים יחד' },
   rolled: (n: number, of: number): L => (n === 1 ? { en: 'One chord rolled', he: 'אקורד אחד מפוזר' } : { en: `Rolled chords (${n} of ${of})`, he: `אקורדים מפוזרים (${n} מתוך ${of})` }),
   whyRoll: { en: 'All the fingers down as one.', he: 'כל האצבעות יורדות כאחת.' },
-  voiced: (n: number, of: number): L => ({ en: `Top note sang in ${n} of ${of} chords`, he: `הצליל העליון בלט ב־${n} מתוך ${of} אקורדים` }),
+  // no discouraging zero (owner 2026-11-29): none out yet says what to do instead of "0 of n"
+  voiced: (n: number, of: number): L => (n > 0 ? { en: `Top note sang in ${n} of ${of} chords`, he: `הצליל העליון בלט ב־${n} מתוך ${of} אקורדים` } : MT_TOP_OUT),
   whyVoiced: { en: 'Weight toward the 5th finger, the others lighter.', he: 'משקל לכיוון האצבע החמישית, השאר קלות יותר.' },
   // ---- calibration (B6, B7) ----
   habitEarly: (ms: number): L => ({ en: `Your habit: ${ms} ms ahead of the click`, he: `ההרגל שלכם: ${ms} מ״ש לפני הקליק` }),

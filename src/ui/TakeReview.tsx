@@ -2,8 +2,9 @@
 // line, three chips (Notes, Time, Even), Again / Loop / Next. The charts, the legend and the detail lines sit behind
 // "Why?" in a sheet. A weak take shows only the total and one suggestion. No jargon (no "CV", no "vel SD").
 
-import { useState, type ReactNode } from 'react';
-import type { Drill, DrillCalibration, TakeMetrics } from '../engine/drills/types';
+import { Fragment, useState, type ReactNode } from 'react';
+import type { Drill, DrillCalibration, TakeMetrics, WhyLine } from '../engine/drills/types';
+import { MT } from '../i18n/measureText';
 import { limbChips, reviewOf, type Review } from '../engine/drills/review';
 import { easierOffer } from '../engine/drills/tempoRule';
 import type { DrumVoice } from '../engine/drills/types';
@@ -49,6 +50,51 @@ export function isoTempo(text: string): ReactNode {
     ) : (
       p
     ),
+  );
+}
+
+/**
+ * The Why? sheet's header: the verdict word for a clean or void take; otherwise the take's one diagnosis line (missWhy:
+ * measured against its target, "Bar 1: G♭ instead of G"), short — the reason after " — " is in the lines below. Owner
+ * rule 2026-12-11: never a bare "Not yet".
+ */
+export function sheetTitle(m: TakeMetrics, word: string, voided: boolean, lang: 'en' | 'he'): string {
+  if (voided || m.verdict === 'clean') return word;
+  return missWhy(m)[lang].split(' — ')[0];
+}
+
+/** The not-right notes, counted: none right says what is left to fix, never "0 of n" (no discouraging zero). */
+export function notesSummary(ok: number, total: number, lang: 'en' | 'he'): string {
+  if (ok > 0) return lang === 'he' ? `${ok} מתוך ${total} תווים נכונים.` : `${ok} of ${total} notes right.`;
+  return lang === 'he' ? `${total} תווים לתיקון.` : `${total} notes to fix.`;
+}
+
+/**
+ * The first voicing fault's Why? lines (SPEC-VOICING-ENGINE §8.2). The voicing line is its name in one isolate, then the
+ * degrees low to high as separate tokens joined by ", " outside any isolate (no isolate holds a list): Hebrew reads
+ * "G: 1, 11, 5". A degree with a sign ("♭9") is its own left-to-right isolate.
+ */
+export function VxWhyList({ lines, lang }: { lines: readonly WhyLine[]; lang: 'en' | 'he' }) {
+  return (
+    <ul className="tr-detail" data-vx-why={lines.length}>
+      {lines.map((l) => (
+        <li key={l.en} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+          {l.name && l.degs ? (
+            <>
+              <bdi data-vx-name="1">{l.name[lang]}</bdi>:{' '}
+              {l.degs.map((d, i) => (
+                <Fragment key={d}>
+                  {i > 0 && ', '}
+                  {/^\d+$/.test(d) ? d : <bdi dir="ltr">{d}</bdi>}
+                </Fragment>
+              ))}
+            </>
+          ) : (
+            l[lang]
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -307,7 +353,9 @@ export function TakeReview({
         <div className="sheet-backdrop" onClick={() => setWhy(false)}>
           <div className="sheet tr-sheet" role="dialog" aria-modal="true" aria-label={tx.why} onClick={(e) => e.stopPropagation()} data-why-sheet="1">
             <header className="tr-sheet-head">
-              <h2>{word}</h2>
+              <h2 dir="auto" data-sheet-title="1">
+                <bdi>{isoTempo(sheetTitle(m, word, voided, lang))}</bdi>
+              </h2>
               <button className="icon-btn" onClick={() => setWhy(false)} aria-label={tx.close}>
                 <Icon k="close" />
               </button>
@@ -318,17 +366,11 @@ export function TakeReview({
               </p>
             )}
             <p className="sr-summary">
-              {lang === 'he' ? `${r.notes.ok} ${tx.of} ${r.notes.total} תווים נכונים.` : `${r.notes.ok} of ${r.notes.total} notes right.`}
+              {notesSummary(r.notes.ok, r.notes.total, lang)}
             </p>
             {/* SPEC-VOICING-ENGINE §8.2: the first voicing fault's Why? — the voicing by type and degree, the rule, the fix */}
             {!voided && m.verdict !== 'clean' && m.mistakeWhy?.length ? (
-              <ul className="tr-detail" data-vx-why={m.mistakeWhy.length}>
-                {m.mistakeWhy.map((l) => (
-                  <li key={l.en} dir={lang === 'he' ? 'rtl' : 'ltr'}>
-                    {l[lang]}
-                  </li>
-                ))}
-              </ul>
+              <VxWhyList lines={m.mistakeWhy} lang={lang} />
             ) : null}
             {m.drum && (
               <p className="drum-limbs" dir="auto" data-drum-limbs="1">
@@ -338,7 +380,7 @@ export function TakeReview({
             <ul className="tr-detail">
               {m.handsAbs !== null && (
                 <li>
-                  {tx.hands}: <bdi dir="ltr">{Math.round(m.handsAbs)}</bdi> {tx.ms}
+                  {MT.handsSpread(m.handsAbs)[lang]}
                 </li>
               )}
               {m.pedal && (

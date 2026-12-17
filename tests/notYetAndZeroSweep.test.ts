@@ -23,6 +23,8 @@ import { SkillMap } from '../src/ui/SkillMap';
 import { CourseContext, type CourseCtx } from '../src/ui/courseContext';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import { STRINGS } from '../src/i18n/strings';
+import { MT } from '../src/i18n/measureText';
+import { notesSummary } from '../src/ui/TakeReview';
 import type { Progress } from '../src/storage/progress';
 import { PIANO_AXIS, PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
 
@@ -202,5 +204,43 @@ describe('no discouraging zero: Level 0 is First steps wherever a phrase names a
   }
   it('the MissText renderer keeps a tempo in its own isolate', () => {
     expect(renderToStaticMarkup(h(MissText, { text: 'Meanwhile practise X at ♩90.', lang: 'en' }))).toContain('<bdi dir="ltr"');
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+describe('no discouraging zero: the take review and the shared touch lines (review of ve-why-he-390)', () => {
+  const ZERO = /(^|[^\d.])0(?![\d.])/;
+  for (const lang of ['en', 'he'] as const) {
+    it(`${lang}: a top note that never came out says what to do, never "0 of 6"`, () => {
+      const t = MT.voiced(0, 6)[lang];
+      expect(t).not.toMatch(ZERO);
+      expect(t).toBe(lang === 'en' ? 'Bring the top note out: play it a little louder than the others' : 'להוציא את הצליל העליון: לנגן אותו קצת חזק יותר מהשאר');
+      expect(MT.voiced(4, 6)[lang]).toContain(lang === 'en' ? '4 of 6' : '4 מתוך 6');
+    });
+    it(`${lang}: a hands-together spread under 1 ms is "together", never "0 ms"`, () => {
+      for (const ms of [0, 0.4]) {
+        expect(MT.handsSpread(ms)[lang]).toBe(lang === 'en' ? 'Hands together' : 'שתי הידיים יחד');
+        expect(MT.handsSpread(ms)[lang]).not.toMatch(ZERO);
+      }
+      expect(MT.handsSpread(12.4)[lang]).toBe(lang === 'en' ? 'Hands together: 12 ms' : 'שתי הידיים יחד: 12 מ״ש');
+    });
+    it(`${lang}: no note right says what is left to fix, never "0 of n"`, () => {
+      expect(notesSummary(0, 6, lang)).not.toMatch(ZERO);
+      expect(notesSummary(0, 6, lang)).toBe(lang === 'en' ? '6 notes to fix.' : '6 תווים לתיקון.');
+      expect(notesSummary(5, 6, lang)).toContain(lang === 'en' ? '5 of 6' : '5 מתוך 6');
+    });
+  }
+  it('every count line of the touch catalogue (MT, n of total) with none counted shows no bare 0 for the top note', () => {
+    const fn = MT.voiced as (n: number, of: number) => { en: string; he: string };
+    expect(fn(0, 3).en).not.toMatch(/\b0 of\b/);
+    expect(fn(0, 3).he).not.toMatch(/\b0 מתוך/);
+  });
+  it('the take review builds its hands line and note count through the shared builders (no raw ms or "0 of n" there)', () => {
+    const src = readFileSync('src/ui/TakeReview.tsx', 'utf8');
+    expect(src).toContain('MT.handsSpread(m.handsAbs)');
+    expect(src).not.toMatch(/Math\.round\(m\.handsAbs\)/);
+    expect(src).toContain('notesSummary(r.notes.ok, r.notes.total, lang)');
+    const ax = readFileSync('src/engine/drills/axisGrade.ts', 'utf8');
+    expect(ax).toMatch(/okN > 0 \?/);
   });
 });

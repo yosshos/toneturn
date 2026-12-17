@@ -3,7 +3,8 @@
 
 import { NOTE_NAMES } from '../keyNames';
 import { lineFor, type Line, type LineParams, type VxDeg } from '../diagnose/lines';
-import { isoLatin } from '../drills/isoLatin';
+import { isoLatin, LRI, PDI } from '../drills/isoLatin';
+import type { WhyLine } from '../drills/types';
 import { mod12, type VChord } from './chord';
 import { rolesByInterval, type VCtx } from './tensions';
 import type { VType } from './classify';
@@ -91,13 +92,17 @@ export function symbolOf(c: VChord, name: (pc: number) => string = noteName): st
  * The Why? expander (§8.2) for the first wrong chord: the type and its notes by degree, the rule in one sentence, and
  * the fix. Lines are short; Hebrew isolates every Latin run (no isolate holds a list).
  */
-export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType, noteName: (p: number) => string = defaultName): Line[] {
+export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType, noteName: (p: number) => string = defaultName): WhyLine[] {
   const ps = [...pitches].sort((a, b) => a - b);
-  const out: Line[] = [];
+  const out: WhyLine[] = [];
   const t = type && VTYPE_NAME[type] ? nameOf(type) : null;
   // each degree once, low to high (a doubled root is one degree); the type, else the chord, names the voicing
-  const degs = [...new Set(ps.map((p) => degTxt(c, p)))].join('–');
-  out.push({ en: `${t ? t.en : sym}: ${degs}`, he: isoLatin(`${t ? t.he : sym}: ${degs}`) });
+  // (the degrees are separate tokens joined by ", ", outside any isolate: no isolate holds a list; a token with a sign,
+  // "♭9", is its own left-to-right isolate so the sign stays in front of its number in a Hebrew line)
+  const degs = [...new Set(ps.map((p) => degTxt(c, p)))];
+  const name = t ? { en: t.en, he: t.he } : { en: sym, he: sym };
+  const heDeg = (d: string) => (/^\d+$/.test(d) ? d : `${LRI}${d}${PDI}`);
+  out.push({ en: `${name.en}: ${degs.join(', ')}`, he: `${isoLatin(name.he)}: ${degs.map(heDeg).join(', ')}`, name, degs });
   const w = notes.find((n) => n.wrong);
   if (w && w.cls === 'avoid') {
     const d = degTxt(c, w.pitch);

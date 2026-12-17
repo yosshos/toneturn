@@ -3,7 +3,10 @@
 // built, and guitar strums are voicing events judged by the same engine.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { sheetTitle, VxWhyList } from '../../src/ui/TakeReview';
 import { catalog, generate } from '../../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../src/engine/drills/analyze';
 import { spotLine, spotWhy, takeSpots } from '../../src/engine/drills/takeSpots';
@@ -184,4 +187,52 @@ describe('free comping: the first wrong hit carries its Why?', () => {
     expect(r.why?.length).toBeGreaterThanOrEqual(2);
     expect(r.why![1].en).toMatch(/avoid note/);
   });
+});
+
+describe('the Why? sheet renders the voicing line and names the miss (review of ve-why-he-390)', () => {
+  const d = generate({ family: 'chart', kind: 'chart~set:iivi-triads~root~whole~comp', key: 0, hands: 'RL' } as never);
+  const bpm = 80;
+  const i = d.notes.findIndex((n) => mod(n.pitch) === 11 && d.notes.some((o) => o.beat === n.beat && mod(o.pitch) === 2) && d.notes.some((o) => o.beat === n.beat && mod(o.pitch) === 7));
+  const played = exact(d, bpm).map((p, k) => (k === i ? { ...p, pitch: p.pitch + 1 } : p));
+  const m = analyzeTake(d, bpm, played);
+  const ts = takeSpots(d, m, played, bpm);
+  const why = spotWhy(d, ts.spots);
+  // the G chord as played, low to high: G = 1, C = 11, D = 5
+  const DEG: Record<number, string> = { 7: '1', 0: '11', 2: '5' };
+  const chordPs = played.filter((p) => Math.abs(p.on - played[i].on) < 30).map((p) => p.pitch).sort((a, b) => a - b);
+  const degs = [...new Set(chordPs.map((p) => DEG[mod(p)]))];
+  const strip = (x: string) => x.replace(/[⁦-⁩]/g, '');
+
+  it('the line carries its parts: the name, then the degrees low to high as separate tokens joined by ", "', () => {
+    expect(degs).toHaveLength(3);
+    expect(why[0].degs).toEqual(degs);
+    expect(why[0].en).toBe(`${why[0].name!.en}: ${degs.join(', ')}`);
+    // Hebrew text: the name alone in its isolate, the list outside any isolate
+    expect(why[0].he).toBe(`⁨${why[0].name!.he}⁩: ${degs.join(', ')}`);
+  });
+
+  for (const lang of ['en', 'he'] as const)
+    it(`${lang}: the name in its own <bdi>, the degrees outside any isolate, 1 first in reading order when it is lowest`, () => {
+      const html = renderToStaticMarkup(h(VxWhyList, { lines: why, lang }));
+      expect(html).toContain(`<li dir="${lang === 'he' ? 'rtl' : 'ltr'}"><bdi data-vx-name="1">${why[0].name![lang]}</bdi>: ${degs.join(', ')}</li>`);
+      expect(html).not.toMatch(/<bdi[^>]*>[^<]*,[^<]*<\/bdi>/); // no isolate holds a list
+      expect(html).not.toContain('–');
+      if (lang === 'he') expect(html).toContain(why[1].he);
+    });
+
+  it('a degree with a sign is its own left-to-right isolate', () => {
+    const html = renderToStaticMarkup(h(VxWhyList, { lines: [{ en: 'x', he: 'x', name: { en: 'C7', he: 'C7' }, degs: ['1', '♭9', '3'] }], lang: 'he' }));
+    expect(html).toContain('<bdi data-vx-name="1">C7</bdi>: 1, <bdi dir="ltr">♭9</bdi>, 3');
+  });
+
+  for (const lang of ['en', 'he'] as const)
+    it(`${lang}: the sheet header names measured vs target, never a bare "Not yet"`, () => {
+      // the review's metrics carry the staff's first fault (Drills.tsx withMistake: m.mistake = spotLine)
+      const mm = { ...m, mistake: spotLine(d, ts.spots, bpm)! };
+      const t = strip(sheetTitle(mm, lang === 'en' ? 'Not yet' : 'עוד לא', false, lang));
+      expect(t).not.toMatch(/^(Not yet|עוד לא)$/);
+      expect(t).toMatch(lang === 'en' ? /C instead of B$/ : /C במקום B$/);
+      expect(t).not.toContain(' — ');
+      expect(sheetTitle({ ...m, verdict: 'clean' }, 'Clean', false, lang)).toBe('Clean');
+    });
 });
