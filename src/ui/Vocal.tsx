@@ -77,6 +77,7 @@ import { MORE_INSTR, METRIC_NAMES, RUN_INSTR, TONE_NAMES, VT } from '../content/
 import { restTakes, TimedSession, type VoiceTestMode } from './VoiceTimed';
 import { restAdvice } from '../engine/voiceP2';
 import { VoiceLevelTest } from './VoiceLevelTest';
+import type { Scope as LtScope } from '../engine/levelTest/types';
 import { writeLevelTest } from './levelTestWrite';
 import { localDayOf } from '../storage/coachRun';
 import { LatencyCalibrate } from './LatencyCalibrate';
@@ -431,11 +432,13 @@ interface Props {
   startLevel?: number | null;
   /** Open the voice level test (the voice course's Find my level, 0.84). */
   startTest?: boolean;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: what the voice test covers (default the whole course). */
+  testScope?: LtScope;
   /** TV §4.2 step 6: the voice level test is open (clock kind `test`). */
   onTestActive?: (on: boolean) => void;
 }
 
-export function VocalScreen({ t, settings, progress, onSettings, onProgress, onBack, onRuns, onSingAlong, startWarmup, startLevel, startTest, onTestActive }: Props) {
+export function VocalScreen({ t, settings, progress, onSettings, onProgress, onBack, onRuns, onSingAlong, startWarmup, startLevel, startTest, testScope, onTestActive }: Props) {
   const gate = useMiniGate();
   const v = progress.vocal ?? { best: {}, passed: [], takes: [] };
   // The simulator (screenshots, e2e) can open any level directly: ?sim=1&vlevel=1101#/vocal.
@@ -482,6 +485,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
       <VoiceLevelTest
         lang={settings.uiLang === 'en' ? 'en' : 'he'}
         range={range}
+        scope={testScope}
         onBack={() => (startTest ? onBack() : setView({ kind: 'home' }))}
         onTestActive={onTestActive}
         progress={progress}

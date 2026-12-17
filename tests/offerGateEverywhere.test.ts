@@ -227,9 +227,9 @@ function bodyOf(src: string, fn: string): string | null {
 
 describe('offer-gate-registry: every selector registered, every registered selector reaches the gate', () => {
   const ids = new Set(SELECTORS.map((s) => s.id));
-  it('47 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block), unique ids', () => {
-    expect(SELECTORS.length).toBe(47);
-    expect(ids.size).toBe(47);
+  it('46 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block, minus dose.ear: the level test by-ear check retired with SPEC-LEVEL-TEST-ADAPTIVE), unique ids', () => {
+    expect(SELECTORS.length).toBe(46);
+    expect(ids.size).toBe(46);
   });
   it('every registered binding exists (unless planned)', () => {
     for (const s of SELECTORS) {

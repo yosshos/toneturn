@@ -11,7 +11,9 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { BASS_TRACK } from '../src/engine/drills/bassNiche';
 import { ladderFamiliesFor, ladderHiddenFor } from '../src/engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
-import { ladderOf, LADDERS, placementLesson, planPlacement } from '../src/engine/placement';
+import { ladderOf, LADDERS } from '../src/engine/placement';
+import { earTestLesson, rungOfTier } from '../src/engine/earLevelTest';
+import { earTiers } from '../src/engine/earPlacedTier';
 import { courseGames, courseRows } from '../src/ui/courseRows';
 import { workoutGame } from '../src/engine/workout2';
 import { courseOpener, COURSE_OPENERS, JAZZ_LEG } from '../src/content/openers';
@@ -108,14 +110,8 @@ describe('no lock: jazz is open in every course (SPEC-STYLE-FOCUS §2, §8.1 —
   it('the Find-my-level ladders can still drop their jazz rungs (kept for old callers; the app no longer asks)', () => {
     expect(ladderOf('chords', true).length).toBeLessThan(LADDERS.chords!.length);
     expect(ladderOf('chords', true).every((r) => !r.jazz)).toBe(true);
-    const answers: { skill: 'chords'; level: number; outcome: 'correct' }[] = [];
-    for (let i = 0; i < 20; i++) {
-      const p = planPlacement(answers, ['chords'], { noJazz: true });
-      if (!p.next) break;
-      answers.push({ skill: 'chords', level: p.next.level, outcome: 'correct' });
-    }
-    expect(Math.max(...answers.map((a) => a.level))).toBeLessThanOrEqual(ladderOf('chords', true).length);
-    expect((placementLesson(1, { skills: ['chords'], noJazz: true }) as { placementNoJazz?: boolean }).placementNoJazz).toBe(true);
+    for (const t of earTiers('harmony')) expect(rungOfTier('chords', t, true)).toBeLessThanOrEqual(ladderOf('chords', true).length);
+    expect((earTestLesson(1, { skills: ['chords'], noJazz: true }) as { placementNoJazz?: boolean }).placementNoJazz).toBe(true);
   });
   it('the start threshold is the mf level, where the student track starts; climbing opens nothing (nothing is closed)', () => {
     expect(JAZZ_OPEN_AT).toBe(DYN.find((d) => d.name === 'mf')!.from);

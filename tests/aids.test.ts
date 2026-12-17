@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AID_DISCOUNT, aidFor, aidsOn, contentNotes, guitarPosition, guitarPositions, spellMidi, withAids } from '../src/engine/aids';
 import { degreeQuestion, LESSON_ORDER, makeLesson, noteNameQuestion, singQuestion } from '../src/engine/lesson';
-import { placementLesson } from '../src/engine/adaptive';
+import { earTestLesson } from '../src/engine/adaptive';
 import { pc } from '../src/engine/pitch';
 import { xpFor } from '../src/engine/scoring';
 import { keysGiveAway } from '../src/game/content';
@@ -35,7 +35,7 @@ describe('visual aids (spec M)', () => {
     expect(a.questions[0].difficulty).toBe(l.questions[0].difficulty - AID_DISCOUNT.keymap);
     const o = { correctOn: 1, attempts: 1, timeMs: null, timed: false } as never;
     expect(xpFor(a.questions[0], o, 20)).toBeLessThan(xpFor(l.questions[0], o, 20));
-    const p = placementLesson(1);
+    const p = earTestLesson(1)!;
     expect(withAids(p, 'always', {})).toBe(p);
   });
   it('content notes for the views after answering', () => {

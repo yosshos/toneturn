@@ -76,7 +76,7 @@ export const SELECTORS: readonly SelectorDef[] = [
   // E: exceptions
   S('path.probe', 'E', 'src/engine/courseStart.ts', ['pickProbes'], ['test', 'plan'], 'exception'),
   S('path.testOut', 'E', 'src/engine/path.ts', ['testOutSession', 'checkpointSession'], ['test'], 'exception'),
-  S('level.test', 'E', 'src/engine/drills/levelTest.ts', ['nextStep'], ['test'], 'exception'),
+  S('level.test', 'E', 'src/engine/levelTest/run.ts', ['nextProbe'], ['test'], 'exception'),
   S('start.taste', 'E', 'src/engine/drills/offerLevel.ts', ['tasteBeyond'], ['plan', 'test'], 'gated', { note: 'Q-OG-6 accepted: each catalogue pick through the gate (earlier picks met); a beyond pick labels the card with the E3 taste line (CourseStartHero). Takes are credited as today; `entered` is not written by anyone yet (C6)' }),
   S('start.real', 'E', 'src/engine/courseStart.ts', ['realMusicFor'], ['plan', 'test'], 'pending', { note: 'its picks are mostly synthetic real: levels (never beyond); the per-pick label as start.taste is not wired yet' }),
   S('teacher.today', 'E', 'src/engine/workout2.ts', ['teacherToday', 'withTeacher'], ['teacher'], 'exception'),

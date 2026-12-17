@@ -215,6 +215,7 @@ import { assignedKeys, useMyAssigns } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
 import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
+import { passiveSeverity } from '../engine/levelTest/passive';
 import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
@@ -4856,9 +4857,7 @@ const saveTest = (course: CourseId, st: LtState | null) => {
 
 /** §3.6: what a take shows the passive units — notes clean, notes played, the timing severity (1 = at its limit). */
 function passiveObsOf(m: TakeMetrics, d: Drill): LtPassiveObs {
-  const sev: Record<string, number> = {};
-  if (m.timingSD !== undefined && m.timingSD !== null && m.sdLim) sev.timing = m.timingSD / m.sdLim;
-  return { notesClean: (m.accuracy ?? 0) >= 1, notes: d.notes.length, sev };
+  return { notesClean: (m.accuracy ?? 0) >= 1, notes: d.notes.length, sev: passiveSeverity(m, d.goal.articulation) };
 }
 const outcomeOf = (m: TakeMetrics): LtOutcome => (m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss');
 

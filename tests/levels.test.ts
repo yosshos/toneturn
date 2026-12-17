@@ -3,7 +3,7 @@ import { ladderIndex, placementUnlocks, recommendFor, SKILL_LADDER, topicProgres
 import { LESSON_ORDER, makeLesson, type LessonId } from '../src/engine/lesson';
 import { ratingHistory, trendDelta, type RatingEvent } from '../src/engine/rating';
 import { keysGiveAway } from '../src/game/content';
-import { adaptPlacement, placementLesson } from '../src/engine/adaptive';
+import { adaptEarTest as adaptPlacement, earTestLesson } from '../src/engine/adaptive';
 import { createSession, grade, newTurn, advance } from '../src/engine/session';
 import { applyResult, emptyProgress, ratingsOf, resultFromSession } from '../src/storage/progress';
 
@@ -34,7 +34,7 @@ describe('level-matched recommendations (Skill Map → practice)', () => {
     expect(u).not.toContain('inversions');
   });
   it('a finished placement stores unlocks in progress', () => {
-    const l = placementLesson(3);
+    const l = earTestLesson(3)!;
     let s = newTurn(createSession(l), 'listening');
     // Right answers all the way: every skill climbs its ladder (rhythm reading by answer key, as tapped).
     for (let g = 0; g < 200; g++) {

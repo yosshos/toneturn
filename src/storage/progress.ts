@@ -10,7 +10,7 @@ import { LOCALES, localeInfo, type LocaleCode } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
 import { familyOwner } from '../engine/registry/owner';
-import { placementResults } from '../engine/placement';
+import { earTestResults } from '../engine/earLevelTest';
 import { mergeRateBooks } from '../engine/mastery/learnerRate';
 import { mergeTuneMaps } from '../engine/tunes/takeStore';
 import { isLog, logMinutes } from '../engine/practiceLog';
@@ -1045,9 +1045,9 @@ export function resultFromSession(s: SessionState, sessionId: string, now: Date)
     missed,
     items,
   };
-  // Find my level: each skill's rating is SET from where the player failed (staircase to failure).
-  if (s.lesson.id === 'placement' && s.lesson.version >= 3) {
-    const sets = placementResults(s).map((x) => ({ id: `${sessionId}:place:${x.skill}`, skill: x.skill, difficulty: x.rating, correct: x.passed > 0, tag: `place:${x.skill}`, set: x.rating, ...(x.n !== undefined ? { setN: x.n } : {}), ...(x.fast ? { fast: x.fast } : {}), low: x.low, asked: x.asked }));
+  // Find my level (SPEC-LEVEL-TEST-ADAPTIVE §6.1): each skill's rating is SET from its placed tier.
+  if (s.lesson.id === 'placement' && s.lesson.version >= 4) {
+    const sets = earTestResults(s).map((x) => ({ id: `${sessionId}:place:${x.skill}`, skill: x.skill, difficulty: x.rating, correct: x.tier !== null, tag: `place:${x.skill}`, set: x.rating, ...(x.n !== undefined ? { setN: x.n } : {}), ...(x.fast ? { fast: x.fast } : {}), low: x.low, asked: x.asked }));
     result.items = [...(result.items ?? []), ...sets];
   }
   if (s.lesson.id === 'weekly-puzzle') {

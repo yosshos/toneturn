@@ -2,9 +2,9 @@ import { answerWord } from '../src/game/content';
 import { describe, expect, it } from 'vitest';
 import { band, evidence, expected, foldRatings, MAX_STEP, nextLevel, normalised, rate, weakestSkill, type RatingEvent } from '../src/engine/rating';
 import {
-  adaptPlacement,
+  adaptEarTest,
+  earTestLesson,
   medalFor,
-  placementLesson,
   puzzleBand,
   questionFromTag,
   reviewLesson,
@@ -70,89 +70,9 @@ describe('Elo-style ratings', () => {
   });
 });
 
-import { LADDERS, PLACEMENT_BUDGET, PLACEMENT_ORDER, placementResults, placementSkills, rungDifficulty, SUNG_SKILLS } from '../src/engine/placement';
-import { DOMAINS, SKILLS, type DomainId } from '../src/engine/rating';
-describe('Find my level 3.0: every skill gets a range (asked or inferred)', () => {
-  // Play a whole placement: the player is right up to `can[skill]` (a ladder level), wrong above it.
-  const run = (can: Partial<Record<string, number>>, singing = false, domain: DomainId | null = null, skip: string[] = []) => {
-    let lesson = placementLesson(9, { singing, domain });
-    let s = newTurn(createSession(lesson), 'listening');
-    for (let guard = 0; guard < 200; guard++) {
-      const q = s.lesson.questions[s.index];
-      const [, skill, lv] = /^p:([a-z-]+):(\d+):/.exec(q.id)!;
-      if (skip.includes(skill) && !(s.lesson.placementSkipped ?? []).includes(skill as never)) {
-        // "Skip this section": the section leaves the placement, then the question is skipped.
-        s = { ...s, lesson: { ...s.lesson, placementSkipped: [...(s.lesson.placementSkipped ?? []), skill as never] } };
-      }
-      const right = Number(lv) <= (can[skill] ?? 0);
-      const wrong = q.choices.find((c) => c !== q.answer) ?? '__';
-      [s] = grade(s, s.turn, s.index, right ? q.answer : wrong, 'buttons');
-      const next = adaptPlacement(s, 9);
-      s = { ...s, lesson: { ...s.lesson, questions: next }, records: next.map((_, i) => s.records[i] ?? { attempts: [], outcome: 'pending', xp: 0, unclear: 0 }) };
-      if (next.length === s.index + 1) break;
-      s = newTurn(advance(s), 'listening');
-    }
-    return s;
-  };
-  it('every skill in the order gets a result (asked, or inferred from its area); singing only with the microphone', () => {
-    const s = run({});
-    const rated = new Set(placementResults(s).map((r) => r.skill));
-    for (const k of PLACEMENT_ORDER.filter((x) => !SUNG_SKILLS.includes(x))) expect(rated.has(k), k).toBe(true);
-    for (const k of SUNG_SKILLS) expect(rated.has(k), k).toBe(false);
-    const asked = new Set(s.lesson.questions.map((q) => q.id.split(':')[1]));
-    for (const k of SUNG_SKILLS) expect(asked.has(k), k).toBe(false);
-    const sung = run({}, true);
-    const sungRated = new Set(placementResults(sung).map((r) => r.skill));
-    for (const k of SUNG_SKILLS) expect(sungRated.has(k), k).toBe(true);
-    expect(sung.lesson.questions.some((q) => q.id.startsWith('p:singing:'))).toBe(true);
-  });
-  it('by default, every skill on the map is measured (rhythmic precision through rhythm reading)', () => {
-    const measured = new Set([...placementSkills({ singing: true }), 'timing']);
-    for (const k of SKILLS) expect(measured.has(k), k).toBe(true);
-    for (const k of PLACEMENT_ORDER) expect(LADDERS[k]!.length, k).toBeGreaterThanOrEqual(4);
-  });
-  it('a skipped section is not measured and not rated; the rest still are', () => {
-    const s = run({ degrees: 3, chords: 3 }, false, null, ['intervals', 'theory']);
-    const res = Object.fromEntries(placementResults(s).map((r) => [r.skill, r]));
-    expect(res.intervals).toBeUndefined();
-    expect(res.theory).toBeUndefined();
-    expect(res.degrees.passed).toBe(3);
-    // Chords open the harmony area (owner 2026-11-19: harmony is asked, not inferred from hearing).
-    expect(res.chords.passed).toBeGreaterThanOrEqual(2);
-    expect(res.chords.asked).toBeLessThanOrEqual(PLACEMENT_BUDGET.anchor);
-    expect(res.sight).toBeDefined();
-    // Only one question of a skipped section was shown (the one skipped).
-    expect(s.lesson.questions.filter((q) => q.id.startsWith('p:intervals:')).length).toBe(1);
-  });
-  it('by domain: only that domain\'s skills', () => {
-    for (const d of DOMAINS) {
-      const skills = placementSkills({ singing: true, domain: d.id });
-      expect(skills.length, d.id).toBeGreaterThan(0);
-      for (const k of skills) expect(d.skills.includes(k) || (k === 'rhythm-reading' && d.id === 'time'), `${d.id}:${k}`).toBe(true);
-    }
-    const s = run({ sequences: 2, rhythm: 2 }, false, 'memory');
-    expect(new Set(s.lesson.questions.map((q) => q.id.split(':')[1]))).toEqual(new Set(['sequences', 'rhythm', 'form']));
-    expect(placementResults(s).map((r) => r.skill).sort()).toEqual(['form', 'rhythm', 'sequences']);
-  });
-  it('gallops up, brackets the edge, and sets the rating at the lower-middle of the range', () => {
-    const s = run({ degrees: 5, intervals: 0 });
-    const res = Object.fromEntries(placementResults(s).map((r) => [r.skill, r]));
-    // degrees: rungs 2 ✓, 3 ✓, 5 ✓, 7 ✗ → budget spent: the player is between rungs 5 and 7.
-    expect(res.degrees.passed).toBe(5);
-    expect([res.degrees.low, res.degrees.high]).toEqual([rungDifficulty('degrees', 5), rungDifficulty('degrees', 7)]);
-    expect(res.degrees.rating).toBeGreaterThan(res.degrees.low);
-    expect(res.degrees.rating).toBeLessThan((res.degrees.low + res.degrees.high) / 2);
-    // intervals start where the area points (high), miss twice: an open range down to the bottom, set low.
-    expect(res.intervals.passed).toBe(0);
-    expect(res.intervals.low).toBe(rungDifficulty('intervals', 0));
-    expect(res.intervals.rating).toBeLessThan(res.degrees.low - 300);
-    // Never more than the skill's budget.
-    for (const k of PLACEMENT_ORDER) if (res[k]) expect(res[k].asked, k).toBeLessThanOrEqual(PLACEMENT_BUDGET.anchor);
-    const top = run({ degrees: 99, intervals: 99, chords: 99 });
-    const t = Object.fromEntries(placementResults(top).map((r) => [r.skill, r]));
-    expect(t.degrees.passed).toBe(LADDERS.degrees!.length); // reached the top
-    expect(t.chords.rating).toBeGreaterThan(1600); // inferred from an area at the top
-  });
+import { LADDERS } from '../src/engine/placement';
+// The Ear test's search and results run on the one level-test engine (tests/levelTest/levelTestEar.test.ts).
+describe('Find my level: the ladders and the set rating', () => {
   it('ladders get harder level by level', () => {
     for (const [k, L] of Object.entries(LADDERS)) for (let i = 1; i < L!.length; i++) expect(L![i].difficulty, k).toBeGreaterThan(L![i - 1].difficulty);
   });
@@ -260,7 +180,7 @@ describe('tap-latency calibration', () => {
 });
 
 describe('progress: ratings, review clearing, puzzles, snapshots', () => {
-  const finish = (lesson: ReturnType<typeof placementLesson>, answers: (boolean | 'skip')[]) => {
+  const finish = (lesson: Parameters<typeof createSession>[0], answers: (boolean | 'skip')[]) => {
     let s = newTurn(createSession(lesson), 'listening');
     answers.forEach((a, i) => {
       if (a === 'skip') s = skip(s);
@@ -319,9 +239,9 @@ describe('controller: adaptive placement and sequence answers', () => {
   const say = (e: unknown) =>
     typeof e === 'number' ? ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'][e] : e === 'maj' ? 'major' : e === 'min' ? 'minor' : e === 'dim' ? 'diminished' : e === 'aug' ? 'augmented' : String(e).replace(/-/g, ' ');
 
-  it('Find my level by voice: all correct only ever climbs, to the top or the end of the budget, without an intro', async () => {
+  it('Find my level by voice: all correct only ever climbs, without an intro', async () => {
     const seed = 77;
-    const lesson = placementLesson(seed);
+    const lesson = earTestLesson(seed)!;
     let c!: LessonController;
     const sayIt = (e: unknown) => answerWord(c.getView().question, e as never, 'en');
     const stt = new ScriptedTranscriber(Array.from({ length: 200 }, () => sayIt));
@@ -330,7 +250,7 @@ describe('controller: adaptive placement and sequence answers', () => {
       { audio: new FakeAudio(), tts: new FakeTTS(), stt, mic: new FakeMic(), pitch: new ScriptedPitch([]), clock: immediateClock, simulated: true },
       { inputLang: 'en', outputLang: 'en', naming: 'letter' },
       'voice',
-      { adapt: (s) => adaptPlacement(s, seed) },
+      { adapt: (s) => adaptEarTest(s, seed) },
     );
     stt.expected = () => c.getView().question.answer;
     await c.start();
@@ -346,8 +266,9 @@ describe('controller: adaptive placement and sequence answers', () => {
     }
     expect(Object.keys(levels).length).toBeGreaterThanOrEqual(3);
     for (const [k, lv] of Object.entries(levels)) {
-      for (let i = 1; i < lv.length; i++) expect(lv[i], k).toBeGreaterThan(lv[i - 1]);
-      expect(lv[lv.length - 1] === LADDERS[k as SkillIdT]!.length || lv.length >= PLACEMENT_BUDGET.own, k).toBe(true);
+      // one probe = several questions at one rung; all correct only ever climbs (never a lower rung)
+      for (let i = 1; i < lv.length; i++) expect(lv[i], k).toBeGreaterThanOrEqual(lv[i - 1]);
+      expect(lv[lv.length - 1], k).toBeLessThanOrEqual(LADDERS[k as SkillIdT]!.length);
     }
     c.pause();
   }, 60_000);

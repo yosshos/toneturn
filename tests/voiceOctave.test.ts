@@ -11,7 +11,7 @@ import { melodyRemarkText } from '../src/game/content';
 import { sungSequence } from '../src/game/fakes';
 import { NEW_LEVEL_NAMES, VOICE_FAMILIES, vocalLevelByRef, voiceItemTags } from '../src/engine/voiceFamilies';
 import { earInstruction } from '../src/engine/voiceEar';
-import { voiceStrands } from '../src/engine/voiceLevelTest';
+import { testUnits } from '../src/engine/testUnits';
 import { stepCatalogue } from '../src/engine/path';
 import { synthLine } from '../src/engine/voiceTime';
 
@@ -128,8 +128,8 @@ describe('sung intervals beyond the sixth (v-ear 1206, 1207)', () => {
     expect(earInstruction(ninth, 'en', (s) => names[s])).toBe('Sing the note you hear, then a major ninth above it.');
   });
   it('the level test reaches the new top of the family', () => {
-    const s = voiceStrands(WIDE).find((x) => x.family === 'v-ear')!;
-    expect(s.size).toBe(fam.refs.length);
-    expect(s.rungs[s.rungs.length - 1].level).toBe(1207);
+    const refs = testUnits('voice', { voiceRange: WIDE }).flatMap((u) => u.steps).filter((x) => x.family === 'v-ear').map((x) => Number(x.id.slice(6)));
+    expect(Math.max(...refs)).toBe(1207);
+    expect(refs).toContain(fam.refs[fam.refs.length - 1]);
   });
 });

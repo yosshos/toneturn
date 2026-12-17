@@ -12,7 +12,8 @@ import { buzz } from './Arcade';
 import { recordGroove } from '../storage/analysis';
 import { recordConfusion } from '../storage/confusion';
 import { langOf } from './Trends';
-import { lessonSections, placementPlanOf } from '../engine/placement';
+import { lessonSections } from '../engine/placement';
+import { earTestPlan } from '../engine/earLevelTest';
 import { TalkToggle } from './TalkToggle';
 import { PlacementMeter } from './PlacementMeter';
 import { GrandStaff, NoteStaff } from './NoteViews';
@@ -1050,7 +1051,7 @@ function TopicStrip({ v, t }: { v: LessonView; t: Strings }) {
     const cur = /^p:([a-z-]+):/.exec(qs[v.index]?.id ?? '')?.[1] as SkillId | undefined;
     const ci = cur ? order.indexOf(cur) : -1;
     const done = v.stage === 'complete' ? order.length : ci;
-    const plan = placementPlanOf(v.session);
+    const plan = earTestPlan(v.session);
     return (
       <div className="topic-strip" ref={stripRef} aria-label={`${t.topicsLeft}: ${order.length - Math.max(0, done)}`}>
         <ol>
