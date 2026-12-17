@@ -6,7 +6,7 @@ import { generate } from '../src/engine/drills/generate';
 import { newItem } from '../src/engine/drills/ladder';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { exprCandidates, materialOf, withExpr, type ExprValue } from '../src/engine/drills/expr';
-import { VARY_SHARE, varyNps } from '../src/engine/drills/tempoRule';
+import { VARY_SHARE, varyNps } from '../src/engine/tempo/step';
 import { demoTimeline, DEMO_LEGATO, DEMO_STACCATO } from '../src/engine/demoTimeline';
 import { lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, pickVariation, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';

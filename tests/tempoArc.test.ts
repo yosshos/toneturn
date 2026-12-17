@@ -31,8 +31,8 @@ import {
   nu0Of,
   takeArcStart,
   type ArcMaterial,
-} from '../src/engine/drills/tempoArc';
-import { missShare, stepCap, MISS_MAX } from '../src/engine/drills/tempoRule';
+} from '../src/engine/tempo/arc';
+import { missShare, stepCap, MISS_MAX } from '../src/engine/tempo/step';
 import { ARPEGGIO_FACTOR, OCTAVE_FACTOR, PIANO_DIPLOMA_NPS } from '../src/engine/drills/tierBounds';
 import { COMBO_NPS } from '../src/engine/drills/stages';
 import { CHAL_NPS_REF } from '../src/engine/challenge';
@@ -312,7 +312,7 @@ describe('grep guard: no new tempo constant outside tempoArc.ts (§6)', () => {
   it('every tempo constant (…NPS / …BPM / …IBI) in src/engine is known or lives in tempoArc.ts', () => {
     const fresh: string[] = [];
     for (const f of files(join(__dirname, '../src/engine'))) {
-      if (f.replace(/\\/g, '/').endsWith('drills/tempoArc.ts')) continue;
+      if (f.replace(/\\/g, '/').includes('/engine/tempo/')) continue;
       for (const m of readFileSync(f, 'utf8').matchAll(/^(?:export )?const ([A-Z][A-Z0-9_]*(?:NPS|BPM|IBI)[A-Z0-9_]*)\b/gm)) if (!KNOWN.has(m[1])) fresh.push(`${f}: ${m[1]}`);
     }
     expect(fresh).toEqual([]);

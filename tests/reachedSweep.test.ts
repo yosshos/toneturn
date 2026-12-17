@@ -14,7 +14,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { startBpm } from '../src/engine/drills/achievement';
 import { reachedOf, decayOf, DECAY_FLOOR } from '../src/engine/drills/reached';
-import { afterMiss } from '../src/engine/drills/tempoRule';
+import { afterMiss } from '../src/engine/tempo/step';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { mergeItem } from '../src/storage/drillMerge';

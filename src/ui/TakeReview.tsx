@@ -6,7 +6,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import type { Drill, DrillCalibration, TakeMetrics, WhyLine } from '../engine/drills/types';
 import { MT } from '../i18n/measureText';
 import { limbChips, reviewOf, type Review } from '../engine/drills/review';
-import { easierOffer } from '../engine/drills/tempoRule';
+import { easierOffer } from '../engine/tempo/step';
 import type { DrumVoice } from '../engine/drills/types';
 
 /** Short drum names for the per-drum chips (slice 6). */

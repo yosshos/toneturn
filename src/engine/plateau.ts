@@ -10,7 +10,7 @@
 import type { ItemState } from './drills/types';
 import { addDay, type ItemDay, type PlateauTry } from './practiceTime';
 import { localDay } from './stats';
-import { CATCH_UP } from './drills/tempoRule';
+import { CATCH_UP } from './tempo/step';
 
 export const PLATEAU_WINDOW_DAYS = 21;
 /** Flat = the window's best is within this share of the best before it. */

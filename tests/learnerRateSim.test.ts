@@ -70,7 +70,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32, normal, childSeed, type Rng } from '../src/engine/measure/sim/prng';
 import { pickSet, sessionSlots, type SelectCand } from '../src/engine/drills/select';
 import { spiralDone, spiralStart, spiralTake, type Spiral } from '../src/engine/drills/spiral';
-import { upNps } from '../src/engine/drills/tempoRule';
+import { upNps } from '../src/engine/tempo/step';
 import { applyTake, itemPass, MARGIN_SHARE, PASS_DAYS, PASS_SHARE, PASS_TAKES } from '../src/engine/drills/ladder';
 import { retentionFor } from '../src/engine/drills/exerciseGroup';
 import { measureBpm, measureDue, MEASURE_DAYS, MEASURE_TAKES } from '../src/engine/drills/warmUp';

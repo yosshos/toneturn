@@ -11,8 +11,8 @@
 
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
 import { stageShadowRecord } from './improv/stageMeasure';
-import { arcShadowOf, takeArcStart, type ArcShadow } from './drills/tempoArc';
-import { tempoStep, warmBpm } from './drills/tempoRule';
+import { arcShadowOf, takeArcStart, type ArcShadow } from './tempo/arc';
+import { tempoStep, warmBpm } from './tempo/step';
 import { slowGrade } from './levelReq';
 import { SWING_BPM, SWING_FLOOR_BPM, SWING_RATIO } from './drills/expr';
 import { itemTargetBpm } from './drills/plan';

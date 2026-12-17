@@ -27,7 +27,7 @@ import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
-import { MAELZEL, stepCap } from './tempoRule';
+import { MAELZEL, stepCap } from '../tempo/step';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { aliasComfort, OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS, optionComfort, rawComfortOfId } from '../practice/materialAlias';
 

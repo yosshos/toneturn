@@ -9,7 +9,7 @@ import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { itemTargetBpm } from '../src/engine/drills/plan';
-import { missGrade, missGradeLine } from '../src/engine/drills/tempoRule';
+import { missGrade, missGradeLine } from '../src/engine/tempo/step';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 

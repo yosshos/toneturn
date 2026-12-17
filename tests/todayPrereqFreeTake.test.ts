@@ -13,7 +13,7 @@ import { openKeyRungs } from '../src/engine/drills/keyIndex';
 import { planFamily, todayTechPlan, weekKeyFromMatrix } from '../src/engine/drills/todayPlan';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
-import { afterMiss } from '../src/engine/drills/tempoRule';
+import { afterMiss } from '../src/engine/tempo/step';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 
 const fams = families('piano');

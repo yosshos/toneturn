@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { ALMOST_SEV, verdictOf, verdictOfStars, VERDICT_PROFILES } from '../src/engine/drills/analyze';
 import { floorOf, initPlan, nextTask, recordRep, repVerdict } from '../src/engine/piece/coach';
-import { stepVerdict, HOLDS_BACK } from '../src/engine/drills/tempoRule';
+import { stepVerdict, HOLDS_BACK } from '../src/engine/tempo/step';
 import type { Piece } from '../src/engine/piece/score';
 
 const SRC = path.resolve(__dirname, '../src');

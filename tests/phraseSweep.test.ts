@@ -16,7 +16,7 @@ const SCOPE = [
   'engine/drills/ladder.ts',
   'engine/drills/stages.ts',
   'engine/drills/rubato.ts',
-  'engine/drills/tempoRule.ts',
+  'engine/tempo/step.ts',
   'engine/piece',
   'engine/encore',
   'engine/workout2.ts',

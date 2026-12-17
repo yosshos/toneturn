@@ -16,7 +16,7 @@ import { PHRASES } from './coachPhrases';
 import { rubatoStage, type RubatoStage } from './rubato';
 import { measureBpm, measureDue, warmRedoOf, warmUnder } from './warmUp';
 import { reachedOf } from './reached';
-import { FRUSTRATION, MIN_BPM } from './tempoRule';
+import { FRUSTRATION, MIN_BPM } from '../tempo/step';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 /** Accidentals of a major key (the fewer of the two spellings). */

@@ -19,7 +19,7 @@ import { QUARTERS_BPM, skipRubato, withStageTake } from '../../engine/drills/rub
 import { passCents } from '../../engine/vocal';
 import { loopBpm, sliceDrill, touchBars } from '../../engine/drills/slice';
 import { notesPerBeat } from '../../engine/drills/analyze';
-import { slowerBpm } from '../../engine/drills/tempoRule';
+import { slowerBpm } from '../../engine/tempo/step';
 import { RUN_LINES } from '../../engine/drills/coachPhrases';
 import { bestBpmOf, reachedAt } from '../../engine/drills/itemStatus';
 import type { RatingEvent } from '../../engine/rating';

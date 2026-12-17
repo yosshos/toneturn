@@ -24,7 +24,7 @@
 // writes it back — mastery/chalBook.ts), chalTrace (which module asked: tests/challengeEverywhere.test.ts) and the sweep's
 // switch chalOff.
 
-import { MAELZEL, STEP_MAX, stepCap, stepVerdict, typicalUpNps, type Ease, type MissGrade, type MissGradeName } from './drills/tempoRule';
+import { MAELZEL, STEP_MAX, stepCap, stepVerdict, typicalUpNps, type Ease, type MissGrade, type MissGradeName } from './tempo/step';
 import type { TakeMetrics } from './drills/types';
 import { tempoMark } from './drills/isoLatin';
 import { matItemId } from './practice/materialAlias';

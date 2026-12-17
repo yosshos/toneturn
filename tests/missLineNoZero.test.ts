@@ -11,7 +11,7 @@ import { countsLine, missWhy } from '../src/engine/diagnose/missWhy';
 import { plainText } from '../src/ui/BidiText';
 import { missLine } from '../src/engine/drills/coach';
 import { RUN_LINES } from '../src/engine/drills/coachPhrases';
-import { missGradeLine, type MissGrade } from '../src/engine/drills/tempoRule';
+import { missGradeLine, type MissGrade } from '../src/engine/tempo/step';
 import type { Drill, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { glueTempo, tempoMark } from '../src/engine/drills/isoLatin';
 

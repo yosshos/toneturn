@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAELZEL, upLimit } from '../src/engine/drills/stages';
 import { gradedUp } from '../src/engine/drills/keyCoach';
-import { isPreciseTake, PRECISE_FROM, upNps } from '../src/engine/drills/tempoRule';
+import { isPreciseTake, PRECISE_FROM, upNps } from '../src/engine/tempo/step';
 
 const npsOf = (bpm: number, per: number) => (bpm * per) / 60;
 const bpmOut = (nps: number, per: number) => Math.round((nps * 60) / per);

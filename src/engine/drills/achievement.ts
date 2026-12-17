@@ -22,7 +22,7 @@ import { COURSE_DEFS, COURSE_IDS } from '../registry';
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
-import { arcComfortStart } from './tempoArc';
+import { arcComfortStart } from '../tempo/arc';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';

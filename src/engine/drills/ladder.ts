@@ -12,7 +12,7 @@ import { localDayOf } from '../localDay';
 import { COLD_GAP_MS, INDEP, independentCheck, isCold, sessionCounts, sessionsOf } from '../measureSession';
 import { LADDER_LINES } from './coachPhrases';
 import { missWhy } from '../diagnose/missWhy';
-import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from './tempoRule';
+import { CATCH_UP, dropNps, missGrade, stepCtx, tempoStep, type MissGrade } from '../tempo/step';
 import { reachedOf } from './reached';
 import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './warmUp';
 import { creditedReadingTier, type ReadFacts } from '../measure/readingTier';

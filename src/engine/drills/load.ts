@@ -13,7 +13,7 @@
 import type { Drill, ItemState } from './types';
 import type { PianoSubId } from '../subAreas';
 import { AXIS_INFO, OWNER_DEFAULTS, exprMark, exprOpen, isGradient, materialOf, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
-import { MAELZEL, MIN_BPM } from './tempoRule';
+import { MAELZEL, MIN_BPM } from '../tempo/step';
 
 /** VL §3.2: the per-axis prior ratio by the gap g = W(sub) − open(v) (0, 1, 2, ≥ 3) and for a mastered value. Guesses. */
 export const RHO_PRIOR = [0.75, 0.82, 0.88, 0.92] as const;

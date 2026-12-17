@@ -35,7 +35,7 @@ import { listenLoop } from './listenLoop';
 import { DrillTake, MarkLegend, TakeResult } from './DrillTake';
 import { theoryForLick } from './TheoryHelp';
 import { HF_OFF, hfFresh, hfShown, hfStep, useHandsFree } from './handsFree';
-import { slowerBpm } from '../engine/drills/tempoRule';
+import { slowerBpm } from '../engine/tempo/step';
 import { notesPerBeat as npbOf } from '../engine/drills/analyze';
 import { loadQueueAt, queueRunKey, saveQueueAt, clearQueueAt } from '../storage/coachRun';
 import { DEFAULT_CAL, DrillScore, drillSettingsOf } from './Drills';

@@ -22,7 +22,7 @@ import type { PianoSubId } from '../subAreas';
 import { achieved, reachedBpm, startBpm, touched } from './achievement';
 import { itemTargetBpm } from './plan';
 import { notesPerBeat } from './analyze';
-import { varyNps } from './tempoRule';
+import { varyNps } from '../tempo/step';
 import { localDayOf } from '../localDay';
 import type { T2 } from './coachPhrases';
 import type { StepOpen } from '../challenge';

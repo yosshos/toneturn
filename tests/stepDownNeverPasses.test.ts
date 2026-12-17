@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { TAKE_KIND } from '../src/engine/drills/tendency';
 import { runClean, runCut, runNext, stepEasy, stepOpen, stepOwe, STEP_MAX_EASY, type PracticeRun } from '../src/engine/challenge';
-import { STEP_MAX } from '../src/engine/drills/tempoRule';
+import { STEP_MAX } from '../src/engine/tempo/step';
 
 describe('the easier take writes nothing that can pass (S2)', () => {
   it('TAKE_KIND.remedy: history, staircase, passes and tendencies all false', () => {

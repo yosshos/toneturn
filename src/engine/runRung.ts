@@ -11,7 +11,7 @@
 import type { Question } from './lesson';
 import { RUN_LEVELS } from './runs';
 import type { QuestionRecord } from './session';
-import { gridLadder } from './drills/tempoRule';
+import { gridLadder } from './tempo/step';
 
 export type Rung = 0.6 | 0.8 | 1;
 export const RUNGS: readonly Rung[] = [0.6, 0.8, 1];

@@ -9,7 +9,7 @@
 
 import type { Piece } from './score';
 import { chartBarDifficulty } from './chartTake';
-import { musicalFloor, passageNoteValue } from '../drills/tempoRule';
+import { musicalFloor, passageNoteValue } from '../tempo/step';
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';

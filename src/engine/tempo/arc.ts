@@ -14,9 +14,9 @@
 // except the combination-start note (noteArcStart / takeArcStart), a small bounded map that hands a start decision to
 // the detail row of the take it started.
 
-import type { Drill, ExpNote } from './types';
-import { notesPerBeat } from './analyze';
-import { ARPEGGIO_FACTOR, OCTAVE_FACTOR, PIANO_DIPLOMA_NPS, drillInst, materialOf, type TierInst } from './tierBounds';
+import type { Drill, ExpNote } from '../drills/types';
+import { notesPerBeat } from '../drills/analyze';
+import { ARPEGGIO_FACTOR, OCTAVE_FACTOR, PIANO_DIPLOMA_NPS, drillInst, materialOf, type TierInst } from '../drills/tierBounds';
 
 // ───────────────────────────── constants (§3.1) ─────────────────────────────
 

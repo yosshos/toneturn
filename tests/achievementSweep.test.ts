@@ -14,7 +14,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, keysInProgress, reachedBpm, startBpm } from '../src/engine/drills/achievement';
-import { WARM_SHARE } from '../src/engine/drills/tempoRule';
+import { WARM_SHARE } from '../src/engine/tempo/step';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { chalMemSet } from '../src/engine/challenge';

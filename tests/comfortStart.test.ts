@@ -6,7 +6,7 @@ import '../src/engine/topics';
 import { familyById, specDrills } from '../src/engine/drills/plan';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
 import { startBpm } from '../src/engine/drills/achievement';
-import { arcComfortStart } from '../src/engine/drills/tempoArc';
+import { arcComfortStart } from '../src/engine/tempo/arc';
 import { newItem } from '../src/engine/drills/ladder';
 
 const drillOf = (fam: string, level: string, kind: string) => {

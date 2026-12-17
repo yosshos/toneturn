@@ -20,7 +20,7 @@
 import { barKeys } from '../practice/material';
 import { floorOf, fullRunsOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
-import { missBpm, typicalUpNps } from '../drills/tempoRule';
+import { missBpm, typicalUpNps } from '../tempo/step';
 import type { Piece } from './score';
 import { creditedReadingTier } from '../measure/readingTier';
 

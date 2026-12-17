@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useClockBeat, useTakeClock } from './useTakeClock';
 import { ScoreView } from './ScoreView';
 import { chartPieceOfBars, rotationCells, type ChartCell } from '../engine/drills/chartCells';
-import { afterAlmost, afterMiss, MAELZEL, MASTERED_SHARE } from '../engine/drills/tempoRule';
+import { afterAlmost, afterMiss, MAELZEL, MASTERED_SHARE } from '../engine/tempo/step';
 import { chartBacking, IMPROV_LEVELS, parseChart, transposeChart, type ChartStyle } from '../engine/charts';
 import { buildRotationSheet, cellAt, cellNotes, FAM_NAME, FAM_SHORT, FAM_TAG, gradeRotation, improvTake, nextCell, nextChange, RBI_TIERS, rotationMeter, scaleShort, type ImprovTake, type RbiTier, type RotationGrade, type RotationSheet, type SheetCell } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';

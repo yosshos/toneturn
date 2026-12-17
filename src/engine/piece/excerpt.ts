@@ -10,7 +10,7 @@
 // cursor goes to the first open chunk in learning order. The excerpt's own record is never changed.
 
 import { floorOf, type Chunk, type PlanState } from './coach';
-import { CATCH_UP, missBpm } from '../drills/tempoRule';
+import { CATCH_UP, missBpm } from '../tempo/step';
 
 const UNLOCK_AT = 0.7;
 const r = (x: number) => Math.round(x);
