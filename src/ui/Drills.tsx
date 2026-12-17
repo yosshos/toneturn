@@ -1858,7 +1858,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       </div>
       {/* SPEC-DESIGN-PASS §6.4: the level test is a quiet row at the end (Me holds its main door), never a full-width primary */}
       <Rows className="drills-test-row">
-        <Row icon={<RowIcon k="find" />} name={tx.test} onClick={onTest} data-drills-test="1" />
+        <Row icon={<RowIcon k="find" />} name={tx.test} onClick={() => onTest()} data-drills-test="1" />
       </Rows>
     </main>
   );
@@ -4698,7 +4698,8 @@ const LT_TX = {
     prog: (d: number, g: number, m: number) => `${d} sub-areas done · ${g} to go · about ${m} min left`,
     progFirst: (n: number, m: number) => `${n} sub-areas · about ${m} min`,
     tempo: (n: number) => `· Level ${n} tempo`,
-    newKey: 'new key',
+    major: 'major',
+    minor: 'minor',
     lgFirst: 'What this take asks',
     lgNew: 'changed since the last take',
     check: 'One more check',
@@ -4756,7 +4757,8 @@ const LT_TX = {
     prog: (d: number, g: number, m: number) => `${d} תת־תחומים נעשו · עוד ${g} · עוד כ־${m} דק׳`,
     progFirst: (n: number, m: number) => `${n} תת־תחומים · כ־${m} דק׳`,
     tempo: (n: number) => `· קצב של רמה ${n}`,
-    newKey: 'סולם חדש',
+    major: 'מז׳ור',
+    minor: 'מינור',
     lgFirst: 'מה הניסיון הזה מבקש',
     lgNew: 'השתנה מאז הניסיון הקודם',
     check: 'עוד בדיקה',
@@ -4928,6 +4930,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
   const [result, setResult] = useState<{ run: UnitsRun; takes: number; complete: boolean } | null>(null);
+  // the reviewed take: its state after the engine recorded it (the move line reads its `last`), shown until the timer
+  const [review, setReview] = useState<LtState | null>(null);
   const session = useRef(`t${Date.now().toString(36)}`);
   const n = useRef(0);
   const timer = useRef(0);
@@ -4955,12 +4959,15 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     }
   };
   const c = ctx.current;
-  const nx = st && c && !result ? ltNextProbe(st, c) : null;
+  const nx = st && c && !result && !review ? ltNextProbe(st, c) : null;
+  const shown = useRef<ReturnType<typeof ltNextProbe> | null>(null);
+  if (nx) shown.current = nx;
+  const view = review ? shown.current : nx;
   // the engine's pending probe is saved before it shows (§5.4)
   useEffect(() => {
     if (nx && st && nx.state !== st && nx.state.pending !== st.pending) saveTest(course, nx.state);
   });
-  const probe = nx?.kind === 'probe' ? nx.probe : null;
+  const probe = view?.kind === 'probe' ? view.probe : null;
   const unit = probe && c ? (c.units.find((u) => u.key === probe.unit) ?? null) : null;
   // §3.3: the probe's drill — its step in its key, at testProbeBpm of the level's target (the tempo engine's API)
   const drill = useMemo(() => {
@@ -4985,14 +4992,17 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     void facts;
     onDone({ course, starts: unitStarts(course, r.run), runs: [r.run], setup, lowerAreas: [], takes: 0, clean: 0 }, r.complete);
   };
-  const record = (o: LtOutcome, obs?: LtPassiveObs) => {
-    if (!st || !c) return;
+  const advanceTo = (s: LtState) => {
     window.clearTimeout(timer.current);
-    const base = nx?.state ?? st;
-    const s = ltRecordTake(base, c, o, obs);
+    setReview(null);
     setSt(s);
     setLast(null);
     setTake((t) => t + 1);
+  };
+  const record = (o: LtOutcome, obs?: LtPassiveObs): LtState | null => {
+    if (!st || !c) return null;
+    window.clearTimeout(timer.current);
+    return ltRecordTake(nx?.state ?? st, c, o, obs);
   };
   const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
@@ -5005,11 +5015,12 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
-    prevChips.current = { key: keyName(drillKeyOf(d), drillMinorOf(d) || facetGroup(d) === 'minor'), bpm: d.startBpm };
-    const o = outcomeOf(m);
-    const obs = passiveObsOf(m, d);
-    // show the take line and the move line, then move on by itself (hands-free); Stop here and Pause stay open
-    timer.current = window.setTimeout(() => record(o, obs), m.verdict === 'clean' ? 2200 : shownLine(ldg) ? 4600 : 3000);
+    prevChips.current = { key: `${drillKeyOf(d)}`, bpm: d.startBpm };
+    const s = record(outcomeOf(m), passiveObsOf(m, d));
+    if (!s) return;
+    // the take line and the move line, then on by itself (hands-free); Stop here stays open
+    setReview(s);
+    timer.current = window.setTimeout(() => advanceTo(s), m.verdict === 'clean' ? 2600 : shownLine(ldg) ? 4600 : 3400);
   };
   // the move line of the last take (§6.3)
   const moveLine = (mv: LtMove | null, s: LtState): ReactNode => {
@@ -5064,8 +5075,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </div>
       </div>
     );
-  const pr = ltProgress(nx?.state ?? st, c);
-  const progLine = pr.first ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
+  const pr = ltProgress(review ?? view?.state ?? st, c);
+  // no discouraging zero: before the first placed unit the line reads the part's size only
+  const progLine = pr.first || pr.done === 0 ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
   if (nx?.kind === 'done') {
     window.setTimeout(() => finish(nx.state, (st.scope.kind === 'course')), 0);
     return null;
@@ -5103,15 +5115,20 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     );
   }
   if (!probe || !unit || !drill) return null;
-  const keyTxt = inst === 'drums' ? null : keyName(drillKeyOf(drill), drillMinorOf(drill) || facetGroup(drill) === 'minor');
+  const minor = drillMinorOf(drill) || facetGroup(drill) === 'minor' || /minor/i.test(String((drill.spec as { scale?: string }).scale ?? ''));
+  const keyTxt = inst === 'drums' ? null : keyName(drillKeyOf(drill), minor);
   const pc = prevChips.current;
-  const freshKey = !!pc && !!keyTxt && pc.key !== keyTxt && !probe.firstOfUnit;
+  const freshKey = !!pc && !!keyTxt && pc.key !== `${drillKeyOf(drill)}` && !probe.firstOfUnit;
   const freshBpm = !!pc && pc.bpm !== drill.startBpm && !probe.firstOfUnit;
   const anyFresh = freshKey || freshBpm;
   const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
   const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}) }));
-  const mv = (nx?.state ?? st).last;
-  const showMove = !last && !!mv && (nx?.state ?? st).takes > 0;
+  // the reviewed take's move: a step of the bracket (recordTake), or the unit's placement (set when the engine moves on)
+  const after = review ? ltNextProbe(review, c) : null;
+  const mv = review ? (review.last ?? after?.state.last ?? null) : null;
+  const showMove = !!review && !!mv;
+  // between units: the next unit's line (§6.3; the mockup's next line), "Stop here" beside the take
+  const nextUnit = after?.kind === 'probe' && (mv?.kind === 'placed' || mv?.kind === 'agree') && after.probe.unit !== probe.unit ? (c.units.find((u) => u.key === after.probe.unit) ?? null) : null;
   return (
     <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <p className="lt2-prog" data-lt-progress="1">
@@ -5127,7 +5144,11 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         {probe.confirm && <span className="lt2-chk">{tx.check}</span>}
       </div>
       <div className="lt2-chips">
-        {keyTxt && <span className={`lt2-pc${freshKey ? ' new' : ''}`}>{keyTxt}</span>}
+        {keyTxt && (
+          <span className={`lt2-pc${freshKey ? ' new' : ''}`}>
+            <bdi dir="ltr">{keyTxt.replace(/m$/, '')}</bdi> {minor ? tx.minor : tx.major}
+          </span>
+        )}
         {!drill.untimed && !drill.rubatoOnly && (
           <span className={`lt2-pc${freshBpm ? ' new' : ''}`}>
             <bdi dir="ltr">♩{drill.startBpm}</bdi> <span className="dim">{tx.tempo(probe.level)}</span>
@@ -5138,30 +5159,40 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         {anyFresh && <i />}
         {anyFresh ? tx.lgNew : tx.lgFirst}
       </span>
-      {showMove && (
-        <p className="lt2-move" data-lt-move={mv!.kind}>
-          <span className="mi">
-            <Icon k={moveIcon(mv)} />
-          </span>
-          <span>{moveLine(mv, st)}</span>
-        </p>
-      )}
       {last && (
         <div className="lt2-rev">
           <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
             {last.diag && lineShown(last.diag) ? last.diag.line[lang] : last.verdict === 'clean' ? last.why[lang] : missWhy(last)[lang]}
           </p>
+          {showMove && (
+            <p className="lt2-move" data-lt-move={mv!.kind}>
+              <span className="mi">
+                <Icon k={moveIcon(mv)} />
+              </span>
+              <span>{moveLine(mv, review!)}</span>
+            </p>
+          )}
         </div>
+      )}
+      {nextUnit && (
+        <p className="lt2-move lt2-next" data-lt-next={nextUnit.key}>
+          <span className="mi">
+            <Icon k="next" />
+          </span>
+          <span>
+            {tx.next}: <AreaName course={course} area={nextUnit.area} /> › {nextUnit.name[lang]}
+          </span>
+        </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
       <ProbeTake key={`${probe.unit}:${take}`} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
       <div className="drill-actions">
         {!last && (
-          <button className="btn ghost" onClick={() => record('miss')} data-test-too-hard="1">
+          <button className="btn ghost" onClick={() => { const s2 = record('miss'); if (s2) advanceTo(s2); }} data-test-too-hard="1">
             {tx.tooHard}
           </button>
         )}
-        <button className="btn ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(nx?.state ?? st), false))} data-test-stop="1">
+        <button className="btn ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(review ?? view?.state ?? st), false))} data-test-stop="1">
           {tx.stop}
         </button>
       </div>
