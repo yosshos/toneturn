@@ -119,8 +119,9 @@ describe('og-hub-source-family: the coach (coach.start, coach.next)', () => {
     let c = coachStart(f, {}, order, Date.now(), { gate: 'piano', noProbe: true, skilled: true });
     expect(c.steps[c.step]).toBe('k-cadlib-27');
     let items: Record<string, ItemState> = {};
-    // clean takes at the target in several keys (one day): the coach goes through keys, never to -28 or -1
-    for (let n = 0; n < 40; n++) {
+    // clean takes at the target in several keys (one day): the coach goes through keys, never to -28 or -1 (60 takes:
+    // SPEC-WARMUP, this harness dates every take an earlier day, so each item's first timed take is its warm-up)
+    for (let n = 0; n < 60; n++) {
       const t = coachTake(f, c, items, order);
       const st = items[t.drill.itemId] ?? newItem(t.drill);
       items = { ...items, [t.drill.itemId]: { ...st, takes: st.takes + 1, cleanBpm: Math.max(st.cleanBpm, t.bpm), last: '2026-12-01' } };
