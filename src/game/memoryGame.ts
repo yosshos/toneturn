@@ -30,6 +30,7 @@ import {
 } from '../engine/memory';
 import { newMatch, recordTurn, turnSeed, type Match } from '../engine/match';
 import { spokenMajorKey, type Naming } from '../engine/pitch';
+import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
 import {
   Cancelled,
   throwIfAborted,
@@ -316,9 +317,18 @@ export class MemoryGameController {
     });
   }
 
+  /** Scripted speech: the turn's prompt, the key, the match's end (not a take's feedback — that is sayTake). */
   private async say(text: string, signal: AbortSignal) {
     this.patch({ caption: text });
     await this.ad.tts.speak(text, this.cfg.lang, signal);
+    throwIfAborted(signal);
+  }
+  /** After a turn (owner 2026-12-17): the verdict and its remark, ONE utterance through the shared take speaker. */
+  private async sayTake(w: TakeWords, signal: AbortSignal) {
+    const line = composeTake(w).line;
+    if (!line) return;
+    this.patch({ caption: line });
+    await speakTake(this.ad.tts, this.cfg.lang, signal, w).done;
     throwIfAborted(signal);
   }
 
@@ -350,13 +360,12 @@ export class MemoryGameController {
 
       if (result.unclear) {
         this.patch({ stage: 'result', result });
-        await this.say(this.t.unclear, signal);
+        await this.sayTake({ feedback: [this.t.unclear] }, signal);
         continue; // same player, same length, new sequence (turnNo unchanged → same seed, fine)
       }
       this.ad.audio.cue(result.pass ? 'correct' : 'wrong');
       this.patch({ stage: 'result', result });
-      await this.say(result.pass ? this.t.pass[this.passIdx++ % this.t.pass.length] : this.t.fail, signal);
-      if (result.remark) await this.say(result.remark, signal);
+      await this.sayTake({ feedback: [result.pass ? this.t.pass[this.passIdx++ % this.t.pass.length] : this.t.fail, result.remark] }, signal);
       if (!result.pass && this.cfg.kind === 'melody') {
         // Let them hear the right answer.
         const { events, length } = melodyEvents(this.view.melody!, seq, !!this.cfg.swing);

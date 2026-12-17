@@ -367,3 +367,5 @@ export function countLine(wrong: number, lang: 'en' | 'he', again = true): strin
 /** A take with nothing else to say (owner 2026-12-05: "X wrong notes, again" or "passed" — never silence). */
 export const PASSED = { en: 'Passed.', he: 'עבר.' } as const;
 export const NOT_CLEAN = { en: 'Not clean yet — again.', he: 'עוד לא נקי — שוב.' } as const;
+/** The same, when the next take is not a repeat (a new passage follows: the instruction comes after it, never "again"). */
+export const NOT_CLEAN_MOVE = { en: 'Not clean yet.', he: 'עוד לא נקי.' } as const;

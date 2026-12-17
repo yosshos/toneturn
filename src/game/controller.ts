@@ -9,6 +9,7 @@
 
 import { noHints, withHint } from '../engine/aids';
 import { shown } from '../speech/speakable';
+import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
 import { retryCoach, revealCoach, sessionInsight } from '../engine/coach';
 import { learnVoiceAlias } from '../engine/learnedVoice';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
@@ -637,9 +638,19 @@ export class LessonController {
     return true;
   }
 
+  /** Scripted speech: the intro, the round prompt (not a take's feedback — that is sayTake). */
   private async say(text: string, signal: AbortSignal) {
     this.patch({ caption: shown(text) });
     await this.ad.tts.speak(text, this.cfg.outputLang, signal);
+    throwIfAborted(signal);
+  }
+  /** Toni after a take (owner 2026-12-17): what the take earned and what to do next, ONE utterance through the shared
+   *  take speaker (speech/takeSpeech.ts) — the feedback and its remark / reason never come as two lines with a pause. */
+  private async sayTake(w: TakeWords, signal: AbortSignal) {
+    const line = composeTake(w).line;
+    if (!line) return;
+    this.patch({ caption: shown(line) });
+    await speakTake(this.ad.tts, this.cfg.outputLang, signal, w).done;
     throwIfAborted(signal);
   }
 
@@ -712,12 +723,11 @@ export class LessonController {
         this.emit('complete', summary(this.s));
         this.hooks.onComplete?.(this.s);
         const sm = summary(this.s);
-        await this.say(narration.complete(this.cfg.outputLang, sm.firstTry, sm.total, sm.xp), signal).catch(() => {});
-        // The personal insight (spec X.4): the pair mixed up most, or praise — spoken as well as shown.
+        // The personal insight (spec X.4): the pair mixed up most, or praise — spoken as well as shown, in the same line.
         const misses = this.s.records.flatMap((r, qi) => r.attempts.filter((a) => !a.correct).map((a) => ({ q: qi, given: a.answer })));
         const answered = this.s.records.filter((r) => r.attempts.length > 0);
         const ins = sessionInsight(this.s.lesson.questions, misses, answered.filter((r) => r.attempts[0]?.correct).length, answered.length, this.cfg.outputLang, this.cfg.playerName ?? null);
-        if (ins.kind !== 'encourage' || answered.length >= 4) await this.say(ins.text, signal).catch(() => {});
+        await this.sayTake({ feedback: [narration.complete(this.cfg.outputLang, sm.firstTry, sm.total, sm.xp), ins.kind !== 'encourage' || answered.length >= 4 ? ins.text : null] }, signal).catch(() => {});
         this.patch({ caption: null });
         return;
       }
@@ -817,8 +827,7 @@ export class LessonController {
       }
       // A close sung note counts: say that (not "try a bit lower").
       const closeSung = !!sung && sung.status !== 'accurate' && !!ev.remark;
-      await this.say(closeSung ? ev.remark! : sung ? singFeedbackText(sung, l) : correctText(q, l, g.firstTry, this.cfg.naming), signal);
-      if (ev.remark && !closeSung) await this.say(ev.remark, signal);
+      await this.sayTake({ feedback: [closeSung ? ev.remark! : sung ? singFeedbackText(sung, l) : correctText(q, l, g.firstTry, this.cfg.naming), closeSung ? null : ev.remark] }, signal);
       await this.ad.clock.sleep(500, signal);
       return true;
     }
@@ -839,8 +848,7 @@ export class LessonController {
         }
         return false;
       }
-      await this.say(sung ? singFeedbackText(sung, l) : (coach ?? retryText(q, l)), signal);
-      if (ev.remark) await this.say(ev.remark, signal);
+      await this.sayTake({ feedback: [sung ? singFeedbackText(sung, l) : (coach ?? retryText(q, l)), ev.remark] }, signal);
       this.setSession(newTurn(this.s, 'playback'));
       await this.playStim(again, signal);
       return false;
@@ -862,8 +870,7 @@ export class LessonController {
       this.patch({ awaitNext: false, canCompare: false });
       return true;
     }
-    await this.say(revealText(q, l, this.cfg.naming), signal);
-    if (why) await this.say(why, signal);
+    await this.sayTake({ feedback: [revealText(q, l, this.cfg.naming), why] }, signal);
     // Hear your answer next to the right one (when it can be played), else the teaching gesture.
     if (cmp) await this.playStim(cmp, signal);
     await this.ad.clock.sleep(400, signal);
@@ -943,7 +950,7 @@ export class LessonController {
           this.patch({ needsListenTap: true });
           continue;
         }
-        await this.say(sung ? unclearText(q, l) : silenceText(q, l), signal);
+        await this.sayTake({ feedback: [sung ? unclearText(q, l) : silenceText(q, l)] }, signal);
         if (this.view.mode === 'voice') {
           this.setSession(newTurn(this.s, 'playback'));
           await this.playStim(q.stimulus.slice(-1), signal);
@@ -1121,7 +1128,7 @@ export class LessonController {
           this.patch({ needsListenTap: true });
           continue;
         }
-        await this.say(silenceText(q, l), signal);
+        await this.sayTake({ feedback: [silenceText(q, l)] }, signal);
         continue;
       }
       const statuses = g.notes.map((n) => n.status);
@@ -1241,10 +1248,10 @@ export class LessonController {
           this.patch({ needsListenTap: true });
           continue;
         }
-        await this.say(
-          modality === 'knock'
+        await this.sayTake(
+          { feedback: [modality === 'knock'
             ? l === 'en' ? "I didn't catch it. Again after the count-in: tap the pad, or say it louder and closer." : 'לא קלטתי. שוב אחרי הספירה: הקישו על הכפתור, או אמרו חזק וקרוב יותר.'
-            : l === 'en' ? "I didn't catch any taps. Again, after the count-in." : 'לא קלטתי הקשות. שוב, אחרי הספירה.',
+            : l === 'en' ? "I didn't catch any taps. Again, after the count-in." : 'לא קלטתי הקשות. שוב, אחרי הספירה.'] },
           signal,
         );
         continue;
@@ -1373,7 +1380,7 @@ export class LessonController {
             this.patch({ needsListenTap: true });
             continue;
           }
-          await this.say(silenceText(q, l), signal);
+          await this.sayTake({ feedback: [silenceText(q, l)] }, signal);
           continue;
         }
         const parsed = parseAnswer(q, res.alternatives, this.cfg.inputNaming ?? this.cfg.naming, this.cfg.inputLang);
@@ -1389,7 +1396,7 @@ export class LessonController {
           }
           if (parsed.command === 'skip') {
             this.setSession(skipQuestion(this.s), { feedback: { kind: 'skipped', answer: q.answer } });
-            await this.say(narration.skipped(l), signal);
+            await this.sayTake({ feedback: [narration.skipped(l)] }, signal);
             return;
           }
           if (parsed.command === 'stop') {
@@ -1414,7 +1421,7 @@ export class LessonController {
             this.patch({ needsListenTap: true });
             continue;
           }
-          await this.say(parsed.kind === 'ambiguous' ? ambiguousText(q, parsed.candidates, l, this.cfg.naming) : unclearText(q, l), signal);
+          await this.sayTake({ feedback: [parsed.kind === 'ambiguous' ? ambiguousText(q, parsed.candidates, l, this.cfg.naming) : unclearText(q, l)] }, signal);
           continue;
         }
         if (parsed.kind !== 'answer') continue;

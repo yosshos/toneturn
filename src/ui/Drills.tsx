@@ -93,6 +93,7 @@ import { hearable, playDrill } from './HearDrill';
 import { devBpm, devFade } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
+import { speakTake } from '../speech/takeSpeech';
 import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
 import { LevelTestSummary } from './LevelTestSummary';
 import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
@@ -2629,7 +2630,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     hfSpeech.current = sp;
     const t0 = performance.now();
     // Q47: spoken in English whatever the screen's language (one line, never silent)
-    void tts.speakOne([line.en], sp.signal)
+    void speakTake(tts, 'en', sp.signal, { feedback: [line.en] }).done
       .catch(() => {})
       .then(() => {
         if (sp.signal.aborted) return;
@@ -3299,11 +3300,10 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     cSpeech.current = sp;
     const t0 = performance.now();
     // Owner 2026-12-06 (Q47): ONE spoken line after a take, in English (whatever the screen's language), never silent —
-    // its fixed phrases played back to back inside that one utterance (tts.speakOne), then the count-in
+    // its fixed phrases played back to back inside that one utterance (speakTake), then the count-in
     const says = nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    void tts
-      .speakOne(says, sp.signal)
-      .catch(() => {})
+    void speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true })
+      .done.catch(() => {})
       .then(() => {
         if (sp.signal.aborted) return;
         // §9.2a fatigue: a short-break suggestion — the coach pauses here; Resume (the bar's play button) counts in
