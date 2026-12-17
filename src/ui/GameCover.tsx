@@ -11,6 +11,8 @@ import { PaperGlyph, type GlyphKind } from './Glyph';
 import { useCourse } from './courseContext';
 import { GAME_TITLES } from '../engine/gameBoard';
 import { GAMES_TX } from '../i18n/gamesText';
+import { EXTRA_WHAT, gameBriefOf } from '../engine/gameBrief';
+import { BriefCard } from './TaskBrief';
 import { Icon } from './icons';
 
 type Lang = 'he' | 'en';
@@ -95,9 +97,12 @@ export function HudSegs({ from, lang }: { from: ReactNode; lang: Lang }) {
 }
 
 /** The cover's top: glyph panel, name, one-line goal, "How to play" (shows the setup's own paragraph). */
-export function CoverHero({ title, game, pinned, goal, lang, frameRef }: { title: string; game: string | null; /** The game id given by the screen itself (wins over the title). */ pinned?: string; goal?: string; lang: Lang; frameRef: RefObject<HTMLElement | null> }) {
+export function CoverHero({ title, game, pinned, lang, frameRef }: { title: string; game: string | null; /** The game id given by the screen itself (wins over the title). */ pinned?: string; lang: Lang; frameRef: RefObject<HTMLElement | null> }) {
   const id = pinned ?? idFromTitle(title) ?? game;
   const entry = id ? GAMES2.find((x) => x.id === id) : undefined;
+  // the ONE brief (ONE-ENGINE-AUDIT item 4): what the game is, how it is graded, the legend of its marks
+  const what = entry ? { en: entry.en[1], he: entry.he[1] } : id ? EXTRA_WHAT[id] : undefined;
+  const brief = id && what ? gameBriefOf(id, what) : null;
   const glyph: GlyphKind | undefined = id ? (GAME_GLYPH[id] ?? EXTRA_GLYPH[id]) : undefined;
   const [how, setHow] = useState(false);
   useLayoutEffect(() => {
@@ -116,7 +121,7 @@ export function CoverHero({ title, game, pinned, goal, lang, frameRef }: { title
       </div>
       <div className="gs-title">
         <h2>{title}</h2>
-        {goal ? <p>{goal}</p> : entry ? <p>{entry[lang][1]}</p> : id && GAMES_TX.goal[id as keyof typeof GAMES_TX.goal] ? <p>{GAMES_TX.goal[id as keyof typeof GAMES_TX.goal][lang]}</p> : null}
+        {brief && <BriefCard brief={brief} lang={lang} bare />}
       </div>
       <button type="button" className="gs-howto" aria-expanded={how} onClick={() => setHow((v) => !v)} data-gs-howto>
         {how ? GAMES_TX.hideHowTo[lang] : GAMES_TX.howTo[lang]}

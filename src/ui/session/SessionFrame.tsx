@@ -1,10 +1,12 @@
-// SPEC-SESSION-FRAME §4.4 / §5: the one frame, two modes. ENTRY sits before a session (its lead IS the brief gate:
-// nothing plays until Start, or a MIDI note after 2.5 s); EXIT is the debrief — the same header, lead slot, chart, map,
+// SPEC-SESSION-FRAME §4.4 / §5: the one frame, two modes. ENTRY sits before a session (the plan page: nothing plays until
+// Start, or a MIDI note once the page has been readable for BRIEF_ARM_MS — the ONE arm delay of TaskBrief, ONE-ENGINE-AUDIT
+// item 4: no gate of its own; the task's own brief is TaskBrief); EXIT is the debrief — the same header, lead slot, chart, map,
 // goals and "what's left" in the same places, today's point added to the same chart. The action bar is pinned. Mockup
 // docs/mockups/session-frame.html. Props only (the words come from engine/sessionFrame).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { deltaOf, effortLine, footLine, frameHeadline, type Bi, type Frame, type Lang } from '../../engine/sessionFrame/model';
-import { midi } from '../../speech/midi';
+import { BRIEF_ARM_MS } from '../TaskBrief';
+import { useAnyNote } from '../anyNote';
 import { Icon, type IconKey } from '../icons';
 import { AccuracyChart, accTitle } from './AccuracyTab';
 import { Goals } from './Goals';
@@ -13,9 +15,6 @@ import { ProgressChart } from './ProgressChart';
 import { DownKey, UnitMap } from './UnitMap';
 import './frame.css';
 import { countNoun } from '../../engine/plural';
-
-/** ENTRY: a note on the keys starts the session only after this long (a note still sounding from before is not a "go"). */
-export const ENTRY_NOTE_MS = 2500;
 
 export interface SessionFrameProps {
   mode: 'entry' | 'exit';
@@ -95,17 +94,9 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
   const he = lang === 'he';
   const [tab, setTab] = useState<'progress' | 'acc'>('progress');
   const [more, setMore] = useState(false);
-  // ENTRY: a MIDI note after 2.5 s is a Start (A10: nothing counts in before it)
-  const shownAt = useRef(Date.now());
-  const startRef = useRef(onStart);
-  startRef.current = onStart;
-  useEffect(() => {
-    if (mode !== 'entry') return;
-    shownAt.current = Date.now();
-    return midi.onNote((_n, on) => {
-      if (on && Date.now() - shownAt.current >= ENTRY_NOTE_MS) startRef.current?.();
-    });
-  }, [mode]);
+  // ENTRY: a MIDI note after BRIEF_ARM_MS is a Start (A10: nothing counts in before it); the keyboard keys stay with the
+  // focused Start button (Enter / Space), as before
+  useAnyNote(mode === 'entry' && !!onStart, () => onStart?.(), BRIEF_ARM_MS, { keys: false });
   const last = f.sessions[f.sessions.length - 1];
   const delta = deltaOf(f);
   const held = mode === 'exit' && f.sessions.length >= 2 && delta === null;
