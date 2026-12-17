@@ -2,7 +2,7 @@
 // so quick repeated taps never advanced).
 import { expect, it } from 'vitest';
 import { LessonController } from '../src/game/controller';
-import { placementLesson, adaptPlacement } from '../src/engine/placement';
+import { adaptEarTest as adaptPlacement, earTestLesson } from '../src/engine/earLevelTest';
 import { FakeAudio, FakeTTS, FakeMic, ScriptedPitch, ScriptedTranscriber } from '../src/game/fakes';
 import { Cancelled, type Adapters, type Clock } from '../src/game/adapters';
 
@@ -17,7 +17,7 @@ const realClock: Clock = {
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 it('repeated Skip taps (every 300 ms, faster than the 700 ms beat) still walk through Find my level', async () => {
-  const lesson = placementLesson(5, { singing: false });
+  const lesson = earTestLesson(5)!;
   const ad = { audio: new FakeAudio(), tts: new FakeTTS(), stt: new ScriptedTranscriber([{ hang: true }, { hang: true }, { hang: true }]), mic: new FakeMic(), pitch: new ScriptedPitch([]), clock: realClock, simulated: true } as unknown as Adapters;
   const c = new LessonController(lesson, ad, { inputLang: 'en', outputLang: 'en', naming: 'letter' } as never, 'buttons', { adapt: (s) => adaptPlacement(s, 5) });
   void c.start();

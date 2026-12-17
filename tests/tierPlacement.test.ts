@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mergePriors, tierPlacement } from '../src/engine/tierPlacement';
-import { planPlacement, placementLesson } from '../src/engine/placement';
+import { earTestLesson } from '../src/engine/earLevelTest';
 import type { GameTiers } from '../src/engine/gameTiers';
 import type { Ratings } from '../src/engine/rating';
 
@@ -26,10 +26,11 @@ describe('placement skip from cleared tiers', () => {
   });
   it('the search starts higher: fewer easy items', () => {
     const t = tierPlacement({ 'rush-interval': st('ff') }, 'ear');
-    const plain = planPlacement([], ['intervals']).next!;
-    const fromTier = planPlacement([], ['intervals'], { priors: t.priors }).next!;
-    expect(fromTier.level).toBeGreaterThan(plain.level);
-    const l = placementLesson(1, { only: ['intervals', 'chords'], priors: t.priors });
+    const rungOf = (l: ReturnType<typeof earTestLesson>) => Number(/^p:[a-z-]+:(\d+):/.exec(l!.questions[0].id)![1]);
+    const plain = earTestLesson(1, { skills: ['intervals'] });
+    const fromTier = earTestLesson(1, { skills: ['intervals'], priors: t.priors });
+    expect(rungOf(fromTier)).toBeGreaterThan(rungOf(plain));
+    const l = earTestLesson(1, { skills: ['intervals', 'chords'], priors: t.priors })!;
     expect(l.placementSkills).toEqual(['intervals', 'chords']);
   });
   it('merging keeps the higher prior', () => {

@@ -4,7 +4,7 @@
 //   weekly channel mix choosing page / ear / memory for known items, and the channel a take is recorded under;
 // - the weekly mix kept in the settings (moved ≤ 5 points a week toward the profile's target);
 // - the daily sight dose: one short NEW reading exercise a day in the key of the day (no demo → a sight take);
-// - the level test's two channel checks: one phrase by ear, one exercise at sight (fresh items).
+
 // Pure.
 
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
@@ -260,12 +260,11 @@ export function channelXp(xp: number, ch: Channel | null, profile: { ear: number
   return g !== strong ? Math.round(xp * (1 + gap / 2)) : xp;
 }
 
-// ───────────────────────────── the daily sight dose and the level-test checks ─────────────────────────────
+// ───────────────────────────── the daily sight dose ─────────────────────────────
 
 /** The reading family of an instrument (fresh reading material, SPEC-EAR-AND-READING §3.1). */
 export const READING_FAMILY: Record<Instrument, FamilyId> = { piano: 'k-read', guitar: 'g-reading', bass: 'b-read', drums: 'd-read' };
-/** The by-ear phrase family of an instrument (drums: none). */
-export const EAR_FAMILY: Record<Instrument, FamilyId | null> = { piano: 'k-phrase', guitar: 'g-phrase', bass: 'b-phrase', drums: null };
+
 
 const dayIndex = (day: string): number => Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000) || 0;
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
@@ -306,7 +305,7 @@ export function saltedSight(lv: LevelDef, order: DrillSettings['keyOrder'], key:
 }
 
 /** The sight dose's inputs. `tier` = the player's current Reading tier (the Sight-reading row's level, progressView
- *  `readingArea`; null = not measured yet); absent (the level test's sight check) = the one-below pick. */
+ *  `readingArea`; null = not measured yet); absent = the one-below pick. */
 export interface SightOpts {
   instrument: Instrument;
   items: Record<string, ItemState>;
@@ -402,7 +401,7 @@ export function sightLevelOf(o: SightOpts): LevelDef | null {
 
 /**
  * Today's sight dose: one short NEW reading excerpt in the key of the day. With the reading tier (App, dailyPlan,
- * Drills): §4.3's current tier and one above, 2:1 (`tieredSight`). Without (the level test's sight check): a level below
+ * Drills): §4.3's current tier and one above, 2:1 (`tieredSight`). Without: a level below
  * the ladder's (sight-reading is set below the level placed into). The piano's graded reading is generated fresh every
  * day (a new seed); the other instruments take the day's salt, else a reading item not played yet. Null when there is
  * nothing new to read.
@@ -427,22 +426,6 @@ export function sightDrill(o: SightOpts & { key: number | null; day: string }): 
   d ??= unseenIn(fam, li, o.items, o.order, o.key, di);
   if (!d) return null;
   return titled(d, cur);
-}
-
-/** The level test's by-ear check: one phrase not heard before, a level below the placed level of the ear family. */
-export function earCheckDrill(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; level?: number; key: number; salt?: number }): Drill | null {
-  const id = EAR_FAMILY[o.instrument];
-  const fam = id ? familyById(id) : undefined;
-  if (!fam || !fam.levels.length) return null;
-  const li = Math.max(0, Math.min(fam.levels.length - 1, (o.level ?? 1) - 2));
-  // PM §15.4 dose.ear: through the gate (no by-ear level carries an edge today)
-  if (!levelOffered(fam.id, fam.levels[li], 'dose.ear', o.items, o.key)) return null;
-  return unseenIn(fam, li, o.items, o.order, o.key, o.salt ?? 0);
-}
-
-/** The level test's sight check: one reading exercise not seen before, a level below the placed reading level. */
-export function sightCheckDrill(o: { instrument: Instrument; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; level?: number; key: number; day: string }): Drill | null {
-  return sightDrill({ instrument: o.instrument, items: o.items, order: o.order, start: o.level, key: o.key, day: o.day });
 }
 
 /** Settings.sightDose: the day's pick, kept so the dose stays the same item all day (and "done" once played). */

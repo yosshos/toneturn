@@ -16,7 +16,7 @@ import { earAxisOf, earCurrentRating, earPlacedRecords, earPracticeTier, earPrio
 import { RECAL } from '../engine/placement';
 import { testUnits } from '../engine/testUnits';
 import { isTested } from '../engine/levelTest/run';
-import { voiceStrands } from '../engine/voiceLevelTest';
+
 import { TRACK_IDS } from '../engine/styleFocus';
 import type { TrackId } from '../engine/styles';
 import type { VoiceRange } from '../engine/vocal';
@@ -24,7 +24,7 @@ import { areasOf } from '../engine/areaMap';
 import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
-import { areaOfRung, familyOfLevel, ownPlacedLevels, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
+import { familyOfLevel, ownPlacedLevels, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
 import { ORDER_BEFORE_STAGE10, shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import { isVoiceFamily, omitVoice, startsOfV2, utcDayNumber, voiceOpenBeforeStage10, voicePlacedAll, voiceStartFacts } from '../storage/drillStarts';
@@ -192,11 +192,7 @@ function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange
   const out = new Set<string>();
   if (course === 'ear') return new Set(EAR_AXES);
   if (course === 'voice') {
-    for (const x of o.range ? voiceStrands(o.range) : [])
-      x.rungs.forEach((_, i) => {
-        const a = areaOfRung(course, x, i);
-        if (a) out.add(a);
-      });
+    if (o.range) for (const u of testUnits('voice', { voiceRange: o.range })) if (isTested(u)) out.add(u.area);
     return out;
   }
   // SPEC-LEVEL-TEST-ADAPTIVE §2.1: the areas of the course's tested units on this input

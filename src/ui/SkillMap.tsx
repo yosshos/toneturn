@@ -58,6 +58,7 @@ export function SkillMap({
   onPractice,
   onPracticeVocal,
   onPlacement,
+  onTestArea,
   styleFocus,
   rotationStats,
   vocabUse,
@@ -72,6 +73,8 @@ export function SkillMap({
   /** SPEC-VOICE-2 §4.3.1 (:168): Voice's "Practise" opens the Vocal screen on the axis's lowest open level. */
   onPracticeVocal?: (axis: string) => void;
   onPlacement: (domain?: DomainId | null) => void;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.3 (mockup lt-entry): "Test this area" on an instrument area (opens the scope sheet). */
+  onTestArea?: (area: string) => void;
   bestLeague?: number;
   /** SPEC-STYLE-FOCUS §4: the "My styles" strip. */
   styleFocus?: StyleFocus;
@@ -280,6 +283,11 @@ export function SkillMap({
                 {go && (
                   <Button size="sm" variant="tonal" onClick={go} data-section-practice={a.area}>
                     {he ? 'לתרגל' : 'Practice'}
+                  </Button>
+                )}
+                {onTestArea && !a.def.repertoire && (
+                  <Button size="sm" variant="ghost" onClick={() => onTestArea(a.area)} data-section-test={a.area}>
+                    {he ? 'לבדוק את התחום הזה' : 'Test this area'}
                   </Button>
                 )}
               </div>

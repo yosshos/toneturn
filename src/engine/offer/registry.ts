@@ -52,8 +52,7 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('coach.start', 'H', 'src/engine/drills/coach.ts', ['coachStart', 'coachPick'], ['plan'], 'gated'),
   S('coach.next', 'H', 'src/engine/drills/coach.ts', ['gatedNext', 'coachAfter'], ['plan', 'retained'], 'gated'),
   // D: other drill-type selectors
-  S('dose.sight', 'D', 'src/engine/channelPlan.ts', ['sightDrill', 'sightCheckDrill', 'sightForToday'], ['plan', 'retained'], 'gated'),
-  S('dose.ear', 'D', 'src/engine/channelPlan.ts', ['earCheckDrill'], ['plan', 'retained'], 'gated'),
+  S('dose.sight', 'D', 'src/engine/channelPlan.ts', ['sightDrill', 'sightForToday'], ['plan', 'retained'], 'gated'),
   S('dose.drumStyle', 'D', 'src/engine/drills/drumStyleBlock.ts', ['candidates', 'drumStyleBlock'], ['plan', 'retained'], 'gated'),
   S('workout.suggest', 'D', 'src/engine/workout2.ts', ['suggestWorkout'], ['plan', 'retained'], 'inherits', { inherits: 'key.matrix', note: 'its blocks name kinds; the items are chosen by gated selectors when the block runs (key.matrix, strengthen, workout.game, improv.level, path.next)' }),
   S('workout.game', 'D', 'src/engine/workout2.ts', ['workoutGame'], ['plan'], 'gated'),
@@ -77,7 +76,7 @@ export const SELECTORS: readonly SelectorDef[] = [
   // E: exceptions
   S('path.probe', 'E', 'src/engine/courseStart.ts', ['pickProbes'], ['test', 'plan'], 'exception'),
   S('path.testOut', 'E', 'src/engine/path.ts', ['testOutSession', 'checkpointSession'], ['test'], 'exception'),
-  S('level.test', 'E', 'src/engine/drills/levelTest.ts', ['nextStep'], ['test'], 'exception'),
+  S('level.test', 'E', 'src/engine/levelTest/run.ts', ['nextProbe'], ['test'], 'exception'),
   S('start.taste', 'E', 'src/engine/drills/offerLevel.ts', ['tasteBeyond'], ['plan', 'test'], 'gated', { note: 'Q-OG-6 accepted: each catalogue pick through the gate (earlier picks met); a beyond pick labels the card with the E3 taste line (CourseStartHero). Takes are credited as today; `entered` is not written by anyone yet (C6)' }),
   S('start.real', 'E', 'src/engine/courseStart.ts', ['realMusicFor'], ['plan', 'test'], 'pending', { note: 'its picks are mostly synthetic real: levels (never beyond); the per-pick label as start.taste is not wired yet' }),
   S('teacher.today', 'E', 'src/engine/workout2.ts', ['teacherToday', 'withTeacher'], ['teacher'], 'exception'),

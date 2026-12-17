@@ -17,8 +17,7 @@ import { levelTested } from '../engine/courseStart';
 import { testFamilies } from '../engine/testUnits';
 import { migrateEarPlacedTier, type EarSet } from '../engine/earPlacedTier';
 import { PLACEMENT_EVIDENCE } from '../engine/placement';
-import { familiesOfStrand, instrumentOfCourse, migratePlacedTier } from '../engine/testPlacement';
-import { voiceStrands } from '../engine/voiceLevelTest';
+import { instrumentOfCourse, migratePlacedTier } from '../engine/testPlacement';
 import { tracksOf, type TrackSettings } from '../engine/styleFocus';
 import { axisStoreRow, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import { PROGRESS_EPOCH, type Progress, type Settings } from '../storage/progress';
@@ -45,7 +44,7 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
     let own: Set<string>;
     if (c === 'voice') {
       if (!s.voiceRange) continue;
-      own = new Set(voiceStrands(s.voiceRange).flatMap(familiesOfStrand));
+      own = testFamilies('voice', { voiceRange: s.voiceRange });
     } else {
       if (!instrumentOfCourse(c)) continue;
       // SPEC-LEVEL-TEST-ADAPTIVE §12: the families of the course's test units (the strands are gone)

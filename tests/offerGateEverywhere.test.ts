@@ -12,7 +12,7 @@ import { buildKeyIndex, keyLadderPicks, keySession, keyWeekCoverage, openKeyRung
 import { gateDrills, hubLevel, hubTodayDrills, inKeyDrills, improvOffered, lickOffered, type HubInst } from '../src/engine/drills/offerLevel';
 import { coachStart } from '../src/engine/drills/coach';
 import { techQueue } from '../src/engine/ladderFacts';
-import { sightDrill, earCheckDrill } from '../src/engine/channelPlan';
+import { sightDrill } from '../src/engine/channelPlan';
 import { drumStyleBlock } from '../src/engine/drills/drumStyleBlock';
 import { improvLevelToday, workoutGame } from '../src/engine/workout2';
 import { randomChallenge } from '../src/engine/improvRules';
@@ -137,8 +137,7 @@ function runAll(L: Learner): { sel: string; id: string; lickLevel?: number; own?
   // D
   const sd = sightDrill({ instrument: L.inst, items, order, key: 0, day: DAY });
   if (sd) out.push({ sel: 'dose.sight', id: levelOfDrillId(sd), ...(subDrill(sd) ? { sub: true } : {}) });
-  const ed = earCheckDrill({ instrument: L.inst, items, order, level: 3, key: 0 });
-  if (ed) out.push({ sel: 'dose.ear', id: levelOfDrillId(ed), ...(subDrill(ed) ? { sub: true } : {}) });
+
   for (const p of drumStyleBlock(families('drums'), items, { main: 'rock', also: [] } as never, 1, 10, DAY)) out.push({ sel: 'dose.drumStyle', id: p.level.id });
   out.push({ sel: 'workout.game', id: `game:${workoutGame(L.inst === 'piano' ? 'keys' : L.inst, DAY)}` });
   const lv = improvLevelToday(IMPROV_LEVELS, null, [{ id: 'i', minutes: 5, target: { kind: 'improv' } }], (id) => improvOffered(id, L.inst, items));
@@ -228,9 +227,9 @@ function bodyOf(src: string, fn: string): string | null {
 
 describe('offer-gate-registry: every selector registered, every registered selector reaches the gate', () => {
   const ids = new Set(SELECTORS.map((s) => s.id));
-  it('47 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block), unique ids', () => {
-    expect(SELECTORS.length).toBe(47);
-    expect(ids.size).toBe(47);
+  it('46 selectors (46 of PM §15.4 + da.piece, the library piece in the Repertoire block, minus dose.ear: the level test by-ear check retired with SPEC-LEVEL-TEST-ADAPTIVE), unique ids', () => {
+    expect(SELECTORS.length).toBe(46);
+    expect(ids.size).toBe(46);
   });
   it('every registered binding exists (unless planned)', () => {
     for (const s of SELECTORS) {

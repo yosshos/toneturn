@@ -84,6 +84,10 @@ export interface UseData {
   last?: Readonly<Record<string, number>>;
   /** Takes per step × key (`<step>|<key>`). */
   keyTakes?: Readonly<Record<string, number>>;
+  /** Takes of a step × key from the learner's record (read lazily; wins over `keyTakes`). */
+  keyTakesOf?: (stepId: string, key: number) => number;
+  /** Takes of a step over all its keys (read lazily). §3.5: the least practised step of the level is probed. */
+  stepTakesOf?: (stepId: string) => number;
 }
 
 /** What the scope tests (§2.3). */

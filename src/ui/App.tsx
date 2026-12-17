@@ -1,6 +1,5 @@
 import { courseFamilies } from '../engine/areaMap';
 import { countNoun } from '../engine/plural';
-import { earAxisOf } from '../engine/earPlacedTier';
 import { challengeFor } from '../engine/ranks';
 import { SoundBlocked } from './SoundBlocked';
 import { TodayAssigned } from './TodayCards';
@@ -136,7 +135,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type React
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
 import type { DomainId } from '../engine/rating';
-import { adaptPlacement, placementLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
+import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPuzzle } from '../engine/adaptive';
 import { loadRunRungs } from './runRungStore';
 import { SkillMap } from './SkillMap';
 import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, readingTierOf, trackLevelsOf } from './courseProgress';
@@ -211,12 +210,16 @@ import { Metronome } from './lazyScreens';
 import { Drills } from './lazyScreens';
 import { drillSettingsOf } from './drillSettings';
 import { earTestPriors, earTestRows, retestOffer } from './levelTestWrite';
-import { RetestCard } from './LevelTestSummary';
+import type { EarTestLessonDef } from '../engine/earLevelTest';
+import { EAR_AREA_IDS } from '../engine/earAreas';
+import { LevelTestScopeSheet, RetestCard, TestResumeCard } from './LevelTestSummary';
+import { loadSavedTest } from './levelTestSaved';
+import { testUnits as ltTestUnits } from '../engine/testUnits';
 import { levelTestMigrationDue, levelTestMigrationRows, markLevelTestMigrated, markTickSeeded, tickSeedDue, tickSeedRows } from './levelTestMigrate';
 import { ensureVoiceLegacy } from './voiceLegacy';
 import { PLACEMENT_ORDER, ratingDrift, recalibration } from '../engine/placement';
 import { mergePriors, tierPlacement } from '../engine/tierPlacement';
-import { placementOfCourse, placementSkills } from '../engine/placement';
+import { placementOfCourse } from '../engine/placement';
 import { foldFromMemo } from '../engine/stats';
 import { BadgeShelf, ChallengeCard, BadgeCard } from './lazyScreens';
 import { domainTopic } from './labels';
@@ -2049,45 +2052,22 @@ export function App() {
   const gameTierPlacement = () => tierPlacement(progress.gameTiers, s.activeCourse ?? 'ear', ratingsOf(progress));
   const measuredPriors = (): Partial<Record<SkillId, number>> => mergePriors(gameTierPlacement().priors, ratedPriors());
   // A placement left half-way (back button, swipe back, reload) continues where it stopped (playtesting, 0.35.2).
-  const resumePlacement = (v: SavedSession) => openGenerated(v.lesson, (st) => adaptPlacement(st, v.seed!), false, { key: PLACEMENT_KEY, title: t.findLevel, seed: v.seed, resume: v });
-  const startPlacement = (seed: number, def: LessonDef) => openGenerated(def, (st) => adaptPlacement(st, seed), false, { key: PLACEMENT_KEY, title: t.findLevel, seed });
-  const openPlacement = (domain?: DomainId | null, fresh = false) => {
-    const d = typeof domain === 'string' ? domain : null;
-    // Owner 2026-11-13: "Find my level" belongs to the course — the ear course measures its own areas, not voice or
-    // instrument (the voice and instrument courses have their own tests).
-    const areas = d ? null : COURSE_AREAS[(s.activeCourse ?? 'ear') as CourseId] ?? null;
-    // Owner 2026-11-19: everything the course covers (the ear test asked no harmony; the jazz test only improvising).
-    // SPEC-JAZZ-FOLD: with the jazz pack closed (a beginner), no jazz sections or rungs.
-    const jazzOn = jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId);
-    const skills = coursePlacementSkills((s.activeCourse ?? 'ear') as CourseId, jazzOn);
+  const resumePlacement = (v: SavedSession) => openGenerated(v.lesson, (st) => adaptEarTest(st, v.seed!), false, { key: PLACEMENT_KEY, title: t.findLevel, seed: v.seed, resume: v });
+  const startPlacement = (seed: number, def: LessonDef) => openGenerated(def, (st) => adaptEarTest(st, seed), false, { key: PLACEMENT_KEY, title: t.findLevel, seed });
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: the Ear course's test of a scope (whole course, some areas, some skills) on the one
+   *  engine (earLevelTest.ts), asked in the Ear question screen; a saved test of the same scope resumes. */
+  const openEarTest = (scope: LtScope = { kind: 'course' }, fresh = false) => {
     const saved = fresh ? null : loadPlacement();
-    const savedFits = !areas || (saved?.lesson.placementSkills ?? []).every((k) => placementSkills({ singing: true, ...(skills ? { skills } : { areas }) }).includes(k));
-    if (saved && (saved.lesson.placementDomain ?? null) === d && savedFits) return resumePlacement(saved);
-    if (saved) clearPlacement(); // an old all-areas test never comes back in another course
+    const sameScope = !!saved && saved.lesson.version >= 4 && JSON.stringify((saved.lesson as EarTestLessonDef).placementScope ?? null) === JSON.stringify(scope);
+    if (saved && sameScope) return resumePlacement(saved);
+    if (saved) clearPlacement(); // an old test, or another scope, never comes back
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    const skip = gameTierPlacement().skip;
-    const scope = skills && !d ? { skills } : { areas, ...(skills ? { skills } : {}) };
-    const only = skip.length ? placementSkills({ singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope }).filter((k) => !skip.includes(k)) : undefined;
-    startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice' || d === 'voice', domain: d, ...scope, priorities: (s.intake as Intake | null | undefined)?.priorities, priors: measuredPriors(), ...(only?.length ? { only } : {}), ...(jazzOn ? {} : { noJazz: true }) }));
+    // GAMES_TIERS_PLAN §5.2: a skill whose game tier was cleared at f or above (its rating established) is not asked
+    const def = earTestLesson(seed, { scope, priors: measuredPriors(), skipped: gameTierPlacement().skip, ...(jazzOpenIn(s, 'ear') ? {} : { noJazz: true }) });
+    if (def) startPlacement(seed, def);
   };
-  /** SPEC-PLACEMENT §9.4: the Ear re-test card opens an area-only check — the due areas' skills (priors one rung below
-   *  what is known), never the whole Find my level. */
-  const openEarAreaRetest = (areas: readonly string[]) => {
-    const jazzOn = jazzOpenIn(s, 'ear');
-    const all = coursePlacementSkills('ear', jazzOn) ?? placementSkills({ singing: s.mode === 'voice' });
-    const only = all.filter((k) => areas.includes(earAxisOf(k) ?? ''));
-    if (!only.length) return openPlacement();
-    clearPlacement();
-    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', skills: only, only, priors: measuredPriors(), ...(jazzOn ? {} : { noJazz: true }) }));
-  };
-  /** Catching up: only the sections this player has not been measured on yet. */
-  const openCatchUpPlacement = (only: SkillId[]) => {
-    const saved = loadPlacement();
-    if (saved && !saved.lesson.placementDomain) return resumePlacement(saved);
-    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    startPlacement(seed, placementLesson(seed, { singing: s.mode === 'voice', priorities: (s.intake as Intake | null | undefined)?.priorities, only, priors: measuredPriors(), ...(jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? {} : { noJazz: true }) }));
-  };
+  /** An area id of the Ear map → that area's test; anything else (a legacy domain, none) → the whole course. */
+  const earScopeOf = (area?: string | null): LtScope => (area && (EAR_AREA_IDS as readonly string[]).includes(area) ? { kind: 'area', areas: [area] } : { kind: 'course' });
   /** The home card's "continue": path lessons through their own opener (mini-lesson gate, unlocks). */
   const continueSession = (v: SavedSession) => {
     if (v.key.startsWith('path:')) return openLesson(v.key.slice(5) as LessonId);
@@ -3466,6 +3446,8 @@ export function App() {
   /** SPEC-LEVEL-TEST-ADAPTIVE §2.3: the one entry to a level test — the whole course, one area or one sub-area. The
    *  instrument courses run engine/levelTest (Drills' test view); voice and the Ear course still open their own tests. */
   const levelTestScope = useRef<LtScope>({ kind: 'course' });
+  // §2.3 (mockup lt-scope): the scope sheet opened from the skill map's "Test this area"
+  const [ltScopeSheet, setLtScopeSheet] = useState<string | null>(null);
   const openLevelTest = (scope: LtScope = { kind: 'course' }, course?: CourseId) => {
     const c = course ?? settings?.activeCourse;
     // a course with a Drill hub instrument (the registry) runs the one adaptive engine in Drills
@@ -3475,16 +3457,17 @@ export function App() {
       go('drills');
       return;
     }
-    if (c === 'voice') return openVoiceTest();
-    return scope.kind === 'area' ? openEarAreaRetest(scope.areas) : openPlacement();
-  };
-  // 0.84: the voice course's Find my level is its own sectioned test (VoiceLevelTest), like the playing tests.
-  const openVoiceTest = () => {
-    toolFrom.current = route;
-    setVocalWarmup(false);
-    setVocalLevel(null);
-    setVocalTest(true);
-    go('vocal');
+    if (c === 'voice') {
+      // the voice course: the same engine, each probe sung in the voice take screen (VoiceLevelTest in Vocal)
+      levelTestScope.current = scope;
+      toolFrom.current = route;
+      setVocalWarmup(false);
+      setVocalLevel(null);
+      setVocalTest(true);
+      go('vocal');
+      return;
+    }
+    return openEarTest(scope);
   };
   /** The depth page (src/partner): a family opens its first level's drills; a topic opens its lesson. Back returns there. */
   const openDepthLink = (l: DepthLink) => {
@@ -5511,6 +5494,29 @@ export function App() {
   const csRetest = !csOffer && levelTested(activeC, progress.testsDone, Object.keys(startsNow()))
     ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, tracks: tracksOf(s, activeC).tracks, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
     : null;
+  // §5.4 (mockup lt-resume): a saved instrument level test offers its rest on Today; Later hides it until tomorrow
+  // (the active course first, then the learner's other instrument courses: a test started in Drills keeps its course)
+  const ltCourse = [activeC, ...((s.courses ?? []) as CourseId[])].find((c) => courseStored(c) && c !== 'voice' && c !== 'ear' && loadSavedTest(c)) ?? null;
+  const ltSaved = ltCourse ? loadSavedTest(ltCourse) : null;
+  const ltLaterKey = `tt:ltResumeLater:${ltCourse}`;
+  const ltResumeCard =
+    ltSaved && (() => { try { return localStorage.getItem(ltLaterKey) !== localDay(new Date()); } catch { return true; } })() ? (
+      <TestResumeCard
+        lang={s.uiLang === 'he' ? 'he' : 'en'}
+        course={ltCourse!}
+        st={ltSaved}
+        units={ltTestUnits(ltCourse!, { tracks: tracksOf(s, ltCourse!).tracks })}
+        onContinue={() => (ltCourse !== activeC && updateSettings({ activeCourse: ltCourse! }), openLevelTest(ltSaved.scope, ltCourse!))}
+        onLater={() => {
+          try {
+            localStorage.setItem(ltLaterKey, localDay(new Date()));
+          } catch {
+            /* storage full */
+          }
+          setProgress((p) => ({ ...p }));
+        }}
+      />
+    ) : null;
   const retestCard = csRetest && csRetest.areas.length > 0 ? (
     <RetestCard
       lang={s.uiLang === 'he' ? 'he' : 'en'}
@@ -5926,6 +5932,7 @@ export function App() {
             <>
               <DepthCard lang={s.uiLang} onOpen={() => go('depth')} />
               {csOffer && <LevelOfferCard lang={s.uiLang} onFind={findLevel} onLater={() => updateCourseStart((m) => snoozeOffer(m, activeC, localDay(new Date())))} />}
+              {ltResumeCard}
               {retestCard}
               {csReal && cStage === 'done' && (
                 <RealMusicCard
@@ -5950,7 +5957,7 @@ export function App() {
                   onContinue={() => resumePlacement(savedPlacement)}
                   onRestart={() => {
                     clearPlacement();
-                    openPlacement(savedPlacement.lesson.placementDomain ?? null, true);
+                    openEarTest((savedPlacement.lesson as EarTestLessonDef).placementScope ?? { kind: 'course' }, true);
                   }}
                 />
               )}
@@ -5973,7 +5980,7 @@ export function App() {
                   c={{ ...pending, ...(intakeDraft && pending.intake === null ? { intake: 'later' as const } : {}), ...(savedPlacement ? { unmeasured: [] } : {}) }}
                   draft={intakeDraft}
                   onIntake={() => go('intake')}
-                  onMeasure={() => (instrumentCourse ? openLevelTest() : openCatchUpPlacement(pending.unmeasured))}
+                  onMeasure={() => (instrumentCourse ? openLevelTest() : openLevelTest({ kind: 'units', units: pending.unmeasured }))}
                   onFindLevel={() => openLevelTest()}
                   onHide={() => updateSettings({ catchUpHidden: catchUpKey })}
                 />
@@ -5981,7 +5988,7 @@ export function App() {
             </>
           }
           whatsNew={{ unseen: news.length > 0, onSeen: () => updateSettings({ seenVersion: APP_VERSION }) }}
-          onPlacement={openPlacement}
+          onPlacement={(d) => openLevelTest(earScopeOf(d))}
           onFindLevel={findLevel}
           levelAreas={instrumentCourse || s.activeCourse === 'voice' ? [] : (s.activeCourse ?? 'ear') === 'ear' ? [...COURSE_AREAS.ear, 'creative'] : COURSE_AREAS[(s.activeCourse ?? 'ear') as CourseId] ?? []}
           onMode={(mode) => updateSettings({ mode })}
@@ -6078,7 +6085,7 @@ export function App() {
             }
             go('home');
           }}
-          onAgain={() => ((againing.current = true), window.setTimeout(() => (againing.current = false), 0), generated?.def.id === 'placement' ? openPlacement(generated.def.placementDomain ?? null, true) : generated?.def.id === 'review' ? openReview() : generated?.def.id === 'modes' ? openModes(modesAgainLevel(generated.def)) : generated?.def.id === 'wrong-notes' ? openWrongNotes(wrongLevel) : generated ? againGenerated() : openLesson(lessonId))}
+          onAgain={() => ((againing.current = true), window.setTimeout(() => (againing.current = false), 0), generated?.def.id === 'placement' ? openEarTest((generated.def as EarTestLessonDef).placementScope ?? { kind: 'course' }, true) : generated?.def.id === 'review' ? openReview() : generated?.def.id === 'modes' ? openModes(modesAgainLevel(generated.def)) : generated?.def.id === 'wrong-notes' ? openWrongNotes(wrongLevel) : generated ? againGenerated() : openLesson(lessonId))}
           brief={slot?.brief}
           briefSeen={!!slot?.briefSeen}
           onKeepStep={slot?.brief?.keepStep ? () => updateSettings({ pathKeep: [...new Set([...(s.pathKeep ?? []), slot.brief!.keepStep!])] }) : undefined}
@@ -6175,10 +6182,20 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={openPlacement} onCheckNow={checkNowArea} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onTestArea={courseStored(s.activeCourse) && s.activeCourse !== 'voice' && s.activeCourse !== 'ear' ? (a) => setLtScopeSheet(a) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
+      )}
+      {ltScopeSheet && (
+        <LevelTestScopeSheet
+          lang={s.uiLang === 'he' ? 'he' : 'en'}
+          course={(s.activeCourse ?? 'keys') as CourseId}
+          units={ltTestUnits((s.activeCourse ?? 'keys') as CourseId, { tracks: tracksOf(s, (s.activeCourse ?? 'keys') as CourseId).tracks })}
+          area={ltScopeSheet}
+          onClose={() => setLtScopeSheet(null)}
+          onStart={(sc) => (setLtScopeSheet(null), openLevelTest(sc as LtScope))}
+        />
       )}
       <SoundBlocked lang={s.uiLang} />
       <CaptureIndicator lang={s.uiLang} />
@@ -6382,7 +6399,7 @@ export function App() {
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
             <p>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Your last answers are well above what this unit expects. Take the short jump-ahead test and skip what you already know?' : 'התשובות האחרונות שלכם הרבה מעל מה שהיחידה מצפה לו. לעשות את מבחן הקפיצה הקצר ולדלג על מה שאתם כבר יודעים?') : s.uiLang === 'en' ? 'A quick re-test (about 8 questions) puts your path back where you are.' : 'מבחן קצר מחדש (כ־8 שאלות) מחזיר את המסלול למקום שבו אתם נמצאים.'}</p>
             <div className="row">
-              <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else if (instrumentCourse) openLevelTest(); else openPlacement(o.area ?? null, true); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
+              <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else openLevelTest(instrumentCourse ? { kind: 'course' } : earScopeOf(o.area)); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
               <button className="btn ghost" onClick={() => snoozeRecal()}>{s.uiLang === 'en' ? 'Not now' : 'לא עכשיו'}</button>
             </div>
           </div>
@@ -7361,6 +7378,7 @@ export function App() {
           key={vocalTest ? 'test' : vocalWarmup ? 'warmup' : `home-${vocalLevel ?? ''}`}
           startLevel={vocalLevel}
           startTest={vocalTest}
+          testScope={vocalTest ? levelTestScope.current : undefined}
           onTestActive={setTestScreen}
           t={t}
           settings={s}

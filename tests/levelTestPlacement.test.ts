@@ -1,23 +1,19 @@
 // SPEC-LEVEL-TEST v2.12 §3–§5, §12 and SPEC-PLACEMENT v3.13 §9: the level test's start, placedTier, records, start
 // outcomes, re-test offer and migration (engine fixtures). Since SPEC-LEVEL-TEST-ADAPTIVE v0.4 the instrument test
-// writes a UnitsRun (its area levels come from the unit engine, tests/levelTest/levelTestSim.test.ts); the section
-// bracket below is the voice test's (src/engine/voiceLevelTest.ts).
+// writes a UnitsRun (its area levels come from the unit engine, tests/levelTest/levelTestSim.test.ts); the voice test
+// too (its section bracket is gone).
 import { describe, expect, it } from 'vitest';
-import { advance, nextStep, recordTake, startState, strandTakes, voiceStrands, type StrandState, type Verdict } from '../src/engine/voiceLevelTest';
 import {
   areaFirstTier,
   areaResult,
-  knownTierOf,
   lowerRows,
   measuredFamilies,
   migratePlacedTier,
   placedRecord,
   retestDue,
-  sectionStart,
   snapDown,
   subAreaFirstTier,
   testPlacement,
-  type KnownFacts,
 } from '../src/engine/testPlacement';
 import type { UnitsRun } from '../src/engine/levelTest/write';
 import { testFamilies, testUnits } from '../src/engine/testUnits';
@@ -29,9 +25,6 @@ import { earPlacedRecords, earPlacedTiers, earPriors, earTierAnchor, earTierOfRa
 import { axesOf } from '../src/engine/axes';
 import { levelTestUnits } from './levelTest/reach';
 
-const facts = (f: Partial<KnownFacts> = {}): KnownFacts => ({ level: {}, placed: {}, starts: {}, ...f });
-/** The voice test's pitch section (the one course that still runs sections). */
-const pitch = voiceStrands({ low: 48, high: 72 }).find((x) => x.family === 'v-pitch')!;
 /** A finished instrument test run: per area its level and measured probe count, per unit its placement. */
 const unitsRun = (areas: UnitsRun['areas'], units: UnitsRun['units'] = [], clean: string[] = []): UnitsRun => ({ kind: 'units', areas, units, clean });
 /** The jazz Harmony "build" unit, placed at `level` by its own probes. */
@@ -39,49 +32,6 @@ const build = levelTestUnits('piano', { tracks: ['jazz'] }).find((u) => u.sub ==
 const buildAt = (level: number, probed: string[]): UnitsRun['units'][number] => ({ key: build.key, sub: build.sub, area: build.area, level, how: 'own', probed, families: [...new Set(build.steps.filter((s) => s.level <= level).map((s) => s.family))].sort() });
 const MIDI = { byMic: false };
 const AT = '2026-12-01T10:00:00.000Z';
-
-describe('§3 the start', () => {
-  it('lt-first-test-default-start: no fact → step 1 (n ≥ 4) or 0', () => {
-    expect(sectionStart([0, 1, 2, 3], null)).toBe(1);
-    expect(sectionStart([0, 1, 2], null)).toBe(0);
-    expect(knownTierOf('voice', pitch, facts())).toBeNull();
-    expect(knownTierOf('voice', pitch, facts({ report: 'bit' }))).toBeNull();
-  });
-  it('lt-prior-one-tier-below: hardest step with tier ≤ known − 1, else the lowest tier', () => {
-    expect(sectionStart([0, 2, 2, 3, 6], 3)).toBe(1);
-    expect(sectionStart([2, 3, 4], 1)).toBe(0);
-    expect(sectionStart([3, 2, 4], 0)).toBe(1);
-  });
-  it('measured facts beat priors; a gone record is ignored; "well" is T2 only without facts', () => {
-    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 5, src: 'self', at: AT } } }))).toBe(5);
-    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 5, src: 'self', at: AT } }, level: { pitch: 3 } }))).toBe(3);
-    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { gone: true, src: 'test', at: AT } }, report: 'well' }))).toBe(2);
-    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 6, src: 'test', at: AT } } }))).toBe(6);
-  });
-  it('lt-state-start-and-log: startState sets start; recordTake appends to log', () => {
-    const s = recordTake(startState(6, 3), 'almost');
-    expect(s.start).toBe(3);
-    expect(s.log).toEqual([{ i: 3, v: 'almost' }]);
-  });
-  it('lt-prior-every-step-reachable: every step offered from every start, at most 5 takes', () => {
-    for (let n = 2; n <= 16; n++)
-      for (let start = 0; start < n; start++) {
-        const seen = new Set<number>();
-        let maxTakes = 0;
-        const walk = (s: StrandState) => {
-          if (s.at < 0) return void (maxTakes = Math.max(maxTakes, s.takes));
-          seen.add(s.at);
-          for (const v of ['clean', 'almost', 'not'] as Verdict[]) walk(advance(recordTake(s, v), n));
-        };
-        walk(startState(n, start));
-        expect(maxTakes, `n=${n} start=${start}`).toBeLessThanOrEqual(5);
-        expect(maxTakes).toBeLessThanOrEqual(strandTakes(n, start) + 0);
-        // every step is offered on some path
-        expect(seen.size, `n=${n} start=${start}`).toBe(n);
-      }
-    expect(nextStep(startState(4), 4)).toBe(1);
-  });
-});
 
 describe('§4 placedTier', () => {
   it('lt-placed-tier-from-units: the unit engine\'s area level is the result; measured with nothing proven → 0; untouched → null', () => {

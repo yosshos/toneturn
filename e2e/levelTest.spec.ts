@@ -17,6 +17,7 @@ test('piano level test: units in order, a miss moves on, the result names every 
   await expect(page.locator('.lt2-orient')).toBeVisible();
   const seen: string[] = [];
   for (let k = 0; k < 60; k++) {
+    await expect(page.locator('[data-lt-result], [data-test-probe]').first()).toBeVisible();
     if (await page.locator('[data-lt-result]').isVisible()) break;
     seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
     await page.locator('[data-test-too-hard]').click();
@@ -67,6 +68,8 @@ for (const inst of ['guitar', 'bass'] as const)
     await expect(probe).toBeVisible();
     const seen: string[] = [];
     for (let k = 0; k < 60; k++) {
+      // the next probe or the result (the last miss can end the test between the check and the read)
+      await expect(page.locator('[data-lt-result], [data-test-probe]').first()).toBeVisible();
       if (await page.locator('[data-lt-result]').isVisible()) break;
       seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
       await page.locator('[data-test-too-hard]').click();
@@ -76,40 +79,41 @@ for (const inst of ['guitar', 'bass'] as const)
     expect(new Set(seen.map((x) => x.split(':')[0])).size).toBeGreaterThanOrEqual(3);
   });
 
-// 0.84: the voice course's test — the course's own families in sections; skipping moves through all of them.
-test('voice level test: sections of the voice course, each take in the real exercise screen', async ({ page }) => {
+// SPEC-LEVEL-TEST-ADAPTIVE (one engine): the voice course's test runs its registry units through the same bracket; each
+// take in the real exercise screen; "Too hard — next" moves on (a miss), never the same take twice.
+test('voice level test: the voice units on the one engine, each take in the real exercise screen', async ({ page }) => {
   await page.goto('/?sim=1#/vocal');
   await page.locator('[data-voice-probe]').click();
   await expect(page.locator('[data-voice-test]')).toBeVisible();
-  expect(await page.locator('.lt-sections li').count()).toBeGreaterThanOrEqual(5);
   await page.locator('[data-test-start]').click();
-  const probe = page.locator('[data-test-strand]');
-  await expect(probe).toHaveAttribute('data-test-strand', 'v-pitch');
+  const probe = page.locator('.vlt-head[data-test-unit]');
+  await expect(probe).toBeVisible();
   await expect(page.locator('.pn-click').first()).toBeVisible(); // the click / now-cue of the real screen
   const seen: string[] = [];
-  for (let k = 0; k < 20; k++) { // 11 sections since AUDIT-7 (blues and scat, pop and theatre)
+  for (let k = 0; k < 80; k++) {
+    await expect(page.locator('[data-level-test-done], .vlt-head[data-test-unit]').first()).toBeVisible();
     if (await page.locator('[data-level-test-done]').isVisible()) break;
-    seen.push((await probe.getAttribute('data-test-strand')) ?? '');
-    await page.locator('.vlt-skip').click();
+    seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
+    await page.locator('[data-test-too-hard]').click();
   }
   await expect(page.locator('[data-level-test-done]')).toBeVisible();
   expect(new Set(seen).size).toBe(seen.length);
-  expect(seen.length).toBeGreaterThanOrEqual(5);
+  expect(new Set(seen.map((x) => x.split(':')[0])).size).toBeGreaterThanOrEqual(3);
 });
 
-// Never lose progress: the voice test left half-way continues at the same section.
+// Never lose progress: the voice test left half-way continues at the same probe.
 test('voice level test continues where it was left', async ({ page }) => {
   await page.goto('/?sim=1#/vocal');
   await page.locator('[data-voice-probe]').click();
   await page.locator('[data-test-start]').click();
-  const probe = page.locator('[data-test-strand]');
-  await expect(probe).toHaveAttribute('data-test-strand', 'v-pitch');
-  await page.locator('.vlt-skip').click();
-  await page.locator('.vlt-skip').click();
-  const third = await probe.getAttribute('data-test-strand');
+  const probe = page.locator('.vlt-head[data-test-unit]');
+  await expect(probe).toBeVisible();
+  await page.locator('[data-test-too-hard]').click();
+  await page.locator('[data-test-too-hard]').click();
+  const third = `${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`;
   await page.reload();
   await page.locator('[data-voice-probe]').click();
-  await expect(page.locator('[data-test-resume]')).toContainText('3');
   await page.locator('[data-test-resume]').click();
-  await expect(probe).toHaveAttribute('data-test-strand', third!);
+  await expect(probe).toBeVisible();
+  expect(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`).toBe(third);
 });

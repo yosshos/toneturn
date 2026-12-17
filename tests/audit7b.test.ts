@@ -24,7 +24,7 @@ import { synthLine } from '../src/engine/voiceTime';
 import { voiceSong } from '../src/engine/voiceSongs';
 import { AUDIT7_SONGS } from '../src/content/voiceAudit7Songs';
 import { songNotes } from '../src/content/songbook';
-import { voiceStrands } from '../src/engine/voiceLevelTest';
+import { testFamilies } from '../src/engine/testUnits';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
@@ -365,8 +365,8 @@ describe('wiring (everything connects)', () => {
       }
     }
   });
-  it('the voice level test has sections for the blues start and pop style', () => {
-    const fams = voiceStrands({ low: 48, high: 72 }).map((s) => s.family);
+  it('the voice level test probes the blues start and pop style', () => {
+    const fams = [...testFamilies('voice', { voiceRange: { low: 48, high: 72 } })];
     expect(fams).toContain('v-jazz1');
     expect(fams).toContain('v-pop');
   });

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { PASS_ALMOST_MARGIN, passesScore, verdictAgainstPass, verdictOf, verdictOfScore, VERDICT_PROFILES } from '../src/engine/drills/analyze';
-import { verdictOf as voiceVerdict } from '../src/engine/voiceLevelTest';
+import { verdictOf as voiceVerdict } from '../src/engine/voiceTestSteps';
 import { gradeTempo } from '../src/engine/clicks';
 import { phraseStars } from '../src/engine/transcribe';
 import type { PhraseResult } from '../src/engine/transcribe';

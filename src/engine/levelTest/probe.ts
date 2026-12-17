@@ -53,12 +53,26 @@ export function bandMiddle(steps: readonly UnitStep[], avoid: ReadonlySet<string
   return xs.length ? xs[Math.floor((xs.length - 1) / 2)] : null;
 }
 
+/** §3.5: the probe's step at a level: the least practised of the anchor's steps there (rankAxes over the steps' takes:
+ *  never the learner's most drilled exercise), ties to the band's middle (§3.2); the steps this test asked go last. */
+export function pickStep(steps: readonly UnitStep[], use: UseData, avoid: ReadonlySet<string> = new Set()): UnitStep | null {
+  const fresh = steps.filter((s) => !avoid.has(s.id));
+  const xs = [...(fresh.length ? fresh : steps)].sort((a, b) => a.load - b.load);
+  if (!xs.length) return null;
+  if (!use.stepTakesOf) return xs[Math.floor((xs.length - 1) / 2)];
+  const mid = (xs.length - 1) / 2;
+  const takes: Record<string, number> = {};
+  for (const s of xs) takes[s.id] = use.stepTakesOf(s.id);
+  const r = rankAxes(xs, { use: takes, weak: Object.fromEntries(xs.map((s) => [s.id, 0])) }, { axisOf: (s) => s.id, then: (s) => [Math.abs(xs.indexOf(s) - mid), xs.indexOf(s)] });
+  return r[0]?.c ?? null;
+}
+
 /** §3.2: the least practised key of a step (rankAxes over the step's keys: the key's takes; the keys this test asked
  *  go last, so every take of a test is a new key while one is left). null: a step with no key. */
 export function pickKey(stepId: string, keys: readonly number[], use: UseData, asked: readonly number[], seed: string): number | null {
   if (!keys.length) return null;
   const takes: Record<string, number> = {};
-  for (const k of keys) takes[String(k)] = use.keyTakes?.[`${stepId}|${k}`] ?? 0;
+  for (const k of keys) takes[String(k)] = use.keyTakesOf?.(stepId, k) ?? use.keyTakes?.[`${stepId}|${k}`] ?? 0;
   const r = rankAxes(keys, { use: takes, weak: Object.fromEntries(keys.map((k) => [String(k), 0])) }, { axisOf: (k) => String(k), markOf: (k) => String(k), avoid: asked.map(String), avoidMode: 'last', tie: (k) => hashOf(seed, `${stepId}:${k}`) });
   return r[0]?.c ?? keys[0];
 }
@@ -76,17 +90,17 @@ export function chooseProbe(u: Pick<TestUnit, 'steps' | 'anchors'>, level: numbe
   if (o.confirm) {
     const other = pickAnchor(u, level, o.use, o.seed, [anchor.id]);
     if (other) {
-      const step = bandMiddle(anchorStepsAt(u, other, level), o.asked);
+      const step = pickStep(anchorStepsAt(u, other, level), o.use, o.asked);
       if (step) return { step, anchor: other };
     }
-    const step = bandMiddle(anchorStepsAt(u, anchor, level), o.asked);
+    const step = pickStep(anchorStepsAt(u, anchor, level), o.use, o.asked);
     return step ? { step, anchor, sameAnchor: true } : null;
   }
   const own = anchorStepsAt(u, anchor, level);
-  const step = bandMiddle(own, o.asked);
+  const step = pickStep(own, o.use, o.asked);
   if (step) return { step, anchor };
   // the bracket's anchor has no step at this level (a gap): the least practised anchor that has one
   const alt = pickAnchor(u, level, o.use, o.seed);
-  const s2 = alt ? bandMiddle(anchorStepsAt(u, alt, level), o.asked) : null;
+  const s2 = alt ? pickStep(anchorStepsAt(u, alt, level), o.use, o.asked) : null;
   return alt && s2 ? { step: s2, anchor: alt } : null;
 }

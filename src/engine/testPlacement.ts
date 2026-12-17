@@ -13,10 +13,8 @@ import type { FamilyId } from './drills/types';
 import { families, familyById } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { techDifficulty, testedLevelIds } from './ladderFacts';
-import { defaultStart, type StrandState, type Verdict } from './voiceLevelTest';
 import { micBlindFamily } from './testUnits';
 import type { UnitsRun } from './levelTest/write';
-import type { VoiceStrand } from './voiceLevelTest';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
@@ -55,12 +53,6 @@ export const areaOfLevel = (course: CourseId, levelId: string): string | undefin
   const f = familyOfLevel(levelId);
   return f ? rankAreaOf(course, f, levelId) : undefined;
 };
-// SPEC-LEVEL-TEST-ADAPTIVE §12: the instrument strands are gone (engine/levelTest/); a section run is the voice test's
-export const areaOfRung = (_course: CourseId, x: VoiceStrand, i: number): string | undefined => voiceAxisOf(x.rungs[i].level);
-export const rungTier = (x: VoiceStrand, i: number): number | null => vocalTierOf(x.rungs[i].level);
-/** The families a section's steps are levels of. */
-export const familiesOfStrand = (x: VoiceStrand): string[] => [x.family];
-
 /** SM §2: an area that can carry a placement (a known axis, not Repertoire). */
 export const isRankedAxis = (course: CourseId, area: string | undefined): area is string => !!area && areasOf(course).some((a) => a.id === area && !a.repertoire);
 
@@ -138,50 +130,13 @@ export function startTierOf(course: CourseId, family: string, start: number | un
   return ts.length ? Math.max(...ts) : null;
 }
 
-/** §3.1: the tier the app knows for a section: measured facts by the weakest area, else priors, else "well" → T2. */
-export function knownTierOf(course: CourseId, x: VoiceStrand, facts: KnownFacts): number | null {
-  const perArea = new Map<string, number>();
-  const put = (a: string, t: number | null | undefined) => {
-    if (typeof t === 'number' && Number.isFinite(t) && isRankedAxis(course, a)) perArea.set(a, Math.max(perArea.get(a) ?? -1, t));
-  };
-  const areas = new Set(x.rungs.map((_, i) => areaOfRung(course, x, i)).filter((a): a is string => isRankedAxis(course, a)));
-  for (const a of areas) {
-    put(a, facts.level[a]);
-    const rec = facts.placed[a];
-    if (isMeasured(rec)) put(a, rec.t);
-    for (const f of familiesOfStrand(x)) put(a, startTierOf(course, f, facts.starts[f], a, facts.voicePlaced?.[f]));
-  }
-  if (perArea.size) return Math.min(...perArea.values());
-  const priors = [...areas].map((a) => facts.placed[a]).filter(isPrior).map((r) => r.t);
-  if (priors.length) return Math.min(...priors);
-  return facts.report === 'well' ? SELF_REPORT_WELL_TIER : null;
-}
-
-/** §3.2: the hardest step whose tier is at most known − 1 (ties: the lowest index); else the easiest step. */
-export function sectionStart(tiers: readonly number[], known: number | null): number {
-  const n = tiers.length;
-  if (!n) return 0;
-  if (known === null) return defaultStart(n);
-  let best = -1;
-  tiers.forEach((t, i) => {
-    if (t <= known - 1 && (best < 0 || t > tiers[best])) best = i;
-  });
-  if (best >= 0) return best;
-  return tiers.indexOf(Math.min(...tiers));
-}
-/** The step a section starts at, from the facts read once at Start. */
-export const strandStartStep = (course: CourseId, x: VoiceStrand, facts: KnownFacts | null): number =>
-  facts ? sectionStart(x.rungs.map((_, i) => rungTier(x, i) ?? 0), knownTierOf(course, x, facts)) : defaultStart(x.rungs.length);
-
 // ------------------------------------------------------------------------------------------------ §4: the result
 
 export interface Setup {
   byMic: boolean;
 }
-export type Run =
-  | { kind: 'section'; x: VoiceStrand; s: StrandState; skipped?: true }
-  | UnitsRun
-  | { kind: 'check'; area: string; level: string; spec: number; verdict: Verdict };
+/** SPEC-LEVEL-TEST-ADAPTIVE §12: every course's test runs on the one engine; its run is the units run. */
+export type Run = UnitsRun;
 
 export const MIDI_ONLY_AXES = ['touch'];
 
@@ -194,66 +149,18 @@ export function ownPlacedLevels(runs: readonly Run[]): string[] {
   return [...out];
 }
 
-const logOf = (s: StrandState) => s.log ?? [];
-/** §4.1: a step is measured when it had a take and this setup can measure its own level. */
-export function measuredStep(course: CourseId, x: VoiceStrand, s: StrandState, i: number, setup: Setup): boolean {
-  if (!logOf(s).some((e) => e.i === i)) return false;
-  const area = areaOfRung(course, x, i);
-  if (!isRankedAxis(course, area)) return false;
-  if (setup.byMic && MIDI_ONLY_AXES.includes(area)) return false;
-  return rungTier(x, i) !== null;
-}
-
-interface Evidence {
-  t: number | null;
-  steps: number;
-  missedEasiest: boolean;
-  easiest: number;
-}
-function sectionEvidence(course: CourseId, run: Extract<Run, { kind: 'section' }>, area: string, setup: Setup): Evidence | null {
-  const { x, s } = run;
-  const steps = x.rungs.map((_, i) => i).filter((i) => areaOfRung(course, x, i) === area && measuredStep(course, x, s, i, setup));
-  if (!steps.length) return null;
-  const verdicts = (i: number) => logOf(s).filter((e) => e.i === i).map((e) => e.v);
-  const tier = (i: number) => rungTier(x, i)!;
-  let t: number | null = null;
-  for (const i of steps) {
-    if (verdicts(i).includes('clean')) t = Math.max(t ?? 0, tier(i));
-    else if (s.edge === i) t = Math.max(t ?? 0, tier(i) - 1);
-  }
-  const easiest = Math.min(...steps.map(tier));
-  const missedEasiest = steps.filter((i) => tier(i) === easiest).every((i) => verdicts(i).includes('not') && !verdicts(i).includes('almost') && !verdicts(i).includes('clean'));
-  return { t, steps: run.skipped ? 0 : steps.length, missedEasiest: !run.skipped && missedEasiest, easiest };
-}
-const checkTier = (run: Extract<Run, { kind: 'check' }>): number | null => (run.verdict === 'clean' ? levelTierOf(run.level, run.spec) : null);
-
 export interface AreaResult {
   t: number | null;
   steps: number;
 }
-/** §4.3: per area, the lower median over the sections that proved something; a clean check raises by max. */
-export function areaResult(course: CourseId, area: string, runs: readonly Run[], setup: Setup): AreaResult | null {
+/** §4.3: per area, the lower median over the sections that proved something; */
+export function areaResult(_course: CourseId, area: string, runs: readonly Run[], _setup: Setup): AreaResult | null {
   // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its median over the area's units) is the result
   for (const r of runs) {
-    if (r.kind !== 'units') continue;
     const a = r.areas.find((x) => x.area === area);
     if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };
   }
-  const ev = runs.flatMap((r) => (r.kind === 'section' ? [sectionEvidence(course, r, area, setup)] : [])).filter((e): e is Evidence => e !== null);
-  const checks = runs.flatMap((r) => (r.kind === 'check' && r.area === area ? [checkTier(r)] : [])).filter((t): t is number => t !== null);
-  const steps = ev.reduce((n, e) => n + e.steps, 0);
-  const proven = ev.map((e) => e.t).filter((t): t is number => t !== null);
-  if (proven.length) {
-    proven.sort((a, b) => a - b);
-    const med = proven[Math.floor((proven.length - 1) / 2)];
-    return { t: Math.max(med, ...checks), steps };
-  }
-  if (checks.length) return { t: Math.max(...checks), steps };
-  if (!ev.length) return null;
-  if (ev.every((e) => e.steps === 0 && !e.missedEasiest)) return null;
-  const easiest = Math.min(...ev.map((e) => e.easiest));
-  const atEasiest = ev.filter((e) => e.easiest === easiest);
-  return atEasiest.every((e) => e.missedEasiest) && easiest <= areaFirstTier(course, area) ? { t: 0, steps } : { t: null, steps };
+  return null;
 }
 
 /** §4.4 `into`: Technique sub-areas (families) proved now, kept from before unless ≥ 2 measured steps proved none. */
@@ -326,34 +233,26 @@ export function testPlacement(course: CourseId, runs: readonly Run[], setup: Set
  * §5.2: per raw family, the areas of its measured section steps in this run (runs without `skipped`). A rung measures
  * its own level's family only; inferred places never count as measured.
  */
-export function measuredFamilies(course: CourseId, runs: readonly Run[], setup: Setup): Map<string, Set<string>> {
+export function measuredFamilies(_course: CourseId, runs: readonly Run[], _setup: Setup): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
-  for (const r of runs) {
-    if (r.kind === 'units') {
-      // the adaptive test: a probed step measures its own family in its unit's area
-      for (const u of r.units)
-        for (const id of u.probed) {
-          const f = familyOfLevel(id);
-          if (!f) continue;
-          if (!out.has(f)) out.set(f, new Set());
-          out.get(f)!.add(u.area);
-        }
-      continue;
-    }
-    if (r.kind !== 'section' || r.skipped) continue;
-    r.x.rungs.forEach((_rung, i) => {
-      if (!measuredStep(course, r.x, r.s, i, setup)) return;
-      const f = r.x.family;
-      const a = areaOfRung(course, r.x, i);
-      if (!f || !a) return;
-      if (!out.has(f)) out.set(f, new Set());
-      out.get(f)!.add(a);
-    });
-  }
+  // the adaptive test: a probed step measures its own family in its unit's area
+  for (const r of runs)
+    for (const u of r.units)
+      for (const id of u.probed) {
+        const f = familyOfLevel(id) ?? voiceFamilyOfStep(id);
+        if (!f) continue;
+        if (!out.has(f)) out.set(f, new Set());
+        out.get(f)!.add(u.area);
+      }
   return out;
 }
 
-/** §4.6 / §5.2: the areas with a measured family the test placed lower than its current start (one confirm row each). */
+/** The voice family of a `vocal:<ref>` step (the first family holding the ref). */
+const voiceFamilyOfStep = (id: string): string | undefined => {
+  const m = /^vocal:(\d+)$/.exec(id);
+  return m ? VOICE_FAMILIES.find((f) => f.refs.includes(Number(m[1])))?.id : undefined;
+};
+
 export function lowerRows(course: CourseId, cur: Partial<Record<string, number>>, next: Partial<Record<string, number>>, measured: ReadonlyMap<string, ReadonlySet<string>>): { area: string; families: string[] }[] {
   const by = new Map<string, string[]>();
   for (const [f, areas] of measured) {

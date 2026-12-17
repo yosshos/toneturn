@@ -8,7 +8,7 @@ import { axisStoreRow } from '../src/storage/axisRows';
 import { instOfFamily, levelTestRows as levelTestRowsT, testFacts as testFactsT, writeLevelTest, type LevelTestResult } from '../src/ui/levelTestWrite';
 import { levelTestMigrationRows } from '../src/ui/levelTestMigrate';
 import { shownToV2, STAGE10_RELEASE_AT, translateV1, v2ToShown, VOICE2_BUILT_SINCE, VOICE2_UNBUILT_AT_V2, VOICE_FAMILIES, VOICE_ORDER_V1, vocalLevelByRef, voiceLevelUnlocked, voiceOrderV2, voicePlaceableBy, voicePractised } from '../src/engine/voiceFamilies';
-import { voiceStartState, voiceStrands, voiceTake } from '../src/engine/voiceLevelTest';
+import { voiceAxisOf } from '../src/engine/voiceTier';
 import type { Run } from '../src/engine/testPlacement';
 
 // the voice family ids are not FamilyIds (drills/types): loose wrappers for the tests
@@ -36,10 +36,9 @@ const withRows = (rows: Rows, p: Progress = emptyProgress()): Progress => ({ ...
 const voiceResult = (starts: Record<string, number>, runs: Run[] = []): LevelTestResult => ({ course: 'voice', starts: starts as Starts, runs, setup: { byMic: true }, lowerAreas: [], takes: 1, clean: 1 });
 /** A measured section that proves nothing (every step missed): the family writes a `max` op of its result. */
 function missedRun(family: string): Run {
-  const x = voiceStrands({ low: 48, high: 72 }).find((s) => s.family === family)!;
-  let s = voiceStartState(x);
-  while (s.at >= 0) s = voiceTake(s, x, 0.05, 0.7);
-  return { kind: 'section', x, s };
+  const ref = VOICE_FAMILIES.find((f) => f.id === family)!.refs[0];
+  const area = voiceAxisOf(ref)!;
+  return { kind: 'units', areas: [{ area, t: null, steps: 1 }], units: [{ key: area, sub: area, area, level: null, how: 'just', probed: [`vocal:${ref}`], families: [] }], clean: [] };
 }
 const v2Entry = (rows: Rows | undefined, f: string) => unionVoice2StartsRows(rows)[f];
 

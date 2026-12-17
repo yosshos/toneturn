@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LessonController } from '../src/game/controller';
 import { FakeAudio, FakeMic, FakeTTS, ScriptedPitch, ScriptedTranscriber, immediateClock } from '../src/game/fakes';
-import { adaptPlacement, placementLesson } from '../src/engine/placement';
+import { adaptEarTest as adaptPlacement, earTestLesson } from '../src/engine/earLevelTest';
 import type { SessionState } from '../src/engine/session';
 import { clearPlacement, clearSession, latestSession, loadPlacement, loadSession, placementProgressOf, savePlacement, saveSession, sessionProgressOf } from '../src/storage/resume';
 
@@ -22,7 +22,7 @@ async function until(pred: () => boolean, max = 2000) {
   throw new Error('condition not reached');
 }
 
-function run(lesson: ReturnType<typeof placementLesson>, seed: number, hooks: { onStep?: (s: SessionState) => void; resume?: Pick<SessionState, 'records' | 'index' | 'xp'> }) {
+function run(lesson: NonNullable<ReturnType<typeof earTestLesson>>, seed: number, hooks: { onStep?: (s: SessionState) => void; resume?: Pick<SessionState, 'records' | 'index' | 'xp'> }) {
   const stt = new ScriptedTranscriber([]);
   const c = new LessonController(
     lesson,
@@ -39,7 +39,7 @@ describe('Find my level survives leaving half-way', () => {
 
   it('saves after each answer; a new controller continues at the same question with the answers kept', async () => {
     const seed = 42;
-    const lesson = placementLesson(seed, { singing: false });
+    const lesson = earTestLesson(seed)!;
     const steps: SessionState[] = [];
     const c = run(lesson, seed, { onStep: (st) => (steps.push(st), savePlacement(seed, st)) });
     await c.start();
@@ -65,7 +65,7 @@ describe('Find my level survives leaving half-way', () => {
   });
 
   it('cleared and stale saves are not offered', () => {
-    const lesson = placementLesson(1, {});
+    const lesson = earTestLesson(1)!;
     const st = { lesson, records: lesson.questions.map((_, i) => ({ attempts: [], outcome: i === 0 ? ('skipped' as const) : ('pending' as const), xp: 0, unclear: 0 })), index: 0, xp: 0 } as unknown as SessionState;
     savePlacement(1, st);
     expect(loadPlacement()).not.toBeNull();
@@ -75,7 +75,7 @@ describe('Find my level survives leaving half-way', () => {
   });
 
   it('every lesson has its own slot; nothing answered is not saved; the latest unfinished comes first', () => {
-    const lesson = placementLesson(1, {});
+    const lesson = earTestLesson(1)!;
     const st = (answered: boolean) => ({ lesson, records: lesson.questions.map((_, i) => ({ attempts: [], outcome: answered && i === 0 ? ('correct' as const) : ('pending' as const), xp: 0, unclear: 0 })), index: answered ? 1 : 0, xp: 0 }) as unknown as SessionState;
     saveSession('path:degrees-1', 'Degrees', st(false));
     expect(loadSession('path:degrees-1')).toBeNull();

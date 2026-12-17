@@ -530,6 +530,23 @@ function goalOf(s: DrillSpec, evenness: boolean, more: Partial<DrillGoal> = {}):
 /** Starting tempo (♩) for a target notes/s at perBeat notes per beat, clamped to 40–200. */
 const bpmFor = (nps: number, perBeat: number): number => Math.max(40, Math.min(200, Math.round((nps * 60) / perBeat)));
 
+/** The chromatic scale's spelling (owner 2026-12-18): a black key is written with a sharp on the way up and a flat on
+ *  the way down (the direction it was reached from; the first note by the next one), per hand. */
+const CHROM_UP: Record<number, string> = { 1: 'C♯', 3: 'D♯', 6: 'F♯', 8: 'G♯', 10: 'A♯' };
+const CHROM_DOWN: Record<number, string> = { 1: 'D♭', 3: 'E♭', 6: 'G♭', 8: 'A♭', 10: 'B♭' };
+export function spellChromatic(notes: ExpNote[]): void {
+  for (const h of ['R', 'L'] as Hand[]) {
+    const xs = notes.filter((nt) => nt.hand === h).sort((a, b) => a.beat - b.beat);
+    xs.forEach((nt, i) => {
+      const pc = mod(nt.pitch, 12);
+      if (!CHROM_UP[pc]) return;
+      const ref = i > 0 ? xs[i - 1].pitch : xs[i + 1]?.pitch;
+      const up = ref === undefined ? true : i > 0 ? nt.pitch > ref : ref > nt.pitch;
+      nt.spell = up ? CHROM_UP[pc] : CHROM_DOWN[pc];
+    });
+  }
+}
+
 function keySigOf(s: DrillSpec): string {
   const type = scaleTypeOf(s);
   if (type === 'chromatic') return 'C';
@@ -733,6 +750,7 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
   const hSig = !custom && (type === 'dom-dim' || type === 'dom5-dim') ? SIG[mod(s.key + HARRIS_SCALES[type].sig, 12)] : undefined;
   const d = finish(s, buf, ttl, goalOf(s, true), bpmFor(nps, perBeat), 4, custom?.keySig ?? hSig);
   if (custom?.spell) for (const nt of d.notes) nt.spell = custom.spell[mod(nt.pitch, 12)];
+  if (!custom && type === 'chromatic' && !octavesKind) spellChromatic(d.notes);
   return d;
 }
 

@@ -25,6 +25,8 @@ import { earTiers } from './earPlacedTier';
 import { PREREQ_EDGES } from './offer/graph';
 import { VOICE_FAMILIES } from './voiceFamilies';
 import { voiceAxisOf, voiceTierOf, VOICE_COVERAGE_ONLY } from './voiceTier';
+import { voiceRungOf } from './voiceTestSteps';
+import type { VoiceRange } from './vocal';
 import type { TrackId } from './styles';
 import type { AnchorDef, StepEdge, TestUnit, UnitStep } from './levelTest/types';
 
@@ -101,6 +103,8 @@ export interface TestUnitOpts {
   stepOk?: (stepId: string) => boolean;
   /** The input is a microphone (micBlind units are "not measured on this input"). */
   mic?: boolean;
+  /** Voice: the singer's range (a step is probed only with an item one take can judge in it). */
+  voiceRange?: VoiceRange | null;
 }
 
 /** Dimensions a step exercises (a dedicated passive take needs one; other takes count toward it), from the level's
@@ -175,10 +179,11 @@ function areaUnits(course: CourseId, inst: Inst, o: TestUnitOpts): TestUnit[] {
   });
 }
 
-function voiceUnits(): TestUnit[] {
+function voiceUnits(o: TestUnitOpts): TestUnit[] {
   let order = 0;
+  const ok = (ref: number): boolean => (o.stepOk ?? (() => true))(`vocal:${ref}`) && (!o.voiceRange || !!voiceRungOf(ref, o.voiceRange));
   return areasOf('voice').map((a) => {
-    const steps: UnitStep[] = VOICE_FAMILIES.filter((f) => !VOICE_COVERAGE_ONLY.has(f.id)).flatMap((f) => f.refs.flatMap((ref) => (voiceAxisOf(ref) === a.id ? [{ id: `vocal:${ref}`, level: voiceTierOf(`vocal:${ref}`), family: f.id, load: ref }] : [])));
+    const steps: UnitStep[] = VOICE_FAMILIES.filter((f) => !VOICE_COVERAGE_ONLY.has(f.id)).flatMap((f) => f.refs.flatMap((ref) => (voiceAxisOf(ref) === a.id && ok(ref) ? [{ id: `vocal:${ref}`, level: voiceTierOf(`vocal:${ref}`), family: f.id, load: ref }] : [])));
     return makeUnit({ key: a.id, sub: a.id, area: a.id, track: null, order: order++, name: { en: a.name, he: a.name }, steps, probe: a.id !== 'range', micBlind: false, gates: true, repertoire: !!a.repertoire });
   });
 }
@@ -204,7 +209,7 @@ export function testUnits(course: CourseId, o: TestUnitOpts = {}): TestUnit[] {
 /** Every course, explicitly (a new course fails the type check here): piano by sub-area, other instruments by area. */
 const UNIT_BUILDERS: Readonly<Record<CourseId, (o: TestUnitOpts) => TestUnit[]>> = {
   ear: () => earUnits(),
-  voice: () => voiceUnits(),
+  voice: (o) => voiceUnits(o),
   keys: (o) => pianoUnits(o),
   guitar: (o) => areaUnits('guitar', courseStored('guitar')!, o),
   bass: (o) => areaUnits('bass', courseStored('bass')!, o),
@@ -254,9 +259,21 @@ function micBlindStep(id: string): boolean {
  */
 export function unitStarts(course: CourseId, run: { units: readonly { level: number | null; families: readonly string[]; how: string }[] }): Partial<Record<FamilyId, number>> {
   const inst = instOfTestCourse(course);
-  if (!inst) return {};
   const placedOf = new Map<string, number>();
   for (const u of run.units) if (u.level !== null) for (const f of u.families) placedOf.set(f, Math.max(placedOf.get(f) ?? 0, u.level));
+  if (course === 'voice') {
+    // a voice family starts after its leading levels at or below the placed tier (1-based places in the family)
+    const out: Record<string, number> = {};
+    for (const f of VOICE_FAMILIES) {
+      const P = placedOf.get(f.id);
+      if (P === undefined) continue;
+      let k = 0;
+      while (k < f.refs.length && voiceTierOf(`vocal:${f.refs[k]}`) <= P) k++;
+      if (k > 0) out[f.id] = Math.min(k + 1, f.refs.length);
+    }
+    return out as Partial<Record<FamilyId, number>>;
+  }
+  if (!inst) return {};
   const out: Partial<Record<FamilyId, number>> = {};
   for (const f of families(inst)) {
     const P = placedOf.get(f.id);

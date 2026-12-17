@@ -113,7 +113,7 @@ export function placementItem(skill: PlacementSkill, level: number, seed: number
 }
 
 
-export { placementLesson, adaptPlacement } from './placement';
+export { earTestLesson, adaptEarTest } from './earLevelTest';
 
 // ======================================================================= review
 

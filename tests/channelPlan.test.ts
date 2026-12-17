@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboveClosedTempo, drawOf, earCheckDrill, fadeable, inFingersShare, mixForWeek, mixLine, patternIdOf, patternKeys, rhythmDrill, runPresentation, sightCheckDrill, sightDrill, sightForToday, takeChannel } from '../src/engine/channelPlan';
+import { aboveClosedTempo, drawOf, fadeable, inFingersShare, mixForWeek, mixLine, patternIdOf, patternKeys, rhythmDrill, runPresentation, sightDrill, sightForToday, takeChannel } from '../src/engine/channelPlan';
 import { generate } from '../src/engine/drills/generate';
 import { familyById, levelDrills } from '../src/engine/drills/plan';
 import { START_MIX } from '../src/engine/presentation';
@@ -132,12 +132,5 @@ describe('the daily sight dose and the level-test checks', () => {
       expect(d?.spec.family).toBe(inst === 'guitar' ? 'g-reading' : 'b-read');
     }
   });
-  it('the level-test checks: a fresh phrase by ear, a fresh exercise at sight', () => {
-    const ear = earCheckDrill({ instrument: 'piano', items: {}, order: 'fifths-up', level: 3, key: 5 })!;
-    expect(ear.spec.family).toBe('k-phrase');
-    const seen = { [ear.itemId]: closedState(ear) };
-    expect(earCheckDrill({ instrument: 'piano', items: seen, order: 'fifths-up', level: 3, key: 5 })!.itemId).not.toBe(ear.itemId);
-    expect(sightCheckDrill({ instrument: 'piano', items: {}, order: 'fifths-up', level: 4, key: 0, day: '2026-11-22' })!.spec.family).toBe('k-read');
-    expect(earCheckDrill({ instrument: 'drums', items: {}, order: 'fifths-up', key: 0 })).toBeNull();
-  });
+
 });

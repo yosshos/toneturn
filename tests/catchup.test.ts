@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { catchUp, hasCatchUp } from '../src/engine/catchup';
 import { AREAS, type Intake } from '../src/engine/intake';
-import { placementLesson, placementSkills } from '../src/engine/placement';
+import { placementSkills } from '../src/engine/placement';
+import { earTestLesson } from '../src/engine/earLevelTest';
 import type { RatingEvent } from '../src/engine/rating';
 
 const intake = (priorities: Intake['priorities']): Intake => ({ v: 1, at: '2026-11-01', music: 1, singing: 1, theory: 1, reading: 1, plays: [], priorities, motivation: 'learn', minutes: 10 });
@@ -41,8 +42,8 @@ describe('catch-up for players who started before the current first-run flow', (
   });
 
   it('the catch-up placement runs only the unmeasured sections', () => {
-    const l = placementLesson(7, { only: ['meter', 'form'] });
-    expect(l.placementSkills).toEqual(['meter', 'form']);
-    expect(placementLesson(7, { only: [] }).placementSkills!.length).toBeGreaterThan(10);
+    const l = earTestLesson(7, { scope: { kind: 'units', units: ['intervals', 'chords'] } })!;
+    expect(l.placementSkills).toEqual(['intervals', 'chords']);
+    expect(earTestLesson(7, {})!.placementSkills!.length).toBeGreaterThan(10);
   });
 });

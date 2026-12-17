@@ -11,6 +11,8 @@ import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
 import { strongestMode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
+import { drillXp } from '../drills/events';
+import type { TakeMetrics } from '../drills/types';
 
 /** §5.4: a sitting ends after the unit in progress once this many minutes are used (owner-approved). */
 export const TEST_SITTING_MIN = 20;
@@ -42,6 +44,8 @@ export interface TestCtx {
   secondsOf: (u: TestUnit) => number;
   /** The size of a step in a key (notes, octaves), for the mode rule (presentationMode.ts); absent = unknown. */
   stepShape?: (stepId: string, key: number | null) => { notes: number; octaves: number } | null;
+  /** §5.4: an area flagged for re-test (practice ≥ 2 levels from its placed level); flagged areas lead a re-test. */
+  retest?: (area: string) => boolean;
 }
 
 export type ResultHow = 'own' | 'seed' | 'agreed' | 'passive' | 'dedicated' | 'passive-low' | 'just' | 'notReached' | 'notMeasured' | 'practice';
@@ -122,6 +126,8 @@ export interface TestState {
   last: Move | null;
   done: boolean;
   takes: number;
+  /** The takes' XP so far (takeXp), every sitting. */
+  xp?: number;
 }
 
 /** What the last take did (§6.3 move lines). */
@@ -172,7 +178,12 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
       }
       queue.push(u.key);
     }
-  } else queue.push(...order.map((u) => u.key));
+  } else {
+    // §5.4 order inside the cap: areas with no placed level first (a first test: registry order, so nothing moves);
+    // a re-test: the areas flagged for re-test first. Stable: the hierarchical order (§2.2) holds inside each group.
+    const rank = (u: TestUnit): number => (ctx.retest?.(u.area) ? 0 : ctx.knownArea(u.area) === null ? 1 : 2);
+    queue.push(...order.map((u, i) => ({ u, i })).sort((a, b) => rank(a.u) - rank(b.u) || a.i - b.i).map(({ u }) => u.key));
+  }
   // owner decisions 2026-12-17 (evening): the Reading and By-ear units open the test when their level is unknown (every
   // later unit is shown by the strongest channel); a known one is skipped (nothing written: no silent lowering)
   const um0 = unitMap(ctx);
@@ -183,6 +194,10 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
   queue.push(...ordered);
   return { v: 1, scope, seed: o.seed, catalogue: o.catalogue, queue, fixed, preTop, at: 0, units: {}, passive: {}, dims: {}, sitting: { n: 1, usedSec: 0, ended: false }, pending: null, last: null, done: false, takes: 0 };
 }
+
+/** Owner decision 2026-12-18 (2): a test take earns the practice take's XP (drills/events.ts drillXp: 4 clean, 2 almost,
+ *  1 otherwise); the result's XP line is their sum. */
+export const takeXp = (o: Outcome): number => drillXp({ verdict: o === 'clean' || o === 'near' ? 'clean' : o === 'almost' ? 'almost' : 'not' } as Pick<TakeMetrics, 'verdict'> as TakeMetrics);
 
 /** Index of the highest level of V at or below L (−1: none). */
 const snapIndex = (levels: readonly number[], L: number): number => {
@@ -532,7 +547,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
   const u = unitMap(ctx).get(p.unit)!;
   const run = st.units[p.unit];
   const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}) };
-  let s: TestState = { ...st, pending: null, takes: st.takes + 1, sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
+  let s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
   let move: Move | null = null;
   if (run.ded) {
     // §3.6: one take at the baseline; almost or miss → one take a level lower; then placed
