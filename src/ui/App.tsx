@@ -5638,7 +5638,8 @@ export function App() {
     const lv = familyById(g.levelId.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === g.levelId);
     let q: Drill[] = [];
     try {
-      q = lv ? levelDrills({ ...lv, keys: [g.key] }, drillSettingsOf(s).keyOrder).filter((d) => drillMinorOf(d) === g.minor) : [];
+      // key -1: the step itself at its first drill (a closed step's tap opens its Harmony step, ui/ClosedStep.tsx)
+      q = !lv ? [] : g.key < 0 ? levelDrills(lv, drillSettingsOf(s).keyOrder) : levelDrills({ ...lv, keys: [g.key] }, drillSettingsOf(s).keyOrder).filter((d) => drillMinorOf(d) === g.minor);
     } catch {
       q = [];
     }
