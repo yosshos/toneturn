@@ -1906,7 +1906,9 @@ export function slowTakeWhy(t: CoachTake): SlowWhy | null {
 /** "Now: G major · hands together · ♩80" (free time: "in free time"); a take far below the level's tempo adds why. */
 export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
   const base = announceBase(t, lang, prev);
-  const why = slowTakeWhy(t);
+  // only where nothing else explains the tempo: the session's first take, or a variation starting (after a take, the
+  // take's own line already says why the tempo moved: WK-03, one short line)
+  const why = !prev || (t.variation && !prev.variation) ? slowTakeWhy(t) : null;
   return why && base ? `${base} ${SLOW_LINES[why][lang]}` : base;
 }
 function announceBase(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
