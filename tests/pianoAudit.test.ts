@@ -118,7 +118,7 @@ describe('C3 the hands never share a key', () => {
 
 describe('titles', () => {
   it('Hebrew level titles carry no English words (chord symbols, Roman numerals and tune names aside)', () => {
-    const ok = new Set(['maj', 'So', 'What', 'Ger']);
+    const ok = new Set(['maj', 'sus', 'alt', 'So', 'What', 'Ger']); // sus / alt: chord-symbol suffixes (7sus4, V7alt), as maj (SPEC-HARMONY-ORDER §3.1: k-sharm-73, -76)
     const roman = /^(i{1,3}|iv|vi{0,2}|I{1,3}|IV|VI{0,2})$/;
     const bad = CAT.flatMap((f) => f.levels).flatMap((l) => (l.title.he.match(/[A-Za-z]{2,}/g) ?? []).filter((w) => !ok.has(w) && !roman.test(w)).map((w) => `${l.id}: ${w}`));
     expect(bad).toEqual([]);

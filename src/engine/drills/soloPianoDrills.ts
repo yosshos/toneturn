@@ -1122,7 +1122,8 @@ const RUNG_OPS: Record<1 | 2 | 3, number> = { 1: 2, 2: 3, 3: 2 };
 export const LH_ROWS: Row[] = [
   { kind: 'lh-bass', ops: [0, 1], rating: 760, tempo: [60, 112] },
   { kind: 'lh-six', ops: [0, 1, 2], rating: 820, tempo: [50, 90] },
-  { kind: 'lh-bp3', ops: [0, 1, 2], rating: 860, tempo: [60, 112] },
+  // SPEC-HARMONY-ORDER §4.2: k-lh-2 is re-rated to 870 (after k-sharm-71), so k-lh-3 (its own 860 before) follows it at 875
+  { kind: 'lh-bp3', ops: [0, 1, 2], rating: 875, tempo: [60, 112] },
   { kind: 'lh-bpalt', ops: [0, 1, 2], rating: 920, tempo: [60, 120] },
   { kind: 'lh-shA', ops: [0, 1, 2], rating: 960, tempo: [60, 120] },
   { kind: 'lh-shB', ops: [0, 1, 2, 3], rating: 1040, tempo: [60, 120] },

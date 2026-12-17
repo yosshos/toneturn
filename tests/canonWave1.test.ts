@@ -15,6 +15,7 @@ import { keyLadderPicks, openKeyRungs, rungIdOf } from '../src/engine/drills/key
 import { topRungs, openUntil } from '../src/engine/drills/topLadder';
 import { edgesInto, pickMatches } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
+import { HARMONY_ORDER_TIER } from '../src/engine/harmonyOrder';
 import type { LevelDef } from '../src/engine/drills/generate';
 import { expectGateFloor } from './helpers/subGateFloor';
 
@@ -135,7 +136,11 @@ describe('every wired rung: at its tier, on its rows, closed where it ends', () 
     for (const [rid, , min] of WIRED) {
       const id = rid.replace(/^[^:]+:/, '');
       if (rid.includes(':')) continue; // tagged rungs of a level placed lower
-      expect(contentTier(id), id).toBe(min);
+      // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the Harmony order sets the level of the steps it moves (k-cadlib-17 L7 → L4); the rung home
+      // stays where the key ladder opens it, and never before the step's own level
+      const ordered = HARMONY_ORDER_TIER.find(([x]) => x === id)?.[1];
+      expect(contentTier(id), id).toBe(ordered ?? min);
+      if (ordered !== undefined) expect(min, id).toBeGreaterThanOrEqual(ordered);
     }
   });
   it('every topLadder rung with an end tier ends at or after its home tier', () => {

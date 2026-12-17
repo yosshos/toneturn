@@ -8,7 +8,7 @@ import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { H_SCALES, hTonic, ladderEvents, spellH } from '../src/engine/drills/harmLadder';
-import { rowAdmitsSpec, justPassed, keyCeilings, keyLadder, keyWeekCoverage, ladderRungs, openKeyRungs, rungIdOf, rungWeekVisits, WEEK_VISITS, type LadderInst } from '../src/engine/drills/keyIndex';
+import { rowAdmitsSpec, justPassed, keyCeilings, keyLadder, keyLadderPicks, keyWeekCoverage, ladderRungs, openKeyRungs, rungIdOf, rungWeekVisits, WEEK_VISITS, type LadderInst } from '../src/engine/drills/keyIndex';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
 import { openUntil } from '../src/engine/drills/topLadder';
 import { STAGE_FAMILY } from '../src/engine/improv/stageLadder';
@@ -95,7 +95,8 @@ describe('the new levels: 12 keys, rubato first then the tempo ladder, a perfect
     for (const id of PIANO) {
       const l = lvl('piano', id);
       expect(l.keys, id).toBe('major');
-      expect(KEYS_LEVEL_DIFF[id], id).toBeGreaterThan(1100);
+      // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the triad inversions k-sharm-43 / -44 are taught at L2, rated 1000 / 1010 (S0, with the triads)
+      expect(KEYS_LEVEL_DIFF[id], id).toBeGreaterThan(id === 'k-sharm-43' || id === 'k-sharm-44' ? 990 : 1100);
       for (const sp of l.specs)
         for (let key = 0; key < 12; key++) {
           const d = generate({ ...sp, key } as DrillSpec);
@@ -291,6 +292,10 @@ describe('the key session: the week, the rung just passed, the ceilings (SPEC-KE
     // every other open rung was just passed today (so out of the pick): only a and b compete for one place
     for (const x of openKeyRungs(fams, 0, 'major', 3, {}).built)
       if (x.lvl.id !== a.id && x.lvl.id !== b.id) for (const d of ids(x.lvl)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, last: '2026-11-26T09:00:00' });
+    // …and the Harmony step the session adds to open a Comping / Solo sub-area (BYKEY-AUDIT P5, SPEC-PRACTICE-BY-SUBAREA §10.3: an unlock
+    // rung goes first by design) has a clean take, so it has left the ladder
+    for (const x of keyLadderPicks(fams, 0, 'major', 3, items, { now: '2026-11-26T12:00:00' })!.all)
+      if (x.rung.unlock) for (const d of ids(x.lvl)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, last: '2026-11-26T09:00:00' });
     const lad = keyLadder(fams, 0, 'major', 3, items, { rungs: 1, now: '2026-11-26T12:00:00' })!;
     // a is further below its target, but it was visited twice this week: b (once, last week) comes first
     expect(lad.levels.map((l) => l.id)).toContain(b.id);

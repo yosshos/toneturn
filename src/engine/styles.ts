@@ -278,7 +278,8 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('k-gospel', [12], 'shared'),
   // Harmony · building is S to L2 (§2); SPEC-LH-FOUNDATIONS H1–H3 (voicings-18, k-sharm-65, 66; tiers 1–2) are in it
   ...each('voicings', [2, 3, 18], 'shared'),
-  ...each('k-sharm', [7, 8, 65, 66, 71], 'shared'),
+  // SPEC-HARMONY-ORDER §3.1: the new 6th-chord, sus and 9 / 13 steps (k-sharm-72 L1, -73 and -74 L2) are in it too
+  ...each('k-sharm', [7, 8, 65, 66, 71, 72, 73, 74], 'shared'),
   // Harmony · building from L3: plain triads and 7ths (major, the modes, harmonic and melodic minor) are both columns'
   // material; the Harris-scale, drop, shell, quartal, rootless and 9th steps stay jazz
   ...each('k-sharm', [9, 11, 13, 43, 44, 49, 51, 53], 'shared'),

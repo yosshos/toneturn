@@ -825,7 +825,10 @@ export const NON_MONOTONE_FAMILIES = [
   // RESEARCH-TOP-TIERS §4.1: N15 (advanced-10, T7) is rated by its tier, below the index-placed advanced 8–9.
   'advanced',
   // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the stride rungs (accomp-19, -20) sit before the stride steps they prepare
-  'accomp'];
+  'accomp',
+  // SPEC-HARMONY-ORDER §4.2 / §18 R1b: a Comping / Solo step re-rated after its voicing's teacher (k-gospel-5 1304, k-souljazz-4 1340) and
+  // the upper structures moved after the altered dominants (jazz-4 1465) sit above the later numbers of their families.
+  'k-gospel', 'k-souljazz', 'jazz'];
 /** Path steps per level for a family of `n` levels starting `later` steps in: LADDER_SPREAD, squeezed under PATH_CAP. */
 export function spreadOf(family: string, n: number, later: number): number {
   const base = LADDER_SPREAD[family] ?? 1;
