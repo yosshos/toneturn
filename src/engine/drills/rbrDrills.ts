@@ -17,7 +17,7 @@
 import type { Drill, DrillSpec, ExpNote, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
-import { expTimeMs, npsOf, soloIndependence, tempoBand, thresholds } from './analyze';
+import { expTimeMs, npsOf, soloIndependence, tempoBand, thresholds, VERDICT_PROFILES } from './analyze';
 import { playedLhParts } from './lhParts';
 import { RBR_BY_ID, RBR_RULES, gradeRule, rbChordName, rbrOfStep, rbrStepId, solveRule, rbCarries, type RbCtx, type RbRule, type RbSlot, type RbQ } from '../reharmRules';
 import { SONGBOOK, songChords, songNotes, type SongDef } from '../../content/songbook';
@@ -377,7 +377,7 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   const timingOk = timingSD === null || timingSD <= th.sd;
   let verdict: Verdict;
   if (gr.clean && timingOk) verdict = 'clean';
-  else if (accuracy >= 0.75) verdict = 'almost';
+  else if (accuracy >= VERDICT_PROFILES.looseNotes.almost) verdict = 'almost';
   else verdict = 'not';
   const why = !gr.clean || verdict === 'clean' ? gr.line : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
   const whyAim = verdict === 'clean' ? undefined : !gr.clean ? rule.card(g.param) : { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` };

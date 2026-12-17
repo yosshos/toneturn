@@ -12,6 +12,7 @@ import type { TimeFeel } from './voiceTime';
 import type { SongGrade, SongPlan } from './voiceSongs';
 import type { ImprovReport } from './perform';
 import { timeWindow } from './voiceGrade';
+import { VERDICT_PROFILES } from './drills/analyze';
 
 const dbOf = (rms: number) => 20 * Math.log10(Math.max(1e-5, rms));
 const voiced = (f: SungFrame) => !f.blanked && !!f.hz && f.confidence >= 0.75;
@@ -76,7 +77,7 @@ export function songDetailRows(item: VocalItem, song: SongGrade, plan: SongPlan,
         id: `${item.id}#p${ph.i}`,
         rule: 'voice',
         form: 'song',
-        verdict: ph.score >= (item.song?.need ?? 0.7) ? 'clean' : 'not',
+        verdict: ph.score >= (item.song?.need ?? VERDICT_PROFILES.sungPhrase.clean) ? 'clean' : 'not',
         acc: ph.score,
         tempo: plan.bpm,
         notes,

@@ -7,6 +7,7 @@
 // pitch, bends / vibrato / legato judged on their notes. Timing is not judged. Pure.
 
 import { expectedGroups } from './rubato';
+import { verdictOf } from './analyze';
 import { analyzeGuitarTake, UNPITCHED, type GFrame, type GuitarFactor, type GuitarTakeMetrics } from './guitarAnalyze';
 import type { Drill, ExpNote, NoteResult, PlayedNote, Verdict } from './types';
 
@@ -151,7 +152,7 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
   const wrong = g.wrong;
   const missing = total - okN;
   // analyzeFree's rule (every note in place, few wrong), then the guitar lines that make sense untimed.
-  let verdict: Verdict = accuracy >= 0.95 && wrong <= Math.max(1, Math.round(total * 0.05)) ? 'clean' : accuracy >= 0.8 ? 'almost' : 'not';
+  let verdict: Verdict = verdictOf({ right: accuracy, wrong, n: total, profile: 'untimed' });
   let why =
     verdict === 'clean'
       ? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' }
