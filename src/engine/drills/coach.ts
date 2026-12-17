@@ -216,6 +216,8 @@ export interface CoachState {
   coldDone?: string[];
   /** SPEC-WARMUP (tempo/warm.ts warmNext): the item's warm take missed — played once more at this ♩. */
   warmRedo?: number;
+  /** SPEC-WARMUP: the items warmed up in this session (one warm-up per item and session, both coaches). */
+  warmDone?: string[];
   /** Step (f), SPEC-CLIMB-SYNC §2 on the topic axis: the take number of the last challenge, eligible takes, challenges had,
    *  missed ones per item, the tidy streak, and the pending one (its ♩, and the visit move it defers). */
   chal?: { lastAt: number; eligible: number; had: number; fails: Record<string, number>; /** The one practice run per item (../challenge.ts runNext: clean / missed in a row; the challenge reads runClean). */ run?: PracticeRun; /** The hazard's clock (../challenge.ts ChalCount). */ lastMs?: number; /** The session's last timed verdicts (newest last, ≤ 10): the hazard's clean rate. */ recent?: boolean[]; pending?: { keyIdx: number; spec: number; at?: number; bpm: number; step?: number; fresh?: boolean; /** SPEC-PRACTICE-LOOP §3.6: the episode in flight, a follow-up's number, the module. */ ep?: ChalEpisode; follow?: number; mod?: ChalModule } };
@@ -1118,7 +1120,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
   // time's finishing tempo when due, else the working tempo); an in-session return gets none; the clean takes climb from there
   const st0 = items[drill.itemId];
   const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c)) || work : work;
-  const plan = stage === null && c.at === undefined && !c.probe ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill)), next: after, now: sessionStartOf(c) }) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: reachedBpm(achieved(items, drill)), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1504,6 +1506,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // the warm take sets no peak, no plateau count, no pass, no spiral tempo (it is no evidence)
   if (take.warm && take.kind === 'main') {
     c.at = undefined;
+    if (!c.warmDone?.includes(take.drill.itemId)) c.warmDone = [...(c.warmDone ?? []), take.drill.itemId];
     // tempo/warm.ts warmNext: a missed warm take is played once more, a notch lower (the one graded drop); WARM_MAX in all
     const nx = take.stage === null ? warmNext({ bpm: take.bpm, max: WARM_MAX }, c0.warmRedo === undefined ? 1 : 2, m, { npb: notesPerBeat(take.drill) }) : 'handBack';
     if (nx !== 'handBack') {

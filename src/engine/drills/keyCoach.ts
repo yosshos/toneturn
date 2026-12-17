@@ -805,8 +805,9 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const npbD = notesPerBeat(d);
     const due = !g && !!st && measureDue(st, now);
     const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
-    const wp = !g && best ? warmPlan({ st, next: endB, now }) : null;
+    const wp = !g && best && !c.warmDone?.includes(d.itemId) ? warmPlan({ st, next: endB, now }) : null;
     if (warmOn(wp)) {
+      c.warmDone = [...(c.warmDone ?? []), d.itemId];
       enter(fam, c, at, items, 0, { nps: npsOf(wp.bpm, npbD) });
       ks.free = false;
       ks.warmLeft = 1;
@@ -861,8 +862,9 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     // (an owed step-down return takes the place of "last time's tempo": the take after the warm-up is the full combination
     // at the tempo it left)
     const owedBpm = r0 > 0 ? payOwed(c, inf(fam.levels[open[0]]).rung, d0.itemId)?.bpm : undefined;
-    const wp = r0 > 0 && (e0 || owedBpm) ? warmPlan({ st: st0, ref: r0, next: owedBpm ?? e0!.bpm, now }) : null;
+    const wp = r0 > 0 && (e0 || owedBpm) && !c.warmDone?.includes(d0.itemId) ? warmPlan({ st: st0, ref: r0, next: owedBpm ?? e0!.bpm, now }) : null;
     if (warmOn(wp)) {
+      c.warmDone = [...(c.warmDone ?? []), d0.itemId];
       setPulse(fam, c, npsOf(wp.bpm, notesPerBeat(d0)));
       ks.free = false;
       ks.warmLeft = 1;
