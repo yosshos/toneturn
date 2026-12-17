@@ -37,7 +37,7 @@ import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVer
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
-import { startBpm } from '../tempo/drillStart';
+import { learnerAt, startBpm } from '../tempo/drillStart';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
@@ -1098,7 +1098,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // above it — the session's first click is never its fastest
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
     // (tempoRule.ts: a warm-up is played under the working tempo, WARM_SHARE of it)
-    const start = startBpm(items, drill, targetBpmOf(level, drill));
+    const start = startBpm(items, drill, targetBpmOf(level, drill), undefined, learnerAt(c.subW, drill));
     if (c.side.kind === 'warmup') {
       // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached (its one repeat after a miss lower)
       const r = reachedBpm(achieved(items, drill));
@@ -1169,7 +1169,7 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // The share of the target reached earlier in the run carries only into an item with its own clean history (the hands
   // are warm), never above the level target.
   const here = reachedBpm(achieved(items, drill));
-  const start = startBpm(items, drill, target);
+  const start = startBpm(items, drill, target, undefined, learnerAt(c.subW, drill));
   // (a notch under the share carried: the one rule's single drop, §9.2b)
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;

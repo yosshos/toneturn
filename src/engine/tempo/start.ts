@@ -67,6 +67,10 @@ export const START_LEVEL_OVER = 1.25;
 /** The level formula in nps: LEVEL_START_SHARE x the level's benchmark speed, divided by the complexity score. */
 export const levelStartNps = (benchNps: number, complexity = 1): number => (LEVEL_START_SHARE * benchNps) / Math.max(1e-6, complexity);
 
+/** The key session's probe (the first take of a kind never played): the level formula on the rung's tier benchmark,
+ *  never under `min` (stages.ts PROBE_NPS). */
+export const levelProbeNps = (benchNps: number, min: number): number => Math.max(min, Math.round(LEVEL_START_SHARE * benchNps * 100) / 100);
+
 /** The density frame (priority 3): a formula start clamped to [floor, ceiling]; the floor never above the ceiling. */
 export const frame = (x: number, floor: number, ceil: number): number => Math.min(ceil, Math.max(Math.min(floor, ceil), x));
 
@@ -115,6 +119,38 @@ export const writtenStartBpm = (refBpm: number, share: number, grid = 1): number
 /** A lick assigned at a goal tempo is planned from this share of it (the played tempo its plan starts from). */
 export const LICK_START_SHARE = 0.8;
 export const lickPlannedFrom = (goalBpm: number): number => goalBpm * LICK_START_SHARE;
+
+// ───────────────────────────── more piece and combination starts ─────────────────────────────
+
+/** A new piece starts at this share of what similar pieces reached (evidence from similar items: a first reading is
+ *  below a practised piece) — takes/piecePrior.ts. */
+export const PIECE_SHARE = 0.8;
+/** A new piece starts at this share of the learner's recent clean technique speed (nps): reading new notes is slower
+ *  than a drilled pattern. */
+export const TECH_SHARE = 0.7;
+/** The prior's evidence as shares of the piece's target: from similar pieces' reached share (median), from technique
+ *  speed (nps) over the piece's speed at its target (nps); null when absent. */
+export const priorFromPieces = (medianReachedShare: number): number => PIECE_SHARE * medianReachedShare;
+export const priorFromTech = (techNps: number, pieceNpsAtTarget: number): number => (TECH_SHARE * techNps) / pieceNpsAtTarget;
+/** SPEC-PIECE-TOUCH §3 stage 7: a touch-only span's visit starts timed at this share of its bars' steady tempo. */
+export const TOUCH_START = 0.9;
+/** The ornament step's first timed ask: this share of the bars' steady tempo (never under their floor). */
+export const ORN_START = 0.75;
+/** The ornament / touch visit's first timed tempo: a share of the steady tempo `top`, never under the floor nor the
+ *  tempo already asked (`prev`), never over `top`. */
+export const ornStartBpm = (top: number, floor: number, prev: number, touchOnly: boolean): number => Math.min(top, Math.max(floor, Math.round(top * (touchOnly ? TOUCH_START : ORN_START)), prev));
+/** §2.9 (c) of the drill link: a linked drill starts at this share of the passage's own speed. */
+export const LINK_START = 0.8;
+export const linkStartNps = (passageNps: number): number => Math.round(LINK_START * passageNps * 100) / 100;
+/** VL §5.1: a combination's first take sits under the expected settled tempo (reason: the step's WARM_SHARE). Guess. */
+export const COMBO_START = 0.8;
+/** A combination's raw start (♩, before the caller's snap and floor): COMBO_START × the expected settled tempo, kept in
+ *  the start band [lo, hi] of the plain tempo, never above it. */
+export const comboStartRaw = (expected: number, baseBpm: number, band: readonly [number, number]): number => Math.min(baseBpm, Math.max(band[0] * baseBpm, Math.min(band[1] * baseBpm, COMBO_START * expected)));
+/** A capped technique level's start (nps): its written start, never above CAP_START_SHARE of its capped top (the default
+ *  ladder: top = start × 1.25) — drills/gradeSpeeds.ts. */
+export const CAP_START_SHARE = 0.8;
+export const capStartNps = (written: number | undefined, top: number): number => Math.round(Math.min(written ?? Infinity, top * CAP_START_SHARE) * 100) / 100;
 
 // ───────────────────────────── stretch ─────────────────────────────
 

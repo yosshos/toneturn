@@ -47,7 +47,8 @@ const ALLOW: Record<string, { n: number; why: string }> = {
 
 const ID = String.raw`[\w.?\[\]]*(?:bpm|Bpm|BPM|tempo|Tempo|nps|Nps|NPS|target|Target)[\w.?\]]*`;
 const LIT = String.raw`(?:0?\.\d+|1\.\d+)`;
-const PATS = [new RegExp(`${ID}\\s*\\*\\s*\\(?\\s*${LIT}(?![\\w.])`, 'g'), new RegExp(`(?<![\\w.])${LIT}\\s*\\*\\s*\\(?\\s*${ID}`, 'g')];
+// a tempo, ♩, nps or target times a literal share; or anything times a named start share (…START…)
+const PATS = [new RegExp(`${ID}\\s*\\*\\s*\\(?\\s*${LIT}(?![\\w.])`, 'g'), new RegExp(`(?<![\\w.])${LIT}\\s*\\*\\s*\\(?\\s*${ID}`, 'g'), /\b[A-Z][A-Z0-9_]*START[A-Z0-9_]*\b\s*\*|\*\s*\(?[^;]*?\b[A-Z][A-Z0-9_]*START[A-Z0-9_]*\b/g];
 const root = path.join(__dirname, '..');
 const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
 

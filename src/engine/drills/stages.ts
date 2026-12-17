@@ -28,7 +28,7 @@ import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
 import { MAELZEL, stepCap } from '../tempo/step';
-import { LEVEL_START_SHARE } from '../tempo/start';
+import { levelProbeNps } from '../tempo/start';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { aliasComfort, OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS, optionComfort, rawComfortOfId } from '../practice/materialAlias';
 
@@ -123,7 +123,7 @@ export const MAX_JUMP = 1.1;
 const clampTier = (t: number) => Math.max(0, Math.min(8, Math.round(t)));
 export const benchNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => BENCH_BY[inst][clampTier(tier)];
 export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => SPEED_BY[inst][clampTier(tier)];
-export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => Math.max(PROBE_NPS, Math.round(LEVEL_START_SHARE * benchNps(tier, inst) * 100) / 100);
+export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => levelProbeNps(benchNps(tier, inst), PROBE_NPS);
 /**
  * §2.5: an nps rung's target at tier t = the instrument's bench at t × the material's factor (arpeggios: piano 0.78,
  * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: L3 2.11 … L8 4.6; octaves: L5 2.52 … L8 3.72.

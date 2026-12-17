@@ -14,6 +14,7 @@ import type { Drill, ItemState } from './types';
 import type { PianoSubId } from '../subAreas';
 import { AXIS_INFO, OWNER_DEFAULTS, exprMark, exprOpen, isGradient, materialOf, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
 import { MAELZEL, MIN_BPM } from '../tempo/step';
+import { comboStartRaw } from '../tempo/start';
 
 /** VL §3.2: the per-axis prior ratio by the gap g = W(sub) − open(v) (0, 1, 2, ≥ 3) and for a mastered value. Guesses. */
 export const RHO_PRIOR = [0.75, 0.82, 0.88, 0.92] as const;
@@ -23,8 +24,8 @@ export const GAMMA_PRIOR = 0.85;
 export const GAMMA_CLAMP: readonly [number, number] = [0.6, 1.0];
 /** VL §4.2: the budget, B = −ln RHO_FLOOR. Guess. */
 export const RHO_FLOOR = 0.45;
-/** VL §5.1: the first take sits under the expected settled tempo (reason: the engine's WARM_SHARE). Guess. */
-export const COMBO_START = 0.8;
+/** VL §5.1: the combination's start share is the tempo engine's (tempo/start.ts COMBO_START, comboStartRaw). */
+export { COMBO_START } from '../tempo/start';
 /** VL §5.4: mastered = clean at ≥ this share of the ceiling in 2 sessions ≥ 2 h apart. Guesses. */
 export const MASTERED_SHARE = 0.95;
 export const MASTERED_SESSIONS = 2;
@@ -127,8 +128,7 @@ export function comboStart(S: ExprCombo, i: LoadIn, baseBpm: number, o: { floorB
   if (expected < floor) return null;
   if (o.firstContact && o.freeOk && S.every((v) => AXIS_INFO[v.axis].pulseFree)) return { untimed: true };
   const [lo, hi] = OWNER_DEFAULTS.startBand;
-  const raw = COMBO_START * expected;
-  const s0 = Math.min(baseBpm, Math.max(lo * baseBpm, Math.min(hi * baseBpm, raw)));
+  const s0 = comboStartRaw(expected, baseBpm, [lo, hi]);
   return { bpm: Math.max(floor, Math.min(baseBpm, snapNear(s0))) };
 }
 /** VL §5.3: the ceiling of a combination = the base's best clean ♩ over its last 2 sessions (frozen per session). */

@@ -9,6 +9,8 @@ import { drillInst, type TierInst } from '../drills/tierBounds';
 import { achieved, reachedBpm } from '../drills/achievement';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { levelOfDrill } from '../drills/plan';
+import { subOf, type PianoSubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
 import { MIN_BPM } from './step';
@@ -46,6 +48,15 @@ export function comfortFloorBpm(d: Drill, targetBpm?: number): number {
  *  subLevel / the area row's level, 0–8), null or absent when unknown. */
 export interface StartLearner {
   level?: number | null;
+}
+/** The learner's level for a drill from the per-sub-area working levels (coach.ts CoachBackground.subW, the piano
+ *  sub-area gates): the level of the drill's step's sub-area; undefined when unknown (another instrument, no gates). */
+export function learnerAt(subW: Partial<Record<PianoSubId, number>> | undefined, d: Drill): StartLearner | undefined {
+  if (!subW) return undefined;
+  const l = levelOfDrill(d);
+  const sub = l ? subOf(l.id) : undefined;
+  const v = sub ? subW[sub] : undefined;
+  return typeof v === 'number' ? { level: v } : undefined;
 }
 const hasLevel = (L: StartLearner | undefined): L is { level: number } => typeof L?.level === 'number' && Number.isFinite(L.level) && L.level >= 0;
 
@@ -115,10 +126,18 @@ export function comfortStart(items: Record<string, ItemState>, key: string, npb:
   const nps = r2(Math.min(target, Math.max(base, level)));
   return level > base + 1e-9 && nps > base + 1e-9 ? { nps, known: last, src: 'level' } : { nps, known: last, src, ...(hand && src === 'hand' ? { hand } : {}) };
 }
-/** A fresh key-session start raised to the drill's comfortable floor (nps, never above the target). */
-export function freshFloorNps(w: StartWhy, d: Drill, targetNps: number, npb: number): StartWhy {
+/** A fresh key-session start (no evidence on the kind): the level formula when the learner's level is known and the
+ *  session has no evidence of its own yet (`learner` absent otherwise), else the session's fresh comfort raised to the
+ *  drill's comfortable floor; nps, never above the target. */
+export function freshFloorNps(w: StartWhy, d: Drill, targetNps: number, npb: number, learner?: StartLearner): StartWhy {
   if (w.src !== 'fresh') return w;
-  return { ...w, nps: Math.max(w.nps, Math.min(targetNps, r2((comfortFloorBpm(d, (targetNps * 60) / npb) * npb) / 60))) };
+  const target = (targetNps * 60) / npb;
+  if (hasLevel(learner)) {
+    // (the brief's line: "Your level puts it at ♩N" — `known` is the level's start itself, never a zero)
+    const nps = Math.min(targetNps, r2((levelStartBpm(d, learner.level, target) * npb) / 60));
+    return { nps, known: nps, src: 'level' };
+  }
+  return { ...w, nps: Math.max(w.nps, Math.min(targetNps, r2((comfortFloorBpm(d, target) * npb) / 60))) };
 }
 /** The key session's run stage (§3.2): a notch under the evidence, else the item's own goal; never above `cap`. */
 export const runComfortNps = (last: number, own: number, cap: number): number => r2(Math.min(cap, last > 0 ? notchUnder(last) : own));

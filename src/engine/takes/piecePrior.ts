@@ -12,14 +12,12 @@ import type { Piece } from '../piece/score';
 import { initPlan, type CoachOpts, type PlanState } from '../piece/coach';
 import { estimateLevel } from '../piece/pieceDifficulty';
 import type { LearnerProfile } from './profile';
+import { priorFromPieces, priorFromTech } from '../tempo/start';
 
 /** Pieces within this many levels of the new one are "similar". */
 export const SIMILAR_LEVELS = 1.5;
-/** A new piece starts at this share of what similar pieces reached (a first reading is below a practised piece). */
-export const PIECE_SHARE = 0.8;
-/** A new piece starts at this share of the learner's recent clean technique speed (nps): reading new notes is slower
- *  than a drilled pattern. */
-export const TECH_SHARE = 0.7;
+/** The start shares from similar pieces and from technique speed are the tempo engine's (tempo/start.ts). */
+export { PIECE_SHARE, TECH_SHARE } from '../tempo/start';
 /** Per level of reading above (below) the piece's level, the start moves up (down) this much, within READ_ADJ. */
 export const READ_STEP = 0.05;
 export const READ_ADJ = { min: 0.85, max: 1.1 } as const;
@@ -63,10 +61,10 @@ export function piecePrior(x: PriorIn, profile: LearnerProfile): PiecePrior | nu
   const c = profile.courses[x.course];
   if (!c || !(x.target > 0)) return null;
   const similar = c.pieces.filter((p) => p.itemId !== x.itemId && p.reached > 0 && (x.level === null || p.level === null || Math.abs(p.level - x.level) <= SIMILAR_LEVELS));
-  const fromPieces = similar.length ? PIECE_SHARE * median(similar.map((p) => p.reached))! : null;
+  const fromPieces = similar.length ? priorFromPieces(median(similar.map((p) => p.reached))!) : null;
   const tech = c.techNps.recent ?? c.techNps.best;
   const pieceNps = (x.target * Math.max(0.25, x.npb)) / 60;
-  const fromTech = tech !== null && tech > 0 ? (TECH_SHARE * tech) / pieceNps : null;
+  const fromTech = tech !== null && tech > 0 ? priorFromTech(tech, pieceNps) : null;
   if (fromPieces === null && fromTech === null) return null;
   let share = fromPieces !== null && fromTech !== null ? (fromPieces + fromTech) / 2 : (fromPieces ?? fromTech)!;
   if (c.readingLevel !== null && x.level !== null) share *= Math.min(READ_ADJ.max, Math.max(READ_ADJ.min, 1 + READ_STEP * (c.readingLevel - x.level)));
