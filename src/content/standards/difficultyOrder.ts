@@ -12,6 +12,7 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'so-what', d: 919 },
   ],
   2: [
+    { id: 'i-shall-not-be-moved', d: 827.3 },
     { id: 'down-by-the-riverside', d: 890.5 },
     { id: 'really-the-blues', d: 917.5 },
     { id: 'maiden', d: 919.2 },
@@ -21,6 +22,7 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
   ],
   3: [
     { id: 'blues-waltz', d: 953.4 },
+    { id: 'over-in-the-glory-land', d: 960.1 },
     { id: 'fly', d: 997.1 },
     { id: 'arkansas-blues', d: 1003.4 },
     { id: 'autumn', d: 1004.9 },
@@ -32,6 +34,7 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
   ],
   4: [
     { id: 'avalon', d: 940.5 },
+    { id: 'when-ragtime-rosie-ragged-the-rosary', d: 948.4 },
     { id: 'careless-love', d: 963.1 },
     { id: 'when-the-saints', d: 963.1 },
     { id: 'ipanema', d: 967.6 },
