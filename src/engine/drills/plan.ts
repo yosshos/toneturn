@@ -17,6 +17,7 @@ import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
 import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
 import { itemPassIn, passTwins, twinStates } from '../practice/passUnion';
+import { stagedAsCatalogue } from '../practice/stageAlias';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -311,7 +312,7 @@ export const seedItemTarget = (drill: Drill, bpm: number): void => void TARGET_M
 
 /** The families (item-id prefixes) the player has items in, per items map (load speed 2; a map that gained or lost
  *  keys since is read again). */
-type ItemIndex = { ids: string[]; fams: Set<string>; kinds?: Set<string>; pass?: { states: (ItemState | undefined)[]; logs: number[]; kinds: Set<string> }; ok?: object; passOk?: object };
+type ItemIndex = { ids: string[]; fams: Set<string>; kinds?: Set<string>; staged?: Set<string>; pass?: { states: (ItemState | undefined)[]; logs: number[]; kinds: Set<string> }; ok?: object; passOk?: object };
 const ITEM_FAMILIES = new WeakMap<Record<string, ItemState>, ItemIndex>();
 /**
  * L-024 (Drills took 9.9 s to open): the index and the passable kinds check the whole map on every read (a key list and a
@@ -343,6 +344,11 @@ function itemIndex(items: Record<string, ItemState>): ItemIndex {
   const ix: ItemIndex = { ids, fams, ok: tok };
   ITEM_FAMILIES.set(items, ix);
   return ix;
+}
+/** The catalogue items a key session's staged ids among the items stand for (practice/stageAlias.ts), per items map. */
+export function stagedItems(items: Record<string, ItemState>): ReadonlySet<string> {
+  const ix = itemIndex(items);
+  return (ix.staged ??= stagedAsCatalogue(ix.ids));
 }
 export function itemFamilies(items: Record<string, ItemState>): Set<string> {
   return itemIndex(items).fams;
@@ -505,13 +511,15 @@ export interface LevelProgress { need: number; passed: number; played: number; n
 export function levelProgress(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): LevelProgress {
   const ds = levelDrillsIfPlayed(level, items, order);
   if (!ds?.length) return { need: 1, passed: 0, played: 0, n: 0 };
+  const stagedSet = stagedItems(items);
   let passed = 0;
   let played = 0;
   for (const d of ds) {
-    const has = !!items[d.itemId] || passTwins(d.itemId).length > 0;
-    if (!has) continue;
+    // (a key session's staged forms of the item — the left hand, one octave, both hands — are practice of the level too)
+    const staged = stagedSet.has(d.itemId);
+    if (!items[d.itemId] && !passTwins(d.itemId).length && !staged) continue;
     if (itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target) passed++;
-    else if ((items[d.itemId]?.takes ?? 0) > 0 || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
+    else if (staged || (items[d.itemId]?.takes ?? 0) > 0 || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
   }
   return { need: Math.min(Math.ceil(ds.length / 2), 3), passed, played, n: ds.length };
 }
