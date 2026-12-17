@@ -212,6 +212,9 @@ function applies(e: PrereqEdge, c: { option?: number; kind?: string; tag?: strin
  */
 export interface ClosedIndex {
   cleanFams: ReadonlySet<string>;
+  /** The clean items' ids by their first two id parts ("family:kind"): a level's specs name that head, so a level with no
+   *  clean item is known without generating its drills (the id convention is pinned by tests/closedIndexHeads.test.ts). */
+  cleanByHead: ReadonlyMap<string, string[]>;
   closed: Map<string, boolean>;
 }
 const CLOSED = new WeakMap<object, ClosedIndex>();
@@ -220,7 +223,15 @@ export function closedIndexOf(items: Record<string, { cleanBpm?: number; family?
   if (!ix) {
     const cleanFams = new Set<string>();
     for (const [id, st] of Object.entries(items)) if (st && (st.cleanBpm ?? 0) > 0) cleanFams.add(String(st.family ?? id.split(':')[0]));
-    ix = { cleanFams, closed: new Map() };
+    const cleanByHead = new Map<string, string[]>();
+    for (const [id, st] of Object.entries(items)) {
+      if (!st || (st.cleanBpm ?? 0) <= 0) continue;
+      const head = id.split(':').slice(0, 2).join(':');
+      const a = cleanByHead.get(head);
+      if (a) a.push(id);
+      else cleanByHead.set(head, [id]);
+    }
+    ix = { cleanFams, cleanByHead, closed: new Map() };
     CLOSED.set(items, ix);
   }
   return ix;

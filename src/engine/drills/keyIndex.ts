@@ -1037,6 +1037,17 @@ function srcIdsByKey(l: LevelDef, pick?: string): Map<number, string[]> {
   }
   return m;
 }
+/** Drills freeze (cold open): can any item of this level (its pick's specs) hold a clean take? Item ids start with
+ *  "family:kind:" (tests/closedIndexHeads.test.ts pins it over the catalogue), so the answer comes from the snapshot's clean
+ *  ids alone; a "no" costs no generation (a Harmony step the learner never touched generated 24 drills in one step). */
+function anyCleanSpec(l: LevelDef, ix: ReturnType<typeof closedIndexOf>, pick?: string): boolean {
+  return l.specs.some((sp) => {
+    if (pick && !pickMatches(pick, sp as { kind?: string; option?: number })) return false;
+    const s = sp as { family: string; kind?: string };
+    const pre = `${s.family}:${s.kind}:`;
+    return (ix.cleanByHead.get(`${s.family}:${String(s.kind).split(':')[0]}`) ?? []).some((id) => id.startsWith(pre));
+  });
+}
 const LEARNERS = new WeakMap<object, Map<FamilyDef[], OfferLearner>>();
 export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items: Record<string, ItemState>, opts: { stamp?: boolean } = {}): OfferLearner {
   let byFams = LEARNERS.get(items);
@@ -1060,6 +1071,8 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
     closedIn: (k, src) => {
       const l = levelOf(src.id);
       if (l) {
+        // a pick whose specs hold no clean item is closed in no key (rungNeed: closed needs a clean take): no generation
+        if (!anyCleanSpec(l, ix, src.pick)) return false;
         const ids = srcIdsByKey(l, src.pick).get(((k % 12) + 12) % 12);
         if (ids && ids.some((id) => !((items[id]?.cleanBpm ?? 0) > 0))) return false;
       }
@@ -1071,7 +1084,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
       let v = m.get(k);
       if (v === undefined) {
         const l = levelOf(node);
-        v = !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && [...srcIdsByKey(l).values()].some((ids) => ids.some((id) => (items[id]?.cleanBpm ?? 0) > 0));
+        v = !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && anyCleanSpec(l, ix) && [...srcIdsByKey(l).values()].some((ids) => ids.some((id) => (items[id]?.cleanBpm ?? 0) > 0));
         m.set(k, v);
       }
       return v;
@@ -1079,11 +1092,11 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
     // (a family with no clean take answers at once: a level's ids in 12 keys are generated only for a played family)
     cleanIn: (node, key) => {
       const l = levelOf(node);
-      return !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && (srcIdsByKey(l).get(((key % 12) + 12) % 12) ?? []).some((id) => (items[id]?.cleanBpm ?? 0) > 0);
+      return !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && anyCleanSpec(l, ix) && (srcIdsByKey(l).get(((key % 12) + 12) % 12) ?? []).some((id) => (items[id]?.cleanBpm ?? 0) > 0);
     },
     cleanKeys: (node) => {
       const l = levelOf(node);
-      if (!l || !ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, ''))) return 0;
+      if (!l || !ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) || !anyCleanSpec(l, ix)) return 0;
       return [...srcIdsByKey(l).values()].filter((ids) => ids.some((id) => (items[id]?.cleanBpm ?? 0) > 0)).length;
     },
     levelDone: (node) => {
