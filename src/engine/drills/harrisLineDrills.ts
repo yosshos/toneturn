@@ -603,7 +603,19 @@ function pianoCompose(s: DrillSpec, op: number): Drill {
 }
 
 /** Level rows: [kind, options, rating, en, he, tempo?, hands?]. One row = one level; level numbers follow the rating. */
-type Row = { kind: string; ops: number[]; rating: number; en: string; he: string; tempo?: [number, number]; extra?: Partial<SpecTemplate>[] };
+type Row = {
+  kind: string;
+  ops: number[];
+  rating: number;
+  en: string;
+  he: string;
+  tempo?: [number, number];
+  extra?: Partial<SpecTemplate>[];
+  /** A level number of its own (ids reserved by a spec: SOLO §1.5 holds 36 and 38), else the row's place. */
+  n?: number;
+  /** SPEC-LH-FOUNDATIONS §3: every item is that hand's part of its two-hand item (the part filter). */
+  part?: 'L' | 'R';
+};
 export const HL_ROWS: Row[] = [
   { kind: 'hl-arps-down', ops: [0, 1, 2], rating: 1100, en: 'Major arpeggios chromatically down', he: 'ארפג׳ים מז׳וריים בירידה כרומטית' },
   { kind: 'hl-abc', ops: [0, 1, 2, 3], rating: 1180, en: 'The ABCs: note by note, in 3rds, a half step below each 3rd', he: 'האלף־בית: צליל אחר צליל, בטרצות, חצי טון מתחת לכל טרצה' },
@@ -642,9 +654,14 @@ export const HL_ROWS: Row[] = [
   { kind: 'hl-chrom2', ops: [6, 7, 8, 9, 10], rating: 1560, en: "Barry's chromatic scale in two voices: every interval", he: 'הסולם הכרומטי של בארי בשני קולות: כל המרווחים' },
   // added 2026-11-23: the advanced form of 3 to ♭9, two dominants a bar (owner: one a bar first, two at the advanced levels)
   { kind: 'hl-3b9', ops: [2, 3], rating: 1570, en: '3 to ♭9 over the family: two dominants a bar', he: '3 עד ♭9 על המשפחה: שני דומיננטים בתיבה' },
+  // SOLO §1.5 Solo form (id 37 reserved there; 36 and 38 are not built yet), SPEC-LH-FOUNDATIONS §4.2 S12: the upbeat
+  // shells (root + 7th on 2+ and 4+) in the LH alone — k-harrisline-8's LH part (the part filter), just before it
+  { kind: 'hl-upbeat', ops: [0, 1], rating: 1315, en: 'Upbeat shells in the left hand alone: 2+ and 4+', he: 'שלדים על הקצב החלש ביד שמאל לבד: 2+ ו־4+', tempo: [90, 160], n: 37, part: 'L' },
 ];
+/** A row's level number (its own, else its place). */
+const hlNum = (r: Row, i: number): number => r.n ?? i + 1;
 /** Path difficulty of each k-harrisline level (path.ts KEYS_LEVEL_DIFF). */
-export const HL_LEVEL_DIFF: Record<string, number> = Object.fromEntries(HL_ROWS.map((r, i) => [`k-harrisline-${i + 1}`, r.rating]));
+export const HL_LEVEL_DIFF: Record<string, number> = Object.fromEntries(HL_ROWS.map((r, i) => [`k-harrisline-${hlNum(r, i)}`, r.rating]));
 
 /** The keys family: 35 levels, ~1100 (arpeggios chromatically down) to ~1750 (your line in a tune). */
 export function harrisLineFamily(): FamilyDef {
@@ -654,10 +671,10 @@ export function harrisLineFamily(): FamilyDef {
     levels: HL_ROWS.map((r, i): LevelDef => {
       const tempo = r.tempo ?? LINE_TEMPO;
       const specs: SpecTemplate[] = [
-        ...r.ops.map((o) => ({ family: HL_FAMILY, kind: r.kind, hands: 'R' as const, option: o, tempo: tempo[0] })),
+        ...r.ops.map((o) => ({ family: HL_FAMILY, kind: r.kind, hands: r.part ?? ('R' as const), option: o, tempo: tempo[0], ...(r.part ? { part: r.part } : {}) })),
         ...(r.extra ?? []).map((x) => ({ family: HL_FAMILY, kind: r.kind, hands: 'R' as const, option: r.ops[0], tempo: tempo[0], ...x })),
       ];
-      return { id: `k-harrisline-${i + 1}`, level: i + 1, title: t(r.en, r.he), specs, keys: HL_KEYS, tempo };
+      return { id: `k-harrisline-${hlNum(r, i)}`, level: hlNum(r, i), title: t(r.en, r.he), specs, keys: HL_KEYS, tempo };
     }),
   };
 }
@@ -857,7 +874,7 @@ export const B_LEVEL_DIFF: Record<string, number> = Object.fromEntries(B_HL_RATI
 
 /** Every new level id (keys, guitar, bass) — the lessons and the tests read it. */
 export const HL_LEVEL_IDS = {
-  keys: HL_ROWS.map((_, i) => `k-harrisline-${i + 1}`),
+  keys: HL_ROWS.map((r, i) => `k-harrisline-${hlNum(r, i)}`),
   guitar: G_ROWS.map((_, i) => `g-harrisline-${i + 1}`),
   bass: B_ROWS.map((_, i) => `b-harrisline-${i + 1}`),
 };

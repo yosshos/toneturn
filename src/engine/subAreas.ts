@@ -138,7 +138,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
   ['k-sixdim', { connect: [2, 3, 5, 8, 9, 10, 11, 12], build: [1, 4, 6, 7, 13, 14] }],
-  ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16], lhharmony: [11, 14, 17] }],
+  ['voicings', { connect: [1, 5, 6, 10, 12, 13, 15], build: [2, 3, 4, 7, 8, 9, 16, 18], lhharmony: [11, 14, 17] }],
   // SPEC-REHARM v2 §2 (owner Q2: moved together with the RBR rules): a melody note harmonized in a named role, or a stated
   // original and its substitute → Reharm. Ids never change.
   ['k-reharm', { connect: [2, 6, 9, 11, 12, 13, 14, 15, 17, 19, 20], build: [1, 3, 8, 10, 22], comping: [5, 7, 21], reharm: [4, 16, 18, 23, 24] }],
@@ -155,7 +155,9 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-keys', { connect: range(1, 12) }],
   ['k-vocab', { lines: [2, 3, 4, 5, 6, 7, 8, 9], pulse: [1, 10] }],
   ['k-indep', { hands: [4, 5, 6, 8, 11, 13, 14], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
-  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
+  // SPEC-LH-FOUNDATIONS §4.1 (append only): k-sharm-65…69 written voicings (tenths, LH shells, 6/9 and 4ths, filled octaves,
+  // locked hands) in Building chords; voicings-18 (rootless A / B, the first written ii–V–I) and k-cadlib-42 (drop 2 ii–V–I)
+  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
   // SOLO v0.6 §10.3: k-harm-1 (the melody alone) is Repertoire; k-harm-2 shells under the melody; 3–13 the melody in the voicing
   ['k-harm', { pieces: [1], lhharmony: [2], chordmelody: range(3, 13) }],
@@ -163,7 +165,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-tune', { comping: [1, 2, 3, 4, 5], lines: [11, 12, 13, 14, 15], reharm: [7, 8, 9, 10], lhharmony: [6] }],
   ['k-solo', { lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 13], vocabulary: [9], lhharmony: [11, 12] }],
   ['k-ctx', { lines: [1, 2, 4, 5, 6, 8, 9, 10], connect: [7, 11, 12], comping: [13], lhharmony: [3] }],
-  ['k-harrisline', { lines: [2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 25, 28, 30, 33, 34, 35], comping: [8, 9] }],
+  // SOLO §1.5 / SPEC-LH-FOUNDATIONS §4.2 S12: k-harrisline-37, the upbeat shells in the LH alone (LH harmony)
+  ['k-harrisline', { lines: [2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 25, 28, 30, 33, 34, 35], comping: [8, 9], lhharmony: [37] }],
   ['k-hlfast', { lines: range(1, 4) }],
   ['k-ctone', { reharm: range(1, 7) }],
   // SPEC-REHARM v2 §4: one step per rule (RBR_RULES, append only); k-rbr-43 (the chorale) waits for G-R8 and has no step
@@ -179,17 +182,25 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // harmony; k-lh-9 "shells on the strong beats" puts a bass note between the shells — mixed)
   ['k-lh', { bass: [1, 10, 19], lhharmony: [2, 3, 4, 5, 6, 7, 8, 9, 17] }],
   // k-tex-4 (call and response: LH roots, then a shell answering) read at build: mixed (home LH harmony, also Bass)
-  ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20] }],
+  // SPEC-LH-FOUNDATIONS §4.2 S1–S5 (Q1 default (a)): k-tex-21…25, the LH part of each chord-melody texture alone, homed in
+  // Chord melody (its first stage); S1 and S2 (a bass part) also credit Bass (STEP_ALSO)
+  ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25] }],
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
-  ['k-comp', { lhharmony: [1, 2, 6, 7, 8] }],
+  // SPEC-LH-FOUNDATIONS §4.2 S8: k-comp-9 shells in the comp rhythms (LH harmony); §4.3 C1: k-comp-10 the two-hand grip
+  // alone in the comp rhythms (Comping)
+  ['k-comp', { lhharmony: [1, 2, 6, 7, 8, 9], comping: [10] }],
   ['k-impro', { lines: range(1, 7) }],
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): the improvisation stages, on top of the 807 drill steps (§6.2 counts drill steps)
   ['k-istage', { lines: stageNumsOf('lines'), vocabulary: stageNumsOf('vocabulary') }],
   ['k-read', { reading: range(1, 15) }],
   // k-pop-6 (a tune over a root-5th LH): Solo · Bass (SOLO §1.3 row 15; its app-written tune is still G7)
-  ['k-pop', { comping: range(1, 5), bass: [6] }],
-  ['k-brazil', { bass: [1, 10], comping: [...range(2, 9), ...range(11, 14)] }],
-  ['k-montuno', { bass: [19], comping: [...range(1, 18), 20] }],
+  // SPEC-LH-FOUNDATIONS §4.2 S9: k-pop-7, k-pop-2's LH line (root–5th–octave–5th) alone → Bass
+  ['k-pop', { comping: range(1, 5), bass: [6, 7] }],
+  // SPEC-LH-FOUNDATIONS §4.2 S10: k-brazil-15, the bossa bass with the surdo pickups alone → Bass
+  ['k-brazil', { bass: [1, 10, 15], comping: [...range(2, 9), ...range(11, 14)] }],
+  // SOLO §1.5 Solo forms (k-montuno-30…34: the figure in the LH alone → LH harmony, SOLO §10.3); SPEC-LH-FOUNDATIONS §4.2
+  // S11 (Q1 default (a)): k-montuno-40, the doubling line in the LH alone, homed in Comping with the steps it prepares
+  ['k-montuno', { bass: [19], comping: [...range(1, 18), 20, 40], lhharmony: range(30, 34) }],
   ['k-gospel', { comping: [...range(1, 11), 13, 14], scales: [12] }],
   // k-souljazz-7 (the LH shuffles guide-tone dyads with the band) read at build: LH harmony
   ['k-souljazz', { bass: [3, 6], lhharmony: [1, 2, 4, 5, 7] }],
@@ -202,7 +213,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-modes', { scales: range(1, 11) }],
   ['k-mmhm', { scales: range(1, 26) }],
   ['k-switch', { scales: range(1, 7) }],
-  ['k-cadlib', { connect: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41], bass: [7, 13], lhharmony: [11, 19] }],
+  ['k-cadlib', { connect: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42], bass: [7, 13], lhharmony: [11, 19] }],
 ];
 
 function range(a: number, b: number): number[] {
@@ -243,7 +254,9 @@ const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
   ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [{ sub: 'bass', part: 'bass' }]],
   ['k-nola', [1, 2, 3, 4, 5, 9], [{ sub: 'bass', part: 'bass' }]],
   ['k-cadlib', [11, 19], [{ sub: 'bass', part: 'bass' }]],
-  ['k-tex', [4, 5, 7, 9, 13, 17], [{ sub: 'bass', part: 'bass' }]],
+  ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22], [{ sub: 'bass', part: 'bass' }]],
+  // SOLO §1.5 / SPEC-LH-FOUNDATIONS S12: the montuno and cha-cha octave figures in the LH (octave bass + inner tones)
+  ['k-montuno', [31, 34], [{ sub: 'bass', part: 'bass' }]],
 ];
 export const STEP_ALSO: Readonly<Record<string, readonly AlsoCredit[]>> = Object.fromEntries(ALSO_ROWS.flatMap(([fam, ns, cs]) => ns.map((n) => [`${fam}-${n}`, cs])));
 /** §10.2 item 3 "on harmonize material": a home sub-area whose takes carry whatever LH the player puts under the melody

@@ -867,6 +867,9 @@ export function keysBrazilFamily(): FamilyDef {
       L(12, 'Samba: chords a 16th before the beat', 'סמבה: אקורדים שש-עשרית לפני הפעמה', [sp('sb-ant', o(0)), sp('sb-ant', o(1))], [70, 100]),
       L(13, 'Bossa with the drums', 'בוסה עם התופים', [sp('bz-band', o(0)), sp('bz-band', o(3, 1))], [110, 150]),
       L(14, 'Samba with the drums', 'סמבה עם התופים', [sp('sb-band', o(0)), sp('sb-band', o(1))], [80, 100]),
+      // SPEC-LH-FOUNDATIONS §4.2 S10 (append only): the bossa bass with the surdo pickups alone — k-brazil-5's LH part
+      // (the part filter), before the steps that put a comp over it (k-brazil-5, 6)
+      L(15, 'The surdo pickups, left hand alone', 'ההקדמות של הסורדו, יד שמאל לבד', [{ ...sp('bz-pick', o(0), 'L'), part: 'L' }, { ...sp('bz-pick', o(2), 'L'), part: 'L' }], [80, 110]),
     ],
   };
 }
@@ -908,6 +911,17 @@ export function keysMontunoFamily(): FamilyDef {
       // Bolero (§2.6): slow; the bass on 1 and 3, the chord broken over it (Soundbrenner 60–90 bpm).
       L(19, 'Bolero left hand: the bass on 1 and 3', 'יד שמאל בבולרו: הבס על 1 ו־3', [sp('bo-lh', o(5), 'L'), sp('bo-lh', o(4), 'L')], [60, 84]),
       L(20, 'Bolero: the chord broken over the bass', 'בולרו: האקורד שבור מעל הבס', [sp('bo-arp', o(5), 'RL'), sp('bo-arp', o(4), 'RL')], [60, 90]),
+      // SOLO §1.5 Solo forms, the figure in the LH alone (ids 30…34 reserved there; 21…29 and 35…39 are not built yet):
+      // ponchando (2-3, 3-2, ii–V–I), the montuno figure (one chord, I–IV–V–IV, both claves), songo, cha-cha block chords,
+      // the cha-cha octave figure — each its RH-alone step's figure moved into the LH (generate.ts lhFigureOf)
+      L(30, 'Ponchando in the left hand', 'פונצ׳נדו ביד שמאל', [sp('mt-ponch', o(0), 'L'), sp('mt-ponch', o(0, 1), 'L'), sp('mt-ponch', o(5), 'L')], [70, 90]),
+      L(31, 'The montuno figure in the left hand', 'דמות המונטונו ביד שמאל', [sp('mt-broken', o(0), 'L'), sp('mt-broken', o(2), 'L'), sp('mt-broken', o(2, 1), 'L')], [70, 100]),
+      L(32, 'Songo: the chords on the beats in the left hand', 'סונגו: האקורדים על הפעמות ביד שמאל', [sp('mt-songo', o(6), 'L')], [90, 120]),
+      L(33, 'Cha-cha: block chords on the beats in the left hand', 'צ׳ה־צ׳ה: אקורדים חסומים על הפעמות ביד שמאל', [sp('cc-beats', o(2), 'L'), sp('cc-beats', o(5), 'L')], [90, 120]),
+      L(34, 'Cha-cha montuno: the octave figure in the left hand', 'מונטונו של צ׳ה־צ׳ה: דמות האוקטבות ביד שמאל', [sp('cc-oct', o(2), 'L'), sp('cc-oct', o(3), 'L')], [90, 120]),
+      // SPEC-LH-FOUNDATIONS §4.2 S11 (append only; Q1 default: Comping): the line the LH doubles, LH alone — mt-hands' LH
+      // part (the part filter), before every doubling step (k-montuno-6 …)
+      L(40, 'The montuno line in the left hand alone', 'קו המונטונו ביד שמאל לבד', [{ ...sp('mt-hands', o(2), 'L'), part: 'L' }, { ...sp('mt-hands', o(3, 1), 'L'), part: 'L' }], [80, 110]),
     ],
   };
 }
@@ -972,4 +986,12 @@ export const LATIN_LEVEL_DIFF: Record<string, number> = {
   'k-montuno-18': 1520,
   'k-montuno-19': 1000,
   'k-montuno-20': 1200,
+  // SPEC-LH-FOUNDATIONS §4.2 S10, S11, S12: each LH-alone step just before the first step it prepares
+  'k-brazil-15': 1050,
+  'k-montuno-40': 1100,
+  'k-montuno-30': 1300,
+  'k-montuno-31': 1340,
+  'k-montuno-33': 1350,
+  'k-montuno-34': 1380,
+  'k-montuno-32': 1420,
 };

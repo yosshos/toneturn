@@ -25,6 +25,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { autoFingering, itemIdOf, rhBase, sixLinePair } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
 import { formsMotion, planAll } from './voicePlan';
+import { chartKind } from './chartDrills';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
 
 type T2 = { en: string; he: string };
@@ -136,10 +137,19 @@ const isHarris = (sc: HScale): boolean => !!sc.chord;
 //         (owner Q5 / Q8: Em7 rootless in C uses A, not F♯); each form starts on its named bottom note (A on the 3rd, B on
 //         the 7th; RH A on the 9 / 11, RH B on the 13) with the other tones closed above it.
 //   '9b'  block 9th chords on every degree (LH root, RH 3-5-7-9), as '9a' arpeggiates them.
-export type HStep = 'line' | '3b' | '3t' | 'ta' | 'tb' | '7a' | '7b' | 'd2' | 'd3' | 'd24' | 'ti' | 'c4' | '9a' | '7i' | '7ia' | 'ot' | 'sh' | 'q3' | 'q4' | 'w2' | 'rl' | '9b';
+//
+// SPEC-LH-FOUNDATIONS §4.1 (append only, written voicings before Comping / Solo use them):
+//   '10'   LH tenths on every degree: root + 10th, then 1-7-10 (the 7th inside) — the "Bud Powell" grip of k-lh's 10th
+//          form (soloPiano bpShell '10'; PSJP-B, SISKIND-SOLO-PIANO Part C); one octave of roots up and back (H1).
+//   '69'   the 6/9 and 4ths grips k-brazil-7 plays, written: 3-6-9 on I and IV, the 4ths stack 9-5-1-11 on ii and
+//          ♭7-3-13-9 on V (latinStyles 'color', STYLE-BRAZIL §1(b) [C] Levine), through I–IV–ii–V–I (H4). The 3-6-9-5
+//          "fourths 6/9" grip of the spec's draft has no cited source in the repo and is left out.
+//   'fill' filled octaves: the RH an octave on the degree's 3rd with one chord tone inside, over the LH rootless A of the
+//          degree (tx-oct's rule, PSJP-B "shout chorus style"), on every degree up and back (H6).
+export type HStep = 'line' | '3b' | '3t' | 'ta' | 'tb' | '7a' | '7b' | 'd2' | 'd3' | 'd24' | 'ti' | 'c4' | '9a' | '7i' | '7ia' | 'ot' | 'sh' | 'q3' | 'q4' | 'w2' | 'rl' | '9b' | '10' | '69' | 'fill';
 export const H_STEPS: HStep[] = ['line', '3b', '3t', 'ta', 'tb', '7a', '7b', 'd2', 'd3'];
 /** The wave-2 steps: their own hand split per chord (HEv.lh), spelled by the key, one octave of roots. */
-export const WAVE2_STEPS: ReadonlySet<HStep> = new Set<HStep>(['7i', '7ia', 'ot', 'sh', 'q3', 'q4', 'w2', 'rl', '9b']);
+export const WAVE2_STEPS: ReadonlySet<HStep> = new Set<HStep>(['7i', '7ia', 'ot', 'sh', 'q3', 'q4', 'w2', 'rl', '9b', '10', '69', 'fill']);
 const STEP_T: Record<HStep, T2> = {
   line: t('note by note, up and down', 'צליל אחר צליל, עולה ויורד'),
   '3b': t('in 3rds, broken, up and down', 'בטרצות, שבורות, עולה ויורד'),
@@ -163,6 +173,9 @@ const STEP_T: Record<HStep, T2> = {
   w2: t('two-hand voicings A and B on every degree', 'קולות לשתי ידיים A ו־B על כל דרגה'),
   rl: t('rootless A and B in the left hand on every degree', 'A ו־B בלי שורש ביד שמאל על כל דרגה'),
   '9b': t('9th chords on every degree, block', 'אקורדי נונה על כל דרגה, בבלוק'),
+  '10': t('root + 10th on every degree, then 1-7-10 through ii–V–I', 'שורש + דצימה על כל דרגה, ואז 1-7-10 לאורך ii–V–I'),
+  '69': t('6/9 and 4ths voicings through I–IV–ii–V–I', 'פריסות 6/9 וקוורטות לאורך I–IV–ii–V–I'),
+  fill: t('filled octaves over a rootless left hand through ii–V–I', 'אוקטבות ממולאות מעל יד שמאל בלי שורש לאורך ii–V–I'),
 };
 /**
  * A ladder step drill (`hl-<step>`: the shared harmony ladder, piano k-sharm / guitar g-harm): every chord it sounds is
@@ -394,6 +407,75 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         seq.forEach((f, i) => (f.ps = plan[i].ps));
       }
       for (const f of seq) push(f.ps, 1, { pcs: pcsOf(f.ps), lh: f.lh });
+      break;
+    }
+    case '10': {
+      // H1: root + 10th on every degree (an octave of roots from C2 … C3, up and back), then 1-7-10 through ii–V–I twice
+      const base = pitchIn(mod(d(0), 12), 36);
+      const rt = (k: number) => base + d(k) - d(0);
+      const ten = (k: number) => rt(k) + 12 + d(k + 2) - d(k);
+      for (const k of upDown(0, n)) push([rt(k), ten(k)], 1, { pcs: pcsOf([rt(k), ten(k)]), lh: 2 });
+      for (const k of [1, 4, 0, 0, 1, 4, 0, 0]) {
+        const ps = [rt(k), rt(k) + d(k + 6) - d(k), ten(k)];
+        push(ps, 2, { pcs: pcsOf(ps), lh: 3 });
+      }
+      break;
+    }
+    case '69': {
+      // H4: the k-brazil-7 colour grips, a chord a half bar: I (3-6-9), IV (3-6-9), ii (9-5-1-11), V (♭7-3-13-9), I
+      const grip = (k: number): number[] => {
+        const r = mod(d(k), 12);
+        const third = mod(d(k + 2) - d(k), 12);
+        const sev = mod(d(k + 6) - d(k), 12);
+        const ivs = third === 4 && sev === 11 ? [4, 9, 14] : third === 3 ? [2, 7, 12, 17] : [10, 16, 21, 26];
+        const lo = pitchIn(r + ivs[0], ivs.length === 4 && third === 4 ? 50 : 53);
+        return ivs.map((x) => lo + x - ivs[0]);
+      };
+      let prev: number[] | null = null;
+      for (const k of [0, 3, 1, 4, 0]) {
+        let ps = grip(k);
+        // the nearer octave to the chord before (a smooth hand)
+        if (prev) {
+          const mean = (v: number[]) => v.reduce((a, p) => a + p, 0) / v.length;
+          const alt = [ps.map((p) => p - 12), ps, ps.map((p) => p + 12)].filter((v) => v[0] >= 50 && v[v.length - 1] <= 81);
+          ps = alt.sort((a, c) => Math.abs(mean(a) - mean(prev!)) - Math.abs(mean(c) - mean(prev!)))[0] ?? ps;
+        }
+        prev = ps;
+        push(ps, 2, { pcs: pcsOf(ps) });
+      }
+      break;
+    }
+    case 'fill': {
+      // H6: through ii–V–I twice, the LH rootless A or B (3-5-7-9 / 7-9-3-5; the dominant takes the 13 for the 5th),
+      // whichever sits lower from C3 up; the RH the lowest chord tone above the LH in octaves, one chord tone inside
+      const seq: { ps: number[]; lh: number }[] = [];
+      const one = (k: number) => {
+        const r = mod(d(k), 12);
+        const third = mod(d(k + 2), 12);
+        const fifth = mod(d(k + 4), 12);
+        const sev = mod(d(k + 6), 12);
+        const nine = mod(d(k + 1) - d(k), 12) === 1 ? mod(d(k + 3), 12) : mod(d(k + 1), 12);
+        const dom = mod(third - r, 12) === 4 && mod(sev - r, 12) === 10;
+        const five = dom ? mod(d(k + 5), 12) : fifth;
+        const stack = (xs: number[]): number[] => {
+          const out: number[] = [];
+          let at = 48;
+          for (const x of xs) {
+            const p = pitchIn(x, at);
+            out.push(p);
+            at = p + 1;
+          }
+          return out;
+        };
+        const lh = [stack([third, five, sev, nine]), stack([sev, nine, third, five])].sort((a, c) => a[3] - c[3])[0];
+        const lhTop = lh[lh.length - 1];
+        const top = Math.min(...[r, third, fifth, sev].map((x) => pitchIn(x, lhTop + 13)));
+        const tones = [r, third, fifth, sev].filter((x) => x !== mod(top, 12));
+        const inner = tones.map((x) => top - (mod(top - x, 12) || 12)).filter((p) => p > top - 12).sort((a, c) => c - a)[0];
+        seq.push({ ps: [...lh, top - 12, ...(inner !== undefined ? [inner] : []), top], lh: lh.length });
+      };
+      for (const k of [1, 4, 0, 0, 1, 4, 0, 0]) one(k);
+      for (const f of seq) push(f.ps, 2, { pcs: pcsOf(f.ps), lh: f.lh });
       break;
     }
     case 'q3':
@@ -657,11 +739,17 @@ export function genHarmPiano(s: DrillSpec): Drill {
   const w2 = WAVE2_STEPS.has(step);
   const chordStep = step === 'tb' || step === '7b' || step === 'ti' || drop || (w2 && step !== '7ia');
   // wave 2: the register of the tonic (the LH-voicing steps place themselves in a fixed window, ladderEvents)
-  const W2_BASE: Partial<Record<HStep, number>> = { '7i': 52, '7ia': 52, ot: 48, q3: 55, q4: 48, '9b': 53, sh: 48, w2: 48, rl: 48 };
+  const W2_BASE: Partial<Record<HStep, number>> = { '7i': 52, '7ia': 52, ot: 48, q3: 55, q4: 48, '9b': 53, sh: 48, w2: 48, rl: 48, '10': 36, '69': 53, fill: 48 };
   const tonic = w2 ? pitchIn(key, W2_BASE[step]!) : chordStep ? pitchIn(key, drop ? 58 : step === 'ti' ? 52 : 59) : rhBase(key);
   // SPEC-KEY-SESSION-2 B-1, B-2: `octaves: 1` builds the 1-octave form (no octaves = the catalogue's two, ids unchanged)
   const octs = s.octaves === 1 ? 1 : 2;
-  const evs = ladderEvents(key, sc, step, tonic, octs, octs === 1);
+  // SPEC-LH-FOUNDATIONS H2: the shells in the LH alone sit with the root from G2 up to F♯3 (a playable left hand)
+  const evs = ladderEvents(key, sc, step, tonic, octs, octs === 1).map((e) => {
+    if (!(s.hands === 'L' && step === 'sh')) return e;
+    const lo = Math.min(...e.ps);
+    const by = 43 + mod(lo - 43, 12) - lo;
+    return { ...e, ps: e.ps.map((p) => p + by) };
+  });
   // B2 / B4 / B5: every note spelled by the key (one letter per degree: F♯ in D, C♭ in G♭)
   const names = step === 'ti' || step === 'c4' || step === '9a' || (w2 && !isHarris(sc)) ? spellH(hTonic(key, sc), sc.ints) : null;
   const spellOf = (p: number): Partial<ExpNote> => {
@@ -681,7 +769,8 @@ export function genHarmPiano(s: DrillSpec): Drill {
   evs.forEach((e, i) => {
     if (e.pcs) {
       let id: number;
-      if (e.lh !== undefined) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j < e.lh! ? ('L' as const) : ('R' as const), p, extra: spellOf(p) })));
+      // a hands-'L' item of a split step is the whole grip in the left hand (SPEC-LH-FOUNDATIONS H2: shells LH alone)
+      if (e.lh !== undefined) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: s.hands === 'L' || j < e.lh! ? ('L' as const) : ('R' as const), p, extra: spellOf(p) })));
       else if (drop) id = n.addSplit(e.beat, e.dur, e.ps.map((p, j) => ({ hand: j === 0 || (step === 'd24' && j === 1) ? 'L' : 'R', p })));
       else if (names) id = n.addSplit(e.beat, e.dur, e.ps.map((p) => ({ hand: 'R' as const, p, extra: spellOf(p) })));
       else if (s.hands === 'RL' && isHarris(sc)) {
@@ -713,7 +802,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   const hn = s.hands === 'RL' && !drop && !w2 ? (isHarris(sc) ? (hdv === 3 ? t(' · drop 3', ' · דרופ 3') : t(' · drop 2', ' · דרופ 2')) : t(' · LH root', ' · שורש ביד שמאל')) : t('', '');
   const st = (isHarris(sc) && STEP_TH[step]) || STEP_T[step];
   const title = t(`${kName(key, sc)} ${sc.name.en}: ${st.en}${hn.en}`, `${kName(key, sc)} ${sc.name.he}: ${st.he}${hn.he}`);
-  const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46 }[step];
+  const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46, '10': 50, '69': 60, fill: 46 }[step];
   return pDrill(s, n, title, bpm, goal, hSig(key, sc), hMeter(step, sc));
 }
 
@@ -947,7 +1036,9 @@ function genBorrowGuitar(s: DrillSpec, tu: Tuning, key: number): Drill {
 /** Path difficulty of the piano levels (path.ts KEYS_LEVEL_DIFF): lines and 3rds ~900–1100, triads and 7ths 1100–1350, drops and borrowing 1350–1650. */
 export const K_HARM_DIFF: Record<string, number> = Object.fromEntries([900, 940, 980, 1010, 1050, 1090, 1110, 1140, 1170, 1200, 1230, 1260, 1300, 1340, 1380, 1450, 1520, 1600, 1360, 1400, 1440, 1480, 1540, 1600, 1650, 1560, 1580, 1600, 1620, 1640, 1670, 1700, 1450, 1500, 1620, 1460, 1500, 1520, 1680, 1480, 1420, 1690, 1320, 1350, 1150, 1180, 1400, 1430,
   // canon wave 2 (k-sharm-49 … -64): as pianoScaleHarmFamily's diff arguments
-  1470, 1490, 1500, 1520, 1380, 1400, 1620, 1640, 1250, 1270, 1440, 1560, 1600, 1460, 1580, 1600].map((d, i) => [`k-sharm-${i + 1}`, d]));
+  1470, 1490, 1500, 1520, 1380, 1400, 1620, 1640, 1250, 1270, 1440, 1560, 1600, 1460, 1580, 1600,
+  // SPEC-LH-FOUNDATIONS §4.1 (k-sharm-65 … -69): each below the first step that plays its voicing
+  850, 925, 1130, 1445, 1430].map((d, i) => [`k-sharm-${i + 1}`, d]));
 
 export function pianoScaleHarmFamily(): FamilyDef {
   const levels: LevelDef[] = [];
@@ -1046,6 +1137,20 @@ export function pianoScaleHarmFamily(): FamilyDef {
   LV('Rootless A and B in the left hand on every degree: major and the modes', 'A ו־B בלי שורש ביד שמאל על כל דרגה: מז׳ור והמודוסים', hl('rl', M, { hands: 'L' }), [40, 80], 1460);
   LV('Block 9th chords on every degree: major and the modes', 'אקורדי נונה בבלוק על כל דרגה: מז׳ור והמודוסים', hl('9b', M, { hands: 'RL' }), [40, 72], 1580);
   LV('Block 9th chords: harmonic and melodic minor', 'אקורדי נונה בבלוק: מינור הרמוני ומלודי', hl('9b', MIN, { hands: 'RL' }), [40, 72], 1600);
+  // SPEC-LH-FOUNDATIONS §4.1 (append only, k-sharm-65 …): every voicing Comping and Solo use, written first, each placed
+  // just before the first step that plays it (rating) at the tier it is first used (contentTier.ts TIER_OVERRIDE).
+  // H1 (k-sharm-65): LH tenths, before k-lh-3's root + 10th and every 10ths step
+  LV('Tenths in the left hand: root + 10th, then 1-7-10', 'דצימות ביד שמאל: שורש + דצימה, ואז 1-7-10', hl('10', [0], { hands: 'L' }), [40, 72], 850);
+  // H2 (k-sharm-66): the three-note shells, major only, LH alone (k-sharm-57's major row; a new item by its hands), then
+  // written in the Charleston through ii–V–I — before k-lh-5, 6, k-brazil-2 and the shells in rhythm (k-comp-9)
+  LV('Shells 1-3-7 and 1-7-3 in the left hand, then in the Charleston', 'שלדים 1-3-7 ו־1-7-3 ביד שמאל, ואז בצ׳רלסטון', [...hl('sh', [0], { hands: 'L' }), { family: 'k-sharm' as FamilyId, kind: chartKind('lv:two-five-one', 'shell', 'charleston'), hands: 'L' as const, swing: true }], [40, 80], 925);
+  // H4 (k-sharm-67): the 6/9 and 4ths grips of k-brazil-7, written, and the 3-note quartal stack on the dorian (k-sharm-59's row)
+  LV('6/9 and 4ths voicings: I–IV–ii–V–I, then quartal on the dorian', 'פריסות 6/9 וקוורטות: I–IV–ii–V–I, ואז קוורטלי בדורי', [...hl('69', [0]), ...hl('q3', [1])], [40, 80], 1130);
+  // H6 (k-sharm-68): filled octaves over an LH rootless grip — before k-tex-8 "Octave melody, filled"
+  LV('Filled octaves over a rootless left hand: ii–V–I', 'אוקטבות ממולאות מעל יד שמאל בלי שורש: ii–V–I', hl('fill', [0], { hands: 'RL' }), [40, 72], 1445);
+  // H7 (k-sharm-69): locked hands on the 6th-diminished scale, written (genLocked: a close block under each scale note, the
+  // LH doubling the top an octave below), major and minor — before jazz-8, k-tex-10 and k-tpair-10
+  LV('Locked hands on the 6th-diminished scale', 'ידיים נעולות על סולם השישית־מוקטן', [{ family: 'k-sharm' as FamilyId, kind: 'locked', hands: 'RL' as const }, { family: 'k-sharm' as FamilyId, kind: 'locked', hands: 'RL' as const, minor: true }], [40, 72], 1430);
   return { id: 'k-sharm', title: t('Scale harmonization and borrowing', 'הרמוניזציה של סולמות והשאלה'), levels };
 }
 

@@ -456,7 +456,14 @@ export function shuttle(cs: TChord[], bars: number, type: 0 | 1): LEv[] {
  *  - pushoff: the Basie rhythm with a push-off — the chord repeated on 4 and the "and" of 4 [PO] (verify)
  *  - twobar: a two-bar pattern — Charleston, then reverse Charleston [JPF2 U3]
  */
-export const COMP_RHYTHMS: Record<'beat3' | 'leadin3' | 'leadin4' | 'basie' | 'pushoff' | 'twobar', { at: number; next?: boolean }[][]> = {
+export const COMP_RHYTHMS: Record<'beat3' | 'leadin3' | 'leadin4' | 'basie' | 'pushoff' | 'twobar' | 'halves' | 'charleston' | 'reverse' | 'antic', { at: number; next?: boolean }[][]> = {
+  // SPEC-LH-FOUNDATIONS §4.2 S8 / §4.3 C1: the plain rhythms the shells and the two-hand grips are first practised in —
+  // on 1 and 3; the Charleston (1, the "and" of 2); the reverse Charleston (the "and" of 1, 3); an anticipation (1, then
+  // the next chord on the "and" of 4) [JPF2 U3; doc C3]
+  halves: [[{ at: 0 }, { at: 2 }]],
+  charleston: [[{ at: 0 }, { at: 1.5 }]],
+  reverse: [[{ at: 0.5 }, { at: 2 }]],
+  antic: [[{ at: 0 }, { at: 3.5, next: true }]],
   beat3: [[{ at: 2 }, { at: 3.5 }]],
   leadin3: [[{ at: 0 }, { at: 2.5, next: true }]],
   leadin4: [[{ at: 0 }, { at: 3, next: true }]],

@@ -395,6 +395,9 @@ export function keysPopFamily(): FamilyDef {
       L(4, 'Rock accompaniment', 'ליווי רוק', [sp('kp-rock', 0), sp('kp-rock', 2), sp('kp-rock', 4 + 1)], [80, 132]),
       L(5, 'Reggae accompaniment', 'ליווי רגאיי', [sp('kp-reggae', 0), sp('kp-reggae', 4 + 1), sp('kp-reggae', 3)], [66, 96]),
       L(6, 'A lead sheet: tune and accompaniment', 'דף אקורדים: מנגינה וליווי', [0, 1, 2].map((o) => sp('kp-lead', o)), [60, 100]),
+      // SPEC-LH-FOUNDATIONS §4.2 S9 (append only): k-pop-2's left hand (root–5th–octave–5th in 8ths) alone — the part
+      // filter of its items, before the steps that put a right hand over it
+      L(7, 'Broken patterns: the left hand alone', 'תבניות שבורות: יד שמאל לבד', [0, 2].map((o) => ({ ...sp('kp-broken', o), hands: 'L' as const, part: 'L' as const })), [60, 100]),
     ],
   };
 }

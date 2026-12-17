@@ -39,7 +39,8 @@ const onsets = (d: Drill, bar: number, hand?: 'R' | 'L', meter = d.meter): numbe
 
 describe('the families', () => {
   it('four families, every level tagged with its style, all 12 keys, none jazz-gated', { timeout: 120_000 }, () => {
-    const want = { 'k-brazil': [14, 'brazil'], 'k-montuno': [20, 'afrocuban'] /* 12 = ponchando over ii–V–I; 13–20 cha-cha, mambo, bolero */, 'g-brazil': [11, 'brazil'], 'g-guajeo': [9, 'afrocuban'] } as const;
+    // + SPEC-LH-FOUNDATIONS: k-brazil-15 (S10), k-montuno-40 (S11) and SOLO §1.5's k-montuno-30…34 (S12)
+    const want = { 'k-brazil': [15, 'brazil'], 'k-montuno': [26, 'afrocuban'] /* 12 = ponchando over ii–V–I; 13–20 cha-cha, mambo, bolero */, 'g-brazil': [11, 'brazil'], 'g-guajeo': [9, 'afrocuban'] } as const;
     for (const f of FAMS) {
       const F = fam(f);
       expect(F.levels.length, f).toBe(want[f][0]);

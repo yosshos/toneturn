@@ -212,6 +212,33 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-modes-4', 6, 'piano-depth A §12 A6', 'bebop dominant hands together, one level after each hand (k-modes-3, L5)'],
     ['scales-34', 6, 'piano-depth A §12 A6', 'bebop scales hands together, one level after each hand'],
   ]),
+  // SPEC-LH-FOUNDATIONS §4 (2026-12-17, append only): each new step at the tier of the first step it prepares (a written
+  // voicing at or below its first use, an LH-alone stage at or below its hands-together step)
+  ...depth([
+    ['k-sharm-65', 1, 'SPEC-LH-FOUNDATIONS §4.1 H1', 'LH tenths written: first used by k-lh-3 option 1 (L1)'],
+    ['k-sharm-66', 2, 'SPEC-LH-FOUNDATIONS §4.1 H2', 'three-note shells LH, then in the Charleston: first used by k-lh-5, 6, k-brazil-2 (L2)'],
+    ['voicings-18', 2, 'SPEC-LH-FOUNDATIONS §4.1 H3', 'rootless A / B written: first used by k-brazil-3 (L2)'],
+    ['k-sharm-67', 3, 'SPEC-LH-FOUNDATIONS §4.1 H4', '6/9 and 4ths written: first used by k-brazil-7 (L3)'],
+    ['k-cadlib-42', 4, 'SPEC-LH-FOUNDATIONS §4.1 H5', 'drop 2 written: first used by k-souljazz-4 (L4)'],
+    ['k-sharm-68', 6, 'SPEC-LH-FOUNDATIONS §4.1 H6', 'filled octaves written: before k-tex-8 (L7)'],
+    ['k-sharm-69', 6, 'SPEC-LH-FOUNDATIONS §4.1 H7', 'locked hands written: before jazz-8 (L7)'],
+    ['k-tex-21', 5, 'SPEC-LH-FOUNDATIONS §4.2 S1', 'the bass under the melody blocks, LH alone: with k-harm-13 (L5)'],
+    ['k-tex-22', 6, 'SPEC-LH-FOUNDATIONS §4.2 S2', 'bass in 2 under the head, LH alone: before k-tex-7, 9 (L7)'],
+    ['k-tex-23', 6, 'SPEC-LH-FOUNDATIONS §4.2 S3', 'the melody an octave below, LH alone: before jazz-8, k-tex-10 (L7–8)'],
+    ['k-tex-24', 7, 'SPEC-LH-FOUNDATIONS §4.2 S4', 'So What lower two, LH alone: before k-tex-12 (L8)'],
+    ['k-tex-25', 7, 'SPEC-LH-FOUNDATIONS §4.2 S5', 'the shared-hands LH alone: before k-harm-8, k-tex-14 (L8)'],
+    ['k-comp-9', 2, 'SPEC-LH-FOUNDATIONS §4.2 S8', 'shells in the comp rhythms, LH alone: before k-comp-1, 2 (L3)'],
+    ['k-pop-7', 2, 'SPEC-LH-FOUNDATIONS §4.2 S9', "k-pop-2's LH line alone: with k-pop-2 (L2)"],
+    ['k-brazil-15', 3, 'SPEC-LH-FOUNDATIONS §4.2 S10', 'the surdo-pickup bass alone: with k-brazil-5 (L3)'],
+    ['k-montuno-40', 3, 'SPEC-LH-FOUNDATIONS §4.2 S11', 'the montuno line in the LH alone: before k-montuno-6 (L4)'],
+    ['k-montuno-30', 3, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'ponchando in the LH: SOLO §1.5 row 1 (L3)'],
+    ['k-montuno-31', 5, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'the montuno figure in the LH: SOLO §1.5 row 3 (L5)'],
+    ['k-montuno-32', 7, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'songo in the LH: SOLO §1.5 row 6 (L7)'],
+    ['k-montuno-33', 5, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'cha-cha block chords in the LH: SOLO §1.5 row 8 (L5)'],
+    ['k-montuno-34', 6, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'the cha-cha octave figure in the LH: SOLO §1.5 row 9 (L6)'],
+    ['k-harrisline-37', 5, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'the upbeat shells in the LH alone: SOLO §1.5 row 10 (L5)'],
+    ['k-comp-10', 7, 'SPEC-LH-FOUNDATIONS §4.3 C1', 'the two-hand grip alone in the comp rhythms: before k-gig-6, 8 (L7)'],
+  ]),
   // SPEC-HARMONIZE v0.3 §4.3 / §7 (owner 2026-12-15, Q4 the jazz spread): the moved steps of Harmony · reharm follow their
   // rules — the given form sits right before its rule; planing goes beyond Level 8 (a record, never gating)
   ...depth(HARMONIZE_MOVED.map(([id, t, why]): [string, number, string, string] => [id, t, 'SPEC-HARMONIZE §4.3', why])),

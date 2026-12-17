@@ -54,6 +54,7 @@ import { LINE_CLICHE, RQ_SYM, RQ_TONES, pairLineUp, pentGroups, upFrom, pairById
 import { gateFamilies } from '../verifiedContent';
 import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { hearAndContinue } from '../repMelody';
+import { partOf } from './part';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
@@ -422,6 +423,8 @@ export function itemIdOf(s: DrillSpec): string {
   if (s.ear === 'continue') p.push('hc');
   // SPEC-SIGHT-READING-LADDER R1: a reading stage a / b item; stage c keeps the id it always had
   if (s.stage) p.push('st' + s.stage);
+  // SPEC-LH-FOUNDATIONS §3: one hand's part of a two-hand item is its own item
+  if (s.part) p.push('p' + s.part);
   return p.join(':');
 }
 
@@ -6260,6 +6263,8 @@ function leadOf(s: DrillSpec): import('./voicePlan').LeadOpts | null {
   // an upper-structure triad over a LH shell: the triad moves whole, the shell under it voice by voice
   // (Harris's upbeat comping: no melody on top — the RH's 3 and 5 take the nearer octave, a 3rd or a 6th apart)
   if (fk === 'k-harrisline:hl-upbeat') return { keepTop: false };
+  // SPEC-LH-FOUNDATIONS S8 / C1: the grip is the content (compVoicings already picks the nearer of its two forms)
+  if (fk === 'k-comp:cp-shell' || fk === 'k-comp:cp-2hand') return { keepTop: false, whole: true };
   // modal interchange: the RH only comps (graded by pitch class) unless the progression holds a tonic on top
   if (fk === 'k-reharm:rh-mi') return { keepTop: MI_PROGS[(s.option ?? 0) % MI_PROGS.length].top !== undefined };
   if (/ust/.test(s.kind)) return { keepTop: !RH_FREE.has(s.family) && !RH_FREE.has(fk), wholeHands: ['R'] };
@@ -6504,6 +6509,8 @@ export function genSwitch(s: DrillSpec): Drill {
 }
 
 export function generate(spec: DrillSpec): Drill {
+  // SPEC-LH-FOUNDATIONS §3: the part filter, once, after the whole pipeline of the two-hand source item
+  if (spec.part) return partOf(generate({ ...spec, part: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
   // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
   const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
@@ -6544,6 +6551,37 @@ function leftHandOf(r: Drill, s: DrillSpec): Drill {
   });
   const lh = { en: ' · LH', he: ' · יד שמאל' };
   return { ...r, spec: { ...r.spec, hands: 'L' }, itemId: itemIdOf(s), notes, title: { en: r.title.en + lh.en, he: r.title.he + lh.he }, goal: { ...r.goal, hands: false } };
+}
+
+/** SOLO §1.5 Solo forms (SPEC-LH-FOUNDATIONS §4.2 S12, k-montuno-30…34): the RH comp figures played by the left hand. */
+const LH_FIGURE_KINDS: ReadonlySet<string> = new Set(['mt-ponch', 'mt-broken', 'mt-songo', 'cc-beats', 'cc-oct']);
+/**
+ * An RH comp figure in the left hand alone (SOLO §1.5): the figure moved down by octaves until its top is at or below C4
+ * ("top voice ≤ C4", "C3–C4"); a chord wider than an octave keeps its outer notes and the inner note nearest the top (the
+ * octave figure's "inner pair becomes one note" for the LH span, SOLO §1.5 row 3). Graded as its source, one hand.
+ */
+function lhFigureOf(r: Drill, s: DrillSpec): Drill {
+  const top = Math.max(...r.notes.map((n) => n.pitch));
+  const down = 12 * Math.max(0, Math.ceil((top - 60) / 12));
+  const groups = new Map<number, ExpNote[]>();
+  for (const n of r.notes) if (n.chordId !== undefined) groups.set(n.chordId, [...(groups.get(n.chordId) ?? []), n]);
+  const drop = new Set<ExpNote>();
+  for (const g of groups.values()) {
+    const ps = g.map((n) => n.pitch).sort((a, b) => a - b);
+    if (g.length < 4 || ps[ps.length - 1] - ps[0] < 12) continue;
+    const keep = new Set([ps[0], ps[ps.length - 1], ps[ps.length - 2]]);
+    for (const n of g) if (!keep.has(n.pitch)) drop.add(n);
+  }
+  const notes = r.notes.filter((n) => !drop.has(n)).map((n) => {
+    const { finger: _f, ...rest } = n as typeof n & { finger?: number };
+    void _f;
+    return { ...rest, pitch: n.pitch - down, hand: 'L' as const };
+  });
+  const held = new Map<number, Set<number>>();
+  for (const n of notes) if (n.chordId !== undefined) held.set(n.chordId, (held.get(n.chordId) ?? new Set()).add(mod(n.pitch, 12)));
+  const chordSets = r.goal.chordSets?.map((c) => ({ ...c, required: c.required.filter((x) => held.get(c.chordId)?.has(x)), allowed: c.allowed.filter((x) => held.get(c.chordId)?.has(x)) }));
+  const lh = { en: ' · LH', he: ' · יד שמאל' };
+  return { ...r, spec: { ...r.spec, hands: 'L' }, itemId: itemIdOf(s), notes, title: { en: r.title.en + lh.en, he: r.title.he + lh.he }, goal: { ...r.goal, hands: false, ...(chordSets ? { chordSets } : {}) } };
 }
 
 /** A right-hand broken form played hands together (B-HT): the right hand as written, the left hand the same notes down
@@ -6590,6 +6628,9 @@ function generateRaw(spec: DrillSpec): Drill {
   // AUDIT-KEY-SESSION-FLOW #1 (owner 2026-11-29): the broken forms hands together (B-HT), the left hand an octave per
   // octave of range below the right, in parallel (no catalogue level uses RL on these steps)
   if (s.family === 'k-sharm' && s.hands === 'RL' && /^hl-(line|3b|ta|7a|c4)$/.test(s.kind)) return bothHandsOf(genHarmPiano({ ...s, hands: 'R' }), s);
+  // SPEC-LH-FOUNDATIONS §4.1 H2, H7: a written chart cell (shells in the Charleston) and locked hands as k-sharm items
+  if (s.family === 'k-sharm' && s.kind.startsWith('chart~')) return genChart(s);
+  if (s.family === 'k-sharm' && s.kind === 'locked') return genLocked(s);
   if (s.family === 'k-sharm') return genHarmPiano(s);
   if (s.family === 'k-indep') return genIndep(s);
   if (s.family === 'k-phrase') return genKeysPhrase(s);
@@ -6607,6 +6648,7 @@ function generateRaw(spec: DrillSpec): Drill {
   if (s.family === 'k-read' || (s.family === 'k-first' && KEYS_FIRST_KINDS.has(s.kind))) return genKeysFirst(s);
   // AUDIT-7 #10, #11: pop accompaniment, pedalling 2–4, the public-domain classical tier.
   if (s.family === 'k-pop' || s.family === 'k-pedal') return genKeysPop(s);
+  if (s.family === 'k-montuno' && s.hands === 'L' && LH_FIGURE_KINDS.has(s.kind)) return lhFigureOf(genLatinPiano({ ...s, hands: 'R' }), s);
   if (s.family === 'k-brazil' || s.family === 'k-montuno') return genLatinPiano(s);
   // SPEC-JAZZ-NEIGHBOURS §4–§6: gospel, the soul-jazz band level, the stride / boogie band level, odd meters in jazz
   // (the soul-jazz and stride chart levels go to genChart, the boogie levels to genBoogie, below).
@@ -7774,6 +7816,9 @@ export function buildCatalog(): FamilyDef[] {
         L('voicings', 15, 'Drop 2, drop 3 and block chords on standards', 'דרופ 2, דרופ 3 ואקורדי בלוק על סטנדרטים', [cv('std:autumn', 'drop2'), cv('std:attya', 'drop2', 'charleston'), cv('std:fly', 'drop3'), cv('std:satin', 'block'), cv('std:solar', 'drop2', 'reverse')], [0]),
         L('voicings', 16, 'Open, two-handed, quartal and upper structures', 'פתוח, שתי ידיים, קוורטלי ומשולשי מבנה עליון', [cv('lv:two-five-one', 'open'), cv('std:autumn', 'two-hand'), cv('std:so-what', 'quartal'), cv('lv:altered-chain', 'upper'), cv('std:ladybird', 'two-hand', 'charleston'), cv('lv:coltrane', 'open')], [0]),
         L('voicings', 17, 'Left hand comps, right hand improvises', 'יד שמאל מלווה, יד ימין מאלתרת', [cv('lv:two-five-one', 'rootless', 'charleston', 'improv'), cv('lv:blues', 'shell', 'charleston', 'improv'), cv('std:autumn', 'rootless', 'reverse', 'improv'), cv('std:bird-blues', 'rootless', 'charleston', 'improv'), cv('lv:rhythm-changes', 'shell', 'garland', 'improv'), cv('std:giant', 'guide', 'whole', 'improv')], [0]),
+        // SPEC-LH-FOUNDATIONS §4.1 H3 (append only): rootless A / B written first — ii–V–I in major, whole notes (the first
+        // item of voicings-4), then written in the Charleston — before k-brazil-3, k-brazil-5, voicings-11 and k-comp-1, 2
+        L('voicings', 18, 'Rootless A / B ii–V–I, then in the Charleston', 'בלי שורש A / B ‏ii–V–I, ואז בצ׳רלסטון', [v('rootless'), cv('lv:two-five-one', 'rootless', 'charleston')], cyc4),
       ],
     },
     {
