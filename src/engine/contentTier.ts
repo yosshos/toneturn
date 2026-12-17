@@ -180,7 +180,7 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['scales-23', 5, 'piano-depth A §12 A3', 'Lydian hands together, one level after each hand (scales-22, L4)'],
     ['scales-25', 6, 'piano-depth A §12 A3', 'Phrygian hands together, one level after each hand (scales-24, L5)'],
     ['scales-27', 6, 'piano-depth A §12 A3', 'Locrian hands together, one level after each hand (scales-26, L5)'],
-    ['scales-30', 5, 'piano-depth A §12 A4', '6th-diminished 1 octave, with harris-1 (L5) and before the minor scales-31 (L6)'],
+    ['scales-30', 5, 'piano-depth A §12 A4', '6th-diminished 1 octave, after harris-1 (moved L5 → L4 by SPEC-HARMONY-ORDER §5.2) and before the minor scales-31 (L6)'],
     ['k-rhythm-8', 2, 'SPEC-TIME-DEPTH §3.3 S2.2', 'dotted crotchet + quaver and ties: ABRSM G2 (A2-S, CAL dotted at G2)'],
     ['k-rhythm-9', 3, 'SPEC-TIME-DEPTH §3.3 S3.2, S3.3', 'the 16th cells and 3/8: ABRSM G3 semiquavers (A3-S)'],
     ['k-rhythm-10', 4, 'SPEC-TIME-DEPTH §3.3 S4.1', '6/8 with an anacrusis (A4-S)'],
