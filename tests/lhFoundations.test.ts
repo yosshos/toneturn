@@ -483,9 +483,14 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §12 the right-hand ladder', () => {
           if (sp.part === 'L+top') continue; // the head's own line (R3 for Chord melody): LF6b below
           const src = generate({ ...sp, rung: undefined, rungOp: undefined, key: 0 } as DrillSpec);
           expect(rungRead(d, src), `${s.id} ${d.itemId}`).toBe(want);
-          // the LH is the source's, untouched
+          // the LH is the source's, untouched; a block-chord source (hm-) keeps its LH's onsets, lengths and pitch classes, the
+          // upper voice and the bass each set in the octave nearest the one before, the bass's pitch class not repeated
           const lh = (x: Drill) => x.notes.filter((n) => n.hand === 'L').map((n) => `${n.beat}:${n.pitch}:${n.dur}`).sort();
-          expect(lh(d), `${s.id} ${d.itemId}`).toEqual(lh(src));
+          if (!sp.kind.startsWith('hm-')) expect(lh(d), `${s.id} ${d.itemId}`).toEqual(lh(src));
+          else {
+            const pcs = (x: Drill) => [...new Set(x.notes.filter((n) => n.hand === 'L').map((n) => `${n.beat}:${mod12(n.pitch)}:${n.dur}`))].sort();
+            expect(pcs(d), `${s.id} ${d.itemId}`).toEqual(pcs(src));
+          }
           expect(d.itemId.includes(':r' + sp.rung), d.itemId).toBe(true);
         }
     }

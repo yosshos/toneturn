@@ -54,12 +54,51 @@ export function nearestIn(pcs: number[], p: number, lo: number, hi: number, avoi
 }
 const nearest = (pc: number, near: number, lo: number, hi: number): number => nearestIn([mod12(pc)], near, lo, hi);
 
+/**
+ * The LH a rung keeps. A block-chord source (Harmony's hm- kinds, Q2: the bass with the drop's dropped voice) follows a
+ * melody the rung no longer plays, so its upper LH voice is set in the octave nearest the one before (the same pitch
+ * class, voice-leading by default) and never repeats the bass's pitch class at that onset. Any other source's LH stays
+ * as written (a stride's octave bass is the texture).
+ */
+function blockLH(src: Drill): ExpNote[] {
+  const lh = src.notes.filter((n) => n.hand === 'L').map((n) => ({ ...n }));
+  if (!src.spec.kind.startsWith('hm-')) return lh;
+  const out: ExpNote[] = [];
+  let up: number | null = null;
+  let lastBass: number | null = null;
+  const beats = [...new Set(lh.map((n) => Math.round(n.beat * 1000) / 1000))].sort((a, b) => a - b);
+  for (const b of beats) {
+    const g = lh.filter((n) => Math.abs(n.beat - b) < 1e-3).sort((x, y) => x.pitch - y.pitch);
+    const bass = g[0];
+    // the bass in the octave nearest the bass before (a block source jumps it with the melody's register)
+    if (lastBass !== null) {
+      const ref: number = lastBass;
+      const bo = [-12, 0, 12].map((o) => bass.pitch + o).filter((p) => p >= 33 && p <= 52);
+      if (bo.length) bass.pitch = bo.sort((x, y) => Math.abs(x - ref) - Math.abs(y - ref))[0];
+    }
+    lastBass = bass.pitch;
+    out.push(bass);
+    for (const n of g.slice(1)) {
+      if (mod12(n.pitch) === mod12(bass.pitch)) continue;
+      {
+        // the first upper voice a 10th or so above the bass, then each the nearest to the one before
+        const ref: number = up ?? bass.pitch + 9;
+        const opts = [-24, -12, 0, 12, 24].map((o) => n.pitch + o).filter((p) => p > bass.pitch + 2 && p <= 67);
+        if (opts.length) n.pitch = opts.sort((x, y) => Math.abs(x - ref) - Math.abs(y - ref))[0];
+      }
+      up = n.pitch;
+      out.push(n);
+    }
+  }
+  return out;
+}
+
 export function rungOf(src: Drill, spec: DrillSpec): Drill {
   const rung = spec.rung!;
   const harm = (src.chords ?? []).filter((c) => c.beat < src.beats - 1e-6);
   if (!harm.length) throw new Error(`rung ${rung}: ${src.itemId} has no chord timeline (Drill.chords)`);
   const op = spec.rungOp ?? 0;
-  const lh = src.notes.filter((n) => n.hand === 'L');
+  const lh = blockLH(src);
   const lhTop = lh.length ? Math.max(...lh.map((n) => n.pitch)) : 55;
   const lo = Math.max(60, lhTop + 1);
   const hi = lo + 16;
@@ -71,19 +110,67 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
   let cid = Math.max(0, ...src.notes.map((n) => n.chordId ?? 0)) + 1000;
   const sets: NonNullable<Drill['goal']['chordSets']> = [];
   let last = lo + 7;
+  let prev: number[] | null = null;
+  // the pitch classes the LH strikes at an onset: the RH never doubles them there (one pitch class once a voicing)
+  const lhAt = (beat: number) => new Set(lh.filter((n) => Math.abs(n.beat - beat) < 1e-6).map((n) => mod12(n.pitch)));
+  /** The chord's tones for the RH without the LH's at this onset: its guide tones (3rd, 7th — a triad's 5th); `wide`
+   *  adds the 5th and the root for a single tone whose guide tones the LH holds. */
+  const rhPcs = (c: HarmonySpan, beat: number, wide = false): number[] => {
+    const [third, sev] = guides(c.iv);
+    const fifth = [7, 6, 8].find((x) => c.iv.includes(x));
+    const all = [...new Set([third, sev, ...(wide && fifth !== undefined ? [fifth] : []), ...(wide ? [0] : [])].map((x) => mod12(c.root + x)))];
+    const busy = lhAt(beat);
+    const free = all.filter((x) => !busy.has(x));
+    // (a dyad needs both: over an LH that strikes a guide tone, R2 sounds the pair as written — PENDING owner decision)
+    return free.length >= (wide ? 1 : 2) ? free : all;
+  };
   const one = (beat: number, dur: number, c: HarmonySpan, which?: 0 | 1) => {
-    const g = guides(c.iv).map((x) => mod12(c.root + x));
-    const cands = (which === undefined ? g : [g[which]]).map((pc) => nearest(pc, last, lo, hi));
-    const p = cands.sort((a, b) => Math.abs(a - last) - Math.abs(b - last))[0];
+    const ps = rhPcs(c, beat, true);
+    // the guide-tone line alternates its first two free tones (3rd and 7th unless the LH strikes one)
+    // (the second half moves to a tone other than the first half's, so the line moves inside the chord)
+    const want = which === undefined ? ps.slice(0, 2) : which === 0 ? [ps[0]] : [ps.find((x) => x !== mod12(last)) ?? ps[0]];
+    const p = want.map((pc) => nearest(pc, last, lo, hi)).sort((a, z) => Math.abs(a - last) - Math.abs(z - last))[0];
     last = p;
+    prev = null;
     rh.push({ pitch: p, beat, dur, hand: 'R' });
   };
+  /** Two chord tones, each voice the smallest move from the dyad before (D9 for two voices), inside the RH register. */
   const dyad = (beat: number, dur: number, c: HarmonySpan) => {
-    const g = guides(c.iv).map((x) => mod12(c.root + x));
-    const a = nearest(g[0], last, lo, hi);
-    const b = nearest(g[1], a, lo, hi);
-    const ps = a === b ? [a] : [Math.min(a, b), Math.max(a, b)];
+    const free = rhPcs(c, beat);
+    const pcs = free.slice(0, 2);
+    let ps: number[];
+    if (pcs.length < 2) ps = [nearest(pcs[0], last, lo, hi)];
+    else {
+      // the register: above the LH, from a 3rd under middle C up to a 10th above the RH's own octave
+      // (above the LH notes sounding at this onset, not the LH's highest note anywhere)
+      const sounding = lh.filter((n) => n.beat < beat + 1e-6 && n.beat + n.dur > beat + 1e-6).map((n) => n.pitch);
+      const dlo = Math.max(57, sounding.length ? Math.max(...sounding) + 1 : 57);
+      const at = (pc: number) => Array.from({ length: hi + 3 - dlo + 1 }, (_, i) => dlo + i).filter((q) => mod12(q) === pc);
+      const mid = prev ? (prev[0] + prev[1]) / 2 : last;
+      let best: number[] = [];
+      let cost = Infinity;
+      // the guide-tone pair first; another pair of the chord's free tones only where the guide tones would leap (a 4th+)
+      const pairs = free.flatMap((x, i) => free.slice(i + 1).map((y) => [x, y] as const)).slice(0, 3);
+      pairs.forEach(([p0, p1], pi) => {
+        for (const a of at(p0))
+          for (const z of at(p1)) {
+            if (Math.abs(a - z) > 12) continue;
+            const pair = [Math.min(a, z), Math.max(a, z)];
+            const move = prev ? Math.max(Math.abs(pair[0] - prev[0]), Math.abs(pair[1] - prev[1])) : 0;
+            const k = (pi && move < 5 ? move + 3 : pi ? 99 : move) * 100 + Math.abs((pair[0] + pair[1]) / 2 - mid);
+            if (k < cost) [cost, best] = [k, pair];
+          }
+      });
+      ps = best;
+      // the LH sounding high (a lead-in voicing) leaves no near place for both: the RH plays the one tone that stays near
+      if (prev && Math.floor(cost / 100) >= 5) {
+        const pv: number[] = prev;
+        ps = [best.slice().sort((x, y) => Math.min(...pv.map((v) => Math.abs(v - x))) - Math.min(...pv.map((v) => Math.abs(v - y))))[0]];
+      }
+    }
     last = ps[0];
+    // (a single tone keeps the dyad before as the voice-leading reference: the next dyad moves from it)
+    if (ps.length === 2) prev = ps;
     const id = ps.length > 1 ? ++cid : undefined;
     for (const p of ps) rh.push({ pitch: p, beat, dur, hand: 'R', ...(id !== undefined ? { chordId: id } : {}) });
     if (id !== undefined) sets.push({ chordId: id, required: ps.map(mod12).sort((x, y) => x - y), allowed: ps.map(mod12).sort((x, y) => x - y) });
@@ -98,7 +185,12 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
   };
   if (rung === 1) {
     for (const c of harm) {
-      if (op === 1) for (const [b, d] of grid(c, 2)) one(b, d, c);
+      // struck again on 1 and 3: the tone chosen at the chord's start, the same key each time (one tone a chord)
+      if (op === 1)
+        grid(c, 2).forEach(([b, d], i) => {
+          if (i === 0) one(b, d, c);
+          else rh.push({ pitch: last, beat: b, dur: d, hand: 'R' });
+        });
       else one(c.beat, spanEnd(c) - c.beat, c);
     }
   } else if (rung === 2) {

@@ -431,6 +431,14 @@ const PENDING_LEAP: Record<string, string> = {
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 8 takes; e.g. k-vl-7#1 key 0: L 4:[43,53] -> 8:[36,45] (moves 8, could 5)',
 };
 const PENDING_DOUBLE: Record<string, string> = {
+  'k-tex:tx-bp': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-32#0 key 0: 0:[48,52,64,67]',
+  'k-tex:tx-shell': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-35#0 key 0: 0:[36,45,52,64,67]',
+  'k-tex:hm-drop2': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-55#0 key 0: 6:[43,59,65,71]',
+  'k-tex:hm-drop3': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-56#0 key 0: 0:[48,55,64,67]',
+  'k-tex:tx-shared': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-46#0 key 9: 0:[45,52,54,59,64,73]',
+  'k-comp:cp-shell': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-11#0 key 0: 0:[38,48,53,65,72]',
+  'k-comp:cp-beat3': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-12#0 key 0: 2:[53,60,64,69,72,77]',
+  'k-comp:cp-leadin': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-12#1 key 0: 0:[53,60,64,69,72,77]',
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
   'g-brazil:gb-vary': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-8#0 key 0: 17.5:[57,60,65,69]',
   'g-color:gop-dom': 'guitar colour drills — 4 takes; e.g. g-color-14#0 key 0: 16:[48,60,64,67]',
@@ -507,7 +515,9 @@ function sweep(): Found {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
       if (!tag.leap) {
-        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms, openAt: phraseOpenAt(it.spec, d.meter || 4) });
+        // an RH rung (SPEC-LH-FOUNDATIONS v0.2) keeps its source's LH, bass at the bottom (Q2: a drop's root with the dropped
+        // voice), and writes its own RH: the kind's name no longer says the voicing, so the bass is free as in any LH
+        const ls = leaps(d.notes, { allVoices: (ROOTLESS.test(it.spec.kind) && !it.spec.rung) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms, openAt: phraseOpenAt(it.spec, d.meter || 4) });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
       } else {
         // owner 2026-12-08: leap drills stay leap drills — the voice-leading rule never smooths them away
