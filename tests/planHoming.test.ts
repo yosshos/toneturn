@@ -117,12 +117,15 @@ describe('Comping on a jazz-focus pianist (the chain runs over the matrix\'s own
     expect(compOf(p), p.blocks.map((b) => b.id).join(',')).toBeUndefined();
     checks(p);
   });
-  it('a Comping block, when the plan has one, is jazz comping (k-comp); the Harmony steps their rungs name being met opens no wrong area', () => {
+  it('a measured tier-5 jazz pianist with the Harmony steps met gets a Comping block, and it is jazz comping (k-comp); the Harmony steps their rungs name being met opens no wrong area', () => {
     const items: Record<string, ItemState> = {};
+    // a measured technique tier 5 (the core scales and arpeggios closed): k-comp-17 / 18 are Comping L5 (SPEC-LH-FOUNDATIONS §13.3 F-B2),
+    // so the daily plan's ceiling (the matrix tier, no stretch) offers them from tier 5, never at the 'well' self-report's tier 4
+    for (const f of ['scales', 'arpeggios']) for (const l of families('piano').find((x) => x.id === f)!.levels) closeLevel(l, items);
     for (const id of ['k-comp-17', 'k-comp-18']) for (const h of harmonyNeedsOf(id)) closeLevel(lv('piano', h), items);
     const p = plan(items);
-    // OPEN (2026-12-17, release 0.219.0 triage): at this tested start (tier 4) the matrix offers no k-comp rung even with these
-    // steps met (k-comp-17 / 18 are Comping L5); cause not found (the test first failed at the LH-foundations v0.2 merge 3d17b43bb); coordinator to decide
+    // the plan has a Comping block, and every cell of it is jazz comping
+    expect(compOf(p), p.blocks.map((b) => b.id).join(',')).toBeDefined();
     for (const k of (compOf(p)?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).toMatch(/:k-comp-\d+$/);
     checks(p);
   });
