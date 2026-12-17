@@ -508,6 +508,7 @@ export function thirdsHome(level: { id: string; specs: readonly { kind: string }
 export const LEVEL_TWINS: readonly (readonly string[])[] = [
   // <generated twins>
   ["scales-12","jazz-3"],
+  ["jazz-8","k-sharm-69"],
   ["accomp-5","accomp-10","k-nola-6","k-nola-7","k-nola-8"],
   ["k-sharm-23","k-sharm-31"],
   ["k-harm-8","k-tex-14"],
