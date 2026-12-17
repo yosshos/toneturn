@@ -5,6 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
+import { piano } from './services';
+import { armOutput } from '../audio/takeStart';
 import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
@@ -230,7 +233,9 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
   const [ended, setEnded] = useState(false);
-  const hasMidi = midi.devices.length > 0;
+  const hasMidi = useHasMidi();
+  // the sound opens when the wait stage mounts (a resumed piece never had a tap): Toni, the keys' echo and the next count-in
+  useEffect(() => void armOutput(piano), []);
   const leftRef = useRef(onLeft);
   leftRef.current = onLeft;
   useEffect(() => {

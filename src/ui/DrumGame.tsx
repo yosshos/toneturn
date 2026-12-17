@@ -9,7 +9,7 @@ import { DRUM_GAME_BLURB, DRUM_GAME_NAME, DRUM_GAME_ROUNDS, drumRound, landCue, 
 import { startTier, type DynName, type TierInfo } from '../engine/gameTiers';
 import { inputLatency } from '../engine/latency';
 import type { Settings } from '../storage/progress';
-import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { DrillTake } from './DrillTake';
 import { useBriefGate } from './TaskBrief';
 import { taskBriefOf } from '../engine/drills/taskBrief';
@@ -69,7 +69,8 @@ export function DrumGame({ game, lang, settings, onExit, onResult, best, tier: t
   const ups = scores.filter((x) => x.ok).length - (res?.s.ok ? 1 : 0);
   const r = useMemo(() => drumRound(game, tier, round, seed, game === 'rudiment-rush' ? { ups, zones, midi: kind === 'midi' } : {}), [game, tier, round, seed, ups, zones, kind]);
   const ds = useMemo(() => ({ ...drillSettingsOf(settings), instrument: 'drums' as const }), [settings]);
-  const cal: DrillCalibration = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, midi.devices.length ? 'midi' : 'mic') };
+  const midiOn = useHasMidi();
+  const cal: DrillCalibration = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, midiOn ? 'midi' : 'mic') };
   const streak = (() => {
     let n = 0;
     for (let i = scores.length - 1; i >= 0 && scores[i].ok; i--) n++;

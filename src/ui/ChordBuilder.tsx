@@ -14,6 +14,7 @@ import type { ChordQuality } from '../engine/chordRecognize';
 import { noteAt, TUNINGS } from '../engine/fretboard';
 import type { Settings } from '../storage/progress';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { ChordBox, KeysPad, Neck } from './Instrument';
 import { piano } from './services';
 import { useStrums } from './strumListen';
@@ -187,7 +188,7 @@ function CadencePane({ lang, settings, course, onResult }: { lang: Lang; setting
   // The run: which chord is asked, the first-try results, the last feedback line.
   const [run, setRun] = useState<{ i: number; first: (boolean | null)[]; line: string } | null>(null);
   const [mic, setMic] = useState(false);
-  const useMidi = midi.devices.length > 0;
+  const useMidi = useHasMidi();
   const runRef = useRef(run);
   runRef.current = run;
   useEffect(() => setRun(null), [id, tonic, minor]);

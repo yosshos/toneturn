@@ -10,7 +10,7 @@ import { seedTier } from '../engine/gameTiers';
 import { inputLatency } from '../engine/latency';
 import type { Settings } from '../storage/progress';
 import type { ItemState } from '../engine/drills/types';
-import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { createGrooveDuel, myGrooveDuels, submitGrooveDuel, type GrooveDuelRow } from '../cloud/grooveOff';
 import { listFriends } from '../cloud/social';
 import { DrillTake } from './DrillTake';
@@ -62,7 +62,8 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
   const tx = (o: Bi) => o[lang];
   const ds = useMemo(() => ({ ...drillSettingsOf(settings), instrument: 'drums' as const }), [settings]);
   const level = useMemo(() => drumLevel(items, ds.keyOrder), [items, ds.keyOrder]);
-  const cal: DrillCalibration = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, midi.devices.length ? 'midi' : 'mic') };
+  const midiOn = useHasMidi();
+  const cal: DrillCalibration = { ...DEFAULT_CAL, ...(settings.drillCal ?? {}), latencyMs: inputLatency(settings, midiOn ? 'midi' : 'mic') };
   const [play, setPlay] = useState<Play | null>(null);
   const [round, setRound] = useState(0);
   const [scores, setScores] = useState<GrooveScore[]>([]);

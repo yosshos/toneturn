@@ -13,6 +13,7 @@ import { checkPhraseRule, developmentScore, judgeVariation, motifReturns, phrase
 import type { NoteEvent } from '../engine/lesson';
 import type { Settings } from '../storage/progress';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
 import { holdTake } from './activity';
 import { ChallengeList } from './ImprovRules';
@@ -176,6 +177,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   no mode tabs). */ check?: { t: number; items: BlockItem[]; rid: string } | null; /** A check take through the one block writer: its log entry, or null when it did not count. */ onCheckTake?: (t: ImprovTake) => Promise<ImprovLogEntry | null>; /** Opened on a level's page (an assignment: "The assignment" as its main button). */ openLevel?: { n: number; wayIn: WayIn } | null; /** §3.4: the level that is part of today's workout (marked in the list, "why today" on its page). */ todayLevel?: number | null; /** Phase 8: the Barry Harris way's tier (H-1…H-5), chosen by the player. */ onHarrisTier?: (t: HarrisTier) => void; /** SPEC-STYLE-FOCUS §4: the style the band plays first (today's workout share; default the main style). */ styleToday?: StyleId; /** Minutes improvised over a style's band (§9.4's time per style). */ onStyleMinutes?: (style: StyleId, minutes: number) => void; /** The scale-rotation tier (T1–5, rotationSheet.rbiTier). */ tier?: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey?: number; onTier?: (t: RbiTier) => void; /** Every take as one rated result (XP, league, rating, the mode × function stats). */ onTake?: (t: ImprovTake & { /** SPEC-PROGRESS-CHARTS §1: the take's in-scale share (the snapshot's in-scale rate). */ inSet?: number }, /** How it was played (trading by ear: ear-fresh; else the lead sheet in view). */ channel?: Channel) => void; /** Opened from the workout's improvisation block: the scales first, with today's lick on top. */ workout?: boolean; /** The lick pool and today's lick (phase 4: the Lick mode is "today's lick"). */ vocab?: VocabCtx; settings: Settings; onBack: () => void; onOpenChart?: (c: MyChart) => void; /** "Use it" with one of my licks (SPEC-LICKS-TRANSCRIPTION): its rated event and XP. */ onLickUsed?: (evs: RatingEvent[], xp: number) => void; /** Opened from a piece (Repertoire's "Improvise on it"): the rules start on this chart. */ initialChart?: MyChart | null; /** Beside the title (the place's sparkline). */ title?: React.ReactNode }) {
   const lang: Lang = settings.uiLang;
   const tx = TX[lang];
+  const midiOn = useHasMidi();
   const [mode, setMode] = useState<Mode>(workout || !initialChart ? 'scales' : onOpenChart ? 'rules' : 'phrasing');
   // phase 8: the scales tab holds two tracks (A the scale rotation, B the Barry Harris way); A by default
   const [track, setTrack] = useState<'A' | 'B'>('A');
@@ -772,7 +774,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
           <Icon k="play" /> {tx.start}
         </button>
       )}
-      {midi.devices.length === 0 && mode !== 'rules' && mode !== 'useit' && mode !== 'scales' && (
+      {!midiOn && mode !== 'rules' && mode !== 'useit' && mode !== 'scales' && (
         <>
           <small className="field-hint">{tx.keys}</small>
           <KeyStrip onKey={onScreenKey} />
