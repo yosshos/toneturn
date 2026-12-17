@@ -170,6 +170,23 @@ describe('coach lead-in: the owner case (Arpeggios from the hub with partial A�
   });
 });
 
+describe('coach lead-in: a closed Comping step (SPEC-LH-FOUNDATIONS §7) serves its Harmony step as an announced lead-in', () => {
+  it('k-comp from fresh: the Harmony step first (named, why), then the Comping step itself in the same run', () => {
+    const f = fam('k-comp');
+    const c0 = coachStart(f, {}, order, Date.now(), { gate: 'piano', noProbe: true });
+    expect(c0.family, 'the run never leaves the family').toBe('k-comp');
+    expect(c0.lead, 'a lead-in is armed').toBeDefined();
+    const { takes, lines } = play(f, c0, {}, 8);
+    expect(takes[0].kind).toBe('lead');
+    expect(takes[0].leadLine?.en).toMatch(/^This needs a Harmony step first\. First .+, then the exercise\.$/);
+    expect(takes[0].leadLine?.he).toContain('צריך קודם שלב בהרמוניה');
+    const main = takes.findIndex((t) => t.kind !== 'lead');
+    expect(main, 'then the family step').toBeGreaterThan(0);
+    expect(inFam(f, takes[main])).toBe(true);
+    expect(lines.some((l) => /That step is clean\. Now the exercise\./.test(l))).toBe(true);
+  });
+});
+
 describe('coach lead-in: every topic card of the piano hub stays in its family', () => {
   const fixtures: [string, Record<string, ItemState>][] = [
     ['fresh', {}],
@@ -186,7 +203,12 @@ describe('coach lead-in: every topic card of the piano hub stays in its family',
         for (let i = 0; i < 6; i++) {
           const t = coachTake(f, c, items, order);
           if (t.kind === 'lead') {
-            if (t.leadLine) {
+            if (t.leadLine && t.leadLine.en.startsWith(PHRASES.leadNeeds.en)) {
+              // a Harmony prerequisite of a closed Comping / Solo step (SPEC-LH-FOUNDATIONS §7): announced, names why and the step
+              announced = true;
+              if (!/^This needs a Harmony step first\. First .+, then the exercise\.$/.test(t.leadLine.en)) bad.push(`${f.id} (${name}): "${t.leadLine.en}"`);
+              if (!t.leadLine.he.startsWith(PHRASES.leadNeeds.he)) bad.push(`${f.id} (${name}): "${t.leadLine.he}"`);
+            } else if (t.leadLine) {
               announced = true;
               // review N2: the scale named once ("First the C blues scale, …", never "… scale scale")
               const then = t.leadLine.en.split('. ').slice(1).join('. ');

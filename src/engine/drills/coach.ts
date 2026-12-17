@@ -36,6 +36,7 @@ import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
+import { stepShortName } from '../needs';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
 import { learnerAt, startBpm } from '../tempo/drillStart';
 import { reachedOf } from './reached';
@@ -193,7 +194,7 @@ export interface CoachState {
    * the level needs) is played first as a short lead-in — LEAD_CLEAN clean takes at a comfortable tempo — then the
    * level itself in the same key. `level` is the source level narrowed to the lead-in's specs (JSON, saved with the run).
    */
-  lead?: { family: string; level: LevelDef; key: number; spec: number; clean: number; misses: number; at?: number; first: boolean; arp: boolean };
+  lead?: { family: string; level: LevelDef; key: number; spec: number; clean: number; misses: number; at?: number; first: boolean; arp: boolean; needs?: boolean };
   /** Lead-ins finished clean this session (`<source level>:<key>`): this session's evidence for the edge in that key. */
   leadOk?: string[];
   /** Lead-ins given up on this session (3 misses): not asked again in that key today. */
@@ -851,6 +852,10 @@ interface LeadSrc {
   level: LevelDef;
 }
 
+/** The edges a lead-in can serve: an owner-named edge into another family (the scale before its arpeggio) and the Harmony
+ *  prerequisite of a Comping / Solo step (SPEC-LH-FOUNDATIONS §7) — never a flow edge (the class H redirect keeps those). */
+const isLeadEdge = (x: PrereqEdge): boolean => x.source === 'owner' || x.source === 'needs';
+
 type HandsOf = { hands?: string };
 /** The source specs with the hands the target level needs, one per hand in the target's order (RH, LH / HT), at most 2. */
 function leadSpecs(src: LevelDef, target: LevelDef): LevelDef['specs'] {
@@ -879,14 +884,15 @@ function leadSrcOf(fam: FamilyDef, level: LevelDef, items: Record<string, ItemSt
   const ctx = ctxOfCoach(inst, selector);
   if (gateLevel(fam.id, level, learner, ctx)) return null;
   // every spec held only by owner-named edges (a two-row level, arpeggios-3 / -6: the major scale edge on its major
-  // specs, the minor scale edge on its minor ones — review N1)
+  // specs, the minor scale edge on its minor ones — review N1) or by the Harmony prerequisite ('needs', SPEC-LH-FOUNDATIONS
+  // §7: the closed step is never served as the main item; its Harmony step comes first as an announced lead-in)
   const unmet = level.specs.map((_, j) => specVerdict(fam.id, level, j, learner, ctx).unmet.filter(isRows13));
-  if (unmet.some((rows) => !rows.length || rows.some((x) => x.source !== 'owner'))) return null;
+  if (unmet.some((rows) => !rows.length || rows.some((x) => !isLeadEdge(x)))) return null;
   const sk = Math.max(0, Math.min(level.specs.length - 1, k));
   // a spec on both rows (arpeggios-3's triads) is judged on the major row first: its own kind picks the edge here — a
   // minor triad leads in with the minor scale, a major one with the major scale
   const sp0 = level.specs[sk] as LevelDef['specs'][number] & { minor?: boolean; kind?: string };
-  const unmetOwner = (x: PrereqEdge) => isRows13(x) && x.source === 'owner' && !edgeMet(x, learner);
+  const unmetOwner = (x: PrereqEdge) => isRows13(x) && isLeadEdge(x) && !edgeMet(x, learner);
   const e = edgesInto(`tech:${level.id}`, { group: sp0.minor ? 'minor' : 'major', kind: String(sp0.kind ?? '') }).find(unmetOwner) ?? unmet[sk][0];
   // the hands of the specs of the same kind (the minor specs' lead-in has the minor specs' hands)
   const row = specRowOf(fam.id, sp0);
@@ -921,7 +927,7 @@ function leadFor(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>
   if (c.leadOk?.includes(tag) || c.leadTried?.includes(tag)) return null;
   if (edgeMet(L.edge, hubLearner(c.gate.inst, items).learner, key)) return null;
   if (L.level.specs.every((_, k) => (items[drillOf(L.level, k, at, order).itemId]?.stages?.length ?? 0) > 0)) return null;
-  return { family: L.family, level: L.level, key: at, spec: 0, clean: 0, misses: 0, first: true, arp: fam.id === 'arpeggios' };
+  return { family: L.family, level: L.level, key: at, spec: 0, clean: 0, misses: 0, first: true, arp: fam.id === 'arpeggios', ...(L.edge.source === 'needs' ? { needs: true } : {}) };
 }
 
 /** Arm a lead-in for the take the run is about to ask for (no other side take, none running). */
@@ -932,7 +938,7 @@ function armLead(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>
 }
 
 /** After the lead-in: on to the level itself in the same key. */
-const leadDone = (arp: boolean): T2 => (arp ? { en: 'The scale is clean. Now its arpeggio.', he: 'הסולם נקי. עכשיו הארפג׳ שלו.' } : { en: 'The scale is clean. Now the exercise.', he: 'הסולם נקי. עכשיו התרגיל.' });
+const leadDone = (arp: boolean, needs = false): T2 => (needs ? { en: 'That step is clean. Now the exercise.', he: 'השלב נקי. עכשיו התרגיל.' } : arp ? { en: 'The scale is clean. Now its arpeggio.', he: 'הסולם נקי. עכשיו הארפג׳ שלו.' } : { en: 'The scale is clean. Now the exercise.', he: 'הסולם נקי. עכשיו התרגיל.' });
 
 /**
  * Owner 2026-12-05 (the re-check kept the run on the scale all day): a run on the source of an owner-named edge in
@@ -953,6 +959,13 @@ function backToOrigin(screen: FamilyDef, c: CoachState, items: Record<string, It
 
 /** The line that opens a lead-in: why the scale comes first, in this key. */
 function leadLineOf(lead: NonNullable<CoachState['lead']>, d: Drill): T2 {
+  // a Harmony prerequisite: the line names the step and why it comes first (the closed step's "Needs: X", spoken)
+  if (lead.needs) {
+    const n0 = stepShortName(lead.level.id) ?? { en: 'a Harmony step', he: 'שלב בהרמוניה' };
+    // the step's own name, not its second clause ("Rootless A / B ii–V–I, then in the Charleston")
+    const n = { en: n0.en.replace(/, then .*$/, ''), he: n0.he.replace(/, ואז .*$/, '') };
+    return { en: `${PHRASES.leadNeeds.en} First ${n.en}, then the exercise.`, he: `${PHRASES.leadNeeds.he} קודם ${n.he}, ואז התרגיל.` };
+  }
   // review N2: the scale's name only ("A♭ major", "C blues"), whatever the title's shape ("C blues scale, 1 oct" too)
   const en0 = d.title.en.split(/ · |, /)[0].replace(/\s+scale\b.*$/i, '').trim();
   const he0 = d.title.he.split(/ · |, /)[0].replace(/^סולם\s+/, '').replace(/\s+סולם\b.*$/, '').trim();
@@ -1403,7 +1416,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.lead = undefined;
       c.leadOk = [...(c.leadOk ?? []), tag];
       c.demo = true;
-      return next(leadDone(L.arp));
+      return next(leadDone(L.arp, L.needs));
     }
     L.misses++;
     const ml = missLine(m);

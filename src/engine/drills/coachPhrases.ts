@@ -78,6 +78,7 @@ export const PHRASES = {
   backScale: { en: 'Back to the scale.', he: 'חוזרים לסולם.' },
   // owner 2026-12-05: the lead-in before an arpeggio (or another exercise built on a scale) in a key (coach.ts leadLineOf)
   leadArp: { en: 'Arpeggios build on the scale.', he: 'ארפג׳ים נבנים על הסולם.' },
+  leadNeeds: { en: 'This needs a Harmony step first.', he: 'התרגיל הזה צריך קודם שלב בהרמוניה.' },
   leadOn: { en: 'This builds on the scale.', he: 'התרגיל הזה נבנה על הסולם.' },
   pickUp: { en: 'Next time:', he: 'בפעם הבאה:' },
   listen: { en: 'Listen first.', he: 'קודם מקשיבים.' },
