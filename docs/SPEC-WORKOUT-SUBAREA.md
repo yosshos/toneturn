@@ -1,6 +1,6 @@
-# SPEC-WORKOUT-SUBAREA v0.1 (2026-12-18): the daily workout planned by sub-area, per track, content-proof, on the one selector
+# SPEC-WORKOUT-SUBAREA v0.2 (2026-12-18): the daily workout planned by sub-area, per track, content-proof, on the one selector
 
-Doc status: draft — v0.1 for owner review: the daily workout's planning unit becomes the sub-area under each area, per track (SPEC-TRACKS; style focus removed); selection = weakest + closest to promotion + coverage of as many sub-areas as possible per week of sessions, inside the time budget; cold checks, warm-up (SPEC-WARMUP), new vs review, rising challenge, lead rotation, variation (rankAxes), hands-free and the offer gate built in; every hard-coded content id replaced by registry fields; one selection engine (select.ts) shared with the key session; spec-check run, red-team round 1 folded in (2026-12-18)
+Doc status: canonical — approved: v0.2, approved by the owner 2026-12-18: Q1, Q4, Q5, Q6 per the defaults; Q2/Q3 replaced by the owner rule "ONE workout engine for every course" (piano, guitar, bass, voice, drums and the Ear course; a course without a track table is simply one track, no special track anywhere; the Ear course plans by its sub-areas like the rest). The daily workout's planning unit is the sub-area under each area, per track (SPEC-TRACKS; style focus removed); selection = weakest + closest to promotion + coverage of as many sub-areas as possible per window of sessions, inside the time budget; cold checks, warm-up (SPEC-WARMUP), new vs review, rising challenge, lead rotation, variation (rankAxes), hands-free and the offer gate built in; every hard-coded content id replaced by registry fields; one selection engine (select.ts) shared with the key session; spec-check run, red-team round 1 folded in (2026-12-18)
 
 Docs only. This spec changes no app code.
 
@@ -22,12 +22,13 @@ Each session the workout splits its minutes over the learner's **areas** with th
 
 ### 2.1 Course → track → area → sub-area
 
-- **Track** (SPEC-TRACKS §1–§3): the learner's tracks from the course record (`tracksOf`). A course without an approved track table (guitar, bass, voice, drums today) has one implicit track `core`.
+- **Track** (SPEC-TRACKS §1–§3): the learner's tracks from the course record (`tracksOf`). **One engine for every course** (owner 2026-12-18): piano, guitar, bass, voice, drums and the Ear course all plan through this spec. A course without an approved track table (guitar, bass, voice, drums and Ear today) simply has **one track**: its registry lists exactly one track row (id = the course id). Nothing names, shows or branches on that row: the engine iterates the course's tracks, and with one track the per-track split (§3 item 2) is the identity. No "core" concept exists in code, data or screens.
 - **Planning unit** = (sub-area, track):
   - an **S** sub-area: one unit, shared by both tracks;
   - a **V** sub-area: one unit per chosen track (`reharm@classical`, `reharm@jazz`), each with its own level;
   - an **O** sub-area: one unit in its own track only (Comping and Improvisation only in Jazz).
-- A course without a sub-area table (guitar, bass and drums today): every area is one unit whose sub-area id is the area id, until its table is registered. `STEP_SUB` is piano-only (`subAreas.ts:227`, typed `PianoSubId`), so the engine reads steps through **one registry function** `unitOf(course, stepId)` / `stepsOfUnit(course, unit, level)`: piano from `STEP_SUB` / `stepsOfSub`; other courses from the family → area map (`areaMap.ts` families) and the rung's own tier (`keyIndex.ts:688`: guitar and bass keep the rung's tier). When a course's sub-area table lands, only that function's data changes. No other code path is piano-only.
+- **The Ear course** plans by sub-areas like every other course (owner 2026-12-18): its areas are the seven of the one Ear area map (`earAreas.ts` `EAR_AREA_DEFS`), its sub-areas are each area's rating skills (`skills`), read through the same `unitOf('ear', …)` / `stepsOfUnit` function; its items are the Ear exercises at their tiers. There is no separate Ear plan and no Ear-only selection code.
+- A course without a sub-area table (guitar, bass, voice and drums today): every area is one unit whose sub-area id is the area id, until its table is registered. `STEP_SUB` is piano-only (`subAreas.ts:227`, typed `PianoSubId`), so the engine reads steps through **one registry function** `unitOf(course, stepId)` / `stepsOfUnit(course, unit, level)`: piano from `STEP_SUB` / `stepsOfSub`; other courses from the family → area map (`areaMap.ts` families) and the rung's own tier (`keyIndex.ts:688`: guitar and bass keep the rung's tier). When a course's sub-area table lands, only that function's data changes. No other code path is piano-only.
 - **Open** unit: at least one item passes the offer gate (`canOffer`, with the musical NEEDS edges and `closedBy`) inside the sub-area window (`subWindow`, gate − 2 … gate + 1). A unit whose first level (`firstLevelOf`) is above the learner's area level + 1 is not open (owner level-test-v2 rule: a sub-area that starts only at L appears when L is in reach).
 
 ### 2.2 Registry fields (replace every literal of §1)
@@ -36,7 +37,7 @@ Added to the sub-area registry (`SUB_AREAS` / the course registry's sub-area tab
 
 | Field | On | Replaces |
 |---|---|---|
-| `da.share: Record<TrackId \| 'core', number>` | area | shares per style group (`AreaDa.share: Record<StyleGroup,…>`), `JAZZ`, `styleGroupOf`, `axesOf` group lists, the 0.7 / 0.3 branch |
+| `da.share: Record<TrackId, number>` (a one-track course: one entry) | area | shares per style group (`AreaDa.share: Record<StyleGroup,…>`), `JAZZ`, `styleGroupOf`, `axesOf` group lists, the 0.7 / 0.3 branch |
 | `da.floor` (exists) | area | — |
 | `host: 'matrix' \| 'family' \| 'improv' \| 'repertoire' \| 'sight' \| 'game' \| 'vocal'` | sub-area (default from area) | `dailyPlan.ts:199` fallback, `:288-294`, `:393-411` host strings, `daHostOf` per area |
 | `dose?: { kind: 'time' \| 'touch'; from: number; minutes: number }` | sub-area | DOSE_FAMILY, doseOn (`keys` + tier ≥ 3), `doseKinds` by course, DOSE_MIN |
@@ -44,14 +45,14 @@ Added to the sub-area registry (`SUB_AREAS` / the course registry's sub-area tab
 | `tilt?: 'gain' \| 'give'` | area | `dailyAllocation.ts:206-233` |
 | `minBlock` (minutes, default `SUB_MIN_BLOCK`) | sub-area | — |
 | `vocalWarm?: true` | sub-area (voice Range) | `dailyPlan.ts:555, 572, 576` |
-| `plans: true`, `presets: Record<TrackId \| 'core', PresetRow>`, `chainInst` | course registry | DA_COURSES, `presetsOf` switch, CHAIN_INSTS |
+| `tracks: TrackId[]` (≥ 1), `presets: Record<TrackId, PresetRow>`, `chainInst` | course registry | DA_COURSES, `presetsOf` switch, CHAIN_INSTS |
 | `keyOnly` items are ordinary candidates of their sub-area | items | `keyMatrix.ts:169` filter |
 
 Engine constants (weights, counts) stay constants in `select.ts`; the no-literals sweep (§5 test 4) targets **content** ids and level numbers, not engine parameters.
 
 ## 3. The time split (kept from DA, per track)
 
-1. `T` = the session's minutes (pace). Fixed lines first, as today: the due-review line (`reviewMinutes`), the game block (ear / voice), the concept line, the promotion-round block (`da-round`: an **area** round, promotion is per area and frozen).
+1. `T` = the session's minutes (pace). Fixed lines first, as today: the due-review line (`reviewMinutes`), the game block (ear / voice games inside an instrument course; in the Ear course the ear exercises are the units' own items, not a fixed block), the concept line, the promotion-round block (`da-round`: an **area** round, promotion is per area and frozen).
 2. Content minutes go to **areas** with `allocate` (floors, edge share, largest remainder, sums to T), the shares from `da.share` **per track**: S areas' minutes shared; V and O minutes split **equally** between two tracks (SPEC-TRACKS §3 "Time split"); Jazz electives ≤ 20 % of jazz-styled content (§9 Q3) applied at item level (an elective-tagged item is a candidate inside a jazz unit, capped by that share).
 3. The weekly count per area (DA pace presets) stays, but its window is **sessions**, not ISO days (§4.3).
 4. Doses (Time, Touch) are sub-area `dose` fields (2 each at daily pace; 3×: 1 + 1 a week; 1×: alternate weekly — owner 2026-11-29), hosted by the dose's sub-area.
@@ -155,7 +156,7 @@ Simulation over the real selector (spec-check §2 style): 200 synthetic learners
 4. Tier / level: through `creditOf`, `promote()`; the workout reads `subLevel` and `promote()` inputs only.
 5. Ready → round → level: a unit with `promo` = 1 drops out of the score; the area round (`da-round`) serves it.
 6. Challenge rises: §4.6, S7.
-7. Courses: keys (full sub-areas, two tracks); guitar, bass (areas as units until their tables land); voice (its area/sub-area rows; `vocalWarm` field); drums (not in DA today: `plans: false`; it gets the engine when its registry row says so); ear (Ear has its own course plan: game block; its 7-area map can join as units later, open Q3).
+7. Courses: keys (full sub-areas, two tracks); guitar, bass (areas as units until their tables land); voice (its area/sub-area rows; `vocalWarm` field); drums (one track, its areas as units; its `da` share row is registry data, migration step 1); Ear (one track, the seven Ear areas with their skills as sub-areas, §2.1; same selector, same allocation, same coverage rule). Every course is on the one engine; no course keeps a separate plan.
 8. Modules: daily workout (this spec), key session (shares the selector §4.10), By topic (item rotation, unchanged), Today plan (= the workout), level test (separate spec), rounds (area round kept), My song / piece coach (piece-link bonus only), games (game block), licks / Encore (hosted units).
 9. Inputs: MIDI and mic items both candidates; a unit whose items cannot be judged on the learner's input (`MIC_BLIND_FAMILIES`-like registry flag) is "not measured" and gets practice minutes only when the learner opts in; never a guessed level.
 10. Beginner day 1: units open at L0 (scales, dynamics, pulse, build, connect, bass, lines, melodic, reading, pieces …); the plan shows 3–4 blocks with names, no zeros, no empty block (an area with nothing open is not shown).
@@ -166,7 +167,7 @@ Simulation over the real selector (spec-check §2 style): 200 synthetic learners
 15. Gaming: tiny sessions (< 2 h apart = one session) earn no new coverage; farming one easy unit is prevented by `recent` and `owed`; warm-up takes count as visits but credit nothing measured.
 16. Wrongly held back: a missing content tier makes a unit not open (never owed); a hard NEEDS edge steers to its teacher; mic learners: not-measured units never block an area level beyond the existing rules.
 17. Constants: §4.1 table and `SUB_MIN_BLOCK` are **guess** (reasons in §4.1), calibrated per §6.2, with the lexicographic fallback if the gates fail; `newMax` is the learner-rate book's (existing).
-18–19a. Display: the workout screen's block row becomes "Area · Sub-area" (English area name in its own `<bdi>`, translated sub-area name) plus one reason line ("weakest", "closest to next level", "not this week", "check from last time"); a legend for the reason marks. Needs a mockup first (open Q1); then one Hebrew and one English screenshot at 390 px and 1280 px with the longest names ("Harmonize a melody", "Left-hand harmony") and long reasons; no mid-word breaks.
+18–19a. Display: the workout screen's block row becomes "Area · Sub-area" (English area name in its own `<bdi>`, translated sub-area name) plus one reason line ("weakest", "closest to next level", "not this week", "check from last time"); a legend for the reason marks. Needs a mockup first (§9 Q1); then one Hebrew and one English screenshot at 390 px and 1280 px with the longest names ("Harmonize a melody", "Left-hand harmony") and long reasons; no mid-word breaks.
 20. No two layers: §8.
 21. Amendments: §9.
 22. Owner principles checked: tracks (no style), sessions-not-days, lead-rotation, challenge-rises-without-rank, hands-free, everything-connects, exercise-fits-one-screen (blocks are lists, the exercise screen unchanged), no-discouraging-zeros, symbol-legend, unified-engines, content-registry, course-priority-order (piano first).
@@ -180,19 +181,19 @@ Adversarial simulation (spec-check §2): the workout moves no level; the four le
 - Literals: every item of §1's hard-coding list, replaced by §2.2 fields.
 - Selection layers: `pickCells` / `cellPool` scoring, `dailyPlan.ts:478` pick, `keyCoach.leadRotate`, `touchtime` group, `weekCover` by ISO day, `keyMatrix.ts:169` keyOnly filter.
 - Warm-up layers: per SPEC-WARMUP §3 (WARM_ROTATION, warm block, `warmMinutes`).
-- The classic fallback (`todayPlan.ts`, `workout2.ts` classic path) for DA courses: kept only for courses with `plans: false`, deleted once all are on.
+- The classic fallback (`todayPlan.ts`, `workout2.ts` classic path) and the Ear course's own game plan: deleted; every course is on the one engine (§2.1).
 
-## 9. Open questions (recommended defaults)
+## 9. Decisions (owner 2026-12-18)
 
-1. **Workout screen: block row "Area · Sub-area" + one reason line?** Default: yes; mockup first (owner rule "build screens from the approved mockup").
-2. **Courses without track tables (guitar, bass, voice): one implicit `core` track using today's jazz column of shares?** Default: yes; each course's track table is approved before its build (SPEC-TRACKS §7); the guitar "pop" preset becomes the `core` preset until then.
-3. **Ear course: plan by its 7 areas as units now, or keep its game plan?** Default: keep (Ear is outside DA today); join when the Ear map is final.
-4. **`SUB_MIN_BLOCK` 4 minutes?** Default: 4 (the DA dose minimum of Time; enough for a warm take + 3 takes); calibrate in §6.2.
-5. **Key of the week (calendar) stays?** Default: yes, as a key policy for display ("this week's key"); it never counts coverage.
-6. **Daily cap and XP** unchanged (6 full takes per item, then half; practice-session-rewards).
+1. **Workout screen: block row "Area · Sub-area" + one reason line?** Decided: yes; mockup first (owner rule "build screens from the approved mockup").
+2. **Courses without track tables.** Decided by owner rule (the separate "core" default is rejected): ONE workout engine for every course; a course without a track table is simply one track (§2.1); nothing about it is visible or special-cased. Each course's own track table, when one is approved (SPEC-TRACKS §7), only adds rows. Today's guitar "pop" preset becomes the guitar track's preset row.
+3. **Ear course.** Decided by owner rule (the "keep its game plan" default is rejected): the Ear course uses the same sub-area planning (§2.1): its seven areas, their skills as sub-areas, the same selector.
+4. **`SUB_MIN_BLOCK` 4 minutes?** Decided: 4 (the DA dose minimum of Time; enough for a warm take + 3 takes); calibrate in §6.2.
+5. **Key of the week (calendar) stays?** Decided: yes, as a key policy for display ("this week's key"); it never counts coverage.
+6. **Daily cap and XP** unchanged (6 full takes per item, then half; practice-session-rewards). Decided: yes.
 
 ## 10. Migration
 
 - No stored data changes except: coverage moves from ISO-day `weekCover` to session-based counts read from the take log (computed, nothing written); the `da.share` column keys change from style groups to tracks (code table, not user data); `styleFocus.main/also` already map to tracks (SPEC-TRACKS §6).
-- Order: (1) registry fields + no-literals sweep (allowlist frozen); (2) `select.ts` `unitNeed` / `pickUnits` / `leadRotate` with tests 1–6, S7–S9 on `fakeCatalogue`; (3) the workout on units; (4) the key session on `pickUnits` (BYKEY P2–P5 land here); (5) delete §8; (6) `daGolden` re-recorded once, `keySessionSubArea` extended (BYKEY regression test).
+- Order: (1) registry fields (every course's `tracks` row, the `da` share rows of drums and the Ear areas) + no-literals sweep (allowlist frozen); (2) `select.ts` `unitNeed` / `pickUnits` / `leadRotate` with tests 1–6, S7–S9 on `fakeCatalogue`; (3) the workout on units; (4) the key session on `pickUnits` (BYKEY P2–P5 land here); (5) delete §8; (6) `daGolden` re-recorded once, `keySessionSubArea` extended (BYKEY regression test).
 - Amended specs: SPEC-DAILY-ALLOCATION (§3.3 shares per track, §3.4 doses as registry fields, DA rule 1 warm line removed, coverage by sessions), SPEC-DAILY-WORKOUT (superseded for the matrix by this spec), SPEC-PRACTICE-BY-SUBAREA §10 (the workout plans by sub-area, not only gates), SPEC-KEY-SESSION / KEY-SESSION-2 (the unit selector, lead by unit), SPEC-STYLE-FOCUS (fully superseded except the taster), SPEC-TRACKS §5 row "Daily workout and DA" (points here), SPEC-WARMUP.
