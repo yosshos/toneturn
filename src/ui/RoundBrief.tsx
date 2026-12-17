@@ -176,7 +176,7 @@ export function roundTakeStep(st: RunStep, lang: Lang, h: { onTook: RoundTakeSte
   return { drill, step: { kind: st.kind, bpm, opts, label: own ? '' : labelIn(lang), onTake: h.onTook, onNext: h.onNext } };
 }
 
-export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, onNext, onDone, endLine, retryIn }: { retryIn?: number | null; host: RoundHostLike; lang: Lang; drills: (step: RoundTakeStep, d: Drill) => ReactNode; onStart: () => void; onLater: () => void; onTook: RoundTakeStep['onTake']; onNext: () => void; onDone: () => void; endLine?: ReactNode }) {
+export function RoundHostView({ host, lang, drills, external, onStart, onLater, onTook, onNext, onDone, endLine, endExtra, retryIn }: { retryIn?: number | null; host: RoundHostLike; lang: Lang; drills: (step: RoundTakeStep, d: Drill) => ReactNode; /** Ear's SPRT round: the module's own item screen for the `external` step. */ external?: (run: RoundRun) => ReactNode; onStart: () => void; onLater: () => void; onTook: RoundTakeStep['onTake']; onNext: () => void; onDone: () => void; endLine?: ReactNode; /** Over the end card (a passed round's level moment). */ endExtra?: ReactNode }) {
   const run = host.run;
   // the step on screen is fixed per step counter: the runner moves on at the take (its record is written at once) while
   // the take screen still says its one line
@@ -190,6 +190,12 @@ export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, on
       </RoundScreen>
     );
   if (run.phase === 'later') return null;
+  if (shown.kind === 'external' && run.phase === 'running')
+    return (
+      <div className="round-run" data-round-run={run.cand.area} data-round-step="external">
+        {external?.(run)}
+      </div>
+    );
   const ts = roundTakeStep(shown, lang, { onTook, onNext });
   if (ts)
     return (
@@ -200,6 +206,7 @@ export function RoundHostView({ host, lang, drills, onStart, onLater, onTook, on
   return (
     <RoundScreen lang={lang}>
       <RoundEndCard cand={run.cand} status={run.status} lang={lang} onContinue={onDone} line={run.status === 'passed' || run.status === 'failed' ? endLine : undefined} record={run.record} retryIn={retryIn ?? null} />
+      {endExtra}
     </RoundScreen>
   );
 }

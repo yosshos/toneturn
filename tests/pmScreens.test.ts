@@ -7,7 +7,7 @@ import { courseView } from '../src/engine/progressView';
 import { AreaProgressCard, CourseLevelCard } from '../src/ui/AreaProgress';
 import { CourseLevelsRow } from '../src/ui/CourseLevels';
 import { radarValue } from '../src/ui/SkillMap';
-import { LevelUpLines, LevelUpMoment, EarRoundCard } from '../src/ui/LevelUp';
+import { LevelUpLines, LevelUpMoment } from '../src/ui/LevelUp';
 import { levelUpRewards, type LevelUp } from '../src/engine/progressModel';
 import { earRoundOfferOf } from '../src/engine/progressView';
 import { PIANO_AXIS, PIANO_ITEMS, PLAYED_ITEMS } from './pmFixtures';
@@ -102,12 +102,7 @@ describe('the level-up moment (§6.11) and the session lines (§6.9)', () => {
     expect(rw.xp).toBe(100);
     expect(rw.momentum).toBe(1);
   });
-  it('the Ear round is never offered without its stores (before TV pass 2 / phase E), and the card renders nothing then', () => {
-    const offer = earRoundOfferOf('pitch', {}, { inEarSession: true, today: '2026-12-01' });
-    expect(offer.kind).toBe('none');
-    expect(renderToStaticMarkup(createElement(EarRoundCard, { area: 'pitch', offer, lang: 'en', onStart: noop, onLater: noop }))).toBe('');
-    const html = renderToStaticMarkup(createElement(EarRoundCard, { area: 'pitch', offer: { kind: 'new', t: 3, retry: false, minutes: 3, reason: null, readiness: null }, lang: 'en', onStart: noop, onLater: noop }));
-    expect(html).toContain('A short check: about 3 minutes (at most about 6), no hints.');
-    expect(html).toContain('Level 3 ready');
+  it('the Ear round is never offered without its stores (before TV pass 2 / phase E)', () => {
+    expect(earRoundOfferOf('pitch', {}, { inEarSession: true, today: '2026-12-01' }).kind).toBe('none');
   });
 });

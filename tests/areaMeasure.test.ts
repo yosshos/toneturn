@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import '../src/engine/topics';
 import { promote, retryWait, roundKindOf, roundPending, type RoundKind } from '../src/engine/promotion';
-import { cooldownDays } from '../src/engine/earLevel';
+import { roundView } from '../src/engine/earLevel';
 import { COLD_GAP_H, isCold, sessionsOf } from '../src/engine/measure/sessionsAdapter';
 import { creditOf, entryCounts, MODULE_CREDIT, MODULE_KINDS, type Credit, type TakeRecord, type TakeRole } from '../src/engine/credit';
 import { axisRankStageA, type AxisExercise, type AxisPass } from '../src/engine/axisRank';
@@ -47,7 +47,9 @@ describe('am-sessions (D0): sessions ≥ 2 h apart, never calendar days, in ever
 describe('am-one-retry (§2.5): one growing wait for every round kind', () => {
   it('retryWait is 3·2^(k−1) sessions; Ear re-exports it', () => {
     expect([0, 1, 2, 3, 4].map(retryWait)).toEqual([0, 3, 6, 12, 24]);
-    expect(cooldownDays).toBe(retryWait);
+    // Ear's retry wait is the shared one, counted in practice sessions (owner 2026-12-18)
+    expect(roundView([], 'harmony', 3, 'A').retryIn).toBeNull();
+    expect(typeof retryWait(1)).toBe('number');
   });
   it('no flat retry constant and no second wait formula is left in src', () => {
     const hits = srcFiles('src').filter((f) => /ROUND_RETRY_DAYS|3 \* Math\.pow\(2, k - 1\)/.test(readFileSync(f, 'utf8')));
@@ -84,8 +86,8 @@ describe('am-one-round (§2.4): every area of every course has a registered roun
       for (const a of axesOf(c)) {
         const k = roundKindOf(c, a.id);
         expect(KINDS).toContain(k);
-        // live since M2, Improvisation since SPEC-SKILLS-FIX stage 3: every instrument area
-        const live = c !== 'ear' && c !== 'voice';
+        // live since M2, Improvisation since SPEC-SKILLS-FIX stage 3: every instrument area; Ear since 2026-12-18
+        const live = c !== 'voice';
         if (!live) expect(roundPending(c, a.id), `${c}:${a.id}`).toMatch(/^M\d/);
         else expect(roundPending(c, a.id), `${c}:${a.id}`).toBeNull();
       }

@@ -2,7 +2,7 @@
 // coverage, round records and their merge (G5-th, G8-i, Ear-MAP-2 `ear-map-2-improv`, the R6 case, pm-ear-trial-*).
 import { describe, expect, it } from 'vitest';
 import {
-  abandonRound, ageRound, answerRound, asSeenBy, coldRuleOk, contentReport, cooldownDays, coveragePicks, earAreaLevel, earLevelOf, earReadiness,
+  abandonRound, ageRound, answerRound, asSeenBy, coldRuleOk, contentReport, coveragePicks, earAreaLevel, earLevelOf, earReadiness,
   eligibleSet, isPlacedOnly, isRetryAt, itemFloorOk, markCold, mergeEarTrials, mergeRound, mergeRounds, newRound, readinessThreshold, resumeRound,
   roundOffer, roundTiers, roundView, seededCap, sprtBounds, sprtDecide, sprtStep, workingTier, compactRounds, retainTrials,
   type EarArea, type EarRound, type EarTierEntry, type EarTrial,
@@ -188,9 +188,10 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
     const a = abandonRound(open({ answered: 4 }), T0 + 1);
     expect(resumeRound(a, 'B')).toBeNull();
     expect(asSeenBy([a], 'B')[0].status).toBe('closed');
-    const v = roundView([a], 'harmony', 3, 'B');
+    const v = roundView([a], 'harmony', 3, 'B', undefined, [], T0 + 2);
     expect(v.k).toBe(1);
-    expect(v.cooldownUntil).toBe(T0 + 3 * D);
+    expect(v.retryIn).toBe(3);
+    expect(v.waiting).toBe(true);
     expect(roundView([a], 'harmony', 3, 'A').k).toBe(0);
   });
   it('the 7-day close counts offerable days only (5 item-blocked days do not age it); LLR ≥ 0 is not a freshness fail', () => {
@@ -203,11 +204,29 @@ describe('§3.3 abandonment, resume, the 7-day close, cooldown, retries (G8-i)',
     expect(v.k).toBe(1);
     expect(v.freshFrom).toBeNull();
   });
-  it('growing cooldown 3 · 2^(k − 1) days', () => {
-    expect([1, 2, 3, 4].map(cooldownDays)).toEqual([3, 6, 12, 24]);
+  // owner 2026-12-18: the shared retry wait, in practice sessions (cold = a new session ≥ 2 h later), not calendar days
+  const sess = (start: number, n = 3) => ({ id: `s${start}`, start, end: start + (n >= 3 ? 10 : 1) * 60_000, n });
+  it('growing retry wait 3 · 2^(k − 1) qualifying sessions after the failed one (the current session not counted)', () => {
     const f1 = open({ status: 'failed', closedAt: T0, id: 'f1' });
     const f2 = open({ status: 'failed', closedAt: T0 + 10 * D, id: 'f2', startedAt: T0 + 10 * D });
-    expect(roundView([f1, f2], 'harmony', 3, 'A').cooldownUntil).toBe(T0 + 16 * D);
+    expect(roundView([f1, f2], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(6);
+    expect(roundView([f1], 'harmony', 3, 'A', undefined, [], T0 + 11 * D).retryIn).toBe(3);
+  });
+  it('Later is the next session: sessions, not days, count down the wait; tiny sessions and the current one do not', () => {
+    const f = open({ status: 'failed', closedAt: T0 + 5 * 60_000, id: 'f' });
+    const failed = sess(T0 - 60_000);
+    // ten days with no practice: still 3 sessions to go
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed], T0 + 10 * D).retryIn).toBe(3);
+    // three qualifying sessions 2 h+ apart the same day clear it (after the 20 h floor)
+    const three = [failed, sess(T0 + 3 * H), sess(T0 + 6 * H), sess(T0 + 9 * H)];
+    const v = roundView([f], 'harmony', 3, 'A', undefined, three, T0 + 21 * H);
+    expect(v.retryIn).toBe(0);
+    expect(v.waiting).toBe(false);
+    // inside the floor it still waits
+    expect(roundView([f], 'harmony', 3, 'A', undefined, three, T0 + 10 * H).waiting).toBe(true);
+    // the session still running is not counted; a one-take session never counts
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed, sess(T0 + 3 * H), sess(T0 + 6 * H), sess(T0 + 21 * H)], T0 + 21 * H + 11 * 60_000).retryIn).toBe(1);
+    expect(roundView([f], 'harmony', 3, 'A', undefined, [failed, sess(T0 + 3 * H, 1), sess(T0 + 6 * H), sess(T0 + 9 * H)], T0 + 21 * H).retryIn).toBe(1);
   });
   it('retry: within 365 days of a fail in the area, reset only by a pass at a tier ≥ the failed tier', () => {
     const f = open({ status: 'failed', closedAt: T0 });
@@ -262,13 +281,18 @@ describe('§3.3 the offer and §3A.4 the seeded cap', () => {
     expect(roundOffer({ ...base, warmth: [{ area: 'harmony', at: base.now - 2 * H, localDay: '2026-12-10', deviceId: 'A' }] }).kind).toBe('new');
     expect(roundOffer({ ...base, dueToday: (e) => e !== ex0[0] }).reason).toBe('item-floor');
   });
-  it('after a fail: cooldown, then fresh readiness (only trials newer than the round count), and the next round is a retry', () => {
+  it('after a fail: the shared retry wait in sessions, then fresh readiness (only trials newer than the round count), and the next round is a retry', () => {
     const f = { ...newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0 + 5 * D, localDay: 'x', retry: false }), status: 'failed' as const, closedAt: T0 + 5 * D, llr: -2 };
     expect(roundOffer({ ...base, rounds: [f] }).reason).toBe('not-ready'); // old trials no longer count
+    // a second fail: 3 · 2 = 6 qualifying sessions; four practice sessions after it are ready by the numbers but wait
+    const f0 = { ...f, id: 'f0', startedAt: T0 + D, closedAt: T0 + D };
     const fresh = practise('pitch', 0, ex0, { days: 4, perDay: 5, correct: () => true, start: T0 + 6 * D });
-    expect(roundOffer({ ...base, rounds: [f], trials: fresh, now: T0 + 7 * D }).reason).toBe('cooldown');
+    expect(roundOffer({ ...base, rounds: [f0, f], trials: fresh, now: T0 + 11 * D }).reason).toBe('cooldown');
+    // one failed round: three sessions after it clear the wait (sessions, not days)
     const o = roundOffer({ ...base, rounds: [f], trials: fresh, now: T0 + 12 * D, today: '2026-12-13' });
     expect(o).toMatchObject({ kind: 'new', retry: true, minutes: 4.5 });
+    const more = practise('pitch', 0, ex0, { days: 7, perDay: 5, correct: () => true, start: T0 + 6 * D });
+    expect(roundOffer({ ...base, rounds: [f0, f], trials: more, now: T0 + 14 * D, today: '2026-12-15' })).toMatchObject({ kind: 'new', retry: true });
   });
   it('a resume of this device’s abandoned round comes first', () => {
     const a = abandonRound({ ...newRound({ area: 'pitch', t: 0, deviceId: 'A', startedAt: T0, localDay: 'x', retry: false }), answered: 3 }, T0);

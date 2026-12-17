@@ -33,7 +33,7 @@ import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog, 
 import { mergePlaced, placedT, type PlacedRec } from '../engine/placedRec';
 import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } from './testRows';
 import { mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
-import { mergeRoundRecords, type RoundRecord } from '../engine/promotion';
+import { mergeRoundRecords, roundKindOf, type RoundRecord } from '../engine/promotion';
 import { mergeDayCredit, type DayCreditDay } from '../engine/dayCredit';
 import { earAreaRead, earAreaStoredIds } from '../engine/earAreas';
 import { EAR_TIER } from '../content/earTier';
@@ -238,10 +238,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     for (const [, r] of all) if (r.kind === 'rounds') for (const x of liveRounds(r).map(earRoundRead)) m.set(x.id, m.has(x.id) ? mergeRound(m.get(x.id)!, x) : x);
     return (rounds = [...m.values()]);
   };
-  /** A per-area store value: the area's own key, else the old id that reads as it (Ear only). */
+  /** A per-area store value: the area's own key, else the old id that reads as it (Ear only: the SPRT-round course). */
   const byArea = <T>(c: CourseId, m: Record<string, T> | undefined, a: string): T | undefined => {
     if (!m) return undefined;
-    if (c !== 'ear' || m[a] !== undefined) return m[a];
+    if (m[a] !== undefined || roundKindOf(c, '') !== 'ear-sprt') return m[a];
     for (const k of earAreaStoredIds(a)) if (m[k] !== undefined) return m[k];
     return undefined;
   };
@@ -269,7 +269,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
     },
     roundRecords: (c, a) => {
       const r = rows?.[roundRecordRowId(c, a)];
-      return r && r.kind === 'recs' ? r.recs : [];
+      if (r && r.kind === 'recs') return r.recs;
+      // Ear's SPRT rounds share the row id; read as shared round records (old area ids aliased), stored as they are
+      if (earAreaStoredIds(a).some((id) => rows?.[roundRecordRowId(c, id)]?.kind === 'rounds')) return allRounds().filter((x) => x.area === a).map((x) => earRoundAsRecord(x, c));
+      return [];
     },
   };
 }
@@ -486,4 +489,10 @@ export function axisRowsChanged(before: Record<string, AxisRow> | undefined, aft
     const b = after?.[id];
     return a !== b && (!a || !b || stableJson(a) !== stableJson(b));
   });
+}
+
+/** An Ear SPRT round seen as a shared round record (promotion.ts RoundRecord: the one record the shared runner and its
+ *  one-round-a-session rule read). Its answers stay in the SPRT fields; it has no takes. */
+export function earRoundAsRecord(r: EarRound, course: RoundRecord['course']): RoundRecord {
+  return { id: r.id, course, area: r.area, t: r.t, kind: 'ear-sprt', deviceId: r.deviceId, startedAt: r.startedAt, status: r.status, retry: r.retry, takes: [], shown: r.shown };
 }

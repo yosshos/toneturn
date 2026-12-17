@@ -16,7 +16,7 @@ import { earRoundMiss, perfMissOf, roundMissText } from '../src/engine/roundMiss
 import { courseView } from '../src/engine/progressView';
 import { gapsText, type KeyGap } from '../src/engine/practice/keyGaps';
 import { AreaProgressCard } from '../src/ui/AreaProgress';
-import { EarRoundEnd } from '../src/ui/EarRound';
+import { RoundEndCard } from '../src/ui/RoundBrief';
 import { MissText } from '../src/ui/MissText';
 import { RepShelfCard, type Ladder } from '../src/ui/RepShelf';
 import { SkillMap } from '../src/ui/SkillMap';
@@ -40,26 +40,29 @@ describe('no bare not-yet: the failed Ear round', () => {
       it(`${lang}: ${score} of ${answered} right`, () => {
         const text = plain(roundMissText(earRoundMiss({ answered, score }, 3), lang, 'Melody'));
         expect(text).toMatch(lang === 'en' ? /aim about 3 in 4 right/ : /יעד: בערך 3 מתוך 4 נכונות/);
-        expect(text).toMatch(lang === 'en' ? /comes back after 3 days/ : /חוזרת אחרי 3 ימים/);
+        expect(text).toMatch(lang === 'en' ? /comes back after 3 practice sessions/ : /חוזרת אחרי 3 סשני תרגול/);
         expect(text).toMatch(lang === 'en' ? /Meanwhile practise Melody/ : /בינתיים לתרגל: Melody/);
         if (score > 0) expect(text).toContain(lang === 'en' ? `${score} of ${answered} right` : `${score} מתוך ${answered} נכונות`);
         expect(text).not.toMatch(BARE);
         expect(text).not.toMatch(/(^|[^\d.])0(?![\d.])/);
       });
-  it('one day, none known', () => {
-    expect(roundMissText(earRoundMiss({ answered: 12, score: 7 }, 1), 'en', 'Melody')).toContain('after 1 day.');
+  it('one session, none known (the shared wait: sessions, not days)', () => {
+    expect(roundMissText(earRoundMiss({ answered: 12, score: 7 }, 1), 'en', 'Melody')).toContain('after 1 practice session.');
     expect(roundMissText(earRoundMiss({ answered: 12, score: 7 }, null), 'en', 'Melody')).toContain('after more practice.');
   });
 });
 
-describe('no bare not-yet: the Ear round end screen renders the line', () => {
+describe('no bare not-yet: the Ear round ends on the shared end card with its line', () => {
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: a failed round shows the measure, the target, the wait and what to practise`, () => {
-      const outcome = { kind: 'failed' as const, t: 3, miss: earRoundMiss({ answered: 14, score: 9 }, 3) };
-      const html = renderToStaticMarkup(h(EarRoundEnd, { area: 'pitch', outcome, lang, onExit: () => {} }));
+      const miss = earRoundMiss({ answered: 14, score: 9 }, 3);
+      const cand = { kind: 'ear-sprt', course: 'ear', area: 'pitch', t: 3 } as never;
+      const line = h('p', { className: 'round-miss', 'data-round-miss': 'pitch' }, h(MissText, { text: roundMissText(miss, lang, 'Ear'), lang }));
+      const html = renderToStaticMarkup(h(RoundEndCard, { cand, status: 'failed', lang, onContinue: () => {}, line }));
       const t = textOf(html).replace(/\s+/g, ' ');
-      expect(html).toContain('data-round-miss="melody"');
-      expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 days\. Meanwhile practise/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 ימים\. בינתיים לתרגל/);
+      expect(html).toContain('data-round-miss="pitch"');
+      expect(html).toContain('data-round-end="failed"');
+      expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 practice sessions\. Meanwhile practise/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 סשני תרגול\. בינתיים לתרגל/);
       expect(t).not.toMatch(BARE);
     });
 });
