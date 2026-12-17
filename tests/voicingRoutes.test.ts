@@ -10,7 +10,13 @@ import { axesFor, axisDrill, axisOfVar, axisUse, axisVarName, routesFor, type Ax
 import { generate } from '../src/engine/drills/generate';
 import { axisVariantHome, parseAxisVariant } from '../src/engine/levelReq';
 import { pickVariation } from '../src/engine/drills/variation';
-import type { DrillSpec, ItemState } from '../src/engine/drills/types';
+import { type DrillSpec, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
+import '../src/engine/topics';
+import { families } from '../src/engine/drills/plan';
+import { coachAfter, coachStage, coachStart, coachTake, type CoachState } from '../src/engine/drills/coach';
+import { varyMark, varyMemory, varyName, type Variation } from '../src/engine/drills/variation';
+import { newItem } from '../src/engine/drills/ladder';
+import { withStageTake } from '../src/engine/drills/rubato';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const MAJ7 = [0, 4, 7, 11];
@@ -216,5 +222,33 @@ describe('voicing routes: every item states its procedure, measure, level and pa
       }
     const n = axisVarName({ kind: 'rte', route: 'cycle4-alt', start: 'B' });
     expect(n.en).toBe('Cycle of fourths, A and B alternating, starting on B');
+  });
+});
+
+describe('voicing routes: rubato first (owner rule, memory rubato-then-tempo)', () => {
+  it('a new route item is armed in free time; after its clean free takes (the item\'s own record) the takes are timed', () => {
+    const fam = families('piano').find((f) => f.id === 'voicings')!;
+    const T0 = Date.parse('2026-12-17T10:00:00');
+    const items: Record<string, ItemState> = {};
+    let c: CoachState = coachStart(fam, items, 'fifths-up', T0, { noProbe: true, skilled: true, spiral: true });
+    const t0 = coachTake(fam, c, items, 'fifths-up', () => true);
+    const V: Variation = { kind: 'axis', v: { kind: 'rte', route: 'cycle4-alt', start: 'A' } };
+    const rd = axisDrill(generate(spec({ key: t0.drill.spec.key })), V.v)!;
+    // the arming rule (coach.ts varyArm): the stage technique items use, over the route item's own record
+    const st0 = coachStage(t0.level, t0.spec, rd, items, 'fifths-up');
+    expect(st0).toBe('free');
+    c = { ...c, vary: { ...varyMemory(c.vary), pending: { item: t0.drill.itemId, mark: varyMark(V), kind: 'axis', name: varyName(V), drill: rd, level: t0.level, spec: t0.spec, bpm: 60, nps: 1, demo: false, tries: 0, v: V, plain: t0.drill, visit: 1, stage: st0 } } };
+    const stages: (string | null)[] = [];
+    for (let n = 0; n < 4; n++) {
+      const t = coachTake(fam, c, items, 'fifths-up', () => true);
+      if (!t.variation) break;
+      stages.push(t.stage);
+      const m = { verdict: 'clean', bpm: t.bpm, accuracy: 1, wrong: 0, missing: 0 } as unknown as TakeMetrics;
+      // the take's screen writes the free take into the item's own record (Drills.tsx stageDone → withStageTake)
+      if (t.stage) items[rd.itemId] = withStageTake(items[rd.itemId] ?? newItem(rd), t.stage, m, new Date(T0 + n * 60_000).toISOString());
+      c = coachAfter(fam, c, t, m, items, 'fifths-up', T0 + n * 60_000, () => true).state;
+    }
+    // two clean free takes (RUBATO_CLEAN), then timed straight notes; the timed clean take returns to the plain item
+    expect(stages).toEqual(['free', 'free', null]);
   });
 });

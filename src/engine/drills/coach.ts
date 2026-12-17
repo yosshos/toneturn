@@ -1997,7 +1997,7 @@ function varyTempo(vd: Drill, nps0: number, per?: number): { bpm: number; nps: n
 }
 
 function varyTake(p: VaryPending): CoachTake {
-  return { drill: p.drill, level: p.level, stage: null, bpm: p.bpm, demo: p.demo && p.tries === 0, kind: 'main', spec: p.spec, ...(p.play ? { play: p.play } : {}), nps: p.nps, ...(p.stageInfo ? { stageInfo: p.stageInfo as StageInfo } : {}), variation: { kind: p.kind, name: p.name, mark: p.mark, item: p.item, ...(p.step ? { step: true as const, off: p.step.off } : {}) } };
+  return { drill: p.drill, level: p.level, stage: p.stage ?? null, bpm: p.bpm, demo: p.demo && p.tries === 0, kind: 'main', spec: p.spec, ...(p.play ? { play: p.play } : {}), nps: p.nps, ...(p.stageInfo ? { stageInfo: p.stageInfo as StageInfo } : {}), variation: { kind: p.kind, name: p.name, mark: p.mark, item: p.item, ...(p.step ? { step: true as const, off: p.step.off } : {}) } };
 }
 
 /** The variation take's brief: what it adds, then the stage's own ("Crescendo out, diminuendo back. Right hand, …"). */
@@ -2124,13 +2124,16 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;
   const lvl = stageG?.level;
-  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v, lvl), drill: built.drill, level: built.level, spec: built.spec, ...tp, v, plain: pd, visit, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v, lvl), long: varyLong(v, lvl), brief: varyBrief(v, take.stageInfo.brief, lvl) } } : {}), tries: 0 };
+  // rubato first (owner rule, memory rubato-then-tempo): a voicing route's first takes are in free time — the stage
+  // technique items use (coachStage over the item's own free-time record), then timed takes from the tempo engine
+  const rStage = v.kind === 'axis' && v.v.kind === 'rte' ? coachStage(built.level, built.spec, built.drill, items, order) : null;
+  mem.pending = { item: plainId, mark, kind: v.kind, name: varyName(v, lvl), drill: built.drill, level: built.level, spec: built.spec, ...tp, v, plain: pd, visit, demo: !touched(items[built.drill.itemId]), ...(take.stageInfo ? { stageInfo: { ...take.stageInfo, name: varyName(v, lvl), long: varyLong(v, lvl), brief: varyBrief(v, take.stageInfo.brief, lvl) } } : {}), tries: 0, ...(rStage ? { stage: rStage } : {}) };
   // the owed return says why it comes first (§6: "First, swing again: it came off last time.")
   if (owedV) {
     const say = stepLine({ k: 'owed', axis: ow?.off ?? varyName(v) });
     return { ...done, line: { en: say.en, he: say.he, ...tempoPart(varyTake(mem.pending)) } as CoachLine };
   }
-  return { ...done, line: line('clean', varyPhrase(v), tempoPart(varyTake(mem.pending))) };
+  return { ...done, line: line('clean', varyPhrase(v), rStage === 'free' ? 'free' : tempoPart(varyTake(mem.pending))) };
 }
 
 const capFirst = (x: string): string => (x ? x[0].toUpperCase() + x.slice(1) : x);
@@ -2159,7 +2162,10 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   const clean = m.verdict === 'clean';
   const state: CoachState = { ...c0, takes: c0.takes + 1, clean: c0.clean + (clean ? 1 : 0), vary: mem };
   // (SPEC-PRACTICE-LOOP I18: a variation take is a timed take of the session — the challenge's slump reads it)
-  if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
+  // (a free-time take is not timed: it stays out)
+  if (take.stage !== null) {
+    /* a free-time route take: below */
+  } else if (state.ks?.chal) mem.chal = [...(mem.chal ?? []), { clean, ...(take.stageInfo?.rung ? { rung: take.stageInfo.rung } : {}) }];
   else if (state.chal) state.chal = { ...state.chal, recent: [...(state.chal.recent ?? []), clean].slice(-10) };
   // the unit (key session: the rung; else the plain item) and its one run
   const unit = take.stageInfo?.rung ?? p.item;
@@ -2179,6 +2185,16 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
     const ln = ln0 ?? line(clean ? 'nice' : 'notYet', 'backStraight', tempoPart(next));
     return { state, line: clean || ln0 ? ln : withDiag(ln, m), end: false };
   };
+  // ── a free-time take of a voicing route (rubato first): the item's own record (rubato.ts withStageTake, written by the
+  // take's screen) says whether the next take is free again or timed; it feeds no run and no step-down (no tempo was
+  // measured). Missed STEP_RUN_MISSES times in a row: back to the plain item (the route waits for the next visit).
+  if (take.stage !== null && p.stage) {
+    const st = coachStage(p.level, p.spec, p.drill, items, order);
+    if (!clean && p.tries >= STEP_RUN_MISSES - 1) return back(null);
+    mem.pending = { ...p, stage: st, tries: clean ? 0 : p.tries + 1 };
+    const nextLine = st === 'free' ? line(clean ? 'clean' : 'notYet', 'again', 'free') : line('clean', tempoPart(varyTake(mem.pending)));
+    return { state, line: clean ? nextLine : withDiag(nextLine, m), end: false };
+  }
   // ── an easier take of an open step-down (it writes nothing that can pass: takeKindOf → remedy)
   if (p.step) {
     const e = stepEasy(p.step.s, rv);

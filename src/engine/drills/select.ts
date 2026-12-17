@@ -12,7 +12,7 @@
 //     the other rungs keep the +0.35 boost (a due scale taking a slot pushed the next element out).
 // The chosen slots are returned in teaching order (easier first); the rest follow by need (they join when a slot leaves).
 
-import { gapCarriers } from '../variation/rank';
+import { gapCarriers, gapVisitOpen } from '../variation/rank';
 
 export interface SelectCand {
   /** The slot id (a visit index on the key axis, a key on the topic axis). */
@@ -214,14 +214,18 @@ export interface BudgetCand extends SelectCand {
   group: string;
   /** The minutes it is expected to take now. */
   minutes: number;
+  /** The sub-area the level-gap term groups by (one carrier per sub-area); absent: the group. */
+  gapGroup?: string;
 }
 
 /** The candidates a block of `minutes` holds, in pick order (the neediest first). Ties: earlier in teaching order. */
 export function pickBudget(cands: readonly BudgetCand[], minutes: number, today: string, newMax = SELECT_NEW_MAX): string[] {
   const tier = (c: SelectCand): number => (c.must ? 2 : c.due ? 1 : 0);
-  const ranked = cands
-    .filter((c) => c.ready || c.must)
-    .map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) }))
+  // the level-gap term, capped as in pickSet: the carriers' minutes within a third of the budget (rank.ts gapCarriers)
+  const open = cands.filter((c) => c.ready || c.must);
+  const carriers = gapCarriers(open.map((c) => ({ id: c.id, levelGap: c.levelGap, group: c.gapGroup ?? c.group, minutes: c.minutes })), 0, { size: (c) => Math.max(0.5, c.minutes), budget: minutes });
+  const ranked = open
+    .map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) + (carriers.has(c.id) ? GAP_NEED * (c.levelGap ?? 0) : 0) }))
     .sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
     .map((x) => x.c);
   const groups = new Map<string, BudgetCand[]>();
@@ -276,15 +280,19 @@ export interface VisitCand extends SelectCand {
   parked?: boolean;
 }
 
-/** The next visit's id, or null when every candidate is parked or is the previous visit. Ties: earlier in teaching order. */
-export function nextVisit(cands: readonly VisitCand[], prev: string, today: string, lambda = VISIT_LAMBDA): string | null {
+/** The next visit's id, or null when every candidate is parked or is the previous visit. Ties: earlier in teaching order.
+ *  `gap`: the session's visits so far and how many went to a level-gap carrier — the term (the largest share of the open
+ *  candidates, one carrier) applies while the carried visits stay within a third (rank.ts gapVisitOpen). */
+export function nextVisit(cands: readonly VisitCand[], prev: string, today: string, lambda = VISIT_LAMBDA, gap?: { visits: number; carried: number }): string | null {
   let best: VisitCand | null = null;
   let bestScore = -Infinity;
   const tierOf = (c: VisitCand) => (c.must ? 1 : 0);
+  const open = cands.filter((c) => !c.parked && (c.ready || c.must) && (c.id !== prev || c.midStreak));
+  const carriers = gap && gapVisitOpen(gap) ? gapCarriers(open, 1) : new Set<string>();
   for (const c of cands) {
     if (c.parked || !(c.ready || c.must)) continue;
     if (c.id === prev && !c.midStreak) continue;
-    const score = needOf(c, today) + (c.today ? 0.3 : 0) + lambda * (c.since ?? 15) + (c.bonus ?? 0);
+    const score = needOf(c, today) + (c.today ? 0.3 : 0) + lambda * (c.since ?? 15) + (c.bonus ?? 0) + (carriers.has(c.id) ? GAP_NEED * (c.levelGap ?? 0) : 0);
     const better = !best || tierOf(c) > tierOf(best) || (tierOf(c) === tierOf(best) && (score > bestScore + 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && c.order < best.order)));
     if (better) {
       best = c;

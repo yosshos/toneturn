@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { GAP_CAP, GAP_PER_LEVEL, gapCarriers, gapShares, gapSlots, levelGaps, rankAxes } from '../src/engine/variation/rank';
-import { pickSet, type SelectCand } from '../src/engine/drills/select';
+import { nextVisit, pickBudget, pickSet, type BudgetCand, type SelectCand, type VisitCand } from '../src/engine/drills/select';
+import { gapVisitOpen } from '../src/engine/variation/rank';
 import { allocate, areaGapShares, axesOf, type AllocInput } from '../src/engine/dailyAllocation';
 import { subGapShares, subGatesFrom } from '../src/engine/practice/subGate';
 import { axisGaps } from '../src/engine/drills/variationAxes';
@@ -120,5 +121,36 @@ describe('one term, no second layer', () => {
     expect(da).toMatch(/from '\.\/variation\/rank'/);
     expect(rp).toMatch(/levelGaps/);
     expect(rp).not.toMatch(/lagOf/);
+  });
+});
+
+describe('the level-gap term in the minutes budget and the next-visit choice (select.ts pickBudget, nextVisit)', () => {
+  const D = '2026-12-17';
+  const b = (id: string, group: string, levelGap?: number, minutes = 5): BudgetCand => ({ id, group, order: 0, gap: 0.5, last: '2026-12-15', week: 1, ready: true, minutes, ...(levelGap ? { levelGap, gapGroup: group } : {}) });
+  it('a lagging sub-area enters the block; an even profile leaves the pick as it was', () => {
+    const base = [b('h1', 'connect'), b('h2', 'build'), b('h3', 'comping'), b('r1', 'reading')].map((c, i) => ({ ...c, order: i }));
+    const even = pickBudget(base, 15, D);
+    expect(even).not.toContain('r1');
+    const lag = pickBudget(base.map((c) => (c.id === 'r1' ? { ...c, levelGap: 0.3, gapGroup: 'reading' } : c)), 15, D);
+    expect(lag).toContain('r1');
+    expect(pickBudget(base.map((c) => ({ ...c })), 15, D)).toEqual(even);
+  });
+  it('the cap: the carriers\' minutes stay within a third of the budget (the first always)', () => {
+    const cs = [0, 1, 2, 3, 4, 5].map((i) => ({ ...b(`c${i}`, `g${i}`, i >= 3 ? 0.3 : undefined), order: i }));
+    const got = pickBudget(cs, 15, D);
+    // 15 minutes: room for one 5-minute carrier; the other two lagging ones stay behind the plain need
+    expect(got.filter((id) => ['c3', 'c4', 'c5'].includes(id)).length).toBe(1);
+    expect(gapCarriers(cs, 0, { size: (c) => c.minutes, budget: 30 }).size).toBe(2);
+  });
+  it('next visit: the lagging candidate leads while the carried visits stay within a third', () => {
+    const v = (id: string, levelGap?: number, order = 0): VisitCand => ({ id, order, gap: 0.5, last: '2026-12-15', week: 1, ready: true, since: 5, ...(levelGap ? { levelGap } : {}) });
+    const cs = [v('a', undefined, 0), v('b', undefined, 1), v('lag', 0.3, 2)];
+    expect(nextVisit(cs, '', D)).toBe('a');
+    expect(nextVisit(cs, '', D, undefined, { visits: 0, carried: 0 })).toBe('lag');
+    expect(nextVisit(cs, '', D, undefined, { visits: 2, carried: 1 })).toBe('a');
+    expect(gapVisitOpen({ visits: 5, carried: 1 })).toBe(true);
+    expect(gapVisitOpen({ visits: 5, carried: 2 })).toBe(false);
+    // an even profile: no candidate carries a gap, the order is the plain need's
+    expect(nextVisit([v('a'), v('b', undefined, 1)], '', D, undefined, { visits: 0, carried: 0 })).toBe('a');
   });
 });

@@ -12,7 +12,7 @@ import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } fro
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { hasTracks } from './styles';
-import { sharedAreaIds } from './subAreas';
+import { sharedAreaIds, subOf } from './subAreas';
 
 // ---------------------------------------------------------------- courses and style groups (DA §3.3)
 
@@ -334,7 +334,7 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
     pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
   );
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[] } = {}): string[] {
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>> } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -343,7 +343,10 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
   const piece = cellPieceBonuses(pool, o.pieceLinks);
   const bc: BudgetCand[] = pool.map((c) => {
     const bonus = (isWeek(c) ? WEEK_KEY_BONUS : 0) + (piece.get(c.key) ?? 0);
+    const sub = o.subGap ? subOf(c.rung) : undefined;
+    const lg = sub ? o.subGap?.[sub] ?? 0 : 0;
     return {
+      ...(lg > 0 && sub ? { levelGap: lg, gapGroup: sub } : {}),
       id: c.key,
       group: c.rung,
       order: c.i,

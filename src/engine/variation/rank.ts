@@ -79,19 +79,29 @@ export const gapSlots = (slots: number): number => (slots > 0 ? Math.max(1, Math
 
 /** The candidates that carry the gap term in a pick of `slots`: the largest shares first, one per group (a sub-area),
  *  at most gapSlots(slots). Others keep their need as it was (the cap). */
-export function gapCarriers<T extends { id: string; levelGap?: number; group?: string }>(cands: readonly T[], slots: number): Set<string> {
+export function gapCarriers<T extends { id: string; levelGap?: number; group?: string }>(cands: readonly T[], slots: number, o?: { size: (c: T) => number; budget: number }): Set<string> {
   const out = new Set<string>();
   const groups = new Set<string>();
   const n = gapSlots(slots);
+  // a minutes budget (select.ts pickBudget): the carriers' minutes stay within a third of it (the first one always)
+  const room = o ? o.budget * GAP_CAP : 0;
+  let used = 0;
   for (const c of [...cands].filter((x) => (x.levelGap ?? 0) > 0).sort((a, b) => (b.levelGap ?? 0) - (a.levelGap ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
-    if (out.size >= n) break;
+    if (o ? out.size > 0 && used + o.size(c) > room + 1e-9 : out.size >= n) {
+      if (o) continue;
+      break;
+    }
     const g = c.group ?? c.id;
     if (groups.has(g)) continue;
     groups.add(g);
     out.add(c.id);
+    if (o) used += o.size(c);
   }
   return out;
 }
+/** The next-visit pick's share of the cap (select.ts nextVisit): a visit may go to a gap carrier while the carried visits
+ *  stay within a third of the session's visits, this one included (gapSlots: rounded, at least one). */
+export const gapVisitOpen = (s: { visits: number; carried: number }): boolean => s.carried + 1 <= gapSlots(s.visits + 1);
 
 /** What the learner's record says of the axes (variationAxes axisUse / axisWeak, or a step's own tallies). */
 export interface RankEvidence {

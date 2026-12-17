@@ -56,6 +56,7 @@ import {
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
+import { subGapShares } from '../engine/practice/subGate';
 import { closedIndexOf, pickMatches } from '../engine/offer/graph';
 import { legacyStarts, voiceDone, voiceKeptOpen, voicePlaced, voiceStickyRefs } from '../storage/drillStarts';
 import type { Progress } from '../storage/progress';
@@ -327,6 +328,9 @@ export interface DaSource {
   input(): boolean;
   /** The key of the week for the coverage picks (none where cells have no key). */
   week: { root: number; group: 'major' | 'minor' } | null;
+  /** The level-gap term inside a block (owner 2026-12-17 late): each measured sub-area's share (practice/subGate.ts
+   *  subGapShares), read by the block's minutes budget (dailyAllocation pickCells → select.ts pickBudget). Piano only. */
+  subGap?: Partial<Record<string, number>>;
   /** The family doses owed today (DA rule 6), given the week's quota. */
   doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
   /** Which doses this course owes at all this week (DA §3.4: area level ≥ 3; Touch with MIDI); absent = none. */
@@ -348,7 +352,9 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
   const jazz = jazzFirst({ focus });
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
-  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(inst === 'piano' ? { licks, gates: pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c), Date.parse(`${c.day}T12:00:00Z`)) } : {}), focus });
+  const gates = inst === 'piano' ? pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c), Date.parse(`${c.day}T12:00:00Z`)) : undefined;
+  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), focus });
+  const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
@@ -383,6 +389,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
+    ...(Object.keys(subGap).length ? { subGap } : {}),
     areaTiers: () => areaTier,
     candidates: () => cands,
     hostOf,
@@ -630,7 +637,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const usedRung = new Set<string>();
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}) });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}) });
     return ks;
   };
   const claim = (ks: string[]) => {

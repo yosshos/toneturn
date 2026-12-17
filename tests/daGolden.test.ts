@@ -68,6 +68,9 @@
 // with minutes moved between areas (534 of them with the area's cells following its minutes); 37 gain or lose the
 // improvisation studio block (24 gain, 13 lose: the minutes the old edge share took are now given by the gap term or
 // left to the studio's share). No other cause.
+// Re-recorded 2026-12-17 for the level-gap term inside a block (the block's minutes budget, select.ts pickBudget, reads each
+// measured sub-area's share): 27 of 1,270 cases, all keys `adv` (the only profile with measured sub-area levels apart);
+// the same blocks and minutes in every one, the cells inside a block changed (a lagging sub-area's cell enters). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -511,6 +511,9 @@ export interface VaryPending {
   visit?: number;
   /** A step-down's easier take: the open step-down, the full combination owed back (the take it left) and the axis off. */
   step?: { s: StepOpen; full: VaryPending; off: T2 };
+  /** Rubato first (owner rule, memory rubato-then-tempo; a voicing route): the take's free-time stage while the item's own
+   *  record asks for one (coach.ts coachStage, the stage technique items use); absent / null = timed. */
+  stage?: 'free' | 'quarters' | null;
 }
 
 export const varyMemory = (m: VaryMemory | undefined): VaryMemory => {
