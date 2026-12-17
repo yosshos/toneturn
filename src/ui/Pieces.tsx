@@ -12,7 +12,8 @@ import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
-import { clearNow, visibleMarks, visiblePlayed, type ClearedMarks } from '../engine/piece/markClear';
+import { bothHandsFeedback, bothHandsLine } from '../engine/drills/bothHandsCore';
+import { clearMarksNow } from './MarksClear';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
@@ -63,7 +64,7 @@ import { localDay, type Settings } from '../storage/progress';
 import { DrillTake } from './DrillTake';
 import { TouchLines } from './TouchLines';
 import { ScoreLegend, ScoreView } from './ScoreView';
-import { WaitMode } from './WaitMode';
+import { WaitMode, type WaitBoth } from './WaitMode';
 import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake } from '../engine/piece/scoreMarks';
@@ -102,7 +103,7 @@ import { Button, Card, Chip } from './kit';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
-import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, withNextUp, type FlowEvent, type FlowState, type FlowTask, type PreStage, type StageId } from '../engine/piece/stages';
+import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordPreBoth, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, withNextUp, type FlowEvent, type FlowState, type FlowTask, type PreStage, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
 import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
@@ -941,7 +942,7 @@ function EstLevel({ est, lang }: { est: { level: number; why: string[] }; lang: 
 /** A flexible piece's take, in one line (now with the one take path, piece/take.ts). */
 export { flexWhy } from '../engine/piece/take';
 
-const FLOW_KINDS = new Set<string>(['newFirst', 'probe', 'handDone', 'rubatoDone', 'prePass', 'preMiss', 'musicOn', 'musicDone', 'musicFirst', 'memoryStart', 'memoryRun', 'memoryEarned', 'memoryWarm', 'memoryRetry']);
+const FLOW_KINDS = new Set<string>(['newFirst', 'probe', 'handDone', 'handsBoth', 'rubatoDone', 'prePass', 'preMiss', 'musicOn', 'musicDone', 'musicFirst', 'memoryStart', 'memoryRun', 'memoryEarned', 'memoryWarm', 'memoryRetry']);
 
 export const STAGE_NAME: Record<StageId, { en: string; he: string }> = {
   meet: { en: 'Meet the piece', he: 'היכרות עם היצירה' },
@@ -973,7 +974,10 @@ export const announcesNext = (evs: readonly { k: string }[]): boolean => evs.som
 export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrument = PIANO, wrong = 0, p?: Piece): string | null {
   const he = lang === 'he';
   const other = inst.id !== 'piano';
-  const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
+  // owner 2026-12-18: a hand-separate pass played with both hands, both clean: that one line, whatever else the take moved
+  const hb = evs.find((x): x is Extract<FlowEvent, { k: 'handsBoth' }> => x.k === 'handsBoth');
+  if (hb && !evs.some((x) => x.k === 'newFirst')) return bothHandsLine({ asked: hb.asked, clean: true, misses: { R: 0, L: 0 } }, lang);
+  const order: FlowEvent['k'][] = ['memoryEarned', 'memoryWarm', 'memoryRetry', 'memoryRun', 'memoryStart', 'musicFirst', 'musicDone', 'handsBoth', 'rubatoDone', 'handDone', 'probe', 'musicOn', 'prePass', 'preMiss'];
   // owner 2026-12-09: a clean free pass set the timed start — said with the fastest tempo played free, when the ladder opens (a tempo and its arrow read left to right inside the Hebrew line)
   const fs = evs.find((x): x is Extract<FlowEvent, { k: 'freeStart' }> => x.k === 'freeStart');
   // the bars are named: the line stays up while the next take may be another passage (screenshot review 2026-12-09)
@@ -1000,6 +1004,7 @@ export function flowLine(evs: FlowEvent[], lang: 'en' | 'he', inst: PieceInstrum
         return he ? 'ניגון נקי בטמפו — הוא ייחשב כשגם הדינמיקה והמגע יעברו.' : 'A clean run at tempo — it counts once the dynamics and touch pass too.';
       case 'musicDone': if (other) return he ? 'שלב המוזיקה הושלם.' : 'The music stage is done.';
         return he ? 'המוזיקה שם: הדינמיקה והמגע עברו פעמיים.' : 'The music is there: dynamics and touch passed twice.';
+      case 'handsBoth': return bothHandsLine({ asked: e.asked, clean: true, misses: { R: 0, L: 0 } }, lang);
       case 'rubatoDone': return he ? 'נקי בלי טמפו — סולם הטמפו נפתח.' : 'Clean without tempo — the tempo ladder opens.';
       case 'handDone':
         if (other) return e.hand === 'R' ? (he ? `${inst.parts.R.he} נקייה. עכשיו ${inst.parts.L.he}.` : `${cap(inst.parts.R.en)} clean. Now the ${inst.parts.L.en}.`) : he ? `${inst.parts.L.he} נקי. עכשיו ${together(inst, lang)}, לאט, בלי טמפו.` : `${cap(inst.parts.L.en)} clean. Now ${together(inst, lang).toLowerCase()}, slowly, no tempo.`;
@@ -1154,14 +1159,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [playedLive, setPlayedLive] = useState<Map<number, number[]> | undefined>(undefined);
   /** A take is running (count-in on until it ends): the last take's marks step aside for the live ones. */
   const [running, setRunning] = useState(false);
-  /** Owner 2026-12-18: the marks the learner cleared from the staff (the Clear button, or Pause) — hidden until the next take
-   *  or pass brings its own; keys are `index:mark` / `index:pitches` of what was on the staff. */
-  const [cleared, setCleared] = useState<ClearedMarks | null>(null);
-  const [resumes, setResumes] = useState(0);
-  const markPass = useRef('');
-  useEffect(() => {
-    if (running) setCleared(null);
-  }, [running]);
   useEffect(() => {
     setRunning(false);
     setLive(undefined);
@@ -1729,7 +1726,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setTalking(false);
     setRunning(false);
     // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
-    clearMarks();
+    clearMarksNow();
     setPaused(true);
   };
   const resume = () => {
@@ -1737,7 +1734,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // paused time is never practice time (the summary's active minutes)
     if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
     pausedAt.current = null;
-    setResumes((n) => n + 1);
     setPaused(false);
     between.current?.resume();
   };
@@ -1764,7 +1760,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     return () => window.removeEventListener('keydown', k, true);
   }, []);
   /** Stages 1–3: one untimed pass. */
-  const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog) => {
+  const onPre = (acc: number, stopped: boolean, miss?: WaitMiss, log?: WaitLog, both?: WaitBoth) => {
     if (!task || !ft.pre) return;
     setMissBar(null);
     // 2026-12-08: the trouble spot's untimed pass goes to the coach's spot (practice, never toward the tempo)
@@ -1772,10 +1768,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // SPEC-REPERTOIRE-READING §3.1 (P5): a passage's read-through after "Read it first" is a fresh reading attempt, at the
     // passage's reading tier (measure/readingTier.ts; recordPre keeps it only when the flow reads first and nothing was heard)
     const readOpt = ft.pre === 'probe' && flow.read && !flow.heard ? { read: { tier: readingTierOfDrill(inst.drill(chunkDrill(p, sp.id, task.from, task.to, plan.target)), inst.id === 'guitar' ? 'guitar' : 'piano'), at: new Date().toISOString() } } : {};
-    const r = sr ?? recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : readOpt);
-    const ok = repClean({ acc, timingOk: true, stopped });
+    // owner 2026-12-18: a hand-separate pass whose keyboard heard both hands is graded on both (waitBoth, the one judge replayed);
+    // both clean = one take passes this hand, the other hand and (hands done) the hands together: the flow skips those steps
+    const bothOn = !!both && !sr && task.kind !== 'trouble' && (ft.pre === 'hands-R' || ft.pre === 'hands-L');
+    const r = sr ?? (bothOn && both!.clean && (ft.pre === 'hands-R' || ft.pre === 'hands-L') ? recordPreBoth(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, { bpm: both!.togetherBpm }, readOpt) : recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : readOpt));
+    const ok0 = repClean({ acc, timingOk: true, stopped });
+    // a miss in the other hand: named (takeSpeech's one line carries the next step: the hand the flow asks next)
+    const otherOf = ft.pre === 'hands-R' ? 'L' : 'R';
+    const bothMiss = bothOn && !both!.clean && (ok0 || both!.misses[otherOf] > 0) ? bothHandsFeedback(both!, lang) : null;
+    const ok = ok0;
     // owner 2026-12-03: a miss names what happened (the wrong note vs the written one, or where the stop was)
-    const issue = ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps));
+    const issue = bothMiss ?? (ok || !miss ? null : waitMissLine(miss, lang, noteNameIn(p.fifths, p.sharps)));
     // ...and the pass reaches the server (wait mode sent nothing: "what happened in bars 9–12?" had no answer)
     if (log) {
       try {
@@ -1799,7 +1802,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (sr) return after(sr.plan, sr.flow, coachLine(sr.events, lang, p, sr.plan, wrong), { take: true, issue, wrong, clean: ok });
     // (announced = marked: the next bars named when the next take is new material elsewhere — stages.ts withNextUp)
     const evs = withNextUp(r.plan, r.flow, p, r.events as FlowEvent[], task) as FlowEvent[];
-    after(r.plan, r.flow, ok ? flowLine(evs, lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok, stepLine: announcesNext(evs) });
+    after(r.plan, r.flow, ok && !bothMiss ? flowLine(evs, lang, inst, wrong, p) : null, { take: true, issue, wrong, clean: ok && !bothMiss, stepLine: announcesNext(evs) && !evs.some((e) => e.k === 'handsBoth') });
   };
   /**
    * A wait pass begun and left before its end (coordinator 2026-12-13: the owner's Applicatio passes were graded on
@@ -1838,14 +1841,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const rawMarks = untimed && wait ? marks : !running && sameTask ? marks : undefined;
   const rawPlayed = untimed && wait ? played : running ? playedLive : !untimed && sameTask ? played : undefined;
   const rawLive = untimed ? undefined : live;
-  const viewMarks = visibleMarks(rawMarks, cleared);
-  const viewLive = visibleMarks(rawLive, cleared);
-  const viewPlayed = visiblePlayed(rawPlayed, cleared);
-  const marksOnStaff = (viewMarks?.size ?? 0) + (viewLive?.size ?? 0) + (viewPlayed?.size ?? 0) > 0;
-  /** Clear the marks from the staff (the legend's small button; Pause does it too): what is on it now stays hidden. */
-  function clearMarks() {
-    setCleared((c) => clearNow(c, { marks: rawMarks, live: rawLive, played: rawPlayed }));
-  }
   const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
   /**
    * SPEC-PIECE-TOUCH §6: the one touch line of a take — a gross articulation miss in stages 2–4, else (a MIDI take from the
@@ -2520,10 +2515,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
               rangeFrom={listenRange?.from ?? preview?.from ?? task.from}
               rangeTo={listenRange?.to ?? preview?.to ?? task.to}
-              marks={viewMarks}
+              marks={rawMarks}
               focusKey={gen}
-              live={viewLive}
-              played={toWritten(viewPlayed)}
+              live={rawLive}
+              played={toWritten(rawPlayed)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
               fitNext
               repeats={repeatStyleFor(lib?.level)}
@@ -2531,7 +2526,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
-          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} onClear={marksOnStaff ? clearMarks : undefined} />}
+          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note
             <p className="pc-paused field-hint" data-piece-paused="1" aria-live="polite">
@@ -2552,20 +2547,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               }}
               bpm={slow}
               onMarks={(mk, pl) => {
-                // a new pass (another task, or the same one after a Pause) brings its own marks: nothing cleared hides them
-                const passKey = `${task.chunk}-${ft.pre}-${gen}-${resumes}`;
-                if (markPass.current !== passKey) {
-                  markPass.current = passKey;
-                  setCleared(null);
-                }
                 waitMarks.current = mk;
                 setMarks(mk);
                 setPlayed(pl);
               }}
-              onDone={(acc, stops, miss, log) => {
+              onDone={(acc, stops, miss, log, both) => {
                 waitBeat.current = null;
                 tint(null);
-                onPre(acc, (stops ?? 0) > 0, miss, log);
+                onPre(acc, (stops ?? 0) > 0, miss, log, both);
               }}
               onLeft={(acc, _stops, _miss, log) => onPreLeft(acc, log)}
             />

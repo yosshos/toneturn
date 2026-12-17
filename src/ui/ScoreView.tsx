@@ -52,6 +52,8 @@ export interface SungOverlay {
 import { loadVF, type VF } from './vexflowLoad';
 import { itemPerf, layoutPerf, pedalAt, perfSpans, piecePerfKinds, type Clef2, type ItemPerf } from '../engine/perfMarks';
 import { drawPerf, PerfLegend, vfItemGeo } from './vfMarks';
+import { clearNow, visibleMarks, visiblePlayed, type ClearedMarks } from '../engine/piece/markClear';
+import { ClearMarksButton, useClearMarksSignal } from './MarksClear';
 import type { Dyn, ExpNote } from '../engine/drills/types';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
@@ -172,14 +174,14 @@ function StaffScore({
   activeBar,
   rangeFrom,
   rangeTo,
-  marks,
+  marks: marksProp,
   onBar,
   barsPerLine,
   focusKey,
   octaveClef = false,
-  live,
+  live: liveProp,
   cursorSource,
-  played,
+  played: playedProp,
   sung,
   hideNotes = false,
   units,
@@ -246,6 +248,25 @@ function StaffScore({
    */
   onStatus?: (s: 'drawn' | 'failed') => void;
 }) {
+  // owner 2026-12-18: the marks can be cleared from the staff (the small button, or Pause anywhere: clearMarksNow). What was
+  // on it stays hidden; the next marks show. A new passage / take (focusKey), no marks at all, or a mark set that restarts
+  // smaller (the next wait pass) forgets what was cleared.
+  const [cleared, setCleared] = useState<ClearedMarks | null>(null);
+  const marks = visibleMarks(marksProp, cleared);
+  const live = visibleMarks(liveProp, cleared);
+  const played = visiblePlayed(playedProp, cleared);
+  const props = useRef({ marksProp, liveProp, playedProp });
+  props.current = { marksProp, liveProp, playedProp };
+  const clearHere = () => setCleared((c) => clearNow(c, { marks: props.current.marksProp, live: props.current.liveProp, played: props.current.playedProp }));
+  useClearMarksSignal(clearHere);
+  const sizeWas = useRef(0);
+  const sizeNow = (marksProp?.size ?? 0) + (liveProp?.size ?? 0);
+  useEffect(() => {
+    if (sizeNow === 0 || sizeNow < sizeWas.current) setCleared(null);
+    sizeWas.current = sizeNow;
+  }, [sizeNow]);
+  useEffect(() => setCleared(null), [focusKey]);
+  const marksShown = (marks?.size ?? 0) + (live?.size ?? 0) + (played?.size ?? 0) > 0;
   const layout = useMemo(() => layoutPiece(piece), [piece]);
   const last = Math.min(layout.length - 1, to ?? layout.length - 1);
   const bars = layout.slice(from, last + 1);
@@ -448,6 +469,11 @@ function StaffScore({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
+    {marksShown && !hideNotes && !sung ? (
+      <div className="score-clear-row">
+        <ClearMarksButton lang={lang} onClick={clearHere} />
+      </div>
+    ) : null}
     {(perfKinds.length || legendExtra?.length) && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} titled={legendTitled} extra={legendExtra} /> : null}
     </>
   );
@@ -690,7 +716,7 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
 }
 
 /** A small legend for the piece's score: what each colour and shape means. */
-export function ScoreLegend({ lang, onClear }: { lang: 'he' | 'en'; /** Owner 2026-12-18: a small button that clears the marks from the staff (the legend itself is unchanged). */ onClear?: () => void }) {
+export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
   const he = lang === 'he';
   const head = (fill: string, stroke?: string) => (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -713,11 +739,6 @@ export function ScoreLegend({ lang, onClear }: { lang: 'he' | 'en'; /** Owner 20
           {label}
         </span>
       ))}
-      {onClear && (
-        <button type="button" className="ml-clear" onClick={onClear} data-score-clear="1" aria-label={he ? 'ניקוי הסימונים מהתווים' : 'Clear the marks from the staff'}>
-          {he ? 'ניקוי' : 'Clear'}
-        </button>
-      )}
     </p>
   );
 }

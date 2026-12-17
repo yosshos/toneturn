@@ -13,6 +13,7 @@ import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '
 import { tts } from './services';
 import { Icon } from './icons';
 import { glueTempo } from '../engine/drills/isoLatin';
+import { clearMarksNow } from './MarksClear';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -142,7 +143,11 @@ export class HandsFreeLoop {
   toggle() {
     if (this.between.phase === 'paused') this.between.resume();
     else if (this.between.phase === 'rest') this.between.continueRest();
-    else this.between.pause();
+    else {
+      this.between.pause();
+      // owner 2026-12-18: Pause shows the clean score (the shared marks surfaces clear)
+      clearMarksNow();
+    }
   }
   /** Skip the rest of the line and the gap (a note played, "Next"). */
   skip() {

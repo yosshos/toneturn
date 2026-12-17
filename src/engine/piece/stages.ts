@@ -101,6 +101,8 @@ export interface FlowState {
 export type FlowEvent =
   | { k: 'probe'; chunk: string; acc: number; hands: boolean; tempo: number }
   | { k: 'handDone'; chunk: string; hand: 'R' | 'L' }
+  /** Owner 2026-12-18: a hand-separate pass played with both hands, both clean: the other hand's pass (and a hands-together pass, when the hands are done) counted by the same take. */
+  | { k: 'handsBoth'; chunk: string; asked: 'R' | 'L' }
   | { k: 'rubatoDone'; chunk: string }
   /** A clean free pass set the passage's timed start: played at ♩`free`, timed from ♩`tempo` (owner 2026-12-09). */
   | { k: 'freeStart'; chunk: string; free: number; tempo: number; from?: number; to?: number }
@@ -427,6 +429,36 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
     else ev.push({ k: 'prePass', chunk: chunkId, stage: pre, n: s[key]!, of });
   } else ev.push({ k: 'preMiss', chunk: chunkId, stage: pre });
   return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
+}
+
+/**
+ * Owner 2026-12-18: a hand-separate pass (stage 2) played with BOTH hands, both clean and together (waitBoth → bothFrom):
+ * the one take counts as the asked hand's pass, the other hand's pass, and — once both hands are done — the hands-together
+ * untimed pass (stage 3), each through `recordPre`, the one pass writer (the pass rule is `repClean`, untouched). The
+ * separate other-hand and hands-together steps are skipped because the flow reads them as done (ownPre). A trouble bar's
+ * passes (`o.bar`) are never merged. Events: one `handsBoth` in place of the hands' own lines; a free start and a stage
+ * done stay.
+ */
+export function recordPreBoth(plan: PlanState, flow: FlowState, chunkId: string, pre: 'hands-R' | 'hands-L', r: { acc: number; stopped?: boolean; bpm?: number | null }, together: { bpm: number | null }, o: Parameters<typeof recordPre>[5] = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+  let out = recordPre(plan, flow, chunkId, pre, r, o);
+  if (o.bar !== undefined) return out;
+  const key = (h: 'hands-R' | 'hands-L') => (h === 'hands-R' ? 'R' : 'L');
+  const otherPre = pre === 'hands-R' ? 'hands-L' : 'hands-R';
+  const asked = key(pre);
+  const events = [...out.events];
+  if ((cf(out.flow, chunkId)[key(otherPre)] ?? 0) < HS_PASSES) {
+    const x = recordPre(out.plan, out.flow, chunkId, otherPre, r, o);
+    events.push(...x.events);
+    out = x;
+  }
+  const s = cf(out.flow, chunkId);
+  if ((s.R ?? 0) >= HS_PASSES && (s.L ?? 0) >= HS_PASSES && s.probe !== undefined && (s.rubato ?? 0) < rubatoNeed(s)) {
+    const x = recordPre(out.plan, out.flow, chunkId, 'rubato', { acc: r.acc, stopped: r.stopped, bpm: together.bpm }, o);
+    events.push(...x.events);
+    out = x;
+  }
+  const kept = events.filter((e) => e.k !== 'handDone' && e.k !== 'prePass' && e.k !== 'preMiss');
+  return { ...out, events: [{ k: 'handsBoth', chunk: chunkId, asked }, ...kept] };
 }
 
 /** A free pass's timed start on the chunk (only before its first timed take; a measured clean pass only). */

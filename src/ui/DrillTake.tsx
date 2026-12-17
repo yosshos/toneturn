@@ -82,6 +82,7 @@ import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { holdTaking } from './takeFrame';
+import { ClearMarksButton, useClearMarksSignal } from './MarksClear';
 import { bothHandsOf } from '../engine/drills/bothHands';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 import { specStoredAs } from '../engine/registry/owner';
@@ -638,7 +639,15 @@ function PlayProgress({ itemId }: { itemId: string }) {
   );
 }
 
-export function DrillStaff({ drill, fingering: fingering0 = false, result, beat = -1, upTo, live, lang = 'en', cue = false, prior, roles, rhythmOnly = false }: { /** Owner 2026-12-14: the rhythm-only view (channelPlan rhythmDrill) on one percussion line — no clef, no key signature, no fingering, stems and beams only. */ rhythmOnly?: boolean; lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
+export function DrillStaff({ drill, fingering: fingering0 = false, result: resultProp, beat = -1, upTo, live: liveProp, lang = 'en', cue = false, prior, roles, rhythmOnly = false }: { /** Owner 2026-12-14: the rhythm-only view (channelPlan rhythmDrill) on one percussion line — no clef, no key signature, no fingering, stems and beams only. */ rhythmOnly?: boolean; lang?: Lang; drill: Drill; fingering?: boolean; result?: TakeMetrics | null; beat?: number; upTo?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** The count-in is running: the first note head pulses. */ cue?: boolean; /** The last take of this item (its ticks, faded, under the review's). */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord chart over the staff (played notes, live). */ roles?: NoteRole[][] | null }) {
+  // owner 2026-12-18: the take's marks can be cleared from the staff (the shared small button, or Pause: clearMarksNow); a
+  // new take (a new result / live object) shows its own marks
+  const [clearedFor, setClearedFor] = useState<unknown>(null);
+  const markSrc = resultProp ?? liveProp ?? null;
+  const marksHidden = markSrc !== null && clearedFor === markSrc;
+  const result = marksHidden ? undefined : resultProp;
+  const live = marksHidden ? undefined : liveProp;
+  useClearMarksSignal(() => setClearedFor(markSrc));
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds (standard bass notation); the
   // upright's upper register in the tenor clef. B7: eighth-note meters are drawn in eighths with an x/8 signature.
   const bass = !rhythmOnly && isBassDrill(drill);
@@ -1104,6 +1113,11 @@ export function DrillStaff({ drill, fingering: fingering0 = false, result, beat 
     {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={lang === 'he' ? 'he' : 'en'} /> : null}
     {/* the marks' key: outside the scrolling score box, so its list floats over the staff and is never cut */}
     {perfOn ? <PerfLegend kinds={perfKindsAll} lang={lang} titled={!!drill.goal.expr?.length} /> : null}
+    {result && result.perNote.length > 0 && !rhythmOnly ? (
+      <div className="score-clear-row">
+        <ClearMarksButton lang={lang === 'he' ? 'he' : 'en'} onClick={() => setClearedFor(markSrc)} />
+      </div>
+    ) : null}
     </>
   );
 }
