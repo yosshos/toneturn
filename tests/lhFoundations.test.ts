@@ -100,7 +100,9 @@ function lhRoles(d: Drill): Set<string> {
   if (!g.length) return out;
   const count = new Map<string, number>();
   for (const x of g) {
-    const c = x.ps.length === 1 ? (rh === 'line' ? 'line' : 'bass') : (classOf(x.ps) ?? 'chord');
+    // (the two-note shell is a v0.2 LF8 feature; LF1's roles keep v0.1's classes, so it reads as a free chord here)
+    const k = x.ps.length === 1 ? (rh === 'line' ? 'line' : 'bass') : (classOf(x.ps) ?? 'chord');
+    const c = k === 'shell2' ? 'chord' : k;
     count.set(c, (count.get(c) ?? 0) + 1);
   }
   for (const [c, k] of count) if (k / g.length >= 0.25) out.add(`${c}×${rh}`);
@@ -411,7 +413,7 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §14 prerequisites', () => {
     const { needs, fails } = needsTable();
     const body = Object.keys(needs).sort().map((k) => `  ${JSON.stringify(k)}: [${needs[k].map((x) => `{ feature: ${JSON.stringify(x.feature)}, step: ${JSON.stringify(x.step)} }`).join(', ')}],`).join('\n');
     const file = 'src/engine/needs.gen.ts';
-    const src = readFileSync(file, 'utf8');
+    const src = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     if (process.env.GEN_NEEDS) writeFileSync(file, src.replace(/(\/\/ <generated>)[\s\S]*?(\r?\n\s*\/\/ <\/generated>)/, `$1\n${body}$2`));
     else expect(src.includes(body), 'needs.gen.ts is stale: run GEN_NEEDS=1 npx vitest run tests/lhFoundations.test.ts').toBe(true);
     const unexpected = Object.keys(fails).filter((k) => !LF8_ALLOW[k]);

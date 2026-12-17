@@ -188,7 +188,8 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
   // SPEC-LH-FOUNDATIONS §4.2 S8: k-comp-9 shells in the comp rhythms (LH harmony); §4.3 C1: k-comp-10 the two-hand grip
   // alone in the comp rhythms (Comping)
-  ['k-comp', { lhharmony: [1, 2, 6, 7, 8, 9], comping: [10] }],
+  // v0.2 §13.3 F-B2: k-comp-17, 18 (Comping L5)
+  ['k-comp', { lhharmony: [1, 2, 6, 7, 8, 9], comping: [10, 17, 18] }],
   ['k-impro', { lines: range(1, 7) }],
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): the improvisation stages, on top of the 807 drill steps (§6.2 counts drill steps)
   ['k-istage', { lines: stageNumsOf('lines'), vocabulary: stageNumsOf('vocabulary') }],

@@ -6685,7 +6685,8 @@ function generateRaw(spec: DrillSpec): Drill {
   // octave of range below the right, in parallel (no catalogue level uses RL on these steps)
   if (s.family === 'k-sharm' && s.hands === 'RL' && /^hl-(line|3b|ta|7a|c4)$/.test(s.kind)) return bothHandsOf(genHarmPiano({ ...s, hands: 'R' }), s);
   // SPEC-LH-FOUNDATIONS §4.1 H2, H7: a written chart cell (shells in the Charleston) and locked hands as k-sharm items
-  if (s.family === 'k-sharm' && s.kind.startsWith('chart~')) return genChart(s);
+  // (the solo-piano families' chart cells too: SPEC-LH-FOUNDATIONS v0.2 k-comp-17, 18 and the RH rungs)
+  if ((s.family === 'k-sharm' || isSoloPianoFamily(s.family)) && s.kind.startsWith('chart~')) return genChart(s);
   if (s.family === 'k-sharm' && s.kind === 'locked') return genLocked(s);
   if (s.family === 'k-sharm') return genHarmPiano(s);
   if (s.family === 'k-indep') return genIndep(s);
@@ -8144,7 +8145,7 @@ export function buildCatalog(): FamilyDef[] {
 /** The LH-foundations steps (docs/SPEC-LH-FOUNDATIONS.md): their Hebrew titles, the step's and each item's, hold every
  *  Latin / number token in its own isolate (isoTokens; the item's in generate(), by its id). */
 /** v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts. */
-export const LF2_BUILT: readonly string[] = ['k-sharm-71'];
+export const LF2_BUILT: readonly string[] = ['k-sharm-71', 'k-comp-17', 'k-comp-18'];
 export const LF_STEPS: ReadonlySet<string> = new Set([
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
   'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',

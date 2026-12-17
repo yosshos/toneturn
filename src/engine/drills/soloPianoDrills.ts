@@ -24,7 +24,7 @@ import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './typ
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { generate, itemIdOf } from './generate';
 import { genHeadPiano, SERVED, decodeHead, pianoHarmFamily } from './headDrills';
-import { twoHandGrips } from './chartDrills';
+import { chartIsStraight, chartKind, twoHandGrips, type ChartVoicing, type CompRhythm } from './chartDrills';
 import { candidates, type VLChord } from './voiceLead';
 import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';
@@ -1107,6 +1107,10 @@ type Row = {
   lazy?: () => [string, number][];
   /** A level title of its own (a part row: the source's texture, LH alone). */
   title?: T2;
+  /** An explicit step number (append only, past reserved ids: k-comp-17 after the reserved 13…16). */
+  n?: number;
+  /** Explicit item specs (chart-engine cells, rung items), in place of ops / items. */
+  specs?: () => SpecTemplate[];
 };
 
 export const LH_ROWS: Row[] = [
@@ -1209,7 +1213,18 @@ export const COMP_ROWS: Row[] = [
   // §4.3 C1 (k-comp-10): the two-hand grip of k-sharm-61 alone in the comp rhythms (Charleston, reverse, anticipations),
   // from the chart, no band — before the Comping steps that put it under a band (k-gig-6, 8; k-ctx-13; k-tpair-12)
   { kind: 'cp-2hand', ops: [0, 1, 2], rating: 1560, tempo: [80, 150] },
+  // SPEC-LH-FOUNDATIONS v0.2 §13.3 F-B2 (k-comp-17, 18; k-comp-13…16 stay reserved for the full ladder): Comping L5 was
+  // the thinnest level. Rootless A / B from a standard's chart in the Charleston and the reverse Charleston, no band; drop 2
+  // in the Charleston through ii–V–I and a blues. The chart engine's cells (one comping engine; voicings-14's standards
+  // with the other rhythm each, so new items)
+  { kind: 'chart', ops: [], rating: 1610, tempo: [80, 140], n: 17, title: t('Rootless A / B on a standard: Charleston and reverse', 'בלי שורש A / B על סטנדרט: צ׳רלסטון וצ׳רלסטון הפוך'), specs: () => [chartCell('std:autumn', 'rootless', 'reverse'), chartCell('std:fly', 'rootless', 'charleston')] },
+  { kind: 'chart', ops: [], rating: 1640, tempo: [80, 140], n: 18, title: t('Drop 2 comping in the Charleston: ii–V–I and a blues', 'ליווי בדרופ 2 בצ׳רלסטון: ii–V–I ובלוז'), specs: () => [chartCell('lv:two-five-one', 'drop2', 'charleston'), chartCell('lv:blues', 'drop2', 'charleston')] },
 ];
+/** A chart-engine cell as a step item (k-comp, k-tex rows: the one comping engine, chartDrills.ts). */
+function chartCell(ref: string, v: ChartVoicing, r: CompRhythm): SpecTemplate {
+  const kind = chartKind(ref, v, r, 'comp');
+  return { family: 'k-comp', kind, hands: 'L', ...(chartIsStraight(kind) ? {} : { swing: true }) };
+}
 export const IMPRO_ROWS: Row[] = [
   { kind: 'im-drone', ops: [0], rating: 780, tempo: [72, 120] },
   { kind: 'im-drone2', ops: [0], rating: 840, tempo: [72, 120] },
@@ -1237,8 +1252,8 @@ function famDef(fam: FamilyId): FamilyDef {
     title: SP_FAMILY_TITLE[fam],
     levels: rows.map((r, i): LevelDef => {
       const items: [string, number][] = r.lazy ? r.lazy() : [...r.ops.map((o): [string, number] => [r.kind, o]), ...(r.items ?? [])];
-      const specs: SpecTemplate[] = items.map(([kind, o]) => ({ family: fam, kind, hands: r.part ?? handsOfKind(kind), option: o, tempo: r.tempo[0], ...(r.part ? { part: r.part } : {}), ...(kind === 'tx-stop' ? { target: r.tempo[0] } : {}) }));
-      return { id: `${fam}-${i + 1}`, level: i + 1, title: r.title ?? T[texBase(r.kind)] ?? T[r.kind], specs, keys: SP_KEYS, tempo: r.tempo };
+      const specs: SpecTemplate[] = r.specs ? r.specs().map((x) => ({ ...x, family: fam, tempo: r.tempo[0] })) : items.map(([kind, o]) => ({ family: fam, kind, hands: r.part ?? handsOfKind(kind), option: o, tempo: r.tempo[0], ...(r.part ? { part: r.part } : {}), ...(kind === 'tx-stop' ? { target: r.tempo[0] } : {}) }));
+      return { id: `${fam}-${r.n ?? i + 1}`, level: r.n ?? i + 1, title: r.title ?? T[texBase(r.kind)] ?? T[r.kind], specs, keys: SP_KEYS, tempo: r.tempo };
     }),
   };
 }
@@ -1247,6 +1262,6 @@ export const soloTexFamily = (): FamilyDef => famDef('k-tex');
 export const compVocabFamily = (): FamilyDef => famDef('k-comp');
 export const improHabitsFamily = (): FamilyDef => famDef('k-impro');
 /** Path difficulty of every level (path.ts KEYS_LEVEL_DIFF): each at its own rating, all under PATH_CAP. */
-export const SP_LEVEL_DIFF: Record<string, number> = Object.fromEntries(SP_FAMILIES.flatMap((f) => ROWS[f].map((r, i) => [`${f}-${i + 1}`, r.rating])));
+export const SP_LEVEL_DIFF: Record<string, number> = Object.fromEntries(SP_FAMILIES.flatMap((f) => ROWS[f].map((r, i) => [`${f}-${r.n ?? i + 1}`, r.rating])));
 /** Every item kind of each family (tests, lessons). */
-export const SP_KINDS: Record<string, string[]> = Object.fromEntries(SP_FAMILIES.map((f) => [f, [...new Set(ROWS[f].flatMap((r) => [r.kind, ...(r.items ?? []).map((x) => x[0])]))]]));
+export const SP_KINDS: Record<string, string[]> = Object.fromEntries(SP_FAMILIES.map((f) => [f, [...new Set(ROWS[f].filter((r) => !r.specs).flatMap((r) => [r.kind, ...(r.items ?? []).map((x) => x[0])]))]]));

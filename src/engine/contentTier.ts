@@ -240,6 +240,8 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-comp-10', 7, 'SPEC-LH-FOUNDATIONS §4.3 C1', 'the two-hand grip alone in the comp rhythms: before k-gig-6, 8 (L7)'],
     // v0.2 (owner 2026-12-18, approved): §14.3 V1, §13.3 F-B2, §12.5 A (the compressed RH ladder), §12.5 D (Q2)
     ['k-sharm-71', 1, 'SPEC-LH-FOUNDATIONS §14.3 V1', 'two-note shells written: first used by k-lh-3 (L1)'],
+    ['k-comp-17', 5, 'SPEC-LH-FOUNDATIONS §13.3 F-B2', 'rootless A / B on a standard, Charleston and reverse: Comping L5 was the thinnest level'],
+    ['k-comp-18', 5, 'SPEC-LH-FOUNDATIONS §13.3 F-B2', 'drop 2 comping in the Charleston: drop 2 is written at L4–5, first comped at L6 before this'],
   ]),
   // SPEC-HARMONIZE v0.3 §4.3 / §7 (owner 2026-12-15, Q4 the jazz spread): the moved steps of Harmony · reharm follow their
   // rules — the given form sits right before its rule; planing goes beyond Level 8 (a record, never gating)
