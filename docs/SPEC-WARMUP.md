@@ -1,6 +1,6 @@
 # SPEC-WARMUP v0.1 (2026-12-18): one warm-up engine in the tempo engine, used by every practice start
 
-Doc status: draft — v0.1 for owner review: ONE warm-up engine (`src/engine/tempo/warm.ts`) decides whether an item's first take of a session is a warm-up, its tempo (a function of the time since the last session, the material's complexity on the tempo arc, the last result and how warm the session already is), the one redo after a miss and the hand-back to the step engine; every module calls it; every other warm-up layer is deleted; spec-check run, red-team round 1 folded in (2026-12-18)
+Doc status: canonical — approved: v0.1 approved by the owner 2026-12-18 with all 7 open questions decided per the recommended defaults (§7): ONE warm-up engine (`src/engine/tempo/warm.ts`) decides whether an item's first take of a session is a warm-up, its tempo (a function of the time since the last session, the material's complexity on the tempo arc, the last result and how warm the session already is), the one redo after a miss and the hand-back to the step engine; every module calls it; every other warm-up layer is deleted; spec-check run, red-team round 1 folded in (2026-12-18)
 
 Docs only. This spec changes no app code.
 
@@ -86,8 +86,8 @@ When the arc has no material (a sung run, a game with no drill), Phase 2 falls b
 - The warm take is graded by the one grader. Clean, "almost" or a no-penalty take (`noTempoPenalty`) → done, hand back.
 - A miss → one more warm take at `missBpm(W, npb, missGrade(m))` (the one graded drop, memory miss-drop-by-severity), never under `lo`. `WARM_MAX` = 2 warm takes in all.
 - After the second warm take, whatever its verdict → hand back. The step engine now owns the tempo; the frustration ladder (`FRUSTRATION`, `step.ts`) starts counting at the hand-back, never on warm takes.
-- **The cold check after a redo (frozen, unchanged):** `ladder.ts:604-605` counts the warm takes of a run (`warmN`) and `:652` gives the measuring take its warm-up excuse (`wu`) only when `warmN === 1`. So, exactly as today with `WARM_REDOS` = 1, a learner who needed the second warm take plays the measuring take **without** cold credit for that session (the take still counts as a working take; the next session tries again). This spec does not change it: a learner who misses the first warm take is not showing cold retention that session, and the pass rule is frozen (memory pass-rule-freeze). Changing the ladder to accept `warmN ≤ WARM_MAX` is an owner decision (open question Q7). W5 covers both learners.
-- **The promotion round** keeps one warm take (`WARM_MAX_ROUND` = 1): `ladder.ts` reads exactly one warm-up before a counted take (`wu`), and a round must stay short. Documented exception, one constant, owned by `warm.ts` (open question Q2).
+- **The cold check after a redo (frozen, unchanged):** `ladder.ts:604-605` counts the warm takes of a run (`warmN`) and `:652` gives the measuring take its warm-up excuse (`wu`) only when `warmN === 1`. So, exactly as today with `WARM_REDOS` = 1, a learner who needed the second warm take plays the measuring take **without** cold credit for that session (the take still counts as a working take; the next session tries again). This spec does not change it: a learner who misses the first warm take is not showing cold retention that session, and the pass rule is frozen (memory pass-rule-freeze). Changing the ladder to accept `warmN ≤ WARM_MAX` is an owner decision (decided Q7: no change). W5 covers both learners.
+- **The promotion round** keeps one warm take (`WARM_MAX_ROUND` = 1): `ladder.ts` reads exactly one warm-up before a counted take (`wu`), and a round must stay short. Documented exception, one constant, owned by `warm.ts` (decided Q2: kept).
 
 ### 2.5 The hand-back
 
@@ -160,7 +160,7 @@ export const isWarmTake: (t: { kind?: string }) => boolean;
 
 Not a warm-up despite the name: `ui/drillWarm.ts` (a cache pre-build of the Drills hub at app start); it is out of scope here, but its `focusOf` read is a style leftover listed in SPEC-WORKOUT-SUBAREA §8.
 
-Kept: `RETURN_SHARE` (in-session return), `VARY_SHARE` (a variation's first take), `ladder.ts` `WARM_EXCUSE_SHARE` and the warm record fields (measurement; it now imports the warm-up's `hi` rule from `warm.ts` so the two cannot drift), the voice physical warm-up (Range/SOVT exercises: a content block of the voice course, not a tempo rule; open question Q4).
+Kept: `RETURN_SHARE` (in-session return), `VARY_SHARE` (a variation's first take), `ladder.ts` `WARM_EXCUSE_SHARE` and the warm record fields (measurement; it now imports the warm-up's `hi` rule from `warm.ts` so the two cannot drift), the voice physical warm-up (Range/SOVT exercises: a content block of the voice course, not a tempo rule; decided Q4: stays a block).
 
 ## 4. Measure
 
@@ -222,15 +222,15 @@ The audit's sweep list (docs/research/WORKOUT-LEVELTEST-AUDIT.md "Sweep tests", 
 
 Adversarial simulation (spec-check §2): no rule here moves a level or a pass, so the four learner sims reduce to W4 (nothing lowers) and W5 (the cold check survives). The Phase 2 switch is gated on data (§4.3).
 
-## 7. Open questions (recommended defaults)
+## 7. Decisions (owner 2026-12-18: all 7 approved per the recommended defaults)
 
-1. **Does "a bit below" replace the fixed 80 % (Q42)?** Default: yes, in Phase 2 only, and only if the shadow data shows a gain (§4.3); until then 80 % stays.
-2. **Promotion round: one warm take, no redo?** Default: keep the exception (the round must stay short and `ladder.ts` reads exactly one warm-up).
-3. **Should a clean warm take count as a retention signal for the forgetting book?** Default: no (it is a sub-maximal tempo; counting it would inflate retention).
-4. **Voice physical warm-up (Range/SOVT) stays a block?** Default: yes: it is vocal health content, not a tempo rule; it is out of this engine.
-5. **Games: is a warm round worth it in a 2-minute game?** Default: yes for games with a timed tier ≥ T3 (fast tiers), no below (the tier tempo is already slow).
-6. **Remove the key session's fixed scale opener?** Default: yes (owner lead-rotation rule; BYKEY-AUDIT G6), the scale stays as a prerequisite (`must`) only.
-7. **Should a measuring take after two warm takes still count as a cold check** (the ladder accepting `warmN ≤ 2`, each ≤ `WARM_EXCUSE_SHARE`)? This touches a frozen pass rule. Default: no change (today's rule; tune only from the spaced-review failure data, memory pass-rule-freeze).
+1. **Does "a bit below" replace the fixed 80 % (Q42)?** Decided: yes, in Phase 2 only, and only if the shadow data shows a gain (§4.3); until then 80 % stays.
+2. **Promotion round: one warm take, no redo?** Decided: keep the exception (the round must stay short and `ladder.ts` reads exactly one warm-up).
+3. **Should a clean warm take count as a retention signal for the forgetting book?** Decided: no (it is a sub-maximal tempo; counting it would inflate retention).
+4. **Voice physical warm-up (Range/SOVT) stays a block?** Decided: yes: it is vocal health content, not a tempo rule; it is out of this engine.
+5. **Games: is a warm round worth it in a 2-minute game?** Decided: yes for games with a timed tier ≥ T3 (fast tiers), no below (the tier tempo is already slow).
+6. **Remove the key session's fixed scale opener?** Decided: yes (owner lead-rotation rule; BYKEY-AUDIT G6), the scale stays as a prerequisite (`must`) only.
+7. **Should a measuring take after two warm takes still count as a cold check** (the ladder accepting `warmN ≤ 2`, each ≤ `WARM_EXCUSE_SHARE`)? This touches a frozen pass rule. Decided: no change (today's rule; tune only from the spaced-review failure data, memory pass-rule-freeze).
 
 ## 8. Migration and amendments
 
