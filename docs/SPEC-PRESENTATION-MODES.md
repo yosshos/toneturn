@@ -432,3 +432,20 @@ Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
      - else the neutral mode (diagram where it applies, else symbol).
    - This replaces "neutral probe for everyone" in §9.
    - The weak-mode lean still rotates practice toward the weaker channel.
+
+
+## Owner decisions 2026-12-17 (late): diagram default only to Level 1; level-gap weight in the variation engine
+
+1. **Keyboard diagram.**
+   - Levels 0–1 (Technique the same): the default practice display for a learner who cannot read yet.
+   - From Level 2 it is never a rotated practice mode; it is only support on request ("show me on the keyboard").
+   - A weak reader gets staff takes in practice often enough to improve.
+   - Level test: the diagram stays a neutral probe mode up to Level 3, so a weak reader is not placed low in Harmony for reading alone. The result notes that Reading is behind.
+   - Source: ABRSM (from Grade 1) and RCM (from Level 1) examine sight reading at every grade, cumulatively. Reading is expected from the start.
+   - Supersedes decision 5 of 2026-12-18 (fade at Level 4 / Technique 3).
+2. **Level-gap weight (variation engine, `rankAxes`, every area and sub-area, not only Reading).**
+   - New term: the gap between an area's or sub-area's level and the learner's weighted level in the other areas.
+   - The weight grows with the gap.
+   - Capped at about one third of a session.
+   - Target profile: even. Exams test every component at the same grade.
+   - Applies in practice, the daily workout and by-key / by-topic runs.
