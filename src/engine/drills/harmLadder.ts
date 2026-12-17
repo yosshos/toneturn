@@ -141,7 +141,7 @@ const isHarris = (sc: HScale): boolean => !!sc.chord;
 // SPEC-LH-FOUNDATIONS §4.1 (append only, written voicings before Comping / Solo use them):
 //   '10'   LH tenths on every degree: root + 10th, then 1-7-10 (the 7th inside) — the "Bud Powell" grip of k-lh's 10th
 //          form (soloPiano bpShell '10'; PSJP-B, SISKIND-SOLO-PIANO Part C); one octave of roots up and back (H1).
-//   '69'   the 6/9 and 4ths grips k-brazil-7 plays, written: 3-6-9 on I and IV, the 4ths stack 9-5-1-11 on ii and
+//   '69'   the 6/9 and 4ths grips k-brazil-7 plays, written: 1-3-6-9 on I and IV, the 4ths stack 9-5-1-11 on ii and
 //          ♭7-3-13-9 on V (latinStyles 'color', STYLE-BRAZIL §1(b) [C] Levine), through I–IV–ii–V–I (H4). The 3-6-9-5
 //          "fourths 6/9" grip of the spec's draft has no cited source in the repo and is left out.
 //   'fill' filled octaves: the RH an octave on the degree's 3rd with one chord tone inside, over the LH rootless A of the
@@ -427,8 +427,9 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         const r = mod(d(k), 12);
         const third = mod(d(k + 2) - d(k), 12);
         const sev = mod(d(k + 6) - d(k), 12);
-        const ivs = third === 4 && sev === 11 ? [4, 9, 14] : third === 3 ? [2, 7, 12, 17] : [10, 16, 21, 26];
-        const lo = pitchIn(r + ivs[0], ivs.length === 4 && third === 4 ? 50 : 53);
+        // I and IV: 1-3-6-9 (the 6/9 chord, the 3-6-9 of k-brazil-7 over its root); ii: 9-5-1-11; V: ♭7-3-13-9
+        const ivs = third === 4 && sev === 11 ? [0, 4, 9, 14] : third === 3 ? [2, 7, 12, 17] : [10, 16, 21, 26];
+        const lo = pitchIn(r + ivs[0], third === 4 && sev === 10 ? 50 : 53);
         return ivs.map((x) => lo + x - ivs[0]);
       };
       let prev: number[] | null = null;

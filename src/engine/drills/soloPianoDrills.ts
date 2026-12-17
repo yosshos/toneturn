@@ -1140,9 +1140,12 @@ const MINOR = SERVED.find((i) => HEADS[i].home.minor) ?? SWING[0];
 const two = (heads: number[], k = 0): number[] => [heads[k % heads.length] * 16, heads[(k + 1) % heads.length] * 16];
 const ballads = (): number[] => [BALLAD[0] * 16, BALLAD[0] * 16 + 1];
 /** The [kind, option] items of k-harm levels (their served heads and phrases), read when the family is built. */
+// (the phrases whose chords hold a chromatic dominant (offer gate: flagged content, its ii–V–I edge lives in the home
+// k-harm step) stay out of the LH-alone copy: options 352, 368, 560)
+const CHROMATIC_PHRASES = new Set([352, 368, 560]);
 const harmPhraseItems = (levels: string[]): [string, number][] => {
   const fam = pianoHarmFamily();
-  return levels.flatMap((id) => (fam.levels.find((l) => l.id === id)?.specs ?? []).map((x): [string, number] => [x.kind, x.option ?? 0]));
+  return levels.flatMap((id) => (fam.levels.find((l) => l.id === id)?.specs ?? []).map((x): [string, number] => [x.kind, x.option ?? 0])).filter(([, o]) => !CHROMATIC_PHRASES.has(o));
 };
 export const TEX_ROWS: Row[] = [
   { kind: 'tx-bass', ops: two(SWING, 0), rating: 1000, tempo: [60, 120] },
@@ -1169,7 +1172,7 @@ export const TEX_ROWS: Row[] = [
   // each chord-melody texture alone (the part filter, part.ts), placed just before the steps it prepares. S6 / S7 (the
   // drop 2 / drop 3 LH, k-tex-26 / 27) wait for the owner's Q2.
   // S1: the bass struck with each melody block (k-harm close and triads, the served heads' phrases)
-  { kind: 'hm-close', ops: [], rating: 1240, tempo: [60, 100], part: 'L', lazy: () => harmPhraseItems(['k-harm-3', 'k-harm-13']), title: t('The bass under the melody blocks, LH alone', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד') },
+  { kind: 'hm-close', ops: [], rating: 1240, tempo: [60, 100], part: 'L', lazy: () => harmPhraseItems(['k-harm-13']), title: t('The bass under the melody blocks, LH alone', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד') },
   // S2: the bass in 2 under the shuttle and the drape
   { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1410, tempo: [60, 120], part: 'L', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, LH alone', 'בס בשתיים מתחת לשיר, יד שמאל לבד') },
   // S3: the melody an octave below (the LH of closed position / locked hands)

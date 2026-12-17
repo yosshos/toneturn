@@ -6562,7 +6562,10 @@ const LH_FIGURE_KINDS: ReadonlySet<string> = new Set(['mt-ponch', 'mt-broken', '
  */
 function lhFigureOf(r: Drill, s: DrillSpec): Drill {
   const top = Math.max(...r.notes.map((n) => n.pitch));
-  const down = 12 * Math.max(0, Math.ceil((top - 60) / 12));
+  const lo = Math.min(...r.notes.map((n) => n.pitch));
+  // the top at C4 or below, the bottom not under C2 (the bass register's floor)
+  let down = 12 * Math.max(0, Math.ceil((top - 60) / 12));
+  while (down > 0 && lo - down < 36) down -= 12;
   const groups = new Map<number, ExpNote[]>();
   for (const n of r.notes) if (n.chordId !== undefined) groups.set(n.chordId, [...(groups.get(n.chordId) ?? []), n]);
   const drop = new Set<ExpNote>();
