@@ -72,7 +72,9 @@ export function tempoRise(o: { mode: 'key' | 'topic'; tier?: number; sessions?: 
       if (!free && t.kind === 'main' && !t.challenge && !t.variation && !t.warm && t.stage === null) {
         const bpm = t.bpm;
         const goal = itemTargetBpm(d);
-        top[d.itemId] = Math.max(top[d.itemId] ?? 0, bpm);
+        // (the closing visit is a short review by design — it opens a notch under the tempo reached and climbs STRETCH_RUN takes,
+        // keyCoach "the closing is a review" — so it is no session top: an item met only there would read as a fall every day)
+        if (!t.level.id.endsWith('~closing')) top[d.itemId] = Math.max(top[d.itemId] ?? 0, bpm);
         if (goalAt[d.itemId] === undefined && bpm >= goal - 0.5) goalAt[d.itemId] = bpm;
         else if (goalAt[d.itemId] !== undefined) after[d.itemId] = Math.max(after[d.itemId] ?? goalAt[d.itemId], bpm);
       }
