@@ -64,6 +64,9 @@ export function sheetTitle(m: TakeMetrics, word: string, voided: boolean, lang: 
   return missWhy(m)[lang].split(' — ')[0];
 }
 
+/** The take's verdict word (the one table: this review, and the take games on the shared take path). */
+export const verdictWord = (v: TakeMetrics['verdict'], lang: Lang): string => (v === 'clean' ? TX[lang].clean : v === 'almost' ? TX[lang].almost : TX[lang].not);
+
 /** The not-right notes, counted: none right says what is left to fix, never "0 of n" (no discouraging zero). */
 export function notesSummary(ok: number, total: number, lang: 'en' | 'he'): string {
   if (ok > 0) return lang === 'he' ? `${ok} מתוך ${total} תווים נכונים.` : `${ok} of ${total} notes right.`;
@@ -188,7 +191,7 @@ export function TakeReview({
   const tx = TX[lang];
   const r = reviewOf(m, { free, canFree: !!onFree });
   const [why, setWhy] = useState(false);
-  const word = r.verdict === 'clean' ? tx.clean : r.verdict === 'almost' ? tx.almost : tx.not;
+  const word = verdictWord(r.verdict, lang);
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
   // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat; S-100: at the item's start
   // tempo (nothing slower) one take in free time instead

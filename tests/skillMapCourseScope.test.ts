@@ -76,19 +76,20 @@ describe('F2: the Ear and Voice radars draw only the course\'s own areas', () =>
   it('the Ear radar waits for the first Ear level (owner: no empty displays); the area rows show before it', () => {
     const html = render('ear');
     expect(html).not.toContain('data-radar-axes=');
-    expect(html).toContain('data-area-row="melody"');
+    expect(html).toContain('data-area-row="pitch"');
   });
   it('the Ear Skill Map radar is the v7 Ear axes, not the seven domains', () => {
     // one passed Ear level (the axis store's shown high-water mark) brings the radar in
-    registerProgressStores({ axis: { shownHW: (c: string, a: string) => (c === 'ear' && a === 'melody' ? 1 : null), rankHW: () => null, barHW: () => null, courseHW: () => null, placedTier: () => null, passes: () => [] } as never });
+    registerProgressStores({ axis: { shownHW: (c: string, a: string) => (c === 'ear' && a === 'pitch' ? 1 : null), rankHW: () => null, barHW: () => null, courseHW: () => null, placedTier: () => null, passes: () => [] } as never });
     let html: string;
     try {
       html = render('ear');
     } finally {
       registerProgressStores({ axis: null });
     }
-    expect(html).toContain('data-radar-axes="5"');
-    expect(radarAxes(html)).toEqual(['ear:melody', 'ear:harmony', 'ear:rhythm', 'ear:reading', 'ear:theory']);
+    // the one Ear area map (2026-12-18): seven areas, improvisation gated
+    expect(html).toContain('data-radar-axes="6"');
+    expect(radarAxes(html)).toEqual(['ear:pitch', 'ear:harmony', 'ear:rhythm', 'ear:memory', 'ear:reading', 'ear:expression']);
     expect(axisIds(html)).not.toContain('ear');
     expect(html).not.toContain('data-domain=');
     expect(html).not.toContain('Voice<');

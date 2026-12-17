@@ -22,10 +22,13 @@
 import { betaCdf } from './measure/sim/stats';
 import type { AreaLevel } from './progressModel';
 import { earKnobs } from './mastery/learnerRate';
-import { retryWait } from './promotion';
+import { retryWait, RETRY_FLOOR_H } from './promotion';
+import { COLD_GAP_MS, qualifies, sessionsOf, type Session } from './measure/sessionsAdapter';
+import { EAR_AREA_IDS, type EarArea } from './earAreas';
 
-export const EAR_AREAS = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'] as const;
-export type EarArea = (typeof EAR_AREAS)[number];
+/** The Ear areas: the one Ear area map (earAreas.ts). */
+export const EAR_AREAS = EAR_AREA_IDS;
+export type { EarArea };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -275,9 +278,10 @@ export interface Readiness {
   threshold: number;
   /** Every statistical condition holds (1–3). */
   statReady: boolean;
-  /** statReady and no cooldown running (condition 4). */
+  /** statReady and no retry wait running (condition 4). */
   ready: boolean;
-  cooldownUntil: number | null;
+  /** After a failed round: the qualifying practice sessions in the area still needed (0 = none; null = no failed round). */
+  retryIn: number | null;
   /** Exercises still short of n_e ≥ 6 on ≥ 2 days (coverage serves them). */
   uncovered: string[];
 }
@@ -285,7 +289,8 @@ export interface Readiness {
 /**
  * §3.2 readiness at tier t: counted trials at t newer than the freshness boundary (condition 4), every e ∈ E(t) usable,
  * Σ n_e ≥ 20 on ≥ 3 days, p̄ = clamp(mean p̂_e), n_eff = min(Σ n_e / deff, |E|² / Σ (1 / K_e)), P(q ≥ 0.7) ≥ 0.9 (0.8 at
- * |E| ≥ 5); `ready` also needs the growing cooldown to have passed. An empty E(t) is never ready.
+ * |E| ≥ 5); `ready` also needs the shared retry wait to have passed (retryWait(k) qualifying sessions in the area and
+ * RETRY_FLOOR_H hours since the failed round). An empty E(t) is never ready.
  */
 export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea; t: number; trials: readonly EarTrial[]; rounds?: readonly EarRound[]; summaries?: readonly EarRoundSummary[]; me?: string; now: number; dayOf?: DayOf; pace?: number }): Readiness {
   const dayOf = i.dayOf ?? localDay;
@@ -293,7 +298,7 @@ export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea;
   // OFFERED (n, days, per exercise); the probability bar, the round's SPRT and the level rules never move
   const kn = earKnobs(i.pace);
   const E = eligibleSet(i.table, i.area, i.t);
-  const view = roundView(i.rounds ?? [], i.area, i.t, i.me ?? '', i.summaries?.find((x) => x.area === i.area && x.t === i.t));
+  const view = roundView(i.rounds ?? [], i.area, i.t, i.me ?? '', i.summaries?.find((x) => x.area === i.area && x.t === i.t), earSessionsOf(i.trials.filter((x) => x.area === i.area)), i.now);
   const since = view.freshFrom;
   const set = new Set(E);
   const xs = i.trials.filter((x) => x.area === i.area && set.has(x.ex) && countedTrial(x) && (since === null || x.ts > since));
@@ -301,7 +306,7 @@ export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea;
   const n = records.reduce((s, r) => s + r.n, 0);
   const days = new Set(xs.map((x) => dayOf(x.ts))).size;
   const threshold = readinessThreshold(E.length) - kn.readyDrop;
-  const empty: Readiness = { t: i.t, eligible: E, records, n, days, p: 0, nEff: 0, prob: 0, threshold, statReady: false, ready: false, cooldownUntil: view.cooldownUntil, uncovered: records.filter((r) => !r.usable).map((r) => r.ex) };
+  const empty: Readiness = { t: i.t, eligible: E, records, n, days, p: 0, nEff: 0, prob: 0, threshold, statReady: false, ready: false, retryIn: view.retryIn, uncovered: records.filter((r) => !r.usable).map((r) => r.ex) };
   if (!E.length || records.some((r) => r.n === 0)) return empty;
   const p = Math.min(1, Math.max(0, records.reduce((s, r) => s + r.p, 0) / records.length));
   const md = days ? n / days : 0;
@@ -310,8 +315,7 @@ export function earReadiness(i: { table: readonly EarTierEntry[]; area: EarArea;
   const nEff = Math.min(n / deff, harm);
   const prob = 1 - betaCdf(READY_Q, 1 + p * nEff, 1 + (1 - p) * nEff);
   const statReady = records.every((r) => r.usable) && n >= kn.minN && days >= kn.minDays && prob >= threshold;
-  const cooling = view.cooldownUntil !== null && i.now < view.cooldownUntil;
-  return { ...empty, p, nEff, prob, statReady, ready: statReady && !cooling };
+  return { ...empty, p, nEff, prob, statReady, ready: statReady && !view.waiting };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -505,16 +509,22 @@ export function isRetryAt(rounds: readonly EarRound[], area: EarArea, at: number
   return inArea.some((f) => isFailLike(f) && endOf(f) <= at && at - endOf(f) < RETRY_WINDOW_MS && !inArea.some((p) => p.status === 'passed' && p.t >= f.t && endOf(p) > endOf(f) && endOf(p) <= at));
 }
 
-/** §3.2 condition 4: 3 · 2^(k − 1) after the k-th failed or closed round at (area, t): the one retry wait (SPEC-AREA-MEASURE
- *  §2.5, promotion.ts `retryWait`), re-exported. Ear still counts it in calendar days until M6 (in practice sessions, with
- *  the ear-gate harness re-run as the ship gate). */
-export const cooldownDays = retryWait;
+/** The Ear practice sessions of a set of trials (the shared session rule, ≥ 2 h apart: sessionsAdapter.ts). */
+export const earSessionsOf = (trials: readonly Pick<EarTrial, 'ts'>[]): Session[] => sessionsOf(trials.map((x) => ({ at: x.ts })));
+const RETRY_FLOOR_MS = RETRY_FLOOR_H * HOUR;
 
 export interface RoundView {
   /** Failed and closed (non-warm) rounds at (area, t), other devices' open / abandoned rounds counted as closed. */
   k: number;
   lastFailAt: number | null;
-  cooldownUntil: number | null;
+  /** §3.2 condition 4, the shared retry wait (owner 2026-12-18, sessions-not-days): after the k-th failed or closed round
+   *  at (area, t), retryWait(k) = 3 · 2^(k − 1) qualifying practice sessions in the area after the failed round's session
+   *  (the current session not counted), the sessions still needed; null = no failed round. */
+  retryIn: number | null;
+  /** RETRY_FLOOR_H hours after the failed round (the shared floor against tiny-session farming); null = no failed round. */
+  floorUntil: number | null;
+  /** A retry wait is running now (sessions still needed, or inside the hour floor). */
+  waiting: boolean;
   /** Trials newer than this count toward re-readiness (the last failed round, or closed with LLR < 0); null = all. */
   freshFrom: number | null;
   passed: boolean;
@@ -522,17 +532,32 @@ export interface RoundView {
   own: EarRound | null;
 }
 
-export function roundView(rounds: readonly EarRound[], area: EarArea, t: number, me: string, summary?: EarRoundSummary): RoundView {
+export function roundView(rounds: readonly EarRound[], area: EarArea, t: number, me: string, summary?: EarRoundSummary, sessions: readonly Session[] = [], now: number = Date.now()): RoundView {
   const seen = asSeenBy(rounds, me).filter((r) => r.area === area && r.t === t);
   const fails = seen.filter(isFailLike);
   const k = fails.length + (summary?.k ?? 0);
   const lastFailAt = Math.max(-Infinity, ...fails.map(endOf), summary?.lastFailAt ?? -Infinity);
   const fresh = Math.max(-Infinity, ...seen.filter(isFreshBoundary).map(endOf), summary?.lastFreshAt ?? -Infinity);
   const last = Number.isFinite(lastFailAt) ? lastFailAt : null;
+  let retryIn: number | null = null;
+  if (last !== null) {
+    // the session the round failed in (or the last one before it), and the current one when `now` is inside it
+    let failed = -1;
+    sessions.forEach((x, n) => {
+      if (x.start <= last) failed = n;
+    });
+    const tail = sessions[sessions.length - 1];
+    const cur = tail && now - tail.end < COLD_GAP_MS ? sessions.length - 1 : sessions.length;
+    const done = sessions.slice(failed + 1, Math.max(failed + 1, cur)).filter(qualifies).length;
+    retryIn = Math.max(0, retryWait(k) - done);
+  }
+  const floorUntil = last === null ? null : last + RETRY_FLOOR_MS;
   return {
     k,
     lastFailAt: last,
-    cooldownUntil: last === null ? null : last + cooldownDays(k) * DAY,
+    retryIn,
+    floorUntil,
+    waiting: last !== null && ((retryIn ?? 0) > 0 || now < floorUntil!),
     freshFrom: Number.isFinite(fresh) ? fresh : null,
     passed: seen.some((r) => r.status === 'passed' && !r.warm) || summary?.lastPassAt != null,
     own: rounds.find((r) => r.area === area && r.t === t && r.deviceId === me && (r.status === 'open' || r.status === 'abandoned')) ?? null,

@@ -13,6 +13,7 @@ import { familyOwner } from './registry/owner';
 import { parseBucket } from './practiceTime';
 import { COURSE_DEFS, COURSE_IDS, type CourseWith } from './registry';
 import { localDayOf } from './localDay';
+import { EAR_AREA_DEFS } from './earAreas';
 import type { RepSnap } from './piece/teacherMarks';
 
 export interface Snapshot {
@@ -97,18 +98,10 @@ export interface ChannelMix {
 }
 
 /**
- * The Ear course's areas (its radar, Stats.courseAxes): which skills count in each. A path step of the Ear course counts
+ * The Ear course's areas (its radar, Stats.courseAxes), from the one Ear area map (earAreas.ts): which skills count in each. A path step of the Ear course counts
  * in the area of its skill; the level of an area is the ratings' value over its skills.
  */
-export const EAR_AREAS: { id: string; skills: string[]; name: { en: string; he: string } }[] = [
-  { id: 'ear:pitch', skills: ['degrees', 'intervals', 'pitch', 'absolute'], name: { en: 'Ear', he: 'שמיעה' } },
-  { id: 'ear:harmony', skills: ['chords', 'cadences', 'modes'], name: { en: 'Harmony', he: 'הרמוניה' } },
-  { id: 'ear:rhythm', skills: ['rhythm-dictation', 'rhythm-reading', 'timing', 'tempo', 'meter'], name: { en: 'Rhythm', he: 'קצב' } },
-  { id: 'ear:memory', skills: ['sequences', 'rhythm', 'form'], name: { en: 'Memory', he: 'זיכרון' } },
-  { id: 'ear:reading', skills: ['notes', 'theory', 'sight', 'dictation'], name: { en: 'Reading', he: 'קריאה' } },
-  { id: 'ear:expression', skills: ['transpose', 'expression'], name: { en: 'Expression', he: 'ביטוי' } },
-  { id: 'ear:improv', skills: ['improv'], name: { en: 'Improvisation', he: 'אלתור' } },
-];
+export const EAR_AREAS: { id: string; skills: string[]; name: { en: string; he: string } }[] = EAR_AREA_DEFS.map((d) => ({ id: `ear:${d.id}`, skills: [...d.skills], name: d.name }));
 /** The Ear area of a skill (null: the skill is not the Ear course's — voice, instrument). */
 export const earAreaOfSkill = (skill: string): string | null => EAR_AREAS.find((a) => a.skills.includes(skill))?.id ?? null;
 /** An Ear path step's status from its best stars (3 = closed, 2 = almost, else learning). */

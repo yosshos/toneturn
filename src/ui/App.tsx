@@ -12,9 +12,12 @@ import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
-import { addLater, checkNow, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
-import type { RoundMeas } from '../engine/roundMiss';
-import { countableDrill, runLater, runLeave, runPlayed, runStart, runStep, startRun as startRoundRun, type RoundRun } from '../engine/roundRun';
+import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
+import { roundMissText, type RoundMeas } from '../engine/roundMiss';
+import { MissText } from './MissText';
+import { axisNameText } from './AxisName';
+import { LevelUpMoment, markLevelUpsSeen } from './LevelUp';
+import { countableDrill, runExternalEnd, runLater, runLeave, runPlayed, runStart, runStep, startRun as startRoundRun, type RoundRun } from '../engine/roundRun';
 import type { RoundCand } from '../engine/roundPlan';
 import { roundRecordRow } from '../storage/axisRows';
 import { areasOf } from '../engine/areaMap';
@@ -166,7 +169,6 @@ import { COMEBACK_LINE, comebackBlocks, comebackOf, lastPracticeBefore } from '.
 import { KeysSoundAsk, useMidiDevices, type KeysSoundProp } from './KeysSound';
 import { LessonScreen } from './lazyScreens';
 import { EarRoundScreen } from './lazyScreens';
-import { EarRoundEntry } from './EarRoundEntry';
 import { axisDeviceId, openImprovRound, registerFromProgress, useAxisSessionWriter, writeBlockTake } from './axisWriters';
 import { dayProgressOf, goalIsSet, recordTake, setDayCreditHost, sittingOf, writeDayPlan } from './dayCreditStore';
 import { CrossCreditSummary } from './CrossCredit';
@@ -178,7 +180,11 @@ import { dayRowsOf, ledgerFromDays, swapLead } from '../engine/leadTrack';
 import { sharedAreas } from '../engine/trackLevels';
 import { blockRoundItems, levelKeyOfText, type BlockItem, studioSessionsOf } from '../engine/improvEvidence';
 import { axisReaders } from '../storage/axisRows';
-import type { EarArea, RoundOffer } from '../engine/earLevel';
+import { localDay as earLocalDay, type EarArea, type RoundOffer } from '../engine/earLevel';
+import type { EarRoundOutcome } from './EarRound';
+import { earRoundHousekeeping } from '../engine/earWriters';
+import { roundKindOf } from '../engine/promotion';
+import { earRoundRow } from '../storage/axisRows';
 import { SettingsScreen } from './lazyScreens';
 import { GameScreen, GameSetup } from './lazyScreens'; import type { GameSetupValue } from './Games';
 import { VocalScreen } from './lazyScreens';
@@ -604,8 +610,6 @@ export function App() {
       })
       .catch(() => {});
   }, [progressReady]);
-  // §3.3 the Ear promotion round on screen (route 'earround')
-  const [earRound, setEarRound] = useState<{ area: EarArea; offer: RoundOffer } | null>(null);
   // SPEC-LEVEL-TEST §12 / SPEC-PLACEMENT §9.6: the level-test migration, once per device (idempotent rows)
   useEffect(() => {
     if (!progressReady || !settings || !levelTestMigrationDue()) return;
@@ -3493,7 +3497,7 @@ export function App() {
   // on into the module (`then`). The workout's round is its `da-round` block; Check now and the end row use the same gate.
   // Sight-reading and By ear play their fresh passages here too: their salted takes are the round (no record, K6); the
   // improvisation round's Start hands over to the studio's check mode (its own announced record, K10).
-  type RoundHostState = { run: RoundRun; module: RoundModule; then: () => void; back: () => void; note: RoundNote; step: number; items: Record<string, ItemState>; block?: string };
+  type RoundHostState = { run: RoundRun; module: RoundModule; then: () => void; back: () => void; note: RoundNote; step: number; items: Record<string, ItemState>; block?: string; /** Ear: the SPRT offer the round plays, and how it ended. */ earOffer?: RoundOffer; earEnd?: EarRoundOutcome };
   const [roundHost, setRoundHost] = useState<RoundHostState | null>(null);
   useEffect(() => setRoundOn(!!roundHost), [roundHost]);
   const roundHostRef = useRef<RoundHostState | null>(null);
@@ -3502,7 +3506,9 @@ export function App() {
   const roundWorld = (course: CourseId = courseCtx.active, items: Record<string, ItemState> = progress.drillItems ?? {}): RoundWorld => {
     const now = Date.now();
     const rd = axisReaders(progress.axisRows);
+    // Ear (owner 2026-12-18): its SPRT round on the shared runner; its sessions are its trials' (≥ 2 h apart)
     return {
+      ...earRoundWorld(course, progress, s.learnerRates, now),
       course,
       rows: courseView(course, { ...sourcesOf({ ...progress, drillItems: items }), now }).areas,
       records: areasOf(course).flatMap((a) => rd.roundRecords(course, a.id)),
@@ -3520,7 +3526,10 @@ export function App() {
   };
   const openRoundHost = (cand: RoundCand, module: RoundModule, then: () => void, note: RoundNote = null, back: () => void = then, block?: string) => {
     const items = progress.drillItems ?? {};
-    setRoundHost({ run: startRoundRun(cand, { deviceId: axisDeviceId(), items, now: Date.now() }), module, then, back, note, step: 0, items, ...(block ? { block } : {}) });
+    // Ear: the offer the SPRT round plays (a resume continues this device's own round)
+    const eo = cand.kind === 'ear-sprt' ? earOfferOf(progress, s.learnerRates) : null;
+    const earOffer = eo && eo.area === cand.area && eo.offer.t === cand.t ? eo.offer : undefined;
+    setRoundHost({ run: startRoundRun(cand, { deviceId: axisDeviceId(), items, now: Date.now() }), module, then, back, note, step: 0, items, ...(block ? { block } : {}), ...(earOffer ? { earOffer } : {}) });
   };
   /** §1.5 rule 1: a coach-picked module opens with the served round; otherwise (or under an assignment, a level test, a
    *  game, a piece run or a live Encore performance: the planner serves nothing there) the module starts as before. */
@@ -3548,6 +3557,47 @@ export function App() {
       return openImprovCheck(c.course, c.t);
     }
     setRoundHost({ ...h, run: runStart(h.run, Date.now()) });
+    // the Ear round's items are Ear practice time (the clock reads the route)
+    if (c.kind === 'ear-sprt') go('earround');
+  };
+  /** A passed Ear round's level moment, seen. */
+  const roundEarMomentSeen = () => {
+    const h = roundHostRef.current;
+    if (!h || h.earEnd?.status !== 'passed') return;
+    markLevelUpsSeen(h.earEnd.ups.map((u) => u.id));
+    setRoundHost({ ...h, earEnd: { ...h.earEnd, ups: [] } });
+  };
+  // the Ear course: tidy this device's round records once per visit (a round left by a crash is an abandonment; the
+  // 7-offerable-day close) and keep the learner-rate book the offer computed
+  const earTidied = useRef(false);
+  useEffect(() => {
+    if (earTidied.current || roundKindOf(courseCtx.active, '') !== 'ear-sprt' || !progress.axisRows) return;
+    earTidied.current = true;
+    const book = earOfferOf(progress, s.learnerRates)?.book;
+    if (book) updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }));
+    const changed = earRoundHousekeeping(axisReaders(progress.axisRows).rounds(), axisDeviceId(), { now: Date.now(), today: earLocalDay(Date.now()), offerable: true });
+    if (!changed.length) return;
+    const byArea = new Map<string, typeof changed>();
+    for (const r of changed) byArea.set(r.area, [...(byArea.get(r.area) ?? []), r]);
+    void (async () => {
+      let p: Progress | null = null;
+      for (const [area, rs] of byArea) p = await store.recordAxisRows(earRoundRow(area as EarArea, rs));
+      if (p) setProgress(p);
+    })();
+  }, [courseCtx.active, !!progress.axisRows]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Ear's SPRT round ended (or was left): the run ends with its status; the shared end card says the result. */
+  const roundEarEnd = (o: EarRoundOutcome | null) => {
+    const h = roundHostRef.current;
+    if (!h) return;
+    const out = runExternalEnd(h.run, o ? o.status : null);
+    if (out.deferred) addLater({ course: h.run.cand.course, area: h.run.cand.area, at: Date.now() });
+    if (!o) {
+      setRoundHost(null);
+      return h.back();
+    }
+    const next = { ...h, run: out.run, step: h.step + 1, earEnd: o };
+    roundHostRef.current = next;
+    setRoundHost(next);
   };
   const roundLaterTap = () => {
     const h = roundHostRef.current;
@@ -3649,6 +3699,13 @@ export function App() {
   };
   const roundEndLine = (): ReactNode => {
     const h = roundHost;
+    // Ear: the failed round's one line (what it measured against the target, the wait in sessions, what to practise)
+    if (h && h.run.phase === 'done' && h.earEnd?.status === 'failed')
+      return (
+        <p className="round-miss" data-round-miss={h.run.cand.area}>
+          <MissText text={roundMissText(h.earEnd.miss, s.uiLang, axisNameText(h.run.cand.course, h.run.cand.area))} lang={s.uiLang} />
+        </p>
+      );
     if (!h || h.run.phase !== 'done' || h.run.cand.kind !== 'fresh-items') return undefined;
     const c = h.run.cand;
     try {
@@ -5700,6 +5757,16 @@ export function App() {
           onDone={roundDone}
           endLine={roundEndLine()}
           retryIn={roundRetryIn()}
+          external={(run) =>
+            run.cand.kind === 'ear-sprt' && roundHost.earOffer ? (
+              <EarRoundScreen key={`${run.cand.area}:${run.cand.t}`} t={t} settings={s} area={run.cand.area as EarArea} offer={roundHost.earOffer} playerName={playerFirstName} onMode={(mode) => updateSettings({ mode })} onProgress={setProgress} onEnd={roundEarEnd} />
+            ) : null
+          }
+          endExtra={
+            roundHost.earEnd?.status === 'passed' && roundHost.earEnd.ups.some((u) => u.area !== '*' && u.to >= 1) ? (
+              <LevelUpMoment records={roundHost.earEnd.ups} lang={s.uiLang} onContinue={() => roundEarMomentSeen()} />
+            ) : undefined
+          }
         />
       )}
       {opener && (
@@ -5771,8 +5838,6 @@ export function App() {
                 onKeep={() => (setWaitAsked(waitArea, localDay(new Date(Date.now() + 14 * 86400000))), setWaitTick((n) => n + 1))}
               />
             )}
-            {/* §3.3: the Ear course's Today offers a ready area's short check (hidden when none is on offer) */}
-            {s.activeCourse === 'ear' && <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} />}
             {creditSum ? (
               <CrossCreditSummary
                 sum={creditSum}
@@ -5977,10 +6042,7 @@ export function App() {
           }}
         />
       )}
-      {route === 'earround' && earRound && (
-        <EarRoundScreen key={`${earRound.area}:${earRound.offer.t}`} t={t} settings={s} area={earRound.area} offer={earRound.offer} playerName={playerFirstName} onMode={(mode) => updateSettings({ mode })} onProgress={setProgress} onExit={() => (setEarRound(null), go('home'))} />
-      )}
-      {route === 'earround' && !earRound && <RouteHome go={go} />}
+      {route === 'earround' && !roundHost && <RouteHome go={go} />}
       {route === 'lesson' && (
         <LessonScreen
           key={lessonKey}
@@ -6073,7 +6135,6 @@ export function App() {
           lang={s.uiLang}
           progress={vp}
           // IA 2026-12-07: the Ear course's "Level N ready" check sits under its areas (instrument areas say it in their rows)
-          promotion={s.activeCourse === 'ear' ? <EarRoundEntry progress={progress} lang={s.uiLang} rates={s.learnerRates} onRates={(book) => updateSettings((cur) => ({ learnerRates: mergeRateBooks(cur.learnerRates, book) }))} onProgress={setProgress} onStart={(area, offer) => (setEarRound({ area, offer }), go('earround'))} /> : undefined}
           next={<>{cStage === 'done' && <CourseGoalCard course={activeC} lang={s.uiLang} cs={cStart} facts={s.pathFacts} section={pathView.units.find((u) => u.status === 'current')?.section} />}<WhatsNext lang={s.uiLang} bare={tracksMulti} units={cStage === 'done' && !tracksMulti ? mview.units : []} title={(x) => nodeTitle(x.step, s, s.uiLang)} onOpen={(x, unit) => openFromPath(x, unit, 'step')} skips={s.conceptSkips} onAboutUnit={openersOn ? (u) => setOpener({ spec: unitOpenerSpec(u, true) }) : undefined} onAboutCourse={openersOn && courseOpenerSeen(s.openers, activeC) ? () => setOpener({ spec: { kind: 'course', course: activeC, report: cStart?.report ?? 'new', replay: true, taste: tasteFor(activeC, cStart?.report, tasteJazz(activeC)).title, jazz: jazzOpenIn(s, activeC) } }) : undefined} rooms={<PathExtras t={t} progress={progress} view={pathView} lang={s.uiLang} onTopic={openTopic} onModes={openModes} onWrongNotes={openWrongNotes} onAbsolute={openAbsolute} onReview={() => openReview()} onRuns={openRuns} onDrone={() => go('drone')} onLearned={() => go('learned')} learnedCount={learnedCount(s)} onDrills={() => go('drills')} onVocal={(warm) => (setVocalWarmup(warm), go('vocal'))} />} /><AllLessons lang={s.uiLang} naming={s.naming} onLesson={(id) => (s.mode === 'voice' && !s.voiceConsent ? setConsentThen(() => () => openLesson(id)) : openLesson(id))} /></>}
           links={
             // 2026-11-29: one list with one icon column (the diary's big "16 s" squeezed its row, the log row had no icon).

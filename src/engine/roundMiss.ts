@@ -53,8 +53,6 @@ export interface RoundMiss {
   retryIn: number | null;
   /** What to practise meanwhile: the missed exercise's title, or null (the area itself). */
   title: T2 | null;
-  /** The wait's unit: practice sessions (the default), or calendar days (the Ear round's cooldown, earLevel.ts). */
-  unit?: 'days';
 }
 
 /** SPEC-AREA-MEASURE §2.5: a failed check that is not a take list (the Ear round's items, a piece's performance) as the
@@ -63,10 +61,11 @@ const flat = (got: T2, aim: T2, retryIn: number | null, extra: Partial<RoundMiss
 
 /** The Ear promotion round (SPRT, earLevel.ts) that ended failed: the answers right of those answered, against the
  *  skill the round tests for (about 3 in 4, P1_Q). No zero count: a round with nothing right says what was answered. */
-export function earRoundMiss(r: Pick<EarRound, 'answered' | 'score'>, retryDays: number | null): RoundMiss {
+export function earRoundMiss(r: Pick<EarRound, 'answered' | 'score'>, retryIn: number | null): RoundMiss {
   const { answered: n, score: k } = r;
   const got: T2 = k > 0 ? { en: `${k} of ${n} right`, he: `${k} מתוך ${n} נכונות` } : { en: `${countNoun(n, 'items', 'en')} answered`, he: `ענו על ${countNoun(n, 'פריטים', 'he')}` };
-  return flat(got, { en: 'about 3 in 4 right', he: 'בערך 3 מתוך 4 נכונות' }, retryDays, { unit: 'days' });
+  // the wait is the shared one: practice sessions (owner 2026-12-18, sessions-not-days)
+  return flat(got, { en: 'about 3 in 4 right', he: 'בערך 3 מתוך 4 נכונות' }, retryIn);
 }
 
 /** The piece's whole-piece performance round (Repertoire §4.2) that missed: the first rule the take broke (stops, a
@@ -134,13 +133,13 @@ const isoNums = (he: string): string =>
 const strip = (s: string): string => s.replace(/[\s.]+$/, '');
 
 /** When the check comes back ("The check comes back after 3 practice sessions"), no final period: one builder for every failed check. */
-export function retryWhen(retryIn: number | null | undefined, lang: 'en' | 'he', unit?: 'days'): string {
+export function retryWhen(retryIn: number | null | undefined, lang: 'en' | 'he'): string {
   const n = retryIn && retryIn > 0 ? retryIn : 0;
   if (lang === 'he') {
-    const w = unit === 'days' ? (n === 1 ? 'יום אחד' : isoNums(countNoun(n, 'ימים', 'he'))) : n === 1 ? 'סשן תרגול אחד' : `${isoNums(String(n))} סשני תרגול`;
+    const w = n === 1 ? 'סשן תרגול אחד' : `${isoNums(String(n))} סשני תרגול`;
     return n ? `הבדיקה חוזרת אחרי ${w}` : 'הבדיקה חוזרת אחרי עוד תרגול';
   }
-  const w = unit === 'days' ? countNoun(n, 'days', 'en') : n === 1 ? '1 practice session' : `${n} practice sessions`;
+  const w = n === 1 ? '1 practice session' : `${n} practice sessions`;
   return n ? `The check comes back after ${w}` : 'The check comes back after more practice';
 }
 
@@ -153,7 +152,7 @@ export function roundMissText(x: RoundMiss, lang: 'en' | 'he', areaName: string)
   const aim = strip(he ? isoNums(x.aim.he) : x.aim.en);
   const head = step ? (he ? `${isoNums(step)}${tmp ? ` ב־${tmp}` : ''}: ` : `${step}${tmp ? ` at ${tmp}` : ''}: `) : '';
   const miss = he ? `${head}${got}, יעד: ${aim}.` : `${head}${got}, aim ${aim}.`;
-  const when = retryWhen(x.retryIn, lang, x.unit);
+  const when = retryWhen(x.retryIn, lang);
   const what = x.title ? (he ? (x.title.he.includes(FSI) ? x.title.he : isoTitle(x.title.he)) : x.title.en) : he ? `${FSI}${areaName}${PDI}` : areaName;
   const meanwhile = he ? `בינתיים לתרגל: ${what}${tmp ? ` ב־${tmp}` : ''}.` : `Meanwhile practise ${what}${tmp ? ` at ${tmp}` : ''}.`;
   return `${miss} ${when}. ${meanwhile}`;
