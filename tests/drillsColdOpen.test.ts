@@ -8,6 +8,7 @@ import '../src/engine/topics';
 import { cachedDrill, families, itemTargetBpm, LEVEL_DONE_STARS, levelDone, levelKeys, levelStars, passableKinds, specDrills } from '../src/engine/drills/plan';
 import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import { itemPass, newItem } from '../src/engine/drills/ladder';
+import { passTwins } from '../src/engine/practice/passUnion';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
 import { matrixShapeOf, matrixShapeSteps, MINOR_FROM_TIER } from '../src/engine/drills/keyMatrix';
 import { openKeyRungs, rungIdOf, type LadderInst } from '../src/engine/drills/keyIndex';
@@ -39,7 +40,11 @@ const oldDone = (level: LevelDef, items: Record<string, ItemState>, order: Order
   if (!level.specs.some((sp) => fams.has(sp.family))) return false;
   const ds = oldLevelDrills(level, order);
   if (!ds.length) return false;
-  const n = ds.filter((d) => itemPass(items[d.itemId], d.startBpm, targetBpmOf(level, d)).target).length;
+  // (an item's pass twins — same material, one set of marks, Q12 — are a rule after the frozen reading: the item passes when
+  // it or a twin does at the target; the counting around it (stars, half, three) is the frozen reading. A twin level's sampled
+  // history makes the item pass, whatever the sample's order — adding a level shifts which level gets which history)
+  const passes = (d: Drill) => [d.itemId, ...passTwins(d.itemId)].some((id) => itemPass(items[id], d.startBpm, targetBpmOf(level, d)).target);
+  const n = ds.filter(passes).length;
   // levelStars: 5 every item, 4 half, 3 three (or all) at the target — the rest is below LEVEL_DONE_STARS (3)
   return n >= ds.length || n >= Math.ceil(ds.length / 2) || n >= Math.min(3, ds.length);
 };

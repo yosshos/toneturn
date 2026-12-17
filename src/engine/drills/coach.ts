@@ -1838,7 +1838,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     if (take.stage === null) c.at = mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     return next({ he: `${ml.he}. לאט יותר, מההתחלה.`, en: `${ml.en}. Slower, from the start.` });
   }
+  // (I4: a spot already on the list keeps the LOWEST timed miss it was saved with — a later miss at a lower tempo (the main
+  // flow steps down on the spot after a review miss) must lower it too, or its next review comes back faster than that miss)
   if (!c.weak.some((w) => w.step === c.step && w.key === key)) c.weak = [...c.weak, { step: c.step, key, ...missOf(take) }];
+  else {
+    const m2 = missOf(take).miss;
+    if (m2 && !m2.quarters) c.weak = c.weak.map((w) => (w.step === c.step && w.key === key && !(w.miss && !w.miss.quarters && w.miss.id === m2.id && w.miss.bpm <= m2.bpm) ? { ...w, miss: m2 } : w));
+  }
   c.misses = 0;
   c.slower = 0;
   c.up = 0;

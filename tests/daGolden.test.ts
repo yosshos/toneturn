@@ -44,6 +44,12 @@
 // guitar's Rhythm & groove splits into Time and Comping and Chord-melody leaves Harmony; bass `groove` is Time; cells
 // follow the rank (`cellAxis` → `areaOf`: advanced-12 / -13 are Touch, k-reharm-7 / jazz-8 Solo piano). 794 of 1,270
 // cases changed (bass 384, guitar 410, keys 128 — `gen` / `tested`). (`defaultHostOf` is gone: hosts are the map's.)
+// Re-recorded 2026-12-17 for SPEC-LH-FOUNDATIONS (23 new steps; k-comp-9 and k-comp-10, k-montuno-40 are Comping cells): 108 of
+// 1,270 cases, all keys, jazz and jazz+classical, `tested` and `gen` only (54 each): only the Comping block's rung and cells moved
+// (k-comp-6 to k-comp-7, k-comp-1 to k-comp-2, …: the week's picks shift as the pool grows). Confirmed: with the 23 new steps
+// left out of the plan's matrix the old plans return for every `tested` case and 42 of 54 `gen` cases; the other 12 `gen`
+// cases differ only because the generated learner's seeded closure runs over a matrix that now holds the new cells (a
+// different learner). No guitar / bass / adv / classical / pop case moved.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

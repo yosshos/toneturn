@@ -183,7 +183,7 @@ describe('calibration against the built-in levels (§10.8)', () => {
   };
   const mae = (rs: typeof rows) => rs.reduce((s, r) => s + Math.abs(r.placed - r.D), 0) / rs.length;
   it('v2 keeps the order of the placed levels: ρ ≈ 0.81, mean error ≈ 123 over the 62 note-measurable piano levels (all 72: 0.84 / 144; v1: 0.59 / 240)', () => {
-    expect(rows.length).toBe(70); // + L-022 2026-12-08: k-tpair-17 (voice-led through the inversions; k-tpair-18 plays with the band, out; k-sixdim-14 has no placement, out); // + content 2026-12-01: scales-37 (minor pentatonic); // + TECHNIQUE-COVERAGE-AUDIT §4.6: fingers 15–18 (Hanon Part I), arpeggios 15–16
+    expect(rows.length).toBe(71); // + SPEC-LH-FOUNDATIONS S9 2026-12-17: k-pop-7 (k-pop-2's left hand alone, placed 990); the other new steps have no LEVEL_PLACEMENT or are cadlib; // + L-022 2026-12-08: k-tpair-17 (voice-led through the inversions; k-tpair-18 plays with the band, out; k-sixdim-14 has no placement, out); // + content 2026-12-01: scales-37 (minor pentatonic); // + TECHNIQUE-COVERAGE-AUDIT §4.6: fingers 15–18 (Hanon Part I), arpeggios 15–16
     expect(rows.some((r) => /^k-read-1[3-5]$/.test(r.id) || /^k-tpair-(9|1[1-6])$/.test(r.id))).toBe(false);
     const rho = spearman(rows);
     console.log(`encore difficulty calibration v${PHRASE_DIFF_V}: n=${rows.length} spearman=${rho.toFixed(3)} mae=${mae(rows).toFixed(0)}`);
