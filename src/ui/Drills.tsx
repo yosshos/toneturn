@@ -511,6 +511,8 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
   const shown = done ? after : notes;
   const cells = useMemo(() => symbolCells(drill, result, ext), [drill, result, ext]);
   const meter = drill.meter || 4;
+  // the staff pages two lines at a time (the line being played and the next): the exercise fits one screen
+  const paged = useMemo(() => ({ ...drill, paged: true }), [drill]);
   // the played voicings of a free take, as notes on the staff (the chart's tabs carry the verdict)
   const played = useMemo((): Drill | null => {
     if (!done || !free || !result?.vx) return null;
@@ -520,7 +522,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
   return (
     <div className="symbols-view" data-symbols-view={free ? 'free' : 'written'}>
       <ExtSwitch lang={lang} />
-      <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} loop={loop} attrs={{ 'data-chart-only': 1 }} />
+      <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
       <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} />
       {shown &&
         (done ? (
@@ -534,7 +536,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
           )
         ) : (
           <>
-            <DrillStaff drill={drill} fingering={ds.showFingering} beat={beat} live={live} lang={lang} cue={cue} prior={prior} />
+            <DrillStaff drill={paged} fingering={ds.showFingering} beat={beat} live={live} lang={lang} cue={cue} prior={prior} />
             {free && <p className="cap">{lang === 'he' ? 'דוגמה. כל פריסה שמתאימה לאקורד נחשבת.' : 'A model. Any voicing that fits the chord counts.'}</p>}
           </>
         ))}

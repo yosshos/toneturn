@@ -617,7 +617,7 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .sw-btn.on i::after { left: 14px; }
 [dir='rtl'] .sw-btn i::after { left: auto; right: 2px; }
 [dir='rtl'] .sw-btn.on i::after { right: 14px; }
-.symbols-view { display: grid; gap: 0; }
+.symbols-view { display: grid; gap: 0; width: 100%; max-width: 760px; margin-inline: auto; }
 .symbols-view .cap { font-size: 12.5px; color: var(--ink-dim); margin: 4px 2px 0; line-height: 1.4; }
 .symbols-view .cc-legend { margin-top: 8px; }
 .chord-chart .cc-one { position: relative; }

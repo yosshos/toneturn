@@ -31,6 +31,7 @@ describe('extension names per quality', () => {
     expect(extendedSymbol('G7', G7, [53, 58, 59, 63], Cm)).toBe('G7alt'); // F B♭(♯9) B E♭(♭13)
     expect(extendedSymbol('G7', G7, [53, 57, 59, 61])).toBe('G9♯11');
     expect(extendedSymbol('G7', G7, [53, 57, 59, 61, 64])).toBe('G13♯11');
+    expect(extendedSymbol('G7', G7, [53, 57, 59, 63], C)).toBe('G9♭13'); // F A B E♭
   });
   it('minor, six and half-diminished chords', () => {
     expect(extendedSymbol('Dm7', Dm7, [53, 55, 60, 64])).toBe('Dm11'); // F G C E
