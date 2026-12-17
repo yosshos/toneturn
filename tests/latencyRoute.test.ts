@@ -37,6 +37,19 @@ describe('latency routes', () => {
     expect(routeKey({ ...bt, output: 'usb-1' })).toBe('midi:Roland FP>usb-1');
   });
 
+  it('owner 2026-12-18: with the physical device known, a check made at either reported delay counts on every screen', () => {
+    const at = (outputMs: number | null): RouteParts => ({ source: 'midi', input: 'Roland FP', output: 'default', outputMs, physical: 'gbbb' });
+    const wired = withCalibrated({}, routeKey(at(4)), 30, 1);
+    expect(routeStatus(wired, at(210))).toBe('calibrated');
+    expect(routeMs(wired, at(210))).toBe(30);
+    const bt = withCalibrated({}, routeKey(at(210)), 180, 1);
+    expect(routeStatus(bt, at(4))).toBe('calibrated');
+    expect(routeStatus(bt, at(null))).toBe('calibrated');
+    // another device behind "default" is still another route; with no device known the wireless mark still tells routes apart
+    expect(routeStatus(wired, { ...at(210), physical: 'gccc' })).toBe('needed');
+    expect(routeStatus(withCalibrated({}, 'midi:Roland FP>default', 30, 1), { ...at(210), physical: null })).toBe('needed');
+  });
+
   it('needed until calibrated or skipped; a skip never downgrades a calibration', () => {
     let r = {};
     expect(routeStatus(r, mic())).toBe('needed');

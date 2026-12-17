@@ -29,4 +29,12 @@ describe('the latency gate in the Licks trainer and the piece coach', () => {
     expect(dt).toContain("const calNeeded = routeSt === 'needed' && !drill.untimed");
     expect(dt).toMatch(/autoGo = autoStart[^\n]*!calNeeded/);
   });
+  it('owner 2026-12-18: the piece coach shows the gate in a slot at the top of the exercise, not below the score', () => {
+    const pc = src('Pieces.tsx');
+    expect(pc).toContain('data-gate-slot="1"');
+    expect(pc).toContain('gateHost={gateHost}');
+    expect(pc.indexOf('data-gate-slot')).toBeLessThan(pc.indexOf('<div className="pc-task">'));
+    const dt = src('DrillTake.tsx');
+    expect(dt).toMatch(/<LatencyGateCard[^>]*hold=\{hold\} host=\{gateHost\}/);
+  });
 });

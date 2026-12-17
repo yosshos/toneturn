@@ -1622,6 +1622,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   // The note that ends the stuck line also counts for the take waiting for notes: a wait pass hears it itself (WaitMode
   // listens to every note), a timed take that waits for a note starts on it (goNote, DrillTake startOn)
   const [goNote, setGoNote] = useState(0);
+  // owner 2026-12-18: the take's one-time timing check stands at the TOP of the exercise (a slot above the task line), never below the score
+  const [gateHost, setGateHost] = useState<HTMLElement | null>(null);
   useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
   // Evidence of a stalled take (cloud/evidence.ts; owner 2026-12-17): the local state of this piece, on demand, for Report a problem
   // (its technical details) — and the same kept as a trace when the take stays held for 20 s (the upload path of the calibration traces)
@@ -2363,6 +2365,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               )}
             </div>
           )}
+          {!paused && <div ref={setGateHost} className="pc-gate-slot" data-gate-slot="1" />}
           <div className="pc-task">
             <b>{memLabel ?? preLabel ?? kindLabel(task)}</b>
             {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • 17–16 תיבות" in
@@ -2607,6 +2610,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 bpm={bpm}
                 lang={lang}
                 cal={cal}
+                gateHost={gateHost}
                 // owner 2026-12-13: the piece coach's own Listen (PieceListen, above the staff) replaces the take's
                 hear={false}
                 tempoShown
