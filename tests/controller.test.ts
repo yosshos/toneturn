@@ -32,6 +32,10 @@ function setup(script: ScriptStep[], opts: { mode?: InputMode; micError?: Access
   return { c, stt, audio, tts, mic, lesson, word };
 }
 
+/** Does this spoken utterance carry round n's prompt? A prompt that follows a take's feedback is part of the feedback's one
+ *  sentence (speech/takeSpeech.ts: "Yes, C — round 2. …"), so it is found inside the line, not at its start. */
+const saysRound = (n: number) => (t: string) => new RegExp(`(^|— )round ${n}\\.`, 'i').test(t);
+
 const right: ScriptStep = (e) => (e === 1 ? 'one' : 'five');
 const wrong: ScriptStep = (e) => (e === 1 ? 'five' : 'one');
 
@@ -47,6 +51,24 @@ describe('LessonController — voice', () => {
     expect(mic.calls).toBe(1);
     expect(stt.listens).toBe(3);
     expect(tts.spoken.some((t) => t.startsWith('Lesson complete. 3 of 3'))).toBe(true);
+  });
+
+  it('feedback and the next round prompt are ONE utterance (the one-sentence rule); the first round and a replay say the prompt alone', async () => {
+    const { c, tts } = setup([right, right, right]);
+    await c.start();
+    await until(() => c.getView().stage === 'complete');
+    const spoken = tts.spoken;
+    // round 1 opens on its own; rounds 2 and 3 ride on the feedback of the round before
+    expect(spoken.filter((t) => t.startsWith('Round 1')).length).toBe(1);
+    expect(spoken.filter((t) => t.startsWith('Round 2') || t.startsWith('Round 3')).length).toBe(0);
+    for (const n of [2, 3]) {
+      const lines = spoken.filter(saysRound(n));
+      expect(lines.length, `round ${n}`).toBe(1);
+      expect(isPraise(lines[0]), lines[0]).toBe(true);
+      expect(lines[0]).toMatch(/ — round \d\./i);
+    }
+    // the last round's feedback has no next prompt to carry: it goes out as it was
+    expect(spoken.some((t) => t.startsWith('Lesson complete. 3 of 3'))).toBe(true);
   });
 
   it('wrong then right = correct-retry with no XP; two wrongs reveal', async () => {
@@ -120,10 +142,10 @@ describe('LessonController — permissions', () => {
     expect(v.index).toBe(1);
     expect(v.error?.stage).toBe('recognition');
     expect(v.session.records[1].attempts).toHaveLength(0);
-    const prompts = tts.spoken.filter((t) => t.startsWith('Round 2')).length;
+    const prompts = tts.spoken.filter(saysRound(2)).length;
     await c.retryAccess();
     await until(() => c.getView().stage === 'complete');
-    expect(tts.spoken.filter((t) => t.startsWith('Round 2')).length).toBe(prompts + 1); // replayed, same question
+    expect(tts.spoken.filter(saysRound(2)).length).toBe(prompts + 1); // replayed, same question
     expect(c.getView().session.xp).toBe(30);
   });
 
@@ -167,11 +189,11 @@ describe('LessonController — mode switching', () => {
     const q = c.getView().question;
     c.answer(q.answer === 1 ? 5 : 1);
     await until(() => c.getView().phase === 'listening' && c.getView().session.records[0].attempts.length === 1);
-    const before = tts.spoken.filter((t) => t.startsWith('Round 1')).length;
+    const before = tts.spoken.filter(saysRound(1)).length;
     c.setMode('voice');
     await until(() => c.getView().stage === 'complete');
     const r0 = c.getView().session.records[0];
-    expect(tts.spoken.filter((t) => t.startsWith('Round 1')).length).toBe(before + 1);
+    expect(tts.spoken.filter(saysRound(1)).length).toBe(before + 1);
     expect(r0.attempts.map((a) => a.via)).toEqual(['buttons', 'voice']);
     expect(r0.outcome).toBe('correct-retry');
     expect(c.getView().session.xp).toBe(21); // 1 (2-choice retry → minimum 1 XP) + 10 + 10
@@ -202,7 +224,7 @@ describe('LessonController — mode switching', () => {
     expect(c.getView().mic).toBe('off');
     await c.resume();
     await until(() => c.getView().stage === 'complete');
-    expect(tts.spoken.filter((t) => t.startsWith('Round 1')).length).toBe(2);
+    expect(tts.spoken.filter(saysRound(1)).length).toBe(2);
     expect(c.getView().session.xp).toBe(30);
   });
 });

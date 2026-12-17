@@ -8,7 +8,9 @@ import type { NoteEvent } from '../engine/lesson';
 import type { GameScreenProps } from './gameProps';
 import { listenStrumsTimed } from './instCapture';
 import { piano } from './services';
-import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { missWhy } from '../engine/diagnose/missWhy';
+import { notesSummary, verdictWord } from './TakeReview';
+import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { countInAt } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
@@ -95,18 +97,10 @@ async function take(c: TakeCtx<Chord[]>): Promise<TakeOutcome | 'mic-error' | nu
     const v = judgeStrum(s.frames, { root: item[slot].root, quality: item[slot].quality });
     hits.push({ ms, verdict: v.verdict, chord: slot });
   }
-  const g = gradeChanges(item, hits, save.bpm);
-  const L = lang === 'he';
-  const n = (x: string) => g.marks.filter((m) => m === x).length;
-  const offs = g.offsets.filter((x): x is number => x !== null);
-  const mean = offs.length ? Math.round(offs.reduce((a, b) => a + b, 0) / offs.length) : null;
-  const parts = [`${n('hit')} ${L ? 'בדיוק בזמן' : 'on the beat'}`];
-  if (n('late')) parts.push(`${n('late')} ${L ? 'לא בזמן' : 'off the beat'}`);
-  if (n('wrong')) parts.push(`${n('wrong')} ${L ? 'אקורד אחר' : 'other chord'}`);
-  if (n('unclear')) parts.push(`${n('unclear')} ${L ? 'לא ברור' : 'unclear'}`);
-  if (n('miss')) parts.push(`${n('miss')} ${L ? 'חסרים' : 'missed'}`);
-  if (mean !== null && Math.abs(mean) > 30) parts.push(`${Math.abs(mean)} ms ${mean > 0 ? (L ? 'מאחר' : 'late') : L ? 'מקדים' : 'early'}`);
-  return { score: g.score, line: parts.join(' · '), marks: g.marks };
+  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass, its one line the shared one
+  const g = gradeChanges(item, hits, save.bpm, { mic: true });
+  const right = g.marks.filter((m) => m === 'hit' || m === 'late').length;
+  return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, lang), line: g.clean ? notesSummary(right, g.marks.length, lang) : missWhy(g.metrics)[lang], marks: g.marks };
 }
 
 function ChangeBoard({ item, save, phase, outcome, cell, lang }: { item: Chord[]; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
@@ -129,12 +123,23 @@ function ChangeBoard({ item, save, phase, outcome, cell, lang }: { item: Chord[]
   );
 }
 
+const LEGEND: TakeLegend = {
+  cls: 'inst-cell',
+  items: [
+    { k: 'hit', en: 'On the beat', he: 'על הפעמה' },
+    { k: 'late', en: 'Off the beat', he: 'לא על הפעמה' },
+    { k: 'unclear', en: 'Not clear', he: 'לא ברור' },
+    { k: 'wrong', en: 'Other chord', he: 'אקורד אחר' },
+    { k: 'miss', en: 'Missed', he: 'חסר' },
+  ],
+};
 const RACE: TakeGameCfg<Chord[]> = {
+  legend: LEGEND,
   game: 'changerace',
   className: 'changerace',
   tx: {
     title: { en: 'Chord Change Race', he: 'מרוץ החלפות אקורדים' },
-    blurb: { en: 'Four chords. After the count-in, strum each one once, right on its first beat — clean, every string. The microphone hears the chord and the timing. Four takes, three lives.', he: 'ארבעה אקורדים. אחרי הספירה פורטים כל אחד פעם אחת, בדיוק על הפעמה הראשונה שלו — נקי, כל המיתרים. המיקרופון שומע את האקורד ואת התזמון. ארבעה טייקים, שלושה חיים.' },
+    blurb: { en: 'Four chords. After the count-in, strum each one once, right on its first beat — clean, every string. The microphone hears the chord and the timing. Four takes.', he: 'ארבעה אקורדים. אחרי הספירה פורטים כל אחד פעם אחת, בדיוק על הפעמה הראשונה שלו — נקי, כל המיתרים. המיקרופון שומע את האקורד ואת התזמון. ארבעה טייקים.' },
     unit: { en: 'Take', he: 'טייק' },
     play: { en: 'Strum the changes', he: 'לפרוט את המהלך' },
     playing: { en: 'Strum on each first beat', he: 'פורטים על כל פעמה ראשונה' },

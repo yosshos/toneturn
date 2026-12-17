@@ -7,7 +7,7 @@
 import type { FamilyId, ItemState } from './drills/types';
 import type { KeyInstrument } from './analysis/keyMastery';
 import { familyOwner, keyFamilyPrefix } from './registry/owner';
-import { TAKE_PASS } from './instGames';
+import { passesScore } from './drills/analyze';
 
 /** The games that feed key mastery. */
 export const KEY_GAMES = ['bhtime', 'voicingsprint', 'walkchanges', 'changerace', 'rootsear', 'playback', 'whichbrother', 'compcaller', 'elevator', 'guidetone', 'call5432', 'enclosure', 'staffrunner', 'rootcatch', 'strumchange', 'thirdjump', 'whichpair'] as const;
@@ -19,8 +19,8 @@ export interface GameKeyTake {
   key: number;
   acc: number;
   bpm?: number;
-  /** The take's pass when the game is on the shared take path (the drill grader's clean verdict: Play It Back, Roots by
-   *  Ear); absent = the take games' pass rule on the accuracy (instGames TAKE_PASS). */
+  /** The take's pass when the game is on the shared take path (the drill grader's clean verdict: the take games); absent =
+   *  the game round's pass line on the accuracy (VERDICT_PROFILES.gameRound). */
   clean?: boolean;
 }
 
@@ -36,7 +36,7 @@ export function noteGameKeyTake(prev: ItemState | undefined, game: string, inst:
   const family = gameKeyFamily(game, inst);
   const acc = Math.max(0, Math.min(1, t.acc / 100));
   const bpm = t.bpm && t.bpm > 0 ? Math.round(t.bpm) : 100;
-  const clean = t.clean ?? t.acc >= TAKE_PASS;
+  const clean = t.clean ?? passesScore(t.acc / 100, 'gameRound');
   const base: ItemState = prev ?? {
     itemId: `${family}:game:${key}:RL`,
     family,

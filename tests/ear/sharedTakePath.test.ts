@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as gameKeys from '../../src/engine/gameKeys';
 import { addGameKeyTakes, keyTakesOf, noteGameKeyTake } from '../../src/engine/gameKeys';
-import { gradeSequence, rootsItem, TAKE_PASS, type Played } from '../../src/engine/instGames';
+import { gradeSequence, rootsItem, type Played } from '../../src/engine/instGames';
 import { missWhy } from '../../src/engine/diagnose/missWhy';
 
 const AT = '2026-12-17T08:00:00Z';
@@ -23,23 +23,31 @@ describe('the shared take path for Play It Back and Roots by Ear', () => {
     expect(line.en.length).toBeGreaterThan(0);
     expect(line.aim).not.toBeNull();
   });
-  it('key cells take the shared pass when the game gives it; the other games keep the take pass rule on the accuracy', () => {
+  it('key cells take the shared pass when the game gives it; a game without one keeps the game-round pass line on the accuracy', () => {
     expect('GAME_KEY_CLEAN' in gameKeys).toBe(false);
     expect(noteGameKeyTake(undefined, 'playback', 'piano', { key: 2, acc: 95, clean: false }, AT).streak).toBe(0);
     expect(noteGameKeyTake(undefined, 'playback', 'piano', { key: 2, acc: 60, clean: true }, AT).streak).toBe(1);
-    expect(noteGameKeyTake(undefined, 'walkchanges', 'bass', { key: 2, acc: TAKE_PASS }, AT).streak).toBe(1);
-    expect(noteGameKeyTake(undefined, 'walkchanges', 'bass', { key: 2, acc: TAKE_PASS - 1 }, AT).streak).toBe(0);
+    // a game that gives no verdict of its own (a choice game's key round) keeps the game round's pass line
+    expect(noteGameKeyTake(undefined, 'whichpair', 'piano', { key: 2, acc: 70 }, AT).streak).toBe(1);
+    expect(noteGameKeyTake(undefined, 'whichpair', 'piano', { key: 2, acc: 69 }, AT).streak).toBe(0);
     const read = keyTakesOf({ keyInst: 'bass', keyTakes: [{ key: 4, acc: 80, bpm: 90, clean: false }] })!;
     expect(read.takes).toEqual([{ key: 4, acc: 80, bpm: 90, clean: false }]);
     const cells = addGameKeyTakes(undefined, 'rootsear', 'bass', read.takes, AT);
     expect(Object.values(cells)[0].cleanBpm).toBe(0);
   });
-  it('one layer: the screens carry no lives rule or own verdict line for these two games', () => {
-    const hear = readFileSync('src/ui/HearPlay.tsx', 'utf8');
-    expect(hear).not.toMatch(/three lives|שלושה חיים/);
-    expect(hear).not.toMatch(/'wrong note'|'missed'|'in time'/);
-    expect(hear).toContain('missWhy(');
-    const shell = readFileSync('src/ui/TakeShell.tsx', 'utf8');
-    expect(shell).toContain('sharedTake(');
+  it('one layer: no take game carries a lives counter, the 70 rule or its own verdict line; each reads the shared verdict and missWhy', () => {
+    const ui = ['HearPlay', 'WalkChanges', 'ChangeRace', 'Call5432', 'EnclosureTarget', 'TakeShell'].map((f) => [f, readFileSync(`src/ui/${f}.tsx`, 'utf8')] as const);
+    const eng = ['instGames', 'call5432', 'enclosure', 'takeSlots'].map((f) => [f, readFileSync(`src/engine/${f}.ts`, 'utf8')] as const);
+    for (const [f, src] of [...ui, ...eng]) {
+      expect(src, f).not.toMatch(/three lives|שלושה חיים|TAKE_LIVES|TAKE_PASS|\.lives\b|\blives:/);
+      expect(src, f).not.toMatch(/(?:<|>=)\s*70\b/);
+      expect(src, f).not.toContain('sharedTake');
+    }
+    for (const f of ['HearPlay', 'WalkChanges', 'ChangeRace', 'Call5432', 'EnclosureTarget']) {
+      const src = ui.find(([n]) => n === f)![1];
+      expect(src, f).toContain('missWhy(');
+      expect(src, f).toContain('verdictWord(');
+      expect(src, f).not.toMatch(/'wrong note'|'missed'|'in time'|'rules kept'/);
+    }
   });
 });

@@ -9,7 +9,7 @@
 
 import { noHints, withHint } from '../engine/aids';
 import { shown } from '../speech/speakable';
-import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
+import { composeTake, speakTake, type TakeOptions, type TakeWords } from '../speech/takeSpeech';
 import { retryCoach, revealCoach, sessionInsight } from '../engine/coach';
 import { learnVoiceAlias } from '../engine/learnedVoice';
 import { sungMelodyRemarks } from '../engine/feedbackMelody';
@@ -646,13 +646,22 @@ export class LessonController {
   }
   /** Toni after a take (owner 2026-12-17): what the take earned and what to do next, ONE utterance through the shared
    *  take speaker (speech/takeSpeech.ts) — the feedback and its remark / reason never come as two lines with a pause. */
-  private async sayTake(w: TakeWords, signal: AbortSignal) {
-    const line = composeTake(w).line;
+  private async sayTake(w: TakeWords, signal: AbortSignal, o: TakeOptions = {}) {
+    const line = composeTake(w, o.sentence ? { sentence: true } : {}).line;
     if (!line) return;
     this.patch({ caption: shown(line) });
-    await speakTake(this.ad.tts, this.cfg.outputLang, signal, w).done;
+    await speakTake(this.ad.tts, this.cfg.outputLang, signal, w, o).done;
     throwIfAborted(signal);
   }
+  /** The next round's prompt, to say in the same breath as the feedback on this one (owner 2026-12-17: feedback and the next
+   *  instruction are ONE utterance). Null when there is no next round, or the lesson adapts (the next question may change). */
+  private nextRoundPrompt(): string | null {
+    if (this.hooks.adapt) return null;
+    const nq = this.s.lesson.questions[this.s.index + 1];
+    return nq ? roundPrompt(nq, this.cfg.outputLang, this.cfg.naming, this.s.index + 2) : null;
+  }
+  /** The question whose round prompt was already said with the last take's feedback (-1 = none). */
+  private promptSaid = -1;
 
   private listenId = 0;
   private async playStim(stim: Stimulus[], signal: AbortSignal) {
@@ -759,7 +768,8 @@ export class LessonController {
     if (!opts.skipPrompt) {
       this.setSession(newTurn(this.s, 'prompting'), { feedback: null, needsListenTap: false, singLive: null, staffWait: null });
       // Buttons mode reads the question on screen; the spoken round prompt is for hands-free Voice mode (0.50.2).
-      if (!opts.replayOnly && !this.quiet) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      if (!opts.replayOnly && !this.quiet && this.promptSaid !== this.s.index) await this.say(roundPrompt(q, l, this.cfg.naming, this.s.index + 1), signal);
+      this.promptSaid = -1;
       // SPEC-EAR-SUNG-CHORD §3.2.4: the staff is on screen before the first sound (≤ 1.5 s; then the stand-in stays)
       if (this.cfg.waitForStaff && (q.kind === 'sing-seq' || q.kind === 'sing-run') && seqPulse(q) !== null) {
         const how = await this.staffLatch.wait(q.id, signal, (ms, s) => this.ad.clock.sleep(ms, s));
@@ -827,7 +837,13 @@ export class LessonController {
       }
       // A close sung note counts: say that (not "try a bit lower").
       const closeSung = !!sung && sung.status !== 'accurate' && !!ev.remark;
-      await this.sayTake({ feedback: [closeSung ? ev.remark! : sung ? singFeedbackText(sung, l) : correctText(q, l, g.firstTry, this.cfg.naming), closeSung ? null : ev.remark] }, signal);
+      const nextPrompt = this.nextRoundPrompt();
+      await this.sayTake({ feedback: [closeSung ? ev.remark! : sung ? singFeedbackText(sung, l) : correctText(q, l, g.firstTry, this.cfg.naming), closeSung ? null : ev.remark], ...(nextPrompt ? { next: [nextPrompt] } : {}) }, signal, nextPrompt ? { sentence: true } : {});
+      if (nextPrompt) {
+        // the next round's prompt went out with the feedback: say it once (runQuestion skips its own)
+        this.promptSaid = this.s.index + 1;
+        return true;
+      }
       await this.ad.clock.sleep(500, signal);
       return true;
     }

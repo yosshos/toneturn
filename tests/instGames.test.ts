@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addTakeScore, alignPcs, hearDrill, sharedTake, takePassed, changeChords, chordPcs, compVoicing, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
+  addTakeScore, alignPcs, hearDrill, takePassed, changeChords, chordPcs, compVoicing, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
   TAKES_PER_RUN, voicingAnswer, voicingExample, voicingItem, voicingResult, voicingSize, walkChart, walkTargets, type Played,
 } from '../src/engine/instGames';
 import { DYN_NAMES, GAME_TIERS, MEASURED_ONLY, clearsRun, gameXp, tierDef } from '../src/engine/gameTiers';
@@ -128,14 +128,22 @@ describe('Walk the Changes', () => {
     const tm = walkTargets(m);
     expect(tm.some((x) => x.rule === 'approach')).toBe(true);
   });
-  it('a line that keeps every rule in time scores 100; a silent take 0', () => {
+  it('a line that keeps every rule in time is clean; a silent take, a late beat or a note that breaks a rule is not', () => {
     const c = walkChart(4, 2);
     const beat = 60000 / 90;
     const line: Played[] = walkTargets(c).map((t) => ({ ms: t.beat * beat + 10, midi: 36 + chordPcs(c.chords[t.chord])[t.rule === 'tone' ? 1 : 0] }));
-    expect(gradeWalk(c, line, 90).score).toBe(100);
-    expect(gradeWalk(c, [], 90).score).toBe(0);
+    const ok = gradeWalk(c, line, 90);
+    expect(ok.clean).toBe(true);
+    expect(ok.score).toBe(100);
+    expect(ok.marks.every((m) => m === 'hit')).toBe(true);
+    const none = gradeWalk(c, [], 90);
+    expect(none.clean).toBe(false);
+    expect(none.score).toBe(0);
     const wrong = line.map((p) => ({ ...p, midi: p.midi + 1 }));
-    expect(gradeWalk(c, wrong, 90).score).toBeLessThan(100);
+    const w = gradeWalk(c, wrong, 90);
+    expect(w.clean).toBe(false);
+    expect(w.score).toBeLessThan(100);
+    expect(w.marks).toContain('wrong');
   });
 });
 
@@ -147,16 +155,25 @@ describe('Chord Change Race', () => {
       for (let i = 1; i < cs.length; i++) expect(cs[i].root === cs[i - 1].root && cs[i].quality === cs[i - 1].quality).toBe(false);
     }
   });
-  it('strums on the beat and right score 100; late halves; missing is 0', () => {
+  it('strums on the beat and right are clean; late, another chord, unclear or missing are not', () => {
     const cs = changeChords(1, 1);
     const beat = 60000 / 70;
     expect(slotOf(cs, 10, 70)).toBe(0);
     expect(slotOf(cs, 4 * beat - 100, 70)).toBe(1);
     const on = cs.map((_, i) => ({ ms: i * 4 * beat + 20, verdict: 'right' as const, chord: i }));
+    expect(gradeChanges(cs, on, 70).clean).toBe(true);
     expect(gradeChanges(cs, on, 70).score).toBe(100);
-    const late = on.map((s) => ({ ...s, ms: s.ms + 250 }));
-    expect(gradeChanges(cs, late, 70).score).toBe(60);
+    // (a take that is late all through is a steady offset, absorbed by the shared grader: one chord late is the fault)
+    const late = on.map((s, i) => (i === 2 ? { ...s, ms: s.ms + 250 } : s));
+    expect(gradeChanges(cs, late, 70).clean).toBe(false);
+    expect(gradeChanges(cs, [], 70).clean).toBe(false);
     expect(gradeChanges(cs, [], 70).score).toBe(0);
+    const other = on.map((s, i) => (i === 1 ? { ...s, verdict: 'wrong' as const } : s));
+    const o = gradeChanges(cs, other, 70);
+    expect(o.clean).toBe(false);
+    expect(o.marks[1]).toBe('wrong');
+    const unclear = on.map((s, i) => (i === 2 ? { ...s, verdict: 'again' as const } : s));
+    expect(gradeChanges(cs, unclear, 70).marks[2]).toBe('unclear');
   });
 });
 
@@ -188,33 +205,28 @@ describe('Voicing Sprint', () => {
 });
 
 describe('take runs', () => {
-  it('the score-graded take games keep their lives; end, result', () => {
-    let s = newTakeSave('walkchanges', 5, 2, 85, 'p');
-    expect(isTakeSave(s, 'walkchanges')).toBe(true);
-    s = addTakeScore(s, 50);
-    s = addTakeScore(s, 90);
-    expect(s.lives).toBe(2);
-    while (!takeRunOver(s)) s = addTakeScore(s, 90);
-    expect(s.takes.length).toBeLessThanOrEqual(TAKES_PER_RUN.walkchanges);
-    expect(takeRunResult(s, 'mic').detail).toMatchObject({ tier: 'p', input: 'mic', level: 2 });
-  });
-  it('Play It Back and Roots by Ear: no lives, the run is its takes, a take passes on its shared clean verdict', () => {
-    for (const game of ['rootsear', 'playback'] as const) {
+  it('every take game: no lives, the run is its takes, a take passes on its shared clean verdict; end, result', () => {
+    for (const game of ['rootsear', 'playback', 'walkchanges', 'changerace', 'call5432', 'enclosure'] as const) {
       let s = newTakeSave(game, 5, 2, 85, 'p');
-      expect(sharedTake(game)).toBe(true);
-      // three failed takes in a row (once the end of three lives): the run goes on
-      for (let i = 0; i < 3; i++) s = addTakeScore(s, 40, false);
+      expect(isTakeSave(s, game)).toBe(true);
+      expect('lives' in s).toBe(false);
+      // failed takes in a row (three lives used to end the run here): it goes on
+      for (let i = 0; i < 2; i++) s = addTakeScore(s, 40, false);
       expect(takeRunOver(s)).toBe(false);
       expect(isTakeSave(s, game)).toBe(true);
       // a high score is not a pass without the clean verdict; a clean take passes whatever its score
       s = addTakeScore(s, 95, false);
-      expect(takePassed(s, 95, s.takes.length - 1)).toBe(false);
+      expect(takePassed(s, s.takes.length - 1)).toBe(false);
       while (!takeRunOver(s)) s = addTakeScore(s, 88, true);
       expect(s.takes.length).toBe(TAKES_PER_RUN[game]);
-      expect(takePassed(s, 88, s.takes.length - 1)).toBe(true);
-      expect(takeRunResult(s, 'mic').detail).toMatchObject({ clean: TAKES_PER_RUN[game] - 4 });
+      expect(takePassed(s, s.takes.length - 1)).toBe(true);
+      expect(takeRunResult(s, 'mic').detail).toMatchObject({ clean: TAKES_PER_RUN[game] - 3, tier: 'p', input: 'mic', level: 2 });
     }
-    expect(sharedTake('walkchanges')).toBe(false);
+  });
+  it('a saved run of the old kind (lives, no verdicts) is not resumed', () => {
+    expect(isTakeSave({ v: 1, game: 'walkchanges', seed: 1, level: 1, bpm: 80, takes: [50], lives: 2 }, 'walkchanges')).toBe(false);
+  });
+  it('the tiers and the comping voicing', () => {
     expect(compVoicing({ root: 0, quality: 'maj7' })).toEqual([48, 52, 55, 59]);
     expect(tierDef('walkchanges', 'ff')?.levels).toEqual([6]);
   });

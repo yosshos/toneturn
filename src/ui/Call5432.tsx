@@ -1,6 +1,5 @@
 // 5-4-3-2 Call (AUDIT-GAMES §4.2 #2): a number and a chord are called — play that Barry Harris phrase. Rubato first
-// (pp–mf), then with the band (f: start in the called bar, ff: every note on its 8th). Six takes, three lives (a take
-// under 70 % costs one), MIDI or the microphone, the shared take shell. Engine: src/engine/call5432.ts.
+// (pp–mf), then with the band (f: start in the called bar, ff: every note on its 8th). Six takes, MIDI or the microphone, the shared take shell. Engine: src/engine/call5432.ts.
 
 import { CALL_BPM, CALL_FREE, callItem, callPcs, gradeCall, type CallItem } from '../engine/call5432';
 import { PHRASE_5432, phrase5432 } from '../engine/harrisLines';
@@ -10,9 +9,11 @@ import { LINE_RANGE, pc } from '../engine/newGamesKit';
 import { takeSeed, type TakeSave } from '../engine/instGames';
 import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
-import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
 import { countInAt } from '../engine/drills/timeline';
+import { missWhy } from '../engine/diagnose/missWhy';
+import { notesSummary, verdictWord } from './TakeReview';
 import { chordEvents, freeTake, timedTake } from './ngTake';
 
 type Lang = 'he' | 'en';
@@ -55,7 +56,6 @@ const callNotes = (it: CallItem, root: number) => phrase5432(root, it.q, it.n, 0
 
 async function take(c: TakeCtx<CallItem>): Promise<TakeOutcome | 'mic-error' | null> {
   const it = c.item;
-  const L = c.lang === 'he';
   const bass = instOf(c.settings) === 'bass';
   let played;
   if (it.time === 'free') {
@@ -63,10 +63,10 @@ async function take(c: TakeCtx<CallItem>): Promise<TakeOutcome | 'mic-error' | n
     played = await freeTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chord: { root: it.root, q: it.q === 'dom' ? '7' : it.q === 'maj' ? 'maj7' : 'm6', x: 'none' }, need: pcs.length - (it.n === 4 ? 1 : 0), ...CALL_FREE });
   } else played = await timedTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chords: chordsOf(it), bpm: bpmOf(c.save), setCell: c.setCell });
   if (played === null || played === 'mic-error') return played;
-  const g = gradeCall(it, played, it.time === 'free' ? 0 : bpmOf(c.save));
-  const parts = [`${L ? 'צלילים' : 'notes'} ${g.matched}/${g.of}`];
-  if (g.timing !== null) parts.push(`${L ? 'זמן' : 'time'} ${Math.round(g.timing * 100)}%`);
-  return { score: g.score, line: parts.join(' · '), marks: g.marks };
+  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass, its one line the shared one
+  const g = gradeCall(it, played, it.time === 'free' ? 0 : bpmOf(c.save), { mic: c.input === 'mic', ...(c.inst ? { inst: c.inst } : {}) });
+  const right = g.marks.filter((m) => m === 'hit' || m === 'late').length;
+  return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, c.lang), line: g.clean ? notesSummary(right, g.marks.length, c.lang) : missWhy(g.metrics)[c.lang], marks: g.marks.map((m) => (m === 'wrong' ? 'miss' : m)) };
 }
 
 const TXB = {
@@ -115,17 +115,27 @@ function CallBoard({ item, save, phase, outcome, cell, lang }: { item: CallItem;
           ))}
         </div>
       )}
-      {phase === 'review' && outcome && outcome.score < 70 && <WhyLine lang={lang} ok={false} line={`${outcome.score}%`} why={`${TXB.why[lang]} ${names}`} />}
+      {phase === 'review' && outcome && !outcome.clean && <WhyLine lang={lang} ok={false} line="" why={`${TXB.why[lang]} ${names}`} />}
     </div>
   );
 }
 
+const LEGEND: TakeLegend = {
+  cls: '',
+  box: 'c5-marks',
+  items: [
+    { k: 'hit', en: 'Right', he: 'נכון' },
+    { k: 'late', en: 'Late', he: 'מאוחר' },
+    { k: 'miss', en: 'Wrong or missed', he: 'שגוי או חסר' },
+  ],
+};
 const CALL: TakeGameCfg<CallItem> = {
+  legend: LEGEND,
   game: 'call5432',
   className: 'call5432 ng',
   tx: {
     title: { en: '5-4-3-2 Call', he: 'קריאת 5-4-3-2' },
-    blurb: { en: 'A number and a chord are called: play that Barry Harris 5-4-3-2 phrase on the chord. Rubato first, then with the band. Six calls, three lives.', he: 'נקראים מספר ואקורד: מנגנים את משפט ה־5-4-3-2 של בארי האריס על האקורד. קודם רובאטו, אחר כך עם הלהקה. שש קריאות, שלושה חיים.' },
+    blurb: { en: 'A number and a chord are called: play that Barry Harris 5-4-3-2 phrase on the chord. Rubato first, then with the band. Six calls.', he: 'נקראים מספר ואקורד: מנגנים את משפט ה־5-4-3-2 של בארי האריס על האקורד. קודם רובאטו, אחר כך עם הלהקה. שש קריאות.' },
     unit: { en: 'Call', he: 'קריאה' },
     play: { en: 'Play it', he: 'לנגן' },
     playing: { en: 'Play the phrase', he: 'מנגנים את המשפט' },

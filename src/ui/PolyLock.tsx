@@ -16,6 +16,7 @@ import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
 import { piano } from './services';
 import { isTypingTarget } from './typingTarget';
+import { GameDebrief } from './session/GameDebrief';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -61,7 +62,7 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
   const [grade, setGrade] = useState<PolyGrade | null>(null);
   const [bar, setBar] = useState(-1);
   const [flash, setFlash] = useState<{ L: number; R: number }>({ L: 0, R: 0 });
-  const [input, setInput] = useState<'touch' | 'keys' | 'midi'>('touch');
+  const [, setInput] = useState<'touch' | 'keys' | 'midi'>('touch');
   const [final, setFinal] = useState<ReturnType<typeof polyResult> | null>(null);
 
   const acRef = useRef<AbortController | null>(null);
@@ -203,6 +204,25 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
   const roundsN = run ? polyRounds(run.level).length : 2;
   const shown = round ?? (run ? polyRounds(run.level)[run.rounds.length - 1] : null);
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'polylock', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={0}
+        stats={[
+          { label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` },
+          { label: tx(TX.left, lang), value: `${Math.round(final.detail.hitsL * 100)}%` },
+          { label: tx(TX.right, lang), value: `${Math.round(final.detail.hitsR * 100)}%` },
+        ]}
+        againLabel={tx(TX.again, lang)}
+        onAgain={() => ((autoFirst.current = true), begin(false))}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 poly ${calm ? 'g2-calm' : ''}`} data-game="polylock" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -314,26 +334,6 @@ export function PolyLock({ lang, settings, saved, onSave, onExit, onResult, best
             </button>
           )}
         </>
-      )}
-
-      {phase === 'over' && final && (
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx(TX.over, lang)}</h2>
-          <p className="poly-final">
-            <span>{tx(TX.accuracy, lang)}</span> <b dir="ltr">{final.detail.accuracy}%</b>
-          </p>
-          <p className="g2-dim" dir="ltr">
-            {tx(TX.left, lang)} {Math.round(final.detail.hitsL * 100)}% · {tx(TX.right, lang)} {Math.round(final.detail.hitsR * 100)}% · {input}
-          </p>
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => ((autoFirst.current = true), begin(false))}>
-              {tx(TX.again, lang)}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx(TX.back, lang)}
-            </button>
-          </div>
-        </section>
       )}
     </main>
   );
