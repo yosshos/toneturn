@@ -292,7 +292,7 @@ export function alignPcs(target: number[], played: number[]): { pairs: (number |
 }
 
 /** The hear-and-play item as a drill of the by-ear family on its instrument (k-/g-/b-phrase), for the shared grader:
- *  its notes at their beats (free time on the untimed tiers: notes only), swung 8ths where the item swings. */
+ *  its notes at their beats (on the untimed tiers a note's beat is its place in the order), swung 8ths where it swings. */
 export function hearDrill(it: HearItem, bpm: number, inst: KeyInstrument = BOUNDARY_DEFAULTS.instrumentDefault): Drill {
   const family = `${keyFamilyPrefix(inst)}-phrase`;
   const neck = familyNeckStored(family);
@@ -309,7 +309,6 @@ export function hearDrill(it: HearItem, bpm: number, inst: KeyInstrument = BOUND
     keySig: '',
     goal: { evenness: false, hands: false },
     startBpm: bpm,
-    ...(it.rhythm ? {} : { untimed: { maxMs: 20_000 } }),
   };
 }
 
@@ -327,7 +326,8 @@ export function gradeSequence(it: HearItem, played: Played[], bpm: number, o: { 
     if (j !== null && pc12(played[j].midi) === pc12(target[k])) fold.set(j, target[k]);
   });
   // free time (the untimed tiers): only the order counts, so each note is placed at its slot in the order (a note matched
-  // to target k at k's beat, an unmatched one half a beat after the note before it); the rhythm tiers keep their times
+  // to target k at k's beat, an unmatched one half a beat after the note before it) and the grader measures the notes;
+  // the rhythm tiers keep their times
   const beatMs = 60000 / bpm;
   const slot = new Map<number, number>();
   pairs.forEach((j, k) => j !== null && slot.set(j, k));
@@ -339,7 +339,7 @@ export function gradeSequence(it: HearItem, played: Played[], bpm: number, o: { 
   });
   const notes: PlayedNote[] = played.map((p, j) => ({ pitch: fold.get(j) ?? p.midi, on: at[j], off: null, vel: 80 }));
   const drill = hearDrill(it, bpm, o.inst);
-  const metrics = analyzeTake(drill, bpm, notes, undefined, { ...(o.mic ? { mic: true } : {}), ...(it.rhythm ? {} : { rubato: true }) });
+  const metrics = analyzeTake(drill, bpm, notes, undefined, o.mic ? { mic: true } : {});
   const marks = pairs.map((j, k) => (j === null ? 'miss' : pc12(played[j].midi) === pc12(target[k]) ? 'hit' : 'pitch') as 'hit' | 'pitch' | 'miss');
   return { marks, extra, metrics, clean: metrics.verdict === 'clean', score: Math.round(100 * Math.max(0, Math.min(1, metrics.accuracy))) };
 }

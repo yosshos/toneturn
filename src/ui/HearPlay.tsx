@@ -92,9 +92,13 @@ async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error'
     }
     played = heard.map((h) => ({ ms: h.perf - t0, midi: h.midi }));
   }
-  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass; its word and its one line — the
-  // notes right on a clean take, else what missed measured against its target (missWhy)
-  const g = gradeSequence(item, played, save.bpm, { mic: c.input === 'mic', ...(c.inst ? { inst: c.inst } : {}) });
+  return hearOutcome(item, played, save.bpm, { mic: c.input === 'mic', ...(c.inst ? { inst: c.inst } : {}) }, lang);
+}
+
+/** The shared take path (owner 2026-12-18): the drill grader's verdict is the pass; its word and its one line — the notes
+ *  right on a clean take, else what missed measured against its target (missWhy). */
+export function hearOutcome(item: HearItem, played: Played[], bpm: number, o: Parameters<typeof gradeSequence>[3], lang: Lang): TakeOutcome {
+  const g = gradeSequence(item, played, bpm, o);
   const right = g.marks.filter((m) => m === 'hit').length;
   const line = g.clean ? notesSummary(right, g.marks.length, lang) : missWhy(g.metrics)[lang];
   return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, lang), line, marks: g.marks };
@@ -132,7 +136,7 @@ const PB_ON: Record<PlaybackInst, { en: string; he: string }> = {
   guitar: { en: 'on your guitar (microphone or MIDI)', he: 'על הגיטרה (מיקרופון או MIDI)' },
   bass: { en: 'on your bass (microphone or MIDI)', he: 'על הבס (מיקרופון או MIDI)' },
 };
-function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
+export function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
   return {
     game: 'playback',
     className: 'playback',

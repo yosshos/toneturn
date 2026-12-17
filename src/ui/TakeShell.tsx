@@ -91,6 +91,7 @@ const TX = {
   accuracy: { en: 'Accuracy', he: 'דיוק' },
   playAgain: { en: 'Play again', he: 'לשחק שוב' },
   best: { en: 'Best', he: 'שיא' },
+  cleanTakes: { en: 'Clean takes', he: 'טייקים נקיים' },
 };
 const tx = (b: Bi, l: Lang) => b[l];
 
@@ -218,7 +219,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
         lang={lang}
         heading={tx(TX.over, lang)}
         score={0}
-        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
+        stats={[...(shared && run && run.clean?.some(Boolean) ? [{ label: tx(TX.cleanTakes, lang), value: `${(run.clean ?? []).filter(Boolean).length}/${run.takes.length}` }] : []), { label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
         note={run?.takes.length ? run.takes.map((x) => `${x}%`).join(' · ') : null}
         againLabel={tx(TX.playAgain, lang)}
         onAgain={() => ((autoFirst.current = true), begin(false))}

@@ -76,8 +76,10 @@ export function missWhy(m: TakeMetrics): MissWhy {
     // a grader line that names the notes themselves (a voice that did not hold, a rule card) says more than a count
     if (f && f.src === 'factor' && f.got.en !== countsLine(m.wrong ?? 0, m.missing ?? 0).en) return f;
     // (a take with no per-note list — a summary only — says its counts; none right: what is left to fix, never "0 of n")
-    const counted = n >= bad && n > 0;
-    const got: T2 = counted && n > bad ? { en: `${n - bad} of ${n} notes right`, he: `${n - bad} מתוך ${n} צלילים נכונים` } : counted ? { en: `${n} notes to fix`, he: `${n} צלילים לתיקון` } : countsLine(m.wrong ?? 0, m.missing ?? 0);
+    // the notes right are the per-note list's own (a wrong note in a note's place is one note, not a wrong and a missing)
+    const right = n > 0 ? m.perNote!.filter((x) => x.ok).length : 0;
+    const counted = n > 0 && (n >= bad || right < n);
+    const got: T2 = counted && right > 0 ? { en: `${right} of ${n} notes right`, he: `${right} מתוך ${n} צלילים נכונים` } : counted ? { en: `${n} notes to fix`, he: `${n} צלילים לתיקון` } : countsLine(m.wrong ?? 0, m.missing ?? 0);
     const aim: T2 = counted ? { en: `all ${n}`, he: `כל ה־${n}` } : { en: 'every note as written', he: 'כל צליל כפי שכתוב' };
     return { ...withAim(got, aim), got, aim, src: 'notes' };
   }
