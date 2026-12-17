@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.216.0',
+    date: '2026-12-17',
+    en: ['Jazz Repertoire: a page for every tune with Comp, Improvise and Solo piano in keys that count, and a real Solo piano take (left-hand pattern plus melody or improvisation)', 'One voicing engine: comping and left-hand takes name colour, avoid and wrong notes; written voicings stay exact', 'Tune levels now follow harmony, melody and exam syllabi; 8 new public-domain tunes with melody', 'Left-hand shells planned over the whole form, inside low-interval limits'],
+    he: ['רפרטואר ג׳אז: עמוד לכל שיר עם ליווי, אלתור וסולו פסנתר בסולמות שנספרים, וביצוע סולו אמיתי (תבנית יד שמאל ועוד מנגינה או אלתור)', 'מנוע קולות אחד: בליווי וביד שמאל מזוהים צלילי צבע, צלילים שנמנעים מהם וצלילים שגויים; קולות כתובים נשארים מדויקים', 'רמת השירים לפי הרמוניה, מנגינה ותוכניות בחינה; 8 שירים חדשים עם מנגינה', 'קולות יד שמאל מתוכננים על פני כל הצורה, בתוך גבולות המרווחים הנמוכים'],
+  },
+  {
     version: '0.215.0',
     date: '2026-12-16',
     en: ['Ten jazz tunes with their melody: Dinah, Rose Room, Softly as in a Morning Sunrise, The Man I Love, Blue Skies, Lover Come Back to Me, After You Have Gone, Star Dust, Embraceable You, Avalon', 'Every tune now has its home key checked against its final cadence', 'Triplet rests are now written exactly', 'Variations keep the chord lengths of a bar with three chords', 'Smoother left-hand voicings across a whole progression'],
