@@ -268,7 +268,7 @@ export function TestResumeCard({ lang, course, st, units, onContinue, onLater }:
   if (!f.toGo) return null;
   return (
     <div className="cs-card lt-resume" data-lt-resume={course}>
-      <span className="eyebrow">{tx.part(f.part, f.parts)}</span>
+      <span className="ltr-eye">{tx.part(f.part, f.parts)}</span>
       <b>{tx.go(f.minutes)}</b>
       {f.next && (
         <small>

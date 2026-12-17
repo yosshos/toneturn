@@ -4757,6 +4757,7 @@ const LT_TX = {
     mvCapped: (n: number) => `up to Level\u00a0${n} — its prerequisite is at Level\u00a0${n}`,
     next: 'Next',
     nextArea: 'Next area',
+    noneYet: 'Every area starts at its beginning: practice opens the next level.',
     was: (n: number) => `was Level\u00a0${n}`,
     stays: (n: number) => `stays Level\u00a0${n}`,
     change: (a: number, b: number) => `Level\u00a0${a} → Level\u00a0${b}`,
@@ -4831,6 +4832,7 @@ const LT_TX = {
     mvCapped: (n: number) => `עד רמה\u00a0${n} — מה שהוא בנוי עליו ברמה\u00a0${n}`,
     next: 'הבא',
     nextArea: 'התחום הבא',
+    noneYet: 'כל תחום מתחיל מההתחלה: התרגול פותח את הרמה הבאה.',
     was: (n: number) => `היה רמה\u00a0${n}`,
     stays: (n: number) => `נשאר ברמה\u00a0${n}`,
     change: (a: number, b: number) => `רמה\u00a0${a} ← רמה\u00a0${b}`,
@@ -5287,7 +5289,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       )}
       {nextArea && (
         <div className="lt2-areacard" data-lt-area-card={nextArea.area}>
-          <span className="eyebrow">{tx.nextArea}</span>
+          <span className="ac-eye">{tx.nextArea}</span>
           <h3>
             <AreaName course={course} area={nextArea.area} />
             <span className="cnt">{tx.subAreas(c.units.filter((u) => u.area === nextArea.area && after!.state.queue.includes(u.key) && !after!.state.units[u.key]?.result).length)}</span>
@@ -5433,7 +5435,8 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
             );
           })
         ) : (
-          <b>{tx.placedN(placedN)}</b>
+          // no discouraging zero: nothing placed reads as where every area starts
+          <b>{placedN ? tx.placedN(placedN) : tx.noneYet}</b>
         )}
         <div className="lt2-xp">
           <span>

@@ -5492,16 +5492,18 @@ export function App() {
     ? retestOffer(progress, activeC, cStart, localDay(new Date()), { byMic: !s.midiInput, range: s.voiceRange, tracks: tracksOf(s, activeC).tracks, ratings: Object.fromEntries(Object.entries(ratingsOf(progress)).filter(([k, r]) => !k.includes('/') && r && evidence(r) === 'measured').map(([k, r]) => [k, r!.r])) })
     : null;
   // §5.4 (mockup lt-resume): a saved instrument level test offers its rest on Today; Later hides it until tomorrow
-  const ltSaved = courseStored(activeC) && activeC !== 'voice' && activeC !== 'ear' ? loadSavedTest(activeC) : null;
-  const ltLaterKey = `tt:ltResumeLater:${activeC}`;
+  // (the active course first, then the learner's other instrument courses: a test started in Drills keeps its course)
+  const ltCourse = [activeC, ...((s.courses ?? []) as CourseId[])].find((c) => courseStored(c) && c !== 'voice' && c !== 'ear' && loadSavedTest(c)) ?? null;
+  const ltSaved = ltCourse ? loadSavedTest(ltCourse) : null;
+  const ltLaterKey = `tt:ltResumeLater:${ltCourse}`;
   const ltResumeCard =
     ltSaved && (() => { try { return localStorage.getItem(ltLaterKey) !== localDay(new Date()); } catch { return true; } })() ? (
       <TestResumeCard
         lang={s.uiLang === 'he' ? 'he' : 'en'}
-        course={activeC}
+        course={ltCourse!}
         st={ltSaved}
-        units={ltTestUnits(activeC, { tracks: tracksOf(s, activeC).tracks })}
-        onContinue={() => openLevelTest(ltSaved.scope, activeC)}
+        units={ltTestUnits(ltCourse!, { tracks: tracksOf(s, ltCourse!).tracks })}
+        onContinue={() => (ltCourse !== activeC && updateSettings({ activeCourse: ltCourse! }), openLevelTest(ltSaved.scope, ltCourse!))}
         onLater={() => {
           try {
             localStorage.setItem(ltLaterKey, localDay(new Date()));
