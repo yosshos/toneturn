@@ -3,6 +3,7 @@
 // the chart, the Show notes default, the chart's chord names with the voicing's extensions, and the per-chord marks —
 // every name and verdict from the voicing engine (extendedSymbol, the engine's span marks); nothing judged here.
 
+import { TEACHER_OF } from '../harmonyOrder';
 import type { Drill, ItemState, TakeMetrics } from './types';
 import { families, levelOfDrill } from './plan';
 import { isGuitarDrill } from './events';
@@ -51,18 +52,22 @@ const CLASS: Partial<Record<VType, string>> = {
 };
 /**
  * The written Harmony steps of each voicing class (LH-FOUNDATIONS §4.1 / §4.3, the "1 H-written" column): the step whose
- * clean take turns the notes off by default.
+ * clean take turns the notes off by default. The class's teaching step comes first, from the one teaching map
+ * (SPEC-HARMONY-ORDER HARMONY_TEACHES, §18 R6); the other written steps of the class follow.
  */
-export const HARMONY_STEPS: Readonly<Record<string, readonly string[]>> = {
+const ALSO_WRITTEN: Readonly<Record<string, readonly string[]>> = {
   shell: ['voicings-3', 'k-sharm-66'],
-  rootless: ['voicings-18', 'voicings-4'],
+  rootless: ['voicings-4'],
   'six-nine': ['k-sharm-67'],
-  drop2: ['k-cadlib-42', 'k-sharm-15'],
-  'two-hand': ['k-sharm-61', 'voicings-9'],
-  tenth: ['k-sharm-65'],
-  'filled-octave': ['k-sharm-68'],
-  locked: ['k-sharm-69'],
+  drop2: ['k-sharm-15'],
+  'two-hand': ['k-sharm-61'],
+  tenth: [],
+  'filled-octave': [],
+  locked: [],
 };
+export const HARMONY_STEPS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  Object.entries(ALSO_WRITTEN).map(([c, xs]) => [c, [...new Set([TEACHER_OF[`voicing:${c}`], ...xs].filter((x): x is string => !!x))]]),
+);
 
 
 /** The chart's chords with their beats (a bar's chords split it evenly, as the chart draws them). */

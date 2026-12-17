@@ -25,6 +25,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { autoFingering, itemIdOf, rhBase, sixLinePair } from './generate';
 import { noteAt, type Tuning } from '../fretboard';
 import { formsMotion, planAll } from './voicePlan';
+import { ORDER_STEPS, orderStepEvents, type OrderStep } from './harmonyOrderSteps';
 import { chartKind } from './chartDrills';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
 
@@ -146,10 +147,10 @@ const isHarris = (sc: HScale): boolean => !!sc.chord;
 //          "fourths 6/9" grip of the spec's draft has no cited source in the repo and is left out.
 //   'fill' filled octaves: the RH an octave on the degree's 3rd with one chord tone inside, over the LH rootless A of the
 //          degree (tx-oct's rule, PSJP-B "shout chorus style"), on every degree up and back (H6).
-export type HStep = 'line' | '3b' | '3t' | 'ta' | 'tb' | '7a' | '7b' | 'd2' | 'd3' | 'd24' | 'ti' | 'c4' | '9a' | '7i' | '7ia' | 'ot' | 'sh' | 'q3' | 'q4' | 'w2' | 'rl' | '9b' | '10' | '69' | 'fill' | 'b2';
+export type HStep = 'line' | '3b' | '3t' | 'ta' | 'tb' | '7a' | '7b' | 'd2' | 'd3' | 'd24' | 'ti' | 'c4' | '9a' | '7i' | '7ia' | 'ot' | 'sh' | 'q3' | 'q4' | 'w2' | 'rl' | '9b' | '10' | '69' | 'fill' | 'b2' | OrderStep;
 export const H_STEPS: HStep[] = ['line', '3b', '3t', 'ta', 'tb', '7a', '7b', 'd2', 'd3'];
 /** The wave-2 steps: their own hand split per chord (HEv.lh), spelled by the key, one octave of roots. */
-export const WAVE2_STEPS: ReadonlySet<HStep> = new Set<HStep>(['7i', '7ia', 'ot', 'sh', 'q3', 'q4', 'w2', 'rl', '9b', '10', '69', 'fill', 'b2']);
+export const WAVE2_STEPS: ReadonlySet<HStep> = new Set<HStep>(['7i', '7ia', 'ot', 'sh', 'q3', 'q4', 'w2', 'rl', '9b', '10', '69', 'fill', 'b2', ...ORDER_STEPS]);
 const STEP_T: Record<HStep, T2> = {
   line: t('note by note, up and down', 'צליל אחר צליל, עולה ויורד'),
   '3b': t('in 3rds, broken, up and down', 'בטרצות, שבורות, עולה ויורד'),
@@ -177,6 +178,13 @@ const STEP_T: Record<HStep, T2> = {
   b2: t('two-note shells on every degree: root + 3rd, then root + 7th', 'שלדים בשני צלילים על כל דרגה: שורש + טרצה, ואז שורש + ספטימה'),
   '69': t('6/9 and 4ths voicings through I–IV–ii–V–I', 'פריסות 6/9 וקוורטות לאורך I–IV–ii–V–I'),
   fill: t('filled octaves over a rootless left hand through ii–V–I', 'אוקטבות ממולאות מעל יד שמאל בלי שורש לאורך ii–V–I'),
+  // SPEC-HARMONY-ORDER v0.2 §3.1 (harmonyOrderSteps.ts)
+  six: t('6th chords: root position and inversions, the left-hand shells, the 3–6 pair', 'אקורדי שישית: מצב יסודי והיפוכים, שלדים ביד שמאל, הזוג 3–6'),
+  sus: t('sus chords on V: the shells, then the 4th falls to the 3rd', 'אקורדי sus על V: השלדים, ואז הקוורטה יורדת לטרצה'),
+  ext: t('ii–V–I with the 9th and the 13th over the root', 'ii–V–I עם הנונה והטרצדצימה מעל השורש'),
+  g69: t('6/9 grips: 1-3-6-9 in the left hand, 3-6-9-5 over the root', 'אחיזות 6/9: ‏1-3-6-9 ביד שמאל, 3-6-9-5 מעל השורש'),
+  alt: t('rootless ii–V–I with the V altered: ♭9, ♯9, alt', 'ii–V–I בלי שורש עם V אלטרד: ‏♭9, ‏♯9, ‏alt'),
+  lyd: t('♯11: maj7♯11 on I and IV, 7♯11 on ♭II and II', '♯11: ‏maj7♯11 על I ועל IV, ‏7♯11 על ♭II ועל II'),
 };
 /**
  * A ladder step drill (`hl-<step>`: the shared harmony ladder, piano k-sharm / guitar g-harm): every chord it sounds is
@@ -467,6 +475,15 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       }
       break;
     }
+    case 'six':
+    case 'sus':
+    case 'ext':
+    case 'g69':
+    case 'alt':
+    case 'lyd':
+      // SPEC-HARMONY-ORDER v0.2 §3.1: the new stage steps (their own chord sequences in the key; the dorian option = minor)
+      for (const e of orderStepEvents(step, mod(d(0), 12), !!sc.minor)) push(e.ps, e.dur, { pcs: pcsOf(e.ps), lh: e.lh, chord: e.chord });
+      break;
     case 'fill': {
       // H6: through ii–V–I twice, the LH rootless A or B (3-5-7-9 / 7-9-3-5; the dominant takes the 13 for the 5th),
       // whichever sits lower from C3 up; the RH the lowest chord tone above the LH in octaves, one chord tone inside
@@ -762,7 +779,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   const w2 = WAVE2_STEPS.has(step);
   const chordStep = step === 'tb' || step === '7b' || step === 'ti' || drop || (w2 && step !== '7ia');
   // wave 2: the register of the tonic (the LH-voicing steps place themselves in a fixed window, ladderEvents)
-  const W2_BASE: Partial<Record<HStep, number>> = { '7i': 52, '7ia': 52, ot: 48, q3: 55, q4: 48, '9b': 53, sh: 48, w2: 48, rl: 48, '10': 36, '69': 53, fill: 48, b2: 41 };
+  const W2_BASE: Partial<Record<HStep, number>> = { '7i': 52, '7ia': 52, ot: 48, q3: 55, q4: 48, '9b': 53, sh: 48, w2: 48, rl: 48, '10': 36, '69': 53, fill: 48, b2: 41, six: 48, sus: 48, ext: 48, g69: 48, alt: 48, lyd: 48 };
   const tonic = w2 ? pitchIn(key, W2_BASE[step]!) : chordStep ? pitchIn(key, drop ? 58 : step === 'ti' ? 52 : 59) : rhBase(key);
   // SPEC-KEY-SESSION-2 B-1, B-2: `octaves: 1` builds the 1-octave form (no octaves = the catalogue's two, ids unchanged)
   const octs = s.octaves === 1 ? 1 : 2;
@@ -825,7 +842,7 @@ export function genHarmPiano(s: DrillSpec): Drill {
   const hn = s.hands === 'RL' && !drop && !w2 ? (isHarris(sc) ? (hdv === 3 ? t(' · drop 3', ' · דרופ 3') : t(' · drop 2', ' · דרופ 2')) : t(' · LH root', ' · שורש ביד שמאל')) : t('', '');
   const st = (isHarris(sc) && STEP_TH[step]) || STEP_T[step];
   const title = t(`${kName(key, sc)} ${sc.name.en}: ${st.en}${hn.en}`, `${kName(key, sc)} ${sc.name.he}: ${st.he}${hn.he}`);
-  const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46, '10': 50, '69': 60, fill: 46, b2: 50 }[step];
+  const bpm = { line: 72, '3b': 66, '3t': 60, ta: 50, tb: 50, '7a': 60, '7b': 50, d2: 46, d3: 46, d24: 46, ti: 50, c4: 66, '9a': 60, '7i': 50, '7ia': 44, ot: 50, sh: 50, q3: 50, q4: 46, w2: 46, rl: 50, '9b': 46, '10': 50, '69': 60, fill: 46, b2: 50, six: 50, sus: 50, ext: 50, g69: 50, alt: 46, lyd: 50 }[step];
   const dr = pDrill(s, n, title, bpm, goal, hSig(key, sc), hMeter(step, sc));
   // SPEC-LH-FOUNDATIONS v0.2 §14.3: each degree's chord symbol (data for the prerequisite reader, not graded)
   const named = isHarris(sc) ? [] : evs.filter((e) => e.chord);
@@ -1060,13 +1077,15 @@ function genBorrowGuitar(s: DrillSpec, tu: Tuning, key: number): Drill {
 // ───────────────────────────── catalogues ─────────────────────────────
 
 /** Path difficulty of the piano levels (path.ts KEYS_LEVEL_DIFF): lines and 3rds ~900–1100, triads and 7ths 1100–1350, drops and borrowing 1350–1650. */
-export const K_HARM_DIFF: Record<string, number> = Object.fromEntries([900, 940, 980, 1010, 1050, 1090, 1110, 1140, 1170, 1200, 1230, 1260, 1300, 1340, 1380, 1450, 1520, 1600, 1360, 1400, 1440, 1480, 1540, 1600, 1650, 1560, 1580, 1600, 1620, 1640, 1670, 1700, 1450, 1500, 1620, 1460, 1500, 1520, 1680, 1480, 1420, 1690, 1320, 1350, 1150, 1180, 1400, 1430,
+export const K_HARM_DIFF: Record<string, number> = Object.fromEntries([900, 940, 980, 1010, 1050, 1090, 1110, 1140, 1170, 1200, 1230, 1260, 1300, 1340, 1380, 1450, 1520, 1600, 1360, 1400, 1440, 1480, 1540, 1600, 1650, 1560, 1580, 1600, 1620, 1640, 1670, 1700, 1450, 1500, 1620, 1460, 1500, 1520, 1680, 1480, 1420, 1690, 1000, 1010, 1150, 1180, 1400, 1430,
   // canon wave 2 (k-sharm-49 … -64): as pianoScaleHarmFamily's diff arguments
-  1470, 1490, 1500, 1520, 1380, 1400, 1620, 1640, 1250, 1270, 1440, 1560, 1600, 1460, 1580, 1600,
+  1310, 1320, 1500, 1520, 1380, 1400, 1620, 1640, 1250, 1270, 1440, 1560, 1600, 1460, 1580, 1600,
   // SPEC-LH-FOUNDATIONS §4.1 (k-sharm-65 … -69): each below the first step that plays its voicing
-  850, 925, 1130, 1445, 1430].map((d, i): [string, number] => [`k-sharm-${i + 1}`, d]).concat([
+  850, 925, 1320, 1370, 1330].map((d, i): [string, number] => [`k-sharm-${i + 1}`, d]).concat([
   // SPEC-LH-FOUNDATIONS v0.2 §14.3 V1: k-sharm-71 (k-sharm-70 stays reserved for H8), before k-lh-3 (860)
-  ['k-sharm-71', 855]]));
+  ['k-sharm-71', 855],
+  // SPEC-HARMONY-ORDER v0.2 §3.1 (the moved k-sharm rows above: 43, 44, 49, 50, 67, 68, 69): the six new stage steps
+  ['k-sharm-72', 830], ['k-sharm-73', 935], ['k-sharm-74', 945], ['k-sharm-75', 1080], ['k-sharm-76', 1290], ['k-sharm-77', 1310]]));
 
 export function pianoScaleHarmFamily(): FamilyDef {
   const levels: LevelDef[] = [];
@@ -1183,6 +1202,14 @@ export function pianoScaleHarmFamily(): FamilyDef {
   // SPEC-LH-FOUNDATIONS v0.2 §14.3 V1 (k-sharm-71; 70 stays reserved for H8): the two-note shells 1-3 and 1-7 written, LH,
   // on every degree of the major scale and of the dorian (the ii chord's own scale), before k-lh-3, k-lh-4 and k-pop-2
   LV('Two-note shells in the left hand: root + 3rd, root + 7th', 'שלדים בשני צלילים ביד שמאל: שורש + טרצה, שורש + ספטימה', hl('b2', [0, 1], { hands: 'L' }), [40, 80], 855, 71);
+  // SPEC-HARMONY-ORDER v0.2 §3.1 (append only, k-sharm-72 … -77): a step for each stage that had none; option 0 = major,
+  // option 1 (dorian) = the tonic minor. Levels: harmonyOrder.ts HARMONY_ORDER_TIER; ratings: K_HARM_DIFF above.
+  LV('6th chords, major 6 and minor 6: root position, inversions, left-hand shells', 'אקורדי שישית, מז׳ור 6 ומינור 6: מצב יסודי, היפוכים, שלדים ביד שמאל', hl('six', [0, 1], { hands: 'RL' }), [40, 80], 830, 72);
+  LV('Sus chords: 7sus4 shells, the 4th falling to the 3rd', 'אקורדי sus: שלדי 7sus4, הקוורטה יורדת לטרצה', hl('sus', [0], { hands: 'L' }), [40, 80], 935, 73);
+  LV('Shells plus one: the 9th and the 13th through ii–V–I', 'שלד ועוד צליל: הנונה והטרצדצימה לאורך ii–V–I', hl('ext', [0], { hands: 'RL' }), [40, 80], 945, 74);
+  LV('6/9 chords, major and minor: the 1-3-6-9 and 3-6-9-5 grips', 'אקורדי 6/9, מז׳ור ומינור: האחיזות 1-3-6-9 ו־3-6-9-5', hl('g69', [0, 1], { hands: 'RL' }), [40, 80], 1080, 75);
+  LV('The altered dominant into major: V7♭9, V7♯9, V7alt in rootless A / B ii–V–I', 'הדומיננטה האלטרד אל מז׳ור: V7♭9, ‏V7♯9, ‏V7alt ב־ii–V–I בלי שורש A / B', hl('alt', [0], { hands: 'L' }), [40, 72], 1290, 76);
+  LV('♯11: maj7♯11 (Lydian) and 7♯11 (Lydian dominant)', '♯11: ‏maj7♯11 (לידי) ו־7♯11 (לידי דומיננטי)', hl('lyd', [0], { hands: 'RL' }), [40, 72], 1310, 77);
   return { id: 'k-sharm', title: t('Scale harmonization and borrowing', 'הרמוניזציה של סולמות והשאלה'), levels };
 }
 

@@ -9,6 +9,7 @@
 // `closedSteps` (one learner read per items snapshot) and `opensWith`; none checks on its own.
 
 import { NEEDS } from './needs.gen';
+import { TEACHER_OF } from './harmonyOrder';
 import { families } from './drills/plan';
 import { contentTier } from './contentTier';
 import { SUB_AREAS, STEP_SUB } from './subAreas';
@@ -19,6 +20,7 @@ import { harmonyNeedsOf } from './offer/needsEdges';
 import { keyLearner } from './drills/keyIndex';
 import type { ItemState } from './drills/types';
 import type { VType } from './voicing';
+import { specCore } from './drills/colourLimit';
 
 type T2 = { en: string; he: string };
 
@@ -74,9 +76,8 @@ export function needsLine(stepId: string, clean: (stepId: string) => boolean): T
 }
 
 let BY_ITEM: Map<string, string> | null = null;
-/** The parts of an item's identity a generator never changes (a drill's spec may gain its swing flag or its hands). */
-const coreOf = (sp: { family: string; kind: string; option?: number; part?: string; rung?: number; rungOp?: number; stage?: string }) =>
-  [sp.family, sp.kind, sp.option ?? 0, sp.part ?? '', sp.rung ?? '', sp.rungOp ?? '', sp.stage ?? ''].join('|');
+/** The parts of an item's identity a generator never changes (colourLimit.ts specCore: the one key). */
+const coreOf = specCore;
 /** The step an item belongs to (its keyless id, else its family, kind, option and part; the first step that serves it). */
 export function stepOfItem(spec: import('./drills/types').DrillSpec): string | undefined {
   if (!BY_ITEM) {
@@ -96,29 +97,18 @@ export const VOICING_CLASS: Partial<Record<VType, string>> = {
   'shell-137': 'shell', 'shell-173': 'shell', 'shell-13': 'shell2', 'shell-17': 'shell2', 'rootless-A': 'rootless', 'rootless-B': 'rootless', 'two-hand-A': 'two-hand', 'two-hand-B': 'two-hand',
   tenth: 'tenth', drop2: 'drop2', drop3: 'drop3', quartal: 'quartal', 'so-what': 'quartal', 'six-nine': 'six-nine', 'filled-octave': 'filled-octave', locked: 'locked', ust: 'ust',
 };
-let FEATURE_STEP: Map<string, string> | null = null;
 /**
- * The Harmony step for a step or a voicing type, through the one NEEDS table: a step id → its first Harmony prerequisite
- * (first taught first); a voicing type ('shell-13', 'rootless-A') or class ('shell2', 'voicing:drop2') → the Harmony step
- * that first teaches it. Undefined when the table names none. (A take of LH-with-notes credits that step to Harmony.)
+ * The Harmony step for a step or a voicing type: a step id → its first Harmony prerequisite (first taught first, the
+ * NEEDS table); a voicing type ('shell-13', 'rootless-A') or class ('shell2', 'voicing:drop2') or any feature → its
+ * teaching step (SPEC-HARMONY-ORDER HARMONY_TEACHES). Undefined when none. (A take of LH-with-notes credits that step.)
  */
 export function harmonyStepFor(x: string): string | undefined {
   if (NEEDS[x] || levelOf(x)) {
     const hs = harmonyNeedsOf(x);
     return needsOf(x).find((s) => hs.includes(s));
   }
-  if (!FEATURE_STEP) {
-    FEATURE_STEP = new Map();
-    // the teacher of a feature is the same for every step that uses it (LF8: the earliest Harmony step); keep the earliest
-    for (const rows of Object.values(NEEDS))
-      for (const r of rows) {
-        if (r.feature.startsWith('pattern:')) continue;
-        const cur = FEATURE_STEP.get(r.feature);
-        if (!cur || (contentTier(r.step) ?? 9) < (contentTier(cur) ?? 9)) FEATURE_STEP.set(r.feature, r.step);
-      }
-  }
   const cls = VOICING_CLASS[x as VType] ?? x.replace(/^voicing:/, '');
-  return FEATURE_STEP.get(x.includes(':') ? x : `voicing:${cls}`);
+  return TEACHER_OF[x.includes(':') ? x : `voicing:${cls}`];
 }
 
 /** Is a needed step passed: its level closed, or any clean take of it in any key (the one rule the gate's 'needs' edges,
@@ -152,7 +142,7 @@ export function stepShortName(stepId: string): T2 | null {
 
 type Learner = ReturnType<typeof keyLearner>;
 function closedWith(stepId: string, learner: Learner): ClosedBy | null {
-  const edges = edgesInto(`tech:${stepId}`).filter((e) => e.source === 'needs');
+  const edges = edgesInto(`tech:${stepId}`).filter((e) => e.source === 'needs' && e.strength !== 'soft');
   if (!edges.length) return null;
   const unmet = edges.filter((e) => !edgeMet(e, learner)).map((e) => e.from[0].node.replace(/^tech:/, ''));
   if (!unmet.length) return null;
@@ -198,6 +188,6 @@ export function stepNames(ids: readonly string[]): T2 | null {
  */
 export function closedBy(stepId: string, items: Record<string, ItemState>): ClosedBy | null {
   if (CLOSED && CLOSED.items === items) return CLOSED.m.get(stepId) ?? null;
-  if (!edgesInto(`tech:${stepId}`).some((e) => e.source === 'needs')) return null;
+  if (!edgesInto(`tech:${stepId}`).some((e) => e.source === 'needs' && e.strength !== 'soft')) return null;
   return closedWith(stepId, keyLearner(families('piano'), 'piano', items));
 }

@@ -233,7 +233,8 @@ export function canOffer(item: OfferItem, learner: OfferLearner, ctx: OfferCtx):
   const key = keyOf(item);
   // perf (M4): the edges into a node are pure data (memoised per node and context), and an edge's verdict in a key is
   // memoised per learner snapshot (the k-cadlib-* edge is shared by 26 levels × 24 cells of the matrix)
-  const unmet = edgesOf(node, ctxOf(item, learner)).filter((e) => !metIn(e, learner, key));
+  // a soft edge (SPEC-HARMONY-ORDER §5: the colour ↔ scale link) shows and ranks, it never holds an offer back
+  const unmet = edgesOf(node, ctxOf(item, learner)).filter((e) => e.strength !== 'soft' && !metIn(e, learner, key));
   const fam = item.kind === 'rung' || item.kind === 'level' ? item.fam : null;
   if (learner.chainOf && fam && familyOrderMode(fam) === 'default-chain') {
     const src = learner.chainOf(item);

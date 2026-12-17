@@ -56,6 +56,7 @@ import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder
 import { hearAndContinue } from '../repMelody';
 import { partOf } from './part';
 import { withHarmony } from './chordSymbols';
+import { capColours } from './colourLimit';
 import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
@@ -6550,7 +6551,8 @@ export function generate(spec: DrillSpec): Drill {
   // the LH-foundations items: every Latin / number token of the Hebrew title in its own isolate (isoTokens). Read by the
   // item's id (a spec rebuilt from an id carries no flag), once the catalogue is built.
   // SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol under every chord group (data, not graded)
-  const d0 = withHarmony(generateNoIso(spec));
+  // SPEC-HARMONY-ORDER §18 R1: a Comping / Solo item plays only the colours taught before its step (colourLimit.ts)
+  const d0 = capColours(withHarmony(generateNoIso(spec)), spec);
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 const keyless = (s: DrillSpec): string => itemIdOf({ ...s, key: 0 });
