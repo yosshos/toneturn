@@ -4929,6 +4929,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       use: { takes, last },
       keysOf: stepKeys,
       secondsOf: () => 45,
+      // the mode rule's item size (presentationMode.ts): distinct onsets and the octave span of the probe's drill
+      stepShape: (id, key) => {
+        const d = drillFor(id, key);
+        if (!d || !d.notes.length) return null;
+        const ps = d.notes.map((n) => n.pitch);
+        return { notes: new Set(d.notes.map((n) => n.beat)).size, octaves: Math.ceil((Math.max(...ps) - Math.min(...ps) + 1) / 12) };
+      },
     };
   };
   const [st, setSt0] = useState<LtState | null>(null);

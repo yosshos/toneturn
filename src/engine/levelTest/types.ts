@@ -1,3 +1,4 @@
+import type { ProbeMode } from '../presentationMode';
 // The adaptive level test's shared shapes (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4). Pure data types: the engine files of
 // this folder read units only through these, never a course, level id, family or key by name (spec §9 test 8).
 
@@ -57,6 +58,9 @@ export interface TestUnit {
   /** Credit-only (never in a gate): not probed. */
   gates: boolean;
   repertoire: boolean;
+  /** Owner decisions 2026-12-17 (evening): a Reading or By-ear unit (fresh, unnamed material): tested first when its
+   *  level is unknown, skipped when known; its level decides how every other unit is shown. */
+  channel?: 'reading' | 'byear';
   /** The unit's first required level (in reach rule §2.1); the lowest of `levels` when absent. */
   first?: number;
   /** Untimed probes (§3.3: sing-back by ear, free-time harmonize). */
@@ -88,4 +92,4 @@ export type Scope = { kind: 'course' } | { kind: 'area'; areas: readonly string[
 /** How a probe is shown (a parameter of the probe, never baked into the engine or the screens). Today every probe is
  *  'staff'. TODO(SPEC-PRESENTATION-MODES, pending): symbol / diagram / ear modes, chosen per unit by `presentationFor`
  *  in run.ts (non-reading units probed in a neutral mode). */
-export type Presentation = 'staff' | (string & {});
+export type Presentation = ProbeMode;

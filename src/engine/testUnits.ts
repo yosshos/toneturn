@@ -19,7 +19,7 @@ import { contentTier, countsTowardLevels } from './contentTier';
 import { SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
 import { stepsOfSub } from './subAreaLevels';
 import { itemInTrack } from './tracks';
-import { areasOf, familyOfLevelId, rankAreaOf } from './areaMap';
+import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
 import { EAR_AREA_DEFS } from './earAreas';
 import { earTiers } from './earPlacedTier';
 import { PREREQ_EDGES } from './offer/graph';
@@ -141,6 +141,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         micBlind: !!(o.mic && d.micBlind),
         gates: d.gates,
         repertoire: d.area === 'repertoire',
+        ...(channelOfArea(d.area) ? { channel: channelOfArea(d.area)! } : {}),
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),
         ...(d.anchorExempt ? { anchorExempt: d.anchorExempt } : {}),
@@ -170,7 +171,7 @@ function areaUnits(course: CourseId, inst: Inst, o: TestUnitOpts): TestUnit[] {
         return t !== null && countsTowardLevels(t) ? [{ id: l.id, level: t, family: f.id, load: l.level }] : [];
       }),
     );
-    return makeUnit({ key: a.id, sub: a.id, area: a.id, track: null, order: order++, name: { en: a.name, he: a.name }, steps, probe: true, micBlind: false, gates: true, repertoire: !!a.repertoire });
+    return makeUnit({ key: a.id, sub: a.id, area: a.id, track: null, order: order++, name: { en: a.name, he: a.name }, steps, probe: true, micBlind: false, gates: true, repertoire: !!a.repertoire, ...(channelOfArea(a.id) ? { channel: channelOfArea(a.id)! } : {}) });
   });
 }
 

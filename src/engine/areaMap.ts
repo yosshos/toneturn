@@ -540,6 +540,9 @@ export const LEVEL_TWINS: readonly (readonly string[])[] = [
 ];
 
 export const areasOf = (course: CourseId): AreaDef[] => AREA_MAP[course] ?? [];
+/** Owner decisions 2026-12-17 (evening): the two channel areas of an instrument course (their levels come only from
+ *  fresh, unnamed material and decide how every other item is shown: presentationMode.ts). */
+export const channelOfArea = (id: string): 'reading' | 'byear' | null => (id === 'reading' || id === 'byear' ? id : null);
 export const areaDef = (course: CourseId, id: string): AreaDef | undefined => areasOf(course).find((a) => a.id === id);
 /** The English area name (only AxisName renders it on screen). */
 export const areaName = (course: CourseId, id: string): string => areaDef(course, id)?.name ?? id;

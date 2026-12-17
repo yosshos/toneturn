@@ -9,6 +9,7 @@
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
+import { strongestMode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 
 /** §5.4: a sitting ends after the unit in progress once this many minutes are used (owner-approved). */
@@ -39,6 +40,8 @@ export interface TestCtx {
   keysOf: (stepId: string) => readonly number[];
   /** §5.1: seconds per probe take of a unit. */
   secondsOf: (u: TestUnit) => number;
+  /** The size of a step in a key (notes, octaves), for the mode rule (presentationMode.ts); absent = unknown. */
+  stepShape?: (stepId: string, key: number | null) => { notes: number; octaves: number } | null;
 }
 
 export type ResultHow = 'own' | 'seed' | 'agreed' | 'passive' | 'dedicated' | 'passive-low' | 'just' | 'notReached' | 'notMeasured' | 'practice';
@@ -170,6 +173,14 @@ export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; cat
       queue.push(u.key);
     }
   } else queue.push(...order.map((u) => u.key));
+  // owner decisions 2026-12-17 (evening): the Reading and By-ear units open the test when their level is unknown (every
+  // later unit is shown by the strongest channel); a known one is skipped (nothing written: no silent lowering)
+  const um0 = unitMap(ctx);
+  const chKnown = (u: TestUnit): boolean => (ctx.known(u.key) ?? ctx.knownArea(u.area)) !== null;
+  const chOf = (k: string): TestUnit | null => (um0.get(k)?.channel ? um0.get(k)! : null);
+  const ordered = [...queue.filter((k) => chOf(k) && !chKnown(chOf(k)!)), ...queue.filter((k) => !chOf(k))];
+  queue.length = 0;
+  queue.push(...ordered);
   return { v: 1, scope, seed: o.seed, catalogue: o.catalogue, queue, fixed, preTop, at: 0, units: {}, passive: {}, dims: {}, sitting: { n: 1, usedSec: 0, ended: false }, pending: null, last: null, done: false, takes: 0 };
 }
 
@@ -259,13 +270,24 @@ function passiveBracket(st: TestState, u: TestUnit): { low: number; high: number
 const isPassive = (u: TestUnit): boolean => !!u.passiveFrom;
 const hasMeasure = (u: TestUnit): boolean => !!u.passiveFrom?.measure;
 
-/** The hook where a probe's presentation is chosen (a parameter of the probe; the modes themselves are not built here).
- *  TODO(SPEC-PRESENTATION-MODES, owner decisions 2026-12-18 items 4-5): Reading and by-ear units in their own mode; every
- *  other unit in a neutral mode by level: the keyboard diagram only BELOW the sub-area's diagram threshold (recommended
- *  Level 4; Level 3 for Technique; registry data), at or above it chord symbol + voicing name (staff for Technique). The
- *  diagram is a support mode only, never trained. Until the modes exist every probe is 'staff'. */
-export function presentationFor(_u: TestUnit, _level: number): Presentation {
-  return 'staff';
+/** A channel's measured level: this test's placement of the channel area's units (the highest), else the area's known level. */
+function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): number | null {
+  let best: number | null = null;
+  let area: string | null = null;
+  for (const u of ctx.units) {
+    if (u.channel !== ch) continue;
+    area = u.area;
+    const r = st.units[u.key]?.result ?? st.fixed[u.key];
+    if (r && r.level !== null && r.how !== 'just' && r.how !== 'notReached' && r.how !== 'notMeasured' && r.how !== 'practice') best = Math.max(best ?? r.level, r.level);
+  }
+  return best ?? (area ? ctx.knownArea(area) : null);
+}
+
+/** How a probe is shown (owner decisions 2026-12-17 evening item 4): the one mode rule of practice and the test
+ *  (presentationMode.ts strongestMode) over the channel levels measured so far.
+ *  TODO(SPEC-PRESENTATION-MODES): the runner draws every mode as the staff until the diagram, symbol and ear renderers exist. */
+export function presentationFor(st: TestState, ctx: TestCtx, u: TestUnit, level: number, step: string, key: number | null): Presentation {
+  return strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
 }
 
 /** What a take shows the passive units (§3.6): notes clean, notes played, each measure's severity (1 = at its limit,
@@ -443,7 +465,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       }
       const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
       const k = pickKey(pick.step.id, ctx.keysOf(pick.step.id), ctx.use, keyAsked, st.seed);
-      const probe: Probe = { unit: key, level: L, i: d.at, step: pick.step.id, anchor: pick.anchor.id, key: k, presentation: presentationFor(u, L), dedicated: dims[0] ?? 'dedicated', ...(run.probes.length ? {} : { firstOfUnit: true as const }) };
+      const probe: Probe = { unit: key, level: L, i: d.at, step: pick.step.id, anchor: pick.anchor.id, key: k, presentation: presentationFor(st, ctx, u, L, pick.step.id, k), dedicated: dims[0] ?? 'dedicated', ...(run.probes.length ? {} : { firstOfUnit: true as const }) };
       st = { ...st, units: { ...st.units, [key]: { ...run, anchor: pick.anchor.id } }, pending: probe };
       return { kind: 'probe', probe, state: st };
     }
@@ -488,7 +510,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       step: pick.step.id,
       anchor: mv.kind === 'confirm' ? pick.anchor.id : (anchor?.id ?? pick.anchor.id),
       key: k,
-      presentation: presentationFor(u, L),
+      presentation: presentationFor(st, ctx, u, L, pick.step.id, k),
       ...(mv.kind === 'confirm' ? { confirm: true as const } : {}),
       ...(pick.sameAnchor ? { sameAnchor: true as const } : {}),
       ...(run.probes.length ? {} : { firstOfUnit: true as const }),
