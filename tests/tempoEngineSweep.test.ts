@@ -13,7 +13,14 @@ import { newItem } from '../src/engine/drills/ladder';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { comfortFloorBpm, levelStartBpm, startBpm } from '../src/engine/tempo/drillStart';
 import { accidentalShare, complexityOf, crossingShare } from '../src/engine/tempo/complexity';
-import { CARRY_KEYS, frame, pieceStartBpm, RETURN_SHARE, stretchTryBpm } from '../src/engine/tempo/start';
+import { CARRY_KEYS, frame, pieceStartBpm, PIECE_START_SHARE, RETURN_SHARE, stretchTryBpm } from '../src/engine/tempo/start';
+import { MIN_BPM, missShare } from '../src/engine/tempo/step';
+import { PIECE_C_REF, PIECE_SHARE_BOUNDS, pieceDropBpm, pieceEntry, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../src/engine/tempo/pieceTempo';
+import { parseMusicXml } from '../src/engine/piece/score';
+import { pieceComplexity } from '../src/engine/piece/toDrill';
+import { nextTask, planSeed, recordRep, startDay, type PlanState, type RepResult } from '../src/engine/piece/coach';
+import { adoptBalanced } from '../src/engine/piece/balanced';
+import { freeStartBpm } from '../src/engine/piece/stages';
 import type { Drill } from '../src/engine/drills/types';
 
 /** Files that still multiply a tempo by a constant, with their count and why it is not a start or a step tempo. */
@@ -154,5 +161,151 @@ describe('the model (priority order)', () => {
     const fast = stretchTryBpm(180, 180) / 180;
     expect(slow).toBeGreaterThan(fast);
     expect(stretchTryBpm(80, 100)).toBe(100);
+  });
+});
+
+// ───────────────────────────── the piece coach (owner priority 2026-12-18) ─────────────────────────────
+// A piece's first tempo and every step between its takes come from src/engine/tempo/ (pieceTempo.ts): own evidence, then
+// the sub-area level over the piece's complexity, in the density frame; steps by the one step rule (step.ts).
+
+const PIECE_PATS = [
+  ...PATS,
+  // a piece's tempo-ish names (T = the target, best / reached / free / mu = evidence) times a literal share
+  new RegExp(String.raw`(?:\bT\b|[\w.]*(?:best|Best|reached|free|Free|start|Start|share|Share))\s*\*\s*\(?\s*${LIT}(?![\w.])`, 'g'),
+  new RegExp(String.raw`(?<![\w.])${LIT}\s*\*\s*\(?\s*(?:\bT\b|[\w.]*(?:best|Best|reached|free|Free|start|Start|share|Share))`, 'g'),
+  // a target (or T) times a conditional share: `target * (spot ? 0.4 : start)`
+  new RegExp(String.raw`(?:\bT\b|[\w.]*(?:target|Target))\s*\*\s*\([^)]*\?\s*${LIT}`, 'g'),
+  // a flat drop or step in log units: Math.exp(-0.04), Math.exp(-Math.max(0.04, …)), … * 0.04
+  new RegExp(String.raw`Math\.exp\(\s*-?\s*(?:Math\.max\(\s*)?${LIT}`, 'g'),
+  // a share constant of a start, an entry or a step declared in piece/
+  /\bconst\s+[A-Z][A-Z0-9_]*(?:START|ENTRY|STEP)[A-Z0-9_]*\s*(?::[^=]+)?=\s*(?:0?\.\d+|1\.\d+)/g,
+  // a scheduler config key naming a share or a step (they are the engine's)
+  /^\s*(?:entry|runStep)\s*:\s*(?:0?\.\d+|\d)/g,
+];
+/** What piece/ still multiplies a tempo by, and why none of it is a start or a step. */
+const PIECE_ALLOW: Record<string, { n: number; why: string }> = {
+  'src/engine/piece/balanced.ts': { n: 2, why: 'evidence filter (a take at 97 % of the target is a taste, never evidence); the take-follows gate (90 % of the ask)' },
+  'src/engine/piece/pieceVariants.ts': { n: 1, why: 'offer gate: a slow variant is offered only under 90 % of the learned tempo' },
+  'src/engine/piece/libraryTarget.ts': { n: 1, why: 'the piece\'s TARGET (not a start): derived from the level\'s note rate and its printed words' },
+};
+
+describe('the piece coach has no second tempo layer', () => {
+  it('src/engine/piece/ has no start or step arithmetic outside the documented allowlist', () => {
+    const hits: Record<string, number> = {};
+    for (const f of walk(path.join(root, 'src/engine/piece'))) {
+      const rel = path.relative(root, f).replace(/\\/g, '/');
+      if (!/\.ts$/.test(rel)) continue;
+      for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
+        const t = line.trim();
+        if (/^(\/\/|\*|\/\*)/.test(t)) continue;
+        const code = t.replace(/\/\/.*$/, '');
+        const seen = new Set<string>();
+        for (const p of PIECE_PATS) for (const m of code.matchAll(p)) seen.add(`${m.index}`);
+        if (seen.size) hits[rel] = (hits[rel] ?? 0) + 1;
+      }
+    }
+    const over = Object.entries(hits).filter(([f, n]) => n > (PIECE_ALLOW[f]?.n ?? 0)).map(([f, n]) => `${f}: ${n} (allowed ${PIECE_ALLOW[f]?.n ?? 0})`);
+    expect(over).toEqual([]);
+    const stale = Object.keys(PIECE_ALLOW).filter((f) => (hits[f] ?? 0) < PIECE_ALLOW[f].n);
+    expect(stale).toEqual([]);
+  });
+
+  it('the scheduler reads the engine for its entry and its steps (no runStep / entry of its own)', () => {
+    const bps = fs.readFileSync(path.join(root, 'src/engine/piece/bps.ts'), 'utf8');
+    expect(bps).toMatch(/from '..\/tempo\/pieceTempo'/);
+    expect(bps).not.toMatch(/cfg\.runStep|cfg\.entry\b|^\s*(?:runStep|entry):/m);
+    expect(bps).toMatch(/pieceDropBpm|pieceRunUpLn|pieceStepLn|unitEntryLn/);
+  });
+});
+
+describe('the model: a piece (priority order)', () => {
+  const minuet = parseMusicXml(fs.readFileSync(path.join(root, 'src/content/library/minuet-g-anh114.musicxml'), 'utf8'));
+
+  it('2. level over complexity: a plain or simpler piece keeps the share of its level; a harder one starts lower', () => {
+    expect(pieceEntry({ target: 120, floor: 30, complexity: PIECE_C_REF }).share).toBe(PIECE_START_SHARE);
+    expect(pieceEntry({ target: 120, floor: 30, level: 0.7, complexity: PIECE_C_REF })).toMatchObject({ share: 0.7, bpm: 84, src: 'level' });
+    const hard = pieceEntry({ target: 120, floor: 30, complexity: 2 }).share;
+    const easy = pieceEntry({ target: 120, floor: 30, complexity: 1.1 }).share;
+    expect(hard).toBeLessThan(PIECE_START_SHARE);
+    expect(easy).toBe(PIECE_START_SHARE);
+    // a higher level starts higher on the same material
+    expect(pieceEntry({ target: 120, floor: 30, level: 0.7, complexity: 1.8 }).share).toBeGreaterThan(pieceEntry({ target: 120, floor: 30, level: 0.5, complexity: 1.8 }).share);
+  });
+
+  it('3. the density frame: never under the floor, never over the top share of the target', () => {
+    expect(pieceEntry({ target: 100, floor: 80, complexity: 3 }).bpm).toBe(80);
+    expect(pieceEntry({ target: 100, floor: 30, level: 0.85, complexity: 0.5 }).share).toBe(PIECE_SHARE_BOUNDS.max);
+    expect(pieceEntry({ target: 100, floor: 30, level: 0.95, complexity: 1 }).share).toBe(PIECE_SHARE_BOUNDS.max);
+    expect(pieceEntry({ target: 100, floor: 30, complexity: 50 })).toMatchObject({ share: PIECE_SHARE_BOUNDS.min, bpm: 30 });
+  });
+
+  it('1. evidence first: a clean free pass beats the formula (whatever the level and complexity)', () => {
+    const plan = planSeed(minuet, { target: 120 }, '2026-12-18');
+    const at = { from: 0, to: 3 };
+    const a = freeStartBpm(plan, at, 100, true);
+    const b = freeStartBpm({ ...plan, entry: 0.3 }, at, 100, true);
+    expect(a).toBe(b);
+    expect(a).toBe(pieceStartBpm(120, Math.min(...plan.barFloor!), 100, true));
+  });
+
+  it('the minuet: its complexity is read from the score and its plan starts at the engine\'s entry', () => {
+    const C = pieceComplexity(minuet);
+    expect(C).toBeGreaterThan(1.2);
+    expect(C).toBeLessThan(1.35);
+    const plan = planSeed(minuet, { target: 120 }, '2026-12-18');
+    const floor = Math.min(...plan.barFloor!);
+    expect(plan.entry).toBe(pieceEntry({ target: 120, floor, complexity: C }).share);
+    expect(plan.chunks[0].tempo).toBe(pieceStartBpm(120, Math.max(floor, plan.barFloor![0]), null, false, plan.entry!));
+    // the scheduler's prior for every bar is the same entry
+    const adopted = adoptBalanced(plan, minuet, 'piece:test');
+    expect(adopted.bps!.entry ?? PIECE_START_SHARE).toBe(plan.entry);
+  });
+
+  it('a new unit opens at the entry, never over the learned part, never far under it (the piece\'s own evidence)', () => {
+    expect(unitEntryLn(0.55, Math.log(0.8), 0.1)).toBeCloseTo(Math.log(0.8) - 0.1, 9);
+    expect(unitEntryLn(0.55, Math.log(0.5), 0.1)).toBeCloseTo(Math.log(0.5), 9);
+    expect(unitEntryLn(0.55, Math.log(0.58), 0.1)).toBeCloseTo(Math.log(0.55), 9);
+  });
+});
+
+describe('the steps of a piece (the one step rule)', () => {
+  it('a clean run in a row steps the ladder\'s frozen step, doubling for each further clean run, twice at most', () => {
+    const one = pieceRunUpLn(0, 2, 2);
+    expect(one).toBeCloseTo(PIECE_RUN_STEP, 9);
+    expect(pieceRunUpLn(0, 3, 2)).toBeCloseTo(2 * one, 9);
+    expect(pieceRunUpLn(0, 4, 2)).toBeCloseTo(4 * one, 9);
+    expect(pieceRunUpLn(0, 9, 2)).toBeCloseTo(4 * one, 9);
+  });
+
+  it('a miss drops by the one step rule\'s share at that speed and density (smaller when fast), at most the ladder step; steps in a row compound; never under the floor', () => {
+    const share = (bpm: number, npb: number) => 1 - pieceDropBpm(bpm, npb) / bpm;
+    expect(share(100, 2)).toBeCloseTo(0.04, 1);
+    expect(share(100, 2)).toBeLessThanOrEqual(1 - Math.exp(-PIECE_RUN_STEP) + 0.01);
+    expect(share(200, 6)).toBeLessThan(share(100, 2));
+    expect(share(200, 6)).toBeCloseTo(missShare((200 * 6) / 60), 1);
+    expect(pieceDropBpm(100, 2, 2)).toBe(pieceDropBpm(pieceDropBpm(100, 2), 2));
+    expect(pieceDropBpm(100, 2, 0)).toBe(100);
+    expect(pieceDropBpm(31, 2, 5)).toBeGreaterThanOrEqual(MIN_BPM);
+    expect(pieceDropBpm(100, 2, 1, 99)).toBe(99);
+  });
+
+  it('the scheduler\'s run ladder asks the engine\'s step: two clean whole runs, the next one step up', () => {
+    const minuet = parseMusicXml(fs.readFileSync(path.join(root, 'src/content/library/minuet-g-anh114.musicxml'), 'utf8'));
+    const notesOf = (b: number) => minuet.notes.filter((n) => n.bar === b).length;
+    const clean = (from: number, to: number): RepResult => {
+      const barNotes: Record<number, number> = {};
+      for (let b = from; b <= to; b++) barNotes[b] = notesOf(b);
+      return { acc: 1, timingOk: true, barNotes, barErrors: {}, errorBar: null };
+    };
+    let plan: PlanState = startDay(adoptBalanced(planSeed(minuet, { target: 120 }, '2026-12-18'), minuet, 'piece:test'), '2026-12-18', { now: new Date('2026-12-18T08:00:00Z') });
+    const asks: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const t = nextTask(plan)!;
+      asks.push(t.tempo);
+      plan = recordRep(plan, t, clean(t.from, t.to), new Date(Date.parse('2026-12-18T08:00:00Z') + i * 40_000)).state;
+    }
+    // three takes on the same bars, each asked one climb step over the last (the visit's own climb, never a flat share)
+    expect(asks[1]).toBeGreaterThan(asks[0]);
+    expect(asks[2]).toBeGreaterThan(asks[1]);
   });
 });

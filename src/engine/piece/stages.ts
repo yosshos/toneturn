@@ -362,7 +362,7 @@ export const READ_CLEAN_ACC = 0.85;
  * floor nor over the target; not clean (or not measured) — the floor or the start share (the profile prior's share,
  * takes/piecePrior.ts, else 55 % of the target), whichever is higher. Pure.
  */
-export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor' | 'prior'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = plan.prior?.share ?? PIECE_START_SHARE): number {
+export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor' | 'prior' | 'entry'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = plan.entry ?? plan.prior?.share ?? PIECE_START_SHARE): number {
   // the tempo engine's piece start (tempo/start.ts pieceStartBpm), the passage's musical floor as its density floor
   return pieceStartBpm(plan.target, floorOf(plan, at), free, clean, startPct);
 }

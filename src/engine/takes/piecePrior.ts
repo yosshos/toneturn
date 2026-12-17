@@ -13,6 +13,7 @@ import { initPlan, type CoachOpts, type PlanState } from '../piece/coach';
 import { estimateLevel } from '../piece/pieceDifficulty';
 import type { LearnerProfile } from './profile';
 import { priorFromPieces, priorFromTech } from '../tempo/start';
+import { PIECE_SHARE_BOUNDS } from '../tempo/pieceTempo';
 
 /** Pieces within this many levels of the new one are "similar". */
 export const SIMILAR_LEVELS = 1.5;
@@ -25,7 +26,7 @@ export const READ_ADJ = { min: 0.85, max: 1.1 } as const;
 export const DEFAULT_SHARE = 0.55;
 /** The prior's share of the target stays inside these bounds (then the floor clamps the tempo). The top keeps a ladder
  *  to climb: an estimate starts below a measured clean free pass at the target (the tempo engine's FREE_NEAR_TARGET, tempo/start.ts, 0.9). */
-export const SHARE_BOUNDS = { min: 0.3, max: 0.85 } as const;
+export const SHARE_BOUNDS = PIECE_SHARE_BOUNDS;
 
 export type PriorBasis = 'pieces' | 'technique' | 'both';
 export interface PiecePrior {

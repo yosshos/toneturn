@@ -7,6 +7,7 @@
 //      failing above ~♩78, the spots clean into the 90s), 45 takes / 20 minutes: a unit opens or the run tempo rises
 //      by at least 6 ♩. The same with the 12-08 scheduler (the new rules off) shows the stall it replaces.
 import { describe, expect, it } from 'vitest';
+import { PIECE_RUN_STEP } from '../src/engine/tempo/pieceTempo';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { recordRep, type Chunk, type PlanState, type RepResult, type Task, planSeed, type LegacyPlanFields } from '../src/engine/piece/coach';
@@ -28,7 +29,7 @@ const FIX = JSON.parse(readFileSync('tests/fixtures/minuetRun-2026-12-09.json', 
   end09: { opened: number; mu: number[] };
 };
 /** The 12-08 scheduler: the rules of 2026-12-09 off. */
-const OLD: Partial<BpsConfig> = { blockerBonus: 0, streakAnyClean: false, carryRuns: Infinity, runStep: 0, prevSessionLast: false };
+const OLD: Partial<BpsConfig> = { blockerBonus: 0, streakAnyClean: false, carryRuns: Infinity, runLadder: false, prevSessionLast: false };
 const notesOf = (b: number) => minuet.notes.filter((n) => n.bar === b).length;
 const bpmOf = (u: number) => Math.round(FIX.target * Math.exp(u));
 const debug = !!process.env.BPS_DEBUG;
@@ -157,11 +158,11 @@ describe('replay: the owner’s Minuet on 12-09', () => {
       const t = eng.next(1500);
       if (t.zoom && t.from === 0 && t.to === 15) runs.push(t.bpm!);
       eng.record(t, { barErrors: {}, barNotes: notes, acc: 1, clean: true, dur: 20 });
-      if (runs.length === 2 && t.zoom) expect(eng.gate()).toMatchObject({ k: 'tempoNext', bpm: Math.round(runs[1] * Math.exp(BPS_TUNED.runStep)) });
+      if (runs.length === 2 && t.zoom) expect(eng.gate()).toMatchObject({ k: 'tempoNext', bpm: Math.round(runs[1] * Math.exp(PIECE_RUN_STEP)) });
     }
     expect(runs.length).toBe(3);
     expect(runs[1]).toBeGreaterThanOrEqual(runs[0]);
-    expect(runs[2]).toBeGreaterThanOrEqual(Math.round(runs[1] * Math.exp(BPS_TUNED.runStep)) - 1);
+    expect(runs[2]).toBeGreaterThanOrEqual(Math.round(runs[1] * Math.exp(PIECE_RUN_STEP)) - 1);
   });
 
   const seeds = [1, 2, 3, 4, 5, 6].map((i) => (20261209 + 7919 * i) >>> 0);
