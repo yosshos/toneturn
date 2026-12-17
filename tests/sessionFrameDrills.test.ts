@@ -145,11 +145,12 @@ describe('ENTRY and EXIT', () => {
 // frame's own Lead (one layer), names only, the closer last. Owner 2026-12-14: the Hebrew map rows read the sub-areas'
 // Hebrew names.
 describe('the plan list under the plan line (Q5)', () => {
-  const r = (kind: 'warm' | 'set' | 'short' | 'fresh' | 'closer' | 'closing', en: string, he: string) => ({ kind, title: { en, he } });
-  const rows = [r('warm', 'Warm-up scale', 'סולם חימום'), r('set', 'A major scale', 'סולם A מז׳ור'), r('set', 'Broken triads', 'משולשים שבורים'), r('fresh', 'Read 8 new bars', 'לקרוא 8 תיבות חדשות'), r('closer', 'Improvise: modal vamp', 'לאלתר: ואמפ מודאלי'), r('closing', 'Back to the scale, faster', 'חזרה לסולם, מהר יותר')];
+  const r = (kind: 'set' | 'short' | 'fresh' | 'closer' | 'closing', en: string, he: string) => ({ kind, title: { en, he } });
+  // (SPEC-WARMUP Q6: no warm-up row)
+  const rows = [r('set', 'A major scale', 'סולם A מז׳ור'), r('set', 'Broken triads', 'משולשים שבורים'), r('fresh', 'Read 8 new bars', 'לקרוא 8 תיבות חדשות'), r('closer', 'Improvise: modal vamp', 'לאלתר: ואמפ מודאלי'), r('closing', 'Back to the scale, faster', 'חזרה לסולם, מהר יותר')];
   const first = { en: 'First', he: 'ראשון' };
 
-  it('one step per exercise the line counts: the lead first, the closer last; no warm-up, no closing', () => {
+  it('one step per exercise the line counts: the lead first, the closer last; no closing', () => {
     const p = keyPlanLead(rows, first);
     expect(p.text.en).toBe('A major scale · then 2 more exercises, then improvise');
     expect(p.text.he).toBe('סולם A מז׳ור · ועוד 2 תרגילים, ואז אלתור');
@@ -159,12 +160,12 @@ describe('the plan list under the plan line (Q5)', () => {
     expect(p.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Read 8 new bars', 'Improvise: modal vamp']);
     expect(p.steps.map((s) => s.he).at(-1)).toBe('לאלתר: ואמפ מודאלי');
     // the closer is last even when the plan lists it before another exercise
-    const shuffled = keyPlanLead([rows[1], rows[4], rows[2]], first);
+    const shuffled = keyPlanLead([rows[0], rows[3], rows[1]], first);
     expect(shuffled.steps.map((s) => s.en)).toEqual(['A major scale', 'Broken triads', 'Improvise: modal vamp']);
   });
 
   it('a plan of one exercise has no list (it would repeat the line); no plan: the first take names it', () => {
-    expect(keyPlanLead([rows[1], rows[5]], first).steps).toEqual([]);
+    expect(keyPlanLead([rows[0], rows[4]], first).steps).toEqual([]);
     expect(keyPlanLead([], first)).toMatchObject({ text: first, steps: [] });
   });
 

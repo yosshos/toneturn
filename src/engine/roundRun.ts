@@ -138,15 +138,15 @@ function endStatus(c: RoundCand, takes: readonly RoundTake[]): RoundStatus {
  * target; none for an item with no tempo yet or played in this session).
  */
 export function startRun(cand: RoundCand, o: { deviceId: string; items: Record<string, ItemState | undefined>; now: number }): RoundRun {
-  const warmBpm: Record<string, number> = {};
+  const warmTo: Record<string, number> = {};
   for (const it of [...cand.items, ...cand.spares]) {
     if (it.kind !== 'drill') continue;
     // the one warm-up engine (tempo/warm.ts, SPEC-WARMUP §2.7): one warm take (WARM_MAX_ROUND); none for an item with no
     // tempo yet or played in this session
     const p = warmPlan({ st: o.items[it.itemId], next: it.bpm, now: o.now, round: true, floor: 1 });
-    if (warmOn(p)) warmBpm[it.itemId] = Math.round(p.bpm);
+    if (warmOn(p)) warmTo[it.itemId] = Math.round(p.bpm);
   }
-  return { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm, record: null, status: null };
+  return { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm: warmTo, record: null, status: null };
 }
 
 /** What to play now. */

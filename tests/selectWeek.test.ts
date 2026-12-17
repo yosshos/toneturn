@@ -45,7 +45,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
     if (!order.includes(rung)) {
       // (the coach has already added the new element to ks.visited: the ones before it are the rest)
       const ks = c.ks;
-      const before = ks ? ks.visited.slice(0, -1).filter((v) => v !== ks.warmV) : [];
+      const before = ks ? ks.visited.slice(0, -1) : [];
       const open = ks ? before.filter((v) => !ks.finished.includes(v) && !ks.spiral?.slots.find((y) => y.id === String(v))?.done) : [];
       if (ks?.cap !== undefined && rung !== 'scale' && rung !== 'closing' && before.length >= ks.cap && open.length === 0) fills.push(rung);
       order.push(rung);

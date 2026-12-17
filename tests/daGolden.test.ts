@@ -251,7 +251,9 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
       // k-rhythm passes carry the item's tier (3, 4) while the Time exercises sit at 5 and 7, so the time dose (area ≥ 3)
       // and the touch dose are never owed here. Flagged (pass tier vs exercise tier on Time and Touch); the dose branch is covered by
       // rrOneLayer.test.ts (Time / Touch at Level 3 in the area store). Restore 'da-time' / 'da-touch' here when a fixture can reach Level 3.
-      const want = ['da-warm', 'da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
+      // SPEC-WARMUP (2026-12-18): no warm-up block on an instrument (every item's own first take is its warm-up)
+      expect([...ids], `${course}: a warm-up block`).not.toContain('da-warm');
+      const want = ['da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
       for (const w of want) expect([...ids], `${course}: ${w}`).toContain(w);
       // no input: the plan is still made, flagged (the screen shows "not measured")
       expect(Object.entries(g.cases).some(([id, i]) => id.startsWith(`${course}|`) && id.endsWith('|noinput') && (JSON.parse(g.plans[i]) as { noInput?: boolean } | null)?.noInput === true), `${course}: a no-input plan`).toBe(true);

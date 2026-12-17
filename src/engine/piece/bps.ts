@@ -42,7 +42,7 @@
 import { nextVisit, type VisitCand } from '../drills/select';
 import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../tempo/step';
 import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
-import { warmUnder } from '../tempo/warm';
+import { warmOn, warmPlan } from '../tempo/warm';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
@@ -1463,12 +1463,14 @@ export class Bps {
       u = Math.max(u, Math.min(lu, this.ladderCap(lo, hi)));
     }
     // F6 (owner 2026-12-12, "80 % warm-up, then last tempo"): last session's whole run was clean at R — this session's first
-    // whole run is the declared warm-up (drills warmUnder: 80 % of R, a mark under it), and after a clean warm-up the run
+    // whole run is the declared warm-up (the one warm-up engine, tempo/warm.ts warmPlan: 80 % of R, a mark under it; the
+    // coach's own new session is the cold break, `resume`), and after a clean warm-up the run
     // goes straight back to R (under the ladder's cap: the median bar, the goal); a missed run here leaves both to the miss
     // rules (never above a missed run, I7)
     // (`warm` false: the run's own tempo as if the warm-up were played — F2's check reads it)
     const R = this.resumeOf(lo, hi);
-    if (R !== null && !lad && warm) u = Math.min(u, Math.log(warmUnder(R, R) / this.st.target));
+    const wp = R !== null && !lad && warm ? warmPlan({ kind: 'piece-run', ref: R, next: R, now: 0, resume: true }) : null;
+    if (warmOn(wp)) u = Math.min(u, Math.log(wp.bpm / this.st.target));
     else if (R !== null && (!lad || (lad.streak >= 1 && !(lad.miss ?? 0) && lad.bpm < R))) u = Math.max(u, Math.min(Math.log(R / this.st.target), this.ladderCap(lo, hi)));
     return this.runAfterMiss(u, lad, blk);
   }

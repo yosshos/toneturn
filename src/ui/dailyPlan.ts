@@ -297,7 +297,6 @@ export function cellAxis(course: CourseId, cell: MatrixCell): string | null {
 export const cellFam = (cell: MatrixCell): string => (cell.block === 'G' ? 'licks' : String((cell.level.specs[0] as { family?: string } | undefined)?.family ?? ''));
 
 const DOSE_FAMILY: Record<'time' | 'touch', string> = { time: 'k-rhythm', touch: 'control' };
-const WARM_ROTATION: Record<CourseId, string[] | null> = { keys: ['harmony', 'comping'], guitar: ['harmony', 'comping'], bass: ['lines', 'time'], ear: null, voice: null, drums: null };
 
 /**
  * SPEC-VOICE-2 §4.4 (O3): one course's candidate source for the daily plan. `daPlan` is generic over it: it reads the
@@ -313,8 +312,9 @@ export interface DaSource {
   hostOf(axis: string): AxisHost;
   coverable(axis: string, host: AxisHost): boolean;
   learner(): OfferLearner;
-  /** The warm-up rotation (DA rule 1). */
-  warmAxis: string[];
+  /** Voice only (DA rule 1, SPEC-WARMUP Q4): the vocal warm-up's area. The instruments have no warm-up block (SPEC-WARMUP:
+   *  every item's own first take in a new session is its warm-up, tempo/warm.ts). */
+  warmAxis?: string[];
   /**
    * A segment's block. Build note (spec vs code): the spec sketches `segmentTarget(axis, picked)`; the instruments'
    * improv branch decides by the segment's minutes whether it is an improv block or a cell pick (dailyPlan.ts:345 at
@@ -322,7 +322,7 @@ export interface DaSource {
    * plan). null = nothing homed here is allowed today: the minutes go on to the next lagging area.
    */
   segmentTarget(axis: string, minutes: number, pick: (axis: string, minutes: number) => string[]): { target: BlockTarget; picked: string[]; /** SPEC-SKILLS-FIX §3.2: a second block in the same segment (the studio after the improvisation cells). */ then?: { target: BlockTarget; minutes: number } } | null;
-  warmTarget(picked: string[]): BlockTarget;
+  warmTarget?(picked: string[]): BlockTarget;
   /** Any input that measures this course (the plan says so when there is none). */
   input(): boolean;
   /** The key of the week for the coverage picks (none where cells have no key). */
@@ -395,7 +395,6 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       return false;
     },
     learner: () => learner,
-    warmAxis: WARM_ROTATION[c.course]!, // matrixSource runs only for a course with a chain instrument, so a row
     segmentTarget: (axis, m, pick) => {
       const host = hostOf(axis);
       if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };
@@ -419,7 +418,6 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       const piece = !!bonus && ks.some((k) => (bonus.get(k) ?? 0) > 0);
       return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
     },
-    warmTarget: (ks) => ({ kind: 'rubato', cells: ks }),
     input: () => c.input,
     week: week ? { root: week.root, group: week.group } : null,
     doses: (owed) => ({
@@ -644,17 +642,6 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   let carry = 0;
   let warmLine: { axis: string; minutes: number } | null = null;
   let gameDone = false;
-  // the warm-up's exercise first when its area has two or more families to give (the engine's neediest; the segments fill a
-  // budget over every exercise and left none for it): the warm-up stays, and its area's segment keeps the rest
-  let warmKs: string[] | null = null;
-  if (!src.vocalWarm && order.some((l) => l.kind === 'warm'))
-    for (const axis of src.warmAxis) {
-      const all = pick(axis, Infinity);
-      if (new Set(all.map((k) => famOf(k))).size < 2) continue;
-      warmKs = all.slice(0, 1);
-      claim(warmKs);
-      break;
-    }
   for (const line of order) {
     if (line.kind === 'warm') {
       warmLine = { axis: line.axis!, minutes: line.minutes };
@@ -690,20 +677,15 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
       } else plan.push({ id: `da-${ax.id}`, target: seg.target, minutes: m, axis: ax.id });
     }
   }
-  // the warm-up: an exercise of the rotation's area that no other block plays (rule 1, 0.151.1); none → its minutes
-  // go back to the segment it was carved from (voice: the warm-up stays, on SOVT exercises, DA rule 1)
+  // the warm-up block: voice only (DA rule 1; SPEC-WARMUP Q4: the vocal warm-up is vocal-health content, not a tempo rule) —
+  // an exercise of its area that no other block plays, else its own SOVT exercises. The instruments have none (SPEC-WARMUP:
+  // every item's own first take in a new session is its warm-up, tempo/warm.ts); a stray warm line's minutes go back
   let warmBlock: Planned | null = null;
-  if (warmLine) {
-    const ks = warmKs ??
-      src.warmAxis
-        .map((axis) => pick(axis, 1).slice(0, 1))
-        .find((x) => x.length);
-    if (ks?.length) {
-      if (!warmKs) claim(ks);
-      warmBlock = { id: 'da-warm', target: src.warmTarget(ks), minutes: warmLine.minutes };
-    } else if (src.vocalWarm) warmBlock = { id: 'da-warm', target: src.warmTarget([]), minutes: warmLine.minutes };
-    else carry += warmLine.minutes;
-  }
+  if (warmLine && src.vocalWarm && src.warmTarget) {
+    const ks = (src.warmAxis ?? []).map((axis) => pick(axis, 1).slice(0, 1)).find((x) => x.length);
+    if (ks?.length) claim(ks);
+    warmBlock = { id: 'da-warm', target: src.warmTarget(ks ?? []), minutes: warmLine.minutes };
+  } else if (warmLine) carry += warmLine.minutes;
   // leftover minutes (a last empty area, an unused warm-up): to the most lagging planned segment, else the largest block
   if (carry > 0 && plan.length) {
     const segs = plan.filter((p) => p.axis);
@@ -713,19 +695,8 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   // SKILLS-FIX §1.4: the round goes after the warm-up and before the review (the review's due items may be round items)
   let roundBlock: Planned | null = null;
   if (c.round) {
-    const warmClaim = new Set<string>();
-    const wks = warmBlock ? (warmKs ?? []) : [];
-    for (const k of wks) {
-      const x = cands.find((y) => y.key === k);
-      if (x) warmClaim.add(x.rung);
-      warmClaim.add(famOf(k));
-    }
-    if (warmBlock?.target.kind === 'rubato')
-      for (const k of warmBlock.target.cells ?? []) {
-        const x = cands.find((y) => y.key === k);
-        if (x) (warmClaim.add(x.rung), warmClaim.add(x.fam ?? ''));
-      }
-    const r = c.round(warmClaim);
+    // (no warm-up block's material to keep out of the round any more: SPEC-WARMUP)
+    const r = c.round(new Set<string>());
     if (r && plan.length) {
       roundBlock = { id: 'da-round', target: { kind: 'round', area: r.area, t: r.t }, minutes: r.minutes };
       const big = plan.reduce((bi, p) => (p.minutes > bi.minutes ? p : bi), plan[0]);
