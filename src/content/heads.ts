@@ -639,6 +639,60 @@ const CARELESS_LOVE: Head = {
   },
 };
 
+const I_SHALL_NOT_BE_MOVED: Head = {
+  id: 'i-shall-not-be-moved',
+  title: { en: 'I Shall Not Be Moved', he: 'I Shall Not Be Moved' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 16 }],
+  home: { key: 5 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('i-shall-not-be-moved'),
+  melody: 'A4 A4 A4 A4 | Bb4:2 A4:2 | A4 G4 G4 F#4 | G4:4 | G4 G4 G4 G4 | A4:2 G4:2 | G4 F4 F4 E4 | F4 A4 A4 G4 | F4:3 F4 | G4 F4 F4 D4 | C4:4 | F4:4 | A4:3 F4 | A4:2 G4:2 | F4:4 | -:2 r:2',
+  licence: {
+    kind: 'pd-folk',
+    credit: 'Traditional',
+    published: 1929,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 308 of the book (PDF page 314), strain A), the strain A (16 bars; the chorus B repeats it); notes read from the vector score, never retyped; first US publication 1929; checked 2026-12-17',
+  },
+};
+
+const OVER_IN_THE_GLORY_LAND: Head = {
+  id: 'over-in-the-glory-land',
+  title: { en: 'Over in the Glory Land', he: 'Over in the Glory Land' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 16 }],
+  home: { key: 10 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('over-in-the-glory-land'),
+  melody: 'Bb4:2 Bb4:1.5 Bb4:0.5 | -:2 F4 G4 | Bb4:2 G4:2 | F4:4 | F4 G4 Bb4 C5 | D5:2 D5:2 | C5:4 | -:2 F4 G4 | Bb4:2 Bb4:1.5 Bb4:0.5 | -:2 G4 F4 | Bb4:2 G4:2 | F4:4 | F4 G4 Bb4 C5 | D5:2 C5:2 | Bb4:4 | r:0.5 F4:1.5 G4 Bb4',
+  licence: {
+    kind: 'pd-folk',
+    credit: 'James W. Acuff and Emmett S. Dean',
+    published: 1906,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 286 of the book (PDF page 292), strain A (its last bar holds the lead-in notes of the repeat)), the strain A (16 bars; the strain B is not used); notes read from the vector score, never retyped; first US publication 1906; checked 2026-12-17',
+  },
+};
+
+const WHEN_RAGTIME_ROSIE: Head = {
+  id: 'when-ragtime-rosie-ragged-the-rosary',
+  title: { en: 'When Ragtime Rosie Ragged the Rosary', he: 'When Ragtime Rosie Ragged the Rosary' },
+  form: 'song',
+  sections: [{ label: 'A', bars: 12 }],
+  home: { key: 10 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('when-ragtime-rosie-ragged-the-rosary'),
+  melody: 'F4 F4 F4 G4 | Bb4 Bb4 Bb4 C5 | D5 D5 Bb4:0.5 G4 Bb4:0.5 | -:3 Bb4 | Bb4 Bb4 Bb4 G4 | Bb4 Bb4 Bb4 G4 | Bb4 Bb4 Bb4 G4 | F4:2 -:0.5 G4:0.5 G4 | F4 G4 A4 C5:0.5 F4:0.5 | -:0.5 F4:0.5 G4 A4:0.5 F4 Bb4:0.5 | -:2 -:0.5 F4:0.5 G4:0.5 F4:0.5 | Bb4:3 Bb4:0.5 G4:0.5',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Lewis F. Muir', died: 1950 }, { name: 'Edgar Leslie', died: 1976 }],
+    published: 1911,
+    source: 'Creole Jazz Band fake book (archive.org creole_jazz, C treble, p. 126 of the book (PDF page 132), strain A (its last bar holds the lead-in notes of the repeat)), the strain A (12 bars; the verse and the strains B to D are not used); notes read from the vector score, never retyped; first US publication 1911; checked 2026-12-17',
+  },
+};
+
 /**
  * Every head in the library. The order is the exercises' option order (an item option is HEADS index × 16 + a phrase):
  * a new head is appended, never inserted. Slots 0–4 once held the five app-written melodies; they now hold five folk
@@ -668,6 +722,9 @@ export const HEADS: Head[] = [
   DOWN_BY_THE_RIVERSIDE,
   CARELESS_LOVE,
   OH_LADY_BE_GOOD,
+  I_SHALL_NOT_BE_MOVED,
+  OVER_IN_THE_GLORY_LAND,
+  WHEN_RAGTIME_ROSIE,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */
