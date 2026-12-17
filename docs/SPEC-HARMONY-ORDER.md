@@ -601,3 +601,22 @@ A fresh-context red team read v0.1 against the code. Each finding and its fix; t
 | R16 | A returner or a placed learner meets new teachers as closed prerequisites. | Unchanged rule: a Comping / Solo step is open after an earlier clean take of it; a level-test placement above a level closes that level (`levelDone`), which meets the edge. |
 | R17 | Build: two grips of §3.1 exceed one hand's 10th in some keys. | `k-sharm-73` plays the second sus shell as 4-♭7-1 (not 1-♭7-4, an 11th); `k-sharm-77`'s V7♯11 RH is ♭7-3-13 (not 3-♭7-13). Same chord tones. |
 | R18 | Build: soft edges (§5, the coordinator's note 2026-12-17). | `PrereqEdge.strength` (`hard` or `soft`); NEEDS rows carry it; a soft edge is shown and kept in the graph but never filters (`canOffer`, `closedWith`). Ranking offers by soft edges is not built here. |
+
+
+## Owner decision 2026-12-17 (late): voicing routes (source: Peter Martin / Open Studio practice routines, theory checked)
+
+Routes are a variation axis `route`; the start voicing is a second axis `start`. Time: rubato first, then straight notes at a rising tempo, with the chord changing on the beat.
+
+| Route | Voicing rule | Measure | Sub-area |
+|---|---|---|---|
+| chromatic up / down | same type (A–A or B–B), parallel | finding the shape from every root | Harmony: knowing voicings |
+| cycle of fourths / fifths, one type | A only or B only (jumps allowed) | finding the shape from every root | Harmony: knowing voicings |
+| through a key, stepwise | same type, parallel; qualities change (maj7 / m7 / 7 / m7♭5 on vii) | the right shape for each quality | Harmony: knowing voicings |
+| cycle of fourths, alternating | A↔B, minimal motion; two passes (`start` A and `start` B) | smooth motion | Voice leading |
+| diatonic cycle through a key (I–IV–vii–iii–vi–ii–V–I) | A↔B alternating; two passes | smooth motion in a key | Voice leading |
+| secondary dominants / secondary ii–Vs through a key | A↔B alternating; two passes | progressions in a key | Progressions (depends on Harmony) |
+
+Theory notes:
+- A/B alternation comes from root motion by a fourth or fifth.
+- Stepwise and chromatic motion keep the type (planing).
+- `KeyOrder` (key order between takes) stays as it is; `route` is the order of roots inside one take.
