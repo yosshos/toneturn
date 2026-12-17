@@ -5,6 +5,7 @@ import type { ChoiceQuestion, Stimulus } from './lesson';
 import { barryLine, DIM7, moveDim, pivot } from './barry';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, nm, pcName, pcNameHe } from './topicKit';
 import { motifs } from './topicsHarmony';
+import { QUALITIES, qualityWord } from './voicing/qualities';
 
 type Gen = (seed: number, level: number, id: string) => ChoiceQuestion;
 type Names = ChoiceQuestion['names'];
@@ -180,8 +181,9 @@ deepen(
     const minor = k === 1 || rnd() < 0.5;
     const six = minor ? [t, t + 3, t + 7, t + 9] : [t, t + 4, t + 7, t + 9];
     const dim = [t - 1, t + 2, t + 5, t + 8];
-    const sixName = `${pcName(t % 12)}${minor ? 'm6' : '6'}`;
-    const sixHe = `${pcNameHe(t % 12)} ${minor ? 'מינור 6' : '6'}`;
+    const sixQ = minor ? 'm6' : 'six';
+    const sixName = `${pcName(t % 12)}${QUALITIES[sixQ].sym}`;
+    const sixHe = `${pcNameHe(t % 12)} ${qualityWord(sixQ).he}`;
     const intro: Stimulus[] = [chordStim(six, 0.9), chordStim(dim, 0.9), { kind: 'rest', duration: 0.4 }];
     if (k === 1) {
       const fromSix = rnd() < 0.5;

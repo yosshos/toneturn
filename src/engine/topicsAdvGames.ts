@@ -13,7 +13,7 @@ import { jazzProgStim, type JQId } from './topicsJazzEar';
 import { chartBacking, parseChart, transposeChart } from './charts';
 import { NO_COUNT_IN } from './drills/timeline';
 import { standardById, type StandardEntry, chartText } from './standardsLib';
-import { dropVoicing, VTYPE_NAME, VTYPE_NAME_HE, type VType } from './voicing';
+import { dropVoicing, QUALITIES, qualityWord, VTYPE_NAME, VTYPE_NAME_HE, type VType } from './voicing';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -175,12 +175,14 @@ TOPIC_TAGS['mm-modes'] = tg(['modes', 'melodic-minor', 1]);
 // ================================================================ chord-read-alt (Chord Rush ff: reading)
 
 type AltKind = 'b9' | 's9' | 's11' | 'alt' | 't13b9';
+/** Altered dominants as read: the voicing here, the symbol (the choice key's suffix) from the one quality table. */
+const altK = (k: AltKind, iv: number[]) => ({ iv, en: QUALITIES[k].sym });
 const ALT: Record<AltKind, { iv: number[]; en: string }> = {
-  b9: { iv: [0, 4, 10, 13], en: '7♭9' },
-  s9: { iv: [0, 4, 10, 15], en: '7♯9' },
-  s11: { iv: [0, 4, 10, 14, 18], en: '7♯11' },
-  alt: { iv: [0, 4, 10, 15, 20], en: '7alt' },
-  t13b9: { iv: [0, 4, 10, 13, 21], en: '13♭9' },
+  b9: altK('b9', [0, 4, 10, 13]),
+  s9: altK('s9', [0, 4, 10, 15]),
+  s11: altK('s11', [0, 4, 10, 14, 18]),
+  alt: altK('alt', [0, 4, 10, 15, 20]),
+  t13b9: altK('t13b9', [0, 4, 10, 13, 21]),
 };
 /** Upper-structure triads over a dominant: the triad's root above the dominant's root, and what it adds. */
 const US: { up: number; en: string }[] = [
@@ -221,7 +223,7 @@ TOPIC_GEN['chord-read-alt'] = {
       const pool = Object.keys(ALT) as AltKind[];
       const a = pickR(rnd, pool);
       choices = fromPool(rnd, pool, a).map((k) => `${spell(r)}${ALT[k as AltKind].en}`);
-      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${ALT[k].en}`, ALT[k].iv.map((x) => base + x));
+      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${qualityWord(k).he}`, ALT[k].iv.map((x) => base + x));
       answer = `${spell(r)}${ALT[a].en}`;
       midis = ALT[a].iv.map((x) => base + x);
     } else if (kind === 'us') {

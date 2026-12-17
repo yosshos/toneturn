@@ -6,6 +6,7 @@ import { placeInRange, placeKey } from './lesson';
 import { pc, pcValue, type PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, pcName, pcNameHe, chordStim, notesStim } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { QUALITIES, qualityWord, type QualityId } from './voicing/qualities';
 import {
   CAGED,
   FIRST_POSITION,
@@ -340,9 +341,12 @@ TOPIC_TAGS['fret-intervals'] = tg(['instrument', 'shapes', 0.6], ['intervals', '
 const rootName = (rootPc: number, minor: boolean): Bi => noteName(rootPc, minor && [1, 6, 8].includes(mod12(rootPc)));
 const chordName = (rootPc: number, minor: boolean): Bi => {
   const r = rootName(rootPc, minor);
-  return { en: `${r.en} ${minor ? 'minor' : 'major'}`, he: `${r.he} ${minor ? 'מינור' : "מז׳ור"}` };
+  const w = qualityWord(minor ? 'min' : 'maj');
+  return { en: `${r.en} ${w.en}`, he: `${r.he} ${w.he}` };
 };
-const SEV_SYM: Record<SeventhKind, Bi> = { maj7: { en: 'maj7', he: "מז׳ור 7" }, '7': { en: '7', he: '7' }, m7: { en: 'm7', he: 'מינור 7' }, m7b5: { en: 'm7♭5', he: 'חצי מוקטן' } };
+/** The symbol after an English note name, the word after a Hebrew one, from the one quality table. */
+const symWord = (q: QualityId): Bi => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
+const SEV_SYM: Record<SeventhKind, Bi> = { maj7: symWord('maj7'), '7': symWord('dom7'), m7: symWord('m7'), m7b5: symWord('m7b5') };
 const sevName = (rootPc: number, k: SeventhKind): Bi => ({ en: `${pcName(rootPc)}${SEV_SYM[k].en}`, he: `${pcNameHe(rootPc)} ${SEV_SYM[k].he}` });
 const INV: Bi[] = [
   { en: 'root position', he: 'מצב יסודי' },
@@ -353,11 +357,11 @@ const shapeMidis = (t: Tuning, dots: NeckPos[]) => midisAt(t, [...dots].sort((a,
 
 /** Bass items shared by fret-chords (root–5–octave, arpeggio shapes). */
 const BASS_ARP: { iv: number[]; sym: Bi; minor: boolean }[] = [
-  { iv: [0, 4, 7, 12], sym: { en: '', he: "מז׳ור" }, minor: false },
-  { iv: [0, 3, 7, 12], sym: { en: 'm', he: 'מינור' }, minor: true },
-  { iv: [0, 4, 7, 11], sym: { en: 'maj7', he: "מז׳ור 7" }, minor: false },
-  { iv: [0, 4, 7, 10], sym: { en: '7', he: '7' }, minor: false },
-  { iv: [0, 3, 7, 10], sym: { en: 'm7', he: 'מינור 7' }, minor: true },
+  { iv: [0, 4, 7, 12], sym: symWord('maj'), minor: false },
+  { iv: [0, 3, 7, 12], sym: symWord('min'), minor: true },
+  { iv: [0, 4, 7, 11], sym: symWord('maj7'), minor: false },
+  { iv: [0, 4, 7, 10], sym: symWord('dom7'), minor: false },
+  { iv: [0, 3, 7, 10], sym: symWord('m7'), minor: true },
 ];
 
 TOPIC_GEN['fret-chords'] = {
@@ -746,17 +750,12 @@ TOPIC_TAGS['bass-scales'] = tg(['instrument', 'fretboard', 0.6], ['modes', 'scal
 
 // ======================================================================= notes on the keys
 
-const KEY_CHORDS: { iv: number[]; en: string; he: string }[] = [
-  { iv: [0, 4, 7], en: 'major', he: "מז׳ור" },
-  { iv: [0, 3, 7], en: 'minor', he: 'מינור' },
-  { iv: [0, 3, 6], en: 'diminished', he: 'מוקטן' },
-  { iv: [0, 4, 8], en: 'augmented', he: 'מוגדל' },
-  { iv: [0, 4, 7, 11], en: 'maj7', he: "מז׳ור 7" },
-  { iv: [0, 4, 7, 10], en: '7', he: '7' },
-  { iv: [0, 3, 7, 10], en: 'm7', he: 'מינור 7' },
-  { iv: [0, 3, 6, 10], en: 'm7♭5', he: 'חצי מוקטן' },
-  { iv: [0, 3, 6, 9], en: 'dim7', he: 'מוקטן 7' },
-];
+/** Chords to build: a triad by its word ("C major"), a seventh by its symbol ("Cmaj7"); the Hebrew word after the note. */
+const KEY_CHORDS: { iv: number[]; en: string; he: string }[] = (['maj', 'min', 'dim', 'aug', 'maj7', 'dom7', 'm7', 'm7b5', 'dim7'] as const).map((q) => ({
+  iv: [...QUALITIES[q].iv],
+  en: QUALITIES[q].triad ? qualityWord(q).en : QUALITIES[q].sym,
+  he: qualityWord(q).he,
+}));
 
 TOPIC_GEN['key-notes'] = {
   title: { en: 'Notes on the keys', he: 'תווים על הקלידים' },
@@ -861,18 +860,9 @@ TOPIC_GEN['key-read'] = {
 };
 TOPIC_TAGS['key-read'] = tg(['instrument', 'keyboard', 0.5], ['notes', 'staff', 0.5]);
 
-const TRIADS: { iv: number[]; en: string; he: string; sym: string }[] = [
-  { iv: [0, 4, 7], en: 'major', he: "מז׳ור", sym: '' },
-  { iv: [0, 3, 7], en: 'minor', he: 'מינור', sym: 'm' },
-  { iv: [0, 3, 6], en: 'diminished', he: 'מוקטן', sym: '°' },
-  { iv: [0, 4, 8], en: 'augmented', he: 'מוגדל', sym: '+' },
-];
-const SEVENTHS: { iv: number[]; sym: string }[] = [
-  { iv: [0, 4, 7, 11], sym: 'maj7' },
-  { iv: [0, 4, 7, 10], sym: '7' },
-  { iv: [0, 3, 7, 10], sym: 'm7' },
-  { iv: [0, 3, 6, 10], sym: 'm7♭5' },
-];
+/** Triads (word + symbol) and sevenths (symbol) from the one quality table. */
+const TRIADS: { iv: number[]; en: string; he: string; sym: string }[] = (['maj', 'min', 'dim', 'aug'] as const).map((q) => ({ iv: [...QUALITIES[q].iv], ...qualityWord(q), sym: QUALITIES[q].sym }));
+const SEVENTHS: { iv: number[]; sym: string }[] = (['maj7', 'dom7', 'm7', 'm7b5'] as const).map((q) => ({ iv: [...QUALITIES[q].iv], sym: QUALITIES[q].sym }));
 const INV_NAME: Bi[] = [
   { en: 'root position', he: 'מצב יסודי' },
   { en: '1st inversion', he: 'היפוך ראשון' },

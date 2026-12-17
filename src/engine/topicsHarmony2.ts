@@ -8,6 +8,7 @@ import { marker, placeInRange, singQuestion } from './lesson';
 import { pc, pcValue } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { QUALITIES, qualityNm, qualityWord } from './voicing/qualities';
 import { arrange, bassNote, ch, styleClip, voiceLead, type Chord, type LeadNote, type Section, type StyleId } from './form';
 import { SONGS } from './songs';
 import './topicsAD'; // base topics deepened below (voice-count, cadence-types, modulation)
@@ -266,14 +267,12 @@ TOPIC_TAGS['audiation'] = (l) => (l === 5 ? tg(['sequences', 'inner', 0.7], ['ca
 
 // ======================================================================= TRIADS
 
-const TRI: Record<string, { iv: number[]; en: string; he: string; say: string[] }> = {
-  maj: { iv: [0, 4, 7], en: 'Major', he: 'מז׳ור', say: ['major'] },
-  min: { iv: [0, 3, 7], en: 'Minor', he: 'מינור', say: ['minor'] },
-  dim: { iv: [0, 3, 6], en: 'Diminished', he: 'מוקטן', say: ['diminished', 'dim'] },
-  aug: { iv: [0, 4, 8], en: 'Augmented', he: 'מוגדל', say: ['augmented', 'aug'] },
-  sus2: { iv: [0, 2, 7], en: 'Sus2', he: 'סאס 2', say: ['sus two', 'suspended second'] },
-  sus4: { iv: [0, 5, 7], en: 'Sus4', he: 'סאס 4', say: ['sus four', 'suspended fourth'] },
+/** Triads: intervals and names from the one quality table; the topic's spoken aliases. */
+type TriId = 'maj' | 'min' | 'dim' | 'aug' | 'sus2' | 'sus4';
+const TRI_SAY: Record<TriId, string[]> = {
+  maj: ['major'], min: ['minor'], dim: ['diminished', 'dim'], aug: ['augmented', 'aug'], sus2: ['sus two', 'suspended second'], sus4: ['sus four', 'suspended fourth'],
 };
+const TRI = Object.fromEntries((Object.keys(TRI_SAY) as TriId[]).map((k) => [k, { iv: [...QUALITIES[k].iv], say: TRI_SAY[k] }])) as Record<string, { iv: number[]; say: string[] }>;
 const INV3: Record<string, [string, string, string[]]> = {
   root: ['Root position', 'מצב יסודי', ['root position', 'root']],
   first: ['First inversion (6)', 'היפוך ראשון (6)', ['first inversion', 'first']],
@@ -310,7 +309,7 @@ TOPIC_GEN['triads'] = {
         names[k] = nm(INV3[k][0], INV3[k][1], ...INV3[k][2]);
         choiceStim[k] = blockArp(closeChord(root, TRI[qual].iv, i));
       });
-      return choiceQ({ id, topic: 'triads', level, seed, skill: 'chords', difficulty: 1250, ask: { en: `A ${TRI[qual].en.toLowerCase()} triad — which position?`, he: `משולש ${TRI[qual].he} — באיזה מצב?` }, names, answer: keys[inv], choices: keys, stimulus: choiceStim[keys[inv]], choiceStim });
+      return choiceQ({ id, topic: 'triads', level, seed, skill: 'chords', difficulty: 1250, ask: { en: `A ${qualityWord(qual as TriId).en} triad — which position?`, he: `משולש ${qualityWord(qual as TriId).he} — באיזה מצב?` }, names, answer: keys[inv], choices: keys, stimulus: choiceStim[keys[inv]], choiceStim });
     }
     if (level === 5) {
       const qual = pickR(rnd, ['maj', 'min']);
@@ -327,7 +326,7 @@ TOPIC_GEN['triads'] = {
     const names: Names = {};
     const choiceStim: Record<string, Stimulus[]> = {};
     for (const k of pool) {
-      names[k] = nm(TRI[k].en, TRI[k].he, ...TRI[k].say);
+      names[k] = qualityNm(k as TriId, ...TRI[k].say);
       choiceStim[k] = blockArp(closeChord(root, TRI[k].iv));
     }
     return choiceQ({ id, topic: 'triads', level, seed, skill: 'chords', difficulty: [950, 1050, 1150][level - 1], ask: { en: 'Which kind of triad?', he: 'איזה סוג של משולש?' }, names, answer, choices: pool, stimulus: choiceStim[answer], choiceStim });
@@ -337,16 +336,13 @@ TOPIC_TAGS['triads'] = (l) => (l === 4 ? tg(['chords', 'inversion', 1]) : tg(['c
 
 // ======================================================================= SEVENTH CHORDS
 
-const SEV: Record<string, { iv: number[]; en: string; he: string; say: string[] }> = {
-  maj7: { iv: [0, 4, 7, 11], en: 'Major 7th (maj7)', he: 'ספט מז׳ור (maj7)', say: ['major seven'] },
-  dom7: { iv: [0, 4, 7, 10], en: 'Dominant 7th (7)', he: 'ספט דומיננטי (7)', say: ['dominant', 'dominant seven'] },
-  m7: { iv: [0, 3, 7, 10], en: 'Minor 7th (m7)', he: 'ספט מינור (m7)', say: ['minor seven'] },
-  m7b5: { iv: [0, 3, 6, 10], en: 'Half-diminished (m7♭5)', he: 'חצי מוקטן (m7♭5)', say: ['half diminished', 'minor seven flat five'] },
-  dim7: { iv: [0, 3, 6, 9], en: 'Diminished 7th (dim7)', he: 'ספט מוקטן (dim7)', say: ['diminished seven', 'fully diminished'] },
-  mmaj7: { iv: [0, 3, 7, 11], en: 'Minor-major 7th (m(maj7))', he: 'מינור עם ספט גדולה (m(maj7))', say: ['minor major seven'] },
-  maj7s5: { iv: [0, 4, 8, 11], en: 'Augmented major 7th (maj7♯5)', he: 'ספט מז׳ור מוגדל (maj7♯5)', say: ['augmented major seven'] },
-  '7sus4': { iv: [0, 5, 7, 10], en: 'Dominant 7 sus4 (7sus4)', he: 'ספט דומיננטי סאס 4 (7sus4)', say: ['seven sus four'] },
+/** Seventh chords: intervals and names from the one quality table; the topic's spoken aliases. */
+type SevId = 'maj7' | 'dom7' | 'm7' | 'm7b5' | 'dim7' | 'mmaj7' | 'maj7s5' | '7sus4';
+const SEV_SAY: Record<SevId, string[]> = {
+  maj7: ['major seven'], dom7: ['dominant', 'dominant seven'], m7: ['minor seven'], m7b5: ['half diminished', 'minor seven flat five'],
+  dim7: ['diminished seven', 'fully diminished'], mmaj7: ['minor major seven'], maj7s5: ['augmented major seven'], '7sus4': ['seven sus four'],
 };
+const SEV = Object.fromEntries((Object.keys(SEV_SAY) as SevId[]).map((k) => [k, { iv: [...QUALITIES[k].iv], say: SEV_SAY[k] }])) as Record<string, { iv: number[]; say: string[] }>;
 const INV4: Record<string, [string, string, string[]]> = {
   root: ['Root position (7)', 'מצב יסודי (7)', ['root position', 'root']],
   '65': ['First inversion (6/5)', 'היפוך ראשון (6/5)', ['first inversion', 'six five']],
@@ -359,9 +355,9 @@ TOPIC_GEN['seventh-chords'] = {
   skill: 'chords',
   levels: [
     { en: 'maj7, 7, m7', he: 'maj7, 7, m7' },
-    { en: '… and m7♭5, dim7', he: '… ו־m7♭5, dim7' },
+    { en: '… and m7♭5, °7', he: '… ו־m7♭5, °7' },
     { en: '… and m(maj7), maj7♯5, 7sus4', he: '… ו־m(maj7), maj7♯5, 7sus4' },
-    { en: 'Inversions of a dominant 7th', he: 'היפוכים של ספט דומיננטי' },
+    { en: 'Inversions of a dominant 7th', he: 'היפוכים של דומיננט 7' },
     { en: 'Inversions of any seventh chord', he: 'היפוכים של כל ספטאקורד' },
   ],
   gen(seed, level, id) {
@@ -377,8 +373,8 @@ TOPIC_GEN['seventh-chords'] = {
         names[k] = nm(INV4[k][0], INV4[k][1], ...INV4[k][2]);
         choiceStim[k] = blockArp(closeChord(root, SEV[qual].iv, i));
       });
-      const shortName = SEV[qual].en.replace(/ \(.*\)$/, '');
-      return choiceQ({ id, topic: 'seventh-chords', level, seed, skill: 'chords', difficulty: level === 4 ? 1350 : 1450, ask: { en: `${level === 4 ? 'A dominant 7th' : `A ${shortName.toLowerCase()} chord`}. Which chord tone is in the bass?`, he: `${level === 4 ? 'ספט דומיננטי' : SEV[qual].he.replace(/ \(.*\)$/, '')}. איזה צליל של האקורד בבס?` }, names, answer: keys[inv], choices: keys, stimulus: choiceStim[keys[inv]], choiceStim });
+      const word = qualityWord(qual as SevId);
+      return choiceQ({ id, topic: 'seventh-chords', level, seed, skill: 'chords', difficulty: level === 4 ? 1350 : 1450, ask: { en: `A ${word.en} chord. Which chord tone is in the bass?`, he: `${word.he}. איזה צליל של האקורד בבס?` }, names, answer: keys[inv], choices: keys, stimulus: choiceStim[keys[inv]], choiceStim });
     }
     const pools = [['maj7', 'dom7', 'm7'], ['maj7', 'dom7', 'm7', 'm7b5', 'dim7'], ['maj7', 'dom7', 'm7', 'm7b5', 'dim7', 'mmaj7', 'maj7s5', '7sus4']];
     const pool = pools[level - 1];
@@ -388,7 +384,7 @@ TOPIC_GEN['seventh-chords'] = {
     const names: Names = {};
     const choiceStim: Record<string, Stimulus[]> = {};
     for (const k of offered) {
-      names[k] = nm(SEV[k].en, SEV[k].he, ...SEV[k].say);
+      names[k] = qualityNm(k as SevId, ...SEV[k].say);
       choiceStim[k] = blockArp(closeChord(root, SEV[k].iv));
     }
     return choiceQ({ id, topic: 'seventh-chords', level, seed, skill: 'chords', difficulty: [1150, 1250, 1400][level - 1], ask: { en: 'Which seventh chord?', he: 'איזה ספטאקורד?' }, names, answer, choices: offered, stimulus: choiceStim[answer], choiceStim });

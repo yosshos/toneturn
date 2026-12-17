@@ -12,7 +12,7 @@
 // the chord), reharm-spot 5 (jazz deceptive resolutions).
 // Compact questions; spelled chord names; enharmonics are the same note and never a decoy.
 
-import { holds, vchord } from './voicing';
+import { holds, qualityNm, vchord } from './voicing';
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, notesStim, nm, type TopicDef } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
@@ -461,7 +461,7 @@ TOPIC_GEN['modern-color'] = {
     }
     const aug = rnd() < 0.5;
     const mk = (a: boolean) => [seq([{ midis: [pin(key, 40), ...[4, a ? 8 : 7, 11, 14].map((x) => pin(key, 60) + x)], dur: 2.2 }], 1)];
-    const names: Names = { maj7: nm('maj7', 'maj7', 'major seven'), aug: nm('maj7♯5', 'maj7♯5', 'sharp five', 'augmented') };
+    const names: Names = { maj7: qualityNm('maj7', 'major seven'), aug: qualityNm('maj7s5', 'sharp five', 'augmented') };
     return choiceQ({ ...base, difficulty: 1750, ask: { en: `A tonic ${kn} chord: maj7 or maj7♯5?`, he: `אקורד טוניקה ${kn}: maj7 או maj7♯5?` }, names, answer: aug ? 'aug' : 'maj7', choices: ['maj7', 'aug'], stimulus: mk(aug), choiceStim: { maj7: mk(false), aug: mk(true) } });
   },
 };

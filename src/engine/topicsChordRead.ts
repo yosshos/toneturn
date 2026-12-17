@@ -5,6 +5,7 @@
 import type { ChoiceQuestion, Diagram, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { QUALITIES, qualityWord } from './voicing/qualities';
 import { TUNINGS, OPEN_CHORDS, boxPicture, cagedShape, dropVoicing, midisAt, parseShape, shiftShape, triadVoicings, CAGED, type FretShape, type NeckPos, type SeventhKind } from './fretboard';
 
 const STD = TUNINGS[0];
@@ -44,25 +45,27 @@ interface QDef {
   he: string;
   say: string[];
 }
+/** The chord symbol (en; the choice key) and the Hebrew word after the note name, from the one quality table. */
+const qd = (q: QId) => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
 const Q: Record<QId, QDef> = {
-  maj: { ivs: [0, 4, 7], steps: [0, 2, 4], en: '', he: 'מז׳ור', say: ['major'] },
-  min: { ivs: [0, 3, 7], steps: [0, 2, 4], en: 'm', he: 'מינור', say: ['minor'] },
-  dim: { ivs: [0, 3, 6], steps: [0, 2, 4], en: '°', he: 'מוקטן', say: ['diminished', 'dim'] },
-  aug: { ivs: [0, 4, 8], steps: [0, 2, 4], en: '+', he: 'מוגדל', say: ['augmented', 'aug'] },
-  maj7: { ivs: [0, 4, 7, 11], steps: [0, 2, 4, 6], en: 'maj7', he: 'מז׳ור 7', say: ['major seven'] },
-  dom7: { ivs: [0, 4, 7, 10], steps: [0, 2, 4, 6], en: '7', he: '7', say: ['seven', 'dominant seven'] },
-  m7: { ivs: [0, 3, 7, 10], steps: [0, 2, 4, 6], en: 'm7', he: 'מינור 7', say: ['minor seven'] },
-  m7b5: { ivs: [0, 3, 6, 10], steps: [0, 2, 4, 6], en: 'm7♭5', he: 'חצי מוקטן', say: ['half diminished', 'minor seven flat five'] },
-  dim7: { ivs: [0, 3, 6, 9], steps: [0, 2, 4, 6], en: '°7', he: 'מוקטן 7', say: ['diminished seven'] },
-  dom9: { ivs: [0, 4, 7, 10, 14], steps: [0, 2, 4, 6, 1], en: '9', he: '9', say: ['nine', 'dominant nine'] },
-  add9: { ivs: [0, 4, 7, 14], steps: [0, 2, 4, 1], en: 'add9', he: 'אד 9', say: ['add nine'] },
-  maj9: { ivs: [0, 4, 7, 11, 14], steps: [0, 2, 4, 6, 1], en: 'maj9', he: 'מז׳ור 9', say: ['major nine'] },
-  m9: { ivs: [0, 3, 7, 10, 14], steps: [0, 2, 4, 6, 1], en: 'm9', he: 'מינור 9', say: ['minor nine'] },
-  sus4: { ivs: [0, 5, 7], steps: [0, 3, 4], en: 'sus4', he: 'סאס 4', say: ['sus four', 'suspended four'] },
-  sus2: { ivs: [0, 2, 7], steps: [0, 1, 4], en: 'sus2', he: 'סאס 2', say: ['sus two', 'suspended two'] },
-  six: { ivs: [0, 4, 7, 9], steps: [0, 2, 4, 5], en: '6', he: '6', say: ['six', 'major six'] },
-  dom11: { ivs: [0, 7, 10, 14, 17], steps: [0, 4, 6, 1, 3], en: '11', he: '11', say: ['eleven'] },
-  dom13: { ivs: [0, 4, 10, 14, 21], steps: [0, 2, 6, 1, 5], en: '13', he: '13', say: ['thirteen'] },
+  maj: { ivs: [0, 4, 7], steps: [0, 2, 4], ...qd('maj'), say: ['major'] },
+  min: { ivs: [0, 3, 7], steps: [0, 2, 4], ...qd('min'), say: ['minor'] },
+  dim: { ivs: [0, 3, 6], steps: [0, 2, 4], ...qd('dim'), say: ['diminished', 'dim'] },
+  aug: { ivs: [0, 4, 8], steps: [0, 2, 4], ...qd('aug'), say: ['augmented', 'aug'] },
+  maj7: { ivs: [0, 4, 7, 11], steps: [0, 2, 4, 6], ...qd('maj7'), say: ['major seven'] },
+  dom7: { ivs: [0, 4, 7, 10], steps: [0, 2, 4, 6], ...qd('dom7'), say: ['seven', 'dominant seven'] },
+  m7: { ivs: [0, 3, 7, 10], steps: [0, 2, 4, 6], ...qd('m7'), say: ['minor seven'] },
+  m7b5: { ivs: [0, 3, 6, 10], steps: [0, 2, 4, 6], ...qd('m7b5'), say: ['half diminished', 'minor seven flat five'] },
+  dim7: { ivs: [0, 3, 6, 9], steps: [0, 2, 4, 6], ...qd('dim7'), say: ['diminished seven'] },
+  dom9: { ivs: [0, 4, 7, 10, 14], steps: [0, 2, 4, 6, 1], ...qd('dom9'), say: ['nine', 'dominant nine'] },
+  add9: { ivs: [0, 4, 7, 14], steps: [0, 2, 4, 1], ...qd('add9'), say: ['add nine'] },
+  maj9: { ivs: [0, 4, 7, 11, 14], steps: [0, 2, 4, 6, 1], ...qd('maj9'), say: ['major nine'] },
+  m9: { ivs: [0, 3, 7, 10, 14], steps: [0, 2, 4, 6, 1], ...qd('m9'), say: ['minor nine'] },
+  sus4: { ivs: [0, 5, 7], steps: [0, 3, 4], ...qd('sus4'), say: ['sus four', 'suspended four'] },
+  sus2: { ivs: [0, 2, 7], steps: [0, 1, 4], ...qd('sus2'), say: ['sus two', 'suspended two'] },
+  six: { ivs: [0, 4, 7, 9], steps: [0, 2, 4, 5], ...qd('six'), say: ['six', 'major six'] },
+  dom11: { ivs: [0, 7, 10, 14, 17], steps: [0, 4, 6, 1, 3], ...qd('dom11'), say: ['eleven'] },
+  dom13: { ivs: [0, 4, 10, 14, 21], steps: [0, 2, 6, 1, 5], ...qd('dom13'), say: ['thirteen'] },
 };
 
 /** A chord: root pitch class, quality, inversion (which chord tone is in the bass; named as a slash chord). */

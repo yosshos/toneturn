@@ -10,6 +10,7 @@
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, chordStim, notesStim, pcName } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { qualityTitle } from './voicing/qualities';
 import { applyChain, applyOp, chainPath, cycleOf, divisionSet, hasClass, intervalClass, intervalVector, IV_SETS, mod12, OPS, partSize, shortestChains, transpositions, triadName, triadVoicing, unionPcs, vectorText, type Op, type Triad } from './symmetry';
 
 type Names = ChoiceQuestion['names'];
@@ -29,7 +30,7 @@ const PART: Record<number, { en: string; he: string }> = {
 const SYM_SET: Record<number, { en: string; he: string }> = {
   2: { en: 'Tritone (two notes)', he: 'טריטון (שני צלילים)' },
   3: { en: 'Augmented triad', he: 'משולש מוגדל' },
-  4: { en: 'Diminished 7th', he: 'ספטאקורד מוקטן' },
+  4: qualityTitle('dim7'),
   6: { en: 'Whole-tone scale', he: 'סולם טון שלם' },
 };
 export const OP_NAMES: Record<Op, { en: string; he: string }> = {

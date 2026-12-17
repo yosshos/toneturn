@@ -2,6 +2,7 @@
 
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, nm } from './topicKit';
+import { qualityNm } from './voicing/qualities';
 
 const arp = (midis: number[], duration = 1.6): Stimulus => ({ kind: 'chord', midis, duration, arpeggio: true });
 /** A chord heard twice: together, then broken upwards. */
@@ -48,19 +49,19 @@ TOPIC_GEN['extensions'] = {
     } else if (level === 4) {
       voicing = { sus4: [r - 12, r + 5, r + 7, r + 12], sus7: [r - 12, r + 5, r + 10, r + 14], add9: [r - 12, r + 4, r + 7, r + 14], alt: [r - 12, r + 4, r + 10, r + 15, r + 20] };
       names = {
-        sus4: nm('sus4', 'sus4', 'suspended four', 'sus', 'סאס'),
-        sus7: nm('7sus4', '7sus4', 'seven sus four', 'seven sus', 'dominant sus'),
-        add9: nm('add9', 'add9', 'add nine', 'added ninth'),
-        alt: nm('7alt (♯9 ♭13)', '7alt (♯9 ♭13)', 'alt', 'altered', 'seven alt', 'אלטרד'),
+        sus4: qualityNm('sus4', 'suspended four', 'sus', 'סאס'),
+        sus7: qualityNm('7sus4', 'seven sus four', 'seven sus', 'dominant sus'),
+        add9: qualityNm('add9', 'add nine', 'added ninth'),
+        alt: qualityNm('alt', 'alt', 'altered', 'seven alt', 'אלטרד'),
       };
       ask = { en: 'Which chord color?', he: 'איזה צבע אקורד?' };
     } else {
       voicing = { maj7: [r - 12, r + 4, r + 7, r + 11], maj9: [r - 12, r + 4, r + 11, r + 14], lyd: [r - 12, r + 4, r + 11, r + 18], six9: [r - 12, r + 4, r + 9, r + 14] };
       names = {
-        maj7: nm('Major 7', 'מז׳ור 7', 'maj7', 'major seven'),
-        maj9: nm('Major 9', 'מז׳ור 9', 'maj9', 'major nine'),
-        lyd: nm('Major 7 ♯11', 'מז׳ור 7 דיאז 11', 'lydian', 'sharp eleven', 'לידי'),
-        six9: nm('6/9', '6/9', 'six nine', 'six over nine', 'שש תשע'),
+        maj7: qualityNm('maj7', 'maj7', 'major seven'),
+        maj9: qualityNm('maj9', 'maj9', 'major nine'),
+        lyd: qualityNm('maj7s11', 'lydian', 'sharp eleven', 'לידי'),
+        six9: qualityNm('six9', 'six nine', 'six over nine', 'שש תשע'),
       };
       ask = { en: 'Which major color?', he: 'איזה צבע של מז׳ור?' };
     }

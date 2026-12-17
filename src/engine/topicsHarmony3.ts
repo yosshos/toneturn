@@ -18,6 +18,7 @@ import { placeKey } from './lesson';
 import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
+import { QUALITIES, qualityNm } from './voicing/qualities';
 import { bhProg, nearVoicing, ROOT, type BhChord } from './topicsHarris2';
 import { jazzProgStim, JQ, type JQId } from './topicsJazzEar';
 
@@ -479,9 +480,9 @@ TOPIC_TAGS['jazz-dictation'] = (l) => (l >= 5 ? tg(['dictation', 'bass', 1]) : t
 // ================================================================ H-5 planing
 
 const SHAPES: Record<string, { iv: number[]; n: ReturnType<typeof nm> }> = {
-  maj7: { iv: [0, 4, 7, 11], n: nm('maj7', 'maj7', 'major seven') },
-  m7: { iv: [0, 3, 7, 10], n: nm('m7', 'm7', 'minor seven') },
-  dom7: { iv: [0, 4, 7, 10], n: nm('7', '7', 'dominant', 'seven') },
+  maj7: { iv: [...QUALITIES.maj7.iv], n: qualityNm('maj7', 'major seven') },
+  m7: { iv: [...QUALITIES.m7.iv], n: qualityNm('m7', 'minor seven') },
+  dom7: { iv: [...QUALITIES.dom7.iv], n: qualityNm('dom7', 'dominant', 'seven') },
   quartal: { iv: [0, 5, 10, 15], n: nm('Fourths (quartal)', 'קוורטות (קוורטלי)', 'quartal', 'fourths') },
 };
 /** Diatonic 7th chords on each degree (major): planing that follows the key. */
