@@ -690,7 +690,7 @@ function PlayedHeads({ geo, played, marks, piece }: { geo: ScoreGeometry; played
 }
 
 /** A small legend for the piece's score: what each colour and shape means. */
-export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
+export function ScoreLegend({ lang, onClear }: { lang: 'he' | 'en'; /** Owner 2026-12-18: a small button that clears the marks from the staff (the legend itself is unchanged). */ onClear?: () => void }) {
   const he = lang === 'he';
   const head = (fill: string, stroke?: string) => (
     <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -713,6 +713,11 @@ export function ScoreLegend({ lang }: { lang: 'he' | 'en' }) {
           {label}
         </span>
       ))}
+      {onClear && (
+        <button type="button" className="ml-clear" onClick={onClear} data-score-clear="1" aria-label={he ? 'ניקוי הסימונים מהתווים' : 'Clear the marks from the staff'}>
+          {he ? 'ניקוי' : 'Clear'}
+        </button>
+      )}
     </p>
   );
 }

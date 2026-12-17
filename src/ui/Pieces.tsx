@@ -12,6 +12,7 @@ import { setCaptureContext } from '../speech/practiceCapture';
 import { recordTakeAnalysis } from '../storage/analysis';
 import { refreshProfile } from '../storage/profile';
 import type { Piece } from '../engine/piece/score';
+import { clearNow, visibleMarks, visiblePlayed, type ClearedMarks } from '../engine/piece/markClear';
 import { pickedPiece, ScoreUpload, type ScorePick } from './ScoreUpload';
 import { barMastery, floorOf, retarget, writtenMap, repClean, maintOf, planProgress, reviewDue, skipSpotFree, startDay, promoteLearned, keepPiece, keptInRepertoire, addLayer, layersOpen, layersOf, hasOrn, withTouchLayer, type CoachEvent, type PlanState, type Task } from '../engine/piece/coach';
 import { MarksLegend, MarksStatus, PieceMark, markOf } from './PieceMarks';
@@ -1153,6 +1154,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [playedLive, setPlayedLive] = useState<Map<number, number[]> | undefined>(undefined);
   /** A take is running (count-in on until it ends): the last take's marks step aside for the live ones. */
   const [running, setRunning] = useState(false);
+  /** Owner 2026-12-18: the marks the learner cleared from the staff (the Clear button, or Pause) — hidden until the next take
+   *  or pass brings its own; keys are `index:mark` / `index:pitches` of what was on the staff. */
+  const [cleared, setCleared] = useState<ClearedMarks | null>(null);
+  const [resumes, setResumes] = useState(0);
+  const markPass = useRef('');
+  useEffect(() => {
+    if (running) setCleared(null);
+  }, [running]);
   useEffect(() => {
     setRunning(false);
     setLive(undefined);
@@ -1719,6 +1728,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     speech.current?.abort();
     setTalking(false);
     setRunning(false);
+    // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
+    clearMarks();
     setPaused(true);
   };
   const resume = () => {
@@ -1726,6 +1737,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // paused time is never practice time (the summary's active minutes)
     if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
     pausedAt.current = null;
+    setResumes((n) => n + 1);
     setPaused(false);
     between.current?.resume();
   };
@@ -1821,6 +1833,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     return { wrong, wrongBars };
   };
   /** Sounding pitch → where the score writes it (guitar: an octave up). */
+  // the marks on the staff now (before any clearing): a wait pass's, the last timed take's, the running take's live ones
+  const sameTask = !!(last && lastTask && task && lastTask.from === task.from && lastTask.to === task.to);
+  const rawMarks = untimed && wait ? marks : !running && sameTask ? marks : undefined;
+  const rawPlayed = untimed && wait ? played : running ? playedLive : !untimed && sameTask ? played : undefined;
+  const rawLive = untimed ? undefined : live;
+  const viewMarks = visibleMarks(rawMarks, cleared);
+  const viewLive = visibleMarks(rawLive, cleared);
+  const viewPlayed = visiblePlayed(rawPlayed, cleared);
+  const marksOnStaff = (viewMarks?.size ?? 0) + (viewLive?.size ?? 0) + (viewPlayed?.size ?? 0) > 0;
+  /** Clear the marks from the staff (the legend's small button; Pause does it too): what is on it now stays hidden. */
+  function clearMarks() {
+    setCleared((c) => clearNow(c, { marks: rawMarks, live: rawLive, played: rawPlayed }));
+  }
   const toWritten = (pl: Map<number, number[]> | undefined) => (pl && inst.notation.written ? new Map([...pl].map(([k, v]) => [k, v.map((x) => x + inst.notation.written)])) : pl);
   /**
    * SPEC-PIECE-TOUCH §6: the one touch line of a take — a gross articulation miss in stages 2–4, else (a MIDI take from the
@@ -2495,10 +2520,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
               rangeFrom={listenRange?.from ?? preview?.from ?? task.from}
               rangeTo={listenRange?.to ?? preview?.to ?? task.to}
-              marks={untimed && wait ? marks : !running && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? marks : undefined}
+              marks={viewMarks}
               focusKey={gen}
-              live={untimed ? undefined : live}
-              played={toWritten(untimed && wait ? played : running ? playedLive : !untimed && last && lastTask && lastTask.from === task.from && lastTask.to === task.to ? played : undefined)}
+              live={viewLive}
+              played={toWritten(viewPlayed)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
               fitNext
               repeats={repeatStyleFor(lib?.level)}
@@ -2506,7 +2531,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             />
           )}
           {inst.notation.tab && !ft.memory && <PieceTab piece={p} from={task.from} to={task.to} lang={lang} />}
-          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} />}
+          {(last || (untimed && wait)) && !ft.memory && <ScoreLegend lang={he ? 'he' : 'en'} onClear={marksOnStaff ? clearMarks : undefined} />}
           {paused ? (
             // paused: no take is mounted, so nothing can count in, listen or start on a note
             <p className="pc-paused field-hint" data-piece-paused="1" aria-live="polite">
@@ -2527,6 +2552,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               }}
               bpm={slow}
               onMarks={(mk, pl) => {
+                // a new pass (another task, or the same one after a Pause) brings its own marks: nothing cleared hides them
+                const passKey = `${task.chunk}-${ft.pre}-${gen}-${resumes}`;
+                if (markPass.current !== passKey) {
+                  markPass.current = passKey;
+                  setCleared(null);
+                }
                 waitMarks.current = mk;
                 setMarks(mk);
                 setPlayed(pl);
