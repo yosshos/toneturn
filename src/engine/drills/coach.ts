@@ -1104,7 +1104,9 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
     const start = startBpm(items, drill, targetBpmOf(level, drill), undefined, learnerAt(c.subW, drill));
     // a miss never raises the tempo (I4): a weak spot's review no faster than the take it was missed at
-    const back = c.side.miss?.id === drill.itemId ? Math.min(start, c.side.miss.bpm) : start;
+    // — and once a quarters take has answered that miss, still no faster than the item's last timed miss today
+    // (achievement.ts missCap, as the lead's take)
+    const back = Math.min(c.side.miss?.id === drill.itemId ? Math.min(start, c.side.miss.bpm) : start, missCap(items[drill.itemId], sessionStartOf(c)));
     return { drill, level, stage, bpm: stage === 'quarters' ? QUARTERS_BPM : back, demo: false, kind: c.side.kind, spec: c.side.spec };
   }
   const level = levelOf(fam, c.steps[c.step]);
