@@ -299,7 +299,7 @@ function runDrills(kind: Kind, seed: number, usePace: boolean, days = DAYS, with
 
 // ------------------------------------------------------------------------------------------------------------- ear
 
-const AREA = 'melody' as const;
+const AREA = 'pitch' as const;
 const TABLE: EarTierEntry[] = [1, 2, 3, 4, 5].flatMap((t) => [0, 1, 2].map((j) => ({ area: AREA, topic: `sim${j}`, level: t, tier: t, inRound: true })));
 const K = 4;
 const A_TRIAL = 0.022; // the average learner's accuracy gain a trial, × the distance to 1

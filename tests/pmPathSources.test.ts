@@ -10,16 +10,16 @@ import type { RatingEvent } from '../src/engine/rating';
 describe('§5.0 sections', () => {
   const tiers: Record<string, number | null> = { a: 0, b: 1, c: 1, d: 3, e: 2, f: null, g: 5 };
   const tierOf = (s: LadderStep) => tiers[s.id] ?? null;
-  const u = (id: string, ...steps: string[]): LadderUnit => ({ id, steps: steps.map((s) => ({ id: s, kind: 'topic', area: s === 'd' ? 'harmony' : 'melody' })) });
+  const u = (id: string, ...steps: string[]): LadderUnit => ({ id, steps: steps.map((s) => ({ id: s, kind: 'topic', area: s === 'd' ? 'harmony' : 'pitch' })) });
   const units = [u('u1', 'a', 'b'), u('u2', 'c', 'f'), u('u3', 'e', 'd'), u('u4', 'g')];
   it('a unit sits in the section of its highest step tier', () => {
     expect(units.map((x) => unitLevel(x, tierOf))).toEqual([1, 1, 3, 5]);
     expect(unitLevel(u('u', 'f'), tierOf)).toBe(0);
-    expect(mainArea(units[2])).toBe('melody');
+    expect(mainArea(units[2])).toBe('pitch');
   });
   it('markers per counted area (hollow at the placed section), past folded, the rest folded above the next level', () => {
     const v = levelSections({ top: 8, units, tierOf, areas: [
-      { area: 'melody', level: 2, placed: null, counted: true },
+      { area: 'pitch', level: 2, placed: null, counted: true },
       { area: 'harmony', level: 1, placed: 3, counted: true },
       { area: 'improv', level: null, placed: 2, counted: false },
     ] });
@@ -27,14 +27,14 @@ describe('§5.0 sections', () => {
     expect(v.sections[0].state).toBe('past');
     expect(v.sections[0].folded).toBe(true);
     expect(v.sections[1].state).toBe('current');
-    expect(v.sections[2].markers).toEqual([{ area: 'melody', hollow: false }]);
+    expect(v.sections[2].markers).toEqual([{ area: 'pitch', hollow: false }]);
     expect(v.sections[3].markers).toEqual([{ area: 'harmony', hollow: true }]);
     expect(v.sections[4].state).toBe('current'); // the next level above the highest marker stays open
     expect(v.sections[5].folded).toBe(true);
     expect(v.foldAbove).toEqual({ from: 5, to: 8 });
   });
   it('header: units left, never "0 units left" (the k = 0 lines)', () => {
-    const v = levelSections({ top: 8, units, tierOf, areas: [{ area: 'melody', level: 0, placed: null, counted: true }] });
+    const v = levelSections({ top: 8, units, tierOf, areas: [{ area: 'pitch', level: 0, placed: null, counted: true }] });
     expect(sectionHeader(v.sections[1], { sealed: new Set(['u1']), ear: true, levelReached: false })).toEqual({ level: 1, unitsLeft: 1, allSealed: null });
     expect(sectionHeader(v.sections[1], { sealed: new Set(['u1', 'u2']), ear: true, levelReached: false }).allSealed).toEqual({ ear: true, exercisesToNext: null });
     expect(sectionHeader(v.sections[1], { sealed: new Set(['u1', 'u2']), ear: false, levelReached: false, exercisesToNext: 2 }).allSealed).toEqual({ ear: false, exercisesToNext: 2 });
@@ -114,15 +114,15 @@ describe('adapters: result kinds, the source rule, trials, Stage A passes', () =
     expect(eventFeedsLevel({ ...ev, src: 'drill' }, true)).toBe(true);
   });
   it('a hinted answer is a trial that never counts (M7); two choices are two-choice', () => {
-    const base = { area: 'melody' as const, t: 1, topic: 'basics-samediff', level: 1, k: 3, s: 1, inRound: true, ch: 'lesson', ts: 1, deviceId: 'A' };
+    const base = { area: 'pitch' as const, t: 1, topic: 'basics-samediff', level: 1, k: 3, s: 1, inRound: true, ch: 'lesson', ts: 1, deviceId: 'A' };
     expect(countedTrial({ ...earTrialOf(base), cold: true })).toBe(true);
     expect(countedTrial({ ...earTrialOf({ ...base, hinted: true }), cold: true })).toBe(false);
     expect(earTrialOf({ ...base, k: 2 }).twoChoice).toBe(true);
-    expect(warmEvidenceOf([earTrialOf(base)])[0]).toMatchObject({ area: 'melody', at: 1, deviceId: 'A' });
+    expect(warmEvidenceOf([earTrialOf(base)])[0]).toMatchObject({ area: 'pitch', at: 1, deviceId: 'A' });
   });
   it('legacy proxy: only events that resolve to one round-eligible topic level; tests dropped; cold by contrast', () => {
     const evs: RatingEvent[] = Array.from({ length: 7 }, (_, i) => ({ id: `e${i}`, skill: 'intervals', difficulty: 900, correct: i % 2 === 0, at: `2026-12-01T09:0${i}:00Z` }));
-    const tr = legacyEarTrials([...evs, { ...evs[0], id: 't', test: true }, { ...evs[0], id: 'u', skill: 'chords' }], (ev) => (ev.skill === 'intervals' ? { area: 'melody', t: 2, topic: 'intervals-all', level: 1, k: 4, inRound: true } : null));
+    const tr = legacyEarTrials([...evs, { ...evs[0], id: 't', test: true }, { ...evs[0], id: 'u', skill: 'chords' }], (ev) => (ev.skill === 'intervals' ? { area: 'pitch', t: 2, topic: 'intervals-all', level: 1, k: 4, inRound: true } : null));
     expect(tr).toHaveLength(7);
     expect(tr.filter((x) => x.cold)).toHaveLength(5);
     expect(tr.every((x) => !x.aided && !x.twoChoice && !x.roundAnswer)).toBe(true);

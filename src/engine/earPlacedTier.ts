@@ -4,20 +4,18 @@
 // is known, and the re-test offer reads the internal ratings against the placed tier. Pure.
 
 import { EAR_AXIS_SKILLS } from './areaMap';
+import { EAR_AREA_IDS, earAreaMapRead, earAreaOfSkill, type EarArea } from './earAreas';
 import { EAR_TIER } from '../content/earTier';
 import { stepCatalogue } from './path';
 import { PLACEMENT_EVIDENCE, rungAt, rungDifficulty } from './placement';
 import type { SkillId } from './lesson';
 import { isMeasured, isPrior, type PlacedRec } from './placedRec';
 
-export type EarAxis = 'melody' | 'harmony' | 'rhythm' | 'reading' | 'theory' | 'improv';
-export const EAR_AXES: EarAxis[] = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'];
-
-/** The Ear area of a rating skill (SM §2.6); undefined for skills of no Ear area (absolute, timbre, sung skills…). */
-export function earAxisOf(skill: string): EarAxis | undefined {
-  for (const [a, ks] of Object.entries(EAR_AXIS_SKILLS)) if (ks.includes(skill)) return a as EarAxis;
-  return undefined;
-}
+/** The Ear areas: the one Ear area map (earAreas.ts). */
+export type EarAxis = EarArea;
+export const EAR_AXES: readonly EarAxis[] = EAR_AREA_IDS;
+/** The Ear area of a rating skill (the one map); undefined for skills of no Ear area (timbre, sung skills…). */
+export const earAxisOf = earAreaOfSkill;
 
 let ANCHORS: Map<EarAxis, Map<number, number>> | null = null;
 function anchors(): Map<EarAxis, Map<number, number>> {
@@ -108,8 +106,10 @@ export function earSetsOfRow(items: readonly { skill: string; set?: number; setN
  */
 export function earPlacedRecords(results: readonly EarSet[], prev: Partial<Record<string, PlacedRec>>, at: string): Record<string, PlacedRec> {
   const out: Record<string, PlacedRec> = {};
+  // records stored under the six-area ids read as their area today (earAreas EAR_AREA_ALIAS)
+  const was = earAreaMapRead(prev);
   for (const [a, r] of Object.entries(earPlacedTiers(results)) as [EarAxis, { t: number | null; steps: number }][]) {
-    const before = prev[a];
+    const before = was[a];
     const base = before ? { base: before.at } : {};
     const lowering = isMeasured(before) && (r.t === null || r.t < before.t);
     if (lowering && r.steps < 2) continue;
@@ -138,6 +138,8 @@ export function earPriors(i: {
   report?: 'new' | 'bit' | 'well' | null;
 }): Partial<Record<SkillId, number>> {
   const out: Partial<Record<SkillId, number>> = {};
+  // maps stored under the six-area ids read as their area today
+  i = { ...i, placed: earAreaMapRead(i.placed), level: earAreaMapRead(i.level), seeded: earAreaMapRead(i.seeded) };
   for (const k of i.skills) {
     const a = earAxisOf(k);
     if (!a) continue;

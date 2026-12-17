@@ -346,11 +346,11 @@ describe('SPEC-PLACEMENT §9 Ear', () => {
     const t3 = earTierAnchor('harmony', 6)!;
     expect(earTierOfRating('harmony', t3)).toBe(6);
     expect(earPlacedTiers([set('chords', t3), set('cadences', t3 + 50)]).harmony).toEqual({ t: 6, steps: 6 });
-    expect(earTierOfRating('melody', 100)).toBeNull();
+    expect(earTierOfRating('pitch', 100)).toBeNull();
     expect(earPlacedRecords([set('intervals', 100)], {}, AT)).toEqual({});
     const prev: PlacedRec = { t: 3, src: 'test', at: '2026-11-01' };
     expect(earPlacedRecords([set('intervals', 100, 1)], { melody: prev }, AT)).toEqual({});
-    expect(earPlacedRecords([set('intervals', 100, 2)], { melody: prev }, AT).melody).toMatchObject({ gone: true });
+    expect(earPlacedRecords([set('intervals', 100, 2)], { melody: prev }, AT).pitch).toMatchObject({ gone: true });
   });
   it('pl-ear-derived-never-raises; pl-ear-timing-from-taps-not-rhythm', () => {
     expect(earPlacedTiers([set('chords', 1600, 0, true)]).harmony).toBeUndefined();
@@ -370,6 +370,6 @@ describe('SPEC-PLACEMENT §9 Ear', () => {
     expect(p.intervals).toBeLessThan(1300);
     expect(earPriors({ skills: ['intervals'], ratings: {}, placed: {} })).toEqual({});
     const fromSeed = earPriors({ skills: ['intervals'], ratings: {}, placed: { melody: { t: 4, src: 'migrated', at: AT } } });
-    expect(fromSeed.intervals).toBeLessThanOrEqual(earTierAnchor('melody', 4)!);
+    expect(fromSeed.intervals).toBeLessThanOrEqual(earTierAnchor('pitch', 4)!);
   });
 });

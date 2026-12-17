@@ -8,14 +8,14 @@ const e = (area: EarArea, tier: number, topic: string, levels: number[], inRound
 
 export const EAR_TIER_FIXTURE: EarTierEntry[] = [
   // Melody: |E| 3 · 4 · 1 · 3 · 1 · 1 · 3 · — · 3
-  ...e('melody', 0, 'basics-highlow', [1]), ...e('melody', 0, 'key-notes', [1]), ...e('melody', 0, 'octave', [1]),
-  ...e('melody', 1, 'basics-samediff', [1, 2, 3]), ...e('melody', 1, 'sight-read', [2]),
-  ...e('melody', 2, 'intervals-all', [1]), ...e('melody', 2, 'staff-dictation', [1], false),
-  ...e('melody', 3, 'staff-dictation', [2], false), ...e('melody', 3, 'figure-out', [1, 2]), ...e('melody', 3, 'intervals-all', [2]),
-  ...e('melody', 4, 'staff-dictation', [3, 4], false), ...e('melody', 4, 'intervals-all', [3]),
-  ...e('melody', 5, 'two-part', [1, 2], false), ...e('melody', 5, 'two-voice', [1]),
-  ...e('melody', 6, 'two-part', [3, 4, 5, 6], false), ...e('melody', 6, 'intervals-all', [4]), ...e('melody', 6, 'compound-intervals', [1, 2]),
-  ...e('melody', 8, 'jazz-dictation', [1], false), ...e('melody', 8, 'guide-line', [1]), ...e('melody', 8, 'jazz-phrase', [1]), ...e('melody', 8, 'interval-cells', [1]),
+  ...e('pitch', 0, 'basics-highlow', [1]), ...e('pitch', 0, 'key-notes', [1]), ...e('pitch', 0, 'octave', [1]),
+  ...e('pitch', 1, 'basics-samediff', [1, 2, 3]), ...e('pitch', 1, 'sight-read', [2]),
+  ...e('pitch', 2, 'intervals-all', [1]), ...e('pitch', 2, 'staff-dictation', [1], false),
+  ...e('pitch', 3, 'staff-dictation', [2], false), ...e('pitch', 3, 'figure-out', [1, 2]), ...e('pitch', 3, 'intervals-all', [2]),
+  ...e('pitch', 4, 'staff-dictation', [3, 4], false), ...e('pitch', 4, 'intervals-all', [3]),
+  ...e('pitch', 5, 'two-part', [1, 2], false), ...e('pitch', 5, 'two-voice', [1]),
+  ...e('pitch', 6, 'two-part', [3, 4, 5, 6], false), ...e('pitch', 6, 'intervals-all', [4]), ...e('pitch', 6, 'compound-intervals', [1, 2]),
+  ...e('pitch', 8, 'jazz-dictation', [1], false), ...e('pitch', 8, 'guide-line', [1]), ...e('pitch', 8, 'jazz-phrase', [1]), ...e('pitch', 8, 'interval-cells', [1]),
   // Harmony: |E| 1 · 1 · 2 · 2 · 3 · 4 · 4 · 6
   ...e('harmony', 0, 'triads', [1]),
   ...e('harmony', 1, 'chord-read', [1]),

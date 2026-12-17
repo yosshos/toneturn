@@ -56,7 +56,7 @@ describe('no bare not-yet: the Ear round end screen renders the line', () => {
   for (const lang of ['en', 'he'] as const)
     it(`${lang}: a failed round shows the measure, the target, the wait and what to practise`, () => {
       const outcome = { kind: 'failed' as const, t: 3, miss: earRoundMiss({ answered: 14, score: 9 }, 3) };
-      const html = renderToStaticMarkup(h(EarRoundEnd, { area: 'melody', outcome, lang, onExit: () => {} }));
+      const html = renderToStaticMarkup(h(EarRoundEnd, { area: 'pitch', outcome, lang, onExit: () => {} }));
       const t = textOf(html).replace(/\s+/g, ' ');
       expect(html).toContain('data-round-miss="melody"');
       expect(t).toMatch(lang === 'en' ? /Level 3 check.*9 of 14 right, aim about 3 in 4 right\. The check comes back after 3 days\. Meanwhile practise/ : /בדיקת רמה 3.*9 מתוך 14 נכונות, יעד: בערך 3 מתוך 4 נכונות\. הבדיקה חוזרת אחרי 3 ימים\. בינתיים לתרגל/);

@@ -103,10 +103,10 @@ describe('the level-up moment (§6.11) and the session lines (§6.9)', () => {
     expect(rw.momentum).toBe(1);
   });
   it('the Ear round is never offered without its stores (before TV pass 2 / phase E), and the card renders nothing then', () => {
-    const offer = earRoundOfferOf('melody', {}, { inEarSession: true, today: '2026-12-01' });
+    const offer = earRoundOfferOf('pitch', {}, { inEarSession: true, today: '2026-12-01' });
     expect(offer.kind).toBe('none');
-    expect(renderToStaticMarkup(createElement(EarRoundCard, { area: 'melody', offer, lang: 'en', onStart: noop, onLater: noop }))).toBe('');
-    const html = renderToStaticMarkup(createElement(EarRoundCard, { area: 'melody', offer: { kind: 'new', t: 3, retry: false, minutes: 3, reason: null, readiness: null }, lang: 'en', onStart: noop, onLater: noop }));
+    expect(renderToStaticMarkup(createElement(EarRoundCard, { area: 'pitch', offer, lang: 'en', onStart: noop, onLater: noop }))).toBe('');
+    const html = renderToStaticMarkup(createElement(EarRoundCard, { area: 'pitch', offer: { kind: 'new', t: 3, retry: false, minutes: 3, reason: null, readiness: null }, lang: 'en', onStart: noop, onLater: noop }));
     expect(html).toContain('A short check: about 3 minutes (at most about 6), no hints.');
     expect(html).toContain('Level 3 ready');
   });

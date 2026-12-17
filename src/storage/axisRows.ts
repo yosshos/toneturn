@@ -25,7 +25,7 @@
 // shard is orphaned); round rows fold finals older than 365 days into summaries that carry `upTo` (a copy of a folded
 // record arriving later is not counted twice). A row over 24 KB is refused by the push with a logged error, never dropped.
 
-import { compactRounds, markCold, mergeEarTrials, mergeRounds, retainTrials, RETRY_WINDOW_MS, trialRowId, roundRowId, type EarArea, type EarRound, type EarRoundSummary, type EarTrial } from '../engine/earLevel';
+import { compactRounds, markCold, mergeEarTrials, mergeRound, mergeRounds, retainTrials, RETRY_WINDOW_MS, trialRowId, roundRowId, type EarArea, type EarRound, type EarRoundSummary, type EarTrial } from '../engine/earLevel';
 import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } from '../engine/progressModel';
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
@@ -35,6 +35,8 @@ import { fnv1a32, mergeDaysRow, mergeStartsRow, type DaysRow, type StartsRow } f
 import { mergeImprovLog, type ImprovLogEntry } from '../engine/improvEvidence';
 import { mergeRoundRecords, type RoundRecord } from '../engine/promotion';
 import { mergeDayCredit, type DayCreditDay } from '../engine/dayCredit';
+import { earAreaRead, earAreaStoredIds } from '../engine/earAreas';
+import { EAR_TIER } from '../content/earTier';
 
 /** A placed start record (LT `placedTier[area]`, SPEC-LEVEL-TEST §4.5): engine/placedRec.ts. */
 export { isGone, isMeasured, isPrior, mergePlaced, placedT, type GoneRec, type LiveRec, type PlacedRec } from '../engine/placedRec';
@@ -204,6 +206,17 @@ export function foldTeacherStarts(
 
 // ------------------------------------------------------------------ the readers (engine/progressSources.ts interfaces)
 
+/** A stored Ear trial in the current area map: its exercise's area today (EAR_TIER), else its stored id's alias. */
+function earTrialRead(x: EarTrial): EarTrial {
+  const a = (EAR_TIER[x.ex]?.area as EarArea | undefined) ?? earAreaRead(x.area) ?? x.area;
+  return a === x.area ? x : { ...x, area: a };
+}
+/** A stored round or round summary in the current area map (the old six-area ids read through their alias). */
+function earRoundRead<T extends { area: EarArea }>(x: T): T {
+  const a = earAreaRead(x.area) ?? x.area;
+  return a === x.area ? x : { ...x, area: a };
+}
+
 export type AxisReaders = EarTrialStore & EarRoundStore & AxisStore & LevelUpLog & ImprovStore & Required<Pick<AxisStore, 'roundRecords'>>;
 
 /** The four store interfaces over a progress object's `axisRows`. */
@@ -215,21 +228,37 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
   };
   // the trials of every shard, once each, `cold` over the union (a merge not yet normalized reads the same)
   let trials: EarTrial[] | null = null;
-  const allTrials = (): EarTrial[] => (trials ??= mergeEarTrials([], all.flatMap(([id, r]) => (r.kind === 'trials' && id.startsWith('ax:ear:log:trial:') ? r.trials : []))));
+  const allTrials = (): EarTrial[] => (trials ??= mergeEarTrials([], all.flatMap(([id, r]) => (r.kind === 'trials' && id.startsWith('ax:ear:log:trial:') ? r.trials.map(earTrialRead) : []))));
+  // the seven-area map (earAreas.ts): stored ids are never rewritten; an old area id reads as its alias, a record kept in
+  // both an old and a new row reads once (rounds by id)
+  let rounds: EarRound[] | null = null;
+  const allRounds = (): EarRound[] => {
+    if (rounds) return rounds;
+    const m = new Map<string, EarRound>();
+    for (const [, r] of all) if (r.kind === 'rounds') for (const x of liveRounds(r).map(earRoundRead)) m.set(x.id, m.has(x.id) ? mergeRound(m.get(x.id)!, x) : x);
+    return (rounds = [...m.values()]);
+  };
+  /** A per-area store value: the area's own key, else the old id that reads as it (Ear only). */
+  const byArea = <T>(c: CourseId, m: Record<string, T> | undefined, a: string): T | undefined => {
+    if (!m) return undefined;
+    if (c !== 'ear' || m[a] !== undefined) return m[a];
+    for (const k of earAreaStoredIds(a)) if (m[k] !== undefined) return m[k];
+    return undefined;
+  };
   return {
     trials: (area) => allTrials().filter((x) => !area || x.area === area),
-    rounds: (area) => all.flatMap(([, r]) => (r.kind === 'rounds' ? liveRounds(r) : [])).filter((x) => !area || x.area === area),
-    summaries: () => all.flatMap(([, r]) => (r.kind === 'rounds' ? (r.summaries ?? []) : [])),
-    rankHW: (c, a) => store(c)?.rankHW?.[a] ?? null,
-    shownHW: (c, a) => store(c)?.shownHW?.[a] ?? null,
-    barHW: (c, a) => store(c)?.barHW?.[a] ?? null,
+    rounds: (area) => allRounds().filter((x) => !area || x.area === area),
+    summaries: () => all.flatMap(([, r]) => (r.kind === 'rounds' ? (r.summaries ?? []).map(earRoundRead) : [])),
+    rankHW: (c, a) => byArea(c, store(c)?.rankHW, a) ?? null,
+    shownHW: (c, a) => byArea(c, store(c)?.shownHW, a) ?? null,
+    barHW: (c, a) => byArea(c, store(c)?.barHW, a) ?? null,
     courseHW: (c) => store(c)?.courseHW ?? null,
     trackHW: (c, t) => {
       const ts = store(c)?.tracks;
       return ts && Object.keys(ts).length ? (ts[t] ?? null) : undefined;
     },
-    placedTier: (c, a) => placedT(store(c)?.placedTier?.[a]),
-    passes: (c, a) => store(c)?.passes?.[a] ?? [],
+    placedTier: (c, a) => placedT(byArea(c, store(c)?.placedTier, a)),
+    passes: (c, a) => byArea(c, store(c)?.passes, a) ?? [],
     levelUps: (c) => {
       const r = rows?.[levelLogRowId(c)];
       return r && r.kind === 'levels' ? r.ups : [];

@@ -26,6 +26,7 @@ import type { CourseId } from './courses';
 import type { AxisHost, StyleGroup } from './dailyAllocation';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
+import { EAR_AREA_DEFS } from './earAreas';
 
 export interface AreaDef {
   id: string;
@@ -124,14 +125,8 @@ const AREA_ROWS: Record<CourseId, AreaRow[]> = {
     A('improv', 'Improvisation', 'Scat over changes', 'סקאט על מהלכי אקורדים', { gated: true }),
     A('repertoire', 'Repertoire', 'Songs you learned and keep up', 'שירים שלמדתם ושומרים עליהם', { repertoire: true }),
   ],
-  ear: [
-    A('melody', 'Melody', 'Degrees, intervals, melodic dictation and memory', 'דרגות, מרווחים, הכתבה מלודית וזיכרון'),
-    A('harmony', 'Harmony', 'Chord qualities, inversions, cadences, progressions, modes', 'סוגי אקורדים, היפוכים, קדנצות, מהלכים, מודוסים'),
-    A('rhythm', 'Rhythm', 'Rhythm dictation, tapping, tempo and meter', 'הכתבה קצבית, הקשה, טמפו ומשקל'),
-    A('reading', 'Sight-reading', 'Notes on the staff, sight-singing, reading rhythms', 'תווים על החמשה, שירה מהדף, קריאת קצבים'),
-    A('theory', 'Theory', 'Spelling, keys, functions and form', 'איות, סולמות, פונקציות וצורה'),
-    A('improv', 'Improvisation', 'Answering and improvising over changes', 'לענות ולאלתר על מהלכי אקורדים', { gated: true }),
-  ],
+  // the one Ear area map (earAreas.ts)
+  ear: EAR_AREA_DEFS.map((d) => A(d.id, d.name.en, d.def.en, d.def.he, d.gated ? { gated: true } : {})),
 };
 
 /**
@@ -423,14 +418,7 @@ export function familyDesc(course: CourseId, family: string): FamilyDesc | undef
 }
 
 /** SM §2.6: the Ear axes' rating skills (internal routing for "practise this"; never a level, never shown as a number). */
-export const EAR_AXIS_SKILLS: Record<string, string[]> = {
-  melody: ['degrees', 'intervals', 'pitch', 'dictation', 'sequences', 'transpose', 'expression'],
-  harmony: ['chords', 'cadences', 'modes'],
-  rhythm: ['rhythm-dictation', 'timing', 'tempo', 'meter', 'rhythm'],
-  reading: ['notes', 'sight', 'rhythm-reading'],
-  theory: ['theory', 'form'],
-  improv: ['improv'],
-};
+export const EAR_AXIS_SKILLS: Record<string, string[]> = Object.fromEntries(EAR_AREA_DEFS.map((d) => [d.id, [...d.skills]]));
 
 /** SM §3.6: levels whose content belongs to another family's area (level id → that family), plus the generated 3rds rows
  *  (§2.2 rule 7). The one level table (m17): there is no second one. */
@@ -620,7 +608,7 @@ const LEGACY: Record<CourseId, Record<string, string[]>> = {
   guitar: { rhythm: ['time', 'comping'] },
   bass: { groove: ['time'] },
   drums: { groove: ['grooves'], styles: ['grooves'], reading: ['reading', 'byear'] },
-  ear: { pitch: ['melody'], memory: ['melody'], expression: ['melody'] },
+  ear: { melody: ['pitch'], theory: ['reading'] }, // the six-area ids (earAreas EAR_AREA_ALIAS)
   voice: {},
 };
 export function legacyAreaId(course: CourseId, id: string): string[] {

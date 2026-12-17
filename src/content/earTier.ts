@@ -19,8 +19,11 @@
 import { TOPIC_GEN, type TopicItem } from '../engine/topicKit';
 import '../engine/topics';
 
-export type EarArea = 'melody' | 'harmony' | 'rhythm' | 'reading' | 'theory' | 'improv';
-export const EAR_AREA_IDS: EarArea[] = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'];
+// The one Ear area map (src/engine/earAreas.ts). A level's area is its skill's area; the rows that place a level by its
+// content instead (a melody row kept in Pitch, a theory row kept by its subject, a tier kept within 2 … 6) are pinned in
+// tests/ear/earTopicConformance.test.ts.
+import { EAR_AREA_IDS, type EarArea } from '../engine/earAreas';
+export { EAR_AREA_IDS, type EarArea };
 
 export interface EarTierEntry {
   area: EarArea;
@@ -37,39 +40,40 @@ type Row = [EarArea, number, boolean, string, string, number[]];
 const A = 'anchor';
 const AUDIT = 'anchor: audit 2026-12-01';
 const ROWS: Row[] = [
-  // ---------------------------------------------------------------- Melody
-  ['melody', 0, true, `${A}: high and low`, 'basics-highlow', [1, 2, 3]],
-  ['melody', 0, true, `${A}: high and low`, 'octave', [1, 2, 3]],
-  ['melody', 0, true, `${AUDIT}: up or down, hills and valleys`, 'basics-contour', [1, 2]],
-  ['melody', 1, true, 'syllabus: ABRSM G1 C (same or different; spot a change)', 'basics-samediff', [1, 2, 3]],
-  ['melody', 1, true, 'syllabus: ABRSM G1 C (re-placed at the audit)', 'sight-read', [2]],
-  ['melody', 1, true, `${AUDIT}: ABRSM G1 C — where did the melody change`, 'melody-change', [1, 2, 3]],
-  ['melody', 1, true, `${AUDIT}: the shape of a longer tune`, 'basics-contour', [3]],
-  ['melody', 2, true, 'syllabus: ABRSM G2–3 (3rds, 4th, 5th, octave)', 'intervals-all', [1]],
-  ['melody', 2, false, 'syllabus: ABRSM G2–3 (written)', 'staff-dictation', [1]],
-  ['melody', 2, true, `${AUDIT}: G2–3 intervals down (the §3.4 "descending items" fix)`, 'intervals-down', [1, 2, 3]],
-  ['melody', 2, true, `${AUDIT}: recall a short phrase — which note, higher or lower`, 'melody-change', [4]],
-  ['melody', 3, false, 'syllabus: ABRSM G4 (written)', 'staff-dictation', [2]],
-  ['melody', 3, true, 'syllabus: ABRSM G4', 'figure-out', [1, 2]],
-  ['melody', 3, true, 'syllabus: ABRSM G4 (all 12 ascending)', 'intervals-all', [2]],
-  ['melody', 3, true, `${AUDIT}: intervals down with 2nds and 6ths`, 'intervals-down', [4]],
-  ['melody', 4, false, 'syllabus: ABRSM G5 (written)', 'staff-dictation', [3, 4]],
-  ['melody', 4, true, 'syllabus: ABRSM G5 (harmonic intervals)', 'intervals-all', [3]],
-  ['melody', 4, true, `${AUDIT}: G5 all twelve, down`, 'intervals-down', [5]],
-  ['melody', 4, true, `${AUDIT}: longer recall — the melody's first notes`, 'figure-out', [4]],
-  ['melody', 5, false, 'syllabus: ABRSM G6 (written)', 'two-part', [1, 2]],
-  ['melody', 5, true, 'syllabus: ABRSM G6', 'two-voice', [1]],
-  ['melody', 5, true, `${AUDIT}: ABRSM G6 — the upper voice of two`, 'two-voice', [2]],
-  ['melody', 6, false, 'syllabus: ABRSM G7 (written)', 'two-part', [3, 4, 5, 6]],
-  ['melody', 6, true, 'syllabus: ABRSM G7 (compound intervals)', 'intervals-all', [4]],
-  ['melody', 6, true, 'syllabus: ABRSM G7 (compound intervals)', 'compound-intervals', [1, 2]],
-  ['melody', 6, true, `${AUDIT}: ABRSM G7 — the lower voice of two`, 'two-voice', [3]],
-  ['melody', 7, false, 'syllabus: ABRSM G8 A (written)', 'three-voice', [1, 2, 3, 4]],
-  ['melody', 7, true, 'syllabus: ABRSM G8 A — the lowest of three, quick answer', 'three-voice', [5, 6]],
-  ['melody', 8, false, 'owner: jazz dictation (written)', 'jazz-dictation', [1, 2, 3, 4, 5, 6]],
-  ['melody', 8, true, 'owner: guide-tone lines', 'guide-line', [1, 2, 3]],
-  ['melody', 8, true, 'owner: jazz phrases', 'jazz-phrase', [1, 2, 3, 4]],
-  ['melody', 8, false, 'owner: jazz phrases (transcribed: written)', 'jazz-phrase', [6, 7]],
+  // ---------------------------------------------------------------- Melody (Pitch, Memory and Reading since the seven-area map)
+  ['pitch', 0, true, `${A}: high and low`, 'basics-highlow', [1, 2, 3]],
+  ['pitch', 0, true, `${A}: high and low`, 'octave', [1, 2, 3]],
+  ['pitch', 0, true, `${AUDIT}: up or down, hills and valleys`, 'basics-contour', [1, 2]],
+  ['memory', 1, true, 'syllabus: ABRSM G1 C (same or different; spot a change)', 'basics-samediff', [1, 2, 3]],
+  ['pitch', 1, true, 'syllabus: ABRSM G1 C (re-placed at the audit)', 'sight-read', [2]],
+  ['memory', 1, true, `${AUDIT}: ABRSM G1 C — where did the melody change`, 'melody-change', [1, 2, 3]],
+  ['pitch', 1, true, `${AUDIT}: the shape of a longer tune`, 'basics-contour', [3]],
+  ['pitch', 2, true, 'syllabus: ABRSM G2–3 (3rds, 4th, 5th, octave)', 'intervals-all', [1]],
+  ['reading', 2, false, 'syllabus: ABRSM G2–3 (written)', 'staff-dictation', [1]],
+  ['pitch', 2, true, `${AUDIT}: G2–3 intervals down (the §3.4 "descending items" fix)`, 'intervals-down', [1, 2, 3]],
+  ['pitch', 2, true, `${AUDIT}: recall a short phrase — which note, higher or lower`, 'melody-change', [4]],
+  ['reading', 3, false, 'syllabus: ABRSM G4 (written)', 'staff-dictation', [2]],
+  ['pitch', 3, true, 'syllabus: ABRSM G4', 'figure-out', [1, 2]],
+  ['pitch', 3, true, 'syllabus: ABRSM G4 (all 12 ascending)', 'intervals-all', [2]],
+  ['pitch', 3, true, `${AUDIT}: intervals down with 2nds and 6ths`, 'intervals-down', [4]],
+  ['reading', 4, false, 'syllabus: ABRSM G5 (written)', 'staff-dictation', [3, 4]],
+  ['pitch', 4, true, 'syllabus: ABRSM G5 (harmonic intervals)', 'intervals-all', [3]],
+  ['pitch', 4, true, `${AUDIT}: G5 all twelve, down`, 'intervals-down', [5]],
+  ['pitch', 4, true, `${AUDIT}: longer recall — the melody's first notes`, 'figure-out', [4]],
+  ['reading', 5, false, 'syllabus: ABRSM G6 (written)', 'two-part', [1, 2]],
+  ['pitch', 5, true, 'syllabus: ABRSM G6', 'two-voice', [1]],
+  ['pitch', 5, true, `${AUDIT}: ABRSM G6 — the upper voice of two`, 'two-voice', [2]],
+  ['reading', 6, false, 'syllabus: ABRSM G7 (written)', 'two-part', [3, 4, 5, 6]],
+  ['pitch', 6, true, 'syllabus: ABRSM G7 (compound intervals)', 'intervals-all', [4]],
+  ['pitch', 6, true, 'syllabus: ABRSM G7 (compound intervals)', 'compound-intervals', [1, 2]],
+  ['pitch', 6, true, `${AUDIT}: ABRSM G7 — the lower voice of two`, 'two-voice', [3]],
+  ['pitch', 7, false, 'syllabus: ABRSM G8 A (written)', 'three-voice', [1, 2, 3, 4]],
+  ['pitch', 7, true, 'syllabus: ABRSM G8 A — the lowest of three, quick answer', 'three-voice', [5, 6]],
+  ['harmony', 8, false, 'owner: jazz dictation (written)', 'jazz-dictation', [1, 2, 3, 4]],
+  ['reading', 8, false, 'owner: jazz dictation (written)', 'jazz-dictation', [5, 6]],
+  ['memory', 8, true, 'owner: guide-tone lines', 'guide-line', [1, 2, 3]],
+  ['pitch', 8, true, 'owner: jazz phrases', 'jazz-phrase', [1, 2, 3, 4]],
+  ['pitch', 8, false, 'owner: jazz phrases (transcribed: written)', 'jazz-phrase', [6, 7]],
   // ---------------------------------------------------------------- Harmony
   ['harmony', 0, true, `${A}: major or minor`, 'triads', [1]],
   ['harmony', 0, true, `${AUDIT}: major or minor — the odd one out`, 'odd-chord', [1]],
@@ -84,7 +88,7 @@ const ROWS: Row[] = [
   ['harmony', 4, true, 'syllabus: RCM L5 (the dominant 7th; I–IV–I, I–V–I)', 'seventh-chords', [1]],
   ['harmony', 4, true, 'syllabus: RCM L5', 'function-ear', [2, 3]],
   ['harmony', 4, false, 'syllabus: RCM L5 (written)', 'grid-dictation', [1]],
-  ['harmony', 4, true, `${AUDIT}: a chord in the tune`, 'figure-out', [3]],
+  ['pitch', 4, true, `${AUDIT}: a chord in the tune`, 'figure-out', [3]],
   ['harmony', 4, true, `${AUDIT}: harmonic rhythm in block chords (zoom-out A E3)`, 'harmonic-rhythm', [1]],
   ['harmony', 5, true, 'syllabus: ABRSM G6 (perfect or imperfect; dim7; I–IV–V)', 'cadence-types', [1, 2]],
   ['harmony', 5, true, 'syllabus: ABRSM G6', 'where-home', [1, 2, 3, 4]],
@@ -117,7 +121,7 @@ const ROWS: Row[] = [
   ['rhythm', 2, true, 'syllabus: ABRSM G2–3 (which beat changed)', 'rhythm-errors', [1]],
   ['rhythm', 2, true, `${AUDIT}: clap-back, two bars with eighths`, 'rhythm-echo', [4]],
   ['rhythm', 2, true, `${AUDIT}: steady or wobbly (tiny)`, 'basics-beat', [3]],
-  ['rhythm', 3, false, 'syllabus: ABRSM G4 (written)', 'rhythm-build', [1, 2, 3]],
+  ['reading', 3, false, 'syllabus: ABRSM G4 (written)', 'rhythm-build', [1, 2, 3]],
   ['rhythm', 3, true, 'syllabus: ABRSM G4 (name the time)', 'time-signatures', [2]],
   ['rhythm', 3, true, `${AUDIT}: the §3.4 "Rhythm L3 clap-back" (dotted rhythms)`, 'rhythm-echo', [5]],
   ['rhythm', 3, true, `${AUDIT}: G4 — where is beat 1 (melody only)`, 'downbeat', [2]],
@@ -138,7 +142,7 @@ const ROWS: Row[] = [
   ['reading', 1, true, `${A}: the bass clef`, 'note-reading', [2]],
   ['reading', 1, true, `${AUDIT}: read and hear, bass clef`, 'sight-read', [8]],
   ['reading', 2, true, `${A}: the grand staff`, 'note-reading', [6]],
-  ['reading', 2, true, `${AUDIT}: reading rhythm in simple time`, 'rhythm-errors', [2]],
+  ['rhythm', 2, true, `${AUDIT}: reading rhythm in simple time`, 'rhythm-errors', [2]],
   ['reading', 2, true, `${AUDIT}: does it match the notes`, 'sight-read', [1]],
   ['reading', 3, true, `${A}: ledger lines`, 'note-reading', [4]],
   ['reading', 3, true, `${AUDIT}: read and hear, ledger lines`, 'sight-read', [10]],
@@ -149,28 +153,28 @@ const ROWS: Row[] = [
   ['reading', 6, true, `${AUDIT}: read and hear, alto clef`, 'sight-read', [9]],
   ['reading', 7, true, `${A}: the tenor clef`, 'note-reading', [5]],
   ['reading', 7, true, `${AUDIT}: read and hear, tenor clef`, 'sight-read', [11]],
-  ['reading', 8, true, `${A}: transposing instruments`, 'transposition', [2, 3]],
-  // ---------------------------------------------------------------- Theory (no Level 0, M4)
-  ['theory', 1, true, `${A}: note values; key signatures up to 2`, 'note-values', [1, 2, 3]],
-  ['theory', 1, true, `${A}: key signatures up to 2`, 'key-signatures', [1]],
-  ['theory', 2, true, `${A}: key signatures up to 4`, 'key-signatures', [2]],
-  ['theory', 2, true, `${AUDIT}: ABRSM G1–2 theory — interval numbers`, 'interval-number', [1, 2]],
-  ['theory', 2, true, `${AUDIT}: ABRSM G1–2 theory — time signatures`, 'time-signatures', [1]],
-  ['theory', 3, true, `${A}: up to 6; the relative minor`, 'key-signatures', [3]],
-  ['theory', 3, true, `${A}: the circle of fifths`, 'circle-fifths', [1, 2]],
-  ['theory', 3, true, `${AUDIT}: triads named`, 'chord-spelling', [1]],
-  ['theory', 3, true, `${AUDIT}: intervals up or down, keys to 4`, 'interval-number', [3]],
-  ['theory', 4, true, 'syllabus: ABRSM G6 D (texture; binary, ternary)', 'voice-count', [4]],
-  ['theory', 4, true, 'syllabus: ABRSM G6 D', 'form', [1, 2]],
-  ['theory', 4, true, `${AUDIT}: song plans and the 12-bar`, 'song-form', [1, 2, 3]],
-  ['theory', 5, true, `${A}: Roman numerals`, 'roman-numerals', [1, 2]],
-  ['theory', 6, false, `${A}: functions (true or false: a game, R-game)`, 'theory-facts', [1, 2, 3]],
-  ['theory', 6, true, `${AUDIT}: secondary dominants`, 'roman-numerals', [3]],
-  ['theory', 6, true, `${AUDIT}: secondary leading-note chords`, 'chromatic-theory', [4]],
-  ['theory', 7, true, `${A}: modulation means`, 'modulation-means', [1, 2, 3]],
-  ['theory', 7, true, `${A}: song forms`, 'song-form', [4, 5, 6]],
-  ['theory', 8, true, `${A}: modulation means, all five`, 'modulation-means', [4, 5]],
-  ['theory', 8, true, `${A}: jazz theory (chord-scales)`, 'chord-scale', [2, 3]],
+  ['expression', 8, true, `${A}: transposing instruments`, 'transposition', [2, 3]],
+  // ---------------------------------------------------------------- Theory (Reading and Memory since the seven-area map)
+  ['reading', 1, true, `${A}: note values; key signatures up to 2`, 'note-values', [1, 2, 3]],
+  ['reading', 1, true, `${A}: key signatures up to 2`, 'key-signatures', [1]],
+  ['reading', 2, true, `${A}: key signatures up to 4`, 'key-signatures', [2]],
+  ['reading', 2, true, `${AUDIT}: ABRSM G1–2 theory — interval numbers`, 'interval-number', [1, 2]],
+  ['reading', 2, true, `${AUDIT}: ABRSM G1–2 theory — time signatures`, 'time-signatures', [1]],
+  ['reading', 3, true, `${A}: up to 6; the relative minor`, 'key-signatures', [3]],
+  ['reading', 3, true, `${A}: the circle of fifths`, 'circle-fifths', [1, 2]],
+  ['harmony', 3, true, `${AUDIT}: triads named`, 'chord-spelling', [1]],
+  ['reading', 3, true, `${AUDIT}: intervals up or down, keys to 4`, 'interval-number', [3]],
+  ['memory', 4, true, 'syllabus: ABRSM G6 D (texture; binary, ternary)', 'voice-count', [4]],
+  ['memory', 4, true, 'syllabus: ABRSM G6 D', 'form', [1, 2]],
+  ['memory', 4, true, `${AUDIT}: song plans and the 12-bar`, 'song-form', [1, 2, 3]],
+  ['reading', 5, true, `${A}: Roman numerals`, 'roman-numerals', [1, 2]],
+  ['reading', 6, false, `${A}: functions (true or false: a game, R-game)`, 'theory-facts', [1, 2, 3]],
+  ['reading', 6, true, `${AUDIT}: secondary dominants`, 'roman-numerals', [3]],
+  ['reading', 6, true, `${AUDIT}: secondary leading-note chords`, 'chromatic-theory', [4]],
+  ['reading', 7, true, `${A}: modulation means`, 'modulation-means', [1, 2, 3]],
+  ['memory', 7, true, `${A}: song forms`, 'song-form', [4, 5, 6]],
+  ['reading', 8, true, `${A}: modulation means, all five`, 'modulation-means', [4, 5]],
+  ['reading', 8, true, `${A}: jazz theory (chord-scales)`, 'chord-scale', [2, 3]],
   // ---------------------------------------------------------------- Improvisation (no Level 0; no tier-4 content)
   ['improv', 1, true, `${A}: call and response — lands home (two-choice: never eligible)`, 'call-response', [1]],
   ['improv', 1, true, `${AUDIT}: call and response — lands home, three and four answers`, 'call-answer', [1, 2]],
@@ -225,5 +229,7 @@ export function earEligible(): Record<EarArea, string[][]> {
  * Tiers that hold no Ear content by design (never a content gap): Theory and Improvisation have no Level 0 (M4);
  * Improvisation has no tier-4 content (§3.4) and tiers 5–8 wait for their own content (the ABRSM Jazz G5 4-bar answer,
  * answers over changes); Rhythm L7 is skipped (§3.4: "at most 2 levels come from" the 5–7 content).
+ * Seven-area map (2026-12-18): Memory's quick-answer content sits at tiers 1, 4, 7 and 8 (a round folds the empty tiers
+ * below it, §3.4 grouping); Expression has round content only at tier 8 (transposition).
  */
-export const EAR_NO_CONTENT: Readonly<Record<EarArea, number[]>> = { melody: [], harmony: [], rhythm: [7], reading: [], theory: [0], improv: [0, 4, 5, 6, 7, 8] };
+export const EAR_NO_CONTENT: Readonly<Record<EarArea, number[]>> = { pitch: [], harmony: [], rhythm: [7], memory: [0, 2, 3, 5, 6], reading: [], expression: [0, 1, 2, 3, 4, 5, 6, 7], improv: [0, 4, 5, 6, 7, 8] };

@@ -1,8 +1,8 @@
 // EAR-UNIFY-AUDIT item 9 (no registry build): one Ear topic level is declared in seven places — TOPIC_GEN (title, skill,
 // levels, inline difficulty), TOPIC_TAGS, EAR_TIER, EAR_AXIS_SKILLS (areaMap), snapshot EAR_AREAS, the path step
-// catalogue and pathBonus (Ear games). This guard checks they agree for every placed Ear exercise (EAR_TIER). Where they
-// disagree today the difference is pinned below (item 3, the two area maps, waits for an owner decision): a new
-// disagreement fails, and fixing one means deleting its line.
+// catalogue and pathBonus (Ear games). This guard checks they agree for every placed Ear exercise (EAR_TIER). Since
+// 2026-12-18 there is one Ear area map (earAreas.ts, item 3); the levels EAR_TIER places by content are pinned below: a
+// new difference fails, and fixing one means deleting its line.
 import { describe, it, expect } from 'vitest';
 import { EAR_TIER, EAR_AREA_IDS } from '../../src/content/earTier';
 import { TOPIC_GEN } from '../../src/engine/topicKit';
@@ -17,14 +17,17 @@ import type { Question } from '../../src/engine/lesson';
 const axisOf = (skill: string) => Object.entries(EAR_AXIS_SKILLS).find(([, v]) => v.includes(skill))?.[0];
 const split = (key: string): [string, number] => [key.slice(0, key.lastIndexOf(':')), Number(key.slice(key.lastIndexOf(':') + 1))];
 
-/** EAR_TIER places the exercise by its content; areaMap places its skill: these differ today (topic level → skill's axis). */
+/** EAR_TIER places these levels by their content, not by their skill's area (the one Ear area map, earAreas.ts; owner
+ *  2026-12-18): melody rows kept in Pitch (dictation, contour and voice-picking items of the old Melody area), two theory
+ *  rows kept by subject, and rows that keep a tier within 2 … 6. Level → the skill's area. */
 const AREA_DIFF: Record<string, string> = {
-  'sight-read:2': 'reading', 'two-voice:1': 'theory', 'two-voice:2': 'theory', 'two-voice:3': 'theory',
-  'three-voice:5': 'theory', 'three-voice:6': 'theory',
-  'jazz-dictation:1': 'harmony', 'jazz-dictation:2': 'harmony', 'jazz-dictation:3': 'harmony', 'jazz-dictation:4': 'harmony',
-  'function-ear:1': 'theory', 'figure-out:3': 'melody', 'rhythm-errors:1': 'reading',
-  'rhythm-build:1': 'melody', 'rhythm-build:2': 'melody', 'rhythm-build:3': 'melody',
-  'time-signatures:2': 'theory', 'time-signatures:3': 'theory', 'transposition:2': 'melody', 'transposition:3': 'melody',
+  'basics-contour:1': 'memory', 'basics-contour:2': 'memory', 'basics-contour:3': 'memory', 'sight-read:2': 'reading', 'melody-change:4': 'memory',
+  'figure-out:1': 'reading', 'figure-out:2': 'reading', 'figure-out:3': 'reading', 'figure-out:4': 'reading',
+  'two-voice:1': 'memory', 'two-voice:2': 'memory', 'two-voice:3': 'memory',
+  'three-voice:1': 'reading', 'three-voice:2': 'reading', 'three-voice:3': 'reading', 'three-voice:4': 'reading', 'three-voice:5': 'memory', 'three-voice:6': 'memory',
+  'jazz-phrase:1': 'reading', 'jazz-phrase:2': 'reading', 'jazz-phrase:3': 'reading', 'jazz-phrase:4': 'reading', 'jazz-phrase:6': 'reading', 'jazz-phrase:7': 'reading',
+  'function-ear:1': 'reading', 'chord-spelling:1': 'reading', 'time-signatures:2': 'reading', 'time-signatures:3': 'reading',
+  'rhythm-memory:1': 'memory', 'rhythm-memory:2': 'memory', 'rhythm-memory:3': 'memory', 'rhythm-memory:4': 'memory', 'rhythm-memory:5': 'memory',
   'modulation-means:1': 'harmony', 'modulation-means:2': 'harmony', 'modulation-means:3': 'harmony', 'modulation-means:4': 'harmony', 'modulation-means:5': 'harmony',
 };
 /** Levels whose TOPIC_TAGS skill is not the topic's TOPIC_GEN skill (a per-level tag; the path uses the tag). */

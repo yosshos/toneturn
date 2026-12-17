@@ -23,9 +23,11 @@ import { betaCdf } from './measure/sim/stats';
 import type { AreaLevel } from './progressModel';
 import { earKnobs } from './mastery/learnerRate';
 import { retryWait } from './promotion';
+import { EAR_AREA_IDS, type EarArea } from './earAreas';
 
-export const EAR_AREAS = ['melody', 'harmony', 'rhythm', 'reading', 'theory', 'improv'] as const;
-export type EarArea = (typeof EAR_AREAS)[number];
+/** The Ear areas: the one Ear area map (earAreas.ts). */
+export const EAR_AREAS = EAR_AREA_IDS;
+export type { EarArea };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
