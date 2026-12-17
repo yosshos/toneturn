@@ -261,6 +261,8 @@ export const LESSONS: MiniLesson[] = [
 export const UNITS: Record<string, string> = {
   'tech:k-indep-1': 'hand-independence',
   'tech:k-sharm-1': 'scale-harm',
+  // SPEC-HARMONY-ORDER §3.1: k-sharm-72 (6th chords, rated 830) now opens the k-sharm family, so it opens with the family's own lesson
+  'tech:k-sharm-72': 'scale-harm',
   'tech:g-harm-1': 'scale-harm',
   'tech:harris-26': 'bh-four-dim',
   'tech:k-sharm-19': 'bh-borrow',

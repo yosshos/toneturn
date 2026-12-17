@@ -1205,7 +1205,7 @@ export function pianoScaleHarmFamily(): FamilyDef {
   // SPEC-HARMONY-ORDER v0.2 §3.1 (append only, k-sharm-72 … -77): a step for each stage that had none; option 0 = major,
   // option 1 (dorian) = the tonic minor. Levels: harmonyOrder.ts HARMONY_ORDER_TIER; ratings: K_HARM_DIFF above.
   LV('6th chords, major 6 and minor 6: root position, inversions, left-hand shells', 'אקורדי שישית, מז׳ור 6 ומינור 6: מצב יסודי, היפוכים, שלדים ביד שמאל', hl('six', [0, 1], { hands: 'RL' }), [40, 80], 830, 72);
-  LV('Sus chords: 7sus4 shells, the 4th falling to the 3rd', 'אקורדי sus: שלדי 7sus4, הקוורטה יורדת לטרצה', hl('sus', [0], { hands: 'L' }), [40, 80], 935, 73);
+  LV('Sus chords: 7sus4 shells, the 4th falling to the 3rd', 'אקורדים עם קוורטה במקום הטרצה: שלדי 7sus4, הקוורטה יורדת לטרצה', hl('sus', [0], { hands: 'L' }), [40, 80], 935, 73);
   LV('Shells plus one: the 9th and the 13th through ii–V–I', 'שלד ועוד צליל: הנונה והטרצדצימה לאורך ii–V–I', hl('ext', [0], { hands: 'RL' }), [40, 80], 945, 74);
   LV('6/9 chords, major and minor: the 1-3-6-9 and 3-6-9-5 grips', 'אקורדי 6/9, מז׳ור ומינור: האחיזות 1-3-6-9 ו־3-6-9-5', hl('g69', [0, 1], { hands: 'RL' }), [40, 80], 1080, 75);
   LV('The altered dominant into major: V7♭9, V7♯9, V7alt in rootless A / B ii–V–I', 'הדומיננטה האלטרד אל מז׳ור: V7♭9, ‏V7♯9, ‏V7alt ב־ii–V–I בלי שורש A / B', hl('alt', [0], { hands: 'L' }), [40, 72], 1290, 76);
