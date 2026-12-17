@@ -103,11 +103,12 @@ export function orderStepEvents(step: OrderStep, key: number, minor: boolean): O
       break;
     }
     case 'sus': {
-      // the sus shells on V, then the 4 falls to the 3: V7sus4 → V7 → Imaj7, in both shell forms
+      // the sus shells on V (1-4-♭7, and 4-♭7-1: the root on top keeps the hand inside a 9th; 1-♭7-4 spans an 11th),
+      // then the 4 falls to the 3: V7sus4 → V7 → Imaj7, in both forms
       prevR = null;
       one(V, [0, 5, 10], SUS, 2, 'L');
-      one(V, [0, 10, 17], SUS, 2, 'L');
-      for (const [s4, s3, i] of [[[0, 5, 10], [0, 4, 10], [0, 4, 11]], [[0, 10, 17], [0, 10, 16], [0, 11, 16]]]) {
+      one(V, [5, 10, 12], SUS, 2, 'L');
+      for (const [s4, s3, i] of [[[0, 5, 10], [0, 4, 10], [0, 4, 11]], [[5, 10, 12], [4, 10, 12], [0, 4, 11]]]) {
         one(V, s4, SUS, 1, 'L');
         one(V, s3, DOM, 1, 'L');
         one(I, i, MAJ7, 2, 'L');
@@ -179,7 +180,7 @@ export function orderStepEvents(step: OrderStep, key: number, minor: boolean): O
       two(bII, [4, 10, 18], DOM_S11, 2);
       two(I, [4, 11, 14], MAJ7, 4);
       two(II, [4, 10, 18], DOM_S11, 2);
-      two(V, [4, 10, 21], DOM, 2);
+      two(V, [10, 16, 21], DOM, 2);
       two(I, [4, 11, 14], MAJ7, 4);
       break;
     }

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COURSE_IDS } from '../src/engine/courses';
 import { families } from '../src/engine/drills/plan';
-import { appendixB, BEYOND_L8, CALIBRATED_LEVELS, OWNER_BEYOND_LEVELS, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
+import { appendixB, BEYOND_L8, CALIBRATED_LEVELS, HARMONY_ORDER_LEVELS, OWNER_BEYOND_LEVELS, contentTier, contentTierOf, earContentTiers, JUSTIFIED_CONFLICTS, legacyLevelTier, levelContentTiers, rungHomeTier, TIER_OVERRIDE, tierOfGrade, voiceContentTiers } from '../src/engine/contentTier';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
 import type { CourseId } from '../src/engine/courses';
 
@@ -72,12 +72,13 @@ describe('the spec tables match the module', () => {
   it('SM §4.2 single values', () => {
     const rows = parseSection42(SM);
     expect(rows.size).toBeGreaterThan(30);
-    for (const [id, t] of rows) if (LEVEL_IDS.has(id) && !CALIBRATED_LEVELS.has(id)) expect(contentTier(id), id).toBe(t);
+    // (SPEC-HARMONY-ORDER v0.2: the order's levels are a newer owner decision than these rows)
+    for (const [id, t] of rows) if (LEVEL_IDS.has(id) && !CALIBRATED_LEVELS.has(id) && !HARMONY_ORDER_LEVELS.has(id)) expect(contentTier(id), id).toBe(t);
   });
   it('SM §4.1 content anchors (k-sharm-12: its Harris options)', () => {
     const rows = parseAnchors(SM);
     expect(rows.size).toBeGreaterThan(15);
-    for (const [id, t] of rows) if (!CALIBRATED_LEVELS.has(id) || id === 'k-sharm-12') expect(id === 'k-sharm-12' ? contentTier(id, 9) : contentTier(id), id).toBe(t);
+    for (const [id, t] of rows) if ((!CALIBRATED_LEVELS.has(id) && !HARMONY_ORDER_LEVELS.has(id)) || id === 'k-sharm-12') expect(id === 'k-sharm-12' ? contentTier(id, 9) : contentTier(id), id).toBe(t);
   });
   it('SPEC-SCALE-SWITCHING §2 rung tables (levels that exist)', () => {
     const rows = parseSwitching(SW);

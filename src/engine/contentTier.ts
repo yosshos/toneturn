@@ -303,7 +303,14 @@ export const OWNER_BEYOND_LEVELS: ReadonlySet<string> = new Set([
  * Levels where two spec sources give different tiers, each with how the specs themselves resolve it (the coverage test
  * fails on any disagreement not listed here; docs/research/CONTENT-TIER-AUDIT.md explains them for the owner).
  */
+/** SPEC-HARMONY-ORDER v0.2 (owner 2026-12-18): the levels the Harmony order sets. A newer owner decision than the skill
+ *  map's tables (SM §4.1 / §4.2, Appendix B, the key-ladder rungs): the order wins wherever they differ. */
+export const HARMONY_ORDER_LEVELS: ReadonlySet<string> = new Set(HARMONY_ORDER_TIER.map(([id]) => id));
+const orderWins = (ids: string[]): [string, string][] =>
+  ids.map((id) => [id, `another source gives another level; SPEC-HARMONY-ORDER v0.2 (owner 2026-12-18) places it at L${HARMONY_ORDER_TIER.find(([x]) => x === id)![1]} (${HARMONY_ORDER_TIER.find(([x]) => x === id)![2]}). The newer owner decision wins.`]);
 export const JUSTIFIED_CONFLICTS: Readonly<Record<string, string>> = {
+  // SPEC-HARMONY-ORDER v0.2 §3 (owner 2026-12-18): the Harmony teaching order
+  ...Object.fromEntries(orderWins(['harris-1', 'jazz-4', 'k-brazil-3', 'k-brazil-4', 'k-brazil-7', 'k-cadlib-17', 'k-gospel-5', 'k-reharm-1', 'k-reharm-2', 'k-sharm-43', 'k-sharm-44', 'k-sharm-49', 'k-sharm-50'])),
   // SPEC-HARMONIZE v0.3 §4.3 (owner 2026-12-15, Q4 the jazz spread): the moved reharm steps follow their rules
   'k-reharm-4': 'Appendix B R8; SPEC-HARMONIZE §4.3 moves it to L6 (its devices sit at L5–L6 now). The newer owner decision wins.',
   'k-ctone-6': 'Appendix B r8; SPEC-HARMONIZE §4.3 puts it at L7, right before its rule rb-bass-chrom (L7). The newer owner decision wins.',

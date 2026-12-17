@@ -55,9 +55,12 @@ describe('§3 the start', () => {
     // (CALIBRATION-PIANO-GRADES §5.2, 2026-12-12: the plagal / deceptive cadence rungs 2 → 4)
     // Since the Solo split (owner definitions 2026-12-15) the jazz Comping section holds only the Comping-area steps
     // (the LH patterns are the Solo section): voicings-6, k-organ-1, k-pop-3, the Latin and gospel steps
-    expect(tiers).toEqual([4, 5, 3, 2, 4, 4, 3]);
-    expect(tiers[sectionStart(tiers, 2)]).toBe(2);
+    // SPEC-HARMONY-ORDER v0.2 (2026-12-18): k-brazil-3 L2 -> L3 (rootless, after voicings-18), k-gospel-5 L3 -> L5 (its
+    // RH grips read as 4ths stacks, after voicings-7)
+    expect(tiers).toEqual([4, 5, 3, 3, 4, 4, 5]);
+    expect(tiers[sectionStart(tiers, 2)]).toBe(3);
     expect(tiers[sectionStart(tiers, 4)]).toBe(3);
+    expect(tiers[sectionStart(tiers, 6)]).toBe(5);
   });
   it('measured facts beat priors; a gone record is ignored; "well" is T2 only without facts', () => {
     const x = strand('chords');
