@@ -5,6 +5,7 @@
 import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
 import { passesScore } from './drills/analyze';
+import { rungNps } from './tempo/start';
 import { mulberry32, pick } from './lesson';
 
 export type RunMaterial = 'major' | 'minor' | 'maj-penta' | 'min-penta' | 'blues';
@@ -144,7 +145,7 @@ export function runAt(level: number, seed: number): RunSpec {
 }
 
 /** The same run slower (slow-down practice, spec K.6). */
-export const atTempo = (r: RunSpec, factor: number): RunSpec => ({ ...r, nps: Math.round(r.nps * factor * 10) / 10 });
+export const atTempo = (r: RunSpec, factor: number): RunSpec => ({ ...r, nps: Math.round(rungNps(r.nps, factor) * 10) / 10 });
 
 /** Pitch tolerance widens with speed: ±35 ¢ held/slow → about ±50 ¢ at 6–8 n/s (spec K.3). */
 export const runTolerance = (nps: number) => Math.round(Math.max(35, Math.min(50, 35 + (nps - 2) * 3.5)));

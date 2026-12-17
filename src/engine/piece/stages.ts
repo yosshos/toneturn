@@ -20,7 +20,7 @@
 import { barKeys } from '../practice/material';
 import { floorOf, fullRunsOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
-import { missBpm, typicalUpNps } from '../tempo/step';
+import { pieceFluentStart, pieceStartBpm, PIECE_START_SHARE, repeatStartBpm } from '../tempo/start';
 import type { Piece } from './score';
 import { creditedReadingTier } from '../measure/readingTier';
 
@@ -235,7 +235,7 @@ export function seedRepeatTempo(plan: PlanState, p: Piece): PlanState {
     if (c.status !== 'open' || c.best > 0 || !isBase(plan, c.id) || plan.log.some((x) => x.chunk === c.id)) return;
     const reached = Math.max(0, ...sameMusic(plan, p, c.id).map((x) => x.best));
     if (reached <= 0) return;
-    const t = Math.min(plan.target, reached);
+    const t = repeatStartBpm(plan.target, reached);
     if (t <= c.tempo) return;
     out ??= [...plan.chunks];
     out[i] = { ...c, tempo: t };
@@ -354,22 +354,15 @@ export function heardPassage(plan: Pick<PlanState, 'reads'>, f: FlowState, from:
 export const READ_CLEAN_ACC = 0.85;
 
 /** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
-/** The share of the free pass's tempo the timed ladder starts at (owner 2026-12-09: "about 85–90 %"). */
-export const FREE_START = 0.87;
-/** A clean free pass at or above the target starts the ladder at least this share of it ("near the target"). */
-export const FREE_NEAR_TARGET = 0.9;
 /**
  * The timed start from a free pass (owner 2026-12-09, "In May": free at ♩100, timed at ♩36): clean and measured — 87 % of
  * the tempo played (at least 90 % of the target when it was played at the target or faster), never under the passage's
  * floor nor over the target; not clean (or not measured) — the floor or the start share (the profile prior's share,
  * takes/piecePrior.ts, else 55 % of the target), whichever is higher. Pure.
  */
-export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor' | 'prior'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = plan.prior?.share ?? 0.55): number {
-  const floor = floorOf(plan, at);
-  if (!clean || !free || !(free > 0)) return Math.min(plan.target, Math.max(floor, Math.round(plan.target * startPct)));
-  let t = Math.round(free * FREE_START);
-  if (free >= plan.target) t = Math.max(t, Math.round(plan.target * FREE_NEAR_TARGET));
-  return Math.min(plan.target, Math.max(floor, t));
+export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor' | 'prior'>, at: { from: number; to: number }, free: number | null | undefined, clean: boolean, startPct = plan.prior?.share ?? PIECE_START_SHARE): number {
+  // the tempo engine's piece start (tempo/start.ts pieceStartBpm), the passage's musical floor as its density floor
+  return pieceStartBpm(plan.target, floorOf(plan, at), free, clean, startPct);
 }
 
 export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null }, o: { bar?: number; /** §3.1 (P5): the passage's reading tier and the time — a first read is kept when the flow reads first. */ read?: { tier: number; at: string } } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
@@ -404,10 +397,9 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
       const k = r.acc < HANDS_BELOW ? -1 : r.acc >= 0.98 && !r.stopped ? 1 : 0;
       const npb = plan.npb ?? 2;
       // (the fluent one: the one tempo step of a typical clean take, quality 0.5 = an expected step, on the whole-♩ grid)
-      const moved = k < 0 ? missBpm(c.tempo, npb, { grade: 'two' }) : Math.round((typicalUpNps((c.tempo * npb) / 60) * 60) / npb);
       // never under the passage's musical floor (owner 2026-12-09)
       // (an inaccurate one: the floor or the old start share, whichever is higher — owner 2026-12-09)
-      const tempo = k < 0 ? freeStartBpm(plan, c, null, false) : Math.max(floorOf(plan, c), Math.min(Math.round(plan.target * 0.65), moved));
+      const tempo = k < 0 ? freeStartBpm(plan, c, null, false) : pieceFluentStart(c.tempo, npb, plan.target, floorOf(plan, c));
       pl = { ...pl, chunks: pl.chunks.map((x) => (x.id === chunkId ? { ...x, tempo: k === 0 ? x.tempo : tempo } : x)) };
       // the read-through's own tempo, measured: the timed start comes from it (freeStartBpm)
       const fs = freeFrom(pl, chunkId, r, clean);

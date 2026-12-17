@@ -1,12 +1,11 @@
 // Owner 2026-12-18: several exercises started too slow (thumb under at 48 BPM). The first timed tempo of a fresh item reads
-// the tempo arc's comfortable floor by note density (tempoArc.ts arcComfortStart) — one function; the pass rules and the
+// the tempo arc's comfortable floor by note density (tempo/drillStart.ts comfortFloorBpm) — one function; the pass rules and the
 // targets are untouched (startBpm only decides where the learner begins).
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { familyById, specDrills } from '../src/engine/drills/plan';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
-import { startBpm } from '../src/engine/drills/achievement';
-import { arcComfortStart } from '../src/engine/tempo/arc';
+import { comfortFloorBpm, startBpm } from '../src/engine/tempo/drillStart';
 import { newItem } from '../src/engine/drills/ladder';
 
 const drillOf = (fam: string, level: string, kind: string) => {
@@ -37,7 +36,7 @@ describe('the comfortable first tempo', () => {
   it('never raises past the cap, never lowers, never reads the targets; a goal lowered by misses and a reached tempo stay', () => {
     const { l, d } = drillOf('k-first', 'k-first-3', 'thumb-under');
     const tgt = targetBpmOf(l, d);
-    expect(arcComfortStart(d, tgt)).toBeLessThanOrEqual(Math.round(0.8 * tgt));
+    expect(comfortFloorBpm(d, tgt)).toBeLessThanOrEqual(Math.round(0.8 * tgt));
     expect(targetBpmOf(l, d)).toBe(tgt);
     const missed = { ...newItem(d), goalBpm: 40, takes: 3 };
     expect(startBpm({ [d.itemId]: missed }, d, tgt)).toBe(40);

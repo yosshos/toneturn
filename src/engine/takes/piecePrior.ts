@@ -26,7 +26,7 @@ export const READ_ADJ = { min: 0.85, max: 1.1 } as const;
 /** The coach's start share without a prior (coach.ts initPlan). */
 export const DEFAULT_SHARE = 0.55;
 /** The prior's share of the target stays inside these bounds (then the floor clamps the tempo). The top keeps a ladder
- *  to climb: an estimate starts below a measured clean free pass at the target (stages.ts FREE_NEAR_TARGET, 0.9). */
+ *  to climb: an estimate starts below a measured clean free pass at the target (the tempo engine's FREE_NEAR_TARGET, tempo/start.ts, 0.9). */
 export const SHARE_BOUNDS = { min: 0.3, max: 0.85 } as const;
 
 export type PriorBasis = 'pieces' | 'technique' | 'both';
@@ -77,7 +77,7 @@ export function piecePrior(x: PriorIn, profile: LearnerProfile): PiecePrior | nu
 
 /**
  * A new piece's plan with the prior: the coach's plan, and with evidence its chunks start at the prior's share (each
- * still floored at its own musical floor) and the plan keeps the prior (stages.ts freeStartBpm falls back to it while no
+ * still floored at its own musical floor) and the plan keeps the prior (stages.ts freeStartBpm, the tempo engine's pieceStartBpm, falls back to it while no
  * clean free pass is measured; the piece page names it).
  */
 export function planWithPrior(piece: Piece, o: CoachOpts, day: string, profile: LearnerProfile | null, course: CourseId, itemId?: string): PlanState {

@@ -12,11 +12,10 @@ import type { Question } from './lesson';
 import { RUN_LEVELS } from './runs';
 import type { QuestionRecord } from './session';
 import { gridLadder } from './tempo/step';
+import { FIRST_RUNG, RUNGS, type Rung } from './tempo/start';
 
-export type Rung = 0.6 | 0.8 | 1;
-export const RUNGS: readonly Rung[] = [0.6, 0.8, 1];
-/** A fresh device (or level) starts slow. */
-export const FIRST_RUNG: Rung = 0.6;
+// the rungs and the first rung are the tempo engine's (tempo/start.ts): a fresh device (or level) starts slow
+export { FIRST_RUNG, RUNGS, type Rung };
 /** A fast run: a run level of this many notes a second or more (RUN_LEVELS 3 and up). */
 export const FAST_RUN_NPS = 3.3;
 

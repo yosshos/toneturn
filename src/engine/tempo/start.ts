@@ -1,0 +1,132 @@
+// THE one tempo engine (src/engine/tempo/, owner 2026-12-18): every module's first timed tempo and every tempo step come
+// from this folder — drills (list runs, the family coach, today's plan), the key session, the piece coach, stretch,
+// the sung-run ladder, games, licks and voice timed items. Nothing outside it does start or step tempo arithmetic
+// (tests/tempoEngineSweep.test.ts, with its documented allowlist).
+//
+//   step.ts        the one step up and down (tempoStep, missGrade, missBpm, the musical floor, warm-up, retries)
+//   arc.ts         the comfort arc: tempo difficulty = note density x complexity on one U-shaped curve
+//   complexity.ts  ONE complexity score of an item (the arc's material kappa + the first-contact terms)
+//   start.ts       this file: the start shares and the pure start rules (no item memory; safe to import anywhere)
+//   drillStart.ts  the first timed tempo of a drill / key-session item, read from the shared achievement memory
+//
+// The first timed tempo, in priority order (owner-approved model, 2026-12-18):
+//   1. Measured evidence first: the learner's own takes of this item (a notch under: RETURN_SHARE), then the same
+//      exercise in this key (another octave count, motion, form), then other keys (CARRY_KEYS, never above the target),
+//      then similar items (the other hand on the same exercise). A shown comfortable tempo beats any formula. Evidence
+//      from other keys is shrunk toward the level formula by its count (H_N0, the arc's shrinkage weight) when the
+//      learner's level is known; the item's own evidence never is.
+//   2. Otherwise: the comfortable note density for the learner's LEVEL in the item's sub-area (LEVEL_START_SHARE of the
+//      level's benchmark speed), divided by the item's complexity (complexity.ts).
+//   3. The density frame clamps a formula start: never under the arc's comfortable floor (too slow loses the flow),
+//      never over the speed the level sustains on this material nor the item's target (too fast). Pieces: a share of
+//      the piece's target, never under the passage's musical floor.
+// New material still starts untimed (rubato-then-tempo): the engine picks the first TIMED tempo and the steps. Pass
+// rules and pass targets are frozen and never read here. Pure.
+
+import { MIN_BPM, typicalUpNps } from './step';
+
+// ───────────────────────────── evidence (priority 1) ─────────────────────────────
+
+/** A return to an exercise starts this share of the tempo reached: a notch under where it left (also the key session's
+ *  comfort, "the last clean speed x 0.9"). */
+export const RETURN_SHARE = 0.9;
+/** The key session's name for the same notch (stages.ts §3.2). One number. */
+export const COMFORT = RETURN_SHARE;
+/** The same exercise clean in another key starts a new key at this share of that tempo (never above the target there). */
+export const CARRY_KEYS = 0.85;
+/** The climb may go this much above the best clean tempo (KEY-SESSION-2 D5). */
+export const STRETCH = 1.1;
+/** The lowest comfort start (nps) from evidence in the key session. */
+export const EVIDENCE_MIN_NPS = 0.6;
+
+/** A notch under the evidence (RETURN_SHARE): the start of a return. */
+export const notchUnder = (x: number): number => x * RETURN_SHARE;
+/** Evidence from another key, carried (CARRY_KEYS), never above the target. */
+export const carryKeys = (x: number, target = Infinity): number => Math.min(target, x * CARRY_KEYS);
+
+/** §4.1 of SPEC-TEMPO-ARC: the shrinkage weight of a learner estimate (arc.ts H_N0, borrowed: n measurements pull the
+ *  estimate from the prior in log space, n / (n + 3)). */
+export const SHRINK_N0 = 3;
+/** Evidence `x` counted `n` times, shrunk toward the prior `prior` in log space (n / (n + SHRINK_N0)). No prior: x. */
+export function shrunk(x: number, n: number, prior: number | null | undefined): number {
+  if (!(prior && prior > 0) || !(x > 0)) return x;
+  const w = Math.max(0, n) / (Math.max(0, n) + SHRINK_N0);
+  return Math.exp(w * Math.log(x) + (1 - w) * Math.log(prior));
+}
+
+// ───────────────────────────── the level formula (priority 2) ─────────────────────────────
+
+/** A fresh item at the learner's level starts at this share of the level's benchmark speed (the key session's probe
+ *  share: stages.ts probeNps — the first take of a kind never played). */
+export const LEVEL_START_SHARE = 0.6;
+/** The key session's level floor under a known exercise (owner 2026-12-06): this share of the rung's target, never
+ *  more than START_LEVEL_OVER x the evidence. */
+export const START_LEVEL_SHARE = 0.4;
+export const START_LEVEL_OVER = 1.25;
+
+/** The level formula in nps: LEVEL_START_SHARE x the level's benchmark speed, divided by the complexity score. */
+export const levelStartNps = (benchNps: number, complexity = 1): number => (LEVEL_START_SHARE * benchNps) / Math.max(1e-6, complexity);
+
+/** The density frame (priority 3): a formula start clamped to [floor, ceiling]; the floor never above the ceiling. */
+export const frame = (x: number, floor: number, ceil: number): number => Math.min(ceil, Math.max(Math.min(floor, ceil), x));
+
+// ───────────────────────────── pieces ─────────────────────────────
+
+/** The share of the free pass's tempo the piece's timed ladder starts at (owner 2026-12-09: "about 85–90 %"). */
+export const FREE_START = 0.87;
+/** A clean free pass at or above the target starts the ladder at least this share of it ("near the target"). */
+export const FREE_NEAR_TARGET = 0.9;
+/** A piece with no prior starts at this share of its target (takes/piecePrior.ts gives a profile's own share). */
+export const PIECE_START_SHARE = 0.55;
+/** A fluent read-through moves the start up one step, never above this share of the target. */
+export const PROBE_FLUENT_MAX = 0.65;
+
+/**
+ * The piece's first timed tempo (owner 2026-12-09, "In May": free at ♩100, timed at ♩36). Evidence first: a clean,
+ * measured free pass starts at FREE_START of the tempo played (at least FREE_NEAR_TARGET of the target when it was played
+ * at the target or faster). Otherwise the start share of the target. Either way never under the passage's musical floor
+ * (`floor`, the density floor: step.ts musicalFloor) nor over the target.
+ */
+export function pieceStartBpm(target: number, floor: number, free: number | null | undefined, clean: boolean, share = PIECE_START_SHARE): number {
+  if (!clean || !free || !(free > 0)) return Math.min(target, Math.max(floor, Math.round(target * share)));
+  let t = Math.round(free * FREE_START);
+  if (free >= target) t = Math.max(t, Math.round(target * FREE_NEAR_TARGET));
+  return Math.min(target, Math.max(floor, t));
+}
+/** A fluent read-through's start: one typical step up from `bpm` (step.ts typicalUpNps), capped at PROBE_FLUENT_MAX of
+ *  the target, never under the floor. */
+export function pieceFluentStart(bpm: number, npb: number, target: number, floor: number): number {
+  const up = Math.round((typicalUpNps((bpm * npb) / 60) * 60) / npb);
+  return Math.max(floor, Math.min(Math.round(target * PROBE_FLUENT_MAX), up));
+}
+/** A repeat's start: the tempo its learned copy reached (evidence), clamped to the target; 0 = no evidence. */
+export const repeatStartBpm = (target: number, reached: number): number => (reached > 0 ? Math.min(target, reached) : 0);
+
+// ───────────────────────────── stretch ─────────────────────────────
+
+/** A take at least this share of the clean best is at the working tempo (stretch.ts SLOW_SHARE). */
+export const SLOW_SHARE = 0.9;
+/** The tempo the comfort line suggests: back to the clean best after a slow take, else one typical step of the one step
+ *  rule above the higher of the best and the take (the step reads the speed, not a flat %: memory tempo-step-inputs).
+ *  `npb`: the item's notes per beat (eighths when unknown). */
+export function stretchTryBpm(takeBpm: number, bestBpm: number, npb = 2): number {
+  const best = Math.max(0, bestBpm || 0);
+  if (best > 0 && takeBpm < SLOW_SHARE * best) return Math.round(best);
+  const at = Math.max(best, takeBpm || 0, MIN_BPM);
+  return Math.round((typicalUpNps((at * npb) / 60) * 60) / npb);
+}
+
+// ───────────────────────────── sung runs (voice) ─────────────────────────────
+
+/** The sung-run ladder's rungs, shares of the level's run speed (SPEC-SUNG-TIME §15.2): a fresh level starts slow. */
+export type Rung = 0.6 | 0.8 | 1;
+export const RUNGS: readonly Rung[] = [0.6, 0.8, 1];
+export const FIRST_RUNG: Rung = 0.6;
+/** A run's speed at a rung (nps). */
+export const rungNps = (fullNps: number, rung: number): number => fullNps * rung;
+
+// ───────────────────────────── games ─────────────────────────────
+
+/** A game's tempo is its tier's catalogue tempo (gameTiers.ts params.bpm: the tier is the rung, its tempo is part of the
+ *  tier's content and its target); `fallback` when the tier names none. */
+export const gameTierBpm = (tierBpm: unknown, fallback: number): number => (typeof tierBpm === 'number' && tierBpm > 0 ? tierBpm : fallback);

@@ -10,6 +10,7 @@
 // up to 15, then nothing (the daily cap). Lessons and ear answers follow the Elo expected score instead.
 
 import type { ItemStatus } from './drills/itemStatus';
+import { SLOW_SHARE, stretchTryBpm } from './tempo/start';
 
 export type Band = 'stretch' | 'work' | 'comfort';
 export const BAND_FACTOR: Record<Band, number> = { stretch: 1.5, work: 1, comfort: 0.3 };
@@ -46,6 +47,8 @@ export interface TakeBandInput {
   prevCleanBpm?: number;
   /** The item's target tempo (ItemState.targetBpm / itemTargetBpm). */
   targetBpm?: number;
+  /** The item's notes per beat (the step reads speed in notes per second; eighths when absent). */
+  npb?: number;
   /** A spaced review is due on the item or its cell (keyMatrix cellDue ≤ today, or the FSRS due date). */
   due?: boolean;
   /** drills/tiers.ts itemTier. */
@@ -74,8 +77,9 @@ export interface TakeBand {
   tryBpm?: number;
 }
 
-/** A take at least this share of the clean best is at the working tempo; under it the take is "slow" (comfort). */
-export const SLOW_SHARE = 0.9;
+/** A take at least this share of the clean best is at the working tempo; under it the take is "slow" (comfort): the tempo
+ *  engine's (tempo/start.ts). */
+export { SLOW_SHARE };
 /** A key / scale played in fewer sessions than this is "rarely played". */
 export const RARE_KEY_SESSIONS = 3;
 /** The easy take in a row from which the item is comfort. */
@@ -83,12 +87,9 @@ export const EASY_RUN = 4;
 
 const band = (b: Band, reason: BandReason, tryBpm?: number): TakeBand => ({ band: b, factor: BAND_FACTOR[b], reason, ...(tryBpm ? { tryBpm } : {}) });
 
-/** The tempo the comfort line suggests: back to the clean best, or a step (6 %) above it. */
-export function stretchTempo(x: Pick<TakeBandInput, 'takeBpm' | 'bestBpm' | 'targetBpm' | 'status'>): number {
-  const best = Math.max(0, x.bestBpm || 0);
-  if (best > 0 && x.takeBpm < SLOW_SHARE * best) return Math.round(best);
-  return Math.round(Math.max(best, x.takeBpm || 0, 30) * 1.06);
-}
+/** The tempo the comfort line suggests: back to the clean best, or one step of the one step rule above it (the tempo
+ *  engine, tempo/start.ts stretchTryBpm: the step reads the speed, never a flat %). */
+export const stretchTempo = (x: Pick<TakeBandInput, 'takeBpm' | 'bestBpm' | 'npb'>): number => stretchTryBpm(x.takeBpm, x.bestBpm, x.npb);
 
 /** The take's band (§11.3): the first rule that applies wins — stretch, then work, then comfort. */
 export function takeBand(x: TakeBandInput): TakeBand {
