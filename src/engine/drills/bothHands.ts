@@ -27,14 +27,17 @@ let seq = 0;
 /** The sibling items of a both-hands take, graded (kept for the last few takes only). */
 export const takeSiblings = (id: string): readonly Sibling[] => SIBS.get(id) ?? [];
 
+/** A one-hand part ('L' / 'R'); the LH-plus-top-voice part ('L+top', SPEC-LH-FOUNDATIONS) is no one-hand item: null. */
+const oneHand = (drill: Drill): Hand | null => (drill.spec.part === 'L' || drill.spec.part === 'R' ? drill.spec.part : null);
+
 /** The other hand's part item of a part drill (null when the drill is no part item). */
 export function otherPartOf(drill: Drill): Drill | null {
-  const part = drill.spec.part;
+  const part = oneHand(drill);
   return part ? generate({ ...drill.spec, part: OPP[part], hands: OPP[part] }) : null;
 }
 /** The hands-together source item of a part drill. */
 export function togetherOf(drill: Drill): Drill | null {
-  return drill.spec.part ? generate({ ...drill.spec, part: undefined, hands: 'RL' }) : null;
+  return oneHand(drill) ? generate({ ...drill.spec, part: undefined, hands: 'RL' }) : null;
 }
 
 const missCount = (m: TakeMetrics): number => {
@@ -56,7 +59,7 @@ export function otherHandHeard(drill: Drill, bpm: number, played: readonly Playe
  * the other hand not played).
  */
 export function bothHandsOf(drill: Drill, bpm: number, played: PlayedNote[], cal: DrillCalibration | undefined, opts: Parameters<typeof analyzeTake>[4], asked: TakeMetrics): BothHands | null {
-  const part = drill.spec.part;
+  const part = oneHand(drill);
   if (!part || opts?.mic || !otherHandHeard(drill, bpm, played)) return null;
   const other = otherPartOf(drill);
   const together = togetherOf(drill);
