@@ -18,6 +18,7 @@ import { BENCH_NPS, COMBO_NPS } from './drills/stages';
 import { ARPEGGIO_FACTOR, type TierInst } from './drills/tierBounds';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
 import { SUB_AREA, SUB_AREAS, type PianoSubId } from './subAreas';
+import { routeById } from './drills/voicingRoutes';
 import type { ItemState } from './drills/types';
 import type { AxisCondition, TierChecks } from './axisRank';
 
@@ -275,8 +276,8 @@ export function comboCells(items: Record<string, ItemState | undefined>, resolve
 /** A variation axis that is not an expression value (`:reg-`, `:rhy-`, `:split-`, `:col-`, `:con-` suffixes of the plain id,
  *  variationAxes axisVarSuffix). Licks are no entry here: a lick take is a catalogue item (k-keylick) and credits
  *  Improvisation › vocabulary through the normal pass writers. */
-export type VarAxisKind = 'reg' | 'rhy' | 'split' | 'col' | 'con';
-const VAR_SUFFIX = /:(reg|rhy|split|col|con)-([a-z0-9-]+?)(?=:(?:reg|rhy|split|col|con)-|$)/g;
+export type VarAxisKind = 'reg' | 'rhy' | 'split' | 'col' | 'con' | 'rte' | 'start';
+const VAR_SUFFIX = /:(reg|rhy|split|col|con|rte|start)-([a-z0-9-]+?)(?=:(?:reg|rhy|split|col|con|rte|start)-|$)/g;
 /** The plain id and the axis values a non-expression variation item carries, or null (a plain or expression item). */
 export function parseAxisVariant(id: string): { plain: string; vars: { kind: VarAxisKind; value: string }[] } | null {
   if (isExprId(id)) return null;
@@ -291,8 +292,11 @@ export function parseAxisVariant(id: string): { plain: string; vars: { kind: Var
 /** The sub-area an axis variation's take credits (owner 2026-12-18): another octave, a hand split and an improvisation
  *  constraint the sub-area of the exercise they vary; a dotted rhythm Time (subdivision); a colour Harmony (the base's own
  *  Harmony sub-area, else Building chords, until SPEC-HARMONY-ORDER's teaches tags name the step). */
-export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>): PianoSubId | null {
+export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>, value?: string): PianoSubId | null {
   if (kind === 'rhy') return 'subdivision';
+  // a voicing route credits its own stated sub-area (voicingRoutes.ts); the start voicing the alternating routes' (Connecting chords)
+  if (kind === 'rte') return (value && routeById(value)?.sub) || 'build';
+  if (kind === 'start') return 'connect';
   if (kind === 'col') return base.sub && SUB_AREA[base.sub].area === 'harmony' ? base.sub : 'build';
   return base.sub ?? null;
 }
@@ -320,7 +324,7 @@ export function variantCells(items: Record<string, ItemState | undefined>, resol
     const b = resolve(pv.plain, st);
     if (!b) continue;
     for (const v of pv.vars) {
-      const sub = axisVariantHome(v.kind, b);
+      const sub = axisVariantHome(v.kind, b, v.value);
       if (!sub || o.skipSub?.(sub)) continue;
       const id = varCellId(v.kind, sub, v.value, b.family);
       const u = units.get(id) ?? units.set(id, { sub, tier: b.tier, takes: [] }).get(id)!;

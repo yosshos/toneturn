@@ -13,7 +13,8 @@ import { axisVariantHome, type VarAxisKind } from '../levelReq';
 import type { PianoSubId } from '../subAreas';
 import type { Drill, ItemState } from './types';
 import { generate } from './generate';
-import { chartKind, colourSet, parseChartKind, type DomColour } from './chartDrills';
+import { chartKind, chartRef, colourSet, parseChartKind, type DomColour } from './chartDrills';
+import { routeById, routeRef, startName, VOICING_ROUTES, type RouteId, type RouteStart } from './voicingRoutes';
 import type { T2 } from './coachPhrases';
 import { drillInst } from './tierBounds';
 import { constraintName } from '../improv/stageMeasure';
@@ -29,7 +30,7 @@ export type AxisId =
   // added material
   | 'approach' | 'ornaments' | 'passing-chords' | 'licks'
   // progression
-  | 'voicing' | 'top-voice' | 'lead-direction' | 'substitution' | 'colour' | 'decoration' | 'pedal'
+  | 'voicing' | 'top-voice' | 'lead-direction' | 'substitution' | 'colour' | 'decoration' | 'pedal' | 'route' | 'start'
   // memory takes
   | 'hidden-notes' | 'start-degree' | 'silent-bar' | 'vanishing-click'
   // improvisation constraints (B11, REVIEW-IMPROV-LADDER §5.3): the rules a stage take is played under
@@ -81,6 +82,10 @@ export const VARIATION_AXES: Axis[] = [
   A('colour', 'progression', 'Dominant colour (♯9 on V7/iii, V7/vi)', 'צבע הדומיננט (♯9 על V7/iii, V7/vi)', true),
   A('decoration', 'progression', 'Harmonic decoration (V7/x, ii–V/x)', 'קישוט הרמוני (V7/x, ii–V/x)', false, { held: NO_TRANSFORM }),
   A('pedal', 'progression', 'Pedal under the progression', 'פדאל מתחת למהלך', false, { held: NO_SOURCE }),
+  // owner 2026-12-17 late (SPEC-HARMONY-ORDER, last section): the order of roots inside one rootless take (voicingRoutes.ts
+  // VOICING_ROUTES), and on an alternating route the voicing it starts on
+  A('route', 'progression', 'Voicing route (chromatic, cycles, through the key)', 'מסלול ווייסינג (כרומטי, מעגלים, דרך הסולם)', true),
+  A('start', 'progression', 'Start voicing on an alternating route (A or B)', 'ווייסינג הפתיחה במסלול לסירוגין (A או B)', true),
   A('hidden-notes', 'memory', 'Hidden notes', 'תווים מוסתרים', false, { held: NO_TRANSFORM }),
   A('start-degree', 'memory', 'Start from a degree', 'התחלה מדרגה', false, { held: NO_TRANSFORM }),
   A('silent-bar', 'memory', 'A silent bar', 'תיבה שקטה', false, { held: NO_TRANSFORM }),
@@ -102,12 +107,19 @@ export const BUILT_AXES = VARIATION_AXES.filter((a) => a.built).map((a) => a.id)
 // ───────────────────────────── the transforms of the built axes (lens and lick live in keyIndex / variation) ─────────────────────────────
 
 /** An axis variation beyond the lenses and licks: its own item id (suffix), so the plain item's ladder never sees it. */
-export type AxisVar = { kind: 'reg'; dir: 'up' | 'down' } | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' } | { kind: 'colour'; colour: DomColour } | { kind: 'split'; lh: number; rh?: number } | { kind: 'con'; id: ConId };
+export type AxisVar =
+  | { kind: 'reg'; dir: 'up' | 'down' }
+  | { kind: 'rhy'; variant: 'dotted' | 'rev-dotted' }
+  | { kind: 'colour'; colour: DomColour }
+  | { kind: 'split'; lh: number; rh?: number }
+  | { kind: 'con'; id: ConId }
+  // a voicing route; `start` (the start axis) only on an alternating route
+  | { kind: 'rte'; route: RouteId; start?: RouteStart };
 /** The selector axis of one expression value (expr.ts): Touch lengths, the time axes ('feel'), the rest dynamics. */
 export const exprAxisId = (v: ExprValue): AxisId => (v.axis === 'artic' || v.axis === 'artic-shape' || v.axis === 'pedal' ? 'touch' : v.axis === 'swing' || v.axis === 'click' || v.axis === 'slow' ? 'feel' : 'dynamics');
-export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'con' ? conById(v.id).axis : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : 'colour');
-export const axisVarMark = (v: AxisVar): string => (v.kind === 'con' ? `con:${v.id}` : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : `col:${v.colour}`);
-export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-${v.id}` : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : `:col-${v.colour}`);
+export const axisOfVar = (v: AxisVar): AxisId => (v.kind === 'con' ? conById(v.id).axis : v.kind === 'reg' ? 'register' : v.kind === 'rhy' ? 'rhythm' : v.kind === 'split' ? 'hand-split' : v.kind === 'rte' ? 'route' : 'colour');
+export const axisVarMark = (v: AxisVar): string => (v.kind === 'con' ? `con:${v.id}` : v.kind === 'reg' ? `reg:${v.dir}` : v.kind === 'rhy' ? `rhy:${v.variant}` : v.kind === 'split' ? `split:${v.lh}` : v.kind === 'rte' ? `rte:${v.route}${v.start ? `/${v.start}` : ''}` : `col:${v.colour}`);
+export const axisVarSuffix = (v: AxisVar): string => (v.kind === 'con' ? `:con-${v.id}` : v.kind === 'reg' ? `:reg-${v.dir}` : v.kind === 'rhy' ? `:rhy-${v.variant}` : v.kind === 'split' ? `:split-${v.lh}` : v.kind === 'rte' ? `:rte-${v.route}${v.start ? `:start-${v.start.toLowerCase()}` : ''}` : `:col-${v.colour}`);
 
 // ───────────────────────────── improvisation constraints (B11, owner 2026-12-13) ─────────────────────────────
 // docs/REVIEW-IMPROV-LADDER-2026-12-13.md §5.3–§5.4, memory improv-constraint-variety: every improvisation round gets a
@@ -369,7 +381,7 @@ export function splitsFor(d: Drill): AxisVar[] {
  *  the hand split's OWN sub-area (Hands; owner 2026-12-14: an axis opens by its own sub-area, never the course level or
  *  the material's area) — the item's content tier only where no level is known; `sub` the base's sub-area — the hand
  *  split rotates from splitFrom(sub) (unknown level: the natural split only). */
-export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string } & ConInputs = {}): AxisVar[] {
+export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string; subLevel?: (sub: PianoSubId) => number | undefined } & ConInputs = {}): AxisVar[] {
   const out: AxisVar[] = [];
   // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)
   const g = d.goal.stage;
@@ -385,6 +397,28 @@ export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: 
   if (d.spec.kind === 'scale' && !d.spec.variant && !d.spec.perBeat && (d.spec.motion ?? 'parallel') === 'parallel' && singleLine(d)) out.push({ kind: 'rhy', variant: 'dotted' });
   const ck = parseChartKind(d.spec.kind);
   if (ck && COLOUR_REF.test(ck.ref) && ck.voicing !== 'shell' && colourSet(ck.ref.slice(4), 's9')) out.push({ kind: 'colour', colour: 's9' });
+  if (o.subLevel) out.push(...routesFor(d, o.subLevel));
+  return out;
+}
+
+/**
+ * The voicing routes a rootless take may vary along (owner 2026-12-17 late; voicingRoutes.ts): only on a plain rootless
+ * base (the voicings family's rootless item, or a rootless chart comped in whole notes), each route whose level is open
+ * in ITS sub-area (`subLevel`, the learner's level there: an axis opens by its own sub-area), in the base's mode (the key
+ * and secondary routes have no minor chart). An alternating route comes once per start voicing (the start axis).
+ */
+export function routesFor(d: Drill, subLevel: (sub: PianoSubId) => number | undefined): AxisVar[] {
+  if (/:(rte|start)-/.test(d.itemId)) return [];
+  const ck = parseChartKind(d.spec.kind);
+  const rootless = ck ? /^rootless(-a|-b)?$/.test(ck.voicing) && ck.mode === 'comp' && !ck.ref.startsWith('rte:') : d.spec.family === 'voicings' && d.spec.kind === 'rootless';
+  if (!rootless) return [];
+  const minor = !!(ck && chartRef(ck.ref)?.home?.minor);
+  const out: AxisVar[] = [];
+  for (const r of VOICING_ROUTES) {
+    if (!(minor ? r.chart.minor : r.chart.major) || (subLevel(r.sub) ?? -1) < r.level) continue;
+    if (r.form === 'alt') out.push({ kind: 'rte', route: r.id, start: 'A' }, { kind: 'rte', route: r.id, start: 'B' });
+    else out.push({ kind: 'rte', route: r.id });
+  }
   return out;
 }
 
@@ -395,6 +429,7 @@ const NAME: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: '8va', he: 'אוקטבה למעלה' } : { en: '8vb', he: 'אוקטבה למטה' }),
   rhy: (v) => ((v as { variant: string }).variant === 'dotted' ? { en: 'Dotted', he: 'מנוקד' } : { en: 'Reverse dotted', he: 'מנוקד הפוך' }),
   colour: () => ({ en: '♯9', he: '♯9' }),
+  rte: (v) => routeVarName(v as Extract<AxisVar, { kind: 'rte' }>),
   split: (v) => {
     const s = v as { lh: number; rh?: number };
     const x = s.rh ? `${s.lh}+${s.rh}` : `${s.lh}+`;
@@ -409,6 +444,10 @@ const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
   reg: (v) => ((v as { dir: string }).dir === 'up' ? { en: 'an octave higher', he: 'אוקטבה גבוה יותר' } : { en: 'an octave lower', he: 'אוקטבה נמוך יותר' }),
   rhy: () => ({ en: 'in dotted rhythm', he: 'בריתמוס מנוקד' }),
   colour: () => ({ en: 'the dominant with its ♯9', he: 'הדומיננט עם ה־♯9' }),
+  rte: (v) => {
+    const n = routeVarName(v as Extract<AxisVar, { kind: 'rte' }>);
+    return { en: n.en.charAt(0).toLowerCase() + n.en.slice(1), he: n.he };
+  },
   // the brief's one line naming the split (owner 2026-12-08)
   split: (v) => {
     const s = v as { lh: number; rh?: number };
@@ -417,6 +456,14 @@ const LONG: Record<AxisVar['kind'], (v: AxisVar) => T2> = {
       : { en: `split: left hand ${s.lh}, right hand the rest`, he: `חלוקה: יד שמאל ${s.lh}, יד ימין השאר` };
   },
 };
+/** A route's name, with its start voicing on an alternating route ("Cycle of fourths, A and B alternating, starting on B"). */
+function routeVarName(v: Extract<AxisVar, { kind: 'rte' }>): T2 {
+  const r = routeById(v.route);
+  const n = r ? r.name : { en: v.route, he: v.route };
+  if (!v.start) return n;
+  const s = startName(v.start);
+  return { en: `${n.en}, ${s.en}`, he: `${n.he}, ${s.he}` };
+}
 export const axisVarName = (v: AxisVar, level?: number): T2 => (v.kind === 'con' && level !== undefined ? conVarName(v, level) : NAME[v.kind](v));
 export const axisVarLong = (v: AxisVar, level?: number): T2 => {
   if (v.kind !== 'con' || level === undefined) return LONG[v.kind](v);
@@ -473,6 +520,22 @@ export function axisDrill(d: Drill, v: AxisVar): Drill | null {
         return null;
       }
     }
+    case 'rte': {
+      // the route's chart in the base's key and mode, rootless in whole notes (the chord changes on the beat), voiced by the
+      // one chart engine: the route's form rule (one form, or A / B alternating from the start voicing)
+      const r = routeById(v.route);
+      const ck = parseChartKind(d.spec.kind);
+      const minor = !!(ck && chartRef(ck.ref)?.home?.minor);
+      if (!r || !(minor ? r.chart.minor : r.chart.major) || (r.form === 'alt') !== !!v.start) return null;
+      const voicing = (r.form === 'alt' ? v.start : r.form) === 'B' ? 'rootless-b' : 'rootless-a';
+      try {
+        const { option: _o, ...spec } = d.spec;
+        const g = generate({ ...spec, kind: chartKind(routeRef(r.id, minor), voicing, 'whole', 'comp') });
+        return { ...g, itemId: `${d.itemId}${suffix}`, title: { en: `${r.name.en}${v.start ? `, ${startName(v.start).en}` : ''}`, he: `${r.name.he}${v.start ? `, ${startName(v.start).he}` : ''}` } };
+      } catch {
+        return null;
+      }
+    }
   }
 }
 
@@ -491,6 +554,8 @@ export function axisUse(items: Record<string, ItemState>): Partial<Record<AxisId
     if (id.includes(':reg-')) add('register', n);
     if (id.includes(':rhy-')) add('rhythm', n);
     if (id.includes(':col-')) add('colour', n);
+    if (id.includes(':rte-')) add('route', n);
+    if (id.includes(':start-')) add('start', n);
     if (id.includes(':split-')) add('hand-split', n);
     // B11: a constraint item counts once for each constraint it carries (a stacked take practises each)
     for (const m of id.matchAll(/:con-([a-z0-9-]+)/g)) {
@@ -519,7 +584,7 @@ export function axisGaps(subGap: Partial<Record<PianoSubId, number>> | undefined
     if (g > (out[a] ?? 0)) out[a] = g;
   };
   for (const v of xs) put(exprAxisId(v), AXIS_INFO[v.axis]?.sub);
-  for (const v of axs) put(axisOfVar(v), axisVariantHome(varKindOf(v), { sub: baseSub }));
+  for (const v of axs) put(axisOfVar(v), axisVariantHome(varKindOf(v), { sub: baseSub }, v.kind === 'rte' ? v.route : undefined));
   if (lick) put('licks', 'vocabulary');
   return out;
 }
@@ -563,6 +628,8 @@ export function axisWeak(items: Record<string, ItemState>): Partial<Record<AxisI
     if (id.includes(':reg-')) axes.add('register');
     if (id.includes(':rhy-')) axes.add('rhythm');
     if (id.includes(':col-')) axes.add('colour');
+    if (id.includes(':rte-')) axes.add('route');
+    if (id.includes(':start-')) axes.add('start');
     if (id.includes(':split-')) axes.add('hand-split');
     if (id.split(':')[0] === LICK_FAMILY) axes.add('licks');
     for (const a of axes) add(a, ok, n);
