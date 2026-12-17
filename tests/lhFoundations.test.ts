@@ -10,6 +10,8 @@ import { contentTier } from '../src/engine/contentTier';
 import { stepCatalogue } from '../src/engine/path';
 import { STEP_SUB } from '../src/engine/subAreas';
 import { classifyVoicing, vchord, type VType } from '../src/engine/voicing';
+import { harmonyAt, harmonyCoverage } from '../src/engine/drills/chordSymbols';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const SOLO = new Set(['bass', 'lhharmony', 'chordmelody']);
 const COMPING = new Set(['comping']);
@@ -19,7 +21,7 @@ const SKIP = new Set(['reharm']);
 
 /** Voicing classes the rules name (the VType of SPEC-VOICING-ENGINE §5 + LH-FOUNDATIONS §6.2, A / B forms merged). */
 const CLASS: Partial<Record<VType, string>> = {
-  'shell-137': 'shell', 'shell-173': 'shell', 'rootless-A': 'rootless', 'rootless-B': 'rootless', 'two-hand-A': 'two-hand', 'two-hand-B': 'two-hand',
+  'shell-137': 'shell', 'shell-173': 'shell', 'shell-13': 'shell2', 'shell-17': 'shell2', 'rootless-A': 'rootless', 'rootless-B': 'rootless', 'two-hand-A': 'two-hand', 'two-hand-B': 'two-hand',
   tenth: 'tenth', drop2: 'drop2', drop3: 'drop3', quartal: 'quartal', 'so-what': 'quartal', 'six-nine': 'six-nine', 'filled-octave': 'filled-octave', locked: 'locked', ust: 'ust',
 };
 
@@ -264,4 +266,157 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
     expect(share(typeOf('k-sharm-68', 'R'), 'filled-octave')).toBeGreaterThanOrEqual(0.9);
     expect(share(typeOf('k-sharm-69', 'B'), 'locked')).toBeGreaterThanOrEqual(0.6);
   });
+});
+
+// ───────────────────────────── v0.2 §14: LF8, the prerequisite sweep and the generated NEEDS table ─────────────────────────────
+// Every feature a Comping or Solo item uses (§14.1), read against the chord symbol of each chord group (Drill.chords):
+// the voicing class, the chord quality, the extensions (vertical groups of 3+ notes), the comp rhythm. Each must be taught
+// by a Harmony step (build / connect) at a lower level, or at the same level and rated below. NEEDS names the first such
+// step per feature (and, for a Solo LH pattern, its LH-alone step: LF1's role); the generated file must be current.
+/** The quality the group sounds (§14.1): the symbol's 7th played → '7th'; a 6th chord's 6th played → '6th'; its 3rd → 'triad'. */
+const QUAL = (ps: number[], root: number, iv: number[]): string | undefined => {
+  const has = new Set(ps.map((p) => (((p - root) % 12) + 12) % 12));
+  const sev = iv.find((x) => x === 10 || x === 11);
+  if (sev !== undefined && has.has(sev)) return '7th';
+  if (sev === undefined && iv.includes(9) && has.has(9)) return '6th';
+  return has.has(4) || has.has(3) ? 'triad' : undefined;
+};
+function extsOf(ps: number[], root: number, iv: number[]): string[] {
+  const has = (x: number) => iv.includes(x);
+  const third = has(4) ? 4 : has(3) ? 3 : undefined;
+  const fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : 7;
+  const sev = has(10) ? 10 : has(11) ? 11 : has(9) && !has(2) ? 9 : undefined;
+  const tones = new Set([0, fifth, ...(third !== undefined ? [third] : [5]), ...(sev !== undefined ? [sev] : [])]);
+  const out = new Set<string>();
+  for (const p of ps) {
+    const x = (((p - root) % 12) + 12) % 12;
+    if (tones.has(x)) continue;
+    const name = x === 1 ? 'b9' : x === 2 ? '9' : x === 3 && third === 4 ? '#9' : x === 5 ? '11' : x === 6 && fifth === 7 ? '#11' : x === 8 && fifth === 7 ? 'b13' : x === 9 && sev !== 9 ? '13' : undefined;
+    if (name) out.add(name);
+  }
+  return [...out];
+}
+/** The §14.1 features of one item; `min` = how often a feature must sound to count (a user: 2 or a quarter; a teacher: 1). */
+function featuresOf(d: Drill, teach: boolean): Set<string> {
+  const out = new Set<string>();
+  const harm = d.chords;
+  if (!harm?.length) return out;
+  const at = (b: number) => harmonyAt(harm, b);
+  for (const h of ['L', 'R', 'B'] as const) {
+    const gs = groups(d, h).filter((g) => g.ps.length >= 2 && at(g.beat));
+    const count = new Map<string, number>();
+    const add = (f: string) => count.set(f, (count.get(f) ?? 0) + 1);
+    for (const g of gs) {
+      const c = at(g.beat)!;
+      const v = CLASS[classifyVoicing(g.ps, vchord(c.root, c.iv)).type];
+      if (v) add(`voicing:${v}`);
+      if (h === 'B') {
+        const q = QUAL(g.ps, c.root, c.iv);
+        if (q) add(`quality:${q}`);
+        if (g.ps.length >= 3) for (const e of extsOf(g.ps, c.root, c.iv)) add(`ext:${e}`);
+      }
+    }
+    for (const [f, k] of count) if (teach ? k >= 1 : k >= 2 && (k >= 3 || k / Math.max(1, gs.length) >= 0.25)) out.add(f);
+  }
+  // the comp rhythm: chords (2+ notes) struck off the beat, two or more times
+  const off = groups(d, 'B').filter((g) => g.ps.length >= 2 && Math.abs(g.beat - Math.round(g.beat)) > 1e-6).length;
+  if (off >= (teach ? 1 : 2)) out.add('rhythm:comp');
+  return out;
+}
+/** LF8 known exceptions: step → reason. Only shrinks. Found once every chord group carried its symbol (v0.2 build, after
+ *  §14.3 was measured): each is a feature used before Harmony writes it, for the owner to decide (an earlier Harmony
+ *  step, or a content restriction at that level). */
+const SIXTH = '[owner] the major 6th chord (tonic colour) sounds at L2 before Harmony writes a 6th chord (k-vl-3, L2, rated after it)';
+const LF8_ALLOW: Record<string, string> = {
+  'k-lh-2': '[owner] one chord, six places (L1, 820): 7th chords, the 3-note shell, the 9th and 13th before k-sharm-65 (L1, 850) and voicings-18 (L2)',
+  'k-lh-3': '[owner] the 9th under the thumb (bpShell thumb9, PSJP-B) at L1 before Harmony writes a 9th (voicings-18, L2)',
+  'k-lh-5': SIXTH,
+  'k-lh-6': '[owner] a ♯11 in the 1-7-10 grip at L2 before Harmony writes it (k-sharm-67, L3)',
+  'k-pop-3': '[owner] the 11 (sus / add 4) at L3 rated before k-reharm-1 (L3, 1120)',
+  'k-brazil-2': SIXTH,
+  'k-brazil-3': SIXTH,
+  'k-brazil-4': `${SIXTH}; the ♭9 at L2 before k-reharm-1 (L3)`,
+  'k-brazil-5': '[owner] the ♭9 at L3 rated before k-reharm-1 (L3, 1120)',
+  'k-brazil-6': '[owner] the ♭9 and ♯11 at L3 rated before k-reharm-1 and k-sharm-67 (L3)',
+  'k-gospel-5': '[owner] quartal at L3 rated before k-sharm-67 (L3, 1130)',
+};
+
+function needsTable(): { needs: Record<string, { feature: string; step: string }[]>; fails: Record<string, string[]> } {
+  const taught = new Map<string, Step[]>();
+  for (const s of STEPS) {
+    if (!HARMONY.has(s.sub)) continue;
+    const fs = new Set<string>();
+    for (const sp of s.level.specs) {
+      const d = item(sp);
+      if (d) for (const f of featuresOf(d, true)) fs.add(f);
+    }
+    for (const f of fs) taught.set(f, [...(taught.get(f) ?? []), s]);
+  }
+  for (const v of taught.values()) v.sort((a, b) => a.tier - b.tier || a.rating - b.rating || a.id.localeCompare(b.id));
+  // the LH-alone steps by role (LF1), for the Solo patterns
+  const alone = new Map<string, Step[]>();
+  for (const s of STEPS)
+    for (const sp of s.level.specs) {
+      if (!isAlone(sp)) continue;
+      const d = item(sp);
+      if (d) for (const r of lhRoles(d)) if (!r.startsWith('chord×') && !r.endsWith('×none')) alone.set(r, [...(alone.get(r) ?? []), s]);
+    }
+  for (const v of alone.values()) v.sort((a, b) => a.tier - b.tier || a.rating - b.rating || a.id.localeCompare(b.id));
+  const needs: Record<string, { feature: string; step: string }[]> = {};
+  const fails: Record<string, string[]> = {};
+  const earlier = (a: Step, s: Step) => a.tier < s.tier || (a.tier === s.tier && a.rating < s.rating);
+  for (const s of STEPS) {
+    if (!(SOLO.has(s.sub) || COMPING.has(s.sub)) || SKIP.has(s.sub)) continue;
+    const fs = new Set<string>();
+    const roles = new Set<string>();
+    for (const sp of s.level.specs) {
+      const d = item(sp);
+      if (!d) continue;
+      for (const f of featuresOf(d, false)) fs.add(f);
+      if (SOLO.has(s.sub) && isTogether(sp, d)) for (const r of lhRoles(d)) if (!r.startsWith('chord×') && !r.endsWith('×none')) roles.add(r);
+    }
+    const row: { feature: string; step: string }[] = [];
+    for (const f of [...fs].sort()) {
+      const first = (taught.get(f) ?? []).find((a) => earlier(a, s));
+      if (first) row.push({ feature: f, step: first.id });
+      else (fails[s.id] ??= []).push(process.env.LF8_DEBUG ? `${f}@${s.tier}/${s.rating}<-${(taught.get(f) ?? []).slice(0, 2).map((a) => `${a.id}@${a.tier}/${a.rating}`).join('|')}` : f);
+    }
+    for (const r of [...roles].sort()) {
+      const first = (alone.get(r) ?? []).find((a) => a.id !== s.id && (earlier(a, s) || (a.tier <= s.tier && a.rating <= s.rating)));
+      if (first) row.push({ feature: `pattern:${r}`, step: first.id });
+    }
+    if (row.length) needs[s.id] = row;
+  }
+  return { needs, fails };
+}
+
+describe('SPEC-LH-FOUNDATIONS v0.2 §14 prerequisites', () => {
+  it('chord symbols: every chord group of a Harmony, Comping or Solo item carries one (Drill.chords)', () => {
+    let named = 0, total = 0;
+    for (const s of STEPS) {
+      if (!(HARMONY.has(s.sub) || SOLO.has(s.sub) || COMPING.has(s.sub))) continue;
+      for (const sp of s.level.specs) {
+        const d = item(sp);
+        if (!d) continue;
+        const c = harmonyCoverage(d);
+        named += c.named;
+        total += c.groups;
+      }
+    }
+    // was 23 % of chord sets (§14.3); the rest are Harris borrowing passing groups and modal planing / pedal sonorities
+    expect(named / total).toBeGreaterThanOrEqual(0.95);
+  }, 600_000);
+
+  it('LF8: every feature a Comping / Solo step uses is taught in Harmony first, and NEEDS (needs.gen.ts) is current', () => {
+    const { needs, fails } = needsTable();
+    const body = Object.keys(needs).sort().map((k) => `  ${JSON.stringify(k)}: [${needs[k].map((x) => `{ feature: ${JSON.stringify(x.feature)}, step: ${JSON.stringify(x.step)} }`).join(', ')}],`).join('\n');
+    const file = 'src/engine/needs.gen.ts';
+    const src = readFileSync(file, 'utf8');
+    if (process.env.GEN_NEEDS) writeFileSync(file, src.replace(/(\/\/ <generated>)[\s\S]*?(\r?\n\s*\/\/ <\/generated>)/, `$1\n${body}$2`));
+    else expect(src.includes(body), 'needs.gen.ts is stale: run GEN_NEEDS=1 npx vitest run tests/lhFoundations.test.ts').toBe(true);
+    const unexpected = Object.keys(fails).filter((k) => !LF8_ALLOW[k]);
+    const stale = Object.keys(LF8_ALLOW).filter((k) => !fails[k]);
+    expect(unexpected.map((k) => `${k}: ${fails[k].join(', ')}`)).toEqual([]);
+    expect(stale).toEqual([]);
+  }, 900_000);
 });

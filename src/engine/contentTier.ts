@@ -238,6 +238,8 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-montuno-34', 6, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'the cha-cha octave figure in the LH: SOLO §1.5 row 9 (L6)'],
     ['k-harrisline-37', 5, 'SPEC-SOLO-PIANO §1.5 (LH-FOUNDATIONS S12)', 'the upbeat shells in the LH alone: SOLO §1.5 row 10 (L5)'],
     ['k-comp-10', 7, 'SPEC-LH-FOUNDATIONS §4.3 C1', 'the two-hand grip alone in the comp rhythms: before k-gig-6, 8 (L7)'],
+    // v0.2 (owner 2026-12-18, approved): §14.3 V1, §13.3 F-B2, §12.5 A (the compressed RH ladder), §12.5 D (Q2)
+    ['k-sharm-71', 1, 'SPEC-LH-FOUNDATIONS §14.3 V1', 'two-note shells written: first used by k-lh-3 (L1)'],
   ]),
   // SPEC-HARMONIZE v0.3 §4.3 / §7 (owner 2026-12-15, Q4 the jazz spread): the moved steps of Harmony · reharm follow their
   // rules — the given form sits right before its rule; planing goes beyond Level 8 (a record, never gating)

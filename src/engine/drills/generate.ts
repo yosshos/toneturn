@@ -8143,9 +8143,13 @@ export function buildCatalog(): FamilyDef[] {
 
 /** The LH-foundations steps (docs/SPEC-LH-FOUNDATIONS.md): their Hebrew titles, the step's and each item's, hold every
  *  Latin / number token in its own isolate (isoTokens; the item's in generate(), by its id). */
+/** v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts. */
+export const LF2_BUILT: readonly string[] = ['k-sharm-71'];
 export const LF_STEPS: ReadonlySet<string> = new Set([
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
   'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',
+  // v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts
+  ...LF2_BUILT,
 ]);
 function isoLF(fams: FamilyDef[]): FamilyDef[] {
   return fams.map((f) =>
