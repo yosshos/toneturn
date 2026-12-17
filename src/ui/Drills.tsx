@@ -4733,7 +4733,7 @@ const LT_TX = {
     with: (a: string) => `with ${a}`,
     fromOther: 'from your other takes',
     ownTake: 'from your other takes + its own take',
-    capped: 'capped by what it builds on',
+    capped: (a: string) => `capped by ${a}`,
     after: (a: string) => `comes after ${a}`,
     notMeasured: 'measured in practice',
     marks: 'What the marks mean',
@@ -4792,7 +4792,7 @@ const LT_TX = {
     with: (a: string) => `עם ${a}`,
     fromOther: 'מהנגינה שלך עד עכשיו',
     ownTake: 'מהנגינה שלך ועוד ניסיון משלו',
-    capped: 'מוגבל בגלל מה שהוא בנוי עליו',
+    capped: (a: string) => `מוגבל בגלל ${a}`,
     after: (a: string) => `אחרי ${a}`,
     notMeasured: 'נמדד בתרגול',
     marks: 'מה הסימנים אומרים',
@@ -5216,7 +5216,7 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
       right = <span className="lt2-stag">{tx.notMeasured}</span>;
       marks.add('practice');
     } else if (u.how === 'notReached') {
-      right = <span className="lt2-stag">{tx.after(nameOf(u.key))}</span>;
+      right = <span className="lt2-stag">{tx.after(u.with?.[0] ? nameOf(u.with[0]) : nameOf(u.key))}</span>;
       marks.add('after');
     } else if (u.level === null || u.how === 'just') {
       right = <span className="lt2-stag">{tx.areaStart}</span>;
@@ -5232,6 +5232,9 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
       } else if (u.how === 'dedicated') {
         extra = <small className="w">{tx.ownTake}</small>;
         marks.add('ownTake');
+      } else if (u.capped) {
+        extra = <small className="w">{tx.capped(u.with?.[0] ? nameOf(u.with[0]) : '…')}</small>;
+        marks.add('capped');
       } else marks.add('placed');
     }
     return (
@@ -5258,6 +5261,7 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
     ['agreed', <span className="lt2-plc agreed">{tx.lvl(5)}</span>, tx.lgAgreed],
     ['passive', <small className="w">{tx.fromOther}</small>, tx.lgFromOther],
     ['ownTake', <small className="w">{tx.ownTake}</small>, tx.lgOwnTake],
+    ['capped', <small className="w">{tx.capped('…')}</small>, tx.lgCapped],
     ['after', <span className="lt2-stag">{tx.after('…')}</span>, tx.lgAfter],
     ['start', <span className="lt2-stag">{tx.areaStart}</span>, tx.lgStart],
     ['practice', <span className="lt2-stag">{tx.notMeasured}</span>, tx.lgPractice],

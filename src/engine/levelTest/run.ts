@@ -47,7 +47,7 @@ export interface UnitResult {
   /** The placed level (null: just starting, not reached, not measured, measured in practice). */
   level: number | null;
   how: ResultHow;
-  /** agreed: the two units it came from; notReached: the prerequisite unit it comes after. */
+  /** agreed: the two units it came from; notReached: the prerequisite unit it comes after; capped: the units that cap it. */
   with?: string[];
   /** §2.2: placed at its cap (its prerequisite's level). */
   capped?: true;
@@ -450,7 +450,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     const mv = nextMove(run.game);
     if (mv.kind === 'stop') {
       const how: ResultHow = mv.placed < 0 ? 'just' : mv.seedStop ? 'seed' : 'own';
-      const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
+      const capBy = mv.capped ? prereqUnits(ctx.units, ctx.edges, key) : [];
+      const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(capBy.length ? { with: capBy } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
       st = { ...st, units: { ...st.units, [key]: { ...run, result: r } } };
       const ag = how === 'just' ? { st, move: null } : applyAgreement(st, ctx, u);
       st = { ...ag.st, last: ag.move ?? { kind: 'placed', unit: key, level: r.level, how, ...(r.capped ? { capped: true as const } : {}) } };
