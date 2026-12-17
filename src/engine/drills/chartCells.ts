@@ -40,7 +40,14 @@ export interface ChartCell {
   /** SPEC-LICKS-IN-IMPROV §4 (phase 4): a lick of mine was found in this bar (after the take), or today's lick fits here
    *  (before it). A small mark only: no sound, no popup. */
   lick?: 'found' | 'fits';
+  /** After a take, one tab per chord of the bar (parallel to the chord symbols; null = none): a written role's ✓ / ✕ or a
+   *  free role's class (symbolsView.ts, owner 2026-12-18). Drawn above its own chord. */
+  marks?: (ChordTab | null)[];
 }
+
+/** A per-chord tab: a written role's ✓ / ✕ (exact or not: 'ok' / 'no'), or a free role's six classes (the voicing
+ *  engine's ChordMark: clean, colour, avoid note, not in the chord, missing, clash). */
+export type ChordTab = import('../voicing').ChordMark | 'no';
 
 /** The band's bars of an ear / trading item (its listen windows). */
 const bandBar = (drill: Drill, bar: number): boolean => {

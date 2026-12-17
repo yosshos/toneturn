@@ -18,7 +18,7 @@
 // inferred", A2 "verify against Ex. B.3", A5 "verify the spacing taste").
 
 import type { WhyLine } from './drills/types';
-import { APPROACH_RESOLVE_BEATS, approachKind, assignSpan, classifyVoicing, demandLine, guideInts, isApproachNote, judgeEvent, noteLine, noteName, spanDemand, vchord, whyOf, type VChord, type VCtx, type VSpan } from './voicing';
+import { APPROACH_RESOLVE_BEATS, approachKind, assignSpan, chordMarkOf, classifyVoicing, demandLine, guideInts, isApproachNote, judgeEvent, noteLine, noteName, spanDemand, vchord, whyOf, type ChordMark, type JudgedNote, type VChord, type VCtx, type VSpan } from './voicing';
 import type { LineParams } from './diagnose/lines';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -511,6 +511,23 @@ export interface FreeCompReport {
   line?: LineParams;
   /** The Why? of the first wrong hit (§8.2): the voicing by type and degree, the rule, the fix. */
   why?: WhyLine[];
+  /** The marks of the take (owner 2026-12-18, mock-from-symbols / mock-voicing-marks): one class per chord span, and per
+   *  hit its notes (right, colour or wrong), whether it approaches the next chord and whether it re-voices its chord. */
+  marks: VxMarks;
+}
+/** A free take's marks, read from the engine's verdicts (no second judge). */
+export interface VxMarks {
+  spans: ChordMark[];
+  hits: VxHit[];
+}
+export interface VxHit {
+  beat: number;
+  /** The chord span the hit belongs to (an anticipation: the next chord's). */
+  span: number;
+  notes: { pitch: number; mark: 'ok' | 'col' | 'bad' }[];
+  approach?: boolean;
+  /** A right voicing after another right one in the same chord. */
+  revoice?: boolean;
 }
 /** A free-comping chord as the voicing engine's chord. */
 export const vOfS = (c: SChord): VChord => vchord(c.root, [0, SQI[c.q].third, SQI[c.q].fifth, SQI[c.q].seventh]);
@@ -542,6 +559,8 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
   const rightFor = (i: number, k: number) => judgeEvent(hs[i].pcs, spans[k].chord, ctxOf(k)).wrong === 0;
   const approached = new Set<number>();
   const spanEvents: number[][][] = spans.map(() => []);
+  const spanNotes: JudgedNote[][] = spans.map(() => []);
+  const marks: VxMarks = { spans: [], hits: [] };
   hs.forEach((h, i) => {
     const { k, ant: isAnt } = spanOf[i];
     if (k < 0) return;
@@ -562,6 +581,16 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
         ok = approach = true;
       }
     }
+    // the marks: what stays wrong after the time model, colour (altered) among the right notes
+    const still = new Set(left);
+    spanNotes[k].push(...v.notes.map((n) => (ok || !still.has(n) ? { ...n, wrong: false } : n)));
+    marks.hits.push({
+      beat: h.beat,
+      span: k,
+      notes: v.notes.map((n) => ({ pitch: n.pitch, mark: !ok && still.has(n) ? 'bad' : n.cls === 'altered' ? 'col' : 'ok' })),
+      ...(approach ? { approach: true } : {}),
+      ...(ok && !approach && spanEvents[k].length ? { revoice: true } : {}),
+    });
     if (isAnt) {
       ant.total++;
       const g = guideInts(X.chord).map((x) => mod12(X.chord.root + x));
@@ -581,6 +610,7 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
   spans.forEach((sp, k) => {
     if (sp.start >= end - 1e-6) return;
     const d = spanDemand(spanEvents[k], sp.chord, ctxOf(k));
+    marks.spans[k] = chordMarkOf(spanNotes[k], d.ok);
     if (!d.ok) {
       wrongHits++;
       line ??= demandLine(d, Math.floor(sp.start / 4) + 1, symOfS(cs[k])) ?? undefined;
@@ -590,7 +620,7 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
   let repeats = false;
   for (let i = 2; i < perBar.length; i++) if (perBar[i] === perBar[i - 1] && perBar[i] === perBar[i - 2]) repeats = true;
   const ok = density && variety >= Math.min(3, bars) && !repeats && ant.ok === ant.total && wrongHits <= Math.max(1, Math.floor(hits.length * 0.1));
-  return { density, variety, repeats, anticipations: ant, wrongHits, ok, ...(line ? { line } : {}), ...(why?.length ? { why } : {}) };
+  return { density, variety, repeats, anticipations: ant, wrongHits, ok, ...(line ? { line } : {}), ...(why?.length ? { why } : {}), marks };
 }
 
 // ───────────────────────────── shared-hands voicings [SHV] ─────────────────────────────

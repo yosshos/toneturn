@@ -1200,6 +1200,9 @@ export interface TakeMetrics {
   /** Voice-leading distance (voicing families). */
   voiceLeading: number | null;
   perNote: NoteResult[];
+  /** A free comping take (goal.freeComp): the voicing engine's marks per chord span and per hit (soloPiano VxMarks;
+   *  owner 2026-12-18) — the chart's per-chord tabs and the review staff read them. */
+  vx?: import('../soloPiano').VxMarks;
   /** Played notes that are not in the score (matched to no written note): pitch, onset (ms) and drill beat — drawn as a
    *  small ✕ above the staff (drums: a pink ✕ in the lane of `voice`). Absent when there are none. */
   extras?: { pitch: number; on: number; beat: number; voice?: DrumVoice }[];
