@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: a from-symbols comping step, chart only with a Show notes switch (SPEC-LH-FOUNDATIONS Q3)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF, U+2669, U+266D-266F; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+button { font: inherit; }
+
+/* ── page chrome (not app UI): as mock-jazz-tune-card.html */
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.go { background: #f3eeff; color: #1e1033; border-color: #f3eeff; font-weight: 600; }
+.stage { padding: 18px; }
+.doc { max-width: 1180px; font-size: 13.5px; color: #33274b; line-height: 1.5; margin: 0 0 22px; }
+.doc h2 { font-size: 16px; margin: 14px 0 6px; }
+.doc ol, .doc ul { margin: 0; padding-inline-start: 22px; }
+.doc li { margin: 0 0 4px; }
+.doc code { font-size: 12.5px; background: #f3eeff; padding: 0 4px; border-radius: 4px; }
+.ctx { margin: 0 0 30px; }
+.ctx h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.ctx .why { font-size: 13px; color: #4b3d66; margin: 0 0 12px; max-width: 1100px; line-height: 1.45; }
+.thumbs { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+.thumb { cursor: pointer; }
+.thumb .lab { font-size: 12px; color: #4b3d66; margin: 0 0 5px; }
+.thumb .box { overflow: hidden; border-radius: 12px; }
+.thumb:hover .box { outline: 3px solid #6d28d9; outline-offset: 2px; }
+.thumb .sc { transform-origin: 0 0; }
+#viewer { position: fixed; inset: 0; background: #17102a; z-index: 50; display: none; flex-direction: column; color: #f3eeff; }
+#viewer.open { display: flex; }
+.vtop { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 14px; min-height: 40px; }
+.vtop .cnt { font-variant-numeric: tabular-nums; color: #cbbfe6; flex: none; }
+.vtop .tt { font-weight: 600; flex: none; }
+.vtop .nt { color: #cbbfe6; font-size: 13px; line-height: 1.4; flex: 1; min-width: 0; }
+.vbtn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #44365f; background: #2a2040; color: #f3eeff; display: grid; place-items: center; cursor: pointer; flex: none; }
+.vbtn:hover { background: #3a2d58; }
+.vmid { flex: 1; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 0; padding: 0 12px 14px; }
+.vframe { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.vframe .sc { transform-origin: center center; flex: none; }
+
+/* ── app tokens: src/v2.css + studio.css (light) + feedback.css (marks, chord chart cc-*, take review) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #f5f0fc; --ink: #1e1033; --ink-c: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --acc: #6d28d9; --soft: #efe7ff; --now: #ffd43b; --teal: #12c9b4; --pink: #ff5fa2; --lilac: #a78bfa; --tangerine: #ff8a3d; --purple: #6d28d9; --staff-line: #e2d8f4;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; }
+bdi { unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+.tempo { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 14px 8px; font-size: 14px; }
+.meta .v { color: var(--acc); font-weight: 500; }
+.body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+
+/* pocket strip (feedback.css .pocket): the count-in names itself beside its number */
+.pocket { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.pocket .lab { font: 600 13px/1 inherit; color: var(--ink-soft); }
+.pocket .num { font-weight: 600; font-size: 22px; line-height: 1; color: var(--acc); font-variant-numeric: tabular-nums; }
+.pocket .beats { display: flex; gap: 6px; margin-inline-start: auto; direction: ltr; }
+.pocket .beats i { width: 12px; height: 9px; border-radius: 50%; transform: rotate(-20deg); border: 1.5px solid var(--ink-c); background: var(--card); }
+.pocket .beats i.on { background: var(--now); }
+.pocket .beats i.past { background: var(--card-2); border-color: var(--line-strong); }
+.pocket .bar-of { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+
+/* the one chord chart (feedback.css cc-*) */
+.chord-chart { display: grid; gap: 6px; width: 100%; direction: ltr; }
+.cc-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-left: 2.5px solid var(--ink-c); }
+.cc-bar { position: relative; display: grid; align-content: center; justify-items: start; gap: 1px; min-width: 0; min-height: 52px; padding: 8px 6px 6px; border-right: 2.5px solid var(--ink-c); background: var(--card); overflow: hidden; }
+.desk .cc-bar { min-height: 64px; padding: 10px 10px 8px; }
+.cc-chord { font-size: 17px; line-height: 1.1; color: var(--ink); white-space: nowrap; display: flex; column-gap: 6px; }
+.desk .cc-chord { font-size: 21px; }
+.cc-q { font-weight: 600; font-size: 0.68em; letter-spacing: -0.01em; }
+.cc-num { position: absolute; right: 5px; bottom: 5px; font-size: 10px; color: var(--ink-dim); }
+.cc-bar.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); }
+.cc-progress { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--now); border-top: 1.5px solid var(--ink-c); }
+.cc-bar.past { background: var(--card-2); }
+/* verdict tab per chord box (new: six classes for a free role; chart player had ✓ / ✕) */
+.cc-tab { position: absolute; top: 0; right: 0; min-width: 17px; height: 17px; padding: 0 3px; display: grid; place-items: center; font: 700 11px/1 'Segoe UI', Arial, sans-serif; color: var(--ink-c); border-left: 1.5px solid var(--ink-c); border-bottom: 1.5px solid var(--ink-c); border-bottom-left-radius: 6px; box-sizing: border-box; }
+.t-ok { background: var(--teal); }
+.t-col { background: var(--lilac); }
+.t-avoid, .t-out, .t-clash { background: var(--pink); }
+.t-miss { background: var(--card); border-style: dashed !important; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.switch-row .hint { font-size: 12.5px; color: var(--ink-dim); }
+.sw-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px 4px 6px; background: var(--card); }
+.scr[dir='rtl'] .sw-btn { padding: 4px 6px 4px 10px; }
+.sw-btn i { width: 30px; height: 18px; border-radius: 9px; background: var(--line-strong); position: relative; flex: none; }
+.sw-btn i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.sw-btn.on i { background: var(--acc); }
+.sw-btn.on i::after { left: 14px; }
+.scr[dir='rtl'] .sw-btn i::after { left: auto; right: 2px; }
+.scr[dir='rtl'] .sw-btn.on i::after { right: 14px; }
+
+.staff { display: block; width: 100%; direction: ltr; }
+.staff .ln { stroke: #cfc3e6; stroke-width: 1; }
+.staff .bl { stroke: var(--ink-c); stroke-width: 1.4; }
+.staff .hd { fill: var(--ink-c); }
+.staff .st { stroke: var(--ink-c); stroke-width: 1.2; }
+.staff .lg { stroke: var(--ink-c); stroke-width: 1; }
+.staff .acc { font: 15px 'Segoe UI Symbol', 'Segoe UI', Arial, sans-serif; fill: var(--ink-c); }
+.staff .clef { font: 40px 'Segoe UI Symbol', 'Bravura', serif; fill: var(--ink-c); }
+.staff .sym { font: 600 13px 'Rubik Variable', Rubik, sans-serif; fill: var(--ink); }
+.staff .now { fill: var(--now); stroke: var(--ink-c); stroke-width: 1; }
+.cap { font-size: 12.5px; color: var(--ink-dim); margin: 4px 2px 0; line-height: 1.4; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12.5px; color: var(--ink-soft); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .lt { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.legend .sw { flex: none; width: 18px; height: 14px; border: 1.5px solid var(--ink-c); box-sizing: border-box; position: relative; background: #fff; }
+.legend .sw.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--now); border-bottom: 1px solid var(--ink-c); }
+.legend .tb { flex: none; min-width: 17px; height: 15px; border: 1.5px solid var(--ink-c); border-radius: 4px; box-sizing: border-box; display: grid; place-items: center; font: 700 10.5px/1 'Segoe UI', Arial, sans-serif; color: var(--ink-c); }
+.goal { font-size: 14px; color: var(--ink-soft); line-height: 1.4; }
+/* take review (feedback.css .take-review) */
+.tr { display: grid; gap: 6px; }
+.tr-verdict { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 18px; }
+.tr-medal { display: inline-block; width: 18px; height: 13px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--ink-c); background: var(--card); flex: none; border-style: dashed; }
+.tr-sep { color: var(--ink-dim); }
+.tr-line { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink-soft); }
+.tr-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.btn { display: flex; justify-content: center; align-items: center; border-radius: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 15px; font-weight: 500; min-height: 44px; box-sizing: border-box; white-space: nowrap; }
+.btn.pri { background: var(--acc); color: #fff; border-color: var(--acc); }
+.link { color: var(--acc); font-size: 13.5px; text-align: center; text-decoration: underline; text-underline-offset: 2px; }
+.cta { margin-top: auto; display: flex; gap: 8px; }
+.cta .btn { flex: 1; }
+.cta .btn.small { flex: 0 0 auto; padding: 0 22px; }
+.desk .top { padding: 18px 28px 8px; }
+.desk .ttl h2 { font-size: 22px; }
+.desk .meta { padding: 0 28px 12px; font-size: 15px; }
+.desk .body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.desk .col-main { flex: 1.8; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .col-side { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="bar"><b>SPEC-LH-FOUNDATIONS Q3 · mockup</b><span class="sp"></span><button class="go" id="present">Present (back / next)</button></div>
+<div class="stage" id="stage"></div>
+<div id="viewer"><div class="vtop"><span class="cnt" id="vc"></span><span class="tt" id="vt"></span><span class="nt" id="vn"></span><button class="vbtn" id="vx" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="vmid"><button class="vbtn" id="vp" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><div class="vframe" id="vf"></div><button class="vbtn" id="vnx" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+<script>
+// ───────────────────────────────── the open design choices (shown at the top of the page)
+const CHOICES = [
+  ['Switch default', 'Off once the voicing type\'s written Harmony step is clean; on before that (spec Q3 default). The learner can flip it any time.'],
+  ['Credit with notes shown', 'None changes: a take with notes shown counts the same (pass rules frozen). Nothing on screen marks it.'],
+  ['During the take', 'The switch stays usable while playing. Its state is kept per step on this device.'],
+  ['Staff size', '390 px: the staff shows the 4-bar line that holds the now-bar. 1280 px: all 8 bars. The staff adds no scroll: the exercise still fits one screen.'],
+  ['What "Show notes" shows', 'The model voicing the generator writes today (rootless A and B, led smoothly), in the step\'s rhythm, with one caption line: "A model. Any rootless voicing counts." (Q4 default: the named type, any position).'],
+  ['Per-chord marks', 'A small glyph tab in the bar\'s corner, as the chart player already does for ✓ / ✕: ✓ clean, + colour, ! avoid note, × not in the chord, − missing 3rd or 7th, ≠ clash. Alternative: a short word under the chord (does not fit 4 bars at 390 in Hebrew).'],
+  ['Colour tab', '"+" only for altered colour (♭9, ♯9, ♯11, ♭13). 9, 11 and 13 are normal voicing notes and get the plain ✓.'],
+  ['Several faults in one chord', 'One tab per chord, the strongest: clash, then avoid, then not in the chord, then missing. The Why? sheet lists the rest.'],
+  ['After the take with the switch on', 'The staff shows what you played, with the marks of mock-voicing-marks.html (not the model). Off by default after the take, as drawn here.'],
+  ['Legend', 'Only the marks that appear in this take (the now-strip during the take; the tabs after it).'],
+];
+const DIFF = [
+  'This screen is the chart player of mock-chart-player.html (header, meta line, chart card, legend, goal, action), applied to a Solo LH harmony step. New on it: the pocket count-in strip above the chart, the Show notes switch, the staff under the chart, and the six-class verdict tabs.',
+  'The chart player\'s tabs were ✓ / ✕ per bar. A free-role step from symbols uses the six classes instead; written steps keep ✓ / ✕.',
+  'The chart player had a spot-loop card; a Solo LH step has no coach spot, so it is left out here.',
+  'The 1280 frames put the review and the legend in a side column, as the chart player\'s desktop frame does.',
+  'Glyphs (+ ! × − ≠) use the system font, not Rubik (Rubik has no ≠).',
+];
+
+// ───────────────────────────────── language helpers
+let L = 'en';
+const T = (en, he) => (L === 'he' ? he : en);
+const A = (s) => `<bdi>${s}</bdi>`;               // a Latin name, its own isolate
+const C = (s) => `<bdi dir="ltr" class="nw">${s}</bdi>`; // a chord symbol or tempo, its own LTR isolate
+const BACK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+
+// ───────────────────────────────── the item: k-comp-1 "Charleston on 3", rootless A / B, key C, ii–V–I–VI
+const BARS = ['Dm7', 'G7', 'Cmaj7', 'A7', 'Dm7', 'G7', 'Cmaj7', 'Cmaj7'];
+// the model voicing (compVoicings: rootless A / B nearest to A3)
+const MODEL = [['F3', 'A3', 'C4', 'E4'], ['F3', 'A3', 'B3', 'E4'], ['E3', 'G3', 'B3', 'D4'], ['G3', 'Bb3', 'C#4', 'F4'],
+               ['F3', 'A3', 'C4', 'E4'], ['F3', 'A3', 'B3', 'E4'], ['E3', 'G3', 'B3', 'D4'], ['E3', 'G3', 'B3', 'D4']];
+// the take's verdict per chord (free role, SPEC-VOICING-ENGINE §7): played / class
+const VERD = ['ok', 'col', 'avoid', 'out', 'miss', 'clash', 'ok', 'ok'];
+const GLYPH = { ok: '✓', col: '+', avoid: '!', out: '×', miss: '−', clash: '≠' };
+
+function chordHtml(c) {
+  const m = c.match(/^([A-G])([#b]?)(.*)$/);
+  const acc = m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : '';
+  return `<span>${m[1]}${acc}<span class="cc-q">${m[3]}</span></span>`;
+}
+function chart(o) {
+  let h = '<div class="chord-chart" dir="ltr">';
+  for (let r = 0; r < 8; r += 4) {
+    h += '<ol class="cc-row">';
+    for (let i = r; i < r + 4; i++) {
+      const cls = ['cc-bar'];
+      if (o.now === i) cls.push('now');
+      if (o.now != null && i < o.now) cls.push('past');
+      const v = o.result ? VERD[i] : null;
+      const tab = v ? `<span class="cc-tab t-${v}">${GLYPH[v]}</span>` : '';
+      h += `<li class="${cls.join(' ')}">${tab}<span class="cc-chord">${chordHtml(BARS[i])}</span><span class="cc-num">${i + 1}</span>${o.now === i ? `<i class="cc-progress" style="width:${o.prog || 40}%"></i>` : ''}</li>`;
+    }
+    h += '</ol>';
+  }
+  return h + '</div>';
+}
+
+// ───────────────────────────────── a bass-clef staff (LH), Charleston on 3: half rest, dotted quarter on 3, eighth on the "and" of 4
+const LET = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const idx = (n) => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return +m[3] * 7 + LET[m[1]]; };
+const accOf = (n) => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : ''; };
+function staff(from, to, w, o = {}) {
+  const gap = 8, top = 52, nb = to - from;
+  const y = (i) => top + (26 - i) * gap / 2;           // bass clef: top line A3 (index 26)
+  const x0 = 46, bw = (w - x0 - 6) / nb, H = top + 4 * gap + 26;
+  let s = `<svg class="staff" viewBox="0 0 ${w} ${H}" height="${H}">`;
+  for (let k = 0; k < 5; k++) s += `<line class="ln" x1="4" x2="${w - 4}" y1="${top + k * gap}" y2="${top + k * gap}"/>`;
+  s += `<text class="clef" x="6" y="${top + 31}">𝄢</text>`;
+  for (let b = 0; b <= nb; b++) { const bx = x0 + b * bw; s += `<line class="bl" x1="${bx}" x2="${bx}" y1="${top}" y2="${top + 4 * gap}"/>`; }
+  for (let b = 0; b < nb; b++) {
+    const bi = from + b, bx = x0 + b * bw;
+    s += `<text class="sym" x="${bx + 6}" y="14">${BARS[bi].replace('b', '♭').replace('#', '♯')}</text>`;
+    if (o.now === bi) s += `<rect class="now" x="${bx + bw * 0.52}" y="${top - 30}" width="3" height="${4 * gap + 40}" rx="1"/>`;
+    // half rest on beats 1–2
+    s += `<rect x="${bx + bw * 0.16}" y="${top + 2 * gap - 4}" width="9" height="4" fill="var(--ink-c)"/>`;
+    // the two hits
+    [[0.56, 'dq'], [0.84, 'e']].forEach(([fx, d]) => {
+      const cx = bx + bw * fx, ns = MODEL[bi].slice().sort((a, b2) => idx(a) - idx(b2));
+      let prev = -9, lo = 99, hi = -99, na = 0;
+      ns.forEach((n) => {
+        const i = idx(n), off = i - prev === 1 ? 9 : 0; prev = off ? -9 : i;
+        lo = Math.min(lo, i); hi = Math.max(hi, i);
+        for (let l = 28; l <= i; l += 2) s += `<line class="lg" x1="${cx - 8}" x2="${cx + 8 + off}" y1="${y(l)}" y2="${y(l)}"/>`;
+        const a = accOf(n); if (a) { s += `<text class="acc" x="${cx - 15 - (na % 2) * 8}" y="${y(i) + 5}">${a}</text>`; na++; }
+        s += `<ellipse class="hd" cx="${cx + off}" cy="${y(i)}" rx="4.8" ry="3.6" transform="rotate(-20 ${cx + off} ${y(i)})"/>`;
+      });
+      const sx = cx - 4.3;
+      s += `<line class="st" x1="${sx}" x2="${sx}" y1="${y(hi)}" y2="${y(lo) + 24}"/>`;
+      if (d === 'dq') s += `<circle cx="${cx + 18}" cy="${y(hi) - 2}" r="1.6" fill="var(--ink-c)"/>`;
+      if (d === 'e') s += `<path d="M${sx} ${y(lo) + 24} q 7 -4 6 -12" fill="none" stroke="var(--ink-c)" stroke-width="1.5"/>`;
+    });
+  }
+  return s + '</svg>';
+}
+
+// ───────────────────────────────── screen parts
+const head = () => `<div class="top"><span class="ib flip">${BACK}</span><div class="ttl"><h2>${T('Charleston on 3', 'צ׳רלסטון על 3')}</h2><small>${T(`${A('LH harmony')} · Level 3 · from chord symbols`, `${A('LH harmony')} · רמה 3 · מסימני אקורדים`)}</small></div><span class="tempo">${C('♩120')}</span></div>
+  <div class="meta"><span>${T('Key:', 'סולם:')} <span class="v">${T('C major', `${C('C')} מז׳ור`)}</span></span><span>${T('Voicing:', 'פריסה:')} <span class="v">${T('rootless A and B', `בלי שורש ${A('A')} ו־${A('B')}`)}</span></span></div>`;
+function pocket(st) {
+  if (st === 'count') return `<div class="pocket"><span class="lab">${T('Count-in', 'ספירה')}</span><span class="num">3</span><span class="beats"><i class="past"></i><i class="past"></i><i class="on"></i><i></i></span></div>`;
+  return `<div class="pocket"><span class="bar-of">${T('Bar 2 of 8', 'תיבה 2 מתוך 8')}</span><span class="beats"><i class="past"></i><i class="past"></i><i class="on"></i><i></i></span></div>`;
+}
+const sw = (on) => `<div class="switch-row"><span class="sw-btn${on ? ' on' : ''}" role="switch" aria-checked="${on}"><i></i>${T('Show notes', 'הצג תווים')}</span>${on ? '' : `<span class="hint">${T('Notes hidden: play from the chords', 'התווים מוסתרים: מנגנים מהאקורדים')}</span>`}</div>`;
+const modelCap = () => `<p class="cap">${T('A model. Any rootless voicing counts.', 'דוגמה. כל פריסה בלי שורש נחשבת.')}</p>`;
+function legend(st) {
+  if (st !== 'after') return `<div class="legend"><span class="lt">${T('Marks', 'סימנים')}</span><span><i class="sw now"></i>${T('Yellow strip: the bar now', 'פס צהוב: התיבה עכשיו')}</span></div>`;
+  const it = [['ok', T('Clean', 'נקי')], ['col', T('Clean, with colour (♭9 ♯9 ♯11 ♭13)', `נקי, עם צבע (${C('♭9')}, ${C('♯9')}, ${C('♯11')}, ${C('♭13')})`)], ['avoid', T('Avoid note: a half step above a chord tone', 'צליל שנמנעים ממנו: חצי טון מעל צליל של האקורד')],
+    ['out', T('A note not in the chord', 'צליל שלא שייך לאקורד')], ['miss', T('Missing the 3rd or the 7th', 'חסרה הטרצה או הספטימה')], ['clash', T('Clash: two versions of one note', 'התנגשות: שתי גרסאות של אותו צליל')]];
+  return `<div class="legend"><span class="lt">${T('Marks per chord', 'סימנים לכל אקורד')}</span>${it.map(([k, t]) => `<span><i class="tb t-${k}">${GLYPH[k]}</i><span>${t}</span></span>`).join('')}</div>`;
+}
+const goal = () => `<div class="goal">${T('Comp from the chords: rootless voicings, the Charleston on beat 3.', 'ליווי מתוך האקורדים: פריסות בלי שורש, צ׳רלסטון על פעמה 3.')}</div>`;
+const review = () => `<div class="tr"><p class="tr-verdict"><i class="tr-medal"></i>${T('Not yet', 'עוד לא')}<span class="tr-sep">·</span><span style="font-size:15px">${T('4 of 8 chords clean', '4 מתוך 8 אקורדים נקיים')}</span></p>
+  <p class="tr-line">${T('Bar 3. Rootless A. F over Cmaj7 clashes with the 3rd.', `תיבה 3. ${A('בלי שורש A')}. ${C('F')} מעל ${C('Cmaj7')} מתנגש עם הטרצה.`)}</p>
+  <span class="link">${T('Why?', 'למה?')}</span></div>`;
+
+function phone(st) {
+  const on = st === 'notes', after = st === 'after';
+  const now = st === 'count' ? 0 : st === 'notes' ? 1 : null;
+  const prog = st === 'count' ? 0 : 55;
+  return `<div class="phone"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${head()}
+  <div class="body">${after ? '' : pocket(st)}
+    <div class="card">${chart({ now, prog, result: after })}${sw(on)}${on ? staff(0, 4, 340, { now: 1 }) + modelCap() : ''}</div>
+    ${legend(st)}
+    ${after ? `<div class="card">${review()}</div>` : goal()}
+    <div class="cta">${after ? `<span class="btn">${T('Again', 'שוב')}</span><span class="btn pri">${T('Next', 'הבא')}</span>` : `<span class="btn small">${T('Stop', 'עצירה')}</span>`}</div>
+  </div></div></div>`;
+}
+function desk(st) {
+  const on = st === 'notes', after = st === 'after';
+  const now = st === 'count' ? 0 : st === 'notes' ? 1 : null;
+  return `<div class="desk"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${head()}
+  <div class="body"><div class="col-main">${after ? '' : pocket(st)}
+    <div class="card">${chart({ now, prog: st === 'count' ? 0 : 55, result: after })}${sw(on)}${on ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${staff(0, 4, 380, { now: 1 })}${staff(4, 8, 380)}</div>` + modelCap() : ''}</div>
+    ${after ? '' : goal()}
+    <div class="cta">${after ? `<span class="btn">${T('Again', 'שוב')}</span><span class="btn pri">${T('Next', 'הבא')}</span>` : `<span class="btn small">${T('Stop', 'עצירה')}</span>`}</div></div>
+    <div class="col-side"><div class="card">${legend(st)}</div>${after ? `<div class="card">${review()}</div>` : `<div class="card"><div class="goal">${T('Notes hidden by default once rootless voicings are clean in Harmony. Switch them on to check a voicing.', 'התווים מוסתרים כברירת מחדל אחרי שפריסות בלי שורש נקיות בהרמוניה. אפשר להדליק אותם כדי לבדוק פריסה.')}</div></div>`}</div>
+  </div></div></div>`;
+}
+
+// ───────────────────────────────── frames + viewer
+const CTX = [
+  { st: 'count', t: ['Chart only, count-in', 'רק האקורדים, ספירה'], why: ['The step from chord symbols: the chart, the count-in (beat 3 of 4), the yellow now-strip on bar 1. Show notes is off.', 'השלב מסימני אקורדים: הצ׳ארט, הספירה (פעמה 3 מתוך 4), הפס הצהוב על תיבה 1. ״הצג תווים״ כבוי.'] },
+  { st: 'notes', t: ['Notes shown, playing', 'תווים מוצגים, בנגינה'], why: ['Show notes is on: the staff under the chart shows the model voicing (rootless A and B) in the step\'s rhythm, with the now-cue on bar 2.', '״הצג תווים״ דולק: מתחת לצ׳ארט החמשה מראה את פריסת הדוגמה (בלי שורש A ו־B) בקצב של השלב, עם סמן העכשיו על תיבה 2.'] },
+  { st: 'after', t: ['After the take', 'אחרי הנגינה'], why: ['The voicing engine\'s verdict per chord (free role) as a tab on each chord box, one legend, the one-line review with Why?.', 'הפסיקה של מנוע הפריסות לכל אקורד (תפקיד חופשי) כלשונית על כל תיבה, מקרא אחד, שורת סיכום אחת ו״למה?״.'] },
+];
+const FR = [];
+CTX.forEach((c) => [['he', 'phone'], ['en', 'phone'], ['en', 'desk']].forEach(([lang, dev]) => FR.push({ i: FR.length, c, lang, dev })));
+const frameHTML = (f) => { L = f.lang; const h = f.dev === 'phone' ? phone(f.c.st) : desk(f.c.st); L = 'en'; return h; };
+const W = (f) => (f.dev === 'phone' ? 406 : 1292), H = (f) => (f.dev === 'phone' ? 860 : 812);
+const label = (f) => `${f.dev === 'phone' ? '390' : '1280'} · ${f.lang === 'he' ? 'עברית' : 'English'}`;
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+const q = new URLSearchParams(location.search);
+const stage = document.getElementById('stage');
+if (q.has('shot')) {
+  document.querySelector('.bar').remove();
+  stage.style.padding = '10px';
+  stage.innerHTML = `<div id="shot" style="width:max-content">${frameHTML(FR[+q.get('shot')])}</div>`;
+} else {
+  const top = `<div class="doc"><h2>Open design choices (my recommended default for each)</h2><ol>${CHOICES.map(([k, v]) => `<li><b>${k}.</b> ${esc(v)}</li>`).join('')}</ol>
+    <h2>Differences from the approved chart player (mock-chart-player.html) and today's app</h2><ul>${DIFF.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>
+    <p>Example: Solo · <code>LH harmony</code> · <code>k-comp-1</code> "Charleston on 3", key C, the ii–V–I–VI loop twice, rootless voicings from <code>compVoicings</code>. The take is a sample with one of each verdict class.</p></div>`;
+  stage.innerHTML = top + CTX.map((c) => `<div class="ctx"><h2>${c.t[0]} · <span dir="rtl">${c.t[1]}</span></h2><p class="why">${c.why[0]}</p><p class="why" dir="rtl" style="text-align:right">${c.why[1]}</p><div class="thumbs">${FR.filter((f) => f.c === c).map((f) => { const s = f.dev === 'phone' ? 0.5 : 0.36; return `<div class="thumb" data-i="${f.i}"><p class="lab">${label(f)}</p><div class="box" style="width:${W(f) * s}px;height:${H(f) * s}px"><div class="sc" style="width:${W(f)}px;transform:scale(${s})">${frameHTML(f)}</div></div></div>`; }).join('')}</div></div>`).join('');
+  stage.querySelectorAll('.thumb').forEach((t) => (t.onclick = () => open(+t.dataset.i)));
+  const V = document.getElementById('viewer'), vf = document.getElementById('vf');
+  let cur = 0;
+  function show() {
+    const f = FR[cur];
+    document.getElementById('vc').textContent = `${cur + 1} / ${FR.length}`;
+    document.getElementById('vt').textContent = `${f.lang === 'he' ? f.c.t[1] : f.c.t[0]} · ${label(f)}`;
+    const vn = document.getElementById('vn');
+    vn.textContent = f.lang === 'he' ? f.c.why[1] : f.c.why[0];
+    vn.dir = f.lang === 'he' ? 'rtl' : 'ltr';
+    const r = vf.getBoundingClientRect();
+    const s = Math.min(r.width / W(f), r.height / H(f), 1.4);
+    vf.innerHTML = `<div class="sc" style="width:${W(f)}px;height:${H(f)}px;transform:scale(${s})">${frameHTML(f)}</div>`;
+  }
+  function open(i) { cur = i; V.classList.add('open'); requestAnimationFrame(show); }
+  const step = (d) => { cur = (cur + d + FR.length) % FR.length; show(); };
+  const close = () => V.classList.remove('open');
+  document.getElementById('vp').onclick = () => step(-1);
+  document.getElementById('vnx').onclick = () => step(1);
+  document.getElementById('vx').onclick = close;
+  document.getElementById('present').onclick = () => open(0);
+  addEventListener('keydown', (e) => { if (!V.classList.contains('open')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') close(); });
+  addEventListener('resize', () => V.classList.contains('open') && show());
+  if (q.has('view')) open(+q.get('view'));
+}
+</script>
+</body>
+</html>
