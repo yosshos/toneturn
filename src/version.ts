@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.217.0',
+    date: '2026-12-17',
+    en: ['22 new left-hand steps: written voicings in Harmony first, left hand alone before hands together, comping rhythms from level 2', 'Take review names each wrong note (colour, avoid, foreign, clash) with a Why? explanation', 'Ear: one name per chord quality; upper-structure and quartal sounds fixed', '3 new public-domain jazz tunes with melody'],
+    he: ['22 שלבים חדשים ליד שמאל: קולות כתובים בהרמוני קודם, יד שמאל לבד לפני שתי ידיים, קצבי ליווי מרמה 2', 'סקירת הביצוע מסמנת כל צליל שגוי (צבע, נמנע, זר, התנגשות) עם הסבר למה', 'שמיעה: שם אחד לכל סוג אקורד; צלילי מבני-על וקוורטות תוקנו', '3 שירי ג׳אז חדשים עם מנגינה'],
+  },
+  {
     version: '0.216.0',
     date: '2026-12-17',
     en: ['Jazz Repertoire: a page for every tune with Comp, Improvise and Solo piano in keys that count, and a real Solo piano take (left-hand pattern plus melody or improvisation)', 'One voicing engine: comping and left-hand takes name colour, avoid and wrong notes; written voicings stay exact', 'Tune levels now follow harmony, melody and exam syllabi; 8 new public-domain tunes with melody', 'Left-hand shells planned over the whole form, inside low-interval limits'],
