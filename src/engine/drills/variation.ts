@@ -20,7 +20,7 @@ import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr
 import { GAMMA_PRIOR, kCap, RHO_FLOOR, RHO_PRIOR } from './load';
 import type { PianoSubId } from '../subAreas';
 import { achieved, reachedBpm, touched } from './achievement';
-import { startBpm } from '../tempo/drillStart';
+import { startBpm } from '../tempo/firstTempo';
 import { itemTargetBpm } from './plan';
 import { notesPerBeat } from './analyze';
 import { varyNps } from '../tempo/step';

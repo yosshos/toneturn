@@ -7,7 +7,7 @@
 //   arc.ts         the comfort arc: tempo difficulty = note density x complexity on one U-shaped curve
 //   complexity.ts  ONE complexity score of an item (the arc's material kappa + the first-contact terms)
 //   start.ts       this file: the start shares and the pure start rules (no item memory; safe to import anywhere)
-//   drillStart.ts  the first timed tempo of a drill / key-session item, read from the shared achievement memory
+//   firstTempo.ts  the first timed tempo of a drill / key-session item, read from the shared achievement memory
 //
 // The first timed tempo, in priority order (owner-approved model, 2026-12-18):
 //   1. Measured evidence first: the learner's own takes of this item (a notch under: RETURN_SHARE), then the same
@@ -111,7 +111,7 @@ export const pieceSlowStartBpm = (target: number, floor: number): number => Math
 
 /** A catalogue item's written start: its own share of a reference tempo (a chart's, a head's, a piece's), on a ♩ grid.
  *  The share is the item's content (its ladder's first rung); the engine reads it only as the catalogue fallback
- *  (drillStart.ts startBpm) when there is no evidence and no learner level. */
+ *  (firstTempo.ts startBpm) when there is no evidence and no learner level. */
 export const writtenStartBpm = (refBpm: number, share: number, grid = 1): number => Math.round((refBpm * share) / grid) * grid;
 /** A lick assigned at a goal tempo is planned from this share of it (the played tempo its plan starts from). */
 export const LICK_START_SHARE = 0.8;

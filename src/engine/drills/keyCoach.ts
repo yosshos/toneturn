@@ -19,7 +19,7 @@ import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
-import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/drillStart';
+import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
@@ -561,7 +561,7 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
       const cap = ks.rungMin[s.rung];
       const w1 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
-      // a fresh start reads the tempo arc's comfortable floor in notes per second (the tempo engine, tempo/drillStart.ts comfortFloorBpm: density, not ♩)
+      // a fresh start reads the tempo arc's comfortable floor in notes per second (the tempo engine, tempo/firstTempo.ts comfortFloorBpm: density, not ♩)
       const tgtN = targetNps(l, d);
       // the learner's level in the sub-area (the engine's priority 2) only while this session has no evidence on the rung
       const w2 = freshFloorNps(w1, d, tgtN, npb, ks.scaleComfort > 0 || ks.rungMin[s.rung] !== undefined ? undefined : learnerAt(c.subW, d));
