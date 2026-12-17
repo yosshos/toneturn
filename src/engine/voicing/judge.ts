@@ -123,15 +123,46 @@ export function spanDemand(events: readonly (readonly number[])[], c: VChord, ct
   return missing.length ? { ok: false, kind: 'missing', missing, ...(type ? { type } : {}) } : { ok: true, ...(type ? { type } : {}) };
 }
 
+/** A written chord set (the drills' `goal.chordSets` entry, §11.1). */
+export interface WrittenSet {
+  required: readonly number[];
+  allowed: readonly number[];
+  chord?: VChord;
+  /** The written melody pcs sounding with the chord (ctx.melody, §3): the player plays them, so they are part of the
+   *  written demand, and they are the reference of the clash check (Q6) — never blamed themselves. */
+  melody?: readonly number[];
+}
+
+/** The set's demand with its melody (written items stay exact: the melody notes are required, and so allowed). */
+export function setPcs(set: Pick<WrittenSet, 'required' | 'allowed' | 'melody'>): { required: number[]; allowed: number[] } {
+  const mel = (set.melody ?? []).map(mod12);
+  const required = [...new Set([...set.required.map(mod12), ...mel])].sort((a, b) => a - b);
+  const allowed = [...new Set([...set.allowed.map(mod12), ...required])].sort((a, b) => a - b);
+  return { required, allowed };
+}
+
 /**
- * The chord-set judge (the drills' chord-set mode, §11.1): the played pcs against a written set. `allowed` = the
- * written pcs + the table's fits for the role; a contradiction (Q6) is wrong whatever the set allows. Returns the wrong
- * count per played note, and whether the chord is correct (no wrong note, every required pc sounding).
+ * The chord-set judge (the drills' chord-set mode, §11.1; written roles, so written items stay exact): the played notes
+ * against a written set. `allowed` = the written pcs + what the item allows beside them; a contradiction (Q6) — within
+ * the voicing or against the written melody — is wrong whatever the set allows. Per note the engine's class (§7.1):
+ * a written pc is `chord`; a pc the set does not allow keeps the table's class (`avoid`, `outside`, or `available` /
+ * `altered` = colour the written item does not ask for), and is wrong. Returns the wrong flag and class per played
+ * note, and whether the chord is correct (no wrong note, every required pc sounding).
  */
-export function judgeSet(pcs: readonly number[], set: { required: readonly number[]; allowed: readonly number[]; chord?: VChord; melody?: readonly number[] }): { wrong: boolean[]; correct: boolean } {
-  const allowed = new Set(set.allowed.map(mod12));
-  const contra = set.chord ? new Set(contradictionsOf(pcs, set.chord, { melody: [...(set.melody ?? [])] }, set.required)) : new Set<number>();
-  const wrong = pcs.map((p) => !allowed.has(mod12(p)) || contra.has(mod12(p)));
-  const have = new Set(pcs.map(mod12));
-  return { wrong, correct: !wrong.some(Boolean) && set.required.every((p) => have.has(mod12(p))) };
+export function judgeSet(pitches: readonly number[], set: WrittenSet): { wrong: boolean[]; notes: JudgedNote[]; correct: boolean } {
+  const { required, allowed } = setPcs(set);
+  const req = new Set(required);
+  const ok = new Set(allowed);
+  const ev = set.chord ? judgeEvent(pitches, set.chord, { melody: [...(set.melody ?? [])].map(mod12), role: 'written' }, required) : null;
+  const notes = pitches.map((pitch, k): JudgedNote => {
+    const p = mod12(pitch);
+    if (req.has(p)) return { pitch, cls: 'chord', wrong: false };
+    const e = ev?.notes[k];
+    if (e?.cls === 'contradiction') return e;
+    if (ok.has(p)) return { pitch, cls: e && !isWrongClass(e.cls) ? e.cls : 'available', wrong: false };
+    return { pitch, cls: e?.cls ?? 'outside', wrong: true };
+  });
+  const wrong = notes.map((n) => n.wrong);
+  const have = new Set(pitches.map(mod12));
+  return { wrong, notes, correct: !wrong.some(Boolean) && required.every((p) => have.has(p)) };
 }

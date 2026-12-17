@@ -22,6 +22,9 @@ import { drillDrumHits } from './bandTimeline';
 import { bassPitchOpts } from '../yin';
 import { GT } from '../../i18n/guitarText';
 import { specStoredAs } from '../registry/owner';
+import { judgeSet, vchord, type JudgedNote, type VChord } from '../voicing';
+import { parseChord } from '../charts';
+import { chordAt } from './takeSpots';
 
 /** One analysis frame from the microphone (times in ms relative to beat 0, latency removed). */
 export interface GFrame {
@@ -166,6 +169,8 @@ function velOf(rms: number): number {
 
 interface Group {
   t: number;
+  /** The written onset (beats). */
+  beat: number;
   notes: ExpNote[];
   pcs: Set<number>;
 }
@@ -175,7 +180,7 @@ function groupsOf(drill: Drill, bpm: number): Group[] {
     const k = Math.round(n.beat * 1e4);
     let g = m.get(k);
     if (!g) {
-      g = { t: expTimeMs(drill, n.beat, bpm), notes: [], pcs: new Set() };
+      g = { t: expTimeMs(drill, n.beat, bpm), beat: n.beat, notes: [], pcs: new Set() };
       m.set(k, g);
     }
     g.notes.push(n);
@@ -198,6 +203,12 @@ export interface Normalized {
    * pitched member stood for (stood in for TIMING only; analyzeGuitarTake decides whether they really sounded).
    */
   strums: { at: number; spread: number; size: number; g: number; pitched: number; unheard: ExpNote[]; /** B7: every member came with its string (a per-string MIDI guitar): each written note is told apart by its string. */ strings?: boolean }[];
+  /**
+   * SPEC-VOICING-ENGINE §6.1 / §11.1: every strum cluster (the guitar's own strum window) as a voicing event, judged by
+   * the engine against its written chord (the chord set, or the written strum: written items stay exact; mic: pitch
+   * classes only). `ok` events are the accepted strums above; a wrong one keeps its notes as played, with each note's class.
+   */
+  events: { at: number; g: number; pitches: number[]; notes: JudgedNote[]; ok: boolean; chord?: VChord; sym?: string }[];
   /** The single onsets snapped to an expected note for TIMING only (objects inside `played`): never a right pitch. */
   snapped: PlayedNote[];
 }
@@ -206,6 +217,22 @@ export interface Normalized {
  * Guitar-aware clean-up of a take before analyzeTake (see the header). Played notes with pitch UNPITCHED are onsets
  * from detectOnsets that had no readable pitch.
  */
+/**
+ * A strum as a voicing event (SPEC-VOICING-ENGINE §6.1, §11.1): its pitched notes judged by the one engine (judgeSet)
+ * against the group's written chord — the drill's chord set when it has one, else the written strum itself (written
+ * items stay exact) — with the chord symbol over it for the contradiction check (Q6) and the notes' classes. Pitch
+ * classes only, so a microphone take is judged the same way.
+ */
+export function strumEvent(drill: Drill, g: { beat: number; notes: readonly ExpNote[]; pcs: ReadonlySet<number> }, pitches: readonly number[]): { pitches: number[]; notes: JudgedNote[]; ok: boolean; chord?: VChord; sym?: string } {
+  const cs = drill.goal.chordSets?.find((s) => g.notes.some((n) => n.chordId === s.chordId));
+  const sym = drill.chart ? chordAt(drill, g.beat) ?? undefined : undefined;
+  const parsed = !cs?.chord && sym ? parseChord(sym) : null;
+  const chord = cs?.chord ? vchord(cs.chord.root, cs.chord.iv) : parsed ? vchord(parsed.root, parsed.iv, parsed.bass) : undefined;
+  const written = [...g.pcs];
+  const v = judgeSet(pitches, { required: cs?.required ?? written, allowed: cs?.allowed ?? written, ...(cs?.melody ? { melody: cs.melody } : {}), ...(chord ? { chord } : {}) });
+  return { pitches: [...pitches], notes: v.notes, ok: !v.wrong.some(Boolean), ...(chord ? { chord } : {}), ...(sym ? { sym } : {}) };
+}
+
 export function normalizeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { strumWindowMs?: number } = {}): Normalized {
   const beatMs = 60000 / bpm;
   const gs = groupsOf(drill, bpm);
@@ -261,10 +288,12 @@ export function normalizeGuitarTake(drill: Drill, bpm: number, played: PlayedNot
   glides = drop.size;
   ps = ps.filter((_, j) => !drop.has(j));
 
-  // 3) Strums: a chord's string onsets within the strum window become one chord at the first onset.
+  // 3) Strums: a chord's string onsets within the strum window become one chord at the first onset — a voicing event,
+  // judged by the voicing engine against the group's written chord (SPEC-VOICING-ENGINE §11.1 guitar comping).
   const win = opts.strumWindowMs ?? 90;
   const used = new Set<number>();
   const strums: Normalized['strums'] = [];
+  const events: Normalized['events'] = [];
   const out: PlayedNote[] = [];
   gs.forEach((g, i) => {
     if (g.notes.length < 2) return;
@@ -284,8 +313,10 @@ export function normalizeGuitarTake(drill: Drill, bpm: number, played: PlayedNot
       if (a > b || (a === b && Math.abs(p.on - g.t) < Math.abs(t0 - g.t))) t0 = p.on;
     }
     const members = runAt(t0);
-    const fits = members.every(({ p }) => p.pitch === UNPITCHED || g.pcs.has(mod12(p.pitch)));
-    if (!fits) return;
+    // the engine's verdict on the strum's pitched notes (an unpitched string onset says nothing of the voicing)
+    const ev = strumEvent(drill, g, members.map(({ p }) => p.pitch).filter((x) => x !== UNPITCHED));
+    events.push({ at: t0, g: i, ...ev });
+    if (!ev.ok) return;
     for (const { j } of members) used.add(j);
     if (members.every(({ p }) => p.pitch === UNPITCHED)) unpitched++;
     const vel = Math.max(...members.map(({ p }) => p.vel));
@@ -343,7 +374,7 @@ export function normalizeGuitarTake(drill: Drill, bpm: number, played: PlayedNot
     } else out.push(p);
   });
   out.sort((a, b) => a.on - b.on);
-  return { played: out, unpitched, octaveFixed, glides, strums, snapped };
+  return { played: out, unpitched, octaveFixed, glides, strums, snapped, events };
 }
 
 // ───────────────────────────── expression: bends, vibrato ─────────────────────────────

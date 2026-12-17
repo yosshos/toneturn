@@ -9,7 +9,7 @@ export type CaseId =
   | 'read-accidental' | 'section' | 'string' | 'position' | 'shape' | 'bass-role' | 'sung-octave' | 'sung-interval'
   | 'sung-start' | 'ear-concept' | 'drum-voice' | 'groove'
   // SPEC-VOICING-ENGINE §8.1: the voicing engine's verdict lines
-  | 'vx-avoid' | 'vx-outside' | 'vx-contradiction' | 'vx-missing' | 'vx-thin' | 'vx-type' | 'vx-extra-hit';
+  | 'vx-avoid' | 'vx-outside' | 'vx-contradiction' | 'vx-missing' | 'vx-thin' | 'vx-type' | 'vx-colour' | 'vx-extra-hit';
 
 /** §2: void (V) for a genuine misunderstanding only; everything else is graded + line ("נבדק + הסבר"). */
 export type DiagClass = 'void' | 'graded';
@@ -87,6 +87,7 @@ export const CASES: readonly CaseRow[] = [
   { case: 'vx-missing', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
   { case: 'vx-thin', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
   { case: 'vx-type', area: 'harmony', cls: 'G', midi: 'yes', mic: 'no', pri: 2, phase: 5 },
+  { case: 'vx-colour', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
   { case: 'vx-extra-hit', area: 'harmony', cls: 'G', midi: 'yes', mic: 'yes', pri: 2, phase: 5 },
 ];
 

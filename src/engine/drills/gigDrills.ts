@@ -304,7 +304,7 @@ function hitsToNotes(hits: PHit[], b0: number, id0: number): Built {
     const ps = [...e.lh.map((p) => ({ p, h: 'L' as const })), ...e.rh.map((p) => ({ p, h: 'R' as const }))];
     for (const { p, h } of ps) notes.push({ pitch: p, beat: r6(b0 + e.beat), dur: r6(e.dur), hand: h, chordId: cid, chordTone: true });
     const req = [...new Set(ps.map((x) => mod12(x.p)))].sort((a, b) => a - b);
-    sets.push({ chordId: cid, required: req, allowed: [...new Set([...req, ...scalePcs(e.c)])].sort((a, b) => a - b) });
+    sets.push({ chordId: cid, required: req, allowed: [...new Set([...req, ...scalePcs(e.c)])].sort((a, b) => a - b), chord: { root: e.c.r, iv: GIG_IV[e.c.q] } });
   }
   return { notes, sets };
 }
@@ -520,12 +520,12 @@ function genKeysTune(s: DrillSpec): Drill {
         { pitch: five + 2, beat: 11, ct: true },
       ];
       for (const n of tag) b.notes.push({ pitch: n.pitch, beat: r6(b0 + n.beat), dur: 1, hand: 'R', chordTone: n.ct });
-      // The last hit: the root on top, part of the final chord.
+      // The last hit: the root on top, part of the final chord — its written melody (the engine's ctx.melody: setPcs makes
+      // it required; the clash check reads it).
       const last = b.sets[b.sets.length - 1];
       const top = nearestPc(plan.tonic, five + 3, five + 1, five + 12);
       b.notes.push({ pitch: top, beat: r6(b0 + 12), dur: 4, hand: 'R', chordId: last.chordId, chordTone: true });
-      if (!last.required.includes(mod12(top))) last.required = [...last.required, mod12(top)].sort((x, y) => x - y);
-      if (!last.allowed.includes(mod12(top))) last.allowed = [...last.allowed, mod12(top)].sort((x, y) => x - y);
+      last.melody = [mod12(top)];
       add(b);
     }
     chart.push(...endChart);

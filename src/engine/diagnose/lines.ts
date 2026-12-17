@@ -76,7 +76,10 @@ export type LineParams =
   | { case: 'vx-missing'; bar: number; chord: string; missing: VxDeg[] }
   | { case: 'vx-thin'; bar: number }
   | { case: 'vx-type'; played: VxType; intended: VxType }
-  | { case: 'vx-extra-hit'; beat: number };
+  // a written item (exact): a colour tone (available / altered) the written voicing does not have; `deg` its tension name
+  | { case: 'vx-colour'; note: string; deg: string; bar?: number }
+  // `bar`: where (the take review's spot line); `has`: the written hits of that bar (default one)
+  | { case: 'vx-extra-hit'; beat: number; bar?: number; has?: number };
 
 /** A voicing type's display name in both languages (SPEC-VOICING-ENGINE §8.1: the glossary's words). */
 export type VxType = { en: string; he: string };
@@ -103,7 +106,7 @@ export function sayOf(p: LineParams, en: string): string[] {
 }
 
 /** The voicing engine's cases (SPEC-VOICING-ENGINE §8.1). */
-const VX_CASES: ReadonlySet<LineParams['case']> = new Set(['vx-avoid', 'vx-outside', 'vx-contradiction', 'vx-missing', 'vx-thin', 'vx-type', 'vx-extra-hit']);
+const VX_CASES: ReadonlySet<LineParams['case']> = new Set(['vx-avoid', 'vx-outside', 'vx-contradiction', 'vx-missing', 'vx-thin', 'vx-type', 'vx-colour', 'vx-extra-hit']);
 /** A phase 1a line (the cases its matchers can name), with its spoken parts. */
 export function lineFor(p: LineParams): Line {
   const l = lineText(p);
@@ -195,8 +198,13 @@ function lineText(p: LineParams): Line {
       return two(`Bar ${p.bar}: one note. Play at least the 3rd and 7th.`, `תיבה ${p.bar}: צליל אחד. נגנו לפחות טרצה וספטימה.`);
     case 'vx-type':
       return two(`You played ${p.played.en}. This one is ${p.intended.en}.`, `ניגנתם ${p.played.he}. כאן — ${p.intended.he}.`);
-    case 'vx-extra-hit':
-      return two(`Extra hit on beat ${p.beat}. This rhythm has one.`, `מכה נוספת בפעמה ${p.beat}. בקצב הזה יש אחת.`);
+    case 'vx-colour':
+      return p.bar ? two(`Bar ${p.bar}: ${p.note} (${p.deg}) is colour, not in this voicing.`, `תיבה ${p.bar}: ${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`) : two(`${p.note} (${p.deg}) is colour, not in this voicing.`, `${p.note} (${p.deg}) הוא צבע, לא בפריסה הזאת.`);
+    case 'vx-extra-hit': {
+      const [we, wh] = p.bar ? [`Bar ${p.bar}: extra hit`, `תיבה ${p.bar}: מכה נוספת`] : ['Extra hit', 'מכה נוספת'];
+      const [he_, hh] = !p.has || p.has === 1 ? ['This rhythm has one.', 'בקצב הזה יש אחת.'] : [`This bar has ${p.has}.`, `בתיבה הזאת יש ${p.has}.`];
+      return two(`${we} on beat ${p.beat}. ${he_}`, `${wh} בפעמה ${p.beat}. ${hh}`);
+    }
   }
 }
 
@@ -278,5 +286,6 @@ export const CATALOGUE: readonly { case: CaseId; en: string; he: string }[] = [
   { case: 'vx-missing', en: 'Bar 3, Dm7: no 3rd or 7th.', he: 'תיבה 3, Dm7: אין טרצה ואין ספטימה.' },
   { case: 'vx-thin', en: 'Bar 3: one note. Play at least the 3rd and 7th.', he: 'תיבה 3: צליל אחד. נגנו לפחות טרצה וספטימה.' },
   { case: 'vx-type', en: 'You played Rootless B. This one is Rootless A.', he: 'ניגנתם בלי שורש B. כאן — בלי שורש A.' },
+  { case: 'vx-colour', en: 'Bar 2: A (13) is colour, not in this voicing.', he: 'תיבה 2: A (13) הוא צבע, לא בפריסה הזאת.' },
   { case: 'vx-extra-hit', en: 'Extra hit on beat 3. This rhythm has one.', he: 'מכה נוספת בפעמה 3. בקצב הזה יש אחת.' },
 ].map((r) => ({ ...r, case: r.case as CaseId, he: isoLatin(r.he) }));

@@ -121,7 +121,7 @@ describe('T5 verdicts and lines', () => {
     expect(vxLine(p).he).toContain('מתנגש עם הטרצה');
     expect(vxLine(demandLine({ ok: false, kind: 'missing', missing: [3, 10] }, 3, 'Dm7')!).en).toBe('Bar 3, Dm7: no 3rd or 7th.');
     const why = whyOf([59, 62, 65, 67], v.notes, C, 'Cmaj7', {}, 'rootless-B');
-    expect(why[0].en).toBe('Rootless B: 7–9–11–5');
+    expect(why[0].en).toBe('Rootless B: 7, 9, 11, 5');
     expect(why[1].en).toMatch(/avoid note/);
     for (const c of ['vx-avoid', 'vx-outside', 'vx-contradiction', 'vx-missing', 'vx-thin', 'vx-type', 'vx-extra-hit']) expect(CATALOGUE.some((r) => r.case === c), c).toBe(true);
   });

@@ -52,7 +52,7 @@ import { lineShown } from '../engine/diagnose/cases';
 import { heardShare } from '../engine/diagnose';
 import { soundMark } from '../engine/diagnose/void';
 import type { Line as DiagLineT } from '../engine/diagnose/lines';
-import { shownResult, spotLine, spotsApply, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
+import { shownResult, spotLine, spotsApply, spotWhy, takeSpots, type TakeSpots } from '../engine/drills/takeSpots';
 import { diagHead, fastOutcome, fastPolicy, markShown, shownLine, siblingSpecOf, takeSinks, voidLad, voidWrites, type DiagOp } from './diagFast';
 import { DiagLine, showMe } from './DiagLine';
 import { OutputLagLine } from './OutputLagLine';
@@ -2796,7 +2796,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   /** The take with its first fault named (display only: missLine and the coach's line read it). */
   const withMistake = (m: TakeMetrics, sp: TakeSpots | null, clickBpm: number): TakeMetrics => {
     const l = sp ? spotLine(takeDrill, sp.spots, clickBpm) : null;
-    return l ? { ...m, mistake: l } : m;
+    // the voicing engine's Why? (SPEC-VOICING-ENGINE §8.2): the first voicing fault's type, rule and fix, in the Why? sheet
+    const why = sp && l ? spotWhy(takeDrill, sp.spots) : [];
+    return l ? { ...m, mistake: l, ...(why.length ? { mistakeWhy: why } : {}) } : m;
   };
   /** The goal a take is "slower" against: under a fingering stop, never above one mark below the stop (§9.2.3). */
   const fgGoal = (id: string, goal: number) => (fgStops.current[id] ? Math.min(goal, resumeBpm(fgStops.current[id].stopBpm)) : goal);

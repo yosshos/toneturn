@@ -143,8 +143,9 @@ describe('a missed take says where and what, in every piano drill kind', () => {
     const m = analyzeTake(d, 80, played);
     expect(m.verdict).not.toBe('clean');
     const ts = takeSpots(d, m, played, 80);
-    expect(spotLine(d, ts.spots, 80)!.en).toBe('Bar 1, E♭: G♭ instead of G');
-    expect(spotLine(d, ts.spots, 80)!.he).toBe('תיבה 1, E♭: G♭ במקום G');
+    // the voicing engine names what G♭ is there (SPEC-VOICING-ENGINE: takeSpots reads the engine's classes)
+    expect(spotLine(d, ts.spots, 80)!.en).toBe('Bar 1, E♭: G♭ instead of G — G♭ is not in E♭');
+    expect(spotLine(d, ts.spots, 80)!.he).toMatch(/^תיבה 1, E♭: G♭ במקום G — .*G♭.*לא שייך ל־.*E♭/);
     // the grade said "4 missing" for the whole chord; the staff now marks only the G (the other three are right)
     const shown = shownResult(m, ts);
     expect(shown.perNote.filter((r) => !r.ok).map((r) => r.exp.pitch)).toEqual([67]);

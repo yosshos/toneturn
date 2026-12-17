@@ -734,7 +734,9 @@ export interface DrillGoal {
   handArt?: { R?: Articulation; L?: Articulation };
   /** Voicing / chord correctness instead of exact pitches (voicing families): allowed pitch classes per chordId. */
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] } }[];
+  /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
+   *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the
@@ -1111,6 +1113,17 @@ export interface NoteResult {
 }
 
 /** Everything measured in one take (spec AI §6). Missing metrics are null (not applicable to the drill). */
+/**
+ * One line of a take's Why? sheet. The voicing line (SPEC-VOICING-ENGINE §8.2) also carries its parts: the name (type or
+ * chord, one isolate on screen) and the degrees low to high, each its own token joined by ", " outside any isolate.
+ */
+export interface WhyLine {
+  en: string;
+  he: string;
+  name?: { en: string; he: string };
+  degs?: string[];
+}
+
 export interface TakeMetrics {
   /** AUDIT-DEPTH-3 C5: the rule cards of an improvised take (goal.improv): notes that kept each card / notes judged. */
   /** AUDIT-DEPTH-3 C8 (goal.sections): written notes right / written notes per section, in play order. */
@@ -1233,6 +1246,9 @@ export interface TakeMetrics {
   drift?: { ms: number; dir: 'rush' | 'drag'; only: boolean };
   /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
   mistake?: { en: string; he: string };
+  /** Display only (takeSpots spotWhy, SPEC-VOICING-ENGINE §8.2): the Why? sheet's lines for the first voicing fault — the
+   *  voicing by type and degree, the rule, the fix. Set by the screen with `mistake`; never read by the grade. */
+  mistakeWhy?: WhyLine[];
   /** Pedalling drills (MIDI CC64): changes done right / total; per change (MEASUREMENT-AUDIT B5) for the marks. */
   pedal?: { ok: number; total: number; pass: boolean; perChange?: { beat: number; ok: boolean; why?: string }[] };
   /** MEASUREMENT-AUDIT: the touch report (dynamics shape, fingers, lengths, drift, swing, chords, pedal). */

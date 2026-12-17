@@ -1060,6 +1060,8 @@ interface ChordEv {
   required: number[];
   allowed: number[];
   chord?: { root: number; iv: number[] };
+  /** The written melody pitches played with the chord (the engine's ctx.melody; setPcs makes them required). */
+  melody?: number[];
 }
 function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, more: Partial<DrillGoal> = {}, keySig?: string, meter = 4): Drill {
   const buf = new Buf();
@@ -1071,6 +1073,7 @@ function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, mor
       required: [...new Set(e.required.map((p) => mod(p, 12)))].sort((a, b) => a - b),
       allowed: [...new Set(e.allowed.map((p) => mod(p, 12)))].sort((a, b) => a - b),
       ...(e.chord ? { chord: e.chord } : {}),
+      ...(e.melody?.length ? { melody: [...new Set(e.melody.map((p) => mod(p, 12)))].sort((a, b) => a - b) } : {}),
     });
   }
   const handsSet = new Set(evs.flatMap((e) => e.notes.map((n) => n.hand)));
@@ -5214,7 +5217,7 @@ function dropSpread(evs: ChordEv[]): ChordEv[] {
     const lh = close ? [...lhKeep, drop] : lhKeep;
     const up = close ? [rh[0], rh[1], rh[3]] : rh;
     const ev = evOf(e.beat, e.dur, up, lh.sort((a, b) => a - b));
-    return { ...ev, allowed: [...new Set([...ev.allowed, ...e.allowed])] };
+    return { ...ev, allowed: [...new Set([...ev.allowed, ...e.allowed])], ...(e.chord ? { chord: e.chord } : {}), ...(e.melody ? { melody: e.melody } : {}) };
   });
 }
 
@@ -5906,16 +5909,17 @@ function genStrideMelody(s: DrillSpec): Drill {
     return cur;
   };
   let mel = 72;
-  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: [...e.notes], required: [...e.required], allowed: [...e.allowed] }));
+  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: [...e.notes], required: [...e.required], allowed: [...e.allowed], ...(e.chord ? { chord: e.chord } : {}) }));
   for (const e of evs) {
     if (mod(e.beat, 2) > 1e-6 || !e.notes.some((n) => n.hand === 'L')) continue;
     const c = chordAt(e.beat);
     const R = roles(c);
     const guide = [mod(c.root + R.third, 12), mod(c.root + R.seventh, 12)];
     mel = nearestIn(guide, mel, 65, 79, mel);
+    // the RH guide-tone melody is the engine's ctx.melody (SPEC-VOICING-ENGINE §3): played, so required; a stride
+    // note against it is named as a clash (Q6)
     e.notes.push({ pitch: mel, hand: 'R', accent: true });
-    e.required = [...new Set([...e.required, mod(mel, 12)])];
-    e.allowed = [...new Set([...e.allowed, mod(mel, 12)])];
+    e.melody = [mel];
   }
   const sp: DrillSpec = { ...s, hands: 'RL', swing: s.swing ?? true };
   const ttl = t(`${d.title.en} · RH melody: guide tones on 1 and 3`, `${d.title.he} · מנגינה ביד ימין: צלילים מנחים ב-1 וב-3`);

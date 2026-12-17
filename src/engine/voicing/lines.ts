@@ -3,7 +3,8 @@
 
 import { NOTE_NAMES } from '../keyNames';
 import { lineFor, type Line, type LineParams, type VxDeg } from '../diagnose/lines';
-import { isoLatin } from '../drills/isoLatin';
+import { isoLatin, LRI, PDI } from '../drills/isoLatin';
+import type { WhyLine } from '../drills/types';
 import { mod12, type VChord } from './chord';
 import { rolesByInterval, type VCtx } from './tensions';
 import type { VType } from './classify';
@@ -11,6 +12,7 @@ import type { JudgedNote, SpanDemand } from './judge';
 
 const NOTE = NOTE_NAMES;
 export const noteName = (p: number): string => NOTE[mod12(p)];
+const defaultName = noteName;
 
 /** A voicing type's display name (the Latin forms the app shows; en). */
 export const VTYPE_NAME: Record<VType, string> = {
@@ -36,7 +38,7 @@ const nameOf = (t: VType) => ({ en: VTYPE_NAME[t], he: VTYPE_NAME_HE[t] });
 const DEG: Record<number, VxDeg> = { 0: 'root', 3: '3rd', 4: '3rd', 5: '4th', 6: '5th', 7: '5th', 8: '5th', 9: '6th', 10: '7th', 11: '7th' };
 
 /** The line of the first wrong note of an event (null when nothing is wrong). */
-export function noteLine(notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType): LineParams | null {
+export function noteLine(notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType, noteName: (p: number) => string = defaultName): LineParams | null {
   const w = notes.find((n) => n.wrong);
   if (!w) return null;
   const t = type && VTYPE_NAME[type] ? nameOf(type) : undefined;
@@ -75,16 +77,32 @@ const degTxt = (c: VChord, p: number): string => {
   return DEG_TXT[i];
 };
 
+/** The tension or degree a pitch names over a chord (♭9, 13, ♯11, 6 …). */
+export const degreeName = (c: VChord, p: number): string => degTxt(c, p);
+
+const FAMILY_SUFFIX: Record<VChord['family'], string> = { maj: 'maj7', dom: '7', min: 'm7', hdim: 'm7♭5', dim: '°7', sus: '7sus4', aug: '+', majAug: 'maj7♯5', minMaj: 'm(maj7)' };
+/** A plain symbol for a chord shown with no chart symbol (the take review's lines): root + quality. */
+export function symbolOf(c: VChord, name: (pc: number) => string = noteName): string {
+  const tri = c.family === 'maj' ? '' : c.family === 'min' ? 'm' : c.family === 'dim' ? '°' : c.family === 'sus' ? 'sus4' : FAMILY_SUFFIX[c.family];
+  const suf = c.six ? (c.family === 'min' ? 'm6' : '6') : c.triad ? tri : FAMILY_SUFFIX[c.family];
+  return name(c.root) + suf;
+}
+
 /**
  * The Why? expander (§8.2) for the first wrong chord: the type and its notes by degree, the rule in one sentence, and
  * the fix. Lines are short; Hebrew isolates every Latin run (no isolate holds a list).
  */
-export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType): Line[] {
+export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], c: VChord, sym: string, ctx: VCtx = {}, type?: VType, noteName: (p: number) => string = defaultName): WhyLine[] {
   const ps = [...pitches].sort((a, b) => a - b);
-  const out: Line[] = [];
+  const out: WhyLine[] = [];
   const t = type && VTYPE_NAME[type] ? nameOf(type) : null;
-  const degs = ps.map((p) => degTxt(c, p)).join('–');
-  out.push({ en: `${t ? `${t.en}: ` : ''}${degs}`, he: isoLatin(`${t ? `${t.he}: ` : ''}${degs}`) });
+  // each degree once, low to high (a doubled root is one degree); the type, else the chord, names the voicing
+  // (the degrees are separate tokens joined by ", ", outside any isolate: no isolate holds a list; a token with a sign,
+  // "♭9", is its own left-to-right isolate so the sign stays in front of its number in a Hebrew line)
+  const degs = [...new Set(ps.map((p) => degTxt(c, p)))];
+  const name = t ? { en: t.en, he: t.he } : { en: sym, he: sym };
+  const heDeg = (d: string) => (/^\d+$/.test(d) ? d : `${LRI}${d}${PDI}`);
+  out.push({ en: `${name.en}: ${degs.join(', ')}`, he: `${isoLatin(name.he)}: ${degs.map(heDeg).join(', ')}`, name, degs });
   const w = notes.find((n) => n.wrong);
   if (w && w.cls === 'avoid') {
     const d = degTxt(c, w.pitch);
@@ -96,6 +114,9 @@ export function whyOf(pitches: readonly number[], notes: readonly JudgedNote[], 
     out.push({ en: `${noteName(w.pitch)} is in no scale of ${sym}.`, he: isoLatin(`${noteName(w.pitch)} לא נמצא באף סולם של ${sym}.`) });
   } else if (w && w.cls === 'contradiction') {
     out.push({ en: 'Two versions of one degree: no chord-scale holds both.', he: 'שתי גרסאות של אותה דרגה: אין סולם אקורד שמחזיק את שתיהן.' });
+  } else if (w) {
+    // a written item (exact, owner 2026-12-17): a tone the chord could carry, but not in the written voicing
+    out.push({ en: `${degTxt(c, w.pitch)} fits ${sym}, but this voicing is written: play its notes only.`, he: isoLatin(`${degTxt(c, w.pitch)} מתאים ל־${sym}, אבל הפריסה כתובה: מנגנים רק את הצלילים שלה.`) });
   } else {
     const colour = notes.filter((n) => n.cls === 'altered').map((n) => degTxt(c, n.pitch));
     if (colour.length) {
