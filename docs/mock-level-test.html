@@ -305,7 +305,7 @@ svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
     <ul>
       <li><b>New:</b> the probe header row, the probe chips and their legend line, the move line, the line between sub-areas with "Stop here", the area card, the progress line, the part-end and resume cards, the scope sheet, the "Test" buttons on skill-map rows, the tappable "Level 5 check", the "Not yet checked" step state and its legend entry.</li>
       <li><b>Changed:</b> the take screen during a test has no tempo pill and no step counter ("1/168"); the subtitle carries the progress line.</li>
-      <li><b>Placeholders:</b> the scores are drawn staves, not real probes; keys, tempi, step names and level numbers are an example learner, shaped like the catalogue's (not read from it). XP numbers follow <code>drillXp</code> (4 / 2 / 1) on made-up takes.</li>
+      <li><b>Placeholders:</b> each score is written out for its chips (key signature, the scale or arpeggio's notes in both hands, ascending, the last note a half note), the way a probe would show it; keys, tempi, step names and level numbers are an example learner, shaped like the catalogue's (not read from it). XP numbers follow <code>drillXp</code> (4 / 2 / 1) on made-up takes.</li>
       <li><b>Side menu</b> drawn from <code>navRegistry.ts</code> (Course: Today, Practice and its places, Progress; Shared: Community &amp; league, Me; Tools; Check yourself), in the plain line icons; the real one has the course colour and its own glyphs.</li>
       <li><b>Not drawn:</b> the Ear course probe (questions, not a take), the voice probe, dark theme.</li>
     </ul>
@@ -457,24 +457,64 @@ function wrap(lang, size, inner, opts = {}) {
   return `<div class="desk"><div class="scr" dir="${dir}" lang="${lang}">${side(lang, opts.side ?? 'check')}<div class="main"><div class="col ${opts.narrow ? 'narrow' : ''}">${inner}</div>${opts.overlay || ''}</div></div></div>`;
 }
 
-// ---------- the score (placeholder staves, as mock-closed-step) ----------
-function grand(w, notes = 'scale', h = 150, nn = 14) {
-  const st = (y0) => [0, 1, 2, 3, 4].map((i) => `<line x1="6" x2="${w - 6}" y1="${y0 + i * 9}" y2="${y0 + i * 9}" stroke="#1e1033" stroke-width="1"/>`).join('');
-  const bars = (y0) => [0.36, 0.68, 1].map((f) => `<line x1="${Math.round(6 + f * (w - 12))}" x2="${Math.round(6 + f * (w - 12))}" y1="${y0}" y2="${y0 + 36}" stroke="#1e1033" stroke-width="1"/>`).join('');
-  const n = notes === 'chords' ? 6 : nn;
-  const heads = (y0, dir) => Array.from({ length: n }, (_, i) => {
-    const x = 70 + i * ((w - 90) / n);
-    const step = notes === 'chords' ? [0, 1, 0, -1, 0, 1][i] * 4.5 : (dir * (i % 8) - (dir < 0 ? -7 : 0)) * 4.5 * 0.5;
-    const y = y0 + 27 - step;
-    if (notes === 'chords') return [0, 9, 18].map((d) => `<ellipse cx="${x}" cy="${y - d}" rx="5" ry="3.7" fill="#1e1033"/>`).join('') + `<line x1="${x + 4.6}" x2="${x + 4.6}" y1="${y - 18}" y2="${y - 44}" stroke="#1e1033" stroke-width="1.2"/>`;
-    return `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.7" fill="#1e1033"/><line x1="${x + 4.6}" x2="${x + 4.6}" y1="${y}" y2="${y - 24}" stroke="#1e1033" stroke-width="1.2"/>`;
+// ---------- the score: real notation for each probe (key signature, the notes its chips ask, ledger lines) ----------
+// p = diatonic position, C4 = 0 (one step = one line or space). Treble bottom line E4 = 2, bass bottom line G2 = -10.
+const KS_SHARP = [10, 7, 11, 8, 5, 9, 6];
+const KS_FLAT = [6, 9, 5, 8, 4, 7, 3];
+const pos = (letter, oct) => 'CDEFGAB'.indexOf(letter) + 7 * (oct - 4);
+const scaleUp = (p0, n = 15) => Array.from({ length: n }, (_, i) => p0 + i);
+const scaleDown = (p0, n = 15) => Array.from({ length: n }, (_, i) => p0 - i);
+const ARP = [0, 2, 4, 7, 9, 11, 14];
+// each score: ks (+ sharps / − flats), rh and lh positions; the last note is a half note, the rest quarters, in 4/4
+const SCORE = {
+  s3: { ks: 4, rh: scaleUp(pos('E', 4)), lh: scaleUp(pos('E', 2)) },
+  s4: { ks: -2, rh: scaleUp(pos('B', 3)), lh: scaleUp(pos('B', 1)) },
+  s6: { ks: -4, rh: scaleUp(pos('A', 4)), lh: scaleDown(pos('A', 3)) },
+  s5: { ks: -5, rh: scaleUp(pos('D', 4)), lh: scaleUp(pos('D', 2)) },
+  s5c: { ks: 5, rh: scaleUp(pos('B', 3)), lh: scaleUp(pos('B', 1)) },
+  a5: { ks: 3, rh: ARP.map((d) => pos('F', 4) + d), lh: ARP.map((d) => pos('F', 2) + d) },
+};
+function notation(w, sc) {
+  const TB = 80; const YB = 156; const G = 4;
+  const yT = (p) => TB - (p - 2) * G;
+  const yB = (p) => YB - (p + 10) * G;
+  const ink = '#1e1033';
+  const lines = (bottom) => [0, 1, 2, 3, 4].map((i) => `<line x1="4" x2="${w - 4}" y1="${bottom - i * 8}" y2="${bottom - i * 8}" stroke="${ink}" stroke-width="1"/>`).join('');
+  const nAcc = Math.abs(sc.ks);
+  const accP = sc.ks > 0 ? KS_SHARP : KS_FLAT;
+  const glyph = sc.ks > 0 ? '♯' : '♭';
+  const ksX = 34;
+  const ksSvg = (yf, off) => Array.from({ length: nAcc }, (_, i) => `<text x="${ksX + i * 7}" y="${yf(accP[i] - off) + (sc.ks > 0 ? 6 : 4)}" font-size="${sc.ks > 0 ? 15 : 16}" font-family="'Segoe UI Symbol', serif" fill="${ink}" text-anchor="middle">${glyph}</text>`).join('');
+  const tsX = ksX + nAcc * 7 + 6;
+  const ts = (bottom) => `<text x="${tsX}" y="${bottom - 17}" font-size="17" font-weight="700" font-family="serif" fill="${ink}" text-anchor="middle">4</text><text x="${tsX}" y="${bottom - 1}" font-size="17" font-weight="700" font-family="serif" fill="${ink}" text-anchor="middle">4</text>`;
+  const x0 = tsX + 14;
+  const n = sc.rh.length;
+  const beats = n + 1; // the last note is a half note
+  const slot = (w - x0 - 8) / beats;
+  const bars = Array.from({ length: Math.floor(beats / 4) }, (_, k) => x0 + (k + 1) * 4 * slot).map((x, k, a) => {
+    const xx = Math.round(k === a.length - 1 ? w - 4 : x);
+    return `<line x1="${xx}" x2="${xx}" y1="${TB - 32}" y2="${YB}" stroke="${ink}" stroke-width="${k === a.length - 1 ? 2 : 1}"/>`;
   }).join('');
-  const marks = notes === 'marked' ? `<rect x="${Math.round(0.4 * w)}" y="8" width="${Math.round(0.28 * w)}" height="${h - 16}" rx="8" fill="#ff8a3d" opacity=".12"/>` : '';
-  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;height:auto;direction:ltr" dir="ltr">${marks}${st(26)}${bars(26)}${st(96)}${bars(96)}
-    <text x="10" y="62" font-size="40" font-family="serif" fill="#1e1033">𝄞</text><text x="12" y="124" font-size="34" font-family="serif" fill="#1e1033">𝄢</text>
-    <line x1="6" x2="6" y1="26" y2="132" stroke="#1e1033" stroke-width="1.4"/>${heads(26, 1)}${heads(96, -1)}</svg>`;
+  const note = (p, i, yf, mid, top, bottom) => {
+    const x = x0 + (i + 0.5) * slot;
+    const y = yf(p);
+    const half = i === n - 1;
+    let led = '';
+    for (let q = top + 2; q <= p; q += 2) led += `<line x1="${x - 8}" x2="${x + 8}" y1="${yf(q)}" y2="${yf(q)}" stroke="${ink}" stroke-width="1"/>`;
+    for (let q = bottom - 2; q >= p; q -= 2) led += `<line x1="${x - 8}" x2="${x + 8}" y1="${yf(q)}" y2="${yf(q)}" stroke="${ink}" stroke-width="1"/>`;
+    const up = p < mid;
+    const sx = up ? x + 4.4 : x - 4.4;
+    const head = half ? `<ellipse cx="${x}" cy="${y}" rx="4.6" ry="3.4" fill="#fff" stroke="${ink}" stroke-width="1.5" transform="rotate(-20 ${x} ${y})"/>` : `<ellipse cx="${x}" cy="${y}" rx="4.8" ry="3.5" fill="${ink}" transform="rotate(-20 ${x} ${y})"/>`;
+    return `${led}${head}<line x1="${sx}" x2="${sx}" y1="${y}" y2="${up ? y - 26 : y + 26}" stroke="${ink}" stroke-width="1.2"/>`;
+  };
+  const rh = sc.rh.map((p, i) => note(p, i, yT, 6, 10, 2)).join('');
+  const lh = sc.lh.map((p, i) => note(p, i, yB, -6, -2, -10)).join('');
+  return `<svg viewBox="0 0 ${w} 196" width="100%" style="display:block;height:auto;direction:ltr" dir="ltr">${lines(TB)}${lines(YB)}
+    <line x1="4" x2="4" y1="${TB - 32}" y2="${YB}" stroke="${ink}" stroke-width="1.4"/>
+    <text x="7" y="${TB + 6}" font-size="38" font-family="'Segoe UI Symbol', serif" fill="${ink}">𝄞</text><text x="7" y="${YB - 9}" font-size="30" font-family="'Segoe UI Symbol', serif" fill="${ink}">𝄢</text>
+    ${ksSvg(yT, 0)}${ksSvg(yB, 14)}${ts(TB)}${ts(YB)}${bars}${rh}${lh}</svg>`;
 }
-const scoreCard = (size, notes, h) => `<div class="score">${grand(size === 390 ? 236 : 820, notes, h, size === 390 ? 8 : 14)}</div>`;
+const scoreCard = (size, pk) => `<div class="score">${notation(size === 390 ? 340 : 820, SCORE[pk])}</div>`;
 
 // ---------- the probes of the example learner ----------
 // Technique · Scales: start L3 (one below known L4) clean → L4 clean → up 2 to L6 (miss) → L5 (almost) → confirm L5 (clean) → Scales L5.
@@ -486,7 +526,6 @@ const PROBES = {
   s5: { area: 'technique', sub: 'scales', lv: 5, chips: (w) => [w.key('D♭', 'M'), w.tempo(112, 5), w.ht, w.oct(2), w.parallel], fresh: [0, 1, 4], play: { en: 'D♭ major scale, hands together, 2 octaves', he: `סולם ${B('D♭')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` } },
   s5c: { area: 'technique', sub: 'scales', lv: 5, chips: (w) => [w.key('B', 'M'), w.tempo(116, 5), w.ht, w.oct(2), w.parallel], fresh: [0], play: { en: 'B major scale, hands together, 2 octaves', he: `סולם ${B('B')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` }, check: true },
   a5: { area: 'technique', sub: 'arpeggios', lv: 5, chips: (w) => [w.key('F♯', 'm'), w.tempo(108, 5), w.ht, w.oct(2)], fresh: [0, 1], play: { en: 'F♯ minor arpeggio, hands together, 2 octaves', he: `ארפג׳יו ${B('F♯')} מינור, שתי ידיים יחד, 2 אוקטבות` } },
-  b5: { area: 'harmony', sub: 'build', lv: 5, chips: (w) => [w.key('D♭', 'M'), w.tempo(96, 5), w.ht], fresh: [], play: { en: `Drop 2 voicings on ii–V–I in D♭, both hands`, he: `${B('Drop 2')} על ${B('ii–V–I')} ב־${B('D♭')}, שתי ידיים` } },
 };
 
 function orient(p, lang, flash = false) {
@@ -521,7 +560,7 @@ function probe(lang, size, pk, o = {}) {
   <div class="body">
     ${orient(p, lang, o.flash)}
     ${chipsRow(p, lang)}
-    ${scoreCard(size, p.area === 'harmony' ? 'chords' : 'scale', size === 390 ? 150 : 150)}
+    ${scoreCard(size, pk)}
     <div class="brief"><b>${w.play(p.play[lang])}</b>${o.auto ? '' : `<small>${w.countNote}</small>`}</div>
     <div class="row2" style="justify-content:flex-end"><span class="seg">${w.countIn} <span class="n on">1</span><span class="n">2</span></span></div>
     <div class="foot">${inputRow(lang)}${foot}</div>
@@ -540,7 +579,7 @@ function review(lang, size, pk, r) {
   <div class="body">
     ${orient(p, lang)}
     ${chipsRow(p, lang)}
-    ${scoreCard(size, r.marked ? 'marked' : p.area === 'harmony' ? 'chords' : 'scale', 150)}
+    ${scoreCard(size, pk)}
     <div class="rev">
       <p class="verdict"><span class="medal ${r.medal}"></span><span>${r.take[lang]}</span></p>
       ${moveLine(r.icon, r.move(w))}
@@ -638,11 +677,11 @@ function todayResume(lang, size) {
 // ---------- results ----------
 const RES = [
   { a: 'technique', lv: 5, subs: [['scales', 5], ['arpeggios', 4], ['fingers', 5], ['hands', 5, 'agreed']] },
-  { a: 'touch', lv: 3, subs: [['dynamics', 3], ['balance', 3], ['articulation', 4], ['pedal', 'reach']] },
-  { a: 'time', lv: 4, subs: [['pulse', 4], ['subdivision', 4], ['oddmeter', 'reach']] },
+  { a: 'touch', lv: 3, subs: [['dynamics', 3], ['balance', 3], ['articulation', 4], ['pedal', 4]] },
+  { a: 'time', lv: 4, subs: [['pulse', 4], ['subdivision', 4], ['oddmeter', 'reach', 6]] },
   { a: 'harmony', lv: 4, subs: [['build', 5], ['connect', 4]] },
   { a: 'comping', lv: 4, subs: [['comping', 4]] },
-  { a: 'solo', lv: 3, subs: [['bass', 4], ['lhharmony', 3], ['reharm', 3], ['chordmelody', 'reach']] },
+  { a: 'solo', lv: 3, subs: [['bass', 4], ['lhharmony', 3], ['reharm', 3], ['chordmelody', 'reach', 5]] },
   { a: 'improv', lv: 2, subs: [['vocabulary', 2], ['lines', 3]] },
   { a: 'byear', lv: 2, subs: [['melodic', 3], ['transpose', 2], ['harmonic', 'start'], ['sing', 'practice']] },
   { a: 'reading', lv: 3, subs: [['reading', 3]] },
@@ -655,7 +694,7 @@ function subRow(lang, id, v, kind, marks) {
   const he = lang === 'he';
   let right;
   let extra = '';
-  if (v === 'reach') { right = `<span class="stag">${he ? 'עוד לא בהישג' : 'not reached yet'}</span>`; marks.add('reach'); }
+  if (v === 'reach') { right = `<span class="stag">${he ? `מתחיל ברמה ${kind}` : `Starts at Level ${kind}`}</span>`; marks.add('reach'); }
   else if (v === 'practice') { right = `<span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span>`; marks.add('practice'); }
   else if (v === 'start') { right = `<span class="stag">${he ? 'בהתחלה' : 'just starting'}</span>`; marks.add('start'); }
   else if (kind === 'agreed') { right = plc(lang, v, 'agreed'); extra = `<small class="w">${he ? 'עם סולמות ואצבעות' : 'with Scales and Fingers'}</small>`; marks.add('agreed'); }
@@ -667,7 +706,7 @@ function resLegend(lang, marks) {
   const L = [];
   L.push(`<div><dt>${plc(lang, 5)}</dt><dd>${he ? 'שובץ במבחן הזה. התרגול מאשר אותו; שום דבר לא נעול.' : 'Placed by this test. Practice confirms it; nothing is locked.'}</dd></div>`);
   if (marks.has('agreed')) L.push(`<div><dt>${plc(lang, 5, 'agreed')}</dt><dd>${he ? 'שובץ עם שני תת־תחומים של התחום שהסכימו. אפשר לבדוק אותו לבד מתי שרוצים.' : 'Placed with two sub-areas of its area that agreed. Test it alone any time.'}</dd></div>`);
-  if (marks.has('reach')) L.push(`<div><dt><span class="stag">${he ? 'עוד לא בהישג' : 'not reached yet'}</span></dt><dd>${he ? 'מתחיל ברמה גבוהה יותר מהתחום שלך; נכנס למבחן כשהתחום יגיע אליה.' : 'Starts above your area level; joins the test when the area gets there.'}</dd></div>`);
+  if (marks.has('reach')) L.push(`<div><dt><span class="stag">${he ? 'מתחיל ברמה 6' : 'Starts at Level 6'}</span></dt><dd>${he ? 'התרגילים שלו מתחילים ברמה הזו, שתי רמות מעל התחום שלך. הוא נכנס למבחן כשהתחום מגיע לרמה אחת מתחתיה; עד אז אפשר לתרגל אותו חופשי.' : 'Its exercises start at that level, two above your area. It joins the test when the area is one level below it; you can practise it any time.'}</dd></div>`);
   if (marks.has('start')) L.push(`<div><dt><span class="stag">${he ? 'בהתחלה' : 'just starting'}</span></dt><dd>${he ? 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.' : 'Its first level is still ahead; practice starts there.'}</dd></div>`);
   if (marks.has('practice')) L.push(`<div><dt><span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span></dt><dd>${he ? 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.' : 'One take cannot judge it; your practice measures it.'}</dd></div>`);
   return `<dl class="legend"><p>${he ? 'מה הסימנים אומרים' : 'What the marks mean'}</p>${L.join('')}</dl>`;
@@ -809,16 +848,16 @@ const STATES = [
   { id: 'up', title: 'Move up: "Clean with room — up to Level 6"', cap: 'After a clean take at Level 4 (the second clean in a row), the jump grows to two levels. The take line names what was measured; the move line says where the test goes and why. The next count-in starts by itself.', f: (l, s) => review(l, s, 's4', { medal: 'clean', take: { en: `<b>Clean</b> · every note even and on the beat at ${B('♩112')}`, he: `<b>נקי</b> · כל צליל שווה ובזמן ב־${B('♩112')}` }, icon: 'up', move: (w) => w.mvUpRoom(6) }) },
   { id: 'p6', title: 'Probe at Level 6: the longest chip set', cap: 'The chips that changed since the last take are filled (key, tempo, motion); the legend line says so. Chips wrap as whole chips. The count-in follows by itself (hands-free).', f: (l, s) => probe(l, s, 's6', { auto: true }) },
   { id: 'down6', title: 'Miss at Level 6: down into the bracket', cap: 'Level 4 was clean and Level 6 missed, so the test halves to Level 5. The take line names the fault, measured against the target; never a bare "not yet", no count of zero.', f: (l, s) => review(l, s, 's6', { medal: 'not', take: { en: `Bars ${B('2–3')}: the hands drifted apart in contrary motion, up to 90 ms (target: under 40 ms)`, he: `תיבות ${B('2–3')}: הידיים נפרדו בתנועה הנגדית, עד 90 מ״ש (היעד: פחות מ־40)` }, icon: 'down', move: (w) => w.mvMiss(6, 5) }) },
-  { id: 'border', title: 'Borderline: "one more check at Level 5"', cap: 'Level 5 came out "almost", the take that would close the search. So the test asks once more at the same level, in a new key.', f: (l, s) => review(l, s, 's5', { medal: 'almost', take: { en: `<b>Almost</b> · bar 2, right hand: ${B('G')} for ${B('G♭')}`, he: `<b>כמעט</b> · תיבה 2, יד ימין: ${B('G')} במקום ${B('G♭')}` }, icon: 'again', move: (w) => w.mvConfirm(5) }) },
+  { id: 'border', title: 'Borderline: "one more check at Level 5"', cap: 'Level 5 came out "almost", the take that would close the search. So the test asks once more at the same level, in a new key.', f: (l, s) => review(l, s, 's5', { medal: 'almost', take: { en: `<b>Almost</b> · bar 3, right hand: ${B('G')} for ${B('G♭')}`, he: `<b>כמעט</b> · תיבה 3, יד ימין: ${B('G')} במקום ${B('G♭')}` }, icon: 'again', move: (w) => w.mvConfirm(5) }) },
   { id: 'confirm', title: 'The confirmation probe', cap: 'The same level, another realisation (a new key). The header carries a small "One more check" tag, so the repeat level is explained.', f: (l, s) => probe(l, s, 's5c', { auto: true }) },
   { id: 'placed', title: 'Sub-area placed, then "Next" with "Stop here"', cap: 'The check was clean: Scales is placed at Level 5. The line between sub-areas names the next one and carries a small "Stop here"; otherwise the count-in starts by itself.', f: (l, s) => review(l, s, 's5c', { medal: 'clean', take: { en: `<b>Clean</b> · ${B('B')} major, even at ${B('♩116')}`, he: `<b>נקי</b> · ${B('B')} מז׳ור, שווה ב־${B('♩116')}` }, icon: 'placed', move: (w) => w.mvPlaced(sn('scales', l), 5), next: nextLine('technique', 'arpeggios') }) },
   { id: 'subchange', title: 'Sub-area change: the header row lights up', cap: 'A new sub-area of the same area: the header row gets a short accent highlight; no card. Arpeggios starts at the seed (Scales\' level).', f: (l, s) => probe(l, s, 'a5', { auto: true, flash: true, prog: (w) => w.prog(4, 8, 11) }) },
-  { id: 'down', title: 'Move down: "Level 5 missed — down to Level 4"', cap: 'The seed missed, so the downward search starts one level below.', f: (l, s) => review(l, s, 'a5', { medal: 'not', prog: (w) => w.prog(4, 8, 11), take: { en: `Bar 2: the thumb crossing came late, ${B('♩96')} against ${B('♩108')}`, he: `תיבה 2: מעבר האגודל איחר, ${B('♩96')} מול ${B('♩108')}` }, icon: 'down', move: (w) => w.mvMiss(5, 4) }) },
+  { id: 'down', title: 'Move down: "Level 5 missed — down to Level 4"', cap: 'The seed missed, so the downward search starts one level below.', f: (l, s) => review(l, s, 'a5', { medal: 'not', prog: (w) => w.prog(4, 8, 11), take: { en: `Bar 1, beat 4: the crossing into the second octave came late, ${B('♩96')} against ${B('♩108')}`, he: `תיבה 1, פעמה 4: המעבר לאוקטבה השנייה איחר, ${B('♩96')} מול ${B('♩108')}` }, icon: 'down', move: (w) => w.mvMiss(5, 4) }) },
   { id: 'area', title: 'Area agreement, then the area card: "Next: Harmony & voicings › Building chords"', cap: 'Scales and Fingers agree at Level 5, so Hands apart is placed with them (the line says so). The new area shows as a one-line card for about 1.5 s before the count-in; "Stop here" is offered here too.', f: (l, s) => areaChange(l, s) },
   { id: 'lines', title: 'Every move line (the spec\'s §6.3 table), as they appear under the take line', cap: 'A catalogue frame, not an app screen: each line with its icon. The level in each line is the real next probe\'s level.', f: (l, s) => catalogue(l, s) },
   { id: 'stop', title: '"Stop here" or 20 minutes: the part is saved', cap: 'Every placed sub-area is kept. Areas finished take effect at once; a half-done area says "test continues next time" and keeps its current start. XP for the takes so far.', f: (l, s) => partEnd(l, s) },
   { id: 'resume', title: 'Resume card on Today', cap: 'The Today card offers the rest: the next sub-area, what is done, the time left. A reload mid-take resumes at the same take.', f: (l, s) => todayResume(l, s) },
-  { id: 'result', title: 'Result: the whole course', cap: 'Per area the placed level (the hollow "Placed" marker) and each sub-area\'s level; Hands apart placed by agreement (dotted marker, with the two it came from); "not reached yet", "just starting", "measured in practice"; Repertoire measured by pieces. XP per take, the bonus on its own line. A legend for every mark; no zeros.', f: (l, s) => result(l, s) },
+  { id: 'result', title: 'Result: the whole course', cap: 'Per area the placed level (the hollow "Placed" marker) and each sub-area\'s level; Hands apart placed by agreement (dotted marker, with the two it came from); "Starts at Level 6", "just starting", "measured in practice"; Repertoire measured by pieces. XP per take, the bonus on its own line. A legend for every mark; no zeros.', f: (l, s) => result(l, s) },
   { id: 'partial', title: 'Result: an area test', cap: 'Only the tested area, and what changed ("Level 4 → Level 5"; unchanged reads "Harmony & voicings stays Level 5"). XP per take; no test bonus.', f: (l, s) => partial(l, s) },
   { id: 'drills', title: 'Drills: steps the test did not play read "Not yet checked"', cap: 'Below the placed level, steps the test (or a clean take of a step that builds on them) confirmed read "Placed"; the others read "Not yet checked": neutral, dashed, no zero. One clean take confirms them; the workout offers them within 10 sessions.', f: (l, s) => drillsList(l, s) },
 ];
