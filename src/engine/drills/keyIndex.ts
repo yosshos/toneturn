@@ -1064,9 +1064,10 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
       }
       return v;
     },
+    // (a family with no clean take answers at once: a level's ids in 12 keys are generated only for a played family)
     cleanIn: (node, key) => {
       const l = levelOf(node);
-      return !!l && (srcIdsByKey(l).get(((key % 12) + 12) % 12) ?? []).some((id) => (items[id]?.cleanBpm ?? 0) > 0);
+      return !!l && ix.cleanFams.has(node.replace(/^tech:/, '').replace(/-\d+$/, '')) && (srcIdsByKey(l).get(((key % 12) + 12) % 12) ?? []).some((id) => (items[id]?.cleanBpm ?? 0) > 0);
     },
     cleanKeys: (node) => {
       const l = levelOf(node);
