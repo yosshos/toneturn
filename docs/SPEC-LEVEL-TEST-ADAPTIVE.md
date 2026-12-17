@@ -1,14 +1,14 @@
-# SPEC-LEVEL-TEST-ADAPTIVE v0.2 (2026-12-18): one level-test engine for every course, a guessing game over difficulty per sub-area
+# SPEC-LEVEL-TEST-ADAPTIVE v0.3 (2026-12-18): one level-test engine for every course, a guessing game over difficulty per sub-area
 
-Doc status: draft — v0.2 for owner review: core reworked on the owner's answers of 2026-12-18. The test is per COURSE (piano, guitar, bass, drums, voice and the Ear course; no voice part inside piano), one engine over each course's own sub-areas; playing by ear is a sub-area inside the instrument courses. Per sub-area a guessing game over one ordered DIFFICULTY scale (content levels × tempo, key, hands, range, motion, voicing/feature and variation, one number 0–100): an explicit bracket [highest clean, lowest miss] searched both ways (a clean steps up, a miss steps down into the bracket, the probe at the midpoint; jumps grow with consecutive cleans only while no miss bounds the top), stop when the bracket is inside one level (+1 confirmation take when borderline); the next sub-area of an area starts from the previous one's result. No separate challenge take. Repertoire not tested (decided). Probe tempo 0.9 of the probe's target (approved). Time estimate §5 (piano one track ≈ 25–40 min → sittings of ≤ 20 min, resumable). The v2 rules kept; the 301 hand-written rungs, `voiceLevelTest.ts` and the separate Ear placement search replaced. spec-check and one red-team round run, owner clarification on the two-way search folded in (2026-12-18)
+Doc status: canonical — approved: 2026-12-18 owner: sittings of up to 20 minutes, resumable after any sub-area (§5.4); the rest of an area is skipped once two sub-areas agree (§4.6); a learner clean about half the time is placed one level lower, and that is correct (a level up needs well over half clean; §4.4, §6.1). v0.3 adds the scope (the same engine tests a whole course, one area or one sub-area, in every course, with today's entry points routed through it and partial results written per sub-area, §2.3) the orientation rules of the runner (area · sub-area · level on every probe, a one-line why for every move, a progress line, §6.3), and unconfirmed steps (the test proves only what it played; every unplayed step at or below the placed level is "Not yet checked" until one clean take, or a clean take of a step that uses its feature or builds on it, confirms it; the workout and key session offer them within a window, §6.6); the mockup is the first build step (§13). Core unchanged from v0.2: one engine per course over its sub-areas, a two-way bracket over one difficulty scale per sub-area (jumps grow with consecutive cleans, a miss bisects, stop inside one level, one confirmation when borderline), siblings seeded, no challenge take, Repertoire not tested, probe tempo 0.9 of the target; spec-check run on the changed parts (§10) (2026-12-18)
 
 Docs only. This spec changes no app code.
 
-Sources: owner answers 2026-12-18 (memory owner-answers-2026-12-16, last lines: Repertoire not tested; the probe tempo may stay but tempo must JUMP, the more clean takes the bigger the jump, no single challenge take per area; the test is per COURSE, no voice test in piano; the Ear course uses the same adaptive engine; playing by ear is a sub-area inside; the core is a guessing-game bisection over difficulty; the target is a general level per sub-area, not the position inside the level; the spec must estimate the total time); owner rule 2026-12-18 ("daily workout + level test must be content-proof … C 80 → F 100 → D♭ HT 120 → A♭ 2 oct contrary 120"); memory level-test-v2-after-subareas (few takes, several measures per take, extra take only when unsure, a sub-area starting at L appears only once L is in reach), level-test-rules (2026-11-13: sections, rising difficulty, changing keys, on the instrument, "Again" starts at once), level-test-decisions (2026-11-30, all 6); docs/research/WORKOUT-LEVELTEST-AUDIT.md §B, §C; SPEC-LEVEL-TEST v2.14; SPEC-PLACEMENT v3.13 (the Ear test's accelerating search, the pattern this engine generalises); SPEC-TRACKS v0.7 §5; SPEC-WORKOUT-SUBAREA v0.2 §2.1 (units, one engine for every course).
+Sources: owner approval 2026-12-18 (v0.3: sittings, area agreement, the half-clean reading, scope, orientation UI, unconfirmed steps confirmed by step, by feature and along prerequisites); owner answers 2026-12-18 (memory owner-answers-2026-12-16, last lines: Repertoire not tested; the probe tempo may stay but tempo must JUMP, the more clean takes the bigger the jump, no single challenge take per area; the test is per COURSE, no voice test in piano; the Ear course uses the same adaptive engine; playing by ear is a sub-area inside; the core is a guessing-game bisection over difficulty; the target is a general level per sub-area, not the position inside the level; the spec must estimate the total time); owner rule 2026-12-18 ("daily workout + level test must be content-proof … C 80 → F 100 → D♭ HT 120 → A♭ 2 oct contrary 120"); memory level-test-v2-after-subareas (few takes, several measures per take, extra take only when unsure, a sub-area starting at L appears only once L is in reach), level-test-rules (2026-11-13: sections, rising difficulty, changing keys, on the instrument, "Again" starts at once), level-test-decisions (2026-11-30, all 6); docs/research/WORKOUT-LEVELTEST-AUDIT.md §B, §C; SPEC-LEVEL-TEST v2.14; SPEC-PLACEMENT v3.13 (the Ear test's accelerating search, the pattern this engine generalises); SPEC-TRACKS v0.7 §5; SPEC-WORKOUT-SUBAREA v0.2 §2.1 (units, one engine for every course).
 
 ## 0. The rule in one paragraph
 
-Each course has one level test, run by one engine over that course's **sub-areas** (its registry: piano's sub-area table, the Ear course's seven areas and their skills, other courses' areas until their tables land). For each sub-area the engine plays a **guessing game over difficulty**: every possible probe of the sub-area sits on one ordered scale (its content levels, and inside a level its tempo, key, hands, range, motion, voicing and variation), shown as one number 0–100. The first probe sits one level below what is known; each clean take jumps **up**, and the jump grows with every clean in a row (the owner's C major ♩80 → F ♩100 → D♭ hands together ♩120 → A♭ two octaves contrary ♩120); the first miss turns the climb into a **bisection** (0–100 → 50 clean → 50–100 → 72 miss → 61 …). The goal is the **level band**, not the position inside it: the sub-area stops as soon as the clean and the missed probe are one level apart, with one confirmation take when the deciding take was borderline. The next sub-area of the same area starts where the first one landed, so it usually needs one or two takes. Repertoire is not tested. The result is test-only sub-area evidence, low-biased and hollow ("Placed"); area levels come from the existing rules. Nothing in the engine names a course, level id, family or key.
+Each course has one level test, run by one engine over that course's **sub-areas** (its registry: piano's sub-area table, the Ear course's seven areas and their skills, other courses' areas until their tables land). For each sub-area the engine plays a **guessing game over difficulty**: every possible probe of the sub-area sits on one ordered scale (its content levels, and inside a level its tempo, key, hands, range, motion, voicing and variation), shown as one number 0–100. The first probe sits one level below what is known; each clean take jumps **up**, and the jump grows with every clean in a row (the owner's C major ♩80 → F ♩100 → D♭ hands together ♩120 → A♭ two octaves contrary ♩120); the first miss turns the climb into a **bisection** (0–100 → 50 clean → 50–100 → 72 miss → 61 …). The goal is the **level band**, not the position inside it: the sub-area stops as soon as the clean and the missed probe are one level apart, with one confirmation take when the deciding take was borderline. The next sub-area of the same area starts where the first one landed, so it usually needs one or two takes, and once two sub-areas of an area agree the rest of the area takes their level. Repertoire is not tested. The result is test-only sub-area evidence, placed on the safe side by design (a level needs a clean own probe at it) and hollow ("Placed"); area levels come from the existing rules. The same engine runs a test of a whole course, one area or one sub-area (§2.3), and every probe tells the learner where he is and why the test moved (§6.3). Nothing in the engine names a course, level id, family or key.
 
 ## 1. Today (audit §B, grep 2026-12-18)
 
@@ -40,6 +40,41 @@ A **unit** = (sub-area, track), as in SPEC-WORKOUT-SUBAREA §2.1, read through t
 ### 2.2 Order
 
 Areas in the course registry's order (piano: Technique first, so the first probes double as the warm-in), units inside an area in registry order. A two-track learner: the S units once, then the first track's V/O units, then the second track's V units (each seeded by the first track's result for the same sub-area, §4.4).
+
+### 2.3 Scope: a whole course, one area, or one sub-area (owner 2026-12-18)
+
+The same engine runs three scopes, in every course: `scope` = `{ course }` | `{ course, area }` | `{ course, units }` (one sub-area, or a short list such as the Ear catch-up's unmeasured skills). The scope only filters the unit queue of §2.2; the game (§4), the probe generator, the tempo (§3.3), the sitting cap and resume (§5.4) and the result rules (§6) are the same code.
+
+**Today (grep 2026-12-18):**
+- Instruments (piano, guitar, bass, drums): only a whole-course test (`openTechTest`, `Drills.tsx` `strandsFor` → every strand). Entry points: Drills hub row "Level test" (`Drills.tsx:1854`), Me "Find my level" (`MeScreen.tsx:154`), skill map "Find my level" (`SkillMap.tsx:292`), Home first run (`Home.tsx:153-161`), the catch-up card (`App.tsx:5960-5961`), the course-start offer. The re-test card names the flagged areas but runs the whole test (`App.tsx:5504` → `findLevel`).
+- Voice: only a whole-course test (`openVoiceTest`).
+- Ear course: whole course (`openPlacement`), one area or several (`openEarAreaRetest`, from the re-test card), a list of skills (`openCatchUpPlacement`, the catch-up card's unmeasured skills).
+- No sub-area test anywhere. The level card's "Level check" segment (`practice/levelBar.ts:117`, `LevelBar.tsx:66`) is a label with no tap action.
+
+**After (all through `levelTest/run.ts`, one `openLevelTest(scope)`):**
+
+| Entry point | Scope |
+|---|---|
+| Me, skill map and Drills hub "Find my level", Home first run, the catch-up card's "Find my level", the course-start offer | whole course |
+| Progress / skill map **area row**: "Test this area" | that area (its in-reach units, every track the learner has) |
+| The re-test card (every course, instruments included) | the flagged areas, in course order |
+| The level card's **"Level check"** segment (now tappable) | that area |
+| Progress / skill map **sub-area row**: "Test this sub-area" | that unit |
+| The Ear catch-up card's "Measure" | the unmeasured units |
+
+Rules per scope:
+- **Start:** each unit starts one level below its own known level (v2 rule 1); with no known level, one below its area level, else the course estimate. A whole-course or area scope seeds sibling units (§4.4) and applies area agreement (§4.6); a sub-area scope does neither (one unit, its own bracket).
+- **In reach** (§2.1) holds in every scope: a unit not in reach shows "not reached yet" and is not probed; a "Test this sub-area" row is shown only on units in reach.
+- **The level card's "Level check"** opens the area scope with one line first: "A test of <area> places its sub-areas; Level <n> itself opens by practice" (פתיחת רמה <n> עצמה היא בתרגול). A test places (hollow) and never promotes: the frozen pass rules and the round stay the only way up (pass-rule-freeze).
+- **Sittings:** the 20-minute cap and resume (§5.4) hold in every scope; an area or sub-area test almost always fits one sitting.
+
+**How a partial test writes results:**
+- Only the units **probed** in this test (and, in an area scope, the units placed by agreement, §4.6) get new test-only rows (v2 rule 6). Every other unit keeps its rows and levels untouched; an untested area is not recomputed.
+- **Area level** of each touched area by the existing rules (§6.1, SPEC-LEVEL-TEST §4.3): the median over the area's units of each unit's newest placed level (this test's for the tested units, the earlier test's or practice-derived level for the rest; units never placed do not enter), rounded down, snapped, the S level capping both tracks. A lower result lowers a start only after the learner confirms (v2 rule 5); rank and ✓ never drop.
+- **Course level** by SPEC-PROGRESS-MODEL from the area levels, unchanged.
+- **XP and streak:** a partial test keeps the streak (streak-rule 2026-12-01) and gives no XP; the 20 XP stay once per whole-course test (§6.2), so repeated area tests cannot farm XP (**guess**, open Q2).
+- **Re-offer clock:** a tested area's 30-day re-offer clock (v2 rule 4) restarts; other areas' clocks do not.
+- **Resume:** the saved state carries the scope; a reload resumes the same scope at the same pending probe.
 
 ## 3. The difficulty scale (one number per probe)
 
@@ -127,11 +162,20 @@ Sub-areas of one area are correlated (an L6 Scales player is rarely L1 in Arpegg
 - **Every next unit of the same area** starts **at the seed** = the first unit's placed level (snapped into the unit's `V`). **Seed rule:** a clean at the seed (near-clean included) **stops the unit there in one take** (ceiling not searched, low bias by design); an almost or miss at the seed starts the downward search (§4.2 item 3). A secondary credit from an earlier take (§3.4) raises the seed when it is higher. A "just starting" unit is never a seed.
 - **The second track's V unit** seeds from the first track's result for the same sub-area.
 - Rule 1 (start one below known) is about a unit's **own** known level; a seed is an estimate and the test is warm by then, so a seeded start sits at the seed.
-- Cost of the seed rule: a unit stronger than its area's first unit is placed at the seed (one or more levels low). Safety net: the placement is hollow, the workout's window reaches gate + 1 (SPEC-WORKOUT-SUBAREA §4.6), the challenge keeps rising, and one tap tests that unit alone (§6.4). The §8 gate (± 1 for ≥ 90 %) includes this case.
+- **The seed rule is intended** (owner 2026-12-18): a unit stronger than its area's first unit is placed at the seed until it shows more; to be placed a level up, a learner shows it with a clean own probe there. This is the reading of the test, not an error to correct. Beyond it: the placement is hollow, the workout's window reaches gate + 1 (SPEC-WORKOUT-SUBAREA §4.6), the challenge keeps rising, and one tap tests that unit alone (§2.3). The §8 gate (± 1 for ≥ 90 %) includes this case.
 
 ### 4.5 No separate challenge take
 
 The v0.1 challenge take per area is removed (owner 2026-12-18): growing jumps already push to the ceiling, and the confirmation (§4.2 item 6) is the only extra take. A learner clean at L8 is placed L8 (the top band).
+
+### 4.6 Area agreement (approved 2026-12-18)
+
+Once **two probed units of one area** (same track) are placed at the **same level**, the area's remaining in-reach units are not probed (`AREA_AGREE` = 2, the Ear test's rule today, owner-approved for every course):
+- "Probed" = placed by its own probes; a seed-rule stop (one clean at the seed, §4.4) counts, being an own clean. A "just starting" unit never agrees. With three probed units at three different levels the search goes on until any two agree.
+- Each skipped unit is **placed by agreement** at the agreed level, snapped down into its own `V` (the highest level of `V` at or below it). A unit with no level of `V` at or below it is probed as usual.
+- A unit placed by agreement is written as a test-only row flagged `agreed` (the log names the two units), shows hollow Placed with its own mark ("placed with Scales and Arpeggios", legend), does not enter the area median (§6.1), is never a seed, and keeps its one-tap test (§2.3).
+- Applies in the whole-course and area scopes, never in a sub-area scope; per track for V units.
+- Cost: ≈ 10–15 % fewer takes (§5.3); ± 1 accuracy 92–96 % in the sketch, inside the §8 gate.
 
 ## 5. Time estimate
 
@@ -164,49 +208,92 @@ Nine levels need ⌈log₂ 9⌉ ≈ 3–4 decisions from scratch; the growing cl
 | Voice (7 areas as units) | 24 · 12 min (14) | 26 · 13 min (16) | 17 · 9 min (12) |
 | **Today's piano test** | 25–35 takes ≈ 15–20 min, no sub-area placed | | |
 
-Beginners probe fewer units (≈ 4 piano units not yet in reach) but need more takes per unit (misses at the low end); advanced players climb fast and their seeds hold. Guitar, bass, voice and drums grow when their sub-area tables land (then about the piano numbers).
+The table is the v0.2 sketch without area agreement (§4.6); with it the means drop ≈ 10–15 % (piano one track median ≈ 25–33 min, two tracks ≈ 34–42 min), to be re-run by the §8 simulation. Beginners probe fewer units (≈ 4 piano units not yet in reach) but need more takes per unit (misses at the low end); advanced players climb fast and their seeds hold. Guitar, bass, voice and drums grow when their sub-area tables land (then about the piano numbers).
 
 Accuracy in the same sketch: placed within ± 1 of the true level for 95–97 % of units; 2+ levels above for 2–4 %.
 
-### 5.4 Cap and resumability (decides the old Q6)
+### 5.4 Cap and resumability (approved 2026-12-18)
 
-A full piano test (25–40 min for one track) is too long for one sitting, and cutting takes to today's 25–35 would leave most sub-areas unplaced. Proposal:
-- **Sitting cap `TEST_SITTING_MIN` = 20 minutes** (**guess**, ≈ today's test length): the sitting ends after the **unit** in progress (never mid-unit); an area's level is computed only when all its in-reach units are done, so a half-done area keeps its current start until the next sitting finishes it. A unit's placement is written as a test-only row when the unit stops (so a reload or device switch never loses it). Piano one track = 2 sittings, two tracks = 3 (the S part once); Ear, guitar, bass, voice, drums = 1.
+A full piano test (25–40 min for one track) is too long for one sitting, and cutting takes to today's 25–35 would leave most sub-areas unplaced. Approved (owner 2026-12-18):
+- **Sitting cap `TEST_SITTING_MIN` = 20 minutes** (owner-approved, ≈ today's test length): the sitting ends after the **unit** in progress (never mid-unit); an area's level is computed only when all its in-reach units are done, so a half-done area keeps its current start until the next sitting finishes it. A unit's placement is written as a test-only row when the unit stops (so a reload or device switch never loses it). Piano one track = 2 sittings, two tracks = 3 (the S part once); Ear, guitar, bass, voice, drums = 1.
 - **Order inside the cap:** areas with no placed level first (a first test: registry order); a re-test: the areas flagged for re-test first.
 - **Between sittings:** placed areas take effect at once (hollow Placed; the workout uses them); unplaced areas show "test continues next time" and keep their current start (never a zero, nothing locked). The Today test card offers "Continue the level test (about 15 min)".
 - **Resume:** the state (per unit the probe outcomes, the pending probe's full descriptor: step, key, tempo, realisation; the sitting and unit pointer; the catalogue version) is saved before each probe is shown. A reload shows the same pending probe; a catalogue version change restarts only the unfinished units.
+- **Resumable after any sub-area:** the line between units (§6.3) carries a small "Stop here"; stopping keeps every unit placed so far, and the next sitting starts at the next unit. Leaving mid-probe resumes at the same pending probe.
 - **No total take cap:** `UNIT_TAKES_MAX` bounds each unit; the sitting cap bounds the session.
-- Alternative (open Q1): infer the rest of an area once two units agree (the Ear test's rule today, SPEC-PLACEMENT): ≈ 10–15 % fewer takes, ± 1 accuracy drops to 92–96 %.
+- **Area agreement** (§4.6, approved): the rest of an area is placed once two of its sub-areas agree.
 
 ## 6. Result
 
 ### 6.1 Levels
 
-- **Unit placed level** `P_u` = `lo` at the stop (never above the highest clean own probe; almost counts one lower). Biased low on purpose (level-test-decisions: too high costs weeks, too low corrects in days).
-- **Area level per track** by the existing rule (level-test-decisions 2, SPEC-LEVEL-TEST §4.3): the median over the area's tested gating units (S + that track's V/O) of `P_u`, rounded down; snapped to a level with content; "just starting" units and units not reached or not measured do not enter it; an area with only "just starting" units shows "just starting" (no zero); the S level caps both tracks (SPEC-TRACKS §3). Units not reached or not measured do not enter the median.
+- **Unit placed level** `P_u` = `lo` at the stop (never above the highest clean own probe; almost counts one lower). Placed on the safe side on purpose (level-test-decisions: too high costs weeks, too low corrects in days). A learner clean about half the time at a level is placed one level below it, and that is correct (owner 2026-12-18: to be a level up needs well over half clean).
+- **Area level per track** by the existing rule (level-test-decisions 2, SPEC-LEVEL-TEST §4.3): the median over the area's tested gating units (S + that track's V/O) of `P_u`, rounded down; snapped to a level with content; "just starting" units, units placed by agreement (§4.6) and units not reached or not measured do not enter it; an area with only "just starting" units shows "just starting" (no zero); the S level caps both tracks (SPEC-TRACKS §3). Units not reached or not measured do not enter the median.
 - **Ear course:** the same: a placed tier per skill, area levels by the median rule. Each skill's rating is set from its own placed tier through the one anchor table (`earTierAnchor`, inverse direction; SPEC-PLACEMENT §9.1), at the tier's lower-middle like today's `SET_AT`, so practice starts at the right difficulty; skills of one area differ when their placed tiers differ.
 
 ### 6.2 v2 rules (kept)
 
-- Written as **test-only rows** (v2 rule 6): test-flagged sub-area evidence, no ladder fields, no per-take XP, 20 XP once per course test (at its last sitting); the probes' takes are stored for the take log.
+- Written as **test-only rows** (v2 rule 6): test-flagged sub-area evidence, no ladder fields, no per-take XP, 20 XP once per whole-course test (at its last sitting; area and sub-area tests: §2.3); the probes' takes are stored for the take log.
 - **"Placed"** (v2 rule 3): units and their steps up to `P_u` show hollow "Placed" (the log records whether `P_u` came from the unit's own bracket or from the seed rule); they close only once practice confirms (the frozen pass rules).
 - **No silent lowering** (v2 rule 5): a lower re-test lowers the start only after the learner confirms; rank and ✓ never drop.
-- **Offered again** (v2 rule 4): when practice in an area runs ≥ 2 levels away from its placed level, at most once per 30 days; the learner may test one area or one unit alone (§6.4).
+- **Offered again** (v2 rule 4): when practice in an area runs ≥ 2 levels away from its placed level, at most once per 30 days; the learner may test one area or one unit alone (§2.3).
 
-### 6.3 Screens (mockup first)
+### 6.3 Screens: orientation rules (owner 2026-12-18; mockup first, §13 step 1)
 
-- **Runner:** today's layout (one exercise per screen) plus the unit name ("Technique · Scales"), the probe's parameters as chips (key, tempo, hands, range, motion) with a legend, a progress line by area ("Technique 2 of 4") and the sitting's time left ("about 8 min"). No difficulty numbers, no miss count.
-- **Between units:** one line ("Next: Arpeggios"), hands-free (the count-in follows; memory hands-free-practice).
-- **Result:** per area the placed level and its units with hollow Placed marks, and the lines "not reached yet", "measured in practice", "test continues next time", "Repertoire: measured by your pieces"; no zeros; a legend for every mark.
-- Hebrew: the word for level is רמה; English area names in their own `<bdi>`.
+The learner always knows where he is in the test and why it moved. Runner layout: today's one-exercise screen (exercise-fits-one-screen), with these rows added.
 
-### 6.4 One area or one unit alone
+**1. Probe header, on every probe:** area · sub-area · level, e.g. "Harmony · Building chords · Level 5" / "<bdi>Harmony</bdi> · <bdi>Building chords</bdi> · רמה 5". Each Latin name sits in its own `<bdi>`; the separators stay outside; no isolate ever holds the whole line or any list (CLAUDE.md Hebrew rule). Under it the probe's parameters as whole chips (key, tempo, hands, range, motion) with a legend.
 
-The same engine with a unit filter (By topic or the skill map: "Test this sub-area"): the unit starts one below its known level, no seed, one sitting.
+**2. Tempo by level:** the tempo chip reads "♩108 · Level 6 tempo" / "♩108 · קצב של רמה 6", so a faster or slower probe is explained by the level, never shown bare.
+
+**3. Take line, then move line (one line each):** after a take, the shared feedback line names what happened, measured against the target (SPEC-DIAGNOSTIC-FEEDBACK, never a bare "not yet", never a count of zero), and under it one line says why the test moves where it moves:
+
+| Move (§4.2) | English | Hebrew |
+|---|---|---|
+| clean, top open (growing jump) | Clean with room — up to Level 6 | נקי עם מרווח — עולים לרמה 6 |
+| clean, bracket closed (bisect) | Clean — up to Level 6 | נקי — עולים לרמה 6 |
+| miss | Level 5 missed — down to Level 4 | רמה 5 לא יצאה — יורדים לרמה 4 |
+| almost | Almost at Level 5 — down to Level 4 | כמעט ברמה 5 — יורדים לרמה 4 |
+| confirmation (§4.2 item 6) | Borderline — one more check at Level 5 | על הגבול — עוד בדיקה אחת ברמה 5 |
+| unit placed | Building chords: Level 5 | <bdi>Building chords</bdi>: רמה 5 |
+| unit just starting | Building chords: just starting | <bdi>Building chords</bdi>: בהתחלה |
+| area agreement (§4.6) | Technique agrees at Level 5 — the rest placed with it | <bdi>Technique</bdi> מסכים על רמה 5 — השאר ממוקם איתו |
+| next unit | Next: Harmony › Building chords | הבא: <bdi>Harmony</bdi> › <bdi>Building chords</bdi> |
+
+The level in every line is the real next probe's level (after a jump of two levels the line says that level). No difficulty numbers, no miss count.
+
+**4. Header change:** when the sub-area changes, the header row updates with a short highlight; when the area changes, a one-line card ("Harmony · 4 sub-areas" / "<bdi>Harmony</bdi> · 4 תת-תחומים") shows for ≈ 1.5 s before the count-in. Hands-free (hands-free-practice): the count-in follows by itself; the between-units line has a small "Stop here" (§5.4).
+
+**5. Progress line, always visible:** sub-areas done / to go and the time left in the sitting: "3 sub-areas done · 9 to go · about 12 min left" / "3 תת-תחומים נעשו · עוד 9 · עוד כ-12 דק׳". The first probe shows only "12 sub-areas · about 20 min" (no "0 done", no-discouraging-zeros); under a minute it reads "last sub-area of this sitting". In an area or sub-area scope the line counts that scope only.
+
+**6. Result:** per area the placed level and its units with hollow Placed marks, units placed by agreement with their own mark, and the lines "not reached yet", "measured in practice", "test continues next time", "Repertoire: measured by your pieces"; no zeros; a legend for every mark. A partial test's result shows only the tested area(s) and names what changed ("Harmony: Level 4 → Level 5"; an unchanged area: "Harmony stays Level 5").
+
+**7. Text:** the word for level is רמה (never דרגה); every line fits its row at 390 px; chips wrap as whole chips.
 
 ### 6.5 What the test feeds
 
 The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates (`subGatesFrom`), the workout's `L_u` (SPEC-WORKOUT-SUBAREA §4.1), the skill map (hollow), What's next per track; for the Ear course the Ear ratings (§6.1).
+
+### 6.6 Unconfirmed steps (owner 2026-12-18)
+
+The test proves only the steps it played. Every other step at or below a unit's placed level (a voicing, an LH pattern, a technique, a theory topic) is **unconfirmed**, not known. This extends the v2 hollow rule (a Placed step closes only once practice confirms it) from the probed steps to every step of the unit up to `P_u`.
+
+**States of a step at or below `P_u`:**
+- **Confirmed:** it was played clean, in the test or in practice, at its target (its catalogue target tempo, the one grader, its frozen thresholds), or it was confirmed by feature or by prerequisite (below). Shows hollow Placed, exactly as a probed step today; closes ✓ only by the frozen pass rules (pass-rule-freeze: nothing changes there).
+- **Unconfirmed:** none of that yet. Shows **"Not yet checked"** / **"עוד לא נבדק"** on its Drills row: neutral, no zero, no red, with a legend entry ("Not yet checked: placed by your level test, not played yet; one clean take confirms it"). It counts as placed for the start engine and gates (no level drop), but is not "known" for the selection engine.
+
+**Confirmation by feature and along prerequisites** (so an advanced player is not asked to re-check dozens of trivial low steps):
+- **By feature:** every step carries the features it teaches (the `teaches` tags of SPEC-HARMONY-ORDER and the `NEEDS` vocabulary generated from them). A clean take (test probe or practice) of any step that uses feature F, at or above the level of the step that teaches F, confirms every step that teaches F.
+- **Along prerequisites:** a clean take of step B confirms every step A with a path A → … → B in `PREREQ_EDGES` (`offer/graph.ts`, transitively), when A is at or below its unit's `P_u` (harder material played clean confirms the easier material it builds on).
+- Both rules run at once after every clean take, from the test's own probes on: so most steps below a strong player's placement are confirmed before the test ends.
+
+**Offer in practice** (the one selection engine, `drills/select.ts` need + `rankAxes`; the daily workout and the key session alike):
+- An unconfirmed step whose features are all still unconfirmed gets a **need bonus** `UNCONFIRMED_NEED` and is offered as a **quick confirmation take**: one take at its target tempo (after the count-in; no tempo ladder, no warm-up, no rubato stage).
+- **Which first:** inside a unit, the highest unconfirmed step of each prerequisite chain first (`rankAxes` order), so one clean take confirms the most below it.
+- **Clean** → confirmed (and by feature and prerequisite as above). **Miss or almost** → it becomes a normal learning step at its own level (the step engine's start, SPEC-WARMUP's no-evidence path); `P_u`, the area level, rank and ✓ never drop (no silent lowering).
+- **Cap:** at most `CONFIRM_PER_SESSION` = 2 confirmation takes per session and never more than 15 % of the session's takes (**guess**), so new material is not crowded out.
+- **Cover window:** every unconfirmed step of a sub-area (after feature and prerequisite confirmation) is offered at least once within `CONFIRM_WINDOW` = 10 sessions of that course (≈ 2 weeks at five sessions a week; sessions, not days, sessions-not-days; **guess**). The planner spreads the set over the window per unit, highest first; if the set cannot fit under the cap, the window stretches and the log flags it (the sweep test 7l asserts it fits for every profile on the real catalogue).
+- **Courses:** piano, guitar, bass, drums and voice by their steps; the Ear course n/a (a skill's rating is one continuous difficulty and its practice questions span it, so there is no unplayed step below a placed tier).
 
 ## 7. Measure
 
@@ -216,6 +303,7 @@ The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates 
 4. **Through the one engine:** the credit path (`creditOf`, also-credits); placement through the existing placedTier rule; no second scorer.
 5. **Ready / round / level:** the test places; promotion still needs the frozen evidence and rounds.
 6. **Challenge rises:** the jumps (§4.2) inside the test; after it, the workout's window reaches gate + 1.
+7. **Unconfirmed steps** (§6.6): evidence unit = one take of the step at its target; clean = the step's frozen verdict; confirmed also by a clean take using its taught feature (at or above its level) or by a clean take of a step it is a prerequisite of (`PREREQ_EDGES`, transitive). A miss changes the step's state to learning, never a level. Offer: need bonus `UNCONFIRMED_NEED`, cap `CONFIRM_PER_SESSION` 2 and 15 % of takes, cover window `CONFIRM_WINDOW` 10 sessions (all **guess**, calibrated by the §8 simulation and the take log: the confirmation clean share should be ≥ 0.8; lower means placements run high).
 
 ## 8. Simulation test (gate for build)
 
@@ -225,10 +313,13 @@ The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates 
 - **Two-way search:** the §4.3 worked examples are fixed cases (up, down, borderline up, borderline down, beginner, the owner's L4 → L6 → L5 case); every simulated path keeps `high − low` shrinking or the budget falling (no loop), and no probe lands on an empty level.
 - **Total time:** per course and profile the distribution of minutes (by the §5.1 seconds), median and p90 printed; piano one track median ≤ 2 sittings of `TEST_SITTING_MIN`, two tracks ≤ 3; every other course median ≤ 1 sitting.
 - **Returner** (true level dropped 1–2 below the known level): placed within ± 1 of the new true level for ≥ 90 %, through the downward steps.
-- **Lucky-sloppy** (clean chance p = 0.3 / 0.5 / 0.7 at every level): p = 0.3 placed at ≥ L2 at most 0.4 of the time (sketch: 0.11); p = 0.5 placed at ≥ L1 at least 0.5 of the time (sketch: 0.54; the spec-check 0.75 gate is for pass rules, a placement errs low by design and practice corrects it in days); p = 0.7 placed no higher than a true-L4 learner on average (sketch: mean 3.1).
+- **Lucky-sloppy** (clean chance p = 0.3 / 0.5 / 0.7 at every level): p = 0.3 placed at ≥ L2 at most 0.4 of the time (sketch: 0.11); p = 0.5 placed at ≥ L1 at least 0.5 of the time (sketch: 0.54); a learner clean half the time is placed one level lower, which is correct (owner 2026-12-18: a level up needs well over half clean), so the spec-check 0.75 gate, written for pass rules, does not apply; p = 0.7 placed no higher than a true-L4 learner on average (sketch: mean 3.1).
 - **Memoriser:** n/a by construction (asserted: no probe repeats within a test).
 - **Strong genuine learner** (true L7–8): reaches L7 within 4 probes from L1 in every unit with content (the 1, 2, 3 jump path exists).
 - **Borderline** (true θ within 0.1 of a band edge): the confirmation fires ≥ 40 % of the time.
+- **Area agreement:** units placed by agreement are within ± 1 of their true level for ≥ 90 %, 2+ above for ≤ 5 % (counted in the placement gate too); mean takes per course ≥ 10 % below the run without agreement.
+- **Unconfirmed cover:** after each simulated placement, the simulated workout and key session offer every unconfirmed step within `CONFIRM_WINDOW` sessions, never more than `CONFIRM_PER_SESSION` per session; a strong (L7–8) placement leaves ≤ 25 % of its steps below `P_u` unconfirmed after the test (feature and prerequisite confirmation; **guess**, reported); a missed confirmation never lowers `P_u`.
+- **Scopes:** an area test and a sub-area test of a simulated learner place the tested units as the whole-course test does (± 1 for ≥ 90 %) and change no other unit.
 - **Calibrating the curve:** `A`, the 0.5 offset and `TEST_PROBE_SHARE` are checked before release on the two calibration accounts' practice takes (cold first takes of items at known sub-area levels, at 0.9 of their targets: the clean share at θ = L must be 0.7–0.85), and the owner takes each course's test once per account: `P_u` within ± 1 of the practice-derived sub-area level in ≥ 80 % of units.
 
 ## 9. Sweep tests (content-proof)
@@ -242,7 +333,11 @@ The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates 
 | 7e | `lt-tracks` | a classical-only learner gets no O-jazz unit; a two-track learner's S units are probed once, V units per track, the second seeded by the first |
 | 7f | `lt-v2-rules` | start one below known; no silent lowering; hollow Placed; test-only rows; 20 XP once per course test |
 | 7g | `lt-per-course` | the piano test probes no voice and no Ear-course unit; the voice and Ear tests run on the same `levelTest/` engine; `voiceLevelTest.ts` and the §12 `placement.ts` search exports are gone (grep by name) |
-| 7h | `lt-sitting` | a sitting ends after the area in progress once `TEST_SITTING_MIN` is used; a reload resumes at the same unit and probe with no repeat |
+| 7h | `lt-sitting` | a sitting ends after the sub-area in progress once `TEST_SITTING_MIN` is used; "Stop here" after any sub-area keeps every placed unit; a reload resumes at the same unit and probe with no repeat |
+| 7i | `lt-scope` | whole course, one area, one sub-area and a unit list run on `levelTest/run.ts`; a partial test writes rows only for its probed (and agreed) units, recomputes only the touched areas, gives no XP, keeps the streak; every entry point of §2.3 calls `openLevelTest`; `openTechTest`, `openVoiceTest`, `openEarAreaRetest`, `openCatchUpPlacement` are gone (grep) |
+| 7j | `lt-agree` | two probed units at the same level skip the rest of their area (whole-course and area scopes only), the skipped units are `agreed` rows snapped into their `V`, outside the median, never a seed |
+| 7k | `lt-orient` | DOM over every probe and move of the §4.3 cases, he and en: the header holds area, sub-area and level; every move shows one line from the §6.3 table with the real next level; no `<bdi>` holds a separator-joined list; no visible "0" count; the progress line is present |
+| 7l | `lt-unconfirmed` | sweep over every course × profile after a simulated placement: every step at or below `P_u` that no probe played is unconfirmed unless a clean take used its taught feature or a prerequisite descendant was clean; every unconfirmed step is offered within `CONFIRM_WINDOW` sessions by `select.ts` (workout and key session), at most `CONFIRM_PER_SESSION` per session; a miss makes it a learning step, `P_u` unchanged; its Drills row reads "Not yet checked" with a legend entry, he and en |
 | 8 | `lt-generic` | static: no course id, level id, family name, key name or level number literal in `levelTest/*.ts` |
 | 9 | `lt-engines` | spy: every probe tempo comes from `testProbeBpm`, every key and axis from `rankAxes`; no warm-up call |
 | 10 | shared fixture | `fakeCatalogue()` shared with SPEC-WORKOUT-SUBAREA tests 1–6 |
@@ -265,7 +360,7 @@ The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates 
 13. Teacher view: sees the placed levels (hollow) and the probe list per unit (read from the stored probe outcomes, §5.4, written with the test-only rows); may suggest a re-test.
 14. Offline / reload / device switch: the test state (per unit `lo`, `hi`, run, probes asked; sitting and area pointer) is saved after every take and resumes on any device (never-lose-progress); a reload repeats no probe.
 15. Gaming: sandbagging only places lower (corrects in days); a lucky clean moves one bracket end and the next probes test above it (§8 lucky-sloppy gate); a seed lifts a unit only with a clean own probe at the seed.
-16. Wrongly held back: empty levels are skipped (§3.2); mic learners get "not measured"; a sub-area stronger than its seed is the known low bias (§4.4) with its safety net; a learner who stops mid-test keeps his current starts.
+16. Wrongly held back: empty levels are skipped (§3.2); mic learners get "not measured"; a sub-area stronger than its seed is placed at the seed by design (§4.4, owner 2026-12-18: a level up needs a clean own probe) and has its one-tap test (§2.3); a learner who stops mid-test keeps his current starts.
 17. Constants: `TEST_PROBE_SHARE` 0.9 (owner-approved); `NEAR_ACC`, `UNIT_TAKES_MAX`, `TEST_SITTING_MIN`, `EAR_PROBE_Q`, `A`, the curve offset and the §5.1 seconds are **guess**, calibrated by §8 (simulation, then the calibration accounts) and by the take log (seconds per probe recomputed from real test takes after release).
 18–19a. Display: §6.3; mockup first (owner rule); then Hebrew and English screenshots at 390 px and 1280 px with the longest unit names ("Harmonize a melody", "Left-hand harmony") and the longest chip set ("D♭ major · ♩120 · hands together · 2 octaves · contrary"); chips wrap as whole chips, never mid-word; the result screen with Placed, "not reached yet", "measured in practice" and "test continues next time"; no zeros.
 20. No two layers: §12.
@@ -274,12 +369,38 @@ The start engine (`subW`, SPEC-WARMUP's "no evidence" path), the sub-area gates 
 
 Holes the checklist found, fixed in v0.2: (a) a unit could have been placed from a secondary credit alone → every placed unit needs ≥ 1 own probe (§3.4); (b) `lo` = −1 would have shown a zero → "just starting" at the unit's first level (§4.2 item 5); (c) a sitting cut mid-area would compute an area median from half its units → sittings end at area boundaries (§5.4); (d) the Ear ratings had no input from the new result → seeded through the anchor table (§6.1); (e) 20 XP per sitting would farm XP → once per course test (§6.2); (f) the chips line could overflow at 390 px → whole-chip wrap and a screenshot with the longest chip set (§10 item 18). Red team round 1 (2026-12-18, 3 blockers, all fixed): the stop rule could loop for units whose first level is above 0 or with empty levels → the search runs over the unit's list of non-empty levels (§4.1); a confirmation could overwrite the bracket → outcomes are stored per level and the bracket derived (§4.1); a no-tempo-penalty take was counted clean → it is "almost" (§4.1). Should-fix folded in: explicit seed stop rule (§4.4), "just starting" kept out of medians and seeds (§4.2, §6.1), Ear units over their area's tiers with per-choice probe sizes (§2.1, §5.1), the `placement.ts` export list (§12), resume with the pending probe and catalogue version (§5.4), one probe-tempo formula (§3.3), returner and p = 0.5 gates (§8), sittings end per unit (§5.4). Owner clarification 2026-12-18 folded in: the explicit two-way bracket with worked examples (§4.2, §4.3).
 
+**v0.3 checklist on the changed parts (2026-12-18):**
+- 1–2 Evidence and pass rule: unchanged; a scope or agreement never passes an item; the "Level check" entry places only, promotion stays the frozen round (§2.3, pass-rule-freeze).
+- 3 Memory vs skill: a sub-area test asked again the next day probes new realisations (`rankAxes` avoid over the test log, not only this test).
+- 4 One engine: one `openLevelTest(scope)`; the four openers and the Ear area / catch-up paths deleted (§12).
+- 5 Retry: area and sub-area tests any time; the re-offer clock restarts per tested area (§2.3).
+- 6 Challenge rises: agreement never places a unit above the agreed level; the workout window still reaches gate + 1.
+- 7 Courses: scopes and agreement in every course (Ear: area = Ear area, unit = skill; voice: area = unit until its table lands, so area and sub-area scope coincide).
+- 8 Modules: entry points listed in §2.3 (Progress / skill map rows, level card, re-test card, Me, Drills hub, Home, catch-up, course start).
+- 9 Inputs: `MIC_BLIND` units are skipped in every scope ("not measured on this input"); a sub-area test of such a unit is not offered on that input.
+- 10 Beginner: the progress line never shows "0 done"; a "just starting" line names the unit, never a zero.
+- 11 Returner: a sub-area test starts one below known; a lower result asks before lowering.
+- 12 Strong player: agreement and seeds make his area a few takes; the move line says "Clean with room — up to Level N" as he jumps.
+- 13 Teacher: sees agreed units with their own mark and the two units they came from.
+- 14 Reload / device switch: the scope is in the saved state; "Stop here" after any sub-area loses nothing.
+- 15 Gaming: repeated area tests give no XP; agreement needs two own placements, so one lucky clean never places a whole area; a learner cannot steer the area test toward his strong unit (registry order).
+- 16 Held back: an agreed unit stronger than the agreed level has its one-tap test; agreement never applies to "just starting".
+- 17 Constants: `TEST_SITTING_MIN` 20 and `AREA_AGREE` 2 owner-approved; the partial-test XP rule and the 1.5 s area card are **guess**.
+- 18–19a Display: the mockup (§13 step 1) covers the probe header with the longest names ("Harmony › Harmonize a melody", "Solo › Left-hand harmony"), the longest chip set, every move line of §6.3 in he and en, the area card, the progress line at its longest ("12 sub-areas done · 14 to go · about 18 min left"), the "Level check" line and a partial result, at 390 and 1280; no isolate holds a list; text fits its row.
+- Unconfirmed steps (§6.6), checklist: 1 one take at target; 2 no pass rule touched, window in sessions; 3 a confirmation take is a fresh key and realisation (`rankAxes` avoid); 4 one engine (`select.ts` need, the one grader, the one credit path); 5 a miss → normal learning step; 6 confirmation takes never replace new material (cap); 7 every instrument course and voice, Ear n/a (why given); 8 workout and key session offer them, by topic shows the label, the test confirms by its probes; 9 a `MIC_BLIND` step on a mic stays unconfirmed and is not offered ("not measured on this input"); 10 a beginner has few such steps; 11 a returner's unconfirmed steps keep their state; 12 a strong player's steps mostly confirmed by feature and prerequisite; 13 the teacher sees the label; 14 states saved with the step's progress; 15 a lucky clean confirms one step (and what it builds on) only, as a practice clean would; 16 a miss never lowers anything; 17 constants **guess** with calibration (§7.7); 18–19 the Drills row label and legend are in the mockup.
+- 20–21 No two layers and amendments: §12, §13.
+- 22 Owner principles added: never-bare-not-yet, diagnostic-feedback, no-discouraging-zeros, symbol-legend, hands-free-practice, text-fits-buttons, critical-screenshot-review.
+
+Holes found and fixed in v0.3: (g) the level card's "Level check" could read as a promotion → its first line says the test places and the level opens by practice (§2.3); (h) a partial test could have recomputed untouched areas → only touched areas (§2.3); (i) repeated area tests could farm the 20 XP → none for partial tests (§2.3); (j) agreement by two seed-rule stops could place a whole area from one strong first unit → acceptable by design (each stop is an own clean at that level), and agreed units stay out of the median so they never lift the area alone (§4.6); (k) a progress line at the first probe would show "0 done" → it shows the total only (§6.3); (l) steps below the placement that the test never played were counted as known → unconfirmed until confirmed (§6.6); (m) an advanced player would face dozens of trivial confirmation takes → confirmation by feature and along `PREREQ_EDGES`, highest step first (§6.6); (n) confirmation takes could crowd out new material → cap per session and a cover window in sessions (§6.6).
+
 Step 0 (`churn.py 7`, 2026-12-18): no constant re-tuned twice. Learner-facing delta: every gating sub-area placed (today: none), for about twice today's minutes, split into sittings of today's length. Cost ≈ 4 builder days (one engine replaces three), ~12 test files (`levelTestPaths`, `levelTestByDifficulty`, `levelTestCoverage`, the voice and Ear placement-search tests replaced). Safety net: practice corrects a wrong placement (low bias). Structural, owner rule: build.
 
 ## 11. Open questions (recommended defaults)
 
-1. **Test length.** A full piano test is ≈ 25–40 min for one track (§5.3). Default: sittings of ≤ 20 min, resumable by area (§5.4). Alternative: also infer the rest of an area once two units agree (the Ear test's rule today): ≈ 10–15 % fewer takes, slightly less precise.
-2. **Sitting cap `TEST_SITTING_MIN` = 20 min?** Default: yes (≈ today's test length).
+1. **Level check tap.** The level card's "Level check" segment opens the area test with a line saying the level itself opens by practice (§2.3). Default: yes. Alternative: keep the segment a label and offer "Test this area" only on the area row.
+2. **XP for an area or sub-area test.** Default: none (the streak is kept; the 20 XP stay once per whole-course test). Alternative: 5 XP once per day.
+
+Decided 2026-12-18 (v0.2 questions): sittings of up to 20 minutes, resumable after any sub-area (§5.4); the rest of an area skipped once two sub-areas agree (§4.6); a half-clean learner placed one level lower is correct (§4.4, §6.1).
 
 Decided 2026-12-18 (v0.1 questions): probe tempo 0.9 of the target (approved); Repertoire not tested (approved); no challenge take (removed: jumps grow instead); voice on this engine now (per course); the Ear course on this engine (not separate); old Q6 (35 takes per track) replaced by §5.4.
 
@@ -287,16 +408,18 @@ Decided 2026-12-18 (v0.1 questions): probe tempo 0.9 of the target (approved); R
 
 - `drills/levelTest.ts`: `StrandId`, `STRAND_TITLE`, every `r(…)` rung and `places` object (the 301 rungs), `pianoStrands`, `guitarStrands`, `bassStrands`, `drumStrands`, `mergeRungs`, the `ear` strand at the keys (by ear = the `byear` units), `STYLE_CHECK_RUNGS` / `styleStrand` (style is gone; SPEC-TRACKS), `TOUCH_FAMILIES` / `MIC_BLIND_FAMILIES` (registry flags), `recordTake` / `nextStep` / `strandTakes` / `STRAND_TAKES` / `startState` (the bracket search), `inSolo` filing.
 - `voiceLevelTest.ts` (sections, `VOICE_TEST_FAMILIES`; `SKIP` → registry `probe: false`, per mode where needed: the scat call-and-response that one take does judge (`ONE_TAKE_SCAT`, `voiceLevelTest.ts:54`) stays probed) and its runner wiring.
-- `placement.ts`'s Ear search → the one engine. Deleted exports: `searchSkill`, `searchRange`, `SearchState`, `planPlacement`, `PlacementPlan`, `SkillPlan`, `PLACEMENT_BUDGET`, `placementTestBudget`, `AGREE`, `DERIVE_DISCOUNT`, `DERIVE_HALF`, `CROSS_AREA_DISCOUNT`, `FIRST_PRIOR`, `PLACEMENT_EVIDENCE`, `PlacementRole`, `PlacementAnswer` (exact list confirmed by the build's grep; test 7g greps these names). Kept (used by practice, about 20 importers): `LADDERS`, `ladderOf`, `rungDifficulty`, `rungAt`, `SUNG_SKILLS`, `placementSkills` / `placementOfCourse` (re-pointed to the unit list), `SET_AT`, `EDGE`. `earPlacedTier.ts` keeps the anchor table.
+- `placement.ts`'s Ear search → the one engine. Deleted exports: `searchSkill`, `searchRange`, `SearchState`, `planPlacement`, `PlacementPlan`, `SkillPlan`, `PLACEMENT_BUDGET`, `placementTestBudget`, `AGREE` (its rule lives on as `AREA_AGREE` in `levelTest/run.ts`, §4.6), `DERIVE_DISCOUNT`, `DERIVE_HALF`, `CROSS_AREA_DISCOUNT`, `FIRST_PRIOR`, `PLACEMENT_EVIDENCE`, `PlacementRole`, `PlacementAnswer` (exact list confirmed by the build's grep; test 7g greps these names). Kept (used by practice, about 20 importers): `LADDERS`, `ladderOf`, `rungDifficulty`, `rungAt`, `SUNG_SKILLS`, `placementSkills` / `placementOfCourse` (re-pointed to the unit list), `SET_AT`, `EDGE`. `earPlacedTier.ts` keeps the anchor table.
 - `testPlacement.ts` family-start mapping (`places` → family levels): results are sub-area levels.
 - `levelTestWrite.ts` / `levelTestMigrate.ts` imports of `TRACK_IDS` / `tracksOf` from `styleFocus.ts` → the tracks module.
-- The runner's `strandsFor` call → `levelTest/run.ts` (unit queue, sittings).
+- The runner's `strandsFor` call → `levelTest/run.ts` (unit queue, scopes, sittings).
+- The openers `openTechTest`, `openVoiceTest`, `openEarAreaRetest`, `openCatchUpPlacement` and the `findLevel` branch (`App.tsx:3860`) → one `openLevelTest(scope)` (§2.3); the re-test card's whole-test fallback for instruments goes with them.
 - Tests `levelTestPaths`, `levelTestByDifficulty`, `levelTestCoverage` and the voice and Ear placement-search tests → replaced by §8–§9.
 - Kept: the runner UI shell, the v2 result rules, the Ear anchor table.
 
 ## 13. Migration and amendments
 
-- **Code:** new folder `src/engine/levelTest/` (`scale.ts`: the difficulty scale per unit; `probe.ts`: the band-middle probe generator; `game.ts`: the guessing game of §4; `run.ts`: course → areas → units, seeds, sittings; `result.ts`); `tempo/start.ts` gains `testProbeBpm`; the registry gains the `probe` and `MIC_BLIND` flags and the Ear course's unit rows; then delete §12. Order: piano, Ear, then guitar, bass, voice, drums (course priority order).
+- **Build step 1: the mockup** `docs/mock-level-test.html` (he and en, 390 px and 1280 px; owner approval before any UI build): the runner with the probe header, chips with legend, take line and every move line of §6.3, the area-change card, the confirmation probe, the between-units line with "Stop here", the progress line, the sitting-end and resume cards, the full and partial result screens, the entry points (area row, sub-area row, the level card's "Level check" line), and a Drills list with "Not yet checked" rows and their legend (§6.6). Built from the design kit; every difference from the mockup is listed at build.
+- **Code:** new folder `src/engine/levelTest/` (`scale.ts`: the difficulty scale per unit; `probe.ts`: the band-middle probe generator; `game.ts`: the guessing game of §4; `run.ts`: scope → areas → units, seeds, area agreement, sittings; `result.ts`); `tempo/start.ts` gains `testProbeBpm`; the registry gains the `probe` and `MIC_BLIND` flags and the Ear course's unit rows; then delete §12. Order: piano, Ear, then guitar, bass, voice, drums (course priority order).
 - **The 301 rungs:** nothing to carry: every rung's step has a unit and a tier, so the generator reaches the same steps (test 7d lists any registry mismatch to fix). Hand-typed keys and `places` are dropped.
 - **Stored results:** finished old tests stay as they are (area `placedTier`; family starts read as the start engine's prior; a family start converts to a sub-area level as the max over its start step's unit, run on read); Ear ratings already set stay. An unfinished old test restarts on the new engine (no users; memory no-active-users).
-- **Amended specs:** SPEC-LEVEL-TEST v2.14 (search, strands, start point, result per family and the voice sections → this spec; the v2 rules and re-test rules stay canonical there); SPEC-PLACEMENT v3.13 (the Ear test's search → this spec; the anchor table and placedTier mapping stay there); SPEC-TRACKS §5 row "Level test"; SPEC-PROGRESS-MODEL (placement inputs are sub-area levels); SPEC-VOICE-2 (the voice test on this engine); SPEC-WARMUP §2.7 (no warm-up in a test); SPEC-WORKOUT-SUBAREA §2.1 (the same units); SPECS-INDEX "Level tests" line.
+- **Amended specs:** SPEC-LEVEL-TEST v2.14 (search, strands, start point, result per family and the voice sections → this spec; the v2 rules and re-test rules stay canonical there); SPEC-PLACEMENT v3.13 (the Ear test's search → this spec; the anchor table and placedTier mapping stay there); SPEC-TRACKS §5 row "Level test"; SPEC-PROGRESS-MODEL (placement inputs are sub-area levels); SPEC-VOICE-2 (the voice test on this engine); SPEC-WARMUP §2.7 (no warm-up in a test); SPEC-WORKOUT-SUBAREA §2.1 (the same units); SPEC-SKILL-MAP (area and sub-area rows gain "Test this area" / "Test this sub-area"; the level card's "Level check" becomes tappable, §2.3); SPEC-DIAGNOSTIC-FEEDBACK (the test's take line); SPEC-HARMONY-ORDER (`teaches` tags also confirm unconfirmed steps, §6.6); SPEC-WORKOUT-SUBAREA and the key session (the `UNCONFIRMED_NEED` bonus, cap and window in `select.ts`, §6.6); SPECS-INDEX "Level tests" line.
