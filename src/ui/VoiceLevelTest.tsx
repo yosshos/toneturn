@@ -36,6 +36,7 @@ const TX = {
     later: 'Not now',
     level: (n: number) => `Level\u00a0${n}`,
     stop: 'Stop here',
+    tooHard: 'Too hard — next',
     save: 'Save and finish',
     up: (n: number) => `Clean — up to Level\u00a0${n}`,
     upRoom: (n: number) => `Clean with room — up to Level\u00a0${n}`,
@@ -57,6 +58,7 @@ const TX = {
     later: 'לא עכשיו',
     level: (n: number) => `רמה\u00a0${n}`,
     stop: 'לעצור כאן',
+    tooHard: 'קשה מדי — הלאה',
     save: 'לשמור ולסיים',
     up: (n: number) => `נקי — עולים לרמה\u00a0${n}`,
     upRoom: (n: number) => `נקי עם מרווח — עולים לרמה\u00a0${n}`,
@@ -301,7 +303,7 @@ export function VoiceLevelTest({
     setTake((t) => t + 1);
   };
   const head = (
-    <div className="vlt-head" data-test-strand={probe.unit} data-test-probe={probe.level}>
+    <div className="vlt-head" data-test-unit={probe.unit} data-test-step={probe.step} data-test-probe={probe.level}>
       <p className="field-hint lt-probe-head">
         {unit ? areaName(unit.area) : null} · <b>{tx.level(probe.level)}</b>
       </p>
@@ -311,11 +313,17 @@ export function VoiceLevelTest({
           {moveText(mv)}
         </p>
       )}
-      {probe.firstOfUnit && pr.done > 0 && (
-        <button className="link vlt-skip" onClick={() => setSummary(stopHere(nx.state))} data-lt-stop="1">
-          {tx.stop}
+      <span className="vlt-links">
+        {/* the instrument runner's "Too hard — next": a miss at this level, the bracket moves down (same engine) */}
+        <button className="link" onClick={() => (setSt(recordTake(nx.state, ctx, 'miss')), setTake((t) => t + 1))} data-test-too-hard="1">
+          {tx.tooHard}
         </button>
-      )}
+        {probe.firstOfUnit && pr.done > 0 && (
+          <button className="link vlt-skip" onClick={() => setSummary(stopHere(nx.state))} data-lt-stop="1">
+            {tx.stop}
+          </button>
+        )}
+      </span>
     </div>
   );
   return <>{renderTake(rung, { title: tx.title, head, onTake }, `${probe.unit}:${probe.step}:${take}`)}</>;
