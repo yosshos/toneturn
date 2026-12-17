@@ -55,6 +55,8 @@ import { gateFamilies } from '../verifiedContent';
 import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder, harrisChordAt, harrisInts, harrisUpDown, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { hearAndContinue } from '../repMelody';
 import { partOf } from './part';
+import { withHarmony } from './chordSymbols';
+import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
@@ -425,6 +427,8 @@ export function itemIdOf(s: DrillSpec): string {
   if (s.stage) p.push('st' + s.stage);
   // SPEC-LH-FOUNDATIONS §3: one hand's part of a two-hand item is its own item
   if (s.part) p.push('p' + s.part);
+  // SPEC-LH-FOUNDATIONS v0.2 §12.3: an RH rung over the item's LH is its own item
+  if (s.rung) p.push('r' + s.rung + (s.rungOp ? 'o' + s.rungOp : ''));
   return p.join(':');
 }
 
@@ -2483,6 +2487,21 @@ interface JChord {
   allow: number[];
   /** How many of the lowest notes the LH plays (the rest RH); default: all in the drill's hand. */
   lh?: number;
+  /** SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol (root pitch class, intervals), data only. */
+  sym?: { root: number; iv: number[] };
+}
+/** The ii–V–I tables' chord symbols by their allowed set (relative to the key): ii, V, I, the minor ii–V–i, VI. */
+const SYM_BY_ALLOW: [number[], number, number[]][] = [
+  [[2, 4, 5, 7, 9, 0], 2, [0, 3, 7, 10]], [[2, 5, 9, 0], 2, [0, 3, 7, 10]],
+  [[7, 9, 11, 2, 4, 5], 7, [0, 4, 7, 10]], [[7, 11, 2, 5], 7, [0, 4, 7, 10]],
+  [[0, 2, 4, 7, 9, 11], 0, [0, 4, 7, 11]], [[0, 4, 7, 11], 0, [0, 4, 7, 11]],
+  [[2, 4, 5, 7, 8, 0], 2, [0, 3, 6, 10]], [[7, 8, 11, 2, 3, 5], 7, [0, 1, 4, 7, 10]], [[0, 2, 3, 5, 7, 9, 10, 11], 0, [0, 2, 3, 7, 9]],
+  [[9, 11, 1, 4, 6, 7], 9, [0, 4, 7, 10]],
+];
+const sameSetM = (a: number[], b: number[]) => { const x = new Set(a.map((p) => mod(p, 12))), y = new Set(b.map((p) => mod(p, 12))); return x.size === y.size && [...x].every((p) => y.has(p)); };
+function symOfAllow(allow: number[], key: number): { root: number; iv: number[] } | undefined {
+  const hit = SYM_BY_ALLOW.find(([a]) => sameSetM(a, allow.map((p) => p - key)));
+  return hit ? { root: mod(hit[1] + key, 12), iv: hit[2] } : undefined;
 }
 
 const DM = { root: 2, tones: [2, 5, 9, 0], allow: [2, 4, 5, 7, 9, 0] };
@@ -2696,6 +2715,7 @@ function genVoicings(s: DrillSpec): Drill {
         v: v.map((p) => p + o),
         req: [2, 7, 0, 5, 9].map((x) => x + key + o),
         allow: dor.map((x) => x + key + o),
+        sym: { root: mod(key + o, 12), iv: [0, 3, 7, 10] },
       });
       chords = [mk(0), mk(1), mk(0), mk(1), mk(0)];
       name = t(
@@ -2718,6 +2738,7 @@ function genVoicings(s: DrillSpec): Drill {
           v: [rp, top],
           req: [r + key, mod(top - rp, 12) === 10 ? r + 10 + key : r + third + key],
           allow: tones,
+          sym: { root: mod(r + key, 12), iv: [0, third, 7, 10] },
         };
       });
       beatsPer = 4;
@@ -2765,12 +2786,14 @@ function genVoicings(s: DrillSpec): Drill {
         req: [dom + 4, dom + 10, ...tri],
         allow: [dom + 4, dom + 10, ...tri, dom],
         lh: 2,
+        sym: { root: dom, iv: [0, 4, 7, 10] },
       };
       const vTon = {
         v: [...lhI, ...rhI],
         req: [ton + 4, ton + 11],
         allow: [ton, ton + 2, ton + 4, ton + 7, ton + 9, ton + 11],
         lh: 2,
+        sym: { root: ton, iv: [0, 4, 7, 11] },
       };
       chords = [vDom, vTon, vDom, vTon];
       const nm = ['II', '♭III', '♭V', '♭VI', 'VI'][which];
@@ -2933,7 +2956,7 @@ function genVoicings(s: DrillSpec): Drill {
         const g = [r + ints[1], r + ints[3]];
         const gv: number[] = prev ? voiceNear(g, prev, 50, 62) : voiceNear(g, null, 50, 62, undefined, 56);
         prev = gv;
-        return { v: [pitchIn(r, 36), ...gv], req: [r, ...g], allow: [...ints.map((x) => r + x), r + 2] };
+        return { v: [pitchIn(r, 36), ...gv], req: [r, ...g], allow: [...ints.map((x) => r + x), r + 2], sym: { root: r, iv: [...ints] } };
       });
       name = t(`Coltrane changes in ${kn}: root + guide tones (${coltraneNames(key)})`, `מהלכי קולטריין ב-${kn}: שורש + צלילים מנחים (${coltraneNames(key)})`);
       break;
@@ -2956,7 +2979,12 @@ function genVoicings(s: DrillSpec): Drill {
   });
   const sp: DrillSpec = s.kind === 'ust' ? { ...s, hands: 'RL' } : s;
   const bpm = s.kind === 'one-minute' ? 40 : 60;
-  return chordDrill(s, evs, title([name], sp), bpm, {}, SIG[key]);
+  const vd = chordDrill(s, evs, title([name], sp), bpm, {}, SIG[key]);
+  // SPEC-LH-FOUNDATIONS v0.2 §14.3: the symbol of each chord (its own, or the ii–V–I table's by its allowed set); the
+  // quartal stacks are voicings of the dorian chord on the key (Levine), so they name it
+  const syms = chords.map((c) => c.sym ?? (s.kind === 'quartal' ? { root: key, iv: [0, 3, 7, 10] } : symOfAllow(c.allow, key)));
+  if (!syms.every(Boolean)) return vd;
+  return { ...vd, chords: evs.map((e, i) => ({ beat: e.beat, beats: e.dur, root: syms[i]!.root, iv: syms[i]!.iv })) };
 }
 
 // ───────────────────────────── M: accompaniment ─────────────────────────────
@@ -3000,7 +3028,10 @@ function genStride(s: DrillSpec): Drill {
   buf.add(16, 2, bassNotes(key));
   const nm = [t('single bass', 'בס בודד'), t('octave bass', 'בס באוקטבות'), t('10ths', 'דצימות')][op];
   const sp: DrillSpec = { ...s, hands: 'L' };
-  return finish(s, buf, title([t(`Stride I–IV–V7–I in ${keyName(key)}`, `סטרייד I–IV–V7–I ב-${keyName(key)}`), nm], sp), { evenness: false, hands: false }, 80);
+  const sd = finish(s, buf, title([t(`Stride I–IV–V7–I in ${keyName(key)}`, `סטרייד I–IV–V7–I ב-${keyName(key)}`), nm], sp), { evenness: false, hands: false }, 80);
+  // SPEC-LH-FOUNDATIONS v0.2 §14.3: I–IV–V7–I, a bar each, the tonic held at the end (data, not graded)
+  const Q = [[0, 4, 7], [0, 4, 7], [0, 4, 7, 10], [0, 4, 7]];
+  return { ...sd, chords: [...prog.map((c, bar) => ({ beat: bar * 4, beats: 4, root: mod(c.root + key, 12), iv: Q[bar] })), { beat: 16, beats: 2, root: key, iv: [0, 4, 7] }] };
 }
 
 function genWalking(s: DrillSpec): Drill {
@@ -3611,11 +3642,8 @@ function genFormLine(s: DrillSpec): Drill {
   const form = JAZZ_FORMS[opOf(s, JAZZ_FORMS.length - 1)];
   const line: { p: number; beat: number; dur: number; ct?: boolean }[] = [];
   let prev = 67;
-  const near = (pc: number, lo = 57, hi = 79): number => {
-    let best = 0;
-    for (let p = lo; p <= hi; p++) if (mod(p - pc, 12) === 0 && (!best || Math.abs(p - prev) < Math.abs(best - prev))) best = p;
-    return best;
-  };
+  // the one RH voice-leading step (rhRung.ts, SPEC-LH-FOUNDATIONS D9): the nearest pitch of the class to the last note
+  const near = (pc: number, lo = 57, hi = 79): number => nearestIn([mod(pc, 12)], prev, lo, hi) || 0;
   form.bars.forEach((bar, bi) => {
     const L = 4 / bar.length;
     bar.forEach(([d, q], ci) => {
@@ -3795,7 +3823,10 @@ function genLatin(s: DrillSpec): Drill {
         buf.add(bar * 4 + b, dur, vs[bar].map((p) => ({ pitch: p, hand: 'R' as Hand })));
     });
     buf.add(16, 2, [{ pitch: pitchIn(key, 36), hand: 'L' }, ...vs[3].map((p) => ({ pitch: p, hand: 'R' as Hand }))]);
-    return finish(s, buf, title([t(`Bossa nova piano ii–V–I in ${keyName(key)}`, `בוסה נובה בפסנתר ii–V–I ב-${keyName(key)}`)], { ...s, hands: 'RL' }), { evenness: false, hands: true }, 90, 4, SIG[key]);
+    const bd = finish(s, buf, title([t(`Bossa nova piano ii–V–I in ${keyName(key)}`, `בוסה נובה בפסנתר ii–V–I ב-${keyName(key)}`)], { ...s, hands: 'RL' }), { evenness: false, hands: true }, 90, 4, SIG[key]);
+    // SPEC-LH-FOUNDATIONS v0.2 §14.3: ii7–V7–Imaj7 (a bar, a bar, two bars), the tonic at the end (data, not graded)
+    const BQ: [number, number[]][] = [[2, [0, 3, 7, 10]], [7, [0, 4, 7, 10]], [0, [0, 4, 7, 11]], [0, [0, 4, 7, 11]], [0, [0, 4, 7, 11]]];
+    return { ...bd, chords: BQ.map(([d, iv], bar) => ({ beat: bar * 4, beats: bar === 4 ? 2 : 4, root: mod(key + d, 12), iv })) };
   }
   // Montuno: I–IV–V–IV (two beats each), RH octaves on a syncopated 2-bar figure, LH tumbao (anticipated on the "and" of 2 and on 4).
   const harm = [0, 5, 7, 5];
@@ -3827,7 +3858,9 @@ function genLatin(s: DrillSpec): Drill {
     { pitch: pitchIn(key, 64) + 12, hand: 'R' },
     { pitch: pitchIn(key, 36), hand: 'L' },
   ]);
-  return finish(s, buf, title([t(`Montuno (I–IV–V–IV) with a tumbao bass in ${keyName(key)}`, `מונטונו (I–IV–V–IV) עם בס טומבאו ב-${keyName(key)}`)], { ...s, hands: 'RL' }), { evenness: false, hands: true }, 90, 4, SIG[key]);
+  const md = finish(s, buf, title([t(`Montuno (I–IV–V–IV) with a tumbao bass in ${keyName(key)}`, `מונטונו (I–IV–V–IV) עם בס טומבאו ב-${keyName(key)}`)], { ...s, hands: 'RL' }), { evenness: false, hands: true }, 90, 4, SIG[key]);
+  // SPEC-LH-FOUNDATIONS v0.2 §14.3: I–IV–V–IV, two beats each, twice, the tonic at the end (data, not graded)
+  return { ...md, chords: [...Array.from({ length: 8 }, (_, i) => ({ beat: i * 2, beats: 2, root: mod(key + harm[i % 4], 12), iv: [0, 4, 7] })), { beat: 16, beats: 2, root: key, iv: [0, 4, 7] }] };
 }
 
 /** Pop LH patterns over I–V–vi–IV: 1-5-8-9-10-9-8-5 (0) and 1-5-8-5 (1), 8ths. */
@@ -4320,16 +4353,6 @@ function evOf(beat: number, dur: number, rh: number[], lh: number[] = [], more: 
   return { beat, dur, notes, required: all, allowed: [...all, ...more] };
 }
 /** The pitch with a pitch class in `pcs` nearest to `p` inside [lo, hi] (ties: the lower; `avoid` only as a last resort). */
-function nearestIn(pcs: number[], p: number, lo: number, hi: number, avoid?: number): number {
-  let best = NaN;
-  for (let q = lo; q <= hi; q++) {
-    if (!pcs.includes(mod(q, 12))) continue;
-    if (Number.isNaN(best)) best = q;
-    const better = (q !== avoid && best === avoid) || ((q !== avoid || best === avoid) && Math.abs(q - p) < Math.abs(best - p));
-    if (better) best = q;
-  }
-  return best;
-}
 type LineN = { p: number; beat: number; dur: number; ct?: boolean };
 
 /**
@@ -5623,7 +5646,9 @@ function twoHand(s: DrillSpec, chords: HCh[], ttl: T2, keySig: string, o: { lh: 
     return evOf(b, d, rh, lh, pcsOf(c.more ?? [], c.r));
   });
   const sp: DrillSpec = { ...s, hands: 'RL' };
-  return chordDrill(sp, evs, title([ttl], sp), 60, {}, keySig);
+  const hd = chordDrill(sp, evs, title([ttl], sp), 60, {}, keySig);
+  // SPEC-LH-FOUNDATIONS v0.2 §14.3: each chord's symbol, the root and every interval the two hands write over it (data)
+  return { ...hd, chords: chords.map((c, i) => ({ beat: evs[i].beat, beats: evs[i].dur, root: mod(c.r, 12), iv: [...new Set([0, ...c.lh, ...c.rh].map((x) => mod(x, 12)))].sort((a, b) => a - b) })) };
 }
 
 /** Rootless RH colours (3, 5 / 13, 7, 9) and LH root–7th shells by quality (k-reharm). */
@@ -6524,7 +6549,8 @@ export function genSwitch(s: DrillSpec): Drill {
 export function generate(spec: DrillSpec): Drill {
   // the LH-foundations items: every Latin / number token of the Hebrew title in its own isolate (isoTokens). Read by the
   // item's id (a spec rebuilt from an id carries no flag), once the catalogue is built.
-  const d0 = generateNoIso(spec);
+  // SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol under every chord group (data, not graded)
+  const d0 = withHarmony(generateNoIso(spec));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 const keyless = (s: DrillSpec): string => itemIdOf({ ...s, key: 0 });
@@ -6537,6 +6563,8 @@ function lfItem(s: DrillSpec): boolean {
 function generateNoIso(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS §3: the part filter, once, after the whole pipeline of the two-hand source item
   if (spec.part) return partOf(generate({ ...spec, part: undefined, hands: 'RL' }), spec);
+  // SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung, once, over the source item's LH and chord timeline
+  if (spec.rung) return rungOf(generate({ ...spec, rung: undefined, rungOp: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
   // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
   const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
@@ -6658,7 +6686,8 @@ function generateRaw(spec: DrillSpec): Drill {
   // octave of range below the right, in parallel (no catalogue level uses RL on these steps)
   if (s.family === 'k-sharm' && s.hands === 'RL' && /^hl-(line|3b|ta|7a|c4)$/.test(s.kind)) return bothHandsOf(genHarmPiano({ ...s, hands: 'R' }), s);
   // SPEC-LH-FOUNDATIONS §4.1 H2, H7: a written chart cell (shells in the Charleston) and locked hands as k-sharm items
-  if (s.family === 'k-sharm' && s.kind.startsWith('chart~')) return genChart(s);
+  // (the solo-piano families' chart cells too: SPEC-LH-FOUNDATIONS v0.2 k-comp-17, 18 and the RH rungs)
+  if ((s.family === 'k-sharm' || isSoloPianoFamily(s.family)) && s.kind.startsWith('chart~')) return genChart(s);
   if (s.family === 'k-sharm' && s.kind === 'locked') return genLocked(s);
   if (s.family === 'k-sharm') return genHarmPiano(s);
   if (s.family === 'k-indep') return genIndep(s);
@@ -8003,6 +8032,10 @@ export function buildCatalog(): FamilyDef[] {
         { ...L('accomp', 17, 'Stride in all keys, up to tempo', 'סטרייד בכל הסולמות, עד הטמפו', [st('lv:two-five-one', 'stride-tenth'), st('lv:turnaround', 'stride-broken')], [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]), tempo: [80, 140] as [number, number] },
         // PIANO_JAZZ P2: stride with a written RH melody (guide tones on 1 and 3) — measured, where accomp 16 leaves the RH free.
         L('accomp', 18, 'Stride with a right-hand melody', 'סטרייד עם מנגינה ביד ימין', [0, 1, 2].map((o) => m('stride-melody', { option: o, hands: 'RL', swing: true })), [0, 5, 7]),
+        // SPEC-LH-FOUNDATIONS v0.2 §12.5 A (Q5 compressed): the RH rung R2 (guide tones in rhythm, rhRung.ts) over the stride
+        // LH, before the stride steps that put a head or a free RH over it
+        L('accomp', 19, 'Stride, RH: guide tones in rhythm', 'סטרייד, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-single'), hands: 'RL', rung: 2 }, { ...st('tpl:fifties', 'stride-octave'), hands: 'RL', rung: 2, rungOp: 1 }], [0, 7, 5]),
+        L('accomp', 20, 'Stride tenths, RH: guide tones in rhythm', 'סטרייד בדצימות, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2 }, { ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2, rungOp: 2 }], [0, 7, 5]),
       ],
     },
     {
@@ -8116,9 +8149,19 @@ export function buildCatalog(): FamilyDef[] {
 
 /** The LH-foundations steps (docs/SPEC-LH-FOUNDATIONS.md): their Hebrew titles, the step's and each item's, hold every
  *  Latin / number token in its own isolate (isoTokens; the item's in generate(), by its id). */
+/** v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts. */
+export const LF2_BUILT: readonly string[] = [
+  'k-sharm-71', 'k-comp-17', 'k-comp-18',
+  // §12.5 A: the RH rungs
+  ...Array.from({ length: 19 }, (_, i) => `k-tex-${28 + i}`), 'k-comp-11', 'k-comp-12', 'accomp-19', 'accomp-20',
+  // Q2: S6 / S7 and their R2 rungs
+  'k-tex-26', 'k-tex-27', 'k-tex-55', 'k-tex-56',
+];
 export const LF_STEPS: ReadonlySet<string> = new Set([
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
   'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',
+  // v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts
+  ...LF2_BUILT,
 ]);
 function isoLF(fams: FamilyDef[]): FamilyDef[] {
   return fams.map((f) =>

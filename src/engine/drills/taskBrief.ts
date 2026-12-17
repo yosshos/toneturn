@@ -56,6 +56,8 @@ export interface TaskCtx {
   prev?: SiblingSpec | null;
   /** Owner 2026-12-06: why the take starts at this tempo, from the player's own data (keyCoach startLine). */
   why?: T2 | null;
+  /** SPEC-LH-FOUNDATIONS v0.2 §14.5: the steps this one needs that are not yet clean (needs.ts needsLine), one line. */
+  needs?: T2 | null;
 }
 
 /** The axes of the previous item that rule B1 compares. */
@@ -78,6 +80,8 @@ export interface TaskBrief {
   /** A play-along (the app plays all through the take, the player's part shown: a tap-along on a piece): what the app
    *  plays and what the player does, one line (the item's own `listen.ask`). */
   plays?: T2;
+  /** SPEC-LH-FOUNDATIONS v0.2 §14.5: "Needs: …" (an offer, never a lock), in the optional-line slot. */
+  needs?: T2;
 }
 
 /** §7.3 VariantGlyph: RH / LH strips (parallel, contrary, apart, one hand), octave humps, the note group, swing. */
@@ -346,5 +350,5 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   const glyph = drill.sung ? undefined : glyphOf(drill.spec, ctx.prev, ctx.per);
   // a play-along: the app plays through the whole take (no call-and-response windows) while the player's part is shown
   const plays = drill.listen && !drill.listen.windows.length && drill.show !== 'none' ? drill.listen.ask : undefined;
-  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}) };
+  return { kind: taskKindOf(drill, ctx), mode, what, how, hideMaterial: mode === 'read' && !!ctx.cold, ...(glyph ? { glyph } : {}), ...(plays ? { plays: { en: plays.en, he: plays.he } } : {}), ...(ctx.why && !ctx.free ? { why: { en: ctx.why.en, he: ctx.why.he } } : {}), ...(ctx.needs ? { needs: { en: ctx.needs.en, he: ctx.needs.he } } : {}) };
 }

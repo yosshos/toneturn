@@ -5,13 +5,16 @@ import { describe, expect, it } from 'vitest';
 import { families } from '../src/engine/drills/plan';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { generate, LF_STEPS, type SpecTemplate } from '../src/engine/drills/generate';
+import { generate, LF2_BUILT, LF_STEPS, type SpecTemplate } from '../src/engine/drills/generate';
+import { needName, needsLine } from '../src/engine/needs';
 import { BidiText } from '../src/ui/BidiText';
 import type { DrillSpec } from '../src/engine/drills/types';
 
 const NEW = [
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
   'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',
+  // v0.2
+  ...LF2_BUILT,
 ];
 const LEVELS = new Map(families('piano').flatMap((f) => f.levels).map((l) => [l.id, l]));
 
@@ -27,6 +30,33 @@ export function bidiProblems(he: string): string[] {
 /** As rendered: <BidiText> markup with every <bdi> taken out leaves no Latin letter or digit. */
 const renderedBare = (he: string): string[] =>
   renderToStaticMarkup(createElement(BidiText, { text: he })).replace(/<bdi[^>]*>[^<]*<\/bdi>/g, ' ').replace(/&[#\w]+;/g, ' ').match(/[A-Za-z0-9♭♯]+/g) ?? [];
+
+describe('LH foundations v0.2 §14.5: the Needs line', () => {
+  it('names at most two steps, then "and N more"; the level number isolated; no isolate holds a list', () => {
+    const none = () => false;
+    const one = needsLine('k-lh-3', none)!;
+    expect(one.en.startsWith('Needs: ')).toBe(true);
+    expect(one.he.startsWith('צריך: ')).toBe(true);
+    expect(needName('k-sharm-71')).toEqual({ en: 'Two-note shells in the left hand (Building chords · Level 1)', he: 'שלדים בשני צלילים ביד שמאל (בניית אקורדים · רמה ⁨1⁩)' });
+    // a step with many prerequisites: two names and the rest counted
+    const many = needsLine('k-harm-8', none)!;
+    expect(many.en).toMatch(/ and \d+ more$/);
+    expect(many.he).toMatch(/ ועוד ⁨\d+⁩$/);
+    expect(bidiProblems(many.he)).toEqual([]);
+    // all clean: no line (never a count of what is missing)
+    expect(needsLine('k-lh-3', () => true)).toBeNull();
+  });
+
+  it('no discouraging zero: a first-level step is named by its area, never "Level 0" (every step with a Needs line)', async () => {
+    const { NEEDS } = await import('../src/engine/needs.gen');
+    for (const id of Object.keys(NEEDS)) {
+      const l = needsLine(id, () => false);
+      if (!l) continue;
+      expect(l.en, id).not.toMatch(/Level 0\b/);
+      expect(l.he, id).not.toMatch(/רמה \u2068?0/);
+    }
+  });
+});
 
 describe('LH foundations: Hebrew titles isolate every Latin and number token', () => {
   it('the helper flags a bare token and a list', () => {

@@ -158,7 +158,7 @@ describe('free comping by rule', () => {
     expect(compHits(LOOP, 4, 'beat3').map((h) => h.beat % 4)).toEqual([2, 3.5, 2, 3.5, 2, 3.5, 2, 3.5]);
   });
   it('the free-comping item grades its own model clean (played as written)', () => {
-    const lv = catalog().find((f) => f.id === 'k-comp')!.levels.at(-1)!;
+    const lv = catalog().find((f) => f.id === 'k-comp')!.levels.find((l) => l.specs[0].kind === 'cp-free')!;
     const d = generate({ ...lv.specs[0], key: 0 });
     const bpm = 100;
     const ms = 60000 / bpm;
@@ -175,8 +175,9 @@ describe('the four families', () => {
     // voice (k-tex); Basie, push-off, accents (k-comp). Switched on 2026-11-15: walking 10ths, the call on the Charleston
     // on 3, the Charleston on 3.
     // + SPEC-LH-FOUNDATIONS: k-tex-21…25 (S1–S5, LH alone), k-comp-9 (S8) and k-comp-10 (C1)
-    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 12], ['k-tex', 23], ['k-comp', 7], ['k-impro', 7]]);
-    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(61);
+    // + v0.2: the RH rungs k-tex-28…46, k-comp-11, 12; Q2 k-tex-26, 27, 55, 56; F-B2 k-comp-17, 18
+    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 12], ['k-tex', 46], ['k-comp', 11], ['k-impro', 7]]);
+    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(88);
   });
   it('every item generates in all 12 keys, the key in its id, notes on the keyboard', () => {
     for (const f of fams)
@@ -233,7 +234,8 @@ describe('wiring', () => {
       // k-comp-8 (the jazz waltz, a new id appended after free comping) sits by its rating before k-comp-7; k-lh-19 (the
       // Bass L1 line) by its rating after the bass register.
       // SPEC-LH-FOUNDATIONS §4 (append-only ids, each rated just below the step it prepares): k-tex-21…25, k-comp-9, 10
-      const LF = new Set(['k-tex-21', 'k-tex-22', 'k-tex-23', 'k-tex-24', 'k-tex-25', 'k-comp-9', 'k-comp-10']);
+      // v0.2 (append-only, each rated before the step it prepares, after its R0): the rungs, Q2's pair, F-B2's two
+      const LF = new Set(['k-tex-21', 'k-tex-22', 'k-tex-23', 'k-tex-24', 'k-tex-25', 'k-comp-9', 'k-comp-10', ...Array.from({ length: 21 }, (_, i) => `k-tex-${26 + i}`), 'k-tex-55', 'k-tex-56', 'k-comp-11', 'k-comp-12', 'k-comp-17', 'k-comp-18']);
       const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8' && s.ladder.ref !== 'k-lh-19' && !LF.has(s.ladder.ref)).sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
       expect(ds.length, f).toBeGreaterThan(0);
       expect(ds.every((d, i) => i === 0 || d >= ds[i - 1]), f).toBe(true);

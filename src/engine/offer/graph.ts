@@ -6,6 +6,7 @@
 import { ownerEdges } from './ownerEdges';
 import { subEdges } from './subSpecs';
 import { canonEdges } from './canonEdges';
+import { needsEdges } from './needsEdges';
 
 export type NodeId = string;
 /**
@@ -29,7 +30,7 @@ export interface EdgeFrom {
   /** A keyed source in another key: the source's key = the target's key + off (a mode's parent major scale). */
   off?: number;
 }
-export type EdgeSource = 'cad' | 'harris' | 'hs' | 'sw' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner' | 'canon';
+export type EdgeSource = 'cad' | 'harris' | 'hs' | 'sw' | 'flow' | 'default-chain' | 'ladder-wait' | 'game' | 'rep' | 'lesson' | 'beginner' | 'sub' | 'variant' | 'owner' | 'canon' | 'needs';
 /** §15.3.1 classes: rows 1–3 (cadence, Harris, HS) and every edge whose source is a measured playing node are musical
  *  (own evidence only); concept-sourced edges are flow (level-covered too). */
 export type EdgeClass = 'musical' | 'flow';
@@ -37,7 +38,8 @@ export type EdgeClass = 'musical' | 'flow';
 // + the owner-named drill edges (scale → arpeggio, parent scale → mode, natural → harmonic / melodic minor, blues scale →
 // blues licks and improvisation; owner answers 2026-12-01, ownerEdges.ts): enforced in every selector as rows 1–3 are
 // + the scale-switching ladder's catalogue prerequisites (SPEC-SCALE-SWITCHING §2.1, 'sw'), as the HS rungs' are
-export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'sw', 'owner', 'canon']);
+export const ROWS_1_3: ReadonlySet<EdgeSource> = new Set<EdgeSource>(['cad', 'harris', 'hs', 'sw', 'owner', 'canon', 'needs']);
+// + the Harmony prerequisites of the Comping and Solo steps (SPEC-LH-FOUNDATIONS v0.2 §7, owner 2026-12-18, needsEdges.ts)
 // + the piano canon's wave-1 edges (canonEdges.ts, 'canon', owner-approved plan 2026-12-07)
 export const isRows13 = (e: Pick<PrereqEdge, 'source'>): boolean => ROWS_1_3.has(e.source);
 /** §15.3.1 "by source kind": a measured playing source (`tech:`, `vocal:`, `licks:`, `transcribe:`) is musical, a concept flow. */
@@ -148,7 +150,7 @@ function switching(): PrereqEdge[] {
   ];
 }
 
-export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...switching(), ...ownerEdges(), ...subEdges(), ...canonEdges()];
+export const PREREQ_EDGES: readonly PrereqEdge[] = [...harmonyFlow(), ...harris(), ...switching(), ...ownerEdges(), ...subEdges(), ...canonEdges(), ...needsEdges()];
 
 /**
  * §15.3.1: the families whose level order is not a plain difficulty chain, or that carry explicit edges: no default
@@ -235,6 +237,12 @@ export interface EdgeLearner {
   levelDone?: (node: NodeId) => boolean;
   /** §15.1 interim chain evidence (3): the source's legacy floor tier is within today's tier (default-chain edges only). */
   chainEvidence?: (node: NodeId) => boolean;
+  /** SPEC-LH-FOUNDATIONS v0.2 §7: any clean take of the source level, any key (meets a 'needs' edge at once). */
+  cleanTake?: (node: NodeId) => boolean;
+  /** Q9: a clean take of the level in this key. */
+  cleanIn?: (node: NodeId, key: number) => boolean;
+  /** Q9: the keys the level has a clean take in. */
+  cleanKeys?: (node: NodeId) => number;
 }
 
 /** Is one source of a keyed edge closed in enough keys? */
@@ -277,6 +285,15 @@ function keyedMet(e: PrereqEdge, f: EdgeFrom, learner: EdgeLearner, key: number 
 export function edgeMet(e: PrereqEdge, learner: EdgeLearner, key?: number): boolean {
   const live = e.from.filter((f) => !learner.available || learner.available(f.node));
   if (!live.length) return true;
+  // SPEC-LH-FOUNDATIONS v0.2 §7 (owner 2026-12-18): a Harmony prerequisite is met by any clean take of it, at once, or by
+  // its level closing (keyedMet's non-keyed branch) — never held back by keys
+  if (e.source === 'needs') {
+    const any = (f: EdgeFrom) => !!learner.cleanTake?.(f.node) || keyedMet(e, f, learner, undefined);
+    // Q9 (owner 2026-12-18): a from-symbols item in a key is offered where the Harmony shape was played clean in that key,
+    // and in every key once the item itself is clean in 3 keys
+    if (key === undefined || (learner.cleanKeys?.(e.to) ?? 0) >= 3 || !learner.cleanIn) return live.some(any);
+    return live.some((f) => learner.cleanIn!(f.node, key));
+  }
   return live.some((f) => {
     if (e.keys || f.node.startsWith('tech:')) {
       if (keyedMet(e, f, learner, key)) return true;

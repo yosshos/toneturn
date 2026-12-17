@@ -95,6 +95,8 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
       {/* a play-along: what the app plays and what the player does (the tap-along: the piece plays, you tap the beat) */}
       {brief.plays && <p className="tb-why tb-plays" data-tb-plays>{brief.plays[lang]}</p>}
       {brief.why && <p className="tb-why" data-tb-why>{brief.why[lang]}</p>}
+      {/* SPEC-LH-FOUNDATIONS v0.2 §14.5: the steps it needs that are not yet clean (an offer, never a lock) */}
+      {brief.needs && <p className="tb-why tb-needs" data-tb-needs><BidiText text={brief.needs[lang]} /></p>}
       <p className="tb-when">
         {waitNote
           ? lang === 'he'

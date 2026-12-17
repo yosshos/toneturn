@@ -26,6 +26,9 @@
 //  - Doubling: no onset (both hands together) sounds one pitch class twice, unless the drill is tagged (classical
 //    4-part / triad textures double the root by rule — but never the leading tone, checked; stride / octave bass,
 //    octave melody / locked hands, explicit octave drills).
+//  - Two hands (owner 2026-12-18), strict, for the RH rungs over an LH pattern (SPEC-LH-FOUNDATIONS v0.2, spec.rung):
+//    no RH note sounds a pitch class an LH note sounds while it lasts (struck together or held), whatever the source's
+//    tag (a stride's octave bass doubles inside the LH only). The RH completes the LH voicing (rhRung.ts rhOrder).
 // PENDING lists what the sweep still finds, generator by generator (to fix, or for the owner to decide): an entry that
 // stops failing must be removed, and anything not listed fails.
 import { describe, expect, it } from 'vitest';
@@ -107,6 +110,9 @@ export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o
 }
 /** Onsets (both hands) that sound a pitch class twice. */
 export const doublings = (notes: { pitch: number; beat: number }[]): Ev[] => onsets(notes).filter((e) => pcCount(e.ps) >= 3 && pcCount(e.ps) < e.ps.length);
+/** Owner 2026-12-18: the RH notes that sound a pitch class an LH note sounds while the RH note lasts (two hands, strict). */
+export const crossHand = (notes: { pitch: number; beat: number; dur: number; hand?: string }[]) =>
+  notes.filter((r) => r.hand === 'R' && notes.some((l) => l.hand === 'L' && l.beat < r.beat + r.dur - 1e-6 && l.beat + l.dur > r.beat + 1e-6 && mod(l.pitch) === mod(r.pitch)));
 /** Onsets that double the leading tone of the key (in a chord holding it with the dominant's root: V, V7, vii°). */
 /** A doubling of the bass's or the melody's pitch class only (Tag.outer). */
 export const outerOnly = (e: Ev): boolean => {
@@ -507,12 +513,18 @@ function sweep(): Found {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
       if (!tag.leap) {
-        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms, openAt: phraseOpenAt(it.spec, d.meter || 4) });
+        // an RH rung (SPEC-LH-FOUNDATIONS v0.2) keeps its source's LH, bass at the bottom (Q2: a drop's root with the dropped
+        // voice), and writes its own RH: the kind's name no longer says the voicing, so the bass is free as in any LH
+        const ls = leaps(d.notes, { allVoices: (ROOTLESS.test(it.spec.kind) && !it.spec.rung) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms, openAt: phraseOpenAt(it.spec, d.meter || 4) });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
       } else {
         // owner 2026-12-08: leap drills stay leap drills — the voice-leading rule never smooths them away
         const n = rawLeaps(d.notes);
         tagged.set(it.key, (tagged.get(it.key) ?? 0) + (n > 0 ? 1 : 0));
+      }
+      if (it.spec.rung) {
+        const x = crossHand(d.notes);
+        if (x.length) add(dbl, `${it.key}:rung`, `${it.id} key ${key}: R ${x[0].beat}:${x[0].pitch} over the LH ×${x.length}`);
       }
       if (!tag.doubles) {
         const ds = doublings(d.notes).filter((e) => !(tag.outer && outerOnly(e)));
@@ -584,6 +596,11 @@ describe('the measure', () => {
   it('doubling and the leading tone', () => {
     expect(doublings([{ pitch: 52, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 64, beat: 0 }, { pitch: 67, beat: 0 }])).toHaveLength(1);
     expect(ltDoublings([{ pitch: 43, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 62, beat: 0 }, { pitch: 71, beat: 0 }], 0)).toHaveLength(1);
+    // two hands, strict: an RH E over an LH C–E tenth held from beat 0 doubles; an RH D does not; the LH released first, no
+    const lh = [{ pitch: 36, beat: 0, dur: 2, hand: 'L' }, { pitch: 52, beat: 0, dur: 2, hand: 'L' }];
+    expect(crossHand([...lh, { pitch: 64, beat: 1, dur: 1, hand: 'R' }])).toHaveLength(1);
+    expect(crossHand([...lh, { pitch: 62, beat: 1, dur: 1, hand: 'R' }])).toHaveLength(0);
+    expect(crossHand([...lh, { pitch: 64, beat: 2, dur: 1, hand: 'R' }])).toHaveLength(0);
   });
   it('the pop / gospel tier rule: a triad doubles its LH root only at T0–T2 (contentTier); from T3 the 9 replaces it', () => {
     const gospel = catalog().find((f) => f.id === 'k-gospel')!;

@@ -300,7 +300,7 @@ export function untieredAudit(course: CourseId): string[] {
  *  §3.3: never the tempo-derived item tier), its key count from the level's key list. A level with no drill in its first
  *  key is no exercise; an UNTIERED level (no content tier, v1.3 RT11) is excluded from rank and listed by
  *  `untieredAudit`. Never all 12 keys: that generated ~2 000 drills per course on every Progress open. */
-function familyExercises(family: string): ExerciseInfo[] {
+export function familyExercises(family: string): ExerciseInfo[] {
   let out = LEVEL_EX.get(family);
   if (out) return out;
   out = [];
@@ -319,7 +319,9 @@ function familyExercises(family: string): ExerciseInfo[] {
     if (!countsTowardLevels(tier)) continue;
     // SOLO v0.6 §10.2 item 2: a step whose take holds the RH over the LH (the `rh` condition's source; read only by the
     // sub-areas with `rhFrom`)
-    const rh = drills.some((d) => d.notes.some((n) => n.hand === 'L') && (d.notes.some((n) => n.hand === 'R') || d.freeAbove !== undefined));
+    // sub-areas with `rhFrom`). SPEC-LH-FOUNDATIONS v0.2 D11: an RH rung (R1–R3, a guide tone or a written line over the LH,
+    // or the melody line alone over it) is a prep item and never meets it
+    const rh = drills.some((d) => !d.spec.rung && d.spec.part !== 'L+top' && d.notes.some((n) => n.hand === 'L') && (d.notes.some((n) => n.hand === 'R') || d.freeAbove !== undefined));
     out.push({ ex: { id: lv.id, available: true, tier, keys: ks.length > 1 ? ks.length : 0, keySet: ks.length > 1 ? ks : undefined, ...(rh ? { rh: true } : {}) }, family });
   }
   LEVEL_EX.set(family, out);

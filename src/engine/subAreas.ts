@@ -148,7 +148,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [8], lhharmony: [7, 11] }],
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
-  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], bass: [2, 5, 7, 8], comping: [6] }],
+  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], bass: [2, 5, 7, 8], comping: [6] }],
   ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
   ['k-vl', { connect: range(1, 8) }],
@@ -157,7 +157,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-indep', { hands: [4, 5, 6, 8, 11, 13, 14], fingers: [1, 2, 3, 9, 10], balance: [7, 12] }],
   // SPEC-LH-FOUNDATIONS §4.1 (append only): k-sharm-65…69 written voicings (tenths, LH shells, 6/9 and 4ths, filled octaves,
   // locked hands) in Building chords; voicings-18 (rootless A / B, the first written ii–V–I) and k-cadlib-42 (drop 2 ii–V–I)
-  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69)], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
+  ['k-sharm', { build: [...range(7, 18), 26, 33, 34, 35, 36, 39, 40, 41, 43, 44, ...range(47, 64), ...range(65, 69), 71], connect: [19, 20, 21, 22, 23, 24, 25, 31, 32, 37, 38, 42], scales: [1, 2, 3, 4, 5, 6, 45, 46], lines: [27, 28, 29], comping: [30] }],
   ['k-phrase', { melodic: range(1, 8) }],
   // SOLO v0.6 §10.3: k-harm-1 (the melody alone) is Repertoire; k-harm-2 shells under the melody; 3–13 the melody in the voicing
   ['k-harm', { pieces: [1], lhharmony: [2], chordmelody: range(3, 13) }],
@@ -184,11 +184,14 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   // k-tex-4 (call and response: LH roots, then a shell answering) read at build: mixed (home LH harmony, also Bass)
   // SPEC-LH-FOUNDATIONS §4.2 S1–S5 (Q1 default (a)): k-tex-21…25, the LH part of each chord-melody texture alone, homed in
   // Chord melody (its first stage); S1 and S2 (a bass part) also credit Bass (STEP_ALSO)
-  ['k-tex', { bass: [1], lhharmony: [2, 3, 4, 5, 13, 17], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25] }],
+  // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the RH rungs k-tex-28…46 homed with their R4 steps
+  ['k-tex', { bass: [1, 28, 29, 30], lhharmony: [2, 3, 4, 5, 13, 17, 31, 32, 33, 34, 35, 36, 37], chordmelody: [6, 7, 8, 9, 10, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 26, 27, ...range(38, 46), 55, 56] }],
   // SOLO v0.4 §1.3 row 10 (LH-alone comp rhythms are Solo), landed with v0.6
   // SPEC-LH-FOUNDATIONS §4.2 S8: k-comp-9 shells in the comp rhythms (LH harmony); §4.3 C1: k-comp-10 the two-hand grip
   // alone in the comp rhythms (Comping)
-  ['k-comp', { lhharmony: [1, 2, 6, 7, 8, 9], comping: [10] }],
+  // v0.2 §13.3 F-B2: k-comp-17, 18 (Comping L5)
+  // §12.5 A: k-comp-11, 12 (the RH rung R2 over the comp rhythms, homed as their R4 steps: LH harmony)
+  ['k-comp', { lhharmony: [1, 2, 6, 7, 8, 9, 11, 12], comping: [10, 17, 18] }],
   ['k-impro', { lines: range(1, 7) }],
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.2): the improvisation stages, on top of the 807 drill steps (§6.2 counts drill steps)
   ['k-istage', { lines: stageNumsOf('lines'), vocabulary: stageNumsOf('vocabulary') }],

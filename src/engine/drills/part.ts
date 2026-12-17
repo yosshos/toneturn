@@ -13,12 +13,17 @@ const pc = (n: number): number => ((n % 12) + 12) % 12;
 /** Goal fields that grade the two hands together (a voicing, a comping plan, an improvised RH): off in a part item. */
 const BOTH_HANDS_GOALS: (keyof DrillGoal)[] = ['vl', 'pairVoicing', 'freeComp', 'improv', 'phrase', 'playRest', 'rbr', 'ct', 'chordTonesOnBeats', 'free', 'prog', 'handArt'];
 
-const HAND_T = { L: { en: 'LH alone', he: 'יד שמאל לבד' }, R: { en: 'RH alone', he: 'יד ימין לבד' } } as const;
+const HAND_T = { L: { en: 'LH alone', he: 'יד שמאל לבד' }, R: { en: 'RH alone', he: 'יד ימין לבד' }, 'L+top': { en: 'LH and the melody line', he: 'יד שמאל וקו המנגינה' } } as const;
 
 export function partOf(src: Drill, spec: DrillSpec): Drill {
   const part = spec.part!;
-  const kept = src.notes.filter((n) => n.hand === part);
-  const other = src.notes.filter((n) => n.hand !== part);
+  // SPEC-LH-FOUNDATIONS v0.2 §12.3 'L+top' (Chord melody's R3): the LH and the RH's highest note at each onset (the head's
+  // line alone over the LH part, the line R4 then harmonizes)
+  const topAt = new Map<number, number>();
+  if (part === 'L+top') for (const n of src.notes) if (n.hand === 'R') topAt.set(n.beat, Math.max(topAt.get(n.beat) ?? -1, n.pitch));
+  const keep = (n: ExpNote) => (part === 'L+top' ? n.hand === 'L' || topAt.get(n.beat) === n.pitch : n.hand === part);
+  const kept = src.notes.filter(keep);
+  const other = src.notes.filter((n) => !keep(n));
   // a chord group keeps its id only where two or more of its notes stay in the part
   const size = new Map<number, number>();
   for (const n of kept) if (n.chordId !== undefined) size.set(n.chordId, (size.get(n.chordId) ?? 0) + 1);
@@ -28,7 +33,7 @@ export function partOf(src: Drill, spec: DrillSpec): Drill {
     void _c;
     return rest;
   });
-  const goal: DrillGoal = { ...src.goal, hands: false };
+  const goal: DrillGoal = { ...src.goal, hands: part === 'L+top' };
   for (const k of BOTH_HANDS_GOALS) delete goal[k];
   if (src.goal.chordSets) {
     const sets = src.goal.chordSets
@@ -42,12 +47,13 @@ export function partOf(src: Drill, spec: DrillSpec): Drill {
     if (sets.length) goal.chordSets = sets;
     else delete goal.chordSets;
   }
-  const outSpec: DrillSpec = { ...src.spec, hands: part, part };
+  const hands = part === 'L+top' ? 'RL' : part;
+  const outSpec: DrillSpec = { ...src.spec, hands, part };
   const end = notes.length ? Math.max(...notes.map((n) => n.beat + n.dur)) : src.beats;
   return {
     ...src,
     spec: outSpec,
-    itemId: itemIdOf({ ...spec, hands: part, part }),
+    itemId: itemIdOf({ ...spec, hands, part }),
     title: { en: `${src.title.en} · ${HAND_T[part].en}`, he: `${src.title.he} · ${HAND_T[part].he}` },
     notes,
     beats: Math.max(src.beats, end),

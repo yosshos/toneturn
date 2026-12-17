@@ -101,7 +101,8 @@ export const aliasComfort = (raw: string): string => COMFORT_ALIAS[raw] ?? raw;
 export function rawComfortOfId(id: string): string {
   const p = id.split(':');
   const op = optionComfort(p[0], p[1]) ? `:op${/:op(\d+)(:|$)/.exec(id)?.[1] ?? 0}` : '';
-  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}${op}`;
+  const rung = /:r([123])(o\d+)?(:|$)/.exec(id)?.[1]; // an RH rung keeps its own record (LH-FOUNDATIONS v0.2)
+  return `${p[0]}:${p[1]}:${p[3]}${/:pb4(:|$)/.test(id) ? ':pb4' : ''}${op}${rung ? `:r${rung}` : ''}`;
 }
 
 /**

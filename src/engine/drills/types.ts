@@ -462,7 +462,13 @@ export interface DrillSpec {
    * graded through the one scorer; the other hand's notes ride as `Drill.along` (not graded, as a piece's hands
    * separate). Part of the item id (`:pL` / `:pR`), so a part item never shares a pass with its source.
    */
-  part?: 'L' | 'R';
+  part?: 'L' | 'R' | 'L+top';
+  /**
+   * SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung over the item's LH pattern (rhRung.ts): 1 a guide tone a chord, 2 guide
+   * tones in rhythm, 3 a short line; `rungOp` the rung's option. Part of the item id (`:r<n>`, `:r<n>o<op>`).
+   */
+  rung?: 1 | 2 | 3;
+  rungOp?: number;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */
@@ -530,6 +536,12 @@ export interface Drill {
   sung?: boolean;
   /** A sung drill's pitch pass band (± cents; default vocal.passCents()): sungPitch.ts. Encore sets the phrase's own. */
   sungTolCents?: number;
+  /**
+   * SPEC-LH-FOUNDATIONS v0.2 §14.3 / §12.3 (the spec's `Drill.chords`): the chord symbol under every chord group, as a
+   * timeline (chordSymbols.ts withHarmony, filled once in generate()). Data for the prerequisite reader and the RH rungs;
+   * never graded (the graded symbol stays `chordSets[].chord`).
+   */
+  chords?: import('./chordSymbols').HarmonySpan[];
   /** Songs (songDrills.ts): chord names per bar, shown above the staff as a chart. */
   chart?: string[];
   /** SPEC-CHART-PLAYER §1.1: a chart drill's chart as a chart piece (pieceFromChart), when the drill was built from one. */
