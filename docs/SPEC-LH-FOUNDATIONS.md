@@ -1,6 +1,6 @@
-# SPEC-LH-FOUNDATIONS v0.1 (2026-12-17): every voicing written in Harmony before Comping and Solo use it; LH alone (and the two-hand grip alone) before hands together, in every Solo sub-area and in Comping
+# SPEC-LH-FOUNDATIONS v0.2 (2026-12-18): every voicing written in Harmony before Comping and Solo use it; LH alone (and the two-hand grip alone) before hands together; in Solo piano a right-hand ladder over every new LH pattern; balance and explicit prerequisites across Harmony, Comping and Solo piano
 
-Doc status: draft — v0.1 for owner review: the owner's model of 2026-12-17 (Harmony = every voicing written on the staff, exact, in time, two-hand voicings too, taught before Comping or Solo use it; Comping and Solo apply voicings from chord symbols; LH alone, and in Comping the two-hand grip alone, before every hands-together step) checked against the catalogue; 5 audit findings verified in code; 18 new append-only step ids (2 more wait for Q2; no existing id moved or removed) plus the 6 LH-alone ids SOLO §1.5 reserved; the prep rule and the written-first rule as two sweep tests; the Bass RH-role waiver and the Harmonize LH-alone waiver stated; interplay with SPEC-VOICING-ENGINE (written vs free role, new voicing types); 4 owner questions; docs only (2026-12-17)
+Doc status: draft — v0.2 for owner review: the owner's three-area model as the opening rule (Harmony from the staff, Comping and Solo from chord symbols plus a type instruction) with a catalogue check and Q8–Q9; the right-hand ladder R0–R4 over every new Solo LH pattern (§12: inventory, 23 append-only steps, LF7, Q5); a balance audit of Harmony, Comping and Solo per level (§13); one generated prerequisite map with the LF8 sweep and a Needs line on the brief (§14); Q2, Q6, Q7 restated. v0.1 (built in 0.217.0, Q1 and Q4 applied): the owner's model of 2026-12-17, 5 audit findings, 18 + 6 steps, the prep and written-first sweeps, two waivers. Docs only (2026-12-18)
 
 Docs only. This spec changes no app code. Code references are verified on commit `e8197b9f7` (0.215.0) plus `docs/SPEC-VOICING-ENGINE.md` v0.1. The catalogue dump used for the audit lists every shown piano step as `sub-area | content tier | step | title | items/hands`.
 
@@ -11,6 +11,59 @@ Docs only. This spec changes no app code. Code references are verified on commit
 - **התיקון:** ‏18 שלבים חדשים, ועוד 2 אם תאשר את שאלה 2. נבנים גם 6 השלבים של יד שמאל לבד שכבר הוגדרו במפרט הסולו. אף מזהה קיים לא זז ולא נמחק. פער בסדר נסגר בשלב כתוב מוקדם יותר, לא בהזזת השלב הקיים.
 - **שני מבחנים סורקים** שומרים על הכלל מעכשיו: כל פריסה שמנוגנת ברמה מסוימת נלמדה כתובה בהרמוניה עד אותה רמה, וכל תפקיד של יד שמאל בשתי ידיים תורגל קודם לבד.
 - **4 שאלות לבעלים**, לכל אחת ברירת מחדל.
+- **גרסה ‏⁨0.2⁩ (‏⁨2026-12-18⁩): הכלל החדש שלך.** בסולו פסנתר כל דפוס חדש של יד שמאל מתחיל לבד. אחר כך מוסיפים מעליו יד ימין פשוטה, שמתקדמת בשלבים: צליל אקורד אחד מוחזק, צלילי אקורד בקצב פשוט, קו קצר, ורק אז מנגינה או אלתור.
+- **מה יש היום:** לכל ‏⁨19⁩ הדפוסים שיש מעליהם מנגינה או אלתור יש שלב של יד שמאל לבד. השלבים שבאמצע כמעט לא קיימים.
+- **התיקון:** ‏⁨23⁩ שלבים חדשים (ברירת המחדל, רמפה מקוצרת), או ‏⁨39⁩ ברמפה מלאה. אף מזהה קיים לא משתנה.
+- **איזון:** הליווי דל ברמה ‏⁨5⁩, הבס ריק ברמה ‏⁨7⁩, והמנגינה באקורדים קופצת חזק ברמות ‏⁨7⁩–‏⁨8⁩. מוצעים שלבים חדשים.
+- **דרישות קדם:** טבלה אחת שנוצרת אוטומטית אומרת לכל שלב איזה שלב בהרמוניה מלמד קודם את מה שהוא דורש. נמצאה הפרה אמיתית אחת: שלדים בשני צלילים מופיעים לפני שההרמוניה מלמדת אותם. התיקון הוא שלב הרמוניה חדש ברמה ‏⁨1⁩. בכרטיס התרגיל תופיע שורה קצרה ״צריך: …״.
+- **מודל שלושת התחומים (אישרת):** בהרמוניה לומדים כל פריסה מהתווים. בליווי מנגנים אותה מסימני אקורדים ומהנחיה שאומרת איזה סוג פריסה. בסולו יד שמאל עושה אותו דבר, ואחר כך מצטרפת יד ימין בהדרגה. חסר היום: תווית ‏⁨A⁩/‏⁨B⁩ מעל כל אקורד. זה צריך סקיצה.
+- **6 שאלות פתוחות:** רמפה מלאה או מקוצרת, דרופ 2/3, יד ימין באפור בתרגילי יד שמאל, ‏⁨7⁩ החריגים, האם ההנחיה מתרופפת עם הרמה, ואילו סולמות פתוחים בתרגילים מסימני אקורדים. לכל אחת ברירת מחדל.
+
+## The three-area model (owner 2026-12-18 [A]; the opening rule of this spec)
+
+| Area | What the learner does | How the voicing is given |
+|---|---|---|
+| **Harmony** | Learns every voicing **from the staff**, written and exact: single chords and progressions with voicings, LH, RH and two-hand voicings. Rubato first, then rising tempos. | Notes on the staff. |
+| **Comping** | Plays the same voicings and progressions **from chord symbols plus an instruction naming the voicing type**, for example "ii–V–I in C♯ minor, two-hand voicings". The learner recalls the shape learned in Harmony; there is no staff. Slowly, with rhythm. | Chord symbols + the type instruction. |
+| **Solo piano** | The LH plays, from chord symbols plus the instruction, what it first saw written in Harmony (a voicing type or an accompaniment type). Then the RH is added step by step (the RH ladder, §12). | Chord symbols + the type instruction; the RH by its rung. |
+
+**Rules that follow from it** (checked at build by LF8, §14.4):
+- **M1 counterpart:** every voicing or progression type written in Harmony has a Comping counterpart and a Solo-from-symbols counterpart, unless it is marked as one area's texture only (locked hands and filled octaves are solo textures; two-hand voicings have no LH-alone Solo form).
+- **M2 instruction:** every from-symbols item names its voicing type. When the type alternates by chord (rootless A → B, two-hand A → B), the instruction says so **per chord**: a small "A" / "B" tag over each chord symbol.
+- **M3 bridge:** the first from-symbols step of a type in an area is a bridge step. It runs the same progression from symbols with the approved Show notes switch **on** (`docs/mock-from-symbols.html`), before the steps where the notes are hidden.
+
+**The catalogue against the model** (first level where each type sounds, read by `classifyVoicing` on `6b6b49fa2`; "from symbols" = today a chart or comp step, still shown with notes until Q3 is built):
+
+| Type | Harmony (staff) | Comping | Solo LH | Gap |
+|---|---|---|---|---|
+| close triads / 7ths | L0 `cadences-1` | L2 `k-gospel-1` | L2 `k-nola-3` | — |
+| shells 1-3-7 / 1-7-3 | L0 `cadences-11` | L2 `k-first-11` | L1 `k-lh-2` | — |
+| two-note shells | L2 `voicings-3`; L1 after V1 (`k-sharm-71`) | L2 `k-pop-2` | L1 `k-lh-3` | fixed by V1 (§14.3) |
+| tenths | L1 `k-sharm-65` | L2 `k-pop-2` | L1 `k-lh-3` | — |
+| spread / open | L0 `cadences-1` | L2 `k-gospel-1` | L4 `k-tex-3` | — |
+| rootless A / B | L2 `voicings-18` | L2 `k-brazil-3` | L3 `k-comp-1` | — |
+| 6/9 and 4ths | L3 `k-sharm-67` | L3 `k-brazil-7` | — | **G1:** no Solo LH form. Low priority: the 6/9 grip is an RH colour in the sources. Listed, no step proposed. |
+| quartal | L3 `k-sharm-67` | L6 `k-reharm-5` | L7 `k-ctx-3` | — |
+| drop 2 | L4 `k-cadlib-42` | L6 `k-brazil-12`; L5 with F-B2 `k-comp-18` | L4 `k-souljazz-4` (grip) | fixed by F-B2 (§13.3) |
+| drop 3 | L4 `jazz-4` | L5 `k-harrisline-8` | L8 `k-harm-5` (Chord melody) | — |
+| two-hand A / B | L6 `k-sharm-61` | L7 `k-comp-10` (C1) | n/a (M1) | — |
+| locked hands, filled octaves | L6 `k-sharm-69`, L2 `k-vl-2` | n/a (M1) | L7 `jazz-8`, L5 `k-harm-13` | — |
+| clusters | L6 `k-vl-7` | — | — | **G2:** no counterpart (B8). Next Comping content round. |
+| upper structures | [check] | [check] | — | **G3:** the scratch reader saw no UST without chord symbols; read again with LF8's chord-symbol reader. |
+
+**Instructions today (M2):**
+- Every chart and comp step names its type in its title (`VOICING_NAME`, `chartDrills.ts`). So the type instruction is present step by step.
+- **Not present:** the per-chord A / B tag. `rootless` is the alternating "Rootless A/B (smoothest)", and the approved mockup names "rootless A and B" for the whole step, with no tag over each chord.
+- The tag is a display change and a **difference from the approved mockup**. It needs one mockup frame (the chart row with "A" / "B" over each symbol, Hebrew and English, 390 and 1280 px) before the build.
+
+**Q8. Does the instruction fade with level?** It would go: the exact type per chord (A / B tags) → the type family only ("rootless") → free choice, where the voicing engine accepts any valid voicing (SPEC-VOICING-ENGINE verdicts).
+- *Default: yes.* Levels per area: Comping exact to L4, family L5–L6, free from L7; Solo LH exact to L5, family L6–L7, free at L8.
+- This changes what a step demands, not a pass rule: in a free step, any valid voicing counts as clean.
+- ההנחיה מתרופפת עם הרמה? קודם סוג מדויק לכל אקורד (A/B), אחר כך רק משפחת הסוג, ובסוף בחירה חופשית. ברירת מחדל: כן.
+
+**Q9. Keys in from-symbols steps?** A from-symbols item is offered only in keys where that shape was already played clean from the staff in Harmony. It opens new keys once the shape is clean from symbols in 3 keys.
+- *Default: yes,* through the key sets and `NEEDS` (§14.2). It is an offer rule: no lock, no pass-rule change.
+- בתרגיל מסימני אקורדים: רק בסולמות שבהם הצורה כבר נוגנה נקי מהתווים, ואחרי ‏⁨3⁩ סולמות נקיים נפתחים גם חדשים? ברירת מחדל: כן.
 
 ## 0. The owner's model and the decisions
 
@@ -28,6 +81,8 @@ Docs only. This spec changes no app code. Code references are verified on commit
 | D5 | **Two waivers, stated and shown:** Bass's RH-role condition where a level has no Bass LH + RH item (the existing `rhWaived`), and Harmonize's LH-alone stage (its chords-alone counterpart is Harmony · `connect`). | §5 |
 | D6 | **Written vs free (SPEC-VOICING-ENGINE §2 roles):** Harmony steps and the LH-part steps are role `written`; Comping and Solo steps from chord symbols are role `free`. The two sweep tests read voice types with `classifyVoicing`. | §6 |
 | D7 | Pass rules frozen. Adding items to a tier changes that tier's item set, so levels are recomputed and the per-area change is shown to the owner before the switch (as SOLO §10.6 item 13). | §7 |
+| D8–D12 | v0.2: the right-hand ladder, one RH writer, fix by adding, R1–R3 as prep items, scope. | §12.1 |
+| D13–D14 | v0.2: balance fixes by adding only; one generated prerequisite map (`NEEDS`) read by the offer gate and the brief. | §13, §14 |
 
 ## 1. Definitions
 
@@ -241,9 +296,11 @@ Tests (run the related files in UTC and in local time):
 - **LF4 timing and keys:** each new step starts untimed, then tempo; has count-in, click and now-cue; uses its family's key set.
 - **LF5 shared ids:** `sharedFrozen.ts` unchanged; S5's items have new ids; no 0.214 item's notes change.
 - **LF6 part filter:** a part item grades only its hand's notes, through the one scorer; its id differs from its source; its source item is unchanged.
-- **LF7 waivers:** a Bass level with no LH + RH item in range passes on LH-alone items with the waiver line shown; a Chord melody level with a hands-together item in range does not pass on S1–S7 alone.
+- **LF9 waivers** (named LF7 in v0.1; renumbered in v0.2, where LF7 is the ladder sweep and LF8 the prerequisite sweep): a Bass level with no LH + RH item in range passes on LH-alone items with the waiver line shown; a Chord melody level with a hands-together item in range does not pass on S1–S7 alone.
 
 ## 9. Owner questions (each with a default)
+
+v0.2: Q1 and Q4 were answered with their defaults and built in 0.217.0. Q2 and Q3 stay open. New questions Q5–Q7 are in §12.6; Q8–Q9 are in the opening section (the three-area model).
 
 **Q1. Where do LH-alone steps live when the LH part exists only inside a two-hand texture** (S1–S7: chord melody's LH; S11: the montuno doubling)?
 - (a) In the sub-area of the step they prepare (Chord melody; Comping for S11), each sub-area holding its own LH-alone stage, as the owner's model says "every Solo sub-area and Comping"; Chord melody's also-credit Bass by the bass part (SOLO §10.2 item 3).
@@ -318,3 +375,364 @@ The adversarial learner:
 - **22 Owner principles checked:** one shared engine, no two layers, curriculum flow (no gaps, several items per stage), all 12 keys, rubato then tempo, timing cue always, verified theory only (H4, H6 sources [P]), pass rules frozen, never a bare not-yet (Q4 line, W1 line), exercise fits one screen (part items are one hand of an item that already fits).
 - **Adversarial simulation (§2 of the skill):** n/a, no rule that moves a level or a tempo changes.
 - **Red team (§3 of the skill):** not run in this pass (the brief asked for two self-review rounds); due before the build starts.
+
+## 12. v0.2: the right-hand ladder over every new LH pattern (owner 2026-12-18)
+
+**The owner's rule (2026-12-18 [A]):** in Solo piano, every **new** left-hand pattern is first played LH alone. Then a simple right-hand exercise is added over it. That exercise grows step by step, until a melody (a tune's head) or an improvisation can go on top.
+
+Code references in this section are checked on `6b6b49fa2` (0.217.0, v0.1 built with Q1 and Q4 applied). The catalogue was dumped from `families('piano')`, `STEP_SUB`, `contentTier` and `stepCatalogue` on that commit: every Solo step, with tier, rating, items, hands, and RH onsets per bar.
+
+### 12.1 Decisions
+
+| # | Decision | Where |
+|---|---|---|
+| D8 | **The ladder (rule L):** a Solo step whose RH plays a head or an improvisation (rung R4) over an LH pattern P at tier L needs P's rungs R0–R3 at tier ≤ L, in rung order, each rated below the next. With the same tier, the lower rating comes first. Under Q5's default, a later pattern of a sub-area needs only R0 and R2 (§12.6). | §12.2, LF7 |
+| D9 | **One RH writer, no new layer.** R1–R3 are written by one function, `rhRung(chords, rung, option)`. It is made from the two RH writers that exist today: `genStrideMelody` (guide tones on 1 and 3, `generate.ts:5903`) and `genFormLine` (`form-thirds`, `form-guide`, `form-arp`, `generate.ts:3600`). Both become callers of it. Their item notes do not change (test LF7c). The chart engine and any LH generator take the rung through one spec field, applied once in `generate()`, next to the part filter. | §12.3 |
+| D10 | **Fix by adding (D3 kept).** Every missing rung is a new append-only step. No existing id, item id, tier or rating moves. `accomp-18` is an R1-type item rated after `accomp-16` (R4); it stays where it is (§12.4, note e). | §12.5 |
+| D11 | **R1–R3 items are prep items.** They count toward their sub-area like LH-alone items. They do **not** meet the RH-role condition (`rhFrom`, SOLO §10.2 item 2): only R4 items, and the items that meet it today, do. Without this, a held guide tone could stand in for a melody at the gate. No existing item's reading changes, so no pass rule moves (D7). | §12.3, §5 |
+| D12 | **Scope.** Bass, LH harmony and Chord melody. Harmonize keeps waiver W2: its LH is a rule, not a fixed pattern, and its melody is given from L0 with the S0 scaffold. The Improvisation ladder (`k-istage-*`, Improvisation · lines) is outside Solo. It already has its own RH ladder from L0: 3rds, guide tones, chord tones, then lines. | §12.7 |
+
+### 12.2 The rungs
+
+| Rung | The RH plays | Reuses (existing engine) | Grading |
+|---|---|---|---|
+| **R0** | nothing: the LH pattern alone | the pattern's LH generator (`genLh`, `genComp`, `bossaLH`, the chart engine) or the part filter `L` of a two-hand item (§3) | as v0.1: LF1 checks the role |
+| **R1** | one chord tone per chord, held: the 3rd or the 7th, each the nearest to the last (a guide tone; on a triad, the 3rd or the 5th). Option 0: whole notes, one per chord. Option 1: struck again on 1 and 3, which is `accomp-18`'s rule. | `rhRung(…, 1)`, from `genStrideMelody` and `form-thirds` | the written RH notes are the demand (role `written`); the LH as in R0 |
+| **R2** | chord tones in a simple rhythm: the guide-tone dyad (3 and 7) in the RH register. Option 0: halves. Option 1: quarters. Option 2: the Charleston figure. | `rhRung(…, 2)`: the chart engine's `guide` voicing in the RH, placed in its `CompRhythm` cells (`whole`, `charleston`; `chartDrills.ts`) | written; the comp rhythm's onset window |
+| **R3** | a short line over each chord. Option 0: the guide-tone line (3rd ↔ 7th, halves, then quarters). Option 1: the chord-tone arpeggio, 1-3-5-7 up, in quarters. **Chord melody only:** the head's top line alone over the LH part, the line R4 then harmonizes. | `rhRung(…, 3)`, from `form-guide` and `form-arp`; for Chord melody, the part filter form `L+top` (keep the LH and the RH's top voice) | written, note for note |
+| **R4** | the head (melody) or an improvisation | head: the head generators (`tx-*`, `hm-*`, `tn-*`) and chart mode `head` (`heads.ts`). Improvisation: chart mode `improv`, graded by the one improv grader, with the rule of the improvisation ladder's stage at the step's level (`improv/stageLadder.ts` `STAGES`) | as today |
+
+Every rung item has a count-in, a click and the now-cue. It starts untimed, then goes to tempo. It uses its pattern's key set. It is no longer than its source item (LF4's 36-beat bound), so the exercise fits one screen.
+
+**Where the ladder comes from** ([V-repo] = verified in a repo research file; [M] = known from the method's contents but not opened this session; each [M] is opened before the build, as v0.1 did for H4 and H6):
+- **Siskind** [V-repo, `docs/research/SISKIND-SOLO-PIANO.md` A10]: his "target the 3rd" exercise goes hit the 3rds, connect them freely, constant 8ths, enclosures, then a guide-tone line instead of 3rds. The Kendrick exercise in his coursepack goes bass on the piano with the 3rd sung, then the 3rds connected by step. That is R0 → R1 → R3. *Jazz Piano Fundamentals* Book 1 places guide-tone lines (U3–U5) before improvising over the same changes, and Book 2 U1 is "Targeting Downbeats" [V-repo, A12]. PSJP Ch. 1 puts the melody over the stride LH only after the stride pattern itself [V-repo, A3].
+- **Levine**, *The Jazz Piano Book* [M]: left-hand voicings practised alone through ii–V–I, then under a right-hand melody or improvisation. The 3-note-then-rootless order is already cited in the repo [V-repo, `stageLadder.ts` header].
+- **Mantooth**, *Voicings for Jazz Keyboard* (Hal Leonard) [M]: LH voicings applied under a right-hand melody line.
+- **Berklee**: Santisi, *Berklee Jazz Piano* (Berklee Press) [M]: guide-tone lines in the RH over LH voicings before improvised lines.
+- **ABRSM Jazz Piano, Grades 1–5** [M]: each piece is the head, then an improvised section over the same LH. The improvisation ladder already reads ABRSM's improvisation tests [V-repo, `stageLadder.ts`].
+- **In the app already:** `accomp-18` (stride + a guide tone on 1 and 3) and `jazz-6`/`jazz-7` (`form-thirds`, `form-guide`, `form-arp`) are these rungs, today without an LH under them, or late.
+
+Theory content: chord tones and guide tones only. No melody is composed (memory `no-claude-composed-music`): R1–R3 are rules over the chord chart, and R4 uses the public-domain heads.
+
+### 12.3 The one mechanism
+
+- `DrillSpec.rung?: 1 | 2 | 3` [P]. It is applied once in `generate()`, after the source item's whole pipeline, beside `part` (`part.ts`). It keeps the source's LH notes and writes the RH with `rhRung` over the source's chords. It sets `hands: 'RL'`. The item id gains `:r<n>`, as `part` adds `:p<hand>`, so a rung item is a new item and never shares a pass with its source.
+- **The chords:** the rung needs the source's chord timeline. Generators that build an LH from chords already hold it: the chart engine (`parseChart`), `soloPianoDrills.ts` (`cs`), `latinStyles.ts` (`segs`) and `keysPop.ts` (`degs`). They expose it as `Drill.chords?: { beat, root, q }[]`. That is data, not a layer. A source without `chords` cannot take a rung; LF7b fails at build.
+- **`part: 'L+top'`** is one more keep-rule of the existing part filter: the LH, plus the RH's highest note at each onset. It is used only for Chord melody's R3.
+- **No two copies:** `genStrideMelody` and `genFormLine` call `rhRung`. `accomp-18` and the `jazz-6`/`jazz-7` items keep their notes and ids (LF7c).
+
+### 12.4 Inventory: every Solo LH pattern × the rungs that exist today
+
+A pattern is the LH role of v0.1 §1.1 (voicing type × rhythm class), as LF1 reads it. Tiers are `contentTier`, ratings are `stepCatalogue` difficulty. "—" = missing.
+
+**Bass**
+
+| Pattern | R0 (LH alone) | R1 | R2 | R3 | R4 (head / improv) |
+|---|---|---|---|---|---|
+| bass in 2: roots, or root–5th, on 1 and 3 | `k-lh-19` (1), `k-montuno-19` (2), `k-brazil-1` (2) | — | — | — | `k-tex-1` (2, head), `k-pop-6` (5, a tune; note a) |
+| held root, bass register | `k-lh-1` (0) | — | — | — | none in Solo |
+| walking bass | `accomp-2` (2), `k-souljazz-3` (4), `accomp-8`, `k-cadlib-7` (5), `k-souljazz-6` (6), `k-cadlib-13` (8) | — | — | — | none (SOLO §10.5 V6, not built; note b) |
+| broken 8ths 1-5-8-5 | `k-pop-7` (2) | — | — | — | none in Solo |
+| bossa with the surdo pickups | `k-brazil-15` (3) | — | — | — | none in Solo (`k-brazil-5` is Comping) |
+| boogie-woogie | `accomp-5` (3), `k-nola-6`, `k-nola-7` (4), `k-nola-8` (5) | — | — | — | none |
+| pop LH patterns | `accomp-7` (4) | — | — | — | none |
+| samba surdo | `k-brazil-10` (5) | — | — | — | none |
+| 10ths: ballad, walking | `k-gig-2`, `k-lh-10` (6) | — | — | — | none |
+
+**LH harmony**
+
+| Pattern | R0 | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|
+| two-note shells, held | `k-lh-3` (1), `k-lh-4` (2) | — | — | — | `k-tex-2` (3) |
+| bass shells 1-3-7 / 1-7-10, held | `k-lh-5`, `k-lh-6` (2) | — | — | — | `k-tex-3` (4); `k-harm-2` (6), `k-tune-6` (8), and `k-tex-6`'s LH (6, Chord melody) [check: LF1 role equal at build] |
+| shells in the comp rhythms | `k-comp-9` (2) | — | — | `k-bebop-7` (7; note c) | `k-tex-4` (4) [check], `voicings-17` shell options (7), `k-solo-11` (8) |
+| shell stride / bass first, shell on the beat | `k-lh-7`, `k-lh-8` (3), `k-lh-9` (4) | — | — | — | `k-tex-5` (5) |
+| rootless A / B in the comp rhythms | `k-comp-1`, `k-comp-2`, `voicings-11` (3), `k-comp-6`, `voicings-14` (4), `k-comp-7` (5), `k-ctx-3` (7), `k-comp-8` (8) | — | — | `k-bebop-11` (8; note c) | `voicings-17` rootless options (7), `k-solo-12` (8) |
+| stride, single or octave bass | `k-nola-3` (2), `k-nola-5` (3), `k-nola-1`, `k-nola-2`, `accomp-3` (4), `accomp-9` (6), `accomp-13`, `-14`, `-15`, `-17`, `k-lh-17` (8) | `accomp-18` (8; note e) | — | — | `k-tex-13`, `k-tex-17`, `accomp-16` (8) |
+| stride tenths, broken tenths | `accomp-4` (6), `k-nola-4`, `accomp-11` (7), `k-cadlib-11`, `accomp-12` (8) | — | — | — | `accomp-16` option 0 (8) |
+| Alberti | `accomp-1` (1), `accomp-10` (6) | — | — | — | none in Solo (`control-7` is Balance) |
+| one chord, six places | `k-lh-2` (1) | — | — | — | none |
+| guide tones in the Charleston (soul jazz) | `k-souljazz-1` (2), `-2` (3), `-5` (5) | — | — | — | none |
+| bossa LH under RH chords | `k-brazil-1` (Bass, 2) | — | `accomp-10` bossa option (6) | — | none |
+| Latin figures in the LH: ponchando, montuno, cha-cha blocks, cha-cha octaves, songo | `k-montuno-30` (3), `-31`, `-33` (5), `-34` (6), `-32` (7) | — | — | — | reserved `k-montuno-35…39` (SOLO §1.5: L4, L6, L8, L6, L7), not built |
+| upbeat shells 2+ and 4+ | `k-harrisline-37` (5) | — | — | — | reserved `k-harrisline-38` (L6), not built |
+| LH with the band (soul jazz, NOLA) | `k-souljazz-7`, `k-nola-9` (6) | — | — | — | none |
+| drop 2 split between the hands | `k-souljazz-4` (4) is the two-hand grip itself | n/a: no RH layer over an LH; a Harmony-type grip (note d) | | | |
+
+**Chord melody** (the LH part of each texture)
+
+| Pattern | R0 | R1 | R2 | R3 | R4 |
+|---|---|---|---|---|---|
+| bass struck with each melody block | `k-tex-21` (5) | — | — | — | `k-harm-13` (5); `k-harm-3`, `-4`, `-9` (7); `k-harm-5`, `-6`, `-7`, `-10`, `-11`, `-12` (8) |
+| bass in 2 under the head | `k-tex-22` (6) | — | — | — | `k-tex-7`, `k-tex-9` (7) |
+| locked hands (the melody an octave below) | `k-tex-23` (6) | — | — | — | `jazz-8` (7); `k-tex-10`, `k-tpair-10` (8) |
+| So What lower two | `k-tex-24` (7) | — | — | — | `k-tex-12` (8) |
+| shared-hands LH | `k-tex-25` (7) | — | — | — | `k-harm-8`, `k-tex-14`, `-15`, `-16`, `-19`, `-20` (8) |
+| 3-note fourths in 2 (`k-tex-8`) | — (LF1 allow-list) | — | — | — | `k-tex-8` (7): Q7 |
+| drop-2 / drop-3 dropped voice | after Q2 only: `k-tex-26`, `k-tex-27` (reserved) | — | — | — | `k-harm-4`, `-6` (7–8), `k-harm-5`, `-7` (8) |
+
+**Harmonize** (`k-ctone-1…7`, `k-rbr-*`, `k-tune-7…10`, `k-reharm-4, 16, 18, 23, 24`, `k-theory-5`): every item is RL from L0, with the learner's chords under a given melody. There is no fixed LH pattern, so there are no rungs (W2, D12).
+
+Notes:
+- a. `k-pop-6`'s tune is app-written (`keysPop.ts:186`: "a tune of our own"). SOLO G7 already replaces it with a public-domain melody. LF7 counts it as R4.
+- b. Patterns with no R4 step get no rungs now. A future R4 step (SOLO V6 heads over walking bass; the classical melody-over-pattern steps of SOLO G2) must land with its rungs, or LF7 fails.
+- c. `k-bebop-7` and `k-bebop-11` write a bebop RH line: written, not improvised. LF7 reads a written RH line as R3 or above, never as R4. Both come after their pattern's first R4, so they do not close the gap.
+- d. `k-souljazz-4` (drop 2 split) is a two-hand grip, not an RH layer over an LH. It is covered by v0.1's prep rule and H5. LF7 skips it.
+- e. `accomp-18` (stride + guide tones on 1 and 3, rating 1900) is an R1 item rated after `accomp-16` (stride + RH improvisation, 1775). D10: it does not move. Under the full ladder a new stride R1 comes before both. Under the compressed ladder stride needs only R2.
+
+**Today, in one line:** 19 Solo patterns have an R4 step or a reserved one. Every one of them has R0. Only stride has an R1, and it is out of order. No pattern has R2. Only shells and rootless have an R3-type item, and it comes late.
+
+### 12.5 New steps (append-only ids; no existing id, tier or rating changes)
+
+Free ids checked on `6b6b49fa2`: `k-tex` ends at 25 (26 and 27 reserved for Q2), `k-comp` at 10, `accomp` at 18, `k-montuno` at 40 (35–39 reserved), `k-harrisline` at 37 (36 and 38 reserved), `k-lh` at 19.
+
+**Placement rule:** R1 sits at the tier of the pattern's R0 step (the latest R0 step with that role, not above R4's tier), R3 at the tier of the first R4 step, and R2 at the tier halfway between, rounded down. Ratings rise R0 < R1 < R2 < R3 < first R4. Each tier is a `TIER_OVERRIDE` entry. Track tags are copied from the R4 step, sub-areas from `STEP_SUB` of the R4 step (Q1 (a), as built). Each step has two or three items (its options), per memory `curriculum-flow-rule`.
+
+**A. Built now under Q5's default (compressed from a sub-area's 3rd pattern): 23 steps**
+
+| Id | Sub-area | Tier | Rating (proposed) | Pattern · rung | Source (reused) |
+|---|---|---|---|---|---|
+| `k-tex-28` | bass | 1 | 800 | bass in 2 · R1 | `tx-bass` items + `rung: 1` |
+| `k-tex-29` | bass | 1 | 850 | bass in 2 · R2 | `tx-bass` + `rung: 2` |
+| `k-tex-30` | bass | 2 | 990 | bass in 2 · R3 | `tx-bass` + `rung: 3` |
+| `k-tex-31` | lhharmony | 2 | 930 | two-note shells · R1 | `tx-bp` + `rung: 1` |
+| `k-tex-32` | lhharmony | 2 | 950 | two-note shells · R2 | `tx-bp` + `rung: 2` |
+| `k-tex-33` | lhharmony | 3 | 1060 | two-note shells · R3 | `tx-bp` + `rung: 3` |
+| `k-tex-34` | lhharmony | 2 | 1045 | bass shells · R1 | `tx-shell` + `rung: 1` |
+| `k-tex-35` | lhharmony | 3 | 1100 | bass shells · R2 | `tx-shell` + `rung: 2` |
+| `k-tex-36` | lhharmony | 4 | 1150 | bass shells · R3 | `tx-shell` + `rung: 3` |
+| `k-comp-11` | lhharmony | 3 | 1150 | shells in comp rhythms · R2 | `cp-shell` (`k-comp-9`) + `rung: 2` |
+| `k-tex-37` | lhharmony | 4 | 1250 | shell stride · R2 | `tx-sstride` + `rung: 2` |
+| `k-comp-12` | lhharmony | 5 | 1660 | rootless comp rhythms · R2 | `cp-beat3`, `cp-leadin` + `rung: 2` |
+| `accomp-19` | lhharmony | 5 | 1300 | stride · R2 | `chart~lv:turnaround~stride-single~whole~comp`, `chart~tpl:fifties~stride-octave~whole~comp` + `rung: 2` |
+| `accomp-20` | lhharmony | 7 | 1500 | stride tenths · R2 | `chart~lv:turnaround~stride-tenth~whole~comp` (as `accomp-11`) + `rung: 2` |
+| `k-tex-38` | chordmelody | 5 | 1243 | bass with the blocks · R1 | `hm-triad` phrase items + `rung: 1` |
+| `k-tex-39` | chordmelody | 5 | 1246 | bass with the blocks · R2 | `hm-triad` + `rung: 2` |
+| `k-tex-40` | chordmelody | 5 | 1248 | bass with the blocks · R3 | `hm-triad` + `part: 'L+top'` |
+| `k-tex-41` | chordmelody | 6 | 1412 | bass in 2 under the head · R1 | `tx-shuttle`, `tx-drape` + `rung: 1` |
+| `k-tex-42` | chordmelody | 6 | 1415 | bass in 2 · R2 | same + `rung: 2` |
+| `k-tex-43` | chordmelody | 7 | 1418 | bass in 2 · R3 | same + `part: 'L+top'` |
+| `k-tex-44` | chordmelody | 6 | 1450 | locked hands · R2 | `locked`, `tx-closed` + `rung: 2` |
+| `k-tex-45` | chordmelody | 7 | 1595 | So What · R2 | `tx-sowhat` + `rung: 2` |
+| `k-tex-46` | chordmelody | 7 | 1645 | shared hands · R2 | `tx-shared` + `rung: 2` (new ids; `sharedFrozen.ts` untouched, LF5) |
+
+**B. Reserved, built with their R4 step (compressed): 6 ids.** `k-montuno-41…45`: R2 for the ponchando, montuno, songo, cha-cha blocks and cha-cha octave figures, with `k-montuno-35…39`. `k-harrisline-39`: R2 for the upbeat shells, with `k-harrisline-38`.
+
+**C. Only if Q5 = full ladder: 16 more now, 12 more reserved.** R1 and R3 for each compressed pattern: `k-comp-13`, `-14` (shells in comp rhythms), `k-comp-15`, `-16` (rootless), `k-tex-47`, `-48` (shell stride), `accomp-21`, `-22` (stride), `accomp-23`, `-24` (stride tenths), `k-tex-49`, `-50` (locked), `k-tex-51`, `-52` (So What), `k-tex-53`, `-54` (shared). Reserved: `k-montuno-46…55`, `k-harrisline-40`, `-41`.
+
+**D. After Q2 = yes:** `k-tex-26`, `k-tex-27` (R0, v0.1 S6–S7), plus R2 `k-tex-55` (drop 2) and `k-tex-56` (drop 3). Under the full ladder, add R1/R3 `k-tex-57…60`.
+
+**E. After Q7 = (a):** `k-lh-20` and `k-tex-61` (§12.6 Q7).
+
+### 12.6 Owner questions
+
+**Q5. Full ladder for every pattern, or a compressed one?**
+- (a) **Full:** R0 → R1 → R2 → R3 → R4 for every pattern.
+- (b) **Compressed:** the first two patterns of a sub-area (in order of their first R4 step) get the full ladder. From the 3rd pattern on, R0 → R2 → R4: by then the learner has done R1 and R3 on an earlier pattern of the same sub-area.
+- *Default: (b).*
+
+| Sub-area | Patterns with R4 now | Full (a) | Compressed (b) |
+|---|---|---|---|
+| Bass | 1 | 3 | 3 |
+| LH harmony | 7 | 21 | 11 |
+| Chord melody | 5 | 15 | 9 |
+| **New steps now** | 13 | **39** | **23** |
+| Reserved (Latin figures, upbeat shells) | 6 | 18 | 6 |
+| **With the reserved** | 19 | **57** | **29** |
+
+- Under (b), Chord melody's later patterns skip R3 (the head's line alone). If you want that rung kept there, it is 3 more steps.
+- רמפה מלאה לכל דפוס של יד שמאל, או מקוצרת? ברירת מחדל: מקוצרת. מהדפוס השלישי בכל תחום יש רק שלב אחד באמצע (צלילי אקורד בקצב פשוט). זה ‏⁨23⁩ שלבים חדשים במקום ‏⁨39⁩.
+
+**Q2 (open from v0.1). Drop 2 and drop 3 under the melody: split as the sources teach?** LH = the bass and the dropped voice; RH = the upper voices with the melody. Then `k-tex-26`, `k-tex-27` are built, with their rungs (§12.5 D).
+- *Default: yes.* Item ids stay; their notes change, and the change is shown to you first.
+- דרופ 2 ודרופ 3 מתחת למנגינה: הקול שיורד עובר ליד שמאל, כמו במקורות? ברירת מחדל: כן.
+
+**Q6. In an LH-alone item, show the other hand greyed on the staff?** Not graded; it may be heard as the accompaniment. Today the part filter keeps it as `along` (`part.ts`).
+- *Default: yes, greyed and heard.* It is a display change, so it needs a mockup before the build, then Hebrew and English screenshots at 390 and 1280 px.
+- בתרגיל של יד שמאל לבד: להציג את יד ימין באפור ולהשמיע אותה? ברירת מחדל: כן, אחרי סקיצה.
+
+**Q7. The 7 waivers in LF1's allow-list** (`tests/lhFoundations.test.ts` `LF1_ALLOW`). Six are a held root, one note a bar, under the RH: `k-first-11`, `k-pop-1`, `k-gospel-1`, `-4`, `-6`, `-8` (all Comping). No LH-alone step holds a root a whole bar. The seventh is `k-tex-8`: its LH plays 3-note fourths in 2, and `k-tex-24` holds only two of them.
+- (a) Close them with 2 new steps. `k-lh-20` (Bass, tier 0): held roots, one a bar, through the chart, from `genLh` `lh-bass`. It clears the six. `k-tex-61` (Chord melody, tier 7): the part filter `L` of `tx-oct`, rated below `k-tex-8`. Under the new rule `k-tex-61` is that pattern's R0; under Q5 (b) the pattern also needs an R2 (one more id at build).
+- (b) Keep all 7 as waivers, each with its reason shown.
+- *Default: (a).*
+- ‏⁨7⁩ חריגים בכלל ״יד שמאל לבד קודם״: לסגור אותם בשני שלבים חדשים? ברירת מחדל: כן.
+
+Q3 (from symbols) stays open as in v0.1. Its mockup is `docs/mock-from-symbols.html`.
+
+### 12.7 Tests (for the build, not in this commit)
+
+- **LF7 ladder sweep** (a principle sweep):
+  - For every step homed in `bass`, `lhharmony` or `chordmelody` with an R4 item at tier L, take its LH pattern P (LF1's `lhRoles`).
+  - P must have an R0 item and rung items R1, R2 and R3 at tier ≤ L. Under Q5 (b), a pattern that is 3rd or later in its sub-area needs only R2.
+  - The rung steps' ratings rise in rung order. With the same tier, each is rated below the next.
+  - A rung item may run on another chord chart than the R4 step (P3), except for block-onsets, where it runs on the same head.
+- **How LF7 reads a rung,** from the generated notes, not from a tag:
+  - R0: no RH notes.
+  - R1: RH single notes, one onset per chord (or on 1 and 3), chord tones only.
+  - R2: RH chord tones, one to three notes per onset, in a named comp rhythm.
+  - R3: an RH single-note line of chord tones or scale steps, written.
+  - R4: chart mode `head` or `improv`, `goal.improv`, a head-melody source (`tx-*`, `hm-*`, `tn-*`), or `sl-duo`.
+  - A written vocabulary line (`k-bebop-7`, `-11`) counts as R3 or above, never as R4.
+- **Skips and the allow-list:**
+  - LF7 skips `reharm` (W2) and the two-hand grips (`k-souljazz-4`).
+  - Its allow-list starts with Q7's open entries and the [check] rows of §12.4. Each entry has a reason, and the list can only shrink.
+- **LF7b:** every source a rung step names exposes `Drill.chords`.
+- **LF7c:** `accomp-18` and every `jazz-6`/`jazz-7` item keep their notes and ids after `rhRung` replaces their writers.
+- **LF7d:** an R1–R3 item does not meet the RH-role condition (D11). A sub-area level with an R4 item in range does not pass on R0–R3 items alone.
+- **Renumbering:** v0.1's "LF7 waivers" (§8, not built) becomes **LF9**, unchanged. LF8 is the prerequisite sweep (§14.4). LF3–LF6 also run over the §12.5 steps.
+
+### 12.8 Self-review
+
+**Round 1: holes**
+
+| Hole found | Fix in v0.2 |
+|---|---|
+| A rung needs the chords, and many LH generators do not expose them. Writing the RH per generator would make a "version" per module. | One writer (`rhRung`), one field (`rung`), one data field (`Drill.chords`) that generators fill from data they already hold; LF7b. |
+| Two RH writers exist (`genStrideMelody`, `genFormLine`); a third would be a second layer. | D9: both become callers of `rhRung`; LF7c pins their notes. |
+| R1 items have RH notes, so today's RH-role condition would read them as "held the RH", and a held guide tone could stand in for a melody at the gate. | D11: R1–R3 are prep items; LF7d. No existing item's reading changes. |
+| `accomp-18` (R1-type) comes after `accomp-16` (improvisation). | Not moved (D10). Under (a) a new stride R1 comes first; under (b) R1 is not required. Shown in §12.4 note e. |
+| A triad chord has no 7th, so "guide tones" are undefined for classical or pop patterns. | §12.2 R1: on a triad, the 3rd or the 5th. |
+| Patterns with no R4 (walking, boogie, Alberti, Latin until 35–39) would get rungs nobody climbs. | LF7 starts only at an R4 step; their rungs land with their R4 (§12.4 note b). Reserved ids for the Latin figures (§12.5 B). |
+| Chord melody's R4 harmonizes the head's line; a guide-tone R3 would not lead to it. | Chord melody's R3 is the head's top line over the LH part (`L+top`). |
+| `k-pop-6`'s tune is app-written. | Counted as R4 now; SOLO G7 replaces it (§12.4 note a). |
+
+**Round 2: a re-read, then the adversarial learner**
+
+| Hole found | Fix |
+|---|---|
+| The step counts in Q5 first counted `accomp-18` as stride's R1 under (a), although it comes after R4. | Not counted; (a) = 39, not 38. |
+| The R2 tier of a pattern whose R0 and R4 sit at the same tier was undefined. | Placement rule: all rungs at that tier, rated between (`k-tex-38…40` at 5, between 1240 and 1250). |
+| v0.1 used "LF7" for the waiver test. | Renamed LF9 (§12.7); LF8 is §14's sweep. |
+
+| Learner | What happens | Holds? |
+|---|---|---|
+| A strong player who skips the rungs | Rungs are offers, never locks (§7). A clean R4 take still counts. | yes |
+| Farms R1 items for a level | D11 and LF7d: a level with an R4 item in range needs it. | yes |
+| A beginner at tier 1–2 meets 6 new steps (bass in 2, two-note shells) | Each is one more small step between steps they already had, with options and untimed first. The added load at tiers 1–2 is listed in the D7 level-change review. | yes; shown to you before the switch |
+| A classical-only learner | The new steps carry the R4 step's track tags. Bass in 2 (`k-tex-1`) is shared, so its rungs are shared; the rest are jazz. | yes, tags at build |
+| A mic user | R1–R3 are graded note by note like any RL item; R2 dyads fall under the mic's chord limits, as every RL item does. | yes, no new rule |
+| A learner on `k-tex-21` who wants the head now | `k-harm-13` is one step away; the three rungs sit between ratings 1240 and 1250, at the same tier. | yes |
+
+Red team (spec-check §3): due before the build, as in v0.1.
+
+## 13. v0.2: balance across Harmony, Comping and Solo piano (owner 2026-12-18)
+
+**The ask [A]:** the volume of material in the three harmony-related areas, per level L0–L8. Name each level where one area is thin or overloaded next to the others, and each topic taught in one area with no counterpart. Fix by adding new steps (or new steps placed earlier); never change an id.
+
+### 13.1 The table (measured on `6b6b49fa2`)
+
+- **How it was measured:** a scratch sweep over `families('piano')`, `STEP_SUB`, `contentTier` and `stepCatalogue`. Each item was generated in C and read with the LF1/LF2 readers.
+- **Level** = the step's content tier.
+- **Cell** = steps / items / distinct voicing types · rhythm classes · LH patterns · minutes.
+- **Minutes** = one run of every item at its start tempo. That measures volume, not practice time. A pass needs several takes in two sessions, so real time is a multiple of it.
+- **Columns:** H = Harmony (`build` + `connect`); C = Comping; Solo split into Sb = Bass, Sl = LH harmony, Sr = Harmonize, Sc = Chord melody.
+
+| Level | H | C | Sb | Sl | Sr | Sc |
+|---|---|---|---|---|---|---|
+| 0 | 4/19/3·1·1·7′ | — (first L2 by design) | 1/2/0·1·2·1′ | — (first L1) | 1/1/0·0·0·0′ | — (first L5) |
+| 1 | 3/9/3·1·2·4′ | — | 1/2/0·2·2·1′ | 3/7/4·2·6·2′ | 2/2/0·0·0·1′ | — |
+| 2 | 10/23/6·4·10·6′ | 12/24/6·3·3·13′ | 5/10/1·2·2·5′ | 6/13/4·3·7·6′ | 3/4/1·0·0·2′ | — |
+| 3 | 11/76/7·3·7·28′ | 11/24/6·5·7·11′ | 2/5/0·2·2·3′ | 9/21/3·4·10·8′ | 3/3/0·0·0·1′ | — |
+| 4 | 24/117/8·5·15·67′ | 10/19/3·4·4·8′ | 4/5/0·2·2·3′ | 9/17/6·4·11·7′ | 5/6/1·0·0·2′ | — |
+| 5 | 26/129/10·4·16·84′ | **7/12/6·3·6·5′** | 5/21/1·3·3·7′ | 6/12/4·2·6·5′ | 9/9/0·0·0·3′ | **2**/44/4·2·2·12′ |
+| 6 | 44/193/10·4·13·80′ | 13/108/8·5·11·136′ | **3/5**/1·3·3·3′ | 7/35/5·5·7·11′ | 10/18/5·2·2·5′ | **3/6**/3·4·5·2′ |
+| 7 | 37/209/10·5·18·103′ | 13/79/9·5·17·95′ | **— (empty)** | 6/18/7·4·16·8′ | 15/24/4·2·2·7′ | 9/102/10·5·12·27′ |
+| 8 | 52/200/10·5·23·77′ | 14/21/7·4·10·10′ | **1**/17/0·1·1·4′ | **17**/91/7·5·18·63′ | 12/138/7·3·17·**186′** | **15/236**/11·5·15·68′ |
+| no tier | — | — | — | — | 8/20 (`k-rbr-32`, `-42`, `k-reharm-18`, …) | — |
+
+### 13.2 Imbalances
+
+| # | Where | What | Verdict |
+|---|---|---|---|
+| B1 | Harmony vs Comping, L4–L8 | Harmony has 2.5–4 times Comping's steps (24 vs 10, 26 vs 7, 44 vs 13, 37 vs 13, 52 vs 14). | Expected under the owner's model (Harmony writes every voicing first, on every degree and through progressions). Not a fault in itself. |
+| B2 | Comping L5 | 7 steps, 12 items, 5 minutes: the thinnest Comping level, between L4 (10/19) and L6 (13/108). Drop 2 is written in Harmony at L4 (`k-cadlib-42`) and L5 (`k-sharm-15`), but Comping first uses it at L6 (`k-brazil-12`). Rootless A / B is not comped over a standard from symbols until `k-tune-4` (L7). | **Thin.** Fix F-B2. |
+| B3 | Bass L6–L8 | L6 3 steps / 5 items, **L7 empty**, L8 1 step. Walking bass under a head (SOLO §10.5 V6) is not built; W1 already waives the RH condition there. | **Thin.** Fix F-B3. |
+| B4 | Chord melody L5–L6 → L7–L8 | 2 and 3 steps, then 9 and 15 steps (102 and 236 items). A cliff. | **Cliff.** §12.5's rungs add 3 steps at L5, 4 at L6 and 3 at L7, which halves the jump. Q2 adds 2 more. No further fix. |
+| B5 | LH harmony L8 | 17 steps against 6–7 at L5–L7: the stride, comp-and-solo and stride-on-standards steps all sit at L8. | **Overloaded at L8.** Moving is not allowed. §12.5 adds the stride, stride-tenth and rootless rungs at L5 and L7 (`accomp-19`, `accomp-20`, `k-comp-12`), so L5–L7 gain material before L8. |
+| B6 | Harmonize L8 | 186 minutes, 138 items: `k-tune-7`, `-9`, `-10` serve 27–41 whole heads each. | Volume from the number of heads, not from new material (7 voicing types, like L7). Not a fault. Shown so the owner knows. |
+| B7 | Harmonize, no tier | 8 steps have no `contentTier` (`k-rbr-32`, `k-rbr-42`, `k-reharm-18`, …). | **[check] at build:** read whether `contentTier` should place them (a data fix, no id change), or whether they are meant to stay ungated. |
+| B8 | Topic with no counterpart | Clusters are written in Harmony (`k-vl-7`, L6) and never used in Comping or Solo. 6/9 and 4ths: Harmony L3, Comping L3, never in Solo. Locked hands: Harmony L6, Solo L7, never in Comping (correct: it is a solo texture). Drop 3: Harmony L4, Comping L5, Solo only at L8. | Harmony may teach more than the other areas use; nothing is used without being taught (§14). No fix; the cluster gap is noted for the next Comping content round. |
+
+### 13.3 Fixes (new steps only)
+
+| Fix | Id | Area · sub-area | Level | Content | Generator reused |
+|---|---|---|---|---|---|
+| F-B2 | `k-comp-17` | Comping | 5 | Rootless A / B from the chart of a standard, Charleston and reverse Charleston, no band | `genComp` with `compVoicings(cs, 'rootless')` on `std:` charts (as `voicings-14`, in the comp step family) |
+| F-B2 | `k-comp-18` | Comping | 5 | Drop 2 comping in the Charleston through ii–V–I and a blues | `genComp` with a new `compVoicings` type `drop2` (the v0.1 §8 item 2 parameter; no second function) |
+| F-B3 | the SOLO §10.5 V6 items (ids are SOLO's) | Solo · Bass | 7 first, then 5, 6, 8 | a public-domain head over the walking bass | as SOLO V6; with their rungs under LF7 (walking bass gets its R1–R3 then) |
+
+`k-comp-13…16` stay reserved for Q5 (a), so the Comping fixes start at 17.
+
+## 14. v0.2: explicit prerequisites across the three areas (owner 2026-12-18)
+
+**The ask [A]:**
+- Every step that uses a voicing, an extension, a rhythm or a pattern names the step or steps that teach it first, in a data field, in one place.
+- A step may ask only for what its prerequisites have taught by that level. Example: if Harmony has not yet taught 7th-chord extensions at a level, Solo piano at that level may ask for triads only in the LH.
+- Violations are fixed by an earlier Harmony step, or by restricting the later step's content at that level (a generator parameter; ids unchanged).
+- A sweep test, and one short "Needs: …" line on the step's brief.
+
+### 14.1 What a step "uses" (the features)
+
+Each feature is read from the generated items, against the chord symbol, never from titles:
+
+| Feature | Read by | Taught by |
+|---|---|---|
+| voicing type | `classifyVoicing(pitches, chord)` per chord group | a Harmony item with that type (`build` / `connect`) |
+| chord quality: triad, 6th, 7th | the chord symbol of each chord group | a Harmony item with that quality |
+| extension: 9, ♭9, ♯9, 11, ♯11, 13, ♭13 | the chord-group pitch classes outside the chord, in a vertical group of 3 or more notes (a line's approach notes are not extensions) | a Harmony item sounding it vertically |
+| rhythm class: held, in 2, comp rhythm, line, figure | onsets (LF1 `rhythmOf`) | a Harmony item in that rhythm (stage 2 of v0.1 §1.1) |
+| LH pattern (Solo) | LF1 `lhRoles` | the pattern's R0–R3 (LF1, LF7) |
+
+### 14.2 The map: one generated table
+
+- `NEEDS: Record<stepId, { feature: string; step: string }[]>` lives in one generated file, `src/engine/needs.gen.ts`. A script writes it with the readers of §14.1.
+- For each Comping or Solo step and each feature it uses, the entry names the **first** Harmony step that teaches the feature at a lower or equal level, earlier on the path. For a Solo LH pattern, the entry names the pattern's R0 step (and R2 under Q5 (b)).
+- Nothing is typed by hand per step, so there is no second layer.
+- One declared map, `NEEDS_EXTRA`, beside it holds what the readers cannot see: a named comp rhythm whose onsets equal another's. It starts empty and every entry has a reason.
+- LF8 regenerates the table and fails when the file is stale, the same check as the repo's goldens.
+- The offer gate (PM §15 `canOffer`) and the brief read `NEEDS`. Prerequisites stay **offers**, never locks (§7).
+
+### 14.3 Violations today (measured on `6b6b49fa2`, against Harmony steps at a lower level, or the same level and earlier on the path)
+
+| # | Step (level) | Asks for | Taught so far | First taught | Fix |
+|---|---|---|---|---|---|
+| V1 | `k-lh-3` (1), `k-lh-4` (2, rating 920), `k-pop-2` (Comping, 2, 1000) | two-note shells 1–3 / 1–7 | none at L1; at L2 only from rating 1026 | `voicings-3` (2, 1026) | **New Harmony step `k-sharm-71`** (Building chords, level 1, rating 855): two-note shells 1-3 and 1-7 on every degree, LH, written; `hl-` ladder with the `bpShell` grips of `genLh` (as `hl-10` did for `k-sharm-65`). Placed before `k-lh-3` (860). `k-sharm-70` stays reserved for H8. |
+| — | extensions in Solo and Comping | — | — | — | **None.** The first sweep flagged ♭9, ♯9, 11, ♯11 and ♭13 in `k-souljazz-3`, `k-cadlib-7`, `-13` and `k-souljazz-6`. Those are the walking line's approach notes, not voicing tones. With extensions read only in vertical groups (§14.1), no violation is left. |
+| — | 7th chords in the Solo LH before Harmony | — | — | — | **None.** Harmony writes shells 1-3-7 at L0 (`cadences-11`), before any Solo 7th-chord LH (L1 `k-lh-2` onward). The owner's example (triads only in the LH until Harmony teaches 7th chords) holds today. |
+| — | comp rhythms | — | — | — | **None.** The first comp rhythm in Solo or Comping is at L2 (`k-souljazz-1`, rating 1050). Harmony writes the Charleston at L2 first (`k-sharm-66`, rating below it, v0.1 H2). |
+| R1 | `k-lh-2` (1), `k-brazil-3`, `-4` (2), `k-brazil-5`, `k-pop-3` (3) | read as `sus` | first in Harmony at L3 (`k-reharm-11`) | — | **[check], probably false.** The scratch reader had no chord symbol for most groups (only 5,406 of 23,026 chord groups carry one), so `classifyVoicing` read an inversion or a rootless grip as an implied sus. At build, LF8 reads against the chord (14.4). A real sus at L1–L2 is fixed by restricting that item's content at its level (a generator option without sus; ids unchanged). |
+| R2 | `k-nola-3` (2) | triads | Harmony's chord-symbol triads start at L2 (`k-cadlib-27`) | — | **False.** Triads are written in Harmony from L0 (`cadences-1`, close position); the reader missed them for want of a chord symbol. |
+
+**Coverage, the one real limit:** only 23% of chord groups carry a chord symbol (`chordSets[].chord`) today. LF8 needs it on every group. Build item: each generator sets it from the chords it already holds. This is the same data §12.3 exposes as `Drill.chords`: one field serves both.
+
+### 14.4 LF8 prerequisite sweep
+
+- For every Comping and Solo step S (except `reharm`, W2) at level L, and every feature f that S's items use (§14.1, read against the chord symbol):
+  - a Harmony step teaches f at a lower level, or at L and rated below S;
+  - `NEEDS[S]` names that first step, and the generated file is current.
+- **M1–M3** (the three-area model): every Harmony type has its Comping and Solo-from-symbols counterpart or an M1 mark; every from-symbols item names its type, per chord where it alternates; the first from-symbols step of a type in an area is a bridge step with Show notes on.
+- It fails on any violation not in its allow-list. The allow-list holds R1 until the chord symbols are in, and can only shrink.
+- **Content restriction, when chosen over an earlier step:** the generator takes a level-bound option (for example `maxQuality: 'triad'` below the level where Harmony writes 7th chords). The item id stays. The restricted item's notes change, and the change is shown to the owner before the switch (D7).
+
+### 14.5 "Needs: …" on the brief
+
+- The brief card (`TaskBrief.tsx`) already has optional secondary lines (`tb-why`, `tb-plays`) in one style. "Needs" is one more of those lines, so the page has a slot for it and no mockup line is needed.
+- Text, in the UI language:
+  - English: "Needs: Two-note shells (Building chords · Level 1)".
+  - Hebrew: ״צריך: שלדים בשני צלילים (בניית אקורדים · רמה ‏⁨1⁩)״.
+- At most two names. Past two: "and N more" / ״ועוד N״.
+- It is shown only when a named step is not yet clean. That is never a discouraging zero: no count of what is missing.
+- Area names stay English inside their own isolate; no isolate holds a list.
+- Build: Hebrew and English screenshots at 390 and 1280 px with the longest names.
+
+### 14.6 Self-review of §13–§14
+
+| Round | Hole | Fix |
+|---|---|---|
+| 1 | Walking-bass approach notes read as ♭9 / ♯9 / ♯11 and would fail every walking step. | Extensions only from vertical groups of 3 or more (§14.1); re-measured: none left. |
+| 1 | Triads and sus were flagged where no chord symbol was set. | LF8 reads against chord symbols only; coverage is a build item; R1 and R2 marked. |
+| 1 | A hand-typed `needs` list per step would become a second layer and go stale. | One generated table, one small declared map with reasons, and LF8's staleness check. |
+| 1 | The minutes measure looked like practice time. | §13.1 says it is one run per item, a measure of volume. |
+| 2 | The B6 spike (186′) came from whole heads, not new material; calling it overload would be wrong. | Stated as volume only. |
+| 2 | The F-B2 ids would collide with Q5 (a)'s `k-comp-13…16`. | Fixes start at `k-comp-17`. |
+| 2 | Showing "Needs" for steps already clean would clutter a one-screen brief. | Shown only while a named step is not clean; at most two names. |
