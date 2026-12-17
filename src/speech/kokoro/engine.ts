@@ -9,6 +9,7 @@
 // while it stays slow), and when the recent lines are fast again the voice speaks them. Lines already made still play.
 
 import { Cancelled } from '../../game/adapters';
+import type { SpeechProgress } from '../speechProgress';
 import { ClipCache, fromPcm16, idbClipStore, memoryClipStore, toPcm16, type Clip } from './cache';
 import { clipKey, normText } from './hash';
 import { KOKORO_MB, KOKORO_MODEL, KOKORO_VOICE, pickBackend, SLOW_FACTOR, type KokoroDevice, type KokoroDtype, type KokoroStatus } from './decide';
@@ -289,7 +290,7 @@ export class KokoroNarrator {
    * when the voice can't be used, with Error('slow') when recent lines were made too slowly and this one isn't made
    * yet — the caller then reads this line instead. `shownText` is what's on screen (for the pace).
    */
-  async speak(text: string, signal: AbortSignal, shownText = text): Promise<void> {
+  async speak(text: string, signal: AbortSignal, shownText = text, progress?: SpeechProgress): Promise<void> {
     if (signal.aborted) throw new Cancelled();
     if (this.slow && this.status.state === 'ready' && !(await this.isMade(this.key(text)))) {
       this.probe(text);
@@ -304,6 +305,7 @@ export class KokoroNarrator {
     const ms = (1000 * pcm.length) / clip.sr;
     this.lineListeners.forEach((l) => l({ text: shownText, ms }));
     const h = out.play(pcm, clip.sr);
+    progress?.length(ms); // the made voice's audio began; its own length
     this.playing = h;
     const onAbort = () => h.stop();
     signal.addEventListener('abort', onAbort, { once: true });

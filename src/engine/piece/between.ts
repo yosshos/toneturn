@@ -6,6 +6,8 @@
 // every phase — Toni's line, the gap, the rest question — and nothing starts while paused; Resume starts the next take
 // (with its count-in). A take that is running is the host's to stop (it unmounts it while paused).
 
+import type { SpeechProgress } from '../../speech/speechProgress';
+
 export type BetweenPhase = 'idle' | 'speaking' | 'gap' | 'rest' | 'paused';
 
 /** Owner-blocking bug 2026-12-17: a line whose speech never settled (a stalled audio output) held the next take for ever.
@@ -13,6 +15,31 @@ export type BetweenPhase = 'idle' | 'speaking' | 'gap' | 'rest' | 'paused';
 export const SPEECH_CAP_MIN_MS = 8000;
 /** A rough spoken length (ms) of lines: about 14 characters a second. */
 export const estimateSpeechMs = (lines: readonly string[]): number => lines.join(' ').length * 70;
+/** Owner 2026-12-17: a line whose speech has not STARTED this long after the request is stuck (a voice that never loads, an output
+ *  that never opens): cancelled, the take goes on. A voice that starts late is not cut: the cap below counts from its start. */
+export const SPEECH_NEVER_STARTED_MS = 3000;
+/** Once started: the line may take this many times its estimate (and never less than SPEECH_CAP_MIN_MS) from its start. */
+export const SPEECH_CAP_FACTOR = 2;
+/** An engine that reports progress (a boundary, a part that ended): silence this long after the last sign means stuck. */
+export const SPEECH_PROGRESS_GRACE_MS = 3000;
+/** A line that reports its own length may run to that + this. */
+export const SPEECH_LENGTH_GRACE_MS = 3000;
+/** The backstop for a host whose speech already has the cap above: the same ceiling (max(30 s, 4 x estimate)). */
+export const speechCeilingMs = (lines: readonly string[]): number => Math.max(30_000, 4 * estimateSpeechMs(lines));
+
+/** When a line is cut: never started → SPEECH_NEVER_STARTED_MS after the request; started → from its start the longest of the
+ *  cap (max(8 s, 2 x estimate)), its own reported length + a grace, and the last sign of life + a grace; never past the
+ *  ceiling (max(30 s, 4 x estimate) from its start). A speaker that reports nothing (no `progress`) is judged from the request
+ *  by the cap alone. Pure (tested). */
+export function speechDeadline(o: { requestedAt: number; estimateMs: number; progress?: SpeechProgress | undefined }): number {
+  const cap = Math.max(SPEECH_CAP_MIN_MS, SPEECH_CAP_FACTOR * o.estimateMs);
+  const p = o.progress;
+  if (!p) return o.requestedAt + cap;
+  if (p.startedAt === null) return o.requestedAt + SPEECH_NEVER_STARTED_MS;
+  const ceiling = p.startedAt + Math.max(30_000, 4 * o.estimateMs);
+  const wanted = Math.max(p.startedAt + cap, p.knownMs ? p.startedAt + p.knownMs + SPEECH_LENGTH_GRACE_MS : 0, p.lastAt + SPEECH_PROGRESS_GRACE_MS);
+  return Math.min(wanted, ceiling);
+}
 
 export interface BetweenDeps {
   /** Say these lines one after another; resolves when done or cancelled (the signal aborts). */
@@ -23,6 +50,9 @@ export interface BetweenDeps {
   gapMs: number;
   /** The spoken length of these lines, in ms (the cap is 1.5 x this, 8 s at the least). */
   estimateMs?: (lines: string[]) => number;
+  /** The least this class waits on a line before cutting it itself (a backstop for a `speak` that has no cap of its own); the
+   *  host whose `speak` already runs under speechWithCap (the piece coach) passes the ceiling so the helper's cut comes first. */
+  capMs?: (lines: string[]) => number;
   now?: () => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
@@ -41,18 +71,28 @@ export function untilAbort<T>(p: Promise<T>, signal: AbortSignal): Promise<T | v
 /** A line's speech with the cap (ONE-ENGINE item 2): resolves when `done` settles, when `ac` aborts, or at the cap — a speech
  *  that never settles cannot hold what waits on it. At the cap the line is cut off (`ac` aborts just after the resolution, so
  *  the waiter sees a line that ended, not one that was stopped). */
-export function speechWithCap(done: Promise<unknown>, ac: AbortController, lines: readonly string[], onCut?: () => void): Promise<void> {
-  const cap = Math.max(SPEECH_CAP_MIN_MS, 1.5 * estimateSpeechMs(lines));
+export function speechWithCap(done: Promise<unknown>, ac: AbortController, lines: readonly string[], onCut?: () => void, progress?: SpeechProgress, now: () => number = () => Date.now()): Promise<void> {
+  const estimateMs = estimateSpeechMs(lines);
+  const requestedAt = now();
   return new Promise<void>((resolve) => {
-    const t = setTimeout(() => {
-      onCut?.();
-      resolve();
-      setTimeout(() => ac.abort(), 0);
-    }, cap);
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    // the deadline moves with the engine's reports (a late start, a clip's own length): re-read it when the timer fires
+    const arm = () => {
+      const left = speechDeadline({ requestedAt, estimateMs, progress }) - now();
+      timer = setTimeout(() => {
+        timer = null;
+        if (speechDeadline({ requestedAt, estimateMs, progress }) - now() > 0) return arm();
+        onCut?.();
+        resolve();
+        setTimeout(() => ac.abort(), 0);
+      }, Math.max(0, left));
+    };
+    arm();
     untilAbort(done, ac.signal)
       .catch(() => {})
       .then(() => {
-        clearTimeout(t);
+        if (timer !== null) clearTimeout(timer);
+        timer = null;
         resolve();
       });
   });
@@ -123,7 +163,7 @@ export class BetweenTakes {
     };
     if (said.length) {
       // a speech that never settles must not hold the take: cut it off and go on
-      const cap = Math.max(SPEECH_CAP_MIN_MS, 1.5 * (this.d.estimateMs ?? estimateSpeechMs)(said));
+      const cap = this.d.capMs ? this.d.capMs(said) : Math.max(SPEECH_CAP_MIN_MS, 1.5 * (this.d.estimateMs ?? estimateSpeechMs)(said));
       this.capTimer = setT(() => {
         this.capTimer = null;
         if (over || id !== this.run) return;

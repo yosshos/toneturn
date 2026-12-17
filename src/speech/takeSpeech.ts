@@ -6,9 +6,11 @@
 // same composed line is the one shown on screen. Intros, openers, lessons and settings previews are not takes and speak
 // on their own (tests/takeSpeechSweep.test.ts lists them). Pure except speakTake's one call to the speaker.
 
+import type { SpeechProgress } from './speechProgress';
+
 /** What the speaker is: the app's `tts`, or a game adapter's prompt player (a subset of the same call). */
 export interface TakeSpeaker<L extends string> {
-  speak(text: string, lang: L, signal: AbortSignal, variant?: string, parts?: readonly string[], o?: { quick?: boolean }): Promise<void>;
+  speak(text: string, lang: L, signal: AbortSignal, variant?: string, parts?: readonly string[], o?: { quick?: boolean; progress?: SpeechProgress }): Promise<void>;
 }
 
 export interface TakeWords {
@@ -26,6 +28,9 @@ export interface TakeOptions {
   recorded?: boolean;
   /** The line after a take: read at once when the voice is not ready (tts quick mode). */
   quick?: boolean;
+  /** The engine reports here when the line's audio starts, how long it is and that it is still going: the host's cap (speechWithCap)
+   *  cuts a line that never started, not one that started late or runs long. */
+  progress?: SpeechProgress;
   /** Written → spoken ("♩ = 60" → "tempo 60"), applied to the whole line. */
   spokenForm?: (s: string) => string;
 }
@@ -92,7 +97,7 @@ export function speakTake<L extends string>(speaker: TakeSpeaker<L>, lang: L, si
   const c = composeTake(w, o.sentence ? { sentence: true } : {});
   if (!c.pieces.length) return { line: '', done: Promise.resolve() };
   const form = o.spokenForm ?? ((s: string) => s);
-  const q = o.quick ? { quick: true } : undefined;
+  const q = o.quick || o.progress ? { ...(o.quick ? { quick: true } : {}), ...(o.progress ? { progress: o.progress } : {}) } : undefined;
   const parts = o.recorded && c.pieces.length > 1 ? c.pieces.map(form) : undefined;
   const done = speaker.speak(form(parts ? parts.join(' ') : c.line), lang, signal, undefined, parts, q);
   return { line: c.line, done };

@@ -10,6 +10,7 @@ import { shown, speakable } from './speakable';
 import { automated, readingMs, talkOn } from './talk';
 import { wantsKokoro } from './kokoro/decide';
 import { activeLocale, translate } from '../i18n/translate';
+import type { SpeechProgress } from './speechProgress';
 
 /** How long the first English line waits for the list of recordings (a phone on a slow network; 0.66–0.68: 1.5 s,
  *  after which the line was read instead of played). */
@@ -24,7 +25,7 @@ export interface Narrator {
   readonly state: { state: 'off' | 'downloading' | 'ready' | 'unavailable' };
   speed: number;
   ensure(): Promise<boolean>;
-  speak(text: string, signal: AbortSignal, shownText?: string): Promise<void>;
+  speak(text: string, signal: AbortSignal, shownText?: string, progress?: SpeechProgress): Promise<void>;
   prefetch(texts: string[]): void;
   stop(): void;
   /** Worth loading on this device (WebGPU): elsewhere it's too slow, and pre-recorded lines cover the lessons. */
@@ -39,12 +40,13 @@ export interface Recordings {
   load(): Promise<boolean>;
   has(raw: string): boolean;
   prefetch(raws: string[]): void;
-  speak(raw: string, rate: number, signal: AbortSignal, shownText?: string): Promise<boolean>;
+  speak(raw: string, rate: number, signal: AbortSignal, shownText?: string, progress?: SpeechProgress): Promise<boolean>;
   stop(): void;
 }
 
 /** Reading mode: no voice, just a pause long enough to read the line (abortable). */
-function readPause(text: string, signal: AbortSignal): Promise<void> {
+function readPause(text: string, signal: AbortSignal, progress?: SpeechProgress): Promise<void> {
+  progress?.start(); // reading mode "speaks" at once: the line's text is on screen for its reading pause
   const ms = readingMs(shown(text));
   if (!ms) return Promise.resolve();
   return new Promise((resolve, reject) => {
@@ -224,11 +226,12 @@ export class BrowserPromptPlayer implements PromptPlayer {
 
   /** `quick` (the line after a take): a line that is not recorded is read at once when the voice is not ready — it never
    *  waits for the voice to load (the voice loads in the background for the next one). */
-  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[], o: { quick?: boolean } = {}): Promise<void> {
+  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[], o: { quick?: boolean; progress?: SpeechProgress } = {}): Promise<void> {
     // SPEC-PRACTICE-CAPTURE §3: Toni's line as a blanking window (start and end, performance.now() ms)
     const log = speechLog;
     const quick = !!o.quick;
-    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal, quick) : this.speakLine(raw, lang, signal, variant, quick));
+    const pr = o.progress;
+    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal, quick, pr) : this.speakLine(raw, lang, signal, variant, quick, pr));
     traceSpeech('speech-start', raw);
     const from = performance.now();
     try {
@@ -241,65 +244,66 @@ export class BrowserPromptPlayer implements PromptPlayer {
 
   /** One line made of parts: a voice that can say the whole line (on-device) says it whole; else each part in turn, from
    *  its recording (prefetched), with no reading pause in between; reading mode reads the whole line once. */
-  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal, quick = false): Promise<void> {
+  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal, quick = false, progress?: SpeechProgress): Promise<void> {
     if (signal.aborted) throw new Cancelled();
-    if (!this.wanted(lang)) return readPause(raw, signal);
+    if (!this.wanted(lang)) return readPause(raw, signal, progress);
     const rec = this.recordings;
     if (rec && !rec.loaded) await this.waitList(rec);
     const allRec = !this.localeRec() && !!rec && parts.every((p) => rec.has(p));
-    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal, undefined, quick);
+    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal, undefined, quick, progress);
     this.prefetch([...parts], lang);
     for (const p of parts) {
       if (signal.aborted) throw new Cancelled();
-      await this.speakLine(p, lang, signal, undefined, quick);
+      await this.speakLine(p, lang, signal, undefined, quick, progress);
+      progress?.tick(); // a part ended and the next begins: still talking
     }
   }
 
-  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, quick = false): Promise<void> {
+  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, quick = false, progress?: SpeechProgress): Promise<void> {
     if (signal.aborted) throw new Cancelled();
-    if (!raw.trim()) return;
+    if (!raw.trim()) return progress?.start();
     if (this.recordings?.loaded !== false) this.decisions.set(shown(raw), this.speaksLine(raw, lang, variant));
     if (this.decisions.size > 30) this.decisions.delete(this.decisions.keys().next().value!);
-    if (!this.wanted(lang)) return readPause(raw, signal);
+    if (!this.wanted(lang)) return readPause(raw, signal, progress);
     // a translated locale: its own recording of the translated line, or reading (never the English voices)
     const lr = this.localeRec();
     if (lr) {
       if (!lr.loaded) await this.waitList(lr);
       for (const v of variant && variant !== raw ? [raw, variant] : [raw]) {
         const line = this.localeLine(v);
-        if (line && lr.has(line) && (await lr.speak(line, this.rate, signal, shown(raw)))) return;
+        if (line && lr.has(line) && (await lr.speak(line, this.rate, signal, shown(raw), progress))) return;
       }
-      return readPause(raw, signal);
+      return readPause(raw, signal, progress);
     }
     // 1. a recording (the manifest is tiny; on the very first line wait for it briefly)
     const rec = this.recordings;
     if (rec) {
       if (!rec.loaded) await this.waitList(rec);
-      for (const v of variant && variant !== raw ? [raw, variant] : [raw]) if (rec.has(v) && (await rec.speak(v, this.rate, signal, shown(raw)))) return;
+      for (const v of variant && variant !== raw ? [raw, variant] : [raw]) if (rec.has(v) && (await rec.speak(v, this.rate, signal, shown(raw), progress))) return;
     }
     // 2. on-device Kokoro, only where it's fast
     const n = this.narrator;
     const text = speakable(raw, lang);
-    if (!n || !text.trim()) return readPause(raw, signal);
+    if (!n || !text.trim()) return readPause(raw, signal, progress);
     n.speed = this.rate;
     if (!n.isReady) {
-      if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return readPause(raw, signal);
+      if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return readPause(raw, signal, progress);
       const loading = n.ensure();
       // after a take: the voice is not ready, so this line is read now (it keeps loading for the next one)
       if (quick && !this.force) {
         void loading.catch(() => false);
-        return readPause(raw, signal);
+        return readPause(raw, signal, progress);
       }
       // item 9: a voice already loading (warm) is waited for a moment, so a session's first lines are spoken too
       const ok = this.force ? await loading : await Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(false), VOICE_WAIT_MS))]);
       if (signal.aborted) throw new Cancelled();
-      if (!ok) return readPause(raw, signal);
+      if (!ok) return readPause(raw, signal, progress);
     }
     try {
-      await n.speak(text, signal, shown(raw));
+      await n.speak(text, signal, shown(raw), progress);
     } catch (e) {
       if (e instanceof Cancelled || signal.aborted) throw new Cancelled();
-      return readPause(raw, signal); // the voice gave up (too slow / failed): read this line
+      return readPause(raw, signal, progress); // the voice gave up (too slow / failed): read this line
     }
   }
 }

@@ -78,7 +78,8 @@ import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, 
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes, speechWithCap } from '../engine/piece/between';
+import { BetweenTakes, speechCeilingMs, speechWithCap } from '../engine/piece/between';
+import { SpeechProgress } from '../speech/speechProgress';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -1398,6 +1399,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // the line after a take: a line that is not recorded is read at once, never waited for (tts quick)
       speak: (lines, signal) => sayRef.current(lines, signal, { quick: true }),
       onCut: () => traceSpeech('speech-cut'),
+      // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
+      capMs: speechCeilingMs,
       go: () => goRef.current(),
       gapMs: NEXT_MS,
     });
@@ -1591,10 +1594,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-17: ONE utterance, the one shared take speaker (speech/takeSpeech.ts) — never "line, pause, line"
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
-    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang) }).done;
+    // (owner 2026-12-17: a line is cut when its speech NEVER STARTS, not when it starts late or runs long: the engine reports its start and length)
+    const progress = new SpeechProgress();
+    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang), progress }).done;
     // ONE speech engine (between.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
     // speech that never settles frees `talking` (the hold on the take) after 8 s at the most, not only between takes
-    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'))
+    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'), progress)
       .catch(() => {})
       .finally(() => {
         if (speech.current === ac) setTalking(false);

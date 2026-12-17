@@ -96,6 +96,7 @@ import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
 import { speechWithCap } from '../engine/piece/between';
+import { SpeechProgress } from '../speech/speechProgress';
 import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
 import { LevelTestSummary } from './LevelTestSummary';
 import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
@@ -3424,7 +3425,8 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
     // its fixed phrases played back to back inside that one utterance (speakTake), then the count-in
     const says = nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
-    void speechWithCap(speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true }).done.catch(() => {}), sp, says)
+    const progress = new SpeechProgress();
+    void speechWithCap(speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true, progress }).done.catch(() => {}), sp, says, undefined, progress)
       .then(() => {
         if (sp.signal.aborted) return;
         // §9.2a fatigue: a short-break suggestion — the coach pauses here; Resume (the bar's play button) counts in
