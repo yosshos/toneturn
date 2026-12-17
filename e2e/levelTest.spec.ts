@@ -9,7 +9,8 @@ test('piano level test: units in order, a miss moves on, the result names every 
   await expect(page.locator('.lt-sections')).toHaveCount(0); // the old hand-written sections are gone
   await page.locator('[data-test-start]').click();
   const probe = page.locator('[data-test-probe]');
-  await expect(probe).toHaveAttribute('data-test-unit', 'scales');
+  // owner 2026-12-17 (evening): with no Reading or By-ear level yet, the test opens with those units
+  await expect(probe).toHaveAttribute('data-test-unit', /^(melodic|harmonic|transpose|reading)$/);
   // the first probe opens with its brief; the count-in waits for Ready
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
   await expect(page.locator('[data-task-brief]')).toBeVisible();
