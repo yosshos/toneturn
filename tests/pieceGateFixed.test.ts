@@ -1,6 +1,7 @@
 // Owner 2026-12-10 (In May): "each clean take raises the tempo the new bars wait for". Within a session the level the
 // open bars are balanced against is frozen at the first take, so clean runs of the rest never push the target up.
 import { describe, expect, it } from 'vitest';
+import { pieceDropBpm } from '../src/engine/tempo/pieceTempo';
 import { Bps, BPS_TUNED } from '../src/engine/piece/bps';
 
 const units = Array.from({ length: 8 }, (_, i) => ({ from: i * 4, to: i * 4 + 3 }));
@@ -99,7 +100,7 @@ describe('piece state: the carried step-down and the kept needs persist', () => 
     const next = Bps.of(JSON.parse(JSON.stringify(eng.st)), BPS_TUNED);
     next.endSession();
     next.startSession(next.st.day + 1, 1200);
-    expect(next.runBpm(0, 15)).toBeLessThanOrEqual(Math.round(70 * Math.exp(-BPS_TUNED.runStep)));
+    expect(next.runBpm(0, 15)).toBeLessThanOrEqual(pieceDropBpm(70, 2));
     // an old stored state without it: no carry (the run is asked as before)
     const old = JSON.parse(JSON.stringify(next.st));
     delete old.runMiss;

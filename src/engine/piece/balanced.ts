@@ -215,7 +215,7 @@ function adoptBalanced0(s0: PlanState, p: Piece, item = 'piece'): PlanState {
     const [from, to] = mspan(m, c.from, c.to);
     return { from, to };
   }));
-  const st = newBpsState(units, sectionsIn(s.sections ?? [0], nBars, rev), s.target, BPS_TUNED, item, canonIn(p, rev)) as Stored;
+  const st = newBpsState(units, sectionsIn(s.sections ?? [0], nBars, rev), s.target, BPS_TUNED, item, canonIn(p, rev), s.entry) as Stored;
   if (rev) st.rev = true;
   if (s.barFloor) st.floor = marr(st, [...s.barFloor]);
   if (s.noChal) st.noChal = true;

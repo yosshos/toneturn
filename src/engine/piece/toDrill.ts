@@ -9,6 +9,7 @@ const dynMarkOf = (d?: string): Dyn | undefined => (d === 'fff' ? 'ff' : d === '
 import { beatsIn, notesIn, type Piece } from './score';
 import type { RepResult } from './coach';
 import { repeatLabel } from './repeats';
+import { pieceComplexityOf } from '../tempo/complexity';
 
 const FIFTHS_KEY = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 
@@ -85,4 +86,17 @@ export function repFromTake(p: Piece, from: number, m: TakeMetrics): RepResult {
     }
   const errorBar = bad.size ? [...bad.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
   return { acc: m.accuracy, timingOk: m.verdict !== 'not', stopped: m.hesitations > 1, errorBar };
+}
+
+/** The piece's complexity score (tempo/complexity.ts pieceComplexityOf: the κ the drills read — leaps, chords,
+ *  stretches, ornaments, accidentals; not the hand split), of its whole notes. Cached per piece object. The tempo engine's piece entry reads it
+ *  (tempo/pieceTempo.ts pieceEntry). */
+const CX = new WeakMap<Piece, number>();
+export function pieceComplexity(p: Piece): number {
+  let c = CX.get(p);
+  if (c === undefined) {
+    c = p.bars.length && p.notes.length ? pieceComplexityOf(chunkDrill(p, 'cx', 0, p.bars.length - 1, 100)) : 0;
+    CX.set(p, c);
+  }
+  return c;
 }
