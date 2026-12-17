@@ -56,9 +56,15 @@ export function shrunk(x: number, n: number, prior: number | null | undefined): 
 
 // ───────────────────────────── the level formula (priority 2) ─────────────────────────────
 
-/** A fresh item at the learner's level starts at this share of the level's benchmark speed (the key session's probe
- *  share: stages.ts probeNps — the first take of a kind never played). */
-export const LEVEL_START_SHARE = 0.6;
+/** A fresh item at the learner's level starts at this share of the level's benchmark speed: the catalogue's default
+ *  ladder (a level's start = 0.8 × its target, target = start × 1.25: CAP_START_SHARE), so on plain material at the
+ *  learner's own level the formula gives the level's written start, and moves with the level and the complexity. */
+export const LEVEL_START_SHARE = 0.8;
+/** The key session's probe (the first take of a kind never played at the rung's tier) is lower: this share. */
+export const PROBE_SHARE = 0.6;
+/** A formula start (no evidence) never starts above this share of the item's target: there is always a climb (the
+ *  arc's trough clamp, SPEC-TEMPO-ARC §2.3). */
+export const FRESH_MAX_SHARE = 0.8;
 /** The key session's level floor under a known exercise (owner 2026-12-06): this share of the rung's target, never
  *  more than START_LEVEL_OVER x the evidence. */
 export const START_LEVEL_SHARE = 0.4;
@@ -69,7 +75,7 @@ export const levelStartNps = (benchNps: number, complexity = 1): number => (LEVE
 
 /** The key session's probe (the first take of a kind never played): the level formula on the rung's tier benchmark,
  *  never under `min` (stages.ts PROBE_NPS). */
-export const levelProbeNps = (benchNps: number, min: number): number => Math.max(min, Math.round(LEVEL_START_SHARE * benchNps * 100) / 100);
+export const levelProbeNps = (benchNps: number, min: number): number => Math.max(min, Math.round(PROBE_SHARE * benchNps * 100) / 100);
 
 /** The density frame (priority 3): a formula start clamped to [floor, ceiling]; the floor never above the ceiling. */
 export const frame = (x: number, floor: number, ceil: number): number => Math.min(ceil, Math.max(Math.min(floor, ceil), x));

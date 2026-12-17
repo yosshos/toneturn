@@ -14,7 +14,7 @@ import { subOf, type PianoSubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
 import { MIN_BPM } from './step';
-import { carryKeys, EVIDENCE_MIN_NPS, frame, levelStartNps, notchUnder, shrunk, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
+import { carryKeys, EVIDENCE_MIN_NPS, frame, FRESH_MAX_SHARE, levelStartNps, notchUnder, shrunk, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -62,13 +62,13 @@ const hasLevel = (L: StartLearner | undefined): L is { level: number } => typeof
 
 /** The level formula for a drill (♩): LEVEL_START_SHARE of the level's benchmark speed over the item's complexity on
  *  first contact, clamped by the density frame — never under the comfortable floor, never over what the level sustains
- *  on this material (the benchmark over the complexity) nor the target. */
+ *  on this material (the benchmark over the complexity) nor FRESH_MAX_SHARE of the target (there is always a climb). */
 export function levelStartBpm(d: Drill, level: number, target = Infinity, inst: TierInst = drillInst(d)): number {
   const npb = Math.max(0.25, notesPerBeat(d));
   const C = complexityOf(d, { newFingering: true }).score;
   const bench = benchNps(level, inst);
   const toBpm = (nps: number) => (nps * 60) / npb;
-  const b = frame(toBpm(levelStartNps(bench, C)), comfortFloorBpm(d, target), Math.min(target, toBpm(bench / C)));
+  const b = frame(toBpm(levelStartNps(bench, C)), comfortFloorBpm(d, target), Math.min(FRESH_MAX_SHARE * target, toBpm(bench / C)));
   return Math.max(MIN_BPM, Math.round(b));
 }
 
