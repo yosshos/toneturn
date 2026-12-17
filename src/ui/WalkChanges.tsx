@@ -3,11 +3,13 @@
 // the rule beats a note that keeps the tier's rule (root / fifth / chord tone / an approach into the next chord).
 
 import { chartBeats, chordName, compVoicing, gradeWalk, takeSeed, walkChart, walkRule, walkTargets, type Played, type TakeSave, type WalkChart } from '../engine/instGames';
+import { missWhy } from '../engine/diagnose/missWhy';
+import { notesSummary, verdictWord } from './TakeReview';
 import type { NoteEvent } from '../engine/lesson';
 import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard } from './instCapture';
 import { piano } from './services';
-import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
+import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { countInAt, NO_COUNT_IN } from '../engine/drills/timeline';
 import { JAZZ_CLICK } from '../engine/newGamesKit';
 
@@ -99,11 +101,10 @@ async function take(c: TakeCtx<WalkChart>): Promise<TakeOutcome | 'mic-error' | 
     end();
   }
   const played: Played[] = heard.map((h) => ({ ms: h.perf - origin - h.lat, midi: h.midi })).filter((p) => p.ms > -400);
-  const g = gradeWalk(item, played, save.bpm);
-  const L = lang === 'he';
-  const parts = [`${L ? 'בזמן' : 'in time'} ${g.inTime}/${g.marks.length}`, `${L ? 'כללים' : 'rules kept'} ${Math.round(g.ruleKept * 100)}%`];
-  if (g.meanOffsetMs !== null && Math.abs(g.meanOffsetMs) > 20) parts.push(`${Math.abs(g.meanOffsetMs)} ms ${g.meanOffsetMs > 0 ? (L ? 'מאחר' : 'late') : L ? 'מקדים' : 'early'}`);
-  return { score: g.score, line: parts.join(' · '), marks: g.marks };
+  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass, its one line the shared one
+  const g = gradeWalk(item, played, save.bpm, { mic: c.input === 'mic' });
+  const right = g.marks.filter((m) => m === 'hit' || m === 'late').length;
+  return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, lang), line: g.clean ? notesSummary(right, g.marks.length, lang) : missWhy(g.metrics)[lang], marks: g.marks.map((m) => (m === 'wrong' || m === 'late' ? 'note' : m)) };
 }
 
 const RULE_TX: Record<string, { en: string; he: string }> = {
@@ -149,12 +150,21 @@ function WalkBoard({ item, save, phase, outcome, cell, lang }: { item: WalkChart
   );
 }
 
+const LEGEND: TakeLegend = {
+  cls: 'walk-beat',
+  items: [
+    { k: 'hit', en: 'Right, in time', he: 'נכון ובזמן' },
+    { k: 'note', en: 'Late or another note', he: 'מאוחר או צליל אחר' },
+    { k: 'miss', en: 'Missed', he: 'חסר' },
+  ],
+};
 const WALK: TakeGameCfg<WalkChart> = {
+  legend: LEGEND,
   game: 'walkchanges',
   className: 'walkchanges',
   tx: {
     title: { en: 'Walk the Changes', he: 'ללכת על המהלך' },
-    blurb: { en: 'Walk quarter notes over the chart with the piano and the click. Each beat counts when it is in time; the marked beats must keep the rule. Four charts, three lives.', he: 'מנגנים קו רבעים מעל המהלך, עם הפסנתר והקליק. כל פעמה נספרת כשהיא בזמן; הפעמות המסומנות צריכות לשמור על הכלל. ארבעה מהלכים, שלושה חיים.' },
+    blurb: { en: 'Walk quarter notes over the chart with the piano and the click. Each beat counts when it is in time; the marked beats must keep the rule. Four charts.', he: 'מנגנים קו רבעים מעל המהלך, עם הפסנתר והקליק. כל פעמה נספרת כשהיא בזמן; הפעמות המסומנות צריכות לשמור על הכלל. ארבעה מהלכים.' },
     unit: { en: 'Chart', he: 'מהלך' },
     play: { en: 'Walk it', he: 'לנגן' },
     playing: { en: 'Walk — after the count-in', he: 'מנגנים — אחרי הספירה' },

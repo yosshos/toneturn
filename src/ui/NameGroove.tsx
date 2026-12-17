@@ -11,6 +11,7 @@ import type { GameScreenProps } from './gameProps';
 import { G2Head, prefersCalm } from './Flight';
 import { TierChips } from './TierChips';
 import { piano } from './services';
+import { GameDebrief } from './session/GameDebrief';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -117,6 +118,23 @@ export function NameGroove({ lang, settings, saved, onSave, onExit, onResult, be
   const shownRound = run ? Math.min(GROOVE_ROUNDS, run.answers.length + (fb ? 0 : 1)) : 1;
   const name = (id: string) => tx(styleById(id)!.name, lang);
 
+  if (phase === 'over' && final)
+    return (
+      <GameDebrief
+        title={tx(TX.title, lang)}
+        data={{ 'data-game': 'namegroove', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx(TX.over, lang)}
+        score={final.score}
+        best={Math.max(best ?? 0, final.score)}
+        newBest={final.score > 0 && final.score > (best ?? 0)}
+        stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }, { label: tx(TX.right, lang), value: `${final.detail.right}/${final.detail.rounds}` }]}
+        againLabel={tx(TX.playAgain, lang)}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
+    );
+
   return (
     <main className={`panel-screen g2 namegroove ${calm ? 'g2-calm' : ''}`} data-game="namegroove" data-phase={phase}>
       <G2Head title={tx(TX.title, lang)} backLabel={tx(TX.back, lang)} onBack={back}>
@@ -192,26 +210,6 @@ export function NameGroove({ lang, settings, saved, onSave, onExit, onResult, be
             {tx(TX.again, lang)}
           </button>
         </>
-      )}
-
-      {phase === 'over' && final && (
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx(TX.over, lang)}</h2>
-          <p className="kr-final">
-            <span>{tx(TX.score, lang)}</span> <b dir="ltr">{final.score}</b>
-          </p>
-          <p className="g2-dim">
-            {tx(TX.accuracy, lang)} <span dir="ltr">{final.detail.accuracy}%</span> · {tx(TX.right, lang)} <span dir="ltr">{final.detail.right}/{final.detail.rounds}</span>
-          </p>
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => begin(false)}>
-              {tx(TX.playAgain, lang)}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx(TX.back, lang)}
-            </button>
-          </div>
-        </section>
       )}
     </main>
   );

@@ -6,12 +6,14 @@
 // into a chord tone, on the beat · mp scale step above + half step below · mf the 4-note bebop enclosure · f the
 // delayed resolution · ff through ii–V–I: the 3rd of the V and of the I on beat 1 of their bars, any enclosure.
 // All 12 keys (cycle of 4ths). Grading: the target's pitch class, its time against the beat, and the enclosure's shape
-// (each lead-in note's signed interval to the target, any octave). Pure.
+// (each lead-in note's signed interval to the target, any octave). Pure. The take is graded on the shared take path (takeSlots.ts).
 
 import { LEAD_NAME, VQ_DEF, leadIn, type LeadId, type VQ } from './bebopVocab';
 import { realize, type GChord } from './progGrid';
 import { cycleKey, itemSeed, pc, pickOf, rng } from './newGamesKit';
 import type { DynName } from './courseSocial';
+import { gradeSlots, type Slot, type SlotGrade } from './takeSlots';
+import type { KeyInstrument } from './analysis/keyMastery';
 
 export const ENC_TAKES = 8;
 export const encLevel = (t: DynName): number => ({ pp: 1, p: 2, mp: 3, mf: 4, f: 5, ff: 6 })[t];
@@ -92,71 +94,41 @@ export interface EncPlayed {
   ms: number;
   midi: number;
 }
-export interface EncMark {
-  /** The target note was played (its pitch class, near its beat). */
-  found: boolean;
-  /** Timing of the target: 1 on the beat (±0.15 beat), 0.6 (±0.3), 0.3 (±0.5), 0 when not near it. Null when free. */
-  timing: number | null;
-  /** Lead-in notes right (signed interval to the target, in order from the end). */
-  shape: number;
-  /** ms off the beat (strict), when found. */
-  offMs: number | null;
-}
-export interface EncGrade {
-  score: number;
-  marks: EncMark[];
-}
+/** One target's mark on the board: the whole figure right (hit, or late when a note was off its place), the target without its lead-in (shape), or no target (miss). */
+export type EncMark = 'hit' | 'late' | 'shape' | 'miss';
+export type EncGrade = SlotGrade & { targetMarks: EncMark[] };
 
-const signed = (d: number): number => ((((d + 6) % 12) + 12) % 12) - 6;
-
-/** Grade a take (see the header): strict 50 % shape + 25 % target + 25 % its timing; free 60 % shape + 40 % target. */
-export function gradeEnc(it: EncItem, played: EncPlayed[], bpm: number): EncGrade {
-  const ps = [...played].sort((a, b) => a.ms - b.ms);
-  const beat = bpm > 0 ? 60000 / bpm : 0;
-  const marks = it.targets.map((t): EncMark => {
-    let ti = -1;
-    let timing: number | null = null;
-    let offMs: number | null = null;
-    if (it.time === 'strict') {
-      const at = t.beat * beat;
-      let bestD = Infinity;
-      ps.forEach((p, k) => {
-        if (pc(p.midi) !== t.pc) return;
-        const d = Math.abs(p.ms - at);
-        if (d <= 1.5 * beat && d < bestD) {
-          bestD = d;
-          ti = k;
-        }
-      });
-      if (ti >= 0) {
-        const dev = bestD / beat;
-        timing = dev <= 0.15 ? 1 : dev <= 0.3 ? 0.6 : dev <= 0.5 ? 0.3 : 0;
-        offMs = Math.round(ps[ti].ms - at);
-      } else timing = 0;
-    } else {
-      for (let k = ps.length - 1; k >= 0; k--)
-        if (pc(ps[k].midi) === t.pc && k > 0) {
-          ti = k;
-          break;
-        }
-      if (ti < 0) ti = ps.findIndex((p) => pc(p.midi) === t.pc);
-    }
-    let shape = 0;
-    if (ti >= 0) {
-      const T = ps[ti].midi;
-      const before = ps.slice(0, ti).filter((p) => it.time === 'free' || p.ms >= ps[ti].ms - (t.semis.length * 0.5 + 1) * beat);
-      const tail = before.slice(-t.semis.length);
-      let ok = 0;
-      for (let k = 1; k <= t.semis.length; k++) {
-        const p = tail[tail.length - k];
-        if (p && signed(p.midi - T) === signed(t.semis[t.semis.length - k])) ok++;
-      }
-      shape = ok / t.semis.length;
-    }
-    return { found: ti >= 0, timing, shape, offMs };
+/** The figure's slots, target by target: the lead-in notes on the 8ths before the target, then the target on its beat; every note any octave. */
+export function encSlots(it: EncItem): { slots: Slot[]; target: number[] } {
+  const slots: Slot[] = [];
+  const target: number[] = [];
+  it.targets.forEach((t, k) => {
+    const T = 60 + t.pc;
+    const add = (beat: number, midi: number) => {
+      slots.push({ beat, pitch: midi, accepts: (m) => pc(m) === pc(midi) });
+      target.push(k);
+    };
+    t.semis.forEach((s, i) => add(it.time === 'strict' ? t.beat - (t.semis.length - i) * 0.5 : slots.length, T + s));
+    add(it.time === 'strict' ? t.beat : slots.length, T);
   });
-  const per = marks.map((m) => (it.time === 'strict' ? 0.5 * m.shape + 0.25 * (m.found ? 1 : 0) + 0.25 * (m.timing ?? 0) : 0.6 * m.shape + 0.4 * (m.found ? 1 : 0)));
-  return { score: Math.round(100 * (per.reduce((a, b) => a + b, 0) / Math.max(1, per.length))), marks };
+  return { slots, target };
+}
+
+/**
+ * Grade a take on the shared take path: each target's enclosure (its lead-in notes, then the target landing on its beat,
+ * every note in any octave) measured by the shared grader; its verdict is the pass. Per target a mark for the board.
+ */
+export function gradeEnc(it: EncItem, played: EncPlayed[], bpm: number, o: { mic?: boolean; inst?: KeyInstrument } = {}): EncGrade {
+  const { slots, target } = encSlots(it);
+  const g = gradeSlots({ game: 'enclosure', key: it.key, ...(o.inst ? { inst: o.inst } : {}), slots, played, bpm: bpm > 0 ? bpm : 84, rubato: it.time === 'free', ...(o.mic ? { mic: true } : {}) });
+  const targetMarks = it.targets.map((_, k): EncMark => {
+    const ms = g.marks.filter((_m, i) => target[i] === k);
+    const landed = ms[ms.length - 1];
+    if (landed === 'miss' || landed === 'wrong') return 'miss';
+    if (ms.some((m) => m === 'miss' || m === 'wrong')) return 'shape';
+    return ms.every((m) => m === 'hit') ? 'hit' : 'late';
+  });
+  return { ...g, targetMarks };
 }
 
 /** Free takes end once the target has been played after its lead-in, after a pause, or when nothing comes. */

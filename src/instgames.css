@@ -173,3 +173,33 @@
 .vsprint .keys-pad {
   block-size: 130px;
 }
+
+/* the legend of a take's marks (TakeShell, after a take): each swatch wears the board's own mark class */
+.take-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-dim);
+}
+.take-legend .tl-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.take-legend .tl-sw {
+  display: inline-block;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  min-inline-size: 0;
+  max-inline-size: none;
+  padding: 0;
+  margin: 0;
+  border-radius: 4px;
+}
+.take-legend.c5-marks .tl-sw {
+  border-radius: 50%;
+}

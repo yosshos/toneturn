@@ -2,7 +2,7 @@
 import { holds, readChord, vchord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import { GT_STANDARDS, gtJudge, gtLap, gtMissed, gtResult, guideNames, guidePcs, isGtSave, lapBpm, newGtSave, gtLapDone, gtWindow } from '../src/engine/guideTone';
-import { callItem, callPcs, gradeCall, lcsMatch, CALL_TAKES } from '../src/engine/call5432';
+import { callItem, callPcs, gradeCall, CALL_TAKES } from '../src/engine/call5432';
 import { encItem, gradeEnc, leadSemis, chordScale } from '../src/engine/enclosure';
 import { CW_TEMPLATES, cwAdd, cwGrade, cwPuzzle, cwResult, emptyCells, fixBars, locksOf, newCwSave, isCwSave, cwCredit, CW_PUZZLES } from '../src/engine/crossword';
 import { HOLD_WAYS, holdAnswer, holdItem, holdPick, holdResult, isHoldSave, newHoldSave, playedWay, heldName } from '../src/engine/holdNote';
@@ -110,15 +110,19 @@ describe('5-4-3-2 Call', () => {
     expect(pcs(Array.from({ length: 12 }, (_, i) => callItem(8, 4, i).key))).toBe(12);
     expect(new Set(Array.from({ length: CALL_TAKES }, (_, i) => callItem(8, 1, i).n)).size).toBeGreaterThan(1);
   });
-  it('grading: the phrase in order scores 100 in any octave; the optional (G) of phrase 4; extras cost a little', () => {
+  it('grading: the phrase in order is clean in any octave; the optional (G) of phrase 4; a missing or an extra note is not', () => {
     const it4 = { ...callItem(1, 2, 0), q: 'dom' as const, n: 4 as const, root: 0, key: 0 };
     const play = (ps: number[]) => ps.map((m, k) => ({ ms: k * 300, midi: m }));
-    expect(gradeCall(it4, play([67, 65, 62, 63, 64]), 0).score).toBe(100);
-    expect(gradeCall(it4, play([53, 50, 51, 52]), 0).score).toBe(100); // without the (G), an octave lower
-    expect(gradeCall(it4, play([65, 62, 64]), 0).score).toBeLessThan(80);
-    expect(gradeCall(it4, play([67, 65, 61, 62, 63, 64, 66]), 0).score).toBeLessThan(100);
+    const g = gradeCall(it4, play([67, 65, 62, 63, 64]), 0);
+    expect(g.clean).toBe(true);
+    expect(g.score).toBe(100);
+    expect(gradeCall(it4, play([53, 50, 51, 52]), 0).clean).toBe(true); // without the (G), an octave lower
+    const part = gradeCall(it4, play([65, 62, 64]), 0);
+    expect(part.clean).toBe(false);
+    expect(part.score).toBeLessThan(80);
+    expect(gradeCall(it4, play([67, 65, 61, 62, 63, 64, 66]), 0).clean).toBe(false);
+    expect(gradeCall(it4, [], 0).clean).toBe(false);
     expect(gradeCall(it4, [], 0).score).toBe(0);
-    expect(lcsMatch([1, 2, 3], [1, 9, 3]).wi).toEqual([0, 2]);
   });
   it('strict timing: notes on their 8ths in the called bar', () => {
     const it = callItem(5, 6, 0);
@@ -128,10 +132,13 @@ describe('5-4-3-2 Call', () => {
     const { pcs: want } = callPcs(it);
     const notes = (it.n === 4 ? [0, 0.5, 1, 1.5, 2] : it.n === 2 ? [0.5, 1, 1.5, 2, 2.5].slice(0, want.length) : [0, 0.5, 1, 1.5, 2].slice(0, want.length));
     const onTime = want.map((p, k) => ({ ms: bar + notes[k] * beat, midi: 60 + p }));
-    const late = onTime.map((n) => ({ ...n, ms: n.ms + 0.45 * beat }));
+    // one note a quarter note late (a take late all through is a steady offset, absorbed by the shared grader)
+    const late = onTime.map((n, k) => (k === 2 ? { ...n, ms: n.ms + 0.45 * beat } : n));
     const a = gradeCall(it, onTime, bpm);
-    expect(a.score).toBeGreaterThanOrEqual(90);
-    expect(gradeCall(it, late, bpm).score).toBeLessThan(a.score);
+    expect(a.clean).toBe(true);
+    const l = gradeCall(it, late, bpm);
+    expect(l.clean).toBe(false);
+    expect(l.marks[2]).not.toBe('hit');
   });
 });
 
@@ -165,17 +172,28 @@ describe('Enclosure Target', () => {
     const beat = 60000 / bpm;
     const at = 4 * beat;
     const good = [{ ms: at - beat, midi: 65 }, { ms: at - 0.5 * beat, midi: 63 }, { ms: at + 10, midi: 64 }];
-    expect(gradeEnc(it, good, bpm).score).toBe(100);
-    const late = good.map((n) => ({ ...n, ms: n.ms + 0.4 * beat }));
-    expect(gradeEnc(it, late, bpm).score).toBeLessThan(100);
+    const ok = gradeEnc(it, good, bpm);
+    expect(ok.clean).toBe(true);
+    expect(ok.score).toBe(100);
+    expect(ok.targetMarks).toEqual(['hit']);
+    // the target landing late (the lead-in on time)
+    const late = good.map((n, k) => (k === 2 ? { ...n, ms: n.ms + 0.4 * beat } : n));
+    expect(gradeEnc(it, late, bpm).clean).toBe(false);
+    // a wrong shape: the target is there, the figure is not
     const wrongShape = [{ ms: at - beat, midi: 62 }, { ms: at - 0.5 * beat, midi: 66 }, { ms: at, midi: 64 }];
-    expect(gradeEnc(it, wrongShape, bpm).score).toBe(50);
+    const ws = gradeEnc(it, wrongShape, bpm);
+    expect(ws.clean).toBe(false);
+    expect(ws.targetMarks).toEqual(['shape']);
+    expect(gradeEnc(it, [], bpm).clean).toBe(false);
     expect(gradeEnc(it, [], bpm).score).toBe(0);
+    expect(gradeEnc(it, [], bpm).targetMarks).toEqual(['miss']);
     // another octave is the same
-    expect(gradeEnc(it, good.map((n) => ({ ...n, midi: n.midi + 12 })), bpm).score).toBe(100);
+    expect(gradeEnc(it, good.map((n) => ({ ...n, midi: n.midi + 12 })), bpm).clean).toBe(true);
     // free (rubato): order only
     const fr = encItem(1, 1, 0);
-    expect(gradeEnc(fr, [{ ms: 0, midi: 59 + fr.targets[0].pc }, { ms: 900, midi: 60 + fr.targets[0].pc }], 0).score).toBe(100);
+    const free = gradeEnc(fr, [{ ms: 0, midi: 59 + fr.targets[0].pc }, { ms: 900, midi: 60 + fr.targets[0].pc }], 0);
+    expect(free.clean).toBe(true);
+    expect(free.score).toBe(100);
   });
 });
 

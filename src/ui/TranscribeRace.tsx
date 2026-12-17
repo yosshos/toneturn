@@ -34,6 +34,7 @@ import { TierChips } from './TierChips';
 import { piano } from './services';
 import { TierStage } from './TierStage';
 import { isTypingTarget } from './typingTarget';
+import { GameDebrief } from './session/GameDebrief';
 
 const TX = {
   en: {
@@ -282,45 +283,22 @@ export function TranscribeRace({ lang, settings, saved, onSave, onExit, onResult
     );
   }
 
-  if (phase === 'over' && run) {
+  if (phase === 'over' && run)
     return (
-      <main className={`panel-screen g2 tr ${calm ? 'g2-calm' : ''}`} data-game="transcribe" data-phase="over">
-        <G2Head title={tx.title} backLabel={tx.back} onBack={back} />
-        <section className="g2-card" aria-live="polite">
-          <h2>{tx.over}</h2>
-          <div className="adv-hud">
-            <span>
-              <small>{tx.score}</small>
-              <b dir="ltr">{runScore(run)}</b>
-            </span>
-            <span>
-              <small>{tx.accuracy}</small>
-              <b dir="ltr">{runAccuracy(run)}%</b>
-            </span>
-            {runRhythm(run) !== null && (
-              <span>
-                <small>{tx.rhythmLabel}</small>
-                <b dir="ltr">{runRhythm(run)}%</b>
-              </span>
-            )}
-            <span>
-              <small>{tx.best}</small>
-              <b dir="ltr">{Math.max(best ?? 0, runScore(run))}</b>
-            </span>
-          </div>
-          {record && <p className="adv-line ok">{tx.newBest}</p>}
-          <div className="g2-row">
-            <button className="btn primary" onClick={() => begin(false)}>
-              {tx.again}
-            </button>
-            <button className="btn ghost" onClick={back}>
-              {tx.back}
-            </button>
-          </div>
-        </section>
-      </main>
+      <GameDebrief
+        title={tx.title}
+        data={{ 'data-game': 'transcribe', 'data-phase': 'over' }}
+        lang={lang}
+        heading={tx.over}
+        score={runScore(run)}
+        best={Math.max(best ?? 0, runScore(run))}
+        newBest={record}
+        stats={[{ label: tx.accuracy, value: `${runAccuracy(run)}%` }, ...(runRhythm(run) !== null ? [{ label: tx.rhythmLabel, value: `${runRhythm(run)}%` }] : [])]}
+        againLabel={tx.again}
+        onAgain={() => begin(false)}
+        onBack={back}
+      />
     );
-  }
 
   if (!run) return null;
   const target = last?.phrase ?? phrase;

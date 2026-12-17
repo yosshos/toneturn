@@ -13,6 +13,8 @@ import { PHRASE_5432, phrase5432, type PhraseN, type PhraseQ } from './harrisLin
 import { realize } from './progGrid';
 import { cycleKey, itemSeed, pc, pickOf, rng } from './newGamesKit';
 import type { DynName } from './courseSocial';
+import { gradeSlots, withFault, type Slot, type SlotGrade } from './takeSlots';
+import type { KeyInstrument } from './analysis/keyMastery';
 
 export type CallTime = 'free' | 'loose' | 'strict';
 export interface CallItem {
@@ -61,93 +63,41 @@ export function callPcs(it: Pick<CallItem, 'q' | 'n' | 'root'>): { pcs: number[]
   return { pcs: PHRASE_5432[it.q][it.n].map((x) => pc(it.root + x.s)), optionalFirst: it.n === 4 };
 }
 
-/** Longest common subsequence of two pitch-class lists: the matched indices of `want`, and of `got`. */
-export function lcsMatch(want: number[], got: number[]): { wi: number[]; gi: number[] } {
-  const m = want.length;
-  const n = got.length;
-  const L = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
-  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) L[i][j] = want[i] === got[j] ? 1 + L[i + 1][j + 1] : Math.max(L[i + 1][j], L[i][j + 1]);
-  const wi: number[] = [];
-  const gi: number[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < m && j < n) {
-    if (want[i] === got[j]) {
-      wi.push(i);
-      gi.push(j);
-      i++;
-      j++;
-    } else if (L[i + 1][j] >= L[i][j + 1]) i++;
-    else j++;
-  }
-  return { wi, gi };
-}
-
 export interface CallPlayed {
   /** ms after beat 1 of the band's first bar (timed items) or after the cue (free items); latency removed. */
   ms: number;
   midi: number;
 }
-export interface CallGrade {
-  score: number;
-  /** Phrase notes played in order / phrase length. */
-  matched: number;
-  of: number;
-  /** Timed items: share of notes on their 8th (strict) / the start in the called bar (loose); null when free. */
-  timing: number | null;
-  /** One mark per phrase note: hit, late (strict, off its 8th) or miss. */
-  marks: ('hit' | 'late' | 'miss')[];
+/** The phrase's slots from its note `from` on: each note in any octave; on the band's take on its 8th of the called bar, else in order. */
+export function callSlots(it: CallItem, from = 0): Slot[] {
+  const notes = PHRASE_5432[it.q][it.n];
+  const { pcs } = callPcs(it);
+  return pcs.slice(from).map((p, i) => ({ beat: it.time === 'strict' ? (it.bar ?? 0) * 4 + notes[i + from].b : i, pitch: 60 + p, accepts: (m: number) => pc(m) === p }));
 }
+const VERDICT_RANK = { clean: 2, almost: 1, not: 0 } as const;
 
 /**
- * Grade a take. Pitch: the phrase's notes in order (pitch classes, any octave; extra notes cost a little past the
- * first). Free items score the pitch; loose 80 % pitch + 20 % a start inside the called bar; strict 60 % pitch + 40 %
- * the matched notes on their 8ths (±0.2 beat full, ±0.4 beat 60 %).
+ * Grade a take on the shared take path: the phrase's notes in order (any octave), on the band's take on their 8ths of the
+ * called bar; the shared verdict is the pass. Phrase 4's first note is optional (the better of the two readings counts).
+ * With the loose band take (f) the start must fall in the called bar: a clean take that starts outside it is "almost".
  */
-export function gradeCall(it: CallItem, played: CallPlayed[], bpm: number): CallGrade {
+export function gradeCall(it: CallItem, played: CallPlayed[], bpm: number, o: { mic?: boolean; inst?: KeyInstrument } = {}): SlotGrade {
   const { pcs, optionalFirst } = callPcs(it);
-  const beat = bpm > 0 ? 60000 / bpm : 0;
+  const bpmG = bpm > 0 ? bpm : 80;
+  const beat = 60000 / bpmG;
   const barMs = (it.bar ?? 0) * 4 * beat;
   // Timed items: only what was played around the called bar counts.
   const ps = it.time === 'free' ? played : played.filter((p) => p.ms >= barMs - beat && p.ms <= barMs + 5 * beat);
-  const got = ps.map((p) => pc(p.midi));
-  const tryFrom = (from: number) => {
-    const want = pcs.slice(from);
-    const m = lcsMatch(want, got);
-    const extras = Math.max(0, got.length - m.wi.length - 1);
-    const pitch = Math.max(0, m.wi.length / want.length - 0.08 * extras);
-    return { from, m, pitch };
-  };
-  const a = tryFrom(0);
-  const b = optionalFirst ? tryFrom(1) : null;
-  const best = b && b.pitch > a.pitch ? b : a;
-  const notes = PHRASE_5432[it.q][it.n];
-  const marks: CallGrade['marks'] = pcs.map((_, k) => (optionalFirst && k === 0 && best.from === 1 ? 'hit' : 'miss'));
-  let timing: number | null = null;
-  const tScores: number[] = [];
-  best.m.wi.forEach((w, k) => {
-    const idx = w + best.from;
-    let mark: 'hit' | 'late' = 'hit';
-    if (it.time === 'strict') {
-      const exp = barMs + notes[idx].b * beat;
-      const dev = Math.abs(ps[best.m.gi[k]].ms - exp) / beat;
-      const t = dev <= 0.2 ? 1 : dev <= 0.4 ? 0.6 : 0.2;
-      tScores.push(t);
-      if (t < 1) mark = 'late';
-    }
-    marks[idx] = mark;
-  });
-  let score: number;
-  if (it.time === 'strict') {
-    const want = pcs.length - best.from;
-    timing = tScores.reduce((x, y) => x + y, 0) / Math.max(1, want);
-    score = 100 * (0.6 * best.pitch + 0.4 * timing);
-  } else if (it.time === 'loose') {
-    const first = best.m.gi.length ? ps[best.m.gi[0]].ms : null;
-    timing = first !== null && first >= barMs - 0.5 * beat && first <= barMs + 2 * beat ? 1 : 0.3;
-    score = 100 * (0.8 * best.pitch + 0.2 * (best.m.wi.length ? timing : 0));
-  } else score = 100 * best.pitch;
-  return { score: Math.round(Math.max(0, Math.min(100, score))), matched: best.m.wi.length + (best.from === 1 ? 1 : 0), of: pcs.length, timing, marks };
+  const grade = (from: number) => gradeSlots({ game: 'call5432', key: it.key, ...(o.inst ? { inst: o.inst } : {}), slots: callSlots(it, from), played: ps, bpm: bpmG, rubato: it.time !== 'strict', ...(o.mic ? { mic: true } : {}) });
+  const a = grade(0);
+  const b = optionalFirst ? grade(1) : null;
+  const better = (x: SlotGrade, y: SlotGrade) => VERDICT_RANK[x.metrics.verdict] > VERDICT_RANK[y.metrics.verdict] || (VERDICT_RANK[x.metrics.verdict] === VERDICT_RANK[y.metrics.verdict] && x.metrics.accuracy > y.metrics.accuracy);
+  const best = b && better(b, a) ? b : a;
+  if (it.time !== 'loose') return best;
+  const first = [...ps].sort((x, y) => x.ms - y.ms).find((p) => pcs.includes(pc(p.midi)))?.ms;
+  if (first !== undefined && first >= barMs - 0.5 * beat && first <= barMs + 2 * beat) return best;
+  const bar = (it.bar ?? 0) + 1;
+  return withFault(best, { en: `Started outside bar ${bar}`, he: `התחלתם מחוץ לתיבה ${bar}` }, { en: `start inside bar ${bar}`, he: `להתחיל בתוך תיבה ${bar}` });
 }
 
 /** Free takes end when the phrase is played (its length heard), after a pause, or when nothing comes. */

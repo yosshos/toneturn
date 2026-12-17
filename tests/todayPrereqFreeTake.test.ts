@@ -87,7 +87,9 @@ describe('Today run (skilled, the matrix ladder): a new item starts rubato, then
     const t1 = coachTake(fam, c, items, order);
     expect(t1.stage).toBeNull();
     expect(t1.drill.itemId).toBe(t0.drill.itemId);
-    expect(t1.bpm).toBe(Math.max(30, Math.round(newItem(t1.drill).goalBpm)));
+    // its own start (never below the tempo arc's comfortable floor by note density, achievement.ts startBpm), never ~94 % of the target
+    expect(t1.bpm).toBeGreaterThanOrEqual(Math.max(30, Math.round(newItem(t1.drill).goalBpm)));
+    expect(t1.bpm).toBeLessThan(Math.round(itemTargetBpm(t1.drill) * 0.94));
     expect(t1.bpm).toBeLessThan(Math.round(itemTargetBpm(t1.drill) * 0.94));
   });
   it('an item with its own clean history still starts near its best (the carry is for items it applies to)', () => {
@@ -124,6 +126,8 @@ describe('Today run (skilled, the matrix ladder): a new item starts rubato, then
     items[t.drill.itemId] = { ...newItem(t.drill), rubato: { free: 1, quarters: 0 } };
     const t1 = coachTake(fam, c, items, order);
     expect(t1.stage).toBeNull();
-    expect(t1.bpm).toBe(Math.max(30, Math.round(newItem(t1.drill).goalBpm)));
+    // its own start (never below the tempo arc's comfortable floor by note density, achievement.ts startBpm), never ~94 % of the target
+    expect(t1.bpm).toBeGreaterThanOrEqual(Math.max(30, Math.round(newItem(t1.drill).goalBpm)));
+    expect(t1.bpm).toBeLessThan(Math.round(itemTargetBpm(t1.drill) * 0.94));
   });
 });

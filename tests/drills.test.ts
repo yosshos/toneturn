@@ -178,7 +178,7 @@ describe('drills: generate', () => {
           expect(m.accuracy).toBe(1);
           if (d.goal.chordTonesOnBeats) expect(m.chordToneOnBeats).toBe(1);
         }
-  }, 180_000); // AUDIT-6 Stage B: + k-first 4–11 and graded sight-reading
+  }, 600_000); // AUDIT-6 Stage B: + k-first 4–11 and graded sight-reading; 600 s like the catalogue sweep above (catalogue grew 12-18)
 
   it('coverage guard: every audited sub-topic keeps its drill kinds (docs/research/DRILLS_COVERAGE_AUDIT.md)', () => {
     const kinds = new Map<string, Set<string>>();
