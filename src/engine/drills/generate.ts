@@ -505,7 +505,7 @@ function extras(s: DrillSpec): T2[] {
  */
 // (a leaf module: diagnose/lines reads it while this module is still loading — the coach phrase cycle)
 export { FSI, PDI, isoLatin } from './isoLatin';
-import { isoLatin } from './isoLatin';
+import { isoLatin, isoTokens } from './isoLatin';
 
 function title(parts: (T2 | string | null | undefined)[], s: DrillSpec): T2 {
   const all = [...parts.filter((x): x is T2 | string => !!x), HANDS_T[s.hands], ...extras(s)];
@@ -6509,6 +6509,19 @@ export function genSwitch(s: DrillSpec): Drill {
 }
 
 export function generate(spec: DrillSpec): Drill {
+  // the LH-foundations items: every Latin / number token of the Hebrew title in its own isolate (isoTokens). Read by the
+  // item's id (a spec rebuilt from an id carries no flag), once the catalogue is built.
+  const d0 = generateNoIso(spec);
+  return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
+}
+const keyless = (s: DrillSpec): string => itemIdOf({ ...s, key: 0 });
+let LF_IDS: Set<string> | null = null;
+function lfItem(s: DrillSpec): boolean {
+  if (!CATALOG) return false;
+  LF_IDS ??= new Set(CATALOG.flatMap((f) => f.levels).filter((l) => LF_STEPS.has(l.id)).flatMap((l) => l.specs.map((x) => keyless({ ...x, key: 0 } as DrillSpec))));
+  return LF_IDS.has(keyless(s));
+}
+function generateNoIso(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS §3: the part filter, once, after the whole pipeline of the two-hand source item
   if (spec.part) return partOf(generate({ ...spec, part: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
@@ -6991,7 +7004,7 @@ export function buildCatalog(): FamilyDef[] {
   const cyc4 = FOURS.slice(FOURS.indexOf(0)).concat(FOURS.slice(0, FOURS.indexOf(0)));
   // The owner's rule: jazz / theory families in all 12 keys (keys12.ts), the listed keys first.
   // CALIBRATION-PIANO-GRADES §8.2: a scale-like level never targets more than its own level's speed (gradeSpeeds.ts).
-  return applyGradeSpeeds(gateFamilies(widenFamilies([
+  return isoLF(applyGradeSpeeds(gateFamilies(widenFamilies([
     // AUDIT-6 Stage B: the first steps at the piano grew to 11 levels (keysFirst.ts; levels 1–3 unchanged).
     keysFirstFamily(),
     {
@@ -8085,7 +8098,21 @@ export function buildCatalog(): FamilyDef[] {
     keysSwitchFamily(),
     // The jazz cadence chart library (JAZZ-CADENCE-INVENTORY gap list 1–7): every cadence in nine voicings, 12 keys.
     pianoCadenceFamily(),
-  ])));
+  ]))));
+}
+
+/** The LH-foundations steps (docs/SPEC-LH-FOUNDATIONS.md): their Hebrew titles, the step's and each item's, hold every
+ *  Latin / number token in its own isolate (isoTokens; the item's in generate(), by its id). */
+export const LF_STEPS: ReadonlySet<string> = new Set([
+  ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
+  'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',
+]);
+function isoLF(fams: FamilyDef[]): FamilyDef[] {
+  return fams.map((f) =>
+    f.levels.some((l) => LF_STEPS.has(l.id))
+      ? { ...f, levels: f.levels.map((l) => (LF_STEPS.has(l.id) ? { ...l, title: { en: l.title.en, he: isoTokens(l.title.he) }, } : l)) }
+      : f,
+  );
 }
 
 // For harrisLineDrills.ts: the k-harrisline family builds its drills with the same line / chord / free-bar machinery.

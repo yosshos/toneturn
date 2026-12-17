@@ -173,7 +173,7 @@ const STEP_T: Record<HStep, T2> = {
   w2: t('two-hand voicings A and B on every degree', 'קולות לשתי ידיים A ו־B על כל דרגה'),
   rl: t('rootless A and B in the left hand on every degree', 'A ו־B בלי שורש ביד שמאל על כל דרגה'),
   '9b': t('9th chords on every degree, block', 'אקורדי נונה על כל דרגה, בבלוק'),
-  '10': t('root + 10th on every degree, then 1-7-10 through ii–V–I', 'שורש + דצימה על כל דרגה, ואז 1-7-10 לאורך ii–V–I'),
+  '10': t('root + 10th on every degree, then 1-7-10 through ii–V–I', 'שורש ודצימה, ואז 1-7-10 ב־ii–V–I'),
   '69': t('6/9 and 4ths voicings through I–IV–ii–V–I', 'פריסות 6/9 וקוורטות לאורך I–IV–ii–V–I'),
   fill: t('filled octaves over a rootless left hand through ii–V–I', 'אוקטבות ממולאות מעל יד שמאל בלי שורש לאורך ii–V–I'),
 };
