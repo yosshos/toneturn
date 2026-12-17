@@ -14,7 +14,7 @@ import { subOf, type PianoSubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
 import { MIN_BPM } from './step';
-import { carryKeys, EVIDENCE_MIN_NPS, frame, FRESH_MAX_SHARE, levelStartNps, notchUnder, shrunk, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
+import { carryKeys, EVIDENCE_MIN_NPS, frame, FRESH_MAX_SHARE, levelStartNps, notchUnder, START_LEVEL_OVER, START_LEVEL_SHARE } from './start';
 
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
@@ -77,8 +77,7 @@ export function levelStartBpm(d: Drill, level: number, target = Infinity, inst: 
 /**
  * THE start tempo (♩, the drill's own note value) every drill module opens an exercise at, in the engine's order:
  *  1. evidence: a notch under the tempo reached on the item or the same exercise in this key (RETURN_SHARE); else under
- *     the same exercise in another key (CARRY_KEYS, never above the target; shrunk toward the level formula by its count
- *     when the learner's level is known); a goal lowered by misses stays;
+ *     the same exercise in another key (CARRY_KEYS, never above the target); a goal lowered by misses stays;
  *  2. a fresh item: the level formula when the learner's level is known, else the item's catalogue start;
  *  3. never under the comfortable floor of its density (a goal lowered by misses excepted).
  */
@@ -86,10 +85,7 @@ export function startBpm(items: Record<string, ItemState>, d: Drill, target = In
   const a = achieved(items, d, now);
   const here = reachedBpm(a);
   if (here > 0) return Math.max(MIN_BPM, Math.round(notchUnder(here)));
-  if (a.otherLast > 0) {
-    const prior = hasLevel(learner) ? levelStartBpm(d, learner.level, target) : null;
-    return Math.max(MIN_BPM, Math.round(Math.min(target, shrunk(carryKeys(a.otherLast, target), a.otherN, prior))));
-  }
+  if (a.otherLast > 0) return Math.max(MIN_BPM, Math.round(carryKeys(a.otherLast, target)));
   const s = items[d.itemId];
   const own = Math.max(MIN_BPM, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
   // a goal lowered by misses stays (the one step rule moved it)

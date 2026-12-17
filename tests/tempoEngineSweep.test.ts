@@ -13,7 +13,7 @@ import { newItem } from '../src/engine/drills/ladder';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { comfortFloorBpm, levelStartBpm, startBpm } from '../src/engine/tempo/drillStart';
 import { accidentalShare, complexityOf, crossingShare } from '../src/engine/tempo/complexity';
-import { CARRY_KEYS, frame, pieceStartBpm, RETURN_SHARE, shrunk, stretchTryBpm } from '../src/engine/tempo/start';
+import { CARRY_KEYS, frame, pieceStartBpm, RETURN_SHARE, stretchTryBpm } from '../src/engine/tempo/start';
 import type { Drill } from '../src/engine/drills/types';
 
 /** Files that still multiply a tempo by a constant, with their count and why it is not a start or a step tempo. */
@@ -102,10 +102,12 @@ describe('the model (priority order)', () => {
     expect(s0).toBeGreaterThan(0);
   });
 
-  it('1. other-key evidence is shrunk toward the level formula by its count; no level, no shrinkage', () => {
-    expect(shrunk(100, 1, null)).toBe(100);
-    expect(shrunk(100, 3, 50)).toBeCloseTo(Math.exp(0.5 * Math.log(100) + 0.5 * Math.log(50)), 9);
-    expect(shrunk(100, 300, 50)).toBeGreaterThan(98);
+  it('1. other-key evidence: carried at CARRY_KEYS whatever the level (a shown tempo is never pulled toward the formula)', () => {
+    const other = { ...d, itemId: d.itemId.replace(':0:', ':7:'), spec: { ...d.spec, key: 7 } };
+    const items = { [other.itemId]: { ...newItem(other as Drill), takes: 4, cleanBpm: 60, goalBpm: 60, last: '2026-12-17T08:00:00Z', history: [{ at: '2026-12-17T08:00:00Z', bpm: 60, verdict: 'clean' as const }] } };
+    const s0 = startBpm(items as never, d, tgt);
+    expect(s0).toBe(Math.round(Math.min(tgt, 60 * CARRY_KEYS)));
+    for (const level of [0, 8]) expect(startBpm(items as never, d, tgt, undefined, { level })).toBe(s0);
     expect(CARRY_KEYS).toBeLessThan(RETURN_SHARE);
   });
 

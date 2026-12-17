@@ -78,8 +78,6 @@ export interface Achieved {
   /** The same kind and hands in other keys: the newest clean (any key) and the best. */
   otherLast: number;
   otherBest: number;
-  /** How many other-key items of the kind were played clean (the evidence's count: the engine's shrinkage). */
-  otherN: number;
   /** Stage codes passed on the item or on its kind in this key (the key session's stages). */
   stages: string[];
   /** Any take on the item or its kind in this key. */
@@ -93,7 +91,7 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
   const key = mod12(d.spec.key);
   const own = items[d.itemId];
   const toOwn = (id: string, bpm: number) => (bpm * perOfId(id, npb)) / npb;
-  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, otherLast: 0, otherBest: 0, otherN: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
+  const a: Achieved = { ownLast: lastCleanBpm(own, now), ownBest: bestCleanBpm(own), keyLast: 0, keyBest: 0, otherLast: 0, otherBest: 0, stages: [...(own?.stages ?? [])], played: touched(own) };
   let keyAt = '';
   let otherAt = '';
   // (the record's key is the item id: a record without its own itemId field still counts)
@@ -115,7 +113,6 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
       if (last > 0 && cleanAt(s) >= keyAt) (a.keyLast = last), (keyAt = cleanAt(s));
     } else {
       a.otherBest = Math.max(a.otherBest, best);
-      if (last > 0) a.otherN += 1;
       if (last > 0 && cleanAt(s) >= otherAt) (a.otherLast = last), (otherAt = cleanAt(s));
     }
   }

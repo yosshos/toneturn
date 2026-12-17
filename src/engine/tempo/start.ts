@@ -12,9 +12,9 @@
 // The first timed tempo, in priority order (owner-approved model, 2026-12-18):
 //   1. Measured evidence first: the learner's own takes of this item (a notch under: RETURN_SHARE), then the same
 //      exercise in this key (another octave count, motion, form), then other keys (CARRY_KEYS, never above the target),
-//      then similar items (the other hand on the same exercise). A shown comfortable tempo beats any formula. Evidence
-//      from other keys is shrunk toward the level formula by its count (H_N0, the arc's shrinkage weight) when the
-//      learner's level is known; the item's own evidence never is.
+//      then similar items (the other hand on the same exercise). A shown comfortable tempo beats any formula: evidence is
+//      never shrunk toward it (a clean take is a lower bound on what the learner can do: owner 2026-12-06); confidence
+//      enters as the order and the shares (own and this key a notch under, other keys CARRY_KEYS).
 //   2. Otherwise: the comfortable note density for the learner's LEVEL in the item's sub-area (LEVEL_START_SHARE of the
 //      level's benchmark speed), divided by the item's complexity (complexity.ts).
 //   3. The density frame clamps a formula start: never under the arc's comfortable floor (too slow loses the flow),
@@ -44,15 +44,6 @@ export const notchUnder = (x: number): number => x * RETURN_SHARE;
 /** Evidence from another key, carried (CARRY_KEYS), never above the target. */
 export const carryKeys = (x: number, target = Infinity): number => Math.min(target, x * CARRY_KEYS);
 
-/** §4.1 of SPEC-TEMPO-ARC: the shrinkage weight of a learner estimate (arc.ts H_N0, borrowed: n measurements pull the
- *  estimate from the prior in log space, n / (n + 3)). */
-export const SHRINK_N0 = 3;
-/** Evidence `x` counted `n` times, shrunk toward the prior `prior` in log space (n / (n + SHRINK_N0)). No prior: x. */
-export function shrunk(x: number, n: number, prior: number | null | undefined): number {
-  if (!(prior && prior > 0) || !(x > 0)) return x;
-  const w = Math.max(0, n) / (Math.max(0, n) + SHRINK_N0);
-  return Math.exp(w * Math.log(x) + (1 - w) * Math.log(prior));
-}
 
 // ───────────────────────────── the level formula (priority 2) ─────────────────────────────
 
