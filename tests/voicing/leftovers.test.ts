@@ -10,6 +10,7 @@ import { spotLine, spotWhy, takeSpots } from '../../src/engine/drills/takeSpots'
 import { normalizeGuitarTake, strumEvent } from '../../src/engine/drills/guitarAnalyze';
 import { CLUSTER_MS, MIN_PCS, judgeSet, setPcs, vchord } from '../../src/engine/voicing';
 import type { Drill, PlayedNote } from '../../src/engine/drills/types';
+import { freeCompCheck, rootless, type TChord } from '../../src/engine/soloPiano';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const exact = (d: Drill, bpm: number): PlayedNote[] => d.notes.map((n) => {
@@ -168,5 +169,19 @@ describe('guitar comping: strums are voicing events judged by the engine', () =>
     const r = strumEvent(d, { beat: g.beat, notes, pcs: new Set(notes.map((n) => mod(n.pitch))) }, bad);
     expect(r.ok).toBe(false);
     expect(r.notes.find((n) => n.wrong)!.cls).toBe('avoid');
+  });
+});
+
+describe('free comping: the first wrong hit carries its Why?', () => {
+  it('an avoid note over Cmaj7: the line names it, the Why? gives the voicing, the rule and the fix', () => {
+    const LOOP: TChord[] = [{ root: 2, q: 'm7', beat: 0, beats: 4 }, { root: 7, q: '7', beat: 4, beats: 4 }, { root: 0, q: 'maj7', beat: 8, beats: 4 }, { root: 9, q: '7', beat: 12, beats: 4 }];
+    const v = (c: TChord) => rootless(c, 'A');
+    // Cmaj7 rootless A (E G B D) with F (the 11) in place of the E
+    const bad = v(LOOP[2]).map((p) => (mod(p) === 4 ? p + 1 : p));
+    const hits = [{ beat: 0, pcs: v(LOOP[0]) }, { beat: 1.5, pcs: v(LOOP[0]) }, { beat: 4.5, pcs: v(LOOP[1]) }, { beat: 6, pcs: v(LOOP[1]) }, { beat: 9, pcs: bad }, { beat: 14, pcs: v(LOOP[3]) }];
+    const r = freeCompCheck(hits, LOOP, 4);
+    expect(r.line?.case).toBe('vx-avoid');
+    expect(r.why?.length).toBeGreaterThanOrEqual(2);
+    expect(r.why![1].en).toMatch(/avoid note/);
   });
 });

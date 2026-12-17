@@ -17,7 +17,7 @@
 // Procedures the free sources only name are marked `verify` exactly as the doc marks them (Part A3 "Procedures I
 // inferred", A2 "verify against Ex. B.3", A5 "verify the spacing taste").
 
-import { APPROACH_RESOLVE_BEATS, approachKind, assignSpan, demandLine, guideInts, isApproachNote, judgeEvent, noteLine, noteName, spanDemand, vchord, type VChord, type VCtx, type VSpan } from './voicing';
+import { APPROACH_RESOLVE_BEATS, approachKind, assignSpan, classifyVoicing, demandLine, guideInts, isApproachNote, judgeEvent, noteLine, noteName, spanDemand, vchord, whyOf, type VChord, type VCtx, type VSpan } from './voicing';
 import type { LineParams } from './diagnose/lines';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -501,6 +501,8 @@ export interface FreeCompReport {
   ok: boolean;
   /** The first wrong hit or span, as a voicing-engine line (diagnose catalogue vx-*). */
   line?: LineParams;
+  /** The Why? of the first wrong hit (§8.2): the voicing by type and degree, the rule, the fix. */
+  why?: { en: string; he: string }[];
 }
 /** A free-comping chord as the voicing engine's chord. */
 export const vOfS = (c: SChord): VChord => vchord(c.root, [0, SQI[c.q].third, SQI[c.q].fifth, SQI[c.q].seventh]);
@@ -510,6 +512,7 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
   let density = true;
   let wrongHits = 0;
   let line: LineParams | undefined;
+  let why: { en: string; he: string }[] | undefined;
   const ant = { ok: 0, total: 0 };
   for (let bar = 0; bar < bars; bar++) {
     const hs = hits.filter((h) => h.beat >= bar * 4 - 0.25 && h.beat < bar * 4 + 4 - 0.25);
@@ -557,7 +560,12 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
       if (ok && h.pcs.some((p) => g.includes(mod12(p)))) ant.ok++;
     } else if (!ok) {
       wrongHits++;
-      line ??= noteLine(v.notes, X.chord, symOfS(cs[k]), ctxOf(k)) ?? undefined;
+      if (!line) {
+        // (the hit's own wrong notes first: an approach note that resolved is not the one named)
+        const named = [...left, ...v.notes.filter((n) => !left.includes(n))];
+        line = noteLine(named, X.chord, symOfS(cs[k]), ctxOf(k)) ?? undefined;
+        if (line) why = whyOf(h.pcs, named, X.chord, symOfS(cs[k]), ctxOf(k), classifyVoicing(h.pcs, X.chord).type).map((l) => ({ en: l.en, he: l.he }));
+      }
     }
     if (ok && !approach) spanEvents[k].push(h.pcs);
   });
@@ -574,7 +582,7 @@ export function freeCompCheck(hits: { beat: number; pcs: number[] }[], cs: TChor
   let repeats = false;
   for (let i = 2; i < perBar.length; i++) if (perBar[i] === perBar[i - 1] && perBar[i] === perBar[i - 2]) repeats = true;
   const ok = density && variety >= Math.min(3, bars) && !repeats && ant.ok === ant.total && wrongHits <= Math.max(1, Math.floor(hits.length * 0.1));
-  return { density, variety, repeats, anticipations: ant, wrongHits, ok, ...(line ? { line } : {}) };
+  return { density, variety, repeats, anticipations: ant, wrongHits, ok, ...(line ? { line } : {}), ...(why?.length ? { why } : {}) };
 }
 
 // ───────────────────────────── shared-hands voicings [SHV] ─────────────────────────────
