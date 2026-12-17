@@ -246,13 +246,13 @@ export function TakeReview({
       {/* Owner rule 2026-12-11: a take that did not pass says what was measured and what it should have been, in one
           line (engine/diagnose/missWhy.ts — the staff's first fault comes first there) */}
       {!voided && m.verdict !== 'clean' ? (
-        <p className="tr-why-line drill-why" dir="auto" data-miss-why="1" data-mistake-line={m.mistake ? '1' : undefined}>
+        <p className="tr-why-line drill-why" dir={lang === 'he' ? 'rtl' : 'ltr'} data-miss-why="1" data-mistake-line={m.mistake ? '1' : undefined}>
           <bdi>{isoTempo(missWhy(m)[lang])}</bdi>
         </p>
       ) : (
         m.why[lang] &&
         !voided && (
-          <p className="tr-why-line drill-why" dir="auto">
+          <p className="tr-why-line drill-why" dir={lang === 'he' ? 'rtl' : 'ltr'}>
             {isoTempo(m.why[lang])}
           </p>
         )
@@ -353,7 +353,7 @@ export function TakeReview({
         <div className="sheet-backdrop" onClick={() => setWhy(false)}>
           <div className="sheet tr-sheet" role="dialog" aria-modal="true" aria-label={tx.why} onClick={(e) => e.stopPropagation()} data-why-sheet="1">
             <header className="tr-sheet-head">
-              <h2 dir="auto" data-sheet-title="1">
+              <h2 dir={lang === 'he' ? 'rtl' : 'ltr'} data-sheet-title="1">
                 <bdi>{isoTempo(sheetTitle(m, word, voided, lang))}</bdi>
               </h2>
               <button className="icon-btn" onClick={() => setWhy(false)} aria-label={tx.close}>
@@ -361,7 +361,7 @@ export function TakeReview({
               </button>
             </header>
             {next && (
-              <p className="tr-next drill-ladder" dir="auto">
+              <p className="tr-next drill-ladder" dir={lang === 'he' ? 'rtl' : 'ltr'}>
                 {isoTempo(next)}
               </p>
             )}

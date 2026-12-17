@@ -23,6 +23,16 @@ describe('the Touch block legend', () => {
     expect(en).toContain('On target');
     expect(en).toContain('Off target');
   });
+  it('each line reads in the UI language (a line starting with a Latin name still aligns right in Hebrew); mark, text, Why? in order', () => {
+    const he = renderToStaticMarkup(<TouchLines t={t(line('voicing', false))} lang="he" />);
+    expect(he).toMatch(/<li class="tl-line miss" dir="rtl"[^>]*><i class="tch-mark"[^>]*><\/i><span class="tl-text">[^<]*<\/span><button class="link tl-why"/);
+    expect(renderToStaticMarkup(<TouchLines t={t(line('voicing', false))} lang="en" />)).toContain('class="tl-line miss" dir="ltr"');
+  });
+  it('the mark keeps its own column: a long text wraps beside it, the Why? stays at the far end of the first line', () => {
+    const css = require('node:fs').readFileSync('src/measure.css', 'utf8') as string;
+    expect(css).toMatch(/\.tl-line \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;/);
+    expect(css).toMatch(/\.tl-why \{ grid-column: 3;/);
+  });
   it('the dot does not use the tune ladder class', () => {
     expect(renderToStaticMarkup(<TouchLines t={t(line('dyn', true))} lang="en" />)).not.toContain('tl-mark');
   });

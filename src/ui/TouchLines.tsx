@@ -11,9 +11,9 @@ type Lang = 'he' | 'en';
 function Line({ l, lang }: { l: TouchLine; lang: Lang }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className={`tl-line ${l.ok ? 'ok' : 'miss'}`} data-touch={l.id} data-touch-ok={l.ok ? '1' : '0'}>
+    <li className={`tl-line ${l.ok ? 'ok' : 'miss'}`} dir={lang === 'he' ? 'rtl' : 'ltr'} data-touch={l.id} data-touch-ok={l.ok ? '1' : '0'}>
       <i className="tch-mark" aria-hidden="true" />
-      <span className="tl-text" dir="auto">
+      <span className="tl-text">
         {isoTempo(l.text[lang])}
       </span>
       {!l.ok && l.why && (
@@ -22,7 +22,7 @@ function Line({ l, lang }: { l: TouchLine; lang: Lang }) {
         </button>
       )}
       {open && l.why && (
-        <small className="tl-why-text" dir="auto">
+        <small className="tl-why-text">
           {l.why[lang]}
         </small>
       )}
