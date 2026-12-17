@@ -117,7 +117,7 @@ describe('top-tier content', () => {
     expect(rl.some((m) => m % 12 === 5)).toBe(false);
     const q = voiceAs('quartal', 2, 'm7');
     expect(q.slice(1).map((m, i) => m - q[i])).toEqual([5, 5, 5]);
-    expect(voiceAs('upper', 0, 'dom7')).toHaveLength(6);
+    expect(voiceAs('upper', 0, 'dom7')).toHaveLength(5); // 3 and ♭7 under a whole triad
   });
   it('Name That Standard: real tunes, bar 1 early, the middle and another key at ff', () => {
     for (const t of NTS_TUNES) expect((standardById(t.id) !== undefined), t.id).toBe(true);

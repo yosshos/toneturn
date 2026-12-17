@@ -1494,6 +1494,12 @@
   :root[data-theme] main.lesson .controls .ctl-btn { white-space: nowrap; padding-inline: 8px; }
 }
 :root[data-theme] main.lesson .controls .ctl-btn { white-space: nowrap; }
+/* A pad of more than four choices with a long label (src/ui/answerFit.ts): two to a row, so no label clips or breaks inside a word */
+@media (max-width: 520px) {
+  :root[data-theme] main.lesson .answers.answers-long { grid-template-columns: repeat(2, 1fr); }
+  :root[data-theme] main.lesson .answers.answers-long .answer { min-height: 52px; }
+  :root[data-theme] main.lesson .answers.answers-long .answer small { overflow-wrap: break-word; text-wrap: balance; line-height: 1.15; }
+}
 @media (max-width: 360px) {
   :root[data-theme] main.lesson .choice-text { font-size: 0.88rem; line-height: 1.25; }
   :root[data-theme] main.lesson .choice-show .note-staff svg { max-height: 76px; }

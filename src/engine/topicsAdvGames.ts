@@ -9,7 +9,7 @@
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm, pcName, pcNameHe } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
-import { jazzProgStim, type JQId } from './topicsJazzEar';
+import { jazzProgStim, ustVoicing, type JQId } from './topicsJazzEar';
 import { chartBacking, parseChart, transposeChart } from './charts';
 import { NO_COUNT_IN } from './drills/timeline';
 import { standardById, type StandardEntry, chartText } from './standardsLib';
@@ -60,21 +60,24 @@ export function voiceAs(kind: VoicingKind, r: number, q: keyof typeof SEVENTH_Q)
     case 'shell':
       return [bass, bass + 12 + iv[1], bass + 12 + iv[3]];
     case 'rootless': {
-      // A form: 3–5–7–9 (dominant: 3–13–7–9), around middle C, no root anywhere
+      // The compact A form, no root anywhere, the 3rd at the bottom (Levine, The Jazz Piano Book, "Rootless voicings";
+      // Mantooth, Voicings for Jazz Keyboard): 3–5–7–9 on maj7 / m7, and on a dominant 3–13–♭7–9 (SPEC-VOICING-ENGINE §5).
       const th = 52 + mod12(r + iv[1] - 52);
-      const up = q === 'dom7' ? [0, iv[3] - iv[1], 14 - iv[1], 21 - iv[1]] : [0, iv[2] - iv[1], iv[3] - iv[1], 14 - iv[1]];
+      const up = q === 'dom7' ? [0, 9 - iv[1], iv[3] - iv[1], 14 - iv[1]] : [0, iv[2] - iv[1], iv[3] - iv[1], 14 - iv[1]];
       return up.map((x) => th + x).sort((a, b) => a - b);
     }
     case 'quartal': {
-      // stacked perfect 4ths from the chord's 3rd (the "So What" sound without the top 3rd)
-      const lo = 52 + mod12(r + iv[1] - 52);
+      // Four notes stacked in perfect 4ths, every one a tone or a diatonic tension of the chord (Levine, "Quartal
+      // voicings"; Mantooth, "Quartal harmony"; the Dorian stacks of Tyner and So What). Never a 6/9 or a shape with
+      // ♭9 / ♭13: dominant 3–13–9–5, major 7–3–13–9 (stacked from the 7th), minor 5–1–11–♭7 (stacked from the 5th).
+      const from = q === 'dom7' ? iv[1] : q === 'maj7' ? iv[3] : iv[2];
+      const lo = 52 + mod12(r + from - 52);
       return [lo, lo + 5, lo + 10, lo + 15];
     }
-    case 'upper': {
-      // a shell in the left hand, a major triad a whole step up (II) on top: 9, ♯11, 13
-      const tri = 64 + mod12(r + 2 - 64);
-      return [bass, bass + 12 + 4, bass + 12 + 10, tri, tri + 4, tri + 7];
-    }
+    case 'upper':
+      // Levine's upper-structure triad: the 3rd and ♭7 in the left hand, the whole major triad a whole step up (II:
+      // 9, ♯11, 13) on top, no root (the bass plays it on the bandstand); the engine's one builder, ustVoicing.
+      return ustVoicing(r, 2);
   }
 }
 const VT_LEVELS: VoicingKind[][] = [

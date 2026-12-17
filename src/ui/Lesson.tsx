@@ -84,6 +84,7 @@ import { loadVF } from './vexflowLoad';
 import { ReportButton } from './ReportProblem';
 import { setReportContext } from '../cloud/bugReport';
 import { isTypingTarget } from './typingTarget';
+import { longPad, noHyphenBreak } from './answerFit';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -772,7 +773,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             <RhythmBuilder key={`${v.index}-${v.session.turn}`} q={q} lang={lang} t={t} disabled={!awaiting} onSubmit={(a) => ctrl.answer(a)} />
           )}
           {showButtons && !(q.kind === 'rhythm-dict' && q.mode === 'build') && !(q.kind === 'choice' && q.cycle?.build) && (
-            <div className={`answers n-${q.choices.length} fmt-${fmt}${q.kind === 'choice' && q.cycle?.choices ? ' rc-answers' : ''}`}>
+            <div className={`answers n-${q.choices.length} fmt-${fmt}${q.kind === 'choice' && q.cycle?.choices ? ' rc-answers' : ''}${fmt !== 'staff' && q.kind === 'choice' && longPad(q.choices.map((c) => choiceLabel(q, c, lang, nm).small)) ? ' answers-long' : ''}`}>
               {q.choices.map((c) => {
                 const lb = choiceLabel(q, c, lang, nm);
                 return (
@@ -796,7 +797,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
                       // even in the Hebrew interface — otherwise the RTL paragraph reverses the order and shows "7♭".
                       <b dir={typeof lb.big === 'string' && !/[֐-׿]/.test(lb.big) ? 'ltr' : undefined}>{lb.big}</b>
                     )}
-                    {fmt !== 'staff' && <small dir={lb.small && !/[֐-׿]/.test(lb.small) ? 'ltr' : undefined}>{lb.small}</small>}
+                    {fmt !== 'staff' && <small dir={lb.small && !/[֐-׿]/.test(lb.small) ? 'ltr' : undefined}>{noHyphenBreak(lb.small)}</small>}
                     {fmt === 'hint' && staffOf(c) && (
                       <span className="answer-hint" dir="ltr" aria-hidden="true">
                         <NoteStaff {...staffOf(c)!} />

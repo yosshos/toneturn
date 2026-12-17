@@ -118,6 +118,8 @@ const JOIN = new Set(['and', 'or', 'to', 'then', 'from', 'into', 'vs', 'and/or',
 const BEFORE = new Set(['on', 'to', 'from', 'over', 'onto', 'into', 'toward', 'towards']);
 /** Verbs the pronoun "I" never takes ("I is rest", "I sounds like home"): the numeral. */
 const THIRD_PERSON = new Set(['is', 'was', 'has', 'does', 'goes', 'sounds', 'feels', 'leans', 'moves', 'needs', 'wants', 'pulls', 'resolves', 'becomes', 'gets', 'comes', 'stays', 'lands', 'falls', 'rises', 'chords']);
+/** Verbs the pronoun "I" takes ("I shall not be moved", "I am", "I think"): the pronoun, never the numeral, even beside one. */
+export const PRONOUN_VERBS: ReadonlySet<string> = new Set(['am', 'shall', 'will', 'can', 'could', 'would', 'should', 'may', 'might', 'must', 'think', 'hope', 'wish', 'say', 'said', 'have', 'had']);
 /** Words before an object, where the pronoun would be "me" ("swap I for iii", "instead of I"): with other numerals, the chord. */
 const OBJECT_BEFORE = new Set(['for', 'of', 'with', 'at', 'by', 'swap', 'replace', 'replaces', 'play', 'plays', 'hear']);
 /** Words after which a clause-final "I" is the pronoun ("than I.", "so do I.", "you and I."). */
@@ -148,6 +150,8 @@ function loneRomans(t: string, l: Lang): string {
     for (let i = 0; i < toks.length; i++) {
       if (!weak[i] || isNum[i]) continue;
       const x = toks[i];
+      if (x.core === 'I' && PRONOUN_VERBS.has(lower(i + 1))) continue; // "I shall not be moved"
+
       const near = (d: number) => {
         const j = i + d;
         if (j < 0 || j >= toks.length) return false;
@@ -225,6 +229,7 @@ function expandAbbrev(t: string, l: Lang): string {
   t = t.replace(/\b(cresc|dim)\. (out|back)\b/g, (_, d, w) => `${d === 'cresc' ? (en ? 'crescendo' : 'קרשנדו') : en ? 'diminuendo' : 'דימינואנדו'} ${w}`);
   t = t.replace(/\beven (pp|p|mp|mf|f|ff)\b/g, (_, d) => `even ${DYN_W[d][en ? 'en' : 'he']}`);
   t = t.replace(/\bp then f\b/g, en ? 'piano then forte' : 'פיאנו ואז פורטה');
+  t = t.replace(/\bhalf-dim\./g, 'half diminished'); // the half-diminished name's short form on a button
   return t;
 }
 

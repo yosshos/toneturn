@@ -204,11 +204,11 @@ const ROOTLESS: Record<'maj7' | 'm7' | 'dom7', { a: number[]; b: number[]; n: Bi
   dom7: { a: [4, 9, 10, 14], b: [10, 14, 16, 21], n: symWord('dom13') },
 };
 /** Upper-structure triads over a dominant: the triad's root above the chord root, and what its notes are. */
-const UST: Record<string, { at: number; tri: number[]; n: ReturnType<typeof nm> }> = {
-  II: { at: 2, tri: [0, 4, 7], n: nm('II (9 ♯11 13)', 'II (9 ♯11 13)', 'two', 'two triad') },
-  bVI: { at: 8, tri: [0, 4, 7], n: nm('♭VI (♭13 1 ♯9)', '♭VI (♭13 1 ♯9)', 'flat six', 'flat six triad') },
-  VI: { at: 9, tri: [0, 4, 7], n: nm('VI (13 ♭9 3)', 'VI (13 ♭9 3)', 'six', 'six triad') },
-  bV: { at: 6, tri: [0, 4, 7], n: nm('♭V (♯11 ♭7 ♭9)', '♭V (♯11 ♭7 ♭9)', 'flat five', 'flat five triad') },
+const UST: Record<string, { at: number; n: ReturnType<typeof nm> }> = {
+  II: { at: 2, n: nm('II (9 ♯11 13)', 'II (9 ♯11 13)', 'two', 'two triad') },
+  bVI: { at: 8, n: nm('♭VI (♭13 1 ♯9)', '♭VI (♭13 1 ♯9)', 'flat six', 'flat six triad') },
+  VI: { at: 9, n: nm('VI (13 ♭9 3)', 'VI (13 ♭9 3)', 'six', 'six triad') },
+  bV: { at: 6, n: nm('♭V (♯11 ♭7 ♭9)', '♭V (♯11 ♭7 ♭9)', 'flat five', 'flat five triad') },
 };
 deepen(
   'voicings',
@@ -233,12 +233,7 @@ deepen(
     }
     const keys = Object.keys(UST);
     const ans = pickR(rnd, keys);
-    const shell = (k: string) => {
-      const u = UST[k];
-      const lo = upper(pc, [4, 10], 56); // the 3rd and the ♭7 in the left hand
-      const top = upper(mod12(pc + u.at), u.tri, 72).filter((m) => m > lo[lo.length - 1]);
-      return [...lo, ...top];
-    };
+    const shell = (k: string) => ustVoicing(pc, UST[k].at); // the 3rd and ♭7 in the left hand, the whole triad on top
     const names: Names = {};
     for (const k of keys) names[k] = UST[k].n;
     return choiceQ({
@@ -271,11 +266,33 @@ export const UST5: Record<string, { at: number; n: ReturnType<typeof nm> }> = {
   bVI: { at: 8, n: ustN(8, '♭13 1 ♯9', 'flat six') },
   VI: { at: 9, n: ustN(9, '13 ♭9 3', 'six') },
 };
-/** The 3rd and ♭7 in the left hand, the major triad `at` semitones above the root over them. */
+/**
+ * An upper-structure voicing over a dominant: the guide tones (3rd, ♭7) in the left hand and the COMPLETE major triad
+ * `at` semitones above the root over them (Levine, The Jazz Piano Book, "Upper-structure triads"; Mantooth, Voicings
+ * for Jazz Keyboard). The triad is placed in whichever inversion sits wholly above the ♭7 and nearest the middle of
+ * the right hand; no triad note is dropped (the old filter dropped the ones that fell under the shell on many roots).
+ */
 export function ustVoicing(pc: number, at: number): number[] {
   const lo = upper(pc, [4, 10], 56);
-  const top = upper(mod12(pc + at), [0, 4, 7], 72).filter((m) => m > lo[lo.length - 1]);
-  return [...lo, ...top];
+  const floor = lo[lo.length - 1];
+  const triPc = mod12(pc + at);
+  let best: number[] = [];
+  let cost = Infinity;
+  for (let inv = 0; inv < 3; inv++) {
+    const tones = [0, 4, 7].map((x) => triPc + x);
+    const rot = [...tones.slice(inv), ...tones.slice(0, inv).map((x) => x + 12)];
+    for (let base = 48; base <= 84; base++) {
+      if (mod12(base) !== mod12(rot[0])) continue;
+      const ms = rot.map((x) => base + (x - rot[0]));
+      if (ms[0] <= floor || ms[2] > 88) continue;
+      const c = Math.abs(ms.reduce((a, b) => a + b, 0) / 3 - 72);
+      if (c < cost) {
+        cost = c;
+        best = ms;
+      }
+    }
+  }
+  return [...lo, ...best];
 }
 /**
  * A ii–V–I in rootless voicings, the forms alternating so the hand barely moves: starting in A = ii (♭3 5 ♭7 9) →

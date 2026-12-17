@@ -21,6 +21,8 @@ export interface QualityDef {
   sym: string;
   /** The plain word (en lower case), when the quality has one. */
   word?: { en: string; he: string };
+  /** The word as it reads inside the display name, when the sentence word is too long for a button ("half-dim."). */
+  short?: { en: string; he: string };
   /** A triad: named by its word alone. */
   triad?: boolean;
 }
@@ -36,7 +38,7 @@ export const QUALITIES: Readonly<Record<QualityId, QualityDef>> = {
   maj7: { iv: [0, 4, 7, 11], sym: 'maj7', word: w('major 7th', 'מז׳ור 7') },
   dom7: { iv: [0, 4, 7, 10], sym: '7', word: w('dominant 7th', 'דומיננט 7') },
   m7: { iv: [0, 3, 7, 10], sym: 'm7', word: w('minor 7th', 'מינור 7') },
-  m7b5: { iv: [0, 3, 6, 10], sym: 'm7♭5', word: w('half-diminished', 'חצי מוקטן') },
+  m7b5: { iv: [0, 3, 6, 10], sym: 'm7♭5', word: w('half-diminished', 'חצי מוקטן'), short: w('half-dim.', 'חצי מוקטן') },
   dim7: { iv: [0, 3, 6, 9], sym: '°7', word: w('diminished 7th', 'מוקטן 7') },
   mmaj7: { iv: [0, 3, 7, 11], sym: 'm(maj7)', word: w('minor-major 7th', 'מינור מז׳ור 7') },
   maj7s5: { iv: [0, 4, 8, 11], sym: 'maj7♯5', word: w('augmented major 7th', 'מז׳ור 7 מוגדל') },
@@ -71,7 +73,10 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function qualityName(q: QualityId): Bi {
   const d = QUALITIES[q];
   if (d.triad && d.word) return { en: cap(d.word.en), he: d.word.he };
-  if (d.word) return { en: `${d.sym} (${d.word.en})`, he: `${iso(d.sym)} (${d.word.he})` };
+  if (d.word) {
+    const s = d.short ?? d.word;
+    return { en: `${d.sym} (${s.en})`, he: `${iso(d.sym)} (${s.he})` };
+  }
   return { en: d.sym, he: iso(d.sym) };
 }
 /** The display name in the choice-name shape, with a topic's own spoken aliases. */
