@@ -39,6 +39,10 @@ export interface EarTierEntry {
 type Row = [EarArea, number, boolean, string, string, number[]];
 const A = 'anchor';
 const AUDIT = 'anchor: audit 2026-12-01';
+/** Owner 2026-12-18: every Ear area has a promotion round at every level it has steps. These rows place EXISTING path
+ *  steps exactly where the one Ear area map already puts them (the step's skill area, its path tier), so the round of
+ *  that level is drawn only from them: no new content. Barry Harris rows stay out while other items suffice. */
+const FILL = 'owner: 2026-12-18 a round at every level with steps (the step placed at its skill area and path tier)';
 const ROWS: Row[] = [
   // ---------------------------------------------------------------- Melody (Pitch, Memory and Reading since the seven-area map)
   ['pitch', 0, true, `${A}: high and low`, 'basics-highlow', [1, 2, 3]],
@@ -72,6 +76,18 @@ const ROWS: Row[] = [
   ['harmony', 8, false, 'owner: jazz dictation (written)', 'jazz-dictation', [1, 2, 3, 4]],
   ['reading', 8, false, 'owner: jazz dictation (written)', 'jazz-dictation', [5, 6]],
   ['memory', 8, true, 'owner: guide-tone lines', 'guide-line', [1, 2, 3]],
+  // ---------------------------------------------------------------- Memory: the levels with steps and no round (owner 2026-12-18)
+  ['memory', 2, true, `${FILL}: the blues bell chord`, 'blues-ear', [2]],
+  ['memory', 2, true, `${FILL}: one, two or three notes`, 'voice-count', [1]],
+  ['memory', 5, true, `${FILL}: which period`, 'style', [2]],
+  ['memory', 5, true, `${FILL}: moving lines`, 'voice-count', [3]],
+  ['memory', 5, true, `${FILL}: the continuation heard inwardly`, 'audiation', [3]],
+  ['memory', 5, true, `${FILL}: blues lengths`, 'form-ear', [1]],
+  ['memory', 6, true, `${FILL}: which intro`, 'intro-ending', [1]],
+  ['memory', 6, true, `${FILL}: four chords recalled`, 'chord-memory', [2]],
+  ['memory', 6, true, `${FILL}: AABA, ABAC; intro, tag or coda`, 'form-ear', [2, 3]],
+  ['memory', 6, true, `${FILL}: which phrase is new`, 'form', [3]],
+  ['memory', 6, true, `${FILL}: which period, with the 20th century`, 'style', [3]],
   ['pitch', 8, true, 'owner: jazz phrases', 'jazz-phrase', [1, 2, 3, 4]],
   ['pitch', 8, false, 'owner: jazz phrases (transcribed: written)', 'jazz-phrase', [6, 7]],
   // ---------------------------------------------------------------- Harmony
@@ -134,6 +150,11 @@ const ROWS: Row[] = [
   ['rhythm', 5, true, `${AUDIT}: syncopation`, 'syncopation', [1]],
   ['rhythm', 6, true, 'owner: rhythm-memory 2+ at one tier', 'rhythm-memory', [2, 3, 4, 5]],
   ['rhythm', 6, true, `${AUDIT}: odd meters`, 'odd-meter', [1]],
+  // Rhythm L7: steps exist, so it gets its round (owner 2026-12-18; the §3.4 skip of L7 predates this content)
+  ['rhythm', 7, true, `${FILL}: Euclidean rhythms heard and built`, 'euclid-rhythms', [2, 3]],
+  ['rhythm', 7, true, `${FILL}: maqsum, baladi, saidi, malfuf`, 'eastern-rhythm', [1]],
+  ['rhythm', 7, true, `${FILL}: sixteenth pushes`, 'syncopation', [3]],
+  ['rhythm', 7, true, `${FILL}: which tempo, 12 BPM apart`, 'tempo', [5]],
   ['rhythm', 8, true, `${A}: polyrhythm`, 'polyrhythm', [1, 2, 3, 4]],
   ['rhythm', 8, true, `${A}: swing`, 'swing-ratio', [1, 2, 3, 4]],
   // ---------------------------------------------------------------- Sight-reading
@@ -154,6 +175,28 @@ const ROWS: Row[] = [
   ['reading', 7, true, `${A}: the tenor clef`, 'note-reading', [5]],
   ['reading', 7, true, `${AUDIT}: read and hear, tenor clef`, 'sight-read', [11]],
   ['expression', 8, true, `${A}: transposing instruments`, 'transposition', [2, 3]],
+  // ---------------------------------------------------------------- Expression: the levels with steps and no round (owner 2026-12-18)
+  ['expression', 1, true, `${FILL}: four moods`, 'mood', [2]],
+  ['expression', 1, true, `${FILL}: louder, softer or steady`, 'dynamics', [2]],
+  ['expression', 2, true, `${FILL}: staccato, legato, accents; the accented note`, 'articulation', [2, 3]],
+  ['expression', 2, true, `${FILL}: eight moods`, 'mood', [3]],
+  ['expression', 2, true, `${FILL}: the loudest bar`, 'dynamics', [3]],
+  ['expression', 2, true, `${FILL}: three notes to a near key`, 'transpose', [1]],
+  ['expression', 2, true, `${FILL}: I–IV–V in a new key`, 'nashville', [1]],
+  ['expression', 4, true, `${FILL}: a sequence a step higher`, 'melodic-transform', [1]],
+  ['expression', 4, true, `${FILL}: how far it moved`, 'displacement', [1]],
+  ['expression', 4, true, `${FILL}: moved by an interval`, 'transpose', [2]],
+  ['expression', 4, true, `${FILL}: with ii and vi`, 'nashville', [2]],
+  ['expression', 5, true, `${FILL}: start it later; the shifted version`, 'displacement', [2, 3]],
+  ['expression', 5, true, `${FILL}: twice as slow or twice as fast`, 'rhythm-transform', [1]],
+  ['expression', 5, true, `${FILL}: five notes, any key; the same tune by ear`, 'transpose', [3, 4]],
+  ['expression', 5, true, `${FILL}: a note moved by an interval`, 'transposition', [1]],
+  ['expression', 6, true, `${FILL}: the same tune in minor`, 'melodic-transform', [2]],
+  ['expression', 6, true, `${FILL}: a progression to another key`, 'nashville', [3]],
+  ['expression', 6, true, `${FILL}: read it, name it in another key`, 'transpose-adv', [1]],
+  ['expression', 7, true, `${FILL}: displacement in 3/4 and 6/8`, 'displacement-3', [1, 2]],
+  ['expression', 7, true, `${FILL}: sixteenth shifts`, 'displacement', [4]],
+  ['expression', 7, true, `${FILL}: inversion, retrograde or transposition`, 'melodic-transform', [3]],
   // ---------------------------------------------------------------- Theory (Reading and Memory since the seven-area map)
   ['reading', 1, true, `${A}: note values; key signatures up to 2`, 'note-values', [1, 2, 3]],
   ['reading', 1, true, `${A}: key signatures up to 2`, 'key-signatures', [1]],
@@ -208,14 +251,16 @@ export function quickAnswer(q: TopicItem): boolean {
 }
 /** Seeds sampled for the format check: every one must give a quick answer (a mixed two-choice level is not eligible). */
 const SAMPLE = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919);
-/** Round-eligible: `inRound` and every sampled item a quick answer. */
-export function roundEligible(key: string): boolean {
-  const e = EAR_TIER[key];
-  if (!e?.inRound) return false;
+/** A topic level (`topic:level`) whose every sampled item is a quick answer, placed or not (the round's format test). */
+export function quickAnswerLevel(key: string): boolean {
   const [topic, l] = [key.slice(0, key.lastIndexOf(':')), Number(key.slice(key.lastIndexOf(':') + 1))];
   const T = TOPIC_GEN[topic];
   if (!T || l < 1 || l > T.levels.length) return false;
   return SAMPLE.every((s) => quickAnswer(T.gen(s, l, 'tier')));
+}
+/** Round-eligible: `inRound` and every sampled item a quick answer. */
+export function roundEligible(key: string): boolean {
+  return !!EAR_TIER[key]?.inRound && quickAnswerLevel(key);
 }
 
 /** E(t) per area and tier: the round-eligible exercises (topic levels). */
@@ -226,10 +271,16 @@ export function earEligible(): Record<EarArea, string[][]> {
 }
 
 /**
- * Tiers that hold no Ear content by design (never a content gap): Theory and Improvisation have no Level 0 (M4);
- * Improvisation has no tier-4 content (§3.4) and tiers 5–8 wait for their own content (the ABRSM Jazz G5 4-bar answer,
- * answers over changes); Rhythm L7 is skipped (§3.4: "at most 2 levels come from" the 5–7 content).
- * Seven-area map (2026-12-18): Memory's quick-answer content sits at tiers 1, 4, 7 and 8 (a round folds the empty tiers
- * below it, §3.4 grouping); Expression has round content only at tier 8 (transposition).
+ * Tiers with no promotion round (a round folds the empty tiers below it, §3.4 grouping). Owner 2026-12-18: every Ear
+ * area has a round at every level it has steps, so a tier is listed here only when it has no step in the area
+ * (Memory L0, Expression L3, Improvisation L0 and L4–8: the ABRSM Jazz G5 answer and answers over changes wait for
+ * their own content) or is a content gap (`EAR_ROUND_GAPS`). tests/ear/earRoundEveryLevel.test.ts is the sweep.
  */
-export const EAR_NO_CONTENT: Readonly<Record<EarArea, number[]>> = { pitch: [], harmony: [], rhythm: [7], memory: [0, 2, 3, 5, 6], reading: [], expression: [0, 1, 2, 3, 4, 5, 6, 7], improv: [0, 4, 5, 6, 7, 8] };
+export const EAR_NO_CONTENT: Readonly<Record<EarArea, number[]>> = { pitch: [], harmony: [], rhythm: [], memory: [0, 3], reading: [], expression: [0, 3], improv: [0, 4, 5, 6, 7, 8] };
+/**
+ * Content gaps (owner 2026-12-18): the area has steps at the tier, but fewer than 2 of them are quick answers (§3.4
+ * Ear-MAP-2), so no honest round can be built from existing items. Filling one needs new verified content.
+ *   • Memory L3: voice-count:2 is the one quick answer (style:1 is two-choice).
+ *   • Expression L0: mood:1, dynamics:1 and articulation:1 are all two-choice.
+ */
+export const EAR_ROUND_GAPS: Readonly<Partial<Record<EarArea, number[]>>> = { memory: [3], expression: [0] };
