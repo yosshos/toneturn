@@ -270,6 +270,76 @@ export function comboCells(items: Record<string, ItemState | undefined>, resolve
   return out.sort((a, b) => a.at - b.at || (a.exerciseId < b.exerciseId ? -1 : 1));
 }
 
+// ───────────────────────────── the other variation axes' cell records (owner 2026-12-18) ─────────────────────────────
+
+/** A variation axis that is not an expression value (`:reg-`, `:rhy-`, `:split-`, `:col-`, `:con-` suffixes of the plain id,
+ *  variationAxes axisVarSuffix). Licks are no entry here: a lick take is a catalogue item (k-keylick) and credits
+ *  Improvisation › vocabulary through the normal pass writers. */
+export type VarAxisKind = 'reg' | 'rhy' | 'split' | 'col' | 'con';
+const VAR_SUFFIX = /:(reg|rhy|split|col|con)-([a-z0-9-]+?)(?=:(?:reg|rhy|split|col|con)-|$)/g;
+/** The plain id and the axis values a non-expression variation item carries, or null (a plain or expression item). */
+export function parseAxisVariant(id: string): { plain: string; vars: { kind: VarAxisKind; value: string }[] } | null {
+  if (isExprId(id)) return null;
+  const vars: { kind: VarAxisKind; value: string }[] = [];
+  let first = -1;
+  for (const m of id.matchAll(VAR_SUFFIX)) {
+    if (first < 0) first = m.index!;
+    vars.push({ kind: m[1] as VarAxisKind, value: m[2] });
+  }
+  return vars.length ? { plain: id.slice(0, first), vars } : null;
+}
+/** The sub-area an axis variation's take credits (owner 2026-12-18): another octave, a hand split and an improvisation
+ *  constraint the sub-area of the exercise they vary; a dotted rhythm Time (subdivision); a colour Harmony (the base's own
+ *  Harmony sub-area, else Building chords, until SPEC-HARMONY-ORDER's teaches tags name the step). */
+export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>): PianoSubId | null {
+  if (kind === 'rhy') return 'subdivision';
+  if (kind === 'col') return base.sub && SUB_AREA[base.sub].area === 'harmony' ? base.sub : 'build';
+  return base.sub ?? null;
+}
+/** `cell:var:<axis>:<sub>:<value>:<family>` — the unit is the axis value × the base family, in its home sub-area. */
+export const varCellId = (kind: VarAxisKind, sub: PianoSubId, value: string, family: string): string => `${CELL_PREFIX}var:${kind}:${sub}:${value}:${family}`;
+/** The sub-area a `cell:var:` record counts in, or undefined. */
+export function varCellSub(id: string): PianoSubId | undefined {
+  const p = id.startsWith(`${CELL_PREFIX}var:`) ? id.split(':') : null;
+  const sub = p?.[3];
+  return sub && sub in SUB_AREA ? (sub as PianoSubId) : undefined;
+}
+/**
+ * The cell records of the learner's axis-variation items (register, dotted rhythm, hand split, colour, improvisation
+ * constraints), beside `comboCells` and by the same rule (AM §1: ≥ 3 clean counting takes in ≥ 2 sessions, dated at the take
+ * that completed it). A clean counting take of the variation item is its own `passLog` entry, written by the normal pass
+ * writer (ladder.ts applyTake); the cell is sub-area evidence at the base's content tier. It reads no base record and writes
+ * none: the plain item's pass is frozen and never sees a variation take.
+ */
+export function variantCells(items: Record<string, ItemState | undefined>, resolve: BaseResolver, o: { skipSub?: (s: PianoSubId) => boolean } = {}): CellRecord[] {
+  const units = new Map<string, { sub: PianoSubId; tier: number; takes: number[] }>();
+  for (const st of Object.values(items)) {
+    if (!st || !st.passLog?.length) continue;
+    const pv = parseAxisVariant(st.itemId);
+    if (!pv) continue;
+    const b = resolve(pv.plain, st);
+    if (!b) continue;
+    for (const v of pv.vars) {
+      const sub = axisVariantHome(v.kind, b);
+      if (!sub || o.skipSub?.(sub)) continue;
+      const id = varCellId(v.kind, sub, v.value, b.family);
+      const u = units.get(id) ?? units.set(id, { sub, tier: b.tier, takes: [] }).get(id)!;
+      for (const e of st.passLog) {
+        const at = Date.parse(e.at);
+        if (Number.isFinite(at)) u.takes.push(at);
+      }
+    }
+  }
+  const out: CellRecord[] = [];
+  for (const [id, u] of units) {
+    const xs = u.takes.sort((a, b) => a - b);
+    let at: number | null = null;
+    for (let k = CELL_TAKES; k <= xs.length && at === null; k++) if (sessionsOfTimes(xs.slice(0, k)) >= CELL_SESSIONS) at = xs[k - 1];
+    if (at !== null) out.push({ exerciseId: id, tier: u.tier, key: null, at, sub: u.sub });
+  }
+  return out.sort((a, b) => a.at - b.at || (a.exerciseId < b.exerciseId ? -1 : 1));
+}
+
 // ───────────────────────────── SPEC-EVIDENCE-RULE §2: direct-tier evidence ─────────────────────────────
 
 /** §0: a skill counts when shown clean in this many separate sessions (≥ COLD_GAP_H apart, memory `sessions-not-days`). */

@@ -57,7 +57,7 @@ import { areaBar, repertoireBar, type AreaBar } from './practice/levelBar';
 import { itemHandOf, tagPassHands, type PassHand } from './practice/passHand';
 import { FIRST_TARGET } from './repLadder';
 import { REP_PREFIX } from './piece/repState';
-import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
+import { AREA_COMBO_SCOPE, CELL_PREFIX, cellId, comboCells, comboChecks, comboItemsOf, comboMastered, directCells, variantCells, joinChecks, slowChecks, slowItemsOf, subComboScope, type BaseResolver, type CellRecord, type ComboItem, type SlowItem } from './levelReq';
 import { AXIS_INFO, materialOf, plainOfExpr, withExpr, type ExprValue } from './drills/expr';
 import { notesPerBeat } from './drills/analyze';
 import { SUB_AREA, DEFAULT_TRACK, areaInTrack } from './subAreas';
@@ -444,7 +444,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let cells: CellRecord[] | null = null;
   const skipSub = (s: PianoSubId) => SUB_AREA[s].area === 'touch' && !!src.micOnly;
   const cellsOf = (area: string): AxisPass[] =>
-    (cells ??= [...comboCells(items, comboBaseOf, { skipSub }), ...directCells(pieceTouchUnits(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString()).filter((u) => !skipSub(u.sub)))])
+    (cells ??= [...comboCells(items, comboBaseOf, { skipSub }), ...variantCells(items, comboBaseOf, { skipSub }), ...directCells(pieceTouchUnits(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString()).filter((u) => !skipSub(u.sub)))])
       .filter((c) => SUB_AREA[c.sub].area === area)
       .map((c) => ({ exerciseId: c.exerciseId, tier: c.tier, key: null, at: c.at }));
   // SOLO v0.6 §10.2 item 3: the also-records of the played items (a clean LH component credits its sub-area beside the
