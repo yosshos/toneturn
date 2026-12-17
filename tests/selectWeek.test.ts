@@ -105,7 +105,8 @@ describe('select: the one selection function', () => {
       if (x.led) keyLead = withKeyLead(keyLead, x.key, x.led);
       days.push(x);
     }
-    const leadOf = (x: (typeof days)[number]) => x.order.find((r) => r !== 'scale' && r !== 'closing');
+    // (SPEC-WARMUP Q6: no fixed scale opener — the scale is played first as the lead when the plan names it, a must)
+    const leadOf = (x: (typeof days)[number]) => x.order.find((r) => r !== 'closing' && (r !== 'scale' || x.plan.lead === 'scale'));
     const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min, lead ${leadOf(x)} ${x.plan.why}): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : ''}`).join(' ')}`).join('\n');
     console.log(log);
     const all = days.flatMap((x) => x.order);
