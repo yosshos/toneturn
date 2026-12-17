@@ -42,7 +42,7 @@ import { keysSwitchFamily } from './switchFamily'; // SPEC-SCALE-SWITCHING P2: t
 import { A_SECTION, beatsOf, callNotes, harmonyPlan, KEYS_STYLE, placeChords, progEarChords, PROG_EAR_NAME, type ProgEarKind } from './progEar'; // progressions by ear
 import { colourPcs, keyName as progKeyName, voiceChords } from '../progGrid';
 // AUDIT-DEPTH-3 #2–#4, C1/C3/C4: heads — harmonise a melody, comp a head, reharmonise it (headDrills.ts).
-import { genHeadPiano, pianoHarmFamily, pianoTuneFamily } from './headDrills';
+import { genHeadPiano, phraseOpenAt, pianoHarmFamily, pianoTuneFamily } from './headDrills';
 import { genKeysSolo, keysSoloFamily } from './soloDrills'; // AUDIT-DEPTH-3 C5–C7
 import { genImprovStage, improvStageFamily } from '../improv/stageGen'; // SPEC-PRACTICE-BY-SUBAREA §5 (B5): the improvisation ladder
 import { spansOfChart } from '../ruleCards';
@@ -6548,7 +6548,7 @@ function generateNoIso(spec: DrillSpec): Drill {
       if (o) leadNotes(part, o);
     }
   // (not in improv mode: the free right hand above `freeAbove` is not graded, the comping below it is)
-  if (lead && d.freeAbove === undefined) leadNotes(d.notes, lead);
+  if (lead && d.freeAbove === undefined) leadNotes(d.notes, { ...lead, openAt: phraseOpenAt(spec, d.meter || 4) });
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
   else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && d.spec.instrument !== 'guitar' && d.spec.instrument !== 'bass') d.goal = { ...d.goal, lengths: true };

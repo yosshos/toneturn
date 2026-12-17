@@ -112,6 +112,8 @@ export interface LeadOpts {
   noBass?: boolean;
   /** The left hand keeps the low interval limits between adjacent voices (lowIntervalsOk): the shells. */
   lowLimits?: boolean;
+  /** The left hand may change register (a leap) on the onset at this beat: a phrase opens there (owner 2026-12-18); nowhere else. */
+  openAt?: (beat: number) => boolean;
 }
 
 type LNote = { pitch: number; beat: number; hand?: string };
@@ -161,7 +163,7 @@ export function leapFreeExists(cands: number[][][]): boolean {
  */
 const DRIFT = 0.03;
 /** The summed move, plus a heavy price when the change leaps as the sweep measures it (a 4th or more, where less would do). */
-function leadCost(a: number[], b: number[]): number {
+function leadCost(a: number[], b: number[], leapOk = false): number {
   let t = 0;
   let mx = 0;
   for (let i = 0; i < a.length; i++) {
@@ -169,7 +171,7 @@ function leadCost(a: number[], b: number[]): number {
     t += d;
     mx = Math.max(mx, d);
   }
-  return t + (mx >= 5 && mx > pcOptimum(a, b) ? 40 : 0);
+  return t + (!leapOk && mx >= 5 && mx > pcOptimum(a, b) ? 40 : 0);
 }
 
 /** Options for dedupeNotes (the shared no-doubling pass). */
@@ -461,7 +463,8 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
         const mb = meas(b);
         const bass = info[b.i].bassLed ? 0.25 * Math.abs(a.v[0] - b.v[0]) : 0;
         // (one grip bass-led and the other not — a 5th, then a 4th: both measured above their lowest note)
-        return (ma.length === mb.length ? leadCost(ma, mb) : leadCost(a.v.slice(1), b.v.slice(1))) + bass + drift;
+        const ok = hand === 'L' && !!o.openAt?.(evs[b.i].beat);
+        return (ma.length === mb.length ? leadCost(ma, mb, ok) : leadCost(a.v.slice(1), b.v.slice(1), ok)) + bass + drift;
       },
       (c) => (hand === 'L' ? DRIFT : 0.15) * info[c.i].dist(c),
     );

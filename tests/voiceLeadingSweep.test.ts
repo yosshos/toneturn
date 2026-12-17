@@ -17,6 +17,8 @@
 //    been reached with smaller moves (the optimum over all assignments of the same pitch classes, any octave). A 3rd
 //    (3–4 semitones) is tolerated: the A / B rootless forms on 3rd-related roots (Levine) and the textbook IV–V / V–vi
 //    contrary motion need one; a 4th or more never is.
+//  - Whole-form shells (a tune item, a chart of a standard): a register change (a leap) is allowed ONLY on the first chord of a phrase
+//    (a section's first bar and every 4th bar after it; owner 2026-12-18), never inside one; the low interval limits stay hard.
 //  - Melody-led drills (a harmonised tune, chord melody, block-chord melody) leave the right hand's top note free: the
 //    melody leads, the voicing follows it. Drills that leap on purpose are tagged in TAGS, each with its reason.
 //  - Forms / positions drills (tag `forms`: A then B, every inversion, 1-3-7 then 1-7-3) change shape on purpose; there
@@ -32,10 +34,11 @@ import { writeFileSync } from 'fs';
 import { catalog, generate, NINE_KINDS } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { parseChart } from '../src/engine/charts';
-import { roles } from '../src/engine/drills/chartDrills';
+import { phraseStartBars, roles } from '../src/engine/drills/chartDrills';
 import { HEADS } from '../src/content/heads';
-import { decodeHead } from '../src/engine/drills/headDrills';
+import { decodeHead, phraseOpenAt } from '../src/engine/drills/headDrills';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
+import { lowIntervalsOk } from '../src/engine/drills/voicePlan';
 import { contentTier } from '../src/engine/contentTier';
 import { GOSPEL_DOUBLED_ROOT_KINDS } from '../src/engine/drills/soulStyles';
 
@@ -76,7 +79,7 @@ export interface Leap { hand: string; from: Ev; to: Ev; move: number; opt: numbe
  * The leaps of one drill (see the header). `forms`: a forms / positions drill (the shape changes on purpose): a change
  * leaps only when the same shape an octave up or down would have moved a 3rd or more less (a register jump), see Tag.
  */
-export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean; forms?: boolean }): Leap[] {
+export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o: { allVoices: boolean; melodyTop: boolean; forms?: boolean; /** A left-hand register change may land here (a phrase opens: owner 2026-12-18). */ openAt?: (beat: number) => boolean }): Leap[] {
   const out: Leap[] = [];
   for (const hand of ['L', 'R']) {
     const evs = onsets(notes.filter((n) => (n.hand ?? 'R') === hand || (hand === 'R' && n.hand !== 'L' && n.hand !== 'R'))).filter((e) => pcCount(e.ps) >= 2);
@@ -96,6 +99,7 @@ export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o
       if (move < 5) continue;
       const opt = o.forms ? octaveOptimum(a, b) : optimum(a, b);
       // forms: the shape change itself may cost a few semitones; a register jump would have saved a 3rd or more
+      if (hand === 'L' && o.openAt?.(evs[i].beat)) continue;
       if (o.forms ? move - opt >= 3 : move > opt) out.push({ hand, from: evs[i - 1], to: evs[i], move, opt });
     }
   }
@@ -503,7 +507,7 @@ function sweep(): Found {
       const d = key === 0 ? d0 : gen(it.spec, key);
       if (!d) continue;
       if (!tag.leap) {
-        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms });
+        const ls = leaps(d.notes, { allVoices: ROOTLESS.test(it.spec.kind) || !!tag.forms, melodyTop: !!tag.melody, forms: !!tag.forms, openAt: phraseOpenAt(it.spec, d.meter || 4) });
         if (ls.length) add(leap, it.key, `${it.id} key ${key}: ${ls[0].hand} ${fmt(ls[0].from)} -> ${fmt(ls[0].to)} (moves ${ls[0].move}, could ${Math.max(2, ls[0].opt)}) ×${ls.length}`);
       } else {
         // owner 2026-12-08: leap drills stay leap drills — the voice-leading rule never smooths them away
@@ -566,6 +570,17 @@ describe('the measure', () => {
     // rootless C△ A (E G B D) -> Am7 B (G B C E): 3rds only, tolerated
     expect(leaps([...L(0, [52, 55, 59, 62]), ...L(2, [55, 59, 60, 64])], { allVoices: true, melodyTop: false })).toHaveLength(0);
   });
+  it('a left-hand register change is allowed only where a phrase opens (owner 2026-12-18): the same leap inside a phrase still fails', () => {
+    const L = (beat: number, ps: number[]) => ps.map((pitch) => ({ pitch, beat, hand: 'L' }));
+    const open = phraseStartBars([8, 8]);
+    const openAt = (beat: number) => beat % 4 === 0 && open.has(beat / 4);
+    const leap = (at: number) => leaps([...L(at - 4, [50, 53, 60]), ...L(at, [55, 59, 65])], { allVoices: false, melodyTop: false, openAt });
+    expect(leap(16)).toHaveLength(0); // bar 4: a 4-bar phrase opens
+    expect(leap(32)).toHaveLength(0); // bar 8: the second section opens
+    expect(leap(8)).toHaveLength(1); // bar 2: inside a phrase
+    expect(leap(18)).toHaveLength(1); // not on a bar line
+    expect([...phraseStartBars([12])]).toEqual([0, 4, 8]);
+  });
   it('doubling and the leading tone', () => {
     expect(doublings([{ pitch: 52, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 64, beat: 0 }, { pitch: 67, beat: 0 }])).toHaveLength(1);
     expect(ltDoublings([{ pitch: 43, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 62, beat: 0 }, { pitch: 71, beat: 0 }], 0)).toHaveLength(1);
@@ -620,6 +635,26 @@ describe('voice-leading sweep (owner 2026-12-07): every progression drill, 12 ke
     const unexpected = [...f.leap.entries()].filter(([k]) => !(k in PENDING_LEAP)).map(([k, xs]) => `${k} (${xs.length}): ${xs[0]}`);
     expect(unexpected).toEqual([]);
     expect(Object.keys(PENDING_LEAP).filter((k) => !f.leap.has(k))).toEqual([]);
+  }, 1_200_000);
+  it('whole-form shells (tune items, charts of standards): both limits in all 12 keys — the low interval limits everywhere, a register change only where a phrase opens (owner 2026-12-18)', () => {
+    const bad: string[] = [];
+    let n = 0;
+    for (const f of catalog())
+      for (const l of f.levels)
+        for (const sp of l.specs as DrillSpec[]) {
+          const openAt = phraseOpenAt(sp);
+          if (!openAt) continue;
+          for (let key = 0; key < 12; key++) {
+            const d = gen(sp, key);
+            if (!d) continue;
+            n++;
+            const low = onsets(d.notes.filter((x) => x.hand === 'L')).filter((e) => e.ps.length >= 3 && !lowIntervalsOk(e.ps));
+            const lp = leaps(d.notes, { allVoices: false, melodyTop: false, openAt });
+            if (low.length || lp.length) bad.push(`${l.id} ${sp.kind} key ${key}: ${low.length} low-limit onsets, ${lp.length} leaps`);
+          }
+        }
+    expect(n).toBeGreaterThan(500);
+    expect(bad).toEqual([]);
   }, 1_200_000);
   it('leaps on purpose stay: every leap-tagged generator (stride, walking bass, root position, …) still leaps in some key (owner 2026-12-08)', () => {
     const f = sweep();
