@@ -8,8 +8,9 @@ import '../src/engine/topics';
 import { coachable, coachAfter, coachStart, coachTake, LEAD_CLEAN, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
+import { needsOf } from '../src/engine/needs';
 import { PHRASES, coachPhraseList } from '../src/engine/drills/coachPhrases';
-import type { FamilyDef } from '../src/engine/drills/generate';
+import type { FamilyDef, LevelDef } from '../src/engine/drills/generate';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 
 const order = 'fifths-up' as const;
@@ -29,6 +30,13 @@ function partialAb(): Record<string, ItemState> {
     });
   return items;
 }
+
+/** Every item of a level clean at its target on an earlier day (the level is closed). */
+const closeLevel = (l: LevelDef, items: Record<string, ItemState>) => {
+  l.specs.forEach((_, k) => {
+    for (const d of specDrills(l, k, order)) items[d.itemId] = { ...newItem(d), takes: 6, cleanBpm: itemTargetBpm(d), last: '2026-11-20', passLog: ['2026-11-19', '2026-11-20', '2026-11-20'].map((at) => ({ at, bpm: itemTargetBpm(d) })) };
+  });
+};
 
 const inFam = (f: FamilyDef, t: CoachTake) => f.levels.some((l) => l.id === t.level.id);
 
@@ -171,21 +179,36 @@ describe('coach lead-in: the owner case (Arpeggios from the hub with partial A�
 });
 
 describe('coach lead-in: a closed Comping step (SPEC-LH-FOUNDATIONS §7) serves its Harmony step as an announced lead-in', () => {
-  it('k-comp from fresh: the Harmony step first (named, why), then the Comping step itself in the same run', () => {
+  it('k-comp from fresh: ONE Harmony lead-in (the lowest unmet, in teaching order), then the Comping step itself in the same run', () => {
     const f = fam('k-comp');
     const c0 = coachStart(f, {}, order, Date.now(), { gate: 'piano', noProbe: true });
     expect(c0.family, 'the run never leaves the family').toBe('k-comp');
     expect(c0.lead, 'a lead-in is armed').toBeDefined();
-    // The NEEDS are generated from the teaches tags (SPEC-HARMONY-ORDER): k-comp-1 names four Harmony steps (2 clean takes each),
-    // so the Comping step starts at take 8; 12 takes leave room for the whole announced chain and then the family step.
-    const { takes, lines } = play(f, c0, {}, 12);
+    // Decided 2026-12-17: k-comp-1 names four Harmony steps, but a session serves at most ONE needs lead-in (the lowest unmet by
+    // ascending level, then path rating = needsOf); the rest come on later sessions, so a run reaches its own step quickly.
+    const { takes, lines } = play(f, c0, {}, 8);
     expect(takes[0].kind).toBe('lead');
     expect(takes[0].leadLine?.en).toMatch(/^This needs a Harmony step first\. First .+, then the exercise\.$/);
     expect(takes[0].leadLine?.he).toContain('צריך קודם שלב בהרמוניה');
     const main = takes.findIndex((t) => t.kind !== 'lead');
     expect(main, 'then the family step').toBeGreaterThan(0);
     expect(inFam(f, takes[main])).toBe(true);
+    expect(takes.slice(main).every((t) => t.kind !== 'lead'), 'no second Harmony lead-in this session').toBe(true);
+    // the one lead-in is the first Harmony step in teaching order, not the first row of the NEEDS table (k-sharm-74)
+    const first = needsOf('k-comp-1')[0];
+    expect(takes[0].level.id).toBe(first);
+    expect(first).not.toBe('k-sharm-74');
     expect(lines.some((l) => /That step is clean\. Now the exercise\./.test(l))).toBe(true);
+  });
+  it('the lead-in step is the lowest unmet one: with it clean, the next session leads in with the next', () => {
+    const f = fam('k-comp');
+    const order1 = needsOf('k-comp-1');
+    const items: Record<string, ItemState> = {};
+    for (const id of order1.slice(0, 2)) closeLevel(lvl(id), items);
+    const c0 = coachStart(f, items, order, Date.now(), { gate: 'piano', noProbe: true });
+    const t0 = coachTake(f, c0, items, order);
+    expect(t0.kind).toBe('lead');
+    expect(t0.level.id).toBe(order1[2]);
   });
 });
 
