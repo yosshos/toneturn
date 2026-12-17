@@ -855,7 +855,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   // it at 80 % of the tempo reached, then the take at last time's finishing tempo (the measuring take when due), then the
   // stage as usual
   if (!g && inf(fam.levels[open[0]]).kind === 'speed') {
-    const d0 = stageDrill(fam.levels[open[0]], 0);
+    // (the drill the stage plays now: a hand-split speed stage opens on the owed hand, enter() → c.spec — its own tempo)
+    const d0 = stageDrill(fam.levels[open[0]], c.spec);
     const st0 = items[d0.itemId];
     const r0 = reachedOf(st0, now);
     const e0 = endTempo(st0, now);
