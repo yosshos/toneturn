@@ -1131,6 +1131,8 @@ export interface WhyLine {
 }
 
 export interface TakeMetrics {
+  /** Owner 2026-12-18 (bothHands.ts): a one-hand (part) step whose keyboard heard BOTH hands — graded on both. */
+  both?: import('./bothHands').BothHands;
   /** AUDIT-DEPTH-3 C5: the rule cards of an improvised take (goal.improv): notes that kept each card / notes judged. */
   /** AUDIT-DEPTH-3 C8 (goal.sections): written notes right / written notes per section, in play order. */
   sections?: { name: { en: string; he: string }; ok: number; total: number }[];

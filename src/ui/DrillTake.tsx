@@ -82,6 +82,7 @@ import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
 import { holdTaking } from './takeFrame';
+import { bothHandsOf } from '../engine/drills/bothHands';
 import { barColumns, evenBars, fitBars, staffUnitsFor, WIDE_FIT_SS, type FitOut } from '../engine/staffLayout';
 import { specStoredAs } from '../engine/registry/owner';
 import { noteReplay, pendingCall } from '../storage/freshCall';
@@ -1924,7 +1925,9 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     const velMap = kb ? velMapFor(kb) : null;
     const m = analyzeTake(drill, bpm, heardNotes, cal, { mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) });
     if (kb) noteVelocities(kb, heardNotes.map((p) => p.vel));
-    done(m, heardNotes);
+    // owner 2026-12-18: a one-hand step whose keyboard heard both hands is graded on both (bothHands.ts)
+    const both = useMidi && !pianoMicTake && !drill.sung && !drum ? bothHandsOf(drill, bpm, heardNotes, cal, { mic: false, voice: false, ...(!pianoMicTake ? { pedal, softPedal } : {}) }, m) : null;
+    done(both ? { ...m, both } : m, heardNotes);
   };
   const start = async () => {
     if (running.current) return;
@@ -2206,7 +2209,7 @@ export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = 
     <section className={`drill-result v-${m.verdict}`} aria-live="polite">
       <h2>{verdictText}</h2>
       {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
-      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined}>{why ? why[lang] : m.why[lang]}</p>}
+      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : m.why[lang]}</p>}
       {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
       {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
       {m.drum && (
