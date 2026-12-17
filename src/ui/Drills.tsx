@@ -96,7 +96,7 @@ import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
 import { speechWithCap } from '../engine/piece/between';
-import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
+import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
 import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
 import type { IconKey } from './icons';
 import type { Progress } from '../storage/progress';
@@ -214,7 +214,7 @@ import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from '
 import { assignedKeys, useMyAssigns } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
-import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
+import { drawVary, generate, hasDrawTable, itemIdOf } from '../engine/drills/generate';
 import { passiveSeverity } from '../engine/levelTest/passive';
 import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
@@ -222,7 +222,7 @@ import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write'
 import { stepKeys, testEdges, testUnits, unitStarts } from '../engine/testUnits';
 import { testProbeBpm } from '../engine/tempo/start';
 import { placedT } from '../engine/placedRec';
-import { TEST_XP } from '../storage/progress';
+import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
@@ -4894,6 +4894,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     // one phone screen: a long one-hand scale shows two lines at a time
     return inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
   };
+  // §3.5 the learner's record per step x key (the item the step's spec makes in that key; -1: the keyless step)
+  const keyTakesOf = (id: string, key: number): number => {
+    const lv = levelById.get(id)?.lv;
+    if (!lv) return 0;
+    const k = key < 0 ? (Array.isArray(lv.keys) ? lv.keys[0] : 0) : key;
+    return items[itemIdOf({ ...lv.specs[0], key: k })]?.takes ?? 0;
+  };
   const units = useMemo(() => {
     const drumMic = inst === 'drums' ? drumMicOf(kit) : undefined;
     const shown = new Set(shownFamilies({ ...ds, bassTuning, drumMic }).flatMap((f) => f.levels.map((l) => l.id)));
@@ -4916,6 +4923,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const ctx = useRef<LtCtx | null>(null);
   const makeCtx = (p: Progress | null): LtCtx => {
     const placed = p ? placedRecsOf(p.axisRows, course) : {};
+    // §5.4: a re-test leads with the areas flagged for re-test (practice ≥ 2 levels from the placed level)
+    const flagged = new Set(p ? retestAreasOf(p, course, { byMic, tracks: tracks ?? undefined }).map((r) => r.area) : []);
     const takes: Record<string, number> = {};
     const last: Record<string, number> = {};
     for (const it of Object.values(items)) {
@@ -4929,9 +4938,10 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       edges,
       known: () => null,
       knownArea: (a) => placedT(placed[a]),
+      retest: (a) => flagged.has(a),
       selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
       cleanSteps: new Set(),
-      use: { takes, last },
+      use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
       keysOf: stepKeys,
       secondsOf: () => 45,
       // the mode rule's item size (presentationMode.ts): distinct onsets and the octave span of the probe's drill
@@ -4956,7 +4966,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   };
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
-  const [result, setResult] = useState<{ run: UnitsRun; takes: number; complete: boolean } | null>(null);
+  const [result, setResult] = useState<{ run: UnitsRun; takes: number; xp: number; complete: boolean; bonus: boolean } | null>(null);
   // the reviewed take: its state after the engine recorded it (the move line reads its `last`), shown until the timer
   const [review, setReview] = useState<LtState | null>(null);
   const session = useRef(`t${Date.now().toString(36)}`);
@@ -5008,7 +5018,9 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const finish = (s: LtState, complete: boolean) => {
     if (!c) return;
     const run = unitsRun(c.units, s, lane);
-    setResult({ run, takes: s.takes, complete });
+    const whole = complete && (scope?.kind ?? 'course') === 'course';
+    const p = loaded.current;
+    setResult({ run, takes: s.takes, xp: s.xp ?? 0, complete, bonus: whole && (!p || testBonusDue(p, course, new Date().toISOString())) });
     saveTest(course, complete ? null : s);
   };
   const writeAndClose = (r: { run: UnitsRun; complete: boolean } | null) => {
@@ -5017,7 +5029,8 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
     const p = loaded.current;
     const facts = p ? testFacts(p, course, legacyStarts, report) : null;
     void facts;
-    onDone({ course, starts: unitStarts(course, r.run), runs: [r.run], setup, lowerAreas: [], takes: 0, clean: 0 }, r.complete);
+    // owner decision 2026-12-18 (2): only a finished whole-course test is "complete" (it alone carries the test bonus)
+    onDone({ course, starts: unitStarts(course, r.run), runs: [r.run], setup, lowerAreas: [], takes: 0, clean: 0 }, r.complete && (scope?.kind ?? 'course') === 'course');
   };
   const advanceTo = (s: LtState) => {
     window.clearTimeout(timer.current);
@@ -5080,7 +5093,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   }, [headLine, onHead]);
   useEffect(() => () => onHead?.(null), [onHead]);
   const moveIcon = (mv: LtMove | null): IconKey => (!mv ? 'next' : mv.kind === 'up' ? 'up' : mv.kind === 'down' ? 'down' : mv.kind === 'confirm' ? 'again' : mv.kind === 'agree' ? 'check' : 'check');
-  if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} takes={result.takes} complete={result.complete} state={st} onDone={() => writeAndClose(result)} />;
+  if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} takes={result.takes} xp={result.xp} bonus={result.bonus} complete={result.complete} state={st} onDone={() => writeAndClose(result)} />;
   if (!st || !c)
     return (
       <div className="drill-opts card" data-level-test={inst} data-lt-scope={scope?.kind ?? 'course'}>
@@ -5238,7 +5251,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
 
 /** §6.1, §6.6: the result screen — per area the placed level (hollow marker) and each sub-area's level with its mark; a
  *  legend for every mark shown; XP per take and the test bonus line (whole course only). */
-function LevelTestResultView({ lang, course, units, run, takes, complete, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; complete: boolean; state: LtState | null; onDone: () => void }) {
+function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, complete, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; xp: number; bonus: boolean; complete: boolean; state: LtState | null; onDone: () => void }) {
   const tx = LT_TX[lang];
   const marks = new Set<string>();
   const byArea = new Map<string, UnitsRun['units']>();
@@ -5315,9 +5328,12 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
         <b>{tx.placedN(placedN)}</b>
         <div className="lt2-xp">
           <span>
-            {tx.takes(takes)} · {tx.xpNote}
+            {tx.takes(takes)} · <b>
+              <bdi dir="ltr">+{xp} XP</bdi>
+            </b>{' '}
+            ({tx.xpNote})
           </span>
-          {complete && (
+          {bonus && (
             <span>
               {tx.bonus} · <b>
                 <bdi dir="ltr">+{TEST_XP} XP</bdi>

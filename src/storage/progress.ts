@@ -2295,6 +2295,13 @@ export function testResult(course: CourseId, takes: number, clean: number, compl
 export const TEST_XP = 20;
 const TEST_XP_WINDOW_MS = 30 * 86400000;
 
+/** The fixed test bonus is due for `course` at `at` (none paid in the last 30 days). Owner decision 2026-12-18 (2): only
+ *  a whole-course test pays it; the caller passes only those. */
+export function testBonusDue(p: Pick<Progress, 'lastTestXpAt'>, course: import('../engine/courses').CourseId, at: string): boolean {
+  const last = p.lastTestXpAt?.[course];
+  return !(last && new Date(at).getTime() - new Date(last).getTime() < TEST_XP_WINDOW_MS);
+}
+
 /** BADGES D18: the `test-xp` row a finished test pays, or null (abandoned, no takes, or paid in the last 30 days for
  *  this course). Pure: the window reads `lastTestXpAt`, which is rebuilt from synced rows. */
 export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
@@ -2303,8 +2310,7 @@ export function testXpRow(p: Progress, r: LessonResult): LessonResult | null {
   if (t && !t.complete) return null;
   const course = normCourse(t?.course ?? (r.lessonId === 'placement' ? 'ear' : r.course));
   if (!course) return null;
-  const last = p.lastTestXpAt?.[course];
-  if (last && new Date(r.completedAt).getTime() - new Date(last).getTime() < TEST_XP_WINDOW_MS) return null;
+  if (!testBonusDue(p, course, r.completedAt)) return null;
   const day = localDay(new Date(r.completedAt));
   return { lessonId: 'test-xp', lessonVersion: 1, sessionId: testXpSessionId(course, day), completedAt: r.completedAt, firstTry: 1, total: 1, xp: TEST_XP, missed: [], course, ...(r.uid ? { uid: r.uid } : {}) };
 }
