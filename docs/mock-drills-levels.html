@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: levels on Drills by topic (area tabs, sub-areas, steps)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; flex-wrap: wrap; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button:disabled { opacity: .4; cursor: default; }
+.bar select { font: inherit; background: #33274b; color: inherit; border: 1px solid #44365f; border-radius: 8px; padding: 4px 8px; max-width: 360px; }
+.intro { max-width: 1100px; margin: 0 auto; padding: 16px 18px 4px; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+.intro h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.intro h2 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.intro table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; background: #fff; border-radius: 10px; overflow: hidden; }
+.intro td, .intro th { text-align: start; padding: 6px 10px; border-bottom: 1px solid #ebe4f5; vertical-align: top; }
+.intro th { font-weight: 600; background: #f4effb; }
+.intro td:first-child { white-space: nowrap; color: #66597d; }
+.intro .rec { color: #4c1d95; font-weight: 600; }
+.intro .def { background: #fff; border-inline-start: 3px solid #6d28d9; border-radius: 10px; padding: 10px 14px; margin: 6px 0; }
+.intro .def p { margin: 4px 0; }
+.intro code { font-size: 12.5px; background: #f1ecf8; padding: 0 4px; border-radius: 4px; }
+.intro details { margin: 6px 0; }
+.stage { padding: 14px 18px 40px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap { font-size: 13px; color: #3b2a5c; max-width: 1280px; text-align: center; margin: 0 0 4px; line-height: 1.45; }
+.cap b { font-weight: 600; }
+.cap i { color: #66597d; }
+.fit { transform-origin: top center; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2), light theme */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #ebe4f5; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-soft: #efe7ff; --ok: #15803d;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+button { font: inherit; color: inherit; }
+svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* side menu (1280) */
+.side { width: 226px; flex: none; border-inline-end: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 2px; background: var(--bg); }
+.side .brand { font-weight: 600; font-size: 15px; margin: 4px 10px 18px; }
+.side a { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 10px; color: var(--ink-soft); font-size: 15px; text-decoration: none; }
+.side a.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side .grp { font-size: 13px; color: var(--ink-dim); margin: 14px 10px 4px; }
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.col { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+/* bottom nav (390) */
+.nav { display: flex; border-top: 1px solid var(--line); background: var(--card); padding: 8px 0 14px; flex: none; }
+.nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-dim); text-decoration: none; }
+.nav a.on { color: var(--c2-acc); font-weight: 600; }
+
+/* screen header */
+.hd { display: flex; align-items: center; gap: 8px; padding: 14px 14px 6px; flex: none; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--c2-acc); }
+.ib.plain { border: 0; background: none; }
+.hd h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; flex: 1; min-width: 0; }
+.hd h2.sm { font-size: 17px; }
+.body { padding: 2px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.body > * { flex-shrink: 0; }
+
+/* Drills hub (studio-chrome.css .c2-drills) */
+.pview { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; margin: 0 0 12px; }
+.pview span { flex: 1; text-align: center; border-radius: 9px; padding: 9px; font-weight: 500; font-size: 15px; color: var(--ink-dim); }
+.pview span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; padding-bottom: 2px; margin: 0 0 12px; }
+.chip { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--ink-dim); font-weight: 500; font-size: 14px; border-radius: 999px; padding: 7px 13px; white-space: nowrap; }
+.chip.on { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); }
+/* NEW: the level inside the chip: same chip, a lighter second part */
+.chip .cl { font-weight: 400; color: var(--ink-dim); }
+.chip.on .cl { color: var(--c2-acc); opacity: .85; }
+.gt { font: 500 13px/1.3 inherit; font-size: 13px; color: var(--ink-dim); margin: 18px 4px 8px; }
+.gt:first-child { margin-top: 2px; }
+.gt .gl { font-weight: 400; }
+.sub-h { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; font-weight: 600; font-size: 15px; color: var(--ink); margin: 14px 4px 8px; }
+.sub-h small { font-weight: 400; font-size: 13px; color: var(--ink-dim); }
+/* NEW: the sub-area level pill */
+.lvp { font-size: 12.5px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.ahead-tag { font-size: 11.5px; font-weight: 400; color: var(--ink-dim); white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; line-height: 1.5; }
+.sub.ahead { opacity: .72; }
+.start { margin: -4px 4px 8px; font-size: 13px; color: var(--ink-soft); }
+.start b { color: var(--c2-acc); font-weight: 500; }
+.fams { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.desk .fams { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fam { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px; padding-inline-end: 56px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; text-align: start; box-sizing: border-box; }
+.fam .txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.fam b { font-weight: 500; font-size: 16px; line-height: 1.3; }
+.fam small { color: var(--ink-dim); font-size: 13px; line-height: 1.35; }
+.fam .fbar { height: 4px; margin-top: 6px; max-width: 220px; border-radius: 99px; background: var(--c2-soft); overflow: hidden; }
+.fam .fbar i { display: block; height: 100%; background: var(--c2-acc); opacity: .8; border-radius: inherit; }
+.fam .lvbtn { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; color: var(--ink-dim); }
+.tag { display: inline-block; font-size: 11px; font-weight: 600; line-height: 1.35; border-radius: 99px; padding: 0 7px; white-space: nowrap; border: 1px solid currentColor; margin-inline-start: 6px; vertical-align: 1px; }
+.tag.above { color: var(--ink-soft); font-weight: 500; }
+/* NEW: "Now" = the row holds steps of the level you are working toward */
+.tag.now { color: #fff; background: var(--c2-acc); border-color: var(--c2-acc); }
+.more { color: var(--c2-acc); font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; margin: 8px 4px 0; }
+
+/* the level bar (src/level-bar.css, ui/LevelBar.tsx), as on the Drills entry */
+.lb-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin: 0 0 4px; }
+.lb-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
+.lb-an { font-size: 15.5px; font-weight: 600; white-space: nowrap; }
+.lb-lvl { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.lb-end { margin-inline-start: auto; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.lb-segs { display: flex; gap: 8px 6px; }
+.lb-seg { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; }
+.lb-seg.chk { flex: 0 0 22px; }
+.lb-cells { display: flex; gap: 1.5px; height: 14px; }
+.lb-c { flex: 1 1 0; min-width: 3px; border-radius: 2.5px; box-sizing: border-box; display: block; }
+.lb-c.r { background: var(--c2-acc); }
+.lb-c.l { background: var(--card); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.lb-c.f { background: linear-gradient(to top, var(--c2-acc) 60%, color-mix(in srgb, var(--c2-acc) 22%, #fff) 60%); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.lb-sl { font-size: 11.5px; color: var(--ink-dim); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-gap { margin: 8px 0 0; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+.lb-gap a { color: var(--c2-acc); text-decoration: underline; text-underline-offset: 2px; }
+.lb-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); margin: 8px 0 0; }
+.lb-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lb-lg .lb-c { display: inline-block; width: 8px; height: 13px; flex: none; }
+
+/* step list (Drills.tsx FamilyView .drill-level) */
+.pcard { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--c2-soft); border: 1px solid #d9c9fb; margin-bottom: 8px; }
+.pcard b { display: block; font-weight: 600; }
+.pcard small { color: var(--ink-soft); font-size: 13px; }
+.pcard .play { color: var(--c2-acc); margin-top: 3px; }
+.list { display: grid; gap: 8px; }
+.lv { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-2); text-align: start; }
+.lv .n { font-weight: 650; font-size: 18px; color: #8a6d1d; min-width: 14px; text-align: center; }
+.lv .tt { display: block; font-size: 15px; }
+.lv small.m { display: block; color: var(--ink-dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.lv.done { border-color: color-mix(in srgb, var(--ok) 50%, transparent); }
+/* NEW: a step of the "Now" band */
+.lv.now { border-color: var(--c2-acc); }
+.lad { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.bars i { width: 3px; background: #d8d0e6; border-radius: 1px; }
+.bars i.f { background: var(--c2-acc); }
+/* NEW: the band headers in the step list */
+.band { display: flex; align-items: baseline; gap: 8px; margin: 14px 4px 6px; font-size: 13px; color: var(--ink-dim); font-weight: 500; }
+.band b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.band.now b { color: var(--c2-acc); }
+.band .sp { flex: 1; }
+.fold { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px dashed var(--line-strong); font-size: 14px; color: var(--ink-soft); }
+.fold .sp { flex: 1; }
+.fold .go { color: var(--c2-acc); font-weight: 500; }
+
+/* legend (TopicTree.tsx .tt-legend) */
+.legend { display: grid; gap: 6px; margin: 14px 4px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
+.legend p { margin: 0; font-weight: 600; color: var(--ink-soft); }
+.legend div { display: flex; gap: 8px; align-items: baseline; }
+.legend dt { flex: none; margin: 0; }
+.legend dt .tag { margin-inline-start: 0; }
+.legend dd { margin: 0; flex: 1; min-width: 0; }
+.legend .lvmini { display: inline-block; width: 22px; height: 14px; border-radius: 5px; border: 1.5px solid var(--c2-acc); vertical-align: -2px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Levels on Drills by topic</b>
+  <button id="prev">&larr; Back</button>
+  <span id="pos"></span>
+  <button id="next">Next &rarr;</button>
+  <select id="jump"></select>
+  <span class="sp"></span>
+  <span>Arrow keys work too</span>
+</div>
+
+<div class="intro">
+  <h1>Drills, By topic (piano): the learner's level on each area tab, each sub-area, and each step</h1>
+
+  <div class="def">
+    <p><b>How area level and sub-area level work today (from the code)</b></p>
+    <p><b>Area level.</b> <code>src/engine/progressView.ts</code> (<code>courseAreas</code>, around line 587) works in three steps. (1) <code>axisRankStageA</code> ranks the whole area's exercise pool: a tier is ready when enough exercises are passed at it, in at least 2 keys. (2) <code>keyGatedReady</code> caps that tier (<code>practice/keyState.ts</code> <code>keyCoverage</code>, rule D1). The cap is the highest tier where <b>every required sub-area that has content at that tier</b> has a pass in every required key; a key-free sub-area needs one pass. (3) A short cold promotion round (<code>promotion.ts</code> <code>promote()</code>) turns the ready tier into the level. The level never drops (<code>rankHW</code>).</p>
+    <p><b>Sub-area level.</b> <code>progressView.ts</code> <code>subCore</code> / <code>subLevel</code> (line 111; stored on <code>AreaRow.subs</code>, filled around line 479). It runs the same rank engine (<code>subAreaCore</code> &rarr; <code>axisRankStageA</code>) on that sub-area's steps only. There is no key cap and no promotion round, and it is null until the sub-area has a pass. The session gate already uses it (<code>practice/subGate.ts</code>: steps open up to sub-area level + 1).</p>
+    <p><b>So "Technique Level 3, Scales Level 4" is possible.</b> Scales can pass Level 4 on its own while Arpeggios still lacks Level-4 keys, and that holds Technique at 3. This is the owner's rule from 2026-12-11: an area rises only when every one of its sub-areas does. A sub-area can also sit one level <i>below</i> its area. That happens when one exercise covered all of the level's keys but the sub-area's own breadth rule wants more exercises. Level N means Level N is passed, so the steps you are working on are at N + 1.</p>
+    <p><b>What the screen does today.</b> The screen shows no level at all. Behind the scenes, <code>TopicTree.tsx</code> <code>subBlock</code> sets every row's "above your level" mark from the <i>area</i> level (<code>learner = p.areaLevel(s.area)</code>). This mockup switches the rows and steps to the <i>sub-area</i> level, the one the session gate uses.</p>
+  </div>
+
+  <h2>Open choices (my default in purple)</h2>
+  <table>
+    <tr><th>Choice</th><th>Options</th><th>My default</th></tr>
+    <tr><td>1. Area tab</td><td>"Technique · Level 3" / "Technique 3" with a number badge / no level on the tab</td><td class="rec">"Technique · Level 3" (Hebrew "Technique · רמה 3"). The level part is lighter than the name, and the chips scroll sideways as they do now. Level 0 reads "First steps". An area with no level yet shows only its name, never "0".</td></tr>
+    <tr><td>2. Area bar</td><td>the level bar card at the top of a one-area tab / a text line only / nothing</td><td class="rec">The level bar card. It is the approved one (<code>ui/LevelBar.tsx</code>, already on the Drills entry): the level, a bar to the next level only (one segment per required sub-area, one cell per key), and one "Left:" line. It never fills up. Not shown on "All".</td></tr>
+    <tr><td>3. Sub-area level</td><td>a small pill next to the name / text in the grey count</td><td class="rec">A pill: "Level 4" / "רמה 4".</td></tr>
+    <tr><td>4. Ahead or behind the area</td><td>an extra mark / nothing extra</td><td class="rec">Nothing extra. The pill and the area bar already show it: Scales 4 under Technique 3 is plain to see.</td></tr>
+    <tr><td>5. Sub-area with no level yet</td><td>a start line / "Not started" / hide</td><td class="rec">One line, "Start here: Level 1 steps", pointing to the lowest open level (the gate's rule). No "0" anywhere.</td></tr>
+    <tr><td>6. What "Now" means</td><td>the steps one level above your level / the steps at your level</td><td class="rec">One level above, "Now · toward Level 5". This matches how the level is counted (Level 4 = passed) and how the session opens steps (sub-area level + 1).</td></tr>
+    <tr><td>7. Row tags</td><td>"Now" on rows with a Now step / bar only</td><td class="rec">A small filled "Now" tag. "above your level" stays as it is, but now measured from the sub-area level. Rows that are all below get no tag.</td></tr>
+    <tr><td>8. Row bar</td><td>steps done out of all the row's steps / out of the steps up to Now</td><td class="rec">Out of the steps up to the Now band (the parallel fix). It never shows full: it stops at 92% until the level moves.</td></tr>
+    <tr><td>9. Step list</td><td>three bands / one list with marks</td><td class="rec">Three bands. Review is folded into one line, Now is open with each step edged in the accent colour, and "Above your level" shows 2 steps plus "N more".</td></tr>
+    <tr><td>10. "All" tab</td><td>levels on the area headings / none</td><td class="rec">On the headings ("Technique · Level 3") and on the sub-area pills. No bars.</td></tr>
+  </table>
+
+  <details><summary><b>Differences from the current app, and what I could not copy</b></summary>
+    <ul>
+      <li><b>New:</b> the level part on the area chips; the level bar card on a one-area tab (moved here from the Drills entry, same component); the sub-area pill; the start line; the "Now" tag on rows; the three bands in the step list; the new legend entries.</li>
+      <li><b>Changed:</b> the "above your level" marks on rows and steps now come from the sub-area level, not the area level.</li>
+      <li><b>Row bar:</b> drawn as the parallel fix describes (out of the steps up to Now, at most 92%). If that fix uses a different count, the bar should follow it.</li>
+      <li><b>Key line:</b> the line under a key-based sub-area heading ("Level 4 keys: 7 of 10") is still a stub in the code (<code>ui/subKeyLine.ts</code> returns null), so it is not drawn here. The level bar's cells carry the same keys.</li>
+      <li><b>Placeholders:</b> no screenshot of the current By-topic hub exists, so it is drawn from <code>TopicTree.tsx</code>, <code>Drills.tsx</code> and <code>studio-chrome.css</code>. Row names are the real <code>exerciseNames.ts</code> names. Level ranges, step counts and step names are only shaped like the real ones (the scales family's levels in <code>contentTier.ts</code>), and the levels are an example learner.</li>
+      <li>Dark theme not drawn.</li>
+    </ul>
+  </details>
+</div>
+
+<div class="stage">
+  <p class="cap" id="cap"></p>
+  <div id="frame"></div>
+</div>
+
+<script>
+const B = (s) => `<bdi dir="ltr">${s}</bdi>`;
+const ICON = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  fwd: '<path d="M9 5l7 7-7 7"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  chevL: '<path d="M15 6l-6 6 6 6"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  level: '<path d="M4 18h4v-4h4v-4h4V6h4"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  rep: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><circle cx="10.5" cy="16.5" r="1.8" fill="currentColor"/><path d="M12.3 16.5V10l3 1"/>',
+  drills: '<circle cx="4.5" cy="19" r="2" fill="currentColor"/><circle cx="9.5" cy="14.7" r="2" fill="currentColor"/><circle cx="14.5" cy="10.4" r="2" fill="currentColor"/><circle cx="19.5" cy="6" r="2" fill="currentColor"/><path d="M3 22h18"/>',
+  games: '<rect x="3" y="8" width="18" height="10" rx="4"/><path d="M8 11v4M6 13h4"/><circle cx="16" cy="12" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/>',
+  encore: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M17.8 3v3.8H14"/><circle cx="10.8" cy="15" r="1.9" fill="currentColor"/><path d="M12.7 15V8.8"/>',
+  metronome: '<path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9M8.5 16h7"/>',
+};
+const ic = (k, cls = 'li', style = '') => `<svg class="${cls}" viewBox="0 0 24 24" ${style ? `style="${style}"` : ''} aria-hidden="true">${ICON[k]}</svg>`;
+
+// ---------- words ----------
+const W = {
+  en: {
+    drills: 'Drills', byTopic: 'By topic', byKey: 'By key', all: 'All',
+    lvl: (n) => (n === 0 ? 'First steps' : `Level ${n}`),
+    toL: (n) => `to ${n === 0 ? 'First steps' : `Level ${n}`}`,
+    left: (n) => `${n} left`, leftH: 'Left:', check: 'check',
+    exN: (n) => (n === 1 ? '1 exercise' : `${n} exercises`), keysN: (n) => (n === 'free' ? 'no key' : `${n} keys`), stepsN: (n) => (n === 1 ? '1 step' : `${n} steps`),
+    range: (a, b) => B(a === b ? `L${a}` : `L${a}–L${b}`),
+    now: 'Now', above: 'above your level', fromL: (n) => `from Level ${B(n)}`,
+    start: (n) => `Start here: <b>Level ${n} steps</b>`,
+    ready: 'ready', leftM: 'left', fading: 'fading',
+    legendH: 'What the marks mean',
+    lgPill: 'Your level in this sub-area. It can be above or below the area level at the top.',
+    lgNow: 'This exercise has steps at the level you are working toward (your level + 1).',
+    lgAbove: 'More than one level above yours. Open any time; nothing is locked.',
+    lgAhead: 'not required at your level yet; practice still counts',
+    lgRange: "The levels the exercise's steps cover.",
+    lgBar: 'Steps done, counted up to the level you are working toward.',
+    lgBandNow: 'Steps of the level you are working toward.',
+    lgBandRev: 'Below your level: review any time.',
+    lgClean: 'Clean, Learning, New: how far each step is.',
+    review: 'Review', nowTo: (n) => `Now · toward Level ${n}`, aboveB: 'Above your level',
+    revLine: (a, b, n) => `Level ${B(`${a}–${b}`)} · ${n} steps`, show: 'Show', moreSteps: (n) => `${n} more steps`,
+    practise: 'Practise', practiseSub: 'From where you are, climbing; each take flows into the next by itself',
+    clean: 'Clean', learning: 'Learning', nw: 'New',
+    nav: ['Today', 'Practice', 'Progress', 'Me'],
+    side: ['Today', 'Practice', 'Drills', 'Repertoire', 'Games', 'Progress', 'Me'], tools: 'Tools', sideT: ['Encore', 'Metronome'],
+  },
+  he: {
+    drills: 'תרגילים', byTopic: 'לפי נושא', byKey: 'לפי סולם', all: 'הכל',
+    lvl: (n) => (n === 0 ? 'צעדים ראשונים' : `רמה ${n}`),
+    toL: (n) => `ל${n === 0 ? 'צעדים ראשונים' : `רמה ${n}`}`,
+    left: (n) => `עוד ${n}`, leftH: 'נשאר:', check: 'בדיקה',
+    exN: (n) => (n === 1 ? 'תרגיל אחד' : `${n} תרגילים`), keysN: (n) => (n === 'free' ? 'בלי סולם' : `${n} סולמות`), stepsN: (n) => (n === 1 ? 'שלב אחד' : `${n} שלבים`),
+    range: (a, b) => `רמה ${B(a === b ? `${a}` : `${a}–${b}`)}`,
+    now: 'עכשיו', above: 'מעל הרמה שלך', fromL: (n) => `מרמה ${B(n)}`,
+    start: (n) => `להתחיל כאן: <b>שלבי רמה ${n}</b>`,
+    ready: 'מוכן', leftM: 'נשאר', fading: 'דועך',
+    legendH: 'מה הסימנים אומרים',
+    lgPill: 'הרמה שלך בתת־תחום הזה. היא יכולה להיות מעל או מתחת לרמת התחום שלמעלה.',
+    lgNow: 'בתרגיל יש שלבים ברמה שאליה אתה מתקדם (הרמה שלך ועוד אחת).',
+    lgAbove: 'יותר מרמה אחת מעל הרמה שלך. פתוח תמיד, שום דבר לא נעול.',
+    lgAhead: 'עוד לא נדרש ברמה שלך; התרגול נספר',
+    lgRange: 'טווח הרמות שהשלבים של התרגיל מכסים.',
+    lgBar: 'שלבים שעברת, עד הרמה שאליה אתה מתקדם.',
+    lgBandNow: 'השלבים של הרמה שאליה אתה מתקדם.',
+    lgBandRev: 'מתחת לרמה שלך: לחזרה מתי שרוצים.',
+    lgClean: 'נקי, בלמידה, חדש: כמה התקדמת בכל שלב.',
+    review: 'חזרה', nowTo: (n) => `עכשיו · לקראת רמה ${n}`, aboveB: 'מעל הרמה שלך',
+    revLine: (a, b, n) => `רמה ${B(`${a}–${b}`)} · ${n} שלבים`, show: 'להציג', moreSteps: (n) => `עוד ${n} שלבים`,
+    practise: 'לתרגל', practiseSub: 'ממה שאתה עכשיו, בעלייה; כל ניסיון זורם לבא בעצמו',
+    clean: 'נקי', learning: 'בלמידה', nw: 'חדש',
+    nav: ['היום', 'תרגול', 'התקדמות', 'אני'],
+    side: ['היום', 'תרגול', 'תרגילים', 'רפרטואר', 'משחקים', 'התקדמות', 'אני'], tools: 'כלים', sideT: ['הדרן', 'מטרונום'],
+  },
+};
+
+// ---------- the example learner ----------
+// Areas: level (null = none yet). Chips in the app order.
+const AREAS = [
+  { id: 'technique', name: 'Technique', lvl: 3 },
+  { id: 'touch', name: 'Touch', lvl: 0 },
+  { id: 'time', name: 'Time', lvl: 2 },
+  { id: 'harmony', name: 'Harmony', lvl: 2 },
+  { id: 'comping', name: 'Comping', lvl: null },
+  { id: 'solo', name: 'Solo piano', lvl: 1 },
+  { id: 'improv', name: 'Improvisation', lvl: 1 },
+  { id: 'byear', name: 'By ear', lvl: 2 },
+  { id: 'reading', name: 'Sight-reading', lvl: 2 },
+];
+const N = (en, he) => ({ en, he });
+// rows: name, lo, hi, keys, steps, done-share up to Now (0..1), now (has a Now step)
+const SUBS = {
+  technique: [
+    { id: 'scales', name: N('Scales', 'סולמות'), lvl: 4, rows: [
+      { n: N('Major, minor, chromatic and pentatonic scales', 'סולמות מז׳ור, מינור, כרומטי ופנטטוני'), lo: 0, hi: 8, keys: 12, steps: 40, d: .78 },
+      { n: N('Scales in 3rds and 1-2-3-5 cells', 'סולמות בטרצות ובתאי 1-2-3-5'), lo: 3, hi: 6, keys: 12, steps: 8, d: .55 },
+      { n: N('Modes: each hand, together, a 3rd and 6th apart', 'מודוסים: כל יד, יחד, בטרצה ובסקסטה'), lo: 3, hi: 7, keys: 12, steps: 9, d: .6 },
+      { n: N('Thumb under and the black keys', 'האגודל מתחת והקלידים השחורים'), lo: 0, hi: 1, keys: 3, steps: 2, d: 1 },
+      { n: N('6th-diminished and dominant-diminished scales', 'סולמות סקסטה מוקטן ודומיננט מוקטן'), lo: 6, hi: 8, keys: 12, steps: 3, d: 0 },
+    ] },
+    { id: 'arpeggios', name: N('Arpeggios', 'ארפג׳יו'), lvl: 3, rows: [
+      { n: N('Triad and 7th-chord arpeggios', 'ארפג׳יו של משולשים וספטאקורדים'), lo: 0, hi: 8, keys: 12, steps: 23, d: .62 },
+    ] },
+    { id: 'fingers', name: N('Fingers', 'אצבעות'), lvl: 3, rows: [
+      { n: N('Five-finger, Hanon, held notes, trills', 'חמש אצבעות, הנון, צלילים מוחזקים, טרילים'), lo: 0, hi: 5, keys: 12, steps: 16, d: .7 },
+      { n: N('Two voices and held notes in one hand', 'שני קולות וצלילים מוחזקים ביד אחת'), lo: 2, hi: 5, keys: 12, steps: 5, d: .5 },
+      { n: N('Broken octaves and leaps in the key', 'אוקטבות שבורות וקפיצות בסולם'), lo: 3, hi: 6, keys: 12, steps: 4, d: .3 },
+      { n: N('Octaves, double 3rds and 6ths, leaps', 'אוקטבות, טרצות וסקסטות כפולות, קפיצות'), lo: 5, hi: 8, keys: 12, steps: 7, d: 0 },
+    ] },
+    { id: 'hands', name: N('Hands apart', 'עצמאות ידיים'), lvl: 3, rows: [
+      { n: N('A different touch or rhythm in each hand', 'מגע או קצב שונה בכל יד'), lo: 1, hi: 5, keys: 12, steps: 7, d: .66 },
+      { n: N('Ostinato, canon and register jumps', 'אוסטינטו, קנון וקפיצות רגיסטר'), lo: 3, hi: 6, keys: 12, steps: 4, d: .35 },
+      { n: N('Polyrhythm 3:2 and 4:3', 'פוליריתמיקה 3:2 ו־4:3'), lo: 5, hi: 8, keys: 12, steps: 4, d: 0 },
+    ] },
+  ],
+  touch: [
+    { id: 'dynamics', name: N('Dynamics', 'דינמיקה'), lvl: 1, rows: [
+      { n: N('Loud, soft, crescendo and accents on scales', 'חזק, חלש, קרשנדו והטעמות על סולמות'), lo: 0, hi: 8, keys: 'free', steps: 10, d: .7 },
+    ] },
+    { id: 'balance', name: N('Balance', 'איזון'), lvl: null, start: 1, rows: [
+      { n: N('Top note and one hand louder', 'הצליל העליון ויד אחת חזקה יותר'), lo: 1, hi: 7, keys: 'free', steps: 6, d: 0 },
+      { n: N('One hand loud, the other soft', 'יד אחת חזקה, השנייה חלשה'), lo: 2, hi: 5, keys: 'free', steps: 2, d: 0 },
+    ] },
+    { id: 'articulation', name: N('Articulation', 'ארטיקולציה'), lvl: 0, rows: [
+      { n: N('Legato, staccato and portato', 'לגטו, סטקטו ופורטטו'), lo: 0, hi: 8, keys: 'free', steps: 5, d: .4 },
+      { n: N('Staccato double 3rds and 6ths', 'טרצות וסקסטות כפולות בסטקטו'), lo: 6, hi: 8, keys: 'free', steps: 2, d: 0 },
+    ] },
+    { id: 'pedal', name: N('Pedal', 'פדל'), lvl: null, ahead: 4, rows: [
+      { n: N('Direct and legato pedal', 'פדל ישיר ופדל לגטו'), lo: 4, hi: 6, keys: 'free', steps: 1, d: 0 },
+    ] },
+  ],
+};
+// the level bars (cells: r ready, l left, f fading)
+const BARS = {
+  technique: { to: 4, left: 4, segs: [
+    { s: N('Scales', 'סולמות'), c: 'rrrrrrrr' },
+    { s: N('Arpeggios', 'ארפג׳יו'), c: 'rrrrrfll' },
+    { s: N('Fingers', 'אצבעות'), c: 'rrrrrrll' },
+    { s: N('Hands apart', 'עצמאות ידיים'), c: 'rrrrrrrr' },
+  ], gap: [[N('Arpeggios', 'ארפג׳יו'), ['F♯', 'A♭']], [N('Fingers', 'אצבעות'), ['B', 'E♭']]] },
+  touch: { to: 1, left: 2, segs: [
+    { s: N('Dynamics', 'דינמיקה'), c: 'r' },
+    { s: N('Balance', 'איזון'), c: 'l' },
+    { s: N('Articulation', 'ארטיקולציה'), c: 'l' },
+  ], gap: [[N('Balance', 'איזון'), []], [N('Articulation', 'ארטיקולציה'), []]] },
+};
+
+// ---------- pieces ----------
+function chip(a, on, lang) {
+  const w = W[lang];
+  const lv = a.lvl === null ? '' : `<span class="cl"> · ${w.lvl(a.lvl)}</span>`;
+  return `<span class="chip ${on ? 'on' : ''}"><bdi>${a.name}</bdi>${lv}</span>`;
+}
+function chips(lang, on) {
+  const w = W[lang];
+  return `<div class="chips"><span class="chip ${on === 'all' ? 'on' : ''}">${w.all}</span>${AREAS.map((a) => chip(a, a.id === on, lang)).join('')}</div>`;
+}
+function levelBar(lang, areaId) {
+  const w = W[lang];
+  const a = AREAS.find((x) => x.id === areaId);
+  const b = BARS[areaId];
+  const segs = b.segs.map((g) => `<div class="lb-seg"><div class="lb-cells">${[...g.c].map((c) => `<i class="lb-c ${c}"></i>`).join('')}</div><span class="lb-sl">${g.s[lang]}</span></div>`).join('')
+    + `<div class="lb-seg chk"><div class="lb-cells"><i class="lb-c l"></i></div><span class="lb-sl">${w.check}</span></div>`;
+  // each key its own isolate; no isolate over the list
+  const gap = b.gap.map(([s, ks]) => `<a>${s[lang]}</a>${ks.length ? ' ' + ks.map((k) => B(k)).join(', ') : ''}`).join(' · ');
+  return `<div class="lb-card">
+    <div class="lb-h"><span class="lb-an"><bdi>${a.name}</bdi> · ${w.lvl(a.lvl)}</span><span class="lb-lvl">${w.toL(b.to)}</span><span class="lb-end">${w.left(b.left)}</span></div>
+    <div class="lb-segs">${segs}</div>
+    <p class="lb-gap">${w.leftH} ${gap}</p>
+    <div class="lb-lg"><span><i class="lb-c r"></i>${w.ready}</span><span><i class="lb-c l"></i>${w.leftM}</span><span><i class="lb-c f"></i>${w.fading}</span></div>
+  </div>`;
+}
+function row(r, learner, lang, marks) {
+  const w = W[lang];
+  const target = learner === null ? null : learner + 1;
+  const now = target !== null && r.lo <= target && r.hi >= target;
+  const above = target !== null && r.lo > target;
+  if (now) marks.add('now');
+  if (above) marks.add('above');
+  marks.add('range');
+  const pct = Math.min(92, Math.round(100 * r.d));
+  return `<div class="fam">
+    <span class="txt"><b>${r.n[lang]}</b>
+      <small>${w.range(r.lo, r.hi)} · ${w.keysN(r.keys)} · ${w.stepsN(r.steps)}${now ? `<span class="tag now">${w.now}</span>` : ''}${above ? `<span class="tag above">${w.above}</span>` : ''}</small>
+      <span class="fbar"><i style="width:${pct}%"></i></span></span>
+    <span class="lvbtn">${ic('level', 'li', 'width:18px;height:18px')}</span>
+  </div>`;
+}
+function subBlock(s, lang, marks, opts = {}) {
+  const w = W[lang];
+  // the gate level: the sub-area's own, else the start level - 1 (subGate.ts)
+  const learner = s.lvl !== null ? s.lvl : s.start !== undefined ? s.start - 1 : s.ahead !== undefined ? s.ahead - 2 : null;
+  if (s.lvl !== null) marks.add('pill');
+  if (s.ahead) marks.add('ahead');
+  const rows = opts.fold ? s.rows.slice(0, 3) : s.rows;
+  return `<section class="sub ${s.ahead ? 'ahead' : ''}">
+    <h3 class="sub-h"><span>${s.name[lang]}</span>${s.lvl !== null ? `<span class="lvp">${w.lvl(s.lvl)}</span>` : ''}${s.ahead ? `<span class="ahead-tag">${w.fromL(s.ahead)}</span>` : ''}<small>${w.exN(s.rows.length)}</small></h3>
+    ${s.start !== undefined ? `<p class="start">${w.start(s.start)}</p>` : ''}
+    <div class="fams">${rows.map((r) => row(r, learner, lang, marks)).join('')}</div>
+    ${opts.fold && s.rows.length > 3 ? `<div class="more">${lang === 'he' ? `עוד ${s.rows.length - 3} תרגילים` : `${s.rows.length - 3} more exercises`}</div>` : ''}
+  </section>`;
+}
+function legend(lang, marks) {
+  const w = W[lang];
+  const out = [];
+  if (marks.has('pill')) out.push(`<div><dt><span class="lvp">${w.lvl(4)}</span></dt><dd>${w.lgPill}</dd></div>`);
+  if (marks.has('range')) out.push(`<div><dt><b style="font-weight:600;color:var(--ink-soft)">${w.range(2, 6)}</b></dt><dd>${w.lgRange}</dd></div>`);
+  if (marks.has('now')) out.push(`<div><dt><span class="tag now">${w.now}</span></dt><dd>${w.lgNow}</dd></div>`);
+  if (marks.has('above')) out.push(`<div><dt><span class="tag above">${w.above}</span></dt><dd>${w.lgAbove}</dd></div>`);
+  if (marks.has('ahead')) out.push(`<div><dt><span class="ahead-tag">${w.fromL(6)}</span></dt><dd>${w.lgAhead}</dd></div>`);
+  if (marks.has('bar')) out.push(`<div><dt><span class="fbar" style="display:inline-block;width:34px;height:4px;border-radius:99px;background:var(--c2-soft);vertical-align:3px;overflow:hidden"><i style="display:block;width:70%;height:100%;background:var(--c2-acc)"></i></span></dt><dd>${w.lgBar}</dd></div>`);
+  if (marks.has('bandNow')) out.push(`<div><dt><span class="lvmini"></span></dt><dd>${w.lgBandNow}</dd></div>`);
+  if (marks.has('bandRev')) out.push(`<div><dt><span class="lvmini" style="border:1.5px dashed var(--line-strong)"></span></dt><dd>${w.lgBandRev}</dd></div>`);
+  if (marks.has('clean')) out.push(`<div><dt>${bars(4)}</dt><dd>${w.lgClean}</dd></div>`);
+  return `<dl class="legend"><p>${w.legendH}</p>${out.join('')}</dl>`;
+}
+const bars = (k) => `<span class="bars">${[4, 6, 8, 10, 12].map((h, i) => `<i class="${i < k ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`;
+
+// ---------- chrome ----------
+function nav(lang, on) {
+  const w = W[lang];
+  return `<div class="nav">${['today', 'practice', 'progress', 'me'].map((k, i) => `<a class="${i === on ? 'on' : ''}">${ic(k)}<span>${w.nav[i]}</span></a>`).join('')}</div>`;
+}
+function side(lang, on) {
+  const w = W[lang];
+  const ks = ['today', 'practice', 'drills', 'rep', 'games', 'progress', 'me'];
+  return `<nav class="side"><div class="brand">The 7th Sense</div>${ks.map((k, i) => `<a class="${i === on ? 'on' : ''}">${ic(k)}${w.side[i]}</a>`).join('')}<div class="grp">${w.tools}</div><a>${ic('encore')}${w.sideT[0]}</a><a>${ic('metronome')}${w.sideT[1]}</a></nav>`;
+}
+function head(lang, title, small = false) {
+  return `<div class="hd"><span class="ib plain">${ic(lang === 'he' ? 'fwd' : 'back')}</span><h2 class="${small ? 'sm' : ''}">${title}</h2></div>`;
+}
+function wrap(lang, size, inner) {
+  const dir = lang === 'he' ? 'rtl' : 'ltr';
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir}" lang="${lang}">${inner}${nav(lang, 1)}</div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir}" lang="${lang}">${side(lang, 2)}<div class="main"><div class="col">${inner}</div></div></div></div>`;
+}
+
+// ---------- screens ----------
+function areaTab(lang, size, areaId) {
+  const w = W[lang];
+  const marks = new Set(['bar']);
+  const body = SUBS[areaId].map((s) => subBlock(s, lang, marks)).join('');
+  const inner = `${head(lang, w.drills)}
+  <div class="body">
+    <div class="pview"><span class="on">${w.byTopic}</span><span>${w.byKey}</span></div>
+    ${chips(lang, areaId)}
+    ${levelBar(lang, areaId)}
+    ${body}
+    ${legend(lang, marks)}
+  </div>`;
+  return wrap(lang, size, inner);
+}
+function allTab(lang, size) {
+  const w = W[lang];
+  const marks = new Set(['bar']);
+  const blocks = ['technique', 'touch'].map((id) => {
+    const a = AREAS.find((x) => x.id === id);
+    return `<h2 class="gt"><bdi>${a.name}</bdi><span class="gl"> · ${w.lvl(a.lvl)}</span></h2>${SUBS[id].map((s) => subBlock(s, lang, marks, { fold: true })).join('')}`;
+  }).join('');
+  const inner = `${head(lang, w.drills)}
+  <div class="body">
+    <div class="pview"><span class="on">${w.byTopic}</span><span>${w.byKey}</span></div>
+    ${chips(lang, 'all')}
+    ${blocks}
+    ${legend(lang, marks)}
+  </div>`;
+  return wrap(lang, size, inner);
+}
+// the step list of "Major, minor, chromatic and pentatonic scales" (Scales: Level 4 -> Now = Level 5)
+const NOW_STEPS = [
+  { n: 27, t: N('Lydian, hands together', 'לידי, שתי ידיים יחד'), lvl: 5, tempo: '60→120', st: 'learning' },
+  { n: 28, t: N('Phrygian, each hand', 'פריגי, כל יד לחוד'), lvl: 5, tempo: '60→120', st: 'new' },
+  { n: 29, t: N('Harmonic minor, 4 octaves, hands together', 'מינור הרמוני, 4 אוקטבות, שתי ידיים'), lvl: 5, tempo: '72→132', st: 'clean' },
+];
+const ABOVE_STEPS = [
+  { n: 30, t: N('Phrygian, hands together', 'פריגי, שתי ידיים יחד'), lvl: 6, tempo: '60→126', st: 'new' },
+  { n: 31, t: N('Contrary motion in 3rds and 6ths', 'תנועה נגדית בטרצות ובסקסטות'), lvl: 6, tempo: '60→120', st: 'new' },
+];
+function stepRow(s, lang, now) {
+  const w = W[lang];
+  const lad = s.st === 'clean' ? `${bars(4)} ${w.clean}` : s.st === 'learning' ? `${bars(2)} ${w.learning}` : `${bars(0)} ${w.nw}`;
+  return `<div class="lv ${now ? 'now' : ''} ${s.st === 'clean' ? 'done' : ''}">
+    <span class="n">${s.n}</span>
+    <span><span class="tt">${s.t[lang]}</span><small class="m">${B('♩ ' + s.tempo)}</small><small class="m">${w.lvl(s.lvl)} · ${w.keysN(12)}${!now ? `<span class="tag above">${w.above}</span>` : ''}</small></span>
+    <span class="lad">${lad}</span>
+  </div>`;
+}
+function stepList(lang, size) {
+  const w = W[lang];
+  const marks = new Set(['bandNow', 'bandRev', 'above', 'clean']);
+  const inner = `${head(lang, lang === 'he' ? 'סולמות מז׳ור, מינור, כרומטי ופנטטוני' : 'Major, minor, chromatic and pentatonic scales', true)}
+  <div class="body">
+    <div class="pcard"><span class="play">${ic('play', 'li', 'width:16px;height:16px')}</span><span><b>${w.practise}</b><small>${w.practiseSub}</small></span></div>
+    <div class="sub-h" style="margin-top:6px"><span>${lang === 'he' ? 'סולמות' : 'Scales'}</span><span class="lvp">${w.lvl(4)}</span></div>
+    <div class="band"><b>${w.review}</b></div>
+    <div class="fold"><span>${w.revLine(0, 4, 26)}</span><span class="sp"></span><span class="go">${w.show}</span>${ic('down', 'li', 'width:16px;height:16px;color:var(--c2-acc)')}</div>
+    <div class="band now"><b>${w.nowTo(5)}</b></div>
+    <div class="list">${NOW_STEPS.map((s) => stepRow(s, lang, true)).join('')}</div>
+    <div class="band"><b>${w.aboveB}</b></div>
+    <div class="list">${ABOVE_STEPS.map((s) => stepRow(s, lang, false)).join('')}</div>
+    <div class="more">${w.moreSteps(9)}</div>
+    ${legend(lang, marks)}
+  </div>`;
+  return wrap(lang, size, inner);
+}
+
+// ---------- states ----------
+const STATES = [
+  { id: 'tech', title: 'Technique tab: area at Level 3, Scales already at Level 4', cap: 'Each area chip carries its level; Comping has none yet, so only its name shows. Under the chips is the approved level bar: Technique Level 3, the bar to Level 4, and what is left (two keys in Arpeggios, two in Fingers). Each sub-area heading has its own level pill, and Scales is at 4. Rows with steps at the level being worked on carry "Now".', f: (l, s) => areaTab(l, s, 'technique') },
+  { id: 'touch', title: 'Touch tab: First steps, a sub-area not started, one not needed yet', cap: 'Touch is at Level 0, shown as "First steps", never "0". Dynamics is already at Level 1. Balance has no level yet and shows a start line, not a zero. Pedal is not needed before Level 4, so it is faint with the existing "from Level 4" tag. The bar to Level 1 shows Balance and Articulation still left.', f: (l, s) => areaTab(l, s, 'touch') },
+  { id: 'steps', title: 'Step list: Review / Now / Above your level', cap: 'Scales is at Level 4, so the steps being worked on are at Level 5. Review (Level 0–4) folds into one line, Now is open with each step edged in the accent colour, and "Above your level" shows two steps plus "9 more".', f: (l, s) => stepList(l, s) },
+  { id: 'all', title: '"All" tab: levels on the area headings and sub-area pills', cap: 'The quiet area headings read "Technique · Level 3" and the sub-area pills stay. There are no bars here; a tap on an area chip shows its bar. Sub-areas still fold after 3 rows, as now.', f: (l, s) => allTab(l, s) },
+];
+const VARIANTS = [['he', 390], ['en', 390], ['en', 1280]];
+const FRAMES = STATES.flatMap((st) => VARIANTS.map(([l, s]) => ({ st, l, s })));
+let i = 0;
+const jump = document.getElementById('jump');
+FRAMES.forEach((f, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${k + 1}. ${f.st.title} · ${f.l.toUpperCase()} ${f.s}`; jump.appendChild(o); });
+function show() {
+  const f = FRAMES[i];
+  document.getElementById('frame').innerHTML = `<div class="fit">${f.st.f(f.l, f.s)}</div>`;
+  document.getElementById('cap').innerHTML = `<b>${f.st.title}</b> · ${f.l === 'he' ? 'Hebrew' : 'English'} ${f.s} px<br>${f.st.cap}${f.s === 390 ? ' <i>(the phone screen scrolls, as the app list does)</i>' : ''}`;
+  document.getElementById('pos').textContent = `${i + 1} / ${FRAMES.length}`;
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i === FRAMES.length - 1;
+  jump.value = i;
+  const fit = document.querySelector('.fit');
+  const avail = document.querySelector('.stage').clientWidth - 36;
+  const wpx = f.s === 390 ? 406 : 1292;
+  fit.style.transform = wpx > avail ? `scale(${avail / wpx})` : '';
+  history.replaceState(null, '', `#${i + 1}`);
+}
+document.getElementById('prev').onclick = () => { if (i > 0) { i--; show(); } };
+document.getElementById('next').onclick = () => { if (i < FRAMES.length - 1) { i++; show(); } };
+jump.onchange = () => { i = +jump.value; show(); };
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && i < FRAMES.length - 1) { i++; show(); } if (e.key === 'ArrowLeft' && i > 0) { i--; show(); } });
+addEventListener('resize', show);
+const h = parseInt(location.hash.slice(1), 10); if (h >= 1 && h <= FRAMES.length) i = h - 1;
+show();
+</script>
+</body>
+</html>
