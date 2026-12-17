@@ -14,6 +14,7 @@
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { areaName as axisName } from '../areaMap';
 import { contentTier } from '../contentTier';
+import { stepCatalogue } from '../path';
 import { familySubs, STEP_SUB, SUB_AREAS, type PianoSubId, type SubKeyKind } from '../subAreas';
 import { EXERCISE_NAME, type ExerciseName } from './exerciseNames';
 
@@ -80,14 +81,24 @@ export interface TreeSource {
   areaName: (area: string) => string;
   stepSub: (levelId: string) => string | undefined;
   stepLevel: (levelId: string) => number | null;
+  /** The step's rating (the path's difficulty): orders the steps of one level (SPEC-HARMONY-ORDER §18 R5: the order of
+   *  record is level, then rating). Absent = the family's own order inside a level. */
+  stepRating?: (levelId: string) => number | undefined;
   rowName: (family: string, sub: string) => T2 | undefined;
   extra?: Readonly<Record<string, readonly TreeExtra[]>>;
 }
 
 const keyCount = (l: LevelDef): number => (Array.isArray(l.keys) ? l.keys.length : 12);
 
+const cmpNum = (a: number, b: number): number => (a === b ? 0 : a < b ? -1 : 1);
+let RATING: Map<string, number> | null = null;
+const ratingOf = (id: string): number | undefined => {
+  RATING ??= new Map(stepCatalogue().filter((s) => s.id.startsWith('tech:')).map((s) => [s.id.slice(5), s.difficulty] as const));
+  return RATING.get(id);
+};
+
 /** Build the tree of the shown families (their order = the menu order). Rows sort by lowest level, then menu order;
- *  steps by level, then their place in the family. A sub-area with no row and no extra is left out; so is an area. */
+ *  steps by level, then rating (where the source rates), then their place in the family. A sub-area with no row and no extra is left out; so is an area. */
 export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
   const kind = new Map(src.subs.map((s) => [s.id, s.keyKind]));
   const rows = new Map<string, TreeExercise & { order: number }>();
@@ -114,7 +125,8 @@ export function buildTree(src: TreeSource, shown: readonly FamilyDef[]): Tree {
   const finish = (r: TreeExercise & { order: number }): TreeExercise & { order: number } => {
     const lv = r.steps.map((s) => s.level).filter((x): x is number => x !== null);
     const pos = new Map(r.steps.map((s, i) => [s.id, i]));
-    r.steps.sort((a, b) => (a.level ?? 99) - (b.level ?? 99) || pos.get(a.id)! - pos.get(b.id)!);
+    const rt = new Map(r.steps.map((s) => [s.id, src.stepRating?.(s.id) ?? Infinity]));
+    r.steps.sort((a, b) => (a.level ?? 99) - (b.level ?? 99) || cmpNum(rt.get(a.id)!, rt.get(b.id)!) || pos.get(a.id)! - pos.get(b.id)!);
     r.lo = lv.length ? Math.min(...lv) : null;
     r.hi = lv.length ? Math.max(...lv) : null;
     if (r.keys !== 'free') r.keys = Math.max(0, ...r.steps.map((s) => (s.keys === 'free' ? 0 : s.keys)));
@@ -148,6 +160,7 @@ export const PIANO_TREE: TreeSource = {
   areaName: (a) => axisName('keys', a),
   stepSub: (id) => STEP_SUB[id],
   stepLevel: (id) => contentTier(id),
+  stepRating: ratingOf,
   rowName: (family, sub) => EXERCISE_NAME[`${family}@${sub}`],
   extra: PIANO_EXTRA,
 };

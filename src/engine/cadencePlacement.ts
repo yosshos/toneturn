@@ -22,7 +22,7 @@ export const CADENCE_PLACEMENT: Record<string, number> = {
   'k-cadlib-14': 1630, // drop 3 · ii–V family
   'k-cadlib-15': 1660, // drop 3 · substitutes
   'k-cadlib-16': 1700, // drop 2 and drop 3 · longer
-  'k-cadlib-17': 1720, // four-way close · ii–V family
+  'k-cadlib-17': 1325, // four-way close · ii–V family (SPEC-HARMONY-ORDER S5: L4, before locked hands and drop 2)
   'k-cadlib-18': 1750, // four-way close · substitutes
   'k-cadlib-19': 1760, // walking left hand and stride · longer
   'k-cadlib-20': 1770, // two hands · ii–V family
@@ -37,7 +37,7 @@ export const CADENCE_PLACEMENT: Record<string, number> = {
   'k-cadlib-28': 1190, // ii7–V7–Imaj7, root position
   'k-cadlib-29': 1220, // ii–V–I in inversions, voice-led
   // SPEC-LH-FOUNDATIONS §4.1 H5: drop 2 ii–V–I written, before k-souljazz-4 (1230, the same tier)
-  'k-cadlib-42': 1225,
+  'k-cadlib-42': 1335, // SPEC-HARMONY-ORDER S6: drop 2 after the close forms (L4)
   // guitar (g-cadlib; the rest sit by grade): AUDIT-KEY-SESSION-FLOW #5's plain ii–V–I, appended (ids stable) but
   // placed inside their grade bands (the guitar path is grade-monotone: grade 4 = 1060–1140, grade 5 = 1150–1230):
   // the grade 4 triads and grips before the grade 4 shells (g-jazz-1 at G(4) + 32 = 1092), the grade 5 inversions at

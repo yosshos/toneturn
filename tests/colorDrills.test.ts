@@ -44,7 +44,8 @@ describe('colour harmony families: counts and wiring', () => {
       expect(r).toBeGreaterThanOrEqual(1050);
     }
     // the existing k-reharm levels keep their places
-    expect(steps.find((s) => s.id === 'tech:k-reharm-1')!.difficulty).toBe(1120);
+    // (k-reharm-1 moved with the upper structures: SPEC-HARMONY-ORDER v0.2 S10, L7 · 1475)
+    expect(steps.find((s) => s.id === 'tech:k-reharm-1')!.difficulty).toBe(1475);
     expect(steps.find((s) => s.id === 'tech:k-reharm-10')!.difficulty).toBe(1750);
   });
 });
