@@ -20,7 +20,7 @@ import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 import { ChartLegend, ChordChart } from './ChordChart';
 import { useClockBeat } from './useTakeClock';
-import { chartCells, type ChartCell } from '../engine/drills/chartCells';
+import { chartCells, extName, type ChartCell } from '../engine/drills/chartCells';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -76,6 +76,9 @@ export type ScoreViewProps = Parameters<typeof StaffScore>[0] & {
   attrs?: Record<string, string | number | undefined>;
   /** Chart layout: 'all' shows every bar (an editor's whole chart, idle); default pages by the cursor (8 / 16 bars). */
   pageBars?: 'all';
+  /** Chart layout (owner 2026-12-18, the Extensions switch): each chord named with the extensions of the piece's own
+   *  voicing under it (voicing engine); as written where the piece has none. */
+  ext?: boolean;
 };
 
 /**
@@ -102,7 +105,7 @@ function useWideChart(): boolean {
 
 /** The chart layout: cursorBeat → the strip and its underline (by the bars' real lengths), rangeFrom/To → the loop,
  *  activeBar → sel, marks (or barMarks) → the corner tabs, width → the page (8 bars / 16 bars), the legend under it. */
-function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, rangeFrom, rangeTo, marks, barMarks, onBar, lang = 'en', cells: given, okLabel, attrs, pageBars }: ScoreViewProps) {
+function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, rangeFrom, rangeTo, marks, barMarks, onBar, lang = 'en', cells: given, okLabel, attrs, pageBars, ext = false }: ScoreViewProps) {
   const wide = useWideChart();
   const last = Math.min(piece.bars.length - 1, to ?? piece.bars.length - 1);
   const meter = piece.chart?.meter ?? piece.bars[0]?.sig[0] ?? 4;
@@ -122,7 +125,18 @@ function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, 
     }
   }
   const cells = useMemo(() => {
-    const base = (given ?? chartCells(piece)).slice(from, last + 1);
+    const all = given ?? chartCells(piece);
+    const named = ext
+      ? all.map((c, bar) => {
+          const b = piece.bars[bar];
+          const cs = (piece.chords ?? []).filter((x) => x.bar === bar);
+          if (!b || !cs.length) return c;
+          const nextOf = (k: number) => (piece.chords ?? []).find((x) => x.bar > bar || (x.bar === bar && x.at > cs[k].at))?.sym;
+          const ps = (k: number) => piece.notes.filter((n) => n.start >= b.start + cs[k].at - 1e-6 && n.start < b.start + cs[k].at + cs[k].dur - 1e-6).map((n) => n.midi);
+          return { ...c, chord: cs.map((x, k) => extName(x.sym, ps(k), nextOf(k))).join(' ') };
+        })
+      : all;
+    const base = named.slice(from, last + 1);
     const tabs = new Map<number, 'ok' | 'bad'>();
     if (marks)
       for (const [n, m] of marks) {
@@ -135,7 +149,7 @@ function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, 
       const k = tabs.get(from + i);
       return k ? { ...c, tab: { kind: k, rules: [] } } : c;
     });
-  }, [piece, from, last, marks, barMarks, given]);
+  }, [piece, from, last, marks, barMarks, given, ext]);
   // the page (8 bars on a phone, 16 on a desk): the one holding the cursor, else the loop, else the chosen bar
   const per = pageBars === 'all' ? Math.max(4, Math.ceil(cells.length / 4) * 4) : wide ? 16 : 8;
   const curBar = beat >= 0 ? from + Math.floor(beat / meter + 1e-6) : rangeFrom ?? activeBar ?? from;

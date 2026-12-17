@@ -23,6 +23,7 @@ const DRUM_SHORT: Partial<Record<DrumVoice, { en: string; he: string }>> = {
 };
 import { drumLimbLine } from '../engine/drills/drumAnalyze';
 import { EvennessStrip, MarkLegend, VelocityCurve } from './DrillTake';
+import { isFromSymbols } from '../engine/drills/symbolsView';
 import { KeepButton } from './encore/bits';
 import { Icon } from './icons';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
@@ -396,7 +397,8 @@ export function TakeReview({
             </ul>
             {/* MEASUREMENT-AUDIT: one line per touch point, a "Why?" on the misses */}
             <TouchLines t={m.touch} lang={lang} />
-            <MarkLegend lang={lang} />
+            {/* a step from chord symbols draws its one legend under its chart and staff (mock-voicing-marks choice 9) */}
+            {!(drill && isFromSymbols(drill)) && <MarkLegend lang={lang} />}
             {!free && <EvennessStrip m={m} lang={lang} />}
             <VelocityCurve m={m} lang={lang} drill={drill} cal={cal} />
             {/* ZOOMOUT-B: what this take is not measured on (and a skipped timing calibration), one line each */}

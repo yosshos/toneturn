@@ -7,12 +7,10 @@ import type { Drill, ItemState, TakeMetrics } from './types';
 import { families, levelOfDrill } from './plan';
 import { isGuitarDrill } from './events';
 import { STEP_SUB } from '../subAreas';
-import { parseChord } from '../charts';
-import { classifyVoicing, extendedSymbol, vchord, type VChord, type VType } from '../voicing';
-import { drillCells, type ChartCell, type ChordTab } from './chartCells';
+import { classifyVoicing, extendedSymbol, type VChord, type VType } from '../voicing';
+import { chordOfSym, drillCells, type ChartCell, type ChordTab } from './chartCells';
 
-export type { ChordTab } from './chartCells';
-export const TAB_GLYPH: Readonly<Record<ChordTab, string>> = { ok: '✓', no: '✕', col: '+', avoid: '!', out: '×', miss: '−', clash: '≠' };
+export { TAB_GLYPH, type ChordTab } from './chartCells';
 
 /** The Solo and Comping sub-areas whose chart steps are played from chord symbols (LH-FOUNDATIONS §6.1). */
 const SYMBOL_SUBS = new Set(['lhharmony', 'comping', 'chordmelody']);
@@ -25,7 +23,13 @@ export const stepOfDrill = (d: Drill): string | undefined => levelOfDrill(d)?.id
  * notes or more: no written melody, no bass line, no improvised hand), and not a part item (LH-FOUNDATIONS S1–S7, S11
  * are written parts).
  */
+const FROM = new WeakMap<Drill, boolean>();
 export function isFromSymbols(d: Drill): boolean {
+  let v = FROM.get(d);
+  if (v === undefined) FROM.set(d, (v = fromSymbols(d)));
+  return v;
+}
+function fromSymbols(d: Drill): boolean {
   if (isGuitarDrill(d) || !d.chart?.length || d.spec.part || d.freeAbove !== undefined || d.goal.improv || d.goal.free || d.goal.vl) return false;
   const step = stepOfDrill(d);
   if (!step || !SYMBOL_SUBS.has(STEP_SUB[step] ?? '')) return false;
@@ -60,11 +64,6 @@ export const HARMONY_STEPS: Readonly<Record<string, readonly string[]>> = {
   locked: ['k-sharm-69'],
 };
 
-/** The chord of a chart symbol (the engine's VChord), or null. */
-export function chordOfSym(sym: string): VChord | null {
-  const p = parseChord(sym.replace(/♭/g, 'b').replace(/♯/g, '#'));
-  return p ? vchord(p.root, p.iv, p.bass) : null;
-}
 
 /** The chart's chords with their beats (a bar's chords split it evenly, as the chart draws them). */
 export function chartSpans(d: Drill): { bar: number; k: number; sym: string; start: number; end: number; chord: VChord | null }[] {

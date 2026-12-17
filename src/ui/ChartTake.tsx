@@ -22,6 +22,7 @@ import { COMP_WIN, groupAttacks, RHYTHM_NAME, type RhythmId } from '../engine/co
 import type { PassLike } from '../engine/practice/keyState';
 import { localDayOf } from '../engine/localDay';
 import { ScoreView } from './ScoreView';
+import { ExtSwitch, useChartExt } from './ChartPrefs';
 import { Icon } from './icons';
 import { countNoun } from '../engine/plural';
 import { useTakeClock } from './useTakeClock';
@@ -141,6 +142,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
 }) {
   const t = T[lang];
   const he = lang === 'he';
+  const [ext] = useChartExt();
   const [lv] = useState<{ level: number | null; passes: readonly PassLike[] }>(() => learner?.() ?? { level: null, passes: [] });
   const day = localDayOf();
   const [takeNo, setTakeNo] = useState(0);
@@ -333,7 +335,9 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   );
   const score = (
     <div className="ct-card">
-      <ScoreView piece={piece} cursorSource={clock.running ? cursorSource : undefined} cursorBeat={demo?.beat !== undefined ? demo.beat - piece.bars[0].start : null} rangeFrom={loopBars?.[0]} rangeTo={loopBars?.[1]} barMarks={barMarks} lang={lang} />
+      {/* owner 2026-12-18: the chord names with the voicing's extensions (remembered on this device) */}
+      <ExtSwitch lang={lang} />
+      <ScoreView ext={ext} piece={piece} cursorSource={clock.running ? cursorSource : undefined} cursorBeat={demo?.beat !== undefined ? demo.beat - piece.bars[0].start : null} rangeFrom={loopBars?.[0]} rangeTo={loopBars?.[1]} barMarks={barMarks} lang={lang} />
     </div>
   );
   const feedback = fb && (
