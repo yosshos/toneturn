@@ -411,3 +411,41 @@ Self-review (S) and the fresh-context red team (R, round 1: 7 blockers, 8 minor;
 3. Q1-Q7 approved per defaults.
 4. The keyboard diagram is NOT a trained mode. The weak-mode lean in rankAxes applies only to staff (reading) and by ear; chord symbol + voicing name rotates normally; the diagram never enters the rotation as a weakness to train, even when a learner is weak at it. The diagram is a support mode only: offered when both reading and by-ear are weak for that sub-area (and as the neutral level-test mode where the spec says so).
 5. The diagram fades out at higher levels: from a level threshold per sub-area (recommended Level 4; Level 3 for Technique) it is no longer offered in practice; the level test's neutral mode above that threshold is chord symbol + voicing name (or staff for Technique). Sweep test: no diagram take is chosen as a weak-mode pick, and none at or above the threshold.
+
+
+## Owner decisions 2026-12-17 (evening): fresh-only channel evidence, mode by strongest channel (practice and test)
+
+Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
+
+1. **Reading and By-ear levels come only from unseen, unnamed material.**
+   - Reading: a new piece, or a passage generated on the spot, at first sight.
+   - By-ear: generated melodies, progressions, chords and rhythms to identify or play back.
+   - A structured exercise with a name or instruction (e.g. "C major scale", "rootless A") never moves the Reading or By-ear level in any mode, even on its first take in a key. Theory knowledge can stand in for reading or hearing there.
+   - `reading-cell` and `byear-cell` are dropped.
+2. **Structured exercises in staff or ear mode** are practice in that mode. They feed `modeEvidence` (rotation and the weak-mode lean) and nothing else.
+3. **Diagnostics:** "reading is the likely cause" uses the measured Reading level, not staff/neutral pairs of structured takes.
+4. **Mode choice is the same rule in practice and in the level test:**
+   - The Reading and By-ear levels are measured first (the test opens with them when unknown; skipped when known).
+   - Each unit is then presented in the learner's strongest fitting channel:
+     - staff when the Reading level ≥ the unit's level;
+     - else ear when By-ear is clearly stronger and the item is short enough to take in by ear;
+     - else the neutral mode (diagram where it applies, else symbol).
+   - This replaces "neutral probe for everyone" in §9.
+   - The weak-mode lean still rotates practice toward the weaker channel.
+
+
+## Owner decisions 2026-12-17 (late): diagram default only to Level 1; level-gap weight in the variation engine
+
+1. **Keyboard diagram.**
+   - Levels 0–1 (Technique the same): the default practice display for a learner who cannot read yet.
+   - From Level 2 it is never a rotated practice mode; it is only support on request ("show me on the keyboard").
+   - A weak reader gets staff takes in practice often enough to improve.
+   - Level test: the diagram stays a neutral probe mode up to Level 3, so a weak reader is not placed low in Harmony for reading alone. The result notes that Reading is behind.
+   - Source: ABRSM (from Grade 1) and RCM (from Level 1) examine sight reading at every grade, cumulatively. Reading is expected from the start.
+   - Supersedes decision 5 of 2026-12-18 (fade at Level 4 / Technique 3).
+2. **Level-gap weight (variation engine, `rankAxes`, every area and sub-area, not only Reading).**
+   - New term: the gap between an area's or sub-area's level and the learner's weighted level in the other areas.
+   - The weight grows with the gap.
+   - Capped at about one third of a session.
+   - Target profile: even. Exams test every component at the same grade.
+   - Applies in practice, the daily workout and by-key / by-topic runs.

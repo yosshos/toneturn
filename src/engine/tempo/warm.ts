@@ -87,7 +87,7 @@ export interface WarmCtx {
   /** The lowest warm tempo (the caller's MIN_BPM clamp). */
   floor?: number;
   /** game: the tier played (WARM_GAME_TIER); game / sung: the tempo of the next lower tier / rung (the warm round's). */
-  tier?: number;
+  gameTier?: number;
   lower?: number;
 }
 
@@ -115,7 +115,7 @@ export function warmPlan(ctx: WarmCtx): WarmPlan {
   if (!(ref > 0)) return { none: 'new' };
   const last = ctx.last !== undefined ? ctx.last : ctx.st?.last;
   if (!ctx.resume && !isCold(last, ctx.now)) return { none: 'in-session' };
-  if (kind === 'game' && (ctx.tier ?? 0) < WARM_GAME_TIER) return { none: 'slow-tier' };
+  if (kind === 'game' && (ctx.gameTier ?? 0) < WARM_GAME_TIER) return { none: 'slow-tier' };
   // a game tier / a sung run: the next lower tier's / rung's tempo (their own grid; no measuring take, no cap)
   const w = kind === 'game' || kind === 'sung' ? ctx.lower ?? 0 : warmUnder(ref, ctx.next);
   const bpm = Math.max(ctx.floor ?? 0, w);

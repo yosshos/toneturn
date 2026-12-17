@@ -528,3 +528,24 @@ Decided 2026-12-18 (v0.1 questions): probe tempo 0.9 of the target (approved); R
 1. Tapping Level check on an area card opens that area's test, with a line saying the level itself opens by practice.
 2. XP: every test take earns the same per-take XP as any practice take (XP rewards playing time and effort). The fixed test bonus stays only on the whole-course test, once per 30 days; area and sub-area tests earn no bonus, only per-take XP.
 3. Steps the test proved are not done: they stay in the practice pool and return harder (see SPEC-WORKOUT-SUBAREA, nothing leaves the pool).
+
+
+## Owner decisions 2026-12-17 (evening): fresh-only channel evidence, mode by strongest channel (practice and test)
+
+Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
+
+1. **Reading and By-ear levels come only from unseen, unnamed material.**
+   - Reading: a new piece, or a passage generated on the spot, at first sight.
+   - By-ear: generated melodies, progressions, chords and rhythms to identify or play back.
+   - A structured exercise with a name or instruction (e.g. "C major scale", "rootless A") never moves the Reading or By-ear level in any mode, even on its first take in a key. Theory knowledge can stand in for reading or hearing there.
+   - `reading-cell` and `byear-cell` are dropped.
+2. **Structured exercises in staff or ear mode** are practice in that mode. They feed `modeEvidence` (rotation and the weak-mode lean) and nothing else.
+3. **Diagnostics:** "reading is the likely cause" uses the measured Reading level, not staff/neutral pairs of structured takes.
+4. **Mode choice is the same rule in practice and in the level test:**
+   - The Reading and By-ear levels are measured first (the test opens with them when unknown; skipped when known).
+   - Each unit is then presented in the learner's strongest fitting channel:
+     - staff when the Reading level ≥ the unit's level;
+     - else ear when By-ear is clearly stronger and the item is short enough to take in by ear;
+     - else the neutral mode (diagram where it applies, else symbol).
+   - This replaces "neutral probe for everyone" in §9.
+   - The weak-mode lean still rotates practice toward the weaker channel.

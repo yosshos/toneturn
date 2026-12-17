@@ -201,3 +201,7 @@ Adversarial simulation (spec-check §2): the workout moves no level; the four le
 ## Owner decision 2026-12-18: nothing leaves the pool
 
 A step passed anywhere (practice, level test, a confirmation take) never leaves the selection pool of the workout, the key session or the variation engine. Its visits get rarer as it is retained (spacing by need), and each return is harder in proportion to how far the learner's sub-area level is above the step's level: tempo from the tempo engine at the learner's level, then an extra variation axis from rankAxes (key, hands, range, voicing, rhythm). Sweep test: a passed step at least two levels below the learner is offered again within the review window, and never at its original pass tempo or without a variation.
+
+## Owner decision 2026-12-17 (late): level-gap weight
+
+The pick also weighs each area's and sub-area's gap below the learner's weighted level in the other areas (target: an even profile), capped at about one third of a session. One term in `rankAxes`, shared with every mode of practice; see SPEC-PRESENTATION-MODES, owner decisions 2026-12-17 (late).
