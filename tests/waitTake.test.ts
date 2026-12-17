@@ -39,7 +39,9 @@ describe('a stop is measured against the written gap', () => {
 describe('wiring', () => {
   it('wait mode marks show on the score, the miss line reaches the coach, the slow tempo reaches wait mode', () => {
     const pieces = src('src/ui/Pieces.tsx');
-    expect(pieces).toMatch(/marks=\{untimed && wait \? marks/);
+    // since 9a96b0b0c the staff gets rawMarks (the shared ScoreView owns Clear); a wait pass still shows its own marks
+    expect(pieces).toMatch(/const rawMarks = untimed && wait \? marks/);
+    expect(pieces).toMatch(/marks=\{rawMarks\}/);
     expect(pieces).toMatch(/waitMissLine\(miss, lang, noteNameIn\(p\.fifths, p\.sharps\)\)/);
     expect(pieces).toMatch(/bpm=\{slow\}/);
     const wm = src('src/ui/WaitMode.tsx');

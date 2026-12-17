@@ -11,7 +11,7 @@
 //    (another octave count, contrary motion, another scale form: SPEC-KEY-SESSION-2 U6's comfort kind), then the same
 //    kind in other keys (carried over at CARRY_KEYS: the tempo engine, tempo/start.ts);
 //  - tempi are compared in notes per second, so a take recorded in eighths and one in quarters read alike;
-//  - the start (tempo/drillStart.ts startBpm, the one tempo engine) is a notch under the last clean tempo (RETURN_SHARE), never the ladder's goal, never capped at the level
+//  - the start (tempo/firstTempo.ts startBpm, the one tempo engine) is a notch under the last clean tempo (RETURN_SHARE), never the ladder's goal, never capped at the level
 //    target when the learner is already past it (the climb cap is the stretch: 10 % above the best);
 //  - the keys of a by-topic run start where the learner left off: keys in progress first (newest first), then the key
 //    practised last anywhere, then the rest in the player's order, closed keys last.

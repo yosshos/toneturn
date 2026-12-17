@@ -1,11 +1,11 @@
 // Owner 2026-12-18: several exercises started too slow (thumb under at 48 BPM). The first timed tempo of a fresh item reads
-// the tempo arc's comfortable floor by note density (tempo/drillStart.ts comfortFloorBpm) — one function; the pass rules and the
+// the tempo arc's comfortable floor by note density (tempo/firstTempo.ts comfortFloorBpm) — one function; the pass rules and the
 // targets are untouched (startBpm only decides where the learner begins).
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { familyById, specDrills } from '../src/engine/drills/plan';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
-import { comfortFloorBpm, startBpm } from '../src/engine/tempo/drillStart';
+import { comfortFloorBpm, startBpm } from '../src/engine/tempo/firstTempo';
 import { newItem } from '../src/engine/drills/ladder';
 
 const drillOf = (fam: string, level: string, kind: string) => {

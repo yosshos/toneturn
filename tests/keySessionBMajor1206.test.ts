@@ -14,7 +14,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { analyzeTake, bandOfBpm, expTimeMs, setGradeTier, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder, MAELZEL, subDrill } from '../src/engine/drills/stages';
-import type { StartWhy } from '../src/engine/tempo/drillStart';
+import type { StartWhy } from '../src/engine/tempo/firstTempo';
 import { missDrop, startLine } from '../src/engine/drills/keyCoach';
 import { afterMiss, missShare, MISS_MAX, noTempoPenalty } from '../src/engine/tempo/step';
 import type { FamilyDef } from '../src/engine/drills/generate';

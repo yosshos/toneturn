@@ -13,6 +13,7 @@ import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/dr
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { coachAfter, coachStart, coachTake, coldOkOf, measureOf, slotCand, takeKindOf, type CoachBackground, type CoachTake } from '../src/engine/drills/coach';
 import { withStageTake } from '../src/engine/drills/rubato';
+import { clickSay } from '../src/engine/drills/expr';
 import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
@@ -27,6 +28,7 @@ import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import type { PathView } from '../src/engine/path';
 import type { Settings } from '../src/storage/progress';
 
+const THIN_SAY = (['all', '13', '24', 'one', 'gap', 'bar2', 'bar4'] as const).map((k) => clickSay(k).en);
 const src = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8');
 const order = 'fifths-up' as const;
 const P = families('piano');
@@ -164,6 +166,33 @@ interface Row {
   /** What the coach said after the take (the line that announces the next one). */
   after: string;
 }
+/** One block run by the coach as the screen runs it (walk + spiral, the block's minutes); its takes go into `rows`. */
+function runBlock(fam: FamilyDef, items: Record<string, ItemState>, d: number, skill: number, start: number, minutes: number, rows: Row[]): void {
+  let now = start;
+  const bg: CoachBackground = { skilled: true, noProbe: true, walk: true, resumeAt: 0, spiral: true, minutes };
+  let c = coachStart(fam, items, order, now, bg);
+  const end = now + minutes * 60_000;
+  for (let i = 0; i < 80 && now < end; i++) {
+    const t = coachTake(fam, c, items, order);
+    const nps = t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60);
+    // the player: clean up to their skill (notes a second, rising a little every day), a miss above it
+    const v: V = t.stage === 'free' || nps <= skill ? 'clean' : nps <= skill * 1.08 ? 'almost' : 'not';
+    const m = metrics(t, v);
+    const dr = t.drill;
+    const s0 = items[dr.itemId] ?? newItem(dr);
+    const before = reachedBpm(achieved(items, dr));
+    items[dr.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(dr), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
+    const row: Row = { day: d, t, v, nps, before, after: '' };
+    rows.push(row);
+    now += 45_000;
+    const nx = coachAfter(fam, c, t, m, items, order, now);
+    row.after = nx.line?.en ?? '';
+    for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
+    c = nx.state;
+    if (nx.end) break;
+  }
+}
+
 /** One day's cell blocks of the workout, each run by the coach as the screen runs it (walk + spiral, the block's minutes). */
 function replayDay(items: Record<string, ItemState>, d: number, skill: number): Row[] {
   const day = `2026-12-${String(8 + d).padStart(2, '0')}`;
@@ -175,29 +204,8 @@ function replayDay(items: Record<string, ItemState>, d: number, skill: number): 
     const cells = cellsOf(items, b.target.cells);
     if (!cells.length) continue;
     const fam: FamilyDef = planFamily(cells.map((cell) => ({ cell, why: 'strengthen' as const })));
-    const bg: CoachBackground = { skilled: true, noProbe: true, walk: true, resumeAt: 0, spiral: true, minutes: b.minutes };
-    let c = coachStart(fam, items, order, now, bg);
-    const end = now + b.minutes * 60_000;
-    for (let i = 0; i < 80 && now < end; i++) {
-      const t = coachTake(fam, c, items, order);
-      const nps = t.stage === 'free' ? 0 : (t.nps ?? (t.bpm * notesPerBeat(t.drill)) / 60);
-      // the player: clean up to their skill (notes a second, rising a little every day), a miss above it
-      const v: V = t.stage === 'free' || nps <= skill ? 'clean' : nps <= skill * 1.08 ? 'almost' : 'not';
-      const m = metrics(t, v);
-      const dr = t.drill;
-      const s0 = items[dr.itemId] ?? newItem(dr);
-      const before = reachedBpm(achieved(items, dr));
-      items[dr.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(dr), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;
-      const row: Row = { day: d, t, v, nps, before, after: '' };
-      rows.push(row);
-      now += 45_000;
-      const nx = coachAfter(fam, c, t, m, items, order, now);
-      row.after = nx.line?.en ?? '';
-      for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
-      c = nx.state;
-      if (nx.end) break;
-    }
-    now = end;
+    runBlock(fam, items, d, skill, now, b.minutes, rows);
+    now += b.minutes * 60_000;
   }
   return rows;
 }
@@ -250,10 +258,21 @@ describe('a replay of four owner-like mornings of the daily workout', () => {
 
   it('a drill with a click mode of its own is never thinned: no "now the click only on ..." for a take that comes back identical', () => {
     let own = 0;
-    for (const r of all) {
+    // The morning blocks no longer always hold such a drill (Comping and Solo steps wait for their Harmony steps,
+    // SPEC-LH-FOUNDATIONS v0.2 §7), so the same coach also runs the click-mode levels of the piano's rhythm and vocabulary
+    // families on those mornings (k-rhythm-21..25, k-vocab-1, 10: click on 2 and 4, on the one, the gap, the and).
+    const ownRows: Row[] = [];
+    for (const id of ['k-rhythm', 'k-vocab']) {
+      const f = P.find((x) => x.id === id)!;
+      const levels = f.levels.filter((l) => l.specs.some((_, k) => { const c = specDrills(l, k, order)[0]?.click; return !!c && c !== 'all'; }));
+      for (let d = 0; d < 2; d++) runBlock({ ...f, levels }, items, d, 4.5 + 0.4 * d, Date.parse(`2026-12-${String(8 + d).padStart(2, '0')}T07:30:00`), 12, ownRows);
+    }
+    for (const r of [...all, ...ownRows]) {
       if (!r.t.drill.click || r.t.drill.click === 'all' || r.t.thin) continue;
       own++;
-      expect(r.after, `day ${r.day} ${r.t.drill.itemId}`).not.toMatch(/click only|click on|full click|no click/i);
+      // the thinning announcement is the coach's own clickSay ("Now the click only on 1 and 3."); a step TITLE that names its own
+      // click mode ("Next: Scale in 8ths, click on 1 only") is the exercise, not a thinning of this drill
+      expect(THIN_SAY.filter((p) => r.after.includes(p)), `day ${r.day} ${r.t.drill.itemId}: ${r.after}`).toEqual([]);
     }
     expect(own).toBeGreaterThan(0);
   });

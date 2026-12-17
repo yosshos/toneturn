@@ -11,7 +11,7 @@ import { familyById, specDrills } from '../src/engine/drills/plan';
 import { targetBpmOf } from '../src/engine/drills/targetTempo';
 import { newItem } from '../src/engine/drills/ladder';
 import { notesPerBeat } from '../src/engine/drills/analyze';
-import { comfortFloorBpm, levelStartBpm, startBpm } from '../src/engine/tempo/drillStart';
+import { comfortFloorBpm, levelStartBpm, startBpm } from '../src/engine/tempo/firstTempo';
 import { accidentalShare, complexityOf, crossingShare } from '../src/engine/tempo/complexity';
 import { CARRY_KEYS, frame, pieceStartBpm, PIECE_START_SHARE, RETURN_SHARE, stretchTryBpm } from '../src/engine/tempo/start';
 import { MIN_BPM, missShare } from '../src/engine/tempo/step';

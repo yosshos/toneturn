@@ -91,8 +91,9 @@ describe('countNoun with a Hebrew prefix letter', () => {
 const HAND_WRITTEN_DEBT: Record<string, number> = {
   'src/engine/drumGames.ts': 2, 'src/engine/workout2.ts': 1, 'src/engine/drills/analyze.ts': 1, 'src/engine/drills/headDrills.ts': 1,
   'src/engine/drills/keyCoach.ts': 2, 'src/engine/drills/progAnalyze.ts': 1, 'src/ui/Classes.tsx': 1, 'src/ui/Drills.tsx': 1,
-  'src/ui/LickTrainer.tsx': 1, 'src/ui/PracticeKeys.tsx': 1, 'src/ui/SkillMap.tsx': 3, 'src/ui/WeekPlans.tsx': 1,
+  'src/ui/LickTrainer.tsx': 1, 'src/ui/PracticeKeys.tsx': 1, 'src/ui/SkillMap.tsx': 3, 'src/ui/TopicTree.tsx': 1, 'src/ui/WeekPlans.tsx': 1,
 };
+// TopicTree: "${levelLabel} steps" / "שלבי ${levelLabel}" names the steps OF a level ("Grade 3 steps"), not a count: no singular exists.
 const HE_NOUNS = 'תרגילים|סולמות|שלבים|יחידות|יצירות|תתי־תחומים|תחומים|סשנים|צעדים|פריטים|תיבות|רמות|ימים|דקות|שעות|שבועות|משפטים|ליקים|נושאים|מושגים|סיבובים|סטנדרטים|חברים|משימות|חידות|משחקים|קורסים|נקודות';
 const EN_NOUNS = 'exercises|keys|stages|units|pieces|sub-areas|areas|sessions|steps|items|bars|levels|days|minutes|hours|weeks|phrases|licks|topics|concepts|rounds|standards|friends|assignments|puzzles|games|courses|points';
 const HAND_TEMPLATE = new RegExp(`\\$\\{[^{}\`]+\\} (?:${HE_NOUNS})(?![\\u0590-\\u05FF])|\\$\\{[^{}\`]+\\} (?:${EN_NOUNS})(?![\\w\\-])`, 'g');
