@@ -7,6 +7,7 @@
 // (answers are pitch classes), and there is one root chip per pitch class, so no enharmonic decoys. Pure.
 
 import type { GridQuestion, NoteEvent, Stimulus } from './lesson';
+import { qualityWord, type QualityId } from './voicing/qualities';
 
 // ---------------------------------------------------------------- the chord model
 
@@ -593,19 +594,9 @@ export function gridLine(q: Pick<GridQuestion, 'slots' | 'extras'>, answer: stri
   return xs.join(' · ');
 }
 
-const Q_WORD: Record<GQ, { en: string; he: string }> = {
-  maj: { en: 'major', he: 'מז׳ור' },
-  m: { en: 'minor', he: 'מינור' },
-  dim: { en: 'diminished', he: 'מוקטן' },
-  aug: { en: 'augmented', he: 'מוגדל' },
-  maj7: { en: 'major 7', he: 'מז׳ור 7' },
-  m7: { en: 'minor 7', he: 'מינור 7' },
-  '7': { en: 'dominant 7', he: 'דומיננט 7' },
-  m7b5: { en: 'half-diminished', he: 'חצי מוקטן' },
-  dim7: { en: 'diminished 7', he: 'מוקטן 7' },
-  '6': { en: 'major 6', he: 'מז׳ור 6' },
-  m6: { en: 'minor 6', he: 'מינור 6' },
-};
+/** A grid quality's word, from the one quality table (src/engine/voicing/qualities.ts). */
+const Q_ID: Record<GQ, QualityId> = { maj: 'maj', m: 'min', dim: 'dim', aug: 'aug', maj7: 'maj7', m7: 'm7', '7': 'dom7', m7b5: 'm7b5', dim7: 'dim7', '6': 'six', m6: 'm6' };
+const Q_WORD = (q: GQ) => qualityWord(Q_ID[q]);
 /** A cell as a symbol with the key's root spelling ("A7", "C /3"). */
 export function cellSym(c: GridCell | null, spell: string[]): string {
   if (!c) return '—';
@@ -628,8 +619,8 @@ export function gridWhy(q: Pick<GridQuestion, 'slots' | 'extras' | 'spell'>, ans
       : 'follow the bass: where the root moves'
     : !m.quality
       ? he
-        ? `האיכות היא ${Q_WORD[w.q].he}`
-        : `the quality is ${Q_WORD[w.q].en}`
+        ? `האיכות היא ${Q_WORD(w.q).he}`
+        : `the quality is ${Q_WORD(w.q).en}`
       : w.x.startsWith('/') || w.x === 'none'
         ? he
           ? 'הקשיבו לצליל הנמוך ביותר'

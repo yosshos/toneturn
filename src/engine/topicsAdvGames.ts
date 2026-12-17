@@ -13,7 +13,7 @@ import { jazzProgStim, ustVoicing, type JQId } from './topicsJazzEar';
 import { chartBacking, parseChart, transposeChart } from './charts';
 import { NO_COUNT_IN } from './drills/timeline';
 import { standardById, type StandardEntry, chartText } from './standardsLib';
-import { dropVoicing, QUALITIES, qualityWord, VTYPE_NAME, VTYPE_NAME_HE, type VType } from './voicing';
+import { dropVoicing, QUALITIES, qualityRead, VTYPE_NAME, VTYPE_NAME_HE, type VType } from './voicing';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -226,7 +226,7 @@ TOPIC_GEN['chord-read-alt'] = {
       const pool = Object.keys(ALT) as AltKind[];
       const a = pickR(rnd, pool);
       choices = fromPool(rnd, pool, a).map((k) => `${spell(r)}${ALT[k as AltKind].en}`);
-      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${qualityWord(k).he}`, ALT[k].iv.map((x) => base + x));
+      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${qualityRead(k).he}`, ALT[k].iv.map((x) => base + x));
       answer = `${spell(r)}${ALT[a].en}`;
       midis = ALT[a].iv.map((x) => base + x);
     } else if (kind === 'us') {

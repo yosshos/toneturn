@@ -6,7 +6,7 @@ import { placeInRange, placeKey } from './lesson';
 import { pc, pcValue, type PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, pcName, pcNameHe, chordStim, notesStim } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
-import { QUALITIES, qualityWord, type QualityId } from './voicing/qualities';
+import { QUALITIES, qualityRead, qualityWord, type QualityId } from './voicing/qualities';
 import {
   CAGED,
   FIRST_POSITION,
@@ -345,7 +345,7 @@ const chordName = (rootPc: number, minor: boolean): Bi => {
   return { en: `${r.en} ${w.en}`, he: `${r.he} ${w.he}` };
 };
 /** The symbol after an English note name, the word after a Hebrew one, from the one quality table. */
-const symWord = (q: QualityId): Bi => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
+const symWord = (q: QualityId): Bi => qualityRead(q);
 const SEV_SYM: Record<SeventhKind, Bi> = { maj7: symWord('maj7'), '7': symWord('dom7'), m7: symWord('m7'), m7b5: symWord('m7b5') };
 const sevName = (rootPc: number, k: SeventhKind): Bi => ({ en: `${pcName(rootPc)}${SEV_SYM[k].en}`, he: `${pcNameHe(rootPc)} ${SEV_SYM[k].he}` });
 const INV: Bi[] = [
@@ -754,7 +754,7 @@ TOPIC_TAGS['bass-scales'] = tg(['instrument', 'fretboard', 0.6], ['modes', 'scal
 const KEY_CHORDS: { iv: number[]; en: string; he: string }[] = (['maj', 'min', 'dim', 'aug', 'maj7', 'dom7', 'm7', 'm7b5', 'dim7'] as const).map((q) => ({
   iv: [...QUALITIES[q].iv],
   en: QUALITIES[q].triad ? qualityWord(q).en : QUALITIES[q].sym,
-  he: qualityWord(q).he,
+  he: qualityRead(q).he,
 }));
 
 TOPIC_GEN['key-notes'] = {
@@ -861,7 +861,7 @@ TOPIC_GEN['key-read'] = {
 TOPIC_TAGS['key-read'] = tg(['instrument', 'keyboard', 0.5], ['notes', 'staff', 0.5]);
 
 /** Triads (word + symbol) and sevenths (symbol) from the one quality table. */
-const TRIADS: { iv: number[]; en: string; he: string; sym: string }[] = (['maj', 'min', 'dim', 'aug'] as const).map((q) => ({ iv: [...QUALITIES[q].iv], ...qualityWord(q), sym: QUALITIES[q].sym }));
+const TRIADS: { iv: number[]; en: string; he: string; sym: string }[] = (['maj', 'min', 'dim', 'aug'] as const).map((q) => ({ iv: [...QUALITIES[q].iv], ...qualityWord(q), he: qualityRead(q).he, sym: QUALITIES[q].sym }));
 const SEVENTHS: { iv: number[]; sym: string }[] = (['maj7', 'dom7', 'm7', 'm7b5'] as const).map((q) => ({ iv: [...QUALITIES[q].iv], sym: QUALITIES[q].sym }));
 const INV_NAME: Bi[] = [
   { en: 'root position', he: 'מצב יסודי' },

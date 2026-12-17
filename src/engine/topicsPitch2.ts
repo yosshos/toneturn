@@ -14,7 +14,7 @@ import { majorScale, pc, pcValue, type PitchClass } from './pitch';
 import { barryLine, pivot } from './barry';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, eventsStim, nm, pcName, pcNameHe, type TopicDef, type TopicItem } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
-import { QUALITIES, qualityWord, type QualityId } from './voicing/qualities';
+import { QUALITIES, qualityRead, qualityWord, type QualityId } from './voicing/qualities';
 
 type Names = ChoiceQuestion['names'];
 type Lv = { en: string; he: string };
@@ -513,7 +513,7 @@ const MAJ = [0, 2, 4, 5, 7, 9, 11];
 const SING_KEYS = ['C', 'D', 'Eb', 'E', 'F', 'G', 'A', 'Bb'];
 
 /** A triad by its word ("C major"), a seventh by its symbol ("C7"); the Hebrew word after the note; from the one quality table. */
-const singChord = (q: string, id: QualityId, tones: number[], degs: number[]) => ({ q, tones, degs, en: QUALITIES[id].triad ? qualityWord(id).en : QUALITIES[id].sym, he: qualityWord(id).he });
+const singChord = (q: string, id: QualityId, tones: number[], degs: number[]) => ({ q, tones, degs, en: QUALITIES[id].triad ? qualityWord(id).en : QUALITIES[id].sym, he: qualityRead(id).he });
 const SING_CHORDS: { q: string; tones: number[]; degs: number[]; en: string; he: string }[] = [
   singChord('maj', 'maj', [0, 4, 7, 12], [1, 3, 5, 8]),
   singChord('min', 'min', [0, 3, 7, 12], [1, 3, 5, 8]),

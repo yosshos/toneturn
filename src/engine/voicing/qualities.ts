@@ -25,6 +25,9 @@ export interface QualityDef {
   short?: { en: string; he: string };
   /** A triad: named by its word alone. */
   triad?: boolean;
+  /** How the chord symbol reads after a note name in Hebrew, when it is shorter than the word ("סול 7", not "סול דומיננט 7").
+   *  The full word stays for a quality named alone (an answer button); reading a symbol says the short form. */
+  read?: string;
 }
 
 const w = (en: string, he: string) => ({ en, he });
@@ -36,7 +39,7 @@ export const QUALITIES: Readonly<Record<QualityId, QualityDef>> = {
   sus2: { iv: [0, 2, 7], sym: 'sus2' },
   sus4: { iv: [0, 5, 7], sym: 'sus4' },
   maj7: { iv: [0, 4, 7, 11], sym: 'maj7', word: w('major 7th', 'מז׳ור 7') },
-  dom7: { iv: [0, 4, 7, 10], sym: '7', word: w('dominant 7th', 'דומיננט 7') },
+  dom7: { iv: [0, 4, 7, 10], sym: '7', word: w('dominant 7th', 'דומיננט 7'), read: '7' },
   m7: { iv: [0, 3, 7, 10], sym: 'm7', word: w('minor 7th', 'מינור 7') },
   m7b5: { iv: [0, 3, 6, 10], sym: 'm7♭5', word: w('half-diminished', 'חצי מוקטן'), short: w('half-dim.', 'חצי מוקטן') },
   dim7: { iv: [0, 3, 6, 9], sym: '°7', word: w('diminished 7th', 'מוקטן 7') },
@@ -47,13 +50,13 @@ export const QUALITIES: Readonly<Record<QualityId, QualityDef>> = {
   m6: { iv: [0, 3, 7, 9], sym: 'm6', word: w('minor 6th', 'מינור 6') },
   add9: { iv: [0, 4, 7, 14], sym: 'add9' },
   maj9: { iv: [0, 4, 7, 11, 14], sym: 'maj9', word: w('major 9th', 'מז׳ור 9') },
-  dom9: { iv: [0, 4, 7, 10, 14], sym: '9', word: w('dominant 9th', 'דומיננט 9') },
+  dom9: { iv: [0, 4, 7, 10, 14], sym: '9', word: w('dominant 9th', 'דומיננט 9'), read: '9' },
   m9: { iv: [0, 3, 7, 10, 14], sym: 'm9', word: w('minor 9th', 'מינור 9') },
   six9: { iv: [0, 4, 7, 9, 14], sym: '6/9' },
   m11: { iv: [0, 3, 7, 10, 14, 17], sym: 'm11', word: w('minor 11th', 'מינור 11') },
   m69: { iv: [0, 3, 7, 9, 14], sym: 'm6/9' },
-  dom11: { iv: [0, 7, 10, 14, 17], sym: '11', word: w('dominant 11th', 'דומיננט 11') },
-  dom13: { iv: [0, 4, 10, 14, 21], sym: '13', word: w('dominant 13th', 'דומיננט 13') },
+  dom11: { iv: [0, 7, 10, 14, 17], sym: '11', word: w('dominant 11th', 'דומיננט 11'), read: '11' },
+  dom13: { iv: [0, 4, 10, 14, 21], sym: '13', word: w('dominant 13th', 'דומיננט 13'), read: '13' },
   sus9: { iv: [0, 5, 7, 10, 14], sym: '9sus4' },
   maj7s11: { iv: [0, 4, 7, 11, 18], sym: 'maj7♯11' },
   b9: { iv: [0, 4, 7, 10, 13], sym: '7♭9' },
@@ -85,6 +88,12 @@ export const qualityNm = (q: QualityId, ...say: string[]): Bi & { say?: string[]
 export function qualityWord(q: QualityId): Bi {
   const d = QUALITIES[q];
   return d.word ? { ...d.word } : { en: d.sym, he: iso(d.sym) };
+}
+/** A chord symbol as read after its note name: the symbol in English ("G7"), the short reading in Hebrew ("סול 7").
+ *  Answer buttons that name a quality alone keep the full word (qualityName / qualityWord). */
+export function qualityRead(q: QualityId): Bi {
+  const d = QUALITIES[q];
+  return { en: d.sym, he: d.read ?? (d.word ? d.word.he : iso(d.sym)) };
 }
 /** The word as a heading or list item (capitalised: "Diminished 7th"), when a symbol would not fit the list's other items. */
 export function qualityTitle(q: QualityId): Bi {

@@ -5,7 +5,7 @@
 import type { ChoiceQuestion, Diagram, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
-import { QUALITIES, qualityWord } from './voicing/qualities';
+import { qualityRead } from './voicing/qualities';
 import { TUNINGS, OPEN_CHORDS, boxPicture, cagedShape, dropVoicing, midisAt, parseShape, shiftShape, triadVoicings, CAGED, type FretShape, type NeckPos, type SeventhKind } from './fretboard';
 
 const STD = TUNINGS[0];
@@ -46,7 +46,7 @@ interface QDef {
   say: string[];
 }
 /** The chord symbol (en; the choice key) and the Hebrew word after the note name, from the one quality table. */
-const qd = (q: QId) => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
+const qd = (q: QId) => qualityRead(q);
 const Q: Record<QId, QDef> = {
   maj: { ivs: [0, 4, 7], steps: [0, 2, 4], ...qd('maj'), say: ['major'] },
   min: { ivs: [0, 3, 7], steps: [0, 2, 4], ...qd('min'), say: ['minor'] },
