@@ -71,12 +71,18 @@ const NOTES: Record<Lang, { label: string; hint: string }> = {
   en: { label: 'Show notes', hint: 'Notes hidden: play from the chords' },
   he: { label: 'הצג תווים', hint: 'התווים מוסתרים: מנגנים מהאקורדים' },
 };
-/** "Show notes" under the chart, with its one-line hint while the notes are hidden. */
-export function NotesSwitch({ on, onChange, lang }: { on: boolean; onChange: (on: boolean) => void; lang: Lang }) {
+// owner 2026-12-18: on a step played from chord symbols the switch is the LEFT hand's (the right hand is always on the staff)
+const LH_NOTES: Record<Lang, { label: string; hint: string }> = {
+  en: { label: 'Show left-hand notes', hint: 'Left hand hidden: play from the chords' },
+  he: { label: 'הצג תווי יד שמאל', hint: 'יד שמאל מוסתרת: מנגנים מהאקורדים' },
+};
+/** "Show notes" under the chart, with its one-line hint while the notes are hidden; `lh`: the left hand's notes only. */
+export function NotesSwitch({ on, onChange, lang, lh = false }: { on: boolean; onChange: (on: boolean) => void; lang: Lang; lh?: boolean }) {
+  const tx = lh ? LH_NOTES[lang] : NOTES[lang];
   return (
     <div className="switch-row">
-      <Switch on={on} onChange={onChange} label={NOTES[lang].label} data="show-notes" />
-      {!on && <span className="hint">{NOTES[lang].hint}</span>}
+      <Switch on={on} onChange={onChange} label={tx.label} data="show-notes" />
+      {!on && <span className="hint">{tx.hint}</span>}
     </div>
   );
 }

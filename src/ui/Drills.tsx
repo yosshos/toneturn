@@ -271,6 +271,7 @@ import { isDrumDrill } from '../engine/drills/events';
 import { LickShareButton } from './LickShare';
 import { PASS_SHARE } from '../engine/drills/ladder';
 import { applyDrillTake } from '../engine/drills/exerciseGroup';
+import { harmonyItemOf, hasLeftHand, notesLine, notesToHarmony, rightHandNotes, stampNotes } from '../engine/drills/notesShown';
 import { standardIdOfSpec, standardOfSpec } from '../engine/drills/standardRef';
 import { ListenOriginal } from './ListenOriginal';
 import { referenceOf } from '../content/references';
@@ -508,7 +509,11 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
   // after the take the staff starts hidden (mockup choice 9); the switch shows what was played
   const [after, setAfter] = useState(false);
   const done = !!result;
-  const shown = done ? after : notes;
+  // owner 2026-12-18: the switch is the LEFT hand's — the right hand (a melody, a pattern) is always on the staff; a step
+  // with no left hand has no switch
+  const lh = hasLeftHand(drill);
+  const rh = useMemo(() => rightHandNotes(drill), [drill]);
+  const shown = !lh || (done ? after : notes);
   const cells = useMemo(() => symbolCells(drill, result, ext), [drill, result, ext]);
   const meter = drill.meter || 4;
   // the staff pages two lines at a time (the line being played and the next): the exercise fits one screen
@@ -523,7 +528,8 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }:
     <div className="symbols-view" data-symbols-view={free ? 'free' : 'written'}>
       <ExtSwitch lang={lang} />
       <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
-      <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} />
+      {lh && <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} lh />}
+      {!shown && rh.length > 0 && <DrillStaff drill={done ? { ...drill, notes: rh } : { ...paged, notes: rh }} beat={done ? -1 : beat} lang={lang} cue={cue && !done} />}
       {shown &&
         (done ? (
           played ? (
@@ -2754,6 +2760,17 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const [live, setLive] = useState<LiveTake | null>(null);
   // Slice 5: the count-in is running (the first head pulses); slice 8: the improvised notes heard (note-role dots).
   const [counting, setCounting] = useState(false);
+  // Owner rule 2026-12-18 (notesShown.ts): Show notes on at any moment of a take of a step played from chord symbols (the
+  // count-in included) makes it practice only. `taking` = the count-in or the take is running (DrillTake's phase).
+  const [taking, setTaking] = useState(false);
+  const [notesOn] = useShowNotes(drill && isFromSymbols(drill) ? stepOfDrill(drill) : undefined, (its) => (drill ? showNotesDefault(drill, its) : true));
+  const notesSeen = useRef(false);
+  const wasTaking = useRef(false);
+  useEffect(() => {
+    if (taking && !wasTaking.current) notesSeen.current = false;
+    wasTaking.current = taking;
+    if (taking && notesOn) notesSeen.current = true;
+  }, [taking, notesOn]);
   const [heard, setHeard] = useState<{ beat: number; midi: number }[] | null>(null);
   // Slice 5, take overlay: the previous take of the same item; "Last take" draws its ticks faded under this one's.
   const lastTake = useRef<{ id: string; m: TakeMetrics } | null>(null);
@@ -2862,6 +2879,38 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   };
   /** The goal a take is "slower" against: under a fingering stop, never above one mark below the stop (§9.2.3). */
   const fgGoal = (id: string, goal: number) => (fgStops.current[id] ? Math.min(goal, resumeBpm(fgStops.current[id].stopBpm)) : goal);
+  /**
+   * Owner rule 2026-12-18 (notesShown.ts): a take of a step played from chord symbols with the left-hand notes shown counts
+   * for Harmony — a take of the Harmony item of that voicing (harmonyItemOf) in that key at this tempo, through the writers
+   * a Harmony take uses (applyDrillTake, drillEvents, the host's take) — and for nothing of the from-symbols item: its state,
+   * analysis, trace, tally and coach plan are not touched. The result says so in one line; the same item is played again
+   * (the review is the void's: neither a pass nor a miss of this item).
+   */
+  const notesDone = (m0: TakeMetrics, played: PlayedNote[]) => {
+    const m = stampNotes(m0);
+    const h = harmonyItemOf(drill, ds.keyOrder);
+    const line = notesLine(drill, h);
+    const st0 = h ? stateOf(h.drill) : stateOf(drill);
+    let st = st0;
+    if (h) {
+      const hd = h.drill;
+      const at = new Date().toISOString();
+      const slower = bpm < fgGoal(hd.itemId, st0.goalBpm ?? 0) * 0.99;
+      const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, at, ds, { targetBpm: itemTargetBpm(hd), slower, channel: defaultChannel(hd, st0), activeMs: drillTakeMs(hd, bpm), vary: hasDrawTable(hd.spec), ...((!hd.click || hd.click === 'all') && !slower && hd.spec.family !== 'licks' ? { coldOk: true } : {}) });
+      st = lad.state;
+      local.current[hd.itemId] = st;
+      const n = count.current.takes++;
+      if (m.verdict === 'clean') count.current.clean++;
+      const info: TakeInfo = { verdict: m.verdict, hands: hd.spec.hands, cv: null, bpm: m.bpm || bpm, stage: 'tempo', status: itemStatus(st0.takes ? st0 : undefined, hd.startBpm, itemTargetBpm(hd)), tier: itemTier(hd) };
+      setBandTip(onTake(st, drillEvents(hd, m, at, session.current, n), drillXp(m), info) || null);
+    } else setBandTip(null);
+    afterVoid.current = null;
+    setSel(null);
+    setRes({ m, lad: voidLad(st, bpm, line), voided: true, played });
+    gate.reopen(briefFor().brief.kind);
+    if (coach) return coachNext(m, 0, { voidLine: line });
+    if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), true);
+  };
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
@@ -2872,6 +2921,9 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     const m: TakeMetrics = sightTake ? { ...m0, verdict: sightVerdict(m0) } : m0;
     lastPlayed.current = _played;
     playedSpec.current = drill.spec;
+    const toHarmony = notesToHarmony(drill, notesSeen.current);
+    notesSeen.current = false;
+    if (toHarmony) return notesDone(m0, diagPlayed ?? _played);
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): what was played, when it was another known task. The beat is the click's
     // tempo (§3.1): the key session's call site has already put the item's own tempo in `m.bpm`.
     const clickBpm = clickBpmOf(ksPlay, m);
@@ -3339,7 +3391,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // Practice or calm (§4.1): live marks while the item is learned (free / quarters steps, its first clean takes at tempo).
   /** §6.1: Show me / Listen first on the result — not where hearing the model spoils a measured channel (noHear: faded
    *  notation, a sight take; the level test has its own screen). A/B on MIDI, the intended version on the mic. */
-  const resLine = res ? shownLine({ diag: res.m.diag, ms: 0 }) : null;
+  const resLine = res ? (res.m.notesShown ? notesLine(drill, harmonyItemOf(drill, ds.keyOrder)) : shownLine({ diag: res.m.diag, ms: 0 })) : null;
   const resMidi = (res?.m.src ?? inputSource(drill).src) === 'midi';
   const showOffer = !!cLine?.showMe || runShowAt === take;
   const onShow = res && (resLine || showOffer) && !noHear && hearable(takeDrill)
@@ -3986,7 +4038,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
         {stage === 'quarters' && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:q:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-        {!stage && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
+        {!stage && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} />}
       </div>
     );
   }
@@ -4146,7 +4198,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       )}
       {!res && !writing && stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
       {!res && !writing && stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-      {!res && !writing && !stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} onHeard={setHeard} />}
+      {!res && !writing && !stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} onHeard={setHeard} />}
       {/* Ear L7: write the line after playing it; the written grade joins the take's verdict. */}
       {!res && writing && !drill.drumWrite && <TranscribeWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withWritten(writing.m, g), writing.p))} />}
       {!res && writing && drill.drumWrite && <DrumWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withDrumWrite(writing.m, g, drill), writing.p))} />}
