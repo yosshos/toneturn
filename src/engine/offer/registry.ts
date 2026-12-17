@@ -52,8 +52,7 @@ export const SELECTORS: readonly SelectorDef[] = [
   S('coach.start', 'H', 'src/engine/drills/coach.ts', ['coachStart', 'coachPick'], ['plan'], 'gated'),
   S('coach.next', 'H', 'src/engine/drills/coach.ts', ['gatedNext', 'coachAfter'], ['plan', 'retained'], 'gated'),
   // D: other drill-type selectors
-  S('dose.sight', 'D', 'src/engine/channelPlan.ts', ['sightDrill', 'sightCheckDrill', 'sightForToday'], ['plan', 'retained'], 'gated'),
-  S('dose.ear', 'D', 'src/engine/channelPlan.ts', ['earCheckDrill'], ['plan', 'retained'], 'gated'),
+  S('dose.sight', 'D', 'src/engine/channelPlan.ts', ['sightDrill', 'sightForToday'], ['plan', 'retained'], 'gated'),
   S('dose.drumStyle', 'D', 'src/engine/drills/drumStyleBlock.ts', ['candidates', 'drumStyleBlock'], ['plan', 'retained'], 'gated'),
   S('workout.suggest', 'D', 'src/engine/workout2.ts', ['suggestWorkout'], ['plan', 'retained'], 'inherits', { inherits: 'key.matrix', note: 'its blocks name kinds; the items are chosen by gated selectors when the block runs (key.matrix, strengthen, workout.game, improv.level, path.next)' }),
   S('workout.game', 'D', 'src/engine/workout2.ts', ['workoutGame'], ['plan'], 'gated'),

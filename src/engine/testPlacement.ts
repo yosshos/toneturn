@@ -13,7 +13,7 @@ import type { FamilyId } from './drills/types';
 import { families, familyById } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { techDifficulty, testedLevelIds } from './ladderFacts';
-import { defaultStart, type StrandState, type Verdict } from './voiceLevelTest';
+import { defaultStart, type StrandState } from './voiceLevelTest';
 import { micBlindFamily } from './testUnits';
 import type { UnitsRun } from './levelTest/write';
 import type { VoiceStrand } from './voiceLevelTest';
@@ -180,8 +180,7 @@ export interface Setup {
 }
 export type Run =
   | { kind: 'section'; x: VoiceStrand; s: StrandState; skipped?: true }
-  | UnitsRun
-  | { kind: 'check'; area: string; level: string; spec: number; verdict: Verdict };
+  | UnitsRun;
 
 export const MIDI_ONLY_AXES = ['touch'];
 
@@ -225,13 +224,12 @@ function sectionEvidence(course: CourseId, run: Extract<Run, { kind: 'section' }
   const missedEasiest = steps.filter((i) => tier(i) === easiest).every((i) => verdicts(i).includes('not') && !verdicts(i).includes('almost') && !verdicts(i).includes('clean'));
   return { t, steps: run.skipped ? 0 : steps.length, missedEasiest: !run.skipped && missedEasiest, easiest };
 }
-const checkTier = (run: Extract<Run, { kind: 'check' }>): number | null => (run.verdict === 'clean' ? levelTierOf(run.level, run.spec) : null);
 
 export interface AreaResult {
   t: number | null;
   steps: number;
 }
-/** §4.3: per area, the lower median over the sections that proved something; a clean check raises by max. */
+/** §4.3: per area, the lower median over the sections that proved something; */
 export function areaResult(course: CourseId, area: string, runs: readonly Run[], setup: Setup): AreaResult | null {
   // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its median over the area's units) is the result
   for (const r of runs) {
@@ -240,15 +238,14 @@ export function areaResult(course: CourseId, area: string, runs: readonly Run[],
     if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };
   }
   const ev = runs.flatMap((r) => (r.kind === 'section' ? [sectionEvidence(course, r, area, setup)] : [])).filter((e): e is Evidence => e !== null);
-  const checks = runs.flatMap((r) => (r.kind === 'check' && r.area === area ? [checkTier(r)] : [])).filter((t): t is number => t !== null);
+
   const steps = ev.reduce((n, e) => n + e.steps, 0);
   const proven = ev.map((e) => e.t).filter((t): t is number => t !== null);
   if (proven.length) {
     proven.sort((a, b) => a - b);
     const med = proven[Math.floor((proven.length - 1) / 2)];
-    return { t: Math.max(med, ...checks), steps };
+    return { t: med, steps };
   }
-  if (checks.length) return { t: Math.max(...checks), steps };
   if (!ev.length) return null;
   if (ev.every((e) => e.steps === 0 && !e.missedEasiest)) return null;
   const easiest = Math.min(...ev.map((e) => e.easiest));
