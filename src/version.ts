@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.218.0',
+    date: '2026-12-17',
+    en: ['Piece coach: no more silent stalls after Toni speaks; feedback starts right after the take', 'Toni says one short sentence per step everywhere: how the take went and what comes next', 'Show left-hand notes: the melody is always shown; a take with left-hand notes counts for Harmony', 'Drills by topic: progress counts what you practised up to your level; broken thirds now show as practised', 'Thumb-under and Hanon-style drills: no repeated note where groups join', 'Drills start at a more comfortable tempo, and a slow take says why', 'Ear: one map of seven areas; Play It Back and Roots by Ear grade each take like the rest', 'Take games: no lives, each take graded clean or not, one shared end screen'],
+    he: ['מאמן היצירות: אין יותר תקיעות אחרי שטוני מדבר; המשוב מתחיל מיד אחרי הטייק', 'טוני אומר משפט קצר אחד בכל שלב, בכל האפליקציה: איך היה הטייק ומה הלאה', 'הצג תווי יד שמאל: המלודיה תמיד מוצגת; טייק עם תווי יד שמאל נספר להרמוניה', 'תרגילים לפי נושא: ההתקדמות סופרת את מה שתרגלת עד הרמה שלך; טרצות שבורות מופיעות כמתורגלות', 'אגודל מתחת ותרגילים בסגנון האנון: בלי תו חוזר בחיבור בין הקבוצות', 'התרגילים מתחילים בטמפו נוח יותר, וטייק איטי אומר למה', 'שמיעה: מפה אחת של שבעה תחומים; נגן בחזרה ושורשים בשמיעה נבדקים כמו כל השאר', 'משחקי טייק: בלי חיים, כל טייק נבדק נקי או לא, מסך סיום אחד משותף'],
+  },
+  {
     version: '0.217.0',
     date: '2026-12-17',
     en: ['22 new left-hand steps: written voicings in Harmony first, left hand alone before hands together, comping rhythms from level 2', 'Take review names each wrong note (colour, avoid, foreign, clash) with a Why? explanation', 'Ear: one name per chord quality; upper-structure and quartal sounds fixed', '3 new public-domain jazz tunes with melody'],
