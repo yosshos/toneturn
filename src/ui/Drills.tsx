@@ -102,6 +102,7 @@ import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacemen
 import type { PlacedRec } from '../engine/placedRec';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
+import { takeSiblings } from '../engine/drills/bothHands';
 import { SESSION_MIN, sessionStartOf, announce, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
@@ -3091,6 +3092,15 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
     const n = count.current.takes++;
     if (m.verdict === 'clean') count.current.clean++;
     setBandTip(onTake(lad.state, drillEvents(drill, m, new Date().toISOString(), session.current, n), drillXp(m), takeInfo(drill, { ...m, bpm: m.bpm || bpm }, tempoFacts(drill, st0, m))) || null);
+    // owner 2026-12-18 (bothHands.ts): a one-hand step played with both hands, both clean — the same take passes the step's
+    // other-hand and hands-together items, through the take's own writer (applyDrillTake + onTake; no extra XP, no extra minutes)
+    if (m.both?.clean)
+      for (const sb of takeSiblings(m.both.id)) {
+        const s0 = stateOf(sb.drill);
+        const l2 = applyDrillTake({ ...items, ...local.current }, s0, sb.m, bpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(sb.drill), channel: channelOf(sb.drill, s0), activeMs: 0, vary: hasDrawTable(sb.drill.spec), ...(coldOk ? { coldOk: true } : {}) });
+        local.current[sb.drill.itemId] = l2.state;
+        onTake(l2.state, drillEvents(sb.drill, sb.m, new Date().toISOString(), session.current, n), 0, takeInfo(sb.drill, { ...sb.m, bpm: sb.m.bpm || bpm }));
+      }
     setPrior(lastTake.current?.id === drill.itemId ? lastTake.current.m : null);
     lastTake.current = { id: drill.itemId, m };
     setSel(null);

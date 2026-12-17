@@ -10,6 +10,9 @@ import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
 import { ORN_STEP } from '../engine/piece/accept';
+import { holdTaking } from './takeFrame';
+import { bothFrom, OPP, type BothHandsResult } from '../engine/drills/bothHandsCore';
+import { repClean } from '../engine/piece/coach';
 
 export { WAIT_STOP_MS };
 
@@ -72,6 +75,41 @@ export function otherHandSide(p: Piece, from: number, to: number, hand: 'R' | 'L
   });
 }
 
+/** One key as the judge saw it (a pass's keys are replayed per hand: `waitBoth`). */
+export interface WaitKey {
+  m: number;
+  on: boolean;
+  now: number;
+}
+/** A hand-separate pass played with both hands (owner 2026-12-18): the shared result (drills/bothHandsCore.ts) and the hands-together pass's own tempo. */
+export interface WaitBoth extends BothHandsResult {
+  togetherBpm: number | null;
+}
+const replay = (piece: Piece, from: number, to: number, hand: 'R' | 'L' | undefined, bpm: number, keys: readonly WaitKey[]): WaitJudge => {
+  const j = new WaitJudge(piece, from, to, hand, bpm);
+  for (const k of keys) j.note(k.m, k.on, k.now);
+  return j;
+};
+const finished = (j: WaitJudge): boolean => j.i >= j.groups.length;
+const passClean = (j: WaitJudge): boolean => finished(j) && repClean({ acc: j.acc, timingOk: true, stopped: j.stops > 0 });
+const passMisses = (j: WaitJudge): number => j.wrongs + Math.max(0, j.groups.length - j.i);
+/**
+ * Owner 2026-12-18: a one-hand wait pass whose keyboard also heard the other hand is graded on both — the same judge
+ * replayed on the pass's keys for the other hand and for both hands together (never a second scorer): null when the other
+ * hand was not played (fewer than half of its groups, and two) or the step is not a hand-separate pass. `asked` is the
+ * pass's own judge (it just finished).
+ */
+export function waitBoth(piece: Piece, from: number, to: number, hand: 'R' | 'L' | undefined, bpm: number, keys: readonly WaitKey[], asked: WaitJudge): WaitBoth | null {
+  if (!hand) return null;
+  const opp = OPP[hand];
+  const oppGroups = waitGroups(piece, from, to, opp).length;
+  if (!oppGroups || asked.others < Math.max(2, Math.ceil(oppGroups / 2))) return null;
+  const other = replay(piece, from, to, opp, bpm, keys);
+  const together = replay(piece, from, to, undefined, bpm, keys);
+  const r = bothFrom({ asked: hand, askedClean: passClean(asked), askedMisses: passMisses(asked), otherClean: passClean(other), otherMisses: passMisses(other), togetherClean: passClean(together) });
+  return { ...r, togetherBpm: passClean(together) ? freeTempo(together.onsets) : null };
+}
+
 export type WaitEvent = 'none' | 'grace' | 'other' | 'wrong' | 'held' | 'next' | 'done';
 
 /** The wait pass's judge, pure (the time comes in): one key at a time → what it was, and the marks so far. */
@@ -80,6 +118,8 @@ export class WaitJudge {
   private readonly side: ((m: number) => boolean)[];
   i = 0;
   wrongs = 0;
+  /** Keys of the other hand (a hand-separate pass): not judged here — `waitBoth` grades them when enough were played. */
+  others = 0;
   stops = 0;
   readonly marks = new Map<number, NoteMark>();
   readonly playedAt = new Map<number, number[]>();
@@ -132,7 +172,10 @@ export class WaitJudge {
     const ornNear = (o?: number[]) => (o ?? []).some((x) => x === m || ORN_STEP.includes(Math.abs(m - x)));
     if (!g.midis.includes(m) && (ornNear(g.orns) || (ornNear(before?.orns) && !g.midis.some((x) => this.down.has(x))))) return 'grace';
     // hands separate: the other hand is not judged — its keys are neither wrong nor drawn
-    if (this.side[this.i]?.(m)) return 'other';
+    if (this.side[this.i]?.(m)) {
+      this.others++;
+      return 'other';
+    }
     this.t0 ??= now;
     if (!g.midis.includes(m)) {
       const want = g.midis.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
@@ -181,11 +224,12 @@ export function waitPartial(j: WaitJudge, now: number): { acc: number; stops: nu
   return { acc, stops: j.stops, miss: j.miss, log: { acc, notes: total, durMs: Math.max(0, now - j.t0), ...j.log, left: j.i } };
 }
 
-export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
+export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false, onCursor, onMarks, onDone, onLeft }: { piece: Piece; from: number; to: number; /** The stage's slow tempo: a stop is measured against the written gap at it. */ bpm?: number; /** One hand only (hands separate). */ hand?: 'R' | 'L'; /** No last result is on screen waiting to be read: the take frame shrinks the chrome now, not at the pass's first key (takeFrame.ts). */ quiet?: boolean; lang: 'en' | 'he'; onCursor: (beat: number | null) => void; /** The marks; `played` = the key pressed where a written note was wrong (Piece.notes index → MIDI). */ onMarks: (m: Map<number, NoteMark>, played?: Map<number, number[]>) => void; /** The passage played: accuracy, and the stops (a wait longer than WAIT_STOP_MS). */ onDone: (acc: number, stops: number, miss: WaitMiss, log: WaitLog, both?: WaitBoth) => void; /** A pass begun and left before its end (unmounted: pause, a new task, leaving): still a take. */ onLeft?: (acc: number, stops: number, miss: WaitMiss, log: WaitLog) => void }) {
   const judge = useMemo(() => new WaitJudge(piece, from, to, hand, bpm), [piece, from, to, hand, bpm]);
   const groups = judge.groups;
   const [i, setI] = useState(0);
   const [wrong, setWrong] = useState(0);
+  const [ended, setEnded] = useState(false);
   const hasMidi = midi.devices.length > 0;
   const leftRef = useRef(onLeft);
   leftRef.current = onLeft;
@@ -197,13 +241,20 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
   // SPEC-PRACTICE-CAPTURE §1: the data capture's stream opens ahead (only with its switch on); a pass is one take, from
   // its first key (judge.t0; the ring holds the second before) to 'done'
   useEffect(() => (hasMidi ? armCapture() : undefined), [hasMidi]);
+  // the one take frame (takeFrame.ts): a wait pass is a take — the chrome above the staff steps aside from the pass's first
+  // key (or at once, `quiet`: no result line is on screen waiting to be read) until the pass is done or left
+  const [begun, setBegun] = useState(false);
+  useEffect(() => (hasMidi && !ended && (begun || quiet) ? holdTaking() : undefined), [hasMidi, begun, quiet, ended]);
   useEffect(() => {
     let cap: CaptureHandle | null = null;
     let gone = false;
+    const keys: WaitKey[] = [];
     const off = midi.onNote((m, on) => {
       const now = performance.now();
+      keys.push({ m, on, now });
       const fresh = judge.t0 === null;
       const e = judge.note(m, on, now);
+      if (judge.t0 !== null) setBegun(true);
       // off the MIDI path: the take is set up after this key's listeners (its own event comes from the capture's ring)
       if (fresh && judge.t0 !== null && !cap) {
         const t0 = judge.t0;
@@ -220,11 +271,12 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, onCursor, onMa
         onMarks(new Map(judge.marks), new Map(judge.playedAt));
         setI(judge.i);
         if (e === 'done') {
+          setEnded(true);
           cap?.outcome({ acc: judge.acc, stops: judge.stops });
           cap?.end('done');
           cap = null;
           onCursor(null);
-          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) });
+          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) }, waitBoth(piece, from, to, hand, bpm, keys, judge) ?? undefined);
         } else onCursor(groups[judge.i].at);
       }
     });

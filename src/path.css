@@ -2847,29 +2847,36 @@ button.chip.on {
   .pc-practice.pc-fit > * { flex: none; min-width: 0; }
   .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
   .pc-practice.pc-fit .pc-pausebar .btn { min-height: 44px; }
-  /* 2026-12-09 (320x568, the next take counting in after a result: Stop sat ~30 px under the fold): while a take counts in
-     or runs, the score legend (the last take's marks are off the score then) and the condition line step aside — the
-     score gets the room; both are back with the result */
-  .pc-practice.pc-fit[data-take-running] > .mark-legend,
-  .pc-practice.pc-fit[data-take-running] > .pc-gate { display: none; }
 }
-/* 2026-12-15 (owner, like Piano Marvel): from the count-in through the play the score takes the screen. Everything in the
-   take frame except the score, the take's own count-in cue and Stop (.pc-take), a guitar's tab, the rest question and a
-   compact Pause row steps aside — the header, the stage strip, the progress strip, the task line, the reason, the hint,
-   the issue, the touch lines, the legend. An allow-list, so a line added above the score later cannot take room from
-   it. All of it comes back with the result (data-take-running ends). The same fit at 900 px and wider: the page is the
-   viewport while a take runs. */
-.pc-practice.pc-fit[data-take-running] > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back) { display: none; }
-/* the page's own top padding and the take's two buttons give back a little height too (the score must keep >= 85 % of it) */
-.app:has(> .pc-practice.pc-fit[data-take-running]) { padding-top: 4px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
-.pc-practice.pc-fit[data-take-running] { gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
-.pc-practice.pc-fit[data-take-running] .pc-take .btn.take-btn { min-height: 40px; }
-.pc-practice.pc-fit[data-take-running] > .pc-pausebar { justify-content: flex-end; }
-.pc-practice.pc-fit[data-take-running] > .pc-pausebar .btn { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 0.9em; border-width: 1.5px; }
+/* 2026-12-18 (owner, asked twice: "the top part takes more than a third of the height"): while a take plays — the timed
+   take from its count-in, and the untimed wait pass of a hand or a no-tempo stage — the score takes the screen. ONE flag
+   drives it, html[data-taking], held by the shared take modes (ui/takeFrame.ts: DrillTake, WaitMode). The 2026-12-15
+   version keyed on this screen's own `running`, which only the timed take sets: the wait pass (half of every piece's
+   steps) never shrank. Everything in the take frame except the score, the take's count-in cue and Stop (.pc-take), a
+   wait pass's progress line (.wait-mode) and its marks legend, a guitar's tab, the rest question, the one compact task
+   line (what + tempo) and a compact Pause button on that line's end steps aside: the header, the stage strip, the
+   progress strip, the reason, the hint, the issue, the touch lines, the condition line, the listen row. An allow-list, so
+   a line added above the score later cannot take room from it. Everything comes back with the result, a Pause or the end.
+   The same fit at 900 px and wider: the page is the viewport while a take plays. */
+html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row) { display: none; }
+/* the marks legend: the marks of a wait pass are on the staff, so its legend stays; a timed take's last marks are off it */
+html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > :is(.mark-legend, .score-clear-row) { display: none; }
+/* the page's own top padding and the take's two buttons give back a little height too (the score keeps >= 85 % of it) */
+html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: 4px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
+html[data-taking] .pc-practice.pc-fit .pc-take .btn.take-btn { min-height: 40px; }
+/* the compact line: what + tempo on one row, the Pause pill on the end of that same row */
+html[data-taking] .pc-practice.pc-fit > .pc-task { flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 8px; min-height: 28px; padding-inline-end: 92px; font-size: 0.86em; line-height: 1.2; overflow: hidden; }
+html[data-taking] .pc-practice.pc-fit > .pc-task > :not(b):not(span) { display: none; }
+html[data-taking] .pc-practice.pc-fit > .pc-task > b { flex: 0 4 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-taking] .pc-practice.pc-fit > .pc-task > span { flex: 0 0 auto; max-width: none; overflow: visible; }
+html[data-taking] .pc-practice.pc-fit > .pc-pausebar { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 2; }
+html[data-taking] .pc-practice.pc-fit > .pc-pausebar .btn { flex: 0 0 auto; min-height: 28px; padding: 2px 12px; font-size: 0.9em; border-width: 1.5px; }
+html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; padding: 6px 10px; }
 @media (min-width: 900px) {
-  .pc-practice.pc-fit[data-take-running] { height: calc(100dvh - 6px); }
-  .pc-practice.pc-fit[data-take-running] > * { flex: none; min-width: 0; }
-  .pc-practice.pc-fit[data-take-running] > .score-view { flex: 1 1 0; min-height: 160px; max-height: none; }
+  html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
+  html[data-taking] .pc-practice.pc-fit > * { flex: none; min-width: 0; }
+  html[data-taking] .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 160px; max-height: none; }
 }
 /* the task line: the label, then the passage and tempo, then (a trouble spot) "Play in time". 2026-12-09 (a long label —
    "Hands together, slowly, no tempo" — clipped the passage to "ba…" and pushed "Play in time" off a 320 px screen):

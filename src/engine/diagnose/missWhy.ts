@@ -15,7 +15,7 @@ export interface MissWhy extends T2 {
   /** What it should have been; null only when the grader gave no target (the principle sweep fails on it). */
   aim: T2 | null;
   /** Where the line came from (the order below). */
-  src: 'drift' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'none';
+  src: 'drift' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'hands' | 'none';
 }
 
 /**
@@ -44,6 +44,8 @@ const SAYS_TARGET = /instead of|missing|an octave|octaves?\b|במקום|חסר|�
  * (callers join them).
  */
 export function missWhy(m: TakeMetrics): MissWhy {
+  // owner 2026-12-18: a one-hand step played with both hands names the hand that missed and sends back to the asked hand
+  if (m.both && !m.both.clean) return { ...m.both.line, got: m.both.got, aim: m.both.aim, src: 'hands' };
   const n = m.perNote?.length ?? 0;
   const aimOf = (): T2 | null => m.whyAim ?? null;
   const factor = (): MissWhy | null => {

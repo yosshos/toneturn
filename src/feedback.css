@@ -628,3 +628,6 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-mk.t-col { background: var(--lilac); }
 .cc-mk.t-no, .cc-mk.t-avoid, .cc-mk.t-out, .cc-mk.t-clash { background: var(--pink); }
 .cc-mk.t-miss { background: var(--card); border-style: dashed; }
+/* owner 2026-12-18: the small button that clears the marks from the staff (the end of the legend's line) */
+.ml-clear { margin-inline-start: auto; font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: 1.5px solid var(--ink-c, currentColor); border-radius: 999px; padding: 0 10px; min-height: 22px; line-height: 1; cursor: pointer; white-space: nowrap; }
+.score-clear-row { display: flex; justify-content: flex-end; margin: 0; padding-inline: 2px; }
