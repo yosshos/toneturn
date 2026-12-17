@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.222.0',
+    date: '2026-12-18',
+    en: ['Pieces: the one-time keyboard timing check now shows at the top of the exercise, and a key press starts it; the coach no longer waits out of sight', 'Pieces: Toni is never cut off mid-line, and a line that never starts no longer holds the take; a note restarts a take after a silent one', 'Report a problem now attaches what the coach was doing, so a stall can be traced', 'New adaptive level test: it finds your level per area by closing in from both sides, opens with reading and ear when they are unknown, and shows each exercise in the way you read best', 'Practice gives more time to an area that lags behind your others', 'Voicing routes: chromatic, round the cycle and through a key, untimed first, then in tempo'],
+    he: ['יצירות: בדיקת התזמון החד־פעמית של המקלדת מופיעה עכשיו בראש התרגיל, ולחיצה על קליד מתחילה אותה; המאמן כבר לא מחכה מחוץ למסך', 'יצירות: טוני לא נקטע באמצע משפט, ומשפט שלא מתחיל כבר לא עוצר טייק; תו מתחיל מחדש טייק אחרי טייק שקט', 'דיווח על בעיה מצרף עכשיו את מה שהמאמן עשה, כדי שאפשר יהיה לאתר תקיעה', 'מבחן רמה חדש ומסתגל: מוצא את הרמה בכל תחום בהתקרבות משני הכיוונים, פותח בקריאה ובשמיעה כשהן לא ידועות, ומציג כל תרגיל באופן שהכי מתאים לך', 'התרגול נותן יותר זמן לתחום שמפגר אחרי שאר התחומים שלך', 'מסלולי וויסינג: כרומטי, במעגל ולאורך הסולם, קודם בלי קצב ואחר כך בטמפו'],
+  },
+  {
     version: '0.221.0',
     date: '2026-12-17',
     en: ['Pieces: the coach hears your keyboard even when it connects after the screen opens, and a stuck spoken line can no longer hold a take', 'One warm-up everywhere: the first take of an item in a new session starts a little slower, then the normal tempo', 'Lead-ins to a needed Harmony step come in teaching order, at most one per session'],
