@@ -172,7 +172,11 @@ describe('one achievement memory: By key → By topic (the same key)', () => {
       // (a warm-up is 80 % of last time's finish (warmUp.ts warmUnder), and the stretch climb past the goal can lift the
       // tempo reached up to STRETCH_MAX (1.25) over that finish: 0.8 / 1.25 = 0.64 of the reached tempo at the lowest. Met
       // once By key reached its Level target and stretched, CALIBRATION-PIANO-GRADES; was 0.75)
-      const floor = x.t.warm ? 0.64 * was : 0.85 * was;
+      // SPEC-WARMUP (2026-12-18): the warm-up sits under the take after it (tempo/warm.ts warmUnder: ≤ 80 % of it) — the
+      // key session's last clean take can now finish under reached / 1.25 (its review entry is one take, no mark-faster
+      // second one), so the warm floor is also 80 % of that next take, less one metronome mark's rounding
+      const after = tp.takes.slice(tp.takes.indexOf(x) + 1).find((y) => y.t.drill.itemId === id && !y.t.warm);
+      const floor = x.t.warm ? Math.min(0.64 * was, after ? 0.8 * after.nps * 0.97 : Infinity) : 0.85 * was;
       expect(x.nps, `${id}: first By topic take ${x.nps.toFixed(2)} nps after ${was.toFixed(2)} reached By key`).toBeGreaterThanOrEqual(floor - 1e-6);
     }
     expect(n, 'no item of the key session met again By topic').toBeGreaterThan(0);

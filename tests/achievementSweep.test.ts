@@ -127,6 +127,12 @@ describe('shared achievement memory: practise in A, open in B', () => {
           expect(ids.indexOf(main.level.id), `${a} → topic: ${main.level.id}`).toBeGreaterThan(ids.indexOf('scales-3'));
           return;
         }
+        if (a === 'key' && b === 'key' && bpm < 0) {
+          // SPEC-WARMUP Q6 (owner 2026-12-18): the scale no longer opens every key session — known from the session before,
+          // it is a candidate like the rest and today's set (lead rotation) left it out: no take of it at all
+          expect(takes.some((t) => t.drill.itemId === X.itemId), 'key → key: a take of the scale').toBe(false);
+          return;
+        }
         expect(bpm, `${b} plays the A♭ scale both hands`).toBeGreaterThan(0);
         // a notch under where A left it — never back to the start, never above it (the session's warm-up take is a share
         // of that start on purpose: tempoRule.ts WARM_SHARE)
