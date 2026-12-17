@@ -10,6 +10,9 @@
 import type { Piece } from './score';
 import { chartBarDifficulty } from './chartTake';
 import { musicalFloor, passageNoteValue } from '../tempo/step';
+import { pieceSlowStartBpm, pieceStartBpm } from '../tempo/start';
+import { pieceEntry } from '../tempo/pieceTempo';
+import { pieceComplexity } from './toDrill';
 import { ALMOST_SEV, VERDICT_PROFILES, verdictOf } from '../drills/analyze';
 import { tempoShare } from '../drills/itemStatus';
 import type { Verdict } from '../drills/types';
@@ -206,6 +209,8 @@ export interface PlanState {
   reads?: PieceRead[];
   /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts). */
   prior?: import('../takes/piecePrior').PiecePrior;
+  /** The share of the target the piece starts at without evidence (tempo/pieceTempo.ts pieceEntry); the scheduler's prior for every bar. */
+  entry?: number;
   /** Owner 2026-12-13 (ornaments: two marks): fully learned — the first clean whole run at the target with every
    *  ornament played clean (the full score, exam-ready). "Learned" (`done`) never waits for it. SPEC-PIECE-TOUCH §3, §8:
    *  every layer the piece's level asks for — the ornaments and the touch items (`touch`). `v`: 1 = earned with the
@@ -324,7 +329,6 @@ export const learnedRun = (e: Pick<RepLog, 'clean' | 'stops' | 'restarts' | 'tem
   runOk(e) && from <= 0 && to >= end && e.tempo >= target;
 /** A clean multi-unit run with one base chunk under this accuracy is clean by the share, but not a performance run. */
 export const WEAK_PART_ACC = 0.9;
-const r = (x: number) => Math.round(x);
 /** SPEC-CLIMB-SYNC §9.2b: notes a beat when the plan does not know the piece's (PlanState.npb). */
 const NPB_DEFAULT = 2;
 
@@ -461,18 +465,20 @@ export function segment(p: Piece, target: number, size = 4): { from: number; to:
  */
 export function planSeed(p: Piece, o: CoachOpts, day: string): PlanState {
   const segs = segment(p, o.target, o.chunkBars ?? 4);
-  const start = o.startPct ?? 0.55;
   const beats = p.bars.reduce((a, b) => a + b.beats, 0);
   const onsets = new Set(p.notes.map((n) => `${n.bar}:${Math.round(n.start * 48)}`)).size;
   // SPEC-CHART-PLAYER §1.1 step 6: a chart with no expected notes (a free part) has its stage's line density
   const npb = beats > 0 && onsets > 0 ? Math.round((onsets / beats) * 100) / 100 : p.chart?.npb;
   const barFloor = barFloors(p, segs, o.target);
+  // the tempo engine's piece entry (tempo/pieceTempo.ts): the sub-area level's share (`startPct`, the profile prior) over the
+  // piece's complexity, in the density frame; evidence (a clean free pass) replaces it later (stages.ts freeStartBpm)
+  const entry = pieceEntry({ target: o.target, floor: barFloor.length ? Math.min(...barFloor) : 0, level: o.startPct, complexity: pieceComplexity(p) }).share;
   const chunks: Chunk[] = segs.map((s, i) => ({
     id: `c${i}`,
     kind: s.spot ? 'spot' : 'chunk',
     from: s.from,
     to: s.to,
-    tempo: Math.max(floorOf({ target: o.target, barFloor }, s), r(o.target * (s.spot ? 0.4 : start))),
+    tempo: s.spot ? pieceSlowStartBpm(o.target, floorOf({ target: o.target, barFloor }, s)) : pieceStartBpm(o.target, floorOf({ target: o.target, barFloor }, s), null, false, entry),
     status: 'locked',
     best: 0,
   }));
@@ -481,7 +487,7 @@ export function planSeed(p: Piece, o: CoachOpts, day: string): PlanState {
   chunks.find((c) => c.id === order[0])!.status = 'open';
   const sections = sectionStarts(p);
   const ends = phraseEnds(p);
-  return { target: o.target, backward: !!o.backward, chunks, order, day, done: false, log: [], ...(npb ? { npb } : {}), barFloor, ...(sections.length > 1 ? { sections } : {}), ...(ends.length ? { phraseEnds: ends } : {}) };
+  return { target: o.target, backward: !!o.backward, chunks, order, day, done: false, log: [], entry, ...(npb ? { npb } : {}), barFloor, ...(sections.length > 1 ? { sections } : {}), ...(ends.length ? { phraseEnds: ends } : {}) };
 }
 /**
  * A new plan, on the one loop from its first take (SPEC-PRACTICE-LOOP P5): its seed (planSeed), then the scheduler's state

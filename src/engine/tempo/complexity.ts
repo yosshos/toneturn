@@ -20,7 +20,7 @@
 import type { Drill } from '../drills/types';
 import { drillInst, type TierInst } from '../drills/tierBounds';
 import { READING_NPS_REF } from '../measure/readingRef';
-import { KAPPA_W, kappaOf } from './arc';
+import { KAPPA_W, kappaFeatures, kappaOf } from './arc';
 
 /** The first-contact weights (see the header; [I] guesses except read, which the reading table sources). */
 export const START_W = { acc: 0.1, cross: 0.3 } as const;
@@ -87,4 +87,13 @@ export function complexityOf(d: Drill, ctx: ComplexityCtx = {}): Complexity {
     read = ref > 0 ? Math.max(0, Math.log(ctx.read.targetNps / ref)) : 0;
   }
   return { score: kappa * Math.exp(acc + cross + read), kappa, acc, cross, read };
+}
+
+/** The complexity of a PIECE's notes (the tempo engine's piece entry, pieceTempo.ts): the material part of the same score
+ *  (leaps, chords, stretches, ornaments) and the accidentals, with the hand split left out: how the hands share the notes
+ *  is the instrument's (a guitar has none; every piano piece uses both), so the same written music reads the same on every
+ *  instrument. ≥ 1. */
+export function pieceComplexityOf(d: Pick<Drill, 'notes' | 'beats' | 'meter' | 'spec'>): number {
+  const x = kappaFeatures(d);
+  return Math.exp(KAPPA_W.leap * x.leap + KAPPA_W.chord * x.chord + KAPPA_W.stretch * x.stretch + KAPPA_W.orn * x.orn + START_W.acc * accidentalShare(d));
 }
