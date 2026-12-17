@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: the adaptive level test (SPEC-LEVEL-TEST-ADAPTIVE §6.3, §6.6, §13 step 1)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; flex-wrap: wrap; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button:disabled { opacity: .4; cursor: default; }
+.bar select { font: inherit; background: #33274b; color: inherit; border: 1px solid #44365f; border-radius: 8px; padding: 4px 8px; max-width: 380px; }
+.bar .grp { display: inline-flex; gap: 4px; }
+.intro { max-width: 1100px; margin: 0 auto; padding: 16px 18px 4px; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+.intro h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.intro h2 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.intro table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; background: #fff; border-radius: 10px; overflow: hidden; }
+.intro td, .intro th { text-align: start; padding: 6px 10px; border-bottom: 1px solid #ebe4f5; vertical-align: top; }
+.intro th { font-weight: 600; background: #f4effb; }
+.intro td:first-child { white-space: nowrap; color: #66597d; }
+.intro .rec { color: #4c1d95; font-weight: 600; }
+.intro code { font-size: 12.5px; background: #f1ecf8; padding: 0 4px; border-radius: 4px; }
+.intro details { margin: 6px 0; }
+.stage { padding: 14px 18px 40px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap { font-size: 13px; color: #3b2a5c; max-width: 1280px; text-align: center; margin: 0 0 4px; line-height: 1.45; }
+.cap b { font-weight: 600; }
+.cap i { color: #66597d; }
+.fit { transform-origin: top center; }
+
+/* app tokens: src/studio.css + src/studio-chrome.css (c2) + src/v2.css, light theme */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #ebe4f5; --ink: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --c2-acc: #6d28d9; --c2-soft: #efe7ff; --ok: #15803d; --teal: #12c9b4; --lilac: #cfc0f3; --panel: #efebf5;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+button { font: inherit; color: inherit; }
+svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* side menu (1280; Sidebar.tsx, navRegistry.ts navTree) */
+.side { width: 236px; flex: none; border-inline-end: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 1px; background: var(--bg); font-size: 15px; }
+.side .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; margin: 2px 6px 12px; }
+.side .logo { width: 30px; height: 30px; border-radius: 8px; background: #4c1d95; color: #ffd43b; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.side .course { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 12px; margin: 0 4px 10px; font-weight: 500; font-size: 14px; background: var(--card); }
+.side .search { display: flex; align-items: center; gap: 8px; background: var(--c2-soft); border-radius: 10px; padding: 7px 10px; margin: 0 4px 12px; color: var(--ink-dim); font-size: 14px; }
+.side .search kbd { margin-inline-start: auto; font: 11px inherit; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 4px; background: var(--card); }
+.side .capt { font-size: 12.5px; color: var(--ink-dim); margin: 10px 10px 2px; }
+.side a { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; color: var(--ink-soft); text-decoration: none; }
+.side a.child { padding-inline-start: 42px; font-size: 14px; padding-block: 5px; }
+.side a.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.side hr { border: 0; border-top: 1px solid var(--line); margin: 8px 6px; }
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.col { width: 100%; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.col.narrow { max-width: 720px; }
+
+/* bottom nav (390, app chrome screens only; a take has none) */
+.nav { display: flex; border-top: 1px solid var(--line); background: var(--card); padding: 8px 0 14px; flex: none; }
+.nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-dim); text-decoration: none; }
+.nav a.on { color: var(--c2-acc); font-weight: 600; }
+
+/* screen header (TakeShell: back, title + subtitle, small icon buttons) */
+.hd { display: flex; align-items: flex-start; gap: 8px; padding: 14px 14px 6px; flex: none; }
+.ib { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--c2-acc); }
+.ib.plain { border: 0; background: none; width: 28px; }
+.hd .ht { flex: 1; min-width: 0; }
+.hd h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.hd h2.big { font-size: 22px; }
+.hd .sub { display: block; color: var(--ink-dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.body { padding: 2px 14px 12px; display: flex; flex-direction: column; flex: 1; overflow-y: auto; gap: 8px; scrollbar-width: thin; }
+.body > * { flex-shrink: 0; }
+
+/* NEW: the probe header (area · sub-area · level) */
+.orient { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.orient .ar { color: var(--ink-soft); font-weight: 500; }
+.orient .sep { color: var(--ink-dim); font-weight: 400; }
+.orient.flash { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 16%, transparent); background: #fdfbff; }
+.lvp { font-size: 13px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.chk-tag { font-size: 12px; font-weight: 600; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+/* NEW: the probe's chips (whole chips, wrap as whole chips) */
+.pchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc { display: inline-block; white-space: nowrap; font-size: 13.5px; font-weight: 500; color: var(--ink-soft); background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; }
+.pc.new { background: var(--c2-soft); border-color: #cdb8f7; color: var(--c2-acc); }
+.pc .dim { color: var(--ink-dim); font-weight: 400; }
+.pc.new .dim { color: var(--c2-acc); opacity: .8; }
+.pclg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim); margin-top: -2px; }
+.pclg i { display: inline-block; width: 18px; height: 11px; border-radius: 99px; background: var(--c2-soft); border: 1px solid #cdb8f7; }
+/* score card + brief (as the take screen) */
+.score { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 8px 12px; box-shadow: 0 2px 10px rgba(60,30,110,.08); }
+.brief { border-inline-start: 3px solid #a78bfa; background: var(--panel); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; }
+.brief b { font-weight: 500; }
+.brief small { display: block; color: var(--ink-dim); font-size: 12.5px; margin-top: 4px; }
+.row2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.seg { display: inline-flex; gap: 4px; font-size: 13px; color: var(--ink-dim); align-items: center; }
+.seg span.n { padding: 3px 9px; border-radius: 8px; background: #f1ecf8; }
+.seg span.on { background: var(--lilac); color: var(--ink); font-weight: 600; }
+.inrow { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: 14px; background: #f4f0fa; font-size: 14px; color: var(--ink-soft); }
+.inrow .mic { display: flex; gap: 8px; align-items: center; color: var(--c2-acc); }
+.inrow .lvl { display: inline-flex; gap: 2px; align-items: flex-end; height: 16px; }
+.inrow .lvl i { width: 3px; background: #d8ccf3; border-radius: 1px; }
+.inrow .lvl i.f { background: #a78bfa; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; padding: 12px 18px; font-weight: 600; font-size: 16px; border: 0; white-space: nowrap; }
+.btn.pri { background: var(--c2-acc); color: #fff; }
+.btn.gh { background: none; color: var(--c2-acc); text-decoration: underline; text-underline-offset: 3px; padding-inline: 6px; }
+.btn.out { background: var(--card); color: var(--c2-acc); border: 1px solid var(--line-strong); }
+.btn.sq { width: 46px; height: 46px; padding: 0; background: var(--card); border: 1px solid var(--line); color: var(--c2-acc); }
+.btn.sm { font-size: 14px; padding: 8px 12px; border-radius: 12px; }
+.acts { display: flex; align-items: center; gap: 10px; }
+.acts .pri { flex: 1; }
+.auto { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; font-size: 15px; }
+.auto .ring { width: 26px; height: 26px; flex: none; }
+.auto .sp { flex: 1; }
+.auto .pz { font-weight: 500; font-size: 14px; color: var(--c2-acc); text-decoration: underline; text-underline-offset: 3px; }
+.foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.desk .foot { margin-top: 6px; }
+
+/* review after a take (TakeReview: medal + one line), plus the NEW move line */
+.rev { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
+.verdict { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 15px; line-height: 1.35; }
+.verdict b { font-weight: 600; }
+.medal { display: inline-block; width: 18px; height: 13px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--ink); background: var(--card); flex: none; margin-top: 3px; }
+.medal.clean { background: var(--teal); }
+.medal.almost { background: var(--lilac); }
+.medal.not { border-style: dashed; }
+.move { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+.move .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
+.move .mi svg { width: 16px; height: 16px; stroke-width: 2.2; }
+/* the line between sub-areas (Next + Stop here) */
+.nextline { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid #d9c9fb; font-size: 14.5px; }
+.nextline .t { flex: 1; min-width: 0; }
+.nextline small { display: block; color: var(--ink-dim); font-size: 12.5px; }
+.stop { font-size: 13.5px; font-weight: 500; color: var(--ink-soft); border: 1px solid var(--line-strong); border-radius: 10px; padding: 6px 10px; background: var(--card); white-space: nowrap; }
+/* NEW: the area card (≈ 1.5 s before the count-in) */
+.areacard { margin: auto 0; display: grid; justify-items: center; gap: 10px; text-align: center; padding: 26px 18px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
+.areacard .eyebrow { font-size: 13px; color: var(--ink-dim); }
+.areacard .cnt { display: block; font-size: 16px; font-weight: 500; color: var(--ink-soft); margin-top: 2px; }
+.areacard h3 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25; }
+.areacard p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+.agree { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14.5px; }
+
+/* result screen */
+.rhead { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 4px; }
+.rhead b { font-size: 17px; font-weight: 600; }
+.rhead small { color: var(--ink-dim); font-size: 13px; }
+.xp { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--ink-soft); }
+.xp b { font-size: 13.5px; font-weight: 600; color: var(--c2-acc); }
+.areas { display: grid; gap: 8px; }
+.desk .areas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.acard { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+.acard .ah { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 15.5px; }
+.acard .ah .chg { font-weight: 400; font-size: 13px; color: var(--ink-dim); }
+.srow { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; }
+.srow .nm { flex: 1; min-width: 0; color: var(--ink-soft); }
+.plc { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink); border-radius: 999px; padding: 2px 9px; box-shadow: inset 0 0 0 1.5px var(--ink-dim); white-space: nowrap; }
+.plc::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
+.plc.agreed { box-shadow: none; border: 1.5px dotted var(--ink-dim); }
+.plc.agreed::before { box-shadow: none; background: var(--ink-dim); width: 4px; height: 4px; }
+.plc.big { font-size: 13px; }
+.stag { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.srow small.w { display: block; font-size: 12px; color: var(--ink-dim); }
+.rep { font-size: 14px; color: var(--ink-soft); padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); }
+
+/* entry points: skill-map area tile with sub-area rows (SkillMap.tsx AreaLine) */
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px; position: relative; }
+.tile .th { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tile .th b { font-weight: 600; font-size: 15.5px; }
+.tile .srow .tst { font-size: 13px; font-weight: 500; color: var(--c2-acc); border: 1px solid #d9c9fb; border-radius: 10px; padding: 4px 9px; white-space: nowrap; }
+.tile .foot2 { display: flex; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 8px; }
+.tile .foot2 .tst { font-size: 14px; font-weight: 600; color: var(--c2-acc); }
+.tiles { display: grid; gap: 10px; }
+.desk .tiles { grid-template-columns: 1fr 1fr; align-items: start; }
+.sm-title { font-size: 22px; font-weight: 600; margin: 16px 16px 6px; }
+.tabs { display: flex; gap: 6px; margin: 0 2px 4px; }
+.tabs span { font-size: 13px; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-soft); background: var(--card); }
+.tabs span.on { background: var(--c2-soft); border-color: #d9c9fb; color: var(--c2-acc); font-weight: 600; }
+.quiet { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); color: var(--ink-soft); font-size: 14.5px; }
+.quiet .sp { flex: 1; }
+/* sheet / dialog */
+.scrim { position: absolute; inset: 0; background: rgba(30,16,51,.38); z-index: 4; }
+.sheet { position: absolute; inset-inline: 0; bottom: 0; z-index: 5; background: var(--card); border-radius: 22px 22px 0 0; padding: 10px 16px 18px; display: grid; gap: 10px; box-shadow: 0 -6px 24px rgba(30,16,51,.18); }
+.desk .sheet { inset-inline: auto; bottom: auto; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 520px; border-radius: 20px; padding: 18px 20px 20px; }
+.sheet .grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line-strong); justify-self: center; }
+.desk .sheet .grab { display: none; }
+.sheet h3 { margin: 0; font-size: 19px; font-weight: 600; }
+.sheet .lead { margin: 0; font-size: 14px; color: var(--ink-soft); line-height: 1.4; }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line-strong); }
+.opt.on { border-color: var(--c2-acc); background: #fbf8ff; box-shadow: 0 0 0 1px var(--c2-acc) inset; }
+.opt .rd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); flex: none; margin-top: 1px; box-sizing: border-box; }
+.opt.on .rd { border: 5px solid var(--c2-acc); }
+.opt b { display: block; font-weight: 600; font-size: 15px; }
+.opt small { display: block; color: var(--ink-dim); font-size: 13px; margin-top: 1px; }
+.sheet .note { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
+.sheet .acts .btn { flex: 1; }
+/* level bar card (ui/LevelBar.tsx) for the Level check entry */
+.lb-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+.lb-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; }
+.lb-an { font-size: 15.5px; font-weight: 600; white-space: nowrap; }
+.lb-lvl { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.lb-end { margin-inline-start: auto; font-size: 12.5px; color: var(--ink-soft); white-space: nowrap; }
+.lb-segs { display: flex; gap: 8px 6px; }
+.lb-seg { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; position: relative; }
+.lb-seg.chk { flex: 0 0 auto; }
+.lb-seg.chk .lb-cells { width: 22px; }
+.lb-seg.tap { outline: 2px solid #f59e0b; outline-offset: 4px; border-radius: 6px; }
+.lb-cells { display: flex; gap: 1.5px; height: 14px; }
+.lb-c { flex: 1 1 0; min-width: 3px; border-radius: 2.5px; box-sizing: border-box; display: block; }
+.lb-c.r { background: var(--c2-acc); }
+.lb-c.l { background: var(--card); box-shadow: inset 0 0 0 1.4px var(--c2-acc); }
+.lb-sl { font-size: 11.5px; color: var(--ink-dim); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lb-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--ink-soft); margin: 8px 0 0; }
+.lb-lg span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.lb-lg .lb-c { display: inline-block; width: 8px; height: 13px; flex: none; }
+.pview { display: flex; background: var(--c2-soft); border-radius: 12px; padding: 4px; gap: 4px; }
+.pview span { flex: 1; text-align: center; border-radius: 9px; padding: 9px; font-weight: 500; font-size: 15px; color: var(--ink-dim); }
+.pview span.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; scrollbar-width: none; }
+.chip { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--ink-dim); font-weight: 500; font-size: 14px; border-radius: 999px; padding: 7px 13px; white-space: nowrap; }
+.chip.on { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); }
+.chip .cl { font-weight: 400; }
+
+/* Drills step list (Drills.tsx FamilyView .drill-level) with the NEW "Not yet checked" state */
+.list { display: grid; gap: 8px; }
+.desk .list { grid-template-columns: 1fr 1fr; }
+.lv { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--card-2); text-align: start; }
+.lv .n { font-weight: 650; font-size: 18px; color: #8a6d1d; min-width: 16px; text-align: center; }
+.lv .tt { display: block; font-size: 15px; }
+.lv small.m { display: block; color: var(--ink-dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.lad { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
+.bars i { width: 3px; background: #d8d0e6; border-radius: 1px; }
+.bars i.f { background: var(--c2-acc); }
+.nyc { font-size: 12px; font-weight: 500; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.band { display: flex; align-items: baseline; gap: 8px; margin: 8px 4px 0; font-size: 13px; color: var(--ink-dim); font-weight: 500; }
+.band b { font-size: 14px; font-weight: 600; color: var(--ink); }
+.sub-h { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; font-weight: 600; font-size: 15px; margin: 4px 4px 0; }
+.pcard { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--c2-soft); border: 1px solid #d9c9fb; }
+.pcard b { display: block; font-weight: 600; }
+.pcard small { color: var(--ink-soft); font-size: 13px; }
+.pcard .play { color: var(--c2-acc); margin-top: 3px; }
+
+/* legend (TopicTree.tsx .tt-legend) */
+.legend { display: grid; gap: 6px; margin: 4px 2px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
+.legend p { margin: 0; font-weight: 600; color: var(--ink-soft); }
+.legend div { display: flex; gap: 8px; align-items: baseline; }
+.legend dt { flex: none; margin: 0; }
+.legend dd { margin: 0; flex: 1; min-width: 0; }
+/* Today resume card */
+.tcard { background: var(--card); border: 1px solid #d9c9fb; border-radius: 18px; padding: 14px; display: grid; gap: 8px; }
+.tcard .eyebrow { font-size: 12.5px; color: var(--ink-dim); }
+.tcard b { font-size: 17px; font-weight: 600; }
+.tcard small { color: var(--ink-soft); font-size: 13.5px; }
+.ghostcard { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 6px; color: var(--ink-dim); font-size: 14px; }
+.ghostcard b { color: var(--ink); font-size: 16px; font-weight: 600; }
+.saved { display: grid; gap: 10px; }
+.saved .big { font-size: 22px; font-weight: 600; margin: 0; line-height: 1.25; }
+.saved p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
+/* catalogue frame */
+.cat { display: grid; gap: 6px; }
+.cat .ck { font-size: 12px; color: var(--ink-dim); margin: 6px 2px 0; }
+.cat .move { border-top: 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Adaptive level test</b>
+  <button id="prev">&larr; Back</button>
+  <span id="pos"></span>
+  <button id="next">Next &rarr;</button>
+  <select id="jump"></select>
+  <span class="grp"><button data-l="he">עברית</button><button data-l="en">English</button></span>
+  <span class="grp"><button data-s="390">390</button><button data-s="1280">1280</button></span>
+  <span class="sp"></span>
+  <span>Arrow keys work too</span>
+</div>
+
+<div class="intro">
+  <h1>The adaptive level test: entry, runner, moves, parts and results (SPEC-LEVEL-TEST-ADAPTIVE §6.3, §6.6, §13 step 1)</h1>
+  <p>One engine for every course; this mockup shows the piano course. Each screen has a Hebrew and an English version at 390 px and at 1280 px (the language and width buttons in the bar). The runner is the current take screen (<code>TakeShell</code> / <code>DrillTake</code>: back, title and subtitle, score card, the "Play:" brief, count-in, input row, Listen and Ready; the review after a take is <code>TakeReview</code>: medal and one line). The new rows are the probe header, the chips, the move line, the line between sub-areas and the progress line. Light theme; static mockup, no app code.</p>
+
+  <h2>Choices the spec did not fix (my default in purple)</h2>
+  <table>
+    <tr><th>Choice</th><th>Options</th><th>My default</th></tr>
+    <tr><td>1. Progress line counts</td><td>the whole test / this part</td><td class="rec">This part ("3 sub-areas done · 9 to go · about 12 min left"), as in the spec's example (3 + 9 = 12 sub-areas planned for a 20-minute part). The part end and the resume card name the whole test.</td></tr>
+    <tr><td>2. The word for a sitting</td><td>"sitting" / "part"</td><td class="rec">"Part" / "חלק" ("part 1 of 2"). "Sitting" stays the engine's word; "ישיבה" reads oddly in Hebrew.</td></tr>
+    <tr><td>3. Chips legend</td><td>a label per chip / one legend line</td><td class="rec">One line under the chips. On the first take it says "What this take asks"; after that, the chips that changed since the last take are filled in the accent colour, and the line says so. This shows what each jump changed (key and tempo, then hands, range and motion).</td></tr>
+    <tr><td>4. Tempo pill</td><td>keep the take screen's ♩ pill / drop it</td><td class="rec">Drop it: the tempo chip carries the tempo and the "Level N tempo" reason. The test has no tempo choice.</td></tr>
+    <tr><td>5. Probe header</td><td>in the screen title / its own row</td><td class="rec">Its own row under the title (area · sub-area, then the level as a pill). The title is "Level test" with the scope as its subtitle.</td></tr>
+    <tr><td>6. Names in Hebrew</td><td>sub-area in English / in Hebrew</td><td class="rec">Area names in English (each in its own <code>&lt;bdi&gt;</code>, as in the app); sub-area names in Hebrew, from the registry (<code>subAreas.ts</code>). The spec's Hebrew example keeps the sub-area in English.</td></tr>
+    <tr><td>7. Real names</td><td>the spec's "Harmony" / the registry's "Harmony &amp; voicings"</td><td class="rec">The registry's names (<code>areaMap.ts</code>), the longer ones, so the fit is tested: "Harmony &amp; voicings", and "Harmonize a melody" under Solo piano (moved there in SOLO v0.6). Harmony has 2 sub-areas today, not 4.</td></tr>
+    <tr><td>8. Move line look</td><td>plain text / a small icon + text</td><td class="rec">A small icon (up, down, check again, placed) and the line, under the take line, divided by a hairline. No colour for good or bad.</td></tr>
+    <tr><td>9. Hands-free between takes</td><td>a button / an automatic count-in</td><td class="rec">Automatic: "Count-in in 3" in a soft bar, with "Pause". "Again" (instant retry) and "Stop here" (only between sub-areas) are small.</td></tr>
+    <tr><td>10. Scope picker</td><td>separate row buttons only / one sheet with three choices</td><td class="rec">The row buttons ("Test" on a sub-area row, "Test this area" on the tile) open one sheet with the three scopes, the tapped one preselected, each with its time. The level card's "Level 5 check" opens the same sheet with the spec's line first.</td></tr>
+    <tr><td>11. XP on the result</td><td>a total / per take</td><td class="rec">"28 takes · +74 XP" with "4 a clean take, 2 almost, 1 otherwise" (<code>drillXp</code>), and the test bonus as its own line (whole course only, once every 30 days).</td></tr>
+    <tr><td>12. Placed marks</td><td>new marks / the existing hollow marker</td><td class="rec">The existing hollow marker (<code>.lv-marker.hollow</code>, "Placed: Level N" / "שיבוץ: רמה N"). Placed by agreement: the same marker with a dotted edge and a line "with Scales and Fingers".</td></tr>
+  </table>
+
+  <details><summary><b>Differences from the current app, and what I could not copy</b></summary>
+    <ul>
+      <li><b>New:</b> the probe header row, the probe chips and their legend line, the move line, the line between sub-areas with "Stop here", the area card, the progress line, the part-end and resume cards, the scope sheet, the "Test" buttons on skill-map rows, the tappable "Level 5 check", the "Not yet checked" step state and its legend entry.</li>
+      <li><b>Changed:</b> the take screen during a test has no tempo pill and no step counter ("1/168"); the subtitle carries the progress line.</li>
+      <li><b>Placeholders:</b> the scores are drawn staves, not real probes; keys, tempi, step names and level numbers are an example learner, shaped like the catalogue's (not read from it). XP numbers follow <code>drillXp</code> (4 / 2 / 1) on made-up takes.</li>
+      <li><b>Side menu</b> drawn from <code>navRegistry.ts</code> (Course: Today, Practice and its places, Progress; Shared: Community &amp; league, Me; Tools; Check yourself), in the plain line icons; the real one has the course colour and its own glyphs.</li>
+      <li><b>Not drawn:</b> the Ear course probe (questions, not a take), the voice probe, dark theme.</li>
+    </ul>
+  </details>
+</div>
+
+<div class="stage">
+  <p class="cap" id="cap"></p>
+  <div id="frame"></div>
+</div>
+
+<script>
+const B = (s) => `<bdi dir="ltr">${s}</bdi>`;
+const ICON = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  fwd: '<path d="M9 5l7 7-7 7"/>',
+  flag: '<path d="M6 21V4h10l-2 4 2 4H6"/>',
+  book: '<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>',
+  bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  again: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  placed: '<circle cx="12" cy="12" r="7" stroke-dasharray="3 2.4"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
+  agree: '<path d="M4 12h6M14 12h6M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check: '<path d="M5 12l4 4 10-10"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.4 3-5 6-5s5.2 1.6 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14.2c2.4.2 4 1.7 4.5 4.8"/>',
+  tools: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  checkc: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  chev: '<path d="M6 9l6 6 6-6"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+  level: '<path d="M4 18h4v-4h4v-4h4V6h4"/>',
+};
+const ic = (k, cls = 'li', style = '') => `<svg class="${cls}" viewBox="0 0 24 24" ${style ? `style="${style}"` : ''} aria-hidden="true">${ICON[k]}</svg>`;
+
+// ---------- names (areaMap.ts, subAreas.ts) ----------
+const AREA = { technique: 'Technique', touch: 'Touch', time: 'Time', harmony: 'Harmony & voicings', comping: 'Comping', solo: 'Solo piano', improv: 'Improvisation', byear: 'By ear', reading: 'Sight-reading' };
+const SUB = {
+  scales: ['Scales', 'סולמות'], arpeggios: ['Arpeggios', 'ארפג׳יו'], fingers: ['Fingers', 'אצבעות'], hands: ['Hands apart', 'עצמאות ידיים'],
+  dynamics: ['Dynamics', 'דינמיקה'], balance: ['Balance', 'איזון'], articulation: ['Articulation', 'ארטיקולציה'], pedal: ['Pedal', 'פדל'],
+  pulse: ['Pulse', 'דופק'], subdivision: ['Subdivision', 'חלוקה וסינקופה'], oddmeter: ['Odd meters', 'משקלים אי־זוגיים'],
+  build: ['Building chords', 'בניית אקורדים'], connect: ['Connecting chords', 'חיבור אקורדים'], comping: ['Comping', 'ליווי'],
+  bass: ['Bass', 'בס'], lhharmony: ['Left-hand harmony', 'הרמוניה ביד שמאל'], reharm: ['Harmonize a melody', 'הרמוניזציה של מנגינה'], chordmelody: ['Chord melody', 'מנגינה באקורדים'],
+  vocabulary: ['Vocabulary', 'אוצר מילים'], lines: ['Lines', 'בניית קווים'],
+  melodic: ['Melody by ear', 'מנגינה מהשמיעה'], harmonic: ['Harmony by ear', 'הרמוניה מהשמיעה'], transpose: ['Transposition', 'טרנספוזיציה'], sing: ['Sing & play', 'לשיר ולנגן'],
+  reading: ['Sight-reading', 'קריאה מהדף'],
+};
+const an = (id) => B(AREA[id]);
+const sn = (id, lang) => (lang === 'he' ? SUB[id][1] : SUB[id][0]);
+
+// ---------- words ----------
+const W = {
+  en: {
+    lt: 'Level test', ltFind: 'Find my level', course: 'Piano & keys', whole: 'Piano & keys · whole course', areaScope: (a) => `${a} · this area`,
+    lvl: (n) => `Level ${n}`,
+    prog: (d, g, m) => `${d} sub-areas done · ${g} to go · about ${m} min left`,
+    progFirst: (n, m) => `${n} sub-areas · about ${m} min`,
+    progLast: 'Last sub-area of this part',
+    key: (k, q) => `${B(k)} ${q === 'm' ? 'minor' : 'major'}`,
+    tempo: (b, n) => `${B('♩' + b)} <span class="dim">· Level ${n} tempo</span>`,
+    ht: 'hands together', hs: 'each hand', oct: (n) => (n === 1 ? '1 octave' : `${n} octaves`), contrary: 'contrary', parallel: 'parallel', newKey: 'new key',
+    lgFirst: 'What this take asks', lgNew: 'changed since the last take',
+    play: (s) => `Play: ${s}`, countNote: 'The count-in starts only on Ready — or a note / key',
+    countIn: 'Count-in 1 bar', gotIt: 'Got it', listen: 'Listen', ready: 'Ready', again: 'Again', pause: 'Pause', autoIn: (n) => `Count-in in ${n}`,
+    stop: 'Stop here', check: 'One more check',
+    // move lines (spec §6.3)
+    mvUpRoom: (n) => `Clean with room — up to Level ${n}`,
+    mvUp: (n) => `Clean — up to Level ${n}`,
+    mvMiss: (a, b) => `Level ${a} missed — down to Level ${b}`,
+    mvAlmost: (a, b) => `Almost at Level ${a} — down to Level ${b}`,
+    mvConfirm: (n) => `Borderline — one more check at Level ${n}`,
+    mvPlaced: (s, n) => `${s}: Level ${n}`,
+    mvStart: (s) => `${s}: just starting`,
+    mvAgree: (a, n) => `${a} agrees at Level ${n} — the rest placed with it`,
+    mvNext: (a, s) => `Next: ${a} › ${s}`,
+    areaCard: (a, n) => `${a}<span class="cnt">${n} sub-areas</span>`, nextArea: 'Next area',
+  },
+  he: {
+    lt: 'מבחן רמה', ltFind: 'מציאת הרמה שלי', course: 'פסנתר וקלידים', whole: 'פסנתר וקלידים · כל הקורס', areaScope: (a) => `${a} · התחום הזה`,
+    lvl: (n) => `רמה ${n}`,
+    prog: (d, g, m) => `${d} תת־תחומים נעשו · עוד ${g} · עוד כ־${m} דק׳`,
+    progFirst: (n, m) => `${n} תת־תחומים · כ־${m} דק׳`,
+    progLast: 'תת־התחום האחרון בחלק הזה',
+    key: (k, q) => `${B(k)} ${q === 'm' ? 'מינור' : 'מז׳ור'}`,
+    tempo: (b, n) => `${B('♩' + b)} <span class="dim">· קצב של רמה ${n}</span>`,
+    ht: 'שתי ידיים יחד', hs: 'כל יד לחוד', oct: (n) => (n === 1 ? 'אוקטבה אחת' : `${n} אוקטבות`), contrary: 'תנועה נגדית', parallel: 'תנועה מקבילה', newKey: 'סולם חדש',
+    lgFirst: 'מה הניסיון הזה מבקש', lgNew: 'השתנה מאז הניסיון הקודם',
+    play: (s) => `לנגן: ${s}`, countNote: 'הספירה מתחילה רק אחרי "מוכנים" — או צליל / מקש',
+    countIn: 'ספירה: תיבה אחת', gotIt: 'קלטנו', listen: 'להקשיב', ready: 'מוכנים', again: 'שוב', pause: 'הפסקה', autoIn: (n) => `ספירה בעוד ${n}`,
+    stop: 'לעצור כאן', check: 'עוד בדיקה',
+    mvUpRoom: (n) => `נקי עם מרווח — עולים לרמה ${n}`,
+    mvUp: (n) => `נקי — עולים לרמה ${n}`,
+    mvMiss: (a, b) => `רמה ${a} לא יצאה — יורדים לרמה ${b}`,
+    mvAlmost: (a, b) => `כמעט ברמה ${a} — יורדים לרמה ${b}`,
+    mvConfirm: (n) => `על הגבול — עוד בדיקה אחת ברמה ${n}`,
+    mvPlaced: (s, n) => `${s}: רמה ${n}`,
+    mvStart: (s) => `${s}: בהתחלה`,
+    mvAgree: (a, n) => `${a} מסכים על רמה ${n} — השאר ממוקם איתו`,
+    mvNext: (a, s) => `הבא: ${a} › ${s}`,
+    areaCard: (a, n) => `${a}<span class="cnt">${n} תת־תחומים</span>`, nextArea: 'התחום הבא',
+  },
+};
+
+// ---------- chrome ----------
+function side(lang, on) {
+  const he = lang === 'he';
+  const T = (en, h) => (he ? h : en);
+  const item = (k, icon, label, child = false) => `<a class="${on === k ? 'on' : ''} ${child ? 'child' : ''}">${child ? '' : ic(icon)}${label}</a>`;
+  return `<nav class="side">
+    <div class="brand"><span class="logo">7</span><span>The 7${B('<sup>th</sup>')} Sense</span></div>
+    <div class="course">${T('Piano & keys', 'פסנתר וקלידים')}${ic('chev', 'li', 'width:14px;height:14px;margin-inline-start:auto')}</div>
+    <div class="search">${ic('search', 'li', 'width:15px;height:15px')}${T('Search', 'חיפוש')}<kbd>${B('Ctrl K')}</kbd></div>
+    <div class="capt">${T('Course', 'הקורס')}</div>
+    ${item('today', 'today', T('Today', 'היום'))}
+    ${item('practice', 'practice', T('Practice', 'תרגול'))}
+    ${item('rep', '', T('Repertoire', 'רפרטואר'), true)}
+    ${item('improv', '', T('Improvise', 'אלתור'), true)}
+    ${item('drills', '', T('Drills', 'תרגילים'), true)}
+    ${item('games', '', T('Games', 'משחקים'), true)}
+    ${item('progress', 'progress', T('Progress', 'התקדמות'))}
+    <div class="capt">${T('Shared', 'של כולם')}</div>
+    ${item('friends', 'people', T('Community & league', 'קהילה וליגה'))}
+    ${item('me', 'me', T('Me', 'אני'))}
+    <hr>
+    ${item('tools', 'tools', T('Tools', 'כלים'))}
+    ${item('check', 'checkc', T('Check yourself', 'בדיקה'))}
+  </nav>`;
+}
+function nav(lang, on) {
+  const L = lang === 'he' ? ['היום', 'תרגול', 'התקדמות', 'אני'] : ['Today', 'Practice', 'Progress', 'Me'];
+  return `<div class="nav">${['today', 'practice', 'progress', 'me'].map((k, i) => `<a class="${i === on ? 'on' : ''}">${ic(k)}<span>${L[i]}</span></a>`).join('')}</div>`;
+}
+function head(lang, title, sub = '', icons = ['flag'], big = false) {
+  return `<div class="hd"><span class="ib plain">${ic(lang === 'he' ? 'fwd' : 'back')}</span><div class="ht"><h2 class="${big ? 'big' : ''}">${title}</h2>${sub ? `<span class="sub">${sub}</span>` : ''}</div>${icons.map((k) => `<span class="ib">${ic(k, 'li', 'width:18px;height:18px')}</span>`).join('')}</div>`;
+}
+// opts: nav (index | undefined: a take has no bottom nav), side (menu key), narrow, overlay
+function wrap(lang, size, inner, opts = {}) {
+  const dir = lang === 'he' ? 'rtl' : 'ltr';
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir}" lang="${lang}">${inner}${opts.nav !== undefined ? nav(lang, opts.nav) : ''}${opts.overlay || ''}</div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir}" lang="${lang}">${side(lang, opts.side ?? 'check')}<div class="main"><div class="col ${opts.narrow ? 'narrow' : ''}">${inner}</div>${opts.overlay || ''}</div></div></div>`;
+}
+
+// ---------- the score (placeholder staves, as mock-closed-step) ----------
+function grand(w, notes = 'scale', h = 150, nn = 14) {
+  const st = (y0) => [0, 1, 2, 3, 4].map((i) => `<line x1="6" x2="${w - 6}" y1="${y0 + i * 9}" y2="${y0 + i * 9}" stroke="#1e1033" stroke-width="1"/>`).join('');
+  const bars = (y0) => [0.36, 0.68, 1].map((f) => `<line x1="${Math.round(6 + f * (w - 12))}" x2="${Math.round(6 + f * (w - 12))}" y1="${y0}" y2="${y0 + 36}" stroke="#1e1033" stroke-width="1"/>`).join('');
+  const n = notes === 'chords' ? 6 : nn;
+  const heads = (y0, dir) => Array.from({ length: n }, (_, i) => {
+    const x = 70 + i * ((w - 90) / n);
+    const step = notes === 'chords' ? [0, 1, 0, -1, 0, 1][i] * 4.5 : (dir * (i % 8) - (dir < 0 ? -7 : 0)) * 4.5 * 0.5;
+    const y = y0 + 27 - step;
+    if (notes === 'chords') return [0, 9, 18].map((d) => `<ellipse cx="${x}" cy="${y - d}" rx="5" ry="3.7" fill="#1e1033"/>`).join('') + `<line x1="${x + 4.6}" x2="${x + 4.6}" y1="${y - 18}" y2="${y - 44}" stroke="#1e1033" stroke-width="1.2"/>`;
+    return `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.7" fill="#1e1033"/><line x1="${x + 4.6}" x2="${x + 4.6}" y1="${y}" y2="${y - 24}" stroke="#1e1033" stroke-width="1.2"/>`;
+  }).join('');
+  const marks = notes === 'marked' ? `<rect x="${Math.round(0.4 * w)}" y="8" width="${Math.round(0.28 * w)}" height="${h - 16}" rx="8" fill="#ff8a3d" opacity=".12"/>` : '';
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;height:auto;direction:ltr" dir="ltr">${marks}${st(26)}${bars(26)}${st(96)}${bars(96)}
+    <text x="10" y="62" font-size="40" font-family="serif" fill="#1e1033">𝄞</text><text x="12" y="124" font-size="34" font-family="serif" fill="#1e1033">𝄢</text>
+    <line x1="6" x2="6" y1="26" y2="132" stroke="#1e1033" stroke-width="1.4"/>${heads(26, 1)}${heads(96, -1)}</svg>`;
+}
+const scoreCard = (size, notes, h) => `<div class="score">${grand(size === 390 ? 236 : 820, notes, h, size === 390 ? 8 : 14)}</div>`;
+
+// ---------- the probes of the example learner ----------
+// Technique · Scales: start L3 (one below known L4) clean → L4 clean → up 2 to L6 (miss) → L5 (almost) → confirm L5 (clean) → Scales L5.
+// Technique · Arpeggios: seeded at L5 (miss) → L4 … ; Fingers L5 → Technique agrees at 5; Hands apart placed with it.
+const PROBES = {
+  s3: { area: 'technique', sub: 'scales', lv: 3, chips: (w) => [w.key('E', 'M'), w.tempo(100, 3), w.ht, w.oct(2)], fresh: [], play: { en: 'E major scale, hands together, 2 octaves', he: `סולם ${B('E')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` } },
+  s4: { area: 'technique', sub: 'scales', lv: 4, chips: (w) => [w.key('B♭', 'M'), w.tempo(112, 4), w.ht, w.oct(2)], fresh: [0, 1], play: { en: 'B♭ major scale, hands together, 2 octaves', he: `סולם ${B('B♭')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` } },
+  s6: { area: 'technique', sub: 'scales', lv: 6, chips: (w) => [w.key('A♭', 'M'), w.tempo(120, 6), w.ht, w.oct(2), w.contrary], fresh: [0, 1, 4], play: { en: 'A♭ major scale in contrary motion, hands together, 2 octaves', he: `סולם ${B('A♭')} מז׳ור בתנועה נגדית, שתי ידיים יחד, 2 אוקטבות` } },
+  s5: { area: 'technique', sub: 'scales', lv: 5, chips: (w) => [w.key('D♭', 'M'), w.tempo(112, 5), w.ht, w.oct(2), w.parallel], fresh: [0, 1, 4], play: { en: 'D♭ major scale, hands together, 2 octaves', he: `סולם ${B('D♭')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` } },
+  s5c: { area: 'technique', sub: 'scales', lv: 5, chips: (w) => [w.key('B', 'M'), w.tempo(116, 5), w.ht, w.oct(2), w.parallel], fresh: [0], play: { en: 'B major scale, hands together, 2 octaves', he: `סולם ${B('B')} מז׳ור, שתי ידיים יחד, 2 אוקטבות` }, check: true },
+  a5: { area: 'technique', sub: 'arpeggios', lv: 5, chips: (w) => [w.key('F♯', 'm'), w.tempo(108, 5), w.ht, w.oct(2)], fresh: [0, 1], play: { en: 'F♯ minor arpeggio, hands together, 2 octaves', he: `ארפג׳יו ${B('F♯')} מינור, שתי ידיים יחד, 2 אוקטבות` } },
+  b5: { area: 'harmony', sub: 'build', lv: 5, chips: (w) => [w.key('D♭', 'M'), w.tempo(96, 5), w.ht], fresh: [], play: { en: `Drop 2 voicings on ii–V–I in D♭, both hands`, he: `${B('Drop 2')} על ${B('ii–V–I')} ב־${B('D♭')}, שתי ידיים` } },
+};
+
+function orient(p, lang, flash = false) {
+  const w = W[lang];
+  return `<div class="orient ${flash ? 'flash' : ''}"><span class="ar">${an(p.area)}</span><span class="sep">·</span><span>${sn(p.sub, lang)}</span><span class="lvp">${w.lvl(p.lv)}</span>${p.check ? `<span class="chk-tag">${w.check}</span>` : ''}</div>`;
+}
+function chipsRow(p, lang) {
+  const w = W[lang];
+  const cs = p.chips(w).map((c, i) => `<span class="pc ${p.fresh.includes(i) ? 'new' : ''}">${c}</span>`).join('');
+  const lg = p.fresh.length ? `<span class="pclg"><i></i>${w.lgNew}</span>` : `<span class="pclg">${w.lgFirst}</span>`;
+  return `<div class="pchips">${cs}</div>${lg}`;
+}
+function inputRow(lang) {
+  const w = W[lang];
+  return `<div class="inrow"><span class="mic">${ic('mic', 'li', 'width:17px;height:17px')}<span class="lvl">${[5, 8, 11, 14, 16].map((h, i) => `<i class="${i < 2 ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span><span style="color:var(--ink-soft)">${ic('check', 'li', 'width:15px;height:15px;color:var(--c2-acc);vertical-align:-3px')} ${w.gotIt}</span></span><b style="color:var(--c2-acc);font-weight:600;font-size:13px">MIDI</b></div>`;
+}
+const ring = (f) => `<svg class="ring" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#d9c9fb" stroke-width="3"/><circle cx="13" cy="13" r="10" fill="none" stroke="#6d28d9" stroke-width="3" stroke-dasharray="${Math.round(62.8 * f)} 63" transform="rotate(-90 13 13)" stroke-linecap="round"/></svg>`;
+function autoBar(lang, n = 3) {
+  const w = W[lang];
+  return `<div class="auto">${ring(n === 3 ? 0.33 : 0.66)}<span>${w.autoIn(n)}</span><span class="sp"></span><span class="pz">${w.pause}</span></div>`;
+}
+
+// the probe screen (before the take)
+function probe(lang, size, pk, o = {}) {
+  const w = W[lang];
+  const p = PROBES[pk];
+  const progress = o.prog ? o.prog(w) : w.prog(3, 9, 12);
+  const foot = o.auto
+    ? `${autoBar(lang, 2)}`
+    : `<div class="acts"><button class="btn gh">${ic('sound', 'li', 'width:17px;height:17px')}${w.listen}</button><button class="btn sq">${ic('bulb', 'li', 'width:18px;height:18px')}</button><button class="btn pri">${ic('play', 'li', 'width:15px;height:15px')} ${w.ready}</button></div>`;
+  const inner = `${head(lang, w.lt, progress, ['flag'])}
+  <div class="body">
+    ${orient(p, lang, o.flash)}
+    ${chipsRow(p, lang)}
+    ${scoreCard(size, p.area === 'harmony' ? 'chords' : 'scale', size === 390 ? 150 : 150)}
+    <div class="brief"><b>${w.play(p.play[lang])}</b>${o.auto ? '' : `<small>${w.countNote}</small>`}</div>
+    <div class="row2" style="justify-content:flex-end"><span class="seg">${w.countIn} <span class="n on">1</span><span class="n">2</span></span></div>
+    <div class="foot">${inputRow(lang)}${foot}</div>
+  </div>`;
+  return wrap(lang, size, inner);
+}
+
+// the review after a take: the take line, then the move line
+function moveLine(icon, text) {
+  return `<p class="move"><span class="mi">${ic(icon)}</span><span>${text}</span></p>`;
+}
+function review(lang, size, pk, r) {
+  const w = W[lang];
+  const p = PROBES[pk];
+  const inner = `${head(lang, w.lt, r.prog ? r.prog(w) : w.prog(3, 9, 12), ['flag'])}
+  <div class="body">
+    ${orient(p, lang)}
+    ${chipsRow(p, lang)}
+    ${scoreCard(size, r.marked ? 'marked' : p.area === 'harmony' ? 'chords' : 'scale', 150)}
+    <div class="rev">
+      <p class="verdict"><span class="medal ${r.medal}"></span><span>${r.take[lang]}</span></p>
+      ${moveLine(r.icon, r.move(w))}
+    </div>
+    ${r.next ? r.next(lang) : ''}
+    <div class="foot">
+      ${r.noAuto ? '' : autoBar(lang, 3)}
+      <div class="acts" style="justify-content:center"><button class="btn gh">${ic('again', 'li', 'width:16px;height:16px')}${w.again}</button></div>
+    </div>
+  </div>`;
+  return wrap(lang, size, inner);
+}
+const nextLine = (area, sub) => (lang) => {
+  const w = W[lang];
+  return `<div class="nextline"><span class="mi" style="width:26px;height:26px;border-radius:8px;background:var(--c2-soft);color:var(--c2-acc);display:grid;place-items:center">${ic('next', 'li', 'width:16px;height:16px')}</span><span class="t">${w.mvNext(an(area), sn(sub, lang))}</span><span class="stop">${w.stop}</span></div>`;
+};
+
+// ---------- the area card (a new area starts) ----------
+function areaChange(lang, size) {
+  const w = W[lang];
+  const he = lang === 'he';
+  const inner = `${head(lang, w.lt, w.prog(5, 7, 9), ['flag'])}
+  <div class="body">
+    <div class="agree"><span class="mi" style="width:26px;height:26px;border-radius:8px;background:var(--c2-soft);color:var(--c2-acc);display:grid;place-items:center;flex:none">${ic('agree', 'li', 'width:16px;height:16px')}</span><span>${w.mvAgree(an('technique'), 5)}</span></div>
+    <div class="areacard">
+      <span class="eyebrow">${w.nextArea}</span>
+      <h3>${w.areaCard(an('harmony'), 2)}</h3>
+      <p>${w.mvNext(an('harmony'), sn('build', lang))}</p>
+    </div>
+    <div class="foot">
+      ${autoBar(lang, 3)}
+      <div class="acts" style="justify-content:center"><span class="stop">${w.stop}</span></div>
+    </div>
+  </div>`;
+  return wrap(lang, size, inner);
+}
+
+// ---------- the catalogue of move lines (every row of the spec's §6.3 table) ----------
+function catalogue(lang, size) {
+  const w = W[lang];
+  const he = lang === 'he';
+  const K = he
+    ? ['נקי, הטווח למעלה עוד פתוח (קפיצה שגדלה)', 'נקי, הטווח כבר סגור (חציה)', 'לא יצא', 'כמעט', 'בדיקה נוספת', 'תת־תחום שובץ', 'תת־תחום בהתחלה', 'הסכמה בתחום', 'תת־התחום הבא']
+    : ['Clean, top still open (a growing jump)', 'Clean, the bracket closed (halving)', 'Missed', 'Almost', 'One more check', 'Sub-area placed', 'Sub-area just starting', 'The area agrees', 'Next sub-area'];
+  const rows = [
+    ['up', w.mvUpRoom(6)], ['up', w.mvUp(6)], ['down', w.mvMiss(5, 4)], ['down', w.mvAlmost(5, 4)], ['again', w.mvConfirm(5)],
+    ['placed', w.mvPlaced(sn('build', lang), 5)], ['placed', w.mvStart(sn('harmonic', lang))], ['agree', w.mvAgree(an('technique'), 5)], ['next', w.mvNext(an('harmony'), sn('build', lang))],
+  ];
+  const inner = `${head(lang, he ? 'שורות המעבר' : 'The move lines', he ? 'שורה אחת אחרי כל ניסיון, מתחת לשורת הניסיון' : 'One line after every take, under the take line', [])}
+  <div class="body"><div class="cat">${rows.map(([i, t], k) => `<span class="ck">${K[k]}</span>${moveLine(i, t)}`).join('')}</div></div>`;
+  return wrap(lang, size, inner);
+}
+
+// ---------- part end (Stop here or 20 minutes) and the resume card ----------
+function partEnd(lang, size) {
+  const he = lang === 'he';
+  const T = (en, h) => (he ? h : en);
+  const row = (a, txt, pl = true) => `<div class="srow"><span class="nm">${an(a)}</span>${pl ? `<span class="plc">${txt}</span>` : `<span class="stag">${txt}</span>`}</div>`;
+  const inner = `${head(lang, W[lang].lt, T('Piano & keys · whole course', 'פסנתר וקלידים · כל הקורס'), [])}
+  <div class="body">
+    <div class="saved">
+      <p class="big">${T('Saved — part 1 of 2 done', 'נשמר — חלק 1 מתוך 2 הסתיים')}</p>
+      <p>${T('11 sub-areas placed · 13 to go · about 15 min next time', '11 תת־תחומים שובצו · עוד 13 · כ־15 דק׳ בפעם הבאה')}</p>
+    </div>
+    <div class="acard">
+      ${row('technique', T('Placed: Level 5', 'שיבוץ: רמה 5'))}
+      ${row('touch', T('Placed: Level 3', 'שיבוץ: רמה 3'))}
+      ${row('time', T('Placed: Level 4', 'שיבוץ: רמה 4'))}
+      ${row('harmony', T('test continues next time', 'המבחן ימשיך בפעם הבאה'), false)}
+    </div>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">${T('Placed areas count from now. The rest keep their current start; nothing is locked.', 'התחומים ששובצו נספרים מעכשיו. השאר נשארים בנקודת ההתחלה שלהם; שום דבר לא נעול.')}</p>
+    <div class="xp"><span>${T('22 takes', '22 ניסיונות')}</span><b>${B('+61 XP')}</b></div>
+    <div class="foot"><div class="acts"><button class="btn out" style="flex:1">${T('Continue now', 'להמשיך עכשיו')}</button><button class="btn pri">${T('Done', 'סיום')}</button></div></div>
+  </div>`;
+  return wrap(lang, size, inner, { narrow: true });
+}
+function todayResume(lang, size) {
+  const he = lang === 'he';
+  const T = (en, h) => (he ? h : en);
+  const inner = `<div class="sm-title">${T('Today', 'היום')}</div>
+  <div class="body">
+    <div class="tcard">
+      <span class="eyebrow">${T('Level test · part 2 of 2', 'מבחן רמה · חלק 2 מתוך 2')}</span>
+      <b>${T('Continue the level test (about 15 min)', 'להמשיך את מבחן הרמה (כ־15 דק׳)')}</b>
+      <small>${W[lang].mvNext(an('harmony'), sn('build', lang))}</small>
+      <small>${T('11 sub-areas placed · 13 to go', '11 תת־תחומים שובצו · עוד 13')}</small>
+      <div class="acts" style="margin-top:4px"><button class="btn gh">${T('Later', 'אחר כך')}</button><button class="btn pri">${ic('play', 'li', 'width:15px;height:15px')} ${T('Continue', 'להמשיך')}</button></div>
+    </div>
+    <div class="ghostcard"><b>${T('Daily workout', 'האימון היומי')}</b><span>${T('25 min · Technique, Harmony & voicings, Solo piano', '25 דק׳ · ')}${he ? `${an('technique')}, ${an('harmony')}, ${an('solo')}` : ''}</span></div>
+    <div class="ghostcard"><b>${T('Your piece', 'היצירה שלך')}</b><span>${T('Minuet in G · bars 9–16', `מינואט ב־${B('G')} · תיבות ${B('9–16')}`)}</span></div>
+  </div>`;
+  return wrap(lang, size, inner, { nav: 0, side: 'today' });
+}
+
+// ---------- results ----------
+const RES = [
+  { a: 'technique', lv: 5, subs: [['scales', 5], ['arpeggios', 4], ['fingers', 5], ['hands', 5, 'agreed']] },
+  { a: 'touch', lv: 3, subs: [['dynamics', 3], ['balance', 3], ['articulation', 4], ['pedal', 'reach']] },
+  { a: 'time', lv: 4, subs: [['pulse', 4], ['subdivision', 4], ['oddmeter', 'reach']] },
+  { a: 'harmony', lv: 4, subs: [['build', 5], ['connect', 4]] },
+  { a: 'comping', lv: 4, subs: [['comping', 4]] },
+  { a: 'solo', lv: 3, subs: [['bass', 4], ['lhharmony', 3], ['reharm', 3], ['chordmelody', 'reach']] },
+  { a: 'improv', lv: 2, subs: [['vocabulary', 2], ['lines', 3]] },
+  { a: 'byear', lv: 2, subs: [['melodic', 3], ['transpose', 2], ['harmonic', 'start'], ['sing', 'practice']] },
+  { a: 'reading', lv: 3, subs: [['reading', 3]] },
+];
+function plc(lang, n, kind) {
+  const he = lang === 'he';
+  return `<span class="plc ${kind === 'agreed' ? 'agreed' : ''}">${he ? `רמה ${n}` : `Level ${n}`}</span>`;
+}
+function subRow(lang, id, v, kind, marks) {
+  const he = lang === 'he';
+  let right;
+  let extra = '';
+  if (v === 'reach') { right = `<span class="stag">${he ? 'עוד לא בהישג' : 'not reached yet'}</span>`; marks.add('reach'); }
+  else if (v === 'practice') { right = `<span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span>`; marks.add('practice'); }
+  else if (v === 'start') { right = `<span class="stag">${he ? 'בהתחלה' : 'just starting'}</span>`; marks.add('start'); }
+  else if (kind === 'agreed') { right = plc(lang, v, 'agreed'); extra = `<small class="w">${he ? 'עם סולמות ואצבעות' : 'with Scales and Fingers'}</small>`; marks.add('agreed'); }
+  else { right = plc(lang, v); marks.add('placed'); }
+  return `<div class="srow"><span class="nm">${sn(id, lang)}${extra}</span>${right}</div>`;
+}
+function resLegend(lang, marks) {
+  const he = lang === 'he';
+  const L = [];
+  L.push(`<div><dt>${plc(lang, 5)}</dt><dd>${he ? 'שובץ במבחן הזה. התרגול מאשר אותו; שום דבר לא נעול.' : 'Placed by this test. Practice confirms it; nothing is locked.'}</dd></div>`);
+  if (marks.has('agreed')) L.push(`<div><dt>${plc(lang, 5, 'agreed')}</dt><dd>${he ? 'שובץ עם שני תת־תחומים של התחום שהסכימו. אפשר לבדוק אותו לבד מתי שרוצים.' : 'Placed with two sub-areas of its area that agreed. Test it alone any time.'}</dd></div>`);
+  if (marks.has('reach')) L.push(`<div><dt><span class="stag">${he ? 'עוד לא בהישג' : 'not reached yet'}</span></dt><dd>${he ? 'מתחיל ברמה גבוהה יותר מהתחום שלך; נכנס למבחן כשהתחום יגיע אליה.' : 'Starts above your area level; joins the test when the area gets there.'}</dd></div>`);
+  if (marks.has('start')) L.push(`<div><dt><span class="stag">${he ? 'בהתחלה' : 'just starting'}</span></dt><dd>${he ? 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.' : 'Its first level is still ahead; practice starts there.'}</dd></div>`);
+  if (marks.has('practice')) L.push(`<div><dt><span class="stag">${he ? 'נמדד בתרגול' : 'measured in practice'}</span></dt><dd>${he ? 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.' : 'One take cannot judge it; your practice measures it.'}</dd></div>`);
+  return `<dl class="legend"><p>${he ? 'מה הסימנים אומרים' : 'What the marks mean'}</p>${L.join('')}</dl>`;
+}
+function result(lang, size) {
+  const he = lang === 'he';
+  const marks = new Set();
+  const cards = RES.map((r) => `<div class="acard"><div class="ah">${an(r.a)}<span class="plc big">${he ? `שיבוץ: רמה ${r.lv}` : `Placed: Level ${r.lv}`}</span></div>${r.subs.map(([id, v, k]) => subRow(lang, id, v, k, marks)).join('')}</div>`).join('');
+  const inner = `${head(lang, he ? 'הרמה שלך' : 'Your levels', he ? 'פסנתר וקלידים · כל הקורס · 2 חלקים' : 'Piano & keys · whole course · 2 parts', [])}
+  <div class="body">
+    <div class="rhead">
+      <b>${he ? '22 תת־תחומים שובצו' : '22 sub-areas placed'}</b>
+      <div class="xp"><span>${he ? '41 ניסיונות' : '41 takes'} · <b>${B('+112 XP')}</b> (${he ? '4 לניסיון נקי, 2 לכמעט, 1 לשאר' : '4 a clean take, 2 almost, 1 otherwise'})</span><span>${he ? 'בונוס מבחן' : 'Test bonus'} · <b>${B('+20 XP')}</b></span></div>
+    </div>
+    <div class="areas">${cards}</div>
+    <div class="rep">${he ? `${B('Repertoire')}: נמדד לפי היצירות שלך` : 'Repertoire: measured by your pieces'}</div>
+    ${resLegend(lang, marks)}
+    <div class="acts"><button class="btn pri">${he ? 'לתרגל' : 'Start practising'}</button></div>
+  </div>`;
+  return wrap(lang, size, inner);
+}
+function partial(lang, size) {
+  const he = lang === 'he';
+  const marks = new Set();
+  const inner = `${head(lang, he ? 'הרמה שלך' : 'Your levels', he ? `${an('harmony')} · התחום הזה` : `${an('harmony')} · this area`, [])}
+  <div class="body">
+    <div class="rhead">
+      <b>${he ? `${an('harmony')}: רמה 4 ← רמה 5` : `${an('harmony')}: Level 4 → Level 5`}</b>
+      <div class="xp"><span>${he ? '6 ניסיונות' : '6 takes'} · <b>${B('+19 XP')}</b> (${he ? '4 לניסיון נקי, 2 לכמעט, 1 לשאר' : '4 a clean take, 2 almost, 1 otherwise'})</span></div>
+    </div>
+    <div class="acard"><div class="ah">${an('harmony')}<span class="plc big">${he ? 'שיבוץ: רמה 5' : 'Placed: Level 5'}</span><span class="chg">${he ? 'היה רמה 4' : 'was Level 4'}</span></div>
+      ${subRow(lang, 'build', 5, null, marks)}${subRow(lang, 'connect', 5, null, marks)}
+    </div>
+    <p style="margin:0;font-size:13.5px;color:var(--ink-soft)">${he ? 'שאר התחומים לא השתנו.' : 'Your other areas are unchanged.'}</p>
+    ${resLegend(lang, marks)}
+    <div class="foot"><div class="acts"><button class="btn out" style="flex:1">${he ? 'לבדוק תחום נוסף' : 'Test another area'}</button><button class="btn pri">${he ? 'סיום' : 'Done'}</button></div></div>
+  </div>`;
+  return wrap(lang, size, inner, { narrow: true });
+}
+
+// ---------- entry points: Progress area tile, scope sheet, Level check ----------
+function areaTile(lang, a, subs, levels, o = {}) {
+  const he = lang === 'he';
+  return `<div class="tile">
+    <div class="th"><b>${an(a)}</b><span class="lvp">${he ? `רמה ${levels.area}` : `Level ${levels.area}`}</span></div>
+    ${subs.map((s, i) => `<div class="srow"><span class="nm">${sn(s, lang)}</span><span class="lvp" style="background:none;padding:0 4px">${levels.subs[i] === null ? '' : he ? `רמה ${levels.subs[i]}` : `Level ${levels.subs[i]}`}</span>${o.test !== false ? `<span class="tst">${he ? 'בדיקה' : 'Test'}</span>` : ''}</div>`).join('')}
+    ${o.test !== false ? `<div class="foot2"><span class="tst">${he ? 'לבדוק את התחום הזה' : 'Test this area'}</span></div>` : ''}
+  </div>`;
+}
+function progressRows(lang, size, sheet = false) {
+  const he = lang === 'he';
+  const tiles = [
+    areaTile(lang, 'technique', ['scales', 'arpeggios', 'fingers', 'hands'], { area: 4, subs: [5, 4, 4, 4] }),
+    areaTile(lang, 'harmony', ['build', 'connect'], { area: 4, subs: [4, 4] }),
+  ];
+  const inner = `<div class="sm-title">${he ? 'התקדמות' : 'Progress'}</div>
+  <div class="body">
+    <div class="tabs"><span>${he ? 'סקירה' : 'Overview'}</span><span class="on">${he ? 'תחומים' : 'Areas'}</span><span>${he ? 'תגים' : 'Badges'}</span></div>
+    <div class="tiles">${tiles.join('')}</div>
+    <div class="quiet">${ic('checkc', 'li', 'width:18px;height:18px;color:var(--c2-acc)')}<span>${he ? 'מציאת הרמה שלי · כל הקורס' : 'Find my level · whole course'}</span><span class="sp"></span>${ic(he ? 'back' : 'fwd', 'li', 'width:16px;height:16px')}</div>
+  </div>`;
+  return wrap(lang, size, inner, { nav: 2, side: 'progress', overlay: sheet ? scopeSheet(lang, 'area') : '' });
+}
+function scopeSheet(lang, on, check = false) {
+  const he = lang === 'he';
+  const opt = (k, title, sub) => `<div class="opt ${on === k ? 'on' : ''}"><span class="rd"></span><span><b>${title}</b><small>${sub}</small></span></div>`;
+  const lead = check
+    ? `<p class="lead">${he ? `מבחן של ${an('harmony')} משבץ את תתי־התחומים שלו; פתיחת רמה 5 עצמה היא בתרגול.` : `A test of ${an('harmony')} places its sub-areas; Level 5 itself opens by practice.`}</p>`
+    : `<p class="lead">${he ? 'כמה לבדוק? אפשר לעצור אחרי כל תת־תחום.' : 'How much to test? You can stop after any sub-area.'}</p>`;
+  const opts = check
+    ? [opt('area', he ? `התחום כולו: ${an('harmony')}` : `The whole area: ${an('harmony')}`, he ? '2 תת־תחומים · כ־4 דק׳' : '2 sub-areas · about 4 min'),
+       opt('build', he ? `תת־תחום: ${sn('build', lang)}` : `One sub-area: ${sn('build', lang)}`, he ? 'כ־3 דק׳' : 'about 3 min'),
+       opt('connect', he ? `תת־תחום: ${sn('connect', lang)}` : `One sub-area: ${sn('connect', lang)}`, he ? 'כ־3 דק׳' : 'about 3 min')]
+    : [opt('course', he ? 'כל הקורס: פסנתר וקלידים' : 'The whole course: Piano & keys', he ? '24 תת־תחומים · כ־35 דק׳ בשני חלקים · בונוס מבחן' : '24 sub-areas · about 35 min in 2 parts · test bonus'),
+       opt('area', he ? `התחום: ${an('harmony')}` : `This area: ${an('harmony')}`, he ? '2 תת־תחומים · כ־4 דק׳' : '2 sub-areas · about 4 min'),
+       opt('build', he ? `תת־תחום: ${sn('build', lang)}` : `One sub-area: ${sn('build', lang)}`, he ? 'כ־3 דק׳' : 'about 3 min')];
+  return `<div class="scrim"></div><div class="sheet" dir="${he ? 'rtl' : 'ltr'}">
+    <span class="grab"></span>
+    <h3>${he ? 'מציאת הרמה שלי' : 'Find my level'}</h3>
+    ${lead}
+    ${opts.join('')}
+    <p class="note">${he ? 'כל ניסיון מזכה בנקודות XP, כמו בתרגול.' : 'Every take earns XP, as in practice.'}</p>
+    <div class="acts"><button class="btn gh" style="flex:0 0 auto">${he ? 'לא עכשיו' : 'Not now'}</button><button class="btn pri">${ic('play', 'li', 'width:15px;height:15px')} ${he ? 'להתחיל' : 'Start'}</button></div>
+  </div>`;
+}
+function levelCheck(lang, size) {
+  const he = lang === 'he';
+  const segs = [['build', 'rrrrrrll'], ['connect', 'rrrrrlll']];
+  const bar = `<div class="lb-card">
+    <div class="lb-h"><span class="lb-an">${an('harmony')} · ${he ? 'רמה 4' : 'Level 4'}</span><span class="lb-lvl">${he ? 'לרמה 5' : 'to Level 5'}</span><span class="lb-end">${he ? 'עוד 5' : '5 left'}</span></div>
+    <div class="lb-segs">${segs.map(([s, c]) => `<div class="lb-seg"><div class="lb-cells">${[...c].map((x) => `<i class="lb-c ${x}"></i>`).join('')}</div><span class="lb-sl">${sn(s, lang)}</span></div>`).join('')}
+      <div class="lb-seg chk tap"><div class="lb-cells"><i class="lb-c l"></i></div><span class="lb-sl">${he ? 'בדיקה לרמה 5' : 'Level 5 check'}</span></div></div>
+    <div class="lb-lg"><span><i class="lb-c r"></i>${he ? 'מוכן' : 'ready'}</span><span><i class="lb-c l"></i>${he ? 'נשאר' : 'left'}</span></div>
+  </div>`;
+  const chips = `<div class="chips"><span class="chip">${he ? 'הכל' : 'All'}</span><span class="chip"><bdi>Technique</bdi><span class="cl"> · ${he ? 'רמה 4' : 'Level 4'}</span></span><span class="chip on"><bdi>Harmony &amp; voicings</bdi><span class="cl"> · ${he ? 'רמה 4' : 'Level 4'}</span></span><span class="chip"><bdi>Comping</bdi></span></div>`;
+  const inner = `${head(lang, he ? 'תרגילים' : 'Drills', '', [], true)}
+  <div class="body">
+    <div class="pview"><span class="on">${he ? 'לפי נושא' : 'By topic'}</span><span>${he ? 'לפי סולם' : 'By key'}</span></div>
+    ${chips}
+    ${bar}
+  </div>`;
+  return wrap(lang, size, inner, { nav: 1, side: 'drills', overlay: scopeSheet(lang, 'area', true) });
+}
+
+// ---------- Drills: "Not yet checked" steps ----------
+const STEPS = [
+  { n: 1, t: ['Triads and their inversions', 'משולשים והיפוכים'], lv: 1, st: 'placed' },
+  { n: 2, t: ['7th chords: maj7, 7, m7, m7♭5', `ספטאקורדים: ${B('maj7')}, ${B('7')}, ${B('m7')}, ${B('m7♭5')}`], lv: 2, st: 'placed' },
+  { n: 3, t: ['Shells: 1-3-7 and 1-7-3', `שלדים: ${B('1-3-7')} ו־${B('1-7-3')}`], lv: 3, st: 'nyc' },
+  { n: 4, t: ['Rootless A and B voicings', `וויסינג בלי שורש, ${B('A')} ו־${B('B')}`], lv: 4, st: 'nyc' },
+  { n: 5, t: ['Drop 2 voicings', `וויסינג ${B('Drop 2')}`], lv: 5, st: 'placed' },
+  { n: 6, t: ['Upper-structure triads', 'משולשים עליונים'], lv: 6, st: 'new' },
+];
+const bars = (k) => `<span class="bars">${[4, 6, 8, 10, 12].map((h, i) => `<i class="${i < k ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span>`;
+function drillsList(lang, size) {
+  const he = lang === 'he';
+  const lad = (st) => (st === 'placed' ? `<span class="plc">${he ? 'שיבוץ' : 'Placed'}</span>` : st === 'nyc' ? `<span class="nyc">${he ? 'עוד לא נבדק' : 'Not yet checked'}</span>` : `<span class="lad">${bars(0)} ${he ? 'חדש' : 'New'}</span>`);
+  const rows = STEPS.map((s) => `<div class="lv"><span class="n">${s.n}</span><span><span class="tt">${he ? s.t[1] : s.t[0]}</span><small class="m">${he ? `רמה ${s.lv}` : `Level ${s.lv}`} · ${he ? '12 סולמות' : '12 keys'}</small></span>${lad(s.st)}</div>`).join('');
+  const inner = `${head(lang, sn('build', lang), an('harmony'), ['flag'])}
+  <div class="body">
+    <div class="pcard"><span class="play">${ic('play', 'li', 'width:16px;height:16px')}</span><span><b>${he ? 'לתרגל' : 'Practise'}</b><small>${he ? 'ממה שאתה עכשיו, בעלייה; כל ניסיון זורם לבא בעצמו' : 'From where you are, climbing; each take flows into the next by itself'}</small></span></div>
+    <div class="sub-h"><span>${sn('build', lang)}</span><span class="plc">${he ? 'שיבוץ: רמה 5' : 'Placed: Level 5'}</span></div>
+    <div class="list">${rows}</div>
+    <dl class="legend"><p>${he ? 'מה הסימנים אומרים' : 'What the marks mean'}</p>
+      <div><dt><span class="plc">${he ? 'שיבוץ' : 'Placed'}</span></dt><dd>${he ? 'מבחן הרמה או ניסיון נקי אישרו אותו. הוא נשאר בתרגול וחוזר קשה יותר.' : 'Your level test or a clean take confirmed it. It stays in practice and comes back harder.'}</dd></div>
+      <div><dt><span class="nyc">${he ? 'עוד לא נבדק' : 'Not yet checked'}</span></dt><dd>${he ? 'שובץ לפי מבחן הרמה ועוד לא נוגן; ניסיון נקי אחד מאשר אותו.' : 'Placed by your level test, not played yet; one clean take confirms it.'}</dd></div>
+      <div><dt>${bars(0)}</dt><dd>${he ? 'נקי, בלמידה, חדש: כמה התקדמת בכל שלב.' : 'Clean, Learning, New: how far each step is.'}</dd></div>
+    </dl>
+  </div>`;
+  return wrap(lang, size, inner, { side: 'drills' });
+}
+
+// ---------- states ----------
+const STATES = [
+  { id: 'entry', title: 'Entry: Progress › Areas, "Test" on each sub-area and "Test this area"', cap: 'The skill map\'s area tiles gain a small "Test" on each sub-area row and "Test this area" at the foot; "Find my level · whole course" stays the quiet row at the end. Only sub-areas in reach show "Test".', f: (l, s) => progressRows(l, s) },
+  { id: 'scope', title: 'Scope picker: course / area / sub-area', cap: 'Any of those taps opens one sheet with the three scopes, the tapped one preselected, each with its time. Only the whole course carries the test bonus; every take earns XP.', f: (l, s) => progressRows(l, s, true) },
+  { id: 'check', title: 'Entry: the level card\'s "Level 5 check" (Drills, By topic)', cap: 'The check segment becomes tappable (orange ring: mockup annotation, not UI). The same sheet opens with the area preselected and the spec\'s line first: the test places, the level opens by practice.', f: (l, s) => levelCheck(l, s) },
+  { id: 'p1', title: 'Probe, the first take of the part', cap: 'Header row: area · sub-area · level. Chips: what this take asks (the tempo says it is the level\'s tempo). The subtitle shows only the size of the part ("24 sub-areas" would be the whole test): no "0 done". The first take waits for Ready.', f: (l, s) => probe(l, s, 's3', { prog: (w) => w.progFirst(12, 20) }) },
+  { id: 'up', title: 'Move up: "Clean with room — up to Level 6"', cap: 'After a clean take at Level 4 (the second clean in a row), the jump grows to two levels. The take line names what was measured; the move line says where the test goes and why. The next count-in starts by itself.', f: (l, s) => review(l, s, 's4', { medal: 'clean', take: { en: `<b>Clean</b> · every note even and on the beat at ${B('♩112')}`, he: `<b>נקי</b> · כל צליל שווה ובזמן ב־${B('♩112')}` }, icon: 'up', move: (w) => w.mvUpRoom(6) }) },
+  { id: 'p6', title: 'Probe at Level 6: the longest chip set', cap: 'The chips that changed since the last take are filled (key, tempo, motion); the legend line says so. Chips wrap as whole chips. The count-in follows by itself (hands-free).', f: (l, s) => probe(l, s, 's6', { auto: true }) },
+  { id: 'down6', title: 'Miss at Level 6: down into the bracket', cap: 'Level 4 was clean and Level 6 missed, so the test halves to Level 5. The take line names the fault, measured against the target; never a bare "not yet", no count of zero.', f: (l, s) => review(l, s, 's6', { medal: 'not', take: { en: `Bars ${B('2–3')}: the hands drifted apart in contrary motion, up to 90 ms (target: under 40 ms)`, he: `תיבות ${B('2–3')}: הידיים נפרדו בתנועה הנגדית, עד 90 מ״ש (היעד: פחות מ־40)` }, icon: 'down', move: (w) => w.mvMiss(6, 5) }) },
+  { id: 'border', title: 'Borderline: "one more check at Level 5"', cap: 'Level 5 came out "almost", the take that would close the search. So the test asks once more at the same level, in a new key.', f: (l, s) => review(l, s, 's5', { medal: 'almost', take: { en: `<b>Almost</b> · bar 2, right hand: ${B('G')} for ${B('G♭')}`, he: `<b>כמעט</b> · תיבה 2, יד ימין: ${B('G')} במקום ${B('G♭')}` }, icon: 'again', move: (w) => w.mvConfirm(5) }) },
+  { id: 'confirm', title: 'The confirmation probe', cap: 'The same level, another realisation (a new key). The header carries a small "One more check" tag, so the repeat level is explained.', f: (l, s) => probe(l, s, 's5c', { auto: true }) },
+  { id: 'placed', title: 'Sub-area placed, then "Next" with "Stop here"', cap: 'The check was clean: Scales is placed at Level 5. The line between sub-areas names the next one and carries a small "Stop here"; otherwise the count-in starts by itself.', f: (l, s) => review(l, s, 's5c', { medal: 'clean', take: { en: `<b>Clean</b> · ${B('B')} major, even at ${B('♩116')}`, he: `<b>נקי</b> · ${B('B')} מז׳ור, שווה ב־${B('♩116')}` }, icon: 'placed', move: (w) => w.mvPlaced(sn('scales', l), 5), next: nextLine('technique', 'arpeggios') }) },
+  { id: 'subchange', title: 'Sub-area change: the header row lights up', cap: 'A new sub-area of the same area: the header row gets a short accent highlight; no card. Arpeggios starts at the seed (Scales\' level).', f: (l, s) => probe(l, s, 'a5', { auto: true, flash: true, prog: (w) => w.prog(4, 8, 11) }) },
+  { id: 'down', title: 'Move down: "Level 5 missed — down to Level 4"', cap: 'The seed missed, so the downward search starts one level below.', f: (l, s) => review(l, s, 'a5', { medal: 'not', prog: (w) => w.prog(4, 8, 11), take: { en: `Bar 2: the thumb crossing came late, ${B('♩96')} against ${B('♩108')}`, he: `תיבה 2: מעבר האגודל איחר, ${B('♩96')} מול ${B('♩108')}` }, icon: 'down', move: (w) => w.mvMiss(5, 4) }) },
+  { id: 'area', title: 'Area agreement, then the area card: "Next: Harmony & voicings › Building chords"', cap: 'Scales and Fingers agree at Level 5, so Hands apart is placed with them (the line says so). The new area shows as a one-line card for about 1.5 s before the count-in; "Stop here" is offered here too.', f: (l, s) => areaChange(l, s) },
+  { id: 'lines', title: 'Every move line (the spec\'s §6.3 table), as they appear under the take line', cap: 'A catalogue frame, not an app screen: each line with its icon. The level in each line is the real next probe\'s level.', f: (l, s) => catalogue(l, s) },
+  { id: 'stop', title: '"Stop here" or 20 minutes: the part is saved', cap: 'Every placed sub-area is kept. Areas finished take effect at once; a half-done area says "test continues next time" and keeps its current start. XP for the takes so far.', f: (l, s) => partEnd(l, s) },
+  { id: 'resume', title: 'Resume card on Today', cap: 'The Today card offers the rest: the next sub-area, what is done, the time left. A reload mid-take resumes at the same take.', f: (l, s) => todayResume(l, s) },
+  { id: 'result', title: 'Result: the whole course', cap: 'Per area the placed level (the hollow "Placed" marker) and each sub-area\'s level; Hands apart placed by agreement (dotted marker, with the two it came from); "not reached yet", "just starting", "measured in practice"; Repertoire measured by pieces. XP per take, the bonus on its own line. A legend for every mark; no zeros.', f: (l, s) => result(l, s) },
+  { id: 'partial', title: 'Result: an area test', cap: 'Only the tested area, and what changed ("Level 4 → Level 5"; unchanged reads "Harmony & voicings stays Level 5"). XP per take; no test bonus.', f: (l, s) => partial(l, s) },
+  { id: 'drills', title: 'Drills: steps the test did not play read "Not yet checked"', cap: 'Below the placed level, steps the test (or a clean take of a step that builds on them) confirmed read "Placed"; the others read "Not yet checked": neutral, dashed, no zero. One clean take confirms them; the workout offers them within 10 sessions.', f: (l, s) => drillsList(l, s) },
+];
+let i = 0;
+let LANG = 'he';
+let SIZE = 390;
+const params = new URLSearchParams(location.search);
+if (params.get('l')) LANG = params.get('l');
+if (params.get('s')) SIZE = +params.get('s');
+const jump = document.getElementById('jump');
+STATES.forEach((st, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${k + 1}. ${st.title}`; jump.appendChild(o); });
+function show() {
+  const st = STATES[i];
+  document.getElementById('frame').innerHTML = `<div class="fit">${st.f(LANG, SIZE)}</div>`;
+  document.getElementById('cap').innerHTML = `<b>${st.title}</b> · ${LANG === 'he' ? 'Hebrew' : 'English'} ${SIZE} px<br>${st.cap}${SIZE === 390 && ['result', 'drills', 'entry'].includes(st.id) ? ' <i>(the phone screen scrolls, as the app list does)</i>' : ''}`;
+  document.getElementById('pos').textContent = `${i + 1} / ${STATES.length}`;
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i === STATES.length - 1;
+  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === LANG));
+  document.querySelectorAll('[data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === SIZE));
+  jump.value = i;
+  const fit = document.querySelector('.fit');
+  const avail = document.querySelector('.stage').clientWidth - 36;
+  const wpx = SIZE === 390 ? 406 : 1292;
+  fit.style.transform = wpx > avail ? `scale(${avail / wpx})` : '';
+  history.replaceState(null, '', `?l=${LANG}&s=${SIZE}#${st.id}`);
+}
+document.getElementById('prev').onclick = () => { if (i > 0) { i--; show(); } };
+document.getElementById('next').onclick = () => { if (i < STATES.length - 1) { i++; show(); } };
+document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { LANG = b.dataset.l; show(); }; });
+document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { SIZE = +b.dataset.s; show(); }; });
+jump.onchange = () => { i = +jump.value; show(); };
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && i < STATES.length - 1) { i++; show(); } if (e.key === 'ArrowLeft' && i > 0) { i--; show(); } });
+addEventListener('resize', show);
+const h = location.hash.slice(1); const hi = STATES.findIndex((s) => s.id === h); if (hi >= 0) i = hi;
+window.__states = STATES.map((s) => s.id);
+show();
+</script>
+</body>
+</html>
