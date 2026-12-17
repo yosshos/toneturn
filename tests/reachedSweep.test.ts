@@ -234,7 +234,8 @@ describe('the tempo reached (reached.ts)', () => {
     // different instant in every zone, and in UTC the single session drew no challenge and no rung reached its stage.
     session('key', items, 0, () => 'clean', 40);
     session('key', items, 0.125, () => 'clean', 40);
-    const rows = session('key', items, 1, () => 'clean', 30);
+    // (SPEC-WARMUP Q6: no fixed scale opener — today's rotated lead may open on new rungs, so the known ones come later)
+    const rows = session('key', items, 1, () => 'clean', 90);
     const warm = rows.filter((r) => r.t.warm);
     // a cold item's first take is the cold check in the warm-up's place (SPEC-SPIRAL-PRACTICE §3, review B1): a qualifying
     // take, saved as one; the warm-ups that remain (a review, a missed cold check) are warm takes
