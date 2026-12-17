@@ -321,6 +321,10 @@ export class MidiInput {
       this.ccListeners.delete(cb);
     };
   }
+  /** The device list changed outside bind() (the computer keyboard as a piano): tell whoever shows or gates on it. */
+  notifyState() {
+    this.stateListeners.forEach((l) => l());
+  }
   onState(cb: () => void) {
     this.stateListeners.add(cb);
     return () => {

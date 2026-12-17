@@ -56,6 +56,12 @@
 // edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
 // 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
 // returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
+// Re-recorded 2026-12-18 for SPEC-WARMUP (owner 2026-12-18: no warm-up block on an instrument; every item's own first
+// take in a new session is its warm-up, tempo/warm.ts): 606 of 1,270 cases, every one a session of 20 minutes or more
+// (the warm line started at 20; no shorter case moved), keys, guitar and bass. Classified: 482 had a `da-warm` block —
+// its cell now leads its own area's block and its minutes stay there; 124 had a warm line with no cell to give (the
+// minutes had been carried to the most lagging segment) — the area now keeps them and no longer opens the plan as the
+// warm-up's area (DA rule 3's "warm-up area first"). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -251,7 +257,9 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
       // k-rhythm passes carry the item's tier (3, 4) while the Time exercises sit at 5 and 7, so the time dose (area ≥ 3)
       // and the touch dose are never owed here. Flagged (pass tier vs exercise tier on Time and Touch); the dose branch is covered by
       // rrOneLayer.test.ts (Time / Touch at Level 3 in the area store). Restore 'da-time' / 'da-touch' here when a fixture can reach Level 3.
-      const want = ['da-warm', 'da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
+      // SPEC-WARMUP (2026-12-18): no warm-up block on an instrument (every item's own first take is its warm-up)
+      expect([...ids], `${course}: a warm-up block`).not.toContain('da-warm');
+      const want = ['da-review', 'da-concept', 'da-reading', 'da-improv', 'rung', ...(course === 'keys' ? ['da-repertoire', 'da-improv-studio'] : course === 'guitar' ? ['da-repertoire'] : [])];
       for (const w of want) expect([...ids], `${course}: ${w}`).toContain(w);
       // no input: the plan is still made, flagged (the screen shows "not measured")
       expect(Object.entries(g.cases).some(([id, i]) => id.startsWith(`${course}|`) && id.endsWith('|noinput') && (JSON.parse(g.plans[i]) as { noInput?: boolean } | null)?.noInput === true), `${course}: a no-input plan`).toBe(true);

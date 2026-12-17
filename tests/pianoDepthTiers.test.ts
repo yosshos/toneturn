@@ -17,9 +17,13 @@ describe('SPEC-PIANO-DEPTH level moves', () => {
     expect([contentTier('k-modes-1'), contentTier('k-modes-2')]).toEqual([3, 3]);
     // A3: Lydian / Phrygian / Locrian hands together one level after each hand
     expect([22, 24, 26].map((n) => contentTier(`scales-${n}`)! + 1)).toEqual([23, 25, 27].map((n) => contentTier(`scales-${n}`)));
-    // A4: the 6th-diminished: major with harris-1, minor after the major
-    expect(contentTier('scales-30')).toBe(contentTier('harris-1'));
-    expect(contentTier('harris-25')).toBe(contentTier('scales-31'));
+    // A4: the 6th-diminished: major before the minor. SPEC-HARMONY-ORDER §5.2 (owner 2026-12-18, Q5) moves the colour ↔ scale link's steps
+    // harris-1 L5 → L4 and harris-25 L6 → L5 (the first steps that play the scale from its own root); the 1-octave scale steps keep their
+    // levels (scales-30 L5, scales-31 L6), the colour steps are never later than their 1-octave scale
+    expect([contentTier('harris-1'), contentTier('harris-25')]).toEqual([4, 5]);
+    expect([contentTier('scales-30'), contentTier('scales-31')]).toEqual([5, 6]);
+    expect(contentTier('harris-1')!).toBeLessThanOrEqual(contentTier('scales-30')!);
+    expect(contentTier('harris-25')!).toBeLessThanOrEqual(contentTier('scales-31')!);
     // A6: the bebop dominant hands together one level after each hand
     expect(contentTier('k-modes-4')).toBe(contentTier('k-modes-3')! + 1);
     expect(contentTier('scales-34')).toBe(6);

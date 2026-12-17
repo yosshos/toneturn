@@ -459,10 +459,12 @@ const isMinorSp = (sp: Spec) => !!(sp as { minor?: boolean }).minor;
 const T = (en: string, he: string) => ({ en, he });
 
 /**
- * The warm-up scale of a key at a tier, per instrument (the first step of every session; RESEARCH-TOP-TIERS §7). The
- * warm-up cell is the same cell as its rung: it counts for rank and coverage (the rung is only not played twice).
+ * The key's scale at a tier, per instrument (RESEARCH-TOP-TIERS §7): the key ladder's first level. Its cell is the same
+ * cell as its rung: it counts for rank and coverage (the rung is only not played twice). SPEC-WARMUP Q6 (2026-12-18): it no
+ * longer opens every session as "the warm-up" — the key session leads with it only while it is a prerequisite (`must`,
+ * keyCoach keySelect), else it rotates like any exercise; the warm-up is each item's own first take (tempo/warm.ts).
  */
-export function warmOf(inst: LadderInst, minor: boolean, t: number): { fam: string; id: string; pick?: (sp: Spec) => boolean } {
+export function keyScaleOf(inst: LadderInst, minor: boolean, t: number): { fam: string; id: string; pick?: (sp: Spec) => boolean } {
   if (inst === 'guitar')
     return minor
       ? t <= 3 ? { fam: 'g-scales', id: 'g-scales-1' } : t <= 4 ? { fam: 'g-scales', id: 'g-scales-13', pick: optIs(7) } : { fam: 'g-scales', id: 'g-scales-17' }
@@ -760,7 +762,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
   const byId = (fam: string, id: string) => fams.find((f) => f.id === fam)?.levels.find((l) => l.id === id);
   // B3: the piano warms up at its Scales gate (the warm-up is never above the learner's level in scales)
   const piano = inst === 'piano';
-  const w = warmOf(inst, minor, piano ? gateOf(opts.gates, 'scales', t) : t);
+  const w = keyScaleOf(inst, minor, piano ? gateOf(opts.gates, 'scales', t) : t);
   const jazz = jazzFirst(opts);
   /** The tier a rung's picks read: its sub-area gate on the piano (B3), else the tier. */
   const tierOf = (r?: LadderRung): number => {

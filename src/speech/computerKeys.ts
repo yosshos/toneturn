@@ -10,7 +10,10 @@ export const COMPUTER_KEYS_NAME = 'Computer keyboard';
 export function startComputerKeys(midi: MidiInput, base = 60): () => void {
   let octave = 0;
   const down = new Map<string, number>();
-  if (!midi.devices.includes(COMPUTER_KEYS_NAME)) midi.devices = [...midi.devices, COMPUTER_KEYS_NAME];
+  if (!midi.devices.includes(COMPUTER_KEYS_NAME)) {
+    midi.devices = [...midi.devices, COMPUTER_KEYS_NAME];
+    midi.notifyState();
+  }
   const typing = (e: KeyboardEvent) => {
     const t = e.target as HTMLElement | null;
     return !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -52,5 +55,6 @@ export function startComputerKeys(midi: MidiInput, base = 60): () => void {
     removeEventListener('blur', onBlur);
     onBlur();
     midi.devices = midi.devices.filter((d) => d !== COMPUTER_KEYS_NAME);
+    midi.notifyState();
   };
 }

@@ -265,8 +265,9 @@ describe('the piece coach screen is wired to all of it', () => {
   const src = readFileSync('src/ui/Pieces.tsx', 'utf8');
   it('the line after a take is spoken quick, an abort releases it, a note skips a stuck line, the voice is warmed', () => {
     expect(src).toMatch(/sayRef\.current\(lines, signal, \{ quick: true \}\)/);
-    expect(src).toMatch(/untilAbort\(said, ac\.signal\)/);
-    expect(src).toMatch(/useAnyNote\(talking && [^;]*\(\) => next\(\), 1000/);
+    // the abort release (untilAbort) now lives inside the capped helper every line goes through (speechWithCap)
+    expect(src).toMatch(/speechWithCap\(said, ac, /);
+    expect(src).toMatch(/useAnyNote\(talking && [^;]*\(\) => \(next\(\), setGoNote[^;]*, 1000/);
     expect(src).toMatch(/tts\.warm\(lang\)/);
     expect(src).toMatch(/traceSpeech\('take-end'\)/);
   });

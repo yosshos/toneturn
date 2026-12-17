@@ -146,16 +146,21 @@ describe('the key session ladder (owner 2026-11-22)', () => {
     expect(keyLadder(families('piano'), 0, 'major', 0)!.levels[0].id).toBe('key-0-scales-1');
   });
   it('priority by need: a form played up to its target gives way to one never played; the slowest comes before the faster', async () => {
-    const { keyLadder } = await import('../src/engine/drills/keyIndex');
+    const { keyLadder, keyLadderPicks } = await import('../src/engine/drills/keyIndex');
     const { itemTargetBpm } = await import('../src/engine/drills/plan');
-    const base = keyLadder(families('piano'), 2, 'major', 4)!;
-    // (AUDIT-KEY-SESSION-FLOW #5: in a fresh key the harmony slot opens on the plain ii–V–I)
+    // BYKEY-AUDIT P5 (SPEC-PRACTICE-BY-SUBAREA §10.3): in a fresh key the Harmony step that opens a closed Comping sub-area goes first in
+    // its slot (an unlock rung); once it has a clean take it has left the ladder
+    const items: Record<string, ItemState> = {};
+    const unlock = keyLadderPicks(families('piano'), 2, 'major', 4)!.all.filter((p) => p.rung.unlock);
+    expect(unlock.length).toBeGreaterThan(0);
+    for (const u of unlock) for (let k = 0; k < u.lvl.specs.length; k++) for (const d of specDrills(u.lvl, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-19' };
+    const base = keyLadder(families('piano'), 2, 'major', 4, items)!;
+    // (AUDIT-KEY-SESSION-FLOW #5: then the harmony slot opens on the plain ii–V–I)
     expect(base.levels.map((l) => l.id)).toContain('key-2-k-cadlib-27');
     // SPEC-PRACTICE-BY-SUBAREA §3.3: one candidate per sub-area, the neediest in it — the harmonised form of Harmony ·
     // building (beyond the spine) played clean at its target in D gives way to another form of the same sub-area
     const first = base.levels.find((l) => /k-sharm-(5|9|13|15|43|47)$/.test(l.id) && STEP_SUB[l.id.replace(/^key-2-/, '')] === 'build')!;
     // the first harmonised form is played clean at its target in D: the next session picks another form
-    const items: Record<string, ItemState> = {};
     for (let k = 0; k < first.specs.length; k++) for (const d of specDrills(first, k, 'fifths-up')) items[d.itemId] = { ...blank(d), takes: 4, cleanBpm: itemTargetBpm(d), last: '2026-11-20' };
     const next = keyLadder(families('piano'), 2, 'major', 4, items)!.levels.map((l) => l.id);
     expect(next).not.toContain(first.id);

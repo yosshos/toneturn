@@ -17,7 +17,8 @@ import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from '
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
+import { endTempo, measureBpm, measureDue } from './measure';
+import { warmNext, warmOn, warmPlan, WARM_MAX } from '../tempo/warm';
 import { itemTargetBpm } from './plan';
 import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';
@@ -59,8 +60,6 @@ type Order = DrillSettings['keyOrder'];
 
 /** The key session's default length (minutes) when the caller gives none (the screen passes the daily practice length). */
 export const KS_MINUTES = 30;
-/** A rung already known, a closing review, a stage at its limit reopened: this many takes. */
-export const WARM_TAKES = 2;
 /** "Almost" takes in a row at one tempo before it steps back one metronome mark (S4). */
 export const ALMOSTS_BACK = 3;
 /** Takes on one tempo step without passing before it counts as today's limit (review 3, #3). */
@@ -149,8 +148,7 @@ export interface KsState {
   /** select.ts (owner 2026-12-07): the most distinct elements this session plays (its slots, + 1 from 30 minutes); the
    *  warm-up scale and the closing do not count. A finished element is not replaced past it. */
   cap?: number;
-  /** The visit that only warms up (the known scale, not among the most needed). */
-  warmV?: number;
+
   /** Where each visit left off (its stage, item and pulse): a return re-enters a notch under it, without a warm-up. */
   left?: Record<string, { step: number; spec: number; nps: number; per: number }>;
   /** A warm-up / review: takes left, then the next open stage of the visit (or leave). */
@@ -733,8 +731,6 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   ks.warmTo = null;
   ks.probe = false;
   ks.probeRH = false;
-  // the scale as a warm-up only (keySelect: known, not among the session's most needed) — two takes, then on
-  const warmOnly = !ks.visited.includes(v) && !!ks.spiral?.slots.find((x) => x.id === String(v))?.done && inf(fam.levels[idx[0]]).rung === 'scale';
   if (!ks.visited.includes(v)) ks.visited.push(v);
   const s0 = inf(fam.levels[idx[0]]);
   ks.visitBudget = budgetOf(fam, c, v, now);
@@ -751,7 +747,8 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     const review = (step: number, at: { nps: number; per?: number; known?: boolean }, here: boolean) => {
       enter(fam, c, step, items, 0, at);
       ks.free = false;
-      ks.warmLeft = WARM_TAKES;
+      // (SPEC-WARMUP: one take, its redo only after a miss — tempo/warm.ts WARM_MAX)
+      ks.warmLeft = WARM_MAX;
       ks.review = true;
       ks.reviewHere = here;
     };
@@ -793,24 +790,25 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   const played = rungKinds(fam, s0.rung).some((k) => kindPlayed(items, k));
   c.demo = !played;
   const sp = idx.find((i) => inf(fam.levels[i]).kind === 'speed');
-  if (warmOnly || !open.length || (sp !== undefined && open[0] > sp)) {
-    // U1: the rung is known up to its speed stage — two takes there at 0.9 × the best, then the next open stage (or on)
+  if (!open.length || (sp !== undefined && open[0] > sp)) {
+    // U1: the rung is known up to its speed stage — a take there at 0.9 × the best (once more after a miss), then the
+    // next open stage (or on)
     const at = sp ?? idx[idx.length - 1];
     const d = stageDrill(fam.levels[at], 0);
     const st = items[d.itemId];
     const best = reachedOf(st) ? npsOf(reachedOf(st), notesPerBeat(d)) : 0;
     const g = ks.lastGood[d.itemId];
     c.demo = false;
-    // Owner Q42/Q44/Q46 (2026-12-06, warmUp.ts): the session's first rung — the declared warm-up on it at 80 % of the tempo
-    // reached, then the take at last time's finishing tempo (the measuring take when due). A later rung (the hands warmed
-    // on the rungs before it, 0.191.2): due → its first take is the measuring take at last time's finishing tempo; else
-    // the review as before (two takes at 0.9 × the best).
+    // SPEC-WARMUP (tempo/warm.ts, the one warm-up engine): the rung's first take in a new session (its last take
+    // ≥ COLD_GAP_H ago) is the declared warm-up at 80 % of the tempo reached, then the take at last time's finishing
+    // tempo (the measuring take when due); an in-session return gets the review (a take at 0.9 × the best).
     const npbD = notesPerBeat(d);
     const due = !g && !!st && measureDue(st, now);
     const endB = !g && st ? (due ? measureBpm(st, now) : endTempo(st, now)?.bpm ?? 0) : 0;
-    if (!g && best && c.takes === 0) {
-      // (at least one mark under the take after it: warmUp.ts warmUnder)
-      enter(fam, c, at, items, 0, { nps: npsOf(warmUnder(reachedOf(st, now), endB), npbD) });
+    const wp = !g && best && !c.warmDone?.includes(d.itemId) ? warmPlan({ st, next: endB, now }) : null;
+    if (warmOn(wp)) {
+      c.warmDone = [...(c.warmDone ?? []), d.itemId];
+      enter(fam, c, at, items, 0, { nps: npsOf(wp.bpm, npbD) });
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = endB ? { bpm: endB, meas: due } : null;
@@ -821,14 +819,14 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
     }
     enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: notchUnder(best) } : undefined);
     ks.free = false;
-    ks.warmLeft = WARM_TAKES;
+    ks.warmLeft = WARM_MAX;
     ks.coldCheck = null;
     ks.stretchRun = null;
     if (due && endB) {
       ks.coldCheck = { nps: notchUnder(best) };
       measurePulse(fam, c, endB);
     }
-    ks.warmNext = open.length && !warmOnly ? open[0] : -1;
+    ks.warmNext = open.length ? open[0] : -1;
     ks.review = !!g;
     ks.reviewHere = !!g;
     return;
@@ -853,18 +851,22 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
   const g = inf(fam.levels[open[0]]).kind === 'speed' ? ks.lastGood[stageDrill(fam.levels[open[0]], 0).itemId] : undefined;
   enter(fam, c, open[0], items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : undefined);
   if (g) ks.free = false;
-  // owner Q42 (warmUp.ts): the session's first take on a speed stage already played — the declared warm-up on it at 80 %
-  // of the tempo reached, then the take at last time's finishing tempo (the measuring take when due), then the stage as usual
-  if (!g && c.takes === 0 && inf(fam.levels[open[0]]).kind === 'speed') {
-    const d0 = stageDrill(fam.levels[open[0]], 0);
+  // SPEC-WARMUP (tempo/warm.ts): a speed stage already played, its first take in a new session — the declared warm-up on
+  // it at 80 % of the tempo reached, then the take at last time's finishing tempo (the measuring take when due), then the
+  // stage as usual
+  if (!g && inf(fam.levels[open[0]]).kind === 'speed') {
+    // (the drill the stage plays now: a hand-split speed stage opens on the owed hand, enter() → c.spec — its own tempo)
+    const d0 = stageDrill(fam.levels[open[0]], c.spec);
     const st0 = items[d0.itemId];
     const r0 = reachedOf(st0, now);
     const e0 = endTempo(st0, now);
     // (an owed step-down return takes the place of "last time's tempo": the take after the warm-up is the full combination
     // at the tempo it left)
     const owedBpm = r0 > 0 ? payOwed(c, inf(fam.levels[open[0]]).rung, d0.itemId)?.bpm : undefined;
-    if (r0 > 0 && (e0 || owedBpm)) {
-      setPulse(fam, c, npsOf(warmUnder(r0, owedBpm ?? e0!.bpm), notesPerBeat(d0)));
+    const wp = r0 > 0 && (e0 || owedBpm) && !c.warmDone?.includes(d0.itemId) ? warmPlan({ st: st0, ref: r0, next: owedBpm ?? e0!.bpm, now }) : null;
+    if (warmOn(wp)) {
+      c.warmDone = [...(c.warmDone ?? []), d0.itemId];
+      setPulse(fam, c, npsOf(wp.bpm, notesPerBeat(d0)));
       ks.free = false;
       ks.warmLeft = 1;
       ks.warmTo = owedBpm ? { bpm: owedBpm, meas: false, stay: true } : { bpm: e0!.bpm, meas: measureDue(st0, now), stay: true };
@@ -886,7 +888,7 @@ function slotOk(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>)
     // the session's element cap: a new element only while fewer than the cap were played
     // (SPEC-KEY-SESSION-2 B1: once every element played is finished or done in the spiral, the session fills its length
     // with the next one)
-    const played = ks.visited.filter((x) => x !== closingV && x !== ks.warmV);
+    const played = ks.visited.filter((x) => x !== closingV);
     if (ks.cap !== undefined && !ks.visited.includes(v) && played.length >= ks.cap && played.some((x) => !ks.finished.includes(x) && !ks.spiral?.slots.find((y) => y.id === String(x))?.done)) return false;
     const idx = visitSteps(fam, v);
     if (!idx.length) return false;
@@ -908,18 +910,12 @@ function keySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   };
   const sel = keySelect(fam, c, items, ids);
   const sp = spiralStart('key', [...sel.order, ...ids.filter((id) => !sel.order.includes(id))], known, sel.set.length, drillKnobs(c.pace));
-  sp.set = sel.set.filter((id) => id !== sel.warm);
+  sp.set = sel.set;
   // (§10.2 the short visits ride in the set for their one visit: the rotation's size counts them until they leave)
   sp.size = Math.max(sp.size, sp.set.length);
   if (sel.short.length) c.ks!.short = sel.short.map(Number);
   c.ks!.cap = sp.set.length + (minutesOf(c) >= 30 ? 1 : 0);
-  if (sel.warm !== null) c.ks!.warmV = Number(sel.warm);
-  // the scale only warms up (known, not among the most needed): one visit, then it leaves the rotation
-  if (sel.warm !== null) {
-    sp.cur = sel.warm;
-    const x = sp.slots.find((y) => y.id === sel.warm);
-    if (x) x.done = true;
-  } else sp.cur = sp.set[0] ?? sp.cur;
+  sp.cur = sp.set[0] ?? sp.cur;
   return sp;
 }
 
@@ -952,10 +948,11 @@ const pianoAreaOf = (g: string): string => (isPianoSub(g) ? SUB_AREA[g].area : g
  * The key axis's set by the one selection function (select.ts, owner 2026-12-07): every visit but the closing is a
  * candidate; the hierarchy gates it (7th chords wait for the triads, a lick for the shape it goes into and for the lick
  * before it; the harmonised rungs keep slotOk's wait for the scale's A-3); need = mastery gap + time since played + this
- * week's days; the session's minutes set the slots. The scale is the first visit: a must while its coordination stages are
- * open, else a candidate like the rest — not chosen, it is a short warm-up (`warm`) and leaves.
+ * week's days; the session's minutes set the slots. The scale leads while it is a must (its coordination stages open),
+ * else it is a candidate like the rest (SPEC-WARMUP Q6: no fixed scale opener; the warm-up is each item's own,
+ * tempo/warm.ts).
  */
-function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null; short: string[] } {
+function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; short: string[] } {
   if (c.ks!.closerRest === undefined) c.ks!.closerRest = linesRest(fam);
   const start = sessionStartOf(c);
   const today = localDayOf(start);
@@ -1061,11 +1058,12 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
   });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
-  const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
-  // the scale always opens the session: chosen, it leads the set; else it warms up first
-  let set = scale && r.set.includes(scale.id) ? [scale.id, ...r.set.filter((id) => id !== scale.id)] : warm ? [warm, ...r.set] : r.set;
-  // lead rotation (owner 2026-12-12): the first exercise after the scale changes from session to session
-  set = leadRotate(fam, c, set, r.order, scale?.id ?? null, gapOf, (v) => {
+  // SPEC-WARMUP Q6 (owner 2026-12-18): no fixed scale opener — the scale leads only as a prerequisite (`must`: a key's
+  // scale before anything in a key not yet known); else it is a candidate like the rest and the lead rotates over all
+  const lead0 = scale && scaleMust && r.set.includes(scale.id) ? scale.id : null;
+  let set = lead0 ? [lead0, ...r.set.filter((id) => id !== lead0)] : r.set;
+  // lead rotation (owner 2026-12-12): the first exercise (after a must scale) changes from session to session
+  set = leadRotate(fam, c, set, r.order, lead0, gapOf, (v) => {
     const l = fam.levels[speedOf(v)];
     return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
   });
@@ -1079,16 +1077,16 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   if (light.length && set.length > 2) {
     const lead = c.ks!.lead;
     const drop = set
-      .filter((id) => id !== scale?.id && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
+      .filter((id) => id !== lead0 && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
       .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
       .sort((a, b) => a.n - b.n)[0];
     if (drop) set = set.filter((id) => id !== drop.id);
   }
   if (short.length) {
-    const at = Math.min(set.length, (scale && set[0] === scale.id ? 1 : 0) + 1);
+    const at = Math.min(set.length, (lead0 && set[0] === lead0 ? 1 : 0) + 1);
     set = [...set.slice(0, at), ...short, ...set.slice(at)];
   }
-  return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], warm, short };
+  return { set, order: [...set, ...r.order.filter((id) => !set.includes(id))], short };
 }
 
 /**
@@ -1386,9 +1384,9 @@ export function ksStart(fam: FamilyDef, items: Record<string, ItemState>, now: n
 export interface KsPlanRow {
   /** The visit (stages.ts StageInfo.visit). */
   v: number;
-  /** warm: the scale only warms up; set: the session's rotation; short: a key round's short visit; fresh: the fresh
-   *  item (reading / play back / transposition in the key); closing: the scale again, at the end. */
-  kind: 'warm' | 'set' | 'short' | 'fresh' | 'closer' | 'closing';
+  /** set: the session's rotation; short: a key round's short visit; fresh: the fresh item (reading / play back /
+   *  transposition in the key); closing: the scale again, at the end. */
+  kind: 'set' | 'short' | 'fresh' | 'closer' | 'closing';
   /** The rung's name (the scale, a harmonised rung, the exercise level). */
   title: T2;
   /** The visit's sub-area (stage.area). */
@@ -1420,14 +1418,13 @@ export function ksPlan(fam: FamilyDef, c: CoachState, items: Record<string, Item
     if (!l?.stage) return;
     rows.push({ v, kind, title: l.stage.title, ...(l.stage.area ? { area: l.stage.area } : {}), minutes: min, isNew: isNew(v), ...(l.stage.fresh ? { fresh: l.stage.fresh } : {}) });
   };
-  if (ks.warmV !== undefined) add(ks.warmV, 'warm', shortMin);
   const short = new Set(ks.short ?? []);
-  const set = ks.spiral.set.map(Number).filter((v) => v !== ks.warmV);
+  const set = ks.spiral.set.map(Number);
   const fv = freshVisitOf(fam);
   const cv = closingVisitOf(fam);
   const withFresh = fv >= 0 && minutes >= FRESH_MIN_MINUTES;
   const clv = closerVisitFor(fam, c, ks.spiral.set);
-  const fixed = (ks.warmV !== undefined ? shortMin : 0) + short.size * shortMin + (withFresh ? freshMs(c) / 60_000 : 0) + (clv >= 0 ? closerMs(minutes) / 60_000 : 0) + (cv >= 0 ? closingMs(c) / 60_000 : 0);
+  const fixed = short.size * shortMin + (withFresh ? freshMs(c) / 60_000 : 0) + (clv >= 0 ? closerMs(minutes) / 60_000 : 0) + (cv >= 0 ? closingMs(c) / 60_000 : 0);
   const shareOf = (v: number) => first(v)?.stage?.share ?? SHARE.other;
   const open = set.filter((v) => !short.has(v));
   const shares = open.reduce((s, v) => s + shareOf(v), 0);
@@ -2246,7 +2243,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         else leave = 'done';
       } else {
         if (back.after !== undefined) ks.warmLeft = back.after;
-        setPulse(fam, c, back.nps || npsOf(warmRedoBpm(m, take.bpm, notesPerBeat(d)), notesPerBeat(d)), back.per);
+        // (nps 0: the one graded drop from the missed take — tempo/warm.ts warmNext's)
+        const dropTo = warmNext({ bpm: take.bpm, max: WARM_MAX }, 1, m, { npb: notesPerBeat(d) });
+        setPulse(fam, c, back.nps || npsOf(dropTo === 'handBack' ? take.bpm : dropTo.bpm, notesPerBeat(d)), back.per);
         tempo = true;
         dir = ['noRush'];
       }
@@ -2259,9 +2258,10 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
       // (the take's own verdict, as the drill coach reads it — warmUp.ts warmMissed: the one tempo rule holds every warm-up
       // miss ("warm": never a drop), so the graded verdict is never a miss here and the redo never came — the measuring take
       // followed a missed warm-up at once, faster than it; drills no-stall sweep 2026-12-10)
-      if (warmMissed(m) && !w.redo) {
+      const nx = warmNext({ bpm: take.bpm, max: WARM_MAX }, w.redo ? 2 : 1, m, { npb: npbW });
+      if (nx !== 'handBack') {
         ks.warmTo = { ...w, redo: true };
-        setPulse(fam, c, npsOf(warmRedoBpm(m, take.bpm, npbW), npbW), per);
+        setPulse(fam, c, npsOf(nx.bpm, npbW), per);
         tempo = true;
         dir = ['warmAgain'];
       } else {
@@ -2275,21 +2275,21 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         dir = ['lastTempo'];
       }
     } else if (ks.warmLeft > 0) {
-      // a known rung's warm-up, a review: two takes, then the next open stage (or on)
-      ks.warmLeft--;
+      // a known rung's review (saved as a warm take): one take, once more after a miss at the one graded drop
+      // (tempo/warm.ts warmNext, WARM_MAX in all), then the next open stage (or on)
+      const nx = warmNext({ bpm: take.bpm, max: WARM_MAX }, WARM_MAX - ks.warmLeft + 1, m, { npb: notesPerBeat(d) });
+      ks.warmLeft = nx === 'handBack' ? 0 : ks.warmLeft - 1;
       if (clean) ks.best = Math.max(ks.best, at);
       if (ks.warmLeft === 0 && clean && stretchFrom(ks.warmNext)) {
         // (the stretch climb, then the next stage)
       } else if (ks.warmLeft === 0) {
         if (ks.warmNext >= 0) enterAnnounce(ks.warmNext);
         else leave = 'done';
-      } else if (clean && !ks.limited.includes(baseId(level))) {
-        // owner 2026-11-26: a clean review take is followed by one a mark faster, not the same take again
-        setPulse(fam, c, upFrom(at, per), per);
-        // at the metronome's top mark there is nowhere faster: not "faster" at the same tempo
-        dir = ks.nps > at + 1e-9 ? ['faster'] : ['again'];
+      } else if (nx !== 'handBack') {
+        setPulse(fam, c, npsOf(nx.bpm, notesPerBeat(d)), per);
         tempo = true;
-      } else dir = clean ? ['again'] : ['noRush'];
+        dir = ['noRush'];
+      }
     } else if (noPen) {
       // owner 2026-12-06: no tempo penalty — the same tempo again; an octave-only take is no evidence about the tempo (not
       // counted on this step), 1–2 wrong notes are (STEP_TAKES on one step without passing is still today's limit)

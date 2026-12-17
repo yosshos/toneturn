@@ -29,6 +29,7 @@ import { chalLabel } from '../engine/challenge';
 import { hasDrawTable, keyName } from '../engine/drills/generate';
 import { inputLatency } from '../engine/latency';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
@@ -403,13 +404,14 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
   const beatS = 60 / bpm;
   // ZOOMOUT-B (measurement trust), as DrillTake: the take over the band is timed, so its route (input x output) is
   // calibrated once before the first one; the on-screen keys (piano without MIDI) have no route to calibrate.
-  const gateSrc: 'midi' | 'mic' | null = midi.devices.length ? 'midi' : inst !== 'piano' ? 'mic' : null;
+  const midiOn = useHasMidi();
+  const gateSrc: 'midi' | 'mic' | null = midiOn ? 'midi' : inst !== 'piano' ? 'mic' : null;
   const gateDev = gateSrc === 'midi' ? inputSource('keys').device : null;
   const routeSt = useRouteStatus(gateSrc ?? 'mic', gateDev);
   const calNeeded = gateSrc !== null && routeSt === 'needed';
   const uncal = gateSrc !== null && routeSt === 'skipped';
   const routeLat = gateSrc ? liveRouteMs(gateSrc, gateDev) : null;
-  const latency = (routeLat ?? inputLatency(settings, midi.devices.length ? 'midi' : 'mic')) / 1000;
+  const latency = (routeLat ?? inputLatency(settings, midiOn ? 'midi' : 'mic')) / 1000;
   const onNote = (m: number, at = performance.now()) => {
     if (!t0.current) return;
     notes.current.push({ midi: m, beat: ((at - t0.current) / 1000 - latency) / beatS });
@@ -427,7 +429,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
     notes.current = [];
     t0.current = performance.now() + 60 + b.startBeat * beatS * 1000;
     // The microphone for the instruments without MIDI: a stable new pitch is a new note.
-    if (!midi.devices.length && inst !== 'piano') {
+    if (!midiOn && inst !== 'piano') {
       let cand: number | null = null;
       let since = 0;
       let last: number | null = null;
@@ -499,7 +501,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
           {tx.start} · <span dir="ltr">♩ {bpm}</span>
         </button>
       )}
-      {inst === 'piano' && midi.devices.length === 0 && (
+      {inst === 'piano' && !midiOn && (
         <>
           <small className="field-hint">{tx.keysOnScreen}</small>
           <KeyStrip

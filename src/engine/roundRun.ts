@@ -7,7 +7,7 @@
 //   2. Start fixes the round id (`roundRid`, stamped with the Start time = `startedAt`). The record is written (`open`)
 //      with the first take the module reports, so a round nobody played leaves no row.
 //   3. Per item:
-//      • known item (drill, timed vocal): ONE light own warm-up at `warmUnder(reached, target)` (writer opts
+//      • known item (drill, timed vocal): ONE light own warm-up from tempo/warm.ts `warmPlan` (`round`: WARM_MAX_ROUND; writer opts
 //        `kind: 'warm'`, `round: rid`), NEVER redone — whatever its verdict, the counted take follows. A missed warm-up is
 //        never a round take and never a `not`. A second warm-up (warmN 2 → no `wu`) would make the counted take no
 //        check, which the countable check below catches (a spare is served).
@@ -30,8 +30,7 @@
 import type { CourseId } from './courses';
 import type { ItemState, Verdict } from './drills/types';
 import { passCold } from './drills/ladder';
-import { reachedOf } from './drills/reached';
-import { warmUnder } from './drills/warmUp';
+import { warmOn, warmPlan } from './tempo/warm';
 import { roundPasses, roundRid, type RoundRecord, type RoundStatus, type RoundTake } from './promotion';
 import { blockItemId } from './improvEvidence';
 import type { RoundMeas } from './roundMiss';
@@ -135,16 +134,19 @@ function endStatus(c: RoundCand, takes: readonly RoundTake[]): RoundStatus {
 
 /**
  * A new run of a served round, at its brief. `items` (the learner's item states) fixes each known drill item's light
- * warm-up: `warmUnder(reached, target)` (≤ WARM_SHARE of the tempo reached and one mark under the target).
+ * warm-up from the one warm-up engine (tempo/warm.ts warmPlan: ≤ WARM_SHARE of the tempo reached and one mark under the
+ * target; none for an item with no tempo yet or played in this session).
  */
 export function startRun(cand: RoundCand, o: { deviceId: string; items: Record<string, ItemState | undefined>; now: number }): RoundRun {
-  const warmBpm: Record<string, number> = {};
+  const warmTo: Record<string, number> = {};
   for (const it of [...cand.items, ...cand.spares]) {
     if (it.kind !== 'drill') continue;
-    const reached = reachedOf(o.items[it.itemId], o.now);
-    warmBpm[it.itemId] = Math.max(1, Math.round(warmUnder(reached > 0 ? reached : it.bpm, it.bpm)));
+    // the one warm-up engine (tempo/warm.ts, SPEC-WARMUP §2.7): one warm take (WARM_MAX_ROUND); none for an item with no
+    // tempo yet or played in this session
+    const p = warmPlan({ st: o.items[it.itemId], next: it.bpm, now: o.now, round: true, floor: 1 });
+    if (warmOn(p)) warmTo[it.itemId] = Math.round(p.bpm);
   }
-  return { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm, record: null, status: null };
+  return { cand, deviceId: o.deviceId, phase: 'brief', rid: null, startedAt: null, queue: [...cand.items], spares: [...cand.spares], leadIn: cand.leadIn, warmed: false, warmBpm: warmTo, record: null, status: null };
 }
 
 /** What to play now. */
@@ -156,7 +158,7 @@ export function runStep(run: RoundRun): RunStep {
   if (head.kind === 'ear-sprt') return { kind: 'external', item: head };
   const rid = run.rid!;
   if (run.leadIn) return { kind: 'lead-in', item: run.leadIn, opts: {} };
-  if (warms(head) && !run.warmed) return { kind: 'warm', item: head, bpm: head.kind === 'drill' ? run.warmBpm[warmKey(head)] : null, opts: { kind: 'warm', round: rid } };
+  if (warms(head) && !run.warmed && (head.kind !== 'drill' || run.warmBpm[warmKey(head)] !== undefined)) return { kind: 'warm', item: head, bpm: head.kind === 'drill' ? run.warmBpm[warmKey(head)] : null, opts: { kind: 'warm', round: rid } };
   const done = run.record?.takes.length ?? 0;
   return { kind: 'take', item: head, bpm: head.kind === 'drill' ? head.bpm : null, n: done + 1, of: done + run.queue.length, opts: { coldOk: true, round: rid } };
 }

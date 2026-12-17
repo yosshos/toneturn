@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.221.0',
+    date: '2026-12-17',
+    en: ['Pieces: the coach hears your keyboard even when it connects after the screen opens, and a stuck spoken line can no longer hold a take', 'One warm-up everywhere: the first take of an item in a new session starts a little slower, then the normal tempo', 'Lead-ins to a needed Harmony step come in teaching order, at most one per session'],
+    he: ['יצירות: המאמן שומע את המקלדת גם כשהיא מתחברת אחרי שהמסך נפתח, ומשפט שנתקע כבר לא עוצר טייק', 'חימום אחד בכל מקום: הטייק הראשון של תרגיל בסשן חדש מתחיל קצת לאט, ואחר כך הטמפו הרגיל', 'הקדמות לשלב הרמוניה נדרש באות לפי סדר הלימוד, לכל היותר אחת בסשן'],
+  },
+  {
     version: '0.220.0',
     date: '2026-12-17',
     en: ['Harmony in a new order: 6th chords before 7th chords, rootless after 7ths, altered and upper structures later; a colour not taught yet plays as its plain chord', 'Six new Harmony steps; every step says what it teaches, and a step that needs one first opens it as a short lead-in', 'By key now rotates over everything open at your level: reharmonising, Touch and Time each get their turn, and the opening area changes each session', 'Pieces: the first tempo follows your own record, then your level and the piece, never below a comfortable floor'],

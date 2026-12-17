@@ -15,7 +15,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, keysInProgress, reachedBpm } from '../src/engine/drills/achievement';
 import { startBpm } from '../src/engine/tempo/firstTempo';
-import { WARM_SHARE } from '../src/engine/tempo/step';
+import { WARM_SHARE } from '../src/engine/tempo/warm';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { chalMemSet } from '../src/engine/challenge';
@@ -125,6 +125,12 @@ describe('shared achievement memory: practise in A, open in B', () => {
           const ids = fam('scales').levels.map((l) => l.id);
           const main = takes.find((t) => t.kind === 'main')!;
           expect(ids.indexOf(main.level.id), `${a} → topic: ${main.level.id}`).toBeGreaterThan(ids.indexOf('scales-3'));
+          return;
+        }
+        if (a === 'key' && b === 'key' && bpm < 0) {
+          // SPEC-WARMUP Q6 (owner 2026-12-18): the scale no longer opens every key session — known from the session before,
+          // it is a candidate like the rest and today's set (lead rotation) left it out: no take of it at all
+          expect(takes.some((t) => t.drill.itemId === X.itemId), 'key → key: a take of the scale').toBe(false);
           return;
         }
         expect(bpm, `${b} plays the A♭ scale both hands`).toBeGreaterThan(0);

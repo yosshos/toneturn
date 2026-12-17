@@ -14,6 +14,7 @@ import { keyLadderPicks, openKeyRungs, rungIdOf } from '../src/engine/drills/key
 import { topRungs, openUntil } from '../src/engine/drills/topLadder';
 import { edgesInto } from '../src/engine/offer/graph';
 import { contentTier } from '../src/engine/contentTier';
+import { HARMONY_ORDER_TIER } from '../src/engine/harmonyOrder';
 import { areaOf } from '../src/engine/drills/ladderAreas';
 import type { DrillSpec } from '../src/engine/drills/types';
 import type { LevelDef } from '../src/engine/drills/generate';
@@ -281,7 +282,14 @@ describe('the wiring: tiers, rows, edges', () => {
       }
   });
   it('the content tier is the rung home tier', () => {
-    for (const [rid, , min] of WIRED) if (!rid.includes(':')) expect(contentTier(rid), rid).toBe(min);
+    for (const [rid, , min] of WIRED) {
+      if (rid.includes(':')) continue;
+      // SPEC-HARMONY-ORDER §3 (owner 2026-12-18): the order sets the level of the steps it moves (k-sharm-49 / -50 L5 → L4); the rung home
+      // stays where the key ladder opens it, and never before the step's own level
+      const ordered = HARMONY_ORDER_TIER.find(([x]) => x === rid)?.[1];
+      expect(contentTier(rid), rid).toBe(ordered ?? min);
+      if (ordered !== undefined) expect(min, rid).toBeGreaterThanOrEqual(ordered);
+    }
   });
   it('each step waits for its source on the same scale', () => {
     const src = (id: string, o: number) => edgesInto(`tech:${id}`, { option: o }).filter((e) => e.source === 'canon').flatMap((e) => e.from.map((f) => `${f.node.replace('tech:', '')}~${f.pick}`));

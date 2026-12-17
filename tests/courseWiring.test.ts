@@ -420,7 +420,6 @@ const PARTIAL_TABLES: PartialTable[] = [
   // string-keyed course tables (tsc cannot see them at all)
   { file: 'engine/courses.ts', name: 'INSTR', keys: runtimeKeys(INSTR), decl: { ear: na('not an instrument'), voice: na('voice steps are sung, not forPlays'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'ui/dailyPlan.ts', name: 'CHAIN_INSTS', keys: staticKeys('ui/dailyPlan.ts', 'CHAIN_INSTS'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource, no ladder chain'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
-  { file: 'ui/dailyPlan.ts', name: 'WARM_ROTATION', keys: staticKeys('ui/dailyPlan.ts', 'WARM_ROTATION'), decl: { ear: na('not in DA_COURSES'), voice: na('vocalSource warms up itself'), keys: ALL, guitar: ALL, bass: ALL, drums: na('not in DA_COURSES') } },
 ];
 /** The inline `({ ear: null, keys: …, … } satisfies Record<CourseId, number | null>)[co] ?? NaN` badge supplies: a null course is NaN (step 6). */
 const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [

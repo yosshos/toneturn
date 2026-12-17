@@ -15,7 +15,7 @@ import { resizePlan, todayTechPlan, weekKeyForLevel, type PlanCell } from '../sr
 import { betweenNow, BETWEEN_QUIET_MS, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, type Block } from '../src/engine/workout2';
 import { takeActiveMs, TAKE_CAP_MS, SETUP_CAP_MS } from '../src/engine/activeTime';
 import { notifyInput } from '../src/engine/inputCheck';
-import { keyLadder, keyWeekCoverage, openKeyRungs } from '../src/engine/drills/keyIndex';
+import { keyLadder, keyLadderPicks, keyWeekCoverage, openKeyRungs } from '../src/engine/drills/keyIndex';
 import { withLadderFacts } from '../src/engine/ladderFacts';
 import { decorateMastery, missingFor, type MasteryCtx } from '../src/engine/pathMastery';
 import { levelLadder } from '../src/engine/statusLadder';
@@ -309,6 +309,10 @@ describe('18. every open rung twice a week (SPEC-KEY-SESSION §3)', () => {
       }
     }
     const sunday = '2026-11-29T12:00:00';
+    // the Harmony step the session adds to open a Comping / Solo sub-area (BYKEY-AUDIT P5, SPEC-PRACTICE-BY-SUBAREA §10.3: an unlock rung goes
+    // first by design) has a clean take, so it has left the ladder: only x and y compete for the place
+    for (const p of keyLadderPicks(fams, 0, 'major', 3, items, { now: sunday })!.all)
+      if (p.rung.unlock) for (const d of ids(p.lvl)) items[d.itemId] = st(d.itemId, { cleanBpm: 999, last: '2026-11-29T09:00:00' });
     expect(keyWeekCoverage(fams, 0, 'major', 3, items, {}, sunday).short.some((r) => r.lvl.id === x.id)).toBe(true);
     const lad = keyLadder(fams, 0, 'major', 3, items, { rungs: 1, now: sunday })!;
     expect(lad.levels.map((l) => l.id)).toContain(x.id);

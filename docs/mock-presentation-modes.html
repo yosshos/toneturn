@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: presentation modes (SPEC-PRESENTATION-MODES §14 step 1)</title>
+<style>
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-hebrew-wght-normal.woff2') format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+html, body { margin: 0; }
+body { background: #e9e4f1; font-family: 'Rubik Variable', Rubik, system-ui, 'Segoe UI', Arial, sans-serif; color: #1e1033; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: #1e1033; color: #f3eeff; font-size: 14px; position: sticky; top: 0; z-index: 9; flex-wrap: wrap; }
+.bar b { font-weight: 600; }
+.bar .sp { flex: 1; }
+.bar button { font: inherit; color: inherit; background: #33274b; border: 1px solid #44365f; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+.bar button.on { background: #6d28d9; border-color: #6d28d9; }
+.bar button:disabled { opacity: .4; cursor: default; }
+.bar select { font: inherit; background: #33274b; color: inherit; border: 1px solid #44365f; border-radius: 8px; padding: 4px 8px; max-width: 420px; }
+.bar .grp { display: inline-flex; gap: 4px; }
+.intro { max-width: 1100px; margin: 0 auto; padding: 16px 18px 4px; font-size: 13.5px; line-height: 1.5; color: #2c2140; }
+.intro h1 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.intro h2 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+.intro table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; background: #fff; border-radius: 10px; overflow: hidden; }
+.intro td, .intro th { text-align: start; padding: 6px 10px; border-bottom: 1px solid #ebe4f5; vertical-align: top; }
+.intro th { font-weight: 600; background: #f4effb; }
+.intro td:first-child { white-space: nowrap; color: #66597d; }
+.intro .rec { color: #4c1d95; font-weight: 600; }
+.intro code { font-size: 12.5px; background: #f1ecf8; padding: 0 4px; border-radius: 4px; }
+.intro details { margin: 6px 0; }
+.stage { padding: 14px 18px 40px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cap { font-size: 13px; color: #3b2a5c; max-width: 1280px; text-align: center; margin: 0 0 4px; line-height: 1.45; }
+.cap b { font-weight: 600; }
+.cap i { color: #66597d; }
+.fit { transform-origin: top center; }
+
+/* app tokens: src/v2.css + studio.css (light) + studio-chrome.css (c2) + feedback.css (pocket, chord chart cc-*, take review) */
+.scr { --bg: #fbf8ff; --card: #ffffff; --card-2: #f5f0fc; --ink: #1e1033; --ink-c: #1e1033; --ink-soft: #3b2a5c; --ink-dim: #66597d; --line: #ebe4f5; --line-strong: #ddd3ec;
+  --acc: #6d28d9; --c2-acc: #6d28d9; --soft: #efe7ff; --c2-soft: #efe7ff; --now: #ffd43b; --teal: #12c9b4; --pink: #ff5fa2; --lilac: #cfc0f3; --panel: #efebf5; --red: #dc2626;
+  --lh: #6d28d9; --rh: #0f766e;
+  position: relative; overflow: hidden; background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; text-align: start; box-sizing: border-box; }
+.phone { border-radius: 26px; padding: 8px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.phone .scr { width: 390px; height: 844px; border-radius: 19px; }
+.desk { border-radius: 12px; padding: 6px; background: #2a2238; box-shadow: 0 10px 30px rgba(30,16,51,.25); width: max-content; }
+.desk .scr { width: 1280px; height: 800px; border-radius: 8px; }
+.desk .scr.chrome { flex-direction: row; }
+bdi { unicode-bidi: isolate; }
+.nw { white-space: nowrap; }
+button { font: inherit; color: inherit; }
+svg.li { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* the drill take header (DrillTake: back, title + subtitle, tempo) */
+.top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+.ib { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-sizing: border-box; }
+.scr[dir='rtl'] .ib.flip svg { transform: scaleX(-1); }
+.ttl { min-width: 0; flex: 1; }
+.ttl h2 { margin: 0; font-size: 18px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ttl small { display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; color: var(--ink-dim); font-size: 12.5px; margin-top: 1px; }
+/* NEW: the mode word at the end of the subtitle (one quiet word, no chip) */
+.modew { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-soft); font-weight: 500; white-space: nowrap; }
+.modew svg { width: 14px; height: 14px; stroke-width: 2; }
+.tempo { flex: none; font-size: 14px; color: var(--ink-soft); white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0 14px 8px; font-size: 14px; }
+.meta .v { color: var(--acc); font-weight: 500; }
+.body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+
+/* pocket strip (feedback.css .pocket) */
+.pocket { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); min-height: 26px; }
+.pocket .lab { font: 600 13px/1 inherit; color: var(--ink-soft); }
+.pocket .num { font-weight: 600; font-size: 22px; line-height: 1; color: var(--acc); font-variant-numeric: tabular-nums; }
+.pocket .beats { display: flex; gap: 6px; margin-inline-start: auto; direction: ltr; }
+.pocket .beats i { width: 12px; height: 9px; border-radius: 50%; transform: rotate(-20deg); border: 1.5px solid var(--ink-c); background: var(--card); }
+.pocket .beats i.on { background: var(--now); }
+.pocket .beats i.past { background: var(--card-2); border-color: var(--line-strong); }
+.pocket .bar-of { font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+/* NEW: the demonstration bar (diagram mode, before the count-in) */
+.demo { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: var(--soft); border: 1px solid #d9c9fb; color: var(--acc); font-weight: 600; font-size: 14px; }
+.demo .sp { flex: 1; }
+.demo .pb { width: 70px; height: 5px; border-radius: 3px; background: #d9c9fb; overflow: hidden; direction: ltr; flex: none; }
+.demo .pb i { display: block; height: 100%; background: var(--acc); }
+.demo small { font-weight: 500; color: var(--ink-soft); font-size: 12.5px; }
+
+/* the one chord chart (feedback.css cc-*) */
+.chord-chart { display: grid; gap: 6px; width: 100%; direction: ltr; }
+.cc-row { display: grid; margin: 0; padding: 0; list-style: none; border-left: 2.5px solid var(--ink-c); }
+.cc-bar { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; min-height: 58px; padding: 8px 10px 6px; border-right: 2.5px solid var(--ink-c); background: var(--card); overflow: hidden; }
+.desk .cc-bar { min-height: 70px; padding: 10px 14px 8px; }
+.cc-grp { display: grid; justify-items: start; gap: 2px; }
+.cc-chord { font-size: 19px; line-height: 1.1; color: var(--ink); white-space: nowrap; }
+.desk .cc-chord { font-size: 23px; }
+.cc-q { font-weight: 600; font-size: 0.68em; letter-spacing: -0.01em; }
+.cc-num { position: absolute; right: 5px; bottom: 5px; font-size: 10px; color: var(--ink-dim); }
+.cc-bar.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); }
+.cc-type { font: 600 10.5px/1 'Rubik Variable', Rubik, Arial, sans-serif; color: var(--acc); background: var(--soft); border: 1px solid var(--acc); border-radius: 4px; padding: 2px 4px 1px; white-space: nowrap; }
+.desk .cc-type { font-size: 12px; padding: 2px 5px 1px; }
+.chart-top { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.switch-row .hint { font-size: 12.5px; color: var(--ink-dim); }
+.sw-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px 4px 6px; background: var(--card); }
+.scr[dir='rtl'] .sw-btn { padding: 4px 6px 4px 10px; }
+.sw-btn i { width: 30px; height: 18px; border-radius: 9px; background: var(--line-strong); position: relative; flex: none; }
+.sw-btn i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.sw-btn.on i { background: var(--acc); }
+.sw-btn.on i::after { left: 14px; }
+.scr[dir='rtl'] .sw-btn i::after { left: auto; right: 2px; }
+.scr[dir='rtl'] .sw-btn.on i::after { right: 14px; }
+/* NEW: the name card (symbol mode for a single chord / a Technique pattern) */
+.namecard { display: grid; justify-items: center; gap: 6px; padding: 14px 8px 10px; text-align: center; }
+.namecard .big { font-size: 34px; line-height: 1.1; font-weight: 500; }
+.desk .namecard .big { font-size: 42px; }
+.namecard .vn { font-size: 16px; font-weight: 500; color: var(--acc); }
+.namecard .vn2 { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 15px; color: var(--ink-soft); }
+.namecard .vn2 span { white-space: nowrap; }
+/* NEW: the reason line (diagram not offered) */
+.reason { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--ink-soft); line-height: 1.4; padding: 8px 10px; border-radius: 12px; background: var(--panel); }
+.reason svg { width: 17px; height: 17px; color: var(--ink-dim); margin-top: 1px; }
+
+/* staff */
+.staff { display: block; width: 100%; height: auto; direction: ltr; }
+.staff .ln { stroke: #cfc3e6; stroke-width: 1; }
+.staff text { font-variant-emoji: text; }
+
+/* NEW: KeysDiagram (keyboard + marks + step strip) */
+.kd { display: block; width: 100%; height: auto; direction: ltr; }
+.kd .wk { fill: #fff; stroke: #b9acd2; stroke-width: 1; }
+.kd .bk { fill: #2a2238; }
+.kd .oct { font: 500 9.5px 'Rubik Variable', Rubik, Arial, sans-serif; fill: var(--ink-dim); }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: 72px; gap: 6px; justify-content: center; margin-top: 10px; direction: ltr; }
+.desk .strip { grid-auto-columns: 96px; }
+.st-c { position: relative; display: grid; place-items: center; height: 44px; border: 1.5px solid var(--line-strong); border-radius: 10px; background: var(--card); font-size: 16px; overflow: hidden; box-sizing: border-box; }
+.st-c .cc-q { font-size: .7em; }
+.st-c.past { background: var(--card-2); color: var(--ink-dim); border-color: var(--line); }
+.st-c.now { border-color: var(--ink-c); }
+.st-c.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--now); border-bottom: 1.5px solid var(--ink-c); }
+.st-c.next { border-style: dashed; border-color: var(--ink-soft); }
+.st-c .n { position: absolute; right: 4px; bottom: 2px; font-size: 9.5px; color: var(--ink-dim); }
+.st-c .pulse { position: absolute; left: 5px; bottom: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--now); border: 1.5px solid var(--ink-c); box-shadow: 0 0 0 3px rgba(255,212,59,.45); }
+.st-c.empty { color: var(--ink-dim); font-size: 14px; }
+.vname { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 8px; }
+.vname b { color: var(--acc); font-weight: 600; }
+
+/* NEW: the ear card */
+.ear { display: grid; justify-items: center; gap: 8px; padding: 6px 4px 2px; text-align: center; }
+.ear .playb { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--acc); color: #fff; box-shadow: 0 0 0 8px var(--soft); }
+.ear .playb svg { width: 30px; height: 30px; }
+.ear .playb.on { background: var(--card); color: var(--acc); border: 2px solid var(--acc); }
+.ear .st { font-size: 15px; font-weight: 500; }
+.ear .how { font-size: 13px; color: var(--ink-dim); }
+.again2 { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--acc); border: 1px solid #d9c9fb; border-radius: 10px; padding: 6px 12px; background: var(--card); white-space: nowrap; }
+.again2.off { color: var(--ink-dim); border-color: var(--line); }
+.fnote { font-size: 13.5px; color: var(--ink-soft); }
+
+/* goal, legend, buttons, input row */
+.goal { font-size: 14px; color: var(--ink-soft); line-height: 1.4; }
+.legend { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: 12.5px; color: var(--ink-soft); }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .lt { width: 100%; font-size: 12px; color: var(--ink-dim); }
+.legend svg.mk { width: 18px; height: 18px; flex: none; }
+.legend .sw { flex: none; width: 18px; height: 14px; border: 1.5px solid var(--ink-c); box-sizing: border-box; position: relative; background: #fff; }
+.legend .sw.now::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--now); border-bottom: 1px solid var(--ink-c); }
+.legend .ty { flex: none; font: 600 10.5px/1 'Rubik Variable', Rubik, Arial, sans-serif; color: var(--acc); background: var(--soft); border: 1px solid var(--acc); border-radius: 4px; padding: 2px 4px 1px; }
+.legend .ycue { flex: none; width: 4px; height: 15px; background: var(--now); border: 1px solid var(--ink-c); border-radius: 1px; box-sizing: border-box; }
+.btn { display: flex; justify-content: center; align-items: center; gap: 8px; border-radius: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line); font-size: 15px; font-weight: 500; min-height: 44px; box-sizing: border-box; white-space: nowrap; padding: 0 14px; }
+.btn.pri { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 600; }
+.btn.gh { border-color: transparent; background: none; color: var(--acc); }
+.cta { margin-top: auto; display: flex; gap: 8px; }
+.cta .btn { flex: 1; }
+.cta .btn.small { flex: 0 0 auto; padding: 0 18px; }
+.inrow { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 14px; background: #f4f0fa; font-size: 14px; color: var(--ink-soft); }
+.inrow .mic { display: flex; gap: 8px; align-items: center; color: var(--acc); }
+.inrow .lvl { display: inline-flex; gap: 2px; align-items: flex-end; height: 16px; }
+.inrow .lvl i { width: 3px; background: #d8ccf3; border-radius: 1px; }
+.inrow .lvl i.f { background: #a78bfa; }
+.desk .top { padding: 18px 28px 8px; }
+.desk .ttl h2 { font-size: 22px; }
+.desk .ttl small { font-size: 13.5px; }
+.desk .meta { padding: 0 28px 12px; font-size: 15px; }
+.desk .body { flex-direction: row; gap: 18px; padding: 4px 28px 24px; }
+.desk .col-main { flex: 1.8; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.desk .col-side { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* take review (feedback.css .take-review) + NEW: the cause line */
+.tr { display: grid; gap: 8px; }
+.tr-verdict { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 15px; line-height: 1.35; }
+.medal { display: inline-block; width: 18px; height: 13px; border-radius: 50%; transform: rotate(-20deg); border: 2px solid var(--ink-c); background: var(--card); flex: none; margin-top: 3px; }
+.medal.clean { background: var(--teal); }
+.medal.almost { background: var(--lilac); }
+.medal.not { border-style: dashed; }
+.cause { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.35; }
+.cause .mi, .move .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
+.cause .mi svg, .move .mi svg { width: 16px; height: 16px; stroke-width: 2.2; }
+.atag { display: inline-block; font-size: 12.5px; font-weight: 600; color: var(--acc); background: var(--soft); border-radius: 999px; padding: 1px 9px; white-space: nowrap; margin-inline-start: 4px; }
+.link { color: var(--acc); font-size: 13.5px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* level test runner parts (mock-level-test.html) */
+.hd { display: flex; align-items: flex-start; gap: 8px; padding: 14px 14px 6px; flex: none; }
+.ib.plain { border: 0; background: none; width: 28px; }
+.hd .ht { flex: 1; min-width: 0; }
+.hd h2 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.2; }
+.hd .sub { display: block; color: var(--ink-dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.orient { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.orient .ar { color: var(--ink-soft); font-weight: 500; }
+.orient .sep { color: var(--ink-dim); font-weight: 400; }
+.lvp { font-size: 13px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.chk-tag { font-size: 12px; font-weight: 600; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.pchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 13.5px; font-weight: 500; color: var(--ink-soft); background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; }
+.pc .dim { color: var(--ink-dim); font-weight: 400; }
+.pc.new { background: var(--c2-soft); border-color: #cdb8f7; color: var(--c2-acc); }
+.pc svg { width: 14px; height: 14px; stroke-width: 2; }
+.pclg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim); margin-top: -4px; }
+.pclg i { display: inline-block; width: 18px; height: 11px; border-radius: 99px; background: var(--c2-soft); border: 1px solid #cdb8f7; }
+.rev { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
+.move { display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.3; }
+.note2 { font-size: 13.5px; color: var(--ink-soft); margin: 0; }
+.auto { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; font-size: 15px; }
+.auto .sp { flex: 1; }
+.auto .pz { font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.ring { width: 26px; height: 26px; flex: none; }
+
+/* settings (Drills › Drill settings, DrillSettingsView .drill-opts) and the side menu */
+.side { width: 236px; flex: none; border-inline-end: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 1px; background: var(--bg); font-size: 15px; }
+.side .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; margin: 2px 6px 12px; }
+.side .logo { width: 30px; height: 30px; border-radius: 8px; background: #4c1d95; color: #ffd43b; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.side .capt { font-size: 12.5px; color: var(--ink-dim); margin: 10px 10px 2px; }
+.side a { display: flex; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 10px; color: var(--ink-soft); text-decoration: none; }
+.side a.child { padding-inline-start: 42px; font-size: 14px; padding-block: 5px; }
+.side a.on { background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; }
+.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.colw { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+.nav { display: flex; border-top: 1px solid var(--line); background: var(--card); padding: 8px 0 14px; flex: none; }
+.nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; color: var(--ink-dim); text-decoration: none; }
+.nav a.on { color: var(--c2-acc); font-weight: 600; }
+.opts { display: grid; gap: 2px; padding: 6px 12px; }
+.opts .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.opts .row:last-child { border-bottom: 0; }
+.opts .row.col { flex-direction: column; align-items: flex-start; gap: 4px; }
+.opts .row small { color: var(--ink-dim); font-size: 12.5px; }
+.opts .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.opts .chip { font-size: 13px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft); white-space: nowrap; }
+.opts .chip.on { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); font-weight: 600; }
+.opts .tg { width: 34px; height: 20px; border-radius: 10px; background: var(--acc); position: relative; flex: none; }
+.opts .tg::after { content: ''; position: absolute; top: 3px; inset-inline-end: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.opts .tg.off { background: var(--line-strong); }
+.opts .tg.off::after { inset-inline-end: auto; inset-inline-start: 3px; }
+.opts .row.gone { outline: 2px dashed #f59e0b; outline-offset: 2px; border-radius: 8px; background: #fff8eb; padding-inline: 6px; }
+.anno { font-size: 12px; color: #92400e; font-weight: 600; }
+.sm-title { font-size: 22px; font-weight: 600; margin: 16px 16px 6px; }
+.secnote { font-size: 13px; color: var(--ink-dim); margin: 0 4px; line-height: 1.4; }
+.cat { display: grid; gap: 6px; }
+.cat .ck { font-size: 12px; color: var(--ink-dim); margin: 6px 2px 0; }
+.cat .cause { border-top: 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Presentation modes</b>
+  <button id="prev">&larr; Back</button>
+  <span id="pos"></span>
+  <button id="next">Next &rarr;</button>
+  <select id="jump"></select>
+  <span class="grp"><button data-l="he">עברית</button><button data-l="en">English</button></span>
+  <span class="grp"><button data-s="390">390</button><button data-s="1280">1280</button></span>
+  <span class="sp"></span>
+  <span>Arrow keys work too</span>
+</div>
+
+<div class="intro">
+  <h1>Presentation modes: one take, four ways to see it (SPEC-PRESENTATION-MODES §14 step 1, with the owner decisions of 2026-12-18)</h1>
+  <p>The same four contents in each mode: (a) Cmaj7 in rootless A, (b) a ii–V–I in C in half notes, voice-led (rootless A, B, A), (c) a 2-octave F♯ minor arpeggio, hands together, (d) the owner's two-hand C7 (left hand B♭ E A, right hand D G). Modes: staff, chord symbol + voicing name, keyboard diagram (layout B: demonstration, then current solid / next outlined / the beat on the step strip), by ear. Also: the mode word on a take, the cause line after a staff miss, the level-test probe in a neutral mode, and the Settings row that goes. Each screen in Hebrew and English at 390 and 1280 px (the buttons in the bar). Light theme; static mockup, no app code.</p>
+
+  <h2>The music (checked)</h2>
+  <table>
+    <tr><th>Item</th><th>Notes</th><th>Why it is right</th></tr>
+    <tr><td>(a) Cmaj7, rootless A</td><td>left hand E3 G3 B3 D4</td><td>Type A = 3-5-7-9 from the bottom (Levine, The Jazz Piano Book ch. 7). The symbol stays Cmaj7 with Extensions off (the 9 is part of the voicing, as in the app's charts).</td></tr>
+    <tr><td>(b) ii–V–I in C</td><td>Dm7 F3 A3 C4 E4 (A) → G7 F3 A3 B3 E4 (B) → Cmaj7 E3 G3 B3 D4 (A)</td><td>A–B–A alternation: Dm9 3-5-7-9, G13 7-9-3-13, Cmaj9 3-5-7-9. Voice leading: F–F–E, A–A–G, C–B–B, E–E–D; every voice moves a step or holds. Half notes: Dm7 and G7 in bar 1, Cmaj7 and a half rest in bar 2. No key signature. On the staff A3–B3 of G7 is a second: B3 sits on the other side of the stem.</td></tr>
+    <tr><td>(c) F♯ minor arpeggio</td><td>F♯ A C♯, 2 octaves up and down, hands together an octave apart (left hand F♯2–F♯4, right hand F♯3–F♯5), sixteenths, ♩80</td><td>Key signature F♯ minor = 3 sharps (F♯ C♯ G♯); every note is diatonic, no accidental. 12 sixteenths up and down, the last F♯ a quarter on beat 4 (one 4/4 bar). At ♩80 sixteenths are 5.3 notes a second, above the diagram's 4 (DIAG_MAX_NPS), so diagram mode falls back to the name.</td></tr>
+    <tr><td>(d) C7, two hands</td><td>left hand B♭2 E3 A3, right hand D4 G4</td><td>Left 7-3-13, right 9-5: a C13 sound. With Extensions off the symbol reads C7 (the owner's name); the voicing name carries the tones by degree, so the name fixes the notes. B♭ written as an accidental (no key signature).</td></tr>
+  </table>
+
+  <h2>Choices the spec did not fix (my default in purple)</h2>
+  <table>
+    <tr><th>Choice</th><th>Options</th><th>My default</th></tr>
+    <tr><td>1. Where the mode word goes</td><td>a chip / the subtitle</td><td class="rec">The end of the take's subtitle, with a small icon ("Harmony &amp; voicings · Level 3 · From the keyboard"), as the approved from-symbols screen already says "from chord symbols" there. No chip, no setting.</td></tr>
+    <tr><td>2. What the header may give away</td><td>the step name in every mode / only what the mode shows</td><td class="rec">Only what the mode shows. The title is the sub-area; the voicing name appears only in symbol and diagram modes (spec §7.3); staff mode shows the key, not the voicing; ear mode shows only the chord count. Otherwise a staff take of a known voicing could be played from its name and the cause line would blame the wrong thing.</td></tr>
+    <tr><td>3. Chord symbols over the staff</td><td>shown / hidden in staff mode</td><td class="rec">Hidden in staff mode (the take measures reading). The chart layout of lead sheets is unchanged.</td></tr>
+    <tr><td>4. Diagram marks</td><td>filled keys / dots on the keys</td><td class="rec">Dots: solid = play now, ring = next, solid + ring = keep (common tone), red = a wrong key. The finger number sits in the solid dot (the fingering of the old lit-key guide, spec Q8). Dots keep black keys readable.</td></tr>
+    <tr><td>5. Hand colours</td><td>one colour / two</td><td class="rec">Left hand violet, right hand dark teal, both only where a take uses two hands (d). The current staff has no hand colours to copy; these are new and need the owner's eye.</td></tr>
+    <tr><td>6. The now-cue in diagram mode</td><td>on the keys / on the strip</td><td class="rec">On the strip: the current cell has the chart's yellow top strip and a pulse dot that beats with the click; the pocket's beat dots stay. The keys carry only the marks.</td></tr>
+    <tr><td>7. Strip cells</td><td>chord label / step number</td><td class="rec">The chord label (the example learner has symbol mode open); a learner without it sees 1, 2, 3 (spec §7.3). A single chord has no strip.</td></tr>
+    <tr><td>8. The demonstration</td><td>a button / plays by itself</td><td class="rec">Plays by itself once (the item's first diagram take in a session, or after a miss), a bar says "Watch and listen" with its progress, then the count-in follows (hands-free).</td></tr>
+    <tr><td>9. Ear prompt for a chord</td><td>block only / block, broken, block</td><td class="rec">Block, broken from the bottom, block (spec §8, Q7). "Hear again" with the plays left; the count-in waits for Ready or the first key, as in the level test.</td></tr>
+    <tr><td>10. The cause line</td><td>inside "Why?" / always shown</td><td class="rec">Shown under the verdict, one line with a small icon and the area it names (the level test's move-line look); "Why?" still opens the full reason. A single pair says "likely" (spec §4.2).</td></tr>
+    <tr><td>11. Level-test probe mode</td><td>chip / header word</td><td class="rec">A chip first in the probe's chip row ("From the chord name"), since the test's subtitle is the progress line.</td></tr>
+  </table>
+
+  <details open><summary><b>Spec conflicts and holes found while drawing (for the owner)</b></summary>
+    <ul>
+      <li><b>(c) by ear:</b> §2.2 does not allow ear for Technique, but §8.3 describes ear takes for Technique ("the starting note is named"). Drawn per §8.3 and marked; one of the two needs to change.</li>
+      <li><b>Level-test re-probe above the diagram threshold:</b> §9 re-probes a Harmony symbol miss in diagram, but owner decision 5 removes the diagram from Level 4 up. Drawn at Level 3 (rootless A / B ii–V–I is <code>voicings-18</code>, L3). From Level 4 the re-probe needs another mode, or none.</li>
+      <li><b>The arpeggio with numbers</b> (spec §14 step 1) is not drawn: the brief makes (c) the fallback case. Numbered order inside a cell waits for a slower, one-position item.</li>
+      <li><b>Finger numbers vs order numbers:</b> if C's order numbers come later, they will clash with the finger numbers in the dots; one of them must move.</li>
+    </ul>
+  </details>
+  <details><summary><b>Differences from the current app</b></summary>
+    <ul>
+      <li><b>New:</b> the mode word in the take subtitle; the name card (symbol mode for one chord or a Technique pattern); the reason line; <code>KeysDiagram</code> (keyboard with dots, the step strip, the demonstration bar) and its legend; the ear card on the drill take; the cause line; the mode chip in the level test.</li>
+      <li><b>Changed:</b> the drill take title is the sub-area, not the step name (choice 2); staff mode hides chord symbols; the Drills settings lose the "Show: Staff / Keyboard / Both" row (owner decision 1).</li>
+      <li><b>Removed:</b> the lit-key guide under the staff (<code>FingerKeys</code>), folded into diagram mode.</li>
+      <li><b>Kept as today:</b> the pocket strip, the chord chart (<code>cc-*</code>), the Show notes and Extensions switches, the take review medal and line, the level-test runner.</li>
+      <li><b>Not drawn:</b> guitar and bass diagrams (fretboard, chord box), the result reveal after an ear take (today's <code>EarCard</code> reveal), the untimed (wait-mode) diagram, dark theme.</li>
+    </ul>
+  </details>
+</div>
+
+<div class="stage">
+  <p class="cap" id="cap"></p>
+  <div id="frame"></div>
+</div>
+
+<script>
+let L = 'he';
+const T = (en, he) => (L === 'he' ? he : en);
+const A = (s) => `<bdi>${s}</bdi>`;                      // a Latin name, its own isolate
+const C = (s) => `<bdi dir="ltr" class="nw">${s}</bdi>`;  // a chord symbol, tempo or note, its own LTR isolate
+const ICON = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  fwd: '<path d="M9 5l7 7-7 7"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  sound: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>',
+  again: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  check: '<path d="M5 12l4 4 10-10"/>',
+  staff: '<path d="M3 7h18M3 10.5h18M3 14h18M3 17.5h18"/><circle cx="9" cy="15.8" r="1.9" fill="currentColor"/><path d="M10.9 15.8V7.5"/>',
+  symbol: '<path d="M7 18V6h4a3 3 0 0 1 0 6H7"/><path d="M15 9h5M15 13h5"/>',
+  keys: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M8 5v14M13 5v14M18 5v14"/><path d="M6.5 5v8M11.5 5v8M16.5 5v8" stroke-width="3"/>',
+  ear: '<path d="M7 10a5 5 0 1 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 1 1 4 0"/>',
+  info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
+  cause: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  today: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',
+  practice: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/>',
+  progress: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  tools: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+};
+const ic = (k, style = '') => `<svg class="li" viewBox="0 0 24 24" ${style ? `style="${style}"` : ''} aria-hidden="true">${ICON[k]}</svg>`;
+
+// ───────────────────────── names (areaMap.ts, subAreas.ts)
+const AREA = { harmony: 'Harmony & voicings', technique: 'Technique', reading: 'Sight-reading', byear: 'By ear' };
+const SUB = { build: ['Building chords', 'בניית אקורדים'], connect: ['Connecting chords', 'חיבור אקורדים'], arpeggios: ['Arpeggios', 'ארפג׳יו'] };
+const an = (k) => A(AREA[k]);
+const sn = (k) => T(SUB[k][0], SUB[k][1]);
+const MODE = {
+  staff: () => [ICON.staff, T('From the staff', 'מהתווים')],
+  symbol: () => [ICON.symbol, T('From the chord name', 'משם האקורד')],
+  name: () => [ICON.symbol, T('From the name', 'מהשם')],
+  diagram: () => [ICON.keys, T('From the keyboard', 'מהמקלדת')],
+  ear: () => [ICON.ear, T('By ear', 'בשמיעה')],
+};
+const modeWord = (m) => { const [g, w] = MODE[m](); return `<span class="modew"><svg class="li" viewBox="0 0 24 24">${g}</svg>${w}</span>`; };
+
+// ───────────────────────── chord symbols
+function chordHtml(c) {
+  const m = c.match(/^([A-G])([#b♯♭]?)(.*)$/);
+  const acc = m[2] === '#' ? '♯' : m[2] === 'b' ? '♭' : m[2];
+  return `<span class="cc-chord">${m[1]}${acc}<span class="cc-q">${m[3]}</span></span>`;
+}
+
+// ───────────────────────── notation. p = diatonic step, C4 = 0. Treble bottom line E4 = 2; bass bottom line G2 = −10.
+const P = (n) => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return 'CDEFGAB'.indexOf(m[1]) + 7 * (+m[3] - 4); };
+const ACC = (n) => (n.includes('#') ? '♯' : n.includes('b') ? '♭' : '');
+const KS_SHARP = [10, 7, 11, 8, 5, 9, 6];
+// staves: ['b'] or ['t','b']; events: { at (beats), dur (beats), notes: [{n, s:'t'|'b', acc?}], rest?, beam?: group id }
+function staffSvg(o) {
+  const w = o.w; const G = o.G || 4; const ink = '#1e1033';
+  const two = o.staves.length === 2;
+  const TB = two ? 58 : 74; const YB = two ? TB + 12 * G + 22 + 8 * G : TB;   // bottom line y of each staff
+  const yT = (p) => TB - (p - 2) * G;
+  const yB = (p) => (two ? YB : TB) - (p + 10) * G;
+  const yOf = (s, p) => (s === 't' ? yT(p) : yB(p));
+  const H = two ? YB + 7 * G + 8 : TB + 4 * G + 8;
+  const top = two ? TB - 8 * G : TB - 8 * G;
+  let s = `<svg class="staff" viewBox="0 0 ${w} ${H}" width="100%" dir="ltr">`;
+  const lines = (bottom) => [0, 1, 2, 3, 4].map((i) => `<line class="ln" x1="4" x2="${w - 4}" y1="${bottom - i * 2 * G}" y2="${bottom - i * 2 * G}"/>`).join('');
+  const bottoms = two ? [TB, YB] : [TB];
+  bottoms.forEach((b) => { s += lines(b); });
+  const sysTop = (two ? TB : TB) - 8 * G; const sysBot = two ? YB : TB;
+  s += `<line x1="4" x2="4" y1="${sysTop}" y2="${sysBot}" stroke="${ink}" stroke-width="1.4"/>`;
+  if (two) s += `<text x="7" y="${TB + 1.5 * G}" font-size="${9.5 * G}" font-family="'Segoe UI Symbol', serif" fill="${ink}">𝄞</text><text x="7" y="${YB - 2.2 * G}" font-size="${7.5 * G}" font-family="'Segoe UI Symbol', serif" fill="${ink}">𝄢</text>`;
+  else s += `<text x="7" y="${TB - 2.2 * G}" font-size="${7.5 * G}" font-family="'Segoe UI Symbol', serif" fill="${ink}">𝄢</text>`;
+  // key signature (sharps only needed here)
+  const ksX = 36 + (G - 4) * 4;
+  for (let i = 0; i < (o.ks || 0); i++) {
+    const pt = KS_SHARP[i];
+    if (two) s += `<text x="${ksX + i * 2 * G}" y="${yT(pt) + 1.4 * G}" font-size="${3.8 * G}" font-family="'Segoe UI Symbol', serif" fill="${ink}" text-anchor="middle">♯</text>`;
+    s += `<text x="${ksX + i * 2 * G}" y="${yB(pt - 14) + 1.4 * G}" font-size="${3.8 * G}" font-family="'Segoe UI Symbol', serif" fill="${ink}" text-anchor="middle">♯</text>`;
+  }
+  const tsX = ksX + (o.ks || 0) * 2 * G + 4 + G;
+  const ts = (bottom) => `<text x="${tsX}" y="${bottom - 4.2 * G}" font-size="${4.4 * G}" font-weight="700" font-family="serif" fill="${ink}" text-anchor="middle">4</text><text x="${tsX}" y="${bottom - 0.2 * G}" font-size="${4.4 * G}" font-weight="700" font-family="serif" fill="${ink}" text-anchor="middle">4</text>`;
+  bottoms.forEach((b) => { s += ts(b); });
+  const x0 = tsX + 3 * G + 6; const beats = o.beats;
+  const slot = (w - x0 - 10) / beats;
+  for (let b = 4; b <= beats; b += 4) {
+    const xx = b === beats ? w - 5 : x0 + b * slot - slot * 0.12;
+    s += `<line x1="${xx}" x2="${xx}" y1="${sysTop}" y2="${sysBot}" stroke="${ink}" stroke-width="${b === beats ? 2.4 : 1.2}"/>`;
+    if (b === beats) s += `<line x1="${xx - 4}" x2="${xx - 4}" y1="${sysTop}" y2="${sysBot}" stroke="${ink}" stroke-width="1"/>`;
+  }
+  const xAt = (at) => x0 + at * slot + Math.min(slot * 0.42, 22);
+  if (o.now != null) { const xn = xAt(o.now) - 3.6 * G - 4; s += `<rect x="${xn - 2}" y="${sysTop - 14}" width="4" height="${sysBot - sysTop + 26}" rx="1" fill="var(--now)" stroke="${ink}" stroke-width="1"/>`; }
+  const stemLen = 3.4 * 2 * G;
+  const beamGroups = {};
+  o.events.forEach((ev) => {
+    const x = xAt(ev.at);
+    if (ev.rest) {
+      const yy = (ev.rest === 'b' ? yB(-6) : yT(6));
+      s += `<rect x="${x - 1.4 * G}" y="${yy - G}" width="${2.8 * G}" height="${G}" fill="${ink}"/>`;
+      return;
+    }
+    ['t', 'b'].forEach((st) => {
+      const ns = ev.notes.filter((q) => q.s === st).map((q) => ({ ...q, p: P(q.n) })).sort((a, b) => a.p - b.p);
+      if (!ns.length) return;
+      const mid = st === 't' ? 6 : -6;
+      const avg = ns.reduce((a, q) => a + q.p, 0) / ns.length;
+      const up = ev.stem ? ev.stem === 'up' : avg < mid;
+      const hollow = ev.dur >= 2;
+      const lo = ns[0].p; const hi = ns[ns.length - 1].p;
+      // ledger lines
+      const lineLo = st === 't' ? 2 : -10; const lineHi = st === 't' ? 10 : -2;
+      const off = ns.some((q, i) => i && q.p - ns[i - 1].p === 1) ? 2.4 * G : 0;
+      for (let q = lineHi + 2; q <= hi; q += 2) s += `<line x1="${x - 2.4 * G}" x2="${x + 2.4 * G + off}" y1="${yOf(st, q)}" y2="${yOf(st, q)}" stroke="${ink}" stroke-width="1"/>`;
+      for (let q = lineLo - 2; q >= lo; q -= 2) s += `<line x1="${x - 2.4 * G - off}" x2="${x + 2.4 * G}" y1="${yOf(st, q)}" y2="${yOf(st, q)}" stroke="${ink}" stroke-width="1"/>`;
+      // heads (a second: stem up → upper head right; stem down → lower head left)
+      let prevShift = false; let na = 0;
+      ns.forEach((q, i) => {
+        let dx = 0;
+        if (i && q.p - ns[i - 1].p === 1 && !prevShift) { dx = up ? 2.3 * G : 0; prevShift = true; if (!up) { /* shift the lower one */ } } else prevShift = false;
+        if (!up && i < ns.length - 1 && ns[i + 1].p - q.p === 1) dx = -2.3 * G;
+        const y = yOf(st, q.p); const hx = x + dx;
+        const a = q.acc || '';
+        if (a) { const ax = x - 2.4 * G - 6 - na * 7; s += `<path d="M${ax - 1.2 * G} ${y - 3 * G} V${y + 0.9 * G} C ${ax + 0.9 * G} ${y - 0.1 * G}, ${ax + 0.7 * G} ${y - 1.9 * G}, ${ax - 1.2 * G} ${y - 0.6 * G}" fill="none" stroke="${ink}" stroke-width="1.3"/>`; na++; } // a flat, drawn (the glyph fell back to a colour font)
+        s += hollow
+          ? `<ellipse cx="${hx}" cy="${y}" rx="${1.2 * G}" ry="${0.85 * G}" fill="#fff" stroke="${ink}" stroke-width="${ev.dur >= 4 ? 1.7 : 1.5}" transform="rotate(-20 ${hx} ${y})"/>`
+          : `<ellipse cx="${hx}" cy="${y}" rx="${1.2 * G}" ry="${0.88 * G}" fill="${ink}" transform="rotate(-20 ${hx} ${y})"/>`;
+      });
+      if (ev.dur >= 4) return;
+      const sx = up ? x + 1.1 * G : x - 1.1 * G;
+      const yEnd = up ? yOf(st, hi) - stemLen : yOf(st, lo) + stemLen;
+      if (ev.beam) { (beamGroups[ev.beam] = beamGroups[ev.beam] || { up, st, items: [] }).items.push({ sx, lo: yOf(st, lo), hi: yOf(st, hi) }); return; }
+      s += `<line x1="${sx}" x2="${sx}" y1="${up ? yOf(st, lo) : yOf(st, hi)}" y2="${yEnd}" stroke="${ink}" stroke-width="1.2"/>`;
+    });
+  });
+  // beams: flat, two lines (sixteenths), stems reach the beam
+  Object.values(beamGroups).forEach((g) => {
+    const by = g.up ? Math.min(...g.items.map((it) => it.hi)) - stemLen : Math.max(...g.items.map((it) => it.lo)) + stemLen;
+    g.items.forEach((it) => { s += `<line x1="${it.sx}" x2="${it.sx}" y1="${g.up ? it.lo : it.hi}" y2="${by}" stroke="${ink}" stroke-width="1.2"/>`; });
+    const xa = g.items[0].sx; const xb = g.items[g.items.length - 1].sx; const d = g.up ? 1 : -1;
+    s += `<rect x="${Math.min(xa, xb) - 0.6}" y="${g.up ? by : by - 0.75 * G}" width="${Math.abs(xb - xa) + 1.2}" height="${0.75 * G}" fill="${ink}"/>`;
+    s += `<rect x="${Math.min(xa, xb) - 0.6}" y="${g.up ? by + 1.4 * G : by - 2.15 * G}" width="${Math.abs(xb - xa) + 1.2}" height="${0.75 * G}" fill="${ink}"/>`;
+  });
+  return s + '</svg>';
+}
+
+// ───────────────────────── the four contents
+const NB = (n, s = 'b', acc = '') => ({ n, s, acc });
+const ITEMS = {
+  a: { // Cmaj7 rootless A, a whole note
+    staff: { staves: ['b'], ks: 0, beats: 4, G: 5, events: [{ at: 0, dur: 4, notes: ['E3', 'G3', 'B3', 'D4'].map((n) => NB(n)) }] },
+    chords: [{ sym: 'Cmaj7', type: 'A', notes: [[52, 'l', 5], [55, 'l', 3], [59, 'l', 2], [62, 'l', 1]] }],
+    range: [48, 71],
+  },
+  b: { // ii–V–I in C: Dm7 (A) G7 (B) | Cmaj7 (A) half rest
+    staff: { staves: ['b'], ks: 0, beats: 8, G: 5, events: [
+      { at: 0, dur: 2, stem: 'down', notes: ['F3', 'A3', 'C4', 'E4'].map((n) => NB(n)) },
+      { at: 2, dur: 2, stem: 'down', notes: ['F3', 'A3', 'B3', 'E4'].map((n) => NB(n)) },
+      { at: 4, dur: 2, stem: 'down', notes: ['E3', 'G3', 'B3', 'D4'].map((n) => NB(n)) },
+      { at: 6, dur: 2, rest: 'b' },
+    ] },
+    chords: [
+      { sym: 'Dm7', type: 'A', notes: [[53, 'l', 5], [57, 'l', 3], [60, 'l', 2], [64, 'l', 1]] },
+      { sym: 'G7', type: 'B', notes: [[53, 'l', 5], [57, 'l', 3], [59, 'l', 2], [64, 'l', 1]] },
+      { sym: 'Cmaj7', type: 'A', notes: [[52, 'l', 5], [55, 'l', 3], [59, 'l', 2], [62, 'l', 1]] },
+    ],
+    range: [48, 71],
+  },
+  c: (() => { // F♯ minor arpeggio, 2 octaves, hands an octave apart, sixteenths, up and down
+    const rhUp = ['F#3', 'A3', 'C#4', 'F#4', 'A4', 'C#5', 'F#5', 'C#5', 'A4', 'F#4', 'C#4', 'A3', 'F#3'];
+    const lhUp = rhUp.map((n) => n.replace(/(\d)$/, (d) => String(+d - 1)));
+    const events = rhUp.map((n, i) => ({ at: i * 0.25 + (i === 12 ? 0 : 0), dur: i === 12 ? 1 : 0.25, beam: i < 12 ? `g${Math.floor(i / 4)}` : undefined, notes: [NB(n, 't'), NB(lhUp[i], 'b')] }));
+    events[12].at = 3;
+    // beams per staff: split ids by staff so each staff beams on its own
+    // one stem direction per beam group and staff (the group's mean against the middle line)
+    const dirOf = (k2, idx) => { const g = events.filter((e) => e.beam === k2); const mean = g.reduce((a, e) => a + P(e.notes[idx].n), 0) / g.length; return mean < (idx === 0 ? 6 : -6) ? 'up' : 'down'; };
+    return { staff: { staves: ['t', 'b'], ks: 3, beats: 4, G: 4, events: events.flatMap((e) => [{ ...e, stem: e.beam ? dirOf(e.beam, 0) : 'up', beam: e.beam && `${e.beam}t`, notes: [e.notes[0]] }, { ...e, stem: e.beam ? dirOf(e.beam, 1) : 'up', beam: e.beam && `${e.beam}b`, notes: [e.notes[1]] }]) } };
+  })(),
+  d: { // C7: LH B♭2 E3 A3, RH D4 G4
+    staff: { staves: ['t', 'b'], ks: 0, beats: 4, G: 4.6, events: [{ at: 0, dur: 4, notes: [NB('Bb2', 'b', 'flat'), NB('E3'), NB('A3'), NB('D4', 't'), NB('G4', 't')] }] },
+    chords: [{ sym: 'C7', notes: [[46, 'l', 5], [52, 'l', 2], [57, 'l', 1], [62, 'r', 1], [67, 'r', 4]] }],
+    range: [36, 71],
+  },
+};
+
+// ───────────────────────── KeysDiagram: keyboard (lo..hi), dots, finger numbers
+const BLACK = [1, 3, 6, 8, 10];
+function keysSvg(w, lo, hi, marks) {
+  const whites = []; for (let m = lo; m <= hi; m++) if (!BLACK.includes(m % 12)) whites.push(m);
+  const ww = w / whites.length; const H = Math.round(Math.min(118, Math.max(92, ww * 5.2)));
+  const bw = ww * 0.6; const bh = H * 0.62;
+  const xW = (m) => whites.indexOf(m) * ww;
+  const xOf = (m) => (BLACK.includes(m % 12) ? xW(m - 1) + ww - bw / 2 : xW(m));
+  let s = `<svg class="kd" viewBox="-1 -1 ${w + 2} ${H + 16}" width="100%">`;
+  whites.forEach((m) => { s += `<rect class="wk" x="${xW(m)}" y="0" width="${ww}" height="${H}" rx="2"/>`; if (m % 12 === 0) s += `<text class="oct" x="${xW(m) + ww / 2}" y="${H + 12}" text-anchor="middle">C${m / 12 - 1}</text>`; });
+  for (let m = lo; m <= hi; m++) if (BLACK.includes(m % 12)) s += `<rect class="bk" x="${xOf(m)}" y="0" width="${bw}" height="${bh}" rx="1.5"/>`;
+  const r = Math.min(ww * 0.42, 9.5);
+  marks.forEach((k) => {
+    const blk = BLACK.includes(k.m % 12);
+    const cx = xOf(k.m) + (blk ? bw : ww) / 2; const cy = blk ? bh - r - 5 : H - r - 7;
+    const col = k.hand === 'r' ? 'var(--rh)' : 'var(--lh)';
+    if (k.kind === 'wrong') { s += `<circle cx="${cx}" cy="${cy}" r="${r * 0.55}" fill="var(--red)" stroke="#fff" stroke-width="1.5"/>`; return; }
+    if (k.kind === 'next' || k.kind === 'keep') s += `<circle cx="${cx}" cy="${cy}" r="${r + 3.2}" fill="none" stroke="${col}" stroke-width="1.8" ${k.kind === 'next' ? 'stroke-dasharray="3 2.2"' : ''}/>`;
+    if (k.kind !== 'next') {
+      s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#fff" stroke-width="1.5"/>`;
+      if (k.f) s += `<text x="${cx}" y="${cy + r * 0.42}" text-anchor="middle" font-size="${r * 1.2}" font-weight="700" fill="#fff" font-family="'Rubik Variable', Rubik, Arial, sans-serif">${k.f}</text>`;
+    }
+    if (k.kind === 'sound') s += `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="none" stroke="${col}" stroke-opacity=".35" stroke-width="4"/>`;
+  });
+  return s + '</svg>';
+}
+// marks for chord i with the next chord ghosted; keep = the same key in both
+function marksAt(chords, i, opts = {}) {
+  const cur = chords[i]; const nxt = chords[i + 1];
+  const nextKeys = nxt ? nxt.notes.map((q) => q[0]) : [];
+  const out = cur.notes.map(([m, hand, f]) => ({ m, hand, f, kind: opts.sound ? 'sound' : nextKeys.includes(m) && opts.next ? 'keep' : 'now' }));
+  if (nxt && opts.next) nxt.notes.forEach(([m, hand]) => { if (!cur.notes.some((q) => q[0] === m)) out.push({ m, hand, kind: 'next' }); });
+  return out;
+}
+function strip(chords, now, o = {}) {
+  if (chords.length < 2 && !o.always) return '';
+  return `<div class="strip">${chords.map((c, i) => {
+    const st = i < now ? 'past' : i === now ? 'now' : i === now + 1 && o.next !== false ? 'next' : '';
+    const label = o.empty ? '' : chordHtml(c.sym);
+    return `<div class="st-c ${st} ${o.empty ? 'empty' : ''}">${label}${i === now && o.pulse ? '<i class="pulse"></i>' : ''}<span class="n">${i + 1}</span></div>`;
+  }).join('')}</div>`;
+}
+const mkDot = (col, kind) => {
+  const c = col === 'r' ? 'var(--rh)' : 'var(--lh)';
+  if (kind === 'now') return `<svg class="mk" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5.5" fill="${c}"/></svg>`;
+  if (kind === 'next') return `<svg class="mk" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 2.2"/></svg>`;
+  if (kind === 'keep') return `<svg class="mk" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.5" fill="none" stroke="${c}" stroke-width="1.6"/><circle cx="9" cy="9" r="4.6" fill="${c}"/></svg>`;
+  if (kind === 'wrong') return `<svg class="mk" viewBox="0 0 18 18"><circle cx="9" cy="9" r="4" fill="var(--red)"/></svg>`;
+  return `<svg class="mk" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5.5" fill="${c}"/><circle cx="9" cy="9" r="8" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="2.5"/></svg>`;
+};
+function diagramLegend(o) {
+  const L2 = [];
+  L2.push(`<span class="lt">${T('Marks on the keys', 'סימנים על המקשים')}</span>`);
+  if (o.sound) L2.push(`<span>${mkDot('l', 'sound')}${T('sounding now (the demonstration)', 'נשמע עכשיו (ההדגמה)')}</span>`);
+  else {
+    L2.push(`<span>${mkDot('l', 'now')}${T('play now; the number is the finger', 'לנגן עכשיו; המספר הוא האצבע')}</span>`);
+    if (o.next) { L2.push(`<span>${mkDot('l', 'next')}${T('next', 'הבא')}</span>`); L2.push(`<span>${mkDot('l', 'keep')}${T('keep: in both chords', 'להשאיר: בשני האקורדים')}</span>`); }
+    L2.push(`<span>${mkDot('l', 'wrong')}${T('a wrong key', 'מקש שגוי')}</span>`);
+  }
+  if (o.hands) { L2.push(`<span>${mkDot('l', 'now')}${T('left hand', 'יד שמאל')}</span>`); L2.push(`<span>${mkDot('r', 'now')}${T('right hand', 'יד ימין')}</span>`); }
+  if (o.strip) L2.push(`<span><i class="sw now"></i>${T('yellow: the chord now; the dot beats with the click', 'צהוב: האקורד עכשיו; הנקודה פועמת עם הקליק')}</span>`);
+  return `<div class="legend">${L2.join('')}</div>`;
+}
+
+// ───────────────────────── screen parts
+const BACKI = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>`;
+const SPEC = {
+  a: { area: 'harmony', sub: 'build', lv: 3, bpm: 60 },
+  b: { area: 'harmony', sub: 'connect', lv: 3, bpm: 72 },
+  c: { area: 'technique', sub: 'arpeggios', lv: 2, bpm: 80 },
+  d: { area: 'harmony', sub: 'build', lv: 3, bpm: 60 },
+};
+function header(k, mode) {
+  const sp = SPEC[k];
+  return `<div class="top"><span class="ib flip">${BACKI}</span><div class="ttl"><h2>${sn(sp.sub)}</h2><small>${an(sp.area)}<span>·</span><span>${T(`Level ${sp.lv}`, `רמה ${sp.lv}`)}</span><span>·</span>${modeWord(mode)}</small></div><span class="tempo">${C('♩' + sp.bpm)}</span></div>`;
+}
+const keyMaj = () => T(`${C('C')} major`, `${C('C')} מז׳ור`);
+const VNAME = {
+  a: () => T(`rootless ${A('A')}`, `בלי שורש ${A('A')}`),
+  b: () => T(`rootless ${A('A')} and ${A('B')}`, `בלי שורש ${A('A')} ו־${A('B')}`),
+  d: () => T(`two hands: left ${C('7-3-13')}, right ${C('9-5')}`, `שתי ידיים: שמאל ${C('7-3-13')}, ימין ${C('9-5')}`),
+};
+function meta(k, mode) {
+  const parts = [];
+  if (k === 'c') {
+    if (mode !== 'ear') parts.push(`<span>${T('Key:', 'סולם:')} <span class="v">${T(`${C('F♯')} minor`, `${C('F♯')} מינור`)}</span></span>`);
+  } else if (mode === 'staff') parts.push(`<span>${T('Key:', 'סולם:')} <span class="v">${keyMaj()}</span></span>`);
+  else if (mode === 'symbol') { parts.push(`<span>${T('Key:', 'סולם:')} <span class="v">${keyMaj()}</span></span>`); }
+  else if (mode === 'diagram') parts.push(`<span>${T('Voicing:', 'פריסה:')} <span class="v">${VNAME[k]()}</span></span>`);
+  else if (mode === 'ear') {
+    const n = k === 'b' ? 3 : 1;
+    parts.push(`<span>${n === 1 ? T('1 chord', 'אקורד אחד') : T(`${n} chords · half notes`, `${n} אקורדים · חצאים`)} · ${k === 'd' ? T('both hands', 'שתי ידיים') : T('left hand', 'יד שמאל')}</span>`);
+  }
+  return parts.length ? `<div class="meta">${parts.join('')}</div>` : '';
+}
+const pocketCount = (n = 3) => `<div class="pocket"><span class="lab">${T('Count-in', 'ספירה')}</span><span class="num">${n}</span><span class="beats">${[0, 1, 2, 3].map((i) => `<i class="${i < 4 - n ? 'past' : i === 4 - n ? 'on' : ''}"></i>`).join('')}</span></div>`;
+const pocketBar = (bar, of, beat) => `<div class="pocket"><span class="bar-of">${T(`Bar ${bar} of ${of}`, `תיבה ${bar} מתוך ${of}`)}</span><span class="beats">${[0, 1, 2, 3].map((i) => `<i class="${i < beat ? 'past' : i === beat ? 'on' : ''}"></i>`).join('')}</span></div>`;
+const inputRow = () => `<div class="inrow"><span class="mic">${ic('mic', 'width:17px;height:17px')}<span class="lvl">${[5, 8, 11, 14, 16].map((h, i) => `<i class="${i < 2 ? 'f' : ''}" style="height:${h}px"></i>`).join('')}</span></span><b style="color:var(--acc);font-weight:600;font-size:13px">MIDI</b></div>`;
+const ctaTake = () => `<div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div>`;
+const ctaReady = (listen = true) => `<div class="cta">${listen ? `<span class="btn gh small">${ic('sound', 'width:17px;height:17px')}${T('Listen', 'להקשיב')}</span>` : ''}<span class="btn pri">${ic('play', 'width:15px;height:15px')} ${T('Ready', 'מוכנים')}</span></div>`;
+const staffLegend = (now) => `<div class="legend"><span class="lt">${T('Marks', 'סימנים')}</span><span><i class="ycue"></i>${T('yellow line: where the beat is now', 'קו צהוב: איפה הפעמה עכשיו')}</span></div>`;
+const symLegend = (types) => `<div class="legend"><span class="lt">${T('Marks', 'סימנים')}</span><span><i class="sw now"></i>${T('yellow strip: the bar now', 'פס צהוב: התיבה עכשיו')}</span>${types.map((t) => `<span><i class="ty">${t}</i><span>${t === 'A' ? T(`rootless ${A('A')}: built up from the 3rd`, `${A('A')} בלי שורש: נבנית מהטרצה`) : T(`rootless ${A('B')}: built up from the 7th`, `${A('B')} בלי שורש: נבנית מהספטימה`)}</span></span>`).join('')}</div>`;
+
+// layout: phone = stacked; desk = main column + side column
+function screen(size, k, mode, parts) {
+  const dir = L === 'he' ? 'rtl' : 'ltr';
+  const headP = header(k, mode) + meta(k, mode);
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir}" lang="${L}">${headP}<div class="body">${parts.main.join('')}${(parts.side || []).join('')}${parts.foot.join('')}</div></div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir}" lang="${L}">${headP}<div class="body"><div class="col-main">${parts.main.join('')}${parts.foot.join('')}</div><div class="col-side">${(parts.side || []).join('')}</div></div></div></div>`;
+}
+const W = (size, k) => (size === 390 ? (k === 'c' ? 336 : 336) : (k === 'c' ? 720 : 640));
+
+// ───────────────────────── mode: staff
+function takeStaff(size, k, o = {}) {
+  const it = ITEMS[k];
+  const card = `<div class="card">${staffSvg({ ...it.staff, w: W(size, k), now: o.now })}</div>`;
+  const goal = {
+    a: T('Play the chord as written, left hand.', 'לנגן את האקורד כפי שכתוב, יד שמאל.'),
+    b: T('Play the chords as written, left hand, on the click.', 'לנגן את האקורדים כפי שכתוב, יד שמאל, עם הקליק.'),
+    c: T('Play as written, hands together, on the click.', 'לנגן כפי שכתוב, שתי ידיים יחד, עם הקליק.'),
+    d: T('Play the chord as written, both hands together.', 'לנגן את האקורד כפי שכתוב, שתי הידיים יחד.'),
+  }[k];
+  const main = [o.now != null ? pocketBar(1, 2, 2) : pocketCount(3), card, `<div class="goal">${goal}</div>`];
+  const side = o.now != null ? [`<div class="card">${staffLegend()}</div>`] : [];
+  return screen(size, k, 'staff', { main, side, foot: [inputRow(), o.now != null ? ctaTake() : ctaReady()] });
+}
+// ───────────────────────── mode: symbol (chord symbol + voicing name; Technique: the pattern name)
+function chartCells(k, now) {
+  const it = ITEMS[k];
+  if (k === 'b') {
+    const grp = (c) => `<span class="cc-grp"><span class="cc-type">${c.type}</span>${chordHtml(c.sym)}</span>`;
+    return `<div class="chord-chart"><ol class="cc-row" style="grid-template-columns:repeat(2,minmax(0,1fr))"><li class="cc-bar ${now === 0 ? 'now' : ''}">${grp(it.chords[0])}${grp(it.chords[1])}<span class="cc-num">1</span></li><li class="cc-bar">${grp(it.chords[2])}<span class="cc-num">2</span></li></ol></div>`;
+  }
+  return '';
+}
+function takeSymbol(size, k, o = {}) {
+  const ext = `<div class="chart-top"><span class="sw-btn" role="switch" aria-checked="false"><i></i>${T('Extensions', 'הרחבות')}</span></div>`;
+  const sw = `<div class="switch-row"><span class="sw-btn" role="switch" aria-checked="false"><i></i>${T('Show notes', 'הצג תווים')}</span><span class="hint">${T('Notes hidden: play from the name', 'התווים מוסתרים: מנגנים מהשם')}</span></div>`;
+  let card; let goal; let side = [];
+  if (k === 'b') {
+    card = `<div class="card">${ext}${chartCells('b', o.now)}${sw}</div>`;
+    goal = T('Play each chord in the voicing on its tag, left hand.', 'לנגן כל אקורד בפריסה שעל התווית שלו, יד שמאל.');
+    side = [`<div class="card">${symLegend(['A', 'B'])}</div>`];
+  } else if (k === 'a' || k === 'd') {
+    const c = ITEMS[k].chords[0];
+    const vn = k === 'a'
+      ? `<span class="vn">${T('Voicing:', 'פריסה:')} ${VNAME.a()}</span>`
+      : `<span class="vn">${T('Voicing: two hands', 'פריסה: שתי ידיים')}</span><span class="vn2"><span>${T('left', 'שמאל')} ${C('7-3-13')}</span><span>${T('right', 'ימין')} ${C('9-5')}</span></span>`;
+    card = `<div class="card">${ext}<div class="namecard"><span class="big">${chordHtml(c.sym)}</span>${vn}</div>${sw}</div>`;
+    goal = k === 'a' ? T('Play the chord in this voicing, left hand.', 'לנגן את האקורד בפריסה הזו, יד שמאל.') : T('Play the chord in this voicing, both hands together.', 'לנגן את האקורד בפריסה הזו, שתי הידיים יחד.');
+    if (k === 'd') side = [`<div class="card"><div class="legend"><span class="lt">${T('Degrees', 'דרגות')}</span><span>${C('7-3-13')} ${T('from the bottom: the 7th, the 3rd, the 13th of the chord', 'מלמטה: הספטימה, הטרצה והטרדצימה של האקורד')}</span></div></div>`];
+  } else {
+    card = `<div class="card"><div class="namecard"><span class="big">${T(`${C('F♯')} minor arpeggio`, `ארפג׳יו ${C('F♯')} מינור`)}</span><span class="vn2"><span>${T('2 octaves, up and down', '2 אוקטבות, עלייה וירידה')}</span><span>·</span><span>${T('hands together, an octave apart', 'שתי ידיים, אוקטבה ביניהן')}</span><span>·</span><span>${T('sixteenths', 'שש־עשריות')}</span></span></div>${o.reason ? '' : sw}</div>`;
+    goal = T('Play it from the name, on the click.', 'לנגן מהשם, עם הקליק.');
+  }
+  const main = [o.now != null ? pocketBar(1, 2, 1) : pocketCount(3)];
+  if (o.reason) main.push(`<div class="reason">${ic('info')}<span>${T('No keyboard picture for this one: about 5 notes a second is too fast to follow (it shows up to 4). From the name instead.', 'אין כאן תמונת מקלדת: כ־5 צלילים בשנייה מהיר מדי למעקב (היא מציגה עד 4). מנגנים מהשם.')}</span></div>`);
+  main.push(card, `<div class="goal">${goal}</div>`);
+  return screen(size, k, k === 'c' ? 'name' : 'symbol', { main, side, foot: [inputRow(), o.now != null ? ctaTake() : ctaReady(false)] });
+}
+// ───────────────────────── mode: diagram
+function takeDiagram(size, k, o = {}) {
+  if (k === 'c') return takeSymbol(size, 'c', { reason: true });
+  const it = ITEMS[k];
+  const w = size === 390 ? 334 : 640;
+  const i = o.at || 0;
+  const marks = o.demo ? marksAt(it.chords, i, { sound: true }) : marksAt(it.chords, i, { next: it.chords.length > 1 });
+  if (o.wrong) marks.push({ m: o.wrong, kind: 'wrong' });
+  const vname = '';
+  const kb = `<div class="card">${vname}${keysSvg(w, it.range[0], it.range[1], marks)}${strip(it.chords, i, { pulse: !o.demo, next: !o.demo })}</div>`;
+  const goal = o.demo
+    ? T('Watch the keys while it plays once; the take starts after it.', 'לצפות במקשים בזמן שזה מתנגן פעם אחת; הניסיון מתחיל אחריו.')
+    : it.chords.length > 1 ? T('Play the solid keys; the outlined ones come next.', 'לנגן את המקשים המלאים; המסומנים בקו באים אחר כך.') : T('Play the marked keys together.', 'לנגן את המקשים המסומנים יחד.');
+  const top = o.demo
+    ? `<div class="demo">${ic('sound', 'width:18px;height:18px')}<span>${T('Watch and listen', 'לצפות ולהקשיב')}</span><span class="sp"></span><small>${T('count-in after it', 'ספירה אחריה')}</small><span class="pb"><i style="width:${o.prog || 45}%"></i></span></div>`
+    : o.count ? pocketCount(3) : pocketBar(1, 2, 1);
+  const legend = `<div class="card">${diagramLegend({ sound: o.demo, next: it.chords.length > 1 && !o.demo, hands: k === 'd', strip: it.chords.length > 1 })}</div>`;
+  const main = [top, kb, `<div class="goal">${goal}</div>`];
+  const side = [legend];
+  return screen(size, k, 'diagram', { main, side, foot: [inputRow(), o.demo || o.count ? `<div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div>` : ctaTake()] });
+}
+// ───────────────────────── mode: ear
+function takeEar(size, k, o = {}) {
+  const it = ITEMS[k];
+  const n = k === 'b' ? 3 : 1;
+  const phase = o.phase || 'listen';
+  const how = {
+    a: T('You hear it together, then broken from the bottom, then together again.', 'שומעים אותו יחד, אחר כך שבור מלמטה, ואז שוב יחד.'),
+    b: T('Three chords in half notes, voice-led.', 'שלושה אקורדים בחצאים, בהובלת קולות.'),
+    c: T('One line, both hands.', 'קו אחד, שתי ידיים.'),
+    d: T('You hear it together, then broken from the bottom, then together again.', 'שומעים אותו יחד, אחר כך שבור מלמטה, ואז שוב יחד.'),
+  }[k];
+  const st = phase === 'listen' ? T('Playing it once', 'מתנגן פעם אחת') : phase === 'count' ? T('Your turn after the count-in', 'תורך אחרי הספירה') : T('Your turn: play it back', 'תורך: לנגן בחזרה');
+  const again = phase === 'listen' ? `<span class="again2">${ic('again', 'width:16px;height:16px')}${T('Hear again · 2 left', 'לשמוע שוב · עוד 2')}</span>` : `<span class="again2 off">${ic('again', 'width:16px;height:16px')}${T('Hear again: before the count-in only', 'לשמוע שוב: רק לפני הספירה')}</span>`;
+  const first = k === 'c' ? `<span class="fnote">${T(`First note: ${C('F♯')} in both hands`, `הצליל הראשון: ${C('F♯')} בשתי הידיים`)}</span>` : '';
+  const cells = k === 'c' ? '' : strip(it.chords, phase === 'play' ? 1 : -1, { always: true, empty: true, pulse: phase === 'play', next: false });
+  const card = `<div class="card"><div class="ear"><span class="playb ${phase === 'listen' ? 'on' : ''}">${ic(phase === 'listen' ? 'sound' : 'ear')}</span><span class="st">${st}</span><span class="how">${how}</span>${first}${again}</div>${cells}</div>`;
+  const top = phase === 'count' ? pocketCount(2) : phase === 'play' ? pocketBar(1, 2, 2) : '';
+  const main = [top, card, `<div class="goal">${T('Listen, then play back what you heard. The notes show after the take.', 'להקשיב, ואז לנגן בחזרה את מה ששמעת. התווים מופיעים אחרי הניסיון.')}</div>`];
+  const side = k === 'c' ? [] : [`<div class="card"><div class="legend"><span class="lt">${T('Marks', 'סימנים')}</span><span><i class="sw now"></i>${T('yellow: the chord now; the dot beats with the click', 'צהוב: האקורד עכשיו; הנקודה פועמת עם הקליק')}</span><span><span class="st-c empty" style="width:22px;height:16px;font-size:10px;border-radius:5px">1</span>${T('one box per chord, no notes', 'תיבה לכל אקורד, בלי תווים')}</span></div></div>`];
+  const cta = phase === 'listen' ? `<div class="cta"><span class="btn pri">${ic('play', 'width:15px;height:15px')} ${T('Ready', 'מוכנים')}</span></div><div class="goal" style="text-align:center;font-size:12.5px">${T('The count-in starts on Ready, or on your first key', 'הספירה מתחילה ב"מוכנים", או במקש הראשון שלך')}</div>` : ctaTake();
+  return screen(size, k, 'ear', { main, side, foot: [inputRow(), cta] });
+}
+
+// ───────────────────────── the cause line after a staff miss (diagnostic feedback)
+function isolation(size) {
+  const it = ITEMS.b;
+  const card = `<div class="card">${staffSvg({ ...it.staff, w: W(size, 'b') })}</div>`;
+  const rev = `<div class="card"><div class="tr">
+    <p class="tr-verdict"><span class="medal not"></span><span>${T(`${C('G7')} and ${C('Cmaj7')} came up to 300 ms after the beat (target: under 120 ms)`, `${C('G7')} ו־${C('Cmaj7')} הגיעו עד 300 מ״ש אחרי הפעמה (היעד: פחות מ־120)`)}</span></p>
+    <p class="cause"><span class="mi">${ic('cause')}</span><span>${T('Clean from the keyboard earlier today: the notes are known, the reading slowed you.', 'נקי מהמקלדת קודם היום: הצלילים ידועים, הקריאה היא שהאטה.')}<span class="atag">${an('reading')}</span></span></p>
+    <span class="link">${T('Why?', 'למה?')}</span>
+  </div></div>`;
+  const auto = `<div class="auto"><svg class="ring" viewBox="0 0 26 26"><circle cx="13" cy="13" r="10" fill="none" stroke="#d9c9fb" stroke-width="3"/><circle cx="13" cy="13" r="10" fill="none" stroke="#6d28d9" stroke-width="3" stroke-dasharray="21 63" transform="rotate(-90 13 13)" stroke-linecap="round"/></svg><span>${T('Next exercise in 3', 'התרגיל הבא בעוד 3')}</span><span class="sp"></span><span class="pz">${T('Pause', 'הפסקה')}</span></div>`;
+  return screen(size, 'b', 'staff', { main: [card], side: [rev], foot: [auto, `<div class="cta"><span class="btn">${ic('again', 'width:16px;height:16px')}${T('Again', 'שוב')}</span></div>`] });
+}
+function causeCatalogue(size) {
+  const dir = L === 'he' ? 'rtl' : 'ltr';
+  const rows = [
+    [T('Staff miss; clean from the keyboard before it', 'החטאה מהתווים; נקי מהמקלדת לפני כן'), T('Clean from the keyboard earlier today: the notes are known, the reading slowed you.', 'נקי מהמקלדת קודם היום: הצלילים ידועים, הקריאה היא שהאטה.'), 'reading'],
+    [T('Staff miss; clean from the keyboard only after it (one pair)', 'החטאה מהתווים; נקי מהמקלדת רק אחריה (זוג אחד)'), T('Clean from the keyboard right after: likely the reading slowed you.', 'נקי מהמקלדת מיד אחר כך: כנראה הקריאה היא שהאטה.'), 'reading'],
+    [T('Chord-name miss; clean from the staff or the keyboard', 'החטאה משם האקורד; נקי מהתווים או מהמקלדת'), T(`You play it from the notes; from the name, rootless ${A('B')} is still new.`, `מהתווים זה יוצא; מהשם, ${A('B')} בלי שורש עוד חדש.`), 'harmony'],
+    [T('Ear miss; clean in another mode', 'החטאה בשמיעה; נקי באופן אחר'), T('You know the voicing; hearing it is the next step.', 'את הפריסה אתה יודע; לשמוע אותה זה הצעד הבא.'), 'byear'],
+    [T('Keyboard miss; clean from the staff', 'החטאה מהמקלדת; נקי מהתווים'), T('The keyboard picture is new; the staff works for you.', 'תמונת המקלדת חדשה; התווים עובדים בשבילך.'), null],
+  ];
+  const inner = `<div class="sm-title">${T('The cause lines', 'שורות הסיבה')}</div><div class="body"><p class="secnote">${T('One line under the verdict when another mode of the same item was clean in this session or the last two. A catalogue frame, not an app screen.', 'שורה אחת מתחת לתוצאה, כשאופן אחר של אותו פריט יצא נקי בסשן הזה או בשניים הקודמים. מסגרת קטלוג, לא מסך באפליקציה.')}</p><div class="cat">${rows.map(([kk, t, a]) => `<span class="ck">${kk}</span><p class="cause"><span class="mi">${ic('cause')}</span><span>${t}${a ? `<span class="atag">${an(a)}</span>` : ''}</span></p>`).join('')}</div></div>`;
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir}" lang="${L}">${inner}</div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir}" lang="${L}"><div class="colw">${inner}</div></div></div>`;
+}
+
+// ───────────────────────── the level-test probe in a neutral mode (mock-level-test.html runner)
+function ltHead() {
+  return `<div class="hd"><span class="ib plain">${ic(L === 'he' ? 'fwd' : 'back')}</span><div class="ht"><h2>${T('Level test', 'מבחן רמה')}</h2><span class="sub">${T('7 sub-areas done · 5 to go · about 7 min left', '7 תת־תחומים נעשו · עוד 5 · עוד כ־7 דק׳')}</span></div></div>`;
+}
+function probe(size, o) {
+  const dir = L === 'he' ? 'rtl' : 'ltr';
+  const orient = `<div class="orient"><span class="ar">${an('harmony')}</span><span class="sep">·</span><span>${sn('connect')}</span><span class="lvp">${T('Level 3', 'רמה 3')}</span>${o.again ? `<span class="chk-tag">${T('One more check', 'עוד בדיקה')}</span>` : ''}</div>`;
+  const [g, wd] = MODE[o.mode]();
+  const chips = [`<span class="pc ${o.again ? 'new' : ''}"><svg class="li" viewBox="0 0 24 24">${g}</svg>${wd}</span>`, `<span class="pc">${keyMaj()}</span>`, `<span class="pc">${C('♩72')} <span class="dim">${T('· Level 3 tempo', '· קצב של רמה 3')}</span></span>`, `<span class="pc">${T('left hand', 'יד שמאל')}</span>`];
+  const chipLg = o.again ? `<span class="pclg"><i></i>${T('changed since the last take', 'השתנה מאז הניסיון הקודם')}</span>` : `<span class="pclg">${T('What this take asks', 'מה הניסיון הזה מבקש')}</span>`;
+  const w = size === 390 ? 334 : 640;
+  let card;
+  if (o.mode === 'symbol') card = `<div class="card">${chartCells('b')}</div>`;
+  else card = `<div class="card"><p class="vname">${T('Voicing:', 'פריסה:')} <b>${VNAME.b()}</b></p>${keysSvg(w, 48, 71, marksAt(ITEMS.b.chords, 0, { next: true }))}${strip(ITEMS.b.chords, 0, { pulse: true })}</div>`;
+  let rev = '';
+  if (o.review) rev = `<div class="rev"><p class="tr-verdict"><span class="medal not"></span><span>${T(`${C('G7')} came as rootless ${A('A')}, not ${A('B')}`, `${C('G7')} יצא בפריסה ${A('A')} ולא ${A('B')}`)}</span></p><p class="move"><span class="mi">${ic('again')}</span><span>${T('From the name it did not come — once more from the keyboard, Level 3', 'מהשם זה לא יצא — עוד פעם מהמקלדת, רמה 3')}</span></p></div>`;
+  if (o.done) rev = `<div class="rev"><p class="tr-verdict"><span class="medal clean"></span><span>${T(`<b>Clean</b> · every chord on the beat at ${C('♩72')}`, `<b>נקי</b> · כל אקורד בזמן ב־${C('♩72')}`)}</span></p><p class="move"><span class="mi">${ic('up')}</span><span>${T('Counts as clean — up to Level 4', 'נחשב נקי — עולים לרמה 4')}</span></p><p class="note2">${T('You play it from the keyboard; from the name it is still new. Practice starts with the names.', 'מהמקלדת זה יוצא; מהשם זה עוד חדש. התרגול יתחיל מהשמות.')}</p></div>`;
+  const legend = o.mode === 'symbol' ? `<div class="card">${symLegend(['A', 'B'])}</div>` : `<div class="card">${diagramLegend({ next: true, strip: true })}</div>`;
+  const foot = o.review || o.done
+    ? `<div class="auto"><span>${T('Count-in in 3', 'ספירה בעוד 3')}</span><span class="sp"></span><span class="pz">${T('Pause', 'הפסקה')}</span></div>`
+    : `<div class="cta"><span class="btn gh small">${ic('sound', 'width:17px;height:17px')}${T('Listen', 'להקשיב')}</span><span class="btn pri">${ic('play', 'width:15px;height:15px')} ${T('Ready', 'מוכנים')}</span></div>`;
+  const listenNote = o.mode === 'diagram' && !o.done ? '' : '';
+  if (size === 390) return `<div class="phone"><div class="scr" dir="${dir}" lang="${L}">${ltHead()}<div class="body">${orient}<div class="pchips">${chips.join('')}</div>${chipLg}${card}${rev}${o.review || o.done ? '' : legend}${listenNote}<div style="margin-top:auto;display:grid;gap:8px">${inputRow()}${foot}</div></div></div></div>`;
+  return `<div class="desk"><div class="scr" dir="${dir}" lang="${L}">${ltHead()}<div class="body"><div class="col-main">${orient}<div class="pchips">${chips.join('')}</div>${chipLg}${card}<div style="margin-top:auto;display:grid;gap:8px">${inputRow()}${foot}</div></div><div class="col-side">${rev}${legend}</div></div></div></div>`;
+}
+
+// ───────────────────────── Settings: the keyboard-under-staff row goes (owner decision 1)
+function settings(size, before) {
+  const dir = L === 'he' ? 'rtl' : 'ltr';
+  const chips = (vals, on) => `<span class="chips">${vals.map((v, i) => `<span class="chip ${i === on ? 'on' : ''}">${v}</span>`).join('')}</span>`;
+  const rows = [
+    `<div class="row"><span>${T('Show fingering', 'להציג אצבוע')}</span><span class="tg"></span></div>`,
+    `<div class="row col"><span>${T('Key order', 'סדר הסולמות')}</span>${chips([T('Circle of fifths ↑', 'מעגל הקווינטות ↑'), T('Easiest first', 'מהקל לקשה'), T('By fingering', 'לפי אצבוע')], 0)}</div>`,
+    `<div class="row col"><span>${T('Continuous practice: always on', 'תרגול רציף: תמיד פועל')}</span><small>${T('Clean takes raise the tempo; at the target it moves on to the next exercise or key, in the key order above.', 'אחרי ביצועים נקיים הטמפו עולה; ביעד עוברים לתרגיל או לסולם הבא, בסדר הסולמות שכאן.')}</small></div>`,
+    before ? `<div class="row gone"><span>${T('Show', 'תצוגה')}</span>${chips([T('Staff', 'תווים'), T('Keyboard', 'מקלדת'), T('Both', 'שניהם')], 2)}</div>` : '',
+    `<div class="row col"><span>${T('Live marks', 'סימונים בזמן הנגינה')}</span>${chips([T('Always', 'תמיד'), T('While learning', 'בזמן הלמידה'), T('Never', 'אף פעם')], 1)}</div>`,
+    `<div class="row"><span>${T('Drills in my path', 'תרגילים במסלול שלי')}</span><span class="tg"></span></div>`,
+    `<div class="row"><span>${T('Drills in the daily workout', 'תרגילים באימון היומי')}</span><span class="tg"></span></div>`,
+    `<div class="row"><span>${T('Focus on weak keys', 'דגש על סולמות חלשים')}</span><span class="tg"></span></div>`,
+  ].join('');
+  const note = before
+    ? `<p class="anno">${T('Mockup annotation: this row is removed. The keyboard is diagram mode now, chosen per take by the engine.', 'הערת מוקאפ: השורה הזו יורדת. המקלדת היא עכשיו אופן התרשים, שהמנוע בוחר לכל ניסיון.')}</p>`
+    : `<p class="secnote">${T('Fingering shows on the staff. The keyboard appears as its own mode when it helps you, never under the staff.', 'האצבוע מופיע על התווים. המקלדת מופיעה כאופן משלה כשהיא עוזרת לך, אף פעם לא מתחת לתווים.')}</p>`;
+  const inner = `<div class="top"><span class="ib flip">${BACKI}</span><div class="ttl"><h2>${T('Drill settings', 'הגדרות תרגילים')}</h2></div></div><div class="body"><div class="card opts">${rows}</div>${note}</div>`;
+  if (size === 390) {
+    const NAV = [['today', T('Today', 'היום')], ['practice', T('Practice', 'תרגול')], ['progress', T('Progress', 'התקדמות')], ['me', T('Me', 'אני')]];
+    return `<div class="phone"><div class="scr" dir="${dir}" lang="${L}">${inner}<div class="nav" style="margin-top:auto">${NAV.map(([k2, l2], i) => `<a class="${i === 1 ? 'on' : ''}">${ic(k2)}<span>${l2}</span></a>`).join('')}</div></div></div>`;
+  }
+  const side = `<nav class="side"><div class="brand"><span class="logo">7</span><span>The 7${A('<sup>th</sup>')} Sense</span></div><div class="capt">${T('Course', 'הקורס')}</div><a>${ic('today')}${T('Today', 'היום')}</a><a>${ic('practice')}${T('Practice', 'תרגול')}</a><a class="child">${T('Repertoire', 'רפרטואר')}</a><a class="child">${T('Improvise', 'אלתור')}</a><a class="child on">${T('Drills', 'תרגילים')}</a><a class="child">${T('Games', 'משחקים')}</a><a>${ic('progress')}${T('Progress', 'התקדמות')}</a><div class="capt">${T('Shared', 'של כולם')}</div><a>${ic('me')}${T('Me', 'אני')}</a><a>${ic('tools')}${T('Tools', 'כלים')}</a></nav>`;
+  return `<div class="desk"><div class="scr chrome" dir="${dir}" lang="${L}">${side}<div class="main"><div class="colw">${inner}</div></div></div></div>`;
+}
+
+// ───────────────────────── states
+const S = (id, title, cap, f) => ({ id, title, cap, f });
+const STATES = [
+  S('a-staff', '(a) Cmaj7 rootless A · staff', 'The written voicing on the bass staff (E3 G3 B3 D4, a whole note). The subtitle ends with the mode word; the header names the key only, not the voicing, so the take is read.', (s) => takeStaff(s, 'a')),
+  S('a-symbol', '(a) Cmaj7 rootless A · chord symbol + voicing name', 'The name card: the symbol and the voicing name. Extensions and Show notes as on today\'s symbol view; Show notes turns the take into a staff take.', (s) => takeSymbol(s, 'a')),
+  S('a-diagram', '(a) Cmaj7 rootless A · keyboard', 'One chord: one solid set, the finger in each dot, no strip (a strip of one cell is hidden). The voicing name sits in the header line.', (s) => takeDiagram(s, 'a', { count: true })),
+  S('a-ear', '(a) Cmaj7 rootless A · by ear', 'The chord plays together, broken from the bottom, together again; two more plays before the count-in. The header shows only "1 chord · left hand".', (s) => takeEar(s, 'a')),
+  S('b-staff', '(b) ii–V–I in C · staff, during the take', 'Half notes, voice-led A–B–A. The yellow line is the beat now (on G7). No chord symbols over the staff in staff mode.', (s) => takeStaff(s, 'b', { now: 2 })),
+  S('b-symbol', '(b) ii–V–I in C · chord symbols + voicing tags', 'Today\'s chord chart: bar 1 holds Dm7 and G7, bar 2 Cmaj7. Each chord carries its voicing tag (A, B, A); the legend says what the tags mean.', (s) => takeSymbol(s, 'b', { now: 0 })),
+  S('b-demo', '(b) ii–V–I in C · keyboard, the demonstration', 'Before the first diagram take of the session: the progression plays once and the marks move with it (G7 sounding here). The count-in follows by itself.', (s) => takeDiagram(s, 'b', { demo: true, at: 1, prog: 55 })),
+  S('b-diagram', '(b) ii–V–I in C · keyboard, the take', 'Dm7 now (solid, fingers in the dots); F, A and E stay into G7 (solid + ring); B3 is next (dashed ring), C4 moves to it. The strip shows where you are, the dot in the yellow cell beats with the click. A wrong key shows a small red dot (here D♭4).', (s) => takeDiagram(s, 'b', { at: 0, wrong: 61 })),
+  S('b-ear1', '(b) ii–V–I in C · by ear, listening', 'The progression plays; "Hear again" with the plays left. Three empty boxes give the chord count, no notes.', (s) => takeEar(s, 'b', { phase: 'listen' })),
+  S('b-ear2', '(b) ii–V–I in C · by ear, count-in', 'After Ready (or the first key) the count-in runs; hearing again is closed from here (a replay would void the take).', (s) => takeEar(s, 'b', { phase: 'count' })),
+  S('b-ear3', '(b) ii–V–I in C · by ear, playing back', 'The boxes carry only the now-cue. The notes are revealed on the staff after the take (today\'s ear reveal, not drawn).', (s) => takeEar(s, 'b', { phase: 'play' })),
+  S('c-staff', '(c) F♯ minor arpeggio · staff', 'Three sharps; 12 sixteenths up and down and the last F♯ a quarter. Hands an octave apart.', (s) => takeStaff(s, 'c')),
+  S('c-name', '(c) F♯ minor arpeggio · the name', 'Technique\'s symbol mode is the pattern name. The mode word reads "From the name".', (s) => takeSymbol(s, 'c')),
+  S('c-diagram', '(c) F♯ minor arpeggio · keyboard: falls back to the name', 'Sixteenths at ♩80 are about 5 notes a second, above the diagram\'s 4: the neutral mode falls back to the name, and one line says why.', (s) => takeDiagram(s, 'c')),
+  S('c-ear', '(c) F♯ minor arpeggio · by ear (spec conflict)', 'Drawn per §8.3 (the first note is named for lines). §2.2 does not allow ear for Technique: one of the two must change.', (s) => takeEar(s, 'c')),
+  S('d-staff', '(d) C7, two hands · staff', 'Left hand B♭2 E3 A3, right hand D4 G4; the B♭ as an accidental.', (s) => takeStaff(s, 'd')),
+  S('d-symbol', '(d) C7, two hands · chord symbol + voicing name', 'C7 with Extensions off (the owner\'s name). The voicing name gives each hand by degree, so the name fixes the notes; each formula is its own isolate.', (s) => takeSymbol(s, 'd')),
+  S('d-diagram', '(d) C7, two hands · keyboard', 'Two hand colours, the finger in each dot, 3 octaves (C2 to B4): the widest the 390 screen allows.', (s) => takeDiagram(s, 'd', { count: true })),
+  S('d-ear', '(d) C7, two hands · by ear', 'Same flow as (a); the header says "both hands".', (s) => takeEar(s, 'd')),
+  S('iso', 'The cause line: staff miss after a clean keyboard take', 'The take line names what was measured against the target; the cause line under it names the reading, because the same item was clean from the keyboard earlier today. Then the next exercise starts by itself.', (s) => isolation(s)),
+  S('causes', 'Every cause line (spec §4.1)', 'One line each; "likely" when the keyboard take came after the miss and only once (spec §4.2).', (s) => causeCatalogue(s)),
+  S('lt-symbol', 'Level test: Harmony from Level 2 probes from the chord name', 'The probe\'s first chip says the mode. Rootless A / B ii–V–I is a Level 3 step (voicings-18).', (s) => probe(s, { mode: 'symbol' })),
+  S('lt-miss', 'Level test: the chord-name miss', 'The move line says the test checks once more from the keyboard, at the same level.', (s) => probe(s, { mode: 'symbol', review: true })),
+  S('lt-diagram', 'Level test: the keyboard re-probe', 'Same item, same level, from the keyboard; the mode chip is marked as changed. No demonstration in the test beyond the one per unit.', (s) => probe(s, { mode: 'diagram', again: true })),
+  S('lt-done', 'Level test: clean from the keyboard counts as clean', 'The bracket moves up; a note says the names are still new, and practice starts with them.', (s) => probe(s, { mode: 'diagram', again: true, done: true })),
+  S('set-before', 'Settings today: "Show: Staff / Keyboard / Both" (to be removed)', 'The orange outline is a mockup annotation, not UI.', (s) => settings(s, true)),
+  S('set-after', 'Settings after: the row is gone', 'One line under the card says where the keyboard went.', (s) => settings(s, false)),
+];
+
+let i = 0;
+let SIZE = 390;
+const params = new URLSearchParams(location.search);
+if (params.get('l')) L = params.get('l');
+if (params.get('s')) SIZE = +params.get('s');
+const jump = document.getElementById('jump');
+STATES.forEach((st, k) => { const o = document.createElement('option'); o.value = k; o.textContent = `${k + 1}. ${st.title}`; jump.appendChild(o); });
+function show() {
+  const st = STATES[i];
+  document.getElementById('frame').innerHTML = `<div class="fit">${st.f(SIZE)}</div>`;
+  document.getElementById('cap').innerHTML = `<b>${st.title}</b> · ${L === 'he' ? 'Hebrew' : 'English'} ${SIZE} px<br>${st.cap}`;
+  document.getElementById('pos').textContent = `${i + 1} / ${STATES.length}`;
+  document.getElementById('prev').disabled = i === 0;
+  document.getElementById('next').disabled = i === STATES.length - 1;
+  document.querySelectorAll('[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === L));
+  document.querySelectorAll('[data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === SIZE));
+  jump.value = i;
+  const fit = document.querySelector('.fit');
+  const avail = document.querySelector('.stage').clientWidth - 36;
+  const wpx = SIZE === 390 ? 406 : 1292;
+  fit.style.transform = wpx > avail ? `scale(${avail / wpx})` : '';
+  history.replaceState(null, '', `?l=${L}&s=${SIZE}#${st.id}`);
+}
+document.getElementById('prev').onclick = () => { if (i > 0) { i--; show(); } };
+document.getElementById('next').onclick = () => { if (i < STATES.length - 1) { i++; show(); } };
+document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { L = b.dataset.l; show(); }; });
+document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { SIZE = +b.dataset.s; show(); }; });
+jump.onchange = () => { i = +jump.value; show(); };
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && i < STATES.length - 1) { i++; show(); } if (e.key === 'ArrowLeft' && i > 0) { i--; show(); } });
+addEventListener('resize', show);
+const h = location.hash.slice(1); const hi = STATES.findIndex((s) => s.id === h); if (hi >= 0) i = hi;
+window.__states = STATES.map((s) => s.id);
+window.__go = (id, l, s) => { i = STATES.findIndex((x) => x.id === id); L = l; SIZE = s; show(); };
+show();
+</script>
+</body>
+</html>

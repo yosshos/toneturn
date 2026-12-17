@@ -457,11 +457,12 @@ function suggestInstrument(inp: SuggestInput, T: number): Block[] {
   }
   const mode = improvMode(inp.course, inp.emphasis, inp.mainStyle);
   const slipping = inp.need?.slipping ?? [];
-  // the warm-up (~10 % from 20 minutes): the slow start of today's main item — or the closed items that slipped this
-  // week (from 15 minutes, then 2 minutes); the reviews due (2 → 6 minutes) after it
-  const warm = warmMinutes(T) || (slipping.length && T >= 15 ? 2 : 0);
+  // SPEC-WARMUP (2026-12-18): no warm-up block — every item's own first take in a new session is its warm-up (tempo/warm.ts).
+  // The closed items that slipped this week keep their short block (from 15 minutes: ~10 % from 20, else 2 minutes);
+  // the reviews due (2 → 6 minutes) after it
+  const slip = slipping.length && T >= 15 ? warmMinutes(T) || 2 : 0;
   const fixed: (ShapePart & { minutes: number })[] = [];
-  if (warm) fixed.push({ target: slipping.length ? { kind: 'rubato', items: slipping.slice(0, 4) } : { kind: 'rubato' }, w: 0, pos: 0, minutes: warm });
+  if (slip) fixed.push({ target: { kind: 'rubato', items: slipping.slice(0, 4) }, w: 0, pos: 0, minutes: slip });
   const rev = reviewMinutes(inp.reviewsDue, T);
   // a session of 10 minutes or less: the review before the warm-up (there is none under 20 anyway)
   if (rev) fixed.splice(T <= 10 ? 0 : fixed.length, 0, { target: { kind: 'warmup' }, w: 0, pos: 1, minutes: rev });

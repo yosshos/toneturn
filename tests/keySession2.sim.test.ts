@@ -275,10 +275,16 @@ describe('key session 2: the simulator', () => {
     const one = run({ tier: 1, player: lim, maxTakes: 9 });
     const passed = one.fam.levels.filter((l) => l.stage?.visit === 0 && stagePassed(l, one.items)).map((l) => l.stage!.code);
     expect(passed).toEqual(expect.arrayContaining(['A-1', 'A-2', 'A-3']));
-    const two = run({ tier: 1, player: lim, items: one.items, maxTakes: 3, now: T0 + 86_400_000 });
-    expect(two.rows[0].probe).toBe(false);
+    // SPEC-WARMUP Q6 (owner 2026-12-18): the scale no longer opens every session. Near its target (no longer a must) it
+    // is a candidate like the rest; when its visit comes, it resumes at its first unpassed stage — and the stages passed
+    // are saved per key (above). When the next session leaves it out, no take of it is a probe from scratch.
+    const two = run({ tier: 1, player: lim, items: one.items, maxTakes: 60, now: T0 + 86_400_000 });
+    const first = two.rows.find((r) => r.visit === 0 && !r.closing);
     const open = one.fam.levels.find((l) => l.stage?.visit === 0 && !stagePassed(l, one.items))!;
-    expect(two.rows[0].code).toBe(open.stage!.code);
+    if (first) {
+      expect(first.probe).toBe(false);
+      expect(first.code).toBe(open.stage!.code);
+    } else expect(two.rows.some((r) => r.visit === 0 && r.probe)).toBe(false);
   });
 });
 
