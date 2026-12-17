@@ -94,6 +94,8 @@ import { devBpm, devFade } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
+import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
+import { speechWithCap } from '../engine/piece/between';
 import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
 import { LevelTestSummary } from './LevelTestSummary';
 import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
@@ -2111,8 +2113,6 @@ function LevelRefs({ level, lang }: { level: LevelDef; lang: Lang }) {
 const micChordsOf = (d: Drill): boolean => inputSource(d).src !== 'midi' && d.notes.some((n, k) => d.notes.some((o, j) => j !== k && Math.abs(o.beat - n.beat) < 1e-4));
 /** No free-time step for this item: mic chords, a goal the microphone can't measure (loudness, pedal — it waits for a MIDI
  *  keyboard in the timed take), a checkpoint at target tempo, or automated runs (e2e) without ?rubato in the address. */
-/** Automated runs (e2e) look at the review at length: hands-free there only with ?handsfree in the address. */
-const HF_OFF = typeof navigator !== 'undefined' && navigator.webdriver && !new URLSearchParams(typeof location !== 'undefined' ? location.search : '').has('handsfree');
 const noRubatoFor = (d: Drill, atTarget?: boolean): boolean => micChordsOf(d) || (inputSource(d).src !== 'midi' && micUnmeasurable(d).length > 0) || RUBATO_OFF || !!atTarget;
 
 /**
@@ -2352,11 +2352,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const hfRun = useRef<RetryRun | null>(null);
   // §9.2a: the take (its `take` number) after which a reset OFFERS Show me — the next take (take + 1) skips it
   const [runShowAt, setRunShowAt] = useState(-1);
-  const [hf, setHf] = useState<{ line: { en: string; he: string }; clean: boolean | null } | null>(null);
-  const [hfPaused, setHfPaused] = useState(false);
-  const hfTimer = useRef<number | null>(null);
-  const hfSpeech = useRef<AbortController | null>(null);
-  const hfAction = useRef<(() => void) | null>(null);
+  // ONE-ENGINE item 2: the hands-free line, pause, rest and take-over are the shared loop (handsFree.tsx), as in Licks and
+  // Encore; only the hold of an open fingering report window (SPEC-FINGERING §8.2) is this screen's
+  const { hf, paused: hfPaused, schedule: hfSchedule, stop: hfStop, takeOver: hfTakeOver, barWith: hfBarWith } = useHandsFree(lang, {
+    defer: (go) => (fgHold.current.open ? ((fgHold.current.pending = go), true) : false),
+  });
   // SPEC-FINGERING (0.182): where a fingering broke this run (item → stop; the ladder never rises above it), the open
   // train run (the broken spot alone, fingering shown: free time, then up the tempo ladder to the stop), and the manual
   // offer (a run with the hands-free flow off)
@@ -2612,39 +2612,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // SPEC-SCALE-SWITCHING §4.2: a DiagTrace of a take that drew a line carries it (`vy`, v6)
   const diagRec = (d: Drill, r: DiagResult, site: DiagTrace['site'], src: 'midi' | 'mic'): DiagTrace => diagTraceOf({ id: d.itemId, fam: d.spec.family, at: new Date().toISOString(), src, site, vy: vyOf(d.spec) }, r);
   const diagEl = diagAsk ? <DiagLabel key={diagAsk.id} lang={lang} ask={diagAsk.ask} onDone={(l, how) => diagClose(diagAsk, l, how)} /> : null;
-  const hfStop = () => {
-    if (hfTimer.current) window.clearTimeout(hfTimer.current);
-    hfTimer.current = null;
-    hfSpeech.current?.abort();
-    hfAction.current = null;
-    setHf(null);
-    setHfPaused(false);
-  };
-  useEffect(() => () => (hfTimer.current && window.clearTimeout(hfTimer.current), hfSpeech.current?.abort()), []);
-  /** `quietHe`: a diagnosis line — in Hebrew it is shown, never spoken (§6.1). */
-  const hfSchedule = (line: { en: string; he: string }, clean: boolean | null, action: () => void, _quietHe = false) => {
-    hfAction.current = action;
-    setHf({ line, clean });
-    hfSpeech.current?.abort();
-    const sp = new AbortController();
-    hfSpeech.current = sp;
-    const t0 = performance.now();
-    // Q47: spoken in English whatever the screen's language (one line, never silent)
-    void speakTake(tts, 'en', sp.signal, { feedback: [line.en] }).done
-      .catch(() => {})
-      .then(() => {
-        if (sp.signal.aborted) return;
-        hfTimer.current = window.setTimeout(() => {
-          hfTimer.current = null;
-          const a = hfAction.current;
-          hfAction.current = null;
-          setHf(null);
-          // SPEC-FINGERING §8.2: an open report window holds the next count-in
-          if (fgHold.current.open) fgHold.current.pending = () => a?.();
-          else a?.();
-        }, Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
-      });
-  };
   const stateOf = (d: Drill) => local.current[d.itemId] ?? items[d.itemId] ?? newItem(d);
   // A checkpoint's technique part plays every item at its level's target tempo (SPEC-PATH-ROLE §4).
   // Owner 2026-12-05 (one shared achievement memory): a list run opens an item a notch under the tempo reached on it in
@@ -2750,7 +2717,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   useEffect(() => {
     if (!coach || !loop || !loopRes) return;
     const over = loop.passes >= LOOP_PASSES || (loop.takes ?? 0) >= LOOP_MAX;
-    loopTimer.current = window.setTimeout(() => (over ? exitLoopRef.current() : (setLoopRes(null), setAgain(true), setTake((t) => t + 1))), COACH_REVIEW_MS);
+    loopTimer.current = window.setTimeout(() => (over ? exitLoopRef.current() : (setLoopRes(null), setAgain(true), setTake((t) => t + 1))), HF_REVIEW_MS);
     return () => {
       if (loopTimer.current) window.clearTimeout(loopTimer.current);
       loopTimer.current = null;
@@ -2910,7 +2877,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     setRes({ m, lad: voidLad(st, bpm, line), voided: true, played });
     gate.reopen(briefFor().brief.kind);
     if (coach) return coachNext(m, 0, { voidLine: line });
-    if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), true);
+    if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
   };
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
@@ -3073,7 +3040,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       // the brief reopens for the retake and waits for Ready (V12: never auto-starts)
       gate.reopen(briefFor().brief.kind);
       if (coach) return coachNext(m, 0, { voidLine: line });
-      if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)), true);
+      if (hfOn) return hfSchedule({ he: line.he, en: line.en }, null, () => (setRes(null), setAgain(true), setTake((t) => t + 1)));
       return;
     }
     // BASS_AUDIT A4: a take counts toward the level only at the item's goal / the level's target tempo, never a "Slower" one.
@@ -3193,8 +3160,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
       const hold = rHold;
       const gl = rg ? missGradeLine(rg, rr?.bpm) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (rg?.rest) setHfPaused(true);
-      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? RUN_LINES.littleSlower(ml) : almost ? RUN_LINES.almostAgain(ml) : gl ? RUN_LINES.graded(ml, gl) : hold ? RUN_LINES.again(ml) : rg?.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), !!dLine);
+      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? RUN_LINES.littleSlower(ml) : almost ? RUN_LINES.almostAgain(ml) : gl ? RUN_LINES.graded(ml, gl) : hold ? RUN_LINES.again(ml) : rg?.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest });
       return hfSchedule(RUN_LINES.comeBack(nextTx), false, () => go(i + 1, true));
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
@@ -3302,8 +3268,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
     // Owner 2026-12-06 (Q47): ONE spoken line after a take, in English (whatever the screen's language), never silent —
     // its fixed phrases played back to back inside that one utterance (speakTake), then the count-in
     const says = nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    void speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true })
-      .done.catch(() => {})
+    // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
+    void speechWithCap(speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true }).done.catch(() => {}), sp, says)
       .then(() => {
         if (sp.signal.aborted) return;
         // §9.2a fatigue: a short-break suggestion — the coach pauses here; Resume (the bar's play button) counts in
@@ -3315,11 +3281,11 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
         // 2 clean passes, then the session carries on (hands-free; the loop's own button leaves it sooner)
         if (nx.spot !== undefined) {
           const sb = nx.spot;
-          cTimer.current = window.setTimeout(() => startCoachLoop(sb, sb), Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)));
+          cTimer.current = window.setTimeout(() => startCoachLoop(sb, sb), Math.max(0, HF_REVIEW_MS - (performance.now() - t0)));
           return;
         }
         // The result stays on the score a moment (at least ~1.8 s), then the next take counts in.
-        cTimer.current = window.setTimeout(() => coachGo(), Math.max(0, COACH_REVIEW_MS - (performance.now() - t0)) + 300);
+        cTimer.current = window.setTimeout(() => coachGo(), Math.max(0, HF_REVIEW_MS - (performance.now() - t0)) + 300);
       });
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
@@ -3486,43 +3452,8 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   // SPEC-SIGHT-READING-LADDER §4 stage a (a reading item in free time): read it through, no click
   const readA = rubatoOnly && drill.spec.stage === 'a';
   const stageTx = readA ? (he ? 'בלי קליק — קוראים ברצף, בקצב שלכם' : 'No click — read it through at your own pace') : rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
-  // The hands-free bar over a review: the line, and pause / resume. Any other button of the review takes over.
-  const hfBar = hf ? (
-    <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
-      <p className="coach-line" aria-live="polite" {...(resLine ? { 'data-diag-line': 'bar' } : {})}>
-        {glueTempo(hf.line[lang])}
-      </p>
-      <span className="coach-btns">
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => {
-            if (hfPaused) {
-              setHfPaused(false);
-              const a = hfAction.current;
-              hfAction.current = null;
-              setHf(null);
-              a?.();
-            } else {
-              setHfPaused(true);
-              if (hfTimer.current) window.clearTimeout(hfTimer.current);
-              hfTimer.current = null;
-              hfSpeech.current?.abort();
-            }
-          }}
-          aria-label={hfPaused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'}
-          data-hf-pause={hfPaused ? 'paused' : 'running'}
-        >
-          <Icon k={hfPaused ? 'play' : 'pause'} size={18} />
-        </button>
-      </span>
-    </div>
-  ) : null;
-  const hfTakeOver = (e: React.MouseEvent) => {
-    const b = (e.target as HTMLElement).closest('button');
-    // M5d: answering the calibration label never takes over the hands-free flow
-    if (hf && b && !b.closest('[data-hf-bar]') && !b.closest('[data-diag-ask]')) hfStop();
-  };
+  // The hands-free bar over a review (the shared one; the diagnosis line carries its marker)
+  const hfBar = hfBarWith(resLine ? { 'data-diag-line': 'bar' } : undefined);
   // Loop the spot / Slower (S-100, S-129): ONE view for the list run and the hands-free coach — the bars picked (or the
   // whole item) at about −10 % (slice.ts loopBpm) until 2 clean passes. Loop takes are practice: they never move the
   // item's ladder or level. In the coach they flow by themselves and end back in the session.
@@ -4313,7 +4244,6 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
 }
 
 /** The coach's pause on the result before the next take counts in (plus the spoken line). */
-const COACH_REVIEW_MS = 1800;
 /** Fix list 2026-12-02 item 9: the coach session's spoken brief on Start — its first take named, sentence by sentence
  *  (each sentence a recording where one exists, the voice otherwise). */
 export function startBrief(line: string): string[] {

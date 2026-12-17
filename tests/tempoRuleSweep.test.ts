@@ -519,7 +519,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(easierOffer(66, 2, 66, false)).toBeNull();
     // hands-free: a counted miss goes slower by its grade; a second one at the new tempo is a first miss there (#2)
     const mem = { current: hfFresh() };
-    const base = { verdict: 'not', bpm: 100, nps: 100 / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null) } as unknown as TakeMetrics;
+    const base = { verdict: 'not', bpm: 100, nps: 100 / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array.from({ length: 16 }, (_, i) => ({ ok: i >= 4 })) } as unknown as TakeMetrics;
     const one = hfStep(base, { raise: null, mem, itemId: 'x', bpm: 100 });
     expect([one.step, one.bpm]).toEqual(['slower', missBpm(100, 2, { grade: 'one' })]);
     const b1 = one.bpm!;
@@ -530,7 +530,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
 
   // ── the review of 2026-12-06 (merge 76a27406): one regression test per finding ──
   describe('review 2026-12-06', () => {
-    const miss = (bpm: number, extra: Partial<TakeMetrics> = {}) => ({ verdict: 'not', bpm, nps: bpm / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array(16).fill(null), ...extra }) as unknown as TakeMetrics;
+    const miss = (bpm: number, extra: Partial<TakeMetrics> = {}) => ({ verdict: 'not', bpm, nps: bpm / 30, accuracy: 0.8, wrong: 4, missing: 0, worst: 1, perNote: Array.from({ length: 16 }, (_, i) => ({ ok: i >= 4 })), ...extra }) as unknown as TakeMetrics;
     const almost = (bpm: number) => ({ ...miss(bpm), verdict: 'almost', accuracy: 1, wrong: 0 }) as unknown as TakeMetrics;
 
     it('#1 holds count toward moving on; the third hold at one tempo steps back one mark; Drills, Licks and Encore share the rule', () => {
