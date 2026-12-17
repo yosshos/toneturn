@@ -6,7 +6,7 @@ import { parseMusicXml } from '../src/engine/piece/score';
 import { initPlan, planSeed, recordRep, startDay, type Chunk, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { adoptBalanced } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED, cloneBps, WHOLE, type BpsOutcome, type BpsTake } from '../src/engine/piece/bps';
-import { warmUnder } from '../src/engine/drills/warmUp';
+import { warmUnder } from '../src/engine/tempo/warm';
 import { pieceStageSummary } from '../src/engine/piece/stageSummary';
 import { coachLine, gateLine, whyLine } from '../src/ui/Pieces';
 

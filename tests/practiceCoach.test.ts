@@ -96,7 +96,9 @@ describe('practice coach (scales)', () => {
     expect(back).toBe(true);
   });
 
-  it('a player solid on level 1 warms up on it, then starts level 2', () => {
+  // SPEC-WARMUP (owner 2026-12-18): no warm-up on the step below — every item's own first take in a new session is its
+  // warm-up (tempo/warm.ts), so the coach opens straight on level 2
+  it('a player solid on level 1 starts level 2, with no warm-up on level 1', () => {
     // Play level 1 clean in two keys (both hands).
     let c = coachStart(fam, {}, order, 0, { noProbe: true });
     let it: Record<string, ItemState> = {};
@@ -107,8 +109,8 @@ describe('practice coach (scales)', () => {
     }
     const again = coachStart(fam, it, order, 0, { noProbe: true });
     expect(again.step).toBe(1);
-    expect(again.side?.kind).toBe('warmup');
-    expect(coachTake(fam, again, it, order).kind).toBe('warmup');
+    expect(again.side).toBeNull();
+    expect(coachTake(fam, again, it, order).level.id).toBe(fam.levels[1].id);
   });
 
   it('wraps up when the session time is over, with a summary', () => {

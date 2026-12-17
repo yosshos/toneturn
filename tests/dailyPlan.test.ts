@@ -28,7 +28,8 @@ describe('daPlan (piano)', () => {
     expect(p.pace).toMatchObject({ label: 'daily', sessions: 7, minutes: 30 });
     expect(p.blocks.reduce((n, b) => n + b.minutes, 0)).toBe(30);
     expect(p.blocks.some((b) => b.target.kind === 'game')).toBe(false);
-    expect(p.blocks[0].target.kind).toBe('rubato');
+    // SPEC-WARMUP (2026-12-18): no warm-up block on an instrument (every item's own first take is its warm-up)
+    expect(p.blocks.some((b) => b.target.kind === 'rubato' || b.id === 'da-warm')).toBe(false);
     expect(p.blocks.every((b) => b.id.startsWith('da-'))).toBe(true);
     const fams = families('piano');
     const shape = keyMatrix(fams, 4, {}, { jazz: false, day: DAY, focus: { main: 'jazz', also: [] } });

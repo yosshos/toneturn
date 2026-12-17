@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { arcDetail, drillDetailOf } from '../src/engine/takeDetail';
 import { noteArcStart, type ArcShadow } from '../src/engine/tempo/arc';
-import { stepCap, tempoStep, warmBpm } from '../src/engine/tempo/step';
+import { stepCap, tempoStep } from '../src/engine/tempo/step';
+import { warmBpm } from '../src/engine/tempo/warm';
 import type { Drill, ExpNote, TakeMetrics } from '../src/engine/drills/types';
 
 const scale8 = (n = 16): ExpNote[] => Array.from({ length: n }, (_, i) => ({ pitch: 60 + [0, 2, 4, 5, 7, 9, 11, 12][i % 8], beat: i / 2, dur: 0.5, hand: 'R' }));

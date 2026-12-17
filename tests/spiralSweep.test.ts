@@ -20,7 +20,8 @@ import { mergeItem } from '../src/storage/drillMerge';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { localDayOf } from '../src/engine/localDay';
-import { measureDue, warmUpBpm } from '../src/engine/drills/warmUp';
+import { measureDue } from '../src/engine/drills/measure';
+import { warmUpBpm } from '../src/engine/tempo/warm';
 
 const order = 'fifths-up' as const;
 const P = families('piano');

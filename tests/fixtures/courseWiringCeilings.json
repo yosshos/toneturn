@@ -374,7 +374,7 @@
    "engine/riffEcho.ts": 1,
    "engine/topicsSound.ts": 1,
    "ui/Arcade.tsx": 2,
-   "ui/dailyPlan.ts": 2,
+   "ui/dailyPlan.ts": 1,
    "ui/drillAreas.ts": 1,
    "ui/Drills.tsx": 2,
    "ui/Glyph.tsx": 1,

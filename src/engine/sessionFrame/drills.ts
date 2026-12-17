@@ -234,14 +234,15 @@ export interface DrillFrameInput {
 /**
  * By key's ENTRY lead (owner Q5 2026-12-14, the numbered plan approved 12-13, mockup p4): the main line names the session's
  * lead exercise and how many follow ("A major scale · then 2 more exercises, then improvise"); `steps` lists the same
- * exercises by name, one per line, the improvisation closer last. The warm-up and the closing return to the scale are not
- * counted in the line, so they are not steps either. A plan of one exercise has no list (it would repeat the line).
+ * exercises by name, one per line, the improvisation closer last. The closing return to the scale is not counted in the
+ * line, so it is not a step either (SPEC-WARMUP Q6: no warm-up row; the warm-up is each item's own first take). A plan
+ * of one exercise has no list (it would repeat the line).
  */
 export function keyPlanLead(rows: readonly Pick<KsPlanRow, 'kind' | 'title'>[], first: Bi): { text: Bi; brief: Bi; steps: Bi[] } {
   const play = rows.filter((r) => r.kind !== 'closing');
-  const lead = play.find((r) => r.kind !== 'warm') ?? play[0];
+  const lead = play[0];
   const closers = play.filter((r) => r.kind === 'closer' && r !== lead);
-  const others = play.filter((r) => r !== lead && r.kind !== 'warm' && r.kind !== 'closer');
+  const others = play.filter((r) => r !== lead && r.kind !== 'closer');
   const more = others.length;
   const t = lead ? lead.title : first;
   const en = more ? `${t.en} · then ${more === 1 ? 'one more exercise' : `${more} more exercises`}` : t.en;

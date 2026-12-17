@@ -6,7 +6,7 @@ import type { Drill, ItemState, TakeMetrics, Verdict } from '../src/engine/drill
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { familyById, levelDrills } from '../src/engine/drills/plan';
-import { warmRedoOf } from '../src/engine/drills/warmUp';
+import { warmNext, WARM_MAX, WARM_MAX_ROUND } from '../src/engine/tempo/warm';
 import {
   closedRecords,
   mergeRoundRecords,
@@ -72,8 +72,8 @@ describe('rf-verdict (ֲ§1.7): ג‰¥ 2 clean and none not', () => {
   });
   it('a round item warm-up is never redone (M5); an ordinary missed warm-up is', () => {
     const miss = { verdict: 'not', bpm: 80, nps: 4, accuracy: 0.5, wrong: 3, missing: 0, timingMean: 0, timingSD: 5 } as unknown as TakeMetrics;
-    expect(warmRedoOf(miss, 80, 4, 'rid-1')).toBeUndefined();
-    expect(warmRedoOf(miss, 80, 4)).toBeTypeOf('number');
+    expect(warmNext({ bpm: 80, max: WARM_MAX_ROUND }, 1, miss, { npb: 4 })).toBe('handBack');
+    expect(warmNext({ bpm: 80, max: WARM_MAX }, 1, miss, { npb: 4 })).toMatchObject({ bpm: expect.any(Number) });
   });
 });
 
