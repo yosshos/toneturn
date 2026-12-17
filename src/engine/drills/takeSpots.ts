@@ -257,12 +257,31 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       }
     }
   });
-  // strays between the columns of a chord drill: a voicing struck there is an extra hit too
-  if (sets.size)
+  // strays of a chord drill: a voicing struck between the columns is an extra hit too; a single stray inside a chord's
+  // window (the grade judged it with that chord) is an extra note there, named by the engine's class
+  if (sets.size) {
+    const nearest = (on: number) => cols.reduce((best, c, i) => (Math.abs(c.t - on) < Math.abs(cols[best].t - on) ? i : best), 0);
+    const inHit = new Set<number>();
     for (const g of hitsOf(strays)) {
-      const k = cols.reduce((best, c, i) => (Math.abs(c.t - played[g[0]].on) < Math.abs(cols[best].t - played[g[0]].on) ? i : best), 0);
-      hitSpot(g, k + 1);
+      hitSpot(g, nearest(played[g[0]].on) + 1);
+      g.forEach((j) => inHit.add(j));
     }
+    for (const j of strays) {
+      if (inHit.has(j)) continue;
+      const k = nearest(played[j].on);
+      const c = cols[k];
+      const s = setOf(c);
+      if (!s || Math.abs(played[j].on - c.t) > hitWin(k)) continue;
+      const js = [...at[k], j];
+      const vc = s.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
+      const v = judgeSet(js.map((x) => played[x].pitch), { required: s.required, allowed: s.allowed, ...(s.melody ? { melody: s.melody } : {}), ...(vc ? { chord: vc } : {}) });
+      const n = v.notes[js.length - 1];
+      if (!n.wrong) continue;
+      const cls = spotClassOf(n.cls);
+      const vx: SpotVx | undefined = vc ? { chord: vc, sym: chordAt(drill, c.beat) ?? symbolOf(vc, (pc) => noteName(drill, 60 + pc)), pitches: js.map((x) => played[x].pitch), notes: v.notes, melody: (s.melody ?? []).map(pcOf) } : undefined;
+      out.spots.push({ kind: 'extra', beat: c.beat, bar: barOfBeat(c.beat), col: k + 1, played: played[j].pitch, ...(cls ? { cls } : {}), ...(cls && vx ? { vx } : {}) });
+    }
+  }
   handSpot(drill, out.spots, res);
   out.perNote = res.map((r, i) => r ?? { exp: exp[i], played: null, dev: null, ok: false });
   out.extras = extraJ
