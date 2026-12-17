@@ -31,6 +31,7 @@ import { POP_STARTER, PD_TUNES } from '../content/realMusic';
 import { tuneChart, tuneIdOfChart } from '../engine/realTunes';
 import { referenceOf } from '../content/references';
 import { ScoreView } from './ScoreView';
+import { ChartPrefsProvider } from './ChartPrefs';
 import { chartPieceOfBars } from '../engine/drills/chartCells';
 import { KeepButton } from './encore/bits';
 import { keepPhrase } from '../engine/encore/takeSource';
@@ -115,7 +116,12 @@ export function ChartsScreen({ settings, onChange, onBack, onImprov, onDrill, on
     if (made.length === 1) setOpen(made[0]);
   };
   const coachStd = open?.std ? standardById(open.std) : undefined;
-  if (open && coached && coachStd) return <ChartTake lang={lang} entry={coachStd} settings={settings} learner={chartLearner} onBack={() => setCoached(false)} />;
+  if (open && coached && coachStd)
+    return (
+      <ChartPrefsProvider settings={settings} onSettings={onChange}>
+        <ChartTake lang={lang} entry={coachStd} settings={settings} learner={chartLearner} onBack={() => setCoached(false)} />
+      </ChartPrefsProvider>
+    );
   if (open)
     return (
       <ChartPlayer

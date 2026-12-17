@@ -12,7 +12,9 @@ export type QualityId =
   | 'maj' | 'min' | 'dim' | 'aug' | 'sus2' | 'sus4'
   | 'maj7' | 'dom7' | 'm7' | 'm7b5' | 'dim7' | 'mmaj7' | 'maj7s5' | '7sus4' | 'six' | 'm6'
   | 'add9' | 'maj9' | 'dom9' | 'm9' | 'six9' | 'm11' | 'm69' | 'dom11' | 'dom13' | 'sus9'
-  | 'maj7s11' | 'b9' | 's9' | 's11' | 'nine-s11' | 'alt' | 't13b9';
+  | 'maj7s11' | 'b9' | 's9' | 's11' | 'nine-s11' | 'alt' | 't13b9'
+  // the names of a voicing's extensions (owner 2026-12-18, the chart's Extensions switch: voicing/names.ts)
+  | 'maj13' | 'm13' | 'b13' | 'nine-b13' | 't13s11' | 'm9b5';
 
 export interface QualityDef {
   /** Intervals above the root, ascending (the chord's tones; compound for written tensions). */
@@ -62,6 +64,12 @@ export const QUALITIES: Readonly<Record<QualityId, QualityDef>> = {
   'nine-s11': { iv: [0, 4, 7, 10, 14, 18], sym: '9♯11' },
   alt: { iv: [0, 4, 10, 15, 20], sym: '7alt' },
   t13b9: { iv: [0, 4, 10, 13, 21], sym: '13♭9' },
+  maj13: { iv: [0, 4, 7, 11, 14, 21], sym: 'maj13' },
+  m13: { iv: [0, 3, 7, 10, 14, 21], sym: 'm13' },
+  b13: { iv: [0, 4, 7, 10, 20], sym: '7♭13' },
+  'nine-b13': { iv: [0, 4, 7, 10, 14, 20], sym: '9♭13' },
+  t13s11: { iv: [0, 4, 10, 14, 18, 21], sym: '13♯11' },
+  m9b5: { iv: [0, 3, 6, 10, 14], sym: 'm9♭5' },
 };
 
 export type Bi = { en: string; he: string };

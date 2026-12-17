@@ -83,7 +83,9 @@ import { runSliced } from './idleWork';
 import { KeyMap12 } from './KeyMap12';
 import { liveMarksOn, type LiveMarksPref, type LiveTake } from '../engine/drills/liveGrade';
 import { drillCells, noteRoles, rulesKept } from '../engine/drills/chartCells';
-import { ChordChart } from './ChordChart';
+import { ChartLegend, ChordChart } from './ChordChart';
+import { ChartPrefsProvider, ExtSwitch, NotesSwitch, useChartExt, useShowNotes } from './ChartPrefs';
+import { isFreeRole, isFromSymbols, showNotesDefault, stepOfDrill, symbolCells } from '../engine/drills/symbolsView';
 import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, rubatoStage, skipRubato, withStageTake, type RubatoStage } from '../engine/drills/rubato';
 import { RubatoTake } from './RubatoTake';
 import { RUBATO_OFF } from './rubatoOff';
@@ -438,6 +440,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       </>
     );
   if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
+  // Owner 2026-12-18 (SPEC-LH-FOUNDATIONS Q3, mock-from-symbols.html): a step played from chord symbols shows the chart,
+  // with the Extensions and Show notes switches
+  if (isFromSymbols(drill)) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} />;
   if (!isGuitarDrill(drill)) {
     const staff = <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
     // L-091: the piano view — the staff, the keyboard (the keys lit as they come / sound) or both; a result always shows
@@ -484,12 +489,59 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       {written && view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} beat={beat} upTo={upTo} live={live} cue={cue} prior={prior} lang={lang} />}
       {written && view !== 'tab' && <DrillStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
       {chartOnly && <ChartView drill={drill} beat={beat} fromBeat={drill.freeFrom ?? 0} result={result} loop={loop} lang={lang} compact={written} roles={roles} />}
-      {drill.show === 'chart' && (
-        <button className="link model-toggle" onClick={() => setModel(!model)} aria-pressed={model} data-model-line={model ? 'on' : 'off'}>
-          {model ? (lang === 'he' ? 'להסתיר את קו הדוגמה' : 'Hide the model line') : lang === 'he' ? 'להציג קו לדוגמה' : 'Show a model line'}
-        </button>
-      )}
+      {drill.show === 'chart' && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
     </>
+  );
+}
+
+/**
+ * A step played from chord symbols (owner 2026-12-18: mock-from-symbols.html + mock-voicing-marks.html, approved with
+ * their defaults, and the Extensions switch): the chord chart with "Extensions" on top (the names with the extensions of
+ * the voicing asked or played: voicing engine), "Show notes" under it (the staff: the model while playing; after the
+ * take, what was played with its marks), one tab per chord after the take and one legend for the marks on screen.
+ */
+function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }: { drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat: number; lang: Lang; live?: LiveTake | null; loop?: [number, number] | null; cue: boolean; prior?: TakeMetrics | null }) {
+  const step = useMemo(() => stepOfDrill(drill), [drill]);
+  const free = isFreeRole(drill);
+  const [ext] = useChartExt();
+  const [notes, setNotes] = useShowNotes(step, (items) => showNotesDefault(drill, items));
+  // after the take the staff starts hidden (mockup choice 9); the switch shows what was played
+  const [after, setAfter] = useState(false);
+  const done = !!result;
+  const shown = done ? after : notes;
+  const cells = useMemo(() => symbolCells(drill, result, ext), [drill, result, ext]);
+  const meter = drill.meter || 4;
+  // the staff pages two lines at a time (the line being played and the next): the exercise fits one screen
+  const paged = useMemo(() => ({ ...drill, paged: true }), [drill]);
+  // the played voicings of a free take, as notes on the staff (the chart's tabs carry the verdict)
+  const played = useMemo((): Drill | null => {
+    if (!done || !free || !result?.vx) return null;
+    const hits = result.vx.hits;
+    return { ...drill, notes: hits.flatMap((h, i) => h.notes.map((x) => ({ pitch: x.pitch, beat: h.beat, dur: Math.max(0.5, Math.min(2, (hits[i + 1]?.beat ?? h.beat + 1) - h.beat)), hand: 'L' as const }))) };
+  }, [done, free, result, drill]);
+  return (
+    <div className="symbols-view" data-symbols-view={free ? 'free' : 'written'}>
+      <ExtSwitch lang={lang} />
+      <ChordChart cells={cells} meter={meter} beat={done ? -1 : beat} lang={lang} maxRows={4} nums wide loop={loop} attrs={{ 'data-chart-only': 1 }} />
+      <NotesSwitch on={shown} onChange={done ? setAfter : setNotes} lang={lang} />
+      {shown &&
+        (done ? (
+          played ? (
+            <DrillStaff drill={played} lang={lang} />
+          ) : (
+            <>
+              <DrillStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />
+              <MarkLegend lang={lang} />
+            </>
+          )
+        ) : (
+          <>
+            <DrillStaff drill={paged} fingering={ds.showFingering} beat={beat} live={live} lang={lang} cue={cue} prior={prior} />
+            {free && <p className="cap">{lang === 'he' ? 'דוגמה. כל פריסה שמתאימה לאקורד נחשבת.' : 'A model. Any voicing that fits the chord counts.'}</p>}
+          </>
+        ))}
+      <ChartLegend cells={cells} lang={lang} exact={!free} noNow={done} />
+    </div>
   );
 }
 
@@ -651,7 +703,15 @@ function KeysLoading({ lang, k }: { lang: Lang; k: string | null }) {
   );
 }
 
-export function Drills({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
+/** Drills, with the chord chart's switches remembered on this device (ChartPrefs). */
+export function Drills(props: DrillsProps) {
+  return (
+    <ChartPrefsProvider settings={props.settings} onSettings={props.onSettings} items={props.items}>
+      <DrillsScreen {...props} />
+    </ChartPrefsProvider>
+  );
+}
+function DrillsScreen({ starts, tested = false, lang, settings, onSettings, items, onTake, onBack, queue, onQueueDone, startTest, onTestDone, onTestEnd, onTestActive, onProgress, onCustomRun, songs, onSing, onVoice, onPieces, onEtude, atTarget, today, startToday, onItem, openKey, openGroup, openFamily, onTodayScreen, openLevel, wayIn, whereOf, onWhere, onFullPractice, channel, onImproviseLick, startCoach, onPractiseThis, practiseMin, queueKey: queueKeyIn, onDiag, pieceLevels, round, roundGate }: DrillsProps) {
   /** §1.5 rule 1: a session start through the round gate (no gate, or a run resumed in its session: at once). */
   const gateRound = (m: 'by-key' | 'by-topic', resumed: boolean, start: () => void, o?: { family?: string; keyName?: string }) => (roundGate && !resumed ? roundGate(m, start, o) : start());
   const tx = T[lang];

@@ -75,6 +75,7 @@ export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNot
     chordToneOnBeats: null,
     voiceLeading: null,
     perNote: [],
+    vx: r.marks,
     verdict,
     why,
     // the engine's Why? for the line shown (SPEC-VOICING-ENGINE §8.2): the take review's Why? sheet reads it
