@@ -28,16 +28,16 @@ import type { DrillSpec, FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
-import { gateOf, type SubGates } from './subGate';
+import { gateOf, subWindow, type SubGates } from './subGate';
 import { keySet } from './keySets';
 import { READ_FAMILIES } from '../drills/channel';
 import { stagedSpec } from '../reading/stages';
 
-export type FreshKind = 'reading' | 'playback' | 'transpose';
+export type FreshKind = 'reading' | 'playback' | 'transpose' | 'reharm';
 /** §3.5: under this many minutes there is no fresh slot (By topic and the workout carry them). */
 export const FRESH_MIN_MINUTES = 20;
 /** The rotation's order (ties: never played, or played at the same time). */
-export const FRESH_ORDER: readonly FreshKind[] = ['reading', 'playback', 'transpose'];
+export const FRESH_ORDER: readonly FreshKind[] = ['reading', 'playback', 'transpose', 'reharm'];
 
 /** AUDIT-BY-EAR §4.4 `transpose`: start → target ♩ per level L1–L8 (now beside the catalogue's transposition steps). */
 export { TRANSPOSE_TEMPO } from '../drills/generate';
@@ -59,7 +59,9 @@ const TRANSPOSE_KINDS = new Set(['transpose', 'transpose-k']);
 const isReadingItem = (st: ItemState): boolean => st.family === 'k-read' || (st.family === 'control' && kindOfId(st.itemId) === 'reading') || (st.family === 'k-first' && kindOfId(st.itemId) === 'kf-read');
 const isTransposeItem = (st: ItemState): boolean => st.family === 'k-ear' && TRANSPOSE_KINDS.has(kindOfId(st.itemId));
 const isPlaybackItem = (st: ItemState): boolean => (st.family === 'k-phrase' || st.family === 'k-ear') && !isTransposeItem(st) && !st.itemId.endsWith(':hc');
-const KIND_OF: Record<FreshKind, (st: ItemState) => boolean> = { reading: isReadingItem, playback: isPlaybackItem, transpose: isTransposeItem };
+/** BYKEY-AUDIT G1 (owner 2026-12-18): Harmonize a melody (a rule × key item of k-rbr: the tune and its slots are fresh per take). */
+const isReharmItem = (st: ItemState): boolean => st.family === 'k-rbr';
+const KIND_OF: Record<FreshKind, (st: ItemState) => boolean> = { reading: isReadingItem, playback: isPlaybackItem, transpose: isTransposeItem, reharm: isReharmItem };
 
 /** When a fresh kind was last played (any key), -Infinity never. */
 export function freshLastAt(kind: FreshKind, items: Record<string, ItemState>): number {
@@ -347,7 +349,36 @@ export function transposePick(o: FreshOpts): FreshPick | null {
   return { kind: 'transpose', level, stepId: TRANSPOSE_STEPS[L - 1] ?? null, sub: 'transpose', lvl: L, src };
 }
 
-const PICK: Record<FreshKind, (o: FreshOpts) => FreshPick | null> = { reading: readingPick, playback: playbackPick, transpose: transposePick };
+/**
+ * Harmonize a melody in K (BYKEY-AUDIT G1, owner wish 2026-12-18; SPEC-REHARM v2 §11.1: served in the day's key like the
+ * fresh slot, `roundFree`, never holding a key round open): the rule (k-rbr step) of the sub-area's window — gate − 2 …
+ * gate + 1, the stretch — played longest ago in K (never played first, then the lower level), its item the rule × key. A
+ * minor session takes the rules with a minor option (rb-minor …), a major one the rest. Null while the sub-area waits below
+ * its first level (L1) or no rule of the window runs in the mode.
+ */
+export function reharmPick(o: FreshOpts): FreshPick | null {
+  const w = subWindow('reharm', gateOf(o.gates, 'reharm', o.tier));
+  if (!w) return null;
+  const mine = (sp: SpecTemplate) => !!(sp as { minor?: boolean }).minor === o.minor;
+  const cands = stepsOfSub('reharm')
+    .filter((id) => id.startsWith('k-rbr-'))
+    .map((id) => ({ id, t: contentTier(id), lv: levelOf(id) }))
+    .filter((x): x is { id: string; t: number; lv: LevelDef } => x.t !== null && x.t >= w.lo && x.t <= w.hi && !!x.lv && x.lv.specs.some(mine));
+  if (!cands.length) return null;
+  const lastIn = (lv: LevelDef): number => {
+    let t = -Infinity;
+    for (const sp of lv.specs.filter(mine)) {
+      const id = [sp.family, sp.kind, String(mod12(o.root)), sp.hands].join(':');
+      for (const st of Object.values(o.items)) if (st && (st.itemId === id || st.itemId.startsWith(id + ':')) && minorOfId(st.itemId) === o.minor) t = Math.max(t, lastOf(st));
+    }
+    return t;
+  };
+  const c = cands.map((x, i) => ({ ...x, last: lastIn(x.lv), i })).sort((a, b) => a.last - b.last || a.t - b.t || a.i - b.i)[0];
+  const sp = c.lv.specs.filter(mine)[0];
+  return { kind: 'reharm', level: oneSpecLevel(c.lv, o.root, sp, c.lv.title), stepId: c.id, sub: 'reharm', lvl: c.t };
+}
+
+const PICK: Record<FreshKind, (o: FreshOpts) => FreshPick | null> = { reading: readingPick, playback: playbackPick, transpose: transposePick, reharm: reharmPick };
 
 /** The open kinds in K now, each with its pick. */
 export function freshOpen(o: FreshOpts): FreshPick[] {

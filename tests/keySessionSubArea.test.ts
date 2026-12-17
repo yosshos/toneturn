@@ -3,6 +3,7 @@
 // within ~3–4 sessions), the round's start kept in the drills settings, the key suggestion required keys first. The
 // real ladder (keySessionLadder) and the real coach (coachStart / coachTake / coachAfter) with an always-clean player;
 // the harness §3.9 checks that apply now: (a) the round closes, (b) no starving, (e) gating.
+import { appendFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
@@ -16,7 +17,7 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { chalMemSet } from '../src/engine/challenge';
 import { isKeyBasedSub, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../src/engine/practice/subGate';
-import { keyRoundState, keySuggestRank, ROUND_MAX_SESSIONS, ROUND_STALE_MS, roundKeyOf, roundQuota, roundWindow, suggestKeys, withKeyRound, type KeyRoundMap } from '../src/engine/practice/keyRound';
+import { withKeyLead, type KeyLeadMap, keyRoundState, keySuggestRank, ROUND_MAX_SESSIONS, ROUND_STALE_MS, roundKeyOf, roundQuota, roundWindow, suggestKeys, withKeyRound, type KeyRoundMap } from '../src/engine/practice/keyRound';
 import { weekKeyFromMatrix } from '../src/engine/drills/todayPlan';
 import { SUB_AREAS, STEP_SUB, type PianoSubId } from '../src/engine/subAreas';
 import type { KeysLeft } from '../src/engine/practice/keyState';
@@ -35,13 +36,16 @@ function metrics(t: CoachTake): TakeMetrics {
 }
 
 /** One key session as the screen runs it: the ladder with the stored round, the start stored when fresh, the coach to its end. */
-function session(items: Record<string, ItemState>, map: KeyRoundMap, o: { root: number; tier: number; gates: SubGates; minutes: number; now: number }) {
-  const fam = keySessionLadder(P, o.root, 'major', o.tier, items, { instrument: 'piano', now: o.now, gates: o.gates, keyRound: map }) as FamilyDef;
+function session(items: Record<string, ItemState>, map: KeyRoundMap, o: { root: number; tier: number; gates: SubGates; minutes: number; now: number; jazz?: boolean; keyLead?: KeyLeadMap }) {
+  const fam = keySessionLadder(P, o.root, 'major', o.tier, items, { instrument: 'piano', now: o.now, gates: o.gates, keyRound: map, ...(o.jazz ? { jazz: true } : {}), ...(o.keyLead ? { keyLead: o.keyLead } : {}) }) as FamilyDef;
   const round = fam.keyRound!;
   const stored = round.fresh ? withKeyRound(map, round) : map;
   let now = o.now;
   let c = coachStart(fam, items, 'fifths-up', now, { noProbe: true, skilled: o.tier >= 2, minutes: o.minutes });
   const areas = new Set<string>();
+  // the session's lead: the exercise after the scale (keyCoach leadRotate records its rung and area on the coach state)
+  const lead = { r: c.ks?.lead as string | undefined, area: undefined as string | undefined, why: c.ks?.leadWhy as string | undefined };
+  const fresh = new Set<string>();
   for (let n = 0; n < 400; n++) {
     const t = coachTake(fam, c, items, 'fifths-up', () => true);
     const m = metrics(t);
@@ -49,23 +53,28 @@ function session(items: Record<string, ItemState>, map: KeyRoundMap, o: { root: 
     const s0 = items[d.itemId] ?? newItem(d);
     items[d.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(s0, t.stage, m, new Date(now).toISOString()) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t) }).state;
     if (t.level.stage?.area && !t.level.stage.closing) areas.add(t.level.stage.area);
+    if (t.level.stage?.fresh) fresh.add(t.level.stage.fresh);
+    if (lead.r !== undefined && lead.area === undefined && t.level.stage?.rung === lead.r) lead.area = t.level.stage.area;
     now += 40_000;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now);
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages };
     c = nx.state;
     if (nx.end) break;
   }
-  return { fam, round, map: stored, areas, end: now };
+  return { fam, round, map: stored, areas, fresh, lead, end: now };
 }
 
 /** A learner's sessions in one key (a day apart), the rounds they walk. */
-function walk(o: { root?: number; tier: number; gates: SubGates; minutes?: number; sessions: number }) {
-  const items: Record<string, ItemState> = {};
+function walk(o: { root?: number; tier: number; gates: SubGates; minutes?: number; sessions: number; jazz?: boolean; items?: Record<string, ItemState>; lead?: boolean }) {
+  const items: Record<string, ItemState> = o.items ?? {};
   let map: KeyRoundMap = {};
+  let keyLead: KeyLeadMap | undefined;
   const out: ReturnType<typeof session>[] = [];
   for (let s = 0; s < o.sessions; s++) {
-    const r = session(items, map, { root: o.root ?? 0, tier: o.tier, gates: o.gates, minutes: o.minutes ?? 30, now: T0 + s * DAY });
+    const r = session(items, map, { root: o.root ?? 0, tier: o.tier, gates: o.gates, minutes: o.minutes ?? 30, now: T0 + s * DAY, jazz: o.jazz, keyLead });
     map = r.map;
+    // the screen stores the lead once it is played (Drills.tsx onKeyLead)
+    if (o.lead && r.lead.r) keyLead = withKeyLead(keyLead, r.round.key, { r: r.lead.r, at: r.end, ...(r.lead.area ? { a: r.lead.area } : {}) });
     out.push(r);
   }
   return out;
@@ -243,4 +252,24 @@ describe('the key suggestion (§3.4 / §4.4): required keys first, by B7a key st
     const r = keySuggestRank([left]);
     expect(weekKeyFromMatrix(cells, 'major', [0, 7, 2, 9, 4, 11, 6], (root) => r(K(root)))).toBe(6);
   });
+});
+
+// SPEC-PRACTICE-BY-SUBAREA / BYKEY-AUDIT 2026-12-18: the key session rotates over EVERYTHING open at the learner's level in
+// the key, through the one selection engine: every open sub-area (Touch and Time and Harmonize a melody included) shows
+// within two round windows and the lead's area never repeats back to back.
+describe('the by-key rotation over every open sub-area (BYKEY-AUDIT)', () => {
+  const profiles: [string, number, number, boolean][] = [
+    ['L2 (20 min)', 2, 20, false],
+    ['L4 jazz (30 min)', 4, 30, true],
+  ];
+  for (const [label, tier, minutes, jazz] of profiles)
+    it(`${label}: the session-by-area table`, () => {
+      const runs = walk({ tier, gates: gatesAll(tier), minutes, jazz, lead: true, sessions: 12 });
+      const count = new Map<string, number>();
+      for (const r of runs) for (const a of r.areas) count.set(a, (count.get(a) ?? 0) + 1);
+      const fresh = new Map<string, number>();
+      for (const r of runs) for (const a of r.fresh) fresh.set(a, (fresh.get(a) ?? 0) + 1);
+      const leads = runs.map((r) => `${r.lead.area ?? '?'}`);
+      if (process.env.BYKEY_PROFILE) appendFileSync(process.env.BYKEY_PROFILE, `${label}\n` + [...count].sort().map(([a, n]) => `${a} ${n}`).join(', ') + `\nfresh: ` + [...fresh].map(([a, n]) => `${a} ${n}`).join(', ') + `\nleads: ${leads.join(' ')}\n`);
+    }, 240000);
 });

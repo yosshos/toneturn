@@ -223,12 +223,29 @@ describe('B3b: the fresh slot in By key', () => {
   it('the kinds rotate: the open kind played longest ago comes next', () => {
     const items: Record<string, ItemState> = { 'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0), 'k-ear:echo-note:0:R': played('k-ear:echo-note:0:R', 'k-ear', 0, T0) };
     const o = { root: 0, minor: false, tier: 1, gates: gatesAll(1), items };
-    expect(freshOpen(o).map((x) => x.kind)).toEqual(['reading', 'playback', 'transpose']);
+    // (BYKEY-AUDIT G1: Harmonize a melody is the 4th kind, open from L1)
+    expect(freshOpen(o).map((x) => x.kind)).toEqual(['reading', 'playback', 'transpose', 'reharm']);
     // reading never played → reading first
     expect(freshPick(o)!.kind).toBe('reading');
     items['k-read:kr-1:0:R'] = played('k-read:kr-1:0:R', 'k-read', 0, T0 + 2 * DAY);
     items['k-ear:echo-note:0:R'] = played('k-ear:echo-note:0:R', 'k-ear', 0, T0 + DAY);
     expect(freshPick(o)!.kind).toBe('transpose');
+    // transposition played too: the one never played (reharm) is next, then the rotation goes on
+    items['k-ear:transpose-k:0:R'] = played('k-ear:transpose-k:0:R', 'k-ear', 0, T0 + 3 * DAY);
+    expect(freshPick(o)!.kind).toBe('reharm');
+    items['k-rbr:rb-root:0:RL'] = played('k-rbr:rb-root:0:RL', 'k-rbr', 0, T0 + 4 * DAY);
+    expect(freshPick(o)!.kind).toBe('playback');
+  });
+
+  it('every fresh kind is served IN the session key (owner 2026-12-18: Ear and Harmonize in the day key, never another)', () => {
+    for (const root of [0, 3, 6, 9])
+      for (const minor of [false, true]) {
+        const o = { root, minor, tier: 4, gates: gatesAll(4), items: { 'scales:scale:0:R': played('scales:scale:0:R', 'scales', 0, T0), 'k-ear:echo-note:0:R': played('k-ear:echo-note:0:R', 'k-ear', 0, T0) } as Record<string, ItemState> };
+        for (const p of freshOpen(o)) {
+          expect(p.level.keys, `${p.kind} ${root}${minor ? 'm' : ''}`).toEqual([root]);
+          for (const d of stageDrill(p.level, 0) ? [stageDrill(p.level, 0)] : []) expect(d.spec.key, `${p.kind}`).toBe(root);
+        }
+      }
   });
 
   it('hearings: the stage allowance, shown before and after "Hear again"; a take over it is practice', () => {
