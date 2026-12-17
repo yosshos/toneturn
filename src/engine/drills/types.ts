@@ -457,6 +457,12 @@ export interface DrillSpec {
    * stage's item in its key (the Improv item of the take's rule, §13.5).
    */
   tune?: { std: string; lh?: string };
+  /**
+   * SPEC-LH-FOUNDATIONS §3 (the part filter): one hand's part of a two-hand item — the item's notes for that hand only,
+   * graded through the one scorer; the other hand's notes ride as `Drill.along` (not graded, as a piece's hands
+   * separate). Part of the item id (`:pL` / `:pR`), so a part item never shares a pass with its source.
+   */
+  part?: 'L' | 'R';
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */

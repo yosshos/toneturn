@@ -174,8 +174,9 @@ describe('the four families', () => {
     // src/engine/verifiedContent.ts: a head in 10ths, stride variations, the shuttle (k-lh); drop-2 sidesteps, the inner
     // voice (k-tex); Basie, push-off, accents (k-comp). Switched on 2026-11-15: walking 10ths, the call on the Charleston
     // on 3, the Charleston on 3.
-    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 12], ['k-tex', 18], ['k-comp', 5], ['k-impro', 7]]);
-    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(54);
+    // + SPEC-LH-FOUNDATIONS: k-tex-21…25 (S1–S5, LH alone), k-comp-9 (S8) and k-comp-10 (C1)
+    expect(fams.map((f) => [f.id, f.levels.length])).toEqual([['k-lh', 12], ['k-tex', 23], ['k-comp', 7], ['k-impro', 7]]);
+    expect(LH_ROWS.length + TEX_ROWS.length + COMP_ROWS.length + IMPRO_ROWS.length).toBe(61);
   });
   it('every item generates in all 12 keys, the key in its id, notes on the keyboard', () => {
     for (const f of fams)
@@ -207,6 +208,8 @@ describe('the four families', () => {
   it('melodies come only from public-domain heads', () => {
     for (const lv of fams.find((f) => f.id === 'k-tex')!.levels)
       for (const sp of lv.specs) {
+        // k-tex-21's items are k-harm's head phrases (headDrills' own public-domain list, checked there)
+        if (sp.kind.startsWith('hm-')) continue;
         const head = HEADS[Math.floor((sp.option ?? 0) / 16)];
         expect(['pd-worldwide', 'pd-folk'], `${lv.id}`).toContain(head.licence.kind);
         expect(head.melody, `${lv.id}`).toBeTruthy();
@@ -229,7 +232,9 @@ describe('wiring', () => {
     for (const f of SP_FAMILIES) {
       // k-comp-8 (the jazz waltz, a new id appended after free comping) sits by its rating before k-comp-7; k-lh-19 (the
       // Bass L1 line) by its rating after the bass register.
-      const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8' && s.ladder.ref !== 'k-lh-19').sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
+      // SPEC-LH-FOUNDATIONS §4 (append-only ids, each rated just below the step it prepares): k-tex-21…25, k-comp-9, 10
+      const LF = new Set(['k-tex-21', 'k-tex-22', 'k-tex-23', 'k-tex-24', 'k-tex-25', 'k-comp-9', 'k-comp-10']);
+      const ds = cat.filter((s) => s.ladder?.family === f && s.ladder.ref !== 'k-comp-8' && s.ladder.ref !== 'k-lh-19' && !LF.has(s.ladder.ref)).sort((a, b) => a.ladder!.level - b.ladder!.level).map((s) => s.difficulty);
       expect(ds.length, f).toBeGreaterThan(0);
       expect(ds.every((d, i) => i === 0 || d >= ds[i - 1]), f).toBe(true);
       expect(Math.max(...ds)).toBeLessThanOrEqual(PATH_CAP);

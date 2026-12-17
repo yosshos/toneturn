@@ -770,6 +770,8 @@ export const KEYS_LEVEL_DIFF: Record<string, number> = {
   // Solo jazz piano after Jeremy Siskind (SISKIND-SOLO-PIANO Part C): the left hand ~760–1620, textures 1000–1900,
   // comping vocabulary 1250–1650, improvisation habits 780–1200 — each level at its own rating.
   ...SP_LEVEL_DIFF,
+  // SPEC-LH-FOUNDATIONS §4.1 H3: rootless A / B written (voicings-18), before k-brazil-3 (980) and the shells-in-rhythm k-comp-9
+  'voicings-18': 930,
   // Siskind's shared hands as k-harm 8 (heads.ts hm-shared): after drop 3 (1750), inside the heads' 1300–1800 band.
   'k-harm-8': 1780,
   // AUDIT-DEPTH-3 C1, #1, #3 (heads.ts): triads under a melody first (1250), then the 6-dim ladder — blocks, drop 2,
@@ -799,6 +801,8 @@ export const NON_MONOTONE_FAMILIES = [
   'k-theory',
   // 2026-12-08 content gaps: k-tpair-17/18 (voicing strand) sit at 1460 / 1650, below the line-jazz levels 13–16.
   'k-tpair',
+  // SPEC-LH-FOUNDATIONS §4 (append only, placed before the steps they prepare): voicings-18, k-pop-7, k-brazil-15
+  'voicings', 'k-pop', 'k-brazil',
   'harris', 'scales', 'k-mmhm', 'k-sharm', 'k-harrisline', 'b-harrisline', 'g-harrisline', 'k-reharm', 'k-tune', 'k-harm', 'b-tune', 'g-tune', 'k-lh', 'k-tex', 'k-comp', 'k-impro',
   // B5: the improvisation ladder — lines L0–L8 then vocabulary's "use it" stages L2–L8 (one family, two ladders).
   'k-istage',

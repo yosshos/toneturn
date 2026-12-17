@@ -134,6 +134,11 @@ export function pianoCadenceFamily(): FamilyDef {
       const specs = [...WAVE4_DEGREES.map((d) => S(`w4-${w}-${d}`, cv)), S(`w4m-${w}-i`, cv, true), ...(w === 'v' ? WAVE4_MINOR_V.map((d) => S(`w4m-v-${d}`, cv, true)) : [])].map((x) => ({ ...x, kind: chartKind(x.kind.split('~')[1], cv, r), swing: true }));
       add(`${W4[w].en} · ${nm.en}`, `${W4[w].he} · ${nm.he}`, specs, [60, 110]);
     }
+  // SPEC-LH-FOUNDATIONS §4.1 H5 (append only, k-cadlib-42): drop 2 written first — ii–V–I in major and minor, whole notes
+  // (the first two items of k-cadlib-10), then in the Charleston — before k-souljazz-4 (drop 2 with altered tensions, LH)
+  const ii = cadenceById('ii-v-i')!;
+  const mii = cadenceById('m-ii-v-i')!;
+  add('Drop 2 · ii–V–I, then in the Charleston', 'דרופ 2 · ii–V–I, ואז בצ׳רלסטון', [P(ii, 'drop2'), P(mii, 'drop2'), P(ii, 'drop2', 'charleston')]);
   return { id: fam, title: t('Cadence charts', 'דפי קדנצות'), levels };
 }
 

@@ -663,6 +663,11 @@ function rootlessCands(c: ChartChordEv, win?: VoiceWindow): Voiced[] {
   const fits = (x: number[]) => [-24, -12, 0, 12, 24].map((d) => x.map((m) => m + d)).filter((y) => y[0] >= (win?.lo ?? 45) && y[y.length - 1] <= (win?.hi ?? 72));
   return (['A', 'B'] as const).flatMap((form) => fits(shape[form]).map((lh) => ({ lh, rh: [], form, root: r })));
 }
+/** The two-hand A / B grips of a chord given as root + intervals (SPEC-LH-FOUNDATIONS §4.3 C1: k-comp's comp rhythms use
+ *  the grip Harmony writes, not a second copy of its rules). */
+export function twoHandGrips(root: number, iv: number[]): { lh: number[]; rh: number[] }[] {
+  return twoHandCands({ root, iv, bass: root, sym: '', beats: 4, bar: 0, at: 0 }).map((v) => ({ lh: v.lh, rh: v.rh }));
+}
 /** The two-handed pair's placements (see voice 'two-hand'): the LH bottom >= E2, LH top <= A4, the RH stacked above. */
 function twoHandCands(c: ChartChordEv): Voiced[] {
   const R = roles(c);

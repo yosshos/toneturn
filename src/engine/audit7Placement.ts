@@ -16,6 +16,7 @@ export const AUDIT7_PLACEMENT: Record<string, number> = {
   // #10 pop accompaniment (RSL keys G2–G6: chord charts, styles) and pedalling (RCM G3–G7 pieces).
   'k-pop-1': G(2) + 50, // 930: block chords in the pop rhythm (G2)
   'k-pop-2': G(3) + 30, // 1000: broken patterns (G3)
+  'k-pop-7': G(3) + 20, // 990: SPEC-LH-FOUNDATIONS S9, k-pop-2's left hand alone, just before it
   'k-pop-3': G(4), // 1060: the pop ballad (G4)
   'k-pop-4': G(4) + 60, // 1120: rock (G4–G5)
   'k-pop-5': G(5) + 30, // 1180: reggae (G5)

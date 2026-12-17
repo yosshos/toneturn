@@ -36,6 +36,8 @@ export const CADENCE_PLACEMENT: Record<string, number> = {
   'k-cadlib-27': 1150, // ii–V–I with triads, root position
   'k-cadlib-28': 1190, // ii7–V7–Imaj7, root position
   'k-cadlib-29': 1220, // ii–V–I in inversions, voice-led
+  // SPEC-LH-FOUNDATIONS §4.1 H5: drop 2 ii–V–I written, before k-souljazz-4 (1230, the same tier)
+  'k-cadlib-42': 1225,
   // guitar (g-cadlib; the rest sit by grade): AUDIT-KEY-SESSION-FLOW #5's plain ii–V–I, appended (ids stable) but
   // placed inside their grade bands (the guitar path is grade-monotone: grade 4 = 1060–1140, grade 5 = 1150–1230):
   // the grade 4 triads and grips before the grade 4 shells (g-jazz-1 at G(4) + 32 = 1092), the grade 5 inversions at

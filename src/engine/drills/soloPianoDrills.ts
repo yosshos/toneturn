@@ -22,8 +22,9 @@
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { itemIdOf } from './generate';
-import { genHeadPiano, SERVED, decodeHead } from './headDrills';
+import { generate, itemIdOf } from './generate';
+import { genHeadPiano, SERVED, decodeHead, pianoHarmFamily } from './headDrills';
+import { twoHandGrips } from './chartDrills';
 import { candidates, type VLChord } from './voiceLead';
 import { HEADS, type Head } from '../../content/heads';
 import { chordKind, chordUnder, headIn, harmEvents, HARM_STYLES, phraseCount, type HeadIn, type HNote } from '../heads';
@@ -516,6 +517,11 @@ function genTex(s: DrillSpec): Drill {
   const key = mod12(s.key);
   const { head, idx, phrase } = decodeHead(s.option ?? 0);
   const base = texBase(s.kind);
+  // SPEC-LH-FOUNDATIONS §4.2 S1: a chord-melody style of k-harm as a k-tex item (its LH part is served by the part filter)
+  if (s.kind.startsWith('hm-')) {
+    const d = genHeadPiano({ ...s, family: 'k-harm' });
+    return { ...d, spec: { ...d.spec, family: s.family, kind: s.kind }, itemId: itemIdOf({ ...s }) };
+  }
   // Shared hands: k-harm's hm-shared item (voiceLead.ts 'shared', graded by the four rules), as a k-tex item.
   if (s.kind === 'tx-shared') {
     const d = genHeadPiano({ ...s, family: 'k-harm', kind: 'hm-shared' });
@@ -868,17 +874,35 @@ export const COMP_TITLE: Record<string, T2> = {
   'cp-twobar': t('Two-bar patterns', 'תבניות של שתי תיבות'),
   'cp-free': t('Free comping by rule', 'ליווי חופשי לפי כללים'),
   'cp-waltz': t('Jazz waltz comping', 'ליווי ואלס ג׳אז'),
+  // SPEC-LH-FOUNDATIONS §4.2 S8, §4.3 C1
+  'cp-shell': t('Shells in the comp rhythms', 'שלדים במקצבי ליווי'),
+  'cp-2hand': t('Two-hand voicings A / B in the comp rhythms', 'פריסות לשתי ידיים A / B במקצבי ליווי'),
 };
 const COMP_ID: Record<string, CompRhythmId> = { 'cp-beat3': 'beat3', 'cp-basie': 'basie', 'cp-pushoff': 'pushoff', 'cp-twobar': 'twobar' };
 
-/** The comping voicing: rootless A / B led smoothly, in the middle register (C3–G4) [PSJP-B]. */
-function compVoicings(cs: TChord[]): Map<TChord, number[]> {
-  const m = new Map<TChord, number[]>();
+/** The comping voicing types (SPEC-LH-FOUNDATIONS §8 build item 2: one function, a type parameter). */
+type CompVType = 'rootless' | 'shell' | 'two-hand';
+/**
+ * The comping voicing, led smoothly: rootless A / B in the middle register (C3–G4) [PSJP-B]; the three-note shells 1-3-7
+ * and 1-7-3 (soloPiano shellA / shellB, the grips of k-sharm-57); the two-hand A / B (the grip of k-sharm-61, chartDrills
+ * twoHandGrips): `L` the left hand's notes, `R` the right hand's (empty for the one-hand types).
+ */
+function compVoicings(cs: TChord[], type: CompVType = 'rootless'): Map<TChord, { L: number[]; R: number[] }> {
+  const m = new Map<TChord, { L: number[]; R: number[] }>();
   let prev: number[] | null = null;
   for (const c of cs) {
-    const v = nearestTo([rootless(c, 'A'), rootless(c, 'B')], prev, 57);
+    if (type === 'two-hand') {
+      const gs = twoHandGrips(c.root, QIV[c.q]);
+      const all = gs.map((g) => [...g.lh, ...g.rh]);
+      const v: number[] = nearestTo(all, prev, 60);
+      const g = gs[all.indexOf(v)] ?? gs[0];
+      prev = v;
+      m.set(c, { L: g.lh, R: g.rh });
+      continue;
+    }
+    const v: number[] = type === 'shell' ? nearestTo([shellA(c), shellB(c)], prev, 48) : nearestTo([rootless(c, 'A'), rootless(c, 'B')], prev, 57);
     prev = v;
-    m.set(c, v);
+    m.set(c, { L: v, R: [] });
   }
   return m;
 }
@@ -896,7 +920,7 @@ function genWaltzComp(s: DrillSpec): Drill {
   const V = compVoicings(cs);
   const n = new Notes();
   const hits = op === 1 ? [[0, 1.5], [1.5, 1.5]] : [[1, 1], [2, 1]];
-  for (let bar = 0; bar < bars; bar++) for (const [h, d] of hits) n.add(bar * 3 + h, d, 'L', V.get(chordAt(cs, bar * 3 + h))!);
+  for (let bar = 0; bar < bars; bar++) for (const [h, d] of hits) n.add(bar * 3 + h, d, 'L', V.get(chordAt(cs, bar * 3 + h))!.L);
   const chart = Array.from({ length: bars }, (_, b) => symOf(chordAt(cs, b * 3), key));
   const more = op === 1 ? t('two dotted quarters (6/8 feel)', 'שני רבעים מנוקדים (תחושת 6/8)') : t('on 2 and 3', 'על 2 ועל 3');
   return mk(s, n, { title: ttl(COMP_TITLE['cp-waltz'], key, more), bpm: 120, beats: bars * 3, chart, extra: { meter: 3 }, spec: { swing: true } });
@@ -905,13 +929,13 @@ function genComp(s: DrillSpec): Drill {
   if (s.kind === 'cp-waltz') return genWaltzComp(s);
   const key = mod12(s.key);
   const op = s.option ?? 0;
-  const blues = s.kind === 'cp-leadin' ? op === 2 : op === 1;
+  const blues = s.kind === 'cp-leadin' ? op === 2 : s.kind === 'cp-shell' || s.kind === 'cp-2hand' ? false : op === 1;
   const cs0 = tchords(blues ? BLUES : LOOP, key);
   const free = s.kind === 'cp-free';
   // the loop twice (8 bars) for the patterns that need room; the blues once
   const cs = blues ? cs0 : [...cs0, ...cs0.map((c) => ({ ...c, beat: c.beat + 16 }))];
   const bars = blues ? 12 : 8;
-  const V = compVoicings(cs);
+  const V = compVoicings(cs, s.kind === 'cp-shell' ? 'shell' : s.kind === 'cp-2hand' ? 'two-hand' : 'rootless');
   const n = new Notes();
   const chart = chartLine(cs, bars, key);
   const what = COMP_TITLE[s.kind];
@@ -932,12 +956,12 @@ function genComp(s: DrillSpec): Drill {
         // under the line the chord of the moment; a line note outside it on the second chord of a bar follows that chord's 3rd
         const pitch = ch === c ? p : pitchIn(ch.root + SQI[ch.q].third, 70);
         n.add(at, 0.5, 'R', [pitch], acc ? { accent: true } : {});
-        if (acc) n.add(at, 0.5, 'L', V.get(ch)!.filter((x) => x !== pitch));
+        if (acc) n.add(at, 0.5, 'L', V.get(ch)!.L.filter((x) => x !== pitch));
       });
     }
   } else if (s.kind === 'cp-leadin') {
     const id: CompRhythmId = op === 0 ? 'leadin3' : 'leadin4';
-    for (const h of compHits(cs, bars, id)) n.add(h.beat, h.dur, 'L', V.get(h.chord)!);
+    for (const h of compHits(cs, bars, id)) n.add(h.beat, h.dur, 'L', V.get(h.chord)!.L);
     more = op === 0 ? t('on the "and" of 3', 'על ה"וְ" של 3') : op === 1 ? t('on 4', 'על 4') : t('on 4, jazz blues', 'על 4, בלוז ג׳אז');
   } else if (free) {
     // the model (one way that keeps the rules): a different pattern each bar, an anticipation into each new chord
@@ -948,13 +972,23 @@ function genComp(s: DrillSpec): Drill {
         const beat = bar * 4 + h;
         // an offbeat hit just before a change sounds the next chord (the anticipation rule)
         const c = chordAt(cs, h % 1 !== 0 && (bar < bars - 1 || h < 3.5) ? beat + 0.5 : beat);
-        n.add(beat, Math.min(1, (P[k + 1] ?? 4) - h), 'L', V.get(c)!);
+        n.add(beat, Math.min(1, (P[k + 1] ?? 4) - h), 'L', V.get(c)!.L);
       });
     }
     goal.freeComp = { chords: cs.map((c) => ({ beat: c.beat, beats: c.beats, root: c.root, q: c.q })), bars };
     more = blues ? PROG_T.blues : PROG_T.loop;
+  } else if (s.kind === 'cp-shell' || s.kind === 'cp-2hand') {
+    // SPEC-LH-FOUNDATIONS §4.2 S8 / §4.3 C1: the grip alone in a plain comp rhythm, from the chart (no band, no RH line)
+    const id: CompRhythmId = (s.kind === 'cp-shell' ? (['halves', 'charleston'] as const) : (['charleston', 'reverse', 'antic'] as const))[op] ?? 'charleston';
+    for (const h of compHits(cs, bars, id)) {
+      const g = V.get(h.chord)!;
+      n.add(h.beat, h.dur, 'L', g.L);
+      if (g.R.length) n.add(h.beat, h.dur, 'R', g.R);
+    }
+    const RH_T: Record<string, T2> = { halves: t('on 1 and 3', 'על 1 ועל 3'), charleston: t('Charleston', 'צ׳רלסטון'), reverse: t('reverse Charleston', 'צ׳רלסטון הפוך'), antic: t('anticipations', 'הקדמות') };
+    more = RH_T[id] ?? more;
   } else {
-    for (const h of compHits(cs, bars, COMP_ID[s.kind])) n.add(h.beat, h.dur, 'L', V.get(h.chord)!);
+    for (const h of compHits(cs, bars, COMP_ID[s.kind])) n.add(h.beat, h.dur, 'L', V.get(h.chord)!.L);
   }
   return mk(s, n, { title: ttl(what, key, more), bpm: 96, beats: bars * 4, chart, goal, extra: { click: '24' }, spec: { swing: true } });
 }
@@ -1061,7 +1095,19 @@ export function genSoloPiano(s0: DrillSpec): Drill {
 // ───────────────────────────── catalogue ─────────────────────────────
 
 /** A level row: kind, options, rating (path difficulty), tempo; items with other kinds via `items`. */
-type Row = { kind: string; ops: number[]; rating: number; tempo: [number, number]; items?: [string, number][] };
+type Row = {
+  kind: string;
+  ops: number[];
+  rating: number;
+  tempo: [number, number];
+  items?: [string, number][];
+  /** SPEC-LH-FOUNDATIONS §3: every item of the row is that hand's part of its two-hand item (the part filter). */
+  part?: 'L' | 'R';
+  /** Items read when the family is built (another family's served items), in place of ops / items. */
+  lazy?: () => [string, number][];
+  /** A level title of its own (a part row: the source's texture, LH alone). */
+  title?: T2;
+};
 
 export const LH_ROWS: Row[] = [
   { kind: 'lh-bass', ops: [0, 1], rating: 760, tempo: [60, 112] },
@@ -1093,6 +1139,24 @@ const MINOR = SERVED.find((i) => HEADS[i].home.minor) ?? SWING[0];
 /** One tune carries each step, then a second (C2): head A phrase 1, head B phrase 1. */
 const two = (heads: number[], k = 0): number[] => [heads[k % heads.length] * 16, heads[(k + 1) % heads.length] * 16];
 const ballads = (): number[] => [BALLAD[0] * 16, BALLAD[0] * 16 + 1];
+/** The [kind, option] items of k-harm levels (their served heads and phrases), read when the family is built. */
+// (the phrases whose chords hold a chromatic dominant (offer gate: flagged content, its ii–V–I edge lives in the home
+// k-harm step) stay out of the LH-alone copy: options 352, 368, 560)
+const CHROMATIC_PHRASES = new Set([352, 368, 560]);
+/** The LH-alone items whose part holds at least 6 onsets in C and in F (fewer cannot measure timing: pianoAudit A3);
+ *  read when the family is built. A sparse phrase's LH stays in its source step. */
+const denseLH = (items: [string, number][]): [string, number][] =>
+  items.filter(([kind, option]) => {
+    try {
+      return [0, 5].every((key) => new Set(generate({ family: 'k-tex', kind, hands: 'L', part: 'L', option, key, tempo: 60 } as never).notes.map((n) => n.beat)).size >= 6);
+    } catch {
+      return false; // a phrase the style cannot harmonize is not served
+    }
+  });
+const harmPhraseItems = (levels: string[]): [string, number][] => {
+  const fam = pianoHarmFamily();
+  return levels.flatMap((id) => (fam.levels.find((l) => l.id === id)?.specs ?? []).map((x): [string, number] => [x.kind, x.option ?? 0])).filter(([, o]) => !CHROMATIC_PHRASES.has(o));
+};
 export const TEX_ROWS: Row[] = [
   { kind: 'tx-bass', ops: two(SWING, 0), rating: 1000, tempo: [60, 120] },
   { kind: 'tx-bp', ops: two(SWING, 0), rating: 1080, tempo: [60, 120] },
@@ -1114,6 +1178,19 @@ export const TEX_ROWS: Row[] = [
   { kind: 'tx-inner', ops: ballads(), rating: 1800, tempo: [48, 66] },
   { kind: 'tx-4vS', ops: [BALLAD[0] * 16], rating: 1840, tempo: [48, 66], items: [['tx-4vA', BALLAD[0] * 16], ['tx-4vT', BALLAD[0] * 16 + 1], ['tx-4vB', BALLAD[0] * 16 + 1]] },
   { kind: 'tx-juggle', ops: [BALLAD[0] * 16, BALLAD[0] * 16 + 1, BALLAD[0] * 16 + 2], rating: 1900, tempo: [48, 72] },
+  // SPEC-LH-FOUNDATIONS §4.2 S1–S5 (append only, k-tex-21…25; Q1 default: homed in Chord melody): the left hand's part of
+  // each chord-melody texture alone (the part filter, part.ts), placed just before the steps it prepares. S6 / S7 (the
+  // drop 2 / drop 3 LH, k-tex-26 / 27) wait for the owner's Q2.
+  // S1: the bass struck with each melody block (k-harm close and triads, the served heads' phrases)
+  { kind: 'hm-close', ops: [], rating: 1240, tempo: [60, 100], part: 'L', lazy: () => denseLH(harmPhraseItems(['k-harm-13', 'k-harm-3'])), title: t('The bass under the melody blocks, LH alone', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד') },
+  // S2: the bass in 2 under the shuttle and the drape
+  { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1410, tempo: [60, 120], part: 'L', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, LH alone', 'בס בשתיים מתחת לשיר, יד שמאל לבד') },
+  // S3: the melody an octave below (the LH of closed position / locked hands)
+  { kind: 'tx-closed', ops: two(SWING, 1), rating: 1440, tempo: [60, 112], part: 'L', title: t('The melody an octave below (locked hands), LH alone', 'המנגינה אוקטבה מתחת (ידיים נעולות), יד שמאל לבד') },
+  // S4: So What's lower two (a 4th), root–5th where no block falls
+  { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1590, tempo: [60, 112], part: 'L', title: t('So What: the lower two notes, LH alone', 'סו וואט: שני הצלילים התחתונים, יד שמאל לבד') },
+  // S5: the shared-hands LH (the bass and the two lowest shared notes); new ids, the 0.214 ids untouched (sharedFrozen.ts)
+  { kind: 'tx-shared', ops: [], rating: 1640, tempo: [48, 72], part: 'L', lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 4), title: t('Shared-hands voicings: the LH part alone', 'פריסות לשתי ידיים: החלק של יד שמאל לבד') },
 ];
 export const COMP_ROWS: Row[] = [
   { kind: 'cp-beat3', ops: [0, 1], rating: 1250, tempo: [90, 160] },
@@ -1126,6 +1203,12 @@ export const COMP_ROWS: Row[] = [
   // Zoom-out A J6 (RESEARCH-EXERCISE-GAPS-PIANO): the jazz waltz in 3/4 — a new id (k-comp-8, ids never move), placed
   // by its rating after the two-bar patterns and before free comping (k-comp is out of number order on the path).
   { kind: 'cp-waltz', ops: [0, 1], rating: 1520, tempo: [100, 180] },
+  // SPEC-LH-FOUNDATIONS §4.2 S8 (k-comp-9): three-note shells in the plain comp rhythms (on 1 and 3; Charleston), LH from
+  // the chart — the shells-in-rhythm stage before the rootless rows (k-comp-1, 2, voicings-11)
+  { kind: 'cp-shell', ops: [0, 1], rating: 1100, tempo: [80, 140] },
+  // §4.3 C1 (k-comp-10): the two-hand grip of k-sharm-61 alone in the comp rhythms (Charleston, reverse, anticipations),
+  // from the chart, no band — before the Comping steps that put it under a band (k-gig-6, 8; k-ctx-13; k-tpair-12)
+  { kind: 'cp-2hand', ops: [0, 1, 2], rating: 1560, tempo: [80, 150] },
 ];
 export const IMPRO_ROWS: Row[] = [
   { kind: 'im-drone', ops: [0], rating: 780, tempo: [72, 120] },
@@ -1138,7 +1221,7 @@ export const IMPRO_ROWS: Row[] = [
 ];
 const TITLES: Record<string, Record<string, T2>> = { 'k-lh': LH_TITLE, 'k-tex': TEX_TITLE, 'k-comp': COMP_TITLE, 'k-impro': IMPRO_TITLE };
 /** The hands an item is played with (its template; the drill's spec follows its notes). */
-export const handsOfKind = (kind: string): 'L' | 'RL' => (/^(lh-|cp-)/.test(kind) && !['lh-break', 'lh-shuttle', 'cp-accent'].includes(kind) ? 'L' : 'RL');
+export const handsOfKind = (kind: string): 'L' | 'RL' => (/^(lh-|cp-)/.test(kind) && !['lh-break', 'lh-shuttle', 'cp-accent', 'cp-2hand'].includes(kind) ? 'L' : 'RL');
 const ROWS: Record<string, Row[]> = { 'k-lh': LH_ROWS, 'k-tex': TEX_ROWS, 'k-comp': COMP_ROWS, 'k-impro': IMPRO_ROWS };
 export const SP_FAMILY_TITLE: Record<string, T2> = {
   'k-lh': t('Solo left hand', 'יד שמאל לסולו'),
@@ -1153,9 +1236,9 @@ function famDef(fam: FamilyId): FamilyDef {
     id: fam,
     title: SP_FAMILY_TITLE[fam],
     levels: rows.map((r, i): LevelDef => {
-      const items: [string, number][] = [...r.ops.map((o): [string, number] => [r.kind, o]), ...(r.items ?? [])];
-      const specs: SpecTemplate[] = items.map(([kind, o]) => ({ family: fam, kind, hands: handsOfKind(kind), option: o, tempo: r.tempo[0], ...(kind === 'tx-stop' ? { target: r.tempo[0] } : {}) }));
-      return { id: `${fam}-${i + 1}`, level: i + 1, title: T[texBase(r.kind)] ?? T[r.kind], specs, keys: SP_KEYS, tempo: r.tempo };
+      const items: [string, number][] = r.lazy ? r.lazy() : [...r.ops.map((o): [string, number] => [r.kind, o]), ...(r.items ?? [])];
+      const specs: SpecTemplate[] = items.map(([kind, o]) => ({ family: fam, kind, hands: r.part ?? handsOfKind(kind), option: o, tempo: r.tempo[0], ...(r.part ? { part: r.part } : {}), ...(kind === 'tx-stop' ? { target: r.tempo[0] } : {}) }));
+      return { id: `${fam}-${i + 1}`, level: i + 1, title: r.title ?? T[texBase(r.kind)] ?? T[r.kind], specs, keys: SP_KEYS, tempo: r.tempo };
     }),
   };
 }

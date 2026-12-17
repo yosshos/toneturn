@@ -56,6 +56,22 @@ export const isoKeyNames = (he: string): string =>
         .map((part, i) => (i % 2 ? part : part.replace(/(?<![A-Za-z0-9♭♯#°ø+/])[A-Za-z][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*(?:[ –](?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*)*/gu, (m) => (/[♭♯°ø𝄫𝄪]/u.test(m) ? `${FSI}${m}${PDI}` : m))))
         .join('')
     : he;
+/**
+ * Every Latin or number token of a Hebrew string ("C", "G♭", "1-7-10", "ii–V–I", "6/9", "1–4") as its own isolate, one
+ * token each (a space, a comma or a "·" ends a token, so an isolate never holds a list); runs already isolated and a
+ * tempo's number ("♩92", "♩ = 92": isoTempos keeps it with its note) are left alone; a left-to-right isolate that holds
+ * no tempo becomes a first-strong one; a WORD JOINER after each dash / slash inside a token keeps it on one line ("ii–V–I"
+ * broke after "V–" at 390 px), so <BidiText> shows it as a <bdi> too (it shows each FSI run so). Idempotent. Text
+ * without Hebrew letters is not touched.
+ */
+export const isoTokens = (he: string): string =>
+  /[֐-׿]/.test(he)
+    ? he
+        .replace(/⁦([^⁩♩]*)⁩/g, `${FSI}$1${PDI}`)
+        .split(/([⁦⁧⁨][^⁩]*⁩)/)
+        .map((part, i) => (i % 2 ? part : part.replace(/(?<![♩=] ?|[A-Za-z0-9♭♯#°ø+/–\-])[A-Za-z0-9♭♯#°ø+𝄫𝄪](?:[A-Za-z0-9♭♯#°ø+/–\-𝄫𝄪]*[A-Za-z0-9♭♯#°ø+𝄫𝄪])?/gu, (m) => `${FSI}${m.replace(/([–\-/])(?!\u2060)/g, '$1\u2060')}${PDI}`)))
+        .join('')
+    : he;
 export const isoLatin = (he: string): string => he.replace(/[A-Za-z][A-Za-z0-9♭♯#°ø+/]*(?: (?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/]*)*/g, (m) => `${FSI}${m}${PDI}`);
 
 /** Every Latin run of a Hebrew string that is not inside an isolate yet, isolated (isoLatin on the plain parts only):

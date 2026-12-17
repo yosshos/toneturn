@@ -45,7 +45,8 @@ describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
     // 839 drill steps (807 + B10's 16 + SPEC-PIANO-DEPTH's new steps: k-indep-14, control-28…30, k-pedal-4…7, k-rhythm-8…15) + the improvisation stages (B5: SPEC §5.2, stages come on top of §6.2's drill steps)
     // + SPEC-REHARM v2: 42 k-rbr rule steps (k-rbr-43, the chorale, waits for G-R8) + SPEC-HARMONIZE's 9 (k-rbr-44…52)
-    expect(shown).toHaveLength(850 + 42 + 9 + STAGES.length);
+    // + SPEC-LH-FOUNDATIONS §4's 23 (H1–H7, S1–S12, C1; H8 and the Q2 pair not built)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());
@@ -88,9 +89,11 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     // melody alone, is Repertoire in both: LEVEL_HOME, SKILL-MAP v7.2)
     'k-bebop': [7, 11],
     'k-solo': [11, 12],
-    'k-comp': [1, 2, 6, 7, 8],
-    'k-brazil': [1, 10],
-    'k-montuno': [19],
+    // (+ SPEC-LH-FOUNDATIONS §4, Q1: an LH-alone step lives in the sub-area of the step it prepares: k-comp-9, k-brazil-15,
+    // k-montuno-30…34, k-harrisline-37, k-pop-7)
+    'k-comp': [1, 2, 6, 7, 8, 9],
+    'k-brazil': [1, 10, 15],
+    'k-montuno': [19, 30, 31, 32, 33, 34],
     'k-souljazz': [1, 2, 3, 4, 5, 6, 7],
     voicings: [11, 14, 17],
     'k-theory': [1, 4, 6, 7, 8, 9, 10],
@@ -100,10 +103,10 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-sharm': [27, 28, 29, 30, 45, 46],
     'k-tune': [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15],
     'k-ctx': [3, 7, 11, 12, 13],
-    'k-harrisline': [8, 9],
+    'k-harrisline': [8, 9, 37],
     'k-tpair': [10, 12, 17, 18],
     'k-keylick': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    'k-pop': [1, 2, 3, 4, 5, 6],
+    'k-pop': [1, 2, 3, 4, 5, 6, 7],
     'k-gospel': [12],
     'k-gig': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     'k-cadlib': [7, 11, 13, 19],
