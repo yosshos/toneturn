@@ -23,6 +23,8 @@
 //   8 badges and areas: per course, 3 fixed progresses (empty, started in the course, wide across every course and the
 //     edge families): the badges earned (key@date) and next up, areaOf of every item, and the day snapshot.
 //   9 daily plans missing from daGolden: voice, drums, and bass per bassTuning (+ the legacy `tuning: 'upright'` key).
+// Part 9 re-recorded 2026-12-18 for SPEC-WARMUP (owner: no warm-up block on an instrument): the 16 bass rows lose their
+// `da-warm` block, its minutes to the plan; voice (its vocal warm-up kept, Q4) and drums unchanged. No other cause.
 // Parts 2 (the mid learner) and 8 were added after step 3(a) and recorded on the tree BEFORE any registry change
 // (4e3d1dae, in a temporary worktree), never from changed code.
 import { describe, expect, it } from 'vitest';

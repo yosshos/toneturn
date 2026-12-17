@@ -39,7 +39,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   'src/engine/piece/balanced.ts': { n: 1, why: 'display: the switch line explains a run more than 10 % slower' },
   // tolerances: two tempi are "the same" within a few percent
   'src/engine/drills/ladder.ts': { n: 2, why: 'tolerance: a take counts at the goal within 4 %' },
-  'src/engine/drills/warmUp.ts': { n: 1, why: 'tolerance: 2 % equality window' },
+  'src/engine/drills/measure.ts': { n: 1, why: 'tolerance: 2 % equality window (the measuring take)' },
   'src/engine/ruleCards.ts': { n: 1, why: 'tolerance: 4 % equality window' },
   // analysis and grading (the tempo is an input, not chosen)
   'src/engine/analysis/keyMastery.ts': { n: 1, why: 'analysis: share of the tempo played' },
@@ -89,6 +89,24 @@ describe('the sweep: no start or step tempo arithmetic outside src/engine/tempo/
     expect(src('src/engine/runRung.ts')).not.toMatch(/RUNGS: readonly Rung\[\] = /);
     expect(fs.existsSync(path.join(root, 'src/engine/drills/tempoRule.ts'))).toBe(false);
     expect(fs.existsSync(path.join(root, 'src/engine/drills/tempoArc.ts'))).toBe(false);
+  });
+
+  it('SPEC-WARMUP W2: no warm-up arithmetic outside src/engine/tempo/ (WARM_ shares, warmUnder / warmBpm, a share times a warm tempo)', () => {
+    // (the measurement side keeps WARM_EXCUSE_SHARE: ladder.ts passCold, frozen; WARM_MODULES / WARM_MS are not tempo)
+    const keep = /\b(WARM_EXCUSE_SHARE|WARM_MODULES|WARM_MS)\b/;
+    const hits: string[] = [];
+    for (const f of walk(path.join(root, 'src'))) {
+      const rel = path.relative(root, f).replace(/\\/g, '/');
+      if (!/\.(ts|tsx)$/.test(rel) || rel.startsWith('src/engine/tempo/')) continue;
+      fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach((line, i) => {
+        const code = line.trim().replace(/\/\/.*$/, '');
+        if (!code || /^(\*|\/\*)/.test(code)) return;
+        if (/(?:const|let|function)\s+(WARM_[A-Z_]+|warm\w*(?:Bpm|Under|Share))\b/.test(code) && !keep.test(code)) hits.push(`${rel}:${i + 1}`);
+        if (/\bwarm\w*\s*\*\s*0?\.\d|0?\.\d+\s*\*\s*\w*warm/i.test(code)) hits.push(`${rel}:${i + 1}`);
+      });
+    }
+    expect(hits).toEqual([]);
+    expect(fs.existsSync(path.join(root, 'src/engine/drills/warmUp.ts'))).toBe(false);
   });
 });
 

@@ -50,18 +50,17 @@ describe('§3.3 the length shapes the session', () => {
     expect(inst(10, { reviewsDue: 3 })[0].minutes).toBe(2);
     // 5 minutes can't hold a review and a 4-minute block: the most needed block alone
     expect(kinds(inst(5, { reviewsDue: 3 }))).toEqual(['keys']);
-    // 20: a short warm-up (2), the main block, a second area
-    expect(kinds(inst(20))).toEqual(['rubato', 'keys', 'improv']);
-    expect(inst(20)[0].minutes).toBe(2);
-    // 30: warm-up 3 · (path) · technique · improvisation
-    expect(kinds(inst(30))).toEqual(['rubato', 'path', 'keys', 'improv']);
-    expect(inst(30)[0].minutes).toBe(3);
-    expect(kinds(inst(30, { reviewsDue: 3 }))).toEqual(['rubato', 'warmup', 'keys', 'improv']);
+    // SPEC-WARMUP (owner 2026-12-18): no generic warm-up block — each item's first take in a new session is its warm-up;
+    // a rubato block only for items that slip (none here). 20: path · the main block · a second area
+    expect(kinds(inst(20))).toEqual(['path', 'keys', 'improv']);
+    // 30: (path) · technique · improvisation
+    expect(kinds(inst(30))).toEqual(['path', 'keys', 'improv']);
+    expect(kinds(inst(30, { reviewsDue: 3 }))).toEqual(['warmup', 'path', 'keys', 'improv']);
     // 45: a second technique block
-    expect(kinds(inst(45))).toEqual(['rubato', 'path', 'keys', 'keys', 'improv']);
+    expect(kinds(inst(45))).toEqual(['path', 'keys', 'keys', 'improv']);
     // 60: a tune and a game join, the improvisation still ends
     const s60 = inst(60);
-    expect(kinds(s60)).toEqual(['rubato', 'path', 'keys', 'game', 'improv', 'improv']);
+    expect(kinds(s60)).toEqual(['path', 'keys', 'keys', 'game', 'improv', 'improv']);
     expect(s60.at(-2)!.target).toEqual({ kind: 'improv', mode: 'repertoire' });
     expect(s60.at(-1)!.target).toMatchObject({ kind: 'improv', mode: 'improv' });
     expect(inst(90).length).toBeLessThanOrEqual(8);

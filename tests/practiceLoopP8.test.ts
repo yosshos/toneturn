@@ -11,7 +11,7 @@ import { STEP_TAKES } from '../src/engine/drills/keyCoach';
 import { stepEasy, stepOpen, STEP_FLOOR_MISSES, STEP_MAX_EASY } from '../src/engine/challenge';
 import { applyDrillTake, applyListTake, listChalStart, listOpen } from '../src/engine/drills/exerciseGroup';
 import { newItem } from '../src/engine/drills/ladder';
-import { measureBpm } from '../src/engine/drills/warmUp';
+import { measureBpm } from '../src/engine/drills/measure';
 import { nextRungs, RUNGS, type Rung } from '../src/engine/runRung';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 

@@ -13,7 +13,8 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
-import { endTempo, isMeasuringTake, isVariationItemId, measureDue, warmUpBpm, warmUnder } from '../src/engine/drills/warmUp';
+import { endTempo, isMeasuringTake, isVariationItemId, measureDue } from '../src/engine/drills/measure';
+import { warmUpBpm, warmUnder } from '../src/engine/tempo/warm';
 import { axisVarSuffix, type AxisVar } from '../src/engine/drills/variationAxes';
 import { localDayOf } from '../src/engine/localDay';
 
@@ -237,7 +238,13 @@ describe('the family coach: warm-up at 80 %, then the measuring take at last tim
     const before: Record<string, ItemState> = structuredClone(items);
     // the warm-ups miss (both); everything else clean
     const rows = session(f, items, (_, t) => (t.warm || t.kind === 'warmup' ? 'not' : 'clean'), 12, BG, t0);
-    const warms = rows.filter((r) => r.t.warm || r.t.kind === 'warmup');
+    // SPEC-WARMUP (2026-12-18): every item's first take in the new session is its own warm-up — the first item's two
+    // (the miss and its one repeat), and no item more than two
+    const warmsAll = rows.filter((r) => r.t.warm || r.t.kind === 'warmup');
+    const byItem = new Map<string, number>();
+    for (const r of warmsAll) byItem.set(r.t.drill.itemId, (byItem.get(r.t.drill.itemId) ?? 0) + 1);
+    for (const [id, n] of byItem) expect(n, `${id}: the warm-up is played twice at most`).toBeLessThanOrEqual(2);
+    const warms = warmsAll.filter((r) => r.t.drill.itemId === warmsAll[0].t.drill.itemId);
     expect(warms.length, 'the warm-up is played twice at most').toBe(2);
     expect(warms[1].t.bpm, 'the repeat is lower').toBeLessThan(warms[0].t.bpm);
     expect(rows[0].line).toMatch(/warm-up again/i);

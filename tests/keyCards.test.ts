@@ -138,7 +138,7 @@ describe('the plan and the key round (p4) are the coach\'s own', () => {
     expect(plan.length).toBeGreaterThan(2);
     expect(plan.reduce((s, r) => s + r.minutes, 0)).toBe(26);
     expect(plan.at(-1)!.kind).toBe('closing');
-    const setV = c.ks!.spiral!.set.map(Number).filter((v) => v !== c.ks!.warmV);
+    const setV = c.ks!.spiral!.set.map(Number);
     expect(plan.filter((r) => r.kind === 'set' || r.kind === 'short').map((r) => r.v)).toEqual(setV);
     // a learner with no takes: every row but the closing is new
     expect(plan.filter((r) => r.kind !== 'closing').every((r) => r.isNew)).toBe(true);

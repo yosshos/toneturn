@@ -73,7 +73,7 @@ import { spiralDone, spiralStart, spiralTake, type Spiral } from '../src/engine/
 import { upNps } from '../src/engine/tempo/step';
 import { applyTake, itemPass, MARGIN_SHARE, PASS_DAYS, PASS_SHARE, PASS_TAKES } from '../src/engine/drills/ladder';
 import { retentionFor } from '../src/engine/drills/exerciseGroup';
-import { measureBpm, measureDue, MEASURE_DAYS, MEASURE_TAKES } from '../src/engine/drills/warmUp';
+import { measureBpm, measureDue, MEASURE_DAYS, MEASURE_TAKES } from '../src/engine/drills/measure';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
 import { drillKnobs, earKnobs, DRILL_DEFAULTS, EAR_DEFAULTS, KNOB_FROM, rateEstimate, rateOf, type RateBook } from '../src/engine/mastery/learnerRate';
 import { derivedPace, drillPaceOf, earRateEvents } from '../src/engine/mastery/rateEvents';

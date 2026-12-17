@@ -37,6 +37,7 @@ function metrics(t: CoachTake, g: Grade): TakeMetrics {
 
 interface Row {
   n: number;
+  warm: boolean;
   min: number;
   visit: number;
   rung: string;
@@ -96,7 +97,7 @@ function run(opts: { tier: number; player: Player; minutes?: number; items?: Rec
     const sp = d.spec as { hands: string; octaves?: number; motion?: string };
     // the straight ladder only: a variation take (variation.ts: a dynamics lens, an approach lick) is on its own item and
     // never part of the climb these invariants read (tests/variationSweep.test.ts checks it)
-    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all', stretch: !!t.stretch });
+    if (!t.variation) rows.push({ n, min: (now - now0) / 60000, visit: s.visit, rung: s.rung, code: s.code, kind: s.kind, hands: sp.hands, oct: String(sp.octaves ?? (d.spec.family === 'k-sharm' ? 2 : '-')), motion: sp.motion ?? 'parallel', per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), grade: g, said: (nx.line.say ?? []).join(' '), line: nx.line.en, probe, closing: !!s.closing, ckey: `${d.spec.family}:${d.spec.kind}:${d.spec.hands}`, chal: !!t.challenge, item: d.itemId, sayHe: (nx.line.sayHe ?? []).join(' '), click: t.thin ?? 'all', stretch: !!t.stretch, warm: !!t.warm });
     c = nx.state;
     if (nx.end) {
       ended = true;
@@ -124,7 +125,8 @@ function round(tier: number, sessions: number, player: Player, minutes = 30) {
   }
   return all.filter((r) => both.has(r.rung));
 }
-const measured = (rows: Row[], h: 'R' | 'L') => rows.filter((r) => r.hands === h && r.per !== null && !r.probe).length;
+// (a warm-up take is not a measuring take: SPEC-WARMUP, each item's first take in a new session warms it up)
+const measured = (rows: Row[], h: 'R' | 'L') => rows.filter((r) => r.hands === h && r.per !== null && !r.probe && !r.warm).length;
 
 describe('the left hand is owed and served (owner 2026-12-13)', () => {
   for (const tier of [1, 2, 3, 4, 5])
@@ -210,7 +212,8 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
       // (5) the coach line names the hand when a hand-split stage switches to (or starts on) the left hand
       for (let i = 1; i < rows.length; i++) {
         const [a, b] = [rows[i - 1], rows[i]];
-        if (b.kind === 'speed' && b.code === 'B-6' && b.hands === 'L' && a.item !== b.item) expect(a.line, `#${a.n} → #${b.n}`).toMatch(/Left hand/);
+        // (a session that opens on it has no line before it: SPEC-WARMUP Q6, no fixed scale opener)
+        if (b.kind === 'speed' && b.code === 'B-6' && b.hands === 'L' && a.item !== b.item && b.n > 1) expect(a.line, `#${a.n} → #${b.n}`).toMatch(/Left hand/);
       }
     }, 120_000);
 });

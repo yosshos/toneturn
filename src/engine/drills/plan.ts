@@ -5,7 +5,7 @@ import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './t
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
 import { drillKeyOf, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
-import { MEASURE_TAKES } from './warmUp';
+import { MEASURE_TAKES } from './measure';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
 import { FRETLESS_LEVELS } from './bassNiche2';

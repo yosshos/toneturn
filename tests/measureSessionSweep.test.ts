@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLD_GAP_H, COLD_GAP_MS, isCold, sessionCount, sessionsOf } from '../src/engine/measureSession';
 import { applyTake, coldTake, itemPass, newItem, RECORD_MIN } from '../src/engine/drills/ladder';
-import { measureDue } from '../src/engine/drills/warmUp';
+import { measureDue } from '../src/engine/drills/measure';
 import { pieceStatus } from '../src/engine/repLibrary';
 import { repLessonId } from '../src/engine/repertoire';
 import { freshCount, type ReadingAttempt } from '../src/engine/measure/readingRank';

@@ -43,7 +43,7 @@ function run(tier: number) {
   const fam = keySessionLadder(fams, 8, 'major', tier, items, { instrument: 'piano', now: T0 }) as FamilyDef;
   let now = T0;
   let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true });
-  const rows: { rung: string; code: string; per: number | null; bpm: number | null; nps: number; line: string; say: string[]; sayHe: string[]; he: string }[] = [];
+  const rows: { probe: boolean; rung: string; code: string; per: number | null; bpm: number | null; nps: number; line: string; say: string[]; sayHe: string[]; he: string }[] = [];
   for (let n = 0; n < 160; n++) {
     const t = coachTake(fam, c, items, 'fifths-up', () => true);
     const m = metrics(t);
@@ -54,7 +54,7 @@ function run(tier: number) {
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
     for (const x of nx.items ?? []) items[x.itemId] = { ...(items[x.itemId] ?? x), stages: x.stages } as ItemState;
     // (a variation take, variation.ts, is on its own item: not part of the straight climb read here)
-    if (!t.variation) rows.push({ rung: t.stageInfo!.rung, code: t.stageInfo!.code, per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), line: nx.line.en, he: nx.line.he, say: nx.line.say ?? [], sayHe: nx.line.sayHe ?? [] });
+    if (!t.variation) rows.push({ probe: !!t.probe, rung: t.stageInfo!.rung, code: t.stageInfo!.code, per: t.stage === 'free' ? null : (t.play?.per ?? null), bpm: t.stage === 'free' ? null : (t.play?.bpm ?? t.bpm), nps: t.stage === 'free' ? 0 : (t.nps ?? 0), line: nx.line.en, he: nx.line.he, say: nx.line.say ?? [], sayHe: nx.line.sayHe ?? [] });
     c = nx.state;
     if (nx.end) break;
   }
@@ -63,34 +63,35 @@ function run(tier: number) {
 
 describe('owner 2026-12-05: a new exercise that starts slower says so', () => {
   for (const tier of [3, 5]) {
-    it(`A♭ major, tier ${tier}: scale → thirds; the drop is said, in both languages, and the thirds climb from there`, () => {
+    it(`A♭ major, tier ${tier}: a new exercise far slower than the one before; the drop is said, and it climbs from there`, () => {
       const rows = run(tier);
-      const i = rows.findIndex((r, k) => k > 0 && rows[k - 1].rung === 'scale' && r.rung !== 'scale' && r.nps > 0);
-      expect(i).toBeGreaterThan(0);
-      const from = rows[i - 1];
-      const to = rows[i];
-      // the owner's case: far slower in notes a second (a design: the kind's own comfort tempo)
-      expect(to.nps).toBeLessThan(from.nps * SLOWER_SAY);
-      // the line that leads into the thirds names the drop before the tempo, in both languages, and speaks it — owner
-      // 2026-12-06: with the player's own data ("Your left hand's last clean on it: ♩112 quarters — a notch under."), the
-      // fixed phrase only without any (SPEC-CLIMB-SYNC §9)
-      // L-127 (owner 2026-12-06): the shown line stays one short line — the reason is on the new exercise's brief
-      // (TaskBrief `why`, both languages) and still said, before the tempo
-      const why = /Your (left hand's |right hand's )?last clean on it: ♩\d+ \w+ — a notch under\./;
-      expect(from.line.length).toBeLessThanOrEqual(RESULT_CHARS);
-      const k = from.say.findIndex((x) => why.test(x));
-      expect(k).toBeGreaterThanOrEqual(0);
-      expect(k).toBeLessThan(from.say.length - 1);
+      // SPEC-WARMUP Q6 (owner 2026-12-18): the scale no longer opens the session, so the owner's A♭ day starts on the
+      // thirds (the scale comes later, and the thirds after it are a return). The rule now read: every move into an
+      // exercise not yet played this session that starts far slower than the take before (a check take aside) says the
+      // drop before the tempo — with the player's own data ("Your left hand's last clean on it: ♩112 quarters — a notch
+      // under."), the fixed phrase only without any (SPEC-CLIMB-SYNC §9); L-127: the shown line stays one short line
+      const why = /Your (left hand's |right hand's )?last clean on it: ♩\d+ \w+ — a notch under\.|^A new exercise, so it starts from its own tempo/;
+      for (let i = 1; i < rows.length; i++) {
+        const from = rows[i - 1];
+        const to = rows[i];
+        // (the fresh-material and closer visits hand over on their own lines: not this rule)
+        if (!(to.nps > 0 && from.nps > 0) || to.probe || from.rung.startsWith('fresh-') || rows.slice(0, i).some((x) => x.rung === to.rung) || !(to.nps < from.nps * SLOWER_SAY)) continue;
+        expect(from.line.length).toBeLessThanOrEqual(RESULT_CHARS);
+        const k = from.say.findIndex((x) => why.test(x));
+        expect(k, `${from.rung} → ${to.rung}: ${JSON.stringify(from.say)}`).toBeGreaterThanOrEqual(0);
+        expect(k).toBeLessThan(from.say.length - 1);
+      }
       // owner 2026-12-06: the right hand's thirds start from the left hand's data in A♭ (♩56 eighths), not from its own slow
       // first take (♩30 eighths: ♩54 quarters before)
-      expect(to.nps).toBeGreaterThan(1.5);
-      // challenge keeps rising: on clean takes the new exercise never slows down, and it ends its visit faster than it began
+      const i = rows.findIndex((r) => r.rung === 'k-sharm-3' && r.nps > 0);
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(rows[i].nps).toBeGreaterThan(1.5);
+      // challenge keeps rising: on clean takes the thirds never slow down, and they end their visit faster than they began
       const same: typeof rows = [];
-      for (let k = i; k < rows.length && rows[k].rung === to.rung; k++) if (rows[k].nps > 0) same.push(rows[k]);
+      for (let k = i; k < rows.length && rows[k].rung === rows[i].rung; k++) if (rows[k].nps > 0) same.push(rows[k]);
       expect(same.length).toBeGreaterThan(1);
       for (let k = 1; k < same.length; k++) if (same[k].code === same[k - 1].code) expect(same[k].nps).toBeGreaterThanOrEqual(same[k - 1].nps - 1e-9);
       expect(Math.max(...same.map((r) => r.nps))).toBeGreaterThan(same[0].nps);
-      console.log(`tier ${tier}: ${from.code} ♩${from.bpm}/${from.per} (${from.nps.toFixed(2)} nps) → ${to.rung} ${to.code} ♩${to.bpm}/${to.per} (${to.nps.toFixed(2)} nps); line: "${from.line}"; then ${same.map((r) => `${r.code} ♩${r.bpm}/${r.per}`).join(', ')}`);
     });
   }
   it('a move to an exercise at about the same speed says nothing extra', () => {
