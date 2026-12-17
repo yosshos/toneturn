@@ -176,7 +176,9 @@ describe('coach lead-in: a closed Comping step (SPEC-LH-FOUNDATIONS §7) serves 
     const c0 = coachStart(f, {}, order, Date.now(), { gate: 'piano', noProbe: true });
     expect(c0.family, 'the run never leaves the family').toBe('k-comp');
     expect(c0.lead, 'a lead-in is armed').toBeDefined();
-    const { takes, lines } = play(f, c0, {}, 8);
+    // The NEEDS are generated from the teaches tags (SPEC-HARMONY-ORDER): k-comp-1 names four Harmony steps (2 clean takes each),
+    // so the Comping step starts at take 8; 12 takes leave room for the whole announced chain and then the family step.
+    const { takes, lines } = play(f, c0, {}, 12);
     expect(takes[0].kind).toBe('lead');
     expect(takes[0].leadLine?.en).toMatch(/^This needs a Harmony step first\. First .+, then the exercise\.$/);
     expect(takes[0].leadLine?.he).toContain('צריך קודם שלב בהרמוניה');
