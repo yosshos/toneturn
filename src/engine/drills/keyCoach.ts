@@ -17,7 +17,8 @@ import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda } from '
 import { hasRubato } from './rubato';
 import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
-import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
+import { endTempo, measureBpm, measureDue } from './measure';
+import { warmMissed, warmRedoBpm, warmUnder } from '../tempo/warm';
 import { itemTargetBpm } from './plan';
 import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';

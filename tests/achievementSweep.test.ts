@@ -15,7 +15,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, keysInProgress, reachedBpm } from '../src/engine/drills/achievement';
 import { startBpm } from '../src/engine/tempo/firstTempo';
-import { WARM_SHARE } from '../src/engine/tempo/step';
+import { WARM_SHARE } from '../src/engine/tempo/warm';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { chalMemSet } from '../src/engine/challenge';

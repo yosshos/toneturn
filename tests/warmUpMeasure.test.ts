@@ -13,7 +13,8 @@ import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src
 import type { FamilyDef } from '../src/engine/drills/generate';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { achieved, reachedBpm } from '../src/engine/drills/achievement';
-import { endTempo, isMeasuringTake, isVariationItemId, measureDue, warmUpBpm, warmUnder } from '../src/engine/drills/warmUp';
+import { endTempo, isMeasuringTake, isVariationItemId, measureDue } from '../src/engine/drills/measure';
+import { warmUpBpm, warmUnder } from '../src/engine/tempo/warm';
 import { axisVarSuffix, type AxisVar } from '../src/engine/drills/variationAxes';
 import { localDayOf } from '../src/engine/localDay';
 

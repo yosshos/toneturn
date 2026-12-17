@@ -42,7 +42,7 @@
 import { nextVisit, type VisitCand } from '../drills/select';
 import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../tempo/step';
 import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
-import { warmUnder } from '../drills/warmUp';
+import { warmUnder } from '../tempo/warm';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';

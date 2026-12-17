@@ -39,7 +39,7 @@ const ALLOW: Record<string, { n: number; why: string }> = {
   'src/engine/piece/balanced.ts': { n: 1, why: 'display: the switch line explains a run more than 10 % slower' },
   // tolerances: two tempi are "the same" within a few percent
   'src/engine/drills/ladder.ts': { n: 2, why: 'tolerance: a take counts at the goal within 4 %' },
-  'src/engine/drills/warmUp.ts': { n: 1, why: 'tolerance: 2 % equality window' },
+  'src/engine/drills/measure.ts': { n: 1, why: 'tolerance: 2 % equality window (the measuring take)' },
   'src/engine/ruleCards.ts': { n: 1, why: 'tolerance: 4 % equality window' },
   // analysis and grading (the tempo is an input, not chosen)
   'src/engine/analysis/keyMastery.ts': { n: 1, why: 'analysis: share of the tempo played' },

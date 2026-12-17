@@ -14,8 +14,8 @@ import { chalClose, chalCountStart, chalDue, chalEndEp, chalFollowLabel, chalGra
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { PHRASES } from './coachPhrases';
 import { rubatoStage, type RubatoStage } from './rubato';
-import { measureBpm, measureDue, warmRedoOf, warmUnder } from './warmUp';
-import { reachedOf } from './reached';
+import { measureBpm, measureDue } from './measure';
+import { warmNext, warmOn, warmPlan, WARM_MAX, WARM_MAX_ROUND } from '../tempo/warm';
 import { FRUSTRATION, MIN_BPM } from '../tempo/step';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -167,9 +167,9 @@ export type ListOpen = { kind: 'meet'; stage: RubatoStage } | { kind: 'warm'; bp
  * The next take of an item in a list run (Licks, Encore's tempo stage) — the same rules as the coaches (one engine,
  * SPEC-PRACTICE-LOOP §2.1 "meet" and "cold / measuring take"; owner Q7): an item never played clean starts untimed
  * (rubato.ts rubatoStage; `meet: false` where the module has its own meet stage, Encore's keyStage); a known item's first
- * take in a later session is the declared warm-up (warmUp.ts warmUnder: 80 % of the tempo reached, under the take after
- * it; a missed one once more, a notch lower) and then the measuring take at last time's finishing tempo (warmUp.ts
- * measureDue / measureBpm); otherwise the ladder's ask `ask`. Pure.
+ * take in a later session is the declared warm-up (tempo/warm.ts warmPlan / warmNext: 80 % of the tempo reached, under the
+ * take after it, a missed one once more a notch lower; none on an in-session return) and then the measuring take at last
+ * time's finishing tempo (measure.ts measureDue / measureBpm); otherwise the ladder's ask `ask`. Pure.
  */
 export function listOpen(ch: ListChal, st: ItemState | undefined, drill: Drill, o: { now: number; ask: number; meet?: boolean }): ListOpen {
   if (o.meet !== false) {
@@ -180,7 +180,9 @@ export function listOpen(ch: ListChal, st: ItemState | undefined, drill: Drill, 
   if (st && measureDue(st, o.now) && !(ch.measured ?? []).includes(id)) {
     const mb = Math.max(MIN_BPM, measureBpm(st, o.now));
     const w = ch.warm?.[id];
-    if (!w?.done) return { kind: 'warm', bpm: w?.redo ?? warmUnder(reachedOf(st, o.now), mb), then: mb };
+    // the one warm-up engine (tempo/warm.ts): its redo, else its plan (none on an in-session return)
+    const p = w?.redo !== undefined ? { bpm: w.redo, max: WARM_MAX } : w?.done ? null : warmPlan({ st, next: mb, now: o.now });
+    if (warmOn(p)) return { kind: 'warm', bpm: p.bpm, then: mb };
     return { kind: 'measure', bpm: mb };
   }
   return { kind: 'work', bpm: o.ask };
@@ -201,8 +203,10 @@ export function applyListTake(items: Record<string, ItemState | undefined>, stat
   // take at last time's finishing tempo, whatever the warm-up did
   if (o.open?.kind === 'warm') {
     const lad0 = applyDrillTake(items, state, metrics, bpm, at, settings, { ...opts, kind: 'warm' });
-    // (SKILLS-FIX §1.4: a round item's warm-up is never redone)
-    const redo = ch.warm![id]?.redo === undefined ? warmRedoOf(metrics, bpm, o.npb, opts.round) : undefined;
+    // (tempo/warm.ts warmNext: one redo after a miss; a round item's warm-up never, SKILLS-FIX §1.4 WARM_MAX_ROUND)
+    const played = ch.warm![id]?.redo === undefined ? 1 : 2;
+    const nx = warmNext({ bpm, max: opts.round ? WARM_MAX_ROUND : WARM_MAX }, played, metrics, { npb: o.npb });
+    const redo = nx === 'handBack' ? undefined : nx.bpm;
     ch.warm![id] = redo !== undefined ? { done: false, redo } : { done: true };
     const nb = redo ?? o.open.then;
     const message = redo !== undefined ? { en: `Warm-up once more: ♩${nb}.`, he: `חימום עוד פעם: ⁦♩${nb}⁩.` } : { en: `Now the measuring take: ♩${nb}, last time's tempo.`, he: `עכשיו טייק המדידה: ⁦♩${nb}⁩, הטמפו של הפעם הקודמת.` };

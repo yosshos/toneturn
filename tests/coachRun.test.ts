@@ -12,7 +12,7 @@ import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { measureDue } from '../src/engine/drills/warmUp';
+import { measureDue } from '../src/engine/drills/measure';
 import { freshSessionBook } from '../src/engine/drills/sessionEnd';
 import { sessionStartOf } from '../src/engine/drills/coach';
 import { COLD_GAP_MS } from '../src/engine/measureSession';
