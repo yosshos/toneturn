@@ -254,10 +254,10 @@ const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
   // (k-lh-3, -4 and k-harm-2: options with the root a 10th below or alone in the bass register — the rule's Bass part)
   ['k-lh', [2, 3, 4, 7, 8, 9, 17], [{ sub: 'bass', part: 'bass' }]],
   ['k-harm', [2], [{ sub: 'bass', part: 'bass' }]],
-  ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], [{ sub: 'bass', part: 'bass' }]],
+  ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], [{ sub: 'bass', part: 'bass' }]],
   ['k-nola', [1, 2, 3, 4, 5, 9], [{ sub: 'bass', part: 'bass' }]],
   ['k-cadlib', [11, 19], [{ sub: 'bass', part: 'bass' }]],
-  ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22], [{ sub: 'bass', part: 'bass' }]],
+  ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22, 37], [{ sub: 'bass', part: 'bass' }]],
   // SOLO §1.5 / SPEC-LH-FOUNDATIONS S12: the montuno and cha-cha octave figures in the LH (octave bass + inner tones)
   ['k-montuno', [31, 34], [{ sub: 'bass', part: 'bass' }]],
 ];
