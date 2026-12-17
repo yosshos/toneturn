@@ -1,6 +1,8 @@
 // The screen of the take-based instrument games (0.76: Play It Back, Roots by Ear, Walk the Changes, Chord Change
 // Race): setup (input, tier, start / continue), then per take Listen (where the game has one) and Play — a count-in and
-// the measured take — a one-line verdict, and the results. Three lives: a take under 70 % costs one. The game supplies
+// the measured take — a one-line verdict, and the results. The score-graded games have three lives (a take under 70 %
+// costs one); Play It Back and Roots by Ear are graded by the shared drill grader (owner 2026-12-18): a take passes on its
+// clean verdict, its one line is the shared one (missWhy), no lives. The game supplies
 // its item, its sound, its measured take and its board (src/engine/instGames.ts has the pure parts).
 
 import { TakeButton } from './TakeButton';
@@ -9,7 +11,7 @@ import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import '../advgames.css';
 import '../instgames.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { addTakeScore, isTakeSave, newTakeSave, takeRunOver, takeRunResult, TAKE_LIVES, TAKE_PASS, TAKES_PER_RUN, type TakeGame, type TakeSave } from '../engine/instGames';
+import { addTakeScore, isTakeSave, newTakeSave, sharedTake, takePassed, takeRunOver, takeRunResult, TAKE_LIVES, TAKE_PASS, TAKES_PER_RUN, type TakeGame, type TakeSave } from '../engine/instGames';
 import { startTier, tierAllowed, tierDef, type DynName } from '../engine/gameTiers';
 import type { Settings } from '../storage/progress';
 import type { GameScreenProps } from './gameProps';
@@ -25,6 +27,10 @@ type Bi = { en: string; he: string };
 export type TakePhase = 'setup' | 'ready' | 'hear' | 'open' | 'play' | 'review' | 'over' | 'mic-error';
 export interface TakeOutcome {
   score: number;
+  /** Shared-take games: the shared verdict was clean (the pass). */
+  clean?: boolean;
+  /** Shared-take games: the verdict word (TakeReview verdictWord) shown in place of the score. */
+  head?: string;
   /** One line under the verdict (what was right / missed). */
   line: string;
   /** Per-cell marks for the board. */
@@ -40,6 +46,8 @@ export interface TakeCtx<I> {
   setPhase: (p: TakePhase) => void;
   /** The board's live cursor (a cell index, −1 = none). */
   setCell: (i: number) => void;
+  /** The instrument the take is played on (the game's keyOf), for the shared grader's by-ear family. */
+  inst?: KeyInstrument;
 }
 export interface TakeGameCfg<I> {
   game: TakeGame;
@@ -157,7 +165,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     setOutcome(null);
     let res: TakeOutcome | 'mic-error' | null = null;
     try {
-      res = await cfg.take({ item, save: run, input, signal: ac.signal, settings, lang, setPhase, setCell });
+      const inst = cfg.keyOf?.(item, settings, run, run.takes.length)?.inst;
+      res = await cfg.take({ item, save: run, input, signal: ac.signal, settings, lang, setPhase, setCell, ...(inst ? { inst } : {}) });
     } catch {
       res = null;
     }
@@ -174,7 +183,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     }
     setOutcome(res);
     if (activityInnerClock(cfg.click?.(item), res.score >= ACTIVITY_CLEAN_SCORE)) innerClock.current++;
-    const next = addTakeScore(run, res.score);
+    const next = addTakeScore(run, res.score, res.clean);
     setRun(next);
     if (takeRunOver(next)) {
       onSave(null);
@@ -184,7 +193,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       setFinal(r);
       // Key mastery (AUDIT-GAMES §1): each take's key and accuracy (the items are seeded, so resumed runs keep them).
       const keyed = cfg.keyOf ? next.takes.map((acc, i) => ({ k: cfg.keyOf!(cfg.item(next, i), settings, next, i), acc })).filter((x) => x.k) : [];
-      onResult(keyed.length ? { ...r, detail: { ...r.detail, keyInst: keyed[0].k!.inst, keyTakes: keyed.map((x) => ({ key: x.k!.key, acc: x.acc, bpm: next.bpm })) } } : r);
+      onResult(keyed.length ? { ...r, detail: { ...r.detail, keyInst: keyed[0].k!.inst, keyTakes: keyed.map((x, i) => ({ key: x.k!.key, acc: x.acc, bpm: next.bpm, ...(shared ? { clean: !!next.clean?.[i] } : {}) })) } } : r);
     } else onSave(next);
     setPhase('review');
   };
@@ -193,6 +202,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     stop();
     onExit();
   };
+  const shared = sharedTake(cfg.game);
+  const passed = outcome ? (shared ? !!outcome.clean : outcome.score >= TAKE_PASS) : false;
   const avg = run && run.takes.length ? Math.round(run.takes.reduce((a, b) => a + b, 0) / run.takes.length) : null;
   const shown = run ? Math.min(total, run.takes.length + (phase === 'review' ? 0 : 1)) : 0;
   const takeClick = item ? (cfg.click?.(item) ?? null) : null;
@@ -224,8 +235,8 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
         score={final.score}
         best={best}
         newBest={final.score > 0 && final.score > (best ?? 0)}
-        right={run.takes.filter((x) => x >= TAKE_PASS).length}
-        wrong={run.takes.filter((x) => x < TAKE_PASS).length}
+        right={run.takes.filter((x, i) => takePassed(run, x, i)).length}
+        wrong={run.takes.filter((x, i) => !takePassed(run, x, i)).length}
         stats={[{ label: tx(TX.accuracy, lang), value: `${final.detail.accuracy}%` }]}
         onAgain={() => ((autoFirst.current = true), begin(false))}
         onBack={back}
@@ -299,12 +310,14 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
                 {shown}/{total}
               </b>
             </span>
-            <span>
-              <small>{tx(TX.lives, lang)}</small>
-              <b dir="ltr">
-                {run.lives}/{TAKE_LIVES}
-              </b>
-            </span>
+            {!shared && (
+              <span>
+                <small>{tx(TX.lives, lang)}</small>
+                <b dir="ltr">
+                  {run.lives}/{TAKE_LIVES}
+                </b>
+              </span>
+            )}
             <span>
               <small>{tx(TX.avg, lang)}</small>
               <b dir="ltr">{avg === null ? '–' : `${avg}%`}</b>
@@ -317,13 +330,13 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
               {notice[lang]}
             </p>
           )}
-          <p className={`adv-line ${phase === 'review' && outcome ? (outcome.score >= TAKE_PASS ? 'ok' : 'bad') : ''}`} aria-live="polite">
-            {phase === 'hear' ? tx(TX.hearing, lang) : phase === 'open' ? tx(TX.opening, lang) : phase === 'play' ? tx(cfg.tx.playing, lang) : phase === 'review' && outcome ? `${tx(TX.take, lang)} ${outcome.score}%` : ''}
+          <p className={`adv-line ${phase === 'review' && outcome ? (passed ? 'ok' : 'bad') : ''}`} aria-live="polite">
+            {phase === 'hear' ? tx(TX.hearing, lang) : phase === 'open' ? tx(TX.opening, lang) : phase === 'play' ? tx(cfg.tx.playing, lang) : phase === 'review' && outcome ? (outcome.head ?? `${tx(TX.take, lang)} ${outcome.score}%`) : ''}
           </p>
           {phase === 'review' && outcome && (
             <p className="g2-dim inst-detail">
               {outcome.line}
-              {outcome.score < TAKE_PASS ? ` · ${tx(TX.lifeLost, lang)}` : ''}
+              {!shared && outcome.score < TAKE_PASS ? ` · ${tx(TX.lifeLost, lang)}` : ''}
             </p>
           )}
           {phase === 'play' && armAt > 0 && <InputWatchdog lang={lang} mode={input} arm={{ start: armAt, due: armAt }} />}

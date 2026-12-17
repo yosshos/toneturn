@@ -11,6 +11,8 @@ import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
 import { countInAt } from '../engine/drills/timeline';
+import { missWhy } from '../engine/diagnose/missWhy';
+import { notesSummary, verdictWord } from './TakeReview';
 
 type Lang = 'he' | 'en';
 const PC = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -90,13 +92,12 @@ async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error'
     }
     played = heard.map((h) => ({ ms: h.perf - t0, midi: h.midi }));
   }
-  const g = gradeSequence(item, played, save.bpm);
-  const n = (k: string) => g.marks.filter((m) => m === k).length;
-  const L = lang === 'he';
-  const parts = [`${n('hit')} ${L ? 'נכונים' : 'right'}`, `${n('pitch')} ${L ? 'תו שגוי' : 'wrong note'}`, `${n('miss')} ${L ? 'חסרים' : 'missed'}`];
-  if (g.extra) parts.push(`${g.extra} ${L ? 'מיותרים' : 'extra'}`);
-  if (g.rhythm !== null) parts.push(`${L ? 'בזמן' : 'in time'} ${Math.round(g.rhythm * 100)}%`);
-  return { score: g.score, line: parts.join(' · '), marks: g.marks };
+  // the shared take path (owner 2026-12-18): the drill grader's verdict is the pass; its word and its one line — the
+  // notes right on a clean take, else what missed measured against its target (missWhy)
+  const g = gradeSequence(item, played, save.bpm, { mic: c.input === 'mic', ...(c.inst ? { inst: c.inst } : {}) });
+  const right = g.marks.filter((m) => m === 'hit').length;
+  const line = g.clean ? notesSummary(right, g.marks.length, lang) : missWhy(g.metrics)[lang];
+  return { score: g.score, clean: g.clean, head: verdictWord(g.metrics.verdict, lang), line, marks: g.marks };
 }
 
 function HearBoard({ item, phase, outcome, cell, lang }: { item: HearItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
@@ -137,7 +138,7 @@ function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
     className: 'playback',
     tx: {
       title: { en: 'Play It Back', he: 'לנגן בחזרה' },
-      blurb: { en: `The key sounds, then a phrase. Play it back ${PB_ON[inst].en}. From Stage 5, after a count-in and in its rhythm; Stage 6 climbs to bebop lines. Six phrases, three lives.`, he: `הסולם נשמע, ואחריו משפט. נגנו אותו בחזרה ${PB_ON[inst].he}. משלב 5 — אחרי ספירה ובמקצב שלו; בשלב 6 עד קווי ביבופ. שישה משפטים, שלושה חיים.` },
+      blurb: { en: `The key sounds, then a phrase. Play it back ${PB_ON[inst].en}. From Stage 5, after a count-in and in its rhythm; Stage 6 climbs to bebop lines. Six phrases.`, he: `הסולם נשמע, ואחריו משפט. נגנו אותו בחזרה ${PB_ON[inst].he}. משלב 5 — אחרי ספירה ובמקצב שלו; בשלב 6 עד קווי ביבופ. שישה משפטים.` },
       unit: { en: 'Phrase', he: 'משפט' },
       play: { en: 'Play it back', he: 'לנגן בחזרה' },
       playing: { en: 'Your turn — play it', he: 'תורכם — נגנו' },
@@ -157,7 +158,7 @@ const ROOTS: TakeGameCfg<HearItem> = {
   className: 'rootsear',
   tx: {
     title: { en: 'Roots by Ear', he: 'שורשים מהאוזן' },
-    blurb: { en: 'A progression on the piano, no bass. Play its roots, low on your bass or guitar, one per chord, in order. Eight progressions, three lives.', he: 'מהלך בפסנתר, בלי בס. נגנו את השורשים שלו, נמוך בבס או בגיטרה, אחד לכל אקורד, לפי הסדר. שמונה מהלכים, שלושה חיים.' },
+    blurb: { en: 'A progression on the piano, no bass. Play its roots, low on your bass or guitar, one per chord, in order. Eight progressions.', he: 'מהלך בפסנתר, בלי בס. נגנו את השורשים שלו, נמוך בבס או בגיטרה, אחד לכל אקורד, לפי הסדר. שמונה מהלכים.' },
     unit: { en: 'Progression', he: 'מהלך' },
     play: { en: 'Play the roots', he: 'לנגן את השורשים' },
     playing: { en: 'Your turn — the roots, in order', he: 'תורכם — השורשים, לפי הסדר' },

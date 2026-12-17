@@ -7,6 +7,10 @@
 import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
 import { onTimeWindowMs } from './onTimeWindow';
+import { analyzeTake } from './drills/analyze';
+import type { Drill, ExpNote, FamilyId, PlayedNote, TakeMetrics } from './drills/types';
+import { BOUNDARY_DEFAULTS, familyNeckStored, keyFamilyPrefix } from './registry/owner';
+import type { KeyInstrument } from './analysis/keyMastery';
 import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
@@ -252,8 +256,11 @@ export interface SeqGrade {
   /** Per target note: right pitch (class), in time (rhythm items), or missed. */
   marks: ('hit' | 'pitch' | 'miss')[];
   extra: number;
-  /** Share of matched notes in time (rhythm items), else null. */
-  rhythm: number | null;
+  /** The shared grader's measure of the take (drills/analyze.ts analyzeTake): its verdict is the take's pass (clean). */
+  metrics: TakeMetrics;
+  /** The take passed: the shared drill verdict is clean (owner 2026-12-18: the shared take pass rule). */
+  clean: boolean;
+  /** 0–100 for the run's average: the share of notes right (the shared grader's accuracy). */
   score: number;
 }
 
@@ -284,29 +291,57 @@ export function alignPcs(target: number[], played: number[]): { pairs: (number |
   return { pairs, extra: m - used };
 }
 
-/** Grade a take of a hear-and-play item: notes in order (pitch class, any octave), × rhythm on rhythm items. */
-export function gradeSequence(it: HearItem, played: Played[], bpm: number): SeqGrade {
+/** The hear-and-play item as a drill of the by-ear family on its instrument (k-/g-/b-phrase), for the shared grader:
+ *  its notes at their beats (free time on the untimed tiers: notes only), swung 8ths where the item swings. */
+export function hearDrill(it: HearItem, bpm: number, inst: KeyInstrument = BOUNDARY_DEFAULTS.instrumentDefault): Drill {
+  const family = `${keyFamilyPrefix(inst)}-phrase`;
+  const neck = familyNeckStored(family);
+  const notes: ExpNote[] = it.notes.map((n) => ({ pitch: n.midi, beat: n.at, dur: it.rhythm ? n.len : 1, hand: 'R' }));
+  const last = it.notes[it.notes.length - 1];
+  const beats = last ? (it.rhythm ? last.at + last.len : it.notes.length) : 1;
+  return {
+    spec: { family: family as FamilyId, kind: `hear:${it.game}:${it.level}`, key: it.key, hands: 'R', ...(it.swing ? { swing: true } : {}), ...(neck ? { instrument: neck } : {}) },
+    itemId: `hear:${it.game}:${inst}:${it.key}:${it.level}`,
+    title: { en: it.game, he: it.game },
+    notes,
+    beats,
+    meter: 4,
+    keySig: '',
+    goal: { evenness: false, hands: false },
+    startBpm: bpm,
+    ...(it.rhythm ? {} : { untimed: { maxMs: 20_000 } }),
+  };
+}
+
+/**
+ * Grade a take of a hear-and-play item with the shared grader (owner 2026-12-18: Play It Back and Roots by Ear on the
+ * shared take path). The game's rule that a note counts in any octave stays: each played note aligned to a target note
+ * of its pitch class is read in that note's octave first; then the drill grader measures notes (and the rhythm on the
+ * rhythm tiers) and its verdict is the pass.
+ */
+export function gradeSequence(it: HearItem, played: Played[], bpm: number, o: { mic?: boolean; /** The instrument it is played on (the by-ear family's prefix). */ inst?: KeyInstrument } = {}): SeqGrade {
   const target = it.notes.map((n) => n.midi);
   const { pairs, extra } = alignPcs(target, played.map((p) => p.midi));
+  const fold = new Map<number, number>();
+  pairs.forEach((j, k) => {
+    if (j !== null && pc12(played[j].midi) === pc12(target[k])) fold.set(j, target[k]);
+  });
+  // free time (the untimed tiers): only the order counts, so each note is placed at its slot in the order (a note matched
+  // to target k at k's beat, an unmatched one half a beat after the note before it); the rhythm tiers keep their times
+  const beatMs = 60000 / bpm;
+  const slot = new Map<number, number>();
+  pairs.forEach((j, k) => j !== null && slot.set(j, k));
+  let prev = -0.5;
+  const at = played.map((p, j) => {
+    if (it.rhythm) return p.ms;
+    prev = slot.has(j) ? slot.get(j)! : prev + 0.5;
+    return prev * beatMs;
+  });
+  const notes: PlayedNote[] = played.map((p, j) => ({ pitch: fold.get(j) ?? p.midi, on: at[j], off: null, vel: 80 }));
+  const drill = hearDrill(it, bpm, o.inst);
+  const metrics = analyzeTake(drill, bpm, notes, undefined, { ...(o.mic ? { mic: true } : {}), ...(it.rhythm ? {} : { rubato: true }) });
   const marks = pairs.map((j, k) => (j === null ? 'miss' : pc12(played[j].midi) === pc12(target[k]) ? 'hit' : 'pitch') as 'hit' | 'pitch' | 'miss');
-  const hits = marks.filter((x) => x === 'hit').length;
-  let rhythm: number | null = null;
-  if (it.rhythm) {
-    const beat = 60000 / bpm;
-    const w = onTimeWindowMs(bpm);
-    let inTime = 0;
-    let matched = 0;
-    pairs.forEach((j, k) => {
-      if (j === null) return;
-      matched++;
-      const want = swungBeat(it.notes[k].at, !!it.swing) * beat;
-      if (Math.abs(played[j].ms - want) <= w) inTime++;
-    });
-    rhythm = matched ? inTime / matched : 0;
-  }
-  const notesPart = Math.max(0, (hits + 0.25 * marks.filter((x) => x === 'pitch').length - 0.25 * extra) / Math.max(1, target.length));
-  const score = Math.round(100 * Math.min(1, notesPart) * (rhythm === null ? 1 : 0.6 + 0.4 * rhythm));
-  return { marks, extra, rhythm, score };
+  return { marks, extra, metrics, clean: metrics.verdict === 'clean', score: Math.round(100 * Math.max(0, Math.min(1, metrics.accuracy))) };
 }
 
 // ---------------------------------------------------------------- Walk the Changes
@@ -555,8 +590,13 @@ export function gradeChanges(chords: Chord[], strums: StrumHit[], bpm: number): 
 export type TakeGame = 'playback' | 'rootsear' | 'walkchanges' | 'changerace' | 'call5432' | 'enclosure';
 export const TAKES_PER_RUN: Record<TakeGame, number> = { playback: 6, rootsear: 8, walkchanges: 4, changerace: 4, call5432: 6, enclosure: 8 };
 export const TAKE_LIVES = 3;
-/** A take under this costs a life. */
+/** A take under this costs a life (the score-graded take games: Walk the Changes, Chord Change Race, 5-4-3-2, Enclosure),
+ *  and a key take under it is not clean (gameKeys.ts). */
 export const TAKE_PASS = 70;
+/** The take games graded by the shared drill grader (owner 2026-12-18): a take passes on its clean verdict, no lives, the
+ *  run is its takes. */
+export const SHARED_TAKE_GAMES: ReadonlySet<TakeGame> = new Set(['playback', 'rootsear']);
+export const sharedTake = (g: TakeGame): boolean => SHARED_TAKE_GAMES.has(g);
 
 export interface TakeSave {
   v: 1;
@@ -566,12 +606,15 @@ export interface TakeSave {
   bpm: number;
   tier?: DynName;
   takes: number[];
+  /** Shared-take games: each take's verdict was clean (the pass). */
+  clean?: boolean[];
+  /** The score-graded take games' lives (none on the shared-take games). */
   lives: number;
 }
-export const newTakeSave = (game: TakeGame, seed: number, level: number, bpm: number, tier?: DynName): TakeSave => ({ v: 1, game, seed: seed >>> 0, level: game === 'playback' ? clampPb(level) : clampLv(level), bpm, ...(tier ? { tier } : {}), takes: [], lives: TAKE_LIVES });
+export const newTakeSave = (game: TakeGame, seed: number, level: number, bpm: number, tier?: DynName): TakeSave => ({ v: 1, game, seed: seed >>> 0, level: game === 'playback' ? clampPb(level) : clampLv(level), bpm, ...(tier ? { tier } : {}), takes: [], ...(sharedTake(game) ? { clean: [], lives: 0 } : { lives: TAKE_LIVES }) });
 export function isTakeSave(x: unknown, game: TakeGame): x is TakeSave {
   const s = x as TakeSave | null;
-  return !!s && s.v === 1 && s.game === game && typeof s.seed === 'number' && Array.isArray(s.takes) && s.lives > 0 && s.takes.length < TAKES_PER_RUN[game];
+  return !!s && s.v === 1 && s.game === game && typeof s.seed === 'number' && Array.isArray(s.takes) && (sharedTake(game) || s.lives > 0) && s.takes.length < TAKES_PER_RUN[game];
 }
 /** The seed of take i (each take its own item). */
 export const takeSeed = (s: TakeSave, i = s.takes.length) => (s.seed + Math.imul(i + 1, 0x9e3779b1)) >>> 0;
@@ -580,13 +623,17 @@ export const takeSeed = (s: TakeSave, i = s.takes.length) => (s.seed + Math.imul
  * bebop scale) to 9 (altered tensions) over its six phrases. Below ff the tier's level.
  */
 export const playbackLevelAt = (s: Pick<TakeSave, 'level'>, i: number): number => (s.level >= 6 ? Math.min(PLAYBACK_MAX, 6 + Math.floor((Math.max(0, i) * 4) / TAKES_PER_RUN.playback)) : s.level);
-export function addTakeScore(s: TakeSave, score: number): TakeSave {
+/** The take passed: the shared verdict on the shared-take games, else the score against TAKE_PASS. */
+export const takePassed = (s: Pick<TakeSave, 'game' | 'clean'>, score: number, i: number): boolean => (sharedTake(s.game) ? !!s.clean?.[i] : score >= TAKE_PASS);
+export function addTakeScore(s: TakeSave, score: number, clean?: boolean): TakeSave {
+  if (sharedTake(s.game)) return { ...s, takes: [...s.takes, Math.round(score)], clean: [...(s.clean ?? []), !!clean] };
   return { ...s, takes: [...s.takes, Math.round(score)], lives: score < TAKE_PASS ? s.lives - 1 : s.lives };
 }
-export const takeRunOver = (s: TakeSave) => s.lives <= 0 || s.takes.length >= TAKES_PER_RUN[s.game];
+export const takeRunOver = (s: TakeSave) => (!sharedTake(s.game) && s.lives <= 0) || s.takes.length >= TAKES_PER_RUN[s.game];
 export function takeRunResult(s: TakeSave, input: string) {
   const accuracy = s.takes.length ? Math.round(s.takes.reduce((a, b) => a + b, 0) / s.takes.length) : 0;
-  return { game: s.game, score: s.takes.reduce((a, b) => a + b, 0) * s.level, detail: { accuracy, takes: s.takes.length, rounds: s.takes.length, input, level: s.level, ...(s.tier ? { tier: s.tier } : {}) } };
+  const clean = sharedTake(s.game) ? { clean: (s.clean ?? []).filter(Boolean).length } : {};
+  return { game: s.game, score: s.takes.reduce((a, b) => a + b, 0) * s.level, detail: { accuracy, takes: s.takes.length, rounds: s.takes.length, input, level: s.level, ...clean, ...(s.tier ? { tier: s.tier } : {}) } };
 }
 
 // ---------------------------------------------------------------- Voicing Sprint
