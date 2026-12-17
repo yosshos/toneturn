@@ -694,6 +694,9 @@ export const TOP_TIER_DIFF: Record<string, number> = {
   // technique gaps 2026-12-07 (topLadder pianoArps): hand-over-hand and the skip arpeggio (T4), the inversions hands
   // together over 2 octaves (T6) and 4 octaves (T7)
   'arpeggios-20': 1180, 'arpeggios-21': 1200, 'arpeggios-18': 1380, 'arpeggios-19': 1440, 'advanced-11': 1560, 'k-indep-13': 1560, 'k-indep-14': 1010, 'k-bebop-11': 1760, 'b-walk-22': 1760, 'b-walk-23': 1820,
+  // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the stride rungs R2 at their own ratings (out of the accomp spread, so no other
+  // accomp level moves)
+  'accomp-19': 1300, 'accomp-20': 1500,
 };
 const spreadCount = (levels: { id: string }[]): number => levels.filter((l) => !(l.id in TOP_TIER_DIFF)).length;
 export const KEYS_LEVEL_DIFF: Record<string, number> = {
@@ -820,7 +823,9 @@ export const NON_MONOTONE_FAMILIES = [
   // RESEARCH-TOP-TIERS §4.2: the guitar sequence fills (g-picking 11–13, g-legato 9–10) sit at their grades 4–8, below later numbers.
   'g-picking', 'g-legato',
   // RESEARCH-TOP-TIERS §4.1: N15 (advanced-10, T7) is rated by its tier, below the index-placed advanced 8–9.
-  'advanced'];
+  'advanced',
+  // SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the stride rungs (accomp-19, -20) sit before the stride steps they prepare
+  'accomp'];
 /** Path steps per level for a family of `n` levels starting `later` steps in: LADDER_SPREAD, squeezed under PATH_CAP. */
 export function spreadOf(family: string, n: number, later: number): number {
   const base = LADDER_SPREAD[family] ?? 1;

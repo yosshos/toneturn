@@ -4,7 +4,7 @@
 // can only shrink: an entry that passes fails the test until it is removed.
 import { describe, expect, it } from 'vitest';
 import { families } from '../src/engine/drills/plan';
-import { generate, itemIdOf, type LevelDef, type SpecTemplate } from '../src/engine/drills/generate';
+import { generate, itemIdOf, LF2_BUILT, type LevelDef, type SpecTemplate } from '../src/engine/drills/generate';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { stepCatalogue } from '../src/engine/path';
@@ -124,7 +124,9 @@ const LF1_ALLOW: Record<string, string> = {
   'k-tex-8': '[check] its LH plays 3-note fourths in 2 under the filled octaves; k-tex-24 (So What, LH alone) holds 2 of them',
 };
 /** LF2 known exceptions: step → reason. Only shrinks. */
-const LF2_ALLOW: Record<string, string> = {};
+const LF2_ALLOW: Record<string, string> = {
+  'k-tex-28': "v0.2 §12.5 R1: the bass and the RH's one guide tone read as a two-note shell across the hands (not an LH voicing); k-sharm-71 writes it at 855, the rung sits at 800 by the table",
+};
 
 describe('SPEC-LH-FOUNDATIONS sweeps', () => {
   it('LF1 prep rule: every LH role of a hands-together Solo / Comping item is practised LH alone first', () => {
@@ -133,8 +135,9 @@ describe('SPEC-LH-FOUNDATIONS sweeps', () => {
       for (const sp of s.level.specs) {
         if (!isAlone(sp)) continue;
         const d = item(sp);
-        if (d) for (const r of lhRoles(d)) alone.push({ role: r, tier: s.tier, rating: s.rating });
+        if (d) for (const r of lhRoles(d)) alone.push({ role: r, tier: s.tier, rating: s.rating, id: s.id } as never);
       }
+    if (process.env.LF1_DEBUG) console.log('LF1', JSON.stringify(alone.filter((a) => process.env.LF1_DEBUG!.split(',').includes(a.role))));
     const fails: Record<string, string[]> = {};
     for (const s of STEPS) {
       if (!(SOLO.has(s.sub) || COMPING.has(s.sub)) || SKIP.has(s.sub)) continue;
@@ -197,7 +200,9 @@ describe('SPEC-LH-FOUNDATIONS sweeps', () => {
 });
 
 describe('SPEC-LH-FOUNDATIONS new steps', () => {
-  const NEW = ['k-sharm-65', 'k-sharm-66', 'voicings-18', 'k-sharm-67', 'k-cadlib-42', 'k-sharm-68', 'k-sharm-69', 'k-tex-21', 'k-tex-22', 'k-tex-23', 'k-tex-24', 'k-tex-25', 'k-comp-9', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', 'k-montuno-30', 'k-montuno-31', 'k-montuno-32', 'k-montuno-33', 'k-montuno-34', 'k-harrisline-37', 'k-comp-10'];
+  const NEW0 = ['k-sharm-65', 'k-sharm-66', 'voicings-18', 'k-sharm-67', 'k-cadlib-42', 'k-sharm-68', 'k-sharm-69', 'k-tex-21', 'k-tex-22', 'k-tex-23', 'k-tex-24', 'k-tex-25', 'k-comp-9', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', 'k-montuno-30', 'k-montuno-31', 'k-montuno-32', 'k-montuno-33', 'k-montuno-34', 'k-harrisline-37', 'k-comp-10'];
+  // v0.2: LF3–LF6 also run over the v0.2 steps (§12.7)
+  const NEW = [...NEW0, ...LF2_BUILT];
   const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
 
   it('LF3 append only: every new step is homed, tiered, rated, and its number continues its family', () => {
@@ -221,8 +226,8 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
         for (const key of [0, 1, 6, 10]) {
           const d = generate({ ...sp, key } as DrillSpec);
           expect(d.notes.length, `${id} ${d.itemId}`).toBeGreaterThan(0);
-          // one screen: at most 16 bars of 4/4 (the comping loop twice; the montuno figure's 34 beats)
-          expect(d.beats, `${id} ${d.itemId}`).toBeLessThanOrEqual(36);
+          // one screen: at most 16 bars of 4/4 (the comping loop twice; the montuno figure's 34 beats; v0.2's 12-bar blues)
+          expect(d.beats, `${id} ${d.itemId}`).toBeLessThanOrEqual(48);
           const ps = d.notes.map((n) => n.pitch);
           expect(Math.min(...ps), `${id} ${d.itemId}`).toBeGreaterThanOrEqual(28);
           expect(Math.max(...ps), `${id} ${d.itemId}`).toBeLessThanOrEqual(96);
@@ -233,7 +238,7 @@ describe('SPEC-LH-FOUNDATIONS new steps', () => {
   it('LF6 part filter: one hand of the source item, a new id, the other hand along (not graded)', () => {
     for (const id of NEW) {
       for (const sp of byId.get(id)!.specs) {
-        if (!sp.part) continue;
+        if (!sp.part || sp.part === 'L+top') continue; // (the melody line over the LH: LF6b)
         const d = generate({ ...sp, key: 3 } as DrillSpec);
         const src = generate({ ...sp, part: undefined, hands: 'RL', key: 3 } as DrillSpec);
         expect(d.itemId, id).not.toBe(src.itemId);
@@ -421,4 +426,109 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §14 prerequisites', () => {
     expect(unexpected.map((k) => `${k}: ${fails[k].join(', ')}`)).toEqual([]);
     expect(stale).toEqual([]);
   }, 900_000);
+});
+
+/** SPEC-LH-FOUNDATIONS v0.2 §12.5 A: the rung steps, by pattern, in rung order (Q5 compressed: later patterns R2 only). */
+const RUNGS: [pattern: string, steps: string[]][] = [
+  ['bass in 2', ['k-tex-28', 'k-tex-29', 'k-tex-30']],
+  ['two-note shells', ['k-tex-31', 'k-tex-32', 'k-tex-33']],
+  ['bass shells', ['k-tex-34', 'k-tex-35', 'k-tex-36']],
+  ['shells in comp rhythms', ['k-comp-11']],
+  ['shell stride', ['k-tex-37']],
+  ['rootless comp rhythms', ['k-comp-12']],
+  ['stride', ['accomp-19']],
+  ['stride tenths', ['accomp-20']],
+  ['bass with the blocks', ['k-tex-38', 'k-tex-39', 'k-tex-40']],
+  ['bass in 2 under the head', ['k-tex-41', 'k-tex-42', 'k-tex-43']],
+  ['locked hands', ['k-tex-44']],
+  ['So What', ['k-tex-45']],
+  ['shared hands', ['k-tex-46']],
+];
+const mod12 = (n: number) => ((n % 12) + 12) % 12;
+const LF7C_HASH = 1846713655;
+/** How LF7 reads a rung from the notes (§12.7), never from a tag: 1 / 2 / 3, or null. */
+function rungRead(d: Drill, src: Drill): 1 | 2 | 3 | null {
+  const r = d.notes.filter((n) => n.hand === 'R');
+  if (!r.length) return null;
+  const tones = (b: number) => {
+    const c = harmonyAt(src.chords, b);
+    return c ? c.iv.map((x) => mod12(c.root + x)) : [];
+  };
+  const byOnset = groups(d, 'R');
+  const allTones = r.every((n) => tones(n.beat).includes(mod12(n.pitch)));
+  if (!allTones) return null;
+  if (byOnset.every((g) => g.ps.length === 1)) {
+    // one note a chord, held or struck again (on 1 and 3): R1; a line that moves inside a chord: R3
+    const one = (src.chords ?? []).every((c) => new Set(r.filter((n) => n.beat >= c.beat - 1e-6 && n.beat < c.beat + c.beats - 1e-6).map((n) => n.pitch)).size <= 1);
+    return one ? 1 : 3;
+  }
+  return byOnset.every((g) => g.ps.length >= 1 && g.ps.length <= 3) ? 2 : null;
+}
+
+describe('SPEC-LH-FOUNDATIONS v0.2 §12 the right-hand ladder', () => {
+  const byId = new Map(CAT.flatMap((f) => f.levels.map((l) => [l.id, l] as const)));
+  const stepOf = (id: string) => STEPS.find((s) => s.id === id)!;
+
+  it('LF7 ladder: each pattern climbs its rungs in order (tier, then rating), every item reads as its rung', () => {
+    for (const [pattern, ids] of RUNGS) {
+      const steps = ids.map(stepOf);
+      steps.forEach((s, i) => expect(s, `${pattern}: ${ids[i]}`).toBeTruthy());
+      for (let i = 1; i < steps.length; i++) expect(before(steps[i - 1], steps[i]), `${pattern}: ${ids[i - 1]} before ${ids[i]}`).toBe(true);
+      for (const s of steps)
+        for (const sp of s.level.specs) {
+          const d = generate({ ...sp, key: 0 } as DrillSpec);
+          const want = sp.part === 'L+top' ? 3 : sp.rung!;
+          expect(want, s.id).toBeTruthy();
+          if (sp.part === 'L+top') continue; // the head's own line (R3 for Chord melody): LF6b below
+          const src = generate({ ...sp, rung: undefined, rungOp: undefined, key: 0 } as DrillSpec);
+          expect(rungRead(d, src), `${s.id} ${d.itemId}`).toBe(want);
+          // the LH is the source's, untouched
+          const lh = (x: Drill) => x.notes.filter((n) => n.hand === 'L').map((n) => `${n.beat}:${n.pitch}:${n.dur}`).sort();
+          expect(lh(d), `${s.id} ${d.itemId}`).toEqual(lh(src));
+          expect(d.itemId.includes(':r' + sp.rung), d.itemId).toBe(true);
+        }
+    }
+  }, 300_000);
+
+  it('LF6b the melody line over the LH (L+top): the LH and the RH top note at each onset, a new id', () => {
+    for (const id of ['k-tex-40', 'k-tex-43'])
+      for (const sp of byId.get(id)!.specs) {
+        const d = generate({ ...sp, key: 2 } as DrillSpec);
+        const src = generate({ ...sp, part: undefined, key: 2 } as DrillSpec);
+        expect(d.itemId.endsWith(':pL+top'), d.itemId).toBe(true);
+        const top = new Map<number, number>();
+        for (const n of src.notes) if (n.hand === 'R') top.set(n.beat, Math.max(top.get(n.beat) ?? -1, n.pitch));
+        expect(d.notes.filter((n) => n.hand === 'R').map((n) => `${n.beat}:${n.pitch}`).sort()).toEqual([...top].map(([b, p]) => `${b}:${p}`).sort());
+        expect(d.notes.filter((n) => n.hand === 'L').length).toBe(src.notes.filter((n) => n.hand === 'L').length);
+      }
+  });
+
+  it('LF7b every source a rung step names exposes its chord timeline (Drill.chords), one chord at a time', () => {
+    for (const [, ids] of RUNGS)
+      for (const id of ids)
+        for (const sp of byId.get(id)!.specs) {
+          const src = generate({ ...sp, rung: undefined, rungOp: undefined, part: undefined, key: 0 } as DrillSpec);
+          expect(src.chords?.length, `${id} ${src.itemId}`).toBeGreaterThan(0);
+          const c = src.chords!;
+          for (let i = 1; i < c.length; i++) expect(c[i].beat, src.itemId).toBeGreaterThanOrEqual(c[i - 1].beat + c[i - 1].beats - 1e-6);
+        }
+  });
+
+  it('LF7c the old RH writers keep their notes and ids (accomp-18, jazz-6, jazz-7 call the one voice-leading step)', () => {
+    const sig = (d: Drill) => d.itemId + '|' + d.notes.filter((n) => n.hand === 'R').map((n) => `${n.beat}:${n.pitch}:${n.dur}`).join(',');
+    const ids = ['accomp-18', 'jazz-6', 'jazz-7'];
+    let h = 0;
+    for (const id of ids) for (const sp of byId.get(id)!.specs) for (const s of sig(generate({ ...sp, key: 0 } as DrillSpec))) h = (h * 31 + s.charCodeAt(0)) >>> 0;
+    // recorded on the commit before rhRung (12cddb44c): the same notes after genStrideMelody / genFormLine call nearestIn
+    expect(h).toBe(LF7C_HASH);
+  });
+
+  it('LF7d an R1–R3 item never meets the RH-role condition (D11)', async () => {
+    const { familyExercises } = await import('../src/engine/progressView');
+    const ex = new Map<string, boolean>();
+    for (const f of ['k-tex', 'k-comp', 'accomp']) for (const e of familyExercises(f)) ex.set(e.ex.id, !!e.ex.rh);
+    for (const [, ids] of RUNGS) for (const id of ids) expect(ex.get(id), id).toBe(false);
+    // the R4 steps keep it
+    for (const id of ['k-tex-1', 'k-tex-2', 'accomp-18']) expect(ex.get(id), id).toBe(true);
+  });
 });

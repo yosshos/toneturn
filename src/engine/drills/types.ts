@@ -462,7 +462,13 @@ export interface DrillSpec {
    * graded through the one scorer; the other hand's notes ride as `Drill.along` (not graded, as a piece's hands
    * separate). Part of the item id (`:pL` / `:pR`), so a part item never shares a pass with its source.
    */
-  part?: 'L' | 'R';
+  part?: 'L' | 'R' | 'L+top';
+  /**
+   * SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung over the item's LH pattern (rhRung.ts): 1 a guide tone a chord, 2 guide
+   * tones in rhythm, 3 a short line; `rungOp` the rung's option. Part of the item id (`:r<n>`, `:r<n>o<op>`).
+   */
+  rung?: 1 | 2 | 3;
+  rungOp?: number;
 }
 
 /** SPEC-SCALE-SWITCHING §4.4: a scale switch (the pitch-class set changes) or a chord change that keeps the set. */

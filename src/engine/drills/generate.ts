@@ -56,6 +56,7 @@ import { DOM_FAMILY, HARRIS_SCALES, m6FromFifth, isHarrisScale, harrisBlockUnder
 import { hearAndContinue } from '../repMelody';
 import { partOf } from './part';
 import { withHarmony } from './chordSymbols';
+import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
@@ -426,6 +427,8 @@ export function itemIdOf(s: DrillSpec): string {
   if (s.stage) p.push('st' + s.stage);
   // SPEC-LH-FOUNDATIONS §3: one hand's part of a two-hand item is its own item
   if (s.part) p.push('p' + s.part);
+  // SPEC-LH-FOUNDATIONS v0.2 §12.3: an RH rung over the item's LH is its own item
+  if (s.rung) p.push('r' + s.rung + (s.rungOp ? 'o' + s.rungOp : ''));
   return p.join(':');
 }
 
@@ -3630,11 +3633,8 @@ function genFormLine(s: DrillSpec): Drill {
   const form = JAZZ_FORMS[opOf(s, JAZZ_FORMS.length - 1)];
   const line: { p: number; beat: number; dur: number; ct?: boolean }[] = [];
   let prev = 67;
-  const near = (pc: number, lo = 57, hi = 79): number => {
-    let best = 0;
-    for (let p = lo; p <= hi; p++) if (mod(p - pc, 12) === 0 && (!best || Math.abs(p - prev) < Math.abs(best - prev))) best = p;
-    return best;
-  };
+  // the one RH voice-leading step (rhRung.ts, SPEC-LH-FOUNDATIONS D9): the nearest pitch of the class to the last note
+  const near = (pc: number, lo = 57, hi = 79): number => nearestIn([mod(pc, 12)], prev, lo, hi) || 0;
   form.bars.forEach((bar, bi) => {
     const L = 4 / bar.length;
     bar.forEach(([d, q], ci) => {
@@ -4344,16 +4344,6 @@ function evOf(beat: number, dur: number, rh: number[], lh: number[] = [], more: 
   return { beat, dur, notes, required: all, allowed: [...all, ...more] };
 }
 /** The pitch with a pitch class in `pcs` nearest to `p` inside [lo, hi] (ties: the lower; `avoid` only as a last resort). */
-function nearestIn(pcs: number[], p: number, lo: number, hi: number, avoid?: number): number {
-  let best = NaN;
-  for (let q = lo; q <= hi; q++) {
-    if (!pcs.includes(mod(q, 12))) continue;
-    if (Number.isNaN(best)) best = q;
-    const better = (q !== avoid && best === avoid) || ((q !== avoid || best === avoid) && Math.abs(q - p) < Math.abs(best - p));
-    if (better) best = q;
-  }
-  return best;
-}
 type LineN = { p: number; beat: number; dur: number; ct?: boolean };
 
 /**
@@ -6564,6 +6554,8 @@ function lfItem(s: DrillSpec): boolean {
 function generateNoIso(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS §3: the part filter, once, after the whole pipeline of the two-hand source item
   if (spec.part) return partOf(generate({ ...spec, part: undefined, hands: 'RL' }), spec);
+  // SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung, once, over the source item's LH and chord timeline
+  if (spec.rung) return rungOf(generate({ ...spec, rung: undefined, rungOp: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
   // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
   const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
@@ -8031,6 +8023,10 @@ export function buildCatalog(): FamilyDef[] {
         { ...L('accomp', 17, 'Stride in all keys, up to tempo', 'סטרייד בכל הסולמות, עד הטמפו', [st('lv:two-five-one', 'stride-tenth'), st('lv:turnaround', 'stride-broken')], [0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]), tempo: [80, 140] as [number, number] },
         // PIANO_JAZZ P2: stride with a written RH melody (guide tones on 1 and 3) — measured, where accomp 16 leaves the RH free.
         L('accomp', 18, 'Stride with a right-hand melody', 'סטרייד עם מנגינה ביד ימין', [0, 1, 2].map((o) => m('stride-melody', { option: o, hands: 'RL', swing: true })), [0, 5, 7]),
+        // SPEC-LH-FOUNDATIONS v0.2 §12.5 A (Q5 compressed): the RH rung R2 (guide tones in rhythm, rhRung.ts) over the stride
+        // LH, before the stride steps that put a head or a free RH over it
+        L('accomp', 19, 'Stride, RH: guide tones in rhythm', 'סטרייד, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-single'), hands: 'RL', rung: 2 }, { ...st('tpl:fifties', 'stride-octave'), hands: 'RL', rung: 2, rungOp: 1 }], [0, 7, 5]),
+        L('accomp', 20, 'Stride tenths, RH: guide tones in rhythm', 'סטרייד בדצימות, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2 }, { ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2, rungOp: 2 }], [0, 7, 5]),
       ],
     },
     {
@@ -8145,7 +8141,11 @@ export function buildCatalog(): FamilyDef[] {
 /** The LH-foundations steps (docs/SPEC-LH-FOUNDATIONS.md): their Hebrew titles, the step's and each item's, hold every
  *  Latin / number token in its own isolate (isoTokens; the item's in generate(), by its id). */
 /** v0.2 (owner 2026-12-18): the prerequisite fix, the balance steps, the RH rungs, the drop 2 / drop 3 split's LH parts. */
-export const LF2_BUILT: readonly string[] = ['k-sharm-71', 'k-comp-17', 'k-comp-18'];
+export const LF2_BUILT: readonly string[] = [
+  'k-sharm-71', 'k-comp-17', 'k-comp-18',
+  // §12.5 A: the RH rungs
+  ...Array.from({ length: 19 }, (_, i) => `k-tex-${28 + i}`), 'k-comp-11', 'k-comp-12', 'accomp-19', 'accomp-20',
+];
 export const LF_STEPS: ReadonlySet<string> = new Set([
   ...[65, 66, 67, 68, 69].map((n) => `k-sharm-${n}`), 'voicings-18', 'k-cadlib-42', ...[21, 22, 23, 24, 25].map((n) => `k-tex-${n}`),
   'k-comp-9', 'k-comp-10', 'k-pop-7', 'k-brazil-15', 'k-montuno-40', ...[30, 31, 32, 33, 34].map((n) => `k-montuno-${n}`), 'k-harrisline-37',

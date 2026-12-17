@@ -106,8 +106,21 @@ export function withHarmony(d: Drill): Drill {
   if (!spans.length) return d;
   // the chart's spans fill the gaps between groups (a held chord, a rest), so a rung reads the whole timeline
   if (!own && chart) for (const c of chart) if (!spans.some((s) => Math.abs(s.beat - c.beat) < 1e-6)) spans.push(c);
-  spans.sort((a, b) => a.beat - b.beat);
-  return { ...d, chords: spans };
+  return { ...d, chords: timeline(spans) };
+}
+/** One chord at a time: each span ends where the next begins, and the same chord struck again stays one span. */
+function timeline(spans: HarmonySpan[]): HarmonySpan[] {
+  const s = [...spans].sort((a, b) => a.beat - b.beat);
+  const out: HarmonySpan[] = [];
+  s.forEach((c, i) => {
+    const end = Math.min(c.beat + c.beats, s[i + 1]?.beat ?? Infinity);
+    if (end - c.beat < 1e-6) return;
+    const last = out[out.length - 1];
+    const same = last && last.root === c.root && last.iv.length === c.iv.length && last.iv.every((x, k) => x === c.iv[k]);
+    if (same && Math.abs(last.beat + last.beats - c.beat) < 1e-6) last.beats = end - last.beat;
+    else out.push({ ...c, iv: [...c.iv], beats: end - c.beat });
+  });
+  return out;
 }
 
 /** The share of an item's chord groups that carry a symbol (LF8's coverage measure). */
