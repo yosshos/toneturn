@@ -436,9 +436,9 @@ export const LEVELS_5_8: Body[] = [
     part: { en: 'Whole form (AABA)', he: 'כל הצורה (AABA)' },
     bpm: 180,
     tempo: { lo: 180, hi: 209, basis: 'Weimar Jazz Database mean tempo 209 for the 1981 Brecker recording; the practice default is set below it' },
-    level: 8,
+    level: 7,
     levelBasis: 'external',
-    levelNote: 'ABRSM Jazz Performance Grades from 2026, Jazz Piano syllabus (Sept 2025): Grade 8 List A (lead sheet: head, solo, head): grade 8 = level 8, above the harmony level 5; level = max(harmony, melody, external) (spec 1.4, v1.9)',
+    levelNote: 'ABRSM Jazz Performance Grades from 2026, Jazz Piano syllabus (Sept 2025): Grade 8 List A (lead sheet: head, solo, head): listed at grade 8 on one list only, more than 2 above the harmony level 5, so capped at harmony + 2 = level 7; level = max(harmony, melody, guarded external) (spec 1.4, v1.10)',
     sections: [
       { label: 'A1', text: 'Fmaj7 | Em7b5 A7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Am7b5 D7 | G7 | C7' },
       { label: 'A2', text: 'Fmaj7 | Em7b5 A7 | Dm7 G7 | Cm7 F7 | Fm7 Bb7 | Am7b5 D7 | Gm7 C7 | Fmaj7' },
