@@ -22,6 +22,7 @@ import { DEFAULT_TRACK, hasTracks, type TrackId } from './styles';
 import type { CourseId } from './courses';
 import { stageNumsOf } from './improv/stageLadder';
 import { AXIS_INFO, type ExprAxis } from './drills/expr';
+import type { AnchorDef, PassiveFrom } from './levelTest/types';
 
 /** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
 export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
@@ -63,6 +64,16 @@ export interface SubAreaDef {
   rhFrom?: number;
   /** Display name (the area name stays English; the sub-area name is translated). */
   name: { en: string; he: string };
+  /** SPEC-LEVEL-TEST-ADAPTIVE §2.1: false = one take cannot judge it (measured in practice). Default true. */
+  probe?: boolean;
+  /** §2.1: a microphone cannot measure it (replaces TOUCH_FAMILIES / MIC_BLIND_FAMILIES): "not measured on this input". */
+  micBlind?: boolean;
+  /** §3.6 (owner-approved 2026-12-18): read from every other take of the test; dedicated takes only for `dedicated`. */
+  passiveFrom?: PassiveFrom;
+  /** §3.5: declared anchor chains (families); absent = the registry's default chains (testUnits.ts defaultAnchors). */
+  anchors?: readonly AnchorDef[];
+  /** §3.5: features or families no anchor covers, with the reason. */
+  anchorExempt?: Readonly<Record<string, string>>;
 }
 
 const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, ...extra });
@@ -73,14 +84,15 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
   S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
   S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
-  S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה'),
-  S('balance', 'touch', 1, 'free', 'Balance', 'איזון'),
-  S('articulation', 'touch', 0, 'free', 'Articulation', 'ארטיקולציה'),
-  S('pedal', 'touch', 4, 'free', 'Pedal', 'פדל'),
-  S('pulse', 'time', 0, 'free', 'Pulse', 'דופק'),
-  S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה'),
+  // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
+  S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
+  S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
+  S('articulation', 'touch', 0, 'free', 'Articulation', 'ארטיקולציה', { passiveFrom: { measure: 'length', gate: 'notes-min', dedicated: ['art-contrast'] } }),
+  S('pedal', 'touch', 4, 'free', 'Pedal', 'פדל', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['pedal'] } }),
+  S('pulse', 'time', 0, 'free', 'Pulse', 'דופק', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: [] } }),
+  S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: ['swing', 'syncopation'] } }),
   // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
-  S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים'),
+  S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
   S('build', 'harmony', 0, 'key', 'Building chords', 'בניית אקורדים'),
   S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
