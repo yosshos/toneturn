@@ -43,6 +43,7 @@ import { families, specDrills } from '../engine/drills/plan';
 import { DrillStaff, DrillTab } from './DrillTake';
 import { piano } from './services';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { Icon } from './icons';
 import type { IdsIn } from '../engine/registry';
 import { notchUnder } from '../engine/tempo/start';
@@ -280,6 +281,7 @@ function initial(edit: CustomDrill | undefined, inst: Inst, lang: Lang): { o: Op
 
 export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, settings }: DrillCreatorProps) {
   const tx = TX[lang];
+  const midiOn = useHasMidi();
   const init = useMemo(() => initial(edit, (edit?.instrument as Inst | undefined) ?? instrument ?? 'piano', lang), [edit, instrument, lang]);
   const [o, setO] = useState<Opts>(init.o);
   const [rhText, setRhText] = useState(init.rh);
@@ -587,12 +589,12 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
         )}
         {entry === 'record' && (
           <>
-            <p className="field-hint">{midi.devices.length ? tx.recHint : tx.noMidi}</p>
+            <p className="field-hint">{midiOn ? tx.recHint : tx.noMidi}</p>
             <div className="row">
               <span>{tx.grid}</span>
               {chips(['auto', '8', '16', 'triplet'] as const, grid, (v) => tx.grids[v], setGrid)}
             </div>
-            <button type="button" className={`btn ${rec ? 'primary' : ''}`} onClick={toggleRec} disabled={!midi.devices.length && !rec} data-creator-record="1">
+            <button type="button" className={`btn ${rec ? 'primary' : ''}`} onClick={toggleRec} disabled={!midiOn && !rec} data-creator-record="1">
               <Icon k={rec ? 'stop' : 'record'} /> {rec ? `${tx.recStop} — ${tx.recording}` : tx.recStart}
             </button>
           </>

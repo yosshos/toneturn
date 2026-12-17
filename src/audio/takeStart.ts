@@ -49,3 +49,38 @@ export function heardAtOf(ctx: ClockLike, ts: OutTs | undefined | null, nowPerf:
 export function wakeLead(nowPerf: number, lastSoundPerf: number | null): number {
   return lastSoundPerf === null || nowPerf - lastSoundPerf > WAKE_IDLE_MS ? WAKE_LEAD_S : 0;
 }
+
+/** A stage that waits for notes (the piece coach's wait pass) or a take that is about to count in: the audio is unlocked and
+ *  the output woken when the stage mounts, not at the first note (owner-blocking bug 2026-12-17: a resumed piece never
+ *  opened the sound, so Toni and the click stayed silent). Never throws; unlock itself never waits for ever. */
+export async function armOutput(p: { unlock(): Promise<void>; wakeOutput(): Promise<void> }): Promise<void> {
+  try {
+    await p.unlock();
+    await p.wakeOutput();
+  } catch {
+    /* the next tap opens the sound (SoundBlocked) */
+  }
+}
+
+/** A note that ended the host's speech asks the held take to start on it; the ask lives this long (ms) — a hold that lifts later is another moment. */
+export const START_ASK_MS = 1500;
+/** The ask's state: the last counter seen and when it changed (0 = none pending). */
+export interface StartAsk {
+  n: number;
+  at: number;
+}
+/** One look at the ask (mutates `a`): true = start the take now (the counter moved, the hold lifted, within START_ASK_MS). */
+export function startAskDue(a: StartAsk, startOn: number, noteStarts: boolean, now: number): boolean {
+  if (startOn !== a.n) {
+    a.n = startOn;
+    a.at = now;
+  }
+  if (!a.at) return false;
+  if (now - a.at > START_ASK_MS) {
+    a.at = 0;
+    return false;
+  }
+  if (!noteStarts) return false;
+  a.at = 0;
+  return true;
+}

@@ -78,11 +78,11 @@ import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, 
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes, untilAbort } from '../engine/piece/between';
+import { BetweenTakes, speechWithCap } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
-import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
@@ -1272,7 +1272,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const next = pieceVariantOffer(vp, { ...pvLearner, items: { ...pvItems, [st.itemId]: st } }, 20).find((o) => o.recordId === variant.recordId);
     if (next && next.bpm !== variant.bpm) setVariant(next);
   };
-  const hasMidi = midi.devices.length > 0;
+  const hasMidi = useHasMidi();
   const src = inst.srcOf(hasMidi, guitarInputPref());
   /** The untimed stages wait for each note (a MIDI keyboard); otherwise a slow take with the click. */
   const wait = inst.waitMode(src);
@@ -1592,7 +1592,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
     const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang) }).done;
-    return untilAbort(said, ac.signal)
+    // ONE speech engine (between.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
+    // speech that never settles frees `talking` (the hold on the take) after 8 s at the most, not only between takes
+    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'))
       .catch(() => {})
       .finally(() => {
         if (speech.current === ac) setTalking(false);
@@ -1610,7 +1612,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // safety net (same bug): while Toni's line holds the next take and a note is played, the line is skipped (the Next
   // button's way) so the take arms, however the speech got stuck. Armed after 1 s of the line.
-  useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => next(), 1000, { keys: false });
+  // The note that ends the stuck line also counts for the take waiting for notes: a wait pass hears it itself (WaitMode
+  // listens to every note), a timed take that waits for a note starts on it (goNote, DrillTake startOn)
+  const [goNote, setGoNote] = useState(0);
+  useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;
@@ -2571,6 +2576,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 tempoShown
                 autoStart={auto}
                 hold={waiting || talking || paused || listening || restHolds(rest)}
+                startOn={goNote}
                 onCount={(on) => {
                   if (on) setRunning(true);
                   // Play pressed while Toni speaks (a brief): the take wins, Toni stops

@@ -12,6 +12,7 @@ import type { ModeStats, PlayedNote } from '../engine/rotation';
 import type { NoteEvent } from '../engine/lesson';
 import type { CourseId } from '../engine/courses';
 import { midi } from '../speech/midi';
+import { useHasMidi } from './useHasMidi';
 import { piano } from './services';
 import { Icon } from './icons';
 import { AxisName } from './AxisName';
@@ -54,7 +55,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
     if (n) n.dur = Math.max(0.05, (at - t0.current) / 1000 / beatS - b);
   };
   useEffect(() => midi.onNote((m, on, at) => (on ? noteOn(m, at) : noteOff(m, at))));
-  const hasMidi = midi.devices.length > 0;
+  const hasMidi = useHasMidi();
   const played = verdicts.length;
   const finished = played >= items.length;
   const cleanN = verdicts.filter((v) => v.clean).length;
