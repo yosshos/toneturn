@@ -147,7 +147,7 @@ export const kindOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.
 export { OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS };
 /** A kind's own comfort key (family, kind, hands, 16ths, option). */
 export const rawComfortKey = (d: Pick<Drill, 'spec'>): string =>
-  `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}${optionComfort(d.spec.family, d.spec.kind) ? `:op${d.spec.option ?? 0}` : ''}`;
+  `${d.spec.family}:${d.spec.kind}:${d.spec.hands}${d.spec.perBeat === 4 ? ':pb4' : ''}${optionComfort(d.spec.family, d.spec.kind) ? `:op${d.spec.option ?? 0}` : ''}${d.spec.rung ? `:r${d.spec.rung}` : ''}`;
 /** The comfort record a drill reads and writes: its kind's own, or that of the identical kind it shares one with
  *  (SPEC-PRACTICE-LOOP P7, practice/materialAlias.ts: identical material is one tempo memory in every module). */
 export const comfortKey = (d: Pick<Drill, 'spec'>): string => aliasComfort(rawComfortKey(d));
