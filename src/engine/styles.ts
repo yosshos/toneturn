@@ -276,9 +276,9 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('k-vocab', [1, 10], 'shared'),
   ...each('k-sharm', [1, 2, 3, 4, 5, 6, 45, 46], 'shared'),
   ...each('k-gospel', [12], 'shared'),
-  // Harmony · building is S to L2 (§2)
-  ...each('voicings', [2, 3], 'shared'),
-  ...each('k-sharm', [7, 8], 'shared'),
+  // Harmony · building is S to L2 (§2); SPEC-LH-FOUNDATIONS H1–H3 (voicings-18, k-sharm-65, 66; tiers 1–2) are in it
+  ...each('voicings', [2, 3, 18], 'shared'),
+  ...each('k-sharm', [7, 8, 65, 66], 'shared'),
   // Harmony · building from L3: plain triads and 7ths (major, the modes, harmonic and melodic minor) are both columns'
   // material; the Harris-scale, drop, shell, quartal, rootless and 9th steps stay jazz
   ...each('k-sharm', [9, 11, 13, 43, 44, 49, 51, 53], 'shared'),
@@ -294,9 +294,10 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('accomp', [1], 'classical'),
   // the Latin form in the improvisation ladder (stage 5c, feel 'latin')
   ...each('k-istage', [29], 'jazz:latin'),
-  // Pop (§1, no pop track): the L0–2 on-ramp is shared (k-first-11, pop accompaniment at L2, is shared with its family);
+  // Pop (§1, no pop track): the L0–2 on-ramp is shared (k-first-11, pop accompaniment at L2, is shared with its family;
+  // k-pop-7, k-pop-2's left hand alone, is tier 2 like it);
   // the rest is jazz Comping until the owner's re-check (POP_REVIEW)
-  ...each('k-pop', [1, 2], 'shared'),
+  ...each('k-pop', [1, 2, 7], 'shared'),
   ...each('k-pop', [3, 4, 5, 6], 'jazz'),
   // Harmony · harmonize / reharm is V (SPEC-HARMONIZE v0.3 §7, owner 2026-12-15): k-rbr is jazz by its family row; the
   // shared base (L0–L4, with the inversions shared in v0.3) and the classical ladder are tagged by step
