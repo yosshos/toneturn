@@ -7,8 +7,8 @@
 // only — stored ids are never rewritten — and for played-ness only: a pass stays the item's own and its exact twins'
 // (practice/passUnion.ts; the pass rules are frozen). tests/stageAlias.test.ts: every id the planner emits resolves.
 
-import { itemIdOf, type LevelDef } from '../drills/generate';
-import { families } from '../drills/plan';
+import { catalog, itemIdOf, type LevelDef } from '../drills/generate';
+import { guitarCatalog } from '../drills/guitar';
 
 interface Entry { level: LevelDef; head: string; rest: string; tpl: string; toks: Set<string> }
 let INDEX: Map<string, Entry[]> | null = null;
@@ -24,8 +24,7 @@ function index(): Map<string, Entry[]> {
   if (INDEX) return INDEX;
   const m = new Map<string, Entry[]>();
   const seen = new Set<string>();
-  for (const inst of ['piano', 'guitar', 'bass'] as const)
-    for (const f of families(inst))
+  for (const f of [...catalog(), ...guitarCatalog()])
       for (const level of f.levels)
         for (const sp of level.specs) {
           const k = KEYLESS(itemIdOf({ ...sp, key: 0 } as never));
