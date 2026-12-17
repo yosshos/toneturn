@@ -403,3 +403,11 @@ Self-review (S) and the fresh-context red team (R, round 1: 7 blockers, 8 minor;
 - **SPEC-LH-FOUNDATIONS v0.2:** the M3 bridge and the Show-notes rule are the bridge row (§5.2); the per-step ladder modes become `StepDef.modes`.
 - **SPEC-VARIATION-LOAD:** the presentation axis counts toward the count cap only when not the strongest mode (§3.1 rule 1).
 - **SPECS-INDEX:** this row (draft).
+
+## Owner decisions 2026-12-18
+
+1. Q8 approved: the keyboard-under-staff setting becomes diagram mode and the setting is removed.
+2. Q9 approved: staff and ear takes feed Reading and By-ear evidence on the first take of an item in a key only.
+3. Q1-Q7 approved per defaults.
+4. The keyboard diagram is NOT a trained mode. The weak-mode lean in rankAxes applies only to staff (reading) and by ear; chord symbol + voicing name rotates normally; the diagram never enters the rotation as a weakness to train, even when a learner is weak at it. The diagram is a support mode only: offered when both reading and by-ear are weak for that sub-area (and as the neutral level-test mode where the spec says so).
+5. The diagram fades out at higher levels: from a level threshold per sub-area (recommended Level 4; Level 3 for Technique) it is no longer offered in practice; the level test's neutral mode above that threshold is chord symbol + voicing name (or staff for Technique). Sweep test: no diagram take is chosen as a weak-mode pick, and none at or above the threshold.
