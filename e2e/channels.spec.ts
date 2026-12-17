@@ -114,29 +114,6 @@ for (const lang of ['en', 'he'] as const) {
     await expect(page.locator('[data-course-start="setup"], [data-opener]').first()).toBeVisible();
   });
 
-  test(`level test: the two channel checks after the sections (${lang})`, async ({ page }) => {
-    await page.goto(`/?sim=1&lang=${lang}#/drills`);
-    await page.locator('[data-drills-test]').click();
-    await expect(page.locator('[data-lt-checks]')).toBeVisible();
-    await page.locator('[data-test-start]').click();
-    for (let k = 0; k < 30; k++) {
-      if (await page.locator('[data-test-check]').isVisible()) break;
-      await page.locator('[data-test-too-hard]').click();
-    }
-    const ear = page.locator('[data-test-check="ear"]');
-    await expect(ear).toBeVisible();
-    await expect(ear.locator('[data-ear-card]')).toBeVisible();
-    await fits(page, `ear check (${lang})`);
-    await page.screenshot({ path: `test-results/channels-check-ear-${lang}.png` });
-    await page.locator('[data-test-too-hard]').click();
-    const sight = page.locator('[data-test-check="sight"]');
-    await expect(sight).toBeVisible();
-    await fits(page, `sight check (${lang})`);
-    await page.screenshot({ path: `test-results/channels-check-sight-${lang}.png` });
-    await page.locator('[data-test-too-hard]').click();
-    await expect(page.locator('[data-level-test-done]')).toBeVisible();
-  });
-
   test(`skill map: reading measured from sight takes, by ear empty without fresh ear takes (${lang})`, async ({ page }) => {
     const id = 'k-read:kr-five:0:R:op200';
     await seed(page, lang, { [id]: { itemId: id, family: 'k-read', key: 0, hands: 'R', cleanBpm: 60, goalBpm: 60, streak: 0, fails: 0, ewma: { cv: 0.03, sd: 10, vsd: 5, hands: 0, acc: 0.9 }, takes: 12, last: new Date().toISOString(), history: [], channels: { 'page-sight': { n: 12, clean: 9, best: 60 } } } });

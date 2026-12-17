@@ -85,10 +85,10 @@ for (const lang of ['en', 'he'] as const) {
   });
 }
 
-// MEASUREMENT-AUDIT (second round): without MIDI the level test's touch section is the microphone's — only steps a
-// phone can measure (one hand: the crescendo shape, staccato, p / f steps). Too hard everywhere: no place is claimed.
+// MEASUREMENT-AUDIT (second round) + SPEC-LEVEL-TEST-ADAPTIVE §2.1: without MIDI the level test asks only what a phone can
+// measure — a microphone-blind sub-area (Dynamics, Balance, Pedal) is never probed. Too hard everywhere: no place is claimed.
 for (const lang of ['en', 'he'] as const)
-  test(`level test by microphone: a touch section a phone can measure (${lang})`, async ({ page }) => {
+  test(`level test by microphone: only what a phone can measure (${lang})`, async ({ page }) => {
     await seed(page, lang, 'keys');
     await page.goto('about:blank');
     await page.goto(`/?lang=${lang}#/drills`);
@@ -96,24 +96,18 @@ for (const lang of ['en', 'he'] as const)
     await expect(page.locator('[data-level-test="piano"]')).toBeVisible();
     await page.locator('[data-test-start]').click();
     const probe = page.locator('[data-test-probe]');
-    const strands: string[] = [];
-    const steps: string[] = [];
-    for (let k = 0; k < 40; k++) {
-      if (await page.locator('[data-level-test-done]').isVisible()) break;
+    const units: string[] = [];
+    for (let k = 0; k < 60; k++) {
+      if (await page.locator('[data-lt-result]').isVisible()) break;
       await expect(probe).toBeVisible();
-      strands.push((await probe.getAttribute('data-test-strand')) ?? '');
-      steps.push((await probe.getAttribute('data-test-probe')) ?? '');
-      if (strands[strands.length - 1] === 'touch') {
-        // the take is not blocked ("needs a MIDI keyboard") and the screen fits one phone
-        await expect(page.locator('[data-piano-needs-midi]')).toHaveCount(0);
-        expect((await overflow(page)).tall).toBeLessThanOrEqual(2);
-      }
+      units.push((await probe.getAttribute('data-test-unit')) ?? '');
+      // the take is not blocked ("needs a MIDI keyboard") and the screen fits one phone
+      await expect(page.locator('[data-piano-needs-midi]')).toHaveCount(0);
+      expect((await overflow(page)).tall).toBeLessThanOrEqual(2);
       await page.locator('[data-test-too-hard]').click();
     }
-    await expect(page.locator('[data-level-test-done]')).toBeVisible();
-    expect(strands).toContain('touch');
-    const touchSteps = steps.filter((_, i) => strands[i] === 'touch');
-    expect(touchSteps.every((s) => ['control-1', 'control-4', 'control-13', 'control-15'].includes(s))).toBe(true);
+    await expect(page.locator('[data-lt-result]')).toBeVisible();
+    expect(units.some((u) => ['dynamics', 'balance', 'pedal'].includes(u))).toBe(false);
     // nothing proved: no inferred note
     await expect(page.locator('[data-inferred-note]')).toHaveCount(0);
   });

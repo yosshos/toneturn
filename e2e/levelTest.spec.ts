@@ -1,101 +1,76 @@
 import { expect, test } from '@playwright/test';
 
-// SPEC-LEVEL-TEST: the piano level test walks sections of real levels; a miss moves on, never the same scale again.
-test('piano level test: sections, adaptive steps, a miss moves on', async ({ page }) => {
+// SPEC-LEVEL-TEST-ADAPTIVE v0.4: the piano test walks the sub-areas (units) in dependency order, one take per probe;
+// a miss moves on (the bracket closes), never the same take twice. Too hard everywhere: every unit is placed at its start.
+test('piano level test: units in order, a miss moves on, the result names every sub-area', async ({ page }) => {
   await page.goto('/?sim=1#/drills');
   await page.locator('[data-drills-test]').click();
   await expect(page.locator('[data-level-test="piano"]')).toBeVisible();
-  // MEASUREMENT-AUDIT (second round): without MIDI the touch section is the microphone's (what a phone can measure)
-  // + phase 6: the two channel checks (one phrase by ear, one at sight) after the sections
-  // + 0d2f431a (owner 2026-11-19, SPEC-LEVEL-TEST): a Rhythm and meter section (k-rhythm) so the test covers the whole course
-  await expect(page.locator('.lt-sections li')).toHaveCount(9);
+  await expect(page.locator('.lt-sections')).toHaveCount(0); // the old hand-written sections are gone
   await page.locator('[data-test-start]').click();
   const probe = page.locator('[data-test-probe]');
-  // Hands starts on its second step (two octaves hands together, not C).
-  await expect(probe).toHaveAttribute('data-test-strand', 'hands');
-  await expect(probe).toHaveAttribute('data-test-probe', 'scales-3');
-  // Owner 2026-11-24: the first step opens with a short brief; the count-in waits for Ready (no auto-start, no timer).
+  await expect(probe).toHaveAttribute('data-test-unit', 'scales');
+  // the first probe opens with its brief; the count-in waits for Ready
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
   await expect(page.locator('[data-task-brief]')).toBeVisible();
-  await expect(page.locator('[data-task-brief] .tb-what')).not.toBeEmpty();
-  await page.waitForTimeout(1500);
-  await expect(page.locator('[data-brief-ready]')).toBeVisible();
-  await expect(page.locator('[data-task-brief]')).toBeVisible();
-  await page.screenshot({ path: 'test-results/level-test-hands.png' });
-  await page.locator('[data-test-too-hard]').click();
-  // A miss brackets down to the first step, in another key — another step, so its own brief.
-  await expect(probe).toHaveAttribute('data-test-probe', 'scales-1');
-  await expect(probe).toHaveAttribute('data-test-brief', 'open');
-  await page.locator('[data-test-too-hard]').click();
-  // Then the next section — no insisting: touch by microphone (the crescendo up / diminuendo down, one hand).
-  await expect(probe).toHaveAttribute('data-test-strand', 'touch');
-  await expect(probe).toHaveAttribute('data-test-probe', 'control-4');
-  await page.locator('[data-test-too-hard]').click();
-  await expect(probe).toHaveAttribute('data-test-probe', 'control-1');
-  await page.locator('[data-test-too-hard]').click();
-  await expect(probe).toHaveAttribute('data-test-strand', 'chords');
+  await expect(page.locator('.lt2-orient')).toBeVisible();
   const seen: string[] = [];
-  for (let k = 0; k < 30; k++) {
-    if (await page.locator('[data-level-test-done]').isVisible()) break;
-    const strand = (await probe.getAttribute('data-test-strand')) ?? '';
-    // every section's first step (and every new kind) opens with its brief before any count-in
-    if (seen[seen.length - 1] !== strand) {
-      await expect(probe).toHaveAttribute('data-test-brief', 'open');
-      await expect(page.locator('[data-task-brief]')).toBeVisible();
-    }
-    seen.push(strand);
+  for (let k = 0; k < 60; k++) {
+    if (await page.locator('[data-lt-result]').isVisible()) break;
+    seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
     await page.locator('[data-test-too-hard]').click();
   }
-  await expect(page.locator('[data-level-test-done]')).toBeVisible();
-  expect(new Set(seen)).toEqual(new Set(['chords', 'comp', 'reading', 'ear', 'meter', 'lines', 'channels']));
-  expect(seen.filter((x) => x === 'channels').length).toBe(2);
-  expect(seen.length).toBeLessThanOrEqual(14);
+  await expect(page.locator('[data-lt-result="course"]')).toBeVisible();
+  // never the same take twice; several units asked
+  expect(new Set(seen).size).toBe(seen.length);
+  expect(new Set(seen.map((x) => x.split(':')[0])).size).toBeGreaterThanOrEqual(5);
+  // every set of marks has its legend
+  await expect(page.locator('.lt2-legend')).toBeVisible();
 });
 
-// Owner 2026-11-24: after a take the test moves on by itself, but a new step never counts in by itself — its brief waits
-// for Ready; the instruction stays as a compact line during the take.
-test('piano level test: Ready starts the take; the next step waits on its brief', async ({ page }) => {
+// Owner 2026-11-24: after a take the test moves on by itself, but a new probe never counts in by itself — its brief
+// waits for Ready. The take stays on screen with its move line (SPEC §13) first.
+test('piano level test: Ready starts the take; the move line shows; the next probe waits on its brief', async ({ page }) => {
   await page.addInitScript(() => ((window as unknown as { __fakeTake: string }).__fakeTake = 'clean'));
   await page.goto('/?sim=1#/drills');
   await page.locator('[data-drills-test]').click();
   await page.locator('[data-test-start]').click();
   const probe = page.locator('[data-test-probe]');
-  await expect(probe).toHaveAttribute('data-test-probe', 'scales-3');
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
+  const first = await probe.getAttribute('data-test-step');
+  // the sim's one-time timing calibration may ask first: skip it
+  const skipCalib = page.locator('button', { hasText: /^Skip: / });
+  await expect(page.locator('[data-brief-ready]').or(skipCalib).first()).toBeVisible();
+  if (await skipCalib.count()) await skipCalib.first().click();
   await page.locator('[data-brief-ready]').click();
-  await expect(page.locator('[data-lt-verdict]')).toBeVisible();
-  // a clean take jumps ahead (another step): it shows its brief and waits — no verdict, no take, however long
-  await expect(probe).not.toHaveAttribute('data-test-probe', 'scales-3', { timeout: 10_000 });
+  await expect(page.locator('[data-lt-verdict]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('[data-lt-move]')).toBeVisible();
+  // a clean take moves up (another step): its brief shows and waits — no verdict, however long
+  await expect(probe).not.toHaveAttribute('data-test-step', first!, { timeout: 25_000 });
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
-  await expect(page.locator('[data-task-brief]')).toBeVisible();
   await page.waitForTimeout(2000);
   await expect(page.locator('[data-lt-verdict]')).toHaveCount(0);
   await expect(page.locator('[data-brief-ready]')).toBeVisible();
 });
 
 for (const inst of ['guitar', 'bass'] as const)
-  test(`${inst} level test: sections of real levels, a miss moves on`, async ({ page }) => {
+  test(`${inst} level test: the course's areas on the one engine, a miss moves on`, async ({ page }) => {
     await page.goto('/?sim=1#/drills');
     await page.locator(`[data-inst="${inst}"]`).click();
     await page.locator('[data-drills-test]').click();
     await expect(page.locator(`[data-level-test="${inst}"]`)).toBeVisible();
-    const sections = await page.locator('.lt-sections li').count();
-    expect(sections).toBeGreaterThanOrEqual(5);
     await page.locator('[data-test-start]').click();
     const probe = page.locator('[data-test-probe]');
-    // AUDIT-CONTENT-THEORY §ב.3: the guitar test follows the course path — chords first; bass opens with the hands.
-    await expect(probe).toHaveAttribute('data-test-strand', inst === 'guitar' ? 'chords' : 'hands');
-    await page.screenshot({ path: `test-results/level-test-${inst}.png` });
+    await expect(probe).toBeVisible();
     const seen: string[] = [];
-    for (let k = 0; k < 40; k++) {
-      if (await page.locator('[data-level-test-done]').isVisible()) break;
-      seen.push((await probe.getAttribute('data-test-strand')) ?? '');
+    for (let k = 0; k < 60; k++) {
+      if (await page.locator('[data-lt-result]').isVisible()) break;
+      seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
       await page.locator('[data-test-too-hard]').click();
     }
-    await expect(page.locator('[data-level-test-done]')).toBeVisible();
-    expect(new Set(seen).size).toBeGreaterThanOrEqual(5);
-    // One take per section when every one is too hard (SPEC-LEVEL-TEST: breadth first, a miss moves on).
-    expect(seen.length).toBeLessThanOrEqual(Math.max(14, sections * 2));
+    await expect(page.locator('[data-lt-result]')).toBeVisible();
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(new Set(seen.map((x) => x.split(':')[0])).size).toBeGreaterThanOrEqual(3);
   });
 
 // 0.84: the voice course's test — the course's own families in sections; skipping moves through all of them.
