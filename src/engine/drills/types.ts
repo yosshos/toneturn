@@ -530,6 +530,12 @@ export interface Drill {
   sung?: boolean;
   /** A sung drill's pitch pass band (± cents; default vocal.passCents()): sungPitch.ts. Encore sets the phrase's own. */
   sungTolCents?: number;
+  /**
+   * SPEC-LH-FOUNDATIONS v0.2 §14.3 / §12.3 (the spec's `Drill.chords`): the chord symbol under every chord group, as a
+   * timeline (chordSymbols.ts withHarmony, filled once in generate()). Data for the prerequisite reader and the RH rungs;
+   * never graded (the graded symbol stays `chordSets[].chord`).
+   */
+  chords?: import('./chordSymbols').HarmonySpan[];
   /** Songs (songDrills.ts): chord names per bar, shown above the staff as a chart. */
   chart?: string[];
   /** SPEC-CHART-PLAYER §1.1: a chart drill's chart as a chart piece (pieceFromChart), when the drill was built from one. */
