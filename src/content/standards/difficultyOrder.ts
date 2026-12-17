@@ -41,6 +41,7 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'donna-lee', d: 1059.4 },
     { id: 'softly-as-in-a-morning-sunrise', d: 1080.5 },
     { id: 'under-the-bamboo-tree', d: 1082 },
+    { id: 'but-not-for-me', d: 1114.2 },
     { id: 'i-got-rhythm-1930', d: 1116.2 },
     { id: 'satin', d: 1158.5 },
     { id: 'rhythm-full', d: 1167.9 },
@@ -60,7 +61,9 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'embraceable-you', d: 1156.7 },
     { id: 'solar', d: 1162.9 },
     { id: 'rose-room', d: 1163.1 },
+    { id: 'tea-for-two', d: 1171.2 },
     { id: 'miss-jones', d: 1214.7 },
+    { id: 'more-than-you-know', d: 1244.9 },
   ],
   6: [
     { id: 'never-another', d: 963.1 },

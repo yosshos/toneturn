@@ -63,7 +63,7 @@ export const CANON: readonly CanonRow[] = [
   { id: 'laura', title: 'Laura', level: 5, lists: 3, status: 'missing', form: false },
   { id: 'dont-blame-me', title: 'Don\'t Blame Me', level: 4, lists: 3, status: 'missing', form: false },
   { id: 'stompin-at-the-savoy', title: 'Stompin\' at the Savoy', level: 3, lists: 3, status: 'missing', form: false },
-  { id: 'but-not-for-me', title: 'But Not for Me', level: 3, lists: 3, status: 'missing', form: false },
+  { id: 'but-not-for-me', title: 'But Not for Me', level: 4, lists: 3, status: 'present', form: false },
   { id: 'love-is-here-to-stay', title: 'Love Is Here to Stay', level: 3, lists: 3, status: 'missing', form: false },
   { id: 'over-the-rainbow', title: 'Over the Rainbow', level: 3, lists: 3, status: 'missing', form: false },
   { id: 'out-of-nowhere', title: 'Out of Nowhere', level: 4, lists: 3, status: 'missing', form: false },

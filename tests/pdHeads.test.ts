@@ -51,12 +51,14 @@ describe('public-domain heads', () => {
       // 2026-12-17, after the S6 re-test with the max-of-axes score
       'oh-lady-be-good',
       // Creole Jazz Band tunes for the easy levels, 2026-12-17
-      'i-shall-not-be-moved', 'over-in-the-glory-land', 'when-ragtime-rosie-ragged-the-rosary']);
+      'i-shall-not-be-moved', 'over-in-the-glory-land', 'when-ragtime-rosie-ragged-the-rosary',
+      // 2026-12-18: the three tunes the shell planner now plans in every key (phrase-opening register changes)
+      'more-than-you-know', 'tea-for-two', 'but-not-for-me']);
   });
 
   it('served: both US-PD standards are in servedHeads, with every bar sum exact (triplets of 0.6666667 sum to whole beats, no float drift)', () => {
     const pdUs = HEADS.filter((h) => h.licence.kind === 'pd-us');
-    expect(pdUs.length).toBe(2 + 3 + 7 + 4 + 1 + 1); // the two first tunes + the 2026-12-17 batch (the second batch is 7 of its 12: five stay out, see the changelog)
+    expect(pdUs.length).toBe(2 + 3 + 7 + 4 + 1 + 1 + 3); // the two first tunes + the 2026-12-17 batch (the second batch is 7 of its 12: five stay out, see the changelog)
     for (const h of pdUs) {
       expect(servedHeads(), h.id).toContain(h);
       const { notes, barBeats } = parseMelody(h.melody!);
