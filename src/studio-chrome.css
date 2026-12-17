@@ -229,6 +229,60 @@
 .tt-legend dt .tt-tag { margin-inline-start: 0; }
 .tt-legend dt .lvl { font-weight: 600; color: var(--ink-soft, var(--ink)); }
 .tt-legend dd { margin: 0; flex: 1; min-width: 0; }
+/* Levels on Drills by topic (docs/mock-drills-levels.html, owner 2026-12-18): the level on the area chips and headings
+   (lighter than the name), the sub-area pill, the start line, the "Now" tag, the step list's bands */
+:root:root:root .c2-drills .drill-topics .chip .tt-cl { font-weight: 400; color: var(--ink-dim); }
+:root:root:root .c2-drills .drill-topics .chip.on .tt-cl { color: var(--c2-acc); }
+:root:root:root .c2-drills .c2-gt .tt-gl { font-weight: 400; }
+:root:root:root .c2-drills > .lb-card { margin: 0 0 4px; }
+.tt-lvp { font-size: 0.78rem; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 1px 9px; white-space: nowrap; line-height: 1.4; }
+:root:root:root .c2-drills .tt-start { margin: -4px 4px 8px; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); }
+:root:root:root .c2-drills .tt-start b { color: var(--c2-acc); font-weight: 500; }
+.tt-tag.tt-tag-now { color: var(--c2-acc-ink); background: var(--c2-acc); border-color: var(--c2-acc); }
+.tt-band { display: flex; align-items: baseline; gap: 8px; margin: 14px 4px 6px; font-size: 0.8125rem; color: var(--ink-dim); font-weight: 500; }
+.tt-band b { font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+.tt-band.tt-band-now b { color: var(--c2-acc); }
+.drill-levels > .tt-steps-sub + .tt-band { margin-top: 8px; }
+.tt-fold { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--card); border: 1px dashed var(--line-strong, var(--line)); font: inherit; font-size: 0.875rem; color: var(--ink-soft, var(--ink)); text-align: start; cursor: pointer; }
+.tt-fold > span:first-child { flex: 1; min-width: 0; }
+.tt-fold .tt-fold-go { color: var(--c2-acc); font-weight: 500; }
+.tt-fold svg { color: var(--c2-acc); flex: none; }
+:root:root:root .drill-level.tt-now { border-color: var(--c2-acc); }
+.tt-lvmini { display: inline-block; width: 22px; height: 14px; border-radius: 5px; border: 1.5px solid var(--c2-acc); vertical-align: -2px; box-sizing: border-box; }
+.tt-lvmini.tt-lvmini-rev { border: 1.5px dashed var(--line-strong, var(--ink-dim)); }
+.tt-steps-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; font-weight: 600; font-size: 0.9375rem; color: var(--ink); margin: 14px 4px 0; }
+/* A step closed by its Harmony step (docs/mock-closed-step.html, owner 2026-12-18): same card, same place; dimmed by
+   the text colour (never opacity: it stays readable), a dashed edge, the plain lock in the ladder's slot, one "Needs:" line
+   in the accent. Opened: a soft accent edge and "New" once. */
+:root:root:root .drill-level.cs-closed { border-style: dashed; border-color: var(--line-strong, var(--card-2)); background: color-mix(in srgb, var(--card) 70%, var(--bg, var(--card))); }
+:root:root:root .drill-level.cs-closed, :root:root:root .drill-level.cs-closed .n { color: var(--ink-dim); }
+.drill-level .cs-ladder { color: var(--ink-dim); display: grid; place-items: center; }
+.cs-need { display: block; margin-top: 3px; font-size: 0.8125rem; font-weight: 500; color: var(--c2-acc); line-height: 1.35; }
+:root:root:root .drill-level.cs-opened { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 14%, transparent); }
+.cs-new { font-size: 0.6875rem; font-weight: 600; color: var(--c2-acc); border: 1px solid currentColor; border-radius: 99px; padding: 0 7px; margin-inline-start: 6px; vertical-align: 1px; white-space: nowrap; }
+.cs-lockchip { display: inline-flex; width: 22px; height: 22px; border-radius: 6px; border: 1px dashed var(--line-strong, var(--line)); align-items: center; justify-content: center; color: var(--ink-dim); }
+.tt-legend dl > div[data-legend-closed] { align-items: flex-start; }
+.lb-closed { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line-strong, var(--line)); background: color-mix(in srgb, var(--c2-soft) 35%, transparent); font: inherit; font-size: 0.8125rem; color: var(--ink-soft, var(--ink)); text-align: start; cursor: pointer; }
+.lb-closed > svg { color: var(--ink-dim); margin-top: 1px; flex: none; }
+.lb-closed b { font-weight: 500; color: var(--ink-dim); }
+.lb-closed .cs-need { margin-top: 1px; }
+.lb-lg [data-lb-legend-closed] svg { color: var(--ink-dim); }
+.cs-legend { margin: 14px 0 0; }
+.cs-then { margin: 0 2px 8px; font-size: 0.8125rem; color: var(--ink-dim); }
+.cs-then b { font-weight: 500; color: var(--ink-soft, var(--ink)); }
+.cs-openline { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; margin: 0 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid color-mix(in srgb, var(--c2-acc) 30%, var(--line)); animation: cs-fadein 0.4s ease-out both; }
+.cs-openline .cs-g { width: 30px; height: 30px; border-radius: 9px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
+.cs-openline b { display: block; font-weight: 600; font-size: 0.875rem; }
+.cs-openline small { display: block; color: var(--ink-dim); font-size: 0.8125rem; }
+.cs-openline .cs-go { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--c2-acc); border: 1px solid color-mix(in srgb, var(--c2-acc) 30%, var(--line)); border-radius: 10px; padding: 6px 10px; background: none; white-space: nowrap; cursor: pointer; }
+@keyframes cs-fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+html[data-motion='reduced'] .cs-openline { animation: none; }
+/* What's next (the path's live surface): a closed step keeps its place, its text dim (colour, not opacity), a dashed
+   edge, the plain lock in the glyph square, one Needs line */
+:root:root:root .c2-next .c2-row.cs-closed { border: 1.5px dashed var(--line-strong, var(--line)); background: color-mix(in srgb, var(--card) 55%, transparent); }
+:root:root:root .c2-next .c2-row.cs-closed .c2-txt > span { color: var(--ink-dim); }
+:root:root:root .c2-next .c2-row.cs-closed .c2-g.cs-g { background: transparent; color: var(--ink-dim); border: 1px solid var(--line); }
+.c2-next .c2-row.cs-closed .cs-need { display: block; }
 :root:root:root .c2-drills h2.c2-mine { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 18px 4px 8px; }
 /* Progress › the rows at the end of Overview (polish 2026-12-08): thin line icons in the soft square, a quiet chevron */
 :root:root:root:root[data-theme] .c2-progress .pv-links .in-entry-n { background: var(--c2-soft); color: var(--c2-acc); }

@@ -572,7 +572,7 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §7 the Harmony prerequisite closes (owner 20
     expect(c0?.open).toBe(need[0]);
     expect(c0?.all).toEqual(need);
     expect(c0?.line.en.startsWith('Needs: ')).toBe(true);
-    expect(c0?.line.he.startsWith('צריך: ')).toBe(true);
+    expect(c0?.line.he.startsWith('צריך קודם: ')).toBe(true);
     // one passed: the tap moves to the next
     if (need.length > 1) expect(closedBy(STEP, cleanOf(need[0], 0))?.open).toBe(need[1]);
     // all passed (one clean take each, any key): open

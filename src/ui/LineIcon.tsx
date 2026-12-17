@@ -18,6 +18,10 @@ const P: Record<string, string> = {
   classical: '<path d="M12 8.5c-2.3 0-3.6 1.3-3.6 3 0 1.2.9 1.8.9 2.7s-1.4 1.6-1.4 3.3c0 1.9 1.8 3.5 4.1 3.5s4.1-1.6 4.1-3.5c0-1.7-1.4-2.4-1.4-3.3s.9-1.5.9-2.7c0-1.7-1.3-3-3.6-3z"/><path d="M12 8.5V4"/><circle cx="12" cy="3" r="1"/><path d="M4 21L20 9"/>',
   level: '<path d="M3 20h5v-5h5v-5h5V5h3"/>',
   next: '<path d="M5 12h12M13 7l5 5-5 5"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  // docs/mock-closed-step.html: a step closed by its Harmony step (chrome, not an exercise glyph) and the line when it opens
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
+  unlock: '<rect x="5" y="10.5" width="14" height="10" rx="2.2"/><path d="M8 10.5V7.5a4 4 0 0 1 7.6-1.7"/><path d="M12 14.5v2.5"/>',
   diary: '<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 17a2 2 0 0 1 2-2h11M10 7h6"/>',
   insights: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8.5 11h5M11 8.5v5"/>',
   log: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',

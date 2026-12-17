@@ -18,6 +18,8 @@ import { aheadOf, subTrackFor, type PianoSubId } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
 import type { LevelProgress } from '../engine/drills/plan';
 import { rowBar } from '../engine/practice/rowBar';
+import { rowIsNow, type SubMarks } from '../engine/practice/subMarks';
+import { ClosedLegendRow } from './ClosedStep';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -32,10 +34,26 @@ export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(
 export const isoRuns = (he: string): string =>
   he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*)*/g, (m) => (/[A-Za-z]/.test(m) ? `${FSI}${m}${PDI}` : m));
 
-/** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). */
+/** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). Level 0 is never a number: "First steps" alone, or
+ *  "First steps to L7" / "צעדים ראשונים עד רמה 7" (levelLabel's name for Level 0, the one the chips use). */
 export function levelRange(lo: number | null, hi: number | null, lang: Lang): ReactNode {
   if (lo === null || hi === null) return null;
   const n = (x: number) => (x >= BEYOND ? '8+' : String(x));
+  if (lo <= 0) {
+    const first = levelLabel(0, lang);
+    if (hi <= 0) return first;
+    return lang === 'he' ? (
+      <>
+        {`${first} עד רמה `}
+        <bdi dir="ltr">{n(hi)}</bdi>
+      </>
+    ) : (
+      <>
+        {`${first} to `}
+        <bdi dir="ltr">{`L${n(hi)}`}</bdi>
+      </>
+    );
+  }
   const span = lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
   return lang === 'he' ? (
     <>
@@ -44,6 +62,26 @@ export function levelRange(lo: number | null, hi: number | null, lang: Lang): Re
     </>
   ) : (
     <bdi dir="ltr">{`L${lo === hi ? n(lo) : `${n(lo)}–L${n(hi)}`}`}</bdi>
+  );
+}
+
+/** A span of levels in words ("Level 2–4" / "רמה 2–4"; one level = its label; from Level 0: "First steps to Level 3" /
+ *  "צעדים ראשונים עד רמה 3"): the step list's folded Review line. The numbers sit in their own isolate. */
+export function levelSpan(lo: number, hi: number, lang: Lang): ReactNode {
+  if (lo === hi) return levelLabel(lo, lang);
+  const word = lang === 'he' ? 'רמה ' : 'Level ';
+  if (lo <= 0)
+    return (
+      <>
+        {`${levelLabel(0, lang)}${lang === 'he' ? ' עד ' : ' to '}${word}`}
+        <bdi dir="ltr">{hi}</bdi>
+      </>
+    );
+  return (
+    <>
+      {word}
+      <bdi dir="ltr">{`${lo}–${hi}`}</bdi>
+    </>
   );
 }
 
@@ -67,7 +105,33 @@ const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ?
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
 export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
 
-export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played';
+export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played' | 'pill' | 'now' | 'bandNow' | 'bandRev' | 'closed';
+
+/** Above the level being worked toward (`now`, the gate's window top): the step list's Above band and its tag. Unknown =
+ *  no claim; beyond Level 8 has its own mark. Without a `now` (a sub-area below its first level) the gate rule (isAbove). */
+export const isAboveNow = (level: number | null, m: Pick<SubMarks, 'gate' | 'now'> | null): boolean =>
+  m === null ? false : m.now === null ? isAbove(level, m.gate) : level !== null && level < BEYOND && level > m.now;
+
+/** An area's or sub-area's level as text ("Level 3", Level 0 = "First steps"); null = none yet (nothing, never "0"). */
+export const levelText = (n: number | null, lang: Lang): string | null => (n === null ? null : levelLabel(n, lang));
+
+/** The sub-area level pill ("Level 4" / "רמה 4"). */
+export function LevelPill({ n, lang }: { n: number; lang: Lang }) {
+  return (
+    <span className="tt-lvp" data-tree-pill={n}>
+      {levelLabel(n, lang)}
+    </span>
+  );
+}
+
+/** "Now": the row holds steps of the level being worked toward. */
+export function NowTag({ lang }: { lang: Lang }) {
+  return (
+    <span className="tt-tag tt-tag-now" data-tree-tag="now">
+      {lang === 'he' ? 'עכשיו' : 'Now'}
+    </span>
+  );
+}
 
 export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
   return (
@@ -85,6 +149,14 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
     <div className="tt-legend" data-tree-legend={[...marks].join(',')}>
       <p className="tt-legend-h">{he ? 'מה הסימנים אומרים' : 'What the marks mean'}</p>
       <dl>
+      {marks.has('pill') && (
+        <div>
+          <dt>
+            <LevelPill n={4} lang={lang} />
+          </dt>
+          <dd>{he ? 'הרמה שלך בתת־תחום הזה. היא יכולה להיות מעל או מתחת לרמת התחום.' : 'Your level in this sub-area. It can be above or below the area level.'}</dd>
+        </div>
+      )}
       {marks.has('range') && (
         <div>
           <dt>
@@ -93,12 +165,37 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dd>{he ? 'טווח הרמות שהשלבים של התרגיל מכסים (כאן מרמה 2 עד רמה 6).' : "The levels the exercise's steps cover (here Level 2 to Level 6)."}</dd>
         </div>
       )}
+      {marks.has('now') && (
+        <div>
+          <dt>
+            <NowTag lang={lang} />
+          </dt>
+          <dd>{he ? 'בתרגיל יש שלבים ברמה שאליה אתה מתקדם (הרמה שלך ועוד אחת).' : 'This exercise has steps at the level you are working toward (your level + 1).'}</dd>
+        </div>
+      )}
+      {marks.has('bandRev') && (
+        <div>
+          <dt>
+            <span className="tt-lvmini tt-lvmini-rev" aria-hidden="true" />
+          </dt>
+          <dd>{he ? 'מתחת לרמה שלך: לחזרה מתי שרוצים.' : 'Below your level: review any time.'}</dd>
+        </div>
+      )}
+      {marks.has('bandNow') && (
+        <div>
+          <dt>
+            <span className="tt-lvmini" aria-hidden="true" />
+          </dt>
+          <dd>{he ? 'השלבים של הרמה שאליה אתה מתקדם.' : 'Steps of the level you are working toward.'}</dd>
+        </div>
+      )}
+      {marks.has('closed') && <ClosedLegendRow lang={lang} />}
       {marks.has('above') && (
         <div>
           <dt>
             <Tag k="above" lang={lang} />
           </dt>
-          <dd>{he ? 'יותר מרמה אחת מעל הרמה שלך. פתוח תמיד, שום דבר לא נעול.' : 'More than one level above yours. Open any time; nothing is locked.'}</dd>
+          <dd>{he ? 'יותר מרמה אחת מעל הרמה שלך. פתוח תמיד.' : 'More than one level above yours. Open any time.'}</dd>
         </div>
       )}
       {marks.has('beyond') && (
@@ -149,6 +246,9 @@ export interface TopicTreeProps {
   items: Record<string, ItemState>;
   /** The learner's level in an area (null = none yet). */
   areaLevel: (area: string) => number | null;
+  /** A sub-area's level and the level its marks count from (subMarks.ts, the session gate's); absent = the area level
+   *  (no pill). Null = no claim. */
+  subMarks?: (sub: string) => SubMarks | null;
   /** A step's measured progress for the row bar (passed / played items), or undefined while it is being read. */
   progressOf: (step: TreeStep) => LevelProgress | undefined;
   /** The row starts practice at once (undefined while being read). */
@@ -171,11 +271,19 @@ export function TopicTree(p: TopicTreeProps) {
   const marks = new Set<TreeMark>();
   const all = topic === 'all';
   const areas = topic === 'other' ? [] : tree.areas.filter((a) => all || a.id === topic);
-  const row = (r: TreeExercise, learner: number | null) => {
+  const marksOf = (s: TreeSub): SubMarks | null => {
+    if (p.subMarks) return p.subMarks(s.id);
+    const a = p.areaLevel(s.area);
+    return a === null ? null : { level: null, gate: a, now: a + 1, start: null };
+  };
+  const row = (r: TreeExercise, m: SubMarks | null) => {
     const direct = p.directOf(r);
-    const bar = rowBar(r.steps.map((s) => ({ level: s.level, prog: p.progressOf(s) })), learner);
+    // the bar counts the steps up to the sub-area's gate level (rowBar.ts), the level the marks count from
+    const bar = rowBar(r.steps.map((s) => ({ level: s.level, prog: p.progressOf(s) })), m ? m.gate : null);
     if (bar.played > 0) marks.add('played');
-    const above = isAbove(r.lo, learner);
+    const now = !!m && rowIsNow(r.steps, m.now);
+    if (now) marks.add('now');
+    const above = isAboveNow(r.lo, m);
     const beyond = r.lo !== null && r.lo >= BEYOND;
     if (r.lo !== null) marks.add('range');
     if (above) marks.add('above');
@@ -208,6 +316,7 @@ export function TopicTree(p: TopicTreeProps) {
             {keysLabel(r.keys, lang)}
             {' · '}
             {stepsLabel(r.steps.length, lang)}
+            {now && <NowTag lang={lang} />}
             {above && <Tag k="above" lang={lang} />}
             {beyond && <Tag k="beyond" lang={lang} />}
           </small>
@@ -241,6 +350,7 @@ export function TopicTree(p: TopicTreeProps) {
     </button>
   );
   const subBlock = (s: TreeSub, only: boolean) => {
+    const m = marksOf(s);
     const learner = p.areaLevel(s.area);
     const folded = all && !p.openSubs.includes(s.id) && s.exercises.length > TREE_ROWS_SHOWN + 1;
     const shown = folded ? s.exercises.slice(0, TREE_ROWS_SHOWN) : s.exercises;
@@ -250,7 +360,10 @@ export function TopicTree(p: TopicTreeProps) {
     const st = progressStores();
     const ahead = learner === null ? null : aheadOf(s.id as PianoSubId, learner + 1, subTrackFor(s.id as PianoSubId, st.tracks ?? (st.track ? [st.track] : undefined)));
     if (ahead !== null) marks.add('ahead');
-    const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: learner, items: p.items, lang }) : null;
+    if (m?.level != null) marks.add('pill');
+    // a sub-area with no level yet: where to start (the gate's lowest open level), never a "0"; not on one not needed yet
+    const start = m && m.level === null && ahead === null ? m.start : null;
+    const keyLine = s.keyKind === 'key' ? subKeyLine({ sub: s.id, level: m ? m.level : learner, items: p.items, lang }) : null;
     return (
       <section key={s.id} className={`tt-sub${ahead !== null ? ' tt-sub-ahead' : ''}`} data-tree-sub={s.id} data-tree-ahead={ahead ?? undefined} aria-labelledby={`tt-sub-${s.id}`}>
         <h3 className="tt-sub-h" id={`tt-sub-${s.id}`}>
@@ -260,9 +373,16 @@ export function TopicTree(p: TopicTreeProps) {
               <BidiText text={treeText(s.name, lang)} />
             </span>
           )}
+          {m?.level != null && <LevelPill n={m.level} lang={lang} />}
           {ahead !== null && <AheadTag first={ahead} lang={lang} />}
           {s.exercises.length > 0 && <small>{rowsLabel(s.exercises.length, lang)}</small>}
         </h3>
+        {start !== null && (
+          <p className="tt-start" data-tree-start={start}>
+            {he ? 'להתחיל כאן: ' : 'Start here: '}
+            <b>{start <= 0 ? LEVEL_WORDS.first[lang] : he ? `שלבי ${levelLabel(start, lang)}` : `${levelLabel(start, lang)} steps`}</b>
+          </p>
+        )}
         {keyLine && (
           <p className="tt-keyline c2-note" dir="auto" data-tree-keyline={s.id}>
             <BidiText text={keyLine} />
@@ -270,7 +390,7 @@ export function TopicTree(p: TopicTreeProps) {
         )}
         <div className="drill-families">
           {s.extra.filter((k) => k !== 'stages').map(extraRow)}
-          {shown.map((r) => row(r, learner))}
+          {shown.map((r) => row(r, m))}
         </div>
         {folded && (
           <button type="button" className="c2-link c2-more" onClick={() => p.onOpenSub(s.id)} data-tree-more={s.id}>
@@ -285,10 +405,11 @@ export function TopicTree(p: TopicTreeProps) {
       {areas.map((a) => (
         <section key={a.id} className="drill-topic tt-area" data-drill-topic={a.id}>
           {all && (
-            <h2 className="c2-gt">
+            <h2 className="c2-gt" data-tree-area-level={p.areaLevel(a.id) ?? ''}>
               <bdi translate="no" data-axis="1">
                 {a.name}
               </bdi>
+              {levelText(p.areaLevel(a.id), lang) && <span className="tt-gl">{` · ${levelText(p.areaLevel(a.id), lang)}`}</span>}
             </h2>
           )}
           {a.subs.map((s) => subBlock(s, a.subs.length === 1))}
@@ -312,8 +433,8 @@ export function TopicTree(p: TopicTreeProps) {
 }
 
 /** The step list's line for one step: its level, its keys, and the marks (SPEC §2.1: shown and playable, never locked). */
-export function StepMeta({ step, learner, lang }: { step: TreeStep; learner: number | null; lang: Lang }) {
-  const above = isAbove(step.level, learner);
+export function StepMeta({ step, marks, lang }: { step: TreeStep; marks: Pick<SubMarks, 'gate' | 'now'> | null; lang: Lang }) {
+  const above = isAboveNow(step.level, marks);
   const beyond = step.level !== null && step.level >= BEYOND;
   return (
     <small className="tt-step-meta" data-step-level={step.level ?? ''}>
@@ -330,10 +451,10 @@ export function StepMeta({ step, learner, lang }: { step: TreeStep; learner: num
   );
 }
 /** The marks a step list shows (for its legend). */
-export const stepMarks = (steps: readonly TreeStep[], learner: number | null): Set<TreeMark> => {
+export const stepMarks = (steps: readonly TreeStep[], marks: Pick<SubMarks, 'gate' | 'now'> | null): Set<TreeMark> => {
   const m = new Set<TreeMark>();
   for (const s of steps) {
-    if (isAbove(s.level, learner)) m.add('above');
+    if (isAboveNow(s.level, marks)) m.add('above');
     if (s.level !== null && s.level >= BEYOND) m.add('beyond');
   }
   return m;

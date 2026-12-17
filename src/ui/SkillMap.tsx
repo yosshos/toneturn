@@ -42,7 +42,8 @@ import { drawnOf, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from 
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
-import { AheadRows, barHasAhead, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
+import { closedSteps, type ClosedBy } from '../engine/needs';
+import { AheadRows, barHasAhead, barHasClosed, barHasHand, BarHead, BarLegend, BarSegs, CourseBarCard, GapLine, LevelSteps, PaceLine, sessionStartsOf, stepsOf } from './LevelBar';
 import { progressStores, useTrackLevels } from './courseProgress';
 import { isMulti, TrackRadars, TrackTable } from './TrackParts';
 
@@ -95,6 +96,8 @@ export function SkillMap({
   const multi = isMulti(tv);
   const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
   const items = progress.drillItems ?? {};
+  // docs/mock-closed-step.html: a gap whose step waits for its Harmony step shows closed (the one gate, needs.ts)
+  const closedOf = (id: string) => closedSteps(items).get(id) ?? null; // piano step ids only
   const [open, setOpen] = useState<string | null>(null);
   // SPEC-VOICE-2 §4.3.1 (:147): Voice lists its families too — done = passed here or a sticky pass record (placed is not)
   const vocal = progress.vocal;
@@ -172,7 +175,7 @@ export function SkillMap({
               {he ? (gained === 1 ? 'תרגיל חדש אחד נפתח' : `+${gained} תרגילים חדשים נפתחו`) : `+${gained} new ${gained === 1 ? 'exercise' : 'exercises'} opened`}
             </p>
           )}
-          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} ahead={areas.some(barHasAhead)} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
+          <BarLegend lang={lang} hand={areas.some((a) => barHasHand(a.levelBar))} ahead={areas.some(barHasAhead)} closed={!!onOpenGap && areas.some((a) => !!a.levelBar && barHasClosed(a.levelBar, null, { closed: closedOf }))} unit={he ? 'בלוק = תת־תחום · משבצת = סולם, יצירה או פריט חדש · הקו: העליות שלך לאורך הסשנים' : 'block = sub-area · cell = key, piece or fresh item · the line: your rises over sessions'} />
         </div>
       )}
       <GroupLabel>{he ? 'תחומים' : 'Areas'}</GroupLabel>
@@ -182,7 +185,7 @@ export function SkillMap({
           return (
             <details key={a.area} className="sm-area" role="listitem" data-section={a.area} data-area-row={a.area} open={open === a.area} onToggle={(e) => ((e.target as HTMLDetailsElement).open ? setOpen(a.area) : open === a.area && setOpen(null))}>
               <summary>
-                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} />
+                <AreaLine a={a} lang={lang} onOpenGap={onOpenGap} steps={steps?.get(a.area)} sessions={starts.length} closed={closedOf} />
               </summary>
               <div className="sm-more">
                 <p className="sm-def">{axisDef(course, a.area, lang)}</p>
@@ -304,7 +307,7 @@ export function openTracksSetting(): void {
 
 /** One area row's line: the English name, a Level pill (or "Not started" once, dim), a bar to the next level, and the
  *  way there in words ("2 of 3 exercises to Level 3"). Never "0 of N", never a full bar below the top. */
-export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void; steps?: [number, number][]; sessions?: number }) {
+export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { a: AreaRow; lang: Lang; onOpenGap?: (t: GapTarget) => void; steps?: [number, number][]; sessions?: number; /** The one gate (needs.ts closedSteps): a gap closed by its Harmony step. */ closed?: (levelId: string) => ClosedBy | null }) {
   // owner 2026-12-12: an area with sub-areas (the piano) shows its segmented bar to the next level, one gap line and its
   // level over sessions; the plain bar and the key lines below stay for every other course (one layer per course)
   if (a.levelBar)
@@ -312,7 +315,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0 }: { a: AreaR
       <span className="sm-line sm-line-lb" data-area-level={a.level ?? ''} data-area-status={a.status}>
         <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
         <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
-        <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap } : undefined} />
+        <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />
         <AheadRows ahead={aheadOfRow(a)} lang={lang} />
       </span>
     );

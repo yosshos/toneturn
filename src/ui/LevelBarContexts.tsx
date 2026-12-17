@@ -21,7 +21,10 @@ import { AdvanceLine, AreaBarCard, ByAreaRows, CourseBarCard, CourseLine } from 
 import { LevelText } from './LevelText';
 import { openGapTarget } from './gapOpen';
 
-const OPEN = { drill: openGapTarget };
+import { closedSteps } from '../engine/needs';
+
+/** The bar's taps: a gap opens its step; a gap closed by its Harmony step opens that step (the one gate, needs.ts). */
+const openOf = (items: Record<string, ItemState>) => ({ drill: openGapTarget, closed: (id: string) => closedSteps(items).get(id) ?? null });
 /** The areas a key session works in: those with a key-based sub-area in their bar. */
 const keyAreas = (rows: readonly AreaRow[]) => rows.filter((r) => r.levelBar?.segs.some((s) => s.kind === 'keys'));
 const areaOfSub = (rows: readonly AreaRow[], sub: PianoSubId | null | undefined) => (sub ? rows.find((r) => r.area === SUB_AREA[sub].area && r.levelBar) : undefined);
@@ -43,7 +46,7 @@ export function DrillEntryBar({ course, items, lang, sub, byKey }: { course: Cou
   if (!row) return null;
   return (
     <div className="lb-ctx" data-lb-ctx="topic-entry" data-lb-sub={sub ?? undefined}>
-      <AreaBarCard row={row} lang={lang} cur={sub} open={OPEN} below={<CourseLine view={view} lang={lang} />} />
+      <AreaBarCard row={row} lang={lang} cur={sub} open={openOf(items)} below={<CourseLine view={view} lang={lang} />} />
     </div>
   );
 }
@@ -61,12 +64,12 @@ export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, pa
     if (part === 'line')
       return (
         <div className="lb-ctx" data-lb-ctx="key-exit-line">
-          <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={OPEN} />
+          <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={openOf(items)} />
         </div>
       );
     return (
       <div className="lb-ctx" data-lb-ctx="key-exit">
-        {part === 'all' && <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={OPEN} />}
+        {part === 'all' && <AdvanceLine rows={rows} since={since} lang={lang} inKey={inKey} open={openOf(items)} />}
         <CourseBarCard view={view} lang={lang} legend={false} gap={false} />
         <ByAreaRows rows={rows} lang={lang} since={since} defaultOpen />
       </div>
@@ -76,7 +79,7 @@ export function DrillExitBar({ course, items, lang, sub, inKey, since, stamp, pa
   if (!row) return null;
   return (
     <div className="lb-ctx" data-lb-ctx="topic-exit">
-      <AdvanceLine rows={[row]} since={since} lang={lang} cur={sub} open={OPEN} />
+      <AdvanceLine rows={[row]} since={since} lang={lang} cur={sub} open={openOf(items)} />
       <AreaBarCard row={row} lang={lang} cur={sub} since={since} gap={false} />
     </div>
   );

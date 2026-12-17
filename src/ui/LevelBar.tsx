@@ -28,6 +28,9 @@ import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { KeyNames, latinSep } from './keyNames';
 import { AheadLegend, AheadTag } from './AheadTag';
+import { stepShortName, type ClosedBy } from '../engine/needs';
+import { BidiText } from './BidiText';
+import { LockIcon, NeedsLine, openStep } from './ClosedStep';
 import { courseBarOf } from './AreaProgress';
 import { libraryIdOf, libraryItem } from '../content/classicalLibrary';
 import { progressStores } from './courseProgress';
@@ -49,6 +52,9 @@ const GAPS_ON_LINE = 2;
 export interface BarOpen {
   drill?: (t: GapTarget) => void;
   piece?: (key: string | null) => void;
+  /** The one gate (engine/needs.ts closedSteps): a gap whose step is closed by its Harmony step shows closed and its tap
+   *  opens that Harmony step (docs/mock-closed-step.html). */
+  closed?: (levelId: string) => ClosedBy | null;
 }
 
 /** A segment's cells in reading order: ready (this session's closes last in the run), fading, left. */
@@ -97,7 +103,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
 }
 
 /** The legend: the three marks (and the session's triangle), and what a block and a cell are. */
-export function BarLegend({ lang, now = false, unit, hand = false, ahead = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean; /** Some sub-area is not required yet (AheadRows). */ ahead?: boolean }) {
+export function BarLegend({ lang, now = false, unit, hand = false, ahead = false, closed = false }: { lang: Lang; now?: boolean; unit?: ReactNode; /** Some cell misses one hand only (per-hand tracking). */ hand?: boolean; /** Some sub-area is not required yet (AheadRows). */ ahead?: boolean; /** A gap's step is closed by its Harmony step (the lock). */ closed?: boolean }) {
   const he = lang === 'he';
   return (
     <div className="lb-lg" data-lb-legend="1">
@@ -126,6 +132,19 @@ export function BarLegend({ lang, now = false, unit, hand = false, ahead = false
         </span>
       )}
       {ahead && <AheadLegend lang={lang} />}
+      {closed && (
+        <span data-lb-legend-closed="1">
+          <LockIcon size={13} />
+          {he ? (
+            <>
+              {'סגור עד השלב ב־'}
+              <bdi dir="ltr">Harmony</bdi>
+            </>
+          ) : (
+            'closed until its Harmony step'
+          )}
+        </span>
+      )}
       {unit !== null && <span className="lb-u">{unit ?? (he ? 'בלוק = תת־תחום, משבצת = סולם' : 'block = sub-area, cell = key')}</span>}
     </div>
   );
@@ -188,15 +207,22 @@ export function pieceNameOf(key: string, lang: Lang, pieces: readonly RepPieceLi
 /** One short line under a bar: closest gaps first (the current sub-area's first), each a link to that drill. */
 export function GapLine({ bar, cur, lang, open, pieceName, max = GAPS_ON_LINE }: { bar: AreaBar; cur?: string | null; lang: Lang; open?: BarOpen; pieceName?: (key: string) => string; max?: number }) {
   const he = lang === 'he';
-  const gaps = barGaps(bar, cur);
-  if (!gaps.length) return null;
-  const shown = gaps.slice(0, max);
+  const all = barGaps(bar, cur);
+  if (!all.length) return null;
+  // a gap whose step waits for its Harmony step: its own box under the line (lock, its name, "Needs:"), one tap opens it
+  const closedOf = (g: BarGap) => (g.target && open?.closed ? open.closed(g.target.levelId) : null);
+  const firstClosed = all.slice(0, max).find((g) => closedOf(g));
+  const gaps = firstClosed ? all.filter((g) => g !== firstClosed) : all;
+  const shown = gaps.slice(0, firstClosed ? max - 1 : max);
   const rest = gaps.length - shown.length;
+  const box = firstClosed ? <ClosedGap g={firstClosed} c={closedOf(firstClosed)!} bar={bar} lang={lang} /> : null;
+  if (!shown.length) return box;
   const act = (g: BarGap): (() => void) | null => {
     if (g.seg.kind === 'pieces') return open?.piece ? () => open.piece!(g.piece ?? null) : null;
     return g.target && open?.drill ? () => open.drill!(g.target!) : null;
   };
   return (
+    <>
     <p className="lb-gap" data-lb-gaps={gaps.length}>
       <b>{he ? 'נשאר:' : 'Left:'}</b>{' '}
       {shown.map((g, i) => {
@@ -230,6 +256,31 @@ export function GapLine({ bar, cur, lang, open, pieceName, max = GAPS_ON_LINE }:
       })}
       {rest > 0 && <span className="lb-more">{he ? <> · ועוד <bdi>{rest}</bdi></> : <> · +{rest}</>}</span>}
     </p>
+    {box}
+    </>
+  );
+}
+
+/** Does the gap line show a closed step's box (its legend entry)? */
+export const barHasClosed = (bar: AreaBar, cur: string | null | undefined, open: BarOpen | undefined): boolean =>
+  !!open?.closed && barGaps(bar, cur).slice(0, GAPS_ON_LINE).some((g) => !!g.target && !!open.closed!(g.target.levelId));
+
+/** The closed gap's box: "For Level 4: Charleston on shells" over "Needs: Shells on ii–V–I"; the whole box opens it. */
+function ClosedGap({ g, c, bar, lang }: { g: BarGap; c: ClosedBy; bar: AreaBar; lang: Lang }) {
+  const name = stepShortName(g.target!.levelId);
+  return (
+    <button type="button" className="lb-closed" onClick={(e) => (e.preventDefault(), e.stopPropagation(), openStep(c.open))} data-lb-closed={g.target!.levelId} data-closed-open={c.open}>
+      <LockIcon size={16} />
+      <span>
+        {lang === 'he' ? `לרמה ${bar.next}: ` : `For Level ${bar.next}: `}
+        {name && (
+          <b dir="auto">
+            <BidiText text={name[lang]} />
+          </b>
+        )}
+        <NeedsLine c={c} lang={lang} />
+      </span>
+    </button>
   );
 }
 
@@ -298,7 +349,7 @@ export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true
       <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} />
       {gap && <GapLine bar={bar} cur={cur} lang={lang} open={open} pieceName={pieceName} />}
       <AheadRows ahead={bar.ahead} lang={lang} />
-      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} ahead={barHasAhead(row)} />}
+      {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} ahead={barHasAhead(row)} closed={gap && barHasClosed(bar, cur, open)} />}
       {below}
     </section>
   );
