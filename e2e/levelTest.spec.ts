@@ -17,6 +17,7 @@ test('piano level test: units in order, a miss moves on, the result names every 
   await expect(page.locator('.lt2-orient')).toBeVisible();
   const seen: string[] = [];
   for (let k = 0; k < 60; k++) {
+    await expect(page.locator('[data-lt-result], [data-test-probe]').first()).toBeVisible();
     if (await page.locator('[data-lt-result]').isVisible()) break;
     seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
     await page.locator('[data-test-too-hard]').click();
@@ -67,6 +68,8 @@ for (const inst of ['guitar', 'bass'] as const)
     await expect(probe).toBeVisible();
     const seen: string[] = [];
     for (let k = 0; k < 60; k++) {
+      // the next probe or the result (the last miss can end the test between the check and the read)
+      await expect(page.locator('[data-lt-result], [data-test-probe]').first()).toBeVisible();
       if (await page.locator('[data-lt-result]').isVisible()) break;
       seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
       await page.locator('[data-test-too-hard]').click();
@@ -88,6 +91,7 @@ test('voice level test: the voice units on the one engine, each take in the real
   await expect(page.locator('.pn-click').first()).toBeVisible(); // the click / now-cue of the real screen
   const seen: string[] = [];
   for (let k = 0; k < 80; k++) {
+    await expect(page.locator('[data-level-test-done], .vlt-head[data-test-unit]').first()).toBeVisible();
     if (await page.locator('[data-level-test-done]').isVisible()) break;
     seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
     await page.locator('[data-test-too-hard]').click();
