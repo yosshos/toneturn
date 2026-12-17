@@ -226,7 +226,34 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
   });
   const goal = { ...src.goal, hands: true };
   for (const k of ['improv', 'phrase', 'playRest', 'rbr', 'ct', 'chordTonesOnBeats', 'free', 'freeComp', 'vl', 'pairVoicing'] as const) delete goal[k];
-  const allSets = [...lhSets, ...sets];
+  // one chord group an onset: an RH note struck with an LH chord group joins that group (its pitch class in the set), so
+  // the grader's chord window (analyze.ts align: one group per onset) reads both hands as the one voicing they sound
+  const lhGroupAt = new Map<number, number>();
+  for (const n of lh) if (n.chordId !== undefined && lhSets.some((c) => c.chordId === n.chordId)) lhGroupAt.set(Math.round(n.beat * 1000), n.chordId);
+  const merged = new Set<number>();
+  for (const n of rh) {
+    const g = lhGroupAt.get(Math.round(n.beat * 1000));
+    if (g === undefined) continue;
+    if (n.chordId !== undefined) merged.add(n.chordId);
+    n.chordId = g;
+    const set = lhSets.find((c) => c.chordId === g)!;
+    const pcs = [...new Set([...set.required, mod12(n.pitch)])].sort((a, z) => a - z);
+    set.required = pcs;
+    set.allowed = [...new Set([...set.allowed, ...pcs])].sort((a, z) => a - z);
+  }
+  const rhSets = sets.filter((c) => !merged.has(c.chordId));
+  // and an LH note with no chord set (a bass, a tenth graded note by note) struck with an RH dyad joins the dyad's group
+  const keep = lh.map((n) => ({ ...n }));
+  for (const set of rhSets) {
+    const at = rh.find((n) => n.chordId === set.chordId)!.beat;
+    for (const n of keep)
+      if ((n.chordId === undefined || !lhSets.some((c) => c.chordId === n.chordId)) && Math.abs(n.beat - at) < 1e-6) {
+        n.chordId = set.chordId;
+        set.required = [...new Set([...set.required, mod12(n.pitch)])].sort((a, z) => a - z);
+        set.allowed = [...new Set([...set.allowed, mod12(n.pitch)])].sort((a, z) => a - z);
+      }
+  }
+  const allSets = [...lhSets, ...rhSets];
   if (allSets.length) goal.chordSets = allSets;
   else delete goal.chordSets;
   const out: Drill = {
@@ -234,7 +261,7 @@ export function rungOf(src: Drill, spec: DrillSpec): Drill {
     spec: { ...src.spec, hands: 'RL', rung, ...(spec.rungOp ? { rungOp: spec.rungOp } : {}) },
     itemId: itemIdOf({ ...spec, hands: 'RL' }),
     title: { en: `${src.title.en} · ${RUNG_T[rung].en}`, he: `${src.title.he} · ${RUNG_T[rung].he}` },
-    notes: [...lh.map((n) => ({ ...n })), ...rh].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch),
+    notes: [...keep, ...rh].sort((a, b) => a.beat - b.beat || a.pitch - b.pitch),
     goal,
   };
   delete out.along;

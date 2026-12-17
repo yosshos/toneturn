@@ -48,7 +48,9 @@ export function needName(stepId: string): T2 | null {
   if (!l) return null;
   const n = shortName(l.title);
   const sub = SUB_AREAS.find((s) => s.id === STEP_SUB[stepId])?.name;
-  const tier = contentTier(stepId);
+  // no discouraging zero: a first-level step is named by its area alone, never "Level 0"
+  const t0 = contentTier(stepId);
+  const tier = t0 !== null && t0 > 0 ? t0 : null;
   const enAt = [sub?.en, tier !== null ? `Level ${tier}` : null].filter(Boolean).join(' · ');
   // the level number in its own isolate (a number inside Hebrew text)
   const heAt = [sub?.he, tier !== null ? `רמה ⁨${tier}⁩` : null].filter(Boolean).join(' · ');

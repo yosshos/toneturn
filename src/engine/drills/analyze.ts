@@ -333,7 +333,8 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       groups.set(n.chordId, g);
     }
   });
-  const lone = exp.map((e, i) => (e.chordId === undefined && !e.land ? i : -1)).filter((i) => i >= 0);
+  // (a note whose chord id has no set is graded note by note, so it is on its own too: a chord window never takes it)
+  const lone = exp.map((e, i) => ((e.chordId === undefined || !sets.has(e.chordId)) && !e.land ? i : -1)).filter((i) => i >= 0);
   const chordList = [...groups.entries()].map(([id, idx]) => ({ id, idx, t: T[idx[0]] })).sort((a, b) => a.t - b.t);
   chordList.forEach((c, ci) => {
     const prevT = ci > 0 ? chordList[ci - 1].t : -Infinity;
@@ -1107,6 +1108,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const d: number[] = [];
     const de: number[] = [];
     for (let k = 1; k < byId.length; k++) {
+      // the written and the played motion over the same steps: a step into a group with none of this hand's notes moves
+      // nothing in either (it counted as 0 written but was left out of the played mean)
+      if (!expV[k - 1].length || !expV[k].length) continue;
       de.push(vlDistance(expV[k - 1], expV[k]));
       if (playedV[k - 1].length && playedV[k].length) d.push(vlDistance(playedV[k - 1], playedV[k]));
     }

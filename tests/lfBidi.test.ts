@@ -46,6 +46,16 @@ describe('LH foundations v0.2 §14.5: the Needs line', () => {
     // all clean: no line (never a count of what is missing)
     expect(needsLine('k-lh-3', () => true)).toBeNull();
   });
+
+  it('no discouraging zero: a first-level step is named by its area, never "Level 0" (every step with a Needs line)', async () => {
+    const { NEEDS } = await import('../src/engine/needs.gen');
+    for (const id of Object.keys(NEEDS)) {
+      const l = needsLine(id, () => false);
+      if (!l) continue;
+      expect(l.en, id).not.toMatch(/Level 0\b/);
+      expect(l.he, id).not.toMatch(/רמה \u2068?0/);
+    }
+  });
 });
 
 describe('LH foundations: Hebrew titles isolate every Latin and number token', () => {
