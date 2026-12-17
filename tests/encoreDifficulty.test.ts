@@ -6,6 +6,7 @@ import { keyOrder, planOf } from '../src/engine/encore/phrase';
 import { catalog } from '../src/engine/drills/generate';
 import { itemTargetBpm, levelDrills } from '../src/engine/drills/plan';
 import { LEVEL_PLACEMENT } from '../src/engine/levelPlacement';
+import { HARMONY_ORDER_PLACEMENT } from '../src/engine/harmonyOrder';
 import { LICKS } from '../src/engine/licks';
 import { lickToPhrase } from '../src/engine/encore/library';
 import { BEBOP, BEBOP2, CDE, CDE16, phrase } from './encoreFixtures';
@@ -154,11 +155,13 @@ describe('calibration against the built-in levels (§10.8)', () => {
   // (k-read 13–15: changing metres at sight, a lead sheet with band hits, any key with a 30-second look) and every level
   // played with the band (the k-tpair vamp / ii–V / comping / blues / form levels).
   // The cadence chart library (k-cadlib) is placed by the voicing it asks for, not by its notes' difficulty: left out.
+  // So are the steps SPEC-HARMONY-ORDER §4.2 / §18 re-rates after the step that teaches their voicing (HARMONY_ORDER_PLACEMENT: rootless,
+  // quartal, upper structures, the 6th-chord shells): placed by the teaching order, not by a grade or by the notes.
   const rows: { id: string; fam: string; placed: number; D: number }[] = [];
   for (const fam of catalog())
     for (const lv of fam.levels) {
       const placed = LEVEL_PLACEMENT[lv.id];
-      if (!placed || /impro|pedal|gig|cadlib/.test(lv.id) || /^k-read-1[3-5]$/.test(lv.id) || /^control-1[3-6]$/.test(lv.id)) continue; // control-13…16: touch/dynamics levels (MEASUREMENT-AUDIT E1–E4), placed by what the notes can't show
+      if (!placed || HARMONY_ORDER_PLACEMENT[lv.id] !== undefined || /impro|pedal|gig|cadlib/.test(lv.id) || /^k-read-1[3-5]$/.test(lv.id) || /^control-1[3-6]$/.test(lv.id)) continue; // control-13…16: touch/dynamics levels (MEASUREMENT-AUDIT E1–E4), placed by what the notes can't show
       let ds;
       try {
         ds = levelDrills(lv, 'fifths-up');
