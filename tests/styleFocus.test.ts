@@ -52,7 +52,7 @@ import { improvMode, suggestWorkout } from '../src/engine/workout2';
 import { drillXp } from '../src/engine/drills/events';
 import { grooveRound, GROOVE_STYLE_OF } from '../src/engine/nameGroove';
 import { entryStyle, libraryFor } from '../src/engine/repLibrary';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestUnits } from './levelTest/reach';
 import { itemFromRaw } from '../src/cloud/teacher';
 import '../src/engine/topics';
 
@@ -367,7 +367,11 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
     const lv = new Set(pathPianoLevels());
     const piano = new Set(catalog().map((f) => f.id));
     for (const { l } of styledLevels().filter(({ f }) => piano.has(f.id))) expect(lv.has(l.id), l.id).toBe(true);
-    expect(strandsFor('piano', ['classical', 'jazz']).length).toBe(strandsFor('piano', ['jazz']).length);
+    const id = (u: { sub: string; track: string | null }) => `${u.sub}|${u.track}`;
+    const both = new Set(levelTestUnits('piano', { tracks: ['classical', 'jazz'] }).map(id));
+    for (const u of levelTestUnits('piano', { tracks: ['jazz'] })) expect(both.has(id(u)), id(u)).toBe(true);
+
+
   });
   it('the workout: block H feeds today\'s technique; the improvisation block carries today\'s style', () => {
     const view = buildPath({ ...courseInput({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });

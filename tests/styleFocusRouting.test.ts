@@ -20,7 +20,6 @@ import { repGoalFor, repItemStyle, styleGoalTitle } from '../src/engine/repStyle
 import { repertoireFor } from '../src/engine/repertoire';
 import { checkCard, cardKept, CLAVE_STROKES, STYLE_CARD_IDS, type CNote, type CSpan } from '../src/engine/ruleCards';
 import { challengesForStyle, familyOf, RULE_NAME } from '../src/engine/improvRules';
-import { styleStrand, strandsFor } from '../src/engine/drills/levelTest';
 import { buildPath, stepCatalogue } from '../src/engine/path';
 import { NEIGHBOUR_MOMENTS, neighbourMoments } from '../src/engine/pathBonus';
 import { isVerified } from '../src/engine/verifiedContent';
@@ -200,23 +199,6 @@ describe('Improvise: rules by style (§4) — the clave and the samba phrase, as
   });
 });
 
-describe('the level test: one short check in the main style (§4)', () => {
-  it('a style strand of up to 4 of the style family\'s levels, placing the family; none for jazz', () => {
-    const st = styleStrand('piano', 'brazil')!;
-    expect(st.id).toBe('style');
-    expect(st.rungs.length).toBeGreaterThanOrEqual(2);
-    expect(st.rungs.length).toBeLessThanOrEqual(4);
-    expect(st.rungs.every((r) => r.level.startsWith('k-brazil'))).toBe(true);
-    expect(Object.keys(st.rungs[0].places)).toEqual(['k-brazil']);
-    expect(st.title.he).toContain('ברזילאי');
-    expect(styleStrand('piano', 'jazz')).toBeNull();
-    const all = strandsFor('piano', ['classical', 'jazz'], { style: 'afrocuban' });
-    expect(all.at(-1)!.id).toBe('style');
-    // the hidden montuno line levels never come into the check (only ponchando / songo, verified)
-    expect(all.at(-1)!.rungs.every((r) => verifiedLevel(r.level))).toBe(true);
-    expect(strandsFor('drums', ['classical', 'jazz'], { style: 'brazil' }).some((x) => x.id === 'style')).toBe(true);
-  });
-});
 
 describe('the core ii–V–I unit includes its neighbour-style moment (§9)', () => {
   it('the moments are the styled levels (bossa; montuno ponchando — never a hidden line level)', () => {

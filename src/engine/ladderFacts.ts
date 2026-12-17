@@ -14,7 +14,6 @@ import { itemPassIn } from './practice/passUnion';
 import { gateDrills, instOfFamily } from './drills/offerLevel';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFacts } from './path';
-import { testedLevelIds } from './drills/levelTest';
 import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
 import { courseStored } from './registry/owner';
@@ -236,4 +235,27 @@ export function techQueue(levelId: string, items: Record<string, ItemState>, ord
     if (q.some(inWeek)) return [...q.filter(inWeek), ...q.filter((d) => !inWeek(d))].slice(0, n);
   }
   return q.slice(0, n);
+}
+
+/**
+ * The levels of a family a saved start marks done by test. A start N proves the levels numbered below N; and since
+ * levels are placed by difficulty, not by number (b-walk 19–21 and g-scales 13–15 were put in front later), every level
+ * at or below the hardest of those proven levels' difficulty is done too. Numbers alone would leave an easier level
+ * added later "to do" for a player who passed a harder rung. Pure: `diffOf` is the level's path rating.
+ */
+export function testedLevelIds(levels: readonly { id: string; level: number }[], start: number | undefined, diffOf: (id: string) => number | undefined): Set<string> {
+  const out = new Set<string>();
+  if (!start || start <= 1) return out;
+  let top = -Infinity;
+  for (const l of levels)
+    if (l.level < start) {
+      out.add(l.id);
+      const d = diffOf(l.id);
+      if (d !== undefined) top = Math.max(top, d);
+    }
+  for (const l of levels) {
+    const d = diffOf(l.id);
+    if (d !== undefined && d <= top) out.add(l.id);
+  }
+  return out;
 }

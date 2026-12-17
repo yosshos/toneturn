@@ -11,7 +11,7 @@ import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
 import { EtudesCard } from './EtudesCard';
-import { courseFamilies, rankAreaOf } from '../engine/areaMap';
+import { areasOf, courseFamilies } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
@@ -97,9 +97,8 @@ import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
 import { speechWithCap } from '../engine/piece/between';
 import { testFacts, writeLevelTest, placedRecsOf, type LevelTestResult } from './levelTestWrite';
-import { LevelTestSummary } from './LevelTestSummary';
-import { areaOfLevel, lowerRows, measuredFamilies, strandStartStep, testPlacement, type KnownFacts, type Run } from '../engine/testPlacement';
-import type { PlacedRec } from '../engine/placedRec';
+import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
+import type { IconKey } from './icons';
 import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { takeSiblings } from '../engine/drills/bothHands';
@@ -216,8 +215,13 @@ import { assignedKeys, useMyAssigns } from './itemAssigns';
 import type { WayIn } from './practiceRoutes';
 import { rungKeyOf } from './itemRoutes';
 import { drawVary, generate, hasDrawTable } from '../engine/drills/generate';
-import { advance, finishPlaces, strandsFor, recordTake, startState, strandPlaces, testStart, type StrandId, type StrandState } from '../engine/drills/levelTest';
-import { levelOfDrill } from '../engine/drills/plan';
+import { nextProbe as ltNextProbe, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
+import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
+import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
+import { stepKeys, testEdges, testUnits, unitStarts } from '../engine/testUnits';
+import { testProbeBpm } from '../engine/tempo/start';
+import { placedT } from '../engine/placedRec';
+import { TEST_XP } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
@@ -294,7 +298,7 @@ import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
-import { courseOfInstrument, EAR_FAMILY, fadeable, earCheckDrill, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, sightCheckDrill, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
+import { courseOfInstrument, fadeable, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
@@ -317,7 +321,7 @@ import { ensureKeyIndex, keyIndexKey, keyIndexState, subscribeKeyIndex } from '.
 import { keysInOrder } from '../engine/drills/generate';
 import type { FocusTarget } from '../engine/workout2';
 import { FAMILY_FACETS, type FacetGroup } from '../engine/drills/keyFacet';
-import { demoHeardRecently, recalledBriefs, rememberDemo, sectionMode, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
+import { demoHeardRecently, recalledBriefs, rememberDemo, taskBriefOf, taskKindOf, type SiblingSpec, type TaskBrief } from '../engine/drills/taskBrief';
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
 import { axisNameText } from './AxisName';
 import { DRILLS_BLURB, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
@@ -4642,7 +4646,7 @@ function Calibration({ lang, cal, onSave }: { lang: Lang; cal: DrillCalibration;
   );
 }
 
-type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null) => void; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[] };
+type LevelTestProps = { lang: Lang; ds: DrillSettings; cal: DrillCalibration; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; /** §5.5: the level test's fast-path take sounds toCell. */ onDiag?: (op: DiagOp) => void; onDone: (result: LevelTestResult | null, /** A whole-course test finished (its bonus). */ complete?: boolean) => void; /** §2.3: what the test covers (default the whole course). */ scope?: LtScope; /** §3.1: settings.drillStart (the legacy base of the starts fold). */ legacyStarts?: Partial<Record<FamilyId, number>>; /** The course's self-report ("well" is a prior). */ report?: 'new' | 'bit' | 'well' | null; midiOctave: number; onOctave: (o: number) => void; onBassTuning?: (t: string) => void; kit?: Settings['drumKit']; /** SPEC-JAZZ-FOLD: the jazz pack is closed in the course — no jazz sections or steps. */ noJazz?: boolean; /** SPEC-STYLE-FOCUS §4: the course's main style — its short check closes the test. */ mainStyle?: StyleId; /** SPEC-TRACKS: the learner's chosen tracks (tracksOf): the piano test asks only their sections. */ tracks?: readonly TrackId[] };
 /** The playing level test: piano runs the section test (SPEC-LEVEL-TEST); the other instruments their probes. */
 function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bassTuning?: string; onTestEnd?: DrillsProps['onTestEnd']; onTestActive?: DrillsProps['onTestActive'] }) {
   // TV §4.2 step 5 (build shape from BADGES v8): the counts, the complete flag, the course (captured at mount) and the
@@ -4663,56 +4667,181 @@ function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bas
       if (c.takes > 0) end.current?.(complete.current, { ...c }, course.current);
     };
   }, []);
-  // step 3: a test take pays no XP and joins no session tally; its events are test events (placement data only)
-  const onTake: LevelTestProps['onTake'] = (st, evs, _xp, m) => {
+  // owner decision 2026-12-18 (SPEC-LEVEL-TEST-ADAPTIVE): a test take earns the per-take XP of any practice take; it
+  // joins no session tally; its events are test events (placement data only)
+  const onTake: LevelTestProps['onTake'] = (st, evs, xp, m) => {
     counts.current = { takes: counts.current.takes + 1, clean: counts.current.clean + (m?.verdict === 'clean' ? 1 : 0) };
-    return p.onTake(st, evs.map((e) => ({ ...e, test: true as const })), 0, m ? { ...m, test: true } : m);
+    return p.onTake(st, evs.map((e) => ({ ...e, test: true as const })), xp, m ? { ...m, test: true } : m);
   };
-  // `complete` is set before the parent hears Done
-  const onDone: LevelTestProps['onDone'] = (result) => {
-    complete.current = true;
-    p.onDone(result ? { ...result, takes: counts.current.takes, clean: counts.current.clean } : null);
+  // `complete` (a whole-course test finished: its bonus) is set before the parent hears Done
+  const onDone: LevelTestProps['onDone'] = (result, whole) => {
+    complete.current = !!whole;
+    p.onDone(result ? { ...result, takes: counts.current.takes, clean: counts.current.clean } : null, whole);
   };
   return <SectionLevelTest {...p} onTake={onTake} onDone={onDone} />;
 }
 
-const PIANO_TEST_TX = {
+/** The level test's words (docs/mock-level-test.html W; SPEC-LEVEL-TEST-ADAPTIVE §6.3). Areas are English names in their
+ *  own isolate; a unit's name is the registry's per language. */
+const LT_TX = {
   en: {
-    intro: 'About 8 minutes, all on your instrument. One take per step at its own tempo — a clean take jumps ahead, a miss just moves on. Nobody is expected to play everything.',
+    intro: 'One take per check, at the level’s own tempo. A clean take goes up, a miss comes down, until your level is found. About 20 minutes a part; it stops and resumes any time.',
     start: 'Start',
+    resume: 'Continue the test',
     skip: 'Skip the test',
     tooHard: 'Too hard — next',
-    section: 'Section',
-    clean: 'Clean — moving up',
-    almost: 'Almost — one more try',
-    not: 'Not yet — moving on',
-    done: 'Your level is set',
-    sumHead: 'Where you start',
-    next: 'Done',
+    lvl: (n: number) => `Level ${n}`,
+    prog: (d: number, g: number, m: number) => `${d} sub-areas done · ${g} to go · about ${m} min left`,
+    progFirst: (n: number, m: number) => `${n} sub-areas · about ${m} min`,
+    tempo: (n: number) => `· Level ${n} tempo`,
+    newKey: 'new key',
+    lgFirst: 'What this take asks',
+    lgNew: 'changed since the last take',
+    check: 'One more check',
+    stop: 'Stop here',
+    mvUpRoom: (n: number) => `Clean with room — up to Level ${n}`,
+    mvUp: (n: number) => `Clean — up to Level ${n}`,
+    mvMiss: (a: number, b: number) => `Level ${a} missed — down to Level ${b}`,
+    mvAlmost: (a: number, b: number) => `Almost at Level ${a} — down to Level ${b}`,
+    mvConfirm: (n: number) => `Borderline — one more check at Level ${n}`,
+    mvPlaced: 'Level',
+    mvStart: 'just starting',
+    mvAgree: (n: number) => `agrees at Level ${n} — the rest placed with it`,
+    mvPassive: (n: number) => `Level ${n}, from your other takes`,
+    mvDedicated: 'One check for what other takes cannot show',
+    mvCapped: (n: number) => `up to Level ${n} — its prerequisite is at Level ${n}`,
+    next: 'Next',
+    saved: (n: number) => `Saved — part ${n} done`,
+    savedSub: (d: number, g: number) => `${d} sub-areas placed · ${g} to go`,
+    savedNote: 'Placed areas count from now. The rest keep their current start; nothing is locked.',
+    continueNow: 'Continue now',
+    done: 'Done',
+    yourLevels: 'Your levels',
+    placedN: (n: number) => `${n} sub-areas placed`,
+    takes: (n: number) => `${n} takes`,
+    xpNote: '4 a clean take, 2 almost, 1 otherwise',
+    bonus: 'Test bonus',
+    placedArea: (n: number) => `Placed: Level ${n}`,
+    areaStart: 'just starting',
+    rep: 'Repertoire: measured by your pieces',
+    practise: 'Start practising',
+    with: (a: string) => `with ${a}`,
+    fromOther: 'from your other takes',
+    ownTake: 'from your other takes + its own take',
+    capped: 'capped by what it builds on',
+    after: (a: string) => `comes after ${a}`,
+    notMeasured: 'measured in practice',
+    marks: 'What the marks mean',
+    lgPlaced: 'Placed by this test. Practice confirms it; nothing is locked.',
+    lgAgreed: 'Placed with two sub-areas of its area that agreed. Test it alone any time.',
+    lgFromOther: 'Measured inside the takes of the other sub-areas (timing only from takes with every note right); no take of its own.',
+    lgOwnTake: 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).',
+    lgCapped: 'Not tested above what it builds on proved. When that rises, test it again with one tap.',
+    lgAfter: 'Its exercises build on an area not proven yet; it joins when that area reaches its level.',
+    lgStart: 'Its first level is still ahead; practice starts there.',
+    lgPractice: 'One take cannot judge it; your practice measures it.',
   },
   he: {
-    intro: 'בערך 8 דקות, הכול על הכלי. נגינה אחת לכל שלב, בטמפו שלו — נגינה נקייה מקפיצה קדימה, טעות פשוט ממשיכה הלאה. אף אחד לא אמור לנגן הכול.',
+    intro: 'ניסיון אחד לכל בדיקה, בקצב של הרמה. ניסיון נקי עולה, טעות יורדת, עד שהרמה שלך נמצאת. כ־20 דקות לחלק; אפשר לעצור ולהמשיך מתי שרוצים.',
     start: 'להתחיל',
+    resume: 'להמשיך את המבחן',
     skip: 'לדלג על המבחן',
     tooHard: 'קשה מדי — הלאה',
-    section: 'חלק',
-    clean: 'נקי — עולים שלב',
-    almost: 'כמעט — עוד ניסיון אחד',
-    not: 'עוד לא — ממשיכים',
-    done: 'הרמה שלך נקבעה',
-    sumHead: 'מאיפה מתחילים',
-    next: 'סיום',
+    lvl: (n: number) => `רמה ${n}`,
+    prog: (d: number, g: number, m: number) => `${d} תת־תחומים נעשו · עוד ${g} · עוד כ־${m} דק׳`,
+    progFirst: (n: number, m: number) => `${n} תת־תחומים · כ־${m} דק׳`,
+    tempo: (n: number) => `· קצב של רמה ${n}`,
+    newKey: 'סולם חדש',
+    lgFirst: 'מה הניסיון הזה מבקש',
+    lgNew: 'השתנה מאז הניסיון הקודם',
+    check: 'עוד בדיקה',
+    stop: 'לעצור כאן',
+    mvUpRoom: (n: number) => `נקי עם מרווח — עולים לרמה ${n}`,
+    mvUp: (n: number) => `נקי — עולים לרמה ${n}`,
+    mvMiss: (a: number, b: number) => `רמה ${a} לא יצאה — יורדים לרמה ${b}`,
+    mvAlmost: (a: number, b: number) => `כמעט ברמה ${a} — יורדים לרמה ${b}`,
+    mvConfirm: (n: number) => `על הגבול — עוד בדיקה אחת ברמה ${n}`,
+    mvPlaced: 'רמה',
+    mvStart: 'בהתחלה',
+    mvAgree: (n: number) => `מסכים על רמה ${n} — השאר ממוקם איתו`,
+    mvPassive: (n: number) => `רמה ${n}, מהנגינה שלך עד עכשיו`,
+    mvDedicated: 'בדיקה אחת למה שלא נשמע בשאר',
+    mvCapped: (n: number) => `עד רמה ${n} — מה שהוא בנוי עליו ברמה ${n}`,
+    next: 'הבא',
+    saved: (n: number) => `נשמר — חלק ${n} הסתיים`,
+    savedSub: (d: number, g: number) => `${d} תת־תחומים שובצו · עוד ${g}`,
+    savedNote: 'התחומים ששובצו נספרים מעכשיו. השאר נשארים בנקודת ההתחלה שלהם; שום דבר לא נעול.',
+    continueNow: 'להמשיך עכשיו',
+    done: 'סיום',
+    yourLevels: 'הרמה שלך',
+    placedN: (n: number) => `${n} תת־תחומים שובצו`,
+    takes: (n: number) => `${n} ניסיונות`,
+    xpNote: '4 לניסיון נקי, 2 לכמעט, 1 לשאר',
+    bonus: 'בונוס מבחן',
+    placedArea: (n: number) => `שיבוץ: רמה ${n}`,
+    areaStart: 'בהתחלה',
+    rep: 'נמדד לפי היצירות שלך',
+    practise: 'לתרגל',
+    with: (a: string) => `עם ${a}`,
+    fromOther: 'מהנגינה שלך עד עכשיו',
+    ownTake: 'מהנגינה שלך ועוד ניסיון משלו',
+    capped: 'מוגבל בגלל מה שהוא בנוי עליו',
+    after: (a: string) => `אחרי ${a}`,
+    notMeasured: 'נמדד בתרגול',
+    marks: 'מה הסימנים אומרים',
+    lgPlaced: 'שובץ במבחן הזה. התרגול מאשר אותו; שום דבר לא נעול.',
+    lgAgreed: 'שובץ עם שני תת־תחומים של התחום שהסכימו. אפשר לבדוק אותו לבד מתי שרוצים.',
+    lgFromOther: 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.',
+    lgOwnTake: 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).',
+    lgCapped: 'לא נבדק מעל מה שהוא בנוי עליו. כשזה עולה, אפשר לבדוק אותו שוב בנגיעה.',
+    lgAfter: 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.',
+    lgStart: 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.',
+    lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
   },
 };
 
-/** The playing level test: sections of real levels, adaptive, one take per step (docs/SPEC-LEVEL-TEST.md). */
-function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, mainStyle, tracks, legacyStarts, report }: LevelTestProps & { bassTuning?: string }) {
-  const tx = PIANO_TEST_TX[lang];
+/** An English area name in its own isolate (CLAUDE.md: English area names go in a <bdi>). */
+const AreaName = ({ course, area }: { course: CourseId; area: string }) => (
+  <bdi dir="ltr" lang="en" translate="no" data-test-area={area}>
+    {axisNameText(course, area)}
+  </bdi>
+);
+
+/** §5.4: the saved test of a course (resumable after Back, reload or a sitting's end). */
+const ltKey = (course: CourseId) => `tt:levelTest2:${course}`;
+function loadSavedTest(course: CourseId): LtState | null {
+  try {
+    const raw = localStorage.getItem(ltKey(course));
+    const v = raw ? (JSON.parse(raw) as LtState) : null;
+    return v && v.v === 1 && !v.done ? v : null;
+  } catch {
+    return null;
+  }
+}
+const saveTest = (course: CourseId, st: LtState | null) => {
+  try {
+    if (st && !st.done) localStorage.setItem(ltKey(course), JSON.stringify(st));
+    else localStorage.removeItem(ltKey(course));
+  } catch {
+    /* storage full: the test still runs */
+  }
+};
+
+/** §3.6: what a take shows the passive units — notes clean, notes played, the timing severity (1 = at its limit). */
+function passiveObsOf(m: TakeMetrics, d: Drill): LtPassiveObs {
+  const sev: Record<string, number> = {};
+  if (m.timingSD !== undefined && m.timingSD !== null && m.sdLim) sev.timing = m.timingSD / m.sdLim;
+  return { notesClean: (m.accuracy ?? 0) >= 1, notes: d.notes.length, sev };
+}
+const outcomeOf = (m: TakeMetrics): LtOutcome => (m.verdict === 'clean' ? 'clean' : m.verdict === 'almost' ? 'almost' : 'miss');
+
+/** The playing level test on the one engine (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4): units, bracket search, sittings. */
+function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOctave, onOctave, kit, bassTuning, noJazz, tracks, legacyStarts, report, scope }: LevelTestProps & { bassTuning?: string }) {
+  const tx = LT_TX[lang];
   const inst = ds.instrument ?? 'piano';
   const course = courseOfInstrument(ds.instrument);
-  // §3.1: what the app knows, read once at Start (a test never moves its own start points); the placed records before
-  // the test (the summary shows the records after the write)
-  const known = useRef<{ facts: KnownFacts; placed: Partial<Record<string, PlacedRec>> } | null>(null);
+  const byMic = inputSource(inputKindOf(inst)).src !== 'midi';
+  const lane = inst === 'piano' && (tracks?.length ?? 0) > 1 ? (tracks?.[0] ?? '') : '';
   const loaded = useRef<Progress | null>(null);
   useEffect(() => {
     let live = true;
@@ -4723,83 +4852,82 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       live = false;
     };
   }, []);
-  const runs = useRef<Run[]>([]);
-  const byMicAtStart = useRef(false);
-  const [lowerAreas, setLowerAreas] = useState<Set<string>>(new Set());
   const cat = useMemo(() => familiesOf(inst), [inst]);
-  // Only steps this player's setup shows (guitar add-ons, the bass track and tuning, a practice pad or acoustic kit),
-  // and on piano without MIDI only what a microphone can measure (loudness, release, pedal can never pass by mic).
-  const strands = useMemo(() => {
-    const byMic = inputSource(inputKindOf(inst)).src !== 'midi';
+  const levelById = useMemo(() => new Map(cat.flatMap((f) => f.levels.map((l) => [l.id, { lv: l, fam: f }] as const))), [cat]);
+  // the steps this player's setup shows (add-ons, the bass track and tuning, a pad or acoustic kit, the jazz pack, by
+  // microphone only what a microphone can measure): the registry's stepOk
+  const drillFor = (id: string, key?: number | null): Drill | null => {
+    const x = levelById.get(id);
+    if (!x) return null;
+    const lv = x.lv;
+    const k = key ?? (Array.isArray(lv.keys) ? lv.keys[0] : 0);
+    const sp0 = { ...lv.specs[0], key: Array.isArray(lv.keys) && !lv.keys.includes(k) ? lv.keys[0] : k };
+    // AUDIT-BY-EAR G1: a by-ear step's call is the day's own
+    const d0 = withBassTuning([generate(isFreshCall(sp0) ? { ...sp0, salt: `lt-${localDayOf()}` } : sp0)], bassTuning)[0];
+    // one phone screen: a long one-hand scale shows two lines at a time
+    return inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
+  };
+  const units = useMemo(() => {
     const drumMic = inst === 'drums' ? drumMicOf(kit) : undefined;
     const shown = new Set(shownFamilies({ ...ds, bassTuning, drumMic }).flatMap((f) => f.levels.map((l) => l.id)));
-    // and every piano level the course path teaches (the jazz pianist's core scales and arpeggios, R8)
     if (inst === 'piano') for (const id of pathPianoLevels(ds)) shown.add(id);
-    // SPEC-STYLE-FOCUS §2: the test checks everything the course covers — no emphasis drops the jazz strand
-    return strandsFor(inst, tracks ?? TRACK_IDS, { mic: byMic && inst === 'piano', upright: bassTuning === 'upright' || bassTuning === 'bass-fretless', ...(mainStyle ? { style: mainStyle } : {}) })
-      .map((x) => ({
-        ...x,
-        rungs: x.rungs
-          .map((r) => {
-            const lv = cat.flatMap((f) => f.levels).find((l) => l.id === r.level);
-            if (!lv || !shown.has(lv.id)) return null;
-            // SPEC-JAZZ-FOLD: a beginner's test (jazz pack closed) asks no jazz levels.
-            const fam = cat.find((f) => f.levels.some((l) => l.id === lv.id));
-            if (noJazz && fam && isJazzStep({ ladder: { family: fam.id, ref: lv.id } as never })) return null;
-            const key = Array.isArray(lv.keys) && !lv.keys.includes(r.key) ? lv.keys[0] : r.key;
-            // AUDIT-BY-EAR G1: a by-ear step's call is the day's own (never a call heard in practice or in an earlier test)
-            const sp0 = { ...(lv.specs[r.spec ?? 0] ?? lv.specs[0]), key };
-            const d0 = withBassTuning([generate(isFreshCall(sp0) ? { ...sp0, salt: `lt-${localDayOf()}` } : sp0)], bassTuning)[0];
-            // one phone screen: a long one-hand scale (the touch steps by microphone) shows two lines at a time
-            const drill = inst === 'piano' && d0.notes.length > 16 && !d0.paged ? { ...d0, paged: true } : d0;
-            if (inst === 'piano' && byMic && micUnmeasurable(drill).length) return null;
-            return { ...r, drill, title: lv.title };
-          })
-          .filter((x): x is NonNullable<typeof x> => !!x),
-      }))
-      .filter((x) => x.rungs.length > 0);
+    const stepOk = (id: string): boolean => {
+      if (!shown.has(id)) return false;
+      const fam = levelById.get(id)?.fam;
+      if (noJazz && fam && isJazzStep({ ladder: { family: fam.id, ref: id } as never })) return false;
+      if (inst === 'piano' && byMic) {
+        const d = drillFor(id);
+        if (!d || micUnmeasurable(d).length) return false;
+      }
+      return true;
+    };
+    return testUnits(course, { tracks: tracks ?? TRACK_IDS, stepOk, mic: byMic });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cat, inst, tracks, bassTuning, kit, noJazz, mainStyle]);
-  const [started, setStarted] = useState(false);
-  const [si, setSi] = useState(0);
-  const [st, setSt] = useState<StrandState>(() => startState(strands[0]?.rungs.length ?? 0));
-  const startOf = (k: number): number => (strands[k] ? strandStartStep(course, strands[k], known.current?.facts ?? null) : 0);
-  const begin = () => {
-    const p = loaded.current;
-    known.current = p ? { facts: testFacts(p, course, legacyStarts, report), placed: placedRecsOf(p.axisRows, course) } : null;
-    byMicAtStart.current = inputSource(inputKindOf(inst)).src !== 'midi';
-    runs.current = [];
-    setSt(startState(strands[0]?.rungs.length ?? 0, startOf(0)));
-    setStarted(true);
+  }, [cat, inst, tracks, bassTuning, kit, noJazz]);
+  const edges = useMemo(() => testEdges(units), [units]);
+  const catalogue = useMemo(() => String(units.reduce((h, u) => (h * 31 + u.steps.length + u.levels.length * 7) >>> 0, units.length)), [units]);
+  const ctx = useRef<LtCtx | null>(null);
+  const makeCtx = (p: Progress | null): LtCtx => {
+    const placed = p ? placedRecsOf(p.axisRows, course) : {};
+    const takes: Record<string, number> = {};
+    const last: Record<string, number> = {};
+    for (const it of Object.values(items)) {
+      if (!it) continue;
+      takes[it.family] = (takes[it.family] ?? 0) + (it.takes ?? 0);
+      const t = Date.parse(it.last ?? '');
+      if (Number.isFinite(t)) last[it.family] = Math.max(last[it.family] ?? 0, t);
+    }
+    return {
+      units,
+      edges,
+      known: () => null,
+      knownArea: (a) => placedT(placed[a]),
+      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
+      cleanSteps: new Set(),
+      use: { takes, last },
+      keysOf: stepKeys,
+      secondsOf: () => 45,
+    };
+  };
+  const [st, setSt0] = useState<LtState | null>(null);
+  const setSt = (s: LtState) => {
+    setSt0(s);
+    saveTest(course, s);
+  };
+  const saved = useMemo(() => loadSavedTest(course), [course]);
+  const begin = (resume: boolean) => {
+    ctx.current = makeCtx(loaded.current);
+    const s0 = resume && saved ? ltOnCatalogue(saved.sitting.ended ? ltNextSitting(saved) : saved, catalogue) : openLevelTest(scope ?? { kind: 'course' }, ctx.current, { seed: ltSeed(`${course}:${Date.now()}`), catalogue });
+    setSt(s0);
   };
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
-  const [auto, setAuto] = useState(false);
-  const placed = useRef<{ strand: StrandId; places: Partial<Record<FamilyId, number>> }[]>([]);
-  const [summary, setSummary] = useState<Partial<Record<FamilyId, number>> | null>(null);
-  // Phase 6 (SPEC-EAR-AND-READING §4): after the sections, two short checks that place the channel profile — one phrase
-  // by ear (fresh), one exercise at sight (fresh, no listening). One take each; a miss moves on like any step.
-  const [checks, setChecks] = useState<{ list: { kind: 'ear' | 'sight'; drill: Drill }[]; i: number; places: Partial<Record<FamilyId, number>> } | null>(null);
-  const channelChecks = (places: Partial<Record<FamilyId, number>>): { kind: 'ear' | 'sight'; drill: Drill }[] => {
-    const key = new Date().getDate() % 12;
-    const out: { kind: 'ear' | 'sight'; drill: Drill }[] = [];
-    const ef = EAR_FAMILY[inst];
-    const ear = ef ? earCheckDrill({ instrument: inst, items, order: ds.keyOrder, level: places[ef] ?? 1, key }) : null;
-    if (ear) out.push({ kind: 'ear', drill: withBassTuning([ear], bassTuning)[0] });
-    const sight = sightCheckDrill({ instrument: inst, items, order: ds.keyOrder, level: places[READING_FAMILY[inst]] ?? 1, key, day: localDayOf() });
-    if (sight) out.push({ kind: 'sight', drill: withBassTuning([sight], bassTuning)[0] });
-    return out;
-  };
-  // Owner's item 4: places the test inferred (not measured) are shown as such
-  const [inferred, setInferred] = useState<FamilyId[]>([]);
+  const [result, setResult] = useState<{ run: UnitsRun; takes: number; complete: boolean } | null>(null);
   const session = useRef(`t${Date.now().toString(36)}`);
   const n = useRef(0);
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  // Owner 2026-11-24: a new section / kind of step opens with a short brief; its count-in waits for Ready (taskBrief.ts).
   const gate = useBriefGate();
-  const strand = strands[si];
-  /** SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): a level-test step's diagnosis and its DiagTrace (no take trace here). */
   const levelDiag = (d: Drill, m: TakeMetrics, played: PlayedNote[], channel: string, measured: boolean): DiagResult | null => shadowDiag({ site: 'level', drill: d, m, played, clickBpm: d.startBpm, timed: true, channel, measured });
   /** §5.5: a level-test step's exact-match fast path — graded + line; it sounds the sibling's cell (never the looked mark). */
   const levelFast = (d: Drill, m: TakeMetrics, played: PlayedNote[], channel: string, measured: boolean): DiagResult | null => {
@@ -4809,7 +4937,6 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       const out = fastPath({ drill: d, m, played, per: npbOf(d), clickBpm: d.startBpm, cal, src, timed: !d.untimed && !d.rubatoOnly, site: 'level', d4: { channel, measuredSection: measured, hiddenHeard: d.show === 'none' && !!(d.listen || d.phrase), briefNamesHands: noteMatcherScope(d.spec) }, hasState: (id) => !!items[id], micLive: true, now: () => performance.now(), deadline: t0 + 50 });
       const fo = fastOutcome(out, d.itemId, src);
       if (!fo) return null;
-      // the H2 hook: a pending due check (none before H2 step 1) keeps toCell unsounded; a mic shadow sounds nothing
       if (fo.fire && fo.soundTo) {
         const cell = fo.fire.toCell;
         const at = new Date().toISOString();
@@ -4822,64 +4949,96 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       return null;
     }
   };
-  const rung = strand && st.at >= 0 ? strand.rungs[st.at] : null;
-  const finishStrand = (s: StrandState) => {
-    placed.current.push({ strand: strand.id, places: strandPlaces(strand, s) });
-    runs.current.push({ kind: 'section', x: strand, s });
-    const k = si + 1;
-    if (k >= strands.length) {
-      const fin = finishPlaces(placed.current, inputSource('keys').src !== 'midi' && inst === 'piano');
-      setInferred(fin.inferred);
-      const places = testStart(inst, fin.places);
-      const list = channelChecks(places);
-      setLast(null);
-      setTake((t) => t + 1);
-      return list.length ? setChecks({ list, i: 0, places }) : setSummary(places);
-    }
-    setSi(k);
-    setSt(startState(strands[k].rungs.length, startOf(k)));
-    setLast(null);
-    setAuto(false);
-    setTake((t) => t + 1);
+  const c = ctx.current;
+  const nx = st && c && !result ? ltNextProbe(st, c) : null;
+  // the engine's pending probe is saved before it shows (§5.4)
+  useEffect(() => {
+    if (nx && st && nx.state !== st && nx.state.pending !== st.pending) saveTest(course, nx.state);
+  });
+  const probe = nx?.kind === 'probe' ? nx.probe : null;
+  const unit = probe && c ? (c.units.find((u) => u.key === probe.unit) ?? null) : null;
+  // §3.3: the probe's drill — its step in its key, at testProbeBpm of the level's target (the tempo engine's API)
+  const drill = useMemo(() => {
+    if (!probe) return null;
+    const d0 = drillFor(probe.step, probe.key);
+    if (!d0) return null;
+    return d0.untimed || d0.rubatoOnly ? d0 : { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probe?.unit, probe?.step, probe?.key, probe?.level, take]);
+  const prevChips = useRef<{ key: string; bpm: number } | null>(null);
+  const finish = (s: LtState, complete: boolean) => {
+    if (!c) return;
+    const run = unitsRun(c.units, s, lane);
+    setResult({ run, takes: s.takes, complete });
+    saveTest(course, complete ? null : s);
   };
-  const step = (v: 'clean' | 'almost' | 'not') => {
+  const writeAndClose = (r: { run: UnitsRun; complete: boolean } | null) => {
+    if (!r) return onDone(null);
+    const setup = { byMic };
+    const p = loaded.current;
+    const facts = p ? testFacts(p, course, legacyStarts, report) : null;
+    void facts;
+    onDone({ course, starts: unitStarts(course, r.run), runs: [r.run], setup, lowerAreas: [], takes: 0, clean: 0 }, r.complete);
+  };
+  const record = (o: LtOutcome, obs?: LtPassiveObs) => {
+    if (!st || !c) return;
     window.clearTimeout(timer.current);
-    const s = advance(recordTake(st, v), strand.rungs.length);
-    if (s.at < 0) return finishStrand(s);
-    // The same step again ("almost") starts at once; a new step shows its music first.
-    setAuto(s.at === st.at);
+    const base = nx?.state ?? st;
+    const s = ltRecordTake(base, c, o, obs);
     setSt(s);
     setLast(null);
     setTake((t) => t + 1);
   };
   const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
-    if (!rung) return;
-    const d = rung.drill;
+    if (!drill || !unit || !probe) return;
+    const d = drill;
     const stt = items[d.itemId] ?? newItem(d);
-    // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the step's diagnosis; the reading and ear sections are measured (D4)
-    const measured = sectionMode(strand.id) !== undefined;
+    const measured = unit.area === 'reading' || unit.area === 'byear';
     const ldg0 = levelDiag(d, m, played, defaultChannel(d, stt), measured);
-    // §5.5: the level test's fast path is graded + line (the line for 2 s, no credit, no looked mark); it sounds toCell
     const lf = levelFast(d, m, played, defaultChannel(d, stt), measured);
     const ldg = lf ?? markShown(ldg0);
     const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: defaultChannel(d, stt), activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
     onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
     setLast(withDiag(m, ldg));
-    // Show the marks for a moment, then move on by itself (owner: a mistake should simply move the test on).
-    timer.current = window.setTimeout(() => step(m.verdict), m.verdict === 'clean' ? 1600 : shownLine(ldg) ? 2600 + 2000 : 2600);
+    prevChips.current = { key: keyName(drillKeyOf(d), drillMinorOf(d) || facetGroup(d) === 'minor'), bpm: d.startBpm };
+    const o = outcomeOf(m);
+    const obs = passiveObsOf(m, d);
+    // show the take line and the move line, then move on by itself (hands-free); Stop here and Pause stay open
+    timer.current = window.setTimeout(() => record(o, obs), m.verdict === 'clean' ? 2200 : shownLine(ldg) ? 4600 : 3000);
   };
-  if (!started)
+  // the move line of the last take (§6.3)
+  const moveLine = (mv: LtMove | null, s: LtState): ReactNode => {
+    if (!mv || !c) return null;
+    const nameOf = (k: string) => c.units.find((u) => u.key === k)?.name[lang] ?? k;
+    if (mv.kind === 'up') return mv.room ? tx.mvUpRoom(mv.to) : tx.mvUp(mv.to);
+    if (mv.kind === 'down') return mv.almost ? tx.mvAlmost(mv.from, mv.to) : tx.mvMiss(mv.from, mv.to);
+    if (mv.kind === 'confirm') return tx.mvConfirm(mv.at);
+    if (mv.kind === 'agree')
+      return (
+        <>
+          <AreaName course={course} area={mv.area} /> {tx.mvAgree(mv.level)}
+        </>
+      );
+    const name = nameOf(mv.unit);
+    if (mv.level === null) return `${name}: ${tx.mvStart}`;
+    if (mv.how === 'passive' || mv.how === 'passive-low') return `${name}: ${tx.mvPassive(mv.level)}`;
+    if (mv.capped) return `${name} ${tx.mvCapped(mv.level)}`;
+    void s;
+    return `${name}: ${tx.mvPlaced} ${mv.level}`;
+  };
+  const moveIcon = (mv: LtMove | null): IconKey => (!mv ? 'next' : mv.kind === 'up' ? 'up' : mv.kind === 'down' ? 'down' : mv.kind === 'confirm' ? 'again' : mv.kind === 'agree' ? 'check' : 'check');
+  if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} takes={result.takes} complete={result.complete} state={st} onDone={() => writeAndClose(result)} />;
+  if (!st || !c)
     return (
       <div className="drill-opts card" data-level-test={inst}>
         <p>{tx.intro}</p>
-        <ol className="lt-sections">
-          {strands.map((x) => (
-            <li key={x.id}>{x.title[lang]}</li>
-          ))}
-          <li data-lt-checks="1">{lang === 'he' ? 'משמיעה ומהדף: שתי בדיקות קצרות' : 'By ear and at sight: two short checks'}</li>
-        </ol>
         <div className="drill-actions">
-          <button className="btn primary" onClick={begin} data-test-start="1">
+          {saved && (
+            <button className="btn primary" onClick={() => begin(true)} data-test-resume="1">
+              <Icon k="play" /> {tx.resume}
+            </button>
+          )}
+          <button className={`btn ${saved ? 'ghost' : 'primary'}`} onClick={() => begin(false)} data-test-start="1">
             <Icon k="play" /> {tx.start}
           </button>
           <button className="btn ghost" onClick={() => onDone(null)}>
@@ -4888,98 +5047,222 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </div>
       </div>
     );
-  if (summary) {
-    // §4.6: the records after the write, per tested area; one confirm row per area with a lower measured family
-    const setup = { byMic: byMicAtStart.current };
-    const prevPlaced = known.current?.placed ?? {};
-    const preview = testPlacement(course, runs.current, setup, prevPlaced, new Date().toISOString());
-    const confirm = lowerRows(course, known.current?.facts.starts ?? legacyStarts ?? {}, summary, measuredFamilies(course, runs.current, setup));
-    const fams = cat.filter((f) => (summary[f.id] ?? 1) > 1).map((f) => ({ id: f.id, title: f.title[lang], stage: summary[f.id]!, inferred: inferred.includes(f.id) }));
-    return (
-      <LevelTestSummary
-        lang={lang}
-        course={course}
-        lines={preview.lines}
-        confirm={confirm}
-        families={fams}
-        lowerAreas={lowerAreas}
-        onLower={(a, on) =>
-          setLowerAreas((cur) => {
-            const n = new Set(cur);
-            if (on) n.add(a);
-            else n.delete(a);
-            return n;
-          })
-        }
-        onDone={() => onDone({ course, starts: summary, runs: [...runs.current], setup, lowerAreas: [...lowerAreas], takes: 0, clean: 0 })}
-        doneLabel={tx.next}
-      />
-    );
+  const pr = ltProgress(nx?.state ?? st, c);
+  const progLine = pr.first ? tx.progFirst(pr.toGo, pr.minLeft) : tx.prog(pr.done, pr.toGo, pr.minLeft);
+  if (nx?.kind === 'done') {
+    window.setTimeout(() => finish(nx.state, (st.scope.kind === 'course')), 0);
+    return null;
   }
-  if (checks) {
-    const c = checks.list[checks.i];
-    const nextCheck = () => {
-      window.clearTimeout(timer.current);
-      setLast(null);
-      setTake((t) => t + 1);
-      if (checks.i + 1 >= checks.list.length) return (setChecks(null), setSummary(checks.places));
-      setChecks({ ...checks, i: checks.i + 1 });
-    };
-    const checkDone = (m: TakeMetrics, played: PlayedNote[] = []) => {
-      const d = c.drill;
-      const stt = items[d.itemId] ?? newItem(d);
-      // Phase 1a (shadow): a channel check is a measured channel — every case graded + line (D4)
-      const cdg = levelDiag(d, m, played, c.kind === 'ear' ? 'ear-fresh' : 'page-sight', true);
-      const lad = applyDrillTake({}, stt, m, d.startBpm, new Date().toISOString(), ds, { targetBpm: itemTargetBpm(d), channel: c.kind === 'ear' ? 'ear-fresh' : 'page-sight', activeMs: drillTakeMs(d, d.startBpm), vary: hasDrawTable(d.spec), test: true });
-      // §4.1: a channel check is its own run — the area and tier of the generated drill's own level
-      const lv = levelOfDrill(d);
-      const area = lv ? areaOfLevel(course, lv.id) : undefined;
-      if (lv && area) runs.current.push({ kind: 'check', area, level: lv.id, spec: 0, verdict: m.verdict });
-      onTake(lad.state, drillEvents(d, m, new Date().toISOString(), session.current, n.current++), drillXp(m), takeInfo(d, m));
-      setLast(withDiag(m, cdg));
-      timer.current = window.setTimeout(nextCheck, m.verdict === 'clean' ? 1600 : 2600);
-    };
-    const name = c.kind === 'ear' ? (lang === 'he' ? 'משפט משמיעה' : 'A phrase by ear') : lang === 'he' ? 'קריאה מהדף' : 'At sight';
-    const cb = gate.prop(taskBriefOf(c.drill, { section: 'channels', mode: c.kind === 'ear' ? 'ear' : 'read' }));
+  if (nx?.kind === 'sitting-end') {
+    const res = ltResults(nx.state);
+    const placedN = Object.values(res).filter((r) => isPlacedHow(r.how)).length;
+    const run = unitsRun(c.units, nx.state, lane);
     return (
-      <div className="drill-run" data-test-check={c.kind} data-test-strand="channels" data-test-probe={c.drill.itemId} data-test-brief={last ? 'done' : cb.open ? 'open' : 'line'}>
-        <p className="drill-goal">
-          {tx.section} {strands.length + 1}/{strands.length + 1} · <b>{lang === 'he' ? 'משמיעה ומהדף' : 'By ear and at sight'}</b> · {name} · <span dir="ltr">♩ {c.drill.startBpm}</span>
-        </p>
-        {last && (
-          <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict}>
-            {last.verdict === 'clean' ? `${tx.clean} · ${last.why[lang]}` : missWhy(last)[lang]}
-          </p>
-        )}
-        <ProbeTake key={`check:${c.kind}:${take}`} drill={c.drill} ds={ds} last={last} bpm={c.drill.startBpm} lang={lang} cal={cal} kit={kit} brief={cb} onDone={(m, p) => checkDone(m, p)} />
-        {!last && (
-          <button className="btn ghost" onClick={nextCheck} data-test-too-hard="1">
-            {tx.tooHard}
+      <div className="lt2" data-test-sitting-end={nx.state.sitting.n}>
+        <div className="lt2-saved">
+          <p className="big">{tx.saved(nx.state.sitting.n)}</p>
+          <p>{tx.savedSub(placedN, pr.toGo)}</p>
+        </div>
+        <div className="lt2-acard">
+          {run.areas.map((a) => (
+            <div key={a.area} className="lt2-srow">
+              <span className="nm">
+                <AreaName course={course} area={a.area} />
+              </span>
+              {a.t !== null ? <span className="lt2-plc">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>}
+            </div>
+          ))}
+        </div>
+        <p className="lt2-note">{tx.savedNote}</p>
+        <div className="drill-actions">
+          <button className="btn ghost" onClick={() => setSt(ltNextSitting(nx.state))} data-test-continue="1">
+            {tx.continueNow}
           </button>
-        )}
+          <button className="btn primary" onClick={() => finish(nx.state, false)} data-test-part-done="1">
+            {tx.done}
+          </button>
+        </div>
       </div>
     );
   }
-  if (!rung) return null;
-  const verdictLine = last ? (last.verdict === 'clean' ? tx.clean : last.verdict === 'almost' && !st.retried.includes(st.at) ? tx.almost : tx.not) : null;
-  const rb = gate.prop(taskBriefOf(rung.drill, { section: strand.id, level: rung.level, mode: sectionMode(strand.id) }));
+  if (!probe || !unit || !drill) return null;
+  const keyTxt = inst === 'drums' ? null : keyName(drillKeyOf(drill), drillMinorOf(drill) || facetGroup(drill) === 'minor');
+  const pc = prevChips.current;
+  const freshKey = !!pc && !!keyTxt && pc.key !== keyTxt && !probe.firstOfUnit;
+  const freshBpm = !!pc && pc.bpm !== drill.startBpm && !probe.firstOfUnit;
+  const anyFresh = freshKey || freshBpm;
+  const mode = unit.area === 'reading' ? 'read' : unit.area === 'byear' ? 'ear' : undefined;
+  const rb = gate.prop(taskBriefOf(drill, { section: unit.sub, level: probe.step, ...(mode ? { mode: mode as 'read' | 'ear' } : {}) }));
+  const mv = (nx?.state ?? st).last;
+  const showMove = !last && !!mv && (nx?.state ?? st).takes > 0;
   return (
-    <div className="drill-run" data-test-probe={rung.level} data-test-strand={strand.id} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
-      <p className="drill-goal">
-        {tx.section} {si + 1}/{strands.length} · <b>{testAreaName(strand, inst, lang)}</b> · {rung.title[lang]}{inst === 'drums' ? '' : ` · ${keyName(drillKeyOf(rung.drill), drillMinorOf(rung.drill) || facetGroup(rung.drill) === 'minor')}`} · <span dir="ltr">♩ {rung.drill.startBpm}</span>
+    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+      <p className="lt2-prog" data-lt-progress="1">
+        {progLine}
       </p>
-      {last && (
-        <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
-          {last.diag && lineShown(last.diag) ? last.diag.line[lang] : last.verdict === 'clean' ? `${verdictLine} · ${last.why[lang]}` : `${verdictLine} · ${missWhy(last)[lang]}`}
+      <div className={`lt2-orient${probe.firstOfUnit ? ' flash' : ''}`} data-lt-orient="1">
+        <span className="ar">
+          <AreaName course={course} area={unit.area} />
+        </span>
+        <span className="sep">·</span>
+        <span>{unit.name[lang]}</span>
+        <span className="lt2-lvp">{tx.lvl(probe.level)}</span>
+        {probe.confirm && <span className="lt2-chk">{tx.check}</span>}
+      </div>
+      <div className="lt2-chips">
+        {keyTxt && <span className={`lt2-pc${freshKey ? ' new' : ''}`}>{keyTxt}</span>}
+        {!drill.untimed && !drill.rubatoOnly && (
+          <span className={`lt2-pc${freshBpm ? ' new' : ''}`}>
+            <bdi dir="ltr">♩{drill.startBpm}</bdi> <span className="dim">{tx.tempo(probe.level)}</span>
+          </span>
+        )}
+      </div>
+      <span className="lt2-pclg">
+        {anyFresh && <i />}
+        {anyFresh ? tx.lgNew : tx.lgFirst}
+      </span>
+      {showMove && (
+        <p className="lt2-move" data-lt-move={mv!.kind}>
+          <span className="mi">
+            <Icon k={moveIcon(mv)} />
+          </span>
+          <span>{moveLine(mv, st)}</span>
         </p>
       )}
-      {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${strand.id}:${take}`} drill={rung.drill} ds={ds} last={last} bpm={rung.drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={auto} brief={rb} onDone={(m, p) => done(m, p)} />
-      {!last && (
-        <button className="btn ghost" onClick={() => step('not')} data-test-too-hard="1">
-          {tx.tooHard}
-        </button>
+      {last && (
+        <div className="lt2-rev">
+          <p className={`drill-why lt-verdict v-${last.verdict}`} data-lt-verdict={last.verdict} {...(last.diag && lineShown(last.diag) ? { 'data-diag-line': 'level' } : {})}>
+            {last.diag && lineShown(last.diag) ? last.diag.line[lang] : last.verdict === 'clean' ? last.why[lang] : missWhy(last)[lang]}
+          </p>
+        </div>
       )}
+      {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
+      <ProbeTake key={`${probe.unit}:${take}`} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
+      <div className="drill-actions">
+        {!last && (
+          <button className="btn ghost" onClick={() => record('miss')} data-test-too-hard="1">
+            {tx.tooHard}
+          </button>
+        )}
+        <button className="btn ghost" onClick={() => (window.clearTimeout(timer.current), finish(ltStopHere(nx?.state ?? st), false))} data-test-stop="1">
+          {tx.stop}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** §6.1, §6.6: the result screen — per area the placed level (hollow marker) and each sub-area's level with its mark; a
+ *  legend for every mark shown; XP per take and the test bonus line (whole course only). */
+function LevelTestResultView({ lang, course, units, run, takes, complete, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; complete: boolean; state: LtState | null; onDone: () => void }) {
+  const tx = LT_TX[lang];
+  const marks = new Set<string>();
+  const byArea = new Map<string, UnitsRun['units']>();
+  for (const u of run.units) byArea.set(u.area, [...(byArea.get(u.area) ?? []), u]);
+  const nameOf = (k: string) => units.find((u) => u.key === k)?.name[lang] ?? k;
+  const placedN = run.units.filter((u) => isPlacedHow(u.how) && u.level !== null).length;
+  const row = (u: UnitsRun['units'][number]) => {
+    let right: ReactNode;
+    let extra: ReactNode = null;
+    if (u.how === 'practice' || u.how === 'notMeasured') {
+      right = <span className="lt2-stag">{tx.notMeasured}</span>;
+      marks.add('practice');
+    } else if (u.how === 'notReached') {
+      right = <span className="lt2-stag">{tx.after(nameOf(u.key))}</span>;
+      marks.add('after');
+    } else if (u.level === null || u.how === 'just') {
+      right = <span className="lt2-stag">{tx.areaStart}</span>;
+      marks.add('start');
+    } else if (u.how === 'agreed') {
+      right = <span className="lt2-plc agreed">{tx.lvl(u.level)}</span>;
+      marks.add('agreed');
+    } else {
+      right = <span className="lt2-plc">{tx.lvl(u.level)}</span>;
+      if (u.how === 'passive' || u.how === 'passive-low') {
+        extra = <small className="w">{tx.fromOther}</small>;
+        marks.add('passive');
+      } else if (u.how === 'dedicated') {
+        extra = <small className="w">{tx.ownTake}</small>;
+        marks.add('ownTake');
+      } else marks.add('placed');
+    }
+    return (
+      <div key={u.key} className="lt2-srow" data-lt-unit={u.key} data-lt-how={u.how}>
+        <span className="nm">
+          {nameOf(u.key)}
+          {extra}
+        </span>
+        {right}
+      </div>
+    );
+  };
+  const cards = run.areas.map((a) => (
+    <div key={a.area} className="lt2-acard" data-lt-area={a.area}>
+      <div className="ah">
+        <AreaName course={course} area={a.area} />
+        {a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>}
+      </div>
+      {(byArea.get(a.area) ?? []).map(row)}
+    </div>
+  ));
+  const legend: [string, ReactNode, string][] = [
+    ['placed', <span className="lt2-plc">{tx.lvl(5)}</span>, tx.lgPlaced],
+    ['agreed', <span className="lt2-plc agreed">{tx.lvl(5)}</span>, tx.lgAgreed],
+    ['passive', <small className="w">{tx.fromOther}</small>, tx.lgFromOther],
+    ['ownTake', <small className="w">{tx.ownTake}</small>, tx.lgOwnTake],
+    ['after', <span className="lt2-stag">{tx.after('…')}</span>, tx.lgAfter],
+    ['start', <span className="lt2-stag">{tx.areaStart}</span>, tx.lgStart],
+    ['practice', <span className="lt2-stag">{tx.notMeasured}</span>, tx.lgPractice],
+  ];
+  const hasRep = areasOf(course).some((a) => a.repertoire);
+  return (
+    <div className="lt2 lt2-result" data-lt-result={complete ? 'course' : 'part'}>
+      <div className="lt2-rhead">
+        <b>{tx.placedN(placedN)}</b>
+        <div className="lt2-xp">
+          <span>
+            {tx.takes(takes)} · {tx.xpNote}
+          </span>
+          {complete && (
+            <span>
+              {tx.bonus} · <b>
+                <bdi dir="ltr">+{TEST_XP} XP</bdi>
+              </b>
+            </span>
+          )}
+        </div>
+      </div>
+      {cards}
+      {hasRep && (
+        <div className="lt2-rep">
+          {lang === 'he' ? (
+            <>
+              <bdi dir="ltr" lang="en">
+                Repertoire
+              </bdi>
+              : {tx.rep}
+            </>
+          ) : (
+            tx.rep
+          )}
+        </div>
+      )}
+      <dl className="lt2-legend">
+        <p>{tx.marks}</p>
+        {legend
+          .filter(([k]) => marks.has(k) || k === 'placed')
+          .map(([k, dt, dd]) => (
+            <div key={k}>
+              <dt>{dt}</dt>
+              <dd>{dd}</dd>
+            </div>
+          ))}
+      </dl>
+      <div className="drill-actions">
+        <button className="btn primary" onClick={onDone} data-test-done="1">
+          {tx.practise}
+        </button>
+      </div>
     </div>
   );
 }
@@ -5081,17 +5364,3 @@ function SongList({ lang, ds, onRun, known, onKnown }: { lang: Lang; ds: DrillSe
   );
 }
 
-/** SPEC-DESIGN-PASS §6.9: a level-test section is named by its skill area (the English area name, as on Progress),
- *  read from its first step's family; the section's own title only when no area claims it. */
-function testAreaName(strand: { title: { en: string; he: string }; rungs: readonly { level: string; drill: { spec: { family: string } } }[] }, inst: DrillInst | undefined, lang: 'he' | 'en'): ReactNode {
-  const r = strand.rungs[0];
-  const course = drillCourseOf(inst) as CourseId;
-  const ax = r ? rankAreaOf(course, r.drill.spec.family, r.level) : undefined;
-  return ax ? (
-    <bdi dir="ltr" lang="en" translate="no" data-test-area={ax}>
-      {axisNameText(course, ax)}
-    </bdi>
-  ) : (
-    strand.title[lang]
-  );
-}

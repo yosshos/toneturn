@@ -1,62 +1,67 @@
-// SPEC-LEVEL-TEST §6.1 gaps (2026-12-02): every k-switch level is placed by some piano step, and a step can place its
-// own level exactly (Rung.own → per-level placed records `ax:all:placedlv:*`), so the jazz-waltz step (k-comp-8) places
-// the waltz without placing free comping (k-comp-7).
+// SPEC-LEVEL-TEST §6.1 gaps (2026-12-02): every k-switch level is placed by the piano test, and a step places its own
+// level exactly (the run's clean steps → per-level placed records `ax:all:placedlv:*`), so the jazz-waltz step (k-comp-8)
+// places the waltz without placing free comping (k-comp-7). Since SPEC-LEVEL-TEST-ADAPTIVE v0.4 the steps are the tested
+// units' steps and the run is a UnitsRun (src/engine/levelTest/write.ts).
 import { describe, expect, it } from 'vitest';
-import { recordTake, startState, strandsFor, testedLevelIds, type Strand, type StrandState, type Verdict } from '../src/engine/drills/levelTest';
 import { familyById } from '../src/engine/drills/plan';
-import { techDifficulty, withLadderFacts } from '../src/engine/ladderFacts';
-import { ownPlacedLevels, type Run } from '../src/engine/testPlacement';
+import { techDifficulty, testedLevelIds, withLadderFacts } from '../src/engine/ladderFacts';
+import { ownPlacedLevels } from '../src/engine/testPlacement';
+import { unitStarts } from '../src/engine/testUnits';
+import { contentTier } from '../src/engine/contentTier';
+
+import type { UnitsRun } from '../src/engine/levelTest/write';
 import { emptyProgress } from '../src/storage/progress';
 import { daysOf } from '../src/storage/testRows';
 import { levelTestRows, type LevelTestResult } from '../src/ui/levelTestWrite';
+import { levelTestUnits, unitOfStep } from './levelTest/reach';
 
-function run(x: Strand, takes: [number, Verdict][]): Run {
-  let s: StrandState = startState(x.rungs.length, takes[0][0]);
-  for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);
-  return { kind: 'section', x, s };
+/** The family start a placement of `family`'s units at `level` implies (§6.1 unitStarts). */
+const startAt = (family: string, level: number) => unitStarts('keys', { units: [{ level, families: [family], how: 'own' }] })[family as never] as number | undefined;
+
+/** A finished test run in which the waltz unit was probed at the waltz step (clean or not). */
+function waltzRun(clean: boolean): UnitsRun {
+  const at = unitOfStep('piano', 'k-comp-8')!;
+  return {
+    kind: 'units',
+    areas: [{ area: at.unit.area, t: at.level, steps: 1 }],
+    units: [{ key: at.unit.key, sub: at.unit.sub, area: at.unit.area, level: clean ? at.level : null, how: 'own', probed: ['k-comp-8'], families: clean ? [...new Set(at.unit.steps.filter((s) => s.level <= at.level).map((s) => s.family))].sort() : [] }],
+    clean: clean ? ['k-comp-8'] : [],
+  };
 }
 
 describe('k-switch levels 1–7 are placed by the piano test', () => {
-  it('every k-switch level is placed by some step of some piano setup (starts, and own records for the top)', () => {
+  it('every k-switch level is placed by some piano setup (a unit placement\'s family start, or the step\'s own record)', () => {
     const fam = familyById('k-switch')!;
     const placed = new Set<string>();
-    for (const [, tracks] of [['classical', ['classical']], ['jazz', ['jazz']], ['both', ['classical', 'jazz']]] as const)
-      for (const x of strandsFor('piano', tracks))
-        for (const rg of x.rungs) {
-          const st = rg.places['k-switch'];
-          if (st) for (const id of testedLevelIds(fam.levels, st, techDifficulty)) placed.add(id);
-          // the top level by the steps' own per-level records (a start can name the top number at most)
-          for (const id of rg.own ?? []) placed.add(id);
+    for (const tracks of [['classical'], ['jazz'], ['classical', 'jazz']] as const)
+      for (const u of levelTestUnits('piano', { tracks }))
+        for (const s of u.steps) {
+          if (s.family !== 'k-switch') continue;
+          // a clean probe on the step writes its own level
+          placed.add(s.id);
+          for (const id of testedLevelIds(fam.levels, startAt('k-switch', s.level), techDifficulty)) placed.add(id);
         }
     expect(fam.levels.map((l) => l.id).filter((id) => !placed.has(id))).toEqual([]);
-  });
-  it('a step\'s k-switch place never falls along the hands section (cumulative)', () => {
-    const hands = strandsFor('piano', ['classical', 'jazz']).find((x) => x.id === 'hands')!;
-    let prev = 0;
-    for (const rg of hands.rungs) {
-      const v = rg.places['k-switch'] ?? 0;
-      if (v) expect(v, rg.level).toBeGreaterThanOrEqual(prev);
-      prev = Math.max(prev, v);
-    }
   });
 });
 
 describe('per-level placed records (the jazz waltz, k-comp-8)', () => {
-  const meter = strandsFor('piano', ['classical', 'jazz']).find((x) => x.rungs.some((r) => r.level === 'k-comp-8'))!;
-  const i = meter.rungs.findIndex((r) => r.level === 'k-comp-8');
   const fam = familyById('k-comp')!;
-  it('the family start the step names places the patterns, never the waltz nor free comping', () => {
-    const byStart = testedLevelIds(fam.levels, meter.rungs[i].places['k-comp'], techDifficulty);
+  it('the waltz is a step of a tested piano unit', () => {
+    expect(unitOfStep('piano', 'k-comp-8')).not.toBeNull();
+  });
+  it('a placement below free comping\'s level places the patterns, never the waltz nor free comping', () => {
+    const byStart = testedLevelIds(fam.levels, startAt('k-comp', contentTier('k-comp-7')! - 1), techDifficulty);
+    expect(byStart.has('k-comp-6')).toBe(true);
     expect(byStart.has('k-comp-8')).toBe(false);
     expect(byStart.has('k-comp-7')).toBe(false);
   });
   it('a clean waltz step writes its own level; a missed one writes none', () => {
-    expect(ownPlacedLevels([run(meter, [[i, 'clean']])])).toEqual(['tech:k-comp-8']);
-    expect(ownPlacedLevels([run(meter, [[i, 'not']])])).toEqual([]);
-    expect(ownPlacedLevels([{ ...run(meter, [[i, 'clean']]), skipped: true } as Run])).toEqual([]);
+    expect(ownPlacedLevels([waltzRun(true)])).toEqual(['tech:k-comp-8']);
+    expect(ownPlacedLevels([waltzRun(false)])).toEqual([]);
   });
   it('the write keeps the record and its mark day; the path places the waltz and not free comping', () => {
-    const r: LevelTestResult = { course: 'keys', starts: { 'k-comp': 7 }, runs: [run(meter, [[i, 'clean']])], setup: { byMic: false }, lowerAreas: [], takes: 1, clean: 1 };
+    const r: LevelTestResult = { course: 'keys', starts: { 'k-comp': 7 }, runs: [waltzRun(true)], setup: { byMic: false }, lowerAreas: [], takes: 1, clean: 1 };
     const out = levelTestRows(emptyProgress(), r, {}, new Date('2026-12-02T10:00:00Z'), '2026-12-02');
     const lv = new Set(Object.keys(daysOf(out.axisRows, 'placedlv')));
     expect(lv.has('tech:k-comp-8')).toBe(true);

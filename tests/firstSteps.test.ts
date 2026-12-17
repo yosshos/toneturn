@@ -7,7 +7,7 @@ import { FIRST_STEPS_DIFF, NEW_FIRST_FAMILIES } from '../src/engine/drills/first
 import { AUDIT7_PLACEMENT } from '../src/engine/audit7Placement';
 import { FIRST_STEP_FAMILIES, stepCatalogue } from '../src/engine/path';
 import { analyzeDrumTake } from '../src/engine/drills/drumAnalyze';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { techLevel } from '../src/engine/ladderFacts';
 import { echoTimeline, gradeReading, onsetBeats, countInPulses, meterOf } from '../src/engine/rhythm';
 import { TOPIC_GEN } from '../src/engine/topics';
@@ -362,7 +362,8 @@ describe('wiring', () => {
     // the guitar and drum first-steps lessons now open the measured first steps
     expect(UNIT_LESSON['tech:g-first-1']).toBe('first-guitar');
     expect(UNIT_LESSON['tech:d-first-1']).toBe('first-sticks');
-    const rungs = (['piano', 'guitar', 'bass', 'drums'] as const).flatMap((i) => strandsFor(i, ['classical', 'jazz']).flatMap((s) => s.rungs.map((r) => r.level)));
+    const rungs = (['piano', 'guitar', 'bass', 'drums'] as const).flatMap((i) => [...levelTestStepIds(i)]);
+
     for (const id of ['k-read-1', 'k-read-10', 'g-first-5', 'g-first-7', 'g-riff-2', 'b-first-3', 'b-first-5', 'b-first-7', 'd-first-2', 'd-first-6', 'd-first-7']) expect(rungs, id).toContain(id);
   });
 });

@@ -16,7 +16,8 @@
 //     everything; one mid-course: ratings, the course's ladder families, the first unit's steps done; bass also upright);
 //     coursesFromProfile per goal × plays.
 //   3 speed: benchNps / speedNps per tier × instrument, tierBounds, courseTopTier.
-//   4 level test: instrumentOfCourse, strandsFor (upright on / off), familiesOfStrand.
+//   4 level test: instrumentOfCourse, testUnits per instrument course × tracks (SPEC-LEVEL-TEST-ADAPTIVE v0.4 replaced the
+//     hand-written strands: re-recorded then).
 //   5 tables: the per-course tables of courses.ts, DA_COURSES; stylesFor and normFocus per style × course.
 //   6 boundaries: decodePhraseRef / submissionKey per wire character, normCourse per stored string.
 //   7 pure UI: courseRows, COURSE_GAMES, COURSE_GAME_CAT, drillCourseOf.
@@ -32,8 +33,7 @@ import '../src/engine/topics';
 import { COURSE_AREAS, COURSE_IDS, COURSE_PLACEMENT_SKILLS, courseInput, coursesFromProfile, courseOf, normCourse, type CourseId } from '../src/engine/courses';
 import { buildPath, type Goal, type PathInput } from '../src/engine/path';
 import { instrumentOfCourse } from '../src/engine/testPlacement';
-import { familiesOfStrand } from '../src/engine/testPlacement';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { testUnits } from '../src/engine/testUnits';
 import { DA_COURSES } from '../src/engine/dailyAllocation';
 import { courseTopTier } from '../src/engine/drills/tiers';
 import { benchNps, speedNps } from '../src/engine/drills/stages';
@@ -205,10 +205,10 @@ function part3(): Rows {
 function part4(): Rows {
   const out: Rows = {};
   for (const c of [...COURSE_IDS, 'sax']) out[`instrumentOfCourse|${c}`] = safe(() => instrumentOfCourse(c as never) ?? null);
-  for (const i of ['piano', 'guitar', 'bass', 'drums'] as const)
+  for (const c of ['keys', 'guitar', 'bass', 'drums'] as const)
     for (const [emph, tracks] of [['both', ['classical', 'jazz']], ['classical', ['classical']], ['jazz', ['jazz']]] as const)
-      for (const upright of [false, true])
-        out[`strands|${i}|${emph}|upright=${upright}`] = safe(() => strandsFor(i, tracks, { upright }).map((s) => `${s.id}: ${familiesOfStrand(s).join(',')} | ${s.rungs.map((r) => `${r.level}@${r.key}`).join(' ')}`));
+      out[`units|${c}|${emph}`] = safe(() => testUnits(c, { tracks }).map((u) => `${u.key}: ${[...new Set(u.steps.map((s) => s.family))].join(',')} | ${u.steps.map((s) => `${s.id}@${s.level}`).join(' ')}`));
+
   return out;
 }
 

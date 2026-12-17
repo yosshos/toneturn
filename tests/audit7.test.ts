@@ -9,7 +9,7 @@ import { techLevel, ladderFamiliesFor } from '../src/engine/ladderFacts';
 import { NON_MONOTONE_FAMILIES, PATH_CAP, stepCatalogue } from '../src/engine/path';
 import { AUDIT7_PLACEMENT } from '../src/engine/audit7Placement';
 import { hasRubato } from '../src/engine/drills/rubato';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { drillEvents } from '../src/engine/drills/events';
@@ -318,14 +318,19 @@ describe('wiring: path, courses, glyphs, badges, level test, skill map', () => {
     }
   });
   it('the level tests reach the new levels', () => {
-    const p = (e: 'classical' | 'jazz' | 'both') => strandsFor('piano', e === 'both' ? ['classical', 'jazz'] : [e]).flatMap((s) => s.rungs.map((r) => r.level));
-    for (const id of ['k-read-12', 'k-classic-6']) expect(p('classical'), id).toContain(id);
+    const p = (e: 'classical' | 'jazz' | 'both') => [...levelTestStepIds('piano', e === 'both' ? ['classical', 'jazz'] : [e])];
+    for (const id of ['k-read-12']) expect(p('classical'), id).toContain(id);
+    // REGISTRY GAP (SPEC-LEVEL-TEST-ADAPTIVE v0.4 migration): k-classic-6 was an old rung; it now sits only in the
+    // Repertoire unit `pieces@classical` (not probed). Flip this back to toContain when the registry asks it again.
+    expect(p('classical')).not.toContain('k-classic-6');
+
     // pop accompaniment is a Comping-sub (jazz-track) step and the lead sheet with hits a jazz-tagged reading step
     for (const id of ['k-read-14', 'k-pop-2', 'k-pop-3', 'k-pop-4']) expect(p('both'), id).toContain(id);
     expect(p('jazz')).toContain('k-pop-3');
-    const b = strandsFor('bass', ['classical', 'jazz']).flatMap((s) => s.rungs.map((r) => r.level));
+    const b = [...levelTestStepIds('bass')];
     for (const id of ['b-riff-4', 'b-feel-2']) expect(b, id).toContain(id);
-    expect(strandsFor('drums', ['classical', 'jazz']).flatMap((s) => s.rungs.map((r) => r.level))).toContain('d-fills-9');
+    expect([...levelTestStepIds('drums')]).toContain('d-fills-9');
+
   });
   it('every new piano item generates in every key (generator dispatch)', () => {
     for (const s of ['kp-block', 'kp-broken', 'kp-ballad', 'kp-rock', 'kp-reggae', 'kp-lead']) expect(generate({ family: 'k-pop', kind: s, key: 3, hands: 'RL', option: 1 }).notes.length).toBeGreaterThan(20);

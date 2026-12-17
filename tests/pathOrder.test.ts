@@ -9,7 +9,6 @@ import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { lessonForUnit } from '../src/content/minilessons';
 import { shortName } from '../src/engine/pathNames';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
-import { guitarStrands, drumStrands } from '../src/engine/drills/levelTest';
 
 const base: PathInput = { track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: [], plays: [], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-14T10:00:00Z') };
 // SPEC-JAZZ-FOLD: `jazz` = the jazz pack open (walking bass is a jazz family).
@@ -97,12 +96,8 @@ describe('instrument paths open families by difficulty (AUDIT-CONTENT-THEORY Â§×
     const d = (n: number) => stepCatalogue().find((s) => s.id === `vocal:${n}`)!.difficulty;
     for (let i = 1; i < time.length; i++) expect(d(time[i]), String(time[i])).toBeGreaterThan(d(time[i - 1]));
   });
-
-  it('the level test sections follow the course path: guitar chords first, drums grooves first', () => {
-    expect(guitarStrands()[0].id).toBe('chords');
-    expect(drumStrands()[0].id).toBe('grooves');
-  });
 });
+
 
 describe('progress made under the old order stays valid', () => {
   it('done steps stay done; an easier family the old order skipped opens next (the gap)', () => {

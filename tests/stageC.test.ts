@@ -23,7 +23,7 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { shortName } from '../src/engine/pathNames';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { parseChart } from '../src/engine/charts';
 import type { DrillSpec } from '../src/engine/drills/types';
 
@@ -408,11 +408,12 @@ describe('wiring', () => {
     }
   });
   it('the level tests reach the new families', () => {
-    const g = strandsFor('guitar', ['classical', 'jazz']).flatMap((s) => s.rungs);
-    expect(g.some((r) => r.level === 'g-speed-1')).toBe(true);
-    expect(g.some((r) => r.level === 'g-hlfast-1')).toBe(true);
-    const d = strandsFor('drums', ['classical', 'jazz']).flatMap((s) => s.rungs);
-    for (const id of ['d-pas-1', 'd-linear-1', 'd-chapin-1']) expect(d.some((r) => r.level === id), id).toBe(true);
+    const g = levelTestStepIds('guitar');
+    expect(g.has('g-speed-1')).toBe(true);
+    expect(g.has('g-hlfast-1')).toBe(true);
+    const d = levelTestStepIds('drums');
+    for (const id of ['d-pas-1', 'd-linear-1', 'd-chapin-1']) expect(d.has(id), id).toBe(true);
+
   });
   it('the new families join their courses’ paths', () => {
     const steps = stepCatalogue();

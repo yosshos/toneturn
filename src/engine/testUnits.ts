@@ -11,6 +11,7 @@
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
 import type { CourseId } from './courses';
+import type { FamilyId } from './drills/types';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
 import { SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
@@ -216,6 +217,46 @@ export function testEdges(units: readonly TestUnit[]): StepEdge[] {
     const from = e.from.flatMap((f) => (f.node.endsWith('*') ? [] : expand(f.node)));
     if (!from.length || from.length !== e.from.length) continue;
     for (const to of expand(e.to, e.except ?? [])) out.push({ to, from });
+  }
+  return out;
+}
+
+/** The families with a step in the course's tested units (the old strands' families: migration and re-test areas). */
+export function testFamilies(course: CourseId, o: TestUnitOpts = {}): Set<string> {
+  return new Set(testUnits(course, o).flatMap((u) => u.steps.map((s) => s.family)));
+}
+
+/** §2.1: families a microphone cannot measure (the registry's micBlind sub-areas; replaces MIC_BLIND_FAMILIES). */
+export function micBlindFamily(f: string): boolean {
+  return testUnits('keys', { mic: true }).some((u) => u.micBlind && u.steps.some((s) => s.family === f) && u.steps.every((s) => s.family !== f || micBlindStep(s.id)));
+}
+const MIC_BLIND_STEPS = new Map<string, boolean>();
+function micBlindStep(id: string): boolean {
+  if (!MIC_BLIND_STEPS.size) for (const u of testUnits('keys', { mic: true })) for (const s of u.steps) MIC_BLIND_STEPS.set(s.id, (MIC_BLIND_STEPS.get(s.id) ?? true) && u.micBlind);
+  return MIC_BLIND_STEPS.get(id) ?? false;
+}
+
+/**
+ * §6.1, §13 "Stored results": the family starts a test's placed units imply (the start engine's prior, the hollow
+ * "Placed" marks): per family, one past the longest run of its levels (by number, from the first) whose content tier is
+ * at or below the level of a placed unit holding them. Never above what the units placed (low bias).
+ */
+export function unitStarts(course: CourseId, run: { units: readonly { level: number | null; families: readonly string[]; how: string }[] }): Partial<Record<FamilyId, number>> {
+  const inst = instOfTestCourse(course);
+  if (!inst) return {};
+  const placedOf = new Map<string, number>();
+  for (const u of run.units) if (u.level !== null) for (const f of u.families) placedOf.set(f, Math.max(placedOf.get(f) ?? 0, u.level));
+  const out: Partial<Record<FamilyId, number>> = {};
+  for (const f of families(inst)) {
+    const P = placedOf.get(f.id);
+    if (P === undefined) continue;
+    let start = 1;
+    for (const l of [...f.levels].sort((a, b) => a.level - b.level)) {
+      const t = contentTier(l.id);
+      if (t !== null && t > P) break;
+      start = l.level + 1;
+    }
+    out[f.id] = Math.min(start, Math.max(...f.levels.map((l) => l.level)));
   }
   return out;
 }

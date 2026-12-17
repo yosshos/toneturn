@@ -16,7 +16,7 @@ import { todayTech, matrixInst } from '../src/ui/todayTech';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { drillEvents, drillXp } from '../src/engine/drills/events';
 import { stepCatalogue } from '../src/engine/path';
-import { bassStrands, guitarStrands, pianoStrands } from '../src/engine/drills/levelTest';
+import { levelTestFamilies } from './levelTest/reach';
 import type { Drill, DrillSettings, PlayedNote } from '../src/engine/drills/types';
 
 const INSTS: LadderInst[] = ['piano', 'guitar', 'bass'];
@@ -208,7 +208,7 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
     for (let n = 16; n <= 20; n++) expect(steps.has(`tech:k-keylick-${n}`), `k-keylick-${n}`).toBe(true);
     const diff = stepCatalogue().filter((s) => /^tech:k-keylick-\d+$/.test(s.id)).sort((a, b) => Number(a.id.split('-').pop()) - Number(b.id.split('-').pop())).map((s) => s.difficulty);
     for (let i = 1; i < diff.length; i++) expect(diff[i]).toBeGreaterThanOrEqual(diff[i - 1]);
-    const strands: Record<LadderInst, ReturnType<typeof guitarStrands>> = { piano: pianoStrands(['jazz']), guitar: guitarStrands(), bass: bassStrands() };
+    const placedBy: Record<LadderInst, Set<string>> = { piano: levelTestFamilies('piano', ['jazz']), guitar: levelTestFamilies('guitar'), bass: levelTestFamilies('bass') };
     for (const inst of INSTS) {
       const fams = families(inst);
       for (const r of [0, 6])
@@ -218,7 +218,8 @@ describe('everything connects (XP, league, path, level test, workout) for the ne
             const cat = new Set(levelDrills(src, 'fifths-up').map((d) => d.itemId));
             for (const id of cellItemIds({ level: b.lvl })) expect(cat.has(id), `${inst} ${g} ${r} ${rungIdOf(b.rung)} ${id}`).toBe(true);
           }
-      const placed = new Set(strands[inst].flatMap((s) => s.rungs.flatMap((r) => Object.keys(r.places))));
+      const placed = placedBy[inst];
+
       // the spine's families are placed by the level test on every instrument
       for (const f of inst === 'piano' ? ['k-sharm', 'scales', 'k-keylick'] : inst === 'guitar' ? ['g-harm', 'g-scales'] : ['b-chord', 'b-scale']) expect(placed.has(f), `${inst} ${f}`).toBe(true);
     }

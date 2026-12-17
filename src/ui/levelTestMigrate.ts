@@ -14,7 +14,7 @@ import { buildPath } from '../engine/path';
 import { newlyTicked, pathInputFrom } from './Path';
 import type { CourseId } from '../engine/courses';
 import { levelTested } from '../engine/courseStart';
-import { strandsFor } from '../engine/drills/levelTest';
+import { testFamilies } from '../engine/testUnits';
 import { migrateEarPlacedTier, type EarSet } from '../engine/earPlacedTier';
 import { PLACEMENT_EVIDENCE } from '../engine/placement';
 import { familiesOfStrand, instrumentOfCourse, migratePlacedTier } from '../engine/testPlacement';
@@ -42,18 +42,17 @@ export function levelTestMigrationRows(p: Progress, s: Pick<Settings, 'drillStar
   // 2. the placedTier seed: a prior with a deterministic `at`, so every measured record beats it in the merge
   for (const c of COURSES) {
     if (!levelTested(c, p.testsDone, Object.keys(legacy))) continue;
-    let strands;
+    let own: Set<string>;
     if (c === 'voice') {
       if (!s.voiceRange) continue;
-      strands = voiceStrands(s.voiceRange);
+      own = new Set(voiceStrands(s.voiceRange).flatMap(familiesOfStrand));
     } else {
-      const inst = instrumentOfCourse(c);
-      if (!inst) continue;
-      strands = strandsFor(inst, tracksOf(s, c).tracks);
+      if (!instrumentOfCourse(c)) continue;
+      // SPEC-LEVEL-TEST-ADAPTIVE §12: the families of the course's test units (the strands are gone)
+      own = testFamilies(c, { tracks: tracksOf(s, c).tracks });
     }
-    const own = new Set(strands.flatMap(familiesOfStrand));
     const mine = Object.fromEntries(Object.entries(starts).filter(([f]) => own.has(f)));
-    const seed = migratePlacedTier(c, mine, strands, p.testsAt?.[c] ?? `${PROGRESS_EPOCH}T00:00:00.000Z`, c === 'voice' ? placedV : undefined);
+    const seed = migratePlacedTier(c, mine, own, p.testsAt?.[c] ?? `${PROGRESS_EPOCH}T00:00:00.000Z`, c === 'voice' ? placedV : undefined);
     if (Object.keys(seed).length) rows = mergeAxisRows(rows, axisStoreRow(c, { placedTier: seed })) ?? rows;
   }
   // the old Ear placement (§9.6): the latest placement row's set items, else each skill's latest set event

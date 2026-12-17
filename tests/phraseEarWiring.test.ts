@@ -10,7 +10,7 @@ import { gradePlace, placeKey, type PlaceQuestion } from '../src/engine/lesson';
 import { phraseRetry } from '../src/engine/coach';
 import '../src/engine/topicsJazzEar';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { callSound, REPLAY_SLOW } from '../src/engine/drills/phraseDrills';
@@ -156,8 +156,8 @@ describe('phrases by ear: wiring', () => {
     expect(ml.title.en).toBe('Learning lines by ear');
     for (const f of ['k-phrase', 'g-phrase', 'b-phrase']) expect(UNIT_LESSON[`tech:${f}`]).toBe('phrase-by-ear');
     for (const inst of ['piano', 'guitar', 'bass'] as const) {
-      const ear = strandsFor(inst, ['classical', 'jazz']).find((s) => s.id === 'ear')!;
-      expect(ear.rungs.some((r) => r.level.includes('-phrase-')), inst).toBe(true);
+      expect([...levelTestStepIds(inst)].some((id) => id.includes('-phrase-')), inst).toBe(true);
+
     }
     expect(inBassTrack('b-phrase', 'jazz')).toBe(true);
     expect(inBassTrack('b-phrase', 'prog')).toBe(false);

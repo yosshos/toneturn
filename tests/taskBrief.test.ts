@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { briefAutoArmed, needsBrief, sectionMode, taskBriefOf, taskKindOf, taskModeOf } from '../src/engine/drills/taskBrief';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestUnits } from './levelTest/reach';
 import { families } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import type { Drill } from '../src/engine/drills/types';
@@ -111,17 +111,18 @@ describe('task brief in the level test', () => {
     expect(sectionMode('ear')).toBe('ear');
     expect(sectionMode('hands')).toBeUndefined();
   });
-  it('every section of the piano test opens with a brief before its first step', () => {
-    const strands = strandsFor('piano', ['classical', 'jazz']).filter((s) => s.rungs.length);
+  it('every unit of the piano test opens with a brief before its first step', () => {
+    const units = levelTestUnits('piano').filter((u) => u.steps.length);
     let last: string | null = null;
     const seen = new Set<string>();
-    for (const st of strands) {
-      const r = st.rungs[0];
-      const l = lv(r.level);
+    for (const u of units) {
+      const s = u.steps[0];
+      const l = lv(s.id);
       if (!l) continue;
-      const d = generate({ ...l.specs[r.spec ?? 0], key: r.key });
-      const kind = taskKindOf(d, { section: st.id, level: r.level, mode: sectionMode(st.id) });
-      expect(needsBrief(last, kind, seen), `${st.id} ${r.level}`).toBe(true);
+      const d = generate({ ...l.specs[0], key: 0 });
+      const kind = taskKindOf(d, { section: u.key, level: s.id });
+      expect(needsBrief(last, kind, seen), `${u.key} ${s.id}`).toBe(true);
+
       seen.add(kind);
       last = kind;
     }

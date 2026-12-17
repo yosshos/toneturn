@@ -9,7 +9,7 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { drillEvents } from '../src/engine/drills/events';
 import { hasRubato } from '../src/engine/drills/rubato';
-import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { DUO_ITEMS, SOLO_ITEMS, SOLO_KEYS, duoModel, formChords, soloModel } from '../src/engine/drills/soloDrills';
 import { ruleCheck } from '../src/engine/improvRules';
 import { RULE_CARDS, cardKept, spansOfVChords, type CardCtx } from '../src/engine/ruleCards';
@@ -223,7 +223,8 @@ describe('wiring', () => {
     for (const id of ['solo-rules', 'solo-duo', 'solo-chorus']) expect(/[֐-׿]/.test(MINI_LESSONS[id].title.he)).toBe(true);
   });
   it('the level tests place the new families', () => {
-    const levels = [...pianoStrands(['jazz']), ...guitarStrands(), ...bassStrands()].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...levelTestStepIds('piano', ['jazz']), ...levelTestStepIds('guitar'), ...levelTestStepIds('bass')];
+
     for (const id of ['k-ctx-2', 'k-solo-4', 'g-ctx-1', 'g-solo-3', 'b-ctx-1', 'b-solo-1']) expect(levels).toContain(id);
   });
   it('all levels run in all 12 keys', () => {

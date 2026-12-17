@@ -21,7 +21,7 @@ import { CHART_SETS } from '../src/engine/drills/chartDrills';
 import { familyDesc } from '../src/engine/areaMap';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { stepCatalogue } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
 import { MINI_LESSONS } from '../src/content/minilessons';
@@ -93,7 +93,8 @@ describe('the families', () => {
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
       expect(MINI_LESSONS[UNITS[`tech:${f}`]], f).toBeTruthy();
     }
-    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical']), ...strandsFor('guitar', ['classical', 'jazz']), ...strandsFor('bass', ['classical', 'jazz'])].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...levelTestStepIds('piano'), ...levelTestStepIds('piano', ['classical']), ...levelTestStepIds('guitar'), ...levelTestStepIds('bass')];
+
     for (const id of ['k-gospel-5', 'k-souljazz-2', 'k-nola-2', 'k-odd-3', 'g-soul-2', 'b-soul-1', 'b-nola-1']) expect(levels, id).toContain(id);
   });
 });
