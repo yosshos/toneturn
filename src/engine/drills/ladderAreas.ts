@@ -10,7 +10,7 @@ export type LadderArea = 'scales' | 'arpeggios' | 'arp-nomax' | 'harmony' | 'ind
 
 const W = (s: string) => s.split(/\s+/).filter(Boolean);
 // (SPEC-LH-FOUNDATIONS §4.1 H1–H7, k-sharm-65…69: hl-10 tenths, hl-69 the 6/9 and 4ths grips, hl-fill filled octaves, locked hands)
-const HSTEP = W('hl-3b hl-3t hl-ta hl-tb hl-7a hl-7b hl-d2 hl-d3 hl-d24 hl-ti hl-c4 hl-9a hl-7i hl-7ia hl-ot hl-sh hl-q3 hl-q4 hl-w2 hl-rl hl-9b hl-10 hl-69 hl-fill locked');
+const HSTEP = W('hl-3b hl-3t hl-ta hl-tb hl-7a hl-7b hl-d2 hl-d3 hl-d24 hl-ti hl-c4 hl-9a hl-7i hl-7ia hl-ot hl-sh hl-q3 hl-q4 hl-w2 hl-rl hl-9b hl-10 hl-69 hl-fill hl-b2 locked');
 const BW = W('bw-chord bw-chord-d2 bw-chord-d3 bw-iivi bw-iivi-d2 bw-iivi-d3 bw-one bw-one-d2 bw-one-d3 bw-out bw-root bw-scale bw-scale-d2 bw-scale-d3 bw-std bw-std-d3 bw-three bw-two bw-two-d2 bw-two-d3 bw-walk bw-walk-d2 bw-walk-d3');
 const SH_HARM = [...HSTEP, ...BW, ...W('cm-expand v7-d2 vl-ladder sf-voice sf-comp sf-borrow sixth5 mv-first mv-next mv-mmm shell4 tm-res sub-tune')];
 const HL = W('hl-3b9 hl-abc hl-chrom hl-chrom2 hl-eight hl-imp-arps hl-imp-scale hl-misc hl-outline hl-rules hl-sevendown hl-triplet');

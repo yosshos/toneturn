@@ -588,6 +588,14 @@ describe('SPEC-LH-FOUNDATIONS v0.2 §7 the Harmony prerequisite closes (owner 20
     }
   }, 300_000);
 
+  it('the brief finds the step of a played item (stepOfItem), so its Needs line shows', async () => {
+    const { stepOfItem } = await import('../src/engine/needs');
+    for (const id of LF2_BUILT) {
+      const sp = byId.get(id)!.specs[0];
+      expect(stepOfItem(generate({ ...sp, key: 0 } as DrillSpec).spec), id).toBeTruthy();
+    }
+  });
+
   it('harmonyStepFor: one lookup for a step or a voicing type (the Harmony crediting branch reads it)', () => {
     expect(harmonyStepFor('shell-13')).toBe('k-sharm-71');
     expect(harmonyStepFor('shell2')).toBe('k-sharm-71');

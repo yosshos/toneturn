@@ -71,16 +71,18 @@ export function needsLine(stepId: string, clean: (stepId: string) => boolean): T
 }
 
 let BY_ITEM: Map<string, string> | null = null;
-/** The step an item belongs to (its keyless id; the first step that serves it). */
+/** The parts of an item's identity a generator never changes (a drill's spec may gain its swing flag or its hands). */
+const coreOf = (sp: { family: string; kind: string; option?: number; part?: string; rung?: number; rungOp?: number; stage?: string }) =>
+  [sp.family, sp.kind, sp.option ?? 0, sp.part ?? '', sp.rung ?? '', sp.rungOp ?? '', sp.stage ?? ''].join('|');
+/** The step an item belongs to (its keyless id, else its family, kind, option and part; the first step that serves it). */
 export function stepOfItem(spec: import('./drills/types').DrillSpec): string | undefined {
   if (!BY_ITEM) {
     BY_ITEM = new Map();
     for (const f of families('piano')) for (const l of f.levels) for (const sp of l.specs) {
-      const k = itemIdOf({ ...sp, key: 0 } as import('./drills/types').DrillSpec);
-      if (!BY_ITEM.has(k)) BY_ITEM.set(k, l.id);
+      for (const k of [itemIdOf({ ...sp, key: 0 } as import('./drills/types').DrillSpec), coreOf(sp)]) if (!BY_ITEM.has(k)) BY_ITEM.set(k, l.id);
     }
   }
-  return BY_ITEM.get(itemIdOf({ ...spec, key: 0 }));
+  return BY_ITEM.get(itemIdOf({ ...spec, key: 0 })) ?? BY_ITEM.get(coreOf(spec));
 }
 /** A step's level definition (for the clean check). */
 export const needLevel = (id: string): LevelDef | undefined => levelOf(id);

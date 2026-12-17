@@ -45,8 +45,9 @@ describe('STEP_SUB', () => {
   it('every shown piano step has exactly one sub-area, and every row is a shown step', () => {
     // 839 drill steps (807 + B10's 16 + SPEC-PIANO-DEPTH's new steps: k-indep-14, control-28…30, k-pedal-4…7, k-rhythm-8…15) + the improvisation stages (B5: SPEC §5.2, stages come on top of §6.2's drill steps)
     // + SPEC-REHARM v2: 42 k-rbr rule steps (k-rbr-43, the chorale, waits for G-R8) + SPEC-HARMONIZE's 9 (k-rbr-44…52)
-    // + SPEC-LH-FOUNDATIONS §4's 23 (H1–H7, S1–S12, C1; H8 and the Q2 pair not built)
-    expect(shown).toHaveLength(850 + 42 + 9 + 23 + STAGES.length);
+    // + SPEC-LH-FOUNDATIONS §4's 23 (H1–H7, S1–S12, C1; H8 not built)
+    // + v0.2's 30 (k-sharm-71, k-comp-17/18, the RH rungs k-tex-28…46, k-comp-11/12, accomp-19/20; Q2: k-tex-26/27/55/56)
+    expect(shown).toHaveLength(850 + 42 + 9 + 23 + 30 + STAGES.length);
     const ids = shown.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Object.keys(STEP_SUB).sort()).toEqual([...ids].sort());
@@ -91,7 +92,8 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-solo': [11, 12],
     // (+ SPEC-LH-FOUNDATIONS §4, Q1: an LH-alone step lives in the sub-area of the step it prepares: k-comp-9, k-brazil-15,
     // k-montuno-30…34, k-harrisline-37, k-pop-7)
-    'k-comp': [1, 2, 6, 7, 8, 9],
+    // (+ v0.2 §12.5: the RH rungs over the comp rhythms live with their R4 steps in LH harmony: k-comp-11, 12)
+    'k-comp': [1, 2, 6, 7, 8, 9, 11, 12],
     'k-brazil': [1, 10, 15],
     'k-montuno': [19, 30, 31, 32, 33, 34],
     'k-souljazz': [1, 2, 3, 4, 5, 6, 7],
