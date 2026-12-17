@@ -22,6 +22,7 @@ import { COURSE_DEFS, COURSE_IDS } from '../registry';
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
+import { arcComfortStart } from './tempoArc';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
@@ -142,7 +143,10 @@ export function startBpm(items: Record<string, ItemState>, d: Drill, target = In
   if (here > 0) return Math.max(30, Math.round(here * RETURN_SHARE));
   if (a.otherLast > 0) return Math.max(30, Math.round(Math.min(target, a.otherLast * CARRY_KEYS)));
   const s = items[d.itemId];
-  return Math.max(30, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
+  const own = Math.max(30, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
+  // a fresh item (no state, or its goal never moved off the start): never below the tempo arc's comfortable floor, which
+  // reads the note density, not ♩ alone (owner 2026-12-18: starts that were too slow). A goal lowered by misses stays.
+  return !s || !(s.goalBpm > 0) || Math.abs(s.goalBpm - d.startBpm) < 0.5 ? Math.max(own, arcComfortStart(d, target)) : own;
 }
 
 /**

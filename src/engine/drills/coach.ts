@@ -1887,19 +1887,40 @@ export function shownCoachTake<T extends Pick<CoachTake, 'drill' | 'stage' | 'pl
   return { take: next, ahead: true };
 }
 
-/** "Now: G major · hands together · ♩80" (free time: "in free time"). */
+/** A timed take far below its level's lowest tempo is slow on purpose, and the line says why (owner 2026-12-17: a take began at
+ *  ♩22 with no word). The threshold is a share of the level's low tempo (its own start tempo when the level has none). */
+export const SLOW_TAKE_SHARE = 0.6;
+export type SlowWhy = 'variation' | 'own' | 'ladder';
+const SLOW_LINES: Record<SlowWhy, T2> = {
+  variation: { en: 'Slow on purpose: a variation of the exercise.', he: 'לאט בכוונה: וריאציה על התרגיל.' },
+  own: { en: 'Slow: the tempo you chose.', he: 'לאט: הקצב שבחרת.' },
+  ladder: { en: 'Slow on purpose: the tempo climbs from here.', he: 'לאט בכוונה: הקצב עולה משם.' },
+};
+export function slowTakeWhy(t: CoachTake): SlowWhy | null {
+  if (t.stage !== null || t.probe) return null;
+  const low = t.level.tempo?.[0] ?? t.drill.startBpm;
+  if (!(low > 0) || !(t.bpm < SLOW_TAKE_SHARE * low)) return null;
+  return t.variation ? 'variation' : t.own?.kind === 'slow' ? 'own' : 'ladder';
+}
+
+/** "Now: G major · hands together · ♩80" (free time: "in free time"); a take far below the level's tempo adds why. */
 export function announce(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
+  const base = announceBase(t, lang, prev);
+  const why = slowTakeWhy(t);
+  return why && base ? `${base} ${SLOW_LINES[why][lang]}` : base;
+}
+function announceBase(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string {
   // a key-session stage: its one-line brief and the pulse as played (SPEC-KEY-SESSION-2 §6, no level titles)
   // (the tempo isolated left-to-right so "♩90" never flips in a Hebrew line)
   // owner Q42 (warmUp.ts): the declared warm-up and the measuring take say what they are
   const pre = t.declared ? `${PHRASES.warmUp80[lang]} ` : t.coldCheck ? `${PHRASES.lastTempo[lang]} ` : '';
-  if (pre) return `${pre}${announce({ ...t, declared: undefined, coldCheck: undefined }, lang, prev)}`;
+  if (pre) return `${pre}${announceBase({ ...t, declared: undefined, coldCheck: undefined }, lang, prev)}`;
   if (t.stageInfo) return `${t.probe ? (lang === 'he' ? 'קודם בדיקה קצרה. ' : 'A quick check first. ') : ''}${t.stageInfo.brief[lang]} ${t.stage === 'free' ? (lang === 'he' ? 'בקצב חופשי.' : 'In free time.') : tempoText(t.play?.bpm ?? t.bpm, t.play?.per, lang)}`;
   // a lead-in's first take says why the scale comes first (owner 2026-12-05)
-  if (t.leadLine) return `${t.leadLine[lang]} ${announce({ ...t, leadLine: undefined }, lang)}`;
+  if (t.leadLine) return `${t.leadLine[lang]} ${announceBase({ ...t, leadLine: undefined }, lang)}`;
   // step (f): a challenge is announced as one ("Let's try something harder.", SPEC-CLIMB-SYNC §2.5)
   if (t.challenge && t.follow) return `${chalFollowLabel(t.bpm, lang)}.`;
-  if (t.challenge) return `${PHRASES.challenge[lang]} ${announce({ ...t, challenge: undefined }, lang, prev)}`;
+  if (t.challenge) return `${PHRASES.challenge[lang]} ${announceBase({ ...t, challenge: undefined }, lang, prev)}`;
   const title = t.drill.title[lang];
   const how =
     t.stage === 'free'

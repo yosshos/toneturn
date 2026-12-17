@@ -192,8 +192,12 @@
 :root:root:root .c2-drills .drill-family small { color: var(--ink-dim); font-size: 0.8125rem; line-height: 1.35; }
 :root:root:root .c2-drills .drill-family .lvl { font-weight: 500; color: var(--ink-dim); }
 :root:root:root .c2-drills .drill-family .lvl::before { content: none; display: none; }
-:root:root:root .c2-drills .drill-family .c2-fam-bar { height: 4px; margin-top: 6px; max-width: 220px; }
-:root:root:root .c2-drills .drill-family .c2-fam-bar > i { opacity: 0.8; min-width: 0; }
+:root:root:root .c2-drills .drill-family .c2-fam-bar { height: 4px; margin-top: 6px; max-width: 220px; display: flex; }
+:root:root:root .c2-drills .drill-family .c2-fam-bar > i { opacity: 0.8; min-width: 0; flex: none; border-radius: 0; }
+:root:root:root .c2-drills .c2-fam-bar > i.c2-played, .c2-fam-bar > i.c2-played { opacity: 0.35; }
+.tt-legend-bar { display: flex; width: 72px; margin: 6px 0; }
+.tt-legend-bar > i { flex: none; border-radius: 0; }
+.tt-legend-bar > i.c2-played { opacity: 0.35; }
 :root:root:root .c2-drills .drill-family .today-chip { background: var(--c2-soft); border-color: transparent; color: var(--c2-acc); font-weight: 500; }
 :root:root:root .c2-drills .drill-family-wrap { position: relative; display: block; }
 :root:root:root .c2-drills .drill-family-wrap > .drill-family { padding-inline-end: 56px; height: 100%; }

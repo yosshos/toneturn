@@ -207,7 +207,7 @@ import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drill
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
-import { families as familiesOf, levelDone, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
+import { families as familiesOf, levelDone, levelProgress, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
 import { assignedKeys, useMyAssigns } from './itemAssigns';
@@ -1719,11 +1719,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
           topic={topic}
           items={items}
           areaLevel={areaLevel}
-          doneOf={(r) => {
-            const f = famById.get(r.family as FamilyId);
-            const done = cards.get(r.family)?.done;
-            return f && done ? r.steps.map((s) => !!done[f.levels.indexOf(s.def)]) : undefined;
-          }}
+          progressOf={(s) => levelProgress(s.def, items, ds.keyOrder)}
           directOf={(r) => (onFamilyPractise ? cards.get(r.family)?.direct : false)}
           todayOf={todayLevels ? (r) => r.steps.some((s) => todayLevels.has(s.id)) : undefined}
           todayMark={<TodayMark lang={lang} short />}
