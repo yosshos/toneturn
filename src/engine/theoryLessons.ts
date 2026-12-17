@@ -9,6 +9,7 @@ import type { ChoiceQuestion, IntroStep, LessonDef, Question, Stimulus } from '.
 import type { PitchClass } from './pitch';
 import { mulberry32 } from './lesson';
 import { choiceQ, nm, pickR, shuffleR } from './topicKit';
+import { QUALITIES, qualityNm } from './voicing/qualities';
 
 type Names = ChoiceQuestion['names'];
 const lesson = (id: LessonDef['id'], skill: LessonDef['skill'], questions: Question[], intro: IntroStep[]): LessonDef => ({ id, version: 1, skill, scoring: { xpPerCorrect: 10, attemptLimit: 2 }, intro, questions });
@@ -93,12 +94,14 @@ export function chordNumbersLesson(seed = Date.now()): LessonDef {
 
 // ================================================================ Seventh chords
 
+/** Intervals and names from the one quality table; the lesson's spoken aliases. */
+const sev = (q: 'maj7' | 'dom7' | 'm7' | 'm7b5' | 'dim7', ...say: string[]) => ({ iv: [...QUALITIES[q].iv], n: qualityNm(q, ...say) as Names[string] });
 const SEV: Record<string, { iv: number[]; n: Names[string] }> = {
-  maj7: { iv: [0, 4, 7, 11], n: nm('maj7', 'מז׳ור 7 (maj7)', 'major seven', 'major seventh', 'מז׳ור שבע') },
-  dom7: { iv: [0, 4, 7, 10], n: nm('7 (dominant)', '7 (דומיננט)', 'dominant', 'dominant seven', 'seven', 'דומיננט') },
-  m7: { iv: [0, 3, 7, 10], n: nm('m7', 'מינור 7 (m7)', 'minor seven', 'minor seventh', 'מינור שבע') },
-  m7b5: { iv: [0, 3, 6, 10], n: nm('ø7 (half-diminished)', 'ø7 (חצי מוקטן)', 'half diminished', 'minor seven flat five', 'חצי מוקטן') },
-  dim7: { iv: [0, 3, 6, 9], n: nm('°7 (diminished)', '°7 (מוקטן)', 'diminished', 'diminished seven', 'מוקטן') },
+  maj7: sev('maj7', 'major seven', 'major seventh', 'מז׳ור שבע'),
+  dom7: sev('dom7', 'dominant', 'dominant seven', 'seven', 'דומיננט'),
+  m7: sev('m7', 'minor seven', 'minor seventh', 'מינור שבע'),
+  m7b5: sev('m7b5', 'half diminished', 'minor seven flat five', 'חצי מוקטן'),
+  dim7: sev('dim7', 'diminished', 'diminished seven', 'מוקטן'),
 };
 function seventhItem(id: string, root: number, answer: string, pool: string[], difficulty: number, seed: number): ChoiceQuestion {
   const names: Names = {};
@@ -220,9 +223,9 @@ const SIX = (r: number) => [60, 64, 67, 69].map((x) => x + r);
 const DIM = (r: number) => [59, 62, 65, 68].map((x) => x + r);
 const MAJ7 = (r: number) => [60, 64, 67, 71].map((x) => x + r);
 const SD_NAMES: Names = {
-  six: nm('6 chord', 'אקורד 6', 'six', 'six chord', 'sixth', 'שש', 'אקורד שש'),
-  dim: nm('Diminished 7th (°7)', 'ספטאקורד מוקטן (°7)', 'diminished', 'diminished seven', 'מוקטן'),
-  maj7: nm('maj7', 'מז׳ור 7 (maj7)', 'major seven', 'מז׳ור שבע'),
+  six: qualityNm('six', 'six', 'six chord', 'sixth', 'שש', 'אקורד שש'),
+  dim: qualityNm('dim7', 'diminished', 'diminished seven', 'מוקטן'),
+  maj7: qualityNm('maj7', 'major seven', 'מז׳ור שבע'),
 };
 function sixDimItem(id: string, r: number, pair: ['six', 'dim'] | ['six', 'maj7'], difficulty: number, seed: number, rnd: () => number): ChoiceQuestion {
   const answer = rnd() < 0.5 ? pair[0] : pair[1];

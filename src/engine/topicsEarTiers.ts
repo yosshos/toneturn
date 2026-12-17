@@ -28,6 +28,7 @@ import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, eventsStim, type TopicDef } from './topicKit';
 import { TOPIC_TAGS, tg, type Tag } from './taxonomy';
 import { threeVoices } from './topicsStageC';
+import { qualityWord } from './voicing/qualities';
 
 type Names = ChoiceQuestion['names'];
 type Bi = { en: string; he: string };
@@ -82,7 +83,7 @@ const ODD_LEVELS: (Bi & { difficulty: number })[] = [
   { en: 'Four chords, broken or inverted', he: 'ארבעה אקורדים, שבורים או בהיפוך', difficulty: 1010 },
   { en: 'Major, minor or diminished', he: 'מז׳ור, מינור או מוקטן', difficulty: 1060 },
 ];
-const QUAL_NAME: Record<Qual, Bi> = { maj: { en: 'major', he: 'מז׳ור' }, min: { en: 'minor', he: 'מינור' }, dim: { en: 'diminished', he: 'מוקטן' } };
+const QUAL_NAME: Record<Qual, Bi> = { maj: qualityWord('maj'), min: qualityWord('min'), dim: qualityWord('dim') };
 
 TOPIC_GEN['odd-chord'] = {
   title: { en: 'Odd one out: chord colours', he: 'יוצא הדופן: צבעי אקורדים' },

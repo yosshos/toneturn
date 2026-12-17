@@ -23,6 +23,9 @@ import { placeKey } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm, pcName, pcNameHe, pcNameKey } from './topicKit';
 import { TOPIC_TAGS, tg, type Tag } from './taxonomy';
 import './topicsHarmony'; // extensions, voicings (deepened below)
+import { guideInts, vchord } from './voicing/chord';
+import { QUALITIES, qualityNm, qualityWord, type QualityId } from './voicing/qualities';
+import { UST_NAME } from './voicing/classify';
 
 type Names = ChoiceQuestion['names'];
 type Bi = { en: string; he: string };
@@ -31,33 +34,38 @@ const rest = (d = 0.45): Stimulus => ({ kind: 'rest', duration: d });
 
 // ================================================================ chord qualities (jazz symbols)
 
-/** Upper-voice offsets above the root (a pianist's voicing; the root is the bass's). */
+/** Upper-voice offsets above the root (a pianist's voicing; the root is the bass's); the quality (names and symbol from the
+ *  one quality table) and the topic's spoken aliases. */
 export const JQ = {
-  maj7: { up: [4, 7, 11, 16], n: nm('maj7', 'maj7', 'major seven') },
-  dom7: { up: [4, 7, 10, 16], n: nm('7', '7', 'seven', 'dominant') },
-  m7: { up: [3, 7, 10, 15], n: nm('m7', 'm7', 'minor seven') },
-  m7b5: { up: [3, 6, 10, 15], n: nm('m7♭5', 'm7♭5', 'half diminished', 'minor seven flat five') },
-  dim7: { up: [3, 6, 9, 15], n: nm('°7', '°7', 'diminished seven') },
-  mmaj7: { up: [3, 7, 11, 15], n: nm('m(maj7)', 'm(maj7)', 'minor major seven') },
-  maj7s5: { up: [4, 8, 11, 16], n: nm('maj7♯5', 'maj7♯5', 'major seven sharp five') },
-  m6: { up: [3, 7, 9, 15], n: nm('m6', 'm6', 'minor six') },
-  six: { up: [4, 7, 9, 16], n: nm('6', '6', 'six', 'major six') },
-  maj9: { up: [4, 7, 11, 14], n: nm('maj9', 'maj9', 'major nine') },
-  nine: { up: [4, 7, 10, 14], n: nm('9', '9', 'nine', 'dominant nine') },
-  m9: { up: [3, 7, 10, 14], n: nm('m9', 'm9', 'minor nine') },
-  six9: { up: [4, 9, 14, 19], n: nm('6/9', '6/9', 'six nine') },
-  m11: { up: [3, 10, 14, 17], n: nm('m11', 'm11', 'minor eleven') },
-  m69: { up: [3, 9, 14, 19], n: nm('m6/9', 'm6/9', 'minor six nine') },
-  thirteen: { up: [4, 10, 14, 21], n: nm('13', '13', 'thirteen') },
-  sus9: { up: [5, 10, 14, 19], n: nm('9sus4', '9sus4', 'nine sus', 'sus') },
-  maj7s11: { up: [4, 11, 14, 18], n: nm('maj7♯11', 'maj7♯11', 'lydian', 'major seven sharp eleven') },
-  b9: { up: [4, 10, 13, 19], n: nm('7♭9', '7♭9', 'seven flat nine') },
-  s9: { up: [4, 10, 15, 19], n: nm('7♯9', '7♯9', 'seven sharp nine') },
-  s11: { up: [4, 10, 14, 18], n: nm('7♯11', '7♯11', 'seven sharp eleven', 'lydian dominant') },
-  alt: { up: [4, 10, 15, 20], n: nm('7alt', '7alt', 'alt', 'altered') },
-  t13b9: { up: [4, 10, 13, 21], n: nm('13♭9', '13♭9', 'thirteen flat nine') },
-} as const;
+  maj7: { up: [4, 7, 11, 16], q: 'maj7', say: ['major seven'] },
+  dom7: { up: [4, 7, 10, 16], q: 'dom7', say: ['seven', 'dominant'] },
+  m7: { up: [3, 7, 10, 15], q: 'm7', say: ['minor seven'] },
+  m7b5: { up: [3, 6, 10, 15], q: 'm7b5', say: ['half diminished', 'minor seven flat five'] },
+  dim7: { up: [3, 6, 9, 15], q: 'dim7', say: ['diminished seven'] },
+  mmaj7: { up: [3, 7, 11, 15], q: 'mmaj7', say: ['minor major seven'] },
+  maj7s5: { up: [4, 8, 11, 16], q: 'maj7s5', say: ['major seven sharp five'] },
+  m6: { up: [3, 7, 9, 15], q: 'm6', say: ['minor six'] },
+  six: { up: [4, 7, 9, 16], q: 'six', say: ['six', 'major six'] },
+  maj9: { up: [4, 7, 11, 14], q: 'maj9', say: ['major nine'] },
+  nine: { up: [4, 7, 10, 14], q: 'dom9', say: ['nine', 'dominant nine'] },
+  m9: { up: [3, 7, 10, 14], q: 'm9', say: ['minor nine'] },
+  six9: { up: [4, 9, 14, 19], q: 'six9', say: ['six nine'] },
+  m11: { up: [3, 10, 14, 17], q: 'm11', say: ['minor eleven'] },
+  m69: { up: [3, 9, 14, 19], q: 'm69', say: ['minor six nine'] },
+  thirteen: { up: [4, 10, 14, 21], q: 'dom13', say: ['thirteen'] },
+  sus9: { up: [5, 10, 14, 19], q: 'sus9', say: ['nine sus', 'sus'] },
+  maj7s11: { up: [4, 11, 14, 18], q: 'maj7s11', say: ['lydian', 'major seven sharp eleven'] },
+  b9: { up: [4, 10, 13, 19], q: 'b9', say: ['seven flat nine'] },
+  s9: { up: [4, 10, 15, 19], q: 's9', say: ['seven sharp nine'] },
+  s11: { up: [4, 10, 14, 18], q: 's11', say: ['seven sharp eleven', 'lydian dominant'] },
+  alt: { up: [4, 10, 15, 20], q: 'alt', say: ['alt', 'altered'] },
+  t13b9: { up: [4, 10, 13, 21], q: 't13b9', say: ['thirteen flat nine'] },
+} as const satisfies Record<string, { up: readonly number[]; q: QualityId; say: readonly string[] }>;
 export type JQId = keyof typeof JQ;
+/** A jazz quality's chord symbol (the one quality table's). */
+export const jqSym = (q: JQId): string => QUALITIES[JQ[q].q].sym;
+/** The symbol after an English note name, the word after a Hebrew one ("Cmaj9", "דו מז׳ור 9"). */
+const symWord = (q: QualityId): Bi => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
 
 /** Bass note of a root pitch class: E1–D♯2 (low, but in the upright's range). */
 const bassOf = (pc: number) => 28 + mod12(pc - 28) + (mod12(pc - 28) < 8 ? 12 : 0);
@@ -127,7 +135,7 @@ const held = (pc: number, up: number[], len = 1.8): Stimulus => {
   return eventsStim(ev, len + 0.2);
 };
 const J = (pc: number, q: JQId, beats = 4): JChord => ({ pc: mod12(pc), q, beats });
-const sym = (pc: number, q: JQId, key: number) => `${pcNameKey(pc, key)}${JQ[q].n.en}`;
+const sym = (pc: number, q: JQId, key: number) => `${pcNameKey(pc, key)}${jqSym(q)}`;
 
 function fromPool(rnd: () => number, pool: readonly string[], answer: string, n = 4): string[] {
   return shuffleR(rnd, [answer, ...shuffleR(rnd, pool.filter((k) => k !== answer)).slice(0, n - 1)]);
@@ -171,14 +179,14 @@ deepen(
       const choices = fromPool(rnd, pool, ans);
       const play = (v: JQId) => [prog([J(r + 2, 'm9', 2), J(r + 7, v, 2), J(r, 'maj9', 4)], 116, { hold: true })];
       const names: Names = {};
-      for (const k of choices) names[k] = nm(`V${JQ[k as JQId].n.en}`, `V${JQ[k as JQId].n.en}`, ...(JQ[k as JQId].n.say ?? []));
+      for (const k of choices) names[k] = nm(`V${jqSym(k as JQId)}`, `V${jqSym(k as JQId)}`, ...JQ[k as JQId].say);
       return choiceQ({ id, topic: 'extensions', level: 8, seed, skill: 'chords', difficulty: 1900, ask: { en: 'ii–V–I: which V?', he: 'ii–V–I: איזה V?' }, names, answer: ans, choices, stimulus: play(ans), choiceStim: Object.fromEntries(choices.map((k) => [k, play(k as JQId)])) });
     }
     const pool: JQId[] = l === 1 ? ['m7', 'm9', 'm11', 'm69'] : l === 2 ? ['nine', 'thirteen', 'b9', 's9', 's11', 'alt', 't13b9'] : pickR(rnd, EXT_GROUPS);
     const ans = pickR(rnd, pool);
     const choices = pool.length > 4 ? fromPool(rnd, pool, ans) : shuffleR(rnd, pool.slice());
     const names: Names = {};
-    for (const k of choices) names[k] = JQ[k as JQId].n;
+    for (const k of choices) names[k] = qualityNm(JQ[k as JQId].q, ...JQ[k as JQId].say);
     const pc = mod12(r + 5);
     const st = (k: string) => [held(pc, upper(pc, JQ[k as JQId].up))];
     return choiceQ({
@@ -191,9 +199,9 @@ deepen(
 // ================================================================ voicings 4–5 (Ear & theory)
 
 const ROOTLESS: Record<'maj7' | 'm7' | 'dom7', { a: number[]; b: number[]; n: Bi }> = {
-  maj7: { a: [4, 7, 11, 14], b: [11, 14, 16, 19], n: { en: 'maj9', he: 'maj9' } },
-  m7: { a: [3, 7, 10, 14], b: [10, 14, 15, 19], n: { en: 'm9', he: 'm9' } },
-  dom7: { a: [4, 9, 10, 14], b: [10, 14, 16, 21], n: { en: '13', he: '13' } },
+  maj7: { a: [4, 7, 11, 14], b: [11, 14, 16, 19], n: symWord('maj9') },
+  m7: { a: [3, 7, 10, 14], b: [10, 14, 15, 19], n: symWord('m9') },
+  dom7: { a: [4, 9, 10, 14], b: [10, 14, 16, 21], n: symWord('dom13') },
 };
 /** Upper-structure triads over a dominant: the triad's root above the chord root, and what its notes are. */
 const UST: Record<string, { at: number; tri: number[]; n: ReturnType<typeof nm> }> = {
@@ -253,13 +261,15 @@ const RL: Record<'maj9' | 'm9' | 'thirteen' | 'alt', { up: number[]; n: ReturnTy
   thirteen: { up: [4, 9, 10, 14], n: nm('13 (3 13 ♭7 9)', '13 (3 13 ♭7 9)', 'thirteen', 'dominant') },
   alt: { up: [4, 10, 15, 20], n: nm('7alt (3 ♭7 ♯9 ♭13)', '7alt (3 ♭7 ♯9 ♭13)', 'altered', 'alt') },
 };
+/** An upper structure's name: the voicing engine's degree name (UST_NAME) and the tensions it adds. */
+const ustN = (at: number, tones: string, ...say: string[]) => nm(`${UST_NAME[at]} (${tones})`, `${UST_NAME[at]} (${tones})`, ...say);
 /** Upper-structure triads over a dominant, the commonest five (the triad's root above the chord root). */
 export const UST5: Record<string, { at: number; n: ReturnType<typeof nm> }> = {
-  II: { at: 2, n: nm('II (9 ♯11 13)', 'II (9 ♯11 13)', 'two') },
-  bIII: { at: 3, n: nm('♭III (♯9 5 ♭7)', '♭III (♯9 5 ♭7)', 'flat three') },
-  bV: { at: 6, n: nm('♭V (♯11 ♭7 ♭9)', '♭V (♯11 ♭7 ♭9)', 'flat five') },
-  bVI: { at: 8, n: nm('♭VI (♭13 1 ♯9)', '♭VI (♭13 1 ♯9)', 'flat six') },
-  VI: { at: 9, n: nm('VI (13 ♭9 3)', 'VI (13 ♭9 3)', 'six') },
+  II: { at: 2, n: ustN(2, '9 ♯11 13', 'two') },
+  bIII: { at: 3, n: ustN(3, '♯9 5 ♭7', 'flat three') },
+  bV: { at: 6, n: ustN(6, '♯11 ♭7 ♭9', 'flat five') },
+  bVI: { at: 8, n: ustN(8, '♭13 1 ♯9', 'flat six') },
+  VI: { at: 9, n: ustN(9, '13 ♭9 3', 'six') },
 };
 /** The 3rd and ♭7 in the left hand, the major triad `at` semitones above the root over them. */
 export function ustVoicing(pc: number, at: number): number[] {
@@ -631,8 +641,10 @@ export function spellAbove(rootPc: number, key: number, semis: number, he = fals
   const acc = mod12(rootPc + semis - LET_PC[letter] + 6) - 6;
   return he ? LET_HE[letter] + ACC_HE[acc] : LET[letter] + ACC_EN[acc];
 }
-const third = (q: JQId) => JQ[q].up[0];
-const seventh = (q: JQId) => (q === 'm6' ? 9 : q === 'dim7' ? 9 : JQ[q].up.find((x) => x >= 9 && x <= 11) ?? 10);
+/** The chord's guide tones (3rd or sus 4th; 7th, or the 6th of a 6 chord): the voicing engine's rule. */
+const guidesOf = (q: JQId) => guideInts(vchord(0, [0, ...JQ[q].up]));
+const third = (q: JQId) => guidesOf(q)[0];
+const seventh = (q: JQId) => guidesOf(q)[1];
 /** The guide-tone line: from the 3rd or 7th of chord 1, each next note the nearest 3rd or 7th of the next chord. */
 export function guideLine(chords: [number, JQId][], key: number, startOnSeventh: boolean): number[] {
   const [d0, q0] = chords[0];

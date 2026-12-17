@@ -6,6 +6,7 @@
 
 import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
+import { onTimeWindowMs } from './onTimeWindow';
 import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
@@ -283,9 +284,6 @@ export function alignPcs(target: number[], played: number[]): { pairs: (number |
   return { pairs, extra: m - used };
 }
 
-/** In time: within an 8th-ish window of the written onset (ms). */
-export const timeWindow = (bpm: number) => Math.round(Math.max(80, Math.min(160, (60000 / bpm) * 0.3)));
-
 /** Grade a take of a hear-and-play item: notes in order (pitch class, any octave), × rhythm on rhythm items. */
 export function gradeSequence(it: HearItem, played: Played[], bpm: number): SeqGrade {
   const target = it.notes.map((n) => n.midi);
@@ -295,7 +293,7 @@ export function gradeSequence(it: HearItem, played: Played[], bpm: number): SeqG
   let rhythm: number | null = null;
   if (it.rhythm) {
     const beat = 60000 / bpm;
-    const w = timeWindow(bpm);
+    const w = onTimeWindowMs(bpm);
     let inTime = 0;
     let matched = 0;
     pairs.forEach((j, k) => {
@@ -426,7 +424,7 @@ export interface WalkGrade {
   meanOffsetMs: number | null;
 }
 /** Grade a walking take: one note per beat in the window; on a rule beat the note must keep the rule. */
-export function gradeWalk(c: WalkChart, played: Played[], bpm: number, windowMs = timeWindow(bpm)): WalkGrade {
+export function gradeWalk(c: WalkChart, played: Played[], bpm: number, windowMs = onTimeWindowMs(bpm)): WalkGrade {
   const beat = 60000 / bpm;
   const used = new Set<number>();
   const offs: number[] = [];

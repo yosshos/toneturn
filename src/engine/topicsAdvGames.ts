@@ -13,6 +13,7 @@ import { jazzProgStim, type JQId } from './topicsJazzEar';
 import { chartBacking, parseChart, transposeChart } from './charts';
 import { NO_COUNT_IN } from './drills/timeline';
 import { standardById, type StandardEntry, chartText } from './standardsLib';
+import { dropVoicing, QUALITIES, qualityWord, VTYPE_NAME, VTYPE_NAME_HE, type VType } from './voicing';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -23,16 +24,22 @@ function fromPool(rnd: () => number, pool: readonly string[], answer: string, n 
 
 // ================================================================ voicing-type (Voicing Spy)
 
+/** Voicing Spy's choice keys (stored in session records, frozen); the type each is, in the voicing engine's taxonomy. */
 export type VoicingKind = 'closed' | 'drop2' | 'drop3' | 'spread' | 'shell' | 'rootless' | 'quartal' | 'upper';
+export const VOICING_VTYPE: Record<VoicingKind, VType> = {
+  closed: 'close', drop2: 'drop2', drop3: 'drop3', spread: 'spread', shell: 'shell-137', rootless: 'rootless-A', quartal: 'quartal', upper: 'ust',
+};
+/** The engine's names where they read the same; shell, rootless, quartal and spread keep their own wording. */
+const vtName = (k: VoicingKind, ...say: string[]) => nm(VTYPE_NAME[VOICING_VTYPE[k]], VTYPE_NAME_HE[VOICING_VTYPE[k]], ...say);
 export const VOICING_NAMES: Record<VoicingKind, ReturnType<typeof nm>> = {
-  closed: nm('Close', 'צפוף', 'close', 'closed'),
-  drop2: nm('Drop 2', 'דרופ 2', 'drop two'),
-  drop3: nm('Drop 3', 'דרופ 3', 'drop three'),
+  closed: vtName('closed', 'close', 'closed'),
+  drop2: vtName('drop2', 'drop two'),
+  drop3: vtName('drop3', 'drop three'),
   spread: nm('Spread', 'פרוש', 'spread'),
   shell: nm('Shell (1–3–7)', 'שלד (1–3–7)', 'shell'),
   rootless: nm('Rootless', 'בלי שורש', 'rootless'),
   quartal: nm('Quartal (4ths)', 'קוורטלי (קוורטות)', 'quartal', 'fourths'),
-  upper: nm('Upper structure', 'מבנה עליון', 'upper structure'),
+  upper: vtName('upper', 'upper structure'),
 };
 const SEVENTH_Q: Record<string, number[]> = { maj7: [0, 4, 7, 11], dom7: [0, 4, 7, 10], m7: [0, 3, 7, 10] };
 /** One 7th chord (root pitch class `r`, quality q) voiced as `kind`. Bass notes sit low (C2–B2), hands from G3. */
@@ -45,9 +52,9 @@ export function voiceAs(kind: VoicingKind, r: number, q: keyof typeof SEVENTH_Q)
     case 'closed':
       return close;
     case 'drop2':
-      return [close[2] - 12, close[0], close[1], close[3]].sort((a, b) => a - b);
+      return dropVoicing(close, 2);
     case 'drop3':
-      return [close[1] - 12, close[0], close[2], close[3]].sort((a, b) => a - b);
+      return dropVoicing(close, 3);
     case 'spread':
       return [bass, bass + iv[3], bass + 12 + iv[1], bass + 12 + iv[2]];
     case 'shell':
@@ -168,12 +175,14 @@ TOPIC_TAGS['mm-modes'] = tg(['modes', 'melodic-minor', 1]);
 // ================================================================ chord-read-alt (Chord Rush ff: reading)
 
 type AltKind = 'b9' | 's9' | 's11' | 'alt' | 't13b9';
+/** Altered dominants as read: the voicing here, the symbol (the choice key's suffix) from the one quality table. */
+const altK = (k: AltKind, iv: number[]) => ({ iv, en: QUALITIES[k].sym });
 const ALT: Record<AltKind, { iv: number[]; en: string }> = {
-  b9: { iv: [0, 4, 10, 13], en: '7♭9' },
-  s9: { iv: [0, 4, 10, 15], en: '7♯9' },
-  s11: { iv: [0, 4, 10, 14, 18], en: '7♯11' },
-  alt: { iv: [0, 4, 10, 15, 20], en: '7alt' },
-  t13b9: { iv: [0, 4, 10, 13, 21], en: '13♭9' },
+  b9: altK('b9', [0, 4, 10, 13]),
+  s9: altK('s9', [0, 4, 10, 15]),
+  s11: altK('s11', [0, 4, 10, 14, 18]),
+  alt: altK('alt', [0, 4, 10, 15, 20]),
+  t13b9: altK('t13b9', [0, 4, 10, 13, 21]),
 };
 /** Upper-structure triads over a dominant: the triad's root above the dominant's root, and what it adds. */
 const US: { up: number; en: string }[] = [
@@ -214,7 +223,7 @@ TOPIC_GEN['chord-read-alt'] = {
       const pool = Object.keys(ALT) as AltKind[];
       const a = pickR(rnd, pool);
       choices = fromPool(rnd, pool, a).map((k) => `${spell(r)}${ALT[k as AltKind].en}`);
-      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${ALT[k].en}`, ALT[k].iv.map((x) => base + x));
+      for (const k of pool) add(`${spell(r)}${ALT[k].en}`, `${pcNameHe(r)} ${qualityWord(k).he}`, ALT[k].iv.map((x) => base + x));
       answer = `${spell(r)}${ALT[a].en}`;
       midis = ALT[a].iv.map((x) => base + x);
     } else if (kind === 'us') {

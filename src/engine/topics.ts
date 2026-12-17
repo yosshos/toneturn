@@ -7,6 +7,7 @@ import { barryLine, DIM7, moveDim, pivot, SIX_OVER, type DimMove, type HalfStepR
 
 export { TOPIC_GEN, rng, pickR, shuffleR, pcName, pcNameHe, choiceQ, topicLesson, type TopicDef } from './topicKit';
 import { TOPIC_GEN, rng, pickR, shuffleR, pcName, pcNameHe, choiceQ, chordStim, notesStim } from './topicKit';
+import { QUALITIES, qualityNm, qualityWord, type QualityId } from './voicing/qualities';
 import './topicsHarmony';
 import './topicsEar';
 import './topicsTheory';
@@ -80,8 +81,8 @@ export function dimConvert(root: number, i: number, dir: 'down' | 'up'): { midis
   return dir === 'down' ? { midis: m, kind: 'dom', chordRoot: m[i] } : { midis: m, kind: 'm6', chordRoot: m[i] + 5 };
 }
 const chordName = (kind: 'dom' | 'm6', rootPc: number) => ({
-  en: `${pcName(rootPc)}${kind === 'dom' ? '7' : 'm6'}`,
-  he: `${pcNameHe(rootPc)} ${kind === 'dom' ? '7' : 'מינור 6'}`,
+  en: `${pcName(rootPc)}${QUALITIES[kind === 'dom' ? 'dom7' : 'm6'].sym}`,
+  he: `${pcNameHe(rootPc)} ${qualityWord(kind === 'dom' ? 'dom7' : 'm6').he}`,
   say: [`${pcName(rootPc).replace('♭', ' flat')} ${kind === 'dom' ? 'seven' : 'minor six'}`, `${pcName(rootPc).replace('♭', 'b')}${kind === 'dom' ? '7' : 'm6'}`],
 });
 
@@ -105,7 +106,7 @@ TOPIC_GEN['bh-convert'] = {
       return choiceQ({
         id, topic: 'bh-convert', level, seed, skill: 'chords', difficulty: 1150,
         ask: { en: 'The diminished chord moved one note: dominant 7 or minor 6?', he: 'צליל אחד במוקטן זז: דומיננט 7 או מינור 6?' },
-        names: { dom: { en: 'Dominant 7', he: 'דומיננט 7', say: ['dominant', 'seven', 'דומיננט'] }, m6: { en: 'Minor 6', he: 'מינור 6', say: ['minor six', 'minor', 'מינור'] } },
+        names: { dom: KIND_NAME.dom7, m6: KIND_NAME.m6 },
         answer: res.kind, choices: ['dom', 'm6'], stimulus,
         choiceStim: { [res.kind]: [chordStim(res.midis)], [other.kind]: [chordStim(other.midis)] },
       });
@@ -254,14 +255,16 @@ TOPIC_GEN['chromatic-added'] = {
 
 // ---------------------------------------------------------------- Barry Harris, higher levels
 
+/** Barry Harris's three chord kinds: names from the one quality table (the topics' spoken aliases). */
+const KIND_Q = { dom7: 'dom7', m6: 'm6', maj6: 'six' } as const;
 const KIND_NAME = {
-  dom7: { en: 'Dominant 7', he: 'דומיננט 7', say: ['dominant', 'seven', 'דומיננט'] },
-  m6: { en: 'Minor 6', he: 'מינור 6', say: ['minor six', 'minor', 'מינור'] },
-  maj6: { en: 'Major 6', he: 'מז׳ור 6', say: ['major six', 'major', 'מזור'] },
+  dom7: qualityNm('dom7', 'dominant', 'seven', 'דומיננט'),
+  m6: qualityNm('m6', 'minor six', 'minor', 'מינור'),
+  maj6: qualityNm('six', 'major six', 'major', 'מזור'),
 };
 const nameOf = (kind: 'dom7' | 'm6' | 'maj6', root: number) => ({
-  en: `${pcName(root)}${kind === 'dom7' ? '7' : kind === 'm6' ? 'm6' : '6'}`,
-  he: `${pcNameHe(root)} ${kind === 'dom7' ? '7' : kind === 'm6' ? 'מינור 6' : 'מז׳ור 6'}`,
+  en: `${pcName(root)}${QUALITIES[KIND_Q[kind]].sym}`,
+  he: `${pcNameHe(root)} ${qualityWord(KIND_Q[kind]).he}`,
   say: [`${pcName(root).replace('♭', ' flat')} ${kind === 'dom7' ? 'seven' : kind === 'm6' ? 'minor six' : 'six'}`],
 });
 
@@ -306,13 +309,15 @@ TOPIC_GEN['bh-convert-2'] = {
   },
 };
 
+/** The chord under Barry's 6 (its key in SIX_OVER); the symbol (en) and the word after the note (he) from the one quality table. */
+const over = (chord: keyof typeof SIX_OVER, q: QualityId, iv: number[]) => ({ chord, en: QUALITIES[q].sym, he: qualityWord(q).he, iv });
 const OVER: { chord: keyof typeof SIX_OVER; en: string; he: string; iv: number[] }[] = [
-  { chord: 'maj7', en: 'maj7', he: 'מז׳ור 7', iv: [0, 4, 7, 11] },
-  { chord: 'm7', en: 'm7', he: 'מינור 7', iv: [0, 3, 7, 10] },
-  { chord: 'm7b5', en: 'm7♭5', he: 'חצי מוקטן', iv: [0, 3, 6, 10] },
-  { chord: '7', en: '7', he: '7', iv: [0, 4, 7, 10] },
-  { chord: '7alt', en: '7alt', he: '7 אלטרד', iv: [0, 4, 10, 13, 15] },
-  { chord: '7sus', en: '7sus', he: '7 סאס', iv: [0, 5, 7, 10] },
+  over('maj7', 'maj7', [0, 4, 7, 11]),
+  over('m7', 'm7', [0, 3, 7, 10]),
+  over('m7b5', 'm7b5', [0, 3, 6, 10]),
+  over('7', 'dom7', [0, 4, 7, 10]),
+  over('7alt', 'alt', [0, 4, 10, 13, 15]),
+  over('7sus', '7sus4', [0, 5, 7, 10]),
 ];
 
 TOPIC_GEN['bh-six-over'] = {

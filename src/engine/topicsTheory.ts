@@ -4,6 +4,7 @@
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import type { PitchClass } from './pitch';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, nm } from './topicKit';
+import { QUALITIES, qualityWord, type QualityId } from './voicing/qualities';
 
 // ---------------------------------------------------------------- spelling
 
@@ -151,20 +152,22 @@ TOPIC_GEN['interval-spelling'] = {
 
 // ---------------------------------------------------------------- chords
 
+/** The chord symbol (en) and the Hebrew word after the note name, from the one quality table. */
+const sw = (q: QualityId) => ({ en: QUALITIES[q].sym, he: qualityWord(q).he });
 const CHORDS: Record<string, { tones: [number, number][]; en: string; he: string; say: string }> = {
-  maj: { tones: [[1, 0], [3, 4], [5, 7]], en: '', he: 'מז׳ור', say: 'major' },
-  min: { tones: [[1, 0], [3, 3], [5, 7]], en: 'm', he: 'מינור', say: 'minor' },
-  dim: { tones: [[1, 0], [3, 3], [5, 6]], en: '°', he: 'מוקטן', say: 'diminished' },
-  aug: { tones: [[1, 0], [3, 4], [5, 8]], en: '+', he: 'מוגדל', say: 'augmented' },
-  maj7: { tones: [[1, 0], [3, 4], [5, 7], [7, 11]], en: 'maj7', he: 'מז׳ור 7', say: 'major seven' },
-  dom7: { tones: [[1, 0], [3, 4], [5, 7], [7, 10]], en: '7', he: '7', say: 'seven' },
-  m7: { tones: [[1, 0], [3, 3], [5, 7], [7, 10]], en: 'm7', he: 'מינור 7', say: 'minor seven' },
-  hd: { tones: [[1, 0], [3, 3], [5, 6], [7, 10]], en: 'ø7', he: 'חצי מוקטן', say: 'half diminished' },
-  dim7: { tones: [[1, 0], [3, 3], [5, 6], [7, 9]], en: '°7', he: 'מוקטן 7', say: 'diminished seven' },
-  dom9: { tones: [[1, 0], [3, 4], [5, 7], [7, 10], [2, 14]], en: '9', he: '9', say: 'nine' },
-  m9: { tones: [[1, 0], [3, 3], [5, 7], [7, 10], [2, 14]], en: 'm9', he: 'מינור 9', say: 'minor nine' },
-  b9: { tones: [[1, 0], [3, 4], [5, 7], [7, 10], [2, 13]], en: '7♭9', he: '7 במול 9', say: 'seven flat nine' },
-  s11: { tones: [[1, 0], [3, 4], [7, 10], [2, 14], [4, 18]], en: '9♯11', he: '9 דיאז 11', say: 'nine sharp eleven' },
+  maj: { tones: [[1, 0], [3, 4], [5, 7]], ...sw('maj'), say: 'major' },
+  min: { tones: [[1, 0], [3, 3], [5, 7]], ...sw('min'), say: 'minor' },
+  dim: { tones: [[1, 0], [3, 3], [5, 6]], ...sw('dim'), say: 'diminished' },
+  aug: { tones: [[1, 0], [3, 4], [5, 8]], ...sw('aug'), say: 'augmented' },
+  maj7: { tones: [[1, 0], [3, 4], [5, 7], [7, 11]], ...sw('maj7'), say: 'major seven' },
+  dom7: { tones: [[1, 0], [3, 4], [5, 7], [7, 10]], ...sw('dom7'), say: 'seven' },
+  m7: { tones: [[1, 0], [3, 3], [5, 7], [7, 10]], ...sw('m7'), say: 'minor seven' },
+  hd: { tones: [[1, 0], [3, 3], [5, 6], [7, 10]], ...sw('m7b5'), say: 'half diminished' },
+  dim7: { tones: [[1, 0], [3, 3], [5, 6], [7, 9]], ...sw('dim7'), say: 'diminished seven' },
+  dom9: { tones: [[1, 0], [3, 4], [5, 7], [7, 10], [2, 14]], ...sw('dom9'), say: 'nine' },
+  m9: { tones: [[1, 0], [3, 3], [5, 7], [7, 10], [2, 14]], ...sw('m9'), say: 'minor nine' },
+  b9: { tones: [[1, 0], [3, 4], [5, 7], [7, 10], [2, 13]], ...sw('b9'), say: 'seven flat nine' },
+  s11: { tones: [[1, 0], [3, 4], [7, 10], [2, 14], [4, 18]], ...sw('nine-s11'), say: 'nine sharp eleven' },
 };
 const CHORD_LEVELS = [['maj', 'min'], ['dim', 'aug', 'dom7'], ['maj7', 'dom7', 'm7', 'hd', 'dim7'], ['dom9', 'm9', 'b9', 's11']];
 /** AUDIT-7 #1: tonic triads in the keys of ABRSM theory G1–G3 (up to three sharps or flats). */

@@ -12,6 +12,7 @@
 import { itemOctave, octaveOffset } from './feedback';
 import { gradeSungSequence, type NoteStatus, type SungSequenceGrade, type SungSequenceOptions } from './memory';
 import { hzToMidi } from './pitch';
+import { onTimeWindow } from './onTimeWindow';
 import type { SungFrame } from './sing';
 
 /** The grid of a sung line on the frames' clock: beat 1 at `zero` (s), onsets in s from beat 1, `end` = the line's end. */
@@ -67,9 +68,6 @@ const median = (xs: number[]): number => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
-/** The in-time tolerance: a third of a beat, at least 120 ms (the same as seqTiming). */
-export const timeWindow = (beat: number) => Math.max(0.12, beat / 3);
-
 interface Pt {
   t: number;
   m: number | null;
@@ -105,7 +103,7 @@ export function gradeSungWindows(frames: SungFrame[], targets: readonly number[]
   const pts: Pt[] = frames.map((f) => ({ t: f.t - shift, m: isVoiced(f) ? hzToMidi(f.hz!) : null, rms: f.rms, blanked: !!f.blanked }));
   const missedAll = (): WindowNote[] => targets.map(() => ({ status: 'missed', timing: null, onset: null, cents: null, midi: null }));
   if (!pts.some((p) => p.m !== null)) return { pass: false, accuracy: 0, notes: missedAll(), extra: 0, unclear: true };
-  const R = timeWindow(grid.beat);
+  const R = onTimeWindow({ beat: grid.beat }, 'sung');
   const wins = noteWindows(grid, n);
   // The frame spacing (for how many frames a window should hold).
   const gaps = pts.slice(1).map((p, k) => p.t - pts[k].t).filter((d) => d > 0);

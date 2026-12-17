@@ -2,6 +2,9 @@
 
 import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, nm } from './topicKit';
+import { qualityNm } from './voicing/qualities';
+import { rolesByInterval } from './voicing/tensions';
+import { vchord } from './voicing/chord';
 
 const arp = (midis: number[], duration = 1.6): Stimulus => ({ kind: 'chord', midis, duration, arpeggio: true });
 /** A chord heard twice: together, then broken upwards. */
@@ -14,6 +17,12 @@ function stims(map: Record<string, number[]>): Record<string, Stimulus[]> {
 }
 
 // ---------------------------------------------------------------- U.1 extensions
+
+/** A dominant's tensions of one role, from the voicing engine's table (static dominant, no context): the notes it can
+ *  carry on top, so a choice is never an avoid note. Intervals above the root, ascending, the 5th left out. */
+const domTop = (role: 'available' | 'altered'): number[] => rolesByInterval(vchord(0, [0, 4, 7, 10])).flatMap((r, x) => (r === role && x !== 7 ? [x] : []));
+/** The choice keys of the tensions on top (stored in session records: frozen). */
+const DOM_TOP_KEY: Record<number, string> = { 1: 'b9', 2: '9', 3: 's9', 6: 's11', 8: 'b13', 9: '13' };
 
 TOPIC_GEN['extensions'] = {
   title: { en: 'Extensions and alterations', he: 'הרחבות ואלטרציות' },
@@ -32,12 +41,14 @@ TOPIC_GEN['extensions'] = {
     let ask: { en: string; he: string };
     if (level === 1) {
       const shell = [r - 12, r + 4, r + 10];
-      voicing = { '7': [...shell, r + 12], '9': [...shell, r + 14], '13': [...shell, r + 21] };
+      // the natural tensions the dominant carries (the voicing engine's 'available' notes: 9, 13) over the plain 7
+      voicing = { '7': [...shell, r + 12], ...Object.fromEntries(domTop('available').map((x) => [DOM_TOP_KEY[x], [...shell, r + 12 + x]])) };
       names = { '7': nm('7 only', 'רק 7', 'seven', 'plain', 'no extension', 'בלי הרחבה'), '9': nm('9', '9', 'nine', 'ninth', 'תשע'), '13': nm('13', '13', 'thirteen', 'thirteenth', 'שלוש עשרה') };
       ask = { en: 'Dominant 7 — what is on top?', he: 'דומיננט 7 — מה למעלה?' };
     } else if (level === 2) {
       const shell = [r - 12, r + 4, r + 10];
-      voicing = { b9: [...shell, r + 13], s9: [...shell, r + 15], s11: [...shell, r + 18], b13: [...shell, r + 20] };
+      // the altered tensions the dominant carries (♭9 ♯9 ♯11 ♭13): never an avoid note (the 11th)
+      voicing = Object.fromEntries(domTop('altered').map((x) => [DOM_TOP_KEY[x], [...shell, r + 12 + x]]));
       names = {
         b9: nm('♭9', '♭9', 'flat nine', 'b9', 'minor ninth', 'במול 9'),
         s9: nm('♯9', '♯9', 'sharp nine', '#9', 'raised nine', 'דיאז 9'),
@@ -48,19 +59,19 @@ TOPIC_GEN['extensions'] = {
     } else if (level === 4) {
       voicing = { sus4: [r - 12, r + 5, r + 7, r + 12], sus7: [r - 12, r + 5, r + 10, r + 14], add9: [r - 12, r + 4, r + 7, r + 14], alt: [r - 12, r + 4, r + 10, r + 15, r + 20] };
       names = {
-        sus4: nm('sus4', 'sus4', 'suspended four', 'sus', 'סאס'),
-        sus7: nm('7sus4', '7sus4', 'seven sus four', 'seven sus', 'dominant sus'),
-        add9: nm('add9', 'add9', 'add nine', 'added ninth'),
-        alt: nm('7alt (♯9 ♭13)', '7alt (♯9 ♭13)', 'alt', 'altered', 'seven alt', 'אלטרד'),
+        sus4: qualityNm('sus4', 'suspended four', 'sus', 'סאס'),
+        sus7: qualityNm('7sus4', 'seven sus four', 'seven sus', 'dominant sus'),
+        add9: qualityNm('add9', 'add nine', 'added ninth'),
+        alt: qualityNm('alt', 'alt', 'altered', 'seven alt', 'אלטרד'),
       };
       ask = { en: 'Which chord color?', he: 'איזה צבע אקורד?' };
     } else {
       voicing = { maj7: [r - 12, r + 4, r + 7, r + 11], maj9: [r - 12, r + 4, r + 11, r + 14], lyd: [r - 12, r + 4, r + 11, r + 18], six9: [r - 12, r + 4, r + 9, r + 14] };
       names = {
-        maj7: nm('Major 7', 'מז׳ור 7', 'maj7', 'major seven'),
-        maj9: nm('Major 9', 'מז׳ור 9', 'maj9', 'major nine'),
-        lyd: nm('Major 7 ♯11', 'מז׳ור 7 דיאז 11', 'lydian', 'sharp eleven', 'לידי'),
-        six9: nm('6/9', '6/9', 'six nine', 'six over nine', 'שש תשע'),
+        maj7: qualityNm('maj7', 'maj7', 'major seven'),
+        maj9: qualityNm('maj9', 'maj9', 'major nine'),
+        lyd: qualityNm('maj7s11', 'lydian', 'sharp eleven', 'לידי'),
+        six9: qualityNm('six9', 'six nine', 'six over nine', 'שש תשע'),
       };
       ask = { en: 'Which major color?', he: 'איזה צבע של מז׳ור?' };
     }

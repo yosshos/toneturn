@@ -11,6 +11,7 @@ import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, choiceQ, chordStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { nearVoicing } from './topicsHarris2';
+import { dropVoicing } from './voicing/build';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -65,8 +66,8 @@ export function rootPositionVoicings(pcs: number[][]): number[][] {
     return v;
   });
 }
-/** Drop 2: the second voice from the top of a close voicing an octave down. */
-export const drop2 = (v: number[]): number[] => [v[2] - 12, v[0], v[1], v[3]].sort((a, b) => a - b);
+/** Drop 2 of a close voicing (the voicing engine's builder). */
+export const drop2 = (v: number[]): number[] => dropVoicing(v, 2);
 
 /** A chord progression: bass + upper voices, each chord held. */
 export function vlProg(bass: number[], upper: number[][], each = 1.15): Stimulus[] {
