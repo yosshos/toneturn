@@ -1,6 +1,6 @@
-# SPEC-HARMONY-ORDER v0.1 (2026-12-18): the Harmony teaching order by sources and Barry Harris, explicit `teaches` tags, Comping and Solo re-sorted to it, the colour ↔ scale link, the minor 6th, Harmony measurement and variation
+# SPEC-HARMONY-ORDER v0.2 (2026-12-18): the Harmony teaching order by sources and Barry Harris, explicit `teaches` tags, Comping and Solo re-sorted to it, the colour ↔ scale link, the minor 6th, Harmony measurement and variation
 
-Doc status: draft — v0.1 for owner review: the owner-approved order (2026-12-18) placed on the 212 piano Harmony steps (16 moves, 6 new steps, ids unchanged), explicit `teaches` tags replace "first step that sounds a feature", 14 Comping / Solo steps re-sorted (LF8_ALLOW emptied), soft colour ↔ scale link, m6 placement (R), Harmony measure, variation axes, Comping vs Harmony split (R); docs only (2026-12-18)
+Doc status: canonical — v0.2 approved by the owner 2026-12-18 (all 6 open questions per their defaults; Q6 variation scope waits for a mockup): red-team round 1 folded in (§18): the teaching map fixed against the reader (shell → `k-sharm-72`, filled octave → `k-sharm-68`, two-hand → `voicings-9`, `k-reharm-2` after `jazz-4`), one generic colour limit (`limitColours`), voicing-type users re-levelled, HO2 defined (2026-12-18)
 
 Docs only. This spec changes no app code. Code references are verified on commit `fcaf96972`. The step tables were computed by a scratch reader that reproduces the LF8 feature logic (`tests/lhFoundations.test.ts`) and the path order (content tier, then path rating), run on this commit. Research input: `docs/research/EXTENSIONS-ORDER.md` (the sourced order, the app's order and its disagreements).
 
@@ -21,9 +21,9 @@ Docs only. This spec changes no app code. Code references are verified on commit
 | D2 | Every Harmony step that opens a stage carries an explicit `teaches` tag. `NEEDS` is generated from the tags, never from "the first step that sounds a feature". | owner 2026-12-18 | §2 |
 | D3 | A Comping or Solo step that uses a feature before its teacher is fixed by restricting its material at its level (style and rhythm steps) or by re-rating it inside its level (voicing-led steps). | owner 2026-12-18 (6th chords played plain until taught) | §4 |
 | D4 | Colour ↔ scale: a soft link. The scale of a colour is taught at the colour's level or earlier; sessions offer the two together. No lock. | owner leaning 2026-12-18 | §5 |
-| D5 | m6 is taught with maj6 at the 6th stage (R; owner to confirm, Q2). | Harris via Rees (6th forms); pitch sets | §6 |
+| D5 | m6 is taught with maj6 at the 6th stage (approved, Q2). | Harris via Rees (6th forms); pitch sets | §6 |
 | D6 | Harmony is measured as written voicing progressions from the staff, under the frozen pass rule. | owner rule measure-every-item | §8 |
-| D7 | Harmony = what notes; Comping = how and when. **Recommendation R, pending the owner's explicit OK.** | owner 2026-12-18 | §7 |
+| D7 | Harmony = what notes; Comping = how and when. Approved (owner 2026-12-18, Q3). | owner 2026-12-18 | §7 |
 | D8 | Practice varies through the one variation engine (`drills/variation.ts` `pickVariation`, axes in `drills/variationAxes.ts`). No second engine. | owner 2026-12-18 | §9 |
 
 ## 1. The order
@@ -79,12 +79,12 @@ Two-hand voicings (owner canon 2026-12-07, A / B) open with the first written tw
 | Feature | Teaching step | Level · rating |
 |---|---|---|
 | quality:triad | `cadences-1` | L0 · 770 |
-| quality:6th (maj6 and m6) | `k-sharm-72` (new) | L1 · 830 |
-| quality:7th, voicing:tenth, voicing:shell (1-7-10) | `k-sharm-65` | L1 · 850 |
+| quality:6th (maj6 and m6), voicing:shell (1-3-6 / 1-6-3 read as the 3-note shell, §18 R3) | `k-sharm-72` (new) | L1 · 830 |
+| quality:7th, voicing:tenth | `k-sharm-65` | L1 · 850 |
 | voicing:shell2 | `k-sharm-71` | L1 · 855 |
-| quality:sus | `k-sharm-73` (new) | L2 · 935 |
+| quality:sus (symbol is sus, the 4th sounds, no 3rd) | `k-sharm-73` (new) | L2 · 935 |
 | ext:9, ext:13 | `k-sharm-74` (new) | L2 · 945 |
-| voicing:filled-octave | `k-vl-2` | L2 · 980 |
+| voicing:filled-octave | `k-sharm-68` (re-rated L6 1445 → 1370, before its first user `k-harm-2` L6 · 1378; §18 R7) | L6 · 1370 |
 | voicing:rootless | `voicings-18` | L3 · 1065 |
 | voicing:six-nine | `k-sharm-75` (new) | L3 · 1080 |
 | ext:♭9, ext:♭13 (into minor) | `voicings-4` | L4 · 1085 |
@@ -93,14 +93,14 @@ Two-hand voicings (owner canon 2026-12-07, A / B) open with the first written tw
 | voicing:drop3 | `harris-9` | L5 · 1260 |
 | ext:♯9 (alt, into major) | `k-sharm-76` (new) | L5 · 1290 |
 | ext:11, voicing:quartal | `voicings-7` | L5 · 1300 |
-| voicing:two-hand | `k-reharm-2` | L5 · 1305 |
+| voicing:two-hand | `voicings-9` (§18 R2: `k-reharm-2` sounds a ♭VI upper structure, so it moves after `jazz-4`) | L6 · 1376 |
 | ext:♯11 | `k-sharm-77` (new) | L5 · 1310 |
 | voicing:ust | `jazz-4` | L7 · 1465 |
 | rhythm:comp | `k-sharm-66` (unchanged; see Q4) | L2 · 925 |
 
 ### 2.3 Harmony inside itself
 
-The same rule applies inside Harmony (HO1): a Harmony step may sound only features whose teaching step comes before it, or that it teaches itself. On this commit, after the moves, one case is left: `k-reharm-2` sounds `ust` at L5 before `jazz-4` (L7). **[check]**: the reader classifies the owner's two-hand forms (LH 3-7 + RH triad 9-5-1) as an upper-structure triad. Default: the classifier names a two-hand A / B as `two-hand` first (it already has the type); if it still reads `ust`, `k-reharm-2` moves after `jazz-4`.
+The same rule applies inside Harmony (HO1): a Harmony step may sound (the user threshold, per item) only features whose teaching step comes before it, or that it teaches itself. Measured at build: `k-reharm-2` option 1 plays G7♯9♭13 as LH F-B + RH E♭-G-B♭, the ♭VI triad over the dominant: a real upper structure, not a misread (the classifier already names two-hand A / B first). So the default's fallback applies: `k-reharm-2` moves to L7 · 1478, after `jazz-4`, and `voicings-9` (L6 · 1376) teaches two-hand (§18 R2).
 
 ## 3. Harmony: every step before and after
 
@@ -175,7 +175,7 @@ The same rule applies inside Harmony (HO1): a Harmony step may sound only featur
 | 62 | `k-reharm-3` | Ballad voicings | L5 · 1260 | **L5 · 1295** |  |  |
 | 63 | `k-mediant-2` | Minor-3rd mediants: the common tone held | L5 · 1300 | L5 · 1300 |  |  |
 | 64 | `voicings-7` | Quartal "So What" | L5 · 1259 | **L5 · 1300** | 11, quartal |  |
-| 65 | `k-reharm-2` | Minor ii–V–i in two hands | L4 · 1190 | **L5 · 1305** | two-hand | ust |
+| 65 | `k-reharm-2` | Minor ii–V–i in two hands | L4 · 1190 | **L7 · 1478** (§18 R2) |  |  |
 | 66 | `k-sharm-77` | NEW: ♯11: Imaj7♯11 / IVmaj7♯11 (Lydian) and 7♯11 (Lydian dominant: ♭II7, IV7, II7) | new | L5 · 1310 | ♯11 |  |
 | 67 | `voicings-13` | Rootless A / B through the progressions | L4 · 1609 | **L5 · 1315** |  |  |
 | 68 | `k-gig-1` | Intros: the iii–VI7–ii–V7 vamp and a blues’s last four bars | L5 · 1320 | L5 · 1320 |  |  |
@@ -575,3 +575,27 @@ Agents run only these files, in UTC and local time (CLAUDE.md).
 | 2 | `k-reharm-2` reads as UST at L5. | §2.3 [check] with a classifier default. |
 | 2 | `k-pop-3`'s "11" is a sus without a chord symbol. | Data fix, no note change. |
 | 2 | Moving steps could lower the owner's shown level. | Levels never fall (§12). |
+
+## 18. Build decisions (red-team round 1, 2026-12-17; owner approval 2026-12-18)
+
+A fresh-context red team read v0.1 against the code. Each finding and its fix; this section wins over the tables above where they differ.
+
+| # | Finding | Fix (built) |
+|---|---|---|
+| R1 | `maxColour(level)` did not exist; `colourSet` only adds a ♯9. | One function, `limitColours` (`src/engine/drills/colourLimit.ts`), runs inside `generate()` on every Comping and Solo item: a colour whose teaching step comes after the item's step (level, then rating) is played as the chord tone it decorates (♭9 / 9 → 1, ♯9 / 11 → 3, ♯11 / ♭13 / 13 → 5, a 6th chord's 6 → 5 = the plain chord), doubles dropped; the chord symbol loses the colours it no longer sounds (a 6th chord before `k-sharm-72` shows and plays as the triad). Ids unchanged. No per-step code; a no-op wherever the order already holds. |
+| R1b | Voicing types used early (rootless, quartal, drop 2 / 3) cannot be limited note by note without changing what the step is (`k-brazil-3` is titled "rootless voicings"). | D3's second branch: the step moves after its teacher. `k-brazil-3`, `-4` L2 → L3 · 1066 / 1067, `k-brazil-5` L3 · 1060 → 1070 (after `voicings-18`); `k-souljazz-4` L4 · 1230 → 1340 (after `k-cadlib-42`). `k-brazil-7`, `k-gospel-5`, `k-tex-36`: by the measured reading after R1 (listed in the build report). |
+| R2 | `k-reharm-2` reads `ust` (it is one: E♭ triad over G7). | `k-reharm-2` → L7 · 1478; two-hand taught by `voicings-9` (L6 · 1376). |
+| R3 | The 6th shells 1-3-6 / 1-6-3 read as the 3-note shell (`guideInts`: the 6 stands for the 7). | `voicing:shell` is taught by `k-sharm-72` (L1 · 830); `k-sharm-65` keeps 7th and tenth. |
+| R4 | The classifier knows two 6/9 grips: 1-3-6-9 and 3-6-9-5 (major and minor). | `k-sharm-75` plays exactly these (major and minor), so its subject reads as `six-nine`; the 6-9-3-5 and ♭3-5-6-9 forms wait for a classifier amendment (SPEC-VOICING-ENGINE, listed). |
+| R5 | The path catalogue sorts by rating alone; the order here is (level, rating). | The order of record is (level, rating): LF8, HO1, HO4, the Drills list by level. The rating-only path sort is unchanged and not used for prerequisites. |
+| R6 | `symbolsView.ts` `HARMONY_STEPS` was a second teacher table. | Derived from `HARMONY_TEACHES` (no second table). |
+| R7 | `k-vl-2` sounds a filled octave only by accident (triads over a bass), never as its subject. | Teacher = `k-sharm-68`, re-rated L6 1445 → 1370 so it precedes its first user `k-harm-2` (L6 · 1378). |
+| R8 | One feature had two teachers in §3's column (shell, 7th) and the column held non-features. | §2.2 is the one map (`HARMONY_TEACHES`, `quality:*` / `voicing:*` / `ext:*` / `rhythm:*` only); §3's "Teaches" column is descriptive. |
+| R9 | HO2 "dedicated" was undefined. | `voicing:*` and `quality:*`: the user threshold in one item or over the step's items together (per hand). `ext:*` alterations sound once per progression by nature (a ii–V–i holds one V), so an `ext:*` tag needs the feature in at least one item. `rhythm:comp`: twice. |
+| R10 | NEEDS' `pattern:*` rows. | Unchanged (the LH-alone steps, LF1). Only the Harmony feature rows come from the tags. |
+| R11 | Ratings live in several tables. | Each moved step's rating is set in the table that owns it (no shadow entry); `TIER_OVERRIDE` holds the levels; CT asserts both. |
+| R12 | `k-pop-3`'s "11" is the next chord anticipated on the "and" of 4 (G B D over the C symbol). | The reader reads a group struck in the last half beat before a change, that fits the next chord, under the next chord (anticipation). No note change. |
+| R13 | §5.2 scale levels were partly stated by rating. | HO3 reads `contentTier` for every scale step; the table's "first scale step" column is informative. |
+| R14 | New steps need Hebrew titles. | Each new step has an English and a Hebrew title (רמה is not used in titles). |
+| R15 | Step 0 numbers. | `churn.py 7`: verdict "diminishing returns" on the re-opened pass rules; this spec changes no rule, threshold or sim target (placement and content only), so the gate does not stop it. Learner delta: order only, 0 extra takes on the path for a learner who follows it; 6 new steps ≈ 6 × the usual step (a few sessions each). Cost: 1 build agent, ~3 h, ~6 test files. Safety net: spaced review and the promotion round. |
+| R16 | A returner or a placed learner meets new teachers as closed prerequisites. | Unchanged rule: a Comping / Solo step is open after an earlier clean take of it; a level-test placement above a level closes that level (`levelDone`), which meets the edge. |
