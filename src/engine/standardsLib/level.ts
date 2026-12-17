@@ -126,15 +126,25 @@ export const externalGradeOf = (e: StandardEntry) => {
   return EXTERNAL_GRADES[(parent ?? e).id] ?? null;
 };
 
-export interface LibraryLevel { level: number; basis: 'rule' | 'melody' | 'external'; harmony: number; melody: number | null; external: number | null }
+/** The external grade a tune counts at (spec 1.4, v1.10, owner 2026-12-18): the listed grade, but never more than 2 above
+ *  max(harmony, melody) unless two or more of the three lists have the tune (`lists`: the lowest grade in each). Null: no listing. */
+export const EXTERNAL_RAISE_CAP = 2;
+export function guardedExternalGrade(e: StandardEntry, base: number): number | null {
+  const x = externalGradeOf(e);
+  if (!x) return null;
+  return x.grade > base + EXTERNAL_RAISE_CAP && x.lists.length < 2 ? base + EXTERNAL_RAISE_CAP : x.grade;
+}
 
-/** The tune's level (spec 1.4, v1.9): max(harmony level, melody level at the reference tempo, external grade). `basis` names
+export interface LibraryLevel { level: number; basis: 'rule' | 'melody' | 'external'; harmony: number; melody: number | null; external: number | null; /** The listed grade before the guard (null when the guard did not change it). */ externalListed: number | null }
+
+/** The tune's level (spec 1.4, v1.10): max(harmony level, melody level at the reference tempo, the guarded external grade). `basis` names
  *  the axis that decides: external if it is strictly above the other two, else melody if above harmony, else rule. */
 export function libraryLevelOf(e: StandardEntry): LibraryLevel {
   const harmony = tuneLevelOf(e);
   const melody = melodyLevelOf(e);
-  const x = externalGradeOf(e)?.grade ?? null;
+  const x = guardedExternalGrade(e, Math.max(harmony, melody ?? 0));
+  const listed = externalGradeOf(e)?.grade ?? null;
   const level = Math.max(harmony, melody ?? 0, x ?? 0);
   const basis = x != null && x > Math.max(harmony, melody ?? 0) ? 'external' : melody != null && melody > harmony ? 'melody' : 'rule';
-  return { level, basis, harmony, melody, external: x };
+  return { level, basis, harmony, melody, external: x, externalListed: listed !== x ? listed : null };
 }

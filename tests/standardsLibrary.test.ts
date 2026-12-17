@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { parseChart } from '../src/engine/charts';
 import { moved, recordHome, transposeTextIn } from '../src/engine/stdKey';
 import { STANDARDS, STANDARD_RECORDS, chartText, isStudyForm, standardById } from '../src/engine/standardsLib';
-import { libraryLevelOf, tuneLevelOf } from '../src/engine/standardsLib/level';
+import { EXTERNAL_GRADES } from '../src/content/standards/externalGrades';
+import { externalGradeOf, guardedExternalGrade, libraryLevelOf, tuneLevelOf } from '../src/engine/standardsLib/level';
 import { tuneIsRequired, tuneKeyOrder, tuneKeyTarget } from '../src/engine/standardsLib/keys';
 import { keySet } from '../src/engine/practice/keySets';
 import { CANON } from '../src/content/standards/canon';
@@ -179,6 +180,24 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
     }
   });
   const PARTIAL = new Set(CANON.filter((c) => c.status === 'partial').map((c) => c.id));
+  it('T7 external guard (spec 1.4, v1.10, owner 2026-12-18): a grade lifts a tune more than 2 above max(harmony, melody) only when two or more lists have it; one list is capped at max + 2', () => {
+    const one = standardById('misty')!;
+    expect(externalGradeOf(one)!.lists.length).toBe(1);
+    expect(guardedExternalGrade(one, 4)).toBe(6);
+    expect(guardedExternalGrade(one, 6)).toBe(8);
+    expect(guardedExternalGrade(one, 7)).toBe(8);
+    const two = standardById('fly')!;
+    expect(externalGradeOf(two)!.lists.length).toBe(2);
+    expect(guardedExternalGrade(two, 0)).toBe(3); // two lists: the grade stands, the raise beyond 2 is allowed
+    expect(guardedExternalGrade(standardById('blue-skies')!, 4)).toBeNull();
+    for (const [id, grade] of Object.entries(EXTERNAL_GRADES)) expect(grade.grade, id).toBe(Math.min(...grade.lists.map((l) => l.grade)));
+    for (const e of STANDARDS) {
+      const x = externalGradeOf(e);
+      if (!x || isStudyForm(e) || e.viewOf || PARTIAL.has(e.id)) continue;
+      const L = libraryLevelOf(e);
+      if (x.lists.length < 2) expect(L.level, `${e.id} on one list`).toBeLessThanOrEqual(Math.max(L.harmony, L.melody ?? 0, 0) + 2);
+    }
+  });
   it('T7 level: level = max(harmony rule, melody at the reference tempo, external grade) with its basis, a view reads its parent, nothing is above 8, the harmony level is not above a stage that names it', () => {
     for (const e of STANDARDS) {
       expect(e.level, e.id).toBeGreaterThanOrEqual(0);
@@ -213,9 +232,9 @@ describe('standards library: 12 keys, levels, blues, feeds, canon (T6-T9, T11)',
   });
   it('T11 the canon: 80 rows, every present or partial row is a record at the planned level, every missing row has none yet', () => {
     expect(CANON.length).toBe(80);
-    expect(CANON.filter((c) => c.status === 'present').length).toBe(27);
+    expect(CANON.filter((c) => c.status === 'present').length).toBe(28);
     expect(CANON.filter((c) => c.status === 'partial').length).toBe(6);
-    expect(CANON.filter((c) => c.status === 'missing').length).toBe(47);
+    expect(CANON.filter((c) => c.status === 'missing').length).toBe(46);
     for (const c of CANON) {
       const r = standardById(c.id);
       if (c.status === 'missing') expect(r, c.id).toBeUndefined();

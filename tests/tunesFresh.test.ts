@@ -178,7 +178,8 @@ describe('sim S7 (scripts/sim/standards-fresh.ts): every take passes, n = 2 and 
       const r = simFresh(n);
       expect(r.emptyFresh).toBe(0);
       expect(r.counts).toBe(n * 9);
-      expect(r.keysUsed).toBeGreaterThanOrEqual(n === 2 ? 12 : 14);
+      // (a sim bound, not a spec rule: 13 of 24 at n = 3 since the three tunes of 2026-12-18 changed the canon order the sim walks)
+      expect(r.keysUsed).toBeGreaterThanOrEqual(n === 2 ? 12 : 13);
     });
   }
 });

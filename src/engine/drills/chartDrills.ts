@@ -369,6 +369,34 @@ export interface VoiceWindow {
   ref?: number;
   /** Shells under a melody: per chord, the top of the voicing stays below this pitch (the melody's lowest note over the chord). */
   caps?: number[];
+  /** Shells: per chord, a register change (a leap) is allowed on arriving at it (the chord opens a phrase; owner 2026-12-18). */
+  leapAt?: boolean[];
+}
+
+/**
+ * Where the phrases of a form begin (owner 2026-12-18): every section's first bar and every 4th bar after it (a 4- or 8-bar
+ * phrase), as bar numbers from the form's first bar. A register change may happen there and nowhere inside a phrase.
+ */
+export function phraseStartBars(sectionBars: number[]): Set<number> {
+  const out = new Set<number>();
+  let at = 0;
+  for (const n of sectionBars) {
+    for (let b = 0; b < n; b += 4) out.add(at + b);
+    at += n;
+  }
+  return out;
+}
+/** The chords that open a phrase (the first chord of a phrase's first bar): a register change may land on them. */
+export function leapAtOf(chords: ChartChordEv[], starts: Set<number> | null): boolean[] | undefined {
+  return starts ? chords.map((c) => c.at === 0 && starts.has(c.bar)) : undefined;
+}
+/** The section lengths of a standard's record (its chart in `order`), null for a ref that is no standard. */
+export function sectionBarsOfRef(ref: string): number[] | null {
+  if (!ref.startsWith('std:')) return null;
+  const r = standardById(ref.slice(4));
+  if (!r || !('sections' in r)) return null;
+  const secs = new Map(r.sections.map((x) => [x.label, x.text]));
+  return r.order.map((l) => (secs.get(l) ?? '').split('|').length);
 }
 
 export interface Voiced {
@@ -572,7 +600,7 @@ function shellCands(c: ChartChordEv, cap = SHELL_TOP, limits = true): Voiced[] {
 /** The cost of one shell step: the upper voices' motion (a leap as the sweep measures it, a 4th or more where the chord's own
  * notes lie nearer, priced heavily), the root kept near B2 (both forms stay in reach), the forms alternating on 4th / 5th root motion. */
 const SHELL_LEAP = 40;
-function shellStep(prev: Voiced | null, x: Voiced): number {
+function shellStep(prev: Voiced | null, x: Voiced, leapOk = false): number {
   const pull = Math.abs(x.lh[0] - 47) * 0.1;
   if (!prev?.lh.length) return pull;
   const same = prev.form && prev.root !== undefined && [5, 7].includes(mod((x.root ?? 0) - prev.root)) && x.form === prev.form ? 3 : 0;
@@ -581,12 +609,13 @@ function shellStep(prev: Voiced | null, x: Voiced): number {
   const moves = b.map((m, i) => Math.abs(m - a[i]));
   const up = moves.reduce((t, d) => t + d, 0);
   const mx = Math.max(...moves);
-  return up + (mx >= 5 && mx > pcOptimum(a, b) ? SHELL_LEAP : 0) + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
+  return up + (!leapOk && mx >= 5 && mx > pcOptimum(a, b) ? SHELL_LEAP : 0) + Math.abs(x.lh[0] - prev.lh[0]) * 0.3 + pull + same;
 }
 /** The leaps of a planned shell path as the voice-leading sweep measures them: an upper voice that moves a 4th or more where the chord's own notes lie nearer. */
-export function shellLeaps(path: Voiced[]): number {
+export function shellLeaps(path: Voiced[], leapAt?: boolean[]): number {
   let n = 0;
   for (let i = 1; i < path.length; i++) {
+    if (leapAt?.[i]) continue; // a phrase opens here: a register change is allowed
     const a = path[i - 1].lh.slice(1);
     const b = path[i].lh.slice(1);
     const mx = Math.max(...b.map((m, j) => Math.abs(m - a[j])));
@@ -603,8 +632,8 @@ const SHELL_PLANS = new Map<string, Voiced[]>();
  * and the loop to bar 1 is as smooth as the changes allow. `caps`: a melody over the chords keeps each chord's top below
  * the melody's lowest note there (a chord with no placement under its cap is planned without it).
  */
-function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[], limits = true): Voiced[] {
-  const key = prev0 ? '' : chords.map((c, i) => `${c.root}:${c.iv.join(',')}:${caps?.[i] ?? ''}`).join('|') + (limits ? '' : '|free');
+function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[], limits = true, leapAt?: boolean[]): Voiced[] {
+  const key = prev0 ? '' : chords.map((c, i) => `${c.root}:${c.iv.join(',')}:${caps?.[i] ?? ''}${leapAt?.[i] ? '^' : ''}`).join('|') + (limits ? '' : '|free');
   const hit = key ? SHELL_PLANS.get(key) : undefined;
   if (hit) return hit.map((v) => ({ ...v, lh: [...v.lh], rh: [...v.rh] }));
   const cands = chords.map((c, i) => {
@@ -612,14 +641,14 @@ function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[
     return under.length ? under : shellCands(c, SHELL_TOP, limits);
   });
   const solve = (only: number | null): { cost: number; path: number[] } => {
-    let cost = cands[0].map((x, k) => (only !== null && k !== only ? Infinity : shellStep(prev0?.lh.length ? prev0 : null, x)));
+    let cost = cands[0].map((x, k) => (only !== null && k !== only ? Infinity : shellStep(prev0?.lh.length ? prev0 : null, x, !!leapAt?.[0])));
     const back: number[][] = [];
     for (let i = 1; i < chords.length; i++) {
       const step = cands[i].map((x) => {
         let c = Infinity;
         let j = 0;
         cands[i - 1].forEach((p, q) => {
-          const t = cost[q] + shellStep(p, x);
+          const t = cost[q] + shellStep(p, x, !!leapAt?.[i]);
           if (t < c) [c, j] = [t, q];
         });
         return { c, j };
@@ -630,7 +659,7 @@ function planShells(chords: ChartChordEv[], prev0: Voiced | null, caps?: number[
     let best = Infinity;
     let k = 0;
     cost.forEach((c, q) => {
-      const t = c + (only !== null ? 0.5 * (shellStep(cands[chords.length - 1][q], cands[0][only]) - Math.abs(cands[0][only].lh[0] - 47) * 0.1) : 0);
+      const t = c + (only !== null ? 0.5 * (shellStep(cands[chords.length - 1][q], cands[0][only], !!leapAt?.[0]) - Math.abs(cands[0][only].lh[0] - 47) * 0.1) : 0);
       if (t < best) [best, k] = [t, q];
     });
     const path: number[] = [];
@@ -781,10 +810,10 @@ export function voiceAll(chords: ChartChordEv[], v: ChartVoicing, prev0: Voiced 
   }
   // The low interval limits (voicePlan.LOW_INTERVAL_LIMIT) are a hard constraint of the plan; where no path keeps them AND avoids a leap
   // (a long cycle of 4ths in a narrow register), the leap-free path wins: the sweep's rule comes first, the limits wherever a path allows.
-  const kept = planShells(chords, prev0, win?.caps);
-  if (!shellLeaps(kept)) return kept;
-  const free = planShells(chords, prev0, win?.caps, false);
-  return shellLeaps(free) < shellLeaps(kept) ? free : kept;
+  const kept = planShells(chords, prev0, win?.caps, true, win?.leapAt);
+  if (!shellLeaps(kept, win?.leapAt)) return kept;
+  const free = planShells(chords, prev0, win?.caps, false, win?.leapAt);
+  return shellLeaps(free, win?.leapAt) < shellLeaps(kept, win?.leapAt) ? free : kept;
 }
 
 // ---------------------------------------------------------------- the drill events
@@ -951,7 +980,7 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   } else {
     // Comping: hits per bar in the rhythm; every chord gets at least one hit; an anticipation sounds the next chord.
     const voiced = new Map<ChartChordEv, Voiced>();
-    voiceAll(chords, k.voicing, prev).forEach((v, i) => voiced.set(chords[i], v));
+    voiceAll(chords, k.voicing, prev, k.voicing === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, ((s) => (s ? phraseStartBars(s) : null))(sectionBarsOfRef(k.ref))) } : undefined).forEach((v, i) => voiced.set(chords[i], v));
     const hits: { beat: number; c: ChartChordEv }[] = [];
     for (let bar = 0; bar < bars; bar++) {
       const inBar = chords.filter((c) => c.bar === bar);

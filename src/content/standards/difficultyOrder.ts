@@ -33,6 +33,7 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'lover-come-back-to-me', d: 1139.1 },
   ],
   4: [
+    { id: 'valentine', d: 916.4 },
     { id: 'avalon', d: 940.5 },
     { id: 'when-ragtime-rosie-ragged-the-rosary', d: 948.4 },
     { id: 'careless-love', d: 963.1 },
@@ -41,13 +42,13 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'donna-lee', d: 1059.4 },
     { id: 'softly-as-in-a-morning-sunrise', d: 1080.5 },
     { id: 'under-the-bamboo-tree', d: 1082 },
+    { id: 'but-not-for-me', d: 1114.2 },
     { id: 'i-got-rhythm-1930', d: 1116.2 },
     { id: 'satin', d: 1158.5 },
     { id: 'rhythm-full', d: 1167.9 },
     { id: 'after-youve-gone', d: 1280.6 },
   ],
   5: [
-    { id: 'valentine', d: 916.4 },
     { id: 'a-train', d: 940.6 },
     { id: 'tune-up', d: 1006.8 },
     { id: 'blue-bossa', d: 1054.5 },
@@ -60,12 +61,16 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
     { id: 'embraceable-you', d: 1156.7 },
     { id: 'solar', d: 1162.9 },
     { id: 'rose-room', d: 1163.1 },
+    { id: 'tea-for-two', d: 1171.2 },
     { id: 'miss-jones', d: 1214.7 },
+    { id: 'more-than-you-know', d: 1244.9 },
   ],
   6: [
     { id: 'never-another', d: 963.1 },
     { id: 'con-alma', d: 1185.7 },
+    { id: 'star-dust', d: 1220.7 },
     { id: 'along-came-betty', d: 1224.2 },
+    { id: 'misty', d: 1237.8 },
     { id: 'st-louis-blues', d: 1248.6 },
     { id: 'joy-spring', d: 1249 },
     { id: 'aunt-hagars-blues', d: 1265.3 },
@@ -73,12 +78,10 @@ export const DIFFICULTY_ORDER: Record<number, { id: string; d: number }[]> = {
   7: [
     { id: 'ko-ko', d: 1007.6 },
     { id: 'cherokee', d: 1055.6 },
+    { id: 'confirmation', d: 1171.7 },
     { id: 'countdown', d: 1171.9 },
-    { id: 'star-dust', d: 1220.7 },
   ],
   8: [
-    { id: 'confirmation', d: 1171.3 },
     { id: 'giant', d: 1225.7 },
-    { id: 'misty', d: 1237.8 },
   ],
 };

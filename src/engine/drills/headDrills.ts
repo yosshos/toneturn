@@ -27,7 +27,7 @@ import type { Tuning } from '../fretboard';
 import { noteAt } from '../fretboard';
 import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal } from './voiceLead';
 import { leapFreeExists, leaps } from './voicePlan';
-import { SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
+import { leapAtOf, phraseStartBars, sectionBarsOfRef, SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
 import { HEADS, servedHeads, type Head } from '../../content/heads';
@@ -181,12 +181,30 @@ export function compPlan(hi0: HeadIn, chords: ChartChordEv[]): { hi: HeadIn; pla
       return over.length ? Math.min(...over) : 128;
     };
     // (under a melody each chord's shell stays below the melody's lowest note over that chord: planned in, never shifted after)
-    const planned = voiceAll(chords, 'shell', null, { lo: SHELL_ROOT_LO, hi: 74, caps: chords.map((c) => floorOf(c) - 1) });
-    const leaps = shellLeaps(planned);
+    const leapAt = leapAtOf(chords, phraseStartBars(hi0.head.sections.map((x) => x.bars)));
+    const planned = voiceAll(chords, 'shell', null, { lo: SHELL_ROOT_LO, hi: 74, caps: chords.map((c) => floorOf(c) - 1), leapAt });
+    const leaps = shellLeaps(planned, leapAt);
     if (!best || leaps < best.leaps) best = { hi, planned, leaps };
     if (!leaps) break;
   }
   return best!;
+}
+
+/**
+ * Where a whole-form shell plan may change register (owner 2026-12-18): on the first chord of every phrase (a section's first bar and
+ * every 4th bar after it) of a tune item or a chart of a standard, in the shell kinds; nowhere inside a phrase. Undefined: no such place.
+ */
+export function phraseOpenAt(s: { family: string; kind: string; option?: number }, meter = 4): ((beat: number) => boolean) | undefined {
+  let bars: number[] | null = null;
+  try {
+    if (s.family === 'k-tune' && s.option !== undefined && /^tn-(shell|melcomp|rhmel|ownmel)(~|$)/.test(s.kind)) bars = decodeHead(s.option).head.sections.map((x) => x.bars);
+    else if (s.kind.startsWith('chart~') && /~shell(~|$)/.test(s.kind)) bars = sectionBarsOfRef(s.kind.split('~')[1]);
+  } catch {
+    bars = null;
+  }
+  if (!bars) return undefined;
+  const starts = phraseStartBars(bars);
+  return (beat) => Math.abs(beat / meter - Math.round(beat / meter)) < 1e-6 && starts.has(Math.round(beat / meter));
 }
 
 /** The voice-leading goal of a harmonising item (one phrase in one style). */
@@ -513,7 +531,7 @@ function genTunePiano(s: DrillSpec): Drill {
   // the whole progression voiced at once (shells planned over it: minimal motion, owner 2026-12-07)
   const plan = mode === 'melody' ? compPlan(hi0, chords) : null;
   const hi = plan?.hi ?? hi0;
-  const planned = plan ? plan.planned : mode === 'root' || mode === 'melody' ? [] : voiceAll(chords, mode);
+  const planned = plan ? plan.planned : mode === 'root' || mode === 'melody' ? [] : voiceAll(chords, mode, null, mode === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, phraseStartBars(head.sections.map((x) => x.bars))) } : undefined);
   for (const [ci, c] of chords.entries()) {
     const beat = c.bar * 4 + c.at;
     let v: Voiced;

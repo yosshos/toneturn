@@ -387,6 +387,24 @@ const THE_MAN_I_LOVE: Head = {
   },
 };
 
+const MORE_THAN_YOU_KNOW: Head = {
+  id: 'more-than-you-know',
+  title: { en: 'More Than You Know', he: 'More Than You Know' },
+  form: 'AABA',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A3', bars: 8 }],
+  home: { key: 0 },
+  bpm: 66,
+  feel: 'ballad',
+  chords: recordChart('more-than-you-know'),
+  melody: 'A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | E4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | E4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:4 | - r G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5:2 D5:2 | C5:4 | - r B4:0.5 A4:0.5 G4:0.5 F#4:0.5 | A4 G4:0.5 F#4:0.5 E4 G4 | F#4:0.5 E4:0.5 D4:0.5 C4:0.5 E4 D4 | C4 B3:3 | - r D5:0.5 C5:0.5 B4:0.5 A4:0.5 | C5 B4:0.5 A4:0.5 G4 B4 | A4:0.5 G4:0.5 F#4:0.5 E4:0.5 G4 F#4 | E4 D4:2 r | r:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | A4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | C5 A4 G4 E4 | D4:2 D4:0.6666667 D#4:0.6666667 E4:0.6666667 | G4:2 G4:0.6666667 G#4:0.6666667 A4:0.6666667 | D5:2 E5:2 | C5:4 | - r G4:0.6666667 G#4:0.6666667 A4:0.6666667',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Vincent Youmans', died: 1946 }],
+    published: 1929,
+    source: 'freedjazz.org lead sheet more-than-you-know.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1929; checked 2026-12-17',
+  },
+};
+
 const AFTER_YOUVE_GONE: Head = {
   id: 'after-youve-gone',
   title: { en: 'After You\'ve Gone', he: 'After You\'ve Gone' },
@@ -441,6 +459,24 @@ const EMBRACEABLE_YOU: Head = {
   },
 };
 
+const TEA_FOR_TWO: Head = {
+  id: 'tea-for-two',
+  title: { en: 'Tea for Two', he: 'Tea for Two' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 8 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('tea-for-two'),
+  melody: 'Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | C5:4 | - r r:2 | C5 C5:0.5 A4:0.5 Bb4 Bb4:0.5 A4:0.5 | C5 C5:0.5 A4:0.5 B4 B4:0.5 G4:0.5 | B4 B4:0.5 G4:0.5 A4 A4:0.5 G4:0.5 | B4 B4:0.5 G4:0.5 A4 A4:0.5 G4:0.5 | C5 C5:0.5 A4:0.5 B4 B4:0.5 A4:0.5 | C5 C5:0.5 A4:0.5 B4 B4 | E5:4 | Eb5:2 r:2 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | G4:1.5 Eb4:0.5 F4:1.5 Eb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 Eb4:0.5 | Eb5:4 | -:2 r:2 | F5:1.5 F5:0.5 Eb5:1.5 Eb5:0.5 | Db5:1.5 Db5:0.5 C5:1.5 C5:0.5 | Eb5:1.5 Eb5:0.5 Db5:1.5 Db5:0.5 | C5:1.5 C5:0.5 Bb4:1.5 Bb4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 F4:0.5 | Ab4:1.5 F4:0.5 G4:1.5 C5:0.5 | Ab4:4 | -:2 - r',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'Vincent Youmans', died: 1946 }],
+    published: 1924,
+    source: 'freedjazz.org lead sheet tea-for-two.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1924; checked 2026-12-17',
+  },
+};
+
 const BLUE_SKIES: Head = {
   id: 'blue-skies',
   title: { en: 'Blue Skies', he: 'Blue Skies' },
@@ -456,6 +492,24 @@ const BLUE_SKIES: Head = {
     composers: [{ name: 'Irving Berlin', died: 1989 }],
     published: 1927,
     source: 'freedjazz.org lead sheet blue-skies.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1927; checked 2026-12-17',
+  },
+};
+
+const BUT_NOT_FOR_ME: Head = {
+  id: 'but-not-for-me',
+  title: { en: 'But Not for Me', he: 'But Not for Me' },
+  form: 'ABAC',
+  sections: [{ label: 'A1', bars: 8 }, { label: 'B', bars: 8 }, { label: 'A2', bars: 8 }, { label: 'C', bars: 8 }],
+  home: { key: 3 },
+  bpm: 120,
+  feel: 'swing',
+  chords: recordChart('but-not-for-me'),
+  melody: 'G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r G4 Ab4 Bb4 | B4:2 C5 Eb5 | r F4 G4 Ab4 | A4:2 Bb4 Eb5 | r Eb4 F4 G4 | G4:2 Ab4 Eb5 | r Eb5 C5 Ab4 | F4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r F4 G4 F4 | G4:2 F4 Eb4 | -:0.5 r:0.5 F4 G4 F4 | G4:4 | r G4 Ab4 Bb4 | B4:2 C5 Eb5 | r F4 G4 Ab4 | A4:2 Bb4 F5 | r Eb5 C5 Ab4 | G4:4 | F4:4 | Eb4:4 | r F4 G4 F4',
+  licence: {
+    kind: 'pd-us',
+    composers: [{ name: 'George Gershwin', died: 1937 }],
+    published: 1930,
+    source: 'freedjazz.org lead sheet but-not-for-me.mscz (typeset, free of US copyright restrictions per the site), notes read from the file; first US publication 1930; checked 2026-12-17',
   },
 };
 
@@ -725,6 +779,10 @@ export const HEADS: Head[] = [
   I_SHALL_NOT_BE_MOVED,
   OVER_IN_THE_GLORY_LAND,
   WHEN_RAGTIME_ROSIE,
+  // appended after the Creole Jazz Band tunes (indices of every earlier head stay)
+  MORE_THAN_YOU_KNOW,
+  TEA_FOR_TWO,
+  BUT_NOT_FOR_ME,
 ];
 
 /** A standard is a chord chart: it never carries a melody. */

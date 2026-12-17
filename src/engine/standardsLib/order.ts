@@ -3,7 +3,7 @@
 
 import { STANDARDS, isStudyForm } from './index';
 import { harmDAt, tuneD } from './difficulty';
-import { externalGradeOf, melodyDRef, referenceBpm } from './level';
+import { guardedExternalGrade, melodyDRef, referenceBpm, melodyLevelOf, tuneLevelOf } from './level';
 
 export interface OrderRow { id: string; d: number }
 
@@ -35,8 +35,8 @@ const rank = (xs: number[]) => {
  *  D_mel at the reference tempo, 700 + 90 x the external grade). The level is the max of the three axes' levels, so it is
  *  compared with the max of the three scores. */
 export function levelAxesScore(e: Parameters<typeof tuneD>[0]): number {
-  const x = externalGradeOf(e);
-  return Math.max(harmDAt(e, referenceBpm(e)), melodyDRef(e) ?? 0, x ? 700 + 90 * x.grade : 0);
+  const x = guardedExternalGrade(e, Math.max(tuneLevelOf(e), melodyLevelOf(e) ?? 0));
+  return Math.max(harmDAt(e, referenceBpm(e)), melodyDRef(e) ?? 0, x ? 700 + 90 * x : 0);
 }
 
 /** Sim S6 (v1.9): Spearman correlation of the max-of-axes score against the record's level over the orderable records. */
