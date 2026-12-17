@@ -293,6 +293,7 @@ export const familySubs = (family: string): PianoSubId[] => Object.keys(ROWS.fin
  *  (its family's sub-area when the family sits in one; else undefined, never a guess). */
 export function subOf(id: string): PianoSubId | undefined {
   // SPEC-LEVELS-BY-COMBINATION R1: a Touch or Time cell record (`cell:<axis>:<value>:<family>`) counts in its axis's sub-area
+  if (id.startsWith('cell:var:')) return id.split(':')[3] as PianoSubId; // an axis variation's cell (levelReq variantCells): the sub-area is in the id
   if (id.startsWith('cell:')) return AXIS_INFO[id.slice(5).split(':')[0] as ExprAxis]?.sub;
   // SOLO v0.6 §10.2 item 3: an also-record (`also:<sub>:<stepId>:<tier>`) counts in the sub-area it names. (The realisation
   // record `solo:<sub>:…` stays shadow until the 2027-01-08 review: never written, so not read here.)
