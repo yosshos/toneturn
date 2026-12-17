@@ -16,6 +16,8 @@ import { AheadTag } from './AheadTag';
 import { LEVEL_WORDS, levelLabel } from '../engine/levelLabel';
 import { aheadOf, subTrackFor, type PianoSubId } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
+import type { LevelProgress } from '../engine/drills/plan';
+import { rowBar } from '../engine/practice/rowBar';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -65,7 +67,7 @@ const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ?
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
 export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
 
-export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead';
+export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played';
 
 export function Tag({ k, lang }: { k: 'above' | 'beyond'; lang: Lang }) {
   return (
@@ -107,6 +109,17 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dd>{he ? 'מעבר לרמה 8: העמקה. אף פעם לא נדרש לעלייה ברמה.' : 'Beyond Level 8: extra depth. Never needed to move up a level.'}</dd>
         </div>
       )}
+      {marks.has('played') && (
+        <div>
+          <dt>
+            <span className="c2-bar c2-fam-bar tt-legend-bar" aria-hidden="true">
+              <i style={{ width: '40%' }} />
+              <i className="c2-played" style={{ width: '25%' }} />
+            </span>
+          </dt>
+          <dd>{he ? 'הפס מראה כמה תרגלת מהשלבים עד הרמה שלך. החלק הכהה: עברת. החלק הבהיר: ניגנת, עוד לא עברת.' : 'The bar shows how much of the steps up to your level you have practised. Dark part: passed. Light part: played, not passed yet.'}</dd>
+        </div>
+      )}
       {marks.has('ahead') && (
         <div>
           <dt>
@@ -136,8 +149,8 @@ export interface TopicTreeProps {
   items: Record<string, ItemState>;
   /** The learner's level in an area (null = none yet). */
   areaLevel: (area: string) => number | null;
-  /** A row's steps done (by the row's own step order), or undefined while its card is being read. */
-  doneOf: (row: TreeExercise) => boolean[] | undefined;
+  /** A step's measured progress for the row bar (passed / played items), or undefined while it is being read. */
+  progressOf: (step: TreeStep) => LevelProgress | undefined;
   /** The row starts practice at once (undefined while being read). */
   directOf: (row: TreeExercise) => boolean | undefined;
   /** Rows with a level of today's workout. */
@@ -159,9 +172,9 @@ export function TopicTree(p: TopicTreeProps) {
   const all = topic === 'all';
   const areas = topic === 'other' ? [] : tree.areas.filter((a) => all || a.id === topic);
   const row = (r: TreeExercise, learner: number | null) => {
-    const done = p.doneOf(r);
     const direct = p.directOf(r);
-    const doneN = (done ?? []).filter(Boolean).length;
+    const bar = rowBar(r.steps.map((s) => ({ level: s.level, prog: p.progressOf(s) })), learner);
+    if (bar.played > 0) marks.add('played');
     const above = isAbove(r.lo, learner);
     const beyond = r.lo !== null && r.lo >= BEYOND;
     if (r.lo !== null) marks.add('range');
@@ -199,7 +212,8 @@ export function TopicTree(p: TopicTreeProps) {
             {beyond && <Tag k="beyond" lang={lang} />}
           </small>
           <span className="c2-bar c2-fam-bar" aria-hidden="true">
-            <i style={{ width: `${Math.min(92, (100 * doneN) / Math.max(1, r.steps.length))}%` }} />
+            <i style={{ width: `${(100 * bar.solid).toFixed(1)}%` }} />
+            {bar.played > 0 && <i className="c2-played" style={{ width: `${(100 * bar.played).toFixed(1)}%` }} />}
           </span>
         </span>
         {direct && <span className="sr-only">{he ? 'מתחיל תרגול' : 'Starts practice'}</span>}

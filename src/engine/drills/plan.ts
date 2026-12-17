@@ -16,7 +16,7 @@ import { kitLevels } from '../drumAcoustic';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
 import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
-import { itemPassIn, passTwins } from '../practice/passUnion';
+import { itemPassIn, passTwins, twinStates } from '../practice/passUnion';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
 const CAT = catalog();
@@ -497,6 +497,23 @@ export function levelDone(level: LevelDef, items: Record<string, ItemState>, ord
     if ((items[d.itemId] || passTwins(d.itemId).length) && itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target && ++n >= need) return true;
   }
   return false;
+}
+
+/** A step's measured progress for the topic row's bar: `need` = the items that must pass for the step to be done (the
+ *  levelDone rule), `passed` = items passed at the target, `played` = items played (any take, or a twin's) but not passed. */
+export interface LevelProgress { need: number; passed: number; played: number; n: number }
+export function levelProgress(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): LevelProgress {
+  const ds = levelDrillsIfPlayed(level, items, order);
+  if (!ds?.length) return { need: 1, passed: 0, played: 0, n: 0 };
+  let passed = 0;
+  let played = 0;
+  for (const d of ds) {
+    const has = !!items[d.itemId] || passTwins(d.itemId).length > 0;
+    if (!has) continue;
+    if (itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target) passed++;
+    else if ((items[d.itemId]?.takes ?? 0) > 0 || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
+  }
+  return { need: Math.min(Math.ceil(ds.length / 2), 3), passed, played, n: ds.length };
 }
 
 /** The level the player works on in a family: the first not-done level, never below the level test's start. */
