@@ -660,7 +660,8 @@
 /* an exercise fits one screen (320 x 720 too): on a short screen the plain label above the take goes, gaps tighten */
 @media (max-height: 760px) {
   :root:root .lt2 { gap: 4px; }
-  :root:root .lt2-orient { padding: 6px 12px; }
+  :root:root .lt2-orient { padding: 4px 12px; }
+  :root:root .lt2-pc { padding-block: 2px; }
   :root:root .lt2-pclg.first { display: none; }
 }
 :root:root .lt2-pclg i { display: inline-block; width: 18px; height: 11px; border-radius: 99px; background: var(--c2-soft); border: 1px solid var(--line-strong); }

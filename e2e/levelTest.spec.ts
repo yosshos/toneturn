@@ -10,7 +10,7 @@ test('piano level test: units in order, a miss moves on, the result names every 
   await page.locator('[data-test-start]').click();
   const probe = page.locator('[data-test-probe]');
   // owner 2026-12-17 (evening): with no Reading or By-ear level yet, the test opens with those units
-  await expect(probe).toHaveAttribute('data-test-unit', /^(melodic|harmonic|transpose|reading)$/);
+  await expect(probe).toHaveAttribute('data-test-unit', /^(melodic|harmonic|transpose|reading)(@|$)/);
   // the first probe opens with its brief; the count-in waits for Ready
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
   await expect(page.locator('[data-task-brief]')).toBeVisible();
@@ -37,6 +37,8 @@ test('piano level test: Ready starts the take; the move line shows; the next pro
   await page.locator('[data-drills-test]').click();
   await page.locator('[data-test-start]').click();
   const probe = page.locator('[data-test-probe]');
+  // past the opening Reading / By-ear units (owner 2026-12-17 evening) to a played unit
+  for (let k = 0; k < 20 && /^(melodic|harmonic|transpose|sing|reading)(@|$)/.test((await probe.getAttribute('data-test-unit')) ?? ''); k++) await page.locator('[data-test-too-hard]').click();
   await expect(probe).toHaveAttribute('data-test-brief', 'open');
   const first = await probe.getAttribute('data-test-step');
   // the sim's one-time timing calibration may ask first: skip it

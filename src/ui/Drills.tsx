@@ -11,7 +11,7 @@ import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
 import { reportError } from '../cloud/errlog';
 import { EtudesCard } from './EtudesCard';
-import { areasOf, courseFamilies } from '../engine/areaMap';
+import { areasOf, channelOfArea, courseFamilies } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
 import { KeysSoundButton } from './KeysSound';
@@ -4732,7 +4732,8 @@ const LT_TX = {
     mvCapped: (n: number) => `up to Level ${n} — its prerequisite is at Level ${n}`,
     next: 'Next',
     saved: (n: number) => `Saved — part ${n} done`,
-    savedSub: (d: number, g: number) => `${d} sub-areas placed · ${g} to go`,
+    // no discouraging zero: with nothing placed yet the line names only what is left
+    savedSub: (d: number, g: number) => (d === 0 ? `${g} to go` : `${d === 1 ? 'One sub-area' : `${d} sub-areas`} placed · ${g} to go`),
     savedNote: 'Placed areas count from now. The rest keep their current start; nothing is locked.',
     continueNow: 'Continue now',
     done: 'Done',
@@ -4757,6 +4758,7 @@ const LT_TX = {
     lgFromOther: 'Measured inside the takes of the other sub-areas (timing only from takes with every note right); no take of its own.',
     lgOwnTake: 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).',
     lgCapped: 'Not tested above what it builds on proved. When that rises, test it again with one tap.',
+    readBehind: (r: number | null, m: number) => (r === null ? `is just starting; the other areas reach Level ${m}.` : `is behind: Level ${r}; the other areas reach Level ${m}.`),
     lgAfter: 'Its exercises build on an area not proven yet; it joins when that area reaches its level.',
     lgStart: 'Its first level is still ahead; practice starts there.',
     lgPractice: 'One take cannot judge it; your practice measures it.',
@@ -4791,7 +4793,7 @@ const LT_TX = {
     mvCapped: (n: number) => `עד רמה ${n} — מה שהוא בנוי עליו ברמה ${n}`,
     next: 'הבא',
     saved: (n: number) => `נשמר — חלק ${n} הסתיים`,
-    savedSub: (d: number, g: number) => `${d} תת־תחומים שובצו · עוד ${g}`,
+    savedSub: (d: number, g: number) => (d === 0 ? `עוד ${g}` : `${d === 1 ? 'תת־תחום אחד שובץ' : `${d} תת־תחומים שובצו`} · עוד ${g}`),
     savedNote: 'התחומים ששובצו נספרים מעכשיו. השאר נשארים בנקודת ההתחלה שלהם; שום דבר לא נעול.',
     continueNow: 'להמשיך עכשיו',
     done: 'סיום',
@@ -4816,6 +4818,7 @@ const LT_TX = {
     lgFromOther: 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.',
     lgOwnTake: 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).',
     lgCapped: 'לא נבדק מעל מה שהוא בנוי עליו. כשזה עולה, אפשר לבדוק אותו שוב בנגיעה.',
+    readBehind: (r: number | null, m: number) => (r === null ? `רק מתחילה; שאר התחומים מגיעים לרמה ${m}.` : `מאחור: רמה ${r}; שאר התחומים מגיעים לרמה ${m}.`),
     lgAfter: 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.',
     lgStart: 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.',
     lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
@@ -5164,8 +5167,13 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         <span className="ar">
           <AreaName course={course} area={unit.area} />
         </span>
-        <span className="sep">·</span>
-        <span>{unit.name[lang]}</span>
+        {/* a unit that is the whole area (Sight-reading, an instrument's area) names it once */}
+        {unit.name.en !== axisNameText(course, unit.area) && (
+          <>
+            <span className="sep">·</span>
+            <span>{unit.name[lang]}</span>
+          </>
+        )}
         <span className="lt2-lvp">{tx.lvl(probe.level)}</span>
         {probe.confirm && <span className="lt2-chk">{tx.check}</span>}
       </div>
@@ -5293,6 +5301,12 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
     ['practice', <span className="lt2-stag">{tx.notMeasured}</span>, tx.lgPractice],
   ];
   const hasRep = areasOf(course).some((a) => a.repertoire);
+  // owner decisions 2026-12-17 (late): the result notes when Reading is behind the other areas (the diagram kept a weak
+  // reader from being placed low for reading alone)
+  const readA = run.areas.find((a) => channelOfArea(a.area) === 'reading');
+  const others = run.areas.filter((a) => !channelOfArea(a.area) && a.t !== null && !areasOf(course).find((d) => d.id === a.area)?.repertoire).map((a) => a.t!);
+  const otherTop = others.length ? Math.max(...others) : null;
+  const readBehind = readA && otherTop !== null && (readA.t === null || readA.t < otherTop) ? { r: readA.t, m: otherTop, area: readA.area } : null;
   return (
     <div className="lt2 lt2-result" data-lt-result={complete ? 'course' : 'part'}>
       <div className="lt2-rhead">
@@ -5311,6 +5325,11 @@ function LevelTestResultView({ lang, course, units, run, takes, complete, onDone
         </div>
       </div>
       {cards}
+      {readBehind && (
+        <p className="lt2-note" data-lt-read-behind="1">
+          <AreaName course={course} area={readBehind.area} /> {tx.readBehind(readBehind.r, readBehind.m)}
+        </p>
+      )}
       {hasRep && (
         <div className="lt2-rep">
           {lang === 'he' ? (

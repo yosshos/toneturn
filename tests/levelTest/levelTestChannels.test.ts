@@ -3,7 +3,7 @@
 // channel by the one pure rule practice uses (presentationMode.ts).
 
 import { describe, expect, it } from 'vitest';
-import { DIAGRAM_BELOW_LEVEL, DIAG_MAX_STEPS, EAR_MAX_NOTES, EAR_STRONGER_BY, strongestMode } from '../../src/engine/presentationMode';
+import { DIAGRAM_PRACTICE_MAX_LEVEL, DIAGRAM_TEST_MAX_LEVEL, DIAG_MAX_STEPS, EAR_MAX_NOTES, EAR_STRONGER_BY, strongestMode } from '../../src/engine/presentationMode';
 import { nextProbe, openLevelTest, recordTake, resultsOf, type TestState } from '../../src/engine/levelTest/run';
 import type { Outcome } from '../../src/engine/levelTest/types';
 import { testUnits } from '../../src/engine/testUnits';
@@ -22,8 +22,11 @@ describe('strongestMode: one rule for practice and the test', () => {
     expect(strongestMode({ level: 5, reading: 2, byEar: 8, shape: { notes: EAR_MAX_NOTES + 1, octaves: 1 } })).not.toBe('ear');
   });
   it('else neutral: the diagram below its level threshold when it fits, else the symbol', () => {
-    expect(strongestMode({ level: DIAGRAM_BELOW_LEVEL - 1, reading: null, byEar: null, shape: small })).toBe('diagram');
-    expect(strongestMode({ level: DIAGRAM_BELOW_LEVEL, reading: null, byEar: null, shape: small })).toBe('symbol');
+    expect(strongestMode({ level: DIAGRAM_TEST_MAX_LEVEL, reading: null, byEar: null, shape: small })).toBe('diagram');
+    expect(strongestMode({ level: DIAGRAM_TEST_MAX_LEVEL + 1, reading: null, byEar: null, shape: small })).toBe('symbol');
+    // practice: the diagram is the default display only up to its own lower limit (owner 2026-12-17 late)
+    expect(strongestMode({ level: DIAGRAM_PRACTICE_MAX_LEVEL, reading: null, byEar: null, shape: small, use: 'practice' })).toBe('diagram');
+    expect(strongestMode({ level: DIAGRAM_PRACTICE_MAX_LEVEL + 1, reading: null, byEar: null, shape: small, use: 'practice' })).toBe('symbol');
     expect(strongestMode({ level: 1, reading: null, byEar: null, shape: { notes: DIAG_MAX_STEPS + 1, octaves: 1 } })).toBe('symbol');
     expect(strongestMode({ level: 1, reading: null, byEar: null, shape: null })).toBe('symbol');
   });
@@ -80,6 +83,6 @@ describe('the test opens with the channel units', () => {
     expect(after.length).toBeGreaterThan(0);
     const R = resultsOf(st)[reading.key]?.level ?? null;
     expect(R).not.toBeNull();
-    for (const p of after) expect(p.mode).toBe(p.level <= R! ? 'staff' : p.level < DIAGRAM_BELOW_LEVEL ? 'diagram' : 'symbol');
+    for (const p of after) expect(p.mode).toBe(p.level <= R! ? 'staff' : p.level <= DIAGRAM_TEST_MAX_LEVEL ? 'diagram' : 'symbol');
   });
 });
