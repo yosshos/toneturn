@@ -36,7 +36,7 @@ import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
-import { stepShortName } from '../needs';
+import { needsOf, stepShortName } from '../needs';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
 import { learnerAt, startBpm } from '../tempo/firstTempo';
 import { reachedOf } from './reached';
@@ -199,6 +199,8 @@ export interface CoachState {
   leadOk?: string[];
   /** Lead-ins given up on this session (3 misses): not asked again in that key today. */
   leadTried?: string[];
+  /** A Harmony (needs) lead-in was armed this session: at most one per session, the rest on later sessions. */
+  needsLead?: boolean;
   /** Owner 2026-12-05 (one engine, two axes): the topic axis of the spiral — keys rotated in visits (spiral.ts). Absent =
    *  the linear walk (today's plan, a teacher's "exactly this", key sessions, runs saved before). */
   spiral?: Spiral;
@@ -893,7 +895,12 @@ function leadSrcOf(fam: FamilyDef, level: LevelDef, items: Record<string, ItemSt
   // minor triad leads in with the minor scale, a major one with the major scale
   const sp0 = level.specs[sk] as LevelDef['specs'][number] & { minor?: boolean; kind?: string };
   const unmetOwner = (x: PrereqEdge) => isRows13(x) && isLeadEdge(x) && !edgeMet(x, learner);
-  const e = edgesInto(`tech:${level.id}`, { group: sp0.minor ? 'minor' : 'major', kind: String(sp0.kind ?? '') }).find(unmetOwner) ?? unmet[sk][0];
+  // an owner-named edge first; the Harmony prerequisites in teaching order (needsOf: ascending level, then path rating), never
+  // the NEEDS table's feature order (k-sharm-74's 9th / 13th would come before the tenths and shells — owner 2026-12-17)
+  const cands = edgesInto(`tech:${level.id}`, { group: sp0.minor ? 'minor' : 'major', kind: String(sp0.kind ?? '') }).filter(unmetOwner);
+  const taught = needsOf(level.id);
+  const ranked = (x: PrereqEdge) => { const i = taught.indexOf(x.from[0].node.replace(/^tech:/, '')); return i < 0 ? 99 : i; };
+  const e = cands.find((x) => x.source === 'owner') ?? [...cands].sort((a, b) => ranked(a) - ranked(b))[0] ?? unmet[sk][0];
   // the hands of the specs of the same kind (the minor specs' lead-in has the minor specs' hands)
   const row = specRowOf(fam.id, sp0);
   const target = { ...level, specs: level.specs.filter((sp) => specRowOf(fam.id, sp) === row && !!(sp as { minor?: boolean }).minor === !!sp0.minor) };
@@ -925,6 +932,8 @@ function leadFor(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>
   if (!levelKeys(L.level, order).includes(at)) return null;
   const tag = `${L.level.id}:${at}`;
   if (c.leadOk?.includes(tag) || c.leadTried?.includes(tag)) return null;
+  // one Harmony lead-in per session (the lowest unmet; the rest on later sessions): the run reaches its own step quickly
+  if (L.edge.source === 'needs' && c.needsLead) return null;
   if (edgeMet(L.edge, hubLearner(c.gate.inst, items).learner, key)) return null;
   if (L.level.specs.every((_, k) => (items[drillOf(L.level, k, at, order).itemId]?.stages?.length ?? 0) > 0)) return null;
   return { family: L.family, level: L.level, key: at, spec: 0, clean: 0, misses: 0, first: true, arp: fam.id === 'arpeggios', ...(L.edge.source === 'needs' ? { needs: true } : {}) };
@@ -934,7 +943,10 @@ function leadFor(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>
 function armLead(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
   if (c.lead || c.side) return;
   const l = leadFor(fam, c, items, order);
-  if (l) c.lead = l;
+  if (l) {
+    c.lead = l;
+    if (l.needs) c.needsLead = true;
+  }
 }
 
 /** After the lead-in: on to the level itself in the same key. */

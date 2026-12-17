@@ -12,6 +12,7 @@ import { NEEDS } from './needs.gen';
 import { TEACHER_OF } from './harmonyOrder';
 import { families } from './drills/plan';
 import { contentTier } from './contentTier';
+import { LEVEL_PLACEMENT } from './levelPlacement';
 import { SUB_AREAS, STEP_SUB } from './subAreas';
 import { itemIdOf, type LevelDef } from './drills/generate';
 import { isoTokens } from './drills/isoLatin';
@@ -31,8 +32,8 @@ export const NEEDS_EXTRA: Readonly<Record<string, readonly { feature: string; st
 export function needsOf(stepId: string): string[] {
   const out: string[] = [];
   for (const x of [...(NEEDS[stepId] ?? []), ...(NEEDS_EXTRA[stepId] ?? [])]) if (x.step !== stepId && !out.includes(x.step)) out.push(x.step);
-  // the earliest on the path first (level, then the order in the table)
-  return out.map((s, i) => ({ s, i, t: contentTier(s) ?? 9 })).sort((a, b) => a.t - b.t || a.i - b.i).map((x) => x.s);
+  // the earliest on the path first (level, then path rating, then the order in the table)
+  return out.map((s, i) => ({ s, i, t: contentTier(s) ?? 9, r: LEVEL_PLACEMENT[s] ?? 9999 })).sort((a, b) => a.t - b.t || a.r - b.r || a.i - b.i).map((x) => x.s);
 }
 
 let BY_ID: Map<string, LevelDef> | null = null;
