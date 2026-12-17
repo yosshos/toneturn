@@ -76,7 +76,8 @@ import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/prac
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';
 import { useAnyNote } from './anyNote';
-import { startAskDue } from '../audio/takeStart';
+import { noteStartsTake, startAskDue } from '../audio/takeStart';
+import { recordHold } from '../speech/evidenceRing';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
@@ -1454,8 +1455,12 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   });
   // A note on the keyboard (or any computer key) = Play: the count-in starts (owner 2026-11-21, hands stay on the keys);
   // on an open brief only after a reading moment.
-  const noteStarts = phase === 'ready' && !hold && !autoGo && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded && !drill.untimed && !theory.busy;
+  const noteStarts = noteStartsTake({ ready: phase === 'ready', held: hold, autoGo, silent, blocked: askDrums || drumBlocked || pianoBlocked || midiMissing || calNeeded || !!drill.untimed || theory.busy });
   useAnyNote(noteStarts, () => void startRef.current?.(), briefOpen ? BRIEF_ARM_MS : undefined);
+  // what arms or holds this take, as it changes (the evidence of a stalled take: cloud/evidence.ts, one tap in Report a problem)
+  useEffect(() => {
+    recordHold('take', { phase, hold, noteStarts, autoGo, silent, src: input.src, cal: calNeeded, midiMissing, piano: pianoBlocked, drums: drumBlocked || askDrums, theory: theory.busy, untimed: !!drill.untimed, brief: briefOpen });
+  }, [phase, hold, noteStarts, autoGo, silent, input.src, calNeeded, midiMissing, pianoBlocked, drumBlocked, askDrums, theory.busy, drill.untimed, briefOpen]);
   // the note that ended the host's speech while this take was held is that take's start (not spent on the speech)
   const startAsk = useRef({ n: startOn, at: 0 });
   useEffect(() => {
@@ -1678,7 +1683,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
           earlyT = window.setTimeout(() => tlAbort.abort(), EARLY_END_MS);
       }
     };
-    const offMidi = midi.onNote((m, on, at, vel, ch = 0) => onNoteH(m, on, at, vel, ch));
+    const offMidi = midi.onNote((m, on, at, vel, ch = 0) => onNoteH(m, on, at, vel, ch), { tag: 'take' });
     const offBend = guitarItem && useMidi ? midi.onBend((ch, cents, at) => zero && bends.push({ ch, cents, at: at - zero - cal.latencyMs })) : null;
     // A MIDI guitar's notes with their string / fret (when it sends a channel per string) and its bends as a pitch trace.
     const midiGuitar = () => {
@@ -2360,7 +2365,7 @@ function UntimedTake({ drill, lang, cal, onDone }: { drill: Drill; lang: Lang; c
         setI(idx);
       }
     }, 200);
-    const offMidi = midi.onNote((m, on, at) => on && answer(m, at));
+    const offMidi = midi.onNote((m, on, at) => on && answer(m, at), { tag: 'answer' });
     // N3: the bass capture (28 / 22 Hz floor, 4096 window) so E1–C2 are heard, and the bass pitch window (40–120 ms
     // after the note starts) — the same options as the timed take.
     let buf: { t: number; hz: number | null; conf: number }[] = [];

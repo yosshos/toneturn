@@ -36,7 +36,7 @@ export function useAnyNote(on: boolean, fire: (note?: FiringNote) => void, armMs
       done = true;
       ref.current(note);
     };
-    const offMidi = midi.onNote((m, isOn, at, vel, ch = 0) => void (isOn && !skipRef.current?.(m) && go({ pitch: m, at, vel, ch })));
+    const offMidi = midi.onNote((m, isOn, at, vel, ch = 0) => void (isOn && !skipRef.current?.(m) && go({ pitch: m, at, vel, ch })), { tag: 'any-note' });
     const key = (e: KeyboardEvent) => {
       if (isTypingTarget(e)) return;
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key)) return;

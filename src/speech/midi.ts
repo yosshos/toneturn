@@ -4,6 +4,7 @@
 import type { SungFrame } from '../engine/sing';
 import type { PitchCapture, SingCaptureResult, SingOptions } from '../game/adapters';
 import { notifyInput } from '../engine/inputCheck';
+import { recordNote } from './evidenceRing';
 import type { GuitarChannelMode } from '../engine/midiGuitar';
 import { DEFAULT_KIT, hatState, hatVoice, openness, voiceOf, VOICE_NOTE, type DrumVoice, type HatState, type KitProfile } from '../engine/drumKit';
 
@@ -169,6 +170,7 @@ export class MidiInput {
     const vel = isCC && raw === 64 && this.opts.pedalInvert ? 127 - vel0 : vel0;
     const cmd = status & 0xf0;
     const ch = status & 0x0f;
+    if ((cmd === 0x90 && vel > 0) || cmd === 0x80 || (cmd === 0x90 && vel === 0)) recordNote(note, cmd === 0x90 && vel > 0, [...this.listeners].map((l) => this.tags.get(l) ?? 'untagged'));
     if (cmd === 0x90 && vel > 0) {
       notifyInput('midi', at);
       this.held.set(ch * 128 + note, { note, at });
@@ -308,12 +310,15 @@ export class MidiInput {
    * Note on/off. `first` (0.69, the live sound): called before every other listener, so the key sounds before any
    * screen reacts to it.
    */
-  onNote(cb: NoteListener, o?: { first?: boolean }) {
+  onNote(cb: NoteListener, o?: { first?: boolean; /** who listens (the evidence report names the listeners that got each note) */ tag?: string }) {
     this.listeners = first(this.listeners, cb, o);
+    if (o?.tag) this.tags.set(cb, o.tag);
     return () => {
       this.listeners.delete(cb);
+      this.tags.delete(cb);
     };
   }
+  private tags = new Map<NoteListener, string>();
   private ccListeners = new Set<CcListener>();
   onCC(cb: CcListener, o?: { first?: boolean }) {
     this.ccListeners = first(this.ccListeners, cb, o);

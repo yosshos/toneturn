@@ -85,6 +85,8 @@ import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
 import { useHasMidi } from './useHasMidi';
 import { Icon } from './icons';
+import { recordHold } from '../speech/evidenceRing';
+import { HELD_EVIDENCE_MS, keepHeldEvidence, setPieceEvidence } from '../cloud/evidence';
 import { LineIcon } from './LineIcon';
 import { pieceTake } from '../engine/piece/take';
 import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
@@ -1621,6 +1623,35 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   // listens to every note), a timed take that waits for a note starts on it (goNote, DrillTake startOn)
   const [goNote, setGoNote] = useState(0);
   useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
+  // Evidence of a stalled take (cloud/evidence.ts; owner 2026-12-17): the local state of this piece, on demand, for Report a problem
+  // (its technical details) — and the same kept as a trace when the take stays held for 20 s (the upload path of the calibration traces)
+  const evidenceNow = () => ({
+    id: sp.libId ?? 'own',
+    stage: ft.stage,
+    pre: ft.pre ?? null,
+    memory: ft.memory ?? null,
+    task: task ? { chunk: task.chunk, kind: task.kind, from: task.from, to: task.to, tempo: task.tempo, spot: task.spot ?? null } : null,
+    flags: { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, round: !!round, untimed, wait, hasMidi, src, hand: hand ?? null, canDefer },
+    flowChunk: task ? (flow.chunks[task.chunk] ?? null) : null,
+    plan: { target: plan.target, day: plan.day, done: plan.done, chunks: plan.chunks.length, ownSteps: ownSteps ?? null },
+    session: { takes: sp.session?.takes.length ?? 0, startedAt: sp.session?.startedAt ?? null, closed: sp.closed?.length ?? 0, stale: !!stale },
+  });
+  const evidenceRef = useRef(evidenceNow);
+  evidenceRef.current = evidenceNow;
+  useEffect(() => {
+    setPieceEvidence(() => evidenceRef.current());
+    return () => setPieceEvidence(null);
+  }, []);
+  useEffect(() => {
+    recordHold('piece', { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, untimed, wait });
+  }, [talking, waiting, paused, running, listening, rest, entry, summary, auto, untimed, wait]);
+  // held: Toni's line or the gap holds the next take, nothing paused or asked — for 20 s it is a stall
+  const heldNow = (talking || waiting) && !paused && !summary && !entry && !running && rest === 'closed';
+  useEffect(() => {
+    if (!heldNow) return;
+    const t = window.setTimeout(() => void keepHeldEvidence('take-held'), HELD_EVIDENCE_MS);
+    return () => window.clearTimeout(t);
+  }, [heldNow]);
   /** Show the next task: a new take, the score back at its start; Toni's brief when the task changed. */
   const apply = (pl: PlanState, fl: FlowState, flowOn: boolean) => {
     pending.current = null;

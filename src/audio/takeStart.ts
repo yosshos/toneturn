@@ -84,3 +84,25 @@ export function startAskDue(a: StartAsk, startOn: number, noteStarts: boolean, n
   a.at = 0;
   return true;
 }
+
+/** What lets a note on the keyboard start a take that is ready (DrillTake). Pure. */
+export interface NoteStartState {
+  ready: boolean;
+  /** the host holds the take (Toni's line, the gap, a pause) */
+  held: boolean;
+  /** the take starts BY ITSELF (a flowing take counts in on its own) */
+  autoGo: boolean;
+  /** the last take heard no input at all and was not counted: it will not start by itself again (once per mount) */
+  silent: boolean;
+  /** anything else that blocks the start: a brief page, a missing keyboard, a timing check, a drum or piano question, theory help, an untimed item */
+  blocked: boolean;
+}
+/**
+ * A note starts the take unless the take starts by itself. After a SILENT take it does not: the by-itself start fired once for
+ * this take and never fires again, so "autoGo" there means "nothing will ever start it" (owner 2026-12-17: hands on the keys, no
+ * count-in, notes never registered) — the note is the start, as the screen's own line ("check the connection and try again") says.
+ */
+export function noteStartsTake(s: NoteStartState): boolean {
+  return s.ready && !s.held && !s.blocked && (!s.autoGo || s.silent);
+}
+
