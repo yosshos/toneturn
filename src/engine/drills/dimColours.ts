@@ -15,6 +15,7 @@
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import { isoLatin, itemIdOf, type FamilyDef, type LevelDef, type SpecTemplate } from './generate';
 import { KEY_NAMES } from '../keyMoves';
+import { dropVoicing } from '../voicing/build';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -136,12 +137,8 @@ const closeFrom = (pcs: number[], lo: number): number[] => {
   for (let p = lo; out.length < pcs.length; p++) if (pcs.includes(mod12(p))) out.push(p);
   return out;
 };
-/** Drop 2: the second voice from the top down an octave. */
-const drop2 = (v: number[]): number[] => {
-  const s = v.slice().sort((a, b) => a - b);
-  const n = s.length;
-  return [s[n - 2] - 12, ...s.slice(0, n - 2), s[n - 1]].sort((a, b) => a - b);
-};
+/** Drop 2: the second voice from the top down an octave (the voicing engine's builder). */
+const drop2 = (v: number[]): number[] => dropVoicing(v, 2);
 /** The diminished as the take starts: close B3–A♭4 (in C), or its drop 2 (B3 F4 A♭4 D5). */
 const dimVoicing = (pcs: number[], d2: boolean): number[] => (d2 ? drop2(closeFrom(pcs, 62)) : closeFrom(pcs, 57));
 /** Move the diminished's voices (by pitch class): the colour in the same voicing. */

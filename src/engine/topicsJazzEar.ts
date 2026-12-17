@@ -23,6 +23,8 @@ import { placeKey } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm, pcName, pcNameHe, pcNameKey } from './topicKit';
 import { TOPIC_TAGS, tg, type Tag } from './taxonomy';
 import './topicsHarmony'; // extensions, voicings (deepened below)
+import { guideInts, vchord } from './voicing/chord';
+import { UST_NAME } from './voicing/classify';
 
 type Names = ChoiceQuestion['names'];
 type Bi = { en: string; he: string };
@@ -253,13 +255,15 @@ const RL: Record<'maj9' | 'm9' | 'thirteen' | 'alt', { up: number[]; n: ReturnTy
   thirteen: { up: [4, 9, 10, 14], n: nm('13 (3 13 ♭7 9)', '13 (3 13 ♭7 9)', 'thirteen', 'dominant') },
   alt: { up: [4, 10, 15, 20], n: nm('7alt (3 ♭7 ♯9 ♭13)', '7alt (3 ♭7 ♯9 ♭13)', 'altered', 'alt') },
 };
+/** An upper structure's name: the voicing engine's degree name (UST_NAME) and the tensions it adds. */
+const ustN = (at: number, tones: string, ...say: string[]) => nm(`${UST_NAME[at]} (${tones})`, `${UST_NAME[at]} (${tones})`, ...say);
 /** Upper-structure triads over a dominant, the commonest five (the triad's root above the chord root). */
 export const UST5: Record<string, { at: number; n: ReturnType<typeof nm> }> = {
-  II: { at: 2, n: nm('II (9 ♯11 13)', 'II (9 ♯11 13)', 'two') },
-  bIII: { at: 3, n: nm('♭III (♯9 5 ♭7)', '♭III (♯9 5 ♭7)', 'flat three') },
-  bV: { at: 6, n: nm('♭V (♯11 ♭7 ♭9)', '♭V (♯11 ♭7 ♭9)', 'flat five') },
-  bVI: { at: 8, n: nm('♭VI (♭13 1 ♯9)', '♭VI (♭13 1 ♯9)', 'flat six') },
-  VI: { at: 9, n: nm('VI (13 ♭9 3)', 'VI (13 ♭9 3)', 'six') },
+  II: { at: 2, n: ustN(2, '9 ♯11 13', 'two') },
+  bIII: { at: 3, n: ustN(3, '♯9 5 ♭7', 'flat three') },
+  bV: { at: 6, n: ustN(6, '♯11 ♭7 ♭9', 'flat five') },
+  bVI: { at: 8, n: ustN(8, '♭13 1 ♯9', 'flat six') },
+  VI: { at: 9, n: ustN(9, '13 ♭9 3', 'six') },
 };
 /** The 3rd and ♭7 in the left hand, the major triad `at` semitones above the root over them. */
 export function ustVoicing(pc: number, at: number): number[] {
@@ -631,8 +635,10 @@ export function spellAbove(rootPc: number, key: number, semis: number, he = fals
   const acc = mod12(rootPc + semis - LET_PC[letter] + 6) - 6;
   return he ? LET_HE[letter] + ACC_HE[acc] : LET[letter] + ACC_EN[acc];
 }
-const third = (q: JQId) => JQ[q].up[0];
-const seventh = (q: JQId) => (q === 'm6' ? 9 : q === 'dim7' ? 9 : JQ[q].up.find((x) => x >= 9 && x <= 11) ?? 10);
+/** The chord's guide tones (3rd or sus 4th; 7th, or the 6th of a 6 chord): the voicing engine's rule. */
+const guidesOf = (q: JQId) => guideInts(vchord(0, [0, ...JQ[q].up]));
+const third = (q: JQId) => guidesOf(q)[0];
+const seventh = (q: JQId) => guidesOf(q)[1];
 /** The guide-tone line: from the 3rd or 7th of chord 1, each next note the nearest 3rd or 7th of the next chord. */
 export function guideLine(chords: [number, JQId][], key: number, startOnSeventh: boolean): number[] {
   const [d0, q0] = chords[0];

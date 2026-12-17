@@ -4,6 +4,7 @@ export * from './chord';
 export * from './tensions';
 export * from './read';
 export * from './classify';
+export * from './build';
 export * from './timeline';
 export * from './judge';
 export * from './lines';
