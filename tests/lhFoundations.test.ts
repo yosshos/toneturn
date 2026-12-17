@@ -9,7 +9,7 @@ import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 import { contentTier } from '../src/engine/contentTier';
 import { stepCatalogue } from '../src/engine/path';
 import { STEP_SUB } from '../src/engine/subAreas';
-import { classifyVoicing, vchord, type VType } from '../src/engine/voicing';
+import { allowedPcs, classifyVoicing, vchord, type VType } from '../src/engine/voicing';
 import { harmonyAt, harmonyCoverage } from '../src/engine/drills/chordSymbols';
 import { closedBy, harmonyStepFor, needsOf, VOICING_CLASS } from '../src/engine/needs';
 import { harmonyNeedsOf } from '../src/engine/offer/needsEdges';
@@ -450,9 +450,13 @@ const LF7C_HASH = 1846713655;
 function rungRead(d: Drill, src: Drill): 1 | 2 | 3 | null {
   const r = d.notes.filter((n) => n.hand === 'R');
   if (!r.length) return null;
+  // the chord's tones and the tensions it carries in context (the voicing engine's table: owner 2026-12-18, the RH
+  // completes the LH voicing with a 9th / 13th where the LH holds the guide tones)
   const tones = (b: number) => {
     const c = harmonyAt(src.chords, b);
-    return c ? c.iv.map((x) => mod12(c.root + x)) : [];
+    if (!c) return [];
+    const nx = (src.chords ?? []).find((x) => x.beat > c.beat + 1e-6);
+    return [...c.iv.map((x) => mod12(c.root + x)), ...allowedPcs(vchord(c.root, c.iv), nx ? { next: vchord(nx.root, nx.iv) } : {})];
   };
   const byOnset = groups(d, 'R');
   const allTones = r.every((n) => tones(n.beat).includes(mod12(n.pitch)));

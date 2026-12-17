@@ -26,6 +26,9 @@
 //  - Doubling: no onset (both hands together) sounds one pitch class twice, unless the drill is tagged (classical
 //    4-part / triad textures double the root by rule — but never the leading tone, checked; stride / octave bass,
 //    octave melody / locked hands, explicit octave drills).
+//  - Two hands (owner 2026-12-18), strict, for the RH rungs over an LH pattern (SPEC-LH-FOUNDATIONS v0.2, spec.rung):
+//    no RH note sounds a pitch class an LH note sounds while it lasts (struck together or held), whatever the source's
+//    tag (a stride's octave bass doubles inside the LH only). The RH completes the LH voicing (rhRung.ts rhOrder).
 // PENDING lists what the sweep still finds, generator by generator (to fix, or for the owner to decide): an entry that
 // stops failing must be removed, and anything not listed fails.
 import { describe, expect, it } from 'vitest';
@@ -107,6 +110,9 @@ export function leaps(notes: { pitch: number; beat: number; hand?: string }[], o
 }
 /** Onsets (both hands) that sound a pitch class twice. */
 export const doublings = (notes: { pitch: number; beat: number }[]): Ev[] => onsets(notes).filter((e) => pcCount(e.ps) >= 3 && pcCount(e.ps) < e.ps.length);
+/** Owner 2026-12-18: the RH notes that sound a pitch class an LH note sounds while the RH note lasts (two hands, strict). */
+export const crossHand = (notes: { pitch: number; beat: number; dur: number; hand?: string }[]) =>
+  notes.filter((r) => r.hand === 'R' && notes.some((l) => l.hand === 'L' && l.beat < r.beat + r.dur - 1e-6 && l.beat + l.dur > r.beat + 1e-6 && mod(l.pitch) === mod(r.pitch)));
 /** Onsets that double the leading tone of the key (in a chord holding it with the dominant's root: V, V7, vii°). */
 /** A doubling of the bass's or the melody's pitch class only (Tag.outer). */
 export const outerOnly = (e: Ev): boolean => {
@@ -431,14 +437,6 @@ const PENDING_LEAP: Record<string, string> = {
   'k-vl:vl-spread': 'voiceLeadDrills.ts — 8 takes; e.g. k-vl-7#1 key 0: L 4:[43,53] -> 8:[36,45] (moves 8, could 5)',
 };
 const PENDING_DOUBLE: Record<string, string> = {
-  'k-tex:tx-bp': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-32#0 key 0: 0:[48,52,64,67]',
-  'k-tex:tx-shell': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-35#0 key 0: 0:[36,45,52,64,67]',
-  'k-tex:hm-drop2': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-55#0 key 0: 6:[43,59,65,71]',
-  'k-tex:hm-drop3': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-56#0 key 0: 0:[48,55,64,67]',
-  'k-tex:tx-shared': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-tex-46#0 key 9: 0:[45,52,54,59,64,73]',
-  'k-comp:cp-shell': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-11#0 key 0: 0:[38,48,53,65,72]',
-  'k-comp:cp-beat3': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-12#0 key 0: 2:[53,60,64,69,72,77]',
-  'k-comp:cp-leadin': 'R2 guide-tone dyad over an LH that already strikes a guide tone (tenth / shell / drop voice): the RH sounds it again; owner to decide (the RH 5th + 9th instead, or a single tone) - SPEC-LH-FOUNDATIONS v0.2 rhRung.ts; e.g. k-comp-12#1 key 0: 0:[53,60,64,69,72,77]',
   'g-brazil:gb-band': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-11#0 key 0: 25.5:[43,55,59,64]',
   'g-brazil:gb-vary': 'latinStyles.ts (guitar) — 24 takes; e.g. g-brazil-8#0 key 0: 17.5:[57,60,65,69]',
   'g-color:gop-dom': 'guitar colour drills — 4 takes; e.g. g-color-14#0 key 0: 16:[48,60,64,67]',
@@ -524,6 +522,10 @@ function sweep(): Found {
         const n = rawLeaps(d.notes);
         tagged.set(it.key, (tagged.get(it.key) ?? 0) + (n > 0 ? 1 : 0));
       }
+      if (it.spec.rung) {
+        const x = crossHand(d.notes);
+        if (x.length) add(dbl, `${it.key}:rung`, `${it.id} key ${key}: R ${x[0].beat}:${x[0].pitch} over the LH ×${x.length}`);
+      }
       if (!tag.doubles) {
         const ds = doublings(d.notes).filter((e) => !(tag.outer && outerOnly(e)));
         if (ds.length) add(dbl, it.key, `${it.id} key ${key}: ${fmt(ds[0])} ×${ds.length}`);
@@ -594,6 +596,11 @@ describe('the measure', () => {
   it('doubling and the leading tone', () => {
     expect(doublings([{ pitch: 52, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 64, beat: 0 }, { pitch: 67, beat: 0 }])).toHaveLength(1);
     expect(ltDoublings([{ pitch: 43, beat: 0 }, { pitch: 59, beat: 0 }, { pitch: 62, beat: 0 }, { pitch: 71, beat: 0 }], 0)).toHaveLength(1);
+    // two hands, strict: an RH E over an LH C–E tenth held from beat 0 doubles; an RH D does not; the LH released first, no
+    const lh = [{ pitch: 36, beat: 0, dur: 2, hand: 'L' }, { pitch: 52, beat: 0, dur: 2, hand: 'L' }];
+    expect(crossHand([...lh, { pitch: 64, beat: 1, dur: 1, hand: 'R' }])).toHaveLength(1);
+    expect(crossHand([...lh, { pitch: 62, beat: 1, dur: 1, hand: 'R' }])).toHaveLength(0);
+    expect(crossHand([...lh, { pitch: 64, beat: 2, dur: 1, hand: 'R' }])).toHaveLength(0);
   });
   it('the pop / gospel tier rule: a triad doubles its LH root only at T0–T2 (contentTier); from T3 the 9 replaces it', () => {
     const gospel = catalog().find((f) => f.id === 'k-gospel')!;
