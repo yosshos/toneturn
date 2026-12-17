@@ -3,9 +3,10 @@
 // aliases (`say`); the words a learner reads come from here, so "m7♭5 (half-diminished)" reads the same in every topic.
 // Rules: triads are named by their word; sevenths, sixths and the 9th / 11th / 13th families by the symbol with the word
 // after it; other extended and altered chords by their symbol. Hebrew words are the glossary's (מוקטן, מוגדל, sus, add);
-// a Latin symbol inside a Hebrew name sits in its own isolate (FSI … PDI, the plain-text <bdi>). Pure, a leaf module.
+// a Latin symbol inside a Hebrew name sits in its own left-to-right isolate (LRI … PDI, the plain-text <bdi dir="ltr">).
+// Pure, a leaf module.
 
-import { FSI, PDI } from '../drills/isoLatin';
+import { LRI, PDI } from '../drills/isoLatin';
 
 export type QualityId =
   | 'maj' | 'min' | 'dim' | 'aug' | 'sus2' | 'sus4'
@@ -62,7 +63,8 @@ export const QUALITIES: Readonly<Record<QualityId, QualityDef>> = {
 };
 
 export type Bi = { en: string; he: string };
-const iso = (s: string) => `${FSI}${s}${PDI}`;
+// a left-to-right isolate, not a first-strong one: "°7" has no letter to set its direction (it showed "7°")
+const iso = (s: string) => `${LRI}${s}${PDI}`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The one display name of a quality (answer choices, lists, feedback). */
