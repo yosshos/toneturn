@@ -15,6 +15,7 @@ import { isoLatin } from '../drills/isoLatin';
 import type { Drill, ItemState } from '../drills/types';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { subShortName } from '../practice/keyGridView';
+import { isFreeGroup } from '../practice/subGate';
 import { alsoCreditsOf, isPianoSub, SUB_AREA } from '../subAreas';
 import type { KsPlanRow } from '../drills/keyCoach';
 import { sessionsOf } from '../measureSession';
@@ -85,9 +86,9 @@ export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; 
   const name = (a: string): Bi => {
     // the sub-area's short name; Hebrew reads the sub-area's Hebrew name (owner 2026-12-14: no English sub-area names on
     // the Hebrew entry)
-    const short = a === 'other' ? 'other' : a === 'touchtime' ? 'touch and time' : subShortName(a);
+    const short = a === 'other' ? 'other' : isFreeGroup(a) ? a : subShortName(a);
     const n = short.charAt(0).toUpperCase() + short.slice(1);
-    return { en: n, he: isPianoSub(a) ? SUB_AREA[a].name.he : a === 'touchtime' ? 'מגע וזמן' : a === 'other' ? 'אחר' : n };
+    return { en: n, he: isPianoSub(a) ? SUB_AREA[a].name.he : a === 'touch' ? 'מגע' : a === 'time' ? 'זמן' : a === 'other' ? 'אחר' : n };
   };
   return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf, stepOf };
 }

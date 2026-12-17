@@ -90,7 +90,7 @@ export interface KeyRoundState {
   known: boolean;
 }
 
-const takeTimes = (st: ItemState | undefined): number[] => {
+export const takeTimes = (st: ItemState | undefined): number[] => {
   if (!st) return [];
   // (every take of the visit: the ladder's takes and the rubato stage takes — free time, quarters — as the coach counts
   // the visit's takes; a first exposure's free-time take is one of its VISIT_TAKES)
@@ -100,13 +100,20 @@ const takeTimes = (st: ItemState | undefined): number[] => {
   return Number.isFinite(l) ? [l] : [];
 };
 const cleanTimes = (st: ItemState | undefined): number[] => (st ? [...(st.passLog ?? []).map((x) => x.at), ...(st.cold ?? []).filter((x) => x.clean).map((x) => x.at)].map((a) => Date.parse(a)).filter((t) => Number.isFinite(t)) : []);
-/** Sessions among take times (a gap of COLD_GAP_MS or more starts a new one). */
-const sessionCount = (ts: number[]): number => {
+/** The start (ms) of each session among take times (a gap of COLD_GAP_MS or more starts a new one), ascending. */
+export const sessionStartsOf = (ts: readonly number[]): number[] => {
   const s = [...ts].sort((a, b) => a - b);
-  let n = 0;
-  for (let i = 0; i < s.length; i++) if (i === 0 || s[i] - s[i - 1] >= COLD_GAP_MS) n++;
-  return n;
+  return s.filter((t, i) => i === 0 || t - s[i - 1] >= COLD_GAP_MS);
 };
+/** Sessions among take times. */
+const sessionCount = (ts: number[]): number => sessionStartsOf(ts).length;
+/** How many sessions began after a take (all of them when it is null: never played). */
+export const sessionsSince = (starts: readonly number[], lastTake: number | null): number => (lastTake === null ? starts.length : starts.filter((s) => s > lastTake).length);
+
+/** BYKEY-AUDIT G2 (owner wish 2026-12-18): a key-free group (Touch, Time) is owed one visit per round window: it joins the
+ *  session as one short visit once this many sessions in the key passed without it (the key round's own quota is for the
+ *  key-based sub-areas; this one is lighter — one a session at most — so Touch and Time cannot starve behind them). */
+export const freeGap = (window: number): number => window;
 
 function stateSince(start: number, subs: readonly RoundSub[], items: Record<string, ItemState>, now = Infinity) {
   const visited: string[] = [];
@@ -167,6 +174,9 @@ export interface KeyLead {
   r: string;
   /** When its lead take was played (ms): a session that starts a cold gap (2 h) after it is a new one and rotates the lead. */
   at: number;
+  /** BYKEY-AUDIT P4 (owner 2026-12-18): the sub-area of the lead — two consecutive leads never share one (absent in a lead
+   *  stored before: read from the rung in the ladder). */
+  a?: string;
 }
 export type KeyLeadMap = Record<string, KeyLead>;
 

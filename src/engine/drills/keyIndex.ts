@@ -32,6 +32,7 @@ import { contentTier } from '../contentTier';
 import { gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { PIANO_SUB_RUNGS } from './subRungs';
+import { harmonyNeedsOf } from '../offer/needsEdges';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
 import { stageFrontier, type FrontierCand } from '../improv/closer';
 import { COLD_GAP_MS } from '../measureSession';
@@ -356,6 +357,9 @@ export interface LadderRung {
   tier?: StyleTier;
   /** RESEARCH-TOP-TIERS §1.5: the area the rung counts in (family + kind + option; ladderAreas.ts). */
   area?: string;
+  /** BYKEY-AUDIT P5 (owner wish 2026-12-18): a Harmony step added to the key session because it opens a Comping / Solo
+   *  sub-area that waits for it (offer/needsEdges.ts): the session steers to it first (openKeyRungs `unlockIds`). */
+  unlock?: true;
   /** The rows the rung sits on ('M' major, 'm' minor, 'b' both: one cell); the row filter admits only fitting options. */
   rows?: RungRows;
   /** Bass: the nps rungs only at the RSL tempo steps. */
@@ -689,6 +693,8 @@ export type OpenKeyOpts = {
   gates?: SubGates;
   /** The time now (the improvisation frontier's lead rotation: a stage played this same session is no last lead). */
   now?: number | string;
+  /** BYKEY-AUDIT P5: Harmony steps to add as unlock rungs, whatever the sub-area's window (keyLadderPicks finds them). */
+  unlockIds?: readonly string[];
 };
 
 /**
@@ -801,7 +807,13 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     const up = all.filter((r) => r.min === t + 1 && opensAt(r, false)).map((r) => make(r.fam, r.id, r.pick, r)).filter((l): l is LevelDef => !!l);
     plus2 = up.length > 0 && up.every((l) => rungNeed(l, opts.items!).s === 2);
   }
-  const open = all.filter((r) => opensAt(r, plus2));
+  // BYKEY-AUDIT P5: a Harmony step that opens a waiting Comping / Solo sub-area joins the key ladder at any level (it is
+  // a step the learner is owed in the sub-area it sits in; never beyond the Harmony the closed step needs)
+  const unl = new Set(opts.unlockIds ?? []);
+  const isUnl = (r: LadderRung) => unl.has(r.id) && !r.mode && !r.tag;
+  const opened = all.filter((r) => opensAt(r, plus2)).map((r): LadderRung => (isUnl(r) ? { ...r, unlock: true } : r));
+  const unlockRungs = [...unl].filter((id) => !opened.some((r) => r.id === id && !r.mode && !r.tag)).map((id): LadderRung => ({ ...(all.find((r) => r.id === id && !r.mode && !r.tag) ?? { fam: id.replace(/-\d+$/, ''), id, min: contentTier(id) ?? 0, block: 'E' as const, rows: 'b' as const, keyOnly: true as const }), unlock: true }));
+  const open = [...opened, ...unlockRungs];
   const built: BuiltRung[] = open
     .map((r, i) => ({ i, rung: r, lvl: make(r.fam, r.id, r.pick, r) }))
     .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl)
@@ -1251,7 +1263,35 @@ export function keyLadder(fams: FamilyDef[], root: number, group: FacetGroup, ti
 /** A gated rung of the key with its group (B3: its sub-area on the piano, its block elsewhere). */
 /** `base`: the rung the need ranking alone would have picked, when the owed-hand tie-break swapped another equally needy one
  *  in — the key round (stages.ts) orders and slots the sub-area by it, so the round's promise never moves. */
-export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string; base?: { rung: LadderRung; lvl: LevelDef } };
+export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string; base?: { rung: LadderRung; lvl: LevelDef }; unlock?: true };
+
+/**
+ * BYKEY-AUDIT P5 (owner wish 2026-12-18): the Harmony steps that open the Comping / Solo sub-areas the key session offers
+ * nothing in. A sub-area whose built rungs are ALL closed by an unmet Harmony prerequisite (offer/needsEdges.ts; the edge
+ * is met by any clean take of the step or its level closing) names, for its lowest closed rung, the first-taught Harmony
+ * step not yet met; the session adds that step as a rung and steers to it, so the sub-area opens within a round instead of
+ * waiting for a learner to wander into the step. One shared rule for every sub-area; the sub-area opens at once when the
+ * step has a clean take, and the step leaves the ladder by itself.
+ */
+function unlockStepsOf(built: readonly BuiltRung[], gated: readonly BuiltRung[], fams: FamilyDef[], items: Record<string, ItemState>): string[] {
+  const open = new Set(gated.map((b) => b.lvl.id));
+  const bySub = new Map<string, BuiltRung[]>();
+  for (const b of built) if (!b.warm && b.rung.block !== 'R' && b.rung.block !== 'G') (bySub.get(rungSubOf(b.rung)) ?? bySub.set(rungSubOf(b.rung), []).get(rungSubOf(b.rung))!).push(b);
+  const learner = keyLearner(fams, 'piano', items);
+  const met = (s: string): boolean => !!learner.cleanTake?.(`tech:${s}`) || !!learner.levelDone?.(`tech:${s}`);
+  const out: string[] = [];
+  for (const bs of bySub.values()) {
+    if (bs.some((b) => open.has(b.lvl.id))) continue;
+    for (const b of [...bs].sort((x, y) => rungLevelOf(x.rung) - rungLevelOf(y.rung))) {
+      const u = harmonyNeedsOf(b.rung.id).filter((s) => !met(s)).sort((a, c) => (contentTier(a) ?? 9) - (contentTier(c) ?? 9))[0];
+      if (u) {
+        if (!out.includes(u)) out.push(u);
+        break;
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * The key ladder's picks (keyLadder's rungs before they are laid out): the warm-up scale and the chosen rungs, in
@@ -1263,7 +1303,7 @@ export type KeyPick = { i: number; rung: LadderRung; lvl: LevelDef; sub: string;
  */
 export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGroup, tier: number, items: Record<string, ItemState> = {}, opts: KeyLadderOpts = {}): { warm: LevelDef | null; chosenR: KeyPick[]; all: KeyPick[]; more: KeyPick[] } | null {
   if (group !== 'major' && group !== 'minor') return null;
-  const { warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items });
+  let { warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items });
   const now = opts.now ?? Date.now();
   const day = localDay(now);
   const score = (l: LevelDef) => rungNeed(l, items);
@@ -1280,7 +1320,17 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
     return lvl === b.lvl ? b : lvl ? { ...b, lvl } : null;
   };
   // C24: the gated set only — the week's coverage counts what the session can serve, or a week can never complete
-  const gated = built.map((b) => (b.warm ? b : ready(b))).filter((b): b is BuiltRung => !!b);
+  const gatedOf = (bs: readonly BuiltRung[]) => bs.map((b) => (b.warm ? b : ready(b))).filter((b): b is BuiltRung => !!b);
+  let gated = gatedOf(built);
+  const piano = inst === 'piano';
+  // P5: a sub-area closed whole by an unmet Harmony prerequisite steers the session to the step that opens it
+  if (piano) {
+    const unlockIds = unlockStepsOf(built, gated, fams, items);
+    if (unlockIds.length) {
+      ({ warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items, unlockIds }));
+      gated = gatedOf(built);
+    }
+  }
   const all = gated
     .filter((b) => !b.warm)
     .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'rest')
@@ -1299,13 +1349,13 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const owes = (b: { lvl: LevelDef }) => (visits.has(b.lvl.id) ? visits.get(b.lvl.id)! : WEEK_VISITS);
   // §1c: the rung just passed today is not picked again (unless nothing else is open); B3 §3.3 the review floor: a rung
   // at its target in this key below its sub-area's gate − 2 is not reviewed any more (unless nothing else is left)
-  const piano = inst === 'piano';
   const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.focus)));
   // block G, the player's lick pool (SPEC-DAILY-WORKOUT §6, language in the key): at equal need the player's own
   // chosen licks go before the catalogue's licks of Improvisation · vocabulary (one candidate per sub-area, B3), so the
   // pool never starves behind the k-keylick ladder
   const poolRank = (r: LadderRung) => (r.block === 'G' ? 0 : 1);
-  const ranked = (fresh.length ? fresh : all).sort((a, b) => a.sc.s - b.sc.s || tierRank(a.rung) - tierRank(b.rung) || poolRank(a.rung) - poolRank(b.rung) || a.wk - b.wk || a.sc.share - b.sc.share || a.sc.last.localeCompare(b.sc.last) || a.i - b.i);
+  const unlockRank = (r: LadderRung) => (r.unlock ? 0 : 1);
+  const ranked = (fresh.length ? fresh : all).sort((a, b) => unlockRank(a.rung) - unlockRank(b.rung) || a.sc.s - b.sc.s || tierRank(a.rung) - tierRank(b.rung) || poolRank(a.rung) - poolRank(b.rung) || a.wk - b.wk || a.sc.share - b.sc.share || a.sc.last.localeCompare(b.sc.last) || a.i - b.i);
   const bySub = new Map<string, typeof ranked>();
   for (const x of ranked) if (!spine(x.rung)) bySub.set(x.sub, [...(bySub.get(x.sub) ?? []), x]);
   const picked: typeof ranked = ranked.filter((x) => spine(x.rung));
@@ -1342,7 +1392,8 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // (a swapped-in candidate keeps the place, the standing and the need of the one it replaces)
   const strip = (x: (typeof ranked)[number]): KeyPick => {
     const b = swapped.get(x);
-    return b ? { i: b.i, rung: x.rung, lvl: x.lvl, sub: x.sub, base: { rung: b.rung, lvl: b.lvl } } : { i: x.i, rung: x.rung, lvl: x.lvl, sub: x.sub };
+    const u = x.rung.unlock ? { unlock: true as const } : {};
+    return b ? { i: b.i, rung: x.rung, lvl: x.lvl, sub: x.sub, base: { rung: b.rung, lvl: b.lvl }, ...u } : { i: x.i, rung: x.rung, lvl: x.lvl, sub: x.sub, ...u };
   };
   // the neediest sub-areas first when the caller cuts (`rungs`), then back in teaching order; §3 enforced across the
   // sub-areas too: a candidate whose sub-area owes more week visits than days are left goes before the rest (late in the

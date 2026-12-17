@@ -33,7 +33,9 @@ import { drillKnobs } from '../mastery/learnerRate';
 import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
-import { KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow } from '../practice/keyRound';
+import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
+import { isFreeGroup } from '../practice/subGate';
+import { isPianoSub, SUB_AREA } from '../subAreas';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import { FRESH_MIN_MINUTES } from '../practice/freshSlot';
 import { CLOSER_MIN_MINUTES, closerMs } from '../improv/closer';
@@ -209,6 +211,8 @@ export interface KsState {
   /** SPEC-PRACTICE-BY-SUBAREA §10.2 (the round's capacity): the visits played as SHORT VISITS this session — sub-areas the
    *  key round owes past the set's own, one visit each (keySelect roundShort), then out of the rotation. */
   short?: number[];
+  /** BYKEY-AUDIT P3: the improvisation closer rests this session (lines were played last session; keyCoach linesRest). */
+  closerRest?: boolean;
 }
 
 /** The best clean nps per comfort kind of the ladder's stages, in any key, now. */
@@ -423,7 +427,18 @@ const closingVisitOf = (fam: FamilyDef) => fam.levels.find((l) => !!l.stage?.clo
 /** Build item 6 (AUDIT-IMPROV-FINAL §5, SPEC-PRACTICE-BY-SUBAREA §3.6): is visit v one of the ladder's closers? */
 const isCloserV = (fam: FamilyDef, v: number): boolean => !!fam.levels[visitSteps(fam, v)[0]]?.stage?.closer;
 /** The closer is on: a session of CLOSER_MIN_MINUTES or more whose ladder has one (under it lines is an ordinary slot). */
-const closerOn = (fam: FamilyDef, c: CoachState): boolean => minutesOf(c) >= CLOSER_MIN_MINUTES && fam.levels.some((l) => !!l.stage?.closer);
+const closerOn = (fam: FamilyDef, c: CoachState): boolean => minutesOf(c) >= CLOSER_MIN_MINUTES && !c.ks?.closerRest && fam.levels.some((l) => !!l.stage?.closer);
+/**
+ * BYKEY-AUDIT P3 (owner wish 2026-12-18): lines rotate through the closer slot — the improvisation closer rests for a
+ * session when Improvisation · lines was played in the key in the session before and the key round does not owe it; the
+ * session then carries lines as an ordinary candidate (by need) and its closing room goes to the rotation. Decided once,
+ * at the session's start (ks.closerRest), so it never flips mid-session.
+ */
+function linesRest(fam: FamilyDef): boolean {
+  const cl = fam.levels.find((l) => !!l.stage?.closer);
+  if (!cl?.stage || cl.stage.last === undefined || fam.keyRound?.due.includes('lines')) return false;
+  return sessionsSince(fam.keySessions ?? [], cl.stage.last) === 0;
+}
 /**
  * The session's closer visit (-1 when off): the lick bridge when the visits `ids` (the set, the visits played) hold a
  * vocabulary slot, else the plain closer (the given or unseen stage). Always last before the closing; never a lead.
@@ -924,6 +939,15 @@ const localDayOf = (now: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+/** BYKEY-AUDIT P5: the need a Harmony step adds when it opens a waiting Comping / Solo sub-area (above the round's coverage term). */
+export const UNLOCK_BONUS = 0.4;
+/** BYKEY-AUDIT P3: the need an area not played in this key for two sessions adds … */
+export const AREA_BALANCE_BONUS = 0.1;
+/** … and the most a sub-area gains from being the least practised across all keys. */
+export const LEAST_PRACTISED_BONUS = 0.08;
+/** The piano area of a visit's group: a sub-area's area, a key-free group (touch, time) its own name. */
+const pianoAreaOf = (g: string): string => (isPianoSub(g) ? SUB_AREA[g].area : g);
+
 /**
  * The key axis's set by the one selection function (select.ts, owner 2026-12-07): every visit but the closing is a
  * candidate; the hierarchy gates it (7th chords wait for the triads, a lick for the shape it goes into and for the lick
@@ -932,6 +956,7 @@ const localDayOf = (now: number) => {
  * open, else a candidate like the rest — not chosen, it is a short warm-up (`warm`) and leaves.
  */
 function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, ids: string[]): { set: string[]; order: string[]; warm: string | null; short: string[] } {
+  if (c.ks!.closerRest === undefined) c.ks!.closerRest = linesRest(fam);
   const start = sessionStartOf(c);
   const today = localDayOf(start);
   const weekAgo = start - 7 * 86_400_000;
@@ -1006,11 +1031,34 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   };
   // B3b (§3.5): the fresh item is no candidate — the coach plays it once, before the closing (freshVisitOf)
   const freshV = info.filter((x) => !!inf(fam.levels[visitSteps(fam, x.v)[0]]).fresh || isCloserV(fam, x.v));
+  // BYKEY-AUDIT P3 (owner wish 2026-12-18): two balance terms over the whole piano — the AREA (technique, touch, time,
+  // harmony, comping, solo, improvisation) not played in this key in the last two sessions, and the sub-area least
+  // practised across ALL keys (its takes against the most practised candidate's). They sit under the round's coverage
+  // term and the unlock, so a round still closes and a waiting sub-area still opens; every candidate carries them but
+  // the warm-up scale — the harmonised spine too, so the teaching order (3rds, triads, 7ths) keeps its place. A sub-area
+  // the round still owes carries only its coverage term for the "rested" part (the round closes in its window).
+  const starts = fam.keySessions ?? [];
+  const areaLast = new Map<string, number>();
+  // (the area's last visit: its sub-areas' own, the closer-driven lines and the fresh slot's kinds left out — they play
+  // every session and would keep their area always "recent")
+  for (const l of fam.levels) if (l.stage?.area && l.stage.last !== undefined && !l.stage.closer && !l.stage.fresh && l.stage.area !== 'lines') areaLast.set(pianoAreaOf(l.stage.area), Math.max(areaLast.get(pianoAreaOf(l.stage.area)) ?? -Infinity, l.stage.last));
+  const maxAcross = Math.max(0, ...info.map((x) => inf(fam.levels[visitSteps(fam, x.v)[0]]).across ?? 0));
+  const balanceBonus = (s: StageInfo, owed: boolean): number => {
+    if (!s.area || s.fresh || s.closer || s.closing) return 0;
+    const idle = (t: number | undefined | null) => starts.length >= 2 && sessionsSince(starts, t ?? null) >= 2;
+    // the sub-area itself not played in this key for two sessions, and (a little more) its whole area
+    const rested = owed ? 0 : (idle(s.last) ? AREA_BALANCE_BONUS : 0) + (idle(areaLast.get(pianoAreaOf(s.area))) ? AREA_BALANCE_BONUS / 2 : 0);
+    const least = !owed && idle(s.last) && maxAcross > 0 && s.across !== undefined ? LEAST_PRACTISED_BONUS * (1 - Math.min(1, s.across / maxAcross)) : 0;
+    return rested + least;
+  };
   // build item 6 (§3.6 "no double lines"): with the closer on, lines is not a slot of the same session
   const noLines = closerOn(fam, c);
   const cands: SelectCand[] = info.filter((x) => !freshV.includes(x)).map((x) => {
     const a = areaOf(x.v);
-    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(a.due ? { bonus: KEY_ROUND_BONUS, cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
+    // (a beginner's set of 2 is the scale and the harmonised spine: the steering needs a free slot)
+    const unlock = !!inf(fam.levels[visitSteps(fam, x.v)[0]]).unlock && sessionSlots(minutesOf(c), !c.skilled) >= 3;
+    const bonus = (a.due ? KEY_ROUND_BONUS : 0) + (unlock ? UNLOCK_BONUS : 0) + (!x.scale ? balanceBonus(inf(fam.levels[visitSteps(fam, x.v)[0]]), a.due) : 0);
+    return { id: x.id, order: x.v, gap: gapOf(x.v), last: x.last, week: x.week, ready: ok(x.id) && ready(x) && !(noLines && a.area === 'lines'), ...(dueOf(x.v) ? { due: true } : {}), ...(x.scale && scaleMust ? { must: true } : {}), ...(bonus ? { bonus } : {}), ...(a.due ? { cover: true } : {}), ...(a.area ? { group: a.area } : {}) };
   });
   const r = pickSet(cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax);
   const warm = scale && !r.set.includes(scale.id) ? scale.id : null;
@@ -1023,6 +1071,19 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   });
   // §10.2 the round's quota: owed sub-areas past the set's own come in as short visits, right after the lead
   const short = roundShort(fam, c, set, cands, today);
+  // BYKEY-AUDIT G2: the key-free groups (Touch, Time) are owed a light visit per round window: one short visit at most
+  const light = freeShort(fam, c, set, short, cands);
+  short.push(...light);
+  // (the light visit takes the place of the set's least needed element — never the scale, the lead or a must — so the
+  // session keeps its length and the round's own short visits keep theirs)
+  if (light.length && set.length > 2) {
+    const lead = c.ks!.lead;
+    const drop = set
+      .filter((id) => id !== scale?.id && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
+      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
+      .sort((a, b) => a.n - b.n)[0];
+    if (drop) set = set.filter((id) => id !== drop.id);
+  }
   if (short.length) {
     const at = Math.min(set.length, (scale && set[0] === scale.id ? 1 : 0) + 1);
     set = [...set.slice(0, at), ...short, ...set.slice(at)];
@@ -1068,6 +1129,24 @@ function roundShort(fam: FamilyDef, c: CoachState, set: readonly string[], cands
   return out;
 }
 
+/**
+ * BYKEY-AUDIT G2 (owner wish 2026-12-18; P2): Touch and Time are key-free, so the key round never owes them and the
+ * rotation left them out (one session in ten). Each is owed a light visit: once `freeGap` sessions in this key passed
+ * without a take of the group, ONE short visit of the neediest owed group (never two a session), ready ones only, not
+ * already in the set. The sessions are counted over the takes of every candidate in the key (one clock for all groups).
+ */
+function freeShort(fam: FamilyDef, c: CoachState, set: readonly string[], short: readonly string[], cands: readonly SelectCand[]): string[] {
+  const groups = cands.filter((x) => x.ready && isFreeGroup(x.group) && !set.includes(x.id) && !short.includes(x.id));
+  if (!groups.length || set.some((id) => isFreeGroup(cands.find((x) => x.id === id)?.group))) return [];
+  const starts = fam.keySessions ?? [];
+  const gap = freeGap(roundWindow(minutesOf(c)));
+  const owed = groups
+    .map((x) => ({ x, n: sessionsSince(starts, inf(fam.levels[visitSteps(fam, Number(x.id))[0]]).last ?? null) }))
+    .filter((y) => y.n >= gap)
+    .sort((a, b) => b.n - a.n || a.x.order - b.x.order);
+  return owed.length ? [owed[0].x.id] : [];
+}
+
 /** §10.2 the time a short visit of the key round is given (its VISIT_TAKES takes and the brief between). */
 export const SHORT_VISIT_MS = 2 * 60_000;
 
@@ -1091,6 +1170,12 @@ export type LeadWhy = 'rotated' | 'tempo' | 'gate' | 'first' | 'other';
 function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string[], scaleId: string | null, gapOf: (v: number) => number, started: (v: number) => boolean): string[] {
   const ks = c.ks!;
   const rungOf = (id: string) => inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung;
+  // BYKEY-AUDIT P4 (owner wish 2026-12-18): the lead rotates by AREA — two consecutive leads never share a sub-area (the
+  // rung alone let "fingers" lead twice with two different rungs). The last lead's area: stored with it, else read from
+  // its rung in this ladder (a lead stored before the area was); unknown = the rung compare as before.
+  const areaOfV = (id: string): string | undefined => inf(fam.levels[visitSteps(fam, Number(id))[0]]).area;
+  const lastArea = fam.lastLead?.a ?? fam.levels.find((l) => l.stage?.rung === fam.lastLead?.r && !l.stage?.closing)?.stage?.area;
+  const sameAsLast = (id: string): boolean => (lastArea !== undefined && areaOfV(id) !== undefined ? areaOfV(id) === lastArea : rungOf(id) === fam.lastLead?.r);
   const rest = set0.filter((id) => id !== scaleId);
   const head = set0.filter((id) => id === scaleId);
   const last = fam.lastLead;
@@ -1102,11 +1187,12 @@ function leadRotate(fam: FamilyDef, c: CoachState, set0: string[], order: string
   if (!rest.length) return set0;
   // no last lead in this key, or it led this same session (started over within the cold gap): nothing to rotate
   if (!last || last.at > sessionStartOf(c) - COLD_GAP_MS) return done(rest[0], 'first');
-  if (rungOf(rest[0]) !== last.r) return done(rest[0], 'other');
+  if (!sameAsLast(rest[0])) return done(rest[0], 'other');
   const v = Number(rest[0]);
   const gap = gapOf(v);
-  if (gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v)) return done(rest[0], 'tempo');
-  const alt = rest.slice(1).find((id) => rungOf(id) !== last.r) ?? order.find((id) => id !== scaleId && !set0.includes(id) && rungOf(id) !== last.r);
+  // (the tempo build is one rung's climb: only the last lead's own rung may lead again)
+  if (rungOf(rest[0]) === last.r && gap > 0 && gap <= LEAD_TEMPO_GAP + 1e-9 && started(v)) return done(rest[0], 'tempo');
+  const alt = rest.slice(1).find((id) => !sameAsLast(id)) ?? order.find((id) => id !== scaleId && !set0.includes(id) && !sameAsLast(id));
   if (alt === undefined) return done(rest[0], 'gate');
   return done(alt, 'rotated', [...head, alt, ...rest.filter((id) => id !== alt)]);
 }

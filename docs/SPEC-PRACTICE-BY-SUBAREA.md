@@ -691,7 +691,7 @@ v1 was 76–120 h for B1–B9. The increase is B3b (+12–18), B5 grown from a 4
   - With it, a Level 3 round would hold 10 sub-areas. Beside the fresh slot it gets about 2 owed visits a session, so comping would miss the 4-session round (`tests/keySessionSubArea.test.ts`).
   - **Settled in §10.2 (2026-12-13):** it is owed by the round; the round's quota and short visits serve the larger round.
 - **Touch / Time:** the native control, pedal, rhythm and pulse steps L0–L8 are rungs.
-  - They group as **one** candidate a session (`subGate.ts` `TOUCH_TIME_GROUP`), never one per sub-area (§3.7).
+  - They group as **two** candidates (`subGate.ts` `TOUCH_GROUP`, `TIME_GROUP`, one per area; BYKEY-AUDIT 2026-12-18), never one per sub-area (§3.7). As one shared group they starved (one session in ten). Key-free, they are not owed by the key round: each is owed a **light** visit, one short visit once a round window of sessions in the key passed without it (`keyCoach.ts freeShort`), taking the place of the set's least needed element.
 - **Built in §10.2 (2026-12-13):** the arpeggios each hand L0–L2 (`arpeggios-1`, `-22`, `-23`), block B, owed by the round.
   - With them, a Level 1 round holds 9 key-based sub-areas against `ROUND_MAX_SESSIONS` 6. They join under the same condition as melody with chords.
 
@@ -754,6 +754,16 @@ With B10's content and B3b's fresh slot, a Level 3 round holds about 10 key-base
 | 15 | 5, 5 at every level |
 
 The first round of a first key ever may take up to `ROUND_MAX_SESSIONS`, as §3.4 allows ("first key ever: about 5–8"). Every later round closes within its window.
+
+### 10.3 The by-key rotation over everything open (owner wish 2026-12-18, BYKEY-AUDIT)
+
+The key session rotates over every sub-area open at the learner's level in the key, through the one selection engine (`keyCoach.ts keySelect`, `select.ts pickSet`). Pass rules are unchanged.
+- **Harmonize a melody** (`roundFree`) is the fresh slot's 4th kind (`freshSlot.ts reharmPick`): a `k-rbr` rule of the sub-area's window, item = rule × the session key. Ear (play back, transposition) stays in the fresh slot and is served in the session's key. Repertoire (pieces, standards) stays out of the key session (owner).
+- **Touch and Time** are two groups, each owed a light visit per round window (§10.1).
+- **Unlock steering:** a sub-area whose built rungs are all closed by an unmet Harmony prerequisite (Comping, Chord melody) adds the Harmony step that opens it as a rung (`keyIndex.ts unlockStepsOf`, `unlockIds`) and favours it (`UNLOCK_BONUS`, from a set of 3 slots); it leaves by itself once the step has a clean take.
+- **Lead rotation by area:** two consecutive leads never share a sub-area (the key's last lead stores its area, `KeyLead.a`), but for the tempo build and the hierarchy gate.
+- **Balance terms:** a sub-area not played in the key for two sessions (+`AREA_BALANCE_BONUS`, half again for its whole area) and the sub-area least practised across all keys (up to `LEAST_PRACTISED_BONUS`), under the round's coverage term. The warm-up scale stays; the improvisation closer rests a session when lines were played last session and the round does not owe them (`linesRest`).
+- Regression: `tests/keySessionSubArea.test.ts` "the by-key rotation" (L2 and L4 jazz profiles).
 
 ## 11. Completeness check (spec-check)
 
