@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { closedSteps, opensWith, stepNames, type ClosedBy } from '../engine/needs';
 import { STEP_SUB, SUB_AREAS } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
+import { countNoun } from '../engine/plural';
 import { BidiText } from './BidiText';
 import { LineIcon } from './LineIcon';
 import { openGapTarget } from './gapOpen';
@@ -101,7 +102,7 @@ export function RunOpens({ items, stepId, lang }: { items: Record<string, ItemSt
           )}
           {sub && (
             <small dir="auto">
-              <BidiText text={`${he ? sub.he : sub.en} · ${opened.length === 1 ? (he ? 'שלב אחד' : '1 step') : he ? `${opened.length} שלבים` : `${opened.length} steps`}`} />
+              <BidiText text={`${he ? sub.he : sub.en} · ${he ? countNoun(opened.length, 'שלבים', 'he') : countNoun(opened.length, 'steps', 'en')}`} />
             </small>
           )}
         </span>

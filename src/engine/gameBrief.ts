@@ -6,6 +6,7 @@
 import { B_LAPS, B_LAP_PASS, B_LIVES } from './beginnerRun';
 import { TAKES_PER_RUN, type TakeGame } from './instGames';
 import { DRUM_GAME_ROUNDS } from './drumGames';
+import { countNoun } from './plural';
 import { GROOVE_OFF_ROUNDS } from './grooveOff';
 import type { TaskBrief, TaskMode } from './drills/taskBrief';
 
@@ -28,7 +29,7 @@ export const EXTRA_WHAT: Record<string, T2> = {
 const LIVES3 = t('Three lives. A wrong answer costs one.', 'שלושה חיים. תשובה שגויה עולה בחיים.');
 const FAST3 = t('Three lives. Quick right answers score more.', 'שלושה חיים. תשובה נכונה ומהירה שווה יותר.');
 const TIMED = t('A streak multiplies the score; a wrong answer costs 2 seconds.', 'רצף מכפיל את הניקוד; תשובה שגויה עולה 2 שניות.');
-const DRUM = t(`${DRUM_GAME_ROUNDS} rounds, each measured on the kit: clean 100 points, almost 70.`, `${DRUM_GAME_ROUNDS} סיבובים, כל אחד נמדד על המערכת: נקי 100 נקודות, כמעט 70.`);
+const DRUM = t(`${countNoun(DRUM_GAME_ROUNDS, 'rounds', 'en')}, each measured on the kit: clean 100 points, almost 70.`, `${countNoun(DRUM_GAME_ROUNDS, 'סיבובים', 'he')}, כל אחד נמדד על המערכת: נקי 100 נקודות, כמעט 70.`);
 /** The shared take path (TakeShell): every note and its timing, one line after a take that names what missed. */
 const takeHow = (g: TakeGame, en: string, he: string): T2 => t(`${TAKES_PER_RUN[g]} ${en}`, `${TAKES_PER_RUN[g]} ${he}`);
 
@@ -120,7 +121,7 @@ const HOW: Record<string, Src> = {
 
 /** The five beginner games share one run: laps, lives and the lap pass share. */
 function beginnerHow(): T2 {
-  return t(`${B_LAPS} laps, ${B_LIVES} lives. A lap passes at ${pct(B_LAP_PASS)} % right; a failed lap costs a life.`, `${B_LAPS} סיבובים, ${B_LIVES} חיים. סיבוב עובר ב־${pct(B_LAP_PASS)}% נכון; סיבוב שנכשל עולה בחיים.`);
+  return t(`${B_LAPS} laps, ${B_LIVES} lives. A lap passes at ${pct(B_LAP_PASS)} % right; a failed lap costs a life.`, `${countNoun(B_LAPS, 'סיבובים', 'he')}, ${B_LIVES} חיים. סיבוב עובר ב־${pct(B_LAP_PASS)}% נכון; סיבוב שנכשל עולה בחיים.`);
 }
 
 /** The game ids that have a brief (every game on a cover but the Drills tile, which has the drill brief). */
