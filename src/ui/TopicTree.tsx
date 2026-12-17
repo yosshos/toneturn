@@ -34,10 +34,26 @@ export const treeText = (n: T2, lang: Lang): string => (lang === 'he' ? isoRuns(
 export const isoRuns = (he: string): string =>
   he.replace(/[A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*(?: [A-Za-z0-9♭♯][A-Za-z0-9♭♯#°ø+/:–-]*)*/g, (m) => (/[A-Za-z]/.test(m) ? `${FSI}${m}${PDI}` : m));
 
-/** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). */
+/** "L4–L8" / "רמה 4–8"; beyond Level 8 reads "L8+" (SPEC §2.1). Level 0 is never a number: "First steps" alone, or
+ *  "First steps to L7" / "צעדים ראשונים עד רמה 7" (levelLabel's name for Level 0, the one the chips use). */
 export function levelRange(lo: number | null, hi: number | null, lang: Lang): ReactNode {
   if (lo === null || hi === null) return null;
   const n = (x: number) => (x >= BEYOND ? '8+' : String(x));
+  if (lo <= 0) {
+    const first = levelLabel(0, lang);
+    if (hi <= 0) return first;
+    return lang === 'he' ? (
+      <>
+        {`${first} עד רמה `}
+        <bdi dir="ltr">{n(hi)}</bdi>
+      </>
+    ) : (
+      <>
+        {`${first} to `}
+        <bdi dir="ltr">{`L${n(hi)}`}</bdi>
+      </>
+    );
+  }
   const span = lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
   return lang === 'he' ? (
     <>
@@ -46,6 +62,26 @@ export function levelRange(lo: number | null, hi: number | null, lang: Lang): Re
     </>
   ) : (
     <bdi dir="ltr">{`L${lo === hi ? n(lo) : `${n(lo)}–L${n(hi)}`}`}</bdi>
+  );
+}
+
+/** A span of levels in words ("Level 2–4" / "רמה 2–4"; one level = its label; from Level 0: "First steps to Level 3" /
+ *  "צעדים ראשונים עד רמה 3"): the step list's folded Review line. The numbers sit in their own isolate. */
+export function levelSpan(lo: number, hi: number, lang: Lang): ReactNode {
+  if (lo === hi) return levelLabel(lo, lang);
+  const word = lang === 'he' ? 'רמה ' : 'Level ';
+  if (lo <= 0)
+    return (
+      <>
+        {`${levelLabel(0, lang)}${lang === 'he' ? ' עד ' : ' to '}${word}`}
+        <bdi dir="ltr">{hi}</bdi>
+      </>
+    );
+  return (
+    <>
+      {word}
+      <bdi dir="ltr">{`${lo}–${hi}`}</bdi>
+    </>
   );
 }
 

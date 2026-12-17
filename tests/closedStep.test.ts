@@ -13,7 +13,9 @@ import { closedBy, closedSteps, opensWith, stepNames, stepShortName } from '../s
 import { harmonyNeedsOf } from '../src/engine/offer/needsEdges';
 import { GapLine } from '../src/ui/LevelBar';
 import { TreeLegend } from '../src/ui/TopicTree';
-import { openStep } from '../src/ui/ClosedStep';
+import { closedOfPathStep, openStep } from '../src/ui/ClosedStep';
+import { WhatsNext } from '../src/ui/WhatsNext';
+import { levelRange, levelSpan } from '../src/ui/TopicTree';
 import { setGapOpener } from '../src/ui/gapOpen';
 import type { GapTarget } from '../src/engine/practice/keyGaps';
 import type { AreaBar } from '../src/engine/practice/levelBar';
@@ -84,10 +86,55 @@ describe('the surfaces', () => {
     expect(got).toEqual([{ levelId: c.open, exerciseId: c.open, key: -1, minor: false }]);
   });
   it('every surface reads the one gate (closedSteps), none checks the edges itself', () => {
-    for (const f of ['src/ui/Drills.tsx', 'src/ui/Path.tsx', 'src/ui/SkillMap.tsx', 'src/ui/LevelBarContexts.tsx']) {
+    for (const f of ['src/ui/Drills.tsx', 'src/ui/ClosedStep.tsx', 'src/ui/SkillMap.tsx', 'src/ui/LevelBarContexts.tsx']) {
       const src = readFileSync(f, 'utf8');
       expect(src, f).toContain('closedSteps(');
       expect(src, f).not.toMatch(/harmonyNeedsOf\(|edgesInto\(|closedBy\(/);
     }
+  });
+});
+
+// The path's live surface is Progress › What's next (IA 2026-12-07; the path screen is gone): its rows read the same gate.
+describe("What's next (the path): a closed step", () => {
+  const unit = (state: string) => ({ id: 'u1', n: 1, status: 'current', steps: [{ step: { id: `tech:${STEP}`, kind: 'tech', ladder: { family: 'f', level: 2, ref: STEP, instrument: 'piano' } }, state, status: 'open' }] });
+  const html = (items: Record<string, ItemState>, lang: 'en' | 'he') =>
+    renderToStaticMarkup(createElement(WhatsNext, { lang, units: [unit('open')] as never, title: () => 'Step', onOpen: () => {}, closed: (x) => closedOfPathStep(x, items) }));
+  it('keeps its place, dimmed, one Needs line, its tap goes to the Harmony step, with the lock legend', () => {
+    const c = closedBy(STEP, {})!;
+    for (const lang of ['en', 'he'] as const) {
+      const h = html(FRESH, lang);
+      expect(h).toContain('data-next-state="closed"');
+      expect(h).toContain(`data-closed-open="${c.open}"`);
+      expect(h).toContain('data-legend-closed');
+      expect(h).toContain(lang === 'he' ? 'צריך קודם: ' : 'Needs: ');
+    }
+  });
+  it('opens once its Harmony step has a clean take', () => {
+    const all = Object.assign({}, ...harmonyNeedsOf(STEP).map((id) => cleanOf(id, 0))) as Record<string, ItemState>;
+    expect(closedBy(STEP, all)).toBeNull();
+    const h = html(all, 'en');
+    expect(h).not.toContain('data-next-state="closed"');
+    expect(h).not.toContain('data-legend-closed');
+  });
+  it('App hands What\'s next the one gate', () => {
+    expect(readFileSync('src/ui/App.tsx', 'utf8')).toMatch(/<WhatsNext [^\n]*closed=\{\(x\) => closedOfPathStep\(x, /);
+  });
+});
+
+describe('Level 0 is never a number on screen', () => {
+  const txt = (n: unknown) => renderToStaticMarkup(createElement('p', null, n as never)).replace(/<[^>]+>/g, '');
+  it('row ranges and the Review fold use the chips\' name for Level 0', () => {
+    expect(txt(levelRange(0, 0, 'en'))).toBe('First steps');
+    expect(txt(levelRange(0, 7, 'en'))).toBe('First steps to L7');
+    expect(txt(levelRange(0, 7, 'he'))).toBe('צעדים ראשונים עד רמה 7');
+    expect(txt(levelRange(2, 6, 'he'))).toBe('רמה 2–6');
+    expect(txt(levelSpan(0, 3, 'en'))).toBe('First steps to Level 3');
+    expect(txt(levelSpan(0, 3, 'he'))).toBe('צעדים ראשונים עד רמה 3');
+    expect(txt(levelSpan(2, 4, 'en'))).toBe('Level 2–4');
+    expect(txt(levelSpan(3, 3, 'he'))).toBe('רמה 3');
+  });
+  it('every number run sits in its own isolate (a range never shown reversed in Hebrew)', () => {
+    const h = renderToStaticMarkup(createElement('p', null, levelRange(1, 4, 'he') as never));
+    expect(h).toContain('<bdi dir="ltr">1–4</bdi>');
   });
 });

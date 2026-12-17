@@ -80,7 +80,8 @@ export interface TaskBrief {
   /** A play-along (the app plays all through the take, the player's part shown: a tap-along on a piece): what the app
    *  plays and what the player does, one line (the item's own `listen.ask`). */
   plays?: T2;
-  /** SPEC-LH-FOUNDATIONS v0.2 §14.5: "Needs: …" (an offer, never a lock), in the optional-line slot. */
+  /** SPEC-LH-FOUNDATIONS v0.2 §14.5: "Needs: …" in the optional-line slot. A Comping / Solo step whose Harmony step is
+   *  not clean is closed on every browse surface (needs.ts closedSteps, docs/mock-closed-step.html); this line names what it waits for. */
   needs?: T2;
 }
 

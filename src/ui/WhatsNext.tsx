@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import type { PathUnit, UnitStep } from '../engine/path';
 import { LineIcon } from './LineIcon';
+import type { ClosedBy } from '../engine/needs';
+import { ClosedLegend, LockIcon, NeedsLine, openStep } from './ClosedStep';
 
 type Lang = 'en' | 'he';
 
@@ -15,7 +17,7 @@ const TX = {
   he: { title: 'מה הבא', now: 'הבא', later: 'אחרי השלב שלפניו', known: 'מוכר מהנגינה', skipped: 'דילגת: מוכר לך', unit: 'יחידה {n}', then: 'אחר כך: יחידה {n}', none: 'כל השלבים ביחידה הזו הושלמו. היחידה הבאה נפתחת באימון הבא.', rooms: 'חדרי תרגול ונושאים', roomsSub: 'כל הנושאים והחדרים של הקורס', hide: 'הסתרה', aboutUnit: 'על היחידה', aboutCourse: 'על הקורס', promo: 'בדיקת שלב פתוחה · יחידה {n}' },
 } as const;
 
-export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, onAboutUnit, onAboutCourse, bare }: { lang: Lang; units: PathUnit[]; title: (x: UnitStep) => string; onOpen: (x: UnitStep, unit: PathUnit) => void; max?: number; /** Concepts skipped with "Skip, I know this" (settings.conceptSkips). */ skips?: Readonly<Record<string, string>>; /** The path's practice rooms and topics (PathExtras), opened from the last row. */ rooms?: ReactNode; /** Replays the unit opener (the path's "About this unit"). */ onAboutUnit?: (u: PathUnit) => void; /** Replays the course opener (once it has played). */ onAboutCourse?: () => void; /** SPEC-MULTI-TRACK §2.3: two or more tracks — the per-track cards are the section (TrackNextCards, under its own heading); only the rooms row stays, with no second heading. */ bare?: boolean }) {
+export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, onAboutUnit, onAboutCourse, bare, closed }: { lang: Lang; units: PathUnit[]; title: (x: UnitStep) => string; onOpen: (x: UnitStep, unit: PathUnit) => void; max?: number; /** Concepts skipped with "Skip, I know this" (settings.conceptSkips). */ skips?: Readonly<Record<string, string>>; /** The path's practice rooms and topics (PathExtras), opened from the last row. */ rooms?: ReactNode; /** Replays the unit opener (the path's "About this unit"). */ onAboutUnit?: (u: PathUnit) => void; /** Replays the course opener (once it has played). */ onAboutCourse?: () => void; /** SPEC-MULTI-TRACK §2.3: two or more tracks — the per-track cards are the section (TrackNextCards, under its own heading); only the rooms row stays, with no second heading. */ bare?: boolean; /** The one gate (ClosedStep closedOfPathStep): a closed step keeps its place, dimmed, one Needs line, the tap opens its Harmony step. */ closed?: (x: UnitStep) => ClosedBy | null }) {
   const t = TX[lang];
   const [roomsOpen, setRoomsOpen] = useState(false);
   const cur = units.find((u) => u.status === 'current');
@@ -68,6 +70,20 @@ export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, o
           const known = x.status === 'known';
           const skipped = !!skips?.[x.step.id];
           const locked = x.state === 'locked';
+          const shut = !known && !skipped ? (closed?.(x) ?? null) : null;
+          if (shut)
+            return (
+              <button key={x.step.id} type="button" className="c2-row cs-closed" onClick={() => openStep(shut.open)} data-next-step={x.step.id} data-next-state="closed" data-closed-open={shut.open}>
+                <span className="c2-g cs-g">
+                  <LockIcon size={18} />
+                </span>
+                <span className="c2-txt">
+                  <span dir="auto">{title(x)}</span>
+                  <NeedsLine c={shut} lang={lang} />
+                </span>
+                <LineIcon k="chev" size={16} className="c2-chev" />
+              </button>
+            );
           return (
             <button key={x.step.id} type="button" className="c2-row" onClick={() => onOpen(x, unit)} disabled={locked} data-next-step={x.step.id} data-next-state={x.state} {...(skipped ? { 'data-next-skipped': '1' } : {})}>
               <span className="c2-g">{i === 0 && !locked ? <LineIcon k="next" size={20} /> : <span className="c2-num">{i + 1}</span>}</span>
@@ -82,6 +98,7 @@ export function WhatsNext({ lang, units, title, onOpen, max = 4, skips, rooms, o
         {!ahead.length && <p className="c2-note">{t.none}</p>}
         {roomsRow}
       </div>
+      {closed && ahead.some((x) => closed(x)) && <ClosedLegend lang={lang} />}
       {cur && next && <p className="c2-note" data-next-unit={next.id}>{t.then.replace('{n}', no(next))}</p>}
       {(onAboutUnit || onAboutCourse) && (
         <div className="c2-next-about">

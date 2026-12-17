@@ -346,9 +346,6 @@ import { KEY_LABEL } from '../engine/analysis/keyMastery';
 import { stepsInWorkout } from './workoutLog';
 import { StepLessonRow } from './TheoryHelp';
 import { countNoun } from '../engine/plural';
-import { closedSteps } from '../engine/needs';
-import { BidiText } from './BidiText';
-import { ClosedLegend, LockIcon, openStep } from './ClosedStep';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */
 export function stepGlyphOf(step: PathStep): GlyphKind | null {
@@ -516,37 +513,8 @@ export function PathView2({
     };
   }, [roadKey]);
 
-  // docs/mock-closed-step.html: a piano step waiting for its Harmony step (the one gate, needs.ts closedSteps)
-  const closedMap = closedSteps(progress.drillItems ?? {}); // piano step ids only (another course's steps never match)
-  const closedOfStep = (x: UnitStep) => (closedMap && x.step.kind === 'tech' && x.step.ladder && x.state !== 'done' && x.state !== 'mastered' ? (closedMap.get(x.step.ladder.ref) ?? null) : null);
   const node = (x: UnitStep, unit: PathUnit, slot: number) => {
     const st = x.state;
-    const shut = closedOfStep(x);
-    if (shut) {
-      // same place on the staff: a pale dashed disc with a small lock badge, its name, one short "Needs:" line; a tap
-      // opens the Harmony step's brief page
-      const label0 = nodeTitle(x.step, settings, lang).replace(/ (\d+)$/, ' $1');
-      return (
-        <li key={x.step.id} className={`node cs-node kind-${x.step.kind}`} data-step={x.step.id} data-slot={slot} data-node-state="closed" data-closed-open={shut.open} style={{ ['--hue' as string]: DOMAIN_HUE[x.step.domain] }}>
-          <button className="node-btn" onClick={() => openStep(shut.open)} aria-label={`${label0} · ${shut.line[lang === 'he' ? 'he' : 'en']}`}>
-            <span className="node-disc cs-disc" aria-hidden="true">
-              <StepIcon step={x.step} />
-              <span className="cs-badge">
-                <LockIcon size={13} />
-              </span>
-            </span>
-            <span className="node-text">
-              <b>
-                <Iso text={label0} />
-              </b>
-              <small className="cs-need node-need">
-                <BidiText text={shut.line[lang === 'he' ? 'he' : 'en']} />
-              </small>
-            </span>
-          </button>
-        </li>
-      );
-    }
     const hue = DOMAIN_HUE[x.step.domain];
     // the level number stays with its word on the road ("Finger / independence 1", never a lone "1" line)
     const label = nodeTitle(x.step, settings, lang).replace(/ (\d+)$/, ' $1');
@@ -886,8 +854,6 @@ export function PathView2({
           })}
         </ol>
       </div>
-
-      {closedMap && shownUnits.some((u) => u.steps.some((x) => closedOfStep(x))) && <ClosedLegend lang={lang === 'he' ? 'he' : 'en'} />}
 
       {ladder && foldFrom !== null && foldFrom <= lvTop && (
         <p className="lv-fold" data-level-fold={`${foldFrom}-${lvTop}`}>

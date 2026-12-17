@@ -19,6 +19,11 @@ export function openStep(stepId: string): void {
 }
 
 /** The plain outline lock (the chrome's line-icon set, not a Paper tile). */
+/** A path step's gate (Progress › What's next, the path's live surface): a piano technique step's closedSteps entry. */
+export function closedOfPathStep(x: { step: { kind: string; ladder?: { ref: string } } }, items: Record<string, ItemState>): ClosedBy | null {
+  return x.step.kind === 'tech' && x.step.ladder ? (closedSteps(items).get(x.step.ladder.ref) ?? null) : null;
+}
+
 export function LockIcon({ size = 20 }: { size?: number }) {
   return <LineIcon k="lock" size={size} className="cs-lock" />;
 }

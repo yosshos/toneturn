@@ -277,12 +277,12 @@
 .cs-openline .cs-go { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--c2-acc); border: 1px solid color-mix(in srgb, var(--c2-acc) 30%, var(--line)); border-radius: 10px; padding: 6px 10px; background: none; white-space: nowrap; cursor: pointer; }
 @keyframes cs-fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 html[data-motion='reduced'] .cs-openline { animation: none; }
-/* the path's closed node: a pale dashed disc, a small lock badge, its name dim, one short "Needs:" line */
-:root:root:root .path2 .node.cs-node .node-disc.cs-disc { background: color-mix(in srgb, var(--card) 60%, var(--bg, var(--card))); box-shadow: none; border: 1.5px dashed var(--line-strong, var(--ink-dim)); position: relative; }
-:root:root:root .path2 .node.cs-node .node-disc.cs-disc > :first-child { opacity: 0.45; }
-.path2 .node.cs-node .cs-badge { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); border: 1px solid var(--line-strong, var(--line)); display: grid; place-items: center; color: var(--ink-dim); opacity: 1; }
-:root:root:root .path2 .node.cs-node .node-text b { color: var(--ink-dim); }
-.path2 .node.cs-node .node-need { display: block; font-size: 0.72rem; margin-top: 1px; }
+/* What's next (the path's live surface): a closed step keeps its place, its text dim (colour, not opacity), a dashed
+   edge, the plain lock in the glyph square, one Needs line */
+:root:root:root .c2-next .c2-row.cs-closed { border: 1.5px dashed var(--line-strong, var(--line)); background: color-mix(in srgb, var(--card) 55%, transparent); }
+:root:root:root .c2-next .c2-row.cs-closed .c2-txt > span { color: var(--ink-dim); }
+:root:root:root .c2-next .c2-row.cs-closed .c2-g.cs-g { background: transparent; color: var(--ink-dim); border: 1px solid var(--line); }
+.c2-next .c2-row.cs-closed .cs-need { display: block; }
 :root:root:root .c2-drills h2.c2-mine { font: 500 0.8125rem/1.3 var(--font); color: var(--ink-dim); margin: 18px 4px 8px; }
 /* Progress › the rows at the end of Overview (polish 2026-12-08): thin line icons in the soft square, a quiet chevron */
 :root:root:root:root[data-theme] .c2-progress .pv-links .in-entry-n { background: var(--c2-soft); color: var(--c2-acc); }

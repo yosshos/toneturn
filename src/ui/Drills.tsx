@@ -324,7 +324,7 @@ import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
-import { isoRuns, LevelPill, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { isoRuns, LevelPill, levelSpan, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
 import { keySubGates, useCourseView } from './courseProgress';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
@@ -2053,7 +2053,8 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
       const up = by('above');
       const upShown = showUp ? up : up.slice(0, 2);
       const revLv = rev.map(lvOf).filter((x): x is number => x !== null);
-      const span = revLv.length ? (Math.min(...revLv) === Math.max(...revLv) ? `${Math.min(...revLv)}` : `${Math.min(...revLv)}–${Math.max(...revLv)}`) : '';
+      const revLo = revLv.length ? Math.min(...revLv) : 0;
+      const revHi = revLv.length ? Math.max(...revLv) : 0;
       const he = lang === 'he';
       return (
         <>
@@ -2073,8 +2074,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
               ) : (
                 <button type="button" className="tt-fold" onClick={() => setShowRev(true)} data-band-fold="review">
                   <span>
-                    {he ? 'רמה ' : 'Level '}
-                    <bdi dir="ltr">{span}</bdi>
+                    {levelSpan(revLo, revHi, lang)}
                     {` · ${he ? (rev.length === 1 ? 'שלב אחד' : countNoun(rev.length, 'שלבים', 'he')) : rev.length === 1 ? '1 step' : countNoun(rev.length, 'steps', 'en')}`}
                   </span>
                   <span className="tt-fold-go">{he ? 'להציג' : 'Show'}</span>
