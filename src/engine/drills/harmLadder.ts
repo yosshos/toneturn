@@ -415,9 +415,10 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       const rt = (k: number) => base + d(k) - d(0);
       const ten = (k: number) => rt(k) + 12 + d(k + 2) - d(k);
       for (const k of upDown(0, n)) push([rt(k), ten(k)], 1, { pcs: pcsOf([rt(k), ten(k)]), lh: 2 });
-      for (const k of [1, 4, 0, 0, 1, 4, 0, 0]) {
+      // ii and V a half bar each, I a whole bar (struck once, not tied)
+      for (const [k, dur] of [[1, 2], [4, 2], [0, 4], [1, 2], [4, 2], [0, 4]]) {
         const ps = [rt(k), rt(k) + d(k + 6) - d(k), ten(k)];
-        push(ps, 2, { pcs: pcsOf(ps), lh: 3 });
+        push(ps, dur, { pcs: pcsOf(ps), lh: 3 });
       }
       break;
     }
@@ -475,8 +476,9 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         const inner = tones.map((x) => top - (mod(top - x, 12) || 12)).filter((p) => p > top - 12).sort((a, c) => c - a)[0];
         seq.push({ ps: [...lh, top - 12, ...(inner !== undefined ? [inner] : []), top], lh: lh.length });
       };
-      for (const k of [1, 4, 0, 0, 1, 4, 0, 0]) one(k);
-      for (const f of seq) push(f.ps, 2, { pcs: pcsOf(f.ps), lh: f.lh });
+      const durs = [2, 2, 4, 2, 2, 4];
+      for (const k of [1, 4, 0, 1, 4, 0]) one(k);
+      seq.forEach((f, i) => push(f.ps, durs[i], { pcs: pcsOf(f.ps), lh: f.lh }));
       break;
     }
     case 'q3':

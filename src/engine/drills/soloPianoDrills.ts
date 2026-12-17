@@ -22,7 +22,7 @@
 
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId, Hand } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
-import { itemIdOf } from './generate';
+import { generate, itemIdOf } from './generate';
 import { genHeadPiano, SERVED, decodeHead, pianoHarmFamily } from './headDrills';
 import { twoHandGrips } from './chartDrills';
 import { candidates, type VLChord } from './voiceLead';
@@ -1143,6 +1143,16 @@ const ballads = (): number[] => [BALLAD[0] * 16, BALLAD[0] * 16 + 1];
 // (the phrases whose chords hold a chromatic dominant (offer gate: flagged content, its ii–V–I edge lives in the home
 // k-harm step) stay out of the LH-alone copy: options 352, 368, 560)
 const CHROMATIC_PHRASES = new Set([352, 368, 560]);
+/** The LH-alone items whose part holds at least 6 onsets in C and in F (fewer cannot measure timing: pianoAudit A3);
+ *  read when the family is built. A sparse phrase's LH stays in its source step. */
+const denseLH = (items: [string, number][]): [string, number][] =>
+  items.filter(([kind, option]) => {
+    try {
+      return [0, 5].every((key) => new Set(generate({ family: 'k-tex', kind, hands: 'L', part: 'L', option, key, tempo: 60 } as never).notes.map((n) => n.beat)).size >= 6);
+    } catch {
+      return false; // a phrase the style cannot harmonize is not served
+    }
+  });
 const harmPhraseItems = (levels: string[]): [string, number][] => {
   const fam = pianoHarmFamily();
   return levels.flatMap((id) => (fam.levels.find((l) => l.id === id)?.specs ?? []).map((x): [string, number] => [x.kind, x.option ?? 0])).filter(([, o]) => !CHROMATIC_PHRASES.has(o));
@@ -1172,7 +1182,7 @@ export const TEX_ROWS: Row[] = [
   // each chord-melody texture alone (the part filter, part.ts), placed just before the steps it prepares. S6 / S7 (the
   // drop 2 / drop 3 LH, k-tex-26 / 27) wait for the owner's Q2.
   // S1: the bass struck with each melody block (k-harm close and triads, the served heads' phrases)
-  { kind: 'hm-close', ops: [], rating: 1240, tempo: [60, 100], part: 'L', lazy: () => harmPhraseItems(['k-harm-13']), title: t('The bass under the melody blocks, LH alone', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד') },
+  { kind: 'hm-close', ops: [], rating: 1240, tempo: [60, 100], part: 'L', lazy: () => denseLH(harmPhraseItems(['k-harm-13', 'k-harm-3'])), title: t('The bass under the melody blocks, LH alone', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד') },
   // S2: the bass in 2 under the shuttle and the drape
   { kind: 'tx-shuttle', ops: [SWING[0] * 16], rating: 1410, tempo: [60, 120], part: 'L', items: [['tx-drape', SWING[1] * 16]], title: t('Bass in 2 under the head, LH alone', 'בס בשתיים מתחת לשיר, יד שמאל לבד') },
   // S3: the melody an octave below (the LH of closed position / locked hands)
@@ -1180,7 +1190,7 @@ export const TEX_ROWS: Row[] = [
   // S4: So What's lower two (a 4th), root–5th where no block falls
   { kind: 'tx-sowhat', ops: [MINOR * 16, MINOR * 16 + 1], rating: 1590, tempo: [60, 112], part: 'L', title: t('So What: the lower two notes, LH alone', 'סו וואט: שני הצלילים התחתונים, יד שמאל לבד') },
   // S5: the shared-hands LH (the bass and the two lowest shared notes); new ids, the 0.214 ids untouched (sharedFrozen.ts)
-  { kind: 'tx-shared', ops: [BALLAD[0] * 16, SWING[0] * 16], rating: 1640, tempo: [48, 72], part: 'L', title: t('Shared-hands voicings: the LH part alone', 'פריסות לשתי ידיים: החלק של יד שמאל לבד') },
+  { kind: 'tx-shared', ops: [], rating: 1640, tempo: [48, 72], part: 'L', lazy: () => denseLH(SERVED.filter((h) => ['pd-worldwide', 'pd-folk'].includes(HEADS[h].licence.kind)).flatMap((h) => [h * 16, h * 16 + 1]).map((o): [string, number] => ['tx-shared', o])).slice(0, 4), title: t('Shared-hands voicings: the LH part alone', 'פריסות לשתי ידיים: החלק של יד שמאל לבד') },
 ];
 export const COMP_ROWS: Row[] = [
   { kind: 'cp-beat3', ops: [0, 1], rating: 1250, tempo: [90, 160] },

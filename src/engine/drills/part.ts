@@ -1,7 +1,7 @@
 // The part filter (docs/SPEC-LH-FOUNDATIONS.md §3, D4): one hand's part of an existing two-hand item, the one mechanism
 // every LH-alone step of a two-hand texture uses (no "LH version" generator per module). Applied once, in generate(),
 // after the source item's whole pipeline (voice leading, dedupe): keep that hand's notes; keep each chord set's pitch
-// classes the kept notes hold; the other hand's notes ride as `along` (not graded, a played-along note leaves the take:
+// classes the kept notes hold (the part's written notes are the demand); the other hand's notes ride as `along` (not graded, a played-along note leaves the take:
 // analyze.ts alongOff, the hands-separate mechanism of the piece coach). The id differs from the source by its hands and
 // `:p<hand>` (generate.ts itemIdOf), so a part item never shares a pass with its source.
 
@@ -34,8 +34,10 @@ export function partOf(src: Drill, spec: DrillSpec): Drill {
     const sets = src.goal.chordSets
       .filter((c) => (size.get(c.chordId) ?? 0) >= 2)
       .map((c) => {
-        const held = new Set(kept.filter((n) => n.chordId === c.chordId).map((n) => pc(n.pitch)));
-        return { ...c, required: c.required.filter((x) => held.has(x)), allowed: c.allowed.filter((x) => held.has(x)) };
+        // SPEC-LH-FOUNDATIONS §6.1: a part item is `written`: the part's own notes are the demand (a source set may name
+        // only the guide tones, or tones the other hand held)
+        const held = [...new Set(kept.filter((n) => n.chordId === c.chordId).map((n) => pc(n.pitch)))].sort((a, b) => a - b);
+        return { ...c, required: held, allowed: held };
       });
     if (sets.length) goal.chordSets = sets;
     else delete goal.chordSets;
