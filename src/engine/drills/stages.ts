@@ -663,7 +663,8 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
   if (unlocks.size) for (const l of levels) if (unlocks.has(l.id)) l.stage = { ...l.stage!, unlock: true };
   // BYKEY-AUDIT P2/P3: each sub-area's standing over all its gated rungs, for the coach's balance terms
   let keySessions: number[] | undefined;
-  if (inst === 'piano') {
+  if (scaleArea === 'scales') {
+    // (the piano's area map: scaleArea is 'scales' there, the fretted blocks' 'blk:A' elsewhere)
     const stat = subStanding(p.all, items, cl?.ids ?? []);
     keySessions = sessionStartsOf([...stat.values()].flatMap((s) => s.times));
     for (const l of levels) {

@@ -1322,8 +1322,9 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // C24: the gated set only — the week's coverage counts what the session can serve, or a week can never complete
   const gatedOf = (bs: readonly BuiltRung[]) => bs.map((b) => (b.warm ? b : ready(b))).filter((b): b is BuiltRung => !!b);
   let gated = gatedOf(built);
+  const piano = inst === 'piano';
   // P5: a sub-area closed whole by an unmet Harmony prerequisite steers the session to the step that opens it
-  if (inst === 'piano') {
+  if (piano) {
     const unlockIds = unlockStepsOf(built, gated, fams, items);
     if (unlockIds.length) {
       ({ warm, built } = openKeyRungs(fams, root, group, tier, { ...opts, items, unlockIds }));
@@ -1348,7 +1349,6 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   const owes = (b: { lvl: LevelDef }) => (visits.has(b.lvl.id) ? visits.get(b.lvl.id)! : WEEK_VISITS);
   // §1c: the rung just passed today is not picked again (unless nothing else is open); B3 §3.3 the review floor: a rung
   // at its target in this key below its sub-area's gate − 2 is not reviewed any more (unless nothing else is left)
-  const piano = inst === 'piano';
   const fresh = all.filter((b) => !justPassed(b.lvl, items, day) && !(piano && b.sc.s === 2 && belowReview(b.rung, tier, opts.gates, opts.focus)));
   // block G, the player's lick pool (SPEC-DAILY-WORKOUT §6, language in the key): at equal need the player's own
   // chosen licks go before the catalogue's licks of Improvisation · vocabulary (one candidate per sub-area, B3), so the

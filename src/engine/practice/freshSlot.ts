@@ -28,6 +28,7 @@ import type { DrillSpec, FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
 import { STEP_SUB, type PianoSubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
+import { rbrOfStep } from '../reharmRules';
 import { gateOf, subWindow, type SubGates } from './subGate';
 import { keySet } from './keySets';
 import { READ_FAMILIES } from '../drills/channel';
@@ -361,7 +362,7 @@ export function reharmPick(o: FreshOpts): FreshPick | null {
   if (!w) return null;
   const mine = (sp: SpecTemplate) => !!(sp as { minor?: boolean }).minor === o.minor;
   const cands = stepsOfSub('reharm')
-    .filter((id) => id.startsWith('k-rbr-'))
+    .filter((id) => !!rbrOfStep(id))
     .map((id) => ({ id, t: contentTier(id), lv: levelOf(id) }))
     .filter((x): x is { id: string; t: number; lv: LevelDef } => x.t !== null && x.t >= w.lo && x.t <= w.hi && !!x.lv && x.lv.specs.some(mine));
   if (!cands.length) return null;
