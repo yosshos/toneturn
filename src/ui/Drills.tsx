@@ -3259,7 +3259,7 @@ function DrillRun({ lang, ds, cal, queue, start, items, onTake, onEnd, headphone
   const briefDrill = round ? { ...drill, title: { en: unstep(drill.title.en), he: unstep(drill.title.he) } } : drill;
   // SPEC-LH-FOUNDATIONS v0.2 §14.5: the steps this one needs that are not yet clean (piano: the coach's step, or the item's)
   const needsFor = (): { en: string; he: string } | null => {
-    if ((drill.spec.instrument ?? 'piano') !== 'piano') return null;
+    // (the NEEDS table holds piano steps only: another instrument's step has no line)
     const id = coach && cTake ? cTake.level.id : stepOfItem(drill.spec);
     return id ? needsLine(id, (n) => !needLevel(n) || needPassed(n, items)) : null;
   };
