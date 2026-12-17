@@ -233,10 +233,10 @@ describe('drills: generate', () => {
     const c6 = generate(spec({ hands: 'RL', scale: 'chromatic', motion: 'sixth' }));
     const R6 = c6.notes.filter((n) => n.hand === 'R');
     c6.notes.filter((n) => n.hand === 'L').forEach((n, i) => expect(R6[i].pitch - n.pitch).toBe(9));
-    // Thumb under after 3 in C: C D E F E D, fingers 1 2 3 1 3 2.
+    // Thumb under after 3 in C: C D E F E | D (the group stops short of the next one's first note), fingers 1 2 3 1 3 | 1.
     const tu = generate({ family: 'fingers', kind: 'thumb-under', key: 0, hands: 'R' });
     expect(tu.notes.slice(0, 6).map((n) => n.pitch)).toEqual([60, 62, 64, 65, 64, 62]);
-    expect(tu.notes.slice(0, 6).map((n) => n.finger)).toEqual([1, 2, 3, 1, 3, 2]);
+    expect(tu.notes.slice(0, 6).map((n) => n.finger)).toEqual([1, 2, 3, 1, 3, 1]);
     // Upper mordent on C: C D C, the main note again after a 32nd.
     const mo = generate({ family: 'fingers', kind: 'ornament', key: 0, hands: 'R', option: 0 });
     expect(mo.notes.slice(0, 3).map((n) => [n.pitch, n.beat])).toEqual([

@@ -2,7 +2,8 @@
 // The generator (generate.ts sequenceMotif / sequenced) leaves the repeating last note out; the written fingering follows.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { generate, sequenced, HANON_1, HANON_STYLE, type DrillSpec } from '../src/engine/drills/generate';
+import { generate, sequenced, HANON_1, HANON_STYLE } from '../src/engine/drills/generate';
+import type { DrillSpec } from '../src/engine/drills/types';
 import { families, specDrills } from '../src/engine/drills/plan';
 
 const melodic = (spec: DrillSpec, hand: 'R' | 'L') => {

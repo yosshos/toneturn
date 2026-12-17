@@ -117,7 +117,7 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
               <i className="c2-played" style={{ width: '25%' }} />
             </span>
           </dt>
-          <dd>{he ? 'הפס מראה כמה תרגלת מהשלבים עד הרמה שלך. החלק הכהה: עברת. החלק הבהיר: ניגנת, עוד לא עברת.' : 'The bar shows how much of the steps up to your level you have practised. Dark part: passed. Light part: played, not passed yet.'}</dd>
+          <dd>{he ? 'הפס הוא התרגול עד הרמה שלך. כהה: עברת. בהיר: ניגנת, עוד לא עברת.' : 'The bar is your practice up to your level. Dark: passed. Light: played, not passed yet.'}</dd>
         </div>
       )}
       {marks.has('ahead') && (

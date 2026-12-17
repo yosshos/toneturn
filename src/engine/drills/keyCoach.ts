@@ -19,6 +19,7 @@ import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
+import { arcComfortStart } from './tempoArc';
 import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
@@ -543,7 +544,10 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       const w = comfortStart(items, key, npb, s.tier, targetNps(l, d), fresh, drillInst(d), Math.max(ownN, ownP), ownP > ownN + 1e-9 ? (other as 'R' | 'L') : undefined);
       // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
       const cap = ks.rungMin[s.rung];
-      const w2 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
+      const w1 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
+      // a fresh start reads the tempo arc's comfortable floor in notes per second (tempoArc.ts arcComfortStart: density, not ♩)
+      const tgtN = targetNps(l, d);
+      const w2 = w1.src === 'fresh' ? { ...w1, nps: Math.max(w1.nps, Math.min(tgtN, Math.round(((arcComfortStart(d, (tgtN * 60) / npb) * npb) / 60) * 100) / 100)) } : w1;
       ks.why = { ...(ks.why ?? {}), [key]: w2 };
       setComfort(c, s.rung, key, w2.nps);
     }
