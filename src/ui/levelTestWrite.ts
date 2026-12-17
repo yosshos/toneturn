@@ -8,13 +8,14 @@
 
 import type { CourseId } from '../engine/courses';
 import { familyById } from '../engine/drills/plan';
-import { testedLevelIds } from '../engine/drills/levelTest';
+import { testedLevelIds } from '../engine/ladderFacts';
 import type { FamilyId } from '../engine/drills/types';
 import { techDifficulty } from '../engine/ladderFacts';
 import { courseAreas } from '../engine/progressView';
 import { earAxisOf, earCurrentRating, earPlacedRecords, earPracticeTier, earPriors, earSetsOfRow, EAR_AXES } from '../engine/earPlacedTier';
 import { RECAL } from '../engine/placement';
-import { strandsFor } from '../engine/drills/levelTest';
+import { testUnits } from '../engine/testUnits';
+import { isTested } from '../engine/levelTest/run';
 import { voiceStrands } from '../engine/voiceLevelTest';
 import { TRACK_IDS } from '../engine/styleFocus';
 import type { TrackId } from '../engine/styles';
@@ -23,7 +24,7 @@ import { areasOf } from '../engine/areaMap';
 import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
 import type { PlacedRec } from '../engine/placedRec';
-import { areaOfRung, familyOfLevel, ownPlacedLevels, instrumentOfCourse, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
+import { areaOfRung, familyOfLevel, ownPlacedLevels, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
 import { ORDER_BEFORE_STAGE10, shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
 import { isVoiceFamily, omitVoice, startsOfV2, utcDayNumber, voiceOpenBeforeStage10, voicePlacedAll, voiceStartFacts } from '../storage/drillStarts';
@@ -190,11 +191,16 @@ export function earTestPriors(p: Progress, rated: Partial<Record<string, number>
 function testableAreas(course: CourseId, o: { byMic: boolean; range?: VoiceRange | null; tracks?: readonly TrackId[] }): Set<string> {
   const out = new Set<string>();
   if (course === 'ear') return new Set(EAR_AXES);
-  const strands = course === 'voice' ? (o.range ? voiceStrands(o.range) : []) : instrumentOfCourse(course) ? strandsFor(instrumentOfCourse(course)!, o.tracks ?? TRACK_IDS) : [];
-  for (const x of strands) x.rungs.forEach((_, i) => {
-    const a = areaOfRung(course, x, i);
-    if (a && !(o.byMic && a === 'touch')) out.add(a);
-  });
+  if (course === 'voice') {
+    for (const x of o.range ? voiceStrands(o.range) : [])
+      x.rungs.forEach((_, i) => {
+        const a = areaOfRung(course, x, i);
+        if (a) out.add(a);
+      });
+    return out;
+  }
+  // SPEC-LEVEL-TEST-ADAPTIVE §2.1: the areas of the course's tested units on this input
+  for (const u of testUnits(course, { tracks: o.tracks ?? TRACK_IDS, mic: o.byMic })) if (isTested(u) && !(o.byMic && u.area === 'touch')) out.add(u.area);
   return out;
 }
 

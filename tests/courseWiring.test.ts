@@ -1110,7 +1110,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'partner/counts.ts', anchor: 'for (const id of ', name: 'partner counts', decide: 'partner counts', space: 'inst', why: 'Open Studio counts per instrument (PartnerInstrument has voice; the loop does not)' },
   { file: 'partner/openstudio.ts', anchor: 'courses: ', name: 'Open Studio courses', content: 'the partner\'s own course catalogue, not ours' },
   { file: 'ui/App.tsx', anchor: 'const instrumentCourse = !!settings && ', name: 'instrumentCourse', rule: 'courses-with:HubInst' },
-  { file: 'ui/App.tsx', anchor: 'window.setTimeout(() => (', after: '// Chosen explicitly in the full questionnaire: ', name: 'post-intake test router', rule: 'courses-with:HubInst' },
   { file: 'ui/App.tsx', anchor: 'whereOf={(level) => (', name: 'lick level whereOf', rule: 'courses-with:LickInstrument+jazz' },
   { file: 'ui/App.tsx', anchor: 'onSongbook={', name: 'songbook entry', decide: 'songbook', space: 'course', why: 'courses with the songbook' },
   { file: 'ui/Drills.tsx', anchor: '{!', after: '{/* 0.64 (owner): in an instrument course techni', name: 'Drills instrument picker gate', rule: 'courses-with:HubInst' },

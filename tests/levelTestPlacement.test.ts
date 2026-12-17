@@ -1,7 +1,9 @@
 // SPEC-LEVEL-TEST v2.12 §3–§5, §12 and SPEC-PLACEMENT v3.13 §9: the level test's start, placedTier, records, start
-// outcomes, re-test offer and migration (engine fixtures).
+// outcomes, re-test offer and migration (engine fixtures). Since SPEC-LEVEL-TEST-ADAPTIVE v0.4 the instrument test
+// writes a UnitsRun (its area levels come from the unit engine, tests/levelTest/levelTestSim.test.ts); the section
+// bracket below is the voice test's (src/engine/voiceLevelTest.ts).
 import { describe, expect, it } from 'vitest';
-import { advance, nextStep, recordTake, startState, strandsFor, strandTakes, type Strand, type StrandState, type Verdict } from '../src/engine/drills/levelTest';
+import { advance, nextStep, recordTake, startState, strandTakes, voiceStrands, type StrandState, type Verdict } from '../src/engine/voiceLevelTest';
 import {
   areaFirstTier,
   areaResult,
@@ -11,29 +13,30 @@ import {
   migratePlacedTier,
   placedRecord,
   retestDue,
-  rungTier,
   sectionStart,
   snapDown,
   subAreaFirstTier,
   testPlacement,
   type KnownFacts,
-  type Run,
 } from '../src/engine/testPlacement';
+import type { UnitsRun } from '../src/engine/levelTest/write';
+import { testFamilies, testUnits } from '../src/engine/testUnits';
+
 import { mergePlaced, type PlacedRec } from '../src/engine/placedRec';
 import { at36, compactOps, fnv1a32, hasStarts, isUnitScoped, mergeDaysRow, mergeStartsRow, startOps, startsOf, startsRows, tickKey, daysOf, daysRows, type StartsRow, type StoredOp } from '../src/storage/testRows';
 import { axisReaders, mergeAxisRows, type AxisRow } from '../src/storage/axisRows';
 import { earPlacedRecords, earPlacedTiers, earPriors, earTierAnchor, earTierOfRating, earTiers, EAR_AXES, earSetsOfRow, type EarSet } from '../src/engine/earPlacedTier';
 import { axesOf } from '../src/engine/axes';
+import { levelTestUnits } from './levelTest/reach';
 
-const piano = strandsFor('piano', ['jazz']);
-const strand = (id: string): Strand => piano.find((x) => x.id === id)!;
 const facts = (f: Partial<KnownFacts> = {}): KnownFacts => ({ level: {}, placed: {}, starts: {}, ...f });
-/** A section run from verdicts on given steps (in order). */
-function run(x: Strand, takes: [number, Verdict][], skipped = false): Run {
-  let s: StrandState = startState(x.rungs.length, takes[0]?.[0] ?? 0);
-  for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);
-  return { kind: 'section', x, s, ...(skipped ? { skipped: true as const } : {}) };
-}
+/** The voice test's pitch section (the one course that still runs sections). */
+const pitch = voiceStrands({ low: 48, high: 72 }).find((x) => x.family === 'v-pitch')!;
+/** A finished instrument test run: per area its level and measured probe count, per unit its placement. */
+const unitsRun = (areas: UnitsRun['areas'], units: UnitsRun['units'] = [], clean: string[] = []): UnitsRun => ({ kind: 'units', areas, units, clean });
+/** The jazz Harmony "build" unit, placed at `level` by its own probes. */
+const build = levelTestUnits('piano', { tracks: ['jazz'] }).find((u) => u.sub === 'build')!;
+const buildAt = (level: number, probed: string[]): UnitsRun['units'][number] => ({ key: build.key, sub: build.sub, area: build.area, level, how: 'own', probed, families: [...new Set(build.steps.filter((s) => s.level <= level).map((s) => s.family))].sort() });
 const MIDI = { byMic: false };
 const AT = '2026-12-01T10:00:00.000Z';
 
@@ -41,33 +44,19 @@ describe('§3 the start', () => {
   it('lt-first-test-default-start: no fact → step 1 (n ≥ 4) or 0', () => {
     expect(sectionStart([0, 1, 2, 3], null)).toBe(1);
     expect(sectionStart([0, 1, 2], null)).toBe(0);
-    expect(knownTierOf('keys', strand('chords'), facts())).toBeNull();
-    expect(knownTierOf('keys', strand('chords'), facts({ report: 'bit' }))).toBeNull();
+    expect(knownTierOf('voice', pitch, facts())).toBeNull();
+    expect(knownTierOf('voice', pitch, facts({ report: 'bit' }))).toBeNull();
   });
   it('lt-prior-one-tier-below: hardest step with tier ≤ known − 1, else the lowest tier', () => {
     expect(sectionStart([0, 2, 2, 3, 6], 3)).toBe(1);
     expect(sectionStart([2, 3, 4], 1)).toBe(0);
     expect(sectionStart([3, 2, 4], 0)).toBe(1);
   });
-  it('lt-prior-out-of-order-section: piano comp tiers', () => {
-    const tiers = strand('comp').rungs.map((_, i) => rungTier(strand('comp'), i)!);
-    // the one content-tier table (2026-12-09): two comp rungs at T3 / T4 where the interim note-rate rule said T8
-    // (CALIBRATION-PIANO-GRADES §5.2, 2026-12-12: the plagal / deceptive cadence rungs 2 → 4)
-    // Since the Solo split (owner definitions 2026-12-15) the jazz Comping section holds only the Comping-area steps
-    // (the LH patterns are the Solo section): voicings-6, k-organ-1, k-pop-3, the Latin and gospel steps
-    // SPEC-HARMONY-ORDER v0.2 (2026-12-18): k-brazil-3 L2 -> L3 (rootless, after voicings-18), k-gospel-5 L3 -> L5 (its
-    // RH grips read as 4ths stacks, after voicings-7)
-    expect(tiers).toEqual([4, 5, 3, 3, 4, 4, 5]);
-    expect(tiers[sectionStart(tiers, 2)]).toBe(3);
-    expect(tiers[sectionStart(tiers, 4)]).toBe(3);
-    expect(tiers[sectionStart(tiers, 6)]).toBe(5);
-  });
   it('measured facts beat priors; a gone record is ignored; "well" is T2 only without facts', () => {
-    const x = strand('chords');
-    expect(knownTierOf('keys', x, facts({ placed: { harmony: { t: 5, src: 'self', at: AT } } }))).toBe(5);
-    expect(knownTierOf('keys', x, facts({ placed: { harmony: { t: 5, src: 'self', at: AT } }, level: { harmony: 3 } }))).toBe(3);
-    expect(knownTierOf('keys', x, facts({ placed: { harmony: { gone: true, src: 'test', at: AT } }, report: 'well' }))).toBe(2);
-    expect(knownTierOf('keys', x, facts({ placed: { harmony: { t: 6, src: 'test', at: AT } } }))).toBe(6);
+    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 5, src: 'self', at: AT } } }))).toBe(5);
+    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 5, src: 'self', at: AT } }, level: { pitch: 3 } }))).toBe(3);
+    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { gone: true, src: 'test', at: AT } }, report: 'well' }))).toBe(2);
+    expect(knownTierOf('voice', pitch, facts({ placed: { pitch: { t: 6, src: 'test', at: AT } } }))).toBe(6);
   });
   it('lt-state-start-and-log: startState sets start; recordTake appends to log', () => {
     const s = recordTake(startState(6, 3), 'almost');
@@ -95,46 +84,20 @@ describe('§3 the start', () => {
 });
 
 describe('§4 placedTier', () => {
-  // The ten Chords steps these tier checks were written on (cadences-1 first). The built section follows the learner's
-  // tracks (a jazz-only learner has no classical-tagged cadences-1), so the checks pin the steps, not the built section.
-  const chords: Strand = { ...strand('chords'), rungs: ['cadences-1', 'voicings-2', 'voicings-3', 'voicings-4', 'voicings-9', 'k-ctone-3', 'k-keys-7', 'k-harm-4', 'k-sharm-37', 'k-sharm-30'].map((level) => ({ level, key: 0, places: {} })) }; // harmony 0,2,2,4,6,6,6,7,7,8 (CALIBRATION-PIANO-GRADES §5.2: was 0,2,2,3,6,6,7,7,7,8)
-  const reading = strand('reading'); // reading 1,2,3,3,5,6,8,8
-  it('lt-placed-tier-median: lower median over the sections that proved something', () => {
-    // one section proving T4 → 4 (its 4th step: Level 4 since the calibration, was 3)
-    expect(areaResult('keys', 'harmony', [run(chords, [[1, 'clean'], [3, 'clean'], [4, 'not']])], MIDI)).toEqual({ t: 4, steps: 3 });
-    // an "almost" edge at T6 (no clean) → 5
-    expect(areaResult('keys', 'harmony', [run(chords, [[4, 'almost'], [4, 'almost']])], MIDI)?.t).toBe(5);
-    // nothing proven and the first-tier step missed → 0
-    expect(areaResult('keys', 'harmony', [run(chords, [[1, 'not'], [0, 'not']])], MIDI)).toEqual({ t: 0, steps: 2 });
-    // measured only above the first tier, all missed → null
-    expect(areaResult('keys', 'harmony', [run(chords, [[4, 'not'], [1, 'not']])], MIDI)).toEqual({ t: null, steps: 2 });
-    // two sections over one area: T2 and T5 → lower median 2
-    expect(areaResult('keys', 'reading', [run(reading, [[1, 'clean'], [2, 'not']]), run(reading, [[4, 'clean'], [6, 'not']])], MIDI)?.t).toBe(2);
+  it('lt-placed-tier-from-units: the unit engine\'s area level is the result; measured with nothing proven → 0; untouched → null', () => {
+    expect(areaResult('keys', 'harmony', [unitsRun([{ area: 'harmony', t: 4, steps: 3 }])], MIDI)).toEqual({ t: 4, steps: 3 });
+    expect(areaResult('keys', 'harmony', [unitsRun([{ area: 'harmony', t: null, steps: 2 }])], MIDI)).toEqual({ t: 0, steps: 2 });
+    expect(areaResult('keys', 'harmony', [unitsRun([{ area: 'harmony', t: null, steps: 0 }])], MIDI)).toEqual({ t: null, steps: 0 });
+    expect(areaResult('keys', 'reading', [unitsRun([{ area: 'harmony', t: 4, steps: 3 }])], MIDI)).toBeNull();
   });
-  it('lt-almost-is-not-a-miss: a lone trailing "almost" proves nothing and is no 0', () => {
-    expect(areaResult('keys', 'harmony', [run(chords, [[0, 'almost'], [0, 'not']])], MIDI)).toEqual({ t: null, steps: 1 });
-  });
-  it('lt-placed-tier-from-log: every clean step counts by its own tier', () => {
-    expect(areaResult('keys', 'harmony', [run(chords, [[9, 'clean'], [4, 'clean']])], MIDI)?.t).toBe(8);
-  });
-  it('lt-channel-check: a clean check raises by max and adds no step; a missed check changes nothing', () => {
-    const r = run(strand('ear'), [[1, 'clean'], [3, 'clean'], [5, 'not']]);
-    const base = areaResult('keys', 'byear', [r], MIDI)!;
-    expect(areaResult('keys', 'byear', [r, { kind: 'check', area: 'byear', level: 'k-phrase-5', spec: 0, verdict: 'not' }], MIDI)).toEqual(base);
-    const up = areaResult('keys', 'byear', [r, { kind: 'check', area: 'byear', level: 'k-phrase-5', spec: 0, verdict: 'clean' }], MIDI)!;
-    expect(up.steps).toBe(base.steps);
-    expect(up.t).toBeGreaterThanOrEqual(base.t!);
-    expect(areaResult('keys', 'byear', [{ kind: 'check', area: 'byear', level: 'k-phrase-5', spec: 0, verdict: 'not' }], MIDI)).toBeNull();
-  });
-  it('lt-mic-retest-keeps-touch: Touch by microphone is not tested', () => {
-    expect(areaResult('keys', 'touch', [run(strand('touch'), [[1, 'clean'], [3, 'not']])], { byMic: true })).toBeNull();
-  });
-  it('lt-skipped-section-not-tested: a skip raises only, never gives 0 or lowers', () => {
-    expect(areaResult('keys', 'harmony', [run(chords, [[1, 'not'], [0, 'not']], true)], MIDI)).toBeNull();
-    const prior: PlacedRec = { t: 4, src: 'self', at: '2026-11-01T00:00:00.000Z' };
-    const r = areaResult('keys', 'harmony', [run(chords, [[1, 'clean']], true)], MIDI)!;
-    expect(r).toEqual({ t: 2, steps: 0 });
-    expect(placedRecord('keys', 'harmony', r, prior, AT)).toBe('keep');
+  it('lt-mic-retest-keeps-touch: the Touch units a microphone cannot measure are not tested by microphone', () => {
+    const blind = testUnits('keys', { mic: true }).filter((u) => u.area === 'touch' && u.micBlind).map((u) => u.key);
+    expect(blind.length).toBeGreaterThan(0);
+    const micTested = new Set(levelTestUnits('piano', { mic: true }).map((u) => u.key));
+    for (const k of blind) expect(micTested.has(k), k).toBe(false);
+    // by MIDI they are
+    const midi = new Set(levelTestUnits('piano').map((u) => u.key));
+    for (const k of blind) expect(midi.has(k), k).toBe(true);
   });
   it('lt-retest-lowers-only-from-two-steps and priors always replaced', () => {
     const prev: PlacedRec = { t: 6, src: 'test', at: '2026-11-01T00:00:00.000Z' };
@@ -150,6 +113,8 @@ describe('§4 placedTier', () => {
     expect(placedRecord('keys', 'harmony', { t: 2, steps: 1 }, { t: 4, src: 'teacher', at: AT }, AT)).toMatchObject({ t: 2, src: 'test' });
     // first test, nothing proven → no record
     expect(placedRecord('keys', 'harmony', { t: null, steps: 3 }, undefined, AT)).toBe('keep');
+    // lt-skipped-section-not-tested (now: an area with no measured probe): a result raises only, never lowers a prior
+    expect(placedRecord('keys', 'harmony', { t: 2, steps: 0 }, { t: 4, src: 'self', at: '2026-11-01T00:00:00.000Z' }, AT)).toBe('keep');
   });
   it('lt-placed-tier-snaps-down-only', () => {
     expect(snapDown('keys', 'comping', 1)).toBeNull();
@@ -174,17 +139,15 @@ describe('§4 placedTier', () => {
   });
   it('testPlacement: writes only tested areas; a kept line for a one-step lower result', () => {
     const prev = { harmony: { t: 6, src: 'test', at: '2026-11-01T00:00:00.000Z' } as PlacedRec, solo: { t: 2, src: 'self', at: '2026-11-01T00:00:00.000Z' } as PlacedRec };
-    const out = testPlacement('keys', [run(chords, [[1, 'clean']])], MIDI, prev, AT);
+    const out = testPlacement('keys', [unitsRun([{ area: 'harmony', t: 2, steps: 1 }], [buildAt(2, ['voicings-2'])], ['voicings-2'])], MIDI, prev, AT);
     expect(out.records).toEqual({});
     expect(out.lines).toEqual([{ area: 'harmony', kind: 'kept', t: 6 }]);
-    // (the miss sits on k-sharm-37, a Harmony step: k-ctone and k-harm moved to Solo in SPEC-SOLO-PIANO v0.6 �10.6, so a miss on
-    // k-harm-4 would measure Solo too, and a failed measured step removes a self-declared Solo claim by design)
-    const out2 = testPlacement('keys', [run(chords, [[1, 'clean'], [4, 'clean'], [8, 'not']])], MIDI, prev, AT);
+    const out2 = testPlacement('keys', [unitsRun([{ area: 'harmony', t: 6, steps: 3 }], [buildAt(6, ['voicings-2', 'voicings-4', 'voicings-9'])], ['voicings-2', 'voicings-4'])], MIDI, prev, AT);
     expect(out2.records.harmony).toMatchObject({ t: 6, src: 'test' });
     expect(out2.records.solo).toBeUndefined();
   });
   it('measuredFamilies and lowerRows: one confirm row per area with a lower measured family', () => {
-    const runs = [run(chords, [[1, 'clean'], [3, 'not']])];
+    const runs = [unitsRun([{ area: 'harmony', t: 2, steps: 2 }], [buildAt(2, ['voicings-2', 'voicings-4'])], ['voicings-2'])];
     const m = measuredFamilies('keys', runs, MIDI);
     expect([...m.keys()].sort()).toEqual(['voicings']);
     const rows = lowerRows('keys', { voicings: 9 }, { voicings: 3 }, m);
@@ -328,8 +291,8 @@ describe('§5.3 the re-test offer', () => {
 });
 
 describe('§12 the migration', () => {
-  it('lt-migrate-placed-tier: starts > 1 of families with a rung of their own → migrated priors', () => {
-    const out = migratePlacedTier('keys', { voicings: 5, scales: 1, 'k-pedal': 9 }, piano, AT);
+  it('lt-migrate-placed-tier: starts > 1 of families with a step in the test → migrated priors', () => {
+    const out = migratePlacedTier('keys', { voicings: 5, scales: 1, 'k-pedal': 9 }, testFamilies('keys', { tracks: ['jazz'] }), AT);
     expect(out.harmony).toMatchObject({ src: 'migrated' });
     expect(out.technique).toBeUndefined();
     expect(Object.values(out).every((r) => r.src === 'migrated')).toBe(true);

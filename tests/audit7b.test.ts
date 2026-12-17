@@ -11,7 +11,7 @@ import { NOTE_VALUE_POOL } from '../src/engine/topicsTheoryStart';
 import { guitarCatalog, generateGuitar } from '../src/engine/drills/guitar';
 import { BLUES_HEAD, BLUES_ROOTS } from '../src/engine/drills/guitarJazzStart';
 import { levelDrills } from '../src/engine/drills/plan';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { techLevel } from '../src/engine/ladderFacts';
 import { hasRubato } from '../src/engine/drills/rubato';
 import type { DrillSpec } from '../src/engine/drills/types';
@@ -380,6 +380,7 @@ describe('wiring (everything connects)', () => {
     expect(JAZZ_LADDER_FAMILIES).toEqual(expect.arrayContaining(['g-jblues', 'b-walk', 'v-jazz1']));
     expect(GLYPHS[FAMILY_GLYPH['g-jblues']]).toBeDefined();
     expect(Object.entries(FAMILY_GLYPH).filter(([k, x]) => k !== 'g-jblues' && x === FAMILY_GLYPH['g-jblues'])).toEqual([]);
-    expect(strandsFor('guitar', ['classical', 'jazz']).flatMap((s) => s.rungs.map((r) => r.level))).toContain('g-jblues-2');
+    expect([...levelTestStepIds('guitar')]).toContain('g-jblues-2');
+
   });
 });

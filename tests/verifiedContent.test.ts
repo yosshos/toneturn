@@ -13,7 +13,7 @@ import { COURSE_GAMES } from '../src/ui/courseRows';
 import { bonusSteps } from '../src/engine/pathBonus';
 import { workoutGame, WORKOUT_GAMES } from '../src/engine/workout2';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { depthCounts, familyLevels, topicLevels } from '../src/partner/counts';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { keyMastery } from '../src/engine/analysis/keyMastery';
@@ -92,11 +92,11 @@ describe('hidden everywhere', () => {
   it('lessons: hidden lessons are not in the lesson list', () => {
     for (const l of of('lesson:')) expect(MINI_LESSONS[l], l).toBeUndefined();
   });
-  it('level test: no rung on a hidden level (every instrument)', () => {
+  it('level test: no step on a hidden level (every instrument)', () => {
     const ids = new Set(ALL_LEVELS.map((l) => l.id));
     for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const)
-      for (const st of strandsFor(inst, ['classical', 'jazz'])) for (const r of st.rungs) expect(ids.has(r.level), `${inst} ${r.level}`).toBe(true);
-    expect(strandsFor('piano', ['jazz']).flatMap((s) => s.rungs).some((r) => r.level === 'k-harrisline-17')).toBe(false); // the 5-4-3-2 phrases
+      for (const id of levelTestStepIds(inst)) expect(ids.has(id), `${inst} ${id}`).toBe(true);
+    expect(levelTestStepIds('piano', ['jazz']).has('k-harrisline-17')).toBe(false); // the 5-4-3-2 phrases
   });
   it('depth counts: hidden levels and topic levels are not counted', () => {
     expect(familyLevels('k-harrisline')).toBe(catalog().find((f) => f.id === 'k-harrisline')!.levels.length);
@@ -165,7 +165,8 @@ describe('switched on 2026-11-15 (the owner\'s answers and the re-research): bac
   });
   it('the level test can reach the switched-on Harris levels; key mastery counts them', () => {
     const ids = new Set(ALL_LEVELS.map((l) => l.id));
-    for (const st of strandsFor('piano', ['jazz'])) for (const r of st.rungs) expect(ids.has(r.level), r.level).toBe(true);
+    for (const id of levelTestStepIds('piano', ['jazz'])) expect(ids.has(id), id).toBe(true);
+
     const spec = { family: 'k-harrisline' as const, kind: 'hl-chrom', key: 5, hands: 'R' as const, option: 0, tempo: 60 };
     expect(itemIdVerified(itemIdOf(spec as never))).toBe(true);
   });

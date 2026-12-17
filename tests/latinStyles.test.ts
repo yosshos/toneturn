@@ -16,7 +16,7 @@ import { tuningById } from '../src/engine/fretboard';
 import { familyDesc } from '../src/engine/areaMap';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { stepCatalogue } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
 import type { Drill } from '../src/engine/drills/types';
@@ -85,7 +85,7 @@ describe('the families', () => {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeTruthy();
       for (const lv of fam(f).levels) expect(stepCatalogue().some((s) => s.id === `tech:${lv.id}`), lv.id).toBe(true);
     }
-    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical']), ...strandsFor('guitar', ['classical', 'jazz'])].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...levelTestStepIds('piano'), ...levelTestStepIds('piano', ['classical']), ...levelTestStepIds('guitar')];
     for (const id of ['k-brazil-3', 'k-montuno-6', 'g-brazil-5', 'g-guajeo-4']) expect(levels, id).toContain(id);
   });
 });
@@ -278,7 +278,8 @@ describe('cha-cha-chá, mambo, bolero (STYLE-AFROCUBAN §2.5–2.7)', () => {
     expect(UNIT_LESSON['tech:k-montuno-19']).toBe('style-bolero');
     expect(DRUM_STYLES.find((s) => s.id === 'cha')!.band).toBe('chacha');
     expect(STYLE_POOL[2]).toContain('cha');
-    const levels = [...strandsFor('piano', ['classical', 'jazz']), ...strandsFor('piano', ['classical'])].flatMap((s) => s.rungs.map((r) => r.level));
+    const levels = [...levelTestStepIds('piano'), ...levelTestStepIds('piano', ['classical'])];
+
     expect(levels).toContain('k-montuno-14');
   });
 });

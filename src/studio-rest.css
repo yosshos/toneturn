@@ -638,7 +638,68 @@
   stroke: var(--line-strong);
 }
 
-/* ---- level test: sections as a quiet numbered list, the verdict one line */
+/* ---- the adaptive level test (docs/mock-level-test.html): probe header, chips, move line, result cards */
+/* the runner's head (mockup): "Level test" over the part's progress */
+:root:root .drills-screen[data-drills='test'] .screen-head h1 { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; flex: 1 1 auto; }
+:root:root .drills-screen[data-drills='test'] .screen-head h1 .st-sub { font: 400 0.82rem/1.3 var(--font); color: var(--ss-muted); }
+:root:root .lt2 { display: flex; flex-direction: column; gap: 8px; }
+:root:root .lt2 > * { flex-shrink: 0; }
+:root:root .lt2-orient { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 16px; font-weight: 600; line-height: 1.3; }
+:root:root .lt2-orient .ar { color: var(--ink-soft); font-weight: 500; }
+:root:root .lt2-orient .sep { color: var(--ink-dim); font-weight: 400; }
+:root:root .lt2-orient.flash { border-color: var(--c2-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c2-acc) 16%, transparent); }
+:root:root .lt2-lvp { font-size: 13px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+:root:root .lt2-chk { font-size: 12px; font-weight: 600; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+:root:root .lt2-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+:root:root .lt2-pc { display: inline-block; white-space: nowrap; font-size: 13.5px; font-weight: 500; color: var(--ink-soft); background: var(--card); border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; }
+:root:root .lt2-pc.new { background: var(--c2-soft); color: var(--c2-acc); }
+:root:root .lt2-pc .dim { color: var(--ink-dim); font-weight: 400; }
+:root:root .lt2-pclg { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim); margin-top: -2px; }
+:root:root .lt2 > .drill-actions { flex-wrap: nowrap; gap: 4px 12px; }
+:root:root .lt2 > .drill-actions .btn { min-height: 38px; padding: 6px 10px; font-size: 14.5px; white-space: nowrap; }
+/* an exercise fits one screen (320 x 720 too): on a short screen the plain label above the take goes, gaps tighten */
+@media (max-height: 760px) {
+  :root:root .lt2 { gap: 4px; }
+  :root:root .lt2-orient { padding: 4px 12px; }
+  :root:root .lt2-pc { padding-block: 2px; }
+  :root:root .lt2-pclg.first { display: none; }
+}
+:root:root .lt2-pclg i { display: inline-block; width: 18px; height: 11px; border-radius: 99px; background: var(--c2-soft); border: 1px solid var(--line-strong); }
+:root:root .lt2-move { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.3; }
+:root:root .lt2-move .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
+:root:root .lt2-rev { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
+:root:root .lt2-rev .drill-why { margin: 0; }
+:root:root .lt2-rev .lt2-move { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; background: none; }
+:root:root .lt2-next { border-color: var(--line-strong); font-size: 14.5px; }
+:root:root .lt2-scope { margin: 0; font-weight: 500; color: var(--ink-soft); }
+:root:root .lt2-saved { display: grid; gap: 6px; }
+:root:root .lt2-saved p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
+:root:root .lt2-saved .big { font-size: 22px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+:root:root .lt2-note { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+:root:root .lt2-rhead { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 4px; }
+:root:root .lt2-rhead > b { font-size: 17px; font-weight: 600; }
+:root:root .lt2-xp { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--ink-soft); }
+:root:root .lt2-xp b { font-weight: 600; color: var(--c2-acc); }
+:root:root .lt2-acard { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+:root:root .lt2-acard .ah { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 15.5px; }
+:root:root .lt2-srow { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; }
+:root:root .lt2-srow .nm { flex: 1; min-width: 0; color: var(--ink-soft); }
+:root:root .lt2 small.w { display: block; font-size: 12px; color: var(--ink-dim); }
+:root:root .lt2-plc { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink); border-radius: 999px; padding: 2px 9px; box-shadow: inset 0 0 0 1.5px var(--ink-dim); white-space: nowrap; }
+:root:root .lt2-plc::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }
+:root:root .lt2-plc.agreed { box-shadow: none; border: 1.5px dotted var(--ink-dim); }
+:root:root .lt2-plc.agreed::before { box-shadow: none; background: var(--ink-dim); width: 4px; height: 4px; }
+:root:root .lt2-plc.big { font-size: 13px; }
+:root:root .lt2-stag { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+:root:root .lt2-rep { font-size: 14px; color: var(--ink-soft); padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); }
+:root:root .lt2-legend { display: grid; gap: 6px; margin: 4px 2px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; color: var(--ink-dim); }
+:root:root .lt2-legend p { margin: 0; font-weight: 600; color: var(--ink-soft); }
+:root:root .lt2-legend div { display: flex; gap: 8px; align-items: baseline; }
+:root:root .lt2-legend dt { flex: none; margin: 0; }
+:root:root .lt2-legend dd { margin: 0; flex: 1; min-width: 0; }
+:root:root .lb-seg.lb-tap { cursor: pointer; border-radius: 8px; outline: 1.5px solid var(--c2-soft); outline-offset: 2px; }
+:root:root .lb-seg.lb-tap:hover, :root:root .lb-seg.lb-tap:focus-visible { outline-color: var(--c2-acc); }
+/* the voice test's sections (VoiceLevelTest, until the voice course moves onto engine/levelTest) */
 :root:root .lt-sections {
   display: grid;
   gap: 4px;

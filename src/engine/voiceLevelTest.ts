@@ -4,9 +4,82 @@
 // each family starts on the voice path (the levels before it are ✓ by test). Pure.
 
 import { verdictAgainstPass } from './drills/analyze';
-import { advance, recordTake, startState, type StrandState, type Verdict } from './drills/levelTest';
 import { itemFits, type VocalItem, type VocalKind, type VoiceRange } from './vocal';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
+
+// The voice test's section search (moved from drills/levelTest.ts with the instrument strands' deletion, SPEC-LEVEL-TEST-ADAPTIVE
+// v0.4 §12): the voice runner still uses it until the voice course moves onto engine/levelTest/ (course priority order).
+export type Verdict = 'clean' | 'almost' | 'not';
+
+export interface StrandState {
+  at: number;
+  lo: number;
+  hi: number;
+  /** A step played "almost" twice: the level sits there. */
+  edge: number | null;
+  takes: number;
+  retried: number[];
+  last: Verdict | null;
+  /** SPEC-LEVEL-TEST §3.3: the step the section started at (the take budget depends on it). Old saves: v1's default. */
+  start?: number;
+  /** §3.3: every take of the section, in order (per-step verdicts; §4.2 reads the result from it). */
+  log?: { i: number; v: Verdict }[];
+}
+
+/** At most this many takes per section (a section is usually 2–3). */
+export const STRAND_TAKES = 4;
+
+/**
+ * The take budget of a section of n steps: four, or five in a section of ten steps or more. From its second step, four
+ * takes can offer at most nine steps (the clean branch has three takes: seven steps above the start); a longer section
+ * (the T7/T8 steps at the end of hands, comping, walking …) gets a fifth take, which only a deep clean climb uses.
+ */
+export const strandTakes = (n: number, start: number = defaultStart(n)): number =>
+  n >= 10 || (n === 9 && (start === 0 || start === n - 1)) ? STRAND_TAKES + 1 : STRAND_TAKES;
+/** v1's default start step: the second step of a section of four or more, else the first. */
+export function defaultStart(n: number): number {
+  return n >= 4 ? 1 : 0;
+}
+
+/** Where a section starts: its second step when it has four or more (one take saved for most players), else the first. */
+export function startState(n: number, prior?: number): StrandState {
+  const at = Math.max(0, Math.min(n - 1, prior ?? defaultStart(n)));
+  return { at, lo: -1, hi: n, edge: null, takes: 0, retried: [], last: null, start: at, log: [] };
+}
+
+/** Record one take of the current step. */
+export function recordTake(s: StrandState, v: Verdict): StrandState {
+  const takes = s.takes + 1;
+  s = { ...s, log: [...(s.log ?? []), { i: s.at, v }] };
+  if (v === 'clean') return { ...s, takes, lo: Math.max(s.lo, s.at), last: v };
+  // "Almost": one more take of the same step, never more; a second "almost" sets the level at that step.
+  if (v === 'almost' && !s.retried.includes(s.at)) return { ...s, takes, retried: [...s.retried, s.at], last: v };
+  if (v === 'almost') return { ...s, takes, hi: Math.min(s.hi, s.at), edge: s.at, last: v };
+  return { ...s, takes, hi: Math.min(s.hi, s.at), last: v };
+}
+
+/** The next step of the section, or null when its level is known (bracketed, an edge, or out of takes). */
+export function nextStep(s: StrandState, n: number): number | null {
+  const left = strandTakes(n, s.start ?? defaultStart(n)) - s.takes;
+  if (s.edge !== null || left <= 0) return null;
+  if (s.last === 'almost' && s.retried.includes(s.at) && s.hi > s.at) return s.at;
+  if (s.hi - s.lo <= 1) return null;
+  // Clean and nothing missed yet: climb (adaptive tests climb fast); else bisect the bracket. The climb is budgeted so
+  // every step of the section is offered on some path (owner 2026-11-19; tests/levelTestPaths): at least two steps up,
+  // far enough that the takes after this one can still reach the top, never so far that a miss here leaves more steps
+  // below it than those takes can bisect.
+  if (s.last === 'clean' && s.hi === n) {
+    const half = 2 ** (left - 1);
+    return Math.min(n - 1, s.lo + half, Math.max(s.lo + 2, n - half));
+  }
+  return Math.floor((s.lo + s.hi) / 2);
+}
+
+/** Move a state to its next step (or mark it finished with at = −1). */
+export function advance(s: StrandState, n: number): StrandState {
+  const at = nextStep(s, n);
+  return { ...s, at: at ?? -1 };
+}
 
 type Bi = { en: string; he: string };
 

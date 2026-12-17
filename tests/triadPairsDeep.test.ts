@@ -21,7 +21,7 @@ import { TPAIR_PLACEMENT } from '../src/engine/tpairPlacement';
 import { LEVEL_PLACEMENT } from '../src/engine/levelPlacement';
 import { stepCatalogue, PATH_CAP, GAME_STEPS } from '../src/engine/path';
 import { TWELVE_KEY_FAMILIES } from '../src/engine/drills/keys12';
-import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/levelTest';
+import { levelTestStepIds } from './levelTest/reach';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { gradePlace, placeKey, type ChoiceQuestion, type PlaceQuestion } from '../src/engine/lesson';
 import { FAMILY_GLYPH, GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
@@ -553,10 +553,10 @@ describe('wiring', () => {
       expect(TWELVE_KEY_FAMILIES, f).toContain(f);
       expect(MINI_LESSONS[UNIT_LESSON[`tech:${f}`]], f).toBeDefined();
     }
-    const rungs = (ss: { rungs: { level: string }[] }[]) => ss.flatMap((s) => s.rungs.map((r) => r.level));
-    expect(rungs(pianoStrands(['jazz']))).toContain('k-tpair-6');
-    expect(rungs(guitarStrands())).toContain('g-tpair-4');
-    expect(rungs(bassStrands())).toContain('b-tpair-2');
+    expect([...levelTestStepIds('piano', ['jazz'])]).toContain('k-tpair-6');
+    expect([...levelTestStepIds('guitar')]).toContain('g-tpair-4');
+    expect([...levelTestStepIds('bass')]).toContain('b-tpair-2');
+
     const tags = (kind: string, hands: 'R' | 'RL', option: number) => {
       const d = generate({ family: 'k-tpair', kind, key: 0, hands, option });
       return drillEvents(d, analyzeTake(d, d.startBpm, humanTake(d, d.startBpm, 4, 1)), '2026-11-16T00:00:00Z', 's', 0).flatMap((e) => e.tags ?? []).map((t) => t.sub);

@@ -16,7 +16,8 @@ import { mod12, VQ_DEF } from '../src/engine/bebopVocab';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
-import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/levelTest';
+import { levelTestFamilies } from './levelTest/reach';
+import { testFamilies } from '../src/engine/testUnits';
 import { TOPIC_GEN } from '../src/engine/topicKit';
 import '../src/engine/topics';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
@@ -321,10 +322,13 @@ describe('wiring (everything connects)', () => {
       expect(l, u).toBeTruthy();
       expect(MINI_LESSONS[l!.id]?.id).toMatch(/^gig-/);
     }
-    const places = (xs: { rungs: { places: Record<string, number> }[] }[]) => xs.flatMap((s) => s.rungs).some((r) => Object.keys(r.places).some((k) => /-gig$/.test(k)));
-    expect(places(pianoStrands(['jazz']) as never)).toBe(true);
-    expect(places(guitarStrands() as never)).toBe(true);
-    expect(places(bassStrands() as never)).toBe(true);
+    const places = (fams: Set<string>) => [...fams].some((k) => /-gig$/.test(k));
+    expect(places(levelTestFamilies('piano', ['jazz']))).toBe(true);
+    // guitar and bass: the gig families sit only in the Repertoire unit (credit-only, not probed: SPEC-LEVEL-TEST-ADAPTIVE §2.1)
+    expect(places(testFamilies('guitar'))).toBe(true);
+    expect(places(testFamilies('bass'))).toBe(true);
+
+
   });
   it('the ear topic names intros and endings in three levels', () => {
     const tp = TOPIC_GEN['intro-ending'];

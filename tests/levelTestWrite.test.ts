@@ -2,21 +2,24 @@
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { recordTake, startState, strandsFor, type Strand, type StrandState, type Verdict } from '../src/engine/drills/levelTest';
+import type { UnitsRun } from '../src/engine/levelTest/write';
 import { emptyProgress, type Progress } from '../src/storage/progress';
 import { axisReaders } from '../src/storage/axisRows';
 import { daysOf, startsOf } from '../src/storage/testRows';
 import { earTestRows, levelTestRows, placedStepIds, writeLevelTest, type LevelTestResult } from '../src/ui/levelTestWrite';
 import { LevelTestSummary } from '../src/ui/LevelTestSummary';
-import type { Run } from '../src/engine/testPlacement';
+import { levelTestUnits } from './levelTest/reach';
 
-const chords = strandsFor('piano', ['jazz']).find((x) => x.id === 'chords')!;
-function run(x: Strand, takes: [number, Verdict][]): Run {
-  let s: StrandState = startState(x.rungs.length, takes[0][0]);
-  for (const [i, v] of takes) s = recordTake({ ...s, at: i }, v);
-  return { kind: 'section', x, s };
-}
-const result = (o: Partial<LevelTestResult> = {}): LevelTestResult => ({ course: 'keys', starts: { voicings: 4 }, runs: [run(chords, [[1, 'clean'], [3, 'clean'], [7, 'not']])], setup: { byMic: false }, lowerAreas: [], takes: 3, clean: 2, ...o });
+// A jazz learner's Harmony "build" unit placed at Level 6 by three own probes (two voicings steps clean, one missed above).
+const build = levelTestUnits('piano', { tracks: ['jazz'] }).find((u) => u.sub === 'build')!;
+const harmonyRun = (): UnitsRun => ({
+  kind: 'units',
+  areas: [{ area: 'harmony', t: 6, steps: 3 }],
+  units: [{ key: build.key, sub: build.sub, area: build.area, level: 6, how: 'own', probed: ['voicings-2', 'voicings-4', 'voicings-9'], families: [...new Set(build.steps.filter((s) => s.level <= 6).map((s) => s.family))].sort() }],
+  clean: ['voicings-2', 'voicings-4'],
+});
+const result = (o: Partial<LevelTestResult> = {}): LevelTestResult => ({ course: 'keys', starts: { voicings: 4 }, runs: [harmonyRun()], setup: { byMic: false }, lowerAreas: [], takes: 3, clean: 2, ...o });
+
 const NOW = new Date('2026-12-01T10:00:00Z');
 
 describe('the level test write', () => {

@@ -1597,10 +1597,14 @@ export class ProgressStore {
       // a take built on a copy from before a merge (another device's takes came in meanwhile): merged, never overwritten
       state = staleWrite(p0.drillItems?.[state0.itemId], state0);
       // A-PM-3 step 4: a level-test take adds its (test-flagged) events for the internal Elo fold only and its item's test
-      // tally — no gains, take counts, counts, stats, statsDays / records / peaks, snapshot or XP
+      // tally — no gains, take counts, counts, statsDays / records / peaks or snapshot. Owner 2026-12-18
+      // (SPEC-LEVEL-TEST-ADAPTIVE decision 2): it earns the per-take XP of any practice take.
       if (isTest) {
         const fresh = evs.filter((e) => !(p0.ratingEvents ?? []).some((x) => x.id === e.id)).map((e) => ({ ...e, test: true as const, ...(e.src ? {} : { src: 'drill' as const }) }));
-        const base: Progress = { ...p0, drillItems: { ...(p0.drillItems ?? {}), [state.itemId]: state } };
+        const day = localDay(new Date());
+        const s0 = p0.stats ?? { days: [], goodSessions: 0, xpByDay: {} };
+        const paid: Partial<Progress> = xp > 0 ? { xp: p0.xp + xp, openTakeXp: (p0.openTakeXp ?? 0) + xp, stats: { ...s0, xpByDay: { ...s0.xpByDay, [day]: (s0.xpByDay[day] ?? 0) + xp } } } : {};
+        const base: Progress = { ...p0, ...paid, drillItems: { ...(p0.drillItems ?? {}), [state.itemId]: state } };
         prev = p0.drillItems?.[state.itemId];
         return fresh.length ? { ...base, ...withEvents(p0, fresh) } : base;
       }

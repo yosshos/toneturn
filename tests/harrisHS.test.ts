@@ -15,7 +15,7 @@ import { comfortKey, comfortOfId } from '../src/engine/drills/stages';
 import { topRungs } from '../src/engine/drills/topLadder';
 import { areaOf } from '../src/engine/drills/ladderAreas';
 import { hsPrereqMet, hsPrereqOf } from '../src/engine/drills/keyIndex';
-import { strandsFor } from '../src/engine/drills/levelTest';
+import { unitOfStep } from './levelTest/reach';
 import { parseName } from '../src/engine/drills/switchLines';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 
@@ -328,23 +328,18 @@ describe('tonality, tiers, levels, wiring', () => {
     expect(hsPrereqMet(fams, hsPrereqOf('piano', rung('harris-27'), sp('h24-m6chain', 4))!, closeIn([0, 7]))).toBe(false);
   });
 
-  it('the LINES rows: HS2 then HS3 after k-hlfast-1, placing harris 29; no existing harris value changes; harris non-decreasing', () => {
-    const lines = strandsFor('piano', ['classical', 'jazz']).find((s) => s.id === 'lines')!.rungs;
-    const at = lines.findIndex((r) => r.level === 'k-hlfast-1');
-    expect(lines.slice(at + 1).map((r) => [r.level, r.key, r.spec, r.places.harris])).toEqual([
-      ['harris-28', 0, 0, 29],
-      ['harris-29', 0, 0, 29],
-    ]);
+  it('the level test asks HS2 and HS3 (harris-28, harris-29) in a tested unit, at or above k-hlfast-1', () => {
+    const hs2 = unitOfStep('piano', 'harris-28');
+    const hs3 = unitOfStep('piano', 'harris-29');
+    const fast = unitOfStep('piano', 'k-hlfast-1');
+    expect(hs2).not.toBeNull();
+    expect(hs3).not.toBeNull();
+    expect(fast).not.toBeNull();
+    expect(hs2!.level).toBeGreaterThanOrEqual(fast!.level);
+    expect(hs3!.level).toBeGreaterThanOrEqual(hs2!.level);
     // spec index 0 = HS2 op 4 (descending), HS3 op 0
     expect((level('harris-28').specs[0] as { option?: number }).option).toBe(4);
     expect((level('harris-29').specs[0] as { option?: number }).option).toBe(0);
-    // the new rows carry k-hlfast-1's cumulative map, harris raised
-    const { harris: _h, ...prev } = lines[at].places;
-    void _h;
-    for (const r of lines.slice(at + 1)) expect(r.places).toEqual({ ...prev, harris: 29 });
-    const hv = lines.map((r) => r.places.harris).filter((x): x is number => x !== undefined);
-    // k-harrisline-25 keeps 20 and k-hlfast-1 keeps 22 (no existing value changes), then 29, 29
-    expect(hv.slice(-4)).toEqual([20, 22, 29, 29]);
-    for (let i = 1; i < hv.length; i++) expect(hv[i]).toBeGreaterThanOrEqual(hv[i - 1]);
   });
+
 });

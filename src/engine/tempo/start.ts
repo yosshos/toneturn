@@ -51,6 +51,11 @@ export const carryKeys = (x: number, target = Infinity): number => Math.min(targ
  *  ladder (a level's start = 0.8 × its target, target = start × 1.25: CAP_START_SHARE), so on plain material at the
  *  learner's own level the formula gives the level's written start, and moves with the level and the complexity. */
 export const LEVEL_START_SHARE = 0.8;
+/** SPEC-LEVEL-TEST-ADAPTIVE §3.3 (owner-approved 2026-12-18): a level-test probe is one cold take at this share of the
+ *  step's catalogue target (named apart from the key session's PROBE_SHARE). */
+export const TEST_PROBE_SHARE = 0.9;
+/** §3.3: the one level-test probe tempo = the step's target x TEST_PROBE_SHARE, on the metronome grid; nothing else sets it. */
+export const testProbeBpm = (targetBpm: number, grid = 1): number => Math.max(MIN_BPM, Math.round((targetBpm * TEST_PROBE_SHARE) / grid) * grid);
 /** The key session's probe (the first take of a kind never played at the rung's tier) is lower: this share. */
 export const PROBE_SHARE = 0.6;
 /** A formula start (no evidence) never starts above this share of the item's target: there is always a climb (the

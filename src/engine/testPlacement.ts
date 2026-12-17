@@ -12,8 +12,10 @@ import type { CourseId } from './courses';
 import type { FamilyId } from './drills/types';
 import { families, familyById } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { defaultStart, MIC_BLIND_FAMILIES, testedLevelIds, type Strand, type StrandState, type Verdict } from './drills/levelTest';
-import { techDifficulty } from './ladderFacts';
+import { techDifficulty, testedLevelIds } from './ladderFacts';
+import { defaultStart, type StrandState, type Verdict } from './voiceLevelTest';
+import { micBlindFamily } from './testUnits';
+import type { UnitsRun } from './levelTest/write';
 import type { VoiceStrand } from './voiceLevelTest';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
@@ -53,11 +55,11 @@ export const areaOfLevel = (course: CourseId, levelId: string): string | undefin
   const f = familyOfLevel(levelId);
   return f ? rankAreaOf(course, f, levelId) : undefined;
 };
-export const isVoiceStrand = (x: Strand | VoiceStrand): x is VoiceStrand => 'family' in x && !('id' in x);
-export const areaOfRung = (course: CourseId, x: Strand | VoiceStrand, i: number): string | undefined => (isVoiceStrand(x) ? voiceAxisOf(x.rungs[i].level) : areaOfLevel(course, x.rungs[i].level));
-export const rungTier = (x: Strand | VoiceStrand, i: number): number | null => (isVoiceStrand(x) ? vocalTierOf(x.rungs[i].level) : levelTierOf(x.rungs[i].level, x.rungs[i].spec ?? 0));
+// SPEC-LEVEL-TEST-ADAPTIVE §12: the instrument strands are gone (engine/levelTest/); a section run is the voice test's
+export const areaOfRung = (_course: CourseId, x: VoiceStrand, i: number): string | undefined => voiceAxisOf(x.rungs[i].level);
+export const rungTier = (x: VoiceStrand, i: number): number | null => vocalTierOf(x.rungs[i].level);
 /** The families a section's steps are levels of. */
-export const familiesOfStrand = (x: Strand | VoiceStrand): string[] => (isVoiceStrand(x) ? [x.family] : [...new Set(x.rungs.map((r) => familyOfLevel(r.level)).filter((f): f is FamilyId => !!f))]);
+export const familiesOfStrand = (x: VoiceStrand): string[] => [x.family];
 
 /** SM §2: an area that can carry a placement (a known axis, not Repertoire). */
 export const isRankedAxis = (course: CourseId, area: string | undefined): area is string => !!area && areasOf(course).some((a) => a.id === area && !a.repertoire);
@@ -137,7 +139,7 @@ export function startTierOf(course: CourseId, family: string, start: number | un
 }
 
 /** §3.1: the tier the app knows for a section: measured facts by the weakest area, else priors, else "well" → T2. */
-export function knownTierOf(course: CourseId, x: Strand | VoiceStrand, facts: KnownFacts): number | null {
+export function knownTierOf(course: CourseId, x: VoiceStrand, facts: KnownFacts): number | null {
   const perArea = new Map<string, number>();
   const put = (a: string, t: number | null | undefined) => {
     if (typeof t === 'number' && Number.isFinite(t) && isRankedAxis(course, a)) perArea.set(a, Math.max(perArea.get(a) ?? -1, t));
@@ -168,7 +170,7 @@ export function sectionStart(tiers: readonly number[], known: number | null): nu
   return tiers.indexOf(Math.min(...tiers));
 }
 /** The step a section starts at, from the facts read once at Start. */
-export const strandStartStep = (course: CourseId, x: Strand | VoiceStrand, facts: KnownFacts | null): number =>
+export const strandStartStep = (course: CourseId, x: VoiceStrand, facts: KnownFacts | null): number =>
   facts ? sectionStart(x.rungs.map((_, i) => rungTier(x, i) ?? 0), knownTierOf(course, x, facts)) : defaultStart(x.rungs.length);
 
 // ------------------------------------------------------------------------------------------------ §4: the result
@@ -177,7 +179,8 @@ export interface Setup {
   byMic: boolean;
 }
 export type Run =
-  | { kind: 'section'; x: Strand | VoiceStrand; s: StrandState; skipped?: true }
+  | { kind: 'section'; x: VoiceStrand; s: StrandState; skipped?: true }
+  | UnitsRun
   | { kind: 'check'; area: string; level: string; spec: number; verdict: Verdict };
 
 export const MIDI_ONLY_AXES = ['touch'];
@@ -186,21 +189,18 @@ export const MIDI_ONLY_AXES = ['touch'];
  *  sections and missed or "almost" steps prove none. */
 export function ownPlacedLevels(runs: readonly Run[]): string[] {
   const out = new Set<string>();
-  for (const r of runs) {
-    if (r.kind !== 'section' || r.skipped) continue;
-    for (const e of r.s.log ?? []) if (e.v === 'clean') for (const id of (r.x.rungs[e.i] as { own?: string[] } | undefined)?.own ?? []) out.add(`tech:${id}`);
-  }
+  // the adaptive test (SPEC-LEVEL-TEST-ADAPTIVE §6.1): the steps its own probes played clean
+  for (const r of runs) if (r.kind === 'units') for (const id of r.clean) if (!id.startsWith('vocal:') && !id.startsWith('ear:')) out.add(`tech:${id}`);
   return [...out];
 }
 
 const logOf = (s: StrandState) => s.log ?? [];
 /** §4.1: a step is measured when it had a take and this setup can measure its own level. */
-export function measuredStep(course: CourseId, x: Strand | VoiceStrand, s: StrandState, i: number, setup: Setup): boolean {
+export function measuredStep(course: CourseId, x: VoiceStrand, s: StrandState, i: number, setup: Setup): boolean {
   if (!logOf(s).some((e) => e.i === i)) return false;
   const area = areaOfRung(course, x, i);
   if (!isRankedAxis(course, area)) return false;
   if (setup.byMic && MIDI_ONLY_AXES.includes(area)) return false;
-  if (!isVoiceStrand(x) && setup.byMic && MIC_BLIND_FAMILIES.includes(familyOfLevel(x.rungs[i].level) as FamilyId)) return false;
   return rungTier(x, i) !== null;
 }
 
@@ -233,6 +233,12 @@ export interface AreaResult {
 }
 /** §4.3: per area, the lower median over the sections that proved something; a clean check raises by max. */
 export function areaResult(course: CourseId, area: string, runs: readonly Run[], setup: Setup): AreaResult | null {
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its median over the area's units) is the result
+  for (const r of runs) {
+    if (r.kind !== 'units') continue;
+    const a = r.areas.find((x) => x.area === area);
+    if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };
+  }
   const ev = runs.flatMap((r) => (r.kind === 'section' ? [sectionEvidence(course, r, area, setup)] : [])).filter((e): e is Evidence => e !== null);
   const checks = runs.flatMap((r) => (r.kind === 'check' && r.area === area ? [checkTier(r)] : [])).filter((t): t is number => t !== null);
   const steps = ev.reduce((n, e) => n + e.steps, 0);
@@ -255,19 +261,17 @@ function intoAfter(course: CourseId, area: string, prev: PlacedRec | undefined, 
   if (area !== 'technique' || course === 'voice') return undefined;
   const proved = new Set<string>();
   const tried = new Map<string, number>();
+  void setup;
   for (const r of runs) {
-    if (r.kind !== 'section' || isVoiceStrand(r.x)) continue;
-    const { x, s } = r;
-    x.rungs.forEach((rung, i) => {
-      if (areaOfRung(course, x, i) !== 'technique' || !measuredStep(course, x, s, i, setup)) return;
-      const f = familyOfLevel(rung.level);
-      if (!f) return;
-      const first = subAreaFirstTier(course, f);
-      const vs = logOf(s).filter((e) => e.i === i).map((e) => e.v);
-      const t = vs.includes('clean') ? rungTier(x, i)! : s.edge === i ? rungTier(x, i)! - 1 : null;
-      if (t !== null && t >= first) proved.add(f);
-      if (!r.skipped) tried.set(f, (tried.get(f) ?? 0) + 1);
-    });
+    if (r.kind !== 'units') continue;
+    for (const u of r.units) {
+      if (u.area !== area) continue;
+      for (const f of u.families) if (u.level !== null && u.level >= subAreaFirstTier(course, f)) proved.add(f);
+      for (const id of u.probed) {
+        const f = familyOfLevel(id);
+        if (f) tried.set(f, (tried.get(f) ?? 0) + 1);
+      }
+    }
   }
   const before = prev && !('gone' in prev) ? (prev.into ?? []) : [];
   const out = new Set<string>(proved);
@@ -325,10 +329,21 @@ export function testPlacement(course: CourseId, runs: readonly Run[], setup: Set
 export function measuredFamilies(course: CourseId, runs: readonly Run[], setup: Setup): Map<string, Set<string>> {
   const out = new Map<string, Set<string>>();
   for (const r of runs) {
+    if (r.kind === 'units') {
+      // the adaptive test: a probed step measures its own family in its unit's area
+      for (const u of r.units)
+        for (const id of u.probed) {
+          const f = familyOfLevel(id);
+          if (!f) continue;
+          if (!out.has(f)) out.set(f, new Set());
+          out.get(f)!.add(u.area);
+        }
+      continue;
+    }
     if (r.kind !== 'section' || r.skipped) continue;
-    r.x.rungs.forEach((rung, i) => {
+    r.x.rungs.forEach((_rung, i) => {
       if (!measuredStep(course, r.x, r.s, i, setup)) return;
-      const f = isVoiceStrand(r.x) ? r.x.family : familyOfLevel((rung as { level: string }).level);
+      const f = r.x.family;
       const a = areaOfRung(course, r.x, i);
       if (!f || !a) return;
       if (!out.has(f)) out.set(f, new Set());
@@ -387,9 +402,7 @@ export const retestable = (r?: PlacedRec): boolean => !!r && !('gone' in r) && (
  * families with a saved start > 1 and a rung of their own in the current sections (not MIDI-only or pedal), snapped
  * down; `into` for Technique sub-areas a start proves. A prior: every class beats it.
  */
-export function migratePlacedTier(course: CourseId, starts: Partial<Record<string, number>>, strands: readonly (Strand | VoiceStrand)[], at: string, voicePlaced?: Partial<Record<string, readonly number[]>>): Record<string, PlacedRec> {
-  const own = new Set<string>();
-  for (const x of strands) for (const f of familiesOfStrand(x)) own.add(f);
+export function migratePlacedTier(course: CourseId, starts: Partial<Record<string, number>>, own: ReadonlySet<string>, at: string, voicePlaced?: Partial<Record<string, readonly number[]>>): Record<string, PlacedRec> {
   const perArea = new Map<string, number[]>();
   const into = new Set<string>();
   // SPEC-VOICE-2 §6.2 (review fix): a voice family counts when it has placed levels (`voicePlaced`), not by its start: a
@@ -398,7 +411,7 @@ export function migratePlacedTier(course: CourseId, starts: Partial<Record<strin
   for (const f of fams) {
     const start = starts[f];
     const has = course === 'voice' && voicePlaced ? (voicePlaced[f]?.length ?? 0) > 0 : typeof start === 'number' && start > 1;
-    if (!has || !own.has(f) || MIC_BLIND_FAMILIES.includes(f as FamilyId)) continue;
+    if (!has || !own.has(f) || micBlindFamily(f)) continue;
     for (const ax of areasOf(course)) {
       if (ax.repertoire || MIDI_ONLY_AXES.includes(ax.id)) continue;
       const t = startTierOf(course, f, start, ax.id, voicePlaced?.[f]);

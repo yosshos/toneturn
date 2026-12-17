@@ -18,7 +18,7 @@ import { TOPIC_GROUPS } from '../src/engine/topicGroups';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { generate } from '../src/engine/drills/generate';
 import { levelDrills } from '../src/engine/drills/plan';
-import { guitarStrands } from '../src/engine/drills/levelTest';
+import { levelTestFamilies, levelTestStepIds } from './levelTest/reach';
 import { guitarProbesFor, placeGuitar } from '../src/engine/drills/guitarProbes';
 import type { Stimulus } from '../src/engine/lesson';
 
@@ -151,13 +151,13 @@ describe('bass b-time 13: 5 against 3', () => {
 });
 
 describe('g-meter in the guitar level test and the placement probe', () => {
-  it('the rhythm section has a g-meter step and places g-meter, rising', () => {
-    const rh = guitarStrands().find((s) => s.id === 'rhythm')!;
-    expect(rh.rungs.some((r) => r.level.startsWith('g-meter-'))).toBe(true);
-    const meter = rh.rungs.map((r) => r.places['g-meter'] ?? 0);
-    for (let i = 1; i < meter.length; i++) expect(meter[i]).toBeGreaterThanOrEqual(meter[i - 1]);
-    expect(Math.max(...meter)).toBeGreaterThan(2);
+  it('a tested unit asks a g-meter step and places g-meter, beyond its first levels', () => {
+    const meter = [...levelTestStepIds('guitar')].filter((id) => id.startsWith('g-meter-'));
+    expect(meter.length).toBeGreaterThan(0);
+    expect(levelTestFamilies('guitar').has('g-meter')).toBe(true);
+    expect(Math.max(...meter.map((id) => Number(id.split('-').at(-1))))).toBeGreaterThan(2);
   });
+
   it('the probe has a g-meter step after clean 8ths', () => {
     const p = guitarProbesFor([]).find((x) => x.family === 'g-meter')!;
     expect(p.after).toBe('g-rhythm');

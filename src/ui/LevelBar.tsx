@@ -69,7 +69,7 @@ function segLabel(seg: BarSeg, bar: AreaBar, lang: Lang): ReactNode {
 }
 
 /** The segmented bar. `closed`: cell keys (`seg:cell`) closed this session (a triangle above each). */
-export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = false, labels = true, compact = false }: { bar: AreaBar; cur?: string | null; lang: Lang; closed?: ReadonlySet<string>; merge?: boolean; labels?: boolean; compact?: boolean }) {
+export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = false, labels = true, compact = false, onCheck }: { bar: AreaBar; cur?: string | null; lang: Lang; closed?: ReadonlySet<string>; merge?: boolean; labels?: boolean; compact?: boolean; /** SPEC-LEVEL-TEST-ADAPTIVE §2.3 (owner 2026-12-18): the Level check segment opens the area's test. */ onCheck?: () => void }) {
   const hasNow = closed.size > 0 && bar.segs.some((s) => s.cells.some((c) => closed.has(cellKey(s, c))));
   const many = !compact && bar.segs.length >= 3 && bar.cells > 40;
   return (
@@ -83,7 +83,7 @@ export function BarSegs({ bar, cur, lang, closed = new Set<string>(), merge = fa
         const half = many && i === Math.ceil(bar.segs.length / 2);
         return [
           half ? <i key={`br-${seg.id}`} className="lb-br" aria-hidden="true" /> : null,
-          <div key={seg.id} className={`lb-seg${cur === seg.id ? ' cur' : ''}${seg.kind === 'check' ? ' lb-check' : ''}`} style={{ flexGrow: grow, minWidth: compact ? undefined : `${Math.max(56, cells.length * 5)}px` }} data-lb-seg={seg.id} data-lb-left={seg.cells.filter((c) => c.mark === 'left').length}>
+          <div key={seg.id} className={`lb-seg${cur === seg.id ? ' cur' : ''}${seg.kind === 'check' ? ' lb-check' : ''}${seg.kind === 'check' && onCheck ? ' lb-tap' : ''}`} style={{ flexGrow: grow, minWidth: compact ? undefined : `${Math.max(56, cells.length * 5)}px` }} data-lb-seg={seg.id} data-lb-left={seg.cells.filter((c) => c.mark === 'left').length} {...(seg.kind === 'check' && onCheck ? { role: 'button', tabIndex: 0, onClick: onCheck, onKeyDown: (e: { key: string }) => (e.key === 'Enter' || e.key === ' ') && onCheck(), 'data-lb-check-tap': '1' } : {})}>
             <div className="lb-cells">
               {run > 0 && <i className="lb-c s-ready lb-run" style={{ flexGrow: run }} data-lb-run={run} />}
               {rest.map((c) => (
@@ -338,7 +338,7 @@ export const barHasHand = (bar: AreaBar | undefined): boolean => !!bar && bar.se
 export const closedKeys = (bar: AreaBar | undefined, since: number | null | undefined): Set<string> => new Set(bar && since ? closedSince(bar, since).map((x) => cellKey(x.seg, x.cell)) : []);
 
 /** One area's card: head, bar, the one gap line, the legend; `below` (the course line) under it. */
-export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true, legend = true, unit, below, big }: { row: AreaRow; lang: Lang; cur?: string | null; since?: number | null; open?: BarOpen; pieceName?: (key: string) => string; gap?: boolean; legend?: boolean; unit?: ReactNode; below?: ReactNode; big?: ReactNode }) {
+export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true, legend = true, unit, below, big, onCheck }: { /** The Level check segment opens the area's test (SPEC-LEVEL-TEST-ADAPTIVE §2.3). */ onCheck?: () => void; row: AreaRow; lang: Lang; cur?: string | null; since?: number | null; open?: BarOpen; pieceName?: (key: string) => string; gap?: boolean; legend?: boolean; unit?: ReactNode; below?: ReactNode; big?: ReactNode }) {
   const bar = row.levelBar;
   if (!bar) return null;
   const closed = closedKeys(bar, since);
@@ -346,7 +346,7 @@ export function AreaBarCard({ row, lang, cur, since, open, pieceName, gap = true
     <section className="lb-card" data-level-bar={bar.area} data-lb-next={bar.next} data-lb-left={bar.left}>
       <BarHead course={row.course} bar={bar} lang={lang} end={big ? null : undefined} />
       {big}
-      <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} />
+      <BarSegs bar={bar} cur={cur} lang={lang} closed={closed} labels={bar.segs.length > 1 || bar.segs[0]?.kind !== 'pieces'} onCheck={onCheck} />
       {gap && <GapLine bar={bar} cur={cur} lang={lang} open={open} pieceName={pieceName} />}
       <AheadRows ahead={bar.ahead} lang={lang} />
       {legend && <BarLegend lang={lang} now={closed.size > 0} unit={unit} hand={barHasHand(bar)} ahead={barHasAhead(row)} closed={gap && barHasClosed(bar, cur, open)} />}

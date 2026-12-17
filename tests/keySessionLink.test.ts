@@ -21,7 +21,7 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { UNIT_LESSON } from '../src/content/units';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { areaOf as familyArea } from '../src/engine/areaMap';
-import { pianoStrands } from '../src/engine/drills/levelTest';
+import { levelTestFamilies, unitOfStep } from './levelTest/reach';
 import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const FAMS = families('piano');
@@ -131,15 +131,9 @@ describe('prerequisites and the level test (§2.1, §6.5)', () => {
     expect(from('k-switch-5')).toEqual([['tech:k-switch-4', 'same-or-transfer']]);
     expect(EXPLICIT_FAMILIES.has('k-switch')).toBe(true);
   });
-  it('the hands strand places k-switch from its row on, never lower on a later row', () => {
-    const hands = pianoStrands(['classical', 'jazz']).find((s) => s.id === 'hands')!;
-    const i = hands.rungs.findIndex((r) => r.level === 'k-switch-2');
-    expect(i).toBeGreaterThan(0);
-    let last = 0;
-    hands.rungs.forEach((r, k) => {
-      const v = r.places['k-switch'] ?? 0;
-      if (k >= i) expect(v, r.level).toBeGreaterThanOrEqual(Math.max(3, last));
-      last = Math.max(last, v);
-    });
+  it('the level test asks k-switch-2 in a tested unit and places k-switch', () => {
+    expect(unitOfStep('piano', 'k-switch-2')).not.toBeNull();
+    expect(levelTestFamilies('piano').has('k-switch')).toBe(true);
   });
+
 });

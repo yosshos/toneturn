@@ -21,13 +21,14 @@ import { stageScaleLine } from '../src/engine/improv/stageGen';
 import { improvChecks } from '../src/engine/drills/analyze';
 import { cardKept } from '../src/engine/ruleCards';
 import { techDifficulty } from '../src/engine/ladderFacts';
-import { testedLevelIds } from '../src/engine/drills/levelTest';
+import { testedLevelIds } from '../src/engine/ladderFacts';
 import { classifyForm } from '../src/engine/rotation';
 import { constraintsFor } from '../src/engine/drills/variationAxes';
 import { stageHarmony } from '../src/engine/improv/stageGen';
 import { STAGE_BEYOND_L8 } from '../src/engine/improv/stageLadder';
 import { shadowShown } from '../src/engine/improv/stageMeasure';
-import { pianoStrands } from '../src/engine/drills/levelTest';
+import { unitStarts } from '../src/engine/testUnits';
+import { levelTestUnits } from './levelTest/reach';
 import { BEYOND_L8 } from '../src/engine/contentTier';
 import { standardById } from '../src/engine/standardsLib';
 
@@ -807,19 +808,20 @@ describe('Q18 option B (owner 2026-12-14): 6g AABA at L6 with the form check, 8f
     for (const s of STAGES) if (s.sub === 'lines' && s.level === 8 && s.code !== '8f') expect(d('8f'), s.code).toBeGreaterThan(d(s.code));
     expect(d('8f')).toBeLessThan(d('6c'));
   });
-  it('the level test never marks 6c done: no piano strand’s lines start proves it (by number or by rating), nor 6f, 6g, 8f', () => {
+  it('the level test never marks 6c done: no placed level of a unit holding the stages proves it (by number or by rating), nor 6f, 6g, 8f', () => {
     const fam = improvStageFamily();
     const starts = new Set<number>();
-    for (const emphasis of [['jazz'], ['classical', 'jazz'], ['classical']] as const)
+    for (const tracks of [['jazz'], ['classical', 'jazz'], ['classical']] as const)
       for (const mic of [false, true])
-        for (const s of pianoStrands(emphasis, { mic }))
-          for (const r of s.rungs) {
-            const n = r.places['k-istage'];
-            if (n !== undefined) starts.add(n);
-            expect(r.own ?? [], `${s.id} ${r.level}`).not.toContain('k-istage-35');
-          }
-    expect(Math.max(...starts)).toBe(35);
+        for (const u of levelTestUnits('piano', { tracks, mic }))
+          if (u.steps.some((s) => s.family === 'k-istage'))
+            for (const level of [...u.levels, 8]) {
+              const n = unitStarts('keys', { units: [{ level, families: ['k-istage'], how: 'placed' }] })['k-istage'];
+              if (n !== undefined) starts.add(n);
+            }
+    expect(starts.size).toBeGreaterThan(0);
     for (const n of starts) {
+
       const p = new Set([...testedLevelIds(fam.levels, n, techDifficulty)].map((id) => STAGES[stageOfStep(id)!.i].code));
       for (const code of ['6c', '6f', '6g', '8f']) expect(p.has(code), `start ${n} ${code}`).toBe(false);
     }

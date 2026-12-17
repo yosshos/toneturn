@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { UNIT_LESSON } from '../src/content/units';
 import { DRILL_CONCEPT } from '../src/content/theoryConcepts';
-import { pianoStrands, testedLevelIds } from '../src/engine/drills/levelTest';
+import { testedLevelIds } from '../src/engine/ladderFacts';
+import { contentTier } from '../src/engine/contentTier';
+
+import { unitStarts } from '../src/engine/testUnits';
+import { levelTestUnits, unitOfStep } from './levelTest/reach';
 import { techDifficulty } from '../src/engine/ladderFacts';
 import { catalog } from '../src/engine/drills/generate';
 
@@ -45,25 +49,29 @@ describe('the new piano levels open their own lesson', () => {
 
 describe('the level test places the new levels', () => {
   const fam = (id: string) => catalog().find((f) => f.id === id)!;
-  /** The levels of `family` the hardest rung naming it in the piano test marks done. */
+  /** The family start a placement at `level` of the units holding `family` implies. */
+  const startAt = (family: string, level: number) => unitStarts('keys', { units: [{ level, families: [family], how: 'placed' }] })[family as keyof ReturnType<typeof unitStarts>];
+  /** The levels of `family` a placement at the top level of the tested units holding it marks done. */
   const provenBy = (family: string) => {
-    const rungs = pianoStrands(['classical', 'jazz']).flatMap((s) => s.rungs).filter((r) => r.places[family as keyof typeof r.places] !== undefined);
-    const top = Math.max(...rungs.map((r) => r.places[family as keyof typeof r.places]!));
-    const max = Math.max(...fam(family).levels.map((l) => l.level));
-    return testedLevelIds(fam(family).levels, Math.min(max, top), techDifficulty);
+    const units = levelTestUnits('piano').filter((u) => u.steps.some((s) => s.family === family));
+    expect(units.length, family).toBeGreaterThan(0);
+    const top = Math.max(...units.flatMap((u) => u.levels));
+    return testedLevelIds(fam(family).levels, startAt(family, top), techDifficulty);
   };
-  it('scales-37 (900) and k-theory-8…10 (1180–1330) are proven by difficulty by the hands and lines rungs', () => {
+  it('scales-37 (900) and k-theory-8…10 (1180–1330) are proven by difficulty by a top placement of their tested units', () => {
     expect(provenBy('scales').has('scales-37')).toBe(true);
     for (const n of [8, 9, 10]) expect(provenBy('k-theory').has(`k-theory-${n}`), `k-theory-${n}`).toBe(true);
   });
-  it('the jazz waltz is a meter step: it proves the comping levels up to the two-bar patterns, never free comping', () => {
-    const meter = pianoStrands(['classical', 'jazz']).find((s) => s.id === 'meter')!;
-    const r = meter.rungs.find((x) => x.level === 'k-comp-8')!;
-    expect(r).toBeDefined();
-    const t = testedLevelIds(fam('k-comp').levels, r.places['k-comp'], techDifficulty);
+  it('the jazz waltz is a step of a tested unit; a placement below free comping\'s level proves the two-bar patterns, not free comping', () => {
+    const r = unitOfStep('piano', 'k-comp-8');
+    expect(r).not.toBeNull();
+    const free = contentTier('k-comp-7')!;
+    const t = testedLevelIds(fam('k-comp').levels, startAt('k-comp', free - 1), techDifficulty);
     expect(t.has('k-comp-6')).toBe(true);
     expect(t.has('k-comp-7')).toBe(false);
-    // the jazz waltz is a jazz-track step: a classical-only learner's meter section does not hold it
-    expect(pianoStrands(['classical']).find((s) => s.id === 'meter')!.rungs.some((x) => x.level === 'k-comp-8')).toBe(false);
+    expect(t.has('k-comp-8')).toBe(false);
+    // the jazz waltz is a jazz-track step: a classical-only learner's test does not ask it
+    expect(unitOfStep('piano', 'k-comp-8', ['classical'])).toBeNull();
+
   });
 });

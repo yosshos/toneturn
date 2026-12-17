@@ -3,7 +3,7 @@
 // click and now-cue included); the screen only hands its score back.
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { StrandState } from '../engine/drills/levelTest';
+import type { StrandState } from '../engine/voiceLevelTest';
 import type { VoiceRange } from '../engine/vocal';
 import { savedVoiceStart, voiceStartState, voiceStrands, voiceStrandStart, voiceTake, withFirstSteps, withRelatedStarts, type VoiceRung } from '../engine/voiceLevelTest';
 import type { VoiceTestMode } from './VoiceTimed';

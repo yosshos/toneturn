@@ -14,7 +14,7 @@ import { analyzeTake, expTimeMs, npsOf, tempoBand, thresholds, IOI_FLOOR_MS } fr
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
 import { hasRubato } from '../src/engine/drills/rubato';
 import { drillEvents } from '../src/engine/drills/events';
-import { pianoStrands, guitarStrands, bassStrands } from '../src/engine/drills/levelTest';
+import { levelTestFamilies, levelTestStepIds } from './levelTest/reach';
 import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
@@ -354,12 +354,12 @@ describe('wiring', () => {
       expect(revealCoach(q, wrong, 'en')).toContain('target');
     }
   });
-  it('level test: the lines, jazz and walking sections place the new families', () => {
-    const places = (ss: ReturnType<typeof pianoStrands>) => ss.flatMap((s) => s.rungs.flatMap((r) => Object.keys(r.places)));
-    expect(places(pianoStrands(['jazz']))).toContain('k-vocab');
-    expect(places(guitarStrands())).toContain('g-bebop');
-    expect(places(bassStrands())).toContain('b-bebop');
-    expect(pianoStrands(['jazz']).flatMap((s) => s.rungs.map((r) => r.level))).toContain('k-vocab-5');
+  it('level test: tested units place the new families', () => {
+    expect([...levelTestFamilies('piano', ['jazz'])]).toContain('k-vocab');
+    expect([...levelTestFamilies('guitar')]).toContain('g-bebop');
+    expect([...levelTestFamilies('bass')]).toContain('b-bebop');
+    expect([...levelTestStepIds('piano', ['jazz'])]).toContain('k-vocab-5');
+
   });
   it('takes rate improvising vocabulary, Barry Harris lines, and time by the click', () => {
     const tags = (spec: Parameters<typeof generate>[0]) => {
