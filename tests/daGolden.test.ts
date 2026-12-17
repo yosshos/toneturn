@@ -50,6 +50,12 @@
 // left out of the plan's matrix the old plans return for every `tested` case and 42 of 54 `gen` cases; the other 12 `gen`
 // cases differ only because the generated learner's seeded closure runs over a matrix that now holds the new cells (a
 // different learner). No guitar / bass / adv / classical / pop case moved.
+// Re-recorded 2026-12-18 for SPEC-LH-FOUNDATIONS v0.2 (owner 2026-12-18: a Comping / Solo step whose Harmony prerequisite
+// is not passed is closed, the one offer gate; 30 new steps): 177 of 1,270 cases, all keys, `tested` (jazz, jazz+classical)
+// and `gen` (jazz, pop, classical, jazz+classical). Classified case by case: 59 return to the old plan with the 'needs'
+// edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
+// 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
+// returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
