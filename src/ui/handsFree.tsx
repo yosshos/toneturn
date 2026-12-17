@@ -9,7 +9,7 @@ import { speakTake } from '../speech/takeSpeech';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
 import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
-import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/drills/tempoRule';
+import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
 import { tts } from './services';
 import { Icon } from './icons';
 import { glueTempo } from '../engine/drills/isoLatin';

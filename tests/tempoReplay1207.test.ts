@@ -13,7 +13,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { analyzeTake, expTimeMs, setGradeTier } from '../src/engine/drills/analyze';
 import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder, MAELZEL, subDrill } from '../src/engine/drills/stages';
-import { missGrade, noTempoPenalty, tempoStep } from '../src/engine/drills/tempoRule';
+import { missGrade, noTempoPenalty, tempoStep } from '../src/engine/tempo/step';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');

@@ -27,7 +27,8 @@ import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './
 import { stretchSwitches } from './switchMeasure';
 import { stageKnown } from './achievement';
 import { cleanAt, reachedOf } from './reached';
-import { MAELZEL, stepCap } from './tempoRule';
+import { MAELZEL, stepCap } from '../tempo/step';
+import { levelProbeNps } from '../tempo/start';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { aliasComfort, OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS, optionComfort, rawComfortOfId } from '../practice/materialAlias';
 
@@ -116,15 +117,13 @@ const SPEED_BY: Record<TierInst, number[]> = { piano: SPEED_NPS, guitar: GUITAR_
 export const FRESH_NPS = 1.0;
 /** The placement probe's pulse (§4.2) — a player who reported more experience is probed a little faster. */
 export const PROBE_NPS = 1.5;
-/** The comfort tempo is the last clean one × this. */
-export const COMFORT = 0.9;
 /** No take is more than this much faster (notes per second) than the one before (§3.3). */
 export const MAX_JUMP = 1.1;
 
 const clampTier = (t: number) => Math.max(0, Math.min(8, Math.round(t)));
 export const benchNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => BENCH_BY[inst][clampTier(tier)];
 export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => SPEED_BY[inst][clampTier(tier)];
-export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => Math.max(PROBE_NPS, Math.round(0.6 * benchNps(tier, inst) * 100) / 100);
+export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => levelProbeNps(benchNps(tier, inst), PROBE_NPS);
 /**
  * §2.5: an nps rung's target at tier t = the instrument's bench at t × the material's factor (arpeggios: piano 0.78,
  * guitar 0.8, bass 1.0; blocked octaves: piano 0.63). Piano arpeggios: L3 2.11 … L8 4.6; octaves: L5 2.52 … L8 3.72.
@@ -190,14 +189,6 @@ export function ownCleanNps(st: ItemState | undefined, npb: number): number {
 // Owner 2026-12-05 (one shared achievement memory, achievement.ts): the item's own last clean speed, from any module, is
 // where it left off — a slower take of another key or another motion of the kind played since never pulls it down.
 export const kindOrOwn = (kind: number, own: number): number => (own > 0 ? own : kind);
-/**
- * §3.2: the comfort tempo — the last clean speed on its comfort kind × 0.9, never above the item's target; fresh: `fresh`
- * (1.0 nps, or the scale's comfort this session for a harmonised rung), never above the tier benchmark. Owner 2026-11-26:
- * a player's own clean tempo is never held under the tier benchmark (it kept every session at ♪54 for three days).
- */
-export function comfortNps(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, /** The item's own last clean speed (ownCleanNps), 0 = none. */ own = 0): number {
-  return comfortStart(items, key, npb, tier, target, fresh, inst, own).nps;
-}
 
 /**
  * Owner 2026-12-06 (B major thirds: the right hand started at ♩48 quarters, the left at ♩88, with no visible logic): the
@@ -219,30 +210,6 @@ export function relatedCleanNps(items: Record<string, ItemState>, key: string, n
     if (v > out.nps + 1e-9) out = { nps: v, key: k };
   }
   return out;
-}
-/** Owner 2026-12-06: the player's technique level sets a floor under an exercise's start: this share of the rung's target
- *  at the player's tier, never more than START_LEVEL_OVER × the evidence (the level never jumps far past what was shown). */
-export const START_LEVEL_SHARE = 0.4;
-export const START_LEVEL_OVER = 1.25;
-/** Where a start tempo came from (the brief's "why", owner 2026-12-06): the item itself, the same hand on the kind, the
- *  other hand on the kind, the player's level, or nothing yet (fresh). `known`: the evidence (nps) it is a notch under. */
-export interface StartWhy {
-  nps: number;
-  known: number;
-  src: 'own' | 'kind' | 'hand' | 'level' | 'fresh';
-  hand?: 'R' | 'L';
-}
-/** comfortNps with its reason: the evidence × COMFORT (a notch under), floored by the level (START_LEVEL_SHARE). */
-export function comfortStart(items: Record<string, ItemState>, key: string, npb: number, tier: number, target = Infinity, fresh = FRESH_NPS, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault, own = 0, /** `own` is the other hand's, on the same exercise in this key. */ ownHand?: 'R' | 'L'): StartWhy {
-  const rel = relatedCleanNps(items, key, npb);
-  const last = kindOrOwn(rel.nps, own);
-  if (!(last > 0)) return { nps: r2(Math.min(fresh, benchNps(tier, inst), target)), known: 0, src: 'fresh' };
-  const hand = own > 0 ? ownHand : rel.key !== key ? (rel.key.split(':')[2] as 'R' | 'L') : undefined;
-  const src: StartWhy['src'] = hand ? 'hand' : own > 0 ? 'own' : 'kind';
-  const level = Number.isFinite(target) ? Math.min(START_LEVEL_SHARE * target, START_LEVEL_OVER * last) : 0;
-  const base = Math.max(0.6, last * COMFORT);
-  const nps = r2(Math.min(target, Math.max(base, level)));
-  return level > base + 1e-9 && nps > base + 1e-9 ? { nps, known: last, src: 'level' } : { nps, known: last, src, ...(hand && src === 'hand' ? { hand } : {}) };
 }
 
 /**

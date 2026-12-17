@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml, type Piece } from '../src/engine/piece/score';
-import { FLOOR_NPS, musicalFloor, passageNoteValue } from '../src/engine/drills/tempoRule';
+import { FLOOR_NPS, musicalFloor, passageNoteValue } from '../src/engine/tempo/step';
 import { floorOf, initPlan, nextTask, recordRep, retarget, withFloors, type PlanState } from '../src/engine/piece/coach';
 import { adoptBalanced, balancedStartAt, balancedTask } from '../src/engine/piece/balanced';
 import { Bps, BPS_TUNED } from '../src/engine/piece/bps';

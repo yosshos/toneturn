@@ -23,7 +23,7 @@ import { drillSuites } from './noStall/drills';
 import { CHAL_TAU0, chalCountStart, chalDue, chalEnd, chalHazard, chalTau, chalWhyNot } from '../src/engine/challenge';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { COMFORT_ALIAS, matItemId } from '../src/engine/practice/materialAlias';
-import { FRUSTRATION, gridLadder, retryStep, type MissGrade } from '../src/engine/drills/tempoRule';
+import { FRUSTRATION, gridLadder, retryStep, type MissGrade } from '../src/engine/tempo/step';
 import { RUNGS, type Rung } from '../src/engine/runRung';
 import { listChalStart, listOpen } from '../src/engine/drills/exerciseGroup';
 import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';

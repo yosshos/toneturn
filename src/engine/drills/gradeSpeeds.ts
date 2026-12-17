@@ -14,11 +14,12 @@
 import type { DrillSpec } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { ARPEGGIO_FACTOR, PIANO_GRADE_NPS } from './tierBounds';
+import { capStartNps } from '../tempo/start';
 
 /** The piano families whose levels are capped (the scale-like technique families). */
 export const SPEED_CAP_FAMILIES: ReadonlySet<string> = new Set(['scales', 'arpeggios', 'fingers', 'control', 'k-modes', 'k-mmhm']);
-/** The start of a capped level as a share of its target (the default ladder: target = start × 1.25). */
-export const CAP_START_SHARE = 0.8;
+/** The start of a capped level as a share of its target: the tempo engine's (tempo/start.ts CAP_START_SHARE). */
+export { CAP_START_SHARE } from '../tempo/start';
 /** The slowest start a capped item gets (tempoRule.ts MIN_BPM). */
 const CAP_MIN_BPM = 30;
 /** The control levels' default target (the scale generator's ♩60 start × 1.25, in 8ths). */
@@ -61,7 +62,7 @@ export function applyGradeSpeeds(fams: FamilyDef[]): FamilyDef[] {
       // Touch on a scale (control): the scale is the vehicle, so its speed is only ever capped, never raised — its levels
       // have no stated range and play the scale generator's default ladder (♩60 → ♩75 in 8ths = 2.5 n/s)
       if (f.id === 'control' && !l.nps && top >= CONTROL_DEFAULT_NPS) return l;
-      const start = r2(Math.min(l.nps ? l.nps[0] : Infinity, top * CAP_START_SHARE));
+      const start = capStartNps(l.nps ? l.nps[0] : undefined, top);
       changed = true;
       return {
         ...l,

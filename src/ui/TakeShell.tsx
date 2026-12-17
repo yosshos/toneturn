@@ -21,6 +21,7 @@ import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
 import { activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
+import { gameTierBpm } from '../engine/tempo/start';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -141,7 +142,7 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
   const begin = (resume: boolean) => {
     stop();
     const d = tierDef(cfg.game, tier);
-    const r = resume && resumable ? resumable : newTakeSave(cfg.game, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Number(d?.levels?.[0] ?? 1), Number(d?.params?.bpm ?? 90), tierInfo ? tier : undefined);
+    const r = resume && resumable ? resumable : newTakeSave(cfg.game, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Number(d?.levels?.[0] ?? 1), gameTierBpm(d?.params?.bpm, 90), tierInfo ? tier : undefined);
     setRun(r);
     if (!resume) innerClock.current = 0;
     setOutcome(null);

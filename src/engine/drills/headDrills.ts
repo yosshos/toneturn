@@ -38,6 +38,7 @@ import { embellish, keyScale, type EmbKind } from '../embellish';
 import { VQ_DEF, chartVChord, nearestPc } from '../bebopVocab';
 import { modelLine } from './soloDrills';
 import { sharedHandLeaps, sharedHands, splitShared } from '../soloPiano';
+import { writtenStartBpm } from '../tempo/start';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -546,7 +547,7 @@ function genTunePiano(s: DrillSpec): Drill {
     evs.push({ beat, dur: c.beats, notes: [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand }))], chordPcs: chordPcsOf(c) });
   }
   if (mode === 'melody') for (const n of hi.notes) evs.push({ beat: n.beat, dur: n.dur, notes: [{ pitch: n.pitch, hand: 'R' }], chordPcs: chordPcsOf(chordAt(chords, n.beat)) });
-  return pianoDrill(s, evs, titleOf(hi, whatOf(s.kind)), hi, bars, head.feel === 'ballad' ? 56 : Math.round(head.bpm * 0.5), mode === 'melody');
+  return pianoDrill(s, evs, titleOf(hi, whatOf(s.kind)), hi, bars, head.feel === 'ballad' ? 56 : writtenStartBpm(head.bpm, 0.5), mode === 'melody');
 }
 
 // ───────────────────────────── guitar helpers ─────────────────────────────
@@ -821,7 +822,7 @@ function genTuneGuitar(s: DrillSpec, tu: Tuning): Drill {
       evs.push({ beat: c.bar * 4 + c.at, dur: c.beats, notes: mode === 'root' ? [{ ...v[0], stroke: 'D', ct: true }] : strum(v) });
     }
   }
-  const d = finish(s, tu, evs, { title: titleOf(hi, whatOf(s.kind)), bpm: head.feel === 'ballad' ? 56 : Math.round(head.bpm * 0.5), evenness: false, keySig: sigOf(hi.tonic) });
+  const d = finish(s, tu, evs, { title: titleOf(hi, whatOf(s.kind)), bpm: head.feel === 'ballad' ? 56 : writtenStartBpm(head.bpm, 0.5), evenness: false, keySig: sigOf(hi.tonic) });
   return { ...d, beats: Math.max(d.beats, bars.length * 4), chart: chartOf(bars), tonic: hi.tonic };
 }
 

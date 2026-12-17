@@ -24,9 +24,9 @@ import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
-import { STEP_MAX, VARY_SHARE } from './tempoRule';
+import { STEP_MAX, VARY_SHARE } from '../tempo/step';
 import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } from './load';
-import { arcStartRec, noteArcStart } from './tempoArc';
+import { arcStartRec, noteArcStart } from '../tempo/arc';
 import { TF } from './placement';
 import { keyFacet } from './keyFacet';
 import { subOf, type PianoSubId } from '../subAreas';
@@ -36,9 +36,10 @@ import { itemStatusIn } from '../practice/passUnion';
 import { classH, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
 import type { OfferCtx } from '../offer/gate';
-import { achieved, climbCap, keysInProgress, missCap, reachedBpm, startBpm, touched } from './achievement';
+import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
+import { learnerAt, startBpm } from '../tempo/drillStart';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from './tempoRule';
+import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, warmBpm as warmOf, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralLeave, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
@@ -1097,7 +1098,7 @@ export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, 
     // above it — the session's first click is never its fastest
     // the shared memory (achievement.ts): a notch under the tempo reached here, by whichever module reached it
     // (tempoRule.ts: a warm-up is played under the working tempo, WARM_SHARE of it)
-    const start = startBpm(items, drill, targetBpmOf(level, drill));
+    const start = startBpm(items, drill, targetBpmOf(level, drill), undefined, learnerAt(c.subW, drill));
     if (c.side.kind === 'warmup') {
       // owner Q42 (warmUp.ts): the declared warm-up at 80 % of the tempo reached (its one repeat after a miss lower)
       const r = reachedBpm(achieved(items, drill));
@@ -1168,7 +1169,7 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   // The share of the target reached earlier in the run carries only into an item with its own clean history (the hands
   // are warm), never above the level target.
   const here = reachedBpm(achieved(items, drill));
-  const start = startBpm(items, drill, target);
+  const start = startBpm(items, drill, target, undefined, learnerAt(c.subW, drill));
   // (a notch under the share carried: the one rule's single drop, §9.2b)
   const npb = notesPerBeat(drill);
   const carry = c.skilled && c.carry && here > 0 ? Math.min(target, afterMiss(Math.round(target * c.carry), npb)) : 0;

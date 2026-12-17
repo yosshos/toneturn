@@ -16,7 +16,7 @@
 //      piece's common note value (tempoRule passageNoteValue) moves at 1.6 × 1.25^level notes a second, kept between
 //      ♩60 and ♩160. ("In May", level 0, in quarters: ♩96.) Replace with a sourced marking whenever one is found.
 
-import { passageNoteValue } from '../drills/tempoRule';
+import { passageNoteValue } from '../tempo/step';
 import type { Piece } from './score';
 
 /** LilyPond's MIDI tempo when the source gives none (quarter = 60). */

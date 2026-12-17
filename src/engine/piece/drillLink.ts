@@ -24,6 +24,7 @@ import type { DrillSettings, FamilyId, ItemState } from '../drills/types';
 import { contentTier } from '../contentTier';
 import { familyById, levelDone } from '../drills/plan';
 import { hubFamilyLevel, instOfFamily, levelOffered } from '../drills/offerLevel';
+import { linkStartNps } from '../tempo/start';
 
 /** A figure's line: its family's levels that train it, in teaching order — for major passages, and (when the family
  *  has them) for minor passages. Every level is of the figure's own family (TAG_FAMILY). */
@@ -175,8 +176,8 @@ export function drillReach(items: Record<string, ItemState>, order: DrillSetting
   };
 }
 
-/** §2.9 (c): the link's starting speed share of the passage's own. */
-export const LINK_START = 0.8;
+/** §2.9 (c): the link's starting speed share of the passage's own (the tempo engine's, tempo/start.ts). */
+export { LINK_START } from '../tempo/start';
 
 export interface PieceLink {
   tag: FigureTag;
@@ -210,7 +211,7 @@ export function pieceDrillLinks(plan: Pick<PlanState, 'log' | 'bps' | 'done' | '
     for (let b = f.from; b <= f.to; b++) if (trouble.has(b)) n++;
     const isTrouble = n >= 2;
     if (plan.done && !isTrouble) continue;
-    out.push({ tag: f.tag, family: f.family, levelId, key: f.key, minor: f.minor, from: f.from, to: f.to, tier: f.tier, trouble: isTrouble, startNps: Math.round(LINK_START * f.nps * 100) / 100, stages });
+    out.push({ tag: f.tag, family: f.family, levelId, key: f.key, minor: f.minor, from: f.from, to: f.to, tier: f.tier, trouble: isTrouble, startNps: linkStartNps(f.nps), stages });
   }
   return out.sort((a, b) => Number(b.trouble) - Number(a.trouble) || a.from - b.from || (a.tag < b.tag ? -1 : 1));
 }

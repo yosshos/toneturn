@@ -25,6 +25,7 @@ import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, repClean, repVerdict, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
 import { ownResolve, type OwnPlan } from '../challenge';
 import { roleOfWhy, stateOfWhy, type LoopDecision, type LoopState } from '../practice/loop';
+import { pieceSlowStartBpm } from '../tempo/start';
 
 /** A session's length when the screen does not say (seconds): the visit and spot caps are shares of it. */
 export const BALANCED_SESSION_SEC = 25 * 60;
@@ -463,7 +464,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const st = s.bps!;
   const t = takeOut(st, t0);
   const c = chunkFor(s, t0, t);
-  const tempo = t.bpm ?? Math.max(floorOf(s, t), Math.round(s.target * 0.4));
+  const tempo = t.bpm ?? pieceSlowStartBpm(s.target, floorOf(s, t));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
   const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}) };

@@ -3,8 +3,8 @@
 // from toneturn_take_details.d.arc (the background detail upload, cloud/calibUpload.ts).
 import { describe, expect, it } from 'vitest';
 import { arcDetail, drillDetailOf } from '../src/engine/takeDetail';
-import { noteArcStart, type ArcShadow } from '../src/engine/drills/tempoArc';
-import { stepCap, tempoStep, warmBpm } from '../src/engine/drills/tempoRule';
+import { noteArcStart, type ArcShadow } from '../src/engine/tempo/arc';
+import { stepCap, tempoStep, warmBpm } from '../src/engine/tempo/step';
 import type { Drill, ExpNote, TakeMetrics } from '../src/engine/drills/types';
 
 const scale8 = (n = 16): ExpNote[] => Array.from({ length: n }, (_, i) => ({ pitch: 60 + [0, 2, 4, 5, 7, 9, 11, 12][i % 8], beat: i / 2, dur: 0.5, hand: 'R' }));
@@ -82,7 +82,7 @@ describe('no behaviour change (Q1): the step with no share function is today\'s 
     const { join } = await import('node:path');
     const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : /\.tsx?$/.test(f) ? [join(dir, f)] : []));
     // the arc's share (arcShare, via arcShadowOf) is read only by the shadow: no live tempo caller (tempoArc.ts and the rule's stepCap aside)
-    const callers = files(join(__dirname, '../src')).filter((f) => !/tempo(Rule|Arc)\.ts$/.test(f) && /\barcShare\b|\barcShadowOf\b/.test(readFileSync(f, 'utf8')));
+    const callers = files(join(__dirname, '../src')).filter((f) => !/[\\/]engine[\\/]tempo[\\/]/.test(f) && /\barcShare\b|\barcShadowOf\b/.test(readFileSync(f, 'utf8')));
     expect(callers.map((f) => f.replace(/\\/g, '/').replace(/.*\/src\//, ''))).toEqual(['engine/takeDetail.ts']);
   });
 });

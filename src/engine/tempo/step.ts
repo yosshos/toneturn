@@ -12,11 +12,11 @@
 // the ladder's goal (ladder.ts ladderUp and its lower), the piece coach, "Slower" and the bar loop (slowerBpm); callers
 // keep only their grid and clamps (tests/tempoRuleSweep.test.ts lists the games still out of scope). Pure.
 
-import type { Drill, ItemState, TakeMetrics } from './types';
-import { bandOfBpm, tempoBand, thresholds } from './analyze';
-import { reachedOf } from './reached';
-import { tempoMark } from './isoLatin';
-import { arcShareAt } from './tempoArc';
+import type { Drill, ItemState, TakeMetrics } from '../drills/types';
+import { bandOfBpm, tempoBand, thresholds } from '../drills/analyze';
+import { reachedOf } from '../drills/reached';
+import { tempoMark } from '../drills/isoLatin';
+import { arcShareAt } from './arc';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
  *  sit on them (stages.ts re-exports it). */

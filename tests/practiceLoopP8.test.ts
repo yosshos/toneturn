@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
-import { FRUSTRATION, frustration, STEP_MAX, gridLadder, HOLDS_BACK, MOVE_ON, retryStep, type MissGrade } from '../src/engine/drills/tempoRule';
+import { FRUSTRATION, frustration, STEP_MAX, gridLadder, HOLDS_BACK, MOVE_ON, retryStep, type MissGrade } from '../src/engine/tempo/step';
 import { MISSES_TO_PARK, PLATEAU_TAKES } from '../src/engine/drills/coach';
 import { STEP_TAKES } from '../src/engine/drills/keyCoach';
 import { stepEasy, stepOpen, STEP_FLOOR_MISSES, STEP_MAX_EASY } from '../src/engine/challenge';
@@ -28,7 +28,7 @@ describe('one frustration ladder', () => {
     expect(src('src/engine/piece/bps.ts')).toMatch(/frustration\('segment'/);
     expect(src('src/engine/drills/coach.ts')).toMatch(/frustration\('key'/);
     expect(src('src/engine/drills/keyCoach.ts')).toMatch(/frustration\('item'/);
-    expect(src('src/engine/drills/tempoRule.ts')).toMatch(/frustration\('list'/);
+    expect(src('src/engine/tempo/step.ts')).toMatch(/frustration\('list'/);
   });
   it('a piece visit: untimed first when far under (once), narrow at 2, then stall → narrow next → park', () => {
     expect(frustration('segment', { misses: 1, far: true })).toEqual({ ease: { kind: 'untimed' } });

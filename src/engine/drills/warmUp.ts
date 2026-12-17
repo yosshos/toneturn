@@ -18,7 +18,7 @@ import type { ItemState, TakeMetrics } from './types';
 import { localDayOf } from '../localDay';
 import { isCold } from '../measureSession';
 import { reachedOf } from './reached';
-import { missBpm, missGrade, warmBpm, WARM_SHARE } from './tempoRule';
+import { missBpm, missGrade, warmBpm, WARM_SHARE } from '../tempo/step';
 import { SPIRAL_MARKS } from './spiral';
 
 export { WARM_SHARE };

@@ -40,13 +40,14 @@
 // Pure: the whole state is one plain serializable record (BpsState, stored in the plan); the Bps class only wraps it.
 
 import { nextVisit, type VisitCand } from '../drills/select';
-import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../drills/tempoRule';
+import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../tempo/step';
 import { warmUnder } from '../drills/warmUp';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
 import type { LoopBranch } from '../practice/loop';
 import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, runClean, runNext, stepDue, stepEasy, stepOpen, type ChalCount, type ChalEpisode, type ChalInst, type PracticeRun } from '../challenge';
+import { ornStartBpm } from '../tempo/start';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
 const SETTLED_SD = 0.09;
@@ -553,12 +554,10 @@ export interface BpsState {
     /** SPEC-PIECE-TOUCH §3 stage 7 (one add-a-layer step): the scheduler's bars whose touch failed in the last whole run at
      *  the target — visited by the same step as the ornament bars, on a learned plan adding its layers (`only`). */ tb?: number[] };
 }
-/** SPEC-PIECE-TOUCH §3 stage 7: a touch-only span's visit starts timed at this share of its bars' steady tempo. */
-export const TOUCH_START = 0.9;
+/** The touch-only and ornament starts are the tempo engine's (tempo/start.ts TOUCH_START, ORN_START, ornStartBpm). */
+export { ORN_START, TOUCH_START } from '../tempo/start';
 /** Owner 2026-12-13: the ornament step opens on bars steady at this share of the target (and learned, Bps.learned). */
 export const ORN_STEADY = 0.9;
-/** The ornament step's first timed ask: this share of the bars' steady tempo (never under their floor). */
-export const ORN_START = 0.75;
 /** The longest ornament span (bars). */
 export const ORN_SPAN = 4;
 /** Add-ornaments visits a session on a plan still learning (a learned plan adding them: as many as it takes). */
@@ -886,7 +885,7 @@ export class Bps {
     const prev = this.st.orn?.at[sp.key] ?? 0;
     // a span with no ornament sign is the touch layer's (SPEC-PIECE-TOUCH §3 stage 7): timed from ~90 % of its steady tempo
     const touchOnly = !(this.st.orn?.bars ?? []).some((b) => this.c(b) >= sp.from && this.c(b) <= sp.to);
-    const bpm = Math.min(sp.top, Math.max(this.floorOf(sp.from, sp.to), Math.round(sp.top * (touchOnly ? TOUCH_START : ORN_START)), prev));
+    const bpm = ornStartBpm(sp.top, this.floorOf(sp.from, sp.to), prev, touchOnly);
     return { seg: this.segOver(sp.from, sp.to).id, from: sp.from, to: sp.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: true, free: 0, freeTakes: 0, freeLeft: !touchOnly, why: 'orn', orn: { bpm, top: sp.top, key: sp.key } };
   }
   /** The take of an open add-ornaments visit. */

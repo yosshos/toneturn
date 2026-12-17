@@ -14,6 +14,7 @@ import { parseChart } from '../charts';
 import { keyLabel, moved, transposeTextIn, type Home } from '../stdKey';
 import { realTuneText } from '../../content/realMusic';
 import { strumQualityOf, tuneOfKind } from '../realTunes';
+import { writtenStartBpm } from '../tempo/start';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const SIGS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -38,7 +39,7 @@ export function realStrum(s: DrillSpec, tu: Tuning): Drill | null {
   const k = keyLabel(tonic);
   const d = finish(s, tu, evs, {
     title: { en: `${t.title.en} · chords, one strum a beat · ${k}`, he: `${t.title.he} · אקורדים, פריטה בכל פעמה · ${k}` },
-    bpm: Math.max(60, Math.round(t.bpm * 0.7)),
+    bpm: Math.max(60, writtenStartBpm(t.bpm, 0.7)),
     evenness: true,
     keySig: sigOf(tonic),
   });

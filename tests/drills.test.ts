@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate, keysInOrder, MAJOR_FINGERING } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs, tempoBand } from '../src/engine/drills/analyze';
 import { applyTake, familyLevel, ladderStep, ladderUp, newItem, todaysItems, weakness } from '../src/engine/drills/ladder';
-import { missBpm } from '../src/engine/drills/tempoRule';
+import { missBpm } from '../src/engine/tempo/step';
 import { customToDrill, patternFromPlayed, validateCustom } from '../src/engine/drills/custom';
 import type { CustomDrill, Drill, DrillSpec, ExpNote, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';

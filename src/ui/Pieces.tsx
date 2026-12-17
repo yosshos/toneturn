@@ -585,6 +585,7 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
 export { latinRuns } from '../engine/drills/isoLatin';
 import { tempoMark } from '../engine/drills/isoLatin';
 import { countNoun } from '../engine/plural';
+import { pieceSlowStartBpm } from '../engine/tempo/start';
 
 /** The piece header's title size step (shared with the drill run's header: titleFit.ts, kit.css .fit-title). */
 export { titleLen } from './titleFit';
@@ -1275,7 +1276,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const untimed = !!ft.pre;
   const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
   // (never under the passage's musical floor: owner 2026-12-09)
-  const slow = Math.max(floorOf(plan, task ?? undefined), Math.round(plan.target * 0.4));
+  const slow = pieceSlowStartBpm(plan.target, floorOf(plan, task ?? undefined));
   const bpm = task ? (untimed ? slow : task.tempo) : plan.target;
   // Owner 2026-12-03 (the cursor froze, no scroll): this interval was re-created on every render, so when the screen
   // re-rendered more often than every 50 ms it never fired and the cursor stood still. One interval per tempo now.

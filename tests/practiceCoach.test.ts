@@ -5,7 +5,7 @@ import { familyById } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { rubatoStage, withStageTake } from '../src/engine/drills/rubato';
 import type { ItemState, TakeMetrics } from '../src/engine/drills/types';
-import { expectedStep } from '../src/engine/drills/tempoRule';
+import { expectedStep } from '../src/engine/tempo/step';
 import { notesPerBeat } from '../src/engine/drills/analyze';
 import { STRETCH_RUN } from '../src/engine/drills/stages';
 

@@ -17,7 +17,7 @@ import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import { RAW_TOKEN, RESULT_CHARS, RESULT_WORDS, wordCount } from '../src/engine/drills/coachPhrases';
 import { plainWhere, spotLine, takeSpots } from '../src/engine/drills/takeSpots';
 import { markOf, markWin } from '../src/engine/noteMarks';
-import { noTempoPenalty } from '../src/engine/drills/tempoRule';
+import { noTempoPenalty } from '../src/engine/tempo/step';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { cleanTake, practiseBars, weakSpots, type SummaryTake } from '../src/engine/piece/summary';
 import { takeFeedbackParts } from '../src/engine/piece/feedback';

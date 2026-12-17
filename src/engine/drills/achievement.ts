@@ -9,9 +9,9 @@
 // The reading rules (one place):
 //  - the evidence for an exercise in a key is the item itself, then the same exercise kind and hands in the same key
 //    (another octave count, contrary motion, another scale form: SPEC-KEY-SESSION-2 U6's comfort kind), then the same
-//    kind in other keys (carried over at CARRY_KEYS);
+//    kind in other keys (carried over at CARRY_KEYS: the tempo engine, tempo/start.ts);
 //  - tempi are compared in notes per second, so a take recorded in eighths and one in quarters read alike;
-//  - the start is a notch under the last clean tempo (RETURN_SHARE), never the ladder's goal, never capped at the level
+//  - the start (tempo/drillStart.ts startBpm, the one tempo engine) is a notch under the last clean tempo (RETURN_SHARE), never the ladder's goal, never capped at the level
 //    target when the learner is already past it (the climb cap is the stretch: 10 % above the best);
 //  - the keys of a by-topic run start where the learner left off: keys in progress first (newest first), then the key
 //    practised last anywhere, then the rest in the player's order, closed keys last.
@@ -22,7 +22,7 @@ import { COURSE_DEFS, COURSE_IDS } from '../registry';
 import type { Drill, DrillSettings, ItemState } from './types';
 import type { LevelDef } from './generate';
 import { notesPerBeat } from './analyze';
-import { arcComfortStart } from './tempoArc';
+import { STRETCH } from '../tempo/start';
 import { levelKeys, specDrills, targetBpmOf } from './plan';
 import { itemStatusIn } from '../practice/passUnion';
 import { comfortKey, comfortOfId, stageDrill, stagePassed, targetNps } from './stages';
@@ -32,12 +32,6 @@ import { localDayOf } from '../localDay';
 
 type Order = DrillSettings['keyOrder'];
 
-/** A return to an exercise starts this share of the last clean tempo: a notch slower than where it left. */
-export const RETURN_SHARE = 0.9;
-/** The same exercise kind clean in another key starts a new key at this share of that tempo (not from the start again). */
-export const CARRY_KEYS = 0.85;
-/** The climb may go this much above the best clean tempo (the speed target moves with the player: KEY-SESSION-2 D5). */
-export const STRETCH = 1.1;
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const keyOfId = (id: string): number => {
@@ -131,23 +125,6 @@ export function achieved(items: Record<string, ItemState>, d: Drill, now?: numbe
 
 /** The tempo the learner has reached on this exercise in this key (the item, else its kind in this key); 0 = none. */
 export const reachedBpm = (a: Achieved): number => a.ownLast || a.keyLast;
-
-/**
- * The one start tempo (♩, the drill's own note value) every module opens an exercise at: a notch under the tempo reached
- * here (RETURN_SHARE), else under the same exercise in another key (CARRY_KEYS, never above the level target there), else
- * the item's own ladder goal (a fresh item: its start, or lower after misses). Never the goal above what was reached.
- */
-export function startBpm(items: Record<string, ItemState>, d: Drill, target = Infinity, now?: number): number {
-  const a = achieved(items, d, now);
-  const here = reachedBpm(a);
-  if (here > 0) return Math.max(30, Math.round(here * RETURN_SHARE));
-  if (a.otherLast > 0) return Math.max(30, Math.round(Math.min(target, a.otherLast * CARRY_KEYS)));
-  const s = items[d.itemId];
-  const own = Math.max(30, Math.round(s && s.goalBpm > 0 ? s.goalBpm : d.startBpm));
-  // a fresh item (no state, or its goal never moved off the start): never below the tempo arc's comfortable floor, which
-  // reads the note density, not ♩ alone (owner 2026-12-18: starts that were too slow). A goal lowered by misses stays.
-  return !s || !(s.goalBpm > 0) || Math.abs(s.goalBpm - d.startBpm) < 0.5 ? Math.max(own, arcComfortStart(d, target)) : own;
-}
 
 /**
  * A miss never raises the tempo (the drills no-stall I4), across modules too: the item's last counted miss today with no

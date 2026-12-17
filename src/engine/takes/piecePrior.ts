@@ -12,21 +12,19 @@ import type { Piece } from '../piece/score';
 import { initPlan, type CoachOpts, type PlanState } from '../piece/coach';
 import { estimateLevel } from '../piece/pieceDifficulty';
 import type { LearnerProfile } from './profile';
+import { priorFromPieces, priorFromTech } from '../tempo/start';
 
 /** Pieces within this many levels of the new one are "similar". */
 export const SIMILAR_LEVELS = 1.5;
-/** A new piece starts at this share of what similar pieces reached (a first reading is below a practised piece). */
-export const PIECE_SHARE = 0.8;
-/** A new piece starts at this share of the learner's recent clean technique speed (nps): reading new notes is slower
- *  than a drilled pattern. */
-export const TECH_SHARE = 0.7;
+/** The start shares from similar pieces and from technique speed are the tempo engine's (tempo/start.ts). */
+export { PIECE_SHARE, TECH_SHARE } from '../tempo/start';
 /** Per level of reading above (below) the piece's level, the start moves up (down) this much, within READ_ADJ. */
 export const READ_STEP = 0.05;
 export const READ_ADJ = { min: 0.85, max: 1.1 } as const;
 /** The coach's start share without a prior (coach.ts initPlan). */
 export const DEFAULT_SHARE = 0.55;
 /** The prior's share of the target stays inside these bounds (then the floor clamps the tempo). The top keeps a ladder
- *  to climb: an estimate starts below a measured clean free pass at the target (stages.ts FREE_NEAR_TARGET, 0.9). */
+ *  to climb: an estimate starts below a measured clean free pass at the target (the tempo engine's FREE_NEAR_TARGET, tempo/start.ts, 0.9). */
 export const SHARE_BOUNDS = { min: 0.3, max: 0.85 } as const;
 
 export type PriorBasis = 'pieces' | 'technique' | 'both';
@@ -63,10 +61,10 @@ export function piecePrior(x: PriorIn, profile: LearnerProfile): PiecePrior | nu
   const c = profile.courses[x.course];
   if (!c || !(x.target > 0)) return null;
   const similar = c.pieces.filter((p) => p.itemId !== x.itemId && p.reached > 0 && (x.level === null || p.level === null || Math.abs(p.level - x.level) <= SIMILAR_LEVELS));
-  const fromPieces = similar.length ? PIECE_SHARE * median(similar.map((p) => p.reached))! : null;
+  const fromPieces = similar.length ? priorFromPieces(median(similar.map((p) => p.reached))!) : null;
   const tech = c.techNps.recent ?? c.techNps.best;
   const pieceNps = (x.target * Math.max(0.25, x.npb)) / 60;
-  const fromTech = tech !== null && tech > 0 ? (TECH_SHARE * tech) / pieceNps : null;
+  const fromTech = tech !== null && tech > 0 ? priorFromTech(tech, pieceNps) : null;
   if (fromPieces === null && fromTech === null) return null;
   let share = fromPieces !== null && fromTech !== null ? (fromPieces + fromTech) / 2 : (fromPieces ?? fromTech)!;
   if (c.readingLevel !== null && x.level !== null) share *= Math.min(READ_ADJ.max, Math.max(READ_ADJ.min, 1 + READ_STEP * (c.readingLevel - x.level)));
@@ -77,7 +75,7 @@ export function piecePrior(x: PriorIn, profile: LearnerProfile): PiecePrior | nu
 
 /**
  * A new piece's plan with the prior: the coach's plan, and with evidence its chunks start at the prior's share (each
- * still floored at its own musical floor) and the plan keeps the prior (stages.ts freeStartBpm falls back to it while no
+ * still floored at its own musical floor) and the plan keeps the prior (stages.ts freeStartBpm, the tempo engine's pieceStartBpm, falls back to it while no
  * clean free pass is measured; the piece page names it).
  */
 export function planWithPrior(piece: Piece, o: CoachOpts, day: string, profile: LearnerProfile | null, course: CourseId, itemId?: string): PlanState {

@@ -12,7 +12,7 @@ import { withStageTake } from '../src/engine/drills/rubato';
 import { keySessionLadder, subDrill } from '../src/engine/drills/stages';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
-import { frustration, STEP_MAX } from '../src/engine/drills/tempoRule';
+import { frustration, STEP_MAX } from '../src/engine/tempo/step';
 import { pickStepDown, varyMark, type Variation } from '../src/engine/drills/variation';
 import {
   practiceVerdict,

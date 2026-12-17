@@ -13,7 +13,7 @@ import { bandOfBpm, notesPerBeat, thresholds } from '../src/engine/drills/analyz
 import { keySessionLadder } from '../src/engine/drills/stages';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterMiss, dropNps, easierOffer, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/drills/tempoRule';
+import { afterMiss, dropNps, easierOffer, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, warmBpm, WARM_SHARE, type MissGradeName, type MissRun } from '../src/engine/tempo/step';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
 import { hfFresh, hfStep } from '../src/ui/handsFree';
@@ -438,7 +438,7 @@ describe('one tempo step for every coach (§9.2b)', () => {
   it('no coach computes a tempo step outside tempoRule.ts (callers keep only their grid and clamps)', () => {
     const root = path.resolve(__dirname, '../src');
     for (const f of Object.keys(OUT_OF_SCOPE)) expect(fs.existsSync(path.join(root, f)), `allow-listed ${f} exists`).toBe(true);
-    const files = walk(root).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith('tempoRule.ts') && !OUT_OF_SCOPE[path.relative(root, f).replace(/\\/g, '/')]);
+    const files = walk(root).filter((f) => /\.(ts|tsx)$/.test(f) && !/[\\/]engine[\\/]tempo[\\/]/.test(f) && !OUT_OF_SCOPE[path.relative(root, f).replace(/\\/g, '/')]);
     const banned = [
       // the step formulas the three old versions had: × (1 + stepCap …), the piece's 5 / 3 / 2 % curve, its margin factors
       /\(\s*1\s*\+\s*stepCap\(/,

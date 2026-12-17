@@ -10,7 +10,7 @@ import { climbFrom } from '../src/engine/drills/coach';
 import { gradedUp, missDrop } from '../src/engine/drills/keyCoach';
 import { ladderStep, ladderUp } from '../src/engine/drills/ladder';
 import { MAELZEL } from '../src/engine/drills/stages';
-import { missBpm, missGrade, stepVerdict, takeQuality, tempoStep } from '../src/engine/drills/tempoRule';
+import { missBpm, missGrade, stepVerdict, takeQuality, tempoStep } from '../src/engine/tempo/step';
 import { verdictOf } from '../src/engine/drills/analyze';
 import { repVerdict } from '../src/engine/piece/coach';
 import { hfFresh, hfStep } from '../src/ui/handsFree';

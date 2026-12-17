@@ -17,6 +17,7 @@ import { chordsFor, draftFrom, type TrimState } from './library';
 import { autoName, defaultPlan, finalHand, itemOf, keyPassed, makePhrase, phraseBars, phraseBeats, PHRASE_PREFIX, planOf, type Hand } from './phrase';
 import type { RawNote, EncoreTake } from './takeSource';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { lickPlannedFrom } from '../tempo/start';
 
 type T2 = { en: string; he: string };
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -313,7 +314,7 @@ export function lickFromAssignment(a: PhraseAssignment, assignmentId: string, te
     source: { kind: 'teacher', assignmentId, teacher },
     createdAt: now,
   };
-  const d = defaultPlan(base, a.plan.goalBpm * 0.8, a.instrument);
+  const d = defaultPlan(base, lickPlannedFrom(a.plan.goalBpm), a.instrument);
   const goal = a.plan.goalBpm;
   const start = Math.min(goal, a.plan.startBpm ?? Math.min(d.startBpm, Math.round(goal * 0.6)));
   const hands = base.lh?.length ? a.plan.hands : piano && a.plan.hands === 'L' ? 'L' : 'R';

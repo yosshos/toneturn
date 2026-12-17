@@ -19,17 +19,18 @@ import { drillInst } from './tierBounds';
 import { itemPass, newItem, PASS_SHARE, wholeBpm } from './ladder';
 import { endTempo, measureBpm, measureDue, warmMissed, warmRedoBpm, warmUnder } from './warmUp';
 import { itemTargetBpm } from './plan';
-import { arcComfortStart } from './tempoArc';
-import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, comfortStart, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo, type StartWhy } from './stages';
+import { comfortStart, freshFloorNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/drillStart';
+import { notchUnder } from '../tempo/start';
+import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, missLine, sessionStartOf } from './coach';
 import { clickLadder, clickSay, clickThinnable, withClick } from './expr';
 import { stepLine } from '../stepLine';
-import { achieved, knownStages, reachedBpm, RETURN_SHARE } from './achievement';
+import { achieved, knownStages, reachedBpm } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
-import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from './tempoRule';
+import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { needOf, pickSet, sessionSlots, type SelectCand } from './select';
 import { KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow } from '../practice/keyRound';
@@ -529,7 +530,7 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       const own = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
       const last = kindOrOwn(lastCleanNps(items, key, npb), ownCleanNps(st, npb));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);
-      setComfort(c, s.rung, key, Math.round(Math.min(cap, last > 0 ? last * 0.9 : own) * 100) / 100);
+      setComfort(c, s.rung, key, runComfortNps(last, own, cap));
     } else {
       let fresh = ks.scaleComfort > 0 ? ks.scaleComfort * (npb <= 1.01 ? 0.75 : 1) : FRESH_NPS;
       fresh = Math.min(fresh, ks.rungMin[s.rung] ?? Infinity);
@@ -545,9 +546,10 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
       // a hand struggling this session (a missed probe, a step back) caps what the other hand or the level would set
       const cap = ks.rungMin[s.rung];
       const w1 = cap !== undefined && (w.src === 'hand' || w.src === 'level') && w.nps > cap ? { ...w, nps: cap } : w;
-      // a fresh start reads the tempo arc's comfortable floor in notes per second (tempoArc.ts arcComfortStart: density, not ♩)
+      // a fresh start reads the tempo arc's comfortable floor in notes per second (the tempo engine, tempo/drillStart.ts comfortFloorBpm: density, not ♩)
       const tgtN = targetNps(l, d);
-      const w2 = w1.src === 'fresh' ? { ...w1, nps: Math.max(w1.nps, Math.min(tgtN, Math.round(((arcComfortStart(d, (tgtN * 60) / npb) * npb) / 60) * 100) / 100)) } : w1;
+      // the learner's level in the sub-area (the engine's priority 2) only while this session has no evidence on the rung
+      const w2 = freshFloorNps(w1, d, tgtN, npb, ks.scaleComfort > 0 || ks.rungMin[s.rung] !== undefined ? undefined : learnerAt(c.subW, d));
       ks.why = { ...(ks.why ?? {}), [key]: w2 };
       setComfort(c, s.rung, key, w2.nps);
     }
@@ -609,7 +611,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
   // holds it below. Review B1: not capped at the stage's target either — a learner past it starts a notch under where
   // they are (capped, the start fell to the target every session and the take there was saved as the new tempo)
   const ownR = (achieved(items, d).ownLast * Math.max(0.25, notesPerBeat(d))) / 60;
-  const ownStart = ownR > 0 ? Math.round(ownR * RETURN_SHARE * 100) / 100 : 0;
+  const ownStart = ownStartNps(ownR);
   const comfort = Math.max(cf, (s.code !== 'run' && ks.flow?.[flowKey(fam, s, d)]) || 0, ownStart);
   // the brief's reason (owner 2026-12-06): the comfort tempo's evidence when it set the start, the item's own tempo when
   // that did; null when the flow (one mark above the last clean take of the rung) or a given pulse set it
@@ -802,13 +804,13 @@ function openVisit(fam: FamilyDef, c: CoachState, v: number, items: Record<strin
       ks.reviewHere = false;
       return;
     }
-    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: best * 0.9 } : undefined);
+    enter(fam, c, at, items, 0, g ? { nps: g.nps, per: g.per === 3 ? 2 : g.per } : best ? { nps: notchUnder(best) } : undefined);
     ks.free = false;
     ks.warmLeft = WARM_TAKES;
     ks.coldCheck = null;
     ks.stretchRun = null;
     if (due && endB) {
-      ks.coldCheck = { nps: best * 0.9 };
+      ks.coldCheck = { nps: notchUnder(best) };
       measurePulse(fam, c, endB);
     }
     ks.warmNext = open.length && !warmOnly ? open[0] : -1;
@@ -1953,7 +1955,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         if (!ks.passed.includes(baseId(level))) ks.passed.push(baseId(level));
         nextStage();
       } else {
-        setComfort(c, s.rung, comfortKey(d), Math.min(FRESH_NPS, 0.9 * probeNps), true);
+        setComfort(c, s.rung, comfortKey(d), Math.min(FRESH_NPS, notchUnder(probeNps)), true);
         enterAnnounce(c.step);
       }
     } else {
@@ -1984,7 +1986,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         const firstIdx = visitSteps(fam, s.visit)[0];
         const first = fam.levels[firstIdx];
         const fd = stageDrill(first, 0);
-        const start = Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? 0.9 * ks.scaleComfort : Infinity, 0.9 * probeNps);
+        const start = Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? notchUnder(ks.scaleComfort) : Infinity, notchUnder(probeNps));
         setComfort(c, s.rung, comfortKey(fd), start, true);
         if (s.what === 'scale' && (fd.spec.hands === 'R') && (fd.spec.instrument ?? 'piano') === 'piano') {
           // the right hand alone once, at the probe's tempo

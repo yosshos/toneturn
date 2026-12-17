@@ -4,7 +4,7 @@
 
 import type { Drill, TakeMetrics } from './types';
 import { barBeats, baseMeter, timeMapOf } from './timeline';
-import { slowerBpm } from './tempoRule';
+import { slowerBpm } from '../tempo/step';
 
 /** The bars of a drill (index, first drill beat, length in drill beats), from its time map. */
 export function drillBars(drill: Drill): { index: number; start: number; beats: number }[] {
