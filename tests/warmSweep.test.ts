@@ -106,10 +106,10 @@ describe('the policy (tempo/warm.ts warmPlan / warmNext)', () => {
   });
 
   it('games warm up only from the fast tiers, one tier lower; a sung run one rung lower (no measuring take, no cap)', () => {
-    expect(warmPlan({ kind: 'game', ref: 100, last: T0, next: 100, now: cold, tier: WARM_GAME_TIER - 1, lower: 90 })).toEqual({ none: 'slow-tier' });
-    expect(warmPlan({ kind: 'game', ref: 100, last: T0, next: 100, now: cold, tier: WARM_GAME_TIER, lower: 90 })).toEqual({ bpm: 90, max: 1 });
+    expect(warmPlan({ kind: 'game', ref: 100, last: T0, next: 100, now: cold, gameTier: WARM_GAME_TIER - 1, lower: 90 })).toEqual({ none: 'slow-tier' });
+    expect(warmPlan({ kind: 'game', ref: 100, last: T0, next: 100, now: cold, gameTier: WARM_GAME_TIER, lower: 90 })).toEqual({ bpm: 90, max: 1 });
     expect(warmPlan({ kind: 'sung', ref: 1, last: T0, next: 1, now: cold, lower: 0.8 })).toEqual({ bpm: 0.8, max: 1 });
-    expect(warmPlan({ kind: 'game', ref: 100, last: T0 + DAY - H, next: 100, now: cold, tier: 5, lower: 90 })).toEqual({ none: 'in-session' });
+    expect(warmPlan({ kind: 'game', ref: 100, last: T0 + DAY - H, next: 100, now: cold, gameTier: 5, lower: 90 })).toEqual({ none: 'in-session' });
   });
 });
 

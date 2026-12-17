@@ -17,7 +17,9 @@ describe('the latency gate in the Licks trainer and the piece coach', () => {
     expect(useIt).toContain('reopenRouteCalibration(gateSrc, gateDev)');
     expect(useIt).toContain('const latency = (routeLat ?? inputLatency(');
     // the on-screen keys (piano without MIDI) have no route to calibrate
-    expect(useIt).toContain("midi.devices.length ? 'midi' : inst !== 'piano' ? 'mic' : null");
+    // (a1efc5156: the reactive useHasMidi hook replaced the one-off device read, so a keyboard plugged in later is seen)
+    expect(useIt).toContain('const midiOn = useHasMidi()');
+    expect(useIt).toContain("midiOn ? 'midi' : inst !== 'piano' ? 'mic' : null");
   });
   it('the lick drill takes and the piece coach’s timed takes are DrillTakes (gated there; untimed wait mode is not)', () => {
     expect(src('LickTrainer.tsx')).toMatch(/<DrillTake key=\{`\$\{drill\.itemId\}/);
