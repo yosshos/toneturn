@@ -98,6 +98,7 @@ bdi { unicode-bidi: isolate; }
 
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
 .switch-row .hint { font-size: 12.5px; color: var(--ink-dim); }
+.chart-top { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 .sw-btn { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink); white-space: nowrap; border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px 4px 6px; background: var(--card); }
 .scr[dir='rtl'] .sw-btn { padding: 4px 6px 4px 10px; }
 .sw-btn i { width: 30px; height: 18px; border-radius: 9px; background: var(--line-strong); position: relative; flex: none; }
@@ -193,7 +194,9 @@ const DIFF2 = [
   'The per-chord type tag is new on the chord chart: the approved chart player and the Q3 frames name the type once for the whole step.',
   'Q6: the file has no grand staff. It is new here (treble and bass, bar lines through both), drawn in the file\'s staff look. Its noteheads are open (whole and half notes), which the Q3 staff did not need.',
   'Q6 legend: a yellow vertical-line swatch for the staff\'s now-cue (Q3\'s legend has only the chart\'s yellow strip), and two notehead swatches.',
-  'Q6 has no Show notes switch: it is a staff item.',
+  'Frames 10 to 21 now carry the approved Extensions switch at the top of the chord chart, off, as in the built UI (the same small switch, top corner of the card). Q6 has no chord chart: the switch sits over its chord symbols.',
+  'Frames 22 to 24 (Q8, Level 6): the Extensions switch on. Each chord is named with the extensions of the model voicing: Dm9, G13, Cmaj9, A7♭9♭13.',
+  'The Show notes switch in these frames is the left hand\'s in the built UI ("Show left-hand notes"; owner correction 2026-12-18): the right hand is always on the staff. The frames show the earlier label; the built screen is the reference.',
 ];
 
 // ───────────────────────────────── the open design choices (shown at the top of the page)
@@ -355,6 +358,10 @@ const FADE = {
     goal: () => T('Comp from the chords in any voicing, the Charleston on beat 3.', 'ליווי מתוך האקורדים בכל פריסה, צ׳רלסטון על פעמה 3.'),
     side: () => T('Level 8: any correct voicing of the chord counts: shells, rootless, drop 2 and others.', 'רמה 8: כל פריסה נכונה של האקורד נחשבת: שלדים, בלי שורש, דרופ 2 ועוד.') },
 };
+// The approved Extensions switch, at the top of the chord chart (the built UI's ExtSwitch). Off: the chords as written. On: each
+// chord named with the extensions of the model voicing (Dm7 F-A-C-E = Dm9, G7 F-A-B-E = G13, Cmaj7 E-G-B-D = Cmaj9, A7 G-B♭-C♯-F = A7♭9♭13).
+const extSw = (on) => `<div class="chart-top"><span class="sw-btn${on ? ' on' : ''}" role="switch" aria-checked="${on}"><i></i>${T('Extensions', 'הרחבות')}</span></div>`;
+const EXT_BARS = ['Dm9', 'G13', 'Cmaj9', 'A7♭9♭13', 'Dm9', 'G13', 'Cmaj9', 'Cmaj9'];
 function chartTagged(o) {
   let h = '<div class="chord-chart" dir="ltr">';
   for (let r = 0; r < 8; r += 4) {
@@ -363,7 +370,7 @@ function chartTagged(o) {
       const cls = ['cc-bar'];
       if (o.now === i) cls.push('now');
       const tag = o.tags ? `<span class="cc-type">${TAGS[i]}</span>` : '';
-      h += `<li class="${cls.join(' ')}">${tag}<span class="cc-chord">${chordHtml(BARS[i])}</span><span class="cc-num">${i + 1}</span>${o.now === i ? '<i class="cc-progress" style="width:0%"></i>' : ''}</li>`;
+      h += `<li class="${cls.join(' ')}">${tag}<span class="cc-chord">${chordHtml((o.ext ? EXT_BARS : BARS)[i])}</span><span class="cc-num">${i + 1}</span>${o.now === i ? '<i class="cc-progress" style="width:0%"></i>' : ''}</li>`;
     }
     h += '</ol>';
   }
@@ -377,16 +384,16 @@ function legendFade(lv) {
     <span><i class="ty">A</i><span>${T('Rootless A: built up from the 3rd', `${A('A')} בלי שורש: נבנית מהטרצה`)}</span></span>
     <span><i class="ty">B</i><span>${T('Rootless B: built up from the 7th', `${A('B')} בלי שורש: נבנית מהספטימה`)}</span></span></div>`;
 }
-const phoneFade = (lv) => `<div class="phone"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headFade(lv)}
+const phoneFade = (lv, ext = false) => `<div class="phone"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headFade(lv)}
   <div class="body">${pocket('count')}
-    <div class="card">${chartTagged({ now: 0, tags: lv === 'exact' })}${sw(false)}</div>
+    <div class="card">${extSw(ext)}${chartTagged({ now: 0, tags: lv === 'exact', ext })}${sw(false)}</div>
     ${legendFade(lv)}
     <div class="goal">${FADE[lv].goal()}</div>
     <div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div>
   </div></div></div>`;
-const deskFade = (lv) => `<div class="desk"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headFade(lv)}
+const deskFade = (lv, ext = false) => `<div class="desk"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headFade(lv)}
   <div class="body"><div class="col-main">${pocket('count')}
-    <div class="card">${chartTagged({ now: 0, tags: lv === 'exact' })}${sw(false)}</div>
+    <div class="card">${extSw(ext)}${chartTagged({ now: 0, tags: lv === 'exact', ext })}${sw(false)}</div>
     <div class="goal">${FADE[lv].goal()}</div>
     <div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div></div>
     <div class="col-side"><div class="card">${legendFade(lv)}</div><div class="card"><div class="goal">${FADE[lv].side()}</div></div></div>
@@ -432,14 +439,14 @@ const legendLH = () => `<div class="legend"><span class="lt">${T('Marks', 'סי�
 const goalLH = () => `<div class="goal">${T('The bass under the melody blocks, left hand alone. The right hand sounds with you.', 'הבס מתחת לבלוקים של המנגינה, יד שמאל לבד. יד ימין מתנגנת איתך.')}</div>`;
 const phoneLH = () => `<div class="phone"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headLH()}
   <div class="body">${pocketLH()}
-    <div class="card">${grandStaff(340, { now: 5, fixed: true })}</div>
+    <div class="card">${extSw(false)}${grandStaff(340, { now: 5, fixed: true })}</div>
     ${legendLH()}
     ${goalLH()}
     <div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div>
   </div></div></div>`;
 const deskLH = () => `<div class="desk"><div class="scr" dir="${L === 'he' ? 'rtl' : 'ltr'}" lang="${L}">${headLH()}
   <div class="body"><div class="col-main">${pocketLH()}
-    <div class="card">${grandStaff(470, { now: 5 })}</div>
+    <div class="card">${extSw(false)}${grandStaff(470, { now: 5 })}</div>
     ${goalLH()}
     <div class="cta"><span class="btn small">${T('Stop', 'עצירה')}</span></div></div>
     <div class="col-side"><div class="card">${legendLH()}</div><div class="card"><div class="goal">${T('The right hand sounds so the tune is heard. Only the left hand is graded; right-hand notes you play too are not counted.', 'יד ימין מתנגנת כדי שהמנגינה תישמע. רק יד שמאל נבדקת; צלילים שמנגנים גם ביד ימין לא נספרים.')}</div></div></div>
@@ -455,13 +462,14 @@ const CTX = [
   { kind: 'fade', lv: 'family', t: ['Q8 · Level 6: the family only', 'Q8 · רמה 6: רק המשפחה'], why: ['No tags. The instruction line names only the family: rootless. A and B both count on every chord.', 'בלי תגים. שורת ההנחיה מציינת רק את המשפחה: בלי שורש. A וגם B נחשבות בכל אקורד.'] },
   { kind: 'fade', lv: 'free', t: ['Q8 · Level 8: any voicing', 'Q8 · רמה 8: כל פריסה'], why: ['No tags. The instruction line says any voicing: every correct voicing of the chord counts.', 'בלי תגים. שורת ההנחיה אומרת כל פריסה: כל פריסה נכונה של האקורד נחשבת.'] },
   { kind: 'lh', t: ['Q6 · LH alone, the right hand greyed', 'Q6 · יד שמאל לבד, יד ימין באפור'], why: ['k-tex-21, the bass under the melody blocks. The left hand (graded) in black; the right hand drawn lighter: it plays along and is not graded. The legend names both.', 'k-tex-21, הבס מתחת לבלוקים של המנגינה. יד שמאל (נבדקת) בשחור; יד ימין בהיר יותר: מתנגנת איתך ולא נבדקת. המקרא מסביר את שתיהן.'] },
+  { kind: 'fade', lv: 'family', ext: true, t: ['Q8 · Level 6 with Extensions on', 'Q8 · רמה 6, הרחבות דולקות'], why: ['The Level 6 frame with the Extensions switch on: each chord is named with the extensions of the model voicing (Dm9, G13, Cmaj9, A7♭9♭13), as the built chart reads them from the voicing engine. Everything else is as above.', 'מסגרת רמה 6 עם מתג ההרחבות דולק: כל אקורד נקרא עם ההרחבות של פריסת הדוגמה (Dm9, G13, Cmaj9, A7♭9♭13), כפי שהצ׳ארט שנבנה קורא אותן ממנוע הפריסות. כל השאר כמו למעלה.'] },
 ];
 const FR = [];
 CTX.forEach((c) => [['he', 'phone'], ['en', 'phone'], ['en', 'desk']].forEach(([lang, dev]) => FR.push({ i: FR.length, c, lang, dev })));
 const frameHTML = (f) => {
   L = f.lang;
   const ph = f.dev === 'phone', k = f.c.kind;
-  const h = k === 'fade' ? (ph ? phoneFade(f.c.lv) : deskFade(f.c.lv)) : k === 'lh' ? (ph ? phoneLH() : deskLH()) : ph ? phone(f.c.st) : desk(f.c.st);
+  const h = k === 'fade' ? (ph ? phoneFade(f.c.lv, !!f.c.ext) : deskFade(f.c.lv, !!f.c.ext)) : k === 'lh' ? (ph ? phoneLH() : deskLH()) : ph ? phone(f.c.st) : desk(f.c.st);
   L = 'en';
   return h;
 };
