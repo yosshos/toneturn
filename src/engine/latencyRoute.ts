@@ -58,7 +58,12 @@ export function routeStatus(routes: LatencyRoutes | undefined, p: RouteParts, le
   return 'needed';
 }
 
-/** The route's record, with the unknown-output fallback (see routeStatus). */
+/**
+ * The route's record, with two fallbacks (see routeStatus): while the output delay is not known yet, the wireless-marked record;
+ * and — owner 2026-12-18, one rule for every screen — when the physical device behind the output IS known, the wireless mark is
+ * not part of the route (the device already tells it apart, and the browser's reported delay comes and goes with the stream: a
+ * check made while it read 0 must still count when it reads 200, on the screen that happens to read it later).
+ */
 export function recordOf(routes: LatencyRoutes | undefined, p: RouteParts): LatencyRouteRec | null {
   if (!routes) return null;
   const k = routeKey(p);
@@ -66,6 +71,10 @@ export function recordOf(routes: LatencyRoutes | undefined, p: RouteParts): Late
   if (p.outputMs === null) {
     const alt = routes[`${k}~bt`];
     if (alt) return alt;
+  }
+  if (p.physical) {
+    const other = k.endsWith('~bt') ? k.slice(0, -3) : `${k}~bt`;
+    if (routes[other]) return routes[other];
   }
   return null;
 }

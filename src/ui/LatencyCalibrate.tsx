@@ -3,9 +3,14 @@
 // input and removed from every timing judgement (rhythm, Highway, drills). An unsteady take is not saved.
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HABIT_MS, latencyFrom, splitLatency, type LatencyResult, type LatencySource } from '../engine/latency';
 import { MT } from '../i18n/measureText';
-import { piano } from './services';
+import { piano, tts } from './services';
+import { speakTake } from '../speech/takeSpeech';
+import { SpeechProgress } from '../speech/speechProgress';
+import { speechWithCap } from '../engine/piece/between';
+import { recordHold } from '../speech/evidenceRing';
 import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
@@ -212,31 +217,112 @@ const G = {
     why: 'Every device delays the sound a little. 16 clicks, about 12 seconds, so your timing is judged fairly.',
     skip: 'Skip: timing may be off',
     again: 'Try again',
+    go: { midi: 'Press any key to start the clicks, then a key on every click.', mic: 'Tap Start, then clap or pluck on every click.' } as Record<'midi' | 'mic', string>,
+    say: { midi: 'One-time timing check. Press any key to start.', mic: 'One-time timing check. Tap Start.' } as Record<'midi' | 'mic', string>,
+    waiting: 'Still waiting for the timing check: press any key or Start, or skip it.',
+    waitSay: 'The timing check is waiting. Press any key, or skip it.',
   },
   he: {
     title: (src: LatencySource) => (src === 'midi' ? 'בדיקת תזמון חד־פעמית למקלדת הזאת' : 'בדיקת תזמון חד־פעמית למיקרופון הזה'),
     why: 'כל מכשיר משהה את הצליל מעט. 16 קליקים, כ־12 שניות, כדי שהתזמון שלכם יישפט בהגינות.',
     skip: 'לדלג: התזמון עלול להיות לא מדויק',
     again: 'לנסות שוב',
+    go: { midi: 'לחצו על קליד כלשהו כדי להתחיל את הקליקים, ואז קליד על כל קליק.', mic: 'לחצו על ״להתחיל״, ואז מחיאה או פריטה על כל קליק.' } as Record<'midi' | 'mic', string>,
+    say: { midi: 'בדיקת תזמון חד־פעמית. לחצו על קליד כלשהו כדי להתחיל.', mic: 'בדיקת תזמון חד־פעמית. לחצו על להתחיל.' } as Record<'midi' | 'mic', string>,
+    waiting: 'עדיין מחכים לבדיקת התזמון: לחצו על קליד או על ״להתחיל״, או דלגו.',
+    waitSay: 'בדיקת התזמון מחכה. לחצו על קליד, או דלגו.',
   },
 };
+
+/** A gate that waits this long with nothing happening shows itself again with a line (and the evidence ring records it). */
+export const GATE_IDLE_MS = 20_000;
+/** After a failed run, a key press starts the next one only after this long (the last notes of the run are not a start). */
+const RETRY_GUARD_MS = 1500;
 
 /**
  * ZOOMOUT-B: the take's gate before the first timed take on a device route — the same play-along as Settings, compact
  * (one screen). Saving never starts the take: the brief's Ready still does (owner rule: the count-in waits for Ready).
  * "Skip" is always there and leads to a stated "timing may be off" state.
+ *
+ * Owner 2026-12-18 (the piece coach stalled on it, live 0.218): it sits on the FIRST screen, never below the score (the host's
+ * `host` element at the top of the exercise, else in place, scrolled into view); Toni says one short line about it; on a MIDI route
+ * the first key press starts the 16 clicks (hands-free); and a gate nobody touches for 20 s shows itself again with a line, never
+ * silently holding the loop. `hold`: the host's own speech is on (Toni's brief) — the gate's line waits for it.
  */
-export function LatencyGateCard({ lang, src, onSaved, onSkip }: { lang: Lang; src: 'midi' | 'mic'; onSaved: (deviceMs: number) => void; onSkip: () => void }) {
+export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host }: { lang: Lang; src: 'midi' | 'mic'; onSaved: (deviceMs: number) => void; onSkip: () => void; hold?: boolean; /** The host's slot at the top of the exercise (undefined: in place; null: the slot is not mounted yet). */ host?: HTMLElement | null }) {
   const tx = T[lang];
   const g = G[lang];
   const { state, beat, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
-  return (
-    <section className="latency-gate card" data-latency-gate={src} role="group" aria-label={g.title(src)}>
+  const root = useRef<HTMLElement | null>(null);
+  const idle = state !== 'run';
+  // the first key press starts the clicks (a MIDI route); after a failed run only once the run's own last notes are over
+  const runRef = useRef(run);
+  runRef.current = run;
+  const starting = useRef(false);
+  const stateAt = useRef(0);
+  useEffect(() => {
+    stateAt.current = performance.now();
+  }, [state]);
+  useEffect(() => {
+    if (src !== 'midi' || !idle) return;
+    return midi.onNote((_m, on) => {
+      if (!on || starting.current) return;
+      if (state !== 'idle' && performance.now() - stateAt.current < RETRY_GUARD_MS) return;
+      starting.current = true;
+      void runRef.current().finally(() => (starting.current = false));
+    });
+  }, [src, idle, state]);
+  // nothing happens for 20 s: the card shows itself again, with a line
+  const [late, setLate] = useState(0);
+  useEffect(() => {
+    if (!idle) return;
+    const t = window.setTimeout(() => setLate((n) => n + 1), GATE_IDLE_MS);
+    return () => window.clearTimeout(t);
+  }, [idle, late]);
+  useEffect(() => {
+    recordHold('gate', { src, state, late, hold });
+  }, [src, state, late, hold]);
+  // on the first screen: in place it is scrolled into view when it appears and again each time it re-shows
+  useEffect(() => {
+    if (host === undefined) root.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [late, host]);
+  // Toni: one short line when the gate appears (after the host's own line), one when it is still waiting; never over the clicks
+  const ac = useRef<AbortController | null>(null);
+  const said = useRef(0);
+  const say = (text: string) => {
+    ac.current?.abort();
+    const a = new AbortController();
+    ac.current = a;
+    const progress = new SpeechProgress();
+    void speechWithCap(speakTake(tts, lang, a.signal, { feedback: [text] }, { quick: true, progress }).done.catch(() => {}), a, [text], undefined, progress);
+  };
+  useEffect(() => {
+    if (hold || !idle || said.current >= 1) return;
+    said.current = 1;
+    say(g.say[src]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hold, idle]);
+  useEffect(() => {
+    if (late >= 1 && late <= 2 && idle && !hold) say(g.waitSay);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [late]);
+  useEffect(() => {
+    if (!idle) ac.current?.abort();
+  }, [idle]);
+  useEffect(() => () => ac.current?.abort(), []);
+
+  const card = (
+    <section ref={root} className={`latency-gate card${late ? ' late' : ''}`} data-latency-gate={src} data-gate-late={late || undefined} role="group" aria-label={g.title(src)}>
       <p className="lg-title">
         <b>{g.title(src)}</b>
       </p>
       <p className="field-hint">{g.why}</p>
-      <p className="lg-how">{tx.how[src]}</p>
+      <p className="lg-how">{idle ? g.go[src] : tx.how[src]}</p>
+      {late > 0 && idle && (
+        <p className="field-hint warn lat-wait" data-lat-waiting="1" aria-live="polite">
+          {g.waiting}
+        </p>
+      )}
       {state === 'run' ? (
         <>
           <p className="field-hint" aria-live="polite">
@@ -261,4 +347,5 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip }: { lang: Lang; sr
       {state === 'implausible' && <p className="field-hint warn" data-lat-implausible="1">{tx.implausible}</p>}
     </section>
   );
+  return host === undefined ? card : host ? createPortal(card, host) : null;
 }
