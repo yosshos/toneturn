@@ -124,9 +124,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'tech:k-tpair': 'tpair-deep',
-  'tech:g-tpair': 'tpair-strings',
-  'tech:b-tpair': 'tpair-strings',
-  'game:whichpair': 'tpair-deep',
-};

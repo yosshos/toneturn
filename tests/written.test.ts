@@ -4,7 +4,8 @@ import { asChoice } from '../src/engine/topicKit';
 import { gradePlace, placeKey, renderStimulus, type PlaceQuestion } from '../src/engine/lesson';
 import { parseNamedChoice } from '../src/engine/parser';
 import { questionTags } from '../src/engine/taxonomy';
-import { LESSONS, UNITS } from '../src/content/mini/written';
+import { LESSONS } from '../src/content/mini/written';
+import { lessonOf } from './lessonOf';
 
 const NEW = ['staff-dictation', 'rhythm-build', 'two-part', 'bass-dictation', 'chromatic-theory', 'scale-spelling', 'figured-bass', 'counterpoint', 'ornaments'];
 const WRAPPED: Record<string, number> = { 'harmonic-dictation': 6, 'time-signatures': 5, 'roman-numerals': 4, 'note-reading': 6 };
@@ -132,7 +133,7 @@ describe('written dictation and theory (spec AE §4.2, §4.5, §10)', () => {
 
   it('every new topic has a quick lesson of 4–6 steps in both languages', () => {
     for (const t of NEW) {
-      const id = UNITS[`topic:${t}`];
+      const id = lessonOf(`topic:${t}`);
       expect(id, t).toBeTruthy();
       const l = LESSONS.find((x) => x.id === id)!;
       expect(l, t).toBeTruthy();

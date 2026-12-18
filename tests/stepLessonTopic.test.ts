@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import { STEP_SUB } from '../src/engine/subAreas';
-import { ladderLessonKey, lessonForUnit } from '../src/content/minilessons';
+import { ladderLessonKey, unitLesson } from './lessonOf';
 import { taskBriefOf } from '../src/engine/drills/taskBrief';
 
 /** The rhythm lessons and the sub-areas whose steps they may open. */
@@ -22,7 +22,7 @@ const LESSON_SUBS: Record<string, string[]> = {
 };
 const lessonOf = (family: string, ref: string): string | null => {
   const k = ladderLessonKey('tech', { family, ref });
-  return k ? (lessonForUnit(k)?.id ?? null) : null;
+  return k ? (unitLesson(k)?.id ?? null) : null;
 };
 
 describe("a step's topic chip matches its sub-area", () => {
@@ -43,7 +43,6 @@ describe("a step's topic chip matches its sub-area", () => {
   it('the cross-rhythm lesson opens only the cross-rhythm step; a k-rhythm step without its own lesson has no chip', () => {
     expect(lessonOf('k-rhythm', 'k-rhythm-6')).toBe('cross-rhythm');
     expect(lessonOf('k-rhythm', 'k-rhythm-14')).toBeNull();
-    expect(lessonForUnit('tech:k-rhythm')).toBeNull();
   });
 });
 

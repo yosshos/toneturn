@@ -258,24 +258,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'tech:k-indep-1': 'hand-independence',
-  'tech:k-sharm-1': 'scale-harm',
-  // SPEC-HARMONY-ORDER §3.1: k-sharm-72 (6th chords, rated 830) now opens the k-sharm family, so it opens with the family's own lesson
-  'tech:k-sharm-72': 'scale-harm',
-  'tech:g-harm-1': 'scale-harm',
-  'tech:harris-26': 'bh-four-dim',
-  'tech:k-sharm-19': 'bh-borrow',
-  'tech:g-harm-10': 'bh-borrow',
-  'topic:bh-borrow': 'bh-borrow',
-  // The eight expressions (important minor, tritone's minor, the brothers) and the true sixth on the fifth are taught in
-  // bh-six-over (mini/jazz.ts); Harris's moves in bh-convert; contrary motion with the scale of chords (bh-block).
-  'tech:k-sharm-36': 'bh-six-over',
-  'tech:k-sharm-37': 'bh-convert',
-  'topic:bh-moves': 'bh-convert',
-  'topic:bh-tesseract': 'bh-convert',
-  'tech:k-sharm-33': 'bh-block',
-  'topic:bh-sixfive': 'bh-six-over',
-  'tech:k-sharm-26': 'bh-six-over',
-  'tech:g-harris-11': 'bh-six-over',
-};

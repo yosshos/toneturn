@@ -3,11 +3,10 @@
 // src/engine/soloPiano.ts (sources cited there), in C. His terms: "three elements, three registers", "the mango
 // problem", "bass shells", "Bud Powell voicings", "shell stride", "walking 10ths", "stride-style comping", "shared
 // hands", "stop-start rubato ballad", "repeated-quarter-note ballad". See ../miniTypes.ts for the format.
-import { gated, gatedOr, isVerified, lessonVerified } from '../../engine/verifiedContent';
+import { gated, gatedOr, isVerified } from '../../engine/verifiedContent';
 import type { Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
 import { bpAlternate, bpShell, rootless, sharedVoicing, shellA, shellB, stridePattern, walkingTenths, withTritoneBass, type TChord } from '../../engine/soloPiano';
-import { COMP_ROWS, IMPRO_ROWS, LH_ROWS, TEX_ROWS } from '../../engine/drills/soloPianoDrills';
 
 const notes = (midis: number[], each = 0.32): Stimulus => ({ kind: 'notes', midis, each });
 const chord = (midis: number[], duration = 1.1): Stimulus => ({ kind: 'chord', midis, duration });
@@ -240,25 +239,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The lesson each level opens with (App.tsx gate: "tech:<level id>"), by its kind. */
-const LH_LESSON = (kind: string): string => (/^lh-(bass|six)/.test(kind) ? 'sp-registers' : /^lh-(bp|sh|roll|sstride|strong)/.test(kind) || !lessonVerified('sp-stride') ? 'sp-shells' : 'sp-stride');
-const TEX_LESSON = (kind: string): string => (/^tx-(shared|stop|repq|sballad|inner|4v)/.test(kind) ? 'sp-shared' : 'sp-mango');
-export const UNITS: Record<string, string> = {
-  'tech:k-lh': 'sp-registers',
-  'tech:k-tex': 'sp-mango',
-  'tech:k-comp': 'sp-comping',
-  'tech:k-impro': 'sp-phrasing',
-  // B5: the improvisation ladder opens where k-impro did (stage 0a "play two bars, rest two" comes from k-impro 1–2):
-  // the same phrasing page, no new content
-  'tech:k-istage': 'sp-phrasing',
-  ...Object.fromEntries(LH_ROWS.map((r, i) => [`tech:k-lh-${i + 1}`, LH_LESSON(r.kind)])),
-  // SPEC-LH-FOUNDATIONS H1: k-sharm-65 (tenths written, path difficulty 850) now opens the k-sharm family, so it opens with the lesson
-  // of the first step that plays tenths (k-lh-3, 875): one lesson, no new content
-  'tech:k-sharm-65': LH_LESSON(LH_ROWS[2].kind),
-  ...Object.fromEntries(TEX_ROWS.map((r, i) => [`tech:k-tex-${i + 1}`, TEX_LESSON(r.kind)])),
-  ...Object.fromEntries(COMP_ROWS.map((_, i) => [`tech:k-comp-${i + 1}`, 'sp-comping'])),
-  ...Object.fromEntries(IMPRO_ROWS.map((_, i) => [`tech:k-impro-${i + 1}`, 'sp-phrasing'])),
-  'topic:lh-tex-ear': 'sp-shells',
-  'topic:solo-tex-ear': 'sp-mango',
-  'topic:comp-rhythm-ear': 'sp-comping',
-};

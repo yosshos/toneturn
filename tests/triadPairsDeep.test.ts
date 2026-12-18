@@ -27,7 +27,7 @@ import { gradePlace, placeKey, type ChoiceQuestion, type PlaceQuestion } from '.
 import { FAMILY_GLYPH, GAME_STEP_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { GAME_TIERS, clearsRun } from '../src/engine/gameTiers';
 import { BONUS_GAMES } from '../src/engine/pathBonus';
 import { JAZZ_WORKOUT_GAMES } from '../src/engine/workout2';
@@ -541,7 +541,7 @@ describe('Which Pair? (the game)', () => {
     expect(JAZZ_WORKOUT_GAMES.ear).toContain('whichpair');
     expect(KEY_GAMES).toContain('whichpair');
     expect(GLYPHS[GAME_STEP_GLYPH.whichpair]).toBeDefined();
-    expect(MINI_LESSONS[UNIT_LESSON['game:whichpair']]).toBeDefined();
+    expect(MINI_LESSONS[lessonOf('game:whichpair') ?? '']).toBeDefined();
   });
 });
 
@@ -551,7 +551,7 @@ describe('wiring', () => {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeDefined();
       expect(Object.entries(FAMILY_GLYPH).filter(([k, g]) => k !== f && g === FAMILY_GLYPH[f]), f).toEqual([]);
       expect(TWELVE_KEY_FAMILIES, f).toContain(f);
-      expect(MINI_LESSONS[UNIT_LESSON[`tech:${f}`]], f).toBeDefined();
+      expect(MINI_LESSONS[lessonOf(`tech:${f}`) ?? ''], f).toBeDefined();
     }
     expect([...levelTestStepIds('piano', ['jazz'])]).toContain('k-tpair-6');
     expect([...levelTestStepIds('guitar')]).toContain('g-tpair-4');
@@ -565,7 +565,7 @@ describe('wiring', () => {
     expect(tags('tpk-close', 'RL', 0)).toContain('chords/voicing');
     // every lesson is free of emoji and names no teacher
     for (const u of ['tech:k-tpair', 'tech:g-tpair']) {
-      const l = JSON.stringify(MINI_LESSONS[UNIT_LESSON[u]]);
+      const l = JSON.stringify(MINI_LESSONS[lessonOf(u) ?? '']);
       expect(/\p{Extended_Pictographic}/u.test(l.replace(/𝄞/g, ''))).toBe(false);
       expect(/Weiskopf|Campbell|Bergonzi|Goldings/.test(l)).toBe(false);
     }

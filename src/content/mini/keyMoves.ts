@@ -153,10 +153,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:modulation-means': 'key-moves',
-  'topic:key-centres': 'key-centres',
-  'tech:k-keys': 'key-moves',
-  'tech:g-keys': 'key-moves',
-  'tech:b-keys': 'key-moves',
-};

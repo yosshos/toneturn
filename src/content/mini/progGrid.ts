@@ -90,10 +90,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The ear topic and the instrument levels open with this lesson (App.tsx gate: "topic:…" / "tech:<level id>"). */
-export const UNITS: Record<string, string> = {
-  'topic:grid-dictation': 'hearing-progressions',
-  ...Object.fromEntries(
-    ['k-ear-10', 'k-ear-11', 'k-ear-12', 'k-ear-13', 'k-ear-14', 'k-ear-15', 'k-ear-16', 'g-ear-11', 'g-ear-12', 'g-ear-13', 'b-ear-22', 'b-ear-23'].map((id) => [`tech:${id}`, 'hearing-progressions']),
-  ),
-};

@@ -150,6 +150,10 @@
   gap: 10px;
   flex: none;
 }
+/* SPEC-LESSONS-PASS R4 / R6: the game's lesson link sits in the header outside play only (a round is never interrupted) */
+:root:root main[data-gframe][data-gphase='play'] > .g2-head .th-link {
+  display: none;
+}
 :root:root main[data-gframe][data-gphase='setup'] > .g2-head h1 {
   /* the name moves into the cover */
   visibility: hidden;

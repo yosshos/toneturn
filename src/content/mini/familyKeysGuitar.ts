@@ -296,19 +296,4 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The family's first path level (tech:<family>) and the topic's level 1 open with these. */
-export const UNITS: Record<string, string> = {
-  'tech:fingers': 'fam-fingers',
-  'tech:control': 'fam-control',
-  'tech:k-classic': 'fam-k-classic',
-  'tech:k-pedal': 'fam-k-pedal',
-  'tech:advanced': 'fam-advanced',
-  'tech:g-fingerstyle': 'fam-g-fingerstyle',
-  'tech:g-picking': 'fam-g-picking',
-  'tech:g-fretting': 'fam-g-fretting',
-  'tech:g-legato': 'fam-g-legato',
-  'tech:g-lead': 'fam-g-lead',
-  'tech:g-flamenco': 'fam-g-flamenco',
-  'topic:song-strum': 'song-chords',
-};
 

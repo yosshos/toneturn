@@ -388,8 +388,3 @@ export const LESSONS: MiniLesson[] = [
     ],
   },
 ];
-
-/** The family's first path level (tech:<family>) opens with its lesson. */
-export const UNITS: Record<string, string> = Object.fromEntries(
-  ['g-bass', 'b-pluck', 'b-pocket', 'b-fret', 'b-length', 'b-styles', 'b-ghost', 'b-pick', 'b-impro', 'b-legato', 'b-slap', 'b-feel', 'b-up-arco', 'b-up-pizz', 'b-up-pos', 'b-up-scales'].map((f) => [`tech:${f}`, `fam-${f}`]),
-);

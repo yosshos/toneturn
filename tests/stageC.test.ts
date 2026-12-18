@@ -21,7 +21,7 @@ import { gradePlace, type ChoiceQuestion, type PlaceQuestion } from '../src/engi
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { shortName } from '../src/engine/pathNames';
 import { levelTestStepIds } from './levelTest/reach';
 import { parseChart } from '../src/engine/charts';
@@ -399,7 +399,7 @@ describe('wiring', () => {
   });
   it('quick lessons for the new concepts, en + he', () => {
     for (const k of ['tech:g-speed', 'tech:g-fusion', 'tech:g-cmarr', 'tech:g-solojazz', 'tech:d-pas', 'tech:d-trade', 'vocal:2231', 'vocal:2241', 'topic:three-voice', 'topic:one-hearing', 'topic:features']) {
-      const l = MINI_LESSONS[UNIT_LESSON[k]];
+      const l = MINI_LESSONS[lessonOf(k) ?? ''];
       expect(l, k).toBeTruthy();
       for (const s of l.steps) {
         expect(s.say.en.length).toBeGreaterThan(5);

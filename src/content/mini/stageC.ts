@@ -207,33 +207,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Units: the family (tech:<family>), the first level of each voice family (vocal:<level>), the topics. */
-export const UNITS: Record<string, string> = {
-  'tech:g-speed': 'guitar-top',
-  'tech:g-fusion': 'guitar-top',
-  'tech:g-cmarr': 'guitar-arranging',
-  'tech:g-solojazz': 'guitar-arranging',
-  'tech:g-hlfast': 'bh-line-devices',
-  // RESEARCH-TOP-TIERS: the piano and bass Harris lines at tempo share the guitar's lesson on the line devices.
-  'tech:k-hlfast': 'bh-line-devices',
-  'tech:b-hlfast': 'bh-line-devices',
-  'tech:d-pas': 'drum-rudiments-top',
-  'tech:d-stick': 'drum-rudiments-top',
-  'tech:d-synco': 'drum-grooves-top',
-  'tech:d-chapin': 'drum-grooves-top',
-  'tech:d-linear': 'drum-grooves-top',
-  'tech:d-brush': 'drum-form-top',
-  'tech:d-oddtempo': 'drum-form-top',
-  'tech:d-trade': 'drum-form-top',
-  'vocal:2201': 'voice-top',
-  'vocal:2211': 'voice-top',
-  'vocal:2221': 'voice-top',
-  'vocal:2271': 'voice-top',
-  'vocal:2231': 'voice-read-top',
-  'vocal:2241': 'voice-read-top',
-  'vocal:2251': 'voice-read-top',
-  'vocal:2261': 'voice-read-top',
-  'topic:three-voice': 'ear-top',
-  'topic:one-hearing': 'ear-top',
-  'topic:features': 'ear-top',
-};

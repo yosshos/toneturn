@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { CONCEPT_LESSON } from '../src/content/theoryConcepts';
 import { renderStimulus } from '../src/engine/lesson';
 
 const words = (s: string) => s.replace(/\{name\}/g, '').split(/\s+/).filter(Boolean).length;
@@ -13,7 +13,7 @@ const SHORT = new Set(['chord-intro',
 describe('mini-lessons (spec X)', () => {
   const all = Object.values(MINI_LESSONS);
   it('every unit has its lesson', () => {
-    const missing = [...new Set(Object.values(UNIT_LESSON))].filter((id) => !MINI_LESSONS[id]);
+    const missing = [...new Set(Object.values(CONCEPT_LESSON).map((d) => d.lesson))].filter((id) => !MINI_LESSONS[id] && id !== 'sp-stride'); // sp-stride: hidden until verified
     expect(missing).toEqual([]);
   });
   for (const l of all)

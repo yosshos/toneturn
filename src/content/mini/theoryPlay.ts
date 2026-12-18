@@ -337,11 +337,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:triad-pairs': 'triad-pairs',
-  'topic:pent-super': 'pent-super',
-  'topic:polychords': 'polychords',
-  'topic:reharm-own': 'reharm-own',
-  'tech:k-theory': 'k-theory',
-  'tech:g-theory': 'guitar-tp',
-};

@@ -14,9 +14,8 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { crossOnsets } from '../src/engine/drills/drumCross';
 import { MODULATIONS } from '../src/engine/drills/timeline';
 import { groupStarts, threeOverTwo, TIME_LEVELS, VOICE_FAMILIES } from '../src/engine/voiceFamilies';
-import { LESSONS, UNITS } from '../src/content/mini/rhythmGaps';
-import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { LESSONS } from '../src/content/mini/rhythmGaps';
+import { lessonOf } from './lessonOf';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { stepCatalogue } from '../src/engine/path';
 import { drillEvents } from '../src/engine/drills/events';
@@ -212,10 +211,7 @@ describe('voice: meter and cross-rhythm, sung', () => {
 
 describe('quick lessons', () => {
   it('every unit resolves to a lesson; no emoji in the lesson symbols', () => {
-    for (const [unit, id] of Object.entries(UNITS)) {
-      expect(UNIT_LESSON[unit], unit).toBe(id);
-      expect(MINI_LESSONS[id], id).toBeTruthy();
-    }
+    for (const [unit, id] of [['topic:metric-tap', 'metric-tap'], ['topic:hemiola-tap', 'hemiola-tap'], ['tech:k-rhythm-1', 'click-subdivide'], ['tech:k-rhythm-6', 'cross-rhythm'], ['tech:k-rhythm-16', 'basics-beat'], ['tech:k-rhythm-22', 'click-backbeat']]) expect(lessonOf(unit), unit).toBe(id);
     for (const l of LESSONS) expect(/\p{Extended_Pictographic}/u.test(l.emoji)).toBe(false);
     expect(TOPIC_GLYPH['metric-tap']).toBeTruthy();
     expect(TOPIC_GLYPH['hemiola-tap']).toBeTruthy();

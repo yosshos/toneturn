@@ -1,6 +1,7 @@
 // Vocal technique (spec addendum P): range calibration, the 10-level ladder, the daily warm-up, a live
 // pitch trace, per-take metric cards with a tip and listen-back, the range map and per-metric trends.
 
+import { LessonLink } from './LessonLink';
 import { legacyStarts, startsMirror, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { passesScore } from '../engine/drills/analyze';
 import { Icon } from './icons';
@@ -9,7 +10,6 @@ import { voiceSetFrame } from '../engine/sessionFrame/summary';
 import { vocalTags } from '../engine/taxonomy';
 import type { SkillId } from '../engine/lesson';
 import { useMiniGate } from './MiniLesson';
-import { vocalUnit } from '../content/miniStore';
 import { NotesView } from './NotesView';
 import { SungStaff } from './SungStaff';
 import { melodyMarks } from '../engine/sungLine';
@@ -626,7 +626,7 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         } catch {
           /* private mode */
         }
-      }} onLevel={(lv) => (lv === VOCAL_TOP_LEVEL ? onRuns() : gate(vocalUnit(lv), () => setView(openLevel(lv, range))))} onRuns={onRuns} />
+      }} onLevel={(lv) => (lv === VOCAL_TOP_LEVEL ? onRuns() : gate(`vocal:${lv}`, () => setView(openLevel(lv, range))))} onRuns={onRuns} />
 
       {rangeMap.length > 0 && (
         <section className="set-card">
@@ -1530,6 +1530,9 @@ function VocalSession({
           <Icon k="back" />
         </button>
         <h1>{test ? test.title : title}</h1>
+        {/* SPEC-LESSONS-PASS R4 / R6: the level's lesson; opening it stops a running take ungraded (back to ready). Hidden in
+            a test (it would void the probe). */}
+        {!test && typeof level === 'number' && <LessonLink item={`vocal:${level}`} lang={settings.uiLang === 'en' ? 'en' : 'he'} onOpen={() => (ctl.current?.abort(), piano.stopDrone(), setPhase('ready'))} />}
         <ReportButton />
       </header>
       {test?.head}

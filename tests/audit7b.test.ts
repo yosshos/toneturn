@@ -28,7 +28,7 @@ import { testFamilies } from '../src/engine/testUnits';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { shortName } from '../src/engine/pathNames';
 import { TOPIC_TAGS } from '../src/engine/taxonomy';
 import { LADDERS } from '../src/engine/placement';
@@ -357,7 +357,7 @@ describe('wiring (everything connects)', () => {
   });
   it('quick lessons open the new steps, en + he', () => {
     for (const k of ['topic:note-values', 'topic:interval-number', 'vocal:2104', 'vocal:2301', 'vocal:2311', 'vocal:2321', 'tech:g-jblues', 'tech:b-walk-21']) {
-      const l = MINI_LESSONS[UNIT_LESSON[k]];
+      const l = MINI_LESSONS[lessonOf(k) ?? ''];
       expect(l, k).toBeTruthy();
       for (const s of l.steps) {
         expect(s.say.en.length).toBeGreaterThan(5);

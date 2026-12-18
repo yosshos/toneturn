@@ -167,16 +167,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The lesson that opens each unit (tech:<family> = its first level, tech:<level id> = one level). */
-export const UNITS: Record<string, string> = {
-  'tech:k-solo': 'solo-rules',
-  'tech:k-solo-11': 'solo-duo',
-  'tech:k-solo-12': 'solo-duo',
-  'tech:k-solo-13': 'solo-chorus',
-  'tech:g-solo': 'solo-rules',
-  'tech:g-solo-9': 'solo-duo',
-  'tech:g-solo-10': 'solo-chorus',
-  'tech:b-solo': 'solo-rules',
-  'tech:b-solo-7': 'solo-duo',
-  'tech:b-solo-8': 'solo-chorus',
-};

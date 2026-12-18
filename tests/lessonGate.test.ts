@@ -73,4 +73,11 @@ describe('a skipped concept stays skipped', () => {
     const gate = readFileSync(join(__dirname, '..', 'src', 'ui', 'LessonGate.tsx'), 'utf8');
     expect(gate).toContain('spec.known ? spec.lesson : (spec.skip ?? spec.practice)');
   });
+  it('SPEC-LESSONS-PASS R1/R3: a Drills level start goes through the one gate; a level below the placed start is only offered', () => {
+    const drills = readFileSync(join(__dirname, '..', 'src', 'ui', 'Drills.tsx'), 'utf8');
+    expect(drills).toContain('const miniGate = useMiniGate();');
+    expect(drills).toMatch(/const placed = !!lv && \(starts\[view\.f\.id\] \?\? 0\) > lv\.level;\s*miniGate\(lv && !placed \? `tech:\$\{lv\.id\}` : null,/);
+    // no second gate: no screen renders the sheet itself, App owns the one LessonGate
+    for (const f of ['Drills.tsx', 'Vocal.tsx', 'Perform.tsx', 'Lesson.tsx']) expect(readFileSync(join(__dirname, '..', 'src', 'ui', f), 'utf8')).not.toContain('<LessonGate');
+  });
 });

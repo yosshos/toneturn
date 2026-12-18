@@ -6,7 +6,7 @@ import { generate } from '../src/engine/drills/generate';
 import { MORE_PEDAL_KEYS } from '../src/engine/drills/colorDrills';
 import { FIXED_KEY_LEVELS } from '../src/engine/drills/keys12';
 import { tuningById } from '../src/engine/fretboard';
-import { UNITS } from '../src/content/mini/reharmColor';
+import { lessonOf } from './lessonOf';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
 const g = (kind: string, key: number, option = 0) => generate({ family: 'g-color', kind, key, hands: 'R', instrument: 'guitar', option });
@@ -20,7 +20,7 @@ describe('more open-string pedals', () => {
       expect(lv.specs.some((x) => x.kind === kind)).toBe(true);
       expect(FIXED_KEY_LEVELS).toContain(lv.id);
       expect([...(lv.keys as number[])].sort()).toEqual([...MORE_PEDAL_KEYS[kind]].sort());
-      expect(UNITS[`tech:${lv.id}`]).toBe('pedal-point');
+      expect(lessonOf(`tech:${lv.id}`)).toBe('pedal-point');
       expect(levelDrills(lv, 'fifths-up').length).toBeGreaterThan(0);
     }
   });

@@ -193,23 +193,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The lesson that opens each unit (family = its first level; levels where a new topic starts). */
-export const UNITS: Record<string, string> = {
-  'tech:k-gig': 'gig-endings',
-  'tech:k-gig-1': 'gig-endings',
-  'tech:k-gig-2': 'gig-ballad',
-  'tech:k-gig-3': 'gig-endings',
-  'tech:k-gig-9': 'gig-tune',
-  'tech:g-gig': 'gig-endings',
-  'tech:g-gig-1': 'gig-endings',
-  'tech:g-gig-4': 'gig-ballad',
-  'tech:g-gig-5': 'gig-tune',
-  'tech:b-gig': 'gig-ballad',
-  'tech:b-gig-1': 'gig-ballad',
-  'tech:b-gig-2': 'gig-endings',
-  'tech:b-gig-5': 'gig-tune',
-  // intros and endings by ear (the instruments' own ear counterparts of the topic)
-  'tech:g-gig-9': 'gig-endings',
-  'tech:b-gig-9': 'gig-endings',
-  'topic:intro-ending': 'gig-endings',
-};

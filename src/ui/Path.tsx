@@ -345,7 +345,7 @@ import { withRepFacts } from '../engine/pathBonus';
 import { decorateMastery, missingFor, unitMastery, type MasteryCtx } from '../engine/pathMastery';
 import { KEY_LABEL } from '../engine/analysis/keyMastery';
 import { stepsInWorkout } from './workoutLog';
-import { StepLessonRow } from './TheoryHelp';
+import { StepLessonRow } from './LessonLink';
 import { countNoun } from '../engine/plural';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */

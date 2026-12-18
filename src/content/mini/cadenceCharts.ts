@@ -77,8 +77,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'tech:k-cadlib': 'cadence-charts',
-  'tech:g-cadlib': 'cadence-charts',
-  'tech:b-cadlib': 'cadence-charts',
-};

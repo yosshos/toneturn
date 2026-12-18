@@ -12,7 +12,7 @@ import { hasRubato } from '../src/engine/drills/rubato';
 import { courseInput } from '../src/engine/courses';
 import { eligible, stepCatalogue, STEP_PREREQ, type PathInput } from '../src/engine/path';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { refresherFor } from '../src/content/refresher';
 import { noteAt, TUNINGS } from '../src/engine/fretboard';
 const STD = TUNINGS[0];
@@ -233,10 +233,10 @@ describe('wiring', () => {
     expect(d('tech:g-harris-8')).toBeLessThan(1500);
   });
   it('the topic, the keys and the guitar levels open with the lesson; the lesson has demos for every quality', () => {
-    const id = UNIT_LESSON['topic:bh-pivot-arp'];
+    const id = lessonOf('topic:bh-pivot-arp') ?? '';
     expect(MINI_LESSONS[id]).toBeDefined();
     for (let l = 1; l <= TOPIC_GEN['bh-pivot-arp'].levels.length; l++) expect(refresherFor(genTopic('bh-pivot-arp', 7, l, 'r'))?.id).toBe(id);
-    for (const t of ['harris-19', 'harris-20', 'harris-21', 'harris-22', 'harris-23', 'harris-24', 'g-harris-8', 'g-harris-9', 'g-harris-10', 'b-barry-7', 'b-barry-8']) expect(UNIT_LESSON[`tech:${t}`]).toBe(id);
+    for (const t of ['harris-19', 'harris-20', 'harris-21', 'harris-22', 'harris-23', 'harris-24', 'g-harris-8', 'g-harris-9', 'g-harris-10', 'b-barry-7', 'b-barry-8']) expect(lessonOf(`tech:${t}`)).toBe(id);
     const all = [...MINI_LESSONS[id].steps, ...(MINI_LESSONS[id].more ?? [])];
     const lines = all.flatMap((s) => s.play ?? []).filter((x) => x.kind === 'notes').map((x) => (x as { midis: number[] }).midis.join());
     for (const q of ARP_QUALITIES) expect(lines, q).toContain(pivotArp(60, q).join());

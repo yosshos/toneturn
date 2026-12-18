@@ -10,7 +10,7 @@ import { DIM7S, IV_PAIRS, lowerDimNote, MEDIANT_WORDS, sharesTritone } from '../
 import { baseFor, isTzSave, neighbourCell, newTzSave, tzCells, tzCurrent, tzItem, tzLimit, tzMove, tzOver, tzResult, TZ_ITEMS, TZ_LEVELS } from '../src/engine/tonnetz';
 import { courseInput } from '../src/engine/courses';
 import { eligible, GAME_PREREQ, GAME_STEPS, gameForArea, STEP_PREREQ, stepCatalogue, type PathInput } from '../src/engine/path';
-import { lessonForUnit } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { hasShortName } from '../src/engine/pathNames';
 import { TOPIC_MARK } from '../src/ui/stepMarks';
 import { GAME_STEP_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
@@ -106,7 +106,7 @@ describe('the three topics: every item well formed and its answer derived', () =
 describe('registrations', () => {
   it('lesson, path name, mark, glyph, coach hint, group, sub-skills', () => {
     for (const t of TOPICS) {
-      expect(lessonForUnit(`topic:${t}`)?.id).toBe(t);
+      expect(unitLesson(`topic:${t}`)?.id).toBe(t);
       expect(hasShortName(t)).toBe(true);
       expect(TOPIC_MARK[t]).toBeTruthy();
       expect(GLYPHS[TOPIC_GLYPH[t]]).toBeDefined();
@@ -118,7 +118,7 @@ describe('registrations', () => {
     expect(SUB_BY_ID['theory/symmetry']).toBeTruthy();
     expect(SUB_BY_ID['chords/symmetry']).toBeTruthy();
     expect(GLYPHS.tonnetz && PAPER.tonnetz && GAME_STEP_GLYPH.tonnetz === 'tonnetz').toBeTruthy();
-    expect(lessonForUnit('game:tonnetz')?.id).toBe('neo-riemann');
+    expect(unitLesson('game:tonnetz')?.id).toBe('neo-riemann');
   });
 
   it('in the Ear course (not Jazz), right after the symmetric scales, each topic after the one before', () => {

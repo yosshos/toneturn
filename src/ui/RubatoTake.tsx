@@ -29,7 +29,8 @@ import { HearButton } from './HearDrill';
 import { useAnyNote, type FiringNote } from './anyNote';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
-import { theoryForDrill, useTheoryHelp, type TheoryTarget } from './TheoryHelp';
+import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
+import { useLessonLink } from './LessonLink';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -226,7 +227,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   const briefOpen = !!brief?.open;
   // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link and icon. Opening it during a take ends the take uncounted
   // (as a lost keyboard does: not graded, stored or uploaded); while it is open, no note starts the next one.
-  const theory = useTheoryHelp(useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]), lang, () => {
+  const theory = useLessonLink(useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]), lang, () => {
     if (!on) return;
     stop.current?.();
     setOn(false);

@@ -18,7 +18,8 @@ import { levelTestFamilies, levelTestStepIds } from './levelTest/reach';
 import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { MINI_LESSONS, lessonForUnit } from '../src/content/minilessons';
+import { MINI_LESSONS } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { TOPIC_GEN } from '../src/engine/topics';
 import { revealCoach } from '../src/engine/coach';
 import { humanTake, steadySd } from './pianoTake';
@@ -326,7 +327,7 @@ describe('wiring', () => {
   it('a lesson opens every level (family or level lesson), en + he, with note demos and no emoji', () => {
     for (const [fam, levels] of allLevels())
       for (const lv of levels) {
-        const l = lessonForUnit(`tech:${lv.id}`) ?? lessonForUnit(`tech:${fam}`);
+        const l = unitLesson(`tech:${lv.id}`) ?? unitLesson(`tech:${fam}`);
         expect(l, lv.id).toBeTruthy();
       }
     for (const id of ['vocab-approach', 'vocab-enclose', 'vocab-time', 'vocab-harris', 'vocab-lines']) {

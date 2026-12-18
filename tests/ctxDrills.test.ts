@@ -5,7 +5,8 @@ import { BROTHERS, CTX_KEYS, brotherArp, bassCtxFamily, ctxItem, genBassCtx, gen
 import { tuningById } from '../src/engine/fretboard';
 import type { DrillSpec } from '../src/engine/drills/types';
 import type { SpecTemplate } from '../src/engine/drills/generate';
-import { LESSONS, UNITS } from '../src/content/mini/jazzContext';
+import { LESSONS } from '../src/content/mini/jazzContext';
+import { lessonOf } from './lessonOf';
 import { TOPIC_GEN } from '../src/engine/topicKit';
 import '../src/engine/topics';
 
@@ -171,7 +172,7 @@ describe('jazz in context: lessons and the ear level', () => {
       expect(HE.test(l.title.he) && HE.test(l.takeaway.he), l.id).toBe(true);
       for (const st of l.steps) expect(HE.test(st.say.he), l.id).toBe(true);
     }
-    for (const v of Object.values(UNITS)) expect(ids.has(v), v).toBe(true);
+    for (const k of ['k-ctx', 'g-ctx', 'b-ctx']) expect(ids.has(lessonOf(`tech:${k}`) ?? ''), k).toBe(true);
   });
   it('bh-brothers level 4: which brother replaced the V', () => {
     const g = TOPIC_GEN['bh-brothers'];

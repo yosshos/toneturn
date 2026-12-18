@@ -1,4 +1,6 @@
-// Theory help from the drills (AUDIT-THEORY-HELP-2026-12-01, owner OK 2026-12-01): a learner in a drill who has forgotten
+// Theory help: what an exercise's lesson is (the targets, resolved through lessonFor, SPEC-LESSONS-PASS §2.1). The link,
+// the icon and the sheet that open it live in LessonLink.tsx (the one component, R5).
+// History — AUDIT-THEORY-HELP-2026-12-01, owner OK 2026-12-01: a learner in a drill who has forgotten
 // the theory opens, from the exercise screen, the concept's one-liner, its short lesson and its In-depth part.
 //  - an "About: <concept>" link on the take's brief card, highlighted ("New idea") the first time the concept is met;
 //  - one icon in the take's control row (a running take stops: not graded, like Stop);
@@ -6,22 +8,18 @@
 // Never auto-played: nothing opens by itself, and the count-in waits for Ready. Opening a lesson is not practice and not
 // evidence — it writes only the lesson's existing "seen" flags (learned / miniSeen, by App's player); no XP, minutes,
 // ticks, `knows`, streak or Path ✓ (guarded by tests/theoryHelp.test.ts).
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { MINI_LESSONS, ladderLessonKey, lessonForUnit, UNIT_LESSON } from '../content/miniStore';
+import { MINI_LESSONS, lessonFor, teachesOf } from '../content/miniStore';
 import type { Bi, MiniLesson } from '../content/miniTypes';
 import { TERM_BY_ID, termsIn, type Term } from '../content/glossary';
-import { CONCEPT_LESSON, DRILL_CONCEPT, TOPIC_LEVEL_CONCEPT } from '../content/theoryConcepts';
-import { levelOfDrill } from '../engine/drills/plan';
+import { CONCEPT_LESSON } from '../content/theoryConcepts';
+import { familyById, levelOfDrill } from '../engine/drills/plan';
 import { courseFamilies } from '../engine/areaMap';
 import type { CourseId } from '../engine/courses';
-import type { Drill } from '../engine/drills/types';
+import type { Drill, FamilyId } from '../engine/drills/types';
 import type { LickContext } from '../engine/licks';
-import type { Stimulus } from '../engine/lesson';
-import { renderStimulus } from '../engine/lesson';
-import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
-import { piano } from './services';
-import '../theoryhelp.css';
+import { questionItem } from '../content/refresher';
+import type { Question } from '../engine/lesson';
 
 type Lang = 'en' | 'he';
 
@@ -40,11 +38,13 @@ export interface TheoryTarget {
 /** The glossary line for a lesson without a stated term: the first term its title or takeaway names. */
 const termOfLesson = (l: MiniLesson): Term | null => termsIn(`${l.title.en}. ${l.takeaway.en}`, 'en', 1)[0] ?? null;
 
-/** A concept → its target (null when neither its lesson nor its term is shown). */
+/** A concept → its target (null when neither its lesson nor its term is shown). A lesson that is its own concept
+ *  (no title in the table) shows the lesson's own title and the first term it names, keyed "lesson:<id>". */
 export function theoryForConcept(conceptId: string): TheoryTarget | null {
   const d = CONCEPT_LESSON[conceptId];
   if (!d) return null;
   const lesson = MINI_LESSONS[d.lesson] ?? null;
+  if (!d.title) return lesson ? { key: `lesson:${lesson.id}`, title: lesson.title, lesson, deep: false, term: (d.term && TERM_BY_ID[d.term]) || termOfLesson(lesson) } : null;
   const term = (d.term && TERM_BY_ID[d.term]) || (lesson ? termOfLesson(lesson) : null);
   if (!lesson && !term) return null;
   const steps = lesson ? (d.deep ? lesson.more ?? [] : lesson.steps) : [];
@@ -58,27 +58,38 @@ export function theoryForLesson(id: string | null | undefined): TheoryTarget | n
   return { key: `lesson:${lesson.id}`, title: lesson.title, lesson, deep: false, term: termOfLesson(lesson) };
 }
 
-/** A technique level: its concept (theoryConcepts.ts), else the level's or the family's own lesson. */
-export function theoryForLevel(levelId: string, family: string): TheoryTarget | null {
-  const concept = DRILL_CONCEPT[levelId];
-  if (concept) {
-    const t = theoryForConcept(concept);
-    if (t) return t;
-  }
-  const unit = ladderLessonKey('tech', { family, ref: levelId });
-  return theoryForLesson(unit ? lessonForUnit(unit)?.id : null);
+/** An item ("tech:<level>", "vocal:<level>", "topic:<topic>[:<level>]", "game:<id>", "perform:<tab>", a path lesson id)
+ *  → its target, through lessonFor (SPEC-LESSONS-PASS §2.1: the one resolver). */
+export function theoryForItem(item: string, seen?: (lessonId: string) => boolean): TheoryTarget | null {
+  const r = lessonFor(item, seen);
+  return r ? theoryForConcept(r.concept) : null;
 }
+
+/** A question (Ear / theory exercise) → its topic level's target, else its hand-made lesson's; none otherwise (C6). */
+export function theoryForQuestion(q: Question, lessonId?: string | null): TheoryTarget | null {
+  const item = questionItem(q);
+  return (item && theoryForItem(item)) || (lessonId ? theoryForItem(lessonId) : null);
+}
+
+/** A technique level → its target. */
+export const theoryForLevel = (levelId: string): TheoryTarget | null => theoryForItem(`tech:${levelId}`);
+
+/** A family's first level: the target of a drill that is in the family but on no level of it (a coach stage item). */
+const familyFirst = (family: string): TheoryTarget | null => {
+  const first = familyById(family as FamilyId)?.levels[0];
+  return first ? theoryForLevel(first.id) : null;
+};
 
 /** The drill being played → its level's target (null for items outside the technique catalogue: pieces, my song …). */
 export function theoryForDrill(drill: Drill): TheoryTarget | null {
   try {
     const lv = levelOfDrill(drill);
-    // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) carries the minor
-    // concept; its major items (the key session's one-octave contrary step) get the family's own lesson instead.
-    if (lv && DRILL_CONCEPT[lv.id] === 'minor-scales' && !drill.spec.minor) return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);
-    if (lv) return theoryForLevel(lv.id, drill.spec.family);
+    // A mixed level (AUDIT-SCALES scales-16: major and harmonic minor, one octave hands together) teaches the minor
+    // concept; its major items (the key session's one-octave contrary step) get the family's first lesson instead.
+    if (lv && teachesOf(`tech:${lv.id}`).includes('minor-scales') && !drill.spec.minor) return familyFirst(drill.spec.family);
+    if (lv) return theoryForLevel(lv.id);
     // a coach stage item (stages.ts: its spec carries the stage's own keys) or an item no template matches: the family
-    return theoryForLesson(lessonForUnit(`tech:${drill.spec.family}`)?.id);
+    return familyFirst(drill.spec.family);
   } catch {
     return null;
   }
@@ -101,22 +112,20 @@ export function theoryForLick(ctx: LickContext | 'free'): TheoryTarget | null {
   return (m?.concept ? theoryForConcept(m.concept) : null) ?? theoryForLesson(m?.lesson ?? 'lick-trainer');
 }
 
-/** A Path step's lesson (the step sheet's "Lesson" / "In depth"): technique by its level, vocal by its track, a topic by
- *  its level's own lesson or the topic's, a game or a hand-made lesson by its unit. */
-export function theoryForPathStep(step: { kind: string; topic?: string; level?: number; lesson?: string; game?: string; ladder?: { family: string; ref: string } }): TheoryTarget | null {
-  if (step.kind === 'tech' && step.ladder) return theoryForLevel(step.ladder.ref, step.ladder.family);
-  if (step.kind === 'vocal' && step.ladder) {
-    const unit = ladderLessonKey('vocal', step.ladder);
-    return theoryForLesson(unit ? lessonForUnit(unit)?.id : null);
-  }
-  if (step.topic) {
-    const own = step.level !== undefined ? TOPIC_LEVEL_CONCEPT[`${step.topic}:${step.level}`] : undefined;
-    if (own) return theoryForConcept(own);
-    return theoryForLesson(UNIT_LESSON[`topic:${step.topic}`]);
-  }
-  if (step.lesson) return theoryForLesson(UNIT_LESSON[step.lesson]);
-  if (step.game) return theoryForLesson(UNIT_LESSON[`game:${step.game}`]);
+/** The item key of a Path step (lessonFor): technique and vocal by level, a topic by its level, a game, a path lesson. */
+export function pathStepItem(step: { kind: string; topic?: string; level?: number; lesson?: string; game?: string; ladder?: { family: string; ref: string } }): string | null {
+  if (step.kind === 'tech' && step.ladder) return `tech:${step.ladder.ref}`;
+  if (step.kind === 'vocal' && step.ladder) return `vocal:${step.ladder.ref}`;
+  if (step.topic) return step.level !== undefined ? `topic:${step.topic}:${step.level}` : `topic:${step.topic}`;
+  if (step.lesson) return step.lesson;
+  if (step.game) return `game:${step.game}`;
   return null;
+}
+
+/** A Path step's lesson (the step sheet's "Lesson" / "In depth"). */
+export function theoryForPathStep(step: Parameters<typeof pathStepItem>[0]): TheoryTarget | null {
+  const item = pathStepItem(step);
+  return item ? theoryForItem(item) : null;
 }
 
 /** A glossary term (the command palette): the concept that names it, else the term alone with the first lesson about it. */
@@ -131,18 +140,15 @@ export function theoryForTerm(termId: string): TheoryTarget | null {
 }
 
 /**
- * The lessons of an instrument course (Lessons → "For this instrument"): every lesson its families' levels open
- * ("tech:<family>" / "tech:<family>-<n>" in UNIT_LESSON, which includes the concept lessons of theoryConcepts.ts).
+ * The lessons of an instrument course (Lessons → "For this instrument"): every lesson its families' levels open (lessonFor).
  * Null for a course without technique families (Ear, Theory, Voice): no filter.
  */
 export function lessonsForFamilies(families: ReadonlySet<string> | undefined): Set<string> | null {
   if (!families?.size) return null;
   const out = new Set<string>();
-  for (const [unit, lesson] of Object.entries(UNIT_LESSON)) {
-    if (!unit.startsWith('tech:') || !MINI_LESSONS[lesson]) continue;
-    const id = unit.slice(5);
-    const fam = families.has(id) ? id : id.replace(/-\d+$/, '');
-    if (families.has(fam)) out.add(lesson);
+  for (const id of families) for (const lv of familyById(id as FamilyId)?.levels ?? []) {
+    const l = lessonFor(`tech:${lv.id}`)?.lesson;
+    if (l) out.add(l.id);
   }
   return out;
 }
@@ -156,28 +162,6 @@ export function searchLessons(lessons: MiniLesson[], q: string): MiniLesson[] {
     const hay = norm(`${l.title.en} ${l.title.he} ${l.takeaway.en} ${l.takeaway.he} ${termsIn(`${l.title.en}. ${l.takeaway.en}`, 'en', 6).map((t) => `${t.label.en} ${t.label.he}`).join(' ')}`);
     return words.every((w) => hay.includes(w));
   });
-}
-
-/** A Path step's "Lesson" / "In depth" (AUDIT-THEORY-HELP §5.2): replays the step's lesson at any time, never counted. */
-export function StepLessonRow({ step, lang }: { step: Parameters<typeof theoryForPathStep>[0]; lang: Lang }) {
-  const api = useTheoryApi();
-  const t = useMemo(() => theoryForPathStep(step), [step]);
-  if (!api || !t?.lesson) return null;
-  const lesson = t.lesson;
-  const he = lang === 'he';
-  const open = (deep: boolean) => api.open(lesson, { deep, ...(t.step !== undefined && deep === t.deep ? { step: t.step } : {}) }, () => undefined);
-  return (
-    <div className="th-step-lesson" data-step-lesson={lesson.id}>
-      <button type="button" className="btn ghost small" onClick={() => open(false)} data-step-lesson-short="1">
-        <Icon k="book" size={14} /> {he ? 'שיעור' : 'Lesson'}: <bdi>{t.title[lang]}</bdi>
-      </button>
-      {lesson.more?.length ? (
-        <button type="button" className="btn ghost small" onClick={() => open(true)} data-step-lesson-deep="1">
-          {he ? 'לעומק' : 'In depth'}
-        </button>
-      ) : null}
-    </div>
-  );
 }
 
 /** The lessons of a course's technique families (null: a course without them). */
@@ -229,136 +213,3 @@ export function lessonSeenPatch(s: { learned?: Record<string, string>; miniSeen?
   return heardAll ? { learned: { ...(s?.learned ?? {}), [lessonId]: at } } : { miniSeen: { ...(s?.miniSeen ?? {}), [lessonId]: at } };
 }
 
-/** What App gives the drills: whether a lesson was seen, and how to open it over the screen (its player). */
-export interface TheoryHelpApi {
-  seen: (lessonId: string) => boolean;
-  /** Open the lesson over the screen; `after` runs when it closes. Writes only the lesson's "seen" flags. */
-  open: (lesson: MiniLesson, opts: { deep?: boolean; step?: number }, after: () => void) => void;
-}
-export const TheoryHelpContext = createContext<TheoryHelpApi | null>(null);
-export const useTheoryApi = () => useContext(TheoryHelpContext);
-
-const TX = {
-  en: { about: 'About', newIdea: 'New idea', open: 'About this idea', short: 'Short lesson', shortHint: 'about 1 min', deep: 'In depth', deepHint: 'about 2 min', close: 'Close', play: 'Play', note: 'Reading is not practice: the take waits for you.' },
-  he: { about: 'על הנושא', newIdea: 'רעיון חדש', open: 'על הרעיון', short: 'שיעור קצר', shortHint: 'כדקה', deep: 'לעומק', deepHint: 'כ־2 דקות', close: 'סגירה', play: 'השמעה', note: 'קריאה אינה תרגול: התרגיל מחכה לכם.' },
-};
-
-const playStim = async (stim: Stimulus[]) => {
-  try {
-    await piano.unlock();
-    const r = renderStimulus(stim);
-    await piano.play(r.events, r.length, new AbortController().signal);
-  } catch {
-    /* no audio */
-  }
-};
-
-/** The sheet over the exercise: the glossary line, Short lesson, In depth. */
-export function TheorySheet({ target, lang, onClose, onLesson }: { target: TheoryTarget; lang: Lang; onClose: () => void; onLesson: (deep: boolean) => void }) {
-  const tx = TX[lang];
-  const { lesson, term } = target;
-  const id = `th-title-${target.key.replace(/[^a-z0-9-]/gi, '')}`;
-  return (
-    <div className="sheet-backdrop th-backdrop" onClick={onClose}>
-      <div className="sheet th-sheet" role="dialog" aria-modal="true" aria-labelledby={id} data-theory-sheet={target.key} onClick={(e) => e.stopPropagation()}>
-        <header className="th-head">
-          <span>
-            <small>{tx.about}</small>
-            <h2 id={id}>{target.title[lang]}</h2>
-          </span>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={tx.close} data-theory-close="1">
-            <Icon k="close" />
-          </button>
-        </header>
-        {term ? (
-          <div className="th-term" data-theory-term={term.id}>
-            <p>
-              <b>{term.label[lang]}</b> — {term.explain[lang]}
-            </p>
-            {term.example && <p className="th-example">{term.example[lang]}</p>}
-            <button type="button" className="icon-btn th-play" onClick={() => void playStim(term.play)} aria-label={tx.play}>
-              <Icon k="speaker" />
-            </button>
-          </div>
-        ) : (
-          lesson && <p className="th-term">{lesson.takeaway[lang]}</p>
-        )}
-        {lesson && (
-          <div className="th-actions">
-            <button type="button" className="btn primary" onClick={() => onLesson(false)} data-theory-short="1">
-              <Icon k="book" /> {tx.short} <small>· {tx.shortHint}</small>
-            </button>
-            {lesson.more?.length ? (
-              <button type="button" className="btn ghost" onClick={() => onLesson(true)} data-theory-deep="1">
-                {tx.deep} <small>· {tx.deepHint}</small>
-              </button>
-            ) : null}
-          </div>
-        )}
-        <p className="th-note">{tx.note}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The brief card's "About: <concept>" link; marked "New idea" while its lesson was never opened. */
-export function AboutLink({ target, fresh, lang, onOpen }: { target: TheoryTarget; fresh: boolean; lang: Lang; onOpen: () => void }) {
-  const tx = TX[lang];
-  return (
-    <button type="button" className={`link th-about ${fresh ? 'fresh' : ''}`} onClick={onOpen} data-theory-about={target.key} data-theory-fresh={fresh ? '1' : undefined}>
-      {fresh && <span className="th-new">{tx.newIdea}</span>}
-      <Icon k="book" size={14} />
-      <span>
-        {tx.about}: <bdi>{target.title[lang]}</bdi>
-      </span>
-    </button>
-  );
-}
-
-/** The control row's icon. */
-export function TheoryIcon({ target, fresh, lang, onOpen }: { target: TheoryTarget; fresh: boolean; lang: Lang; onOpen: () => void }) {
-  const tx = TX[lang];
-  return (
-    <button type="button" className={`icon-btn th-icon ${fresh ? 'fresh' : ''}`} onClick={onOpen} aria-label={`${tx.about}: ${target.title[lang]}`} title={`${tx.about}: ${target.title[lang]}`} data-theory-icon={target.key}>
-      {/* design review 2026-12-10: the header's reading-mode book (TalkToggle) sat on the same take screen — the concept's
-          "About" is the bulb, so the two never read as one control */}
-      <Icon k="tip" size={18} />
-    </button>
-  );
-}
-
-/**
- * The help of one take: the link, the icon, the sheet, and `busy` (the sheet or the lesson is open — the take must not
- * start on a note, and an auto count-in is cancelled by the caller's `onOpen`). Null target or no App provider: nothing.
- */
-export function useTheoryHelp(target: TheoryTarget | null, lang: Lang, onOpen?: () => void): { busy: boolean; link: ReactNode; icon: ReactNode; sheet: ReactNode } {
-  const api = useTheoryApi();
-  const [state, setState] = useState<'closed' | 'sheet' | 'lesson'>('closed');
-  const on = !!api && !!target;
-  const fresh = on && !!target!.lesson && !api!.seen(target!.lesson.id);
-  const open = () => {
-    onOpen?.();
-    setState('sheet');
-  };
-  if (!on) return { busy: false, link: null, icon: null, sheet: null };
-  const t = target!;
-  return {
-    busy: state !== 'closed',
-    link: <AboutLink target={t} fresh={fresh} lang={lang} onOpen={open} />,
-    icon: <TheoryIcon target={t} fresh={fresh} lang={lang} onOpen={open} />,
-    sheet:
-      state === 'sheet' ? (
-        <TheorySheet
-          target={t}
-          lang={lang}
-          onClose={() => setState('closed')}
-          onLesson={(deep) => {
-            if (!t.lesson) return;
-            setState('lesson');
-            const step = t.step !== undefined && deep === t.deep ? t.step : undefined;
-            api!.open(t.lesson, { deep, ...(step !== undefined ? { step } : {}) }, () => setState('closed'));
-          }}
-        />
-      ) : null,
-  };
-}

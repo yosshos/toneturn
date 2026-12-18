@@ -13,7 +13,7 @@ import type { PlaceQuestion } from '../src/engine/lesson';
 import { FAMILY_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { MINI_LESSONS } from '../src/content/minilessons';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { humanTake, steadySd } from './pianoTake';
 import { drillBandHits } from '../src/engine/drills/bandTimeline';
 import { bandBass } from '../src/engine/drills/bassBand';
@@ -199,7 +199,7 @@ describe('PIANO_JAZZ wiring', () => {
           // The note given is part of the answer, except where it is the voice that moves (borrowing, the raised note).
           if (t === 'key-jazz' || level <= 3) expect(q.target.includes(q.given!.midis![0]), `${t} ${level} ${seed}`).toBe(true);
         }
-      const l = MINI_LESSONS[UNIT_LESSON[`topic:${t}`]];
+      const l = MINI_LESSONS[lessonOf(`topic:${t}`) ?? ''];
       expect(l, t).toBeDefined();
       const text = JSON.stringify(l);
       expect(/\p{Extended_Pictographic}/u.test(text.replace(/𝄞/g, ''))).toBe(false);

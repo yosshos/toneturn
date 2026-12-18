@@ -916,20 +916,3 @@ LESSONS.push(
   },
 );
 
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = {
-  'topic:play-back': 'play-back',
-  'topic:fret-notes': 'fret-notes',
-  'topic:string-notes': 'string-notes',
-  'topic:fret-intervals': 'fret-intervals',
-  'topic:fret-chords': 'fret-chords',
-  'topic:fret-scales': 'fret-scales',
-  'topic:bass-notes': 'bass-notes',
-  'topic:bass-shapes': 'bass-shapes',
-  'topic:bass-intervals': 'bass-intervals',
-  'topic:bass-scales': 'bass-scales',
-  'topic:key-notes': 'key-notes',
-  'topic:key-read': 'key-read',
-  'topic:key-shapes': 'key-shapes',
-  'topic:key-scales': 'key-scales',
-};

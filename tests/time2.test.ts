@@ -4,7 +4,8 @@ import { TOPIC_TAGS } from '../src/engine/taxonomy';
 import { applyClicks, gapBars, gradeLanes, gradeTempo, steadyBeat, tempoTimeline } from '../src/engine/clicks';
 import { onsetBeats, readTimeline, totalBeats, type Rhythm } from '../src/engine/rhythm';
 import { renderStimulus } from '../src/engine/lesson';
-import { LESSONS, UNITS } from '../src/content/mini/time2';
+import { LESSONS } from '../src/content/mini/time2';
+import { lessonOf } from './lessonOf';
 
 const NEW = ['click-subdivide', 'click-backbeat', 'gap-click', 'tempo-memory', 'poly-tap', 'rhythm-errors', 'drum-read', 'tempo-react', 'sight-tap'];
 const DEEP: Record<string, number> = { polyrhythm: 4, 'swing-ratio': 4, syncopation: 4, downbeat: 4, 'displacement-3': 3, 'eastern-rhythm': 5, 'odd-meter': 5 };
@@ -14,8 +15,8 @@ describe('time with the click: topics', () => {
     for (const t of NEW) {
       expect(TOPIC_GEN[t], t).toBeTruthy();
       expect(TOPIC_TAGS[t], t).toBeTruthy();
-      expect(UNITS[`topic:${t}`], t).toBeTruthy();
-      expect(LESSONS.some((l) => l.id === UNITS[`topic:${t}`])).toBe(true);
+      expect(lessonOf(`topic:${t}`), t).toBeTruthy();
+      expect(LESSONS.some((l) => l.id === lessonOf(`topic:${t}`))).toBe(true);
     }
   });
   it('deepened topics have their new levels', () => {

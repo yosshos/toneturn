@@ -234,10 +234,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  'topic:octave-division': 'octave-division',
-  'topic:neo-riemann': 'neo-riemann',
-  'topic:interval-vector': 'interval-vector',
-  // The Tonnetz game opens with the P / L / R lesson.
-  'game:tonnetz': 'neo-riemann',
-};

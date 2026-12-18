@@ -19,7 +19,7 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { generate } from '../src/engine/drills/generate';
 import { gradeHeldChoices, analyzeHeldChoiceTake } from '../src/engine/drills/ctFreeAnalyze';
 import { OPEN_PEDAL } from '../src/engine/drills/colorDrills';
-import { UNITS } from '../src/content/mini/reharmColor';
+import { lessonOf } from './lessonOf';
 import type { PlayedNote } from '../src/engine/drills/types';
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
@@ -289,8 +289,8 @@ describe('the guitar open-string pedal (g-color 13–15)', () => {
     }
   });
   it('the lesson is pedal point; the levels stay in their keys', () => {
-    expect(UNITS['tech:g-color-13']).toBe('pedal-point');
-    expect(UNITS['tech:g-color-15']).toBe('pedal-point');
+    expect(lessonOf('tech:g-color-13')).toBe('pedal-point');
+    expect(lessonOf('tech:g-color-15')).toBe('pedal-point');
   });
 });
 
@@ -336,6 +336,6 @@ describe('the bass hears borrowed chords (b-ear 24)', () => {
     expect(dkey).not.toMatch(/A♯|D♯/);
     const step = stepCatalogue().find((s) => s.id === 'tech:b-ear-24')!;
     expect(step.difficulty).toBe(1450);
-    expect(UNITS['tech:b-ear-24']).toBe('modal-mix');
+    expect(lessonOf('tech:b-ear-24')).toBe('modal-mix');
   });
 });

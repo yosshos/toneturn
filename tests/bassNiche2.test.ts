@@ -17,7 +17,7 @@ import { stepCatalogue } from '../src/engine/path';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
 import { drillEvents } from '../src/engine/drills/events';
-import { lessonForUnit } from '../src/content/minilessons';
+import { unitLesson } from './lessonOf';
 import { STD_LADDER } from '../src/engine/drills/bassNiche2';
 import { referenceOf, NO_REFERENCE } from '../src/content/references';
 import { standardById } from '../src/engine/standardsLib';
@@ -80,7 +80,7 @@ describe('BASS_NICHE_PLAN P2: wiring', () => {
     for (const f of ['b-std', 'b-ext']) {
       expect(GLYPHS[FAMILY_GLYPH[f]], f).toBeDefined();
       expect(Object.entries(FAMILY_GLYPH).filter(([k, g]) => k !== f && g === FAMILY_GLYPH[f]).map(([k]) => k), f).toEqual([]);
-      expect(lessonForUnit(`tech:${f}`), f).not.toBeNull();
+      expect(unitLesson(`tech:${f}`), f).not.toBeNull();
     }
     // Rated with a second skill (the upright and pick families carry the instrument tag only, as before).
     for (const l of P2_LEVELS().filter((x) => !/^b-(up-walk|pick)-/.test(x.id))) {

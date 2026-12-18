@@ -18,7 +18,7 @@ import { classifyOption } from '../src/engine/drills/tonality';
 import { areaOf } from '../src/engine/drills/ladderAreas';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 import { MINI_LESSONS } from '../src/content/minilessons';
 import { areaOf as familyArea } from '../src/engine/areaMap';
 import { levelTestFamilies, unitOfStep } from './levelTest/reach';
@@ -48,7 +48,7 @@ describe('the k-switch family (§2.1)', () => {
     expect(familyArea('keys', 'k-switch')).toBe('technique');
     expect(FAMILY_GLYPH['k-switch']).toBe('switch');
     expect(GLYPHS).toHaveProperty('switch');
-    expect(MINI_LESSONS[UNIT_LESSON['tech:k-switch']]).toBeDefined();
+    expect(MINI_LESSONS[lessonOf('tech:k-switch') ?? '']).toBeDefined();
     for (const l of f.levels)
       for (const sp of l.specs) {
         expect(areaOf('k-switch', sp.kind, sp.option ?? 0), `${l.id} ${sp.kind}`).toBe('scales');

@@ -457,12 +457,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Unit id ("topic:<id>") → mini-lesson id. */
-export const UNITS: Record<string, string> = {
-  'topic:audiation': 'audiation',
-  'topic:triads': 'triad-types',
-  'topic:seventh-chords': 'seventh-types',
-  'topic:chromatic-harmony': 'chromatic-chords',
-  'topic:song-form': 'song-sections',
-  'topic:style': 'style-periods',
-};

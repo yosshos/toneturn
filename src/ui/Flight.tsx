@@ -1,6 +1,7 @@
 // Voice Flight (spec AE §8): sing or play to fly the bird through gates on scale degrees over a drone.
 // The course runs physically left → right in both languages; only the chrome mirrors in Hebrew.
 
+import { LessonLink } from './LessonLink';
 import { GameDebrief } from './session/GameDebrief';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BleedGate, CALIBRATE_SEC } from '../engine/bleed';
@@ -135,6 +136,9 @@ export function G2Head({ title, backLabel, onBack, children, game: gameId }: { t
         <h1>{title}</h1>
         <HudSegs from={children} lang={lang} />
         {children}
+        {/* SPEC-LESSONS-PASS R4: the game's lesson (lessonFor "game:<id>"); shown outside play only (styles.css), so a
+            round is never interrupted (R6) */}
+        {(gameId ?? game) && <LessonLink item={`game:${gameId ?? game}`} lang={lang === 'he' ? 'he' : 'en'} />}
       </header>
       <CoverHero title={title} game={game} pinned={gameId} lang={lang} frameRef={ref} />
     </>

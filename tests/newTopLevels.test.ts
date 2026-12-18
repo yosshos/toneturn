@@ -8,7 +8,7 @@ import { itemVerified } from '../src/engine/verifiedContent';
 import { FAMILY_GLYPH } from '../src/ui/stepGlyphs';
 import { ladderStepById } from '../src/engine/path';
 import { JAZZ_FAMILIES } from '../src/engine/courses';
-import { UNIT_LESSON } from '../src/content/units';
+import { lessonOf } from './lessonOf';
 
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 const all = () => [...catalog(), ...guitarCatalog()];
@@ -92,8 +92,8 @@ describe('the new top-tier levels', () => {
     for (const f of ['k-hlfast', 'b-hlfast']) expect(FAMILY_GLYPH[f], f).toBeDefined();
     expect(FAMILY_GLYPH['k-hlfast']).not.toBe(FAMILY_GLYPH['g-hlfast']);
     for (const f of ['k-hlfast', 'b-hlfast']) expect(JAZZ_FAMILIES).toContain(f);
-    expect(UNIT_LESSON['tech:k-hlfast']).toBeDefined();
-    expect(UNIT_LESSON['tech:b-hlfast']).toBeDefined();
+    expect(lessonOf('tech:k-hlfast')).toBeDefined();
+    expect(lessonOf('tech:b-hlfast')).toBeDefined();
     const diff = (id: string) => ladderStepById(`tech:${id}`)?.difficulty ?? -1;
     // rating grade ⌊(r − 700) / 90⌋: 7 → T6, 8 → T7, ≥ 9 → T8
     const tierOf = (r: number) => Math.min(8, Math.max(0, Math.floor((r - 700) / 90) - 1));

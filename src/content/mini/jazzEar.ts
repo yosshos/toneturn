@@ -440,13 +440,3 @@ LESSONS.push({
   ],
 });
 
-export const UNITS: Record<string, string> = {
-  'topic:upper-rootless': 'upper-rootless',
-  'topic:modes-ear': 'modes-ear',
-  'topic:prog-meter': 'prog-meter',
-  'topic:jazz-changes': 'jazz-changes',
-  'topic:reharm-spot': 'reharm-spot',
-  'topic:guide-line': 'guide-tones',
-  'topic:jazz-phrase': 'jazz-phrase',
-  'topic:jazz-form': 'jazz-form',
-};

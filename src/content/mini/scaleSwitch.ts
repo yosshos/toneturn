@@ -88,7 +88,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The steps this lesson opens: the family's first step (the path meets k-switch-1 first). */
-export const UNITS: Record<string, string> = {
-  'tech:k-switch': 'scale-switch',
-};

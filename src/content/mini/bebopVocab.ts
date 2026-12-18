@@ -298,30 +298,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-export const UNITS: Record<string, string> = {
-  // keys
-  'tech:k-vocab': 'vocab-approach',
-  'tech:k-vocab-1': 'vocab-time',
-  'tech:k-vocab-4': 'vocab-enclose',
-  'tech:k-vocab-5': 'vocab-enclose',
-  'tech:k-vocab-6': 'vocab-enclose',
-  'tech:k-vocab-7': 'vocab-enclose',
-  'tech:k-vocab-8': 'vocab-harris',
-  'tech:k-vocab-9': 'vocab-harris',
-  'tech:k-vocab-10': 'vocab-time',
-  // guitar
-  'tech:g-bebop': 'vocab-lines',
-  'tech:g-bebop-1': 'vocab-time',
-  'tech:g-bebop-2': 'vocab-approach',
-  'tech:g-bebop-3': 'vocab-enclose',
-  'tech:g-bebop-4': 'vocab-enclose',
-  'tech:g-bebop-5': 'vocab-enclose',
-  'tech:g-bebop-10': 'vocab-harris',
-  'tech:g-bebop-11': 'vocab-harris',
-  'tech:g-bebop-12': 'vocab-time',
-  // bass
-  'tech:b-bebop': 'vocab-lines',
-  'tech:b-bebop-1': 'vocab-enclose',
-  'tech:b-bebop-2': 'vocab-enclose',
-  'tech:b-bebop-7': 'vocab-harris',
-};

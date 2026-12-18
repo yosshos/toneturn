@@ -123,8 +123,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** Unit id ("tech:<family>": the family's first path step) → mini-lesson id. */
-export const UNITS: Record<string, string> = {
-  'tech:b-std': 'bass-standards',
-  'tech:b-ext': 'bass-ext',
-};

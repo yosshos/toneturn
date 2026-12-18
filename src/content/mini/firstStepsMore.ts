@@ -341,21 +341,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/** The first level or topic each lesson opens. */
-export const UNITS: Record<string, string> = {
-  'tech:b-first-1': 'first-bass',
-  'tech:g-first-7': 'first-tab',
-  'tech:b-first-7': 'first-tab',
-  'tech:g-riff-1': 'first-riff',
-  'tech:k-first-4': 'first-keyboard',
-  'tech:k-first-7': 'first-clefs',
-  'tech:k-first-10': 'first-chord-symbols',
-  'tech:k-read-1': 'keys-sight-reading',
-  'tech:d-first-6': 'drum-paradiddle',
-  'tech:d-first-7': 'drum-meters',
-  'tech:d-first-8': 'drum-buzz',
-  'topic:rhythm-echo': 'rhythm-echo',
-  'topic:intervals-down': 'intervals-down',
-  'topic:chord-member': 'chord-members',
-  'topic:melody-change': 'melody-change',
-};

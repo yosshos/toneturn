@@ -90,16 +90,3 @@ export const LESSONS: MiniLesson[] = [
   },
 ];
 
-/**
- * Each lesson opens before the first level that needs it (App.tsx gate: "tech:<level id>" before "tech:<family>"):
- * the pocket before the pocket, the lazy snare and the swing dial; reggae before the one-drop; the feet before doubles.
- */
-export const UNITS: Record<string, string> = {
-  'tech:d-time-8': 'drum-pocket',
-  'tech:d-funk-7': 'drum-pocket',
-  'tech:d-shuffle-5': 'drum-pocket',
-  'tech:d-shuffle-6': 'drum-reggae',
-  'tech:d-shuffle-7': 'drum-reggae',
-  'tech:d-feet-4': 'drum-feet',
-  'tech:d-feet-6': 'drum-feet',
-};
