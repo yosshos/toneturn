@@ -376,12 +376,15 @@ export function matrixSource(c: Ctx): DaSource | null {
     // C25: E4 (i) for a closed cell whose review is due; a played (learning) cell is E4 (iii) 'entered' (C6: "played"
     // stands in for the `entered` record until it is written)
     const v = canOffer(item, learner, cell.need.s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage'));
+    // (0) availability: a style rung the track record does not name ("exposure": today's drills only, SPEC-TRACKS T3)
+    // is not the plan's pick
+    const exposure = cell.block === 'H' && cell.tier === 'exposure';
     const home = cellAxis(c.course, cell);
     const it0 = cellItem(cell, inst, licks);
     // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
     const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
     const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 1 : 0;
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);

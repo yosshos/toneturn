@@ -674,6 +674,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'courseCompare', file: 'engine/styleFocus.ts', to: 9, why: 'SPEC-WORKOUT-SUBAREA §8: the old per-instrument jazz settings read (legacyJazzInstrument) moved here from engine/jazzFold.ts (3 → 0), a migration read; no new check' },
 ];
 
 /** Reviewed pattern edits against the base (stale once main has the new pattern). */

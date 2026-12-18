@@ -3057,7 +3057,7 @@ export function App() {
     if (closedNow) {
       try {
         const pi = projectionInput(s, drillSettingsOf(s), p.drillItems ?? {}, startsNow(p));
-        const cells = pi?.cells ?? [];
+        const cells = (pi?.cells ?? []).filter((c) => c.tier !== 'exposure');
         if (sessionWins.current.day !== day) sessionWins.current = { day, closed: [], keys: [] };
         for (const c of cells.filter((x) => x.need.s === 2 && cellItemIds(x).includes(st.itemId))) {
           offered.push(cellBonus(cellKey(c), wk));
@@ -5143,7 +5143,7 @@ export function App() {
         if (q.length) queue = q.slice(0, 1);
       }
     } else if (tg.kind === 'key') {
-      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: inJazz(s, inst === 'piano' ? 'keys' : inst), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), ...(planRecordOf(s, inst === 'piano' ? 'keys' : inst) ? { tracks: planRecordOf(s, inst === 'piano' ? 'keys' : inst)! } : {}), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, unconfirmed: unconfirmedOf({ inst, starts: startsNow(), items, order: ds.keyOrder, testClean: testCleanNow }).covers });
+      if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: inJazz(s, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), tracks: planRecordOf(s, courseOfInstrument(inst)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, unconfirmed: unconfirmedOf({ inst, starts: startsNow(), items, order: ds.keyOrder, testClean: testCleanNow }).covers });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));

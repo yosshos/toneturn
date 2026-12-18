@@ -389,7 +389,8 @@ const keyable = (l: LevelDef, root?: number): boolean => l.keys === 'major' || l
  * Block H (SPEC-STYLE-FOCUS §5): the style rungs of the families given, open at the tier — every styled level that can
  * be played in any key (tagged on the level / family, styles.ts), the two nearest the tier per style. With a track
  * record (SPEC-WORKOUT-SUBAREA §8, SPEC-TRACKS §1/§6: an elective is a track tag), each rung carries its rank, and a
- * style the record gives no weight is left out (its content stays open in Practice; the taster brings it).
+ * style the record gives no weight is left out (its content stays open in Practice; the taster brings it). Without a
+ * record (a course without a track table: one track holding all its content) every style ranks 'main'.
  */
 export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTracks, o: { /** Only levels practised in this key. */ root?: number; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the sub-area gate decides instead of styleRungTier ≤ tier. */ admit?: (l: LevelDef) => boolean } = {}): LadderRung[] {
   const t = Math.max(0, tier);
@@ -412,7 +413,7 @@ export function styleRungs(fams: FamilyDef[], tier: number, tracks?: CourseTrack
       const open = sorted.filter(({ l }) => !subGated(l)).at(-1);
       if (open) top.unshift(open);
     }
-    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, ...(tracks ? { tier: trackRank(tracks, st)! } : {}) });
+    for (const { f, l } of top) out.push({ fam: f.id, id: l.id, min: styleRungTier(l), block: 'H', style: st, tier: tracks ? trackRank(tracks, st)! : 'main' });
   }
   return out;
 }
@@ -1184,7 +1185,7 @@ export function keyWeekCoverage(fams: FamilyDef[], root: number, group: 'major' 
   return coverageOf(gated, items, now);
 }
 function coverageOf(built: BuiltRung[], items: Record<string, ItemState>, now: number | string): WeekCoverage {
-  const rows = built.map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
+  const rows = built.filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'exposure').map((b) => ({ rung: b.rung, lvl: b.lvl, visits: rungWeekVisits(b.lvl, items, now) }));
   return { open: rows.length, done: rows.filter((r) => r.visits >= WEEK_VISITS).length, short: rows.filter((r) => r.visits < WEEK_VISITS) };
 }
 
@@ -1347,6 +1348,7 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   }
   const all = gated
     .filter((b) => !b.warm)
+    .filter((b) => b.rung.block !== 'H' || b.rung.tier !== 'exposure')
     .map((b) => ({ ...b, sub: rungSubOf(b.rung), sc: score(b.lvl) }))
     .map((b) => ({ ...b, wk: weekShort(b.lvl, b.sc.s) }));
   const spine = (r: LadderRung) => r.block === 'S' && !r.mode;

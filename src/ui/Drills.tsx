@@ -942,7 +942,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);
-    return mi && keyMatrixSum ? noteMatrixSeen(mi, matrixTier, keyMatrixSum.cellsList.length, chDay) : 0;
+    return mi && keyMatrixSum ? noteMatrixSeen(mi, matrixTier, keyMatrixSum.cellsList.filter((c) => c.tier !== 'exposure').length, chDay) : 0;
   }, [keyMatrixSum, matrixTier, ds.instrument, chDay]);
   // The order of the rest of today's cells (the player's view, remembered): one plan with the workout's block.
   const [mv, setMvState] = useState<MatrixView>(readMatrixView);

@@ -383,7 +383,7 @@ export interface MatrixSummary {
 }
 
 export function matrixSummary(all: MatrixCell[]): MatrixSummary {
-  const cells = all;
+  const cells = all.filter((c) => c.tier !== 'exposure');
   // the projection ignores cells resting after a plateau (BUILD-PLAN §0.2: so it converges)
   const left = (cs: MatrixCell[]) => cs.filter((c) => c.need.s < 2 && !c.need.cool).reduce((n, c) => n + c.minutes, 0);
   const byKey = new Map<string, MatrixCell[]>();

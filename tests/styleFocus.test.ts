@@ -35,6 +35,7 @@ import {
   togglePick,
   weakAreaOf,
   type StyleFocus,
+  weightedFocus,
 } from '../src/engine/styleFocus';
 import { MAIN_STYLES, STYLE_CHART, STYLE_COURSES, STYLE_IDS, STYLE_TEXT, styleOfFamily, styleOfLevel, stylesFor } from '../src/engine/styles';
 import { styledBacking } from '../src/engine/styleBand';
@@ -218,7 +219,10 @@ describe('block H: the style block in the matrix (§5)', () => {
     const rungs = styleRungs(catalog(), 5, R(['jazz'], ['soul']));
     const br = rungs.find((r) => r.style === 'brazil');
     expect(br?.block).toBe('H');
-    expect(br?.tier).toBe('main');
+    // Latin is inside the Jazz track but not a track or an elective the record names: today's drills only
+    expect(br?.tier).toBe('exposure');
+    expect(rungs.filter((r) => r.style === 'soul').every((r) => r.tier === 'also')).toBe(true);
+    expect(rungs.some((r) => r.style === 'classical')).toBe(false);
     expect(rungs.every((r) => r.block === 'H')).toBe(true);
     // beginner style rungs exist from T0
     expect(styleRungs(catalog(), 0).length).toBeGreaterThan(0);
@@ -226,10 +230,10 @@ describe('block H: the style block in the matrix (§5)', () => {
   it('the content agent\'s families feed block H by their tags (k-brazil, k-montuno, g-brazil, g-guajeo); hidden levels never', () => {
     expect(styleOfFamily({ id: 'k-brazil', styleId: 'brazil' })).toBe('brazil');
     const piano = styleRungs(catalog(), 5, R(['jazz']));
-    expect(piano.some((r) => r.fam === 'k-brazil' && r.style === 'brazil' && r.tier === 'main')).toBe(true);
-    expect(piano.some((r) => r.fam === 'k-montuno' && r.style === 'afrocuban' && r.tier === 'main')).toBe(true);
-    // the jazz styles rank below a classical first track
-    expect(styleRungs(catalog(), 5, R(['classical', 'jazz'])).some((r) => r.fam === 'k-brazil' && r.tier === 'also')).toBe(true);
+    expect(piano.some((r) => r.fam === 'k-brazil' && r.style === 'brazil' && r.tier === 'exposure')).toBe(true);
+    expect(piano.some((r) => r.fam === 'k-montuno' && r.style === 'afrocuban' && r.tier === 'exposure')).toBe(true);
+    // a classical-only record draws no jazz style at all
+    expect(styleRungs(catalog(), 5, R(['classical'])).some((r) => r.fam === 'k-brazil')).toBe(false);
     expect(piano.every((r) => catalog().some((f) => f.levels.some((l) => l.id === r.id)))).toBe(true); // hidden levels never (catalog() drops them)
     const gtr = styleRungs(guitarCatalog().filter((f) => f.instruments.includes('guitar') && !f.retired), 5);
     expect(gtr.some((r) => r.fam === 'g-brazil')).toBe(true);
@@ -246,19 +250,22 @@ describe('block H: the style block in the matrix (§5)', () => {
       expect(b.length, st).toBeGreaterThan(0);
     }
   });
-  it('the matrix gets H cells of the record\'s tracks only (no off-track cells); today\'s plan gives them their slice', () => {
+  it('the matrix gets H cells of the record\'s tracks only (no off-track cells); the summary counts the ranked ones; today\'s plan gives them their slice', () => {
     const cells = keyMatrix(catalog(), 3, {}, { tracks: R(['jazz']), jazz: true, groups: ['major'], day: '2026-11-23' });
     const h = cells.filter((c) => c.block === 'H');
     expect(h.length).toBeGreaterThan(0);
-    expect(h.some((c) => c.tier === 'main')).toBe(true);
+    expect(h.every((c) => c.tier === 'exposure')).toBe(true);
     const sum = matrixSummary(cells);
-    expect(sum.cells).toBe(cells.length);
-    const plan = todayTechPlan(cells, { minutes: 40, weekRoot: 0, focus: C('brazil'), day: '2026-11-23' });
+    expect(sum.cells).toBe(cells.filter((c) => c.tier !== 'exposure').length);
+    // today's drills on the piano draw block H by the track split (SPEC-TRACKS T3: the weighted focus), the exposure
+    // styles included
+    const wf = weightedFocus({ styleFocus: { keys: C('jazz') } }, 'keys', '2026-11-23');
+    const plan = todayTechPlan(cells, { minutes: 40, weekRoot: 0, focus: wf, day: '2026-11-23' });
     expect(plan.some((p) => p.why === 'style')).toBe(true);
     expect(plan.filter((p) => p.why !== 'style').every((p) => p.cell.block !== 'H')).toBe(true);
-    // SPEC-WORKOUT-SUBAREA §8: an off-track style has weight 0 — the matrix builds no "rest" cells, so none is picked
+    // an exposure style is still drawn over the days (the old "rest": never zero)
     let picked = 0;
-    for (let d = 0; d < 20; d++) picked += pickStyleCells(cells, C('brazil'), 12, addDays('2026-11-01', d)).length;
+    for (let d = 0; d < 20; d++) picked += pickStyleCells(cells, C('jazz'), 12, addDays('2026-11-01', d)).filter((c) => c.tier === 'exposure').length;
     expect(picked).toBeGreaterThan(0);
   });
   it('a key session takes one H rung of the focus styles (main first), never a rest one', () => {

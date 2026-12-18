@@ -33,7 +33,12 @@ export const VOICE_DA_ON = true;
  * default track when none is given. A course without one: exactly one track, whose id is the course id (nothing names,
  * shows or branches on it).
  */
-export const planTracksOf = (course: CourseId, tracks?: readonly string[]): string[] => (hasTracks(course) ? (tracks?.length ? [...new Set(tracks)] : [DEFAULT_TRACK]) : [course]);
+export function planTracksOf(course: CourseId, tracks?: readonly string[]): string[] {
+  if (!hasTracks(course)) return [course];
+  // only the course's tracks (a pop "track" is the default one: no pop track, SPEC-TRACKS v0.3)
+  const known = [...new Set((tracks ?? []).filter((t) => t === 'jazz' || t === 'classical'))];
+  return known.length ? known : [DEFAULT_TRACK];
+}
 
 // ---------------------------------------------------------------- paces (DA §5.1, §5.4, §8)
 

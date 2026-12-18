@@ -66,7 +66,8 @@ export function pickStyleCells(cells: MatrixCell[], focus: StyleFocus, minutes: 
   }
   const slots = allocateSlots(n, tierShares(focus, present), seedOf(`${day}|styleblock`));
   for (const t of ['main', 'also', 'rest'] as StyleTier[]) {
-    const pool = open.filter((c) => (c.tier ?? 'rest') === t);
+    // (a track record's 'exposure' style is the old "rest": SPEC-WORKOUT-SUBAREA §8)
+    const pool = open.filter((c) => (c.tier === 'exposure' ? 'rest' : c.tier ?? 'rest') === t);
     // one style after another inside the tier (the rest: a different style each day first)
     const styles = [...new Set(pool.map((c) => c.style as StyleId))];
     const rot = styles.length ? Math.floor(seedOf(`${day}|${t}`) * styles.length) : 0;

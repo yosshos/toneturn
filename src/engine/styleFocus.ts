@@ -229,16 +229,18 @@ export function trackStyleWeight(r: CourseTracks, style: StyleId | null): number
 
 /**
  * SPEC-WORKOUT-SUBAREA §8 (block H by track; SPEC-TRACKS §6: an elective is a track tag): a style's rank in the learner's
- * track record — 'main' for the first track's own styles and the untagged ones (pop, v0.3), 'also' for a later track's
- * and a chosen elective's, null when the record gives it no weight (open in Practice, never planned).
+ * track record — 'main' for the first track itself, 'also' for a later track and a chosen elective (the plan's style
+ * rungs); 'exposure' for a style inside a track the record does not name (Latin, the shared pop on-ramp: today's
+ * drills draw it by the track split, SPEC-TRACKS T3, but the plan never picks it); null when the record gives it no
+ * weight (open in Practice, never drawn).
  */
-export type TrackRank = 'main' | 'also';
+export type TrackRank = 'main' | 'also' | 'exposure';
 export function trackRank(r: CourseTracks, style: StyleId): TrackRank | null {
   if (trackStyleWeight(r, style) <= 0) return null;
-  const tag = TRACK_OF_STYLE[style];
-  if (!tag) return 'main';
-  const elective = tag !== 'jazz' && tag !== 'jazz:latin' && tag !== 'classical' && tag !== 'shared';
-  return !elective && trackOfTag(tag) === r.tracks[0] ? 'main' : 'also';
+  if (style === r.tracks[0]) return 'main';
+  if ((r.tracks as readonly string[]).includes(style)) return 'also';
+  const e = ELECTIVE_OF_STYLE[style];
+  return e && r.electives.includes(e) ? 'also' : 'exposure';
 }
 /** The track record a planner reads (SPEC-WORKOUT-SUBAREA §2.1): the course's record when it has a track table; a course
  *  without one is one track holding all its content, so no record (nothing is weighted or left out). */
