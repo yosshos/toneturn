@@ -121,7 +121,7 @@
 /* SPEC-COURSE-ENTRY v0.2 (mockup docs/mock-course-entry.html, groups 2, 6, 8) */
 .course-mine { display: grid; gap: 4px; }
 .course-sheet .row-set { display: flex; margin: -4px 0 0; padding-inline-start: 62px; }
-.course-settings { overflow-y: auto; }
+.course-settings { overflow-y: auto; max-height: calc(100dvh - 16px); align-content: start; }
 .course-settings .ce-head { display: flex; align-items: center; gap: 8px; }
 .course-settings .ce-head h2 { flex: 1; min-width: 0; }
 .course-settings .ce-sec { display: grid; gap: 8px; }
@@ -132,8 +132,12 @@
 .course-settings .ce-end { display: flex; gap: 6px; flex-wrap: wrap; }
 .course-settings .set-rates, .course-settings .k-card { box-shadow: none; border: 0; padding: 0; background: none; }
 .cs-tracks .trk-sub { font-size: 16px; font-weight: 600; margin: 10px 0 0; }
+/* E1 / E2: the hint above Continue keeps a clear gap from the button */
+[data-entry-hint] + .ob-next, .cs-tracks .ob-cta { margin-top: 12px; }
 .cs-add-course { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--card, var(--c2-card)); border: 1px solid var(--line, var(--c2-line)); }
 .cs-add-course > span { display: grid; gap: 2px; }
 .cs-add-course b { font-weight: 600; font-size: 17px; }
 .cs-add-course small { color: var(--ink-dim, var(--c2-ink-dim)); font-size: 15.5px; line-height: 1.4; }
 .cs-add-course .row { display: flex; gap: 8px; flex-wrap: wrap; }
+/* §5 (v0.2): the Settings pointer to Course settings keeps clear of the cards around it */
+:root:root .settings .set-pointer { margin: 10px 4px; }
