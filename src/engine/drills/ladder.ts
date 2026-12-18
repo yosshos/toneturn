@@ -17,6 +17,7 @@ import { reachedOf } from './reached';
 import { endTempo, isMeasuringTake, MEASURE_DAYS, MEASURE_TAKES } from './measure';
 import { creditedReadingTier, type ReadFacts } from '../measure/readingTier';
 import { STAGE_FAMILY } from '../improv/stageLadder';
+import { pushModeLog } from '../presentationMode';
 
 export type LadderAction = 'again' | 'raise' | 'lower';
 export interface LadderResult {
@@ -42,6 +43,8 @@ export interface TakeOpts {
   remedy?: true;
   /** BUILD-PLAN phase 1: how the take was played (itemStatus.ts Channel; default page-known) and its active length. */
   channel?: Channel;
+  /** SPEC-PRESENTATION-MODES §1.1: the take's presentation mode and its sub-area (the item's mode ring, modeEvidence). */
+  mode?: { m: import('../presentationMode').Mode; sub?: string };
   activeMs?: number;
   /** Owner 2026-12-09 (measureSession.ts SESSION_MIN_TAKES): the practice session before this take, over every item
    *  (exerciseGroup.ts applyDrillTake); stamped on the take log entry. */
@@ -594,6 +597,8 @@ export function applyTake(state: ItemState, metrics: TakeMetrics, bpm: number, a
       s.channels = { ...s.channels, [ch]: { ...c1, t0: at, c0: metrics.verdict === 'clean', b0: Math.round(bpm), ...r } };
     }
   }
+  // SPEC-PRESENTATION-MODES §3.1: the item's mode ring (selection and diagnostics only; no credit reads it)
+  if (opts.mode && !opts.test) s.modeLog = pushModeLog(s.modeLog, { m: opts.mode.m, ok: metrics.verdict === 'clean' && opts.own !== 'slow', at, ...(opts.mode.sub ? { s: opts.mode.sub } : {}) });
   if (opts.activeMs && opts.activeMs > 0) s.activeMs = (s.activeMs ?? 0) + Math.round(opts.activeMs);
   // SPEC-PRACTICE-LOOP §3.7: an own slower take is practice at that tempo — it never raises the level, never counts
   // toward a cold, measuring or margin pass (nothing below runs: no clean tempo, history, streak, goal or pass log)
