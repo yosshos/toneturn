@@ -492,8 +492,8 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         legacyStarts={legacyStarts(settings) as Record<string, number> | undefined}
         report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.voice?.report ?? null}
         onDone={(_starts, counts, result) => {
-          // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; its 20 XP is the `test-xp` row)
-          const row = testResult('voice', counts.takes, counts.clean, true);
+          // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; the row carries the takes' XP, the 20 XP bonus is the `test-xp` row)
+          const row = testResult('voice', counts.takes, counts.clean, true, new Date(), { xp: counts.xp, counted: false });
           // SPEC-LEVEL-TEST §4.4–§6.1 (only with ≥ 1 take): placedTier, the start outcomes (a lower start only when
           // confirmed), the mark days; the folded starts mirror into the settings blob until the ax: rows sync
           if (counts.takes > 0)

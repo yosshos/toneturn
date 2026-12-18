@@ -145,8 +145,8 @@ export function VoiceLevelTest({
   report?: 'new' | 'bit' | 'well' | null;
   /** The exercise screen for one probe (VocalSession or TimedSession in test mode). */
   renderTake: (rung: VoiceRung, test: VoiceTestMode, key: string) => ReactNode;
-  /** `counts` = the test's takes and clean takes (the one `test` row needs ≥ 1 take). */
-  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number }, result: LevelTestResult) => void;
+  /** `counts` = the test's takes, clean takes and the XP they earned (the one `test` row needs ≥ 1 take). */
+  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number; xp: number }, result: LevelTestResult) => void;
   onBack: () => void;
   /** The test is open (the clock books its time under kind `test`). */
   onTestActive?: (on: boolean) => void;
@@ -264,7 +264,8 @@ export function VoiceLevelTest({
           onDone={() => {
             save(summary.done ? null : summary, range);
             const c = { takes: summary.takes, clean };
-            onDone(savedStarts, c, { course: 'voice', starts: savedStarts, runs: [run], setup, lowerAreas: [], placedRefs: withRelatedStarts(starts), ...c });
+            // the takes' XP is the engine's (run.ts takeXp, kept in the state over every sitting): the row carries it
+            onDone(savedStarts, { ...c, xp: summary.xp ?? 0 }, { course: 'voice', starts: savedStarts, runs: [run], setup, lowerAreas: [], placedRefs: withRelatedStarts(starts), ...c });
           }}
         />
       </main>

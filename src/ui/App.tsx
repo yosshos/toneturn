@@ -2997,12 +2997,15 @@ export function App() {
    * stretch the week after a Momentum ≥ 80), memory a small extra. The session result counts the same XP. Then the take
    * is saved and its bonuses paid (a tempo record, a cell or a key closed: §11.4). Returns the band (its line).
    */
+  /** The XP the level test's takes earned (paid take by take; the test's row carries it to the server's league). */
+  const testXp = useRef(0);
   const take = (st: ItemState, evs: Parameters<typeof store.recordDrill>[1], xp: number, m?: TakeM, chained = false): TakeBand => {
     const items = progress?.drillItems ?? {};
     const prev = items[st.itemId];
     // A-PM-3 step 3: a level-test take books no take count, session tally, band time, channel note or bonus: only the
     // item's test tally, its test-flagged events and (owner 2026-12-18, SPEC-LEVEL-TEST-ADAPTIVE) the per-take XP
     if (m?.test) {
+      testXp.current += Math.max(0, xp);
       const write = () => store.recordDrill(st, evs, xp, m, { test: true });
       if (chained) void (drillWrites.current = drillWrites.current.then(write).then(setProgress).catch(() => {}));
       else void write().then(setProgress);
@@ -7039,7 +7042,8 @@ export function App() {
           onTestActive={setTestScreen}
           onProgress={setProgress}
           onTestEnd={(complete, c, course) => {
-            const row = testResult(course, c.takes, c.clean, complete);
+            const row = testResult(course, c.takes, c.clean, complete, new Date(), { xp: testXp.current, counted: true });
+            testXp.current = 0;
             if (row) void store.recordCompletion(row).then(setProgress);
           }}
         />
