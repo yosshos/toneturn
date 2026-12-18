@@ -842,3 +842,10 @@ Tests reference the constants (`ETUDE_CHOICE_MIN`, `PARTIAL_MIN`, `XFER_WEIGHT`,
 ## Owner decisions 2026-12-18
 
 All recommended defaults accepted: name Études / אטיודים; 9 areas (classical) vs 10 (jazz) for now, a second classical-only area to be proposed; two parts (Finger work from Level 0, Chords & hands from Level 3); the area counts only when every level holds ≥ 3 études per required part (fill L5–7 first: Czerny Op. 299 Nos. 4–40, Burgmüller Op. 109, Heller Op. 46/47, …); Études ≈ 10 % of the classical daily plan; the Classical drill filter includes shared items; classical left-hand content is added to Solo (bass, left-hand harmony, chord melody gaps); learned Hanon credits the Drills Hanon steps; each Joplin School of Ragtime exercise is tested for being a complete piece.
+
+## Owner decisions 2026-12-18 (round 2)
+
+- Q-D rejected: no per-level early counting. Instead FILL the catalogue at every level now (≥ 3 études per part per level, Levels 0–8), so the Études area is complete from its first release.
+- Q-E accepted: learned Hanon gives the Drills step a head start, not a pass.
+- Q-F accepted: an étude is treated like a classical piece — only a clean run at target counts.
+- Q-B, Q-C: defaults stand (no objection).
