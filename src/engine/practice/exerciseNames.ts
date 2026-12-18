@@ -90,7 +90,7 @@ export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   // SPEC-SOLO-PIANO v0.6 §10.1: the four Solo sub-areas by the left hand's role (the retired lefthand / melodychords rows
   // are gone); each row holds its LH-alone steps and its LH + RH steps
   'k-lh@bass': N('Roots, root and 5th, walking 10ths', 'שורשים, שורש וחמישית, דצימות מהלכות'),
-  'accomp@bass': N('Walking and boogie bass', 'בס מהלך ובוגי'),
+  'accomp@bass': N('Classical bass, walking and boogie', 'בס קלאסי, בס מהלך ובוגי'),
   'k-nola@bass': N('Boogie shuffle, walking line, broken octaves', 'שאפל בוגי, קו מהלך ואוקטבות שבורות'),
   'k-brazil@bass': N('Bossa and samba bass, left hand alone', 'בס בוסה וסמבה, יד שמאל לבד'),
   'k-montuno@bass': N('Bolero bass on 1 and 3', 'בס בולרו על 1 ו־3'),
