@@ -148,6 +148,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         ...(channelOfArea(d.area) ? { channel: channelOfArea(d.area)! } : {}),
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),
+        ...(d.symbolReprobe ? { symbolReprobe: true as const } : {}),
         ...(d.anchorExempt ? { anchorExempt: d.anchorExempt } : {}),
       },
       d.anchors,

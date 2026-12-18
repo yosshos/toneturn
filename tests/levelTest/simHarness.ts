@@ -75,7 +75,7 @@ export function ctxOf(units: readonly TestUnit[], edges: readonly StepEdge[] = [
 export interface SimRun {
   st: TestState;
   takes: number;
-  probes: { unit: string; level: number; anchor: string; step: string; confirm?: boolean; key: number | null }[];
+  probes: { unit: string; level: number; anchor: string; step: string; confirm?: boolean; /** SPEC-PRESENTATION-MODES: the one re-probe of a missed chord-symbol take, written out on the staff (same step and key by design). */ reprobe?: boolean; key: number | null }[];
   sittings: number;
 }
 
@@ -94,7 +94,7 @@ export function simulate(ctx: TestCtx, lr: Learner, scope: Scope, r: () => numbe
       continue;
     }
     const p = nx.probe;
-    probes.push({ unit: p.unit, level: p.level, anchor: p.anchor, step: p.step, key: p.key, ...(p.confirm ? { confirm: true } : {}) });
+    probes.push({ unit: p.unit, level: p.level, anchor: p.anchor, step: p.step, key: p.key, ...(p.confirm ? { confirm: true } : {}), ...(p.reprobe ? { reprobe: true } : {}) });
     const th = lr.theta[p.unit];
     const out = outcomeOf(th, p.level, r);
     const sev: Record<string, number> = {};

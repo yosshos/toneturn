@@ -22,6 +22,7 @@ import { gapsText, keyGaps } from '../src/engine/practice/keyGaps';
 import { areaBar } from '../src/engine/practice/levelBar';
 import { handCovers, passHands, stepOfExercise } from '../src/engine/practice/passHand';
 import { stepInfo } from '../src/engine/practice/keyState';
+import { ROUND_MAX_SESSIONS } from '../src/engine/practice/keyRound';
 
 const fams = families('piano');
 const T0 = Date.parse('2026-12-13T07:30:00Z');
@@ -167,7 +168,10 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
     it(`Level ${tier}: the round's records carry hands; a key that asks each hand is ready only with the left hand covered`, () => {
       let items: Record<string, ItemState> = {};
       const rows: Row[] = [];
-      for (let k = 0; k < 4; k++) {
+      // (a key round of up to ROUND_MAX_SESSIONS sessions: the key session picks its sub-areas by unit need, SPEC-WORKOUT-SUBAREA
+      // §4.10, so each session serves fewer of them and a round's records reach every owed one a little later than the four
+      // sessions of the old rotation; the round's own bound, keyRound.ts, is the horizon)
+      for (let k = 0; k < ROUND_MAX_SESSIONS; k++) {
         const r = run({ tier, player: () => 'tight', minutes: 30, items, now: T0 + k * 86_400_000, root: 0 });
         items = r.items;
         rows.push(...r.rows);

@@ -15,7 +15,7 @@ import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
-import { CHAL_GAP, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
+import { CHAL_GAP, chalSessionNote, chalSessionWindow, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -453,7 +453,11 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   const c0 = coachStartCore(fam0, items, order, now, owed ? { ...bg, owed } : bg);
   const sub0 = bg.subW ? { ...c0, subW: bg.subW } : c0;
   const sub = bg.subGap && Object.keys(bg.subGap).length ? { ...sub0, subGap: bg.subGap } : sub0;
-  const c = owed && !c0.ks ? { ...sub, owed } : sub;
+  const c1 = owed && !c0.ks ? { ...sub, owed } : sub;
+  // a workout's later block (a walk of cells) starts from the session's last timed verdicts of the blocks before it, so the
+  // challenge's slump rule (I18) reads the session, not this block alone (challenge.ts chalSessionWindow)
+  const win = bg.walk && !c1.ks && !c1.chal ? chalSessionWindow(now) : [];
+  const c = win.length ? { ...c1, chal: { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {}, recent: win } } : c1;
   // owner 2026-12-06 (variation.ts): the variation layer is on by default; off for a teacher's "!" and the settings toggle
   return bg.exact || bg.noVary ? { ...c, vary: { off: true, items: {}, had: { expr: 0, lick: 0 } } } : c;
 }
@@ -1290,6 +1294,7 @@ function nextKeyIdx(c: CoachState): number {
  */
 export function coachAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items: Record<string, ItemState>, order: Order, now = Date.now(), freeOk: FreeOk = () => true, voided?: { line: CoachLine }): CoachNext {
   const nx = coachAfterIn(fam0, c0, take, m, items, order, now, freeOk, voided);
+  chalSessionNote(nx.state.chal?.recent, now);
   // the owed step-down returns that changed go to the screen with the items they belong to (saved as ItemState.owed)
   const ch = owedChanges(c0.owed, nx.state.owed);
   return ch.length ? { ...nx, owedItems: ch } : nx;

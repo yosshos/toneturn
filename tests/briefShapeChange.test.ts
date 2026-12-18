@@ -61,7 +61,8 @@ describe('a change of hands, motion or octaves is always briefed, and read befor
   });
   it('the coach\'s demo is keyed by its item and shows the item\'s brief line; the take counts in by itself after the spoken brief, with a Pause', () => {
     const s = readFileSync('src/ui/Drills.tsx', 'utf8');
-    expect(s).toMatch(/<CoachDemo key=\{`\$\{drill\.itemId\}:demo:\$\{take\}`\} drill=\{takeDrill\} brief=\{briefFor\(\)\.brief\}/);
+    // SPEC-PRESENTATION-MODES §7.2 / §8 (2026-12-18): an ear take's coach demo plays the ear prompt (earPromptDrill of the take), every other mode the take itself
+    expect(s).toMatch(/<CoachDemo key=\{`\$\{drill\.itemId\}:demo:\$\{take\}`\} drill=\{mode === 'ear' \? earPromptDrill\(takeDrill, [^)]*\) : takeDrill\} brief=\{briefFor\(\)\.brief\}/);
     expect(s).toMatch(/\{brief && <BriefLine brief=\{brief\} lang=\{lang\} \/>\}/);
     const t = readFileSync('src/ui/DrillTake.tsx', 'utf8');
     expect(t).toMatch(/const briefAuto = briefAutoArmed\(\{ autoMs: briefAutoMs, flowing: autoStart, open: briefOpen, noAuto: brief\?\.noAuto, hold, paused: autoPaused/);

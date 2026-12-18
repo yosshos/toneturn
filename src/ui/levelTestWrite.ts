@@ -8,9 +8,7 @@
 
 import type { CourseId } from '../engine/courses';
 import { familyById } from '../engine/drills/plan';
-import { testedLevelIds } from '../engine/ladderFacts';
-import { closeBelowPlaced } from '../engine/placedClosure';
-import { contentTier } from '../engine/contentTier';
+import { closeLevelIds, testedLevelIds } from '../engine/ladderFacts';
 import type { FamilyId } from '../engine/drills/types';
 import { techDifficulty } from '../engine/ladderFacts';
 import { courseAreas } from '../engine/progressView';
@@ -105,7 +103,7 @@ export function closeTechIds(ids: readonly string[]): string[] {
   }
   for (const [f, placed] of byFamily) {
     const fam = familyById(f);
-    if (fam) for (const lv of closeBelowPlaced(fam.levels.map((l) => l.id), placed, contentTier)) out.add(`tech:${lv}`);
+    if (fam) for (const lv of closeLevelIds(fam.levels.map((l) => l.id), placed)) out.add(`tech:${lv}`);
   }
   return [...out];
 }

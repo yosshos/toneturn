@@ -51,6 +51,8 @@ export interface TestUnit {
   /** §3.5: features / families no anchor covers, with the reason. */
   anchorExempt?: Readonly<Record<string, string>>;
   passiveFrom?: PassiveFrom;
+  /** SPEC-PRESENTATION-MODES: a miss on a chord-symbol take is re-probed once on the staff (registry data). */
+  symbolReprobe?: boolean;
   /** §2.1: false = one take cannot judge it ("measured in practice"). */
   probe: boolean;
   /** §2.1: not measurable on this input ("not measured on this input"). */
