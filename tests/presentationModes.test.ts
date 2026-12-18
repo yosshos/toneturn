@@ -370,3 +370,52 @@ describe('owner rule: Technique by ear only for short patterns (EAR_MAX_NOTES), 
     expect(bad.slice(0, 10)).toEqual([]);
   });
 });
+
+describe('PM6: the cause line after a miss names what was missed (one line, the measured Reading decides "likely")', async () => {
+  const { modeCause, causeWindow, ISO_SESSIONS } = await import('../src/engine/modeCause');
+  const { COLD_GAP_H } = await import('../src/engine/measureSession');
+  const { axisNameText } = await import('../src/ui/AxisName');
+  const at = (min: number) => new Date(Date.UTC(2026, 11, 18, 8, 0) + min * 60_000).toISOString();
+  const now = at(30);
+  const log = (m: Mode, ok: boolean, min: number): ModeLogEntry => ({ m, ok, at: at(min), s: 'connect' });
+  it('a staff miss after a clean keyboard take: reading named plainly below the item level, "likely" when unmeasured, not at all at or above it', () => {
+    const l = [log('diagram', true, 10)];
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 1, level: 3 })?.kind).toBe('reading');
+    expect(modeCause({ mode: 'staff', log: l, now, reading: null, level: 3 })?.kind).toBe('reading-likely');
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 3, level: 3 })).toBeNull();
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 1, level: 3 })?.area).toBe('reading');
+  });
+  it('each mode its own line; nothing when no other mode was clean', () => {
+    expect(modeCause({ mode: 'symbol', log: [log('staff', true, 5)], now, reading: null, level: 3 })?.area).toBe('harmony');
+    expect(modeCause({ mode: 'ear', log: [log('symbol', true, 5)], now, reading: null, level: 3 })?.area).toBe('byear');
+    expect(modeCause({ mode: 'diagram', log: [log('staff', true, 5)], now, reading: null, level: 1 })?.area).toBeNull();
+    expect(modeCause({ mode: 'staff', log: [log('diagram', false, 5), log('staff', true, 6)], now, reading: null, level: 3 })).toBeNull();
+    expect(modeCause({ mode: 'staff', log: [], now, reading: null, level: 3 })).toBeNull();
+  });
+  it('the window is this session and the two before it (sessions split at COLD_GAP_H)', () => {
+    const gap = COLD_GAP_H * 60 + 1;
+    const l = Array.from({ length: ISO_SESSIONS + 1 }, (_, i) => log('diagram', true, -i * gap));
+    expect(causeWindow(l, now)).toHaveLength(ISO_SESSIONS);
+    const old = [log('diagram', true, -(ISO_SESSIONS + 1) * gap), ...Array.from({ length: ISO_SESSIONS }, (_, i) => log('staff', false, -i * gap))];
+    expect(modeCause({ mode: 'staff', log: old, now, reading: null, level: 3 })).toBeNull();
+  });
+  it('every line is one short line, both languages, no emoji; its area tag has a name', () => {
+    const cases: [Mode, Mode][] = [['staff', 'diagram'], ['staff', 'symbol'], ['symbol', 'staff'], ['symbol', 'diagram'], ['ear', 'staff'], ['diagram', 'staff']];
+    for (const [m, o] of cases)
+      for (const reading of [null, 0]) {
+        const c = modeCause({ mode: m, log: [log(o, true, 5)], now, reading, level: 3 })!;
+        expect(c, `${m}/${o}`).not.toBeNull();
+        for (const lang of ['en', 'he'] as const) {
+          expect(c.line[lang].length, `${m}/${o} ${lang}`).toBeLessThanOrEqual(90);
+          expect(/\p{Emoji_Presentation}/u.test(c.line[lang])).toBe(false);
+        }
+        if (c.area) expect(axisNameText('keys', c.area)).not.toBe(c.area);
+      }
+  });
+  it('the take screen shows it under the verdict (TakeReview `cause`), in the list run and the coach run', () => {
+    const src = readFileSync(join(process.cwd(), 'src/ui/Drills.tsx'), 'utf8');
+    expect(src).toContain('cause={causeEl(drill)}');
+    expect(src).toMatch(/shownRes\.verdict !== 'clean' && !res\?\.voided && causeEl\(drill\)/);
+    expect(readFileSync(join(process.cwd(), 'src/ui/TakeReview.tsx'), 'utf8')).toContain("{!voided && m.verdict !== 'clean' && cause}");
+  });
+});

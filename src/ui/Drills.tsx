@@ -258,9 +258,10 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill } from './KeysDiagram';
+import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine } from './KeysDiagram';
+import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
-import { modeHash, stepModesOf, subOfDrill, takeModeOf } from '../engine/drills/takeMode';
+import { itemLevelOf, modeHash, stepModesOf, subOfDrill, takeModeOf } from '../engine/drills/takeMode';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
@@ -2892,6 +2893,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     missedIds.current[d.itemId] = !clean;
   };
   const diagramShown = useRef<Set<string>>(new Set());
+  /** The last take's cause line (§4.1), shown under its verdict. */
+  const causeRef = useRef<{ id: string; take: number; cause: ModeCause | null } | null>(null);
+  const causeEl = (d: Drill) => (causeRef.current?.id === d.itemId && causeRef.current.take === take && causeRef.current.cause ? <CauseLine cause={causeRef.current.cause} lang={lang} /> : null);
   /** §8 step 1 / §7.2 steps 1 and 4: a take that plays by itself first — an ear take of a written item (its prompt, once,
    *  before the count-in), a diagram take (the item's first in this session, or after a miss: the demonstration). */
   const autoDemoOf = (d: Drill, m: Mode): boolean => {
@@ -3305,6 +3309,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // SPEC-PRESENTATION-MODES §3.1: the take's mode (Show notes at any moment makes it a staff take: what was read)
     const takeMode: Mode = m.notesShown || shownNow ? 'staff' : (mode ?? 'staff');
     noteMode(drill, takeMode);
+    // §4.1 (PM6): a miss names its cause when another mode of the item was clean in the window (read before this take)
+    const takeAt = new Date().toISOString();
+    causeRef.current = { id: drill.itemId, take, cause: m.verdict === 'clean' ? null : modeCause({ mode: takeMode, log: st0.modeLog, now: takeAt, reading: (subW ?? coachBg?.subW)?.reading ?? null, level: itemLevelOf(drill), sub: subOfDrill(drill) }) };
     const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, mode: { m: takeMode, ...(subOfDrill(drill) ? { sub: subOfDrill(drill) } : {}) }, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}), ...(round?.opts.kind ? { kind: round.opts.kind } : {}), ...(round?.opts.round ? { round: round.opts.round } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
@@ -4206,6 +4213,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           {bar}
           {strip}
           {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {shownRes.verdict !== 'clean' && !res?.voided && causeEl(drill)}
           {bestPop}
           {resHelp.sheet}
         </div>
@@ -4400,6 +4408,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             foldMore={!!res.m.stage && !!drill.goal.stage}
             diagLine={diagLineEl}
             voided={!!res.voided}
+            cause={causeEl(drill)}
             m={res.shown?.mistake ? { ...res.m, mistake: res.shown.mistake } : res.m}
             lang={lang}
             next={res.lad.message[lang]}

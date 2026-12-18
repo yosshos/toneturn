@@ -150,7 +150,10 @@ export function TakeReview({
   cal,
   diagLine,
   voided = false,
+  cause,
 }: {
+  /** SPEC-PRESENTATION-MODES §4.1: the cause line of a miss (another mode of the item was clean in the window). */
+  cause?: ReactNode;
   /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the diagnosis line (with Show me) in place of the verdict word "Not yet". */
   diagLine?: ReactNode;
   /** §5.5: a void — neither a pass nor a failure (the review is neutral). */
@@ -261,6 +264,7 @@ export function TakeReview({
           </p>
         )
       )}
+      {!voided && m.verdict !== 'clean' && cause}
       {!r.soft && !voided && (
         <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>
           <li data-chip="notes">

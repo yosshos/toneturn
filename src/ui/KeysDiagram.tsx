@@ -18,6 +18,8 @@ import { LineIcon } from './LineIcon';
 import { useDemoProgress, useDemoSounding } from './demoStore';
 import { piano } from './services';
 import { levelOfDrill } from '../engine/drills/plan';
+import type { ModeCause } from '../engine/modeCause';
+import { axisNameText } from './AxisName';
 
 type Lang = 'en' | 'he';
 const T = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -312,5 +314,27 @@ export function EarModeLegend({ lang, drill }: { lang: Lang; drill: Drill }) {
         {T(lang, 'one box per chord, no notes', 'תיבה לכל אקורד, בלי תווים')}
       </span>
     </div>
+  );
+}
+
+/** SPEC-PRESENTATION-MODES §4.1 (PM6, mockup iso / causes): the cause line under a miss's verdict — one line, a small
+ *  icon, the area it names as a tag (English in every language, its own isolate). */
+export function CauseLine({ cause, lang }: { cause: ModeCause; lang: Lang }) {
+  return (
+    <p className="mode-cause" data-mode-cause={cause.kind} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+      <span className="mi" aria-hidden="true">
+        <LineIcon k="search" size={16} />
+      </span>
+      <span>
+        {cause.line[lang]}
+        {cause.area && (
+          <span className="atag">
+            <bdi dir="ltr" lang="en" translate="no">
+              {axisNameText('keys', cause.area)}
+            </bdi>
+          </span>
+        )}
+      </span>
+    </p>
   );
 }
