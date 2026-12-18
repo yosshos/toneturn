@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.224.0',
+    date: '2026-12-18',
+    en: ['Daily workout and key sessions now pick by sub-area, with one shared selector', 'Steps placed by the level test but not yet played are marked Not yet checked and get one confirm take', 'Guitar and voice get their own tracks (classical, jazz, pop); classical guitar and voice get pieces again', 'Every take is shown one way: notation, chord name, keyboard diagram or by ear, with an auto demo and one line on the likely cause of a miss', 'The word New is gone from step lists', 'Fixes: the Drills family page no longer freezes; the streak sheet shows after the first lesson of the day; Find my level in Ear opens the scope sheet; chord symbols read the right way in Hebrew'],
+    he: ['האימון היומי ותרגול לפי סולם בוחרים לפי תת-תחום, בבוחר אחד משותף', 'צעדים שמבחן הרמה מיקם ועוד לא נוגנו מסומנים עוד לא נבדק ומקבלים טייק וידוא', 'לגיטרה ולשירה מסלולים משלהן (קלאסי, ג׳אז, פופ); יצירות חוזרות לגיטרה ולשירה קלאסיות', 'כל טייק מוצג בדרך אחת: תווים, שם אקורד, תרשים מקלדת או משמיעה, עם הדגמה אוטומטית ושורה על הסיבה הסבירה לטעות', 'המילה חדש הוסרה מרשימות הצעדים', 'תיקונים: דף המשפחה בתרגילים כבר לא נתקע; חלון הרצף מופיע אחרי השיעור הראשון של היום; מצא את הרמה שלי באוזן פותח את חלון הבחירה; סימני אקורדים בכיוון הנכון בעברית'],
+  },
+  {
     version: '0.223.0',
     date: '2026-12-18',
     en: ['Pieces: a take that never starts no longer hangs. The latency check now sits at the top of the screen, a note restarts a silent take, and Toni is never cut mid-sentence.', 'Level test: one adaptive test for every course. It jumps and narrows down per sub-area, and goes down too.', 'Level test now gives league XP and fits small phones.', 'Practice: an area that lags behind your other areas gets a little more time.', 'Voicings: practise the same voicing along a route of roots.', 'Report a problem now attaches what the app saw.'],
