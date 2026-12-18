@@ -285,9 +285,12 @@ export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; l
                   <bdi>{r.composer}</bdi>
                 </small>
               )}
-              <span className="pc-cont-bar" aria-hidden="true">
-                <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
-              </span>
+              {/* a learned piece is whole: its mark says so, a full bar would only repeat it */}
+              {!r.learned && (
+                <span className="pc-cont-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
+                </span>
+              )}
               <small className="pc-cont-line" dir="auto">
                 {r.line ? r.line : r.learned ? <bdi>{continueWords(r, lang).bars}</bdi> : r.stage ? STAGE_NAME[r.stage][lang] : <bdi>{continueWords(r, lang).bars}</bdi>}
                 {' · '}
