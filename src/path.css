@@ -2887,7 +2887,7 @@ html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar { flex: 1 1 a
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .btn { min-height: 44px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-pausebar .pc-end { flex: 0 1 auto; }
 /* Listen from the paused screen: its row (the Stop button) floats under the task line instead of pushing the score down */
-html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: 8px; z-index: 3; margin: 0; padding: 4px 8px; justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
+html[data-taking] .pc-practice.pc-fit > .pl-over { position: absolute; inset-block-start: 32px; inset-inline: auto 8px; z-index: 3; margin: 0; padding: 2px 6px; width: max-content; max-width: calc(100% - 16px); justify-content: flex-end; border-radius: 10px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
 html[data-taking] .pc-practice.pc-fit > .pl-over > .pc-own { display: none; }
 @media (min-width: 900px) {
   html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
