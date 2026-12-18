@@ -14,9 +14,9 @@ const LAST_WEEK = isoWeek('2026-11-23');
 const REASON = { en: 'In 14 days the drills closed 4 items and improvisation none.', he: 'ב־14 יום התרגילים סגרו 4 פריטים והאלתור אף אחד.' };
 
 describe('the tilt shifts the Technique / Improvisation time within bounds', () => {
-  const jazz = axesOf('keys', 'jazz').filter((a) => !a.dose);
+  const jazz = axesOf('keys', ['jazz']).filter((a) => !a.dose);
   const alloc = (ax: typeof jazz, T: number, tilt?: { gain: string; give: string; frac: number } | null, o: { weekDone?: Record<string, number> } = {}) =>
-    allocate({ T, axes: ax.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: o.weekDone?.[a.id] ?? 0 })), weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
+    allocate({ T, axes: ax.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: o.weekDone?.[a.id] ?? 0 })), weeklyCount: 7, sessionsLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
   const m = (a: ReturnType<typeof alloc>, id: string) => a.segments.find((s) => s.axis === id)?.minutes ?? 0;
   const sum = (a: ReturnType<typeof alloc>) => a.segments.reduce((n, s) => n + s.minutes, 0) + a.review + a.concept + a.doses.time + a.doses.touch + (a.warm?.minutes ?? 0);
 
@@ -41,7 +41,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   });
   it('bounds: at most TILT_MAX of the pair\'s minutes (rounded), and the giving area keeps its floor', () => {
     for (const course of ['keys', 'guitar', 'bass'] as const)
-      for (const g of ['jazz', 'pop'] as const) {
+      for (const g of [['jazz'], ['classical']]) {
         const ax = axesOf(course, g).filter((a) => !a.dose);
         for (const T of [10, 15, 20, 30, 45, 90])
           for (const t of [-1, -0.1, -0.05, 0.05, 0.1, 1]) {
@@ -60,7 +60,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   it('a giving area not planned today is never pulled in, and nothing moves', () => {
     // a 1× pace: Technique already got its one session this week, so it waits
     const short = (tilt: { gain: string; give: string; frac: number } | null) =>
-      allocate({ T: 10, axes: jazz.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: a.id === 'technique' ? 1 : 0 })), weeklyCount: 1, daysLeft: 3, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
+      allocate({ T: 10, axes: jazz.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: 0, weekDone: a.id === 'technique' ? 1 : 0 })), weeklyCount: 1, sessionsLeft: 3, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false }, tilt });
     const base = short(null);
     expect(base.segments.some((s) => s.axis === 'technique')).toBe(false);
     const r = short({ gain: 'improv', give: 'technique', frac: 0.1 });
@@ -69,7 +69,7 @@ describe('the tilt shifts the Technique / Improvisation time within bounds', () 
   });
   it('no tilt, or no Technique / Improvisation pair (classical piano): nothing to tilt, the allocation unchanged', () => {
     expect(daTiltPlan(jazz, 0)).toBeNull();
-    const classical = axesOf('keys', 'classical').filter((a) => !a.dose);
+    const classical = axesOf('keys', ['classical']).filter((a) => !a.dose);
     expect(classical.some((a) => a.id === 'improv')).toBe(false);
     expect(daTiltPlan(classical, 0.1)).toBeNull();
     expect(alloc(jazz, 30, null)).toEqual(alloc(jazz, 30));

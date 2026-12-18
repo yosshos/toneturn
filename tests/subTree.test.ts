@@ -72,7 +72,7 @@ describe('subTree (piano)', () => {
   });
 
   it('licks and My phrases sit in vocabulary, the band studio in lines; Repertoire is its own area', () => {
-    const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+    const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
     const sub = (id: string) => tree.areas.flatMap((a) => a.subs).find((s) => s.id === id)!;
     expect(sub('vocabulary').extra).toEqual(['licks', 'phrases']);
     expect(sub('lines').extra).toEqual(['studio']);
@@ -82,13 +82,13 @@ describe('subTree (piano)', () => {
   });
 
   it('a step with no sub-area stays reachable (loose row), and other courses have no source yet', () => {
-    const f = shownFamilies({ emphasis: 'both', instrument: 'piano' })[0];
+    const f = shownFamilies({ instrument: 'piano' })[0];
     const t = buildTree({ owns: () => true, subs: [], areaName: (a) => a, stepSub: () => undefined, stepLevel: () => 0, rowName: () => undefined }, [f]);
     expect(t.areas).toEqual([]);
     expect(t.loose).toHaveLength(1);
     expect(t.loose[0].steps).toHaveLength(f.levels.length);
-    expect(subTree(shownFamilies({ emphasis: 'both', instrument: 'guitar' }))).toBeNull();
-    expect(subTree(shownFamilies({ emphasis: 'both', instrument: 'bass' }))).toBeNull();
+    expect(subTree(shownFamilies({ instrument: 'guitar' }))).toBeNull();
+    expect(subTree(shownFamilies({ instrument: 'bass' }))).toBeNull();
     expect(subTree([])).toBeNull();
   });
 });

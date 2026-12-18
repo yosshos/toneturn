@@ -6893,6 +6893,9 @@ export interface LevelDef {
   style?: StyleId;
   /** SPEC-KEY-SESSION-2 §2: a stage of a rung in the key session (stages.ts) — the coach climbs a rung stage by stage. */
   stage?: import('./stages').StageInfo;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: a planned quick confirmation take of an unconfirmed ("Not yet checked") step — the
+   *  coach plays it once at its target (no ladder, no warm-up, no free time), then moves on (coach.ts). */
+  confirm?: true;
 }
 
 /**
@@ -8097,7 +8100,7 @@ export function buildCatalog(): FamilyDef[] {
         ET(23, 8, 'Transpose eight notes over a tenth', 'טרנספוזיציה של שמונה צלילים במרחב של דצימה'),
       ],
     },
-    // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either emphasis (keysRhythm.ts).
+    // AUDIT-CONTENT-THEORY R-1/R-2/R-5: rhythm & meter on the keys, for either track (keysRhythm.ts).
     keysRhythmFamily(),
     // Voice leading as a performed skill (AUDIT-CONTENT-THEORY §ה.2, VL-1…VL-7): voiceLeadDrills.ts.
     pianoVoiceLeadFamily(),

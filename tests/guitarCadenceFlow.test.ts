@@ -15,7 +15,7 @@ import type { DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const FAMS = families('guitar');
 const T0 = Date.parse('2026-11-29T10:00:00');
-const OPTS = { instrument: 'guitar' as const, jazz: true, focus: { main: 'jazz' as const, also: [] } };
+const OPTS = { instrument: 'guitar' as const, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } };
 const ladder = (root: number, tier: number, group: 'major' | 'minor', items: Record<string, ItemState> = {}, now = T0) =>
   keySessionLadder(FAMS, root, group, tier, items, { ...OPTS, now }) as FamilyDef;
 const isCad = (fam: string, id: string) => fam === 'g-cadlib' || id === 'g-jazz-1';

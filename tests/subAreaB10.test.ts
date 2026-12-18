@@ -117,7 +117,7 @@ describe('B10: the transposition steps (AUDIT-BY-EAR §4.4)', () => {
 
 describe('STEP_SUB after B10', () => {
   it('every shown piano step maps to exactly one sub-area (and every mapped step exists)', () => {
-    const shown = shownFamilies({ emphasis: 'both', instrument: 'piano' }).flatMap((f) => f.levels.map((l) => l.id));
+    const shown = shownFamilies({ instrument: 'piano' }).flatMap((f) => f.levels.map((l) => l.id));
     expect(new Set(shown).size).toBe(shown.length);
     for (const id of shown) expect(SUB_AREA[STEP_SUB[id]], id).toBeDefined();
     const all = new Set(P.flatMap((f) => f.levels.map((l) => l.id)));

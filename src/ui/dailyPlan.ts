@@ -11,11 +11,11 @@ import type { Settings } from '../storage/progress';
 import type { FamilyDef } from '../engine/drills/generate';
 import { families, currentLevel, levelOfDrill } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
-import { jazzFirst, ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
+import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
-import { focusOf, improvStyleFor, tracksOf } from '../engine/styleFocus';
-import { hasTracks, type TrackId } from '../engine/styles';
+import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
+import { hasRows, hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -31,7 +31,6 @@ import {
   type DaTilt,
   coverInAreaIds,
   daSupported,
-  daysLeftOf,
   doseQuota,
   VOICE_DA_ON,
   dosesOwed,
@@ -43,8 +42,7 @@ import {
   cellPool,
   recommendedMinimum,
   sessionOrder,
-  styleGroupOf,
-  weekCover,
+  sessionCover,
   weekIndexOf,
   weeklyCountOf,
   type AxisHost,
@@ -52,7 +50,6 @@ import {
   type CoverLog,
   type DoseQuota,
   type Pace,
-  type StyleGroup,
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
 import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
@@ -68,11 +65,16 @@ import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { localDayOf } from '../engine/localDay';
-import { nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
+import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
+import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 
 const COVER_KEY = 'toneturn.daCover';
 /** SKILLS-FIX §2.4: the cover log's id version (2 = area ids); a log without it was written in DA section ids. */
 const COVER_IDS_KEY = 'toneturn.daCover.ids';
+/** A session's cover key: the day and the local time now, `YYYY-MM-DDTHH:MM` (SPEC-WORKOUT-SUBAREA §4.3). */
+export function sessionStamp(day: string, at: Date = new Date()): string {
+  return `${day}T${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
 export function loadCover(): CoverLog {
   try {
     const raw: CoverLog = JSON.parse(localStorage.getItem(COVER_KEY) ?? '{}') ?? {};
@@ -100,7 +102,6 @@ export const daOn = (s: Pick<Settings, 'dailyPlan'>, course: CourseId | string |
 export interface DaPlan {
   blocks: Block[];
   pace: Pace;
-  group: StyleGroup;
   /** Today's areas (area ids, areaMap.ts) in session order, and the coverable areas waiting for a later day. */
   axes: string[];
   waiting: string[];
@@ -118,6 +119,9 @@ export interface DaPlan {
   /** SPEC-MULTI-TRACK §3.1 (MT7): the session's lead track with two or more tracks (it weighs the V and O areas' shares,
    *  leadTrack.ts); absent with one track. */
   lead?: { track: TrackId; reason: LeadReason };
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the course's unconfirmed steps, the sessions their confirmation takes need at this
+   *  length's cap, and whether that stretches past CONFIRM_WINDOW (the log's flag). Absent: none. */
+  confirm?: { open: number; sessions: number; stretch: boolean };
 }
 
 /** §5.2: the context's starts (through drillStartOf; a test context with only settings reads their legacy base). */
@@ -139,6 +143,9 @@ export interface Ctx {
   /** Any input that can measure playing (MIDI or the microphone). */
   input: boolean;
   cover?: CoverLog;
+  /** This session's local time `YYYY-MM-DDTHH:MM` (SPEC-WORKOUT-SUBAREA §4.3: the coverage window counts sessions; earlier
+   *  practice under COLD_GAP_H is this session). Absent: today's entries are this session. */
+  now?: string;
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
@@ -156,6 +163,8 @@ export interface Ctx {
   /** SPEC-MULTI-TRACK §3.1: the per-track minutes ledger (leadTrack.ts ledgerFromDays over the day credit log); absent =
    *  none yet (the main track opens the rotation). */
   ledger?: readonly TrackMinutes[];
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the steps the level test played clean (`placedlv` day ids); absent = none. */
+  testClean?: Iterable<string>;
 }
 
 /** An area's name for the screens: the area map's English name in every locale (SM D10, as AxisName renders it). In
@@ -331,6 +340,8 @@ export interface DaSource {
   /** The level-gap term inside a block (owner 2026-12-17 late): each measured sub-area's share (practice/subGate.ts
    *  subGapShares), read by the block's minutes budget (dailyAllocation pickCells → select.ts pickBudget). Piano only. */
   subGap?: Partial<Record<string, number>>;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: how many placed steps are still unconfirmed ("Not yet checked"). */
+  unconfirmed?: number;
   /** The family doses owed today (DA rule 6), given the week's quota. */
   doses(owed: { time: boolean; touch: boolean }): { time: string[]; touch: string[] };
   /** Which doses this course owes at all this week (DA §3.4: area level ≥ 3; Touch with MIDI); absent = none. */
@@ -344,20 +355,24 @@ export interface DaSource {
 }
 
 /** The instruments' source (keys, guitar, bass): the key × exercise matrix, the code of `daPlan` before §4.4. */
-export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSource | null {
+export function matrixSource(c: Ctx): DaSource | null {
   const inst = matrixInst(c.ds.instrument);
   const want = CHAIN_INSTS[c.course];
   if (!inst || inst !== want) return null;
   const fams = families(inst);
   const tier = matrixTierOf(c.s, c.ds, c.items, startsOfCtx(c));
-  const jazz = jazzFirst({ focus });
+  // SPEC-WORKOUT-SUBAREA §8: "is the learner jazz?" asks the track record; block H reads the record (no style focus)
+  const jazz = inJazz(c.s, c.course);
+  const rec = planRecordOf(c.s, c.course);
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
   const gates = inst === 'piano' ? pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c), Date.parse(`${c.day}T12:00:00Z`)) : undefined;
-  const cells = keyMatrix(fams, tier, c.items, { jazz: c.ds.emphasis === 'jazz', day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), focus });
+  const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
   const { learner, areaTier } = daLearner(c, { jazz, tier, fams, inShape });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
+  // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
+  const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, mic: !c.midi, ...(c.testClean ? { testClean: c.testClean } : {}) });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
   const cands: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
@@ -367,12 +382,15 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
     // C25: E4 (i) for a closed cell whose review is due; a played (learning) cell is E4 (iii) 'entered' (C6: "played"
     // stands in for the `entered` record until it is written)
     const v = canOffer(item, learner, cell.need.s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage'));
-    // (0) availability: a style rung of a style outside the focus ("rest": exposure only) is not the plan's pick
-    const restStyle = cell.block === 'H' && cell.tier === 'rest';
+    // (0) availability: a style rung the track record does not name ("exposure": today's drills only, SPEC-TRACKS T3)
+    // is not the plan's pick
+    const exposure = cell.block === 'H' && cell.tier === 'exposure';
     const home = cellAxis(c.course, cell);
     const it0 = cellItem(cell, inst, licks);
-    const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`);
-    return { ...(placedBelow ? { placed: true } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !restStyle && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    // (§6.6: a placed step played but never clean is an ordinary learning step again: not "covered")
+    const placedBelow = it0.kind === 'rung' && !!learner.placed?.(`tech:${it0.levelId}`) && !uc.learning.has(it0.levelId);
+    const confirm = it0.kind === 'rung' && placedBelow && uc.state.get(it0.levelId) === 'unconfirmed' ? uc.covers.get(it0.levelId) ?? 0 : 0;
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
@@ -384,12 +402,13 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
-  const improvMode = focus.main === 'classical' ? 'repertoire' : 'improv';
+  const improvMode = improvModeOf(tracksOf(c.s, c.course));
   const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
     ...(Object.keys(subGap).length ? { subGap } : {}),
+    ...(uc.order.length ? { unconfirmed: uc.order.length } : {}),
     areaTiers: () => areaTier,
     candidates: () => cands,
     hostOf,
@@ -410,7 +429,7 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
         const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
         return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
       }
-      const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleFor(c.s, c.course, c.day) } : {}) };
+      const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
       // SPEC-SKILLS-FIX §3.2: improvisation cells first, the studio after (improvSplit); the repertoire mode as before
       const split = host === 'improv' && improvMode === 'improv' ? improvSplit(m, c.studioSessions ?? 0) : null;
@@ -423,7 +442,10 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
       // (the same stage choice as the pick's bonus: the closest stage of each link in the area's pool)
       const bonus = c.pieceLinks?.length ? cellPieceBonuses(cellPool(cands, axis, c.day), c.pieceLinks) : null;
       const piece = !!bonus && ks.some((k) => (bonus.get(k) ?? 0) > 0);
-      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
+      // §6.6: the quick confirmation takes open the block (cold checks before new material)
+      const conf = ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0);
+      if (conf.length) ks.splice(0, ks.length, ...conf, ...ks.filter((k) => !conf.includes(k)));
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}), ...(conf.length ? { confirm: conf } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
     },
     input: () => c.input,
     week: week ? { root: week.root, group: week.group } : null,
@@ -438,10 +460,9 @@ export function matrixSource(c: Ctx, focus: ReturnType<typeof focusOf>): DaSourc
 /** The new daily workout's blocks for today (null when the course is not one the slice plans). */
 export function daPlan(c: Ctx): DaPlan | null {
   if (!daSupported(c.course)) return null;
-  const focus = focusOf(c.s, c.course);
-  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c, focus);
+  const src = c.course === 'voice' ? vocalSource(c) : matrixSource(c);
   if (!src) return null;
-  return planOf(c, src, focus);
+  return planOf(c, src);
 }
 
 /** Voice (DA rule 1): the vocal warm-up's minutes, max(2, warmMinutes(T)); Range's floor is max(3, vocalWarm + 1). */
@@ -588,10 +609,10 @@ export function vocalSource(c: Ctx): DaSource | null {
 }
 
 /** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
-function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPlan | null {
-  const group = styleGroupOf(focus.main);
-  const also = (focus.also ?? []).map(styleGroupOf);
-  const pace = paceOf(c.s.pace, c.course, group, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
+function planOf(c: Ctx, src: DaSource): DaPlan | null {
+  // SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets and shares)
+  const row = hasRows(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
+  const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays }, row);
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const cands = src.candidates();
   const areaTier = src.areaTiers();
@@ -599,9 +620,10 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
   // expires with its week (daTiltOf → aiTilt.activeTilt)
   // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
-  const tracks = hasTracks(c.course) ? tracksOf(c.s, c.course).tracks : [];
+  const tracks = hasTracks(c.course) || row ? tracksOf(c.s, c.course).tracks : [];
   const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
-  const axes = axesOf(c.course, group, also, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
+  // SPEC-WORKOUT-SUBAREA §3 item 2: the area shares per track (a course without a track table is one track)
+  const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
   const tw = daTiltOf(c.s.aiTilt, c.day);
   const tp = daTiltPlan(axes.filter((a) => !a.dose), tw.tilt, tw.reason);
   // the level-gap term (owner 2026-12-17 late): one share per area, behind the learner's other areas (variation/rank.ts)
@@ -609,17 +631,18 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const log = c.cover ?? loadCover();
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
   const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
-  const wc = weekCover(log, c.course, c.day, ws);
-  const count = weeklyCountOf(c.course, group, pace);
-  const quota = doseQuota(c.course, group, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
+  // SPEC-WORKOUT-SUBAREA §4.3: the weekly count counts sessions (two a day count twice; under 2 h apart is one)
+  const wc = sessionCover(log, c.course, c.day, pace.sessions, c.now, ws);
+  const count = weeklyCountOf(c.course, pace, row);
+  const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws), row);
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
-    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
+    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, sessionsSince: wc.since[a.id] ?? 14 })),
     weeklyCount: count,
-    daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions, ws),
+    sessionsLeft: wc.left,
     reviewsDue: c.reviewsDue,
     concept: !!concept,
     doses: { time: timeLv.length > 0, touch: touchLv.length > 0, reserved: quota.cls !== 'daily' },
@@ -636,8 +659,11 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   const usedFam = new Set<string>();
   const usedRung = new Set<string>();
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
+  // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
+  let confirmLeft = confirmCap(T);
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}) });
+    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
+    confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
     return ks;
   };
   const claim = (ks: string[]) => {
@@ -726,7 +752,7 @@ function planOf(c: Ctx, src: DaSource, focus: ReturnType<typeof focusOf>): DaPla
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, group, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, group, pace), minimum: recommendedMinimum(c.course, group), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}) };
+  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

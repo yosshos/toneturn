@@ -117,7 +117,18 @@ const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ?
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
 export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
 
-export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played' | 'pill' | 'now' | 'bandNow' | 'bandRev' | 'closed';
+export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played' | 'pill' | 'now' | 'bandNow' | 'bandRev' | 'closed' | 'placed' | 'unchecked';
+
+/** SPEC-LEVEL-TEST-ADAPTIVE §6.6 (docs/mock-level-test.html, Drills list): a placed step no take has played — confirmed
+ *  by the test or a clean take ("Placed") or not yet ("Not yet checked": neutral, no zero). */
+export function PlacedMark({ state, lang }: { state: 'confirmed' | 'unconfirmed'; lang: Lang }) {
+  const he = lang === 'he';
+  return state === 'confirmed' ? (
+    <span className="lt2-plc" data-placed-mark="confirmed">{he ? 'שיבוץ' : 'Placed'}</span>
+  ) : (
+    <span className="lvl-nyc" data-placed-mark="unconfirmed">{he ? 'עוד לא נבדק' : 'Not yet checked'}</span>
+  );
+}
 
 /** Above the level being worked toward (`now`, the gate's window top): the step list's Above band and its tag. Unknown =
  *  no claim; beyond Level 8 has its own mark. Without a `now` (a sub-area below its first level) the gate rule (isAbove). */
@@ -202,6 +213,22 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
         </div>
       )}
       {marks.has('closed') && <ClosedLegendRow lang={lang} />}
+      {marks.has('placed') && (
+        <div>
+          <dt>
+            <PlacedMark state="confirmed" lang={lang} />
+          </dt>
+          <dd>{he ? 'מבחן הרמה או ניסיון נקי אישרו אותו. הוא נשאר בתרגול וחוזר קשה יותר.' : 'Your level test or a clean take confirmed it. It stays in practice and comes back harder.'}</dd>
+        </div>
+      )}
+      {marks.has('unchecked') && (
+        <div>
+          <dt>
+            <PlacedMark state="unconfirmed" lang={lang} />
+          </dt>
+          <dd>{he ? 'שובץ לפי מבחן הרמה ועוד לא נוגן; ניסיון נקי אחד מאשר אותו.' : 'Placed by your level test, not played yet; one clean take confirms it.'}</dd>
+        </div>
+      )}
       {marks.has('above') && (
         <div>
           <dt>

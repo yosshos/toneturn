@@ -45,7 +45,7 @@ describe('SPEC-TRACKS T1: one track tag on every piano step', () => {
   });
 
   it('every shown piano step has exactly one valid tag (none untagged)', () => {
-    const shown = shownFamilies({ emphasis: 'both' }).flatMap((f) => f.levels.map((l) => ({ l, f })));
+    const shown = shownFamilies({}).flatMap((f) => f.levels.map((l) => ({ l, f })));
     expect(shown.length).toBeGreaterThan(900);
     const bad = shown.filter((x) => !isTrackTag(tagOf(x))).map((x) => x.l.id);
     expect(bad).toEqual([]);

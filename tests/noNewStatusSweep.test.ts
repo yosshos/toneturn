@@ -62,7 +62,7 @@ describe('no "New" status on the Drills pages', () => {
       }, 240_000);
   for (const instrument of INSTRUMENTS)
     it(`the By-topic step lists and their legend, ${instrument}`, () => {
-      const tree = subTree(shownFamilies({ emphasis: 'both', instrument }));
+      const tree = subTree(shownFamilies({ instrument }));
       if (!tree) return;
       for (const lang of ['en', 'he'] as const)
         for (const topic of ['all']) noNew(renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic, items: {}, areaLevel: () => null, progressOf: () => undefined, directOf: () => false, openSubs: [], onToggle: noop, onOpenFamily: noop } as never)), `${instrument} topic tree ${lang}`);

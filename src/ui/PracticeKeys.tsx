@@ -6,7 +6,7 @@
 // accuracy, timing spread. The key-neutral families (rhythm, independence, mechanics) sit under the grid.
 
 import { countNoun } from '../engine/plural';
-import type { StyleFocus } from '../engine/styleFocus';
+import type { CourseTracks } from '../engine/styleFocus';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';
@@ -95,17 +95,17 @@ function GroupTabs({ groups, group, onGroup, lang }: { groups: FacetGroup[]; gro
 
 /**
  * The groups shown (owner 2026-11-21: the advanced tabs only from the right level): major, minor and symmetric (the
- * chromatic scale is early technique) always; the melodic / harmonic-minor modes for a player past the basics or in a
- * jazz focus, or once one of them was played — never in a classical-only emphasis.
+ * chromatic scale is early technique) always; the melodic / harmonic-minor modes for a player past the basics, or once
+ * one of them was played — never without the jazz track (SPEC-WORKOUT-SUBAREA §8: the track record, `inJazz`).
  */
-export function shownGroups(idx: KeyIndex, ds: DrillSettings, advanced = true, items: Record<string, ItemState> = {}): FacetGroup[] {
+export function shownGroups(idx: KeyIndex, jazz = true, advanced = true, items: Record<string, ItemState> = {}): FacetGroup[] {
   const all = new Set<FacetGroup>();
   for (let r = 0; r < 12; r++) for (const g of groupsOf(idx, r)) all.add(g);
   const triedModes = () => {
     for (let r = 0; r < 12; r++) for (const es of Object.values(idx.pages[r].mmhm)) for (const e of es ?? []) if (e.drills.some((d) => (items[d.itemId]?.takes ?? 0) > 0)) return true;
     return false;
   };
-  return (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => all.has(g) && (g !== 'mmhm' || (ds.emphasis !== 'classical' && (advanced || ds.emphasis === 'jazz' || triedModes()))));
+  return (['major', 'minor', 'mmhm', 'symmetric'] as FacetGroup[]).filter((g) => all.has(g) && (g !== 'mmhm' || (jazz && (advanced || triedModes()))));
 }
 
 /** A row's level: the level worked on (its place among the row's levels) — promotion, never a "full" bar by count. */
@@ -183,12 +183,12 @@ function TodayKeys({ today, lang, onToday, resumable }: { today: TodayInfo; lang
   );
 }
 
-export function KeyGrid({ today, onToday, idx, items, lang, ds, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
+export function KeyGrid({ today, onToday, idx, items, lang, ds, jazz = true, group, onGroup, onKey, general, advanced = true, weekRoot = null, onWeek, weekResumable, todayResumable }: { /** SPEC-WORKOUT-SUBAREA §8: the track record holds the jazz track (styleFocus.inJazz). */ jazz?: boolean; /** Today's technique stopped earlier today. */ todayResumable?: boolean; /** Owner 2026-11-25: the key's session stopped earlier today — its button continues it. */ weekResumable?: (root: number, group: FacetGroup) => boolean; /** BUILD-PLAN phase 2: today's technique cells (the workout's block) and their marks. */ today?: TodayInfo; /** Run today's technique cells. */ onToday?: () => void; /** The key of the week (owner 2026-11-21) and its session. */ weekRoot?: number | null; onWeek?: (root: number, group: FacetGroup) => void; /** Past the basics (SPEC-COACH-2 §3): the advanced tabs show. */ advanced?: boolean; idx: KeyIndex; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; group: FacetGroup; onGroup: (g: FacetGroup) => void; onKey: (root: number) => void; general: ReactNode }) {
   const he = lang === 'he';
   // the approved grid where the course's areas carry key sets (hasKeySets: the piano today), plain tiles elsewhere
   const course = drillCourseOf(ds.instrument) as CourseId;
   const piano = hasKeySets(course);
-  const groups = shownGroups(idx, ds, advanced, items);
+  const groups = shownGroups(idx, jazz, advanced, items);
   // owner 2026-12-13 (B8, mockup p5): the piano's By key is the key grid of the approved design — a major / minor switch,
   // one mark per key by shape (ByKey.tsx KeysForLevel); the other instruments keep their scale-family tabs and plain tiles
   const g = piano ? (group === 'minor' ? 'minor' : 'major') : groups.includes(group) ? group : groups[0] ?? 'major';
@@ -238,9 +238,9 @@ export function KeyGrid({ today, onToday, idx, items, lang, ds, group, onGroup, 
 const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
 
 /** One key page: practising the key first (its session, flowing take to take), then a row per kind of exercise. */
-export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, idx, root, group, items, lang, ds, onGroup, onRun, advanced = true, onOpenKey, tier = -1, onCoach, licks = [], focus: styleFocus, rung, onImproviseLick, onPractise, practiseMin }: { /** SPEC-KEY-SESSION-2 §4.1: the tier before any measured take (self-report / level test). */ prior?: number; /** SPEC-PRACTICE-SESSION §12 "Practise this · N min": the key, the lit rung's exercise or item as today's session. */ onPractise?: (t: FocusTarget) => void; practiseMin?: number; /** Open a rung's item page here (lit, with its ladder, tempo chart and assign). */ onRung?: (levelId: string) => void; /** SPEC-DAILY-WORKOUT §5: "+N new exercises opened" after a tier rise (shown 3 days). */ gained?: number; /** SPEC-LICKS-IN-IMPROV §5.4: after a lick closes in the key, "now improvise with it" (over the key's progression, today's lick = it). */ onImproviseLick?: (l: Lick, key: number) => void; /** SPEC-PATH-TODAY-PRACTICE §2: the page opened on one rung (a technique level in this key) — its item page, lit. */ rung?: { id: string; wayIn: WayIn; where: WhereChip | null; onWhere?: () => void }; /** SPEC-STYLE-FOCUS: the course's style focus (block H of the key's ladder). */ focus?: StyleFocus; /** The player's lick pool (vocab.lickPool): the "language in the key" row (block G, phase 4). */ licks?: Lick[]; /** BUILD-PLAN phase 2: today's cells in this key and today's items (the marks). */ today?: { n: number; ids: Set<string> }; matrix?: MatrixInfo; /** The player's technique tier (−1 unknown) and the coach run of the key's ladder (owner 2026-11-22). */ tier?: number; onCoach?: (fam: FamilyDef, group: FacetGroup) => void; /** Owner 2026-11-25: the key's session stopped earlier today (per scale family tab) — its button continues it. */ resumable?: (group: FacetGroup) => boolean; /** Open a related key's page (relative, parallel). */ onOpenKey?: (root: number, group: FacetGroup) => void; advanced?: boolean; idx: KeyIndex; root: number; group: FacetGroup; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; onGroup: (g: FacetGroup) => void; onRun: (q: Drill[]) => void }) {
+export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, idx, root, group, items, lang, ds, onGroup, onRun, advanced = true, onOpenKey, tier = -1, onCoach, licks = [], tracks, jazz = true, rung, onImproviseLick, onPractise, practiseMin }: { /** SPEC-KEY-SESSION-2 §4.1: the tier before any measured take (self-report / level test). */ prior?: number; /** SPEC-PRACTICE-SESSION §12 "Practise this · N min": the key, the lit rung's exercise or item as today's session. */ onPractise?: (t: FocusTarget) => void; practiseMin?: number; /** Open a rung's item page here (lit, with its ladder, tempo chart and assign). */ onRung?: (levelId: string) => void; /** SPEC-DAILY-WORKOUT §5: "+N new exercises opened" after a tier rise (shown 3 days). */ gained?: number; /** SPEC-LICKS-IN-IMPROV §5.4: after a lick closes in the key, "now improvise with it" (over the key's progression, today's lick = it). */ onImproviseLick?: (l: Lick, key: number) => void; /** SPEC-PATH-TODAY-PRACTICE §2: the page opened on one rung (a technique level in this key) — its item page, lit. */ rung?: { id: string; wayIn: WayIn; where: WhereChip | null; onWhere?: () => void }; /** SPEC-STYLE-FOCUS: the course's style focus (block H of the key's ladder). */ /** SPEC-WORKOUT-SUBAREA §8: the course's track record (styleFocus.planRecordOf) and whether it holds the jazz track. */ tracks?: CourseTracks; jazz?: boolean; /** The player's lick pool (vocab.lickPool): the "language in the key" row (block G, phase 4). */ licks?: Lick[]; /** BUILD-PLAN phase 2: today's cells in this key and today's items (the marks). */ today?: { n: number; ids: Set<string> }; matrix?: MatrixInfo; /** The player's technique tier (−1 unknown) and the coach run of the key's ladder (owner 2026-11-22). */ tier?: number; onCoach?: (fam: FamilyDef, group: FacetGroup) => void; /** Owner 2026-11-25: the key's session stopped earlier today (per scale family tab) — its button continues it. */ resumable?: (group: FacetGroup) => boolean; /** Open a related key's page (relative, parallel). */ onOpenKey?: (root: number, group: FacetGroup) => void; advanced?: boolean; idx: KeyIndex; root: number; group: FacetGroup; items: Record<string, ItemState>; lang: Lang; ds: DrillSettings; onGroup: (g: FacetGroup) => void; onRun: (q: Drill[]) => void }) {
   const he = lang === 'he';
-  const groups = shownGroups(idx, ds, advanced, items).filter((g) => groupsOf(idx, root).includes(g));
+  const groups = shownGroups(idx, jazz, advanced, items).filter((g) => groupsOf(idx, root).includes(g));
   const g = groups.includes(group) ? group : groups[0] ?? 'major';
   const rows = idx.pages[root][g];
   // the lit rung's row opens with the page (SPEC-PATH-TODAY-PRACTICE 3.1)
@@ -252,11 +252,11 @@ export function KeyPage({ resumable, prior, onRung, gained = 0, today, matrix, i
   const inst = ds.instrument ?? 'piano';
   const li = inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : null;
   const lTier = tier >= 0 ? tier : prior ?? (advanced ? 2 : 0);
-  const lOpts = { jazz: ds.emphasis === 'jazz', instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 };
+  const lOpts = { jazz, instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, prior ?? null) } : {}), tracks, keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 };
   const ladder = li ? keyLadder(familiesOf(li), root, g, lTier, items, lOpts) : null;
   const focus = ladder ? ladderFocus(ladder, items) : null;
   // SPEC-KEY-SESSION §1c / §2: the ceilings for now in this key (where the coach's limit rule stopped a rung's climb)
-  const ceilings = li && (g === 'major' || g === 'minor') ? keyCeilings(familiesOf(li), root, g, tier >= 0 ? tier : advanced ? 2 : 0, items, { jazz: ds.emphasis === 'jazz', instrument: li, ...(li === 'piano' ? { gates: keySubGates(items, prior ?? null) } : {}), ...(styleFocus ? { focus: styleFocus } : {}) }) : [];
+  const ceilings = li && (g === 'major' || g === 'minor') ? keyCeilings(familiesOf(li), root, g, tier >= 0 ? tier : advanced ? 2 : 0, items, { jazz, instrument: li, ...(li === 'piano' ? { gates: keySubGates(items, prior ?? null) } : {}), tracks }) : [];
   const mk = matrix?.byKey.find((k) => k.root === root && k.group === g);
   // Owner 2026-12-05: a key just picked → its page's main button has the focus (Enter / Space starts it; it is at the top)
   const pageRef = useRef<HTMLDivElement | null>(null);

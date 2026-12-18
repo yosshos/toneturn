@@ -394,19 +394,19 @@ describe('guitar drills: analysis', () => {
 describe('guitar drills: plan', () => {
   it('piano stays the default; guitar and bass catalogues are separate', () => {
     expect(families().every((f) => !f.id.startsWith('g-'))).toBe(true);
-    expect(shownFamilies({ emphasis: 'both' }).every((f) => !f.id.startsWith('g-'))).toBe(true);
-    const g = shownFamilies({ emphasis: 'both', instrument: 'guitar' });
+    expect(shownFamilies({}).every((f) => !f.id.startsWith('g-'))).toBe(true);
+    const g = shownFamilies({ instrument: 'guitar' });
     expect(g.length).toBeGreaterThan(10);
     expect(g.every((f) => f.id.startsWith('g-') && f.id !== 'g-bass')).toBe(true);
     // Bass: the 14 course families; the old g-bass starter is retired (kept for old ids, not shown).
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass' }).map((f) => f.id)).toEqual(['b-first', 'b-pluck', 'b-time', 'b-fret', 'b-chord', 'b-ear', 'b-scale', 'b-length', 'b-pocket', 'b-read', 'b-posread', 'b-styles', 'b-ghost', 'b-walk', 'b-impro', 'b-swing', 'b-barry', 'b-jform', 'b-latin', 'b-std', 'b-keys', 'b-cadlib', 'b-bebop', 'b-phrase', 'b-tune', 'b-ctx', 'b-solo', 'b-gig', 'b-harrisline', 'b-hlfast', 'b-counter', 'b-tpair', 'b-soul', 'b-nola', 'b-legato', 'b-ext', 'b-pick', 'b-odd', 'b-prog', 'b-poly', 'b-slap', 'b-riff', 'b-feel', 'b-up-pos', 'b-up-arco', 'b-up-scales', 'b-up-pizz', 'b-up-walk', 'b-up-read']);
+    expect(shownFamilies({ instrument: 'bass' }).map((f) => f.id)).toEqual(['b-first', 'b-pluck', 'b-time', 'b-fret', 'b-chord', 'b-ear', 'b-scale', 'b-length', 'b-pocket', 'b-read', 'b-posread', 'b-styles', 'b-ghost', 'b-walk', 'b-impro', 'b-swing', 'b-barry', 'b-jform', 'b-latin', 'b-std', 'b-keys', 'b-cadlib', 'b-bebop', 'b-phrase', 'b-tune', 'b-ctx', 'b-solo', 'b-gig', 'b-harrisline', 'b-hlfast', 'b-counter', 'b-tpair', 'b-soul', 'b-nola', 'b-legato', 'b-ext', 'b-pick', 'b-odd', 'b-prog', 'b-poly', 'b-slap', 'b-riff', 'b-feel', 'b-up-pos', 'b-up-arco', 'b-up-scales', 'b-up-pizz', 'b-up-walk', 'b-up-read']);
     expect(familyById('g-legato')?.levels.length).toBeGreaterThan(0);
   });
 
   it('SPEC-STYLE-FOCUS §2: the old guitar style / add-ons no longer hide anything — every family and level is shown', () => {
-    const fl = shownFamilies({ emphasis: 'both', instrument: 'guitar', guitarStyle: 'flamenco' }).map((f) => f.id);
+    const fl = shownFamilies({ instrument: 'guitar', guitarStyle: 'flamenco' }).map((f) => f.id);
     for (const f of ['g-flamenco', 'g-scales', 'g-jazz', 'g-prog']) expect(fl).toContain(f);
-    const metal = shownFamilies({ emphasis: 'both', instrument: 'guitar', guitarStyle: 'metal' });
+    const metal = shownFamilies({ instrument: 'guitar', guitarStyle: 'metal' });
     expect(metal.find((f) => f.id === 'g-rhythm')!.levels.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 

@@ -255,7 +255,7 @@ describe('diag-coach-void', () => {
   });
 
   it('the key session: c0 unchanged except ks.visitTakes + 1, every counter held, no ceiling, demo kept', () => {
-    const fam = keySessionLadder(families('piano'), 9, 'major', 3, {}, { instrument: 'piano', now: T0, jazz: true, focus: { main: 'jazz', also: [] } }) as FamilyDef;
+    const fam = keySessionLadder(families('piano'), 9, 'major', 3, {}, { instrument: 'piano', now: T0, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } }) as FamilyDef;
     const c0 = coachStart(fam, {}, 'fifths-up', T0, { noProbe: true });
     expect(c0.ks).toBeTruthy();
     const nx = coachVoid(fam, c0, LINE, T0 + 1000);
@@ -279,7 +279,7 @@ describe('diag-coach-timeup', () => {
     expect(nx.line.en.startsWith(LINE.en)).toBe(true);
     expect(nx.line.en).toContain("That's the session");
     expect(nx.state).toBe(c0);
-    const ks = keySessionLadder(families('piano'), 9, 'major', 3, {}, { instrument: 'piano', now: T0, jazz: true, focus: { main: 'jazz', also: [] } }) as FamilyDef;
+    const ks = keySessionLadder(families('piano'), 9, 'major', 3, {}, { instrument: 'piano', now: T0, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } }) as FamilyDef;
     const k0 = coachStart(ks, {}, 'fifths-up', T0, { noProbe: true });
     expect(coachVoid(ks, k0, LINE, late).end).toBe(true);
   });

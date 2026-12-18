@@ -175,7 +175,7 @@ describe('new bass families and levels (0.66)', () => {
     expect(ladderHiddenFor('bass', 'bass')).toContain('b-scale-11');
     expect(ladderHiddenFor('bass', 'bass5')).toContain('b-scale-11');
     expect(ladderHiddenFor('bass', 'bass6')).not.toContain('b-scale-11');
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', bassTuning: 'bass6' }).find((f) => f.id === 'b-scale')!.levels.map((l) => l.id)).toContain('b-scale-11');
+    expect(shownFamilies({ instrument: 'bass', bassTuning: 'bass6' }).find((f) => f.id === 'b-scale')!.levels.map((l) => l.id)).toContain('b-scale-11');
     for (const d of levelDrills(lv('b-scale-11'), 'fifths-up')) {
       expect(d.spec.tuning).toBe('bass6');
       const up = d.notes.slice(0, 18);

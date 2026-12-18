@@ -523,7 +523,7 @@ export function genKeysCtx(s: DrillSpec): Drill {
   };
 }
 
-/** The keys family (jazz emphasis): brothers ~1350 to ballad comping ~1880 (path difficulty set in path.ts). */
+/** The keys family (jazz side): brothers ~1350 to ballad comping ~1880 (path difficulty set in path.ts). */
 export function keysCtxFamily(): FamilyDef {
   const v = (kind: string, option: number, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-ctx', kind, hands: 'R', swing: true, option, ...o });
   const vs = (kind: string, ops: number[], o: Partial<SpecTemplate> = {}) => ops.map((op) => v(kind, op, o));

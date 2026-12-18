@@ -42,7 +42,7 @@ describe('level test: units follow the chosen tracks', () => {
   it('the tracks come from the one record (tracksOf): a classical main style gives the classical test', () => {
     const tracks = tracksOf({ styleFocus: { keys: { main: 'classical', also: [] } } } as never, 'keys').tracks;
     expect(tracks).toEqual(['classical']);
-    expect(areas(tracks).has('comping')).toBe(false);
+    expect(areas(tracks as Tracks).has('comping')).toBe(false);
   });
 });
 

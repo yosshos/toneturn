@@ -10,7 +10,7 @@ import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
 import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
-import { focusOf } from '../engine/styleFocus';
+import { recordStyles } from '../engine/styleFocus';
 import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { Icon } from './icons';
@@ -194,9 +194,11 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     .filter(([c]) => c !== course)
     .flatMap(([, f]) => Object.entries(f?.steps ?? {}).filter(([, v]) => v.stars > 0).map(([id]) => id));
   // SPEC-STYLE-FOCUS §2: jazz is open in every course (no pack lock); the background / climbing only set where jazz
-  // harmony starts (jazzStart). §4: the style focus interleaves the main style's units on the path.
+  // harmony starts (jazzStart). The track record's styles (SPEC-WORKOUT-SUBAREA §8: no style focus; a course without a
+  // track table, its chosen preset row) interleave their units on the path, the first style as the main one.
   const jazzStart = jazzStartLevel(s, course);
-  const focus = focusOf(s, course);
+  const recSt = recordStyles(s, course);
+  const focus = { main: recSt[0] ?? 'jazz', also: recSt.slice(1) };
   // SPEC-LEVEL-TEST §6.3: every ✓ once shown, on any device (the ticked rows)
   const ticked = Object.keys(daysOf(p.axisRows, 'ticked'));
   const inp = { ...courseInput({ ...base, packs: coursePacks(s, course) }, course, !!s.examPrep, jazzFocusOn(s, course)), ...(otherDone.length ? { otherDone } : {}), ...(jazzStart ? { jazzStart } : {}), ...(ticked.length ? { everTicked: new Set(ticked) } : {}), styleFocus: focus };

@@ -72,7 +72,7 @@ function runsOf(mod: 'keySession' | 'topic' | 'workout', items: Record<string, I
   if (mod === 'topic') return [{ fam: P.find((f) => f.id === 'scales')!, bg: { skilled: true, gate: 'piano', spiral: true }, minutes: 12 }];
   const plan = daPlan({ s: S, ds: DS, items, course: 'keys', day, T: 30, reviewsDue: 0, view: VIEW, midi: true, input: true, cover: {} } as Ctx);
   const tier = matrixTierOf(S, DS, items, {});
-  const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', focus: { main: 'jazz', also: [] } });
+  const all = keyMatrix(P, tier, items, { jazz: true, day, instrument: 'piano', tracks: { tracks: ['jazz' as const], electives: [] } });
   const by = new Map(all.map((x) => [cellKey(x), x]));
   const out: { fam: FamilyDef; bg: CoachBackground; minutes: number }[] = [];
   for (const b of plan?.blocks ?? []) {

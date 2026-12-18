@@ -72,7 +72,7 @@ describe('levelProgress on the real catalogue', () => {
 
 describe('the bar in the tree has its legend', () => {
   it('a row with a played-not-passed part draws the light segment and the legend in both languages', () => {
-    const tree = subTree(shownFamilies({ emphasis: 'both', instrument: 'piano' }))!;
+    const tree = subTree(shownFamilies({ instrument: 'piano' }))!;
     const row = tree.areas.flatMap((a) => a.subs).flatMap((s) => s.exercises)[0];
     for (const lang of ['en', 'he'] as const) {
       const html = renderToStaticMarkup(createElement(TopicTree, { tree, lang, topic: 'all', items: {}, areaLevel: () => 5, progressOf: (s) => (s === row.steps[0] ? P(0, 4) : undefined), directOf: () => false, openSubs: [], onOpenSub: () => {}, onRow: () => {}, onExtra: () => {} }));

@@ -31,7 +31,7 @@ describe('MT7: who leads', () => {
     for (let d = 1; d <= 6; d++) {
       const { lead } = leadTrackOf({ course: 'keys', tracks: T2, session: day(d), ledger });
       leads.push(lead);
-      ledger = played(ledger, d, lead, lead === 'jazz' ? 'classical' : 'jazz');
+      ledger = played(ledger, d, lead as 'classical' | 'jazz', lead === 'jazz' ? 'classical' : 'jazz');
     }
     expect(leads[0]).toBe('jazz');
     expect(leads).toEqual(['jazz', 'classical', 'jazz', 'classical', 'jazz', 'classical']);
@@ -42,7 +42,7 @@ describe('MT7: who leads', () => {
     let ledger: TrackMinutes[] = [];
     for (let d = 1; d <= 14; d++) {
       const { lead } = leadTrackOf({ course: 'keys', tracks: T2, session: day(d), ledger });
-      ledger = played(ledger, d, lead, lead === 'jazz' ? 'classical' : 'jazz');
+      ledger = played(ledger, d, lead as 'classical' | 'jazz', lead === 'jazz' ? 'classical' : 'jazz');
     }
     const m = ledgerMinutes(ledger, 'keys');
     expect(Math.abs((m.jazz ?? 0) - (m.classical ?? 0))).toBeLessThanOrEqual(8);
@@ -97,9 +97,9 @@ describe('MT7: the ledger', () => {
 
 describe('MT7: the plan weighs the areas by the lead', () => {
   it('the lead track weighs the V and O areas; the S-only areas keep the equal mean', () => {
-    const eq = axesOf('keys', 'jazz', ['classical']);
-    const jz = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'jazz'));
-    const cl = axesOf('keys', 'jazz', ['classical'], undefined, leadWeights(T2, 'classical'));
+    const eq = axesOf('keys', ['jazz', 'classical']);
+    const jz = axesOf('keys', ['jazz', 'classical'], undefined, leadWeights(T2, 'jazz'));
+    const cl = axesOf('keys', ['jazz', 'classical'], undefined, leadWeights(T2, 'classical'));
     const sh = (xs: typeof eq, id: string) => xs.find((a) => a.id === id)?.share ?? 0;
     expect(sh(jz, 'technique')).toBe(sh(eq, 'technique'));
     expect(sh(cl, 'technique')).toBe(sh(eq, 'technique'));

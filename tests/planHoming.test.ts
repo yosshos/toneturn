@@ -7,6 +7,7 @@ import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { keyMatrix, cellKey, type MatrixCell } from '../src/engine/drills/keyMatrix';
+import { inJazz, planRecordOf } from '../src/engine/styleFocus';
 import type { LevelDef } from '../src/engine/drills/generate';
 import type { ItemState } from '../src/engine/drills/types';
 import type { PathView } from '../src/engine/path';
@@ -70,7 +71,7 @@ describe('every block picks only items homed in its area; nothing twice in a ses
         const ds = { instrument: inst, keyOrder: 'fifths-up' } as never;
         const items: Record<string, ItemState> = {};
         const tier0 = matrixTierOf(s, ds, {}, {});
-        const pool = keyMatrix(fams, tier0, {}, { day: DAY, instrument: inst, focus: { main, also: [] } });
+        const pool = keyMatrix(fams, tier0, {}, { day: DAY, instrument: inst, jazz: inJazz(s, course), tracks: planRecordOf(s, course) });
         for (const c of pool) if (r() < 0.04) closeLevel(c.level, items);
         const T = [15, 20, 30, 45, 60][Math.floor(r() * 5)];
         const p = daPlan({ s, ds, items, course, day: DAY, T, reviewsDue: Math.floor(r() * 6), view, midi: true, input: true, cover: {} });
@@ -79,7 +80,7 @@ describe('every block picks only items homed in its area; nothing twice in a ses
         const tier = matrixTierOf(s, ds, items, {});
         // (B3: the same matrix daPlan reads — on the piano gated per sub-area, keyMatrix opts.gates)
         const gates = pianoGatesOf(s, ds, items, drillStartOf(null, s));
-        const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, focus: { main, also: [] }, ...(gates ? { gates } : {}) }).map((c) => [cellKey(c), c]));
+        const cells = new Map<string, MatrixCell>(keyMatrix(fams, tier, items, { day: DAY, instrument: inst, jazz: inJazz(s, course), tracks: planRecordOf(s, course), ...(gates ? { gates } : {}) }).map((c) => [cellKey(c), c]));
         const famBlock = new Map<string, string>();
         const rungBlock = new Map<string, string>();
         for (const b of p!.blocks) {
@@ -110,7 +111,10 @@ describe('Comping on a jazz-focus pianist (the chain runs over the matrix\'s own
     const harm = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'harmony');
     for (const k of (harm?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:k-sharm-[1-6]$/);
     const tech = p.blocks.find((b) => b.target.kind === 'rung' && b.target.axis === 'technique');
-    for (const k of (tech?.target as { cells?: string[] } | undefined)?.cells ?? []) expect(k).not.toMatch(/:scales-[1-7]$/);
+    // below the placed start only as a quick confirmation take of a step no take has played (SPEC-LEVEL-TEST-ADAPTIVE §6.6)
+    const conf = (tech?.target as { confirm?: string[] } | undefined)?.confirm ?? [];
+    for (const k of (tech?.target as { cells?: string[] } | undefined)?.cells ?? []) if (!conf.includes(k)) expect(k).not.toMatch(/:scales-[1-7]$/);
+    expect(conf.length).toBeLessThanOrEqual(2);
   };
   it('a fresh pianist: the Comping steps wait for their Harmony steps (SPEC-LH-FOUNDATIONS v0.2 §7, 2026-12-18), so no Comping block yet; Harmony never a scale drill', () => {
     const p = plan({});

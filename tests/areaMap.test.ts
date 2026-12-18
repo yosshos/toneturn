@@ -14,7 +14,7 @@ import { AXES, axisOfFamily } from '../src/engine/axes';
 import { COURSE_FAMILIES_K1 } from './fixtures/courseFamiliesK1';
 import { cellAxis, loadCover, saveCover } from '../src/ui/dailyPlan';
 import type { MatrixCell } from '../src/engine/drills/keyMatrix';
-import { coverInAreaIds, weekCover } from '../src/engine/dailyAllocation';
+import { coverInAreaIds, sessionCover } from '../src/engine/dailyAllocation';
 import { pickRun } from '../src/engine/practiceSession';
 import type { WorkoutRun } from '../src/engine/workout2';
 import { snapshotInAreaIds, type Snapshot } from '../src/engine/snapshot';
@@ -326,7 +326,7 @@ describe('am2-legacy-ids (§2.4)', () => {
     expect(log.guitar!['2026-12-08']).toEqual(['comping', 'time', 'warm']);
     expect(log.bass!['2026-12-09']).toEqual(['time']);
     // one legacy day counts once in each of the two areas (at most one extra count)
-    const wk = weekCover(log, 'guitar', '2026-12-10');
+    const wk = sessionCover(log, 'guitar', '2026-12-10', 7);
     expect(wk.done.time).toBe(1);
     expect(wk.done.comping).toBe(1);
     // the stored log: read once, written back in area ids, never split again (drums' current `reading`)

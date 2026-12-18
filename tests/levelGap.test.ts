@@ -13,14 +13,14 @@ import { subGapShares, subGatesFrom } from '../src/engine/practice/subGate';
 import { axisGaps } from '../src/engine/drills/variationAxes';
 
 const sum = (r: Record<string, number>) => Object.values(r).reduce((a, x) => a + x, 0);
-const piano = axesOf('keys', 'jazz').filter((a) => !a.dose);
+const piano = axesOf('keys', ['jazz']).filter((a) => !a.dose);
 const allocOf = (tiers: Record<string, number | null>, T = 60) => {
-  const gap = areaGapShares(axesOf('keys', 'jazz'), tiers);
-  const inp: AllocInput = { T, axes: piano.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: gap[a.id] ?? 0 })), weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
+  const gap = areaGapShares(axesOf('keys', ['jazz']), tiers);
+  const inp: AllocInput = { T, axes: piano.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: gap[a.id] ?? 0 })), weeklyCount: 7, sessionsLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
   return allocate(inp);
 };
 const mins = (a: ReturnType<typeof allocate>, id: string) => a.segments.find((s) => s.axis === id)?.minutes ?? 0;
-const even = (L: number): Record<string, number> => Object.fromEntries(axesOf('keys', 'jazz').map((a) => [a.id, L]));
+const even = (L: number): Record<string, number> => Object.fromEntries(axesOf('keys', ['jazz']).map((a) => [a.id, L]));
 
 describe('the pure term', () => {
   it('an even profile adds nothing (areas and sub-areas)', () => {

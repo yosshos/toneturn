@@ -7,7 +7,7 @@
 
 import { addDay, parseBucket, type PracticeKind, type PracticeLedger } from './practiceTime';
 import { resultArea } from './resultMinutes';
-import { weekStartOf, axesOf, daSupported, type StyleGroup } from './dailyAllocation';
+import { weekStartOf, axesOf, daSupported } from './dailyAllocation';
 import type { CourseId } from './courses';
 import { defaultWeekStart, weekStartOn } from './datedLog';
 
@@ -214,13 +214,13 @@ export function kindTotals(days: readonly DayEffort[]): Partial<Record<KindRow, 
 /** The planned kinds (games and away time are never planned). */
 export const PLANNED_ROWS: KindRow[] = ['drills', 'pieces', 'improv', 'ear', 'lessons'];
 /**
- * The plan's split by kind (§5.5): the daily allocation's area shares (DA §3.3, blended by style) mapped onto the kinds
+ * The plan's split by kind (§5.5): the daily allocation's area shares (DA §3.3, per track: the learner's `tracksOf(…).tracks`) mapped onto the kinds
  * — improvisation → Improvising, repertoire → Pieces & tunes, by ear → Ear & theory, every other area → Drills — with
  * the guided path's New step as Lessons (a tenth). Null for a course without a daily allocation (Ear, drums).
  */
-export function plannedSplit(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], guided = true): Partial<Record<KindRow, number>> | null {
+export function plannedSplit(course: CourseId, tracks?: readonly string[], guided = true): Partial<Record<KindRow, number>> | null {
   if (!daSupported(course)) return null;
-  const axes = axesOf(course, main, also);
+  const axes = axesOf(course, tracks);
   const tot = axes.reduce((n, a) => n + a.share, 0);
   if (!tot) return null;
   const out: Partial<Record<KindRow, number>> = {};

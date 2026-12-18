@@ -550,8 +550,9 @@ export interface Settings {
   /** SPEC-JAZZ-FOLD: a one-time notice still to show — 'fold' (the Jazz course is now jazz focus) or the course whose jazz just opened. */
   jazzNotice?: 'fold' | import('../engine/courses').CourseId;
   /** SPEC-STYLE-FOCUS (owner 2026-11-22): per course, the main style and up to 2 more — one setting instead of jazzFocus,
-   *  the piano emphasis, the guitar add-ons / style and the bass track (those stay read-only for one version). Focus
-   *  changes weights (workout, path, defaults), never access: every style is open from day one. */
+   *  the old piano style setting, the guitar add-ons / style and the bass track (read only by the migrations). Since
+   *  SPEC-WORKOUT-SUBAREA §8 the workout and Drills read the track record (`courseTracks`), not this; it is kept for
+   *  the migration to tracks, the path of a course without a track table and the style taster. */
   styleFocus?: import('../engine/styleFocus').StyleFocusMap;
   /** SPEC-MULTI-TRACK §2.9, §4.2: per course with tracks, the chosen tracks in order (the first is the main track; order
    *  only) and the jazz electives. Not `track`, which is the intake path. Written once from the style focus. */

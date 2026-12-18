@@ -77,16 +77,16 @@ describe('bass course families', () => {
   });
 
   it('shownFamilies for bass: all 14 course families, and the retired g-bass is hidden but kept', () => {
-    const shown = shownFamilies({ emphasis: 'both', instrument: 'bass' }).map((f) => f.id);
+    const shown = shownFamilies({ instrument: 'bass' }).map((f) => f.id);
     expect(shown).toEqual(ORDER);
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', guitarStyle: 'all' }).map((f) => f.id)).toEqual(ORDER);
+    expect(shownFamilies({ instrument: 'bass', guitarStyle: 'all' }).map((f) => f.id)).toEqual(ORDER);
     expect(guitarCatalog().find((f) => f.id === 'g-bass')?.levels.length).toBe(6);
     // SPEC-STYLE-FOCUS §2: the old genre filter hides nothing any more (every style level is shown).
-    const rock = shownFamilies({ emphasis: 'both', instrument: 'bass', guitarStyle: 'rock' });
-    expect(rock.find((f) => f.id === 'b-styles')!.levels.length).toBe(shownFamilies({ emphasis: 'both', instrument: 'bass' }).find((f) => f.id === 'b-styles')!.levels.length);
+    const rock = shownFamilies({ instrument: 'bass', guitarStyle: 'rock' });
+    expect(rock.find((f) => f.id === 'b-styles')!.levels.length).toBe(shownFamilies({ instrument: 'bass' }).find((f) => f.id === 'b-styles')!.levels.length);
     // 21 walking levels (19–20 the jazz waltz, BASS_NICHE_PLAN J5; 21 the first blues walk, AUDIT-7 #2) less the 4 old
     // standards levels retired for the ladder (11/13/14/18, owner 2026-11-11); the low-B one (L17) only on a bass with a low B (N10).
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', guitarStyle: 'rock', bassTuning: 'bass5' }).find((f) => f.id === 'b-walk')!.levels.length).toBe(19); // + 22–23 the duo lines (RESEARCH-TOP-TIERS)
+    expect(shownFamilies({ instrument: 'bass', guitarStyle: 'rock', bassTuning: 'bass5' }).find((f) => f.id === 'b-walk')!.levels.length).toBe(19); // + 22–23 the duo lines (RESEARCH-TOP-TIERS)
     expect(rock.find((f) => f.id === 'b-walk')!.levels.length).toBe(18);
   });
 

@@ -34,7 +34,7 @@ describe('BASS_NICHE_PLAN P1: wiring', () => {
       expect(ids('jazz')).toContain(f);
       expect(ids('prog')).toContain(f);
     }
-    expect(shownFamilies({ emphasis: 'both', instrument: 'bass', bassTrack: 'prog' }).some((f) => f.id === 'b-swing')).toBe(true);
+    expect(shownFamilies({ instrument: 'bass', bassTrack: 'prog' }).some((f) => f.id === 'b-swing')).toBe(true);
   });
 
   it('every new family: own symbol, after its prerequisite on the path, rated, badged, a quick lesson, bass course', () => {

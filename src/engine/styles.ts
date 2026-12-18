@@ -4,7 +4,7 @@
 // The tag: a technique family or level may say which style it belongs to.
 //   - LevelDef.style?: StyleId        (a level of a mixed family: "b-styles-7" is bossa)
 //   - FamilyDef.styleId?: StyleId     (the content agent's family tag, e.g. k-brazil, k-montuno, g-brazil, g-guajeo)
-// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it. (The old piano emphasis
+// For the families that existed before the tag, STYLE_OF_FAMILY / STYLE_OF_LEVEL below say it. (The old piano style
 // field FamilyDef.style — 'classical' | 'jazz' | 'both', read by nothing since SPEC-STYLE-FOCUS — is gone: SPEC-TRACKS T1.)
 // Read a level's style only through styleOfLevel(), and its track (SPEC-TRACKS, below) only through trackOfLevel().
 
@@ -179,8 +179,9 @@ export const JAZZ_ELECTIVES: readonly JazzElective[] = ['soul', 'gospel', 'nola'
 export type TrackTag = 'shared' | 'classical' | 'jazz' | 'jazz:latin' | `jazz:${JazzElective}`;
 export const TRACK_TAGS: readonly TrackTag[] = ['shared', 'classical', 'jazz', 'jazz:latin', ...JAZZ_ELECTIVES.map((e): TrackTag => `jazz:${e}`)];
 export const isTrackTag = (x: unknown): x is TrackTag => typeof x === 'string' && (TRACK_TAGS as readonly string[]).includes(x);
-/** The piano tracks (§1): a learner chooses one or both. */
-export type TrackId = 'classical' | 'jazz';
+/** The piano tracks (§1): a learner chooses one or both. A course without a track table has preset rows instead (its
+ *  registry `rows`, one chosen: SPEC-WORKOUT-SUBAREA §9.2), which add `pop`; the piano never offers it. */
+export type TrackId = 'classical' | 'jazz' | 'pop';
 /** The default track (§1: the app is jazz first; the default course record). */
 export const DEFAULT_TRACK: TrackId = 'jazz';
 /** The courses with tracks (§7: each other course gets its own table, approved before it is built): read from the course
@@ -189,8 +190,13 @@ export const TRACK_COURSES: readonly CourseId[] = REGISTRY_COURSE_IDS.filter((c)
 /** A course's tracks in the registry's order ([] = none). */
 export const courseTrackIds = (course: CourseId): readonly TrackId[] => COURSE_DEFS[course].tracks as readonly TrackId[];
 export const hasTracks = (course: CourseId | string | null | undefined): boolean => !!course && (TRACK_COURSES as readonly string[]).includes(course);
+/** The rows a learner picks from in a course: a course with a track table, its tracks (1 to N); a course without one, its
+ *  preset rows (registry `rows`, exactly one chosen, the first the default); [] = one implicit row (drums, Ear). */
+export const courseRowIds = (course: CourseId): readonly TrackId[] => (hasTracks(course) ? courseTrackIds(course) : (((COURSE_DEFS[course] as { rows?: readonly string[] }).rows ?? []) as readonly TrackId[]));
+/** A course whose learner picks one preset row (no track table, registry `rows`). */
+export const hasRows = (course: CourseId | string | null | undefined): boolean => !!course && !hasTracks(course) && ((COURSE_DEFS as Record<string, { rows?: readonly string[] }>)[course]?.rows?.length ?? 0) > 0;
 /** The track a tag belongs to (null = shared: both). */
-export const trackOfTag = (t: TrackTag): TrackId | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');
+export const trackOfTag = (t: TrackTag): 'classical' | 'jazz' | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');
 
 /** A style's content → its track tag. No pop track (§1): pop content is tagged one item at a time (the L0–2 on-ramp is
  *  `shared`, the rest waits for the owner's re-check, T5). */

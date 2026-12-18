@@ -3,6 +3,7 @@
 // pack per course. Pure: is the pack open in a course, which courses climbing opens, jazz focus toggling.
 
 import type { CourseId } from './courses';
+import { legacyJazzInstrument, type FocusSettings } from './styleFocus';
 import { defaultPacks, type Goal, type Pack } from './path';
 import type { Track } from './intake';
 import type { Ratings } from './rating';
@@ -17,7 +18,8 @@ export interface JazzSettings {
   midiInput?: boolean;
   jazzFocus?: CourseId[];
   jazzOpen?: CourseId[];
-  drills?: { emphasis?: 'both' | 'classical' | 'jazz'; guitarAddOns?: string[]; bassTrack?: 'jazz' | 'prog' | 'both' } | null;
+  /** The old instrument settings, read only by the migration (styleFocus.legacyJazzInstrument). */
+  drills?: FocusSettings['drills'];
 }
 
 /**
@@ -56,10 +58,7 @@ export function jazzStartWhy(s: JazzSettings, c: CourseId): 'background' | 'focu
   if (jazzFocusOn(s, c)) return 'focus';
   if (backgroundPacks(s).includes('jazz')) return 'background';
   if (s.jazzOpen?.includes(c)) return 'climbed';
-  const d = s.drills ?? {};
-  if (c === 'keys' && d.emphasis === 'jazz') return 'instrument';
-  if (c === 'guitar' && d.guitarAddOns?.includes('jazz')) return 'instrument';
-  if (c === 'bass' && d.bassTrack === 'jazz') return 'instrument';
+  if (legacyJazzInstrument(s, c)) return 'instrument';
   return null;
 }
 /** The rating a course's jazz harmony starts at: the intermediate start (mf) when the above says so, else none (the beginning). */

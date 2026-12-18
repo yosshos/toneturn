@@ -168,9 +168,9 @@ describe('the daily workout is the single plan (D2)', () => {
     const tech = mins(b, 'keys');
     const imp = mins(b, 'improv');
     expect(Math.abs(tech / (tech + imp) - 0.85)).toBeLessThan(0.06);
-    expect(sugg(30, { emphasis: 'classical' }).find((x) => x.target.kind === 'improv')!.target).toEqual({ kind: 'improv', mode: 'repertoire' });
+    expect(sugg(30, { improvises: false }).find((x) => x.target.kind === 'improv')!.target).toEqual({ kind: 'improv', mode: 'repertoire' });
     expect(sugg(30, { course: 'drums' }).find((x) => x.target.kind === 'improv')!.target).toEqual({ kind: 'improv', mode: 'grooves' });
-    expect(improvMode('guitar', 'jazz')).toBe('improv');
+    expect(improvMode('guitar', true)).toBe('improv');
     const ear = suggestWorkout({ total: 20, goal: 'general', priorities: pin.priorities, reviewsDue: 0, singer: false, view, opened: 5, course: 'ear', day: DAY });
     expect(ear.some((x) => x.target.kind === 'keys' || x.target.kind === 'improv')).toBe(false);
     expect(ear.some((x) => x.target.kind === 'strengthen')).toBe(true);

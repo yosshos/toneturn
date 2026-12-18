@@ -7,7 +7,7 @@
 import type { FamilyDef, LevelDef } from './generate';
 import type { ItemState } from './types';
 import { itemTargetBpm, specDrills, specWarmSteps } from './plan';
-import { jazzFirst, openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
+import { openKeyRungs, rungClassSteps, rungIdOf, rungReady, type KeySelector, type KeyMode, type LadderInst, type LadderRung, type PrereqMemo } from './keyIndex';
 import { coolingDown } from './itemStatus';
 import { itemStatusIn } from '../practice/passUnion';
 import { PASS_SHARE } from './ladder';
@@ -15,7 +15,7 @@ import { reachedOf } from './reached';
 import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import type { Lick } from '../licks';
 import type { StyleId } from '../styles';
-import type { StyleFocus, StyleTier } from '../styleFocus';
+import type { CourseTracks, TrackRank } from '../styleFocus';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
 import { gatesSig, type SubGates } from '../practice/subGate';
@@ -43,9 +43,9 @@ export interface MatrixCell {
   need: { s: 0 | 1 | 2; share: number; last: string; cool?: boolean; due?: string };
   /** Estimated minutes to work the cell now (to its target or the player's limit). */
   minutes: number;
-  /** Block H (SPEC-STYLE-FOCUS §5): the cell's style and its tier in the focus ("rest" cells are exposure only). */
+  /** Block H: the cell's style and its rank in the learner's track record (styleFocus.trackRank). */
   style?: StyleId;
-  tier?: StyleTier;
+  tier?: TrackRank;
 }
 
 /** Harmonic minor rows open at T2 (SPEC-DAILY-WORKOUT §1); melodic minor rows come later. */
@@ -126,18 +126,18 @@ function minutesOf(ds: CellDrill[], items: Record<string, ItemState>, sts?: (Ite
  * openKeyRungs / pianoRungGate: content level ≤ gate + 1, empty levels skipped), one rule for the matrix and the session.
  */
 type CellShape = Omit<MatrixCell, 'need' | 'minutes'> & { drills: CellDrill[]; /** The ladder rung (not the warm-up): its prerequisites are checked per player. */ src?: LadderRung };
-/** The matrix's structure per tier / focus / groups: it does not depend on the player's items, so it is built once. */
+/** The matrix's structure per tier / track record / groups: it does not depend on the player's items, so it is built once. */
 const shapeCache = new Map<string, CellShape[]>();
 
-type ShapeOpts = { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; focus?: StyleFocus; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the piano's gate per sub-area (absent: every sub-area at the tier). */ gates?: SubGates };
+type ShapeOpts = { jazz?: boolean; groups?: MatrixGroup[]; licks?: Lick[]; instrument?: LadderInst; /** SPEC-WORKOUT-SUBAREA §8: the course's track record (absent: a course without a track table). */ tracks?: CourseTracks; /** B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): the piano's gate per sub-area (absent: every sub-area at the tier). */ gates?: SubGates };
 /** The ladder openKeyRungs reads when none is given (review 1, N1: one shape for "none" and its default). */
 const LADDER_DEFAULT: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault;
 const shapeKey = (fams: FamilyDef[], tier: number, opts: ShapeOpts): string => {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   // block G (phase 4): the pool's licks are part of the shape (an own lick's notes too: an edit rebuilds it)
   const licks = (opts.licks ?? []).map((l) => `${l.id}:${l.notes.length}:${l.notes.reduce((a, n) => a + n[0] * 7 + n[1] * 3, 0)}`).join(',');
-  const focus = opts.focus ? `${opts.focus.main}+${opts.focus.also.join('+')}` : '';
-  return `${opts.instrument ?? LADDER_DEFAULT}|${fams.map((f) => f.id).join(',')}|${tier}|${jazzFirst(opts) ? 1 : 0}|${groups.join(',')}|${licks}|${focus}|${gatesSig(opts.gates)}`;
+  const rec = opts.tracks ? `${opts.tracks.tracks.join('+')}/${opts.tracks.electives.join('+')}` : '';
+  return `${opts.instrument ?? LADDER_DEFAULT}|${fams.map((f) => f.id).join(',')}|${tier}|${opts.jazz ? 1 : 0}|${groups.join(',')}|${licks}|${rec}|${gatesSig(opts.gates)}`;
 };
 /**
  * The shape's build as small steps (drills perf, cold open): a row's tonality classes one option a step, then per key
@@ -275,7 +275,7 @@ const unplayed = (): MatrixCell['need'] => ({ s: 0, share: 0, last: '' });
 /** An unplayed cell's minutes (its full drills), kept per shape cell. */
 const FRESH_MINUTES = new WeakMap<CellShape, number>();
 
-export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-STYLE-FOCUS: the course's focus — block H's tiers. */ focus?: StyleFocus; /** PM §15.4: the registered selector the verdicts are stamped under (default key.matrix). */ selector?: KeySelector; /** B3: the piano's gate per sub-area (the same gate as the key session, keyIndex openKeyRungs). */ gates?: SubGates } = {}): MatrixCell[] {
+export function keyMatrix(fams: FamilyDef[], tier: number, items: Record<string, ItemState>, opts: { jazz?: boolean; groups?: MatrixGroup[]; /** The local day for the cooldowns (default today). */ day?: string; /** The player's lick pool (vocab.lickPool): block G, language in the key. */ licks?: Lick[]; /** The instrument's ladder (phase 7: guitar and bass; default the piano). */ instrument?: LadderInst; /** SPEC-WORKOUT-SUBAREA §8: the course's track record — block H's ranks. */ tracks?: CourseTracks; /** PM §15.4: the registered selector the verdicts are stamped under (default key.matrix). */ selector?: KeySelector; /** B3: the piano's gate per sub-area (the same gate as the key session, keyIndex openKeyRungs). */ gates?: SubGates } = {}): MatrixCell[] {
   const day = opts.day ?? today();
   // the idle decay of a played item's tempo is read at the caller's day (noon UTC, as the plan reads it), never the wall clock
   const now = opts.day ? Date.parse(`${opts.day}T12:00:00Z`) : undefined;
@@ -383,8 +383,7 @@ export interface MatrixSummary {
 }
 
 export function matrixSummary(all: MatrixCell[]): MatrixSummary {
-  // SPEC-STYLE-FOCUS: block H counts the focus styles only (the rest's rungs are the workout's exposure, not a goal)
-  const cells = all.filter((c) => c.tier !== 'rest');
+  const cells = all.filter((c) => c.tier !== 'exposure');
   // the projection ignores cells resting after a plateau (BUILD-PLAN §0.2: so it converges)
   const left = (cs: MatrixCell[]) => cs.filter((c) => c.need.s < 2 && !c.need.cool).reduce((n, c) => n + c.minutes, 0);
   const byKey = new Map<string, MatrixCell[]>();

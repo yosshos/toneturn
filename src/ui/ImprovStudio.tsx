@@ -40,7 +40,7 @@ import { ImprovCheck } from './ImprovCheck';
 import { chartHead, levelForm, type BlockItem, type ImprovLogEntry } from '../engine/improvEvidence';
 import { TodayMark } from './ItemHead';
 import type { WayIn } from './practiceRoutes';
-import { focusOf } from '../engine/styleFocus';
+import { recordStyles } from '../engine/styleFocus';
 import { STYLE_CHART, STYLE_TEXT, type StyleId } from '../engine/styles';
 import { courseOf, type CourseId } from '../engine/courses';
 import type { ChartStyle } from '../engine/charts';
@@ -183,9 +183,9 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
   const [track, setTrack] = useState<'A' | 'B'>('A');
   // the mode's description sits behind the header's "?" (the keyboard below it must fit the screen: owner 2026-12-14)
   const [how, setHow] = useState(false);
-  // SPEC-STYLE-FOCUS §4: the band's default style is the main style (or today's style from the workout); the level's
-  // own band is one tap away.
-  const bandStyleId: StyleId = styleToday ?? focusOf(settings, (settings.activeCourse ?? 'keys') as CourseId).main;
+  // The band's default style is the track record's first style (or today's style from the workout; SPEC-WORKOUT-SUBAREA
+  // §8: no style focus); the level's own band is one tap away.
+  const bandStyleId: StyleId = styleToday ?? recordStyles(settings, (settings.activeCourse ?? 'keys') as CourseId)[0];
   const styleBand: ChartStyle | BandStyle | null = STYLE_CHART[bandStyleId] ?? null;
   const [band, setBand] = useState<'level' | 'style'>(styleBand ? 'style' : 'level');
   const startedAt = useRef<number | null>(null);

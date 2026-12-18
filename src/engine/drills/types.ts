@@ -1588,7 +1588,6 @@ export interface DrillSettings {
   continuous?: string;
   /** @deprecated ignored (see `continuous`). */
   continuousAccuracy?: number;
-  emphasis: 'both' | 'classical' | 'jazz';
   inPath: boolean;
   inWorkout: boolean;
   /** Key mastery (owner 2026-11-14): Today / the workout lean on weak and untried keys (absent = on). */
@@ -1624,4 +1623,4 @@ export type GuitarAddOn = 'jazz' | 'flamenco' | 'fingerstyle' | 'prog';
 export const VARIANT_SHOWN_BELOW = 100;
 export const variantTag = (option?: number): string => ((option ?? 0) < VARIANT_SHOWN_BELOW ? ` · ${(option ?? 0) + 1}` : '');
 
-export const DEFAULT_DRILL_SETTINGS: DrillSettings = { showFingering: true, keyOrder: 'fifths-up', emphasis: 'both', inPath: true, inWorkout: true };
+export const DEFAULT_DRILL_SETTINGS: DrillSettings = { showFingering: true, keyOrder: 'fifths-up', inPath: true, inWorkout: true };

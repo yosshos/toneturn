@@ -97,7 +97,7 @@ describe('§1.5 area guard', () => {
   });
 
   it('every rung builds from what the player is shown: no retired or hidden level, every rung non-empty on some row and key', () => {
-    const shown: Record<LadderInst, FamilyDef[]> = { piano: FAMS.piano, guitar: shownFamilies({ emphasis: 'both', instrument: 'guitar' }), bass: shownFamilies({ emphasis: 'both', instrument: 'bass' }) };
+    const shown: Record<LadderInst, FamilyDef[]> = { piano: FAMS.piano, guitar: shownFamilies({ instrument: 'guitar' }), bass: shownFamilies({ instrument: 'bass' }) };
     const bad: string[] = [];
     for (const inst of INSTS)
       for (const r of topRungs(inst)) {
@@ -356,7 +356,7 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
           expect(hit?.rung.id, `${inst} ${g} T${t} ${w.id}`).toBe(w.id);
           const cov = keyWeekCoverage(FAMS[inst], 0, g, t, {}, { instrument: inst });
           // C24: the week counts only the rungs the gate keeps (a waiting cadence rung is never owed)
-          expect(cov.open).toBe(built.filter((b) => (b.rung.block !== 'H' || b.rung.tier !== 'rest') && (b.warm || !!rungReady(FAMS[inst], 0, g, inst, b, {}))).length);
+          expect(cov.open).toBe(built.filter((b) => (b.warm || !!rungReady(FAMS[inst], 0, g, inst, b, {}))).length);
           const picks = keyLadderPicks(FAMS[inst], 0, g, t, {}, { instrument: inst })!;
           expect(picks.chosenR.some((x) => x.rung.id === w.id && x.lvl.keys[0] === hit!.lvl.keys[0] && x.lvl.specs.length === hit!.lvl.specs.length && JSON.stringify(x.lvl.specs) === JSON.stringify(hit!.lvl.specs)), 'not played twice').toBe(false);
         }
@@ -365,8 +365,7 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
   // B3 (SPEC-PRACTICE-BY-SUBAREA §3.3): on the piano the sub-area stretch (gate + 1) replaces the jazz early opening for
   // every level; a jazz rung outside a jazz focus opens only at the gate itself (no stretch)
   it('piano: the jazz focus opens a jazz rung one level early (the stretch), never two; outside a jazz focus at its own level', () => {
-    const focus = { main: 'jazz' as const, also: [] };
-    const ids = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, { focus, items: {} }).built.map((b) => rungIdOf(b.rung));
+    const ids = (t: number) => openKeyRungs(FAMS.piano, 0, 'major', t, { jazz: true, tracks: { tracks: ['jazz' as const], electives: [] }, items: {} }).built.map((b) => rungIdOf(b.rung));
     expect(ids(4)).toContain('harris-1'); // L5 jazz rung at gate 4 (+1)
     expect(ids(3)).not.toContain('harris-1'); // never + 2
     expect(ids(4)).not.toContain('harris-26'); // L6 at gate 5 (+1), not 4

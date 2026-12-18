@@ -1016,3 +1016,6 @@ html[data-motion='reduced'] .phs-note { transition: none; }
 
 /* the level test's auto-advance ring (its rule lives in studio-rest.css; keyframes are not rules of the studio look) */
 @keyframes lt2-ring { from { stroke-dashoffset: 63; } to { stroke-dashoffset: 0; } }
+/* SPEC-LEVEL-TEST-ADAPTIVE §6.6 (docs/mock-level-test.html .nyc): a placed step no take has played, "Not yet checked" —
+   neutral, dashed, no zero; it stands in the status ladder's slot of a Drills step row and in the legend */
+:root:root .lvl-nyc { display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; color: var(--ink-soft); border: 1px dashed var(--ink-dim); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }

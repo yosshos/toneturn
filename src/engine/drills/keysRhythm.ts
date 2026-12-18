@@ -1,6 +1,6 @@
 // Rhythm & meter on the keys: the `k-rhythm` family (docs/AUDIT-CONTENT-THEORY.md §ז.2 R-1, R-2, R-5; §ד.3 — the keys
 // path had only 3:2 and 4:3, inside the classical "advanced" family). One continuous ladder from subdivision to
-// cross-rhythm, for either emphasis:
+// cross-rhythm, for either track:
 //
 //   1 hands in time: 8ths, triplets, 16ths over the beat        5 displacement: the figure moved by an 8th / a quarter
 //   2 3:2 and 4:3 between the hands (per beat)                  6 5:4, 5:3 and 7:4 between the hands (over the bar)

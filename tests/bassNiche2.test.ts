@@ -65,7 +65,7 @@ describe('BASS_NICHE_PLAN P2: wiring', () => {
     expect(hiddenBassLevels('bass')).toContain('b-ext-8');
     expect(hiddenBassLevels('bass-fretless')).not.toContain('b-ext-8');
     expect(hiddenBassLevels('upright')).not.toContain('b-ext-8');
-    const shown = (t: string) => shownFamilies({ emphasis: 'both', instrument: 'bass', bassTuning: t }).find((f) => f.id === 'b-ext')!.levels.map((l) => l.id);
+    const shown = (t: string) => shownFamilies({ instrument: 'bass', bassTuning: t }).find((f) => f.id === 'b-ext')!.levels.map((l) => l.id);
     expect(shown('bass')).not.toContain('b-ext-8');
     expect(shown('bass-fretless')).toContain('b-ext-8');
   });

@@ -12,12 +12,11 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { REGISTRATIONS } from '../audio/organ';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
-import { courseOf, JAZZ_FOCUS_COURSES, type CourseId } from '../engine/courses';
+import { courseOf, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
-import { focusOf, tracksOf, withFocus } from '../engine/styleFocus';
-import { hasTracks } from '../engine/styles';
+import { tracksOf } from '../engine/styleFocus';
+import { hasRows, hasTracks } from '../engine/styles';
 import { TrackPicker } from './TrackPicker';
-import { StyleChips } from './StyleChips';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -221,33 +220,11 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
       </label>
       {/* SPEC-MULTI-TRACK §2.9 (MT2): the course settings' Tracks row — a course with tracks picks them (the ordered record,
           first = main); the style chips stay only for courses without a track table */}
-      {(s.courses ?? []).some((c) => hasTracks(c)) && (
-        <>
-          <h3 className="intake-sub" data-tracks-setting="1">{lang === 'he' ? 'מסלולים' : 'Tracks'}</h3>
-          <div className="style-focus-list">
-            {(s.courses ?? []).filter((c) => hasTracks(c)).map((c) => (
-              <div key={c} className="field-col" data-tracks-course={c}>
-                <TrackPicker course={c} lang={lang} value={tracksOf(s, c)} onChange={(r) => onChange({ courseTracks: { ...(s.courseTracks ?? {}), [c]: r } })} />
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-      {/* SPEC-STYLE-FOCUS §3 (was jazz focus, the piano emphasis, the guitar add-ons and the bass track): per course,
-          the main style and up to two more — changeable any time; progress is never lost, only the weights change. */}
-      {(s.courses?.length ? s.courses : (['ear'] as CourseId[])).some((c) => JAZZ_FOCUS_COURSES.includes(c) && !hasTracks(c)) && (
-        <>
-          <h3 className="intake-sub">{lang === 'he' ? 'הסגנונות שלי' : 'My styles'}</h3>
-          <p className="field-hint" dir="auto">{lang === 'he' ? 'משנה את המשקל באימון ובמסלול, לא את הגישה: כל הסגנונות פתוחים.' : 'Changes the weight in the workout and the path, not the access: every style is open.'}</p>
-          <div className="style-focus-list" data-style-focus-setting="1">
-            {(s.courses?.length ? s.courses : (['ear'] as CourseId[])).filter((c) => JAZZ_FOCUS_COURSES.includes(c) && !hasTracks(c)).map((c) => (
-              <div key={c} className="field-col" data-style-focus-course={c}>
-                <b>{courseOf(c).short[lang]}</b>
-                <StyleChips course={c} lang={lang} focus={focusOf(s, c)} onChange={(f) => onChange({ styleFocus: withFocus(s, c, f) })} title={false} />
-              </div>
-            ))}
-          </div>
-        </>
+      {/* owner 2026-12-18: the track is chosen inside its own course: only the active course's picker shows */}
+      {s.activeCourse && (hasTracks(s.activeCourse) || hasRows(s.activeCourse)) && (
+        <div className="field-col" data-tracks-setting="1" data-tracks-course={s.activeCourse}>
+          <TrackPicker course={s.activeCourse} lang={lang} value={tracksOf(s, s.activeCourse)} onChange={(r) => onChange({ courseTracks: { ...(s.courseTracks ?? {}), [s.activeCourse!]: r } })} />
+        </div>
       )}
       <h3 className="intake-sub">{q.leavePacks}</h3>
       <div className="intake-chips">

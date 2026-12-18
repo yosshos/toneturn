@@ -2,11 +2,12 @@
 // two or more, the main track and its helper line; one line on what adding or removing does. It writes the ordered
 // course record (`Settings.courseTracks`: the first entry is the main track; never `Settings.track`, the intake path).
 // Controlled: the caller stores the record (course settings) or keeps it until the course start's Continue.
+// A course without a track table picks ONE of its preset rows here (SPEC-WORKOUT-SUBAREA §9.2): the same chips, one on.
 
 import { useEffect, useRef, useState } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
-import { courseTrackIds, type TrackId } from '../engine/styles';
+import { courseRowIds, hasRows, type TrackId } from '../engine/styles';
 import { toggleTrack, withMainTrack, type CourseTracks } from '../engine/styleFocus';
 import type { Lang } from '../engine/levelLabel';
 import { trackName } from './trackName';
@@ -29,9 +30,16 @@ export const MAIN_TRACK_LINE = {
   he: 'המסלול הראשי: מוצג ראשון ומוביל ראשון. הזמן נשאר שווה, והרמות וההתקדמות לא משתנות.',
 } as const;
 
+import { COURSE_DEFS, INSTRUMENT_DEFS } from '../engine/registry';
+const SHOW_ORDER: readonly string[] = ['classical', 'jazz', 'pop'];
+
 export function TrackPicker({ course, lang, value, onChange, shared = null, title = true }: { course: CourseId; lang: Lang; value: CourseTracks; onChange: (r: CourseTracks) => void; /** The S level (the add line names it). */ shared?: number | null; title?: boolean }) {
   const he = lang === 'he';
-  const all = courseTrackIds(course);
+  // one chip order on every course (the piano's: Classical, Jazz, then Pop & rock); the registry's row order stays the engine's
+  const all = [...courseRowIds(course)].sort((x, y) => SHOW_ORDER.indexOf(x) - SHOW_ORDER.indexOf(y));
+  const one = hasRows(course);
+  // a sung course asks what to sing (the registry: its instrument takes sung input)
+  const sung = (INSTRUMENT_DEFS as Record<string, { itemInput: string }>)[(COURSE_DEFS as unknown as Record<string, { modes: readonly { instrument: string | null }[] }>)[course]?.modes[0]?.instrument ?? '']?.itemInput === 'sung';
   const [note, setNote] = useState<{ kind: 'add' | 'remove'; t: TrackId } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   // the skill map's "Change" link lands here (once)
@@ -48,7 +56,7 @@ export function TrackPicker({ course, lang, value, onChange, shared = null, titl
   const c = courseOf(course).short;
   return (
     <div className="trk-picker" ref={ref} data-track-picker={course} data-tracks={value.tracks.join(',')}>
-      {title && <b className="trk-picker-q">{he ? `מה תרצו לנגן ב${c.he}?` : `What do you want to play on the ${c.en.toLowerCase()}?`}</b>}
+      {title && <b className="trk-picker-q">{sung ? (he ? 'מה תרצו לשיר?' : 'What do you want to sing?') : he ? `מה תרצו לנגן ב${c.he}?` : `What do you want to play on the ${c.en.toLowerCase()}?`}</b>}
       <div className="intake-chips" role="group" aria-label={he ? 'מסלולים' : 'Tracks'}>
         {all.map((t) => {
           const on = value.tracks.includes(t);
@@ -59,9 +67,13 @@ export function TrackPicker({ course, lang, value, onChange, shared = null, titl
               type="button"
               className={`chip ${on ? 'on' : ''}`}
               aria-pressed={on}
-              disabled={last}
+              disabled={last && !one}
               data-track-opt={t}
               onClick={() => {
+                if (one) {
+                  if (!on) onChange({ tracks: [t], electives: [] });
+                  return;
+                }
                 const r = toggleTrack(value, t);
                 if (r === value) return;
                 setNote({ kind: on ? 'remove' : 'add', t });

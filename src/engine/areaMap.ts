@@ -15,7 +15,7 @@
 //   • `legacyAreaId(course, id)`: a retired DA section id → the area ids it reads as (§2.4).
 //   • `courseFamilies(course)`: every family of an instrument course (the channel numbers' filter, AUDIT-SKILL-MAP F7).
 //   • `EAR_AXIS_SKILLS`: the Ear areas' rating skills (SM §2.6; internal, for practice routing only, never a level).
-//   • `AreaDef.da` (chunk K2): the daily allocation's row of the area — DA §3.3's base shares per style group, its floor,
+//   • `AreaDef.da` (chunk K2): the daily allocation's row of the area — DA §3.3's base shares per track, its floor,
 //     its host, its dose (piano Time / Touch). dailyAllocation.ts reads it; Drums and Ear have rows that DA_COURSES does
 //     not wire yet (K11).
 //   • Ear (rule 9): `areaOf('ear', topic, 'topic:level')` reads EAR_TIER (content/earTier.ts), its one table.
@@ -23,7 +23,8 @@
 // TODO(K15): `areaGlyph`.
 
 import type { CourseId } from './courses';
-import type { AxisHost, StyleGroup } from './dailyAllocation';
+import type { AxisHost } from './dailyAllocation';
+import { courseRowIds, hasTracks } from './styles';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
 import { EAR_AREA_DEFS } from './earAreas';
@@ -46,7 +47,9 @@ export interface AreaDef {
   da: AreaDa;
 }
 export interface AreaDa {
-  share: Record<StyleGroup, number>;
+  /** SPEC-WORKOUT-SUBAREA §2.2: % per track — a course with a track table one entry per track (`classical`, `jazz`), a
+   *  course without one exactly one entry, keyed by the course id (its one track, dailyAllocation.planTracksOf). */
+  share: Record<string, number>;
   floor: number;
   host: AxisHost;
   dose?: 'time' | 'touch';
@@ -365,13 +368,15 @@ export const FAMILIES: Readonly<Record<CourseId, Readonly<Record<string, FamilyD
 };
 
 /**
- * DA §3.3's base shares, % of the content minutes, as [jazz, classical, pop] (the style groups; drums "Other" = classical
- * and pop; Ear's default row in every group — exam prep is K11's). Voice: SPEC-VOICE-2 §4.4 (amends DA §3.3). An area
- * left out has no share (Repertoire outside a classical focus, bass Repertoire).
+ * DA §3.3's base shares, % of the content minutes, as [jazz, classical, pop] (SPEC-WORKOUT-SUBAREA §2.2: per track). The
+ * piano reads its two tracks' columns (Comping is O-jazz: SPEC-TRACKS §2, the classical column 0); a course without a
+ * track table reads the column of its chosen preset row (§9.2); a course with neither (drums, Ear) one row, the first.
+ * Voice: SPEC-VOICE-2 §4.4 (amends DA §3.3). An area left out has no share (Repertoire outside classical, bass
+ * Repertoire).
  */
 type Shares = Record<string, [number, number, number]>;
 const DA_SHARES: Record<CourseId, Shares> = {
-  keys: { technique: [18, 22, 18], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 2, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 25, 0] },
+  keys: { technique: [18, 22, 18], touch: [4, 12, 4], time: [6, 4, 10], harmony: [14, 8, 14], comping: [14, 0, 20], solo: [6, 6, 8], improv: [20, 0, 10], byear: [12, 8, 10], reading: [6, 13, 6], repertoire: [0, 25, 0] },
   guitar: { technique: [18, 28, 22], time: [8, 8, 12], harmony: [15, 10, 12], comping: [15, 2, 22], chordmelody: [8, 10, 2], improv: [20, 0, 16], byear: [10, 10, 10], reading: [6, 17, 4], repertoire: [0, 15, 0] },
   bass: { technique: [15, 18, 18], time: [20, 35, 35], lines: [30, 20, 20], improv: [15, 10, 10], byear: [12, 12, 12], reading: [8, 5, 5] },
   drums: { technique: [15, 18, 18], coord: [20, 18, 18], grooves: [30, 34, 34], form: [17, 14, 14], byear: [10, 8, 8], reading: [8, 8, 8] },
@@ -391,7 +396,12 @@ function daRow(course: CourseId, id: string): AreaDa {
   const [jazz, classical, pop] = DA_SHARES[course][id] ?? [0, 0, 0];
   const dose = DA_DOSE[course][id];
   const host: AxisHost = dose ? 'family' : id === 'improv' ? 'improv' : id === 'repertoire' ? 'repertoire' : id === 'reading' ? 'sight' : 'matrix';
-  return { share: { jazz, classical, pop }, floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host, ...(dose ? { dose } : {}) };
+  // SPEC-WORKOUT-SUBAREA §2.2: the shares per track — the piano's two tracks (no pop track, SPEC-TRACKS v0.3); a course
+  // without a track table, its preset rows (registry `rows`, §9.2: one chosen); a course with neither, one row (its id)
+  const cols: Record<string, number> = { jazz, classical, pop };
+  const rows = hasTracks(course) ? ['jazz', 'classical'] : courseRowIds(course);
+  const share: Record<string, number> = rows.length ? Object.fromEntries(rows.map((r) => [r, cols[r]])) : { [course]: jazz };
+  return { share, floor: id === 'repertoire' ? 4 : id === 'byear' || id === 'reading' ? 2 : 3, host, ...(dose ? { dose } : {}) };
 }
 
 /** An area row with its family lists, derived from FAMILIES (registry order), and its DA row. */

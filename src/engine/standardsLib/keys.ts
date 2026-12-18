@@ -22,7 +22,7 @@ export function tuneKeyTarget(e: StandardEntry, sub: PianoSubId, level: number):
  * The tune's keys in the order the shared engine would offer them: the level's open keys of the tune's mode, put in
  * the key suggestion's own order (`suggestKeys`: keys the learner still needs first, then fading ones) when the
  * learner's key lines are given. No key is preferred or placed first for being the original; a session's keys are drawn
- * from this list by the shared rotation (spiral by key, lead rotation, weak-key emphasis).
+ * from this list by the shared rotation (spiral by key, lead rotation, weak-key weighting).
  */
 export function tuneKeyOrder(e: StandardEntry, sub: PianoSubId, level: number, lefts?: readonly KeysLeft[]): KeyRef[] {
   const keys = tuneKeyTarget(e, sub, level);

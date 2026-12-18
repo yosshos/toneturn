@@ -10,7 +10,8 @@ import { allocateSlots, drawStyle, seedOf, tierShares, type StyleFocus, type Sty
 import type { StyleId } from '../styles';
 
 /** Why a cell is in today's plan (SPEC-PATH-TODAY-PRACTICE §2 "why today"). */
-export type CellWhy = 'week' | 'strengthen' | 'review' | 'style';
+/** 'confirm': a quick confirmation take of an unconfirmed step (SPEC-LEVEL-TEST-ADAPTIVE §6.6). */
+export type CellWhy = 'week' | 'strengthen' | 'review' | 'style' | 'confirm';
 export interface PlanCell {
   cell: MatrixCell;
   why: CellWhy;
@@ -65,7 +66,8 @@ export function pickStyleCells(cells: MatrixCell[], focus: StyleFocus, minutes: 
   }
   const slots = allocateSlots(n, tierShares(focus, present), seedOf(`${day}|styleblock`));
   for (const t of ['main', 'also', 'rest'] as StyleTier[]) {
-    const pool = open.filter((c) => (c.tier ?? 'rest') === t);
+    // (a track record's 'exposure' style is the old "rest": SPEC-WORKOUT-SUBAREA §8)
+    const pool = open.filter((c) => (c.tier === 'exposure' ? 'rest' : c.tier ?? 'rest') === t);
     // one style after another inside the tier (the rest: a different style each day first)
     const styles = [...new Set(pool.map((c) => c.style as StyleId))];
     const rot = styles.length ? Math.floor(seedOf(`${day}|${t}`) * styles.length) : 0;
@@ -186,7 +188,7 @@ export function weekGroupFor(cells: MatrixCell[], week: string): MatrixGroup {
 
 /** The plan as one coach family (the coach walks it cell by cell: one-key levels, in the plan's order). */
 export function planFamily(plan: PlanCell[], title = { en: "Today's drills", he: 'התרגילים של היום' }): FamilyDef {
-  return { id: 'scales', title, levels: plan.map((p, k) => ({ ...p.cell.level, level: k + 1 })) } as FamilyDef;
+  return { id: 'scales', title, levels: plan.map((p, k) => ({ ...p.cell.level, level: k + 1, ...(p.why === 'confirm' ? { confirm: true as const } : {}) })) } as FamilyDef;
 }
 
 /** What a frozen plan keeps for the day (the cells by identity, their reasons, their items, where the run stopped). */
@@ -249,7 +251,7 @@ export function rungMinutes(cells: MatrixCell[], rung: string, group: MatrixGrou
 
 /** How many of each reason (the button's line: "4 in the key of the week · 3 to strengthen · 1 review"). */
 export function whyCounts(plan: { why: CellWhy }[]): Record<CellWhy, number> {
-  const out: Record<CellWhy, number> = { week: 0, strengthen: 0, review: 0, style: 0 };
+  const out: Record<CellWhy, number> = { week: 0, strengthen: 0, review: 0, style: 0, confirm: 0 };
   for (const p of plan) out[p.why]++;
   return out;
 }

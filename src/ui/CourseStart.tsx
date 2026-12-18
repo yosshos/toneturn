@@ -22,10 +22,8 @@ import { PaperSvg } from './paper/Paper';
 import type { HueName } from './paper/kit';
 import { FILM } from '../content/openers';
 import { RATED_COURSES, type ChannelSelf } from '../engine/channelPlan';
-import { DEFAULT_FOCUS, type StyleFocus } from '../engine/styleFocus';
-import { StyleChips } from './StyleChips';
 import { TrackPicker } from './TrackPicker';
-import { hasTracks } from '../engine/styles';
+import { hasRows, hasTracks } from '../engine/styles';
 import { normTracks, type CourseTracks } from '../engine/styleFocus';
 import { clampDaily, DAILY, INTAKE_MINUTES, WEEK_DAYS } from '../engine/practiceSession';
 import { countNoun } from '../engine/plural';
@@ -85,13 +83,13 @@ export type BassTrack = 'jazz' | 'prog' | 'both';
 /** The self-ratings a complete beginner gets without being asked (the lowest prior; measurement takes over). */
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
 
-export function CourseWelcome({ course, lang, report, onReport, onBack, self, onSelf, focus, onFocus, tracks, onTracks }: { /** SPEC-MULTI-TRACK §2.9: a course with tracks picks them here (the ordered record; first = main). */ tracks?: CourseTracks; onTracks?: (r: CourseTracks) => void; course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void; /** Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings after "Where are you?". */ self?: ChannelSelf; onSelf?: (s: ChannelSelf) => void; /** SPEC-STYLE-FOCUS §3: the style chips beside the self-ratings (jazz pre-selected first). */ focus?: StyleFocus; onFocus?: (f: StyleFocus) => void }) {
+export function CourseWelcome({ course, lang, report, onReport, onBack, self, onSelf, tracks, onTracks }: { /** SPEC-MULTI-TRACK §2.9: a course with tracks picks them here (the ordered record; first = main). */ tracks?: CourseTracks; onTracks?: (r: CourseTracks) => void; course: CourseId; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void; /** Phase 6 (SPEC-EAR-AND-READING §8.3): an instrument course asks two 1–5 self-ratings after "Where are you?". */ self?: ChannelSelf; onSelf?: (s: ChannelSelf) => void; }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
   const rated = !!onSelf && (RATED_COURSES as readonly string[]).includes(course);
   const [rating, setRating] = useState(false);
   if (rating && picked && onSelf)
-    return <SelfRatings course={course} lang={lang} self={self} onBack={() => setRating(false)} focus={focus} hints={picked === 'well'} tracks={tracks} onDone={(v, f, r) => (onSelf(v), f && onFocus?.(f), r && onTracks?.(r), onReport(picked))} />;
+    return <SelfRatings course={course} lang={lang} self={self} onBack={() => setRating(false)} tracks={tracks} onDone={(v, r) => (onSelf(v), r && onTracks?.(r), onReport(picked))} />;
   return (
     <main className="onboarding cs-screen cs-welcome" data-course-start="welcome" data-cs-course={course}>
       <Head lang={lang} onBack={onBack} step={0} of={3} />
@@ -153,12 +151,12 @@ export function RatingRow({ label, value, lang, onPick, id }: { label: string; v
  * The two self-ratings of an instrument course (owner 2026-11-22): playing by ear, playing from notes — 1 to 5; and the
  * style chips (SPEC-STYLE-FOCUS §3): up to three, the first the main style, jazz pre-selected.
  */
-export function SelfRatings({ course, lang, self, onBack, onDone, focus, hints, tracks }: { course: CourseId; lang: Lang; self?: ChannelSelf; onBack: () => void; onDone: (v: ChannelSelf, f?: StyleFocus, r?: CourseTracks) => void; focus?: StyleFocus; hints?: boolean; tracks?: CourseTracks }) {
+export function SelfRatings({ course, lang, self, onBack, onDone, tracks }: { course: CourseId; lang: Lang; self?: ChannelSelf; onBack: () => void; onDone: (v: ChannelSelf, r?: CourseTracks) => void; tracks?: CourseTracks }) {
   const def = courseOf(course);
   const [v, setV] = useState<ChannelSelf>(self ?? {});
-  const [f, setF] = useState<StyleFocus>(focus ?? DEFAULT_FOCUS);
-  // SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks picks its tracks (the style chips stay for courses without them)
-  const withTracks = hasTracks(course);
+  // SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks picks its tracks; a course without a track table is one track, so
+  // nothing to pick (SPEC-WORKOUT-SUBAREA §2.1, §8: the style chips are gone)
+  const withTracks = hasTracks(course) || hasRows(course);
   const [r, setR] = useState<CourseTracks>(() => normTracks(tracks));
   const he = lang === 'he';
   return (
@@ -172,8 +170,8 @@ export function SelfRatings({ course, lang, self, onBack, onDone, focus, hints, 
       <p className="field-hint">{he ? 'הערכה שלכם, מ־1 עד 5. האפליקציה תמדוד מכאן והלאה.' : 'Your own estimate, 1 to 5. The app measures from here on.'}</p>
       <RatingRow id="ear" lang={lang} label={he ? 'לנגן משמיעה' : 'Playing by ear'} value={v.ear} onPick={(ear) => setV((x) => ({ ...x, ear }))} />
       <RatingRow id="reading" lang={lang} label={he ? 'לנגן מתווים' : 'Playing from notes'} value={v.reading} onPick={(reading) => setV((x) => ({ ...x, reading }))} />
-      {withTracks ? <TrackPicker course={course} lang={lang} value={r} onChange={setR} /> : <StyleChips course={course} lang={lang} focus={f} onChange={setF} hints={hints} />}
-      <button className="btn primary" onClick={() => (withTracks ? onDone(v, undefined, r) : onDone(v, f))} data-cs-ratings-done="1">
+      {withTracks && <TrackPicker course={course} lang={lang} value={r} onChange={setR} />}
+      <button className="btn primary" onClick={() => (withTracks ? onDone(v, r) : onDone(v))} data-cs-ratings-done="1">
         {he ? 'המשך' : 'Continue'}
       </button>
     </main>

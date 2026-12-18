@@ -32,10 +32,10 @@ describe('daPlan (piano)', () => {
     expect(p.blocks.some((b) => b.target.kind === 'rubato' || b.id === 'da-warm')).toBe(false);
     expect(p.blocks.every((b) => b.id.startsWith('da-'))).toBe(true);
     const fams = families('piano');
-    const shape = keyMatrix(fams, 4, {}, { jazz: false, day: DAY, focus: { main: 'jazz', also: [] } });
+    const shape = keyMatrix(fams, 4, {}, { jazz: true, day: DAY, tracks: { tracks: ['jazz' as const], electives: [] } });
     const inShape = new Set(shape.map((c) => { const it = cellItem(c, 'piano', []); return it.kind === 'rung' ? it.levelId : ''; }));
     const { learner } = daLearner({ s: settings(), ds, items: {}, course: 'keys' }, { jazz: true, tier: 4, fams, inShape });
-    const cells = new Map(keyMatrix(fams, 4, {}, { jazz: false, day: DAY, focus: { main: 'jazz', also: [] } }).map((c) => [cellKey(c), c]));
+    const cells = new Map(keyMatrix(fams, 4, {}, { jazz: true, day: DAY, tracks: { tracks: ['jazz' as const], electives: [] } }).map((c) => [cellKey(c), c]));
     for (const b of p.blocks)
       if (b.target.kind === 'rung' || (b.target.kind === 'rubato' && b.target.cells))
         for (const k of b.target.cells ?? []) {

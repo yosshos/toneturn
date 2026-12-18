@@ -8,7 +8,6 @@
 import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
-import { picksOf, type StyleFocus } from '../engine/styleFocus';
 import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
 import { catalog, type LevelDef } from '../engine/drills/generate';
 import { guitarCatalog } from '../engine/drills/guitar';
@@ -59,7 +58,7 @@ export function SkillMap({
   onPracticeVocal,
   onPlacement,
   onTestArea,
-  styleFocus,
+  styles,
   rotationStats,
   vocabUse,
   onCheckNow,
@@ -76,8 +75,8 @@ export function SkillMap({
   /** SPEC-LEVEL-TEST-ADAPTIVE §2.3 (mockup lt-entry): "Test this area" on an instrument area (opens the scope sheet). */
   onTestArea?: (area: string) => void;
   bestLeague?: number;
-  /** SPEC-STYLE-FOCUS §4: the "My styles" strip. */
-  styleFocus?: StyleFocus;
+  /** The "My styles" strip: the styles the track record holds (styleFocus.recordStyles; none on a one-track course). */
+  styles?: StyleId[];
   /** The scale rotation's mode × function map (SPEC-RBI-ROTATION §3). */
   rotationStats?: ModeStats;
   /** SPEC-LICKS-IN-IMPROV §4: "vocabulary in use", in the improvisation area. */
@@ -295,7 +294,7 @@ export function SkillMap({
           );
         })}
       </div>
-      {styleFocus && !multi && <MyStyles course={course} focus={styleFocus} items={progress.drillItems} lang={lang} />}
+      {!!styles?.length && !multi && <MyStyles course={course} styles={styles} items={progress.drillItems} lang={lang} />}
       <Rows>
         <Row icon={<RowIcon k="find" />} name={<LevelText k="findLevel" lang={lang} />} hint={he ? 'בדיקה קצרה לכל קורס' : 'A short test per course'} onClick={() => onPlacement()} data-sm-find="1" />
       </Rows>
@@ -570,9 +569,9 @@ function styleLevels(course: CourseId, style: StyleId): LevelDef[] {
  * SPEC-STYLE-FOCUS §4: no new axis (styles aren't skills) — a strip of the player's styles, each with its stages: the
  * stages closed in its block (Stage words, PM §6.5; the bar never reaches 100 %: G3-bar).
  */
-export function MyStyles({ course, focus, items, lang }: { course: CourseId; focus: StyleFocus; items: Progress['drillItems']; lang: Lang }) {
+export function MyStyles({ course, styles, items, lang }: { course: CourseId; styles: StyleId[]; items: Progress['drillItems']; lang: Lang }) {
   const he = lang === 'he';
-  const rows = picksOf(focus).map((st) => {
+  const rows = styles.map((st) => {
     const lv = styleLevels(course, st);
     const done = lv.filter((l) => techStars(l, items ?? {}, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
     // levels begun count too (never "0 of 11 closed" after practice in the style)

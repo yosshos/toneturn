@@ -8,13 +8,14 @@ import { GAP_CAP, GAP_PER_LEVEL, gapShares } from './variation/rank';
 import type { CourseId } from './courses';
 import { areasOf, legacyAreaId } from './areaMap';
 import { reviewMinutes, warmMinutes } from './workout2';
-import { pickBudget, pieceLinkBonuses, type BudgetCand, type PieceLinkLike } from './drills/select';
+import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
-import { hasTracks } from './styles';
+import { courseRowIds, DEFAULT_TRACK, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
+import { COLD_GAP_MS } from './measureSession';
 
-// ---------------------------------------------------------------- courses and style groups (DA §3.3)
+// ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
 
 /** The courses the slice plans (a candidate source hosts their segments: the key × exercise matrix on keys, guitar and
  *  bass; the vocal levels on voice, SPEC-VOICE-2 §4.4). Others keep the classic workout. */
@@ -27,10 +28,21 @@ export const daSupported = (c: CourseId | string | undefined | null): boolean =>
  */
 export const VOICE_DA_ON = true;
 
-export type StyleGroup = 'jazz' | 'classical' | 'pop';
-const JAZZ = ['jazz', 'neworleans', 'soul', 'brazil', 'afrocuban'];
-/** DA §3.3 style groups (pop / rock is every other style). */
-export const styleGroupOf = (style: string | undefined | null): StyleGroup => (!style ? 'jazz' : style === 'classical' ? 'classical' : JAZZ.includes(style) ? 'jazz' : 'pop');
+/**
+ * SPEC-WORKOUT-SUBAREA §2.1 (owner 2026-12-18: one workout engine for every course): the tracks the plan splits a
+ * course's minutes over. A course with a track table (the piano): the learner's tracks (`tracksOf(…).tracks`), the
+ * default track when none is given. A course without one: exactly one track — its chosen preset row (registry `rows`,
+ * §9.2, the first by default), or the course id when it has no rows (nothing names, shows or branches on it).
+ */
+export function planTracksOf(course: CourseId, tracks?: readonly string[]): string[] {
+  const own: readonly string[] = courseRowIds(course);
+  // a course with neither a track table nor preset rows (drums, Ear): one row, the course itself
+  if (!own.length) return [course];
+  // only the course's own tracks / rows (no pop track on the piano, SPEC-TRACKS v0.3); a row course plans one row
+  const known = [...new Set((tracks ?? []).filter((t) => own.includes(t)))];
+  if (!hasTracks(course)) return [known[0] ?? own[0]];
+  return known.length ? known : [DEFAULT_TRACK];
+}
 
 // ---------------------------------------------------------------- paces (DA §5.1, §5.4, §8)
 
@@ -47,33 +59,34 @@ interface PresetRow {
   x3: [number, number];
   x1: [number, number];
 }
-/** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes). */
-export function presetsOf(course: CourseId, group: StyleGroup): PresetRow {
+/** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes), per track row (SPEC-WORKOUT-SUBAREA
+ *  §9.2: a course's presets are its rows; `row` = the learner's chosen row, tracksOf(…).tracks[0]). */
+export function presetsOf(course: CourseId, row?: string): PresetRow {
   switch (course) {
     case 'keys':
       return { daily: 30, x3: [5, 20], x1: [3, 15] };
     case 'guitar':
-      return group === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
+      return row === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
     case 'voice':
       // owner 2026-12-06: lengthened (≤ +5 min) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts
       // DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1× count)
-      return { daily: group === 'classical' ? 30 : 25, x3: [5, 20], x1: [3, 15] };
+      return { daily: row === 'classical' ? 30 : 25, x3: [5, 20], x1: [3, 15] };
     case 'ear':
       return { daily: 25, x3: [5, 15], x1: [3, 15] };
     default:
       return { daily: 25, x3: [5, 15], x1: [3, 10] };
   }
 }
-export function presetPace(course: CourseId, group: StyleGroup, label: Exclude<PaceLabel, 'custom'>): Pace {
-  const p = presetsOf(course, group);
+export function presetPace(course: CourseId, label: Exclude<PaceLabel, 'custom'>, row?: string): Pace {
+  const p = presetsOf(course, row);
   if (label === 'daily') return { label, sessions: 7, minutes: p.daily };
   const [sessions, minutes] = label === '3x' ? p.x3 : p.x1;
   return { label, sessions, minutes };
 }
 /** A plan equal to a preset is that preset (DA §3.1: "a Custom plan equal to a preset is planned exactly as that preset"). */
-export function labelOf(course: CourseId, group: StyleGroup, sessions: number, minutes: number): PaceLabel {
+export function labelOf(course: CourseId, sessions: number, minutes: number, row?: string): PaceLabel {
   for (const l of ['daily', '3x', '1x'] as const) {
-    const p = presetPace(course, group, l);
+    const p = presetPace(course, l, row);
     if (p.sessions === sessions && p.minutes === minutes) return l;
   }
   return 'custom';
@@ -85,12 +98,12 @@ const clampMinutes = (n: number) => (Number.isFinite(n) ? Math.max(5, Math.min(1
  * value is the course's daily preset (not progress.ts's "absent = 5 days", which would make a learner who never chose
  * a pace Custom 5 × 30). `minutes` follows the day's length when the learner changed it on Today.
  */
-export function paceOf(stored: Partial<Record<string, Pace>> | undefined, course: CourseId, group: StyleGroup, legacy: { dailyMinutes?: number; practiceDays?: number } = {}): Pace {
+export function paceOf(stored: Partial<Record<string, Pace>> | undefined, course: CourseId, legacy: { dailyMinutes?: number; practiceDays?: number } = {}, row?: string): Pace {
   const own = stored?.[course];
-  const daily = presetPace(course, group, 'daily');
+  const daily = presetPace(course, 'daily', row);
   const sessions = clampSessions(own?.sessions ?? legacy.practiceDays ?? daily.sessions);
   const minutes = clampMinutes(legacy.dailyMinutes ?? own?.minutes ?? daily.minutes);
-  return { label: labelOf(course, group, sessions, minutes), sessions, minutes };
+  return { label: labelOf(course, sessions, minutes, row), sessions, minutes };
 }
 /** DA §8 / TV §4.2: the streak's weekly target from the pace — daily = every day (stored as absent), else its sessions. */
 export const streakTargetOf = (p: Pace): number | undefined => (p.sessions >= 7 ? undefined : Math.max(3, Math.min(6, p.sessions)));
@@ -111,9 +124,9 @@ export const doseKinds = (course: CourseId): ('time' | 'touch')[] => (course ===
  * week), the 3× class from 5 sessions of the 3× length (1 + 1), else the 1× class (Time and Touch alternate weekly by
  * the week index, one dose a week in all; a course with only Time gets Time every week). `week`: the week index.
  */
-export function doseQuota(course: CourseId, group: StyleGroup, sessions: number, minutes: number, week = 0): DoseQuota {
+export function doseQuota(course: CourseId, sessions: number, minutes: number, week = 0, row?: string): DoseQuota {
   const kinds = doseKinds(course);
-  const p = presetsOf(course, group);
+  const p = presetsOf(course, row);
   const cls: DoseClass = sessions >= 7 && minutes >= p.daily ? 'daily' : sessions >= 5 && minutes >= p.x3[1] ? '3x' : '1x';
   const per = cls === 'daily' ? 2 : 1;
   if (!kinds.length) return { cls, time: 0, touch: 0 };
@@ -124,20 +137,20 @@ export function doseQuota(course: CourseId, group: StyleGroup, sessions: number,
 
 // ---------------------------------------------------------------- the recommended minimum (DA §5.4)
 
-export const recommendedMinimum = (course: CourseId, group: StyleGroup): { sessions: number; minutes: number } => ({ sessions: 5, minutes: presetsOf(course, group).x3[1] });
-export const dailyFrom = (course: CourseId, group: StyleGroup): number => presetsOf(course, group).daily;
+export const recommendedMinimum = (course: CourseId, row?: string): { sessions: number; minutes: number } => ({ sessions: 5, minutes: presetsOf(course, row).x3[1] });
+export const dailyFrom = (course: CourseId, row?: string): number => presetsOf(course, row).daily;
 
 /**
  * The weekly count each area gets at a pace (DA §5.1 / §5.4 `projectWeek`): a preset's measured count (7 / 3 / 1);
  * otherwise an estimate from the plan's room — the areas a session holds at their floors after the fixed cost, times
  * the sessions, shared over the areas (slice 1's stand-in for the 12-week projection; docs/BUILD-DA-SLICE-1.md).
  */
-export function projectWeek(course: CourseId, group: StyleGroup, sessions: number, minutes: number): number {
-  const l = labelOf(course, group, sessions, minutes);
+export function projectWeek(course: CourseId, sessions: number, minutes: number, row?: string): number {
+  const l = labelOf(course, sessions, minutes, row);
   if (l === 'daily') return 7;
   if (l === '3x') return 3;
   if (l === '1x') return 1;
-  const ax = axesOf(course, group).filter((a) => !a.dose);
+  const ax = axesOf(course, row ? [row] : undefined).filter((a) => !a.dose);
   const floors = ax.reduce((n, a) => n + a.floor, 0);
   // the fixed cost on a typical day: a review of 2–4 minutes and the overhead
   const fixed = Math.min(4, Math.max(2, Math.round(minutes * 0.1))) + Math.ceil(0.25 * ax.length);
@@ -150,9 +163,9 @@ export function projectWeek(course: CourseId, group: StyleGroup, sessions: numbe
  * DA §5.4 `belowMinimum`: some area comes fewer than 3 times a week, or (a course with doses) the plan's dose quota is
  * the 1× class. Never blocks a choice; it only decides whether the minimum line shows.
  */
-export function belowMinimum(course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): boolean {
-  if (projectWeek(course, group, p.sessions, p.minutes) < 3) return true;
-  return doseKinds(course).length > 0 && doseQuota(course, group, p.sessions, p.minutes).cls === '1x';
+export function belowMinimum(course: CourseId, p: Pick<Pace, 'sessions' | 'minutes'>, row?: string): boolean {
+  if (projectWeek(course, p.sessions, p.minutes, row) < 3) return true;
+  return doseKinds(course).length > 0 && doseQuota(course, p.sessions, p.minutes, 0, row).cls === '1x';
 }
 
 // ---------------------------------------------------------------- areas and base shares (DA §3.3)
@@ -162,7 +175,7 @@ export type AxisHost = 'matrix' | 'improv' | 'repertoire' | 'sight' | 'family';
 export interface AxisDef {
   /** The area id (areaMap.ts AREA_MAP), Repertoire included (a ledger line, never ranked). */
   id: string;
-  /** Base share, % (DA §3.3, blended by style). */
+  /** Base share, % (DA §3.3, per track). */
   share: number;
   /** DA §1 floors: 3 content, 2 By ear / Sight-reading, 4 classical Repertoire. */
   floor: number;
@@ -174,29 +187,25 @@ export interface AxisDef {
  * The course's areas with their shares. Shares are percentages of the content minutes; rows, order, floors and hosts are
  * the area map's (`AREA_MAP[course][i].da`, SKILLS-FIX §2.3). Only the courses the daily plan wires (DA_COURSES): the
  * drums and Ear rows wait for K11. `hostOf`: the course source's hosts (SPEC-VOICE-2 §4.4; `daPlan` passes `source.hostOf`).
- * - A course with tracks (the piano, SPEC-TRACKS §3, T3: the one weighting system): the learner's tracks share the
- *   minutes equally — each area's share is the mean of its tracks' columns, so the S areas' minutes are shared and the
- *   V and O minutes split half and half between two tracks (Comping and Improvisation, O-jazz, get half the jazz column;
- *   Repertoire half the classical one). No pop track on the piano (v0.3): a pop main reads as the default track, as in
- *   tracksFromFocus, and the area map's pop column is unused there.
- *   SPEC-MULTI-TRACK §3.1 (MT7): with `trackWeights` (leadTrack.ts leadWeights: the session's lead track ~70 %) the
- *   areas that are not shared-only weigh the tracks' columns by them; the S-only areas (Technique, Touch) keep the
- *   equal mean — S minutes are in every session, unchanged.
- * - Other courses (no track table yet, §7): 70 % the main style's group + 30 % the mean of the "also" groups (DA §3.3).
+ * The shares are per track (SPEC-WORKOUT-SUBAREA §2.2 `da.share: Record<TrackId, number>`, §3 item 2): the learner's
+ * tracks (`planTracksOf`) share the minutes equally — each area's share is the mean of its tracks' columns, so the S
+ * areas' minutes are shared and the V and O minutes split half and half between two tracks (Comping and Improvisation,
+ * O-jazz, get half the jazz column; Repertoire half the classical one). A course without a track table has one track:
+ * the identity.
+ * SPEC-MULTI-TRACK §3.1 (MT7): with `trackWeights` (leadTrack.ts leadWeights: the session's lead track ~70 %) the
+ * areas that are not shared-only weigh the tracks' columns by them; the S-only areas (Technique, Touch) keep the equal
+ * mean — S minutes are in every session, unchanged.
  */
-export function axesOf(course: CourseId, main: StyleGroup, also: StyleGroup[] = [], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
+export function axesOf(course: CourseId, tracks?: readonly string[], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
   if (!daSupported(course)) return [];
-  const tracked = hasTracks(course);
-  // the tracks as tracksFromFocus reads them: a pop main is the default (jazz) track, a pop "also" adds none
-  const groups = [...new Set([main === 'pop' ? 'jazz' : main, ...also.filter((g) => g !== 'pop')])];
-  const others = [...new Set(also.filter((g) => g !== main))];
-  const sOnly = tracked && trackWeights ? new Set(sharedAreaIds()) : null;
-  const wSum = groups.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
+  const ts = planTracksOf(course, tracks);
+  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds()) : null;
+  const wSum = ts.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
   return areasOf(course)
     .map((a): AxisDef => {
       const t = a.da.share;
-      const lead = sOnly && wSum > 0 && !sOnly.has(a.id) ? groups.reduce((n, g) => n + t[g] * ((trackWeights?.[g] ?? 0) / wSum), 0) : null;
-      const share = lead !== null ? lead : tracked ? groups.reduce((n, g) => n + t[g], 0) / groups.length : others.length ? 0.7 * t[main] + 0.3 * (others.reduce((n, g) => n + t[g], 0) / others.length) : t[main];
+      const col = (g: string) => t[g] ?? 0;
+      const share = sOnly && wSum > 0 && !sOnly.has(a.id) ? ts.reduce((n, g) => n + col(g) * ((trackWeights?.[g] ?? 0) / wSum), 0) : ts.reduce((n, g) => n + col(g), 0) / ts.length;
       return { id: a.id, share, floor: a.da.floor, host: hostOf ? hostOf(a.id) : a.da.host, ...(a.da.dose ? { dose: a.da.dose } : {}) };
     })
     .filter((a) => a.share > 0);
@@ -308,7 +317,12 @@ export interface CandCell {
   placed?: boolean;
   /** Days this week it was played (the engine's week coverage); absent = 0. */
   week?: number;
+  /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed ("Not yet checked") step — how many unconfirmed steps its clean take
+   *  confirms (select.ts SelectCand.confirm). It stays a candidate below the placed start: a quick confirmation take. */
+  confirm?: number;
 }
+/** §6.6: a confirmation take's minutes in a block's budget (one take, its count-in and line). */
+export const CONFIRM_TAKE_MINUTES = 1;
 /** The key of the week (a product rule, SPEC-DAILY-WORKOUT): its cell gets this much extra need in the one engine. */
 export const WEEK_KEY_BONUS = 0.25;
 
@@ -320,12 +334,13 @@ export const WEEK_KEY_BONUS = 0.25;
  * one cell per exercise a round; at most one never-played cell while others are left; the key of the week a bonus.
  * Returns the cell keys in pick order.
  */
-/** The cells pickCells draws from: the area's offered, not resting, a closed one only when due today; below the placed /
- *  tested start only when nothing else of the area is left (the start is where practice begins). */
+/** The cells pickCells draws from: the area's offered, not resting, a closed one only when due today. A cell below the
+ *  placed / tested start stays in the pool (owner 2026-12-18: nothing leaves the pool): known (gap 0) and counted as
+ *  played today, so it joins only when the block has minutes left after the area's open work; an unconfirmed one is a
+ *  quick confirmation take (§6.6, capped by the one selector). */
 export function cellPool(cands: readonly CandCell[], axis: string, day?: string): CandCell[] {
   const end = day ? `${day}T23:59:59.999Z` : '';
-  const ok = cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
-  return ok.some((c) => !c.placed) ? ok.filter((c) => !c.placed) : ok;
+  return cands.filter((c) => c.axis === axis && c.offered && !c.cool && (c.s < 2 || (!!end && (c.due ?? '') <= end)));
 }
 /** §2.9 (c): the piece links' extra need over a pool of cells (key → bonus): the closest stage of each link (select.ts). */
 export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly PieceLinkLike[] | undefined): Map<string, number> =>
@@ -334,7 +349,23 @@ export const cellPieceBonuses = (pool: readonly CandCell[], links: readonly Piec
     pool.map((c) => ({ id: c.key, ...(c.fam !== undefined ? { fam: c.fam } : {}), root: c.root, minor: c.group === 'minor', ...(c.level !== undefined ? { level: c.level } : {}) })),
   );
 
-export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>> } = {}): string[] {
+/** §4.10 an area's open cells as planning units (the sub-area; a course without a sub-area table: the area itself):
+ *  visits this window, due, played in the last session, sessions waited (days stand in until coverage is by sessions). */
+export function cellUnits(cells: readonly CandCell[], axis: string, today: string): { byUnit: Map<string, CandCell[]>; units: UnitCand[] } {
+  const unitOfCell = (c: CandCell): string => subOf(c.rung) ?? axis;
+  const byUnit = new Map<string, CandCell[]>();
+  for (const c of cells) (byUnit.get(unitOfCell(c)) ?? byUnit.set(unitOfCell(c), []).get(unitOfCell(c))!).push(c);
+  const end = `${today}T23:59:59.999Z`;
+  const dayN = (d: string) => Math.floor(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) / 86_400_000);
+  const units: UnitCand[] = [...byUnit].map(([id, cs]) => {
+    const last = cs.reduce((m, c) => ((c.last ?? '').slice(0, 10) > m ? (c.last ?? '').slice(0, 10) : m), '');
+    const since = last ? dayN(today) - dayN(last) : undefined;
+    return { id, visits: Math.max(0, ...cs.map((c) => c.week ?? 0)), ...(cs.some((c) => c.s === 2 && (c.due ?? '') <= end) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
+  });
+  return { byUnit, units };
+}
+
+export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
@@ -351,14 +382,39 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       group: c.rung,
       order: c.i,
       gap: c.s === 2 || c.placed ? 0 : Math.max(0, Math.min(1, 1 - c.share)),
-      last: c.last ? c.last.slice(0, 10) : c.placed ? today : '',
+      last: c.last ? c.last.slice(0, 10) : c.placed && !c.confirm ? today : '',
       week: c.week ?? 0,
       ready: true,
-      minutes: c.minutes,
+      minutes: c.confirm ? CONFIRM_TAKE_MINUTES : c.minutes,
+      ...(c.confirm ? { confirm: c.confirm } : {}),
       ...(bonus > 0 ? { bonus } : {}),
     };
   });
-  return pickBudget(bc, minutes, today);
+  // SPEC-WORKOUT-SUBAREA §4.10: the one selector picks the area's planning units first (pickUnits: by need, a block of
+  // minutes each, the leftover to the neediest), then the items inside each unit (pickBudget). A course without a sub-area
+  // table is one unit per area (the area id). The known cells below the placed start fill what is left (nothing leaves
+  // the pool); the confirmation takes share the block's cap across its units.
+  const known = new Set(pool.filter((c) => c.placed && !c.confirm).map((c) => c.key));
+  const { byUnit, units } = cellUnits(pool.filter((c) => !known.has(c.key)), axis, today);
+  const byId = new Map(bc.map((c) => [c.id, c]));
+  const size = (id: string) => Math.max(0.5, byId.get(id)!.minutes);
+  const ids: string[] = [];
+  let confirmLeft = o.confirmMax ?? 0;
+  for (const u of pickUnits(units, minutes)) {
+    const got = pickBudget(byUnit.get(u.id)!.map((c) => byId.get(c.key)!), u.minutes, today, undefined, confirmLeft);
+    confirmLeft -= got.filter((id) => (byId.get(id)!.confirm ?? 0) > 0).length;
+    ids.push(...got);
+  }
+  let used = ids.reduce((n, id) => n + size(id), 0);
+  // a unit with fewer open items than its minutes leaves time: the area's other open items take it (by need, no unit
+  // twice before the rest), then the known cells
+  if (used < minutes) {
+    const taken = new Set(ids);
+    const more = pickBudget(bc.filter((c) => !known.has(c.id) && !taken.has(c.id)), minutes - used, today, undefined, Math.max(0, confirmLeft));
+    ids.push(...more);
+    used += more.reduce((n, id) => n + size(id), 0);
+  }
+  return used < minutes && known.size ? [...ids, ...pickBudget(bc.filter((c) => known.has(c.id)), minutes - used, today, undefined, 0)] : ids;
 }
 
 // ---------------------------------------------------------------- the split of today's minutes (DA §3.1–§3.5)
@@ -373,17 +429,18 @@ export interface AllocAxis {
    *  of the session while it is behind the learner's weighted level in the other areas; 0 until the first measured take
    *  and on an even profile. Replaces DA §3.2's lag and its edge share (no two layers). */
   gap: number;
-  /** This week: sessions the area was practised (fed) so far, and the days since it was last practised. */
+  /** The coverage window (SPEC-WORKOUT-SUBAREA §4.3: the last sessions of a week's pace, `sessionCover`): sessions the
+   *  area was practised in, and the sessions since it was last practised. */
   weekDone?: number;
-  daysSince?: number;
+  sessionsSince?: number;
 }
 export interface AllocInput {
   T: number;
   axes: readonly AllocAxis[];
   /** The weekly count each area is owed at the pace (7 daily, 3 at 3×, 1 at 1×; §5.1). */
   weeklyCount: number;
-  /** Practice days left this week including today (≥ 1). */
-  daysLeft: number;
+  /** The window's sessions still to come, this one included (≥ 1; `sessionCover().left`). */
+  sessionsLeft: number;
   reviewsDue: number;
   /** A concept step is ready on the path today (the concept line, DA §3.6). */
   concept: boolean;
@@ -433,7 +490,7 @@ export function allocate(inp: AllocInput): Allocation {
   const reservedDoses = (inp.doses.reserved && inp.doses.time ? DOSE_MIN.time : 0) + (inp.doses.reserved && inp.doses.touch ? DOSE_MIN.touch : 0);
   const cov = inp.axes.filter((a) => a.coverable && a.share > 0);
   const owed = (a: AllocAxis) => Math.max(0, inp.weeklyCount - (a.weekDone ?? 0));
-  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.daysLeft) + 0.3 * Math.min(1, a.gap / (2 * GAP_PER_LEVEL)) + Math.min(14, a.daysSince ?? 14) / 14;
+  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.sessionsLeft) + 0.3 * Math.min(1, a.gap / (2 * GAP_PER_LEVEL)) + Math.min(14, a.sessionsSince ?? 14) / 14;
   const ordered = [...cov].sort((a, b) => Number(owed(b) > 0) - Number(owed(a) > 0) || prio(b) - prio(a) || b.share - a.share || a.id.localeCompare(b.id));
   // the areas that fit today: floors + overhead + the fixed lines ≤ T (the review shrinks first, then the reserved doses)
   let fixedLines = review + reservedDoses;
@@ -574,7 +631,7 @@ export function areaGapShares(axes: readonly Pick<AxisDef, 'id' | 'share'>[], ti
 }
 
 /** The weekly count a pace promises each area (DA §5.1: daily 7, 3× 3, 1× 1; Custom: projected). */
-export const weeklyCountOf = (course: CourseId, group: StyleGroup, p: Pick<Pace, 'sessions' | 'minutes'>): number => projectWeek(course, group, p.sessions, p.minutes);
+export const weeklyCountOf = (course: CourseId, p: Pick<Pace, 'sessions' | 'minutes'>, row?: string): number => projectWeek(course, p.sessions, p.minutes, row);
 
 // ---------------------------------------------------------------- the local week of areas practised (slice 1's cover row)
 
@@ -595,13 +652,24 @@ export function coverInAreaIds(log: CoverLog): CoverLog {
   }
   return out;
 }
-/** Adds today's practised areas (idempotent); keeps the last 6 weeks. */
-export function noteCover(log: CoverLog, course: CourseId, day: string, axes: readonly string[]): CoverLog {
+/** A cover key's moment: a session key `YYYY-MM-DDTHH:MM` (local), or a whole day (an older entry: one session at noon). */
+const keyMs = (k: string): number => Date.parse(k.length > 10 ? k : `${k}T12:00`);
+/**
+ * Adds a session's practised areas (idempotent). `at` = the session's local time `YYYY-MM-DDTHH:MM` (a bare day still
+ * works: one session that day). SPEC-WORKOUT-SUBAREA §4.3, test 6: practice under COLD_GAP_H after a session is the
+ * same session — its areas join that entry, so it earns no second visit. Keeps the last 42 sessions.
+ */
+export function noteCover(log: CoverLog, course: CourseId, at: string, axes: readonly string[]): CoverLog {
   const c = { ...(log[course] ?? {}) };
-  c[day] = [...new Set([...(c[day] ?? []), ...axes])].sort();
-  const keep = Object.keys(c).sort().slice(-42);
+  const t = keyMs(at);
+  const same = at.length > 10 ? Object.keys(c).find((k) => k.length > 10 && Math.abs(keyMs(k) - t) < COLD_GAP_MS) : undefined;
+  const key = same ?? at;
+  c[key] = [...new Set([...(c[key] ?? []), ...axes])].sort();
+  const keep = Object.keys(c).sort((a, b) => keyMs(a) - keyMs(b)).slice(-42);
   return { ...log, [course]: Object.fromEntries(keep.map((d) => [d, c[d]])) };
 }
+/** The day of a cover key (the week strip and the doses read days). */
+export const coverDayOf = (k: string): string => k.slice(0, 10);
 const dayNum = (d: string) => Math.floor(Date.parse(`${d}T12:00:00Z`) / 86400000);
 /** Monday (or Sunday, `weekStart` 0) of a day's week. */
 export function weekStartOf(day: string, weekStart = 1): string {
@@ -612,29 +680,35 @@ export function weekStartOf(day: string, weekStart = 1): string {
 }
 /** A week's index (the 1× class alternates Time and Touch by it). */
 export const weekIndexOf = (day: string, weekStart = 1): number => Math.floor(Date.parse(`${weekStartOf(day, weekStart)}T12:00:00Z`) / (7 * 86400000));
-/** This week's count per area before today, and the days since each area was last practised. */
-export function weekCover(log: CoverLog, course: CourseId, today: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number> } {
+/**
+ * SPEC-WORKOUT-SUBAREA §4.3 (sessions, not days; the day-based `weekCover` is deleted): the visits are SESSIONS — two
+ * sessions in a day count twice, practice under COLD_GAP_H after one is the same session (noteCover). `done`: each
+ * area's sessions this week before this one; `since`: sessions since its last visit (1 = the last session; absent =
+ * never in the log); `left`: the sessions still to come this week, this one included (≥ 1: DA §3.1 practiceDaysLeft over
+ * sessions — the pace's `sessions` less this week's, capped by the calendar days left). This session: the entries from
+ * `now` − COLD_GAP_H on (no `now`: today's entries). The window's boundary is still the week (the key of the week's
+ * week, Q5): a rolling window of the last `sessions` sessions left the voice 3× pace short (DA-COV, 2 of 3 visits).
+ */
+export function sessionCover(log: CoverLog, course: CourseId, today: string, sessions: number, now?: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number>; left: number } {
   const c = log[course] ?? {};
+  const cut = now ? keyMs(now) - COLD_GAP_MS : null;
   const from = weekStartOf(today, weekStart);
+  const past = Object.keys(c)
+    .filter((k) => (cut !== null ? keyMs(k) < cut && coverDayOf(k) <= today : coverDayOf(k) < today))
+    .sort((a, b) => keyMs(a) - keyMs(b));
   const done: Record<string, number> = {};
   const since: Record<string, number> = {};
-  for (const [d, axes] of Object.entries(c)) {
-    if (d >= today) continue;
-    for (const a of axes) {
-      if (d >= from) done[a] = (done[a] ?? 0) + 1;
-      const s = dayNum(today) - dayNum(d);
-      since[a] = Math.min(since[a] ?? 99, s);
+  let thisWeek = 0;
+  past.forEach((k, i) => {
+    const inWeek = coverDayOf(k) >= from;
+    if (inWeek) thisWeek++;
+    for (const a of c[k]) {
+      if (inWeek) done[a] = (done[a] ?? 0) + 1;
+      since[a] = Math.min(since[a] ?? 99, past.length - i);
     }
-  }
-  return { done, since };
-}
-/** Practice days left this week including today (DA §3.1 practiceDaysLeft: ≥ 1). */
-export function daysLeftOf(log: CoverLog, course: CourseId, today: string, sessions: number, weekStart = 1): number {
-  const c = log[course] ?? {};
-  const from = weekStartOf(today, weekStart);
-  const doneDays = Object.keys(c).filter((d) => d >= from && d < today).length;
+  });
   const calLeft = 7 - (dayNum(today) - dayNum(from));
-  return Math.max(1, Math.min(calLeft, sessions - doneDays));
+  return { done, since, left: Math.max(1, Math.min(calLeft, sessions - thisWeek)) };
 }
 /** Doses fed this week (from the cover log's 'dose-time' / 'dose-touch' marks) against the quota: owed today? */
 export function dosesOwed(log: CoverLog, course: CourseId, today: string, q: DoseQuota, weekStart = 1): { time: boolean; touch: boolean } {
@@ -642,7 +716,8 @@ export function dosesOwed(log: CoverLog, course: CourseId, today: string, q: Dos
   const from = weekStartOf(today, weekStart);
   let t = 0;
   let u = 0;
-  for (const [d, axes] of Object.entries(c)) {
+  for (const [k, axes] of Object.entries(c)) {
+    const d = coverDayOf(k);
     if (d < from || d >= today) continue;
     if (axes.includes('dose-time')) t++;
     if (axes.includes('dose-touch')) u++;

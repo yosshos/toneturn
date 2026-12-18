@@ -469,7 +469,7 @@ function keysChorus(s: DrillSpec, key: number, form: number): Drill {
   };
 }
 
-/** The keys family (jazz emphasis): guide tones ~1190 to the duo and the written chorus ~1880. */
+/** The keys family (jazz side): guide tones ~1190 to the duo and the written chorus ~1880. */
 export function keysSoloFamily(): FamilyDef {
   const v = (kind: string, option: number, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-solo', kind, hands: 'R', swing: true, option, ...o });
   const imp = (ops: number[]) => ops.map((o) => v('sl-imp', o));

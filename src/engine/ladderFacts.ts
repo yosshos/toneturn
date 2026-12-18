@@ -52,7 +52,7 @@ export function pathGuitarAddOns(ds: Pick<DrillSettings, 'guitarAddOns' | 'guita
 
 /**
  * The families / programs a course's path teaches, in teaching order. Other courses: none. SPEC-STYLE-FOCUS §2: every
- * family (no emphasis / add-on / track lock); the style focus decides which STYLED levels the path pushes
+ * family (no style / add-on / track lock); the style focus decides which STYLED levels the path pushes
  * (ladderHiddenFor), the rest stay open in Practice.
  */
 export function ladderFamiliesFor(course: CourseId, _ds: DrillSettings, bassTuning?: string, drumMic?: DrumMic): string[] {
@@ -61,19 +61,19 @@ export function ladderFamiliesFor(course: CourseId, _ds: DrillSettings, bassTuni
   if (!instrument) return [];
   // The upright track only for an upright / fretless bass (BASS_AUDIT B16); its families otherwise stay in Drills.
   const upright = bassTuning === 'upright' || bassTuning === 'bass-fretless';
-  return shownFamilies({ emphasis: 'both', instrument, drumMic })
+  return shownFamilies({ instrument, drumMic })
     .filter((f) => upright || !(f as { upright?: boolean }).upright)
     .map((f) => f.id);
 }
 
 /** Piano levels the course path teaches (every family; the level test offers their steps too — owner 2026-11-19). */
-export function pathPianoLevels(_ds?: Pick<DrillSettings, 'emphasis'>): string[] {
+export function pathPianoLevels(_ds?: unknown): string[] {
   const fams = new Set(ladderFamiliesFor('keys', DEFAULT_PATH_DS));
   return catalog()
     .filter((f) => fams.has(f.id))
     .flatMap((f) => f.levels.map((l) => l.id));
 }
-const DEFAULT_PATH_DS = { emphasis: 'both' } as DrillSettings;
+const DEFAULT_PATH_DS = {} as DrillSettings;
 
 /**
  * SPEC-STYLE-FOCUS §4: the styled levels a course's path leaves out — those of a style outside the focus (neither the

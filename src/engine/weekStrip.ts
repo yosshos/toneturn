@@ -71,7 +71,9 @@ export function stripTarget(i: Pick<StripInput, 'week' | 'sessions' | 'targetOn'
 }
 
 export function weekStripOf(i: StripInput): WeekStrip {
-  const row = i.log[i.course] ?? {};
+  // the log holds sessions (`YYYY-MM-DDTHH:MM`) and older whole days: the strip shows days, so a key reads as its day
+  const row: Record<string, string[]> = {};
+  for (const [k, ax] of Object.entries(i.log[i.course] ?? {})) row[k.slice(0, 10)] = [...new Set([...(row[k.slice(0, 10)] ?? []), ...ax])];
   const last = i.week.end < i.today ? i.week.end : i.today;
   const inWeek = (d: string) => d >= i.week.start && d <= last;
   const daysDone = new Set(Object.entries(row).filter(([d, ax]) => inWeek(d) && ax.length > 0).map(([d]) => d));

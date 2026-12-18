@@ -5,7 +5,6 @@ import {
   allocate,
   axesOf,
   belowMinimum,
-  daysLeftOf,
   doseQuota,
   dosesOwed,
   gameBlockMinutes,
@@ -18,8 +17,7 @@ import {
   projectWeek,
   sessionOrder,
   streakTargetOf,
-  styleGroupOf,
-  weekCover,
+  sessionCover,
   weekStartOf,
   type AllocAxis,
   type CandCell,
@@ -27,65 +25,68 @@ import {
 import { addSession, nextBlock, startRun, total, type Block } from '../src/engine/workout2';
 
 const pianoAxes = (cov: Partial<Record<string, boolean>> = {}): AllocAxis[] =>
-  axesOf('keys', 'jazz')
+  axesOf('keys', ['jazz'])
     .filter((a) => !a.dose)
     .map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: cov[a.id] ?? true, gap: 0 }));
-const base = { weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
+const base = { weeklyCount: 7, sessionsLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
 
 describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () => {
-  it('presets by course and style; a Custom plan equal to a preset is the preset', () => {
-    expect(presetPace('keys', 'jazz', 'daily')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
-    expect(presetPace('keys', 'jazz', '3x')).toEqual({ label: '3x', sessions: 5, minutes: 20 });
-    expect(presetPace('keys', 'jazz', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
-    expect(presetPace('guitar', 'pop', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 12 });
-    expect(presetPace('bass', 'jazz', 'daily').minutes).toBe(25);
-    expect(presetPace('ear', 'jazz', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
-    expect(labelOf('keys', 'jazz', 5, 20)).toBe('3x');
-    expect(labelOf('keys', 'jazz', 5, 25)).toBe('custom');
+  it('presets by course (one row per course, SPEC-WORKOUT-SUBAREA §8); a Custom plan equal to a preset is the preset', () => {
+    expect(presetPace('keys', 'daily')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
+    expect(presetPace('keys', '3x')).toEqual({ label: '3x', sessions: 5, minutes: 20 });
+    expect(presetPace('keys', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
+    expect(presetPace('guitar', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
+    expect(presetPace('bass', 'daily').minutes).toBe(25);
+    expect(presetPace('ear', '1x')).toEqual({ label: '1x', sessions: 3, minutes: 15 });
+    expect(labelOf('keys', 5, 20)).toBe('3x');
+    expect(labelOf('keys', 5, 25)).toBe('custom');
   });
   it('an absent pace migrates to the daily preset (not "5 days"); the day length follows the learner', () => {
-    expect(paceOf(undefined, 'keys', 'jazz')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
-    expect(paceOf(undefined, 'keys', 'jazz', { dailyMinutes: 45 })).toEqual({ label: 'custom', sessions: 7, minutes: 45 });
-    expect(paceOf({ keys: { label: '3x', sessions: 5, minutes: 20 } }, 'keys', 'jazz', { dailyMinutes: 20, practiceDays: 5 }).label).toBe('3x');
+    expect(paceOf(undefined, 'keys')).toEqual({ label: 'daily', sessions: 7, minutes: 30 });
+    expect(paceOf(undefined, 'keys', { dailyMinutes: 45 })).toEqual({ label: 'custom', sessions: 7, minutes: 45 });
+    expect(paceOf({ keys: { label: '3x', sessions: 5, minutes: 20 } }, 'keys', { dailyMinutes: 20, practiceDays: 5 }).label).toBe('3x');
   });
   it('doseQuota: daily 2 + 2, 3× 1 + 1, 1× alternating weekly; guitar Time only; bass none', () => {
-    expect(doseQuota('keys', 'jazz', 7, 30)).toEqual({ cls: 'daily', time: 2, touch: 2 });
-    expect(doseQuota('keys', 'jazz', 5, 20)).toEqual({ cls: '3x', time: 1, touch: 1 });
-    expect(doseQuota('keys', 'jazz', 3, 15, 0)).toEqual({ cls: '1x', time: 1, touch: 0 });
-    expect(doseQuota('keys', 'jazz', 3, 15, 1)).toEqual({ cls: '1x', time: 0, touch: 1 });
-    expect(doseQuota('keys', 'jazz', 7, 15).cls).toBe('1x');
-    expect(doseQuota('guitar', 'pop', 3, 12, 1)).toEqual({ cls: '1x', time: 1, touch: 0 });
-    expect(doseQuota('bass', 'jazz', 7, 25)).toEqual({ cls: 'daily', time: 0, touch: 0 });
+    expect(doseQuota('keys', 7, 30)).toEqual({ cls: 'daily', time: 2, touch: 2 });
+    expect(doseQuota('keys', 5, 20)).toEqual({ cls: '3x', time: 1, touch: 1 });
+    expect(doseQuota('keys', 3, 15, 0)).toEqual({ cls: '1x', time: 1, touch: 0 });
+    expect(doseQuota('keys', 3, 15, 1)).toEqual({ cls: '1x', time: 0, touch: 1 });
+    expect(doseQuota('keys', 7, 15).cls).toBe('1x');
+    expect(doseQuota('guitar', 3, 12, 1)).toEqual({ cls: '1x', time: 1, touch: 0 });
+    expect(doseQuota('bass', 7, 25)).toEqual({ cls: 'daily', time: 0, touch: 0 });
   });
   it('belowMinimum on the named cells (DA-MIN-1): piano 4 × 30 and 7 × 15 below, 6 × 20 not; bass 3 × 25 not', () => {
-    expect(belowMinimum('keys', 'jazz', { sessions: 4, minutes: 30 })).toBe(true);
-    expect(belowMinimum('keys', 'jazz', { sessions: 6, minutes: 20 })).toBe(false);
-    expect(belowMinimum('keys', 'jazz', { sessions: 7, minutes: 15 })).toBe(true);
-    expect(belowMinimum('bass', 'jazz', { sessions: 3, minutes: 25 })).toBe(false);
-    expect(belowMinimum('keys', 'jazz', presetPace('keys', 'jazz', '1x'))).toBe(true);
-    expect(belowMinimum('keys', 'jazz', presetPace('keys', 'jazz', '3x'))).toBe(false);
-    expect(projectWeek('keys', 'jazz', 7, 30)).toBe(7);
+    expect(belowMinimum('keys', { sessions: 4, minutes: 30 })).toBe(true);
+    expect(belowMinimum('keys', { sessions: 6, minutes: 20 })).toBe(false);
+    expect(belowMinimum('keys', { sessions: 7, minutes: 15 })).toBe(true);
+    expect(belowMinimum('bass', { sessions: 3, minutes: 25 })).toBe(false);
+    expect(belowMinimum('keys', presetPace('keys', '1x'))).toBe(true);
+    expect(belowMinimum('keys', presetPace('keys', '3x'))).toBe(false);
+    expect(projectWeek('keys', 7, 30)).toBe(7);
   });
   it('the streak target follows the pace (daily = every day)', () => {
-    expect(streakTargetOf(presetPace('keys', 'jazz', 'daily'))).toBeUndefined();
-    expect(streakTargetOf(presetPace('keys', 'jazz', '3x'))).toBe(5);
-    expect(streakTargetOf(presetPace('keys', 'jazz', '1x'))).toBe(3);
+    expect(streakTargetOf(presetPace('keys', 'daily'))).toBeUndefined();
+    expect(streakTargetOf(presetPace('keys', '3x'))).toBe(5);
+    expect(streakTargetOf(presetPace('keys', '1x'))).toBe(3);
   });
-  it('style groups; the piano splits its tracks equally (SPEC-TRACKS §3, T3), other courses keep the 70 / 30 blend', () => {
-    expect(styleGroupOf('brazil')).toBe('jazz');
-    expect(styleGroupOf('classical')).toBe('classical');
-    expect(styleGroupOf('metal')).toBe('pop');
+  it('shares per track: the piano splits its tracks equally (SPEC-TRACKS §3, T3); a course without a track table is one track', () => {
     // piano, two tracks: each area is the mean of the two columns (was 70 % main + 30 % also)
-    const both = axesOf('keys', 'jazz', ['classical']);
+    const both = axesOf('keys', ['jazz', 'classical']);
     expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 25);
     expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 18 + 0.5 * 22);
-    expect(axesOf('keys', 'classical', ['jazz'])).toEqual(both);
-    // guitar has no track table yet (§7): 70 / 30
-    const g = axesOf('guitar', 'jazz', ['classical']);
-    const gj = axesOf('guitar', 'jazz');
-    const gc = axesOf('guitar', 'classical');
+    expect(axesOf('keys', ['classical', 'jazz'])).toEqual(both);
+    // SPEC-WORKOUT-SUBAREA §9.2: guitar has no track table — it plans ONE preset row (the first one passed, else its
+    // default row): no 70 / 30 blend; the classical row has Repertoire, the jazz and pop rows Improvisation
+    const g = axesOf('guitar');
     expect(g.length).toBeGreaterThan(3);
-    for (const a of g) expect(a.share, a.id).toBeCloseTo(0.7 * (gj.find((x) => x.id === a.id)?.share ?? 0) + 0.3 * (gc.find((x) => x.id === a.id)?.share ?? 0));
+    expect(axesOf('guitar', ['jazz'])).toEqual(g);
+    expect(axesOf('guitar', ['jazz', 'classical'])).toEqual(g);
+    expect(axesOf('guitar', ['classical']).map((a) => a.id)).toContain('repertoire');
+    expect(axesOf('guitar', ['classical']).map((a) => a.id)).not.toContain('improv');
+    expect(axesOf('guitar', ['pop']).find((a) => a.id === 'comping')!.share).toBe(22);
+    // O sub-areas only in their own track (§2.1): a classical-only pianist has no Comping or Improvisation share
+    expect(axesOf('keys', ['classical']).map((a) => a.id)).not.toContain('comping');
+    expect(axesOf('keys', ['classical']).map((a) => a.id)).not.toContain('improv');
   });
 });
 
@@ -121,7 +122,7 @@ describe('allocate (DA §3.1–§3.5)', () => {
   });
   it('a short session rotates: the areas owed this week come first, the rest wait (never an uncoverable area)', () => {
     const axes = pianoAxes({ reading: false }).map((x) => ({ ...x, weekDone: x.id === 'technique' || x.id === 'harmony' ? 3 : 0 }));
-    const a = allocate({ ...base, T: 10, weeklyCount: 3, daysLeft: 4, axes });
+    const a = allocate({ ...base, T: 10, weeklyCount: 3, sessionsLeft: 4, axes });
     const planned = a.segments.map((s) => s.axis);
     expect(planned).not.toContain('reading');
     expect(planned).not.toContain('technique');
@@ -205,16 +206,24 @@ describe('the block picks are the one engine picks (select.ts pickBudget; only c
   });
 });
 
-describe('the week record (slice 1 stand-in for the cover row)', () => {
-  it('counts this week before today, days since, practice days left and owed doses', () => {
-    let log = noteCover({}, 'keys', '2026-11-30', ['technique']); // a Monday
-    log = noteCover(log, 'keys', '2026-12-01', ['technique', 'harmony', 'dose-time']);
-    log = noteCover(log, 'keys', '2026-12-01', ['technique']);
+describe('the coverage record (SPEC-WORKOUT-SUBAREA §4.3: sessions, not days)', () => {
+  it('counts this week\'s sessions before this one, sessions since, the sessions left and owed doses', () => {
+    let log = noteCover({}, 'keys', '2026-11-30', ['technique']); // an older day entry: one session
+    log = noteCover(log, 'keys', '2026-12-01T08:00', ['technique', 'harmony', 'dose-time']);
+    log = noteCover(log, 'keys', '2026-12-01T09:10', ['technique']); // under 2 h later: the same session
+    log = noteCover(log, 'keys', '2026-12-01T19:00', ['reading']); // a second session that day
+    expect(Object.keys(log.keys!)).toHaveLength(3);
     expect(weekStartOf('2026-12-03')).toBe('2026-11-30');
-    const wc = weekCover(log, 'keys', '2026-12-03');
-    expect(wc.done).toEqual({ technique: 2, harmony: 1, 'dose-time': 1 });
-    expect(wc.since.harmony).toBe(2);
-    expect(daysLeftOf(log, 'keys', '2026-12-03', 3)).toBe(1);
+    const wc = sessionCover(log, 'keys', '2026-12-03', 3);
+    expect(wc.done).toEqual({ technique: 2, harmony: 1, 'dose-time': 1, reading: 1 });
+    expect(wc.since).toEqual({ technique: 2, harmony: 2, 'dose-time': 2, reading: 1 });
+    // 3 sessions a week, 3 done: this one is the last (≥ 1)
+    expect(wc.left).toBe(1);
+    // a new learner on a Thursday: 5 sessions a week, 4 calendar days left
+    expect(sessionCover({}, 'keys', '2026-12-03', 5).left).toBe(4);
+    // last week's sessions are not this week's visits, but they still say when an area was last practised
+    expect(sessionCover(log, 'keys', '2026-12-08', 3).done).toEqual({});
+    expect(sessionCover(log, 'keys', '2026-12-08', 3).since.reading).toBe(1);
     expect(dosesOwed(log, 'keys', '2026-12-03', { cls: '3x', time: 1, touch: 1 })).toEqual({ time: false, touch: true });
   });
 });
