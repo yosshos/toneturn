@@ -8,7 +8,7 @@ import {
   ETUDE_CHOICE_MIN,
   ETUDE_MIN_NOTES,
   ETUDE_OPEN_TOP,
-  ETUDE_SUB,
+  familySub,
   ETUDES_FROM,
   etudeFloorCounts,
   etudeOpenTop,
@@ -89,7 +89,7 @@ const L0_FIGURES = 'czerny-599-05';
 
 describe('the parts (§2.2, §12 item 7)', () => {
   it('every étude family maps to one part; the two parts are O-classical sub-areas from L0 and L3', () => {
-    for (const f of ETUDE_FAMILIES) expect(ETUDE_SUB[f], f).toBeDefined();
+    for (const f of ETUDE_FAMILIES) expect(familySub(f), f).not.toBeNull();
     expect(SUB_AREA.etfingers.first).toBe(0);
     expect(SUB_AREA.etfigures.first).toBe(3);
     expect(SUB_SCOPE.etfingers).toEqual({ kind: 'O', track: 'classical' });
@@ -101,7 +101,7 @@ describe('the parts (§2.2, §12 item 7)', () => {
       ['etfingers', 'etfigures'],
     ]);
   });
-  it('an explicit part wins over the family; a piece or a guitar étude has none', () => {
+  it('an explicit part wins over the family (schema.ts ETUDE_SUB, the one default table); a piece has none', () => {
     const base = { type: 'etude', etudeFamily: 'arpeggios' } as Pick<LibraryItem, 'type' | 'part' | 'etudeFamily'>;
     expect(etudeSubOf(base)).toBe('etfigures');
     expect(etudeSubOf({ ...base, part: 'fingers' })).toBe('etfingers');

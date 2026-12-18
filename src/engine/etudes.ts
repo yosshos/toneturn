@@ -2,8 +2,8 @@
 // one étude → part table, the catalogue floor and the counting gate. Pure tables over the library; the area's records and
 // rank are the one engine's (repertoireArea.etudeAreaInputs → progressView.etudesRow → axisRankStageA with `parts`).
 //
-//   • A part per étude: the explicit `part` of its library record (hand-checked by the content pass), else the default of
-//     its family (`ETUDE_SUB`, one table; no second classifier).
+//   • A part per étude: the explicit `part` of its library record (hand-checked by the content pass; schema.ts requires it
+//     on every piano étude), else the default of its family (schema.ts `ETUDE_SUB`, the one table; no second classifier).
 //   • Level t asks one learned étude per required part (Finger work from Level 0, Chords & hands from Level 3: the
 //     sub-areas' `first`, subAreas.ts), credited at tier ≥ t (RCM: one étude at Levels 1–2, two technically contrasting
 //     from Level 3).
@@ -12,7 +12,7 @@
 //     (`etudesComplete`); until then it is shown, its progress counts, and its row says which level is being filled.
 
 import type { FamilyId } from './drills/types';
-import type { EtudePart, LibraryItem } from './library/schema';
+import { ETUDE_SUB, type EtudePart, type LibraryItem } from './library/schema';
 import { fullPieceOf, libraryFor, libraryItem } from '../content/classicalLibrary';
 import { labelOf } from '../content/library/pieceLabels';
 import { PIECE_FACTS } from '../content/library/pieceFacts';
@@ -23,25 +23,16 @@ export type EtudeSub = 'etfingers' | 'etfigures';
 export const ETUDE_SUBS: readonly EtudeSub[] = ['etfingers', 'etfigures'];
 export const isEtudeSub = (s: unknown): s is EtudeSub => s === 'etfingers' || s === 'etfigures';
 
-/** §2.2 the default part of an étude by its technique family (the content pass sets `part` per étude; this only proposes
- *  it). `control` (cantabile, voicing) and `accomp` (Alberti, LH patterns) are listed for the content pass's families. */
-export const ETUDE_SUB: Readonly<Partial<Record<FamilyId, EtudeSub>>> = {
-  fingers: 'etfingers',
-  scales: 'etfingers',
-  // leaps, octaves, double notes: one family, so one part (§12.4 item 17)
-  advanced: 'etfingers',
-  arpeggios: 'etfigures',
-  'k-indep': 'etfigures',
-  control: 'etfigures',
-  accomp: 'etfigures',
-};
-const PART_SUB: Record<EtudePart, EtudeSub> = { fingers: 'etfingers', figures: 'etfigures' };
+/** A part's sub-area (the area's two rows). */
+export const PART_SUB: Record<EtudePart, EtudeSub> = { fingers: 'etfingers', figures: 'etfigures' };
+/** The default sub-area of a technique family (schema.ts ETUDE_SUB, the one family → part table). */
+export const familySub = (f: FamilyId): EtudeSub | null => (ETUDE_SUB[f] ? PART_SUB[ETUDE_SUB[f]!] : null);
 
 /** The Études part of a library item (a piano étude only; null for a piece, a guitar étude or an étude with no family). */
 export function etudeSubOf(it: Pick<LibraryItem, 'type' | 'part' | 'etudeFamily'> | undefined): EtudeSub | null {
   // a piano étude carries its keys technique family (schema.ts etudeFamilyOf: none for a guitar étude, §12.2 item 7)
   if (!it || it.type !== 'etude' || !it.etudeFamily) return null;
-  return it.part ? (PART_SUB[it.part] ?? null) : (ETUDE_SUB[it.etudeFamily] ?? null);
+  return it.part ? (PART_SUB[it.part] ?? null) : familySub(it.etudeFamily);
 }
 /** §12.2 item 7: the piece instruments whose library études form an Études area (the piano; guitar once its études reach
  *  the floor). */
