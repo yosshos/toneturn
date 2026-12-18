@@ -1,3 +1,4 @@
+import { countInBeats } from '../src/engine/drills/timeline';
 import { describe, expect, it } from 'vitest';
 import { barBeatsOf, gradePoly, isPolySave, newPolySave, polyBacking, polyDone, polyPattern, polyResult, polyRounds, polyWindow, POLY_BARS, type PolyTap } from '../src/engine/polyLock';
 import { clearsRun, tierDef, TIERS, gameXp } from '../src/engine/gameTiers';
@@ -57,7 +58,7 @@ describe('polyrhythm lock', () => {
   it('the backing has a count-in, a two-bar guide and one click per bar', () => {
     const r = { fast: 3, slow: 2 };
     const b = polyBacking(r, 70);
-    expect(b.clicks.filter((c) => c.count)).toHaveLength(barBeatsOf(r));
+    expect(b.clicks.filter((c) => c.count)).toHaveLength(countInBeats(barBeatsOf(r))); // whole bars, at least 4 beats (owner 12-18)
     expect(b.clicks.filter((c) => !c.count)).toHaveLength(POLY_BARS);
     expect(b.wood).toHaveLength(2 * (3 + 2));
     expect(b.hats).toHaveLength(0);
