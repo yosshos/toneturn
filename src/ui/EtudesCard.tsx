@@ -68,8 +68,10 @@ function EtudeRow({ e, lang, mark, tag, onOpen }: { e: (typeof LIBRARY)[number];
       <b dir="auto">{he ? <BidiText text={isoRuns(name)} /> : name}</b>
       <small dir="auto">
         {tag ? `${tag} · ` : ''}
-        {he ? 'רמה ' : 'Level '}
-        <bdi dir="ltr">{e.level}</bdi>
+        <span className="etude-lv">
+          {he ? 'רמה ' : 'Level '}
+          <bdi dir="ltr">{e.level}</bdi>
+        </span>
         {state ? ` · ${state}` : ''}
         {mark?.carries ? (he ? ' · עובר לטכניקה' : ' · carries into the technique') : ''}
       </small>

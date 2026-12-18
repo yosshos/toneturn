@@ -38,7 +38,7 @@ import { AxisName, axisDef, axisNameText } from './AxisName';
 import { LevelName } from './LevelName';
 import { LevelText } from './LevelText';
 import { drawnOf, etudeFacts, KeysDoneLine, KeysLeftLine, NextGapsLine, noLevelWords } from './AreaProgress';
-import { SUB_AREA } from '../engine/subAreas';
+import { firstLevelOf, SUB_AREA } from '../engine/subAreas';
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
 import '../progress-levels.css';
 import { aheadOfRow } from '../engine/practice/levelBar';
@@ -233,7 +233,7 @@ export function SkillMap({
                       return (
                         <li key={sub} data-etude-part={sub} data-etude-part-level={lv ?? ''}>
                           <span data-label-kind="topic">{SUB_AREA[sub].name[lang === 'he' ? 'he' : 'en']}</span>
-                          <small>{lv !== null ? <LevelName n={lv} lang={lang} /> : (SUB_AREA[sub].first ?? 0) > 0 ? lw('etudesPartFrom', lang, { n: SUB_AREA[sub].first ?? 0 }) : lang === 'he' ? 'עוד לא התחיל' : 'Not started'}</small>
+                          <small>{lv !== null ? <LevelName n={lv} lang={lang} /> : (firstLevelOf(sub, 'classical') ?? 0) > 0 ? lw('etudesPartFrom', lang, { n: firstLevelOf(sub, 'classical') ?? 0 }) : lang === 'he' ? 'עוד לא התחיל' : 'Not started'}</small>
                         </li>
                       );
                     })}
