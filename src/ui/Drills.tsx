@@ -438,7 +438,7 @@ const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH',
  * drills force notation (B10); free-choice drills show only the chord chart, with an opt-in model line (B3); ear drills
  * show what to do until the result (B11). `beat` = the running take's beat, for the moving window (B2).
  */
-export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode }: { /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
+export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode, autoDemo = false }: { /** §7.2 / §8 in a list run: the diagram shows itself once, the ear prompt plays once, on open (a coach run plays them as its demo). */ autoDemo?: boolean; /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
   if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
@@ -446,7 +446,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // the staff with its marks (what happened), as the ear card's reveal always did.
   if (!result && mode === 'diagram' && !isGuitarDrill(drill) && !isDrumDrill(drill)) return (
       <>
-        <KeysDiagram drill={drill} beat={beat} lang={lang} live={live} labels={!!drill.chart?.length} />
+        <KeysDiagram drill={drill} beat={beat} lang={lang} live={live} labels={!!drill.chart?.length} autoDemo={autoDemo} bpm={bpm} />
         <DiagramLegend drill={drill} lang={lang} />
       </>
     );
@@ -460,7 +460,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
       <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />
     ) : (
       <>
-        <ModeEarCard drill={drill} beat={beat} lang={lang} bpm={bpm} />
+        <ModeEarCard drill={drill} beat={beat} lang={lang} bpm={bpm} autoPlay={autoDemo} />
         <EarModeLegend drill={drill} lang={lang} />
       </>
     );
@@ -2893,16 +2893,22 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     missedIds.current[d.itemId] = !clean;
   };
   const diagramShown = useRef<Set<string>>(new Set());
+  // a list run shows the diagram / plays the ear prompt by itself on open (the coach plays them as its demo)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const listDemo = useMemo(() => !coach && !!drill && !!mode && demoWanted(drill, mode), [drill?.itemId, take, mode]);
+  useEffect(() => {
+    if (listDemo && drill && mode === 'diagram') diagramShown.current.add(drill.itemId);
+  }, [listDemo, drill?.itemId, take]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The last take's cause line (§4.1), shown under its verdict. */
   const causeRef = useRef<{ id: string; take: number; cause: ModeCause | null } | null>(null);
   const causeEl = (d: Drill) => (causeRef.current?.id === d.itemId && causeRef.current.take === take && causeRef.current.cause ? <CauseLine cause={causeRef.current.cause} lang={lang} /> : null);
   /** §8 step 1 / §7.2 steps 1 and 4: a take that plays by itself first — an ear take of a written item (its prompt, once,
    *  before the count-in), a diagram take (the item's first in this session, or after a miss: the demonstration). */
+  const demoWanted = (d: Drill, m: Mode): boolean => (m === 'ear' ? !d.listen && !d.phrase && d.show !== 'none' : m === 'diagram' && (!diagramShown.current.has(d.itemId) || !!missedIds.current[d.itemId]));
   const autoDemoOf = (d: Drill, m: Mode): boolean => {
-    if (m === 'ear') return !d.listen && !d.phrase && d.show !== 'none';
-    if (m !== 'diagram' || (diagramShown.current.has(d.itemId) && !missedIds.current[d.itemId])) return false;
-    diagramShown.current.add(d.itemId);
-    return true;
+    const w = demoWanted(d, m);
+    if (w && m === 'diagram') diagramShown.current.add(d.itemId);
+    return w;
   };
   /** The next take is a repeat (Again / Slower / the next tempo): it starts at once. */
   const [again, setAgain] = useState(false);
@@ -4371,7 +4377,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : mode} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : mode} autoDemo={!res && listDemo} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <button className="btn small ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">

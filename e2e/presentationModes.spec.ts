@@ -158,3 +158,79 @@ for (const vp of [
         expect(o.tall, 'the take fits one screen').toBeLessThanOrEqual(2);
         await shot(page, `pm-${c.tag}-${lang}-${vp.w}`);
       });
+
+// §7.2 / §8 (mockup d-demo, b-ear1): a diagram take shows itself once first ("Watch and listen"), an ear take plays its
+// prompt once before the count-in ("Playing it once"); hands-free, the take follows.
+for (const vp of [
+  { w: 390, h: 844 },
+  { w: 1280, h: 800 },
+])
+  for (const lang of ['he', 'en'] as const)
+    for (const c of [
+      { mode: 'diagram', family: 'voicings', level: 'voicings-3', tag: 'diagram-demo', sel: '[data-diagram-demo]' },
+      { mode: 'ear', family: 'voicings', level: 'voicings-3', tag: 'ear-prompt', sel: '[data-mode-ear="listen"]' },
+    ])
+      test(`${c.tag}: plays by itself before the take (${lang} ${vp.w})`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await page.addInitScript((m) => {
+          const w = window as unknown as { __mode?: string; __fakeTake?: string };
+          w.__mode = m;
+          w.__fakeTake = 'mixed';
+        }, c.mode);
+        await seed(page, lang);
+        await open(page, lang, c.family, c.level);
+        // a list run: on open, before Ready (a coach run plays the same as its demo before the count-in)
+        await expect(page.locator(c.sel)).toBeVisible({ timeout: 20_000 });
+        const o = await fits(page);
+        expect(o.wide, 'no sideways scroll').toBeLessThanOrEqual(1);
+        await shot(page, `pm-${c.tag}-${lang}-${vp.w}`);
+      });
+
+// The level test's probe names its mode in a chip, first in the chip row (mockup choice 11).
+for (const lang of ['he', 'en'] as const)
+  test(`level test: the probe's mode chip (${lang} 390)`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/?sim=1&lang=${lang}#/drills`);
+    await page.locator('[data-drills-test]').click();
+    await page.locator('[data-test-start]').click();
+    const chip = page.locator('.lt2-chips [data-test-mode-chip]').first();
+    await expect(chip).toBeVisible();
+    // the chip is the row's first
+    expect(await page.locator('.lt2-chips > *').first().getAttribute('data-test-mode-chip')).not.toBeNull();
+    await shot(page, `pm-lt-chip-${lang}-390`);
+  });
+
+// PM6 (mockup iso): a staff miss after the same item came out clean from the keyboard earlier names the reading.
+for (const lang of ['he', 'en'] as const)
+  test(`the cause line under a staff miss (${lang} 390)`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __mode?: string; __fakeTake?: string };
+      w.__mode = 'staff';
+      w.__fakeTake = 'weak';
+    });
+    await seed(page, lang);
+    await open(page, lang, 'voicings', 'voicings-3');
+    const id = (await page.locator('.drill-run').first().getAttribute('data-drill'))!;
+    // the mode ring: the same item clean from the keyboard ten minutes ago (this session)
+    await page.evaluate(async (id) => {
+      const at = new Date(Date.now() - 10 * 60_000).toISOString();
+      const st = { itemId: id, family: id.split(':')[0], key: 0, hands: 'RL', cleanBpm: 60, goalBpm: 60, streak: 1, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 1 }, takes: 1, last: at, history: [{ at, bpm: 60, cv: 0 }], passLog: [], modeLog: [{ m: 'diagram', ok: true, at }] };
+      await new Promise((res, rej) => {
+        const r = indexedDB.open('toneturn', 1);
+        r.onsuccess = () => {
+          const tx = r.result.transaction('kv', 'readwrite');
+          const kv = tx.objectStore('kv');
+          const g = kv.get('progress');
+          g.onsuccess = () => kv.put({ ...g.result, drillItems: { ...(g.result.drillItems ?? {}), [id]: st } }, 'progress');
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        };
+        r.onerror = rej;
+      });
+    }, id);
+    await open(page, lang, 'voicings', 'voicings-3');
+    await page.locator('[data-drill-play]').first().click();
+    await expect(page.locator('[data-mode-cause]').first()).toBeVisible({ timeout: 60_000 });
+    await shot(page, `pm-cause-${lang}-390`);
+  });

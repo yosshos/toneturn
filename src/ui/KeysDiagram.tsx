@@ -17,6 +17,7 @@ import { KeysPad, midiName, type KeyDot } from './Instrument';
 import { LineIcon } from './LineIcon';
 import { useDemoProgress, useDemoSounding } from './demoStore';
 import { piano } from './services';
+import { playDrill } from './HearDrill';
 import { levelOfDrill } from '../engine/drills/plan';
 import type { ModeCause } from '../engine/modeCause';
 import { axisNameText } from './AxisName';
@@ -94,7 +95,18 @@ const dotsOf = (steps: readonly DiagramStep[], i: number, o: { next: boolean; so
  * playing (Listen, the auto demo) lights what sounds. `labels`: the strip shows chord names (the symbol mode is open for
  * the learner), else step numbers. `fingers`: the finger in each dot (until the pattern is clean).
  */
-export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fingers = true }: { drill: Drill; beat?: number; lang: Lang; live?: LiveTake | null; labels?: boolean; fingers?: boolean }) {
+export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fingers = true, autoDemo = false, bpm }: { drill: Drill; beat?: number; lang: Lang; live?: LiveTake | null; labels?: boolean; fingers?: boolean; /** §7.2 step 1 (a list run; the coach plays it as its demo): show it once on open, the marks moving with the sound. */ autoDemo?: boolean; bpm?: number }) {
+  const demoAc = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!autoDemo) return;
+    const ac = new AbortController();
+    demoAc.current = ac;
+    void piano.unlock().then(() => playDrill(drill, bpm ?? drill.startBpm, ac.signal)).catch(() => {});
+    return () => ac.abort();
+  }, [drill.itemId, autoDemo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (beat >= 0) demoAc.current?.abort();
+  }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const [lo, hi] = useMemo(() => diagramRange(steps), [steps]);
   const sounding = useDemoSounding(drill.itemId);
@@ -228,22 +240,28 @@ export function earPromptDrill(d: Drill, bpm: number): Drill {
 
 /** The ear mode on the drill take (mockup b-ear1–3): the prompt's state, Hear again (EAR_REPLAYS, before the count-in
  *  only), the first note for a line, one empty box per chord with the now-cue. */
-export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; beat?: number; lang: Lang; bpm?: number }) {
+export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const demo = !!useDemoSounding(drill.itemId);
   const [playing, setPlaying] = useState(false);
   const [left, setLeft] = useState(EAR_REPLAYS);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => {
+    if (autoPlay) void again(true);
+  }, [drill.itemId, autoPlay]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (beat >= 0) stop.current?.abort();
+  }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const sounding = demo || playing;
   const counting = beat >= 0;
   const chords = isChordRun(steps);
   const single = steps.length === 1 && steps[0].notes.length > 1;
   const line = !chords && !single;
   const hands = new Set(drill.notes.map((n) => n.hand)).size > 1;
-  const again = async () => {
-    if (left <= 0 || counting) return;
-    setLeft((n) => n - 1);
+  const again = async (first = false) => {
+    if (!first && (left <= 0 || counting)) return;
+    if (!first) setLeft((n) => n - 1);
     stop.current?.abort();
     const ac = new AbortController();
     stop.current = ac;
