@@ -125,7 +125,7 @@ export function startTierOf(course: CourseId, family: string, start: number | un
   if (!start || start <= 1) return null;
   const fam = familyById(family as FamilyId);
   if (!fam) return null;
-  const ids = [...testedLevelIds(fam.levels, start, techDifficulty)].filter((id) => areaOfLevel(course, id) === area);
+  const ids = [...testedLevelIds(fam.levels, start, techDifficulty, { closed: false })].filter((id) => areaOfLevel(course, id) === area);
   const ts = ids.map((id) => levelTierOf(id, 0)).filter((t): t is number => t !== null);
   return ts.length ? Math.max(...ts) : null;
 }
