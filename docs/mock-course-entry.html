@@ -132,7 +132,7 @@ bdi { unicode-bidi: isolate; }
 .ob-course-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ob-course { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 64px; padding: 10px; box-sizing: border-box; border-radius: 20px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); color: var(--ink); }
 .ob-course b { flex: 1 1 64px; min-width: 64px; font-weight: 700; font-size: 18px; line-height: 1.15; }
-.ob-course.on { background: var(--pick); border-color: transparent; box-shadow: var(--ring); }
+.ob-course.on { background: var(--pick); border-color: transparent; box-shadow: none; }
 .ob-course.wide { grid-column: 1 / -1; }
 .ob-course .cnote { flex-basis: 100%; font-size: 14px; color: var(--ink-soft); line-height: 1.35; margin: -2px 0 0; padding-inline-start: 52px; }
 .btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 22px; border-radius: 14px; font-weight: 600; font-size: 16px; box-sizing: border-box; white-space: nowrap; }
@@ -224,12 +224,12 @@ bdi { unicode-bidi: isolate; }
 .sec { display: grid; gap: 8px; }
 .sep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
 .toggle-row { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 500; }
-.toggle-row span { flex: 1; }
+.toggle-row > span:first-child { flex: 1; }
 .tg { width: 42px; height: 24px; border-radius: 99px; background: var(--line-strong); position: relative; flex: none; }
 .tg i { position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30,16,51,.25); }
 .tg.on { background: var(--purple); }
 .tg.on i { inset-inline-start: 21px; }
-.exam-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 6px; border: 1.5px solid var(--line-strong); border-radius: 99px; background: var(--card); font-weight: 700; font-size: 15.3px; white-space: nowrap; align-self: flex-start; }
+.exam-switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px 4px 6px; border: 1.5px solid var(--line-strong); border-radius: 99px; background: var(--card); font-weight: 700; font-size: 15.3px; white-space: nowrap; align-self: flex-start; justify-self: start; }
 .scr[dir='rtl'] .exam-switch { padding: 4px 6px 4px 12px; }
 .exam-switch .es-track { position: relative; width: 34px; height: 20px; border-radius: 99px; background: var(--line-strong); flex: none; }
 .exam-switch .es-track i { position: absolute; top: 2px; inset-inline-start: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(30,16,51,.25); }
