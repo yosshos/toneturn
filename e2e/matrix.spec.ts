@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 import { openPath } from './practice';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
@@ -15,7 +16,7 @@ test('Note sequences (lesson 22, simulator): names ↔ degrees ↔ sound in sequ
   await page.getByRole('button', { name: 'Use my voice & start' }).click();
   await page.getByRole('button', { name: 'Skip intro' }).click();
   await expect(page.locator('.ask')).toContainText(/Which notes|which degrees/i, { timeout: 60_000 });
-  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 200_000 });
+  await expect(lessonComplete(page)).toBeVisible({ timeout: 200_000 });
   await page.screenshot({ path: 'test-results/note-sequences-recap.png' });
   await expect(page.locator('.recap-row')).toHaveCount(5);
 });

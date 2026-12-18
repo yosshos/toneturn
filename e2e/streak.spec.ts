@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 
 test('first lesson of the day: streak screen, lit flame, streak sheet with calendar and shop', async ({ page }) => {
   test.setTimeout(120_000);
@@ -16,7 +17,7 @@ test('first lesson of the day: streak screen, lit flame, streak sheet with calen
     await page.waitForTimeout(500);
   }
   // Slice 7 (COURSE-FEEDBACK-UI §4.6): the recap comes first; the day's streak is a sheet once the recap is left.
-  await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 60_000 });
+  await expect(lessonComplete(page)).toBeVisible({ timeout: 60_000 });
   await page.waitForTimeout(1500);
   await expect(page.locator('[data-streak-sheet]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Home' }).click();

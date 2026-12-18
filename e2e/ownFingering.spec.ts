@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Studio look, stage 3: the next key's finger on the keyboard while a fingered piano item is played (since
 // SPEC-PRESENTATION-MODES Q8 the keyboard diagram mode: the finger in the dot of the key to play now); "Other
@@ -38,10 +39,7 @@ const openScales =async (page: Page, lang: 'en' | 'he') => {
   await page.goto(`/?unlock=all&lang=${lang}#/drills`);
   await page.locator('[data-topic="all"]').click();
   await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
-  const card = page.locator('[data-level="scales-1"]');
-  await card.scrollIntoViewIfNeeded();
-  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
-  await page.locator('[data-level-start="scales-1"]').click();
+  await startLevel(page, 'scales-1');
   await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
 };
@@ -132,8 +130,12 @@ for (const lang of ['he', 'en'] as const)
     if (await speaker.isVisible().catch(() => false)) await speaker.click();
     await page.locator('[data-drill-play]').click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 20_000 });
+    // the item was last played yesterday, so its first take today is the declared warm-up (SPEC-WARMUP), under the best of
+    // ♩50: that take is never a best. "Again" plays the counted take at the goal tempo.
+    await expect(page.locator('[data-new-best]')).toHaveCount(0);
+    await page.locator('[data-again]').click();
     const pop = page.locator('[data-new-best]');
-    await expect(pop).toBeVisible();
+    await expect(pop).toBeVisible({ timeout: 30_000 });
     expect(Number(await pop.getAttribute('data-new-best'))).toBeGreaterThan(50);
     await expect(pop.locator('.tprev')).toContainText('50');
     await shot(page, `drill-new-best-${lang}-320`);

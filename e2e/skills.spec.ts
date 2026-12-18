@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 import { openGames, openPath } from './practice';
 import { earTestLesson } from '../src/engine/earLevelTest';
 
@@ -50,7 +51,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     // The rest (the simulator's scripted voice does not speak every new answer type). One section is skipped question by
     // question ("Skip": the staircase moves on), every other section with "Skip this section" (left out, not measured).
     // Until 2026-12-11 every section was skipped question by question: over 15 minutes.
-    const done = page.locator('[data-sf-headline]', { hasText: 'Lesson complete' }); // the session frame's lesson end (c8a78d513)
+    const done = lessonComplete(page); // the session frame's lesson end (c8a78d513)
     let skippedSection = false;
     let itemSkipped: string | null = null;
     let itemSkips = 0;
@@ -129,7 +130,7 @@ test.describe('placement, Skill Map, review, weekly puzzle', () => {
     await page.getByRole('button', { name: /Weekly puzzle/ }).click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     await expect(page.locator('.ask')).toHaveText('Which degrees, in order?');
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 90_000 });
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 90_000 });
     await page.getByRole('button', { name: 'Home' }).click();
     await page.locator('.tab[data-tab="arcade"]').click();
     await openGames(page);

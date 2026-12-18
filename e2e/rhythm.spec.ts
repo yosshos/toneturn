@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { lessonComplete } from './debrief';
 import { openPath } from './practice';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
@@ -83,7 +84,7 @@ test.describe('rhythm R4–R8', () => {
 
     let built = false;
     for (let i = 0; i < 200; i++) {
-      if (await page.getByRole('heading', { name: 'Lesson complete' }).isVisible()) break;
+      if (await lessonComplete(page).isVisible()) break;
       // 0.50.2: a wrong final answer waits for Continue
       if (await page.locator('[data-continue]').isVisible()) await page.locator('[data-continue]').click().catch(() => {});
       if (await page.locator('.rhythm-builder').isVisible()) {
@@ -102,6 +103,6 @@ test.describe('rhythm R4–R8', () => {
       await page.waitForTimeout(500);
     }
     expect(built).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 60_000 });
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 60_000 });
   });
 });

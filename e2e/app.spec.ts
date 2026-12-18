@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lessonComplete } from './debrief';
 
 // The first lesson of the day shows the streak screen over the recap; dismiss it whenever it is in the way.
 test.beforeEach(async ({ page }) => {
@@ -63,13 +64,13 @@ test.describe('lesson', () => {
       await btn.click();
       await btn.click({ force: true, trial: false }).catch(() => {}); // a double tap must not double-score
       // real-time audio; the last answer may move straight on to the recap (the pills are gone: it was right, 3/3 below)
-      await expect.poll(async () => ((await page.getByRole('heading', { name: 'Lesson complete' }).isVisible()) ? 'correct' : await pill(page, i)), { timeout: 60_000 }).toMatch(/correct/);
+      await expect.poll(async () => ((await lessonComplete(page).isVisible()) ? 'correct' : await pill(page, i)), { timeout: 60_000 }).toMatch(/correct/);
     }
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('[data-cel-stats]')).toContainText('3/3');
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('3/3');
     // Quick, right first time, no replays: a full fluency score.
-    await expect(page.locator('.fluency-score')).toHaveAttribute('data-score', '100');
-    await expect(page.locator('.star.won')).toHaveCount(3);
+    await expect(page.locator('[data-sf-fact="score"] dd')).toHaveText('100');
+    await expect(page.locator('[data-sf-fact="stars"] dd')).toHaveText('3 / 3');
     await expect(page.getByRole('button', { name: /Replay 1/ })).toBeVisible();
     await page.getByRole('button', { name: 'Home' }).click();
     // Today (SPEC-TODAY; chrome polish d3d6ebc88): the workout card — no topic list, no tools, no account card; the
@@ -102,9 +103,9 @@ test.describe('lesson', () => {
     await page.getByRole('button', { name: 'Or start from lesson 1' }).click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     // No further interaction.
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 120_000 });
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 120_000 });
     // Script: right, wrong→right, right
-    await expect(page.locator('[data-cel-stats]')).toContainText('2/3');
+    await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('2/3');
     await expect(page.locator('.recap-row').nth(1)).toHaveClass(/correct-retry/);
     // Simulator keeps progress only in memory: nothing survives a reload.
     await page.getByRole('button', { name: 'Home' }).click();
@@ -231,8 +232,8 @@ test.describe('more lessons', () => {
     await page.getByRole('button', { name: /^\d+\. Major or minor/ }).click();
     await page.getByRole('button', { name: 'Use my voice & start' }).click();
     await expect(page.locator('.intro-card')).toHaveCount(2);
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 140_000 });
-    await expect(page.locator('[data-cel-stats]')).toContainText('4/5');
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 140_000 });
+    await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('4/5');
   });
 
   test('Sing home & five (simulator): live tuner and per-attempt pitch feedback', async ({ page }) => {
@@ -242,8 +243,8 @@ test.describe('more lessons', () => {
     await page.getByRole('button', { name: 'Skip intro' }).click();
     await expect(page.locator('.tuner')).toBeVisible();
     await expect(page.locator('.feedback')).toContainText(/Spot on|A little low/, { timeout: 60_000 });
-    await expect(page.getByRole('heading', { name: 'Lesson complete' })).toBeVisible({ timeout: 120_000 });
-    await expect(page.locator('[data-cel-stats]')).toContainText('2/3');
+    await expect(lessonComplete(page)).toBeVisible({ timeout: 120_000 });
+    await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('2/3');
     // Ear course (owner 2026-12-02, controller.ts): past the in-tune band a sung miss is "other note", never "a little low"
     await expect(page.locator('.recap-row').nth(1)).toContainText('other note');
   });

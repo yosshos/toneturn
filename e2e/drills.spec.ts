@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { startLevel } from './drillLevels';
 
 // Technique drills (spec AI): hub → family → level heat map → a run; the drill creator saves a drill to "My drills";
 // drill settings persist; the Badges tab renders.
@@ -12,7 +13,7 @@ test.describe('technique drills', () => {
     await expect(page.locator('.drill-today .drill-level')).toHaveCount(0);
     await page.locator('[data-family-levels="scales"], [data-family="scales"]:not([data-family-direct])').click();
     await expect(page.locator('[data-drills="family"]')).toBeVisible();
-    await page.locator('[data-level-start="scales-1"]').click();
+    await startLevel(page, 'scales-1');
     await expect(page.locator('[data-drills="run"] .drill-staff svg').first()).toBeVisible();
     // 0.88 rubato first: a new item opens in free time; "Skip to tempo" goes to the timed take.
     await expect(page.locator('[data-rubato-stage="free"]')).toBeVisible();
