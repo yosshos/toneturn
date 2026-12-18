@@ -9,7 +9,8 @@
 // Read a level's style only through styleOfLevel(), and its track (SPEC-TRACKS, below) only through trackOfLevel().
 
 import type { CourseId } from './courses';
-import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
+import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, TRACK_DEFS, TRACK_IDS, type SubTagOf, type TrackDef, type TrackId } from './registry';
+export { TRACK_IDS, type TrackId };
 
 /** The styles (§1). The first eight can be a main style; the guitar add-ons only an "also" style on the guitar. */
 export type StyleId =
@@ -164,8 +165,8 @@ export function styleOfFamily(family: { id: string; styleId?: StyleId }): StyleI
  * The jazz electives (SPEC-TRACKS §1): styles added inside the Jazz track as weights, never a track, never required.
  * soul = soul-jazz and organ comping; gospel = gospel piano; nola = New Orleans stride and boogie; blues = blues piano.
  */
-export type JazzElective = 'soul' | 'gospel' | 'nola' | 'blues';
-export const JAZZ_ELECTIVES: readonly JazzElective[] = ['soul', 'gospel', 'nola', 'blues'];
+export type JazzElective = (typeof TRACK_DEFS)['jazz']['electives'][number];
+export const JAZZ_ELECTIVES: readonly JazzElective[] = TRACK_DEFS.jazz.electives;
 /**
  * The ONE track tag of every piano drill step, library piece and standard (§6). Untagged is an error (tests/trackTags).
  * - `shared`: the shared core. Every step of an S sub-area (§2) is shared. In a V sub-area, `shared` marks material that
@@ -176,27 +177,31 @@ export const JAZZ_ELECTIVES: readonly JazzElective[] = ['soul', 'gospel', 'nola'
  * - `jazz:<elective>`: an elective inside Jazz.
  * T1 only tags: nothing reads the tag yet (gates, levels, weights and offers are T2 and T3).
  */
-export type TrackTag = 'shared' | 'classical' | 'jazz' | 'jazz:latin' | `jazz:${JazzElective}`;
-export const TRACK_TAGS: readonly TrackTag[] = ['shared', 'classical', 'jazz', 'jazz:latin', ...JAZZ_ELECTIVES.map((e): TrackTag => `jazz:${e}`)];
+/** SPEC-COURSE-ENTRY §3.1: built from the track rows — `shared`, a track id, or `<track>:<subTag>` (`jazz:latin`). */
+export type TrackTag = 'shared' | TrackId | { [T in TrackId]: `${T}:${SubTagOf<T>}` }[TrackId];
+export const TRACK_TAGS: readonly TrackTag[] = ['shared', ...TRACK_IDS.flatMap((t): TrackTag[] => [t, ...(TRACK_DEFS[t] as TrackDef).subTags.map((x) => `${t}:${x}` as TrackTag)])];
 export const isTrackTag = (x: unknown): x is TrackTag => typeof x === 'string' && (TRACK_TAGS as readonly string[]).includes(x);
-/** The piano tracks (§1): a learner chooses one or both. A course without a track table has preset rows instead (its
- *  registry `rows`, one chosen: SPEC-WORKOUT-SUBAREA §9.2), which add `pop`; the piano never offers it. */
-export type TrackId = 'classical' | 'jazz' | 'pop';
-/** The default track (§1: the app is jazz first; the default course record). */
-export const DEFAULT_TRACK: TrackId = 'jazz';
-/** The courses with tracks (§7: each other course gets its own table, approved before it is built): read from the course
- *  registry (`COURSE_DEFS[c].tracks`, SPEC-MULTI-TRACK §4.1 item 5), so no course literal names them. */
-export const TRACK_COURSES: readonly CourseId[] = REGISTRY_COURSE_IDS.filter((c) => COURSE_DEFS[c].tracks.length > 0);
-/** A course's tracks in the registry's order ([] = none). */
-export const courseTrackIds = (course: CourseId): readonly TrackId[] => COURSE_DEFS[course].tracks as readonly TrackId[];
+const rowOf = (c: CourseId) => COURSE_DEFS[c];
+/** The courses whose learner picks 1..N tracks with a main one (registry `pick: 'many'`). */
+export const TRACK_COURSES: readonly CourseId[] = REGISTRY_COURSE_IDS.filter((c) => rowOf(c).pick === 'many' && rowOf(c).tracks.length > 0);
+/** A course's tracks in the one display order ([] = none: one implicit track). */
+export const courseTrackIds = (course: CourseId): readonly TrackId[] => rowOf(course).tracks;
+/** A course's optional extras (weights only). */
+export const courseExtraIds = (course: CourseId): readonly TrackId[] => rowOf(course).extras;
+/** The track preselected on the Tracks step (null: a course without tracks). */
+export const defaultTrackOf = (course: CourseId): TrackId | null => rowOf(course).defaultTracks[0] ?? null;
+/** The default track of the many-track courses: the course-less fallback of the track-keyed stores (axis rows). */
+export const FIRST_DEFAULT_TRACK: TrackId = TRACK_COURSES.map(defaultTrackOf).find((t): t is TrackId => !!t) ?? TRACK_IDS[0];
+/** A course whose learner picks 1..N tracks (pick 'many'). */
 export const hasTracks = (course: CourseId | string | null | undefined): boolean => !!course && (TRACK_COURSES as readonly string[]).includes(course);
-/** The rows a learner picks from in a course: a course with a track table, its tracks (1 to N); a course without one, its
- *  preset rows (registry `rows`, exactly one chosen, the first the default); [] = one implicit row (drums, Ear). */
-export const courseRowIds = (course: CourseId): readonly TrackId[] => (hasTracks(course) ? courseTrackIds(course) : (((COURSE_DEFS[course] as { rows?: readonly string[] }).rows ?? []) as readonly TrackId[]));
-/** A course whose learner picks one preset row (no track table, registry `rows`). */
-export const hasRows = (course: CourseId | string | null | undefined): boolean => !!course && !hasTracks(course) && ((COURSE_DEFS as Record<string, { rows?: readonly string[] }>)[course]?.rows?.length ?? 0) > 0;
-/** The track a tag belongs to (null = shared: both). */
-export const trackOfTag = (t: TrackTag): 'classical' | 'jazz' | null => (t === 'shared' ? null : t === 'classical' ? 'classical' : 'jazz');
+/** A course whose learner picks exactly one of its tracks (pick 'one', at least two to pick from). */
+export const pickOne = (course: CourseId | string | null | undefined): boolean => !!course && (REGISTRY_COURSE_IDS as readonly string[]).includes(course) && rowOf(course as CourseId).pick === 'one' && rowOf(course as CourseId).tracks.length > 0;
+/** The track a tag belongs to (null = shared: every track): the part before `:`. */
+export const trackOfTag = (t: TrackTag): TrackId | null => (t === 'shared' ? null : (t.split(':')[0] as TrackId));
+/** The improvisation mode of a track (its row). */
+export const trackImprov = (t: TrackId): 'improv' | 'repertoire' => (TRACK_DEFS[t] as TrackDef).improv ?? 'improv';
+/** The first track whose styles hold a style (null: none). */
+export const trackOfStyleId = (style: string, among: readonly TrackId[] = TRACK_IDS): TrackId | null => among.find((t) => (TRACK_DEFS[t] as TrackDef).styles.includes(style)) ?? null;
 
 /** A style's content → its track tag. No pop track (§1): pop content is tagged one item at a time (the L0–2 on-ramp is
  *  `shared`, the rest waits for the owner's re-check, T5). */

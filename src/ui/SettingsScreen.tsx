@@ -14,9 +14,6 @@ import { REGISTRATIONS } from '../audio/organ';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
 import { courseOf, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
-import { tracksOf } from '../engine/styleFocus';
-import { hasRows, hasTracks } from '../engine/styles';
-import { TrackPicker } from './TrackPicker';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -221,11 +218,6 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
       {/* SPEC-MULTI-TRACK §2.9 (MT2): the course settings' Tracks row — a course with tracks picks them (the ordered record,
           first = main); the style chips stay only for courses without a track table */}
       {/* owner 2026-12-18: the track is chosen inside its own course: only the active course's picker shows */}
-      {s.activeCourse && (hasTracks(s.activeCourse) || hasRows(s.activeCourse)) && (
-        <div className="field-col" data-tracks-setting="1" data-tracks-course={s.activeCourse}>
-          <TrackPicker course={s.activeCourse} lang={lang} value={tracksOf(s, s.activeCourse)} onChange={(r) => onChange({ courseTracks: { ...(s.courseTracks ?? {}), [s.activeCourse!]: r } })} />
-        </div>
-      )}
       <h3 className="intake-sub">{q.leavePacks}</h3>
       <div className="intake-chips">
         {PACKS.map((pk) => {

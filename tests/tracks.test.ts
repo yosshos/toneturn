@@ -163,13 +163,13 @@ describe('T2: the course record from the style focus (§6 migration)', () => {
 
 describe('T3: one weighting system', () => {
   it('track shares: one track all, two tracks half each, electives ≤ 20 % of the jazz content', () => {
-    expect(trackShares({ tracks: ['jazz'], electives: [] })).toEqual({ classical: 0, jazz: 1, electives: {} });
-    expect(trackShares({ tracks: ['jazz', 'classical'], electives: [] })).toEqual({ classical: 0.5, jazz: 0.5, electives: {} });
+    expect(trackShares({ tracks: ['jazz'], electives: [] })).toEqual({ shares: { jazz: 1 }, electives: {} });
+    expect(trackShares({ tracks: ['jazz', 'classical'], electives: [] })).toEqual({ shares: { jazz: 0.5, classical: 0.5 }, electives: {} });
     const e = trackShares({ tracks: ['jazz', 'classical'], electives: ['soul', 'nola'] });
-    expect(e.classical).toBe(0.5);
-    expect(e.jazz).toBeCloseTo(0.4);
+    expect(e.shares.classical).toBe(0.5);
+    expect(e.shares.jazz).toBeCloseTo(0.4);
     expect((e.electives.soul ?? 0) + (e.electives.nola ?? 0)).toBeCloseTo(0.5 * ELECTIVE_SHARE);
-    expect(trackShares({ tracks: ['classical'], electives: ['soul'] })).toEqual({ classical: 1, jazz: 0, electives: {} });
+    expect(trackShares({ tracks: ['classical'], electives: ['soul'] })).toEqual({ shares: { classical: 1 }, electives: {} });
     expect(tagWeight({ tracks: ['jazz'], electives: [] }, 'shared')).toBe(1);
     expect(tagWeight({ tracks: ['jazz'], electives: [] }, 'jazz:latin')).toBe(1);
   });

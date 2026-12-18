@@ -11,7 +11,7 @@ import { reviewMinutes, warmMinutes } from './workout2';
 import { pickBudget, pickUnits, pieceLinkBonuses, type BudgetCand, type PieceLinkLike, type UnitCand } from './drills/select';
 import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
-import { courseRowIds, DEFAULT_TRACK, hasTracks } from './styles';
+import { courseTrackIds, defaultTrackOf, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
 import { COLD_GAP_MS } from './measureSession';
 
@@ -35,13 +35,13 @@ export const VOICE_DA_ON = true;
  * §9.2, the first by default), or the course id when it has no rows (nothing names, shows or branches on it).
  */
 export function planTracksOf(course: CourseId, tracks?: readonly string[]): string[] {
-  const own: readonly string[] = courseRowIds(course);
+  const own: readonly string[] = courseTrackIds(course);
   // a course with neither a track table nor preset rows (drums, Ear): one row, the course itself
   if (!own.length) return [course];
   // only the course's own tracks / rows (no pop track on the piano, SPEC-TRACKS v0.3); a row course plans one row
   const known = [...new Set((tracks ?? []).filter((t) => own.includes(t)))];
-  if (!hasTracks(course)) return [known[0] ?? own[0]];
-  return known.length ? known : [DEFAULT_TRACK];
+  if (!hasTracks(course)) return [known[0] ?? defaultTrackOf(course) ?? own[0]];
+  return known.length ? known : [defaultTrackOf(course) ?? own[0]];
 }
 
 // ---------------------------------------------------------------- paces (DA §5.1, §5.4, §8)

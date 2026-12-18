@@ -49,6 +49,10 @@ export interface CourseStartState {
   /** The instrument check was done (or skipped) for this course. */
   setupAt?: string;
   setupSkipped?: boolean;
+  /** SPEC-COURSE-ENTRY §2.1: the 1-5 self-ratings were answered (each tap is stored in channelSelf at once). */
+  ratingsAt?: string;
+  /** SPEC-COURSE-ENTRY §5 E4 "How shall we begin?": the level test or from the beginning. */
+  startChoice?: 'test' | 'zero';
   /** The taste session was opened (an abandoned one resumes from Home / Path). */
   tasteAt?: string;
   tasteDoneAt?: string;
@@ -64,17 +68,8 @@ export interface CourseStartState {
 }
 export type CourseStartMap = Partial<Record<CourseId, CourseStartState>>;
 
-export type Stage = 'welcome' | 'setup' | 'taste' | 'win' | 'done';
-
-/** Where the course's start stands. `needsSetup`: the instrument has not been checked yet (setupNeeded). */
-export function stageOf(cs: CourseStartState | undefined, needsSetup: boolean): Stage {
-  if (!cs) return 'welcome';
-  if (cs.legacy) return 'done';
-  if (!cs.report) return 'welcome';
-  if (!cs.tasteDoneAt) return needsSetup && !cs.setupAt ? 'setup' : 'taste';
-  if (!cs.winSeenAt) return 'win';
-  return 'done';
-}
+// SPEC-COURSE-ENTRY §2.1: the one function that says where a course stands lives with the entry flow.
+export { stageOf, type Stage } from './courseEntry';
 
 /** The setup facts setupNeeded reads (a slice of Settings). */
 export interface SetupFacts {
@@ -112,6 +107,8 @@ const put = (m: CourseStartMap | undefined, c: CourseId, patch: Partial<CourseSt
 /** SPEC-LEVEL-TEST §5.3: the re-test card answered (either button), never on show. */
 export const answerRetest = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => put(m, c, { retestOfferAt: now });
 export const reportCourse = (m: CourseStartMap | undefined, c: CourseId, report: SelfReport, now: string): CourseStartMap => put(m, c, { report, welcomeAt: m?.[c]?.welcomeAt ?? now });
+export const markRatings = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => put(m, c, { ratingsAt: now });
+export const markStartChoice = (m: CourseStartMap | undefined, c: CourseId, choice: 'test' | 'zero' | undefined): CourseStartMap => put(m, c, { startChoice: choice });
 export const markSetup = (m: CourseStartMap | undefined, c: CourseId, now: string, skipped = false): CourseStartMap => put(m, c, { setupAt: now, ...(skipped ? { setupSkipped: true } : {}) });
 export const markTasteOpened = (m: CourseStartMap | undefined, c: CourseId, now: string): CourseStartMap => (m?.[c]?.tasteAt ? (m ?? {}) : put(m, c, { tasteAt: now }));
 /** The taste finished: the first win is kept once (a replay never overwrites it). */

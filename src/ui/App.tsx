@@ -349,7 +349,7 @@ import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
 import { improvModeOf, improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
-import { hasRows, type StyleId } from '../engine/styles';
+import { pickOne, type StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
@@ -4741,7 +4741,7 @@ export function App() {
   const onTemplateAnswer = (keep: boolean) => updateSettings(keep ? { workoutTemplateAt: today } : { workoutTemplates: undefined, workoutTemplateAt: today, workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') });
   /** A run saved at Start but not begun yet (nothing played): a new length or focus replaces it. */
   /** SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets). */
-  const rowOf = (c: string): string | undefined => (hasRows(c) ? tracksOf(s, c as CourseId).tracks[0] : undefined);
+  const rowOf = (c: string): string | undefined => (pickOne(c) ? tracksOf(s, c as CourseId).tracks[0] : undefined);
   /** docs/BUILD-DA-SLICE-1.md: the new daily workout's card info (pace, status, minimum line, the classic switch). */
   setLabelCourse(wCourse);
   const daInfo: DaCardInfo | null = (() => {
@@ -6326,7 +6326,7 @@ export function App() {
       )}
       {route === 'coursestart' &&
         (cStage === 'welcome' || csWelcomeAgain ? (
-          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} self={s.channelSelf?.[activeC]} onSelf={(v) => updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [activeC]: v } })} tracks={tracksOf(s, activeC)} onTracks={(r) => updateSettings({ courseTracks: { ...(s.courseTracks ?? {}), [activeC]: r } })} />
+          <CourseWelcome key={activeC} course={activeC} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} self={s.channelSelf?.[activeC]} onSelf={(v) => updateSettings({ channelSelf: { ...(s.channelSelf ?? {}), [activeC]: v } })} />
         ) : cStage === 'setup' ? (
           <CourseSetup
             key={activeC}

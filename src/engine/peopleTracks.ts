@@ -6,11 +6,11 @@
 // course_levels cleaner must keep `t`, `s` and `o` for these to reach a friend or a teacher.)
 
 import type { CourseId } from './courses';
-import { courseTrackIds, hasTracks, styleName, type TrackId } from './styles';
+import { courseTrackIds, hasTracks, styleName, type StyleId, type TrackId } from './styles';
 import type { TrackLevelsView } from './trackLevels';
 
 /** A track's short form, "Classical 5" (no level yet: "Classical starting", never 0 or a dash; §2.0 rules 2, 5). */
-export const trackPairText = (t: { track: TrackId; level: number | null }, lang: 'en' | 'he'): string => `${styleName(t.track, lang)} ${t.level ?? (lang === 'he' ? 'בהתחלה' : 'starting')}`;
+export const trackPairText = (t: { track: TrackId; level: number | null }, lang: 'en' | 'he'): string => `${styleName(t.track as StyleId, lang)} ${t.level ?? (lang === 'he' ? 'בהתחלה' : 'starting')}`;
 
 const lvl = (x: unknown, top = 8): number | null => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= top ? x : null);
 

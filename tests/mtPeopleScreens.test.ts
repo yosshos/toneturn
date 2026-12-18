@@ -7,7 +7,7 @@ import { LevelUpLines, LevelUpMoment, riseTrackOf } from '../src/ui/LevelUp';
 import { CourseLevelChip } from '../src/ui/CourseLevels';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import { payloadTrackView } from '../src/engine/peopleTracks';
-import { courseTrackIds, styleName, TRACK_COURSES } from '../src/engine/styles';
+import { courseTrackIds, styleName, TRACK_COURSES, type StyleId } from '../src/engine/styles';
 import { courseOf } from '../src/engine/courses';
 import type { LevelUp } from '../src/engine/progressModel';
 
@@ -25,11 +25,11 @@ describe('level-up naming by track (§2.6)', () => {
     expect(riseTrackOf(up('technique', 2, 3))).toEqual({ shared: true });
     const recs = [up('harmony', 2, 3, B), up('technique', 1, 2), up('*', 3, 4, B), up('*', 4, 5, A)];
     const html = renderToStaticMarkup(createElement(LevelUpMoment, { records: recs, lang: 'en', onContinue: noop }));
-    expect(html).toContain(`data-rise-track="${B}">${styleName(B, 'en')} · </span><bdi`);
+    expect(html).toContain(`data-rise-track="${B}">${styleName(B as StyleId, 'en')} · </span><bdi`);
     expect(html).toMatch(/Also: <bdi[^>]*>Technique<\/bdi> · <span data-level-word="level">Level 2<\/span><span data-rise-shared="1"> · counts in every track<\/span>/);
     // the course rises in the learner's track order, each "Piano: Jazz · Level 4"
-    const a = html.indexOf(`${courseOf(C).short.en}: ${styleName(A, 'en')} · Level 5`);
-    const b = html.indexOf(`${courseOf(C).short.en}: ${styleName(B, 'en')} · Level 4`);
+    const a = html.indexOf(`${courseOf(C).short.en}: ${styleName(A as StyleId, 'en')} · Level 5`);
+    const b = html.indexOf(`${courseOf(C).short.en}: ${styleName(B as StyleId, 'en')} · Level 4`);
     expect(a).toBeGreaterThan(-1);
     expect(b).toBeGreaterThan(a);
     const he = renderToStaticMarkup(createElement(LevelUpMoment, { records: [up('technique', 1, 2)], lang: 'he', onContinue: noop }));
@@ -46,7 +46,7 @@ describe('level-up naming by track (§2.6)', () => {
   it('Level 0 lines name the track too', () => {
     registerProgressStores({ tracks: [A, B], track: A });
     const lines = renderToStaticMarkup(createElement(LevelUpLines, { records: [up('harmony', -1, 0, B), up('*', -1, 0, B)], lang: 'en' }));
-    expect(lines).toContain(`${courseOf(C).short.en}: ${styleName(B, 'en')} · First steps`);
+    expect(lines).toContain(`${courseOf(C).short.en}: ${styleName(B as StyleId, 'en')} · First steps`);
   });
 });
 
@@ -55,8 +55,8 @@ describe('course chip with tracks (§2.7)', () => {
     const v = payloadTrackView({ [C]: { a: {}, t: { [A]: { l: 5, a: {} }, [B]: { a: {} } }, o: [A, B] } }, C)!;
     const html = renderToStaticMarkup(createElement(CourseLevelChip, { course: C, level: 5, lang: 'en', view: v }));
     expect(html).toContain('cl-trk-pairs');
-    expect(html).toContain(`${styleName(A, 'en')} 5</span> · <span`);
-    expect(html).toContain(`${styleName(B, 'en')} starting`);
+    expect(html).toContain(`${styleName(A as StyleId, 'en')} 5</span> · <span`);
+    expect(html).toContain(`${styleName(B as StyleId, 'en')} starting`);
     expect(html).not.toMatch(/>–<|> 0</);
     const one = renderToStaticMarkup(createElement(CourseLevelChip, { course: C, level: 5, lang: 'en', view: { ...v, tracks: v.tracks.slice(0, 1) } }));
     expect(one).not.toContain('cl-trk');

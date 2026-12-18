@@ -521,6 +521,12 @@ export interface Settings {
   /** SPEC-COURSE-START (2026-11-11): how each course started — welcome and self-report, setup, taste, first win,
    *  level-test offer, personal goal (engine/courseStart.ts). Existing players' courses are migrated as legacy. */
   courseStart?: import('../engine/courseStart').CourseStartMap;
+  /** SPEC-COURSE-ENTRY §2.1: the one pending course entry (first entry or adding a course) before its commit on Tracks;
+   *  dropped after 7 days. Back and reload resume from it. */
+  courseEntry?: import('../engine/courseEntry').CourseEntryPending | null;
+  /** SPEC-COURSE-ENTRY §3.4 (v0.2): per course, its goal, its New-steps mode and its left-out answer modes (unset = the
+   *  course row's default; read only through registry/settings.ts courseSetting). */
+  courseSet?: import('../engine/registry/settings').CourseSetMap;
   /** BUILD-PLAN-2026-11 phase 6 (SPEC-EAR-AND-READING §8.3): per instrument course, the two 1–5 self-ratings asked at
    *  its start — playing by ear, playing from notes. They seed the channel profile (channelProfile's prior). */
   channelSelf?: Partial<Record<import('../engine/courses').CourseId, import('../engine/channelPlan').ChannelSelf>>;

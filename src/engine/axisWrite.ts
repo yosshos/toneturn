@@ -19,7 +19,7 @@ import { courseView, type CourseViewModel, type ProgressSources } from './progre
 import { capByShared, sharedAreas, sharedLevel } from './trackLevels';
 import { hasTracks } from './tracks';
 import { axisWithHW, recordsOnly } from './trackStore';
-import { DEFAULT_TRACK, type TrackId } from './styles';
+import { FIRST_DEFAULT_TRACK, type TrackId } from './styles';
 import type { TrackHW } from './progressSources';
 import { mergePassRecords, type AxisPass } from './axisRank';
 import type { CourseId } from './courses';
@@ -149,7 +149,7 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
     const d = derive(i, view, store?.shownHW, store?.courseHW ?? null, { first, silent: first || !!i.silent });
     return finish(i, { shownHW: d.shownHW, rankHW: d.rankHW, barHW: d.barHW, passes: d.passes, courseHW: d.courseHW }, d.ups, first);
   }
-  const tracks: TrackId[] = i.tracks?.length ? [...new Set(i.tracks)] : [i.track ?? DEFAULT_TRACK];
+  const tracks: TrackId[] = i.tracks?.length ? [...new Set(i.tracks)] : [i.track ?? FIRST_DEFAULT_TRACK];
   const legacy = !first && !Object.keys(store?.tracks ?? {}).length;
   const owner = legacy ? migrationOwner(i.course, src, tracks) : null;
   const shared = new Set(sharedAreas());

@@ -151,7 +151,7 @@ describe('SPEC-HARMONIZE v0.3 §7: Harmony · reharm by track', () => {
   const RBR = steps.filter((x) => x.f.id === 'k-rbr');
   /** The Reharm items of a track at a level: rules and moved steps tagged S or the track (k-tune-7…10 count as one, §4.3). */
   const itemsAt = (L: number, track: 'classical' | 'jazz') => {
-    const ids = steps.filter((x) => STEP_SUB[x.l.id] === 'reharm' && contentTier(x.l.id) === L && [null, track].includes(trackOfTag(tagOf(x)!))).map((x) => x.l.id);
+    const ids = steps.filter((x) => STEP_SUB[x.l.id] === 'reharm' && contentTier(x.l.id) === L && ([null, track] as (string | null)[]).includes(trackOfTag(tagOf(x)!))).map((x) => x.l.id);
     return new Set(ids.map((id) => (/^k-tune-(7|8|9|10)$/.test(id) ? 'k-tune-7…10' : id)));
   };
   it('every k-rbr step has a tag; the shared base, the classical ladder and the jazz ladder are as the spec lists them', () => {
@@ -166,7 +166,7 @@ describe('SPEC-HARMONIZE v0.3 §7: Harmony · reharm by track', () => {
   it('every level L1–L8 has ≥ 2 rules per track (S + own); no level has more than 9 items per track', () => {
     for (const track of ['classical', 'jazz'] as const)
       for (let L = 1; L <= 8; L++) {
-        const rules = RBR.filter((x) => contentTier(x.l.id) === L && [null, track].includes(trackOfTag(tagOf(x)!)));
+        const rules = RBR.filter((x) => contentTier(x.l.id) === L && ([null, track] as (string | null)[]).includes(trackOfTag(tagOf(x)!)));
         expect(rules.length, `${track} L${L} rules`).toBeGreaterThanOrEqual(2);
         expect(itemsAt(L, track).size, `${track} L${L} items: ${[...itemsAt(L, track)].join(' ')}`).toBeLessThanOrEqual(9);
       }

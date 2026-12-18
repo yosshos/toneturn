@@ -15,7 +15,7 @@ import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, ty
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
 import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
-import { hasRows, hasTracks, type TrackId } from '../engine/styles';
+import { pickOne, hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -611,7 +611,7 @@ export function vocalSource(c: Ctx): DaSource | null {
 /** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
 function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets and shares)
-  const row = hasRows(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
+  const row = pickOne(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
   const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays }, row);
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const cands = src.candidates();
