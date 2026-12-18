@@ -15,6 +15,7 @@ import { sortByStanding, type PieceStanding } from '../engine/library/standing';
 import type { StageId } from '../engine/piece/stages';
 import { BidiText } from './BidiText';
 import { isoRuns } from './TopicTree';
+import { surname } from './composerName';
 
 type Lang = 'en' | 'he';
 
@@ -61,12 +62,16 @@ function useEtudeMarks(): { marks: Map<string, EtudeMark>; standing: Map<string,
 /** One étude row. */
 function EtudeRow({ e, lang, mark, tag, onOpen }: { e: (typeof LIBRARY)[number]; lang: Lang; mark?: EtudeMark; tag?: string; onOpen: (libId: string) => void }) {
   const he = lang === 'he';
-  const name = `${e.composer[lang]} · ${e.title[lang]}`;
+  // the title leads (two études of one set differ only by their number); the composer's surname opens the line under it
+  // (a number never parts from its "No." / "מס׳" at a line break)
+  const name = e.title[lang].replace(/(No\.|מס[׳'])\s+/g, '$1\u00a0');
   const state = mark?.state === 'learned' ? (he ? 'נלמד' : 'Learned') : mark?.state === 'refresh' ? (he ? 'לרענון' : 'To refresh') : mark?.stage ? STAGE_NAME[mark.stage][lang] : null;
   return (
     <button className="drill-family" onClick={() => onOpen(e.id)} data-etude={e.id} data-etude-family={e.etudeFamily} data-etude-part={etudeSubOf(e) ?? undefined}>
       <b dir="auto">{he ? <BidiText text={isoRuns(name)} /> : name}</b>
       <small dir="auto">
+        <bdi>{surname(e.composer[lang])}</bdi>
+        {' · '}
         {tag ? `${tag} · ` : ''}
         <span className="etude-lv">
           {he ? 'רמה ' : 'Level '}

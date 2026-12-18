@@ -5,6 +5,7 @@
 // Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
 // Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
+import { surname } from './composerName';
 import { etudeSubOf } from '../engine/etudes';
 import { SUB_AREA } from '../engine/subAreas';
 import { pieceInstOf } from '../engine/registry';
@@ -93,12 +94,6 @@ const statusOf = (prog: Prog, id: string): Status | null => {
   return !p?.stage ? null : p.done ? 'learned' : 'started';
 };
 
-/** "Anonymous (Notebook for Anna Magdalena Bach)" → "Anonymous"; the page keeps the full name. */
-function shortName(name: string): string {
-  return name.replace(/\s*\(.*\)\s*$/, '');
-}
-/** The surname for rows, the strip and chips: "Johann Sebastian Bach" → "Bach", "יוהאן סבסטיאן באך" → "באך". */
-const surname = (name: string): string => shortName(name).split(/\s+/).pop() ?? name;
 
 function useWide(): boolean {
   const q = '(min-width: 1100px)';

@@ -103,7 +103,6 @@ export const LEVEL_WORDS = {
   // SPEC-ETUDES owner round 2: the area counts once every level holds its études; until then progress shows, never "0"
   etudesAdding: { en: 'Counts once every level has its études (now to Level {n})', he: 'ייספר כשלכל רמה יהיו אטיודים (כרגע עד רמה {n})' },
   etudesNext: { en: 'Next: Level {n} · an étude for {part}', he: 'הבא: רמה {n} · אטיוד ל{part}' },
-  etudesPartFrom: { en: 'From Level {n}', he: 'מרמה {n}' },
   bandReady: { en: 'Level {n} ready · one take with the band confirms it', he: 'רמה {n} מוכנה · נגינה אחת עם הלהקה מאשרת' },
   // SPEC-AREA-MEASURE §2.4: a ready tier waits for its short promotion round; after a failed one, no count, no "failed"
   // SKILLS-FIX §1.4: one protocol (a light warm-up before each known item), about 3 minutes
