@@ -2,12 +2,10 @@
 // (docs/CALIBRATION-PIANO-GRADES.md §5.1 item 6, the no-two-layers rule; owner 2026-12-11: Level N = ABRSM Grade N).
 //
 // One speed table (tierBounds.ts PIANO_GRADE_NPS) feeds both the key ladder (stages.ts rungTargetNps) and, through this
-// pass, the levels of the Drills menu: a scale / arpeggio / five-finger level never targets more than its own
+// pass, the levels of the Drills menu: a scale / arpeggio / five-finger / Hanon level never targets more than its own
 // level's grade speed (× 0.78 for arpeggios). A level whose target is already at or below it keeps its target (harder
 // material at a lower speed stays as written); a level with no stated speed takes its level's speed instead of
 // start × 1.25 (Touch on a scale, `control`: capped only). The start is then at most 0.8 of the target (≥ ♩30), so every capped item keeps a ladder to climb.
-// Hanon as printed (fingers-6, 15–18; owner 2026-12-18) is not capped: its target is Hanon's own ladder at the level's tier
-// (hanon.ts HANON_TIER_BPM, ♩60 at Level 2 … ♩108 at Level 8, 16ths), its start 0.8 of that.
 //
 // The content tier comes from contentTier.ts (`contentTierOf`), which reads the catalogue — so the pass reads a cached
 // copy of those tiers, PIANO_SPEED_TIER below, and tests/gradeSpeeds.test.ts fails the moment it differs from
@@ -16,8 +14,7 @@
 import type { DrillSpec } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { ARPEGGIO_FACTOR, PIANO_GRADE_NPS } from './tierBounds';
-import { capStartNps, CAP_START_SHARE as START_SHARE } from '../tempo/start';
-import { hanonTierBpm, isHanonLevel } from './hanon';
+import { capStartNps } from '../tempo/start';
 
 /** The piano families whose levels are capped (the scale-like technique families). */
 export const SPEED_CAP_FAMILIES: ReadonlySet<string> = new Set(['scales', 'arpeggios', 'fingers', 'control', 'k-modes', 'k-mmhm']);
@@ -41,7 +38,7 @@ const factorOf = (fam: string, l: LevelDef): number => (fam === 'arpeggios' && l
 
 /** The grade speed (notes per second) a capped level may target at most, or null when the level is not capped. */
 export function levelGradeCap(fam: string, l: LevelDef): number | null {
-  if (!SPEED_CAP_FAMILIES.has(fam) || l.tempo || isHanonLevel(fam, l)) return null;
+  if (!SPEED_CAP_FAMILIES.has(fam) || l.tempo) return null;
   const t = PIANO_SPEED_TIER[l.id];
   if (t === undefined || t < 0 || t > 8) return null;
   if (!l.specs.length || !l.specs.every((s) => cappedSpec(fam, s))) return null;
@@ -60,14 +57,6 @@ export function applyGradeSpeeds(fams: FamilyDef[]): FamilyDef[] {
     if (!SPEED_CAP_FAMILIES.has(f.id)) return f;
     let changed = false;
     const levels = f.levels.map((l) => {
-      // Hanon as printed: the target is Hanon's ladder at the level's tier (16ths), the start 0.8 of it — the level's
-      // stated range (♩ start → target, shown on its card), its nps the same speeds
-      if (isHanonLevel(f.id, l) && PIANO_SPEED_TIER[l.id] !== undefined) {
-        const target = hanonTierBpm(PIANO_SPEED_TIER[l.id]);
-        const start = Math.round(target * START_SHARE);
-        changed = true;
-        return { ...l, nps: [r2((start * 4) / 60), r2((target * 4) / 60)] as [number, number], tempo: [start, target] as [number, number], specs: l.specs.map((s) => ({ ...s, tempo: start })) };
-      }
       const top = levelGradeCap(f.id, l);
       if (top === null || (l.nps && l.nps[1] <= top + 0.005)) return l;
       // Touch on a scale (control): the scale is the vehicle, so its speed is only ever capped, never raised — its levels

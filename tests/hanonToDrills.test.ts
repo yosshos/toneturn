@@ -1,15 +1,17 @@
 // Hanon moved from the piece library to Drills (owner 2026-12-18; docs/SPEC-TECHNIQUE.md §4.10): the mapping of the 20
-// retired library ids to Drills steps, Hanon's tempo ladder by tier (♩60 at Level 2 … ♩108 only at Level 8), the
+// retired library ids to Drills steps, their targets on the shared notes-a-second ladder (no Hanon tempo table), the
 // migration of a stored Hanon piece (its takes credit the mapped step, the row is kept and hidden), and no Hanon left
 // in any library list.
 //   TZ=UTC npx vitest run tests/hanonToDrills.test.ts
 import { beforeEach, describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
-import { HANON_TIER_BPM, hanonLibId, hanonStepsOf, hanonTierBpm, isHanonLevel } from '../src/engine/drills/hanon';
+import { hanonLibId, hanonStepsOf } from '../src/engine/drills/hanon';
 import { PIANO_SPEED_TIER } from '../src/engine/drills/gradeSpeeds';
+import { PIANO_GRADE_NPS } from '../src/engine/drills/tierBounds';
+import { levelTempoOf } from '../src/engine/drills/levelTempo';
 import { itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type ItemState } from '../src/engine/drills/types';
-import { rungBpm, rungTiersOf } from '../src/engine/techniqueAreas';
+import { rungTiersOf } from '../src/engine/techniqueAreas';
 import { LIBRARY_ALL, LIBRARY_META, etudesFor, libraryFor } from '../src/content/classicalLibrary';
 import { GLYPH_COMPOSERS } from '../src/content/composerPortraits';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
@@ -43,35 +45,39 @@ describe('the mapping: every retired library Hanon number has its Drills step', 
   });
 });
 
-describe('Hanon’s tempo ladder by tier (♩ in 16ths)', () => {
-  it('the ladder: ♩60 at the first Hanon tier (Level 2), +8 a tier, ♩108 only at the top tier (Level 8)', () => {
-    expect(HANON_TIER_BPM).toEqual({ 2: 60, 3: 68, 4: 76, 5: 84, 6: 92, 7: 100, 8: 108 });
-    for (let t = 0; t <= 7; t++) expect(hanonTierBpm(t)).toBeLessThan(108);
-    expect(hanonTierBpm(8)).toBe(108);
-  });
+describe('Hanon’s tempo is the shared notes-a-second ladder (one engine, no Hanon table)', () => {
+  // the level's speed (tierBounds PIANO_GRADE_NPS) in the step's own note value: 16ths = nps × 15 (♩), 8ths = nps × 30
+  const want: Record<string, { tier: number; nps: number; card: [number, number] }> = {
+    'fingers-2': { tier: 0, nps: 1.8, card: [43, 54] }, // No. 1 in 8ths: ♩54
+    'fingers-6': { tier: 2, nps: 2.2, card: [53, 66] }, // 16ths would be ♩33: played and shown in 8ths, ♩66
+    'fingers-15': { tier: 2, nps: 2.2, card: [53, 66] },
+    'fingers-16': { tier: 4, nps: 3.3, card: [79, 99] }, // 16ths ♩50 → 8ths ♩99
+    'fingers-17': { tier: 5, nps: 4.0, card: [48, 60] }, // Hanon’s own ♩60 in 16ths: the Level 5 speed
+    'fingers-18': { tier: 6, nps: 4.8, card: [50, 72] }, // 16ths ♩72
+  };
 
-  it('each Hanon step targets the ladder at its own tier, starts at 0.8 of it, in every key', () => {
-    const want: Record<string, number> = { 'fingers-6': 60, 'fingers-15': 60, 'fingers-16': 76, 'fingers-17': 84, 'fingers-18': 92 };
-    for (const [id, bpm] of Object.entries(want)) {
+  it('every Hanon step targets its level’s speed on the shared ladder, in every key; none reaches ♩108 16ths', () => {
+    for (const [id, w] of Object.entries(want)) {
       const l = level(id);
-      expect(isHanonLevel('fingers', l), id).toBe(true);
-      expect(hanonTierBpm(PIANO_SPEED_TIER[id]), id).toBe(bpm);
+      expect(PIANO_SPEED_TIER[id] ?? 0, id).toBe(w.tier);
+      expect(l.nps?.[1], id).toBe(PIANO_GRADE_NPS[w.tier]);
+      expect(l.nps?.[1], id).toBe(w.nps);
+      expect(l.tempo, `${id}: no tempo of its own beside the ladder`).toBeUndefined();
+      expect(levelTempoOf(l), id).toEqual(w.card);
       for (let i = 0; i < l.specs.length; i++)
         for (const d of specDrills(l, i, order)) {
-          expect(itemTargetBpm(d), `${d.itemId}`).toBe(bpm);
-          expect(d.startBpm, `${d.itemId}`).toBe(Math.round(bpm * 0.8));
+          const per = id === 'fingers-2' ? 2 : 4;
+          expect(itemTargetBpm(d), d.itemId).toBe(Math.round((w.nps * 60) / per));
+          expect(itemTargetBpm(d) * per, d.itemId).toBeLessThan(108 * 4);
         }
     }
-    // fingers-2 (Level 0, No. 1 in 8ths in C) is the preparation, not on the ladder: the grade table's target stands
-    expect(isHanonLevel('fingers', level('fingers-2'))).toBe(false);
+    // Hanon’s ♩60 (16ths, 4 notes a second) is exactly the Level 5 speed, and ♩108 (7.2) lies above Level 8’s 5.9
+    expect(PIANO_GRADE_NPS[5]).toBe(4.0);
+    expect(PIANO_GRADE_NPS[8]).toBeLessThan((108 * 4) / 60);
   });
 
-  it('Nos. 16–20 carry the ladder to the top: ♩100 at Level 7, ♩108 at Level 8 (speed-credit rungs)', () => {
-    const d = specDrills(level('fingers-18'), 0, order)[0];
-    expect(rungTiersOf('keys', 'fingers-18', 6)).toEqual([7, 8]);
-    expect([7, 8].map((t) => rungBpm(d, t))).toEqual([100, 108]);
-    // no other Hanon step reaches ♩108
-    for (const id of ['fingers-6', 'fingers-15', 'fingers-16', 'fingers-17']) expect(rungTiersOf('keys', id, PIANO_SPEED_TIER[id])).toEqual([]);
+  it('no Hanon step has speed-credit rungs above its own level', () => {
+    for (const id of Object.keys(want).filter((x) => x !== 'fingers-2')) expect(rungTiersOf('keys', id, PIANO_SPEED_TIER[id]), id).toEqual([]);
   });
 });
 
@@ -114,14 +120,14 @@ const ITEM6 = generate({ ...level('fingers-16').specs.find((s) => (s as { option
 describe('the migration: a stored Hanon piece credits its Drills step, the row is kept and hidden', () => {
   beforeEach(() => _resetHanonCredit());
 
-  it('the owner’s hanon-vp-06 row: best clean ♩65 becomes fingers-16 No. 6 in C’s evidence at Level 4 (target ♩76, not ♩108)', () => {
+  it('the owner’s hanon-vp-06 row: best clean ♩65 becomes fingers-16 No. 6 in C’s evidence at Level 4 (target ♩50 in 16ths, the Level 4 speed, not ♩108)', () => {
     const ev = hanonEvidence(OWNER_ROW as unknown as HanonRow);
     expect(ev.map((x) => x.itemId)).toEqual([ITEM6]);
     const it6 = ev[0];
     expect(it6.itemId).toBe('fingers:hanon:0:RL:pb4:op6');
     expect(it6.cleanBpm).toBe(65);
-    expect(it6.targetBpm).toBe(76);
-    expect(it6.goalBpm).toBe(65);
+    expect(it6.targetBpm).toBe(50);
+    expect(it6.goalBpm).toBe(50);
     expect(it6.takes).toBe(11);
     expect(it6.last).toBe('2026-12-18T16:41:20.000Z');
     expect(it6.firstClean).toEqual({ at: '2026-12-18T16:35:11.789Z', bpm: 55 });

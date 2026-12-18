@@ -219,25 +219,29 @@ Hanon's *The Virtuoso Pianist* is a set of exercises, so it lives in Drills only
 
 Every Part I number already had its step, so no new step was needed.
 
-**Target tempo by tier** (♩ in 16ths; `HANON_TIER_BPM`):
+**Target tempo: the shared ladder, no Hanon table** (2026-12-18, second round). A Hanon step targets its Level's
+speed on the one notes-a-second ladder every technique step reads (`PIANO_GRADE_NPS`, through the grade-speed cap),
+in the step's own note value. There is no Hanon tempo table and no Hanon exemption from the cap: that would be a
+second tempo layer.
 
-| Level | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
-|---|---|---|---|---|---|---|---|
-| Target ♩ | 60 | 68 | 76 | 84 | 92 | 100 | 108 |
+| Step | Level | Notes a second | ♩ in 16ths | Played and shown as (`playOf`) |
+|---|---|---|---|---|
+| fingers-2 (No. 1, 8ths) | 0 | 1.8 | (8ths) | ♩54 in 8ths |
+| fingers-6, fingers-15 (Nos. 1–5) | 2 | 2.2 | 33 | ♩66 in 8ths |
+| fingers-16 (Nos. 6–10) | 4 | 3.3 | 50 | ♩99 in 8ths |
+| fingers-17 (Nos. 11–15) | 5 | 4.0 | 60 | ♩60 in 16ths |
+| fingers-18 (Nos. 16–20) | 6 | 4.8 | 72 | ♩72 in 16ths |
 
-- **Why.** Hanon's own instruction is to begin at ♩60 and work up to ♩108, in 16ths. The ladder begins at ♩60 on
-  the first Level where Hanon is played as printed (Level 2). It climbs evenly (+8 a Level) and reaches ♩108 only
-  at the top Level, 8. The library had given every number ♩108 from Level 2. That was the final goal, not a Level
-  target.
-- **Steps.** A Hanon step targets the ladder at its own Level: fingers-6 and 15 ♩60, 16 ♩76, 17 ♩84, 18 ♩92. Each
-  starts at 0.8 of its target (the start rule of the capped levels).
-- **Levels 7 and 8.** Nos. 16–20 carry the ladder past Level 6 as speed-credit rungs (`fingers-18#r7` ♩100,
-  `#r8` ♩108). So Hanon's ♩108 is asked for only at Level 8.
-- **Grade table.** These targets replace the grade-speed cap for Hanon (§5.1 item 6 of
-  CALIBRATION-PIANO-GRADES). Hanon's five-finger figures go faster than a scale of the same Level. ♩60 in 16ths is
-  4.0 notes a second, which is the Level 5 scale speed.
-- **fingers-2.** fingers-2 (Level 0, No. 1 and Hanon-style patterns in 8ths, in C) is the preparation. It keeps
-  its grade-table target (♩54 in 8ths).
+- **Why.** Hanon's edition says begin at ♩60 and work up to ♩108, in 16ths. ♩60 in 16ths is 4.0 notes a second, the
+  shared Level 5 speed, so Hanon's own starting mark arrives at Level 5 (Nos. 11–15), not at Level 2. Below Level 5
+  the steps play the Level's speed, in 8ths while the 16ths' ♩ would sit under 60 (the `playOf` rule). The owner found
+  ♩60 in 16ths hard at Level 2; the library had asked ♩108 there.
+- **The top.** ♩108 in 16ths is 7.2 notes a second. That is above the shared Level 8 speed (5.9, ♩88 in 16ths), so
+  no Drills step asks for it; Hanon's ♩108 stays the book's final goal, beyond the ladder. No extra speed-credit rungs
+  were added for Hanon.
+- **Step cards.** Every step card shows "♩ start→target" (docs/mock-drills-levels.html): a level's own ♩ range where it
+  has one, else its notes-a-second range in the note value its target is played in, 8ths or 16ths, never quarters
+  (`levelTempoOf`, `src/engine/drills/levelTempo.ts`).
 - **Pass rule.** The pass rule is unchanged (frozen).
 
 **Stored progress** (`src/storage/hanonMove.ts`).
@@ -249,7 +253,7 @@ Every Part I number already had its step, so no new step was needed.
 - **No pass.** The credit writes no pass. Piece takes were 4-bar chunks, so the step passes on its own Drills takes.
 - **When.** The credit runs on every start and after every piece save. Merges are idempotent.
 - **Example.** The owner's `hanon-vp-06` (best clean ♩65, library target ♩108) becomes fingers-16 No. 6 in C: clean
-  ♩65 toward the Level 4 target ♩76.
+  ♩65 (16ths), above the Level 4 target ♩50 in 16ths; the step still passes on its own takes.
 
 ---
 
