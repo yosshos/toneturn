@@ -674,6 +674,10 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
+  { ratchet: 'partialRecord', file: 'engine/jazzFold.ts', to: 2, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
+  { ratchet: 'partialRecord', file: 'engine/styleFocus.ts', to: 2, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
+  { ratchet: 'partialRecord', file: 'storage/progress.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
+  { ratchet: 'partialRecord', file: 'engine/registry/settings.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
   { ratchet: 'courseCompare', file: 'engine/styleFocus.ts', to: 9, why: 'SPEC-WORKOUT-SUBAREA §8: the old per-instrument jazz settings read (legacyJazzInstrument) moved here from engine/jazzFold.ts (3 → 0), a migration read; no new check' },
 ];
 
@@ -1116,7 +1120,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'ui/Drills.tsx', anchor: '{!', after: '{/* 0.64 (owner): in an instrument course techni', name: 'Drills instrument picker gate', rule: 'courses-with:HubInst' },
   { file: 'ui/Drills.tsx', anchor: '{(', after: '<div className="chips drill-inst" role="radiogro', name: 'Drills instrument chips', rule: 'union:HubInst' },
   { file: 'ui/Highway.tsx', anchor: 'const laneKeyPc = (s: Settings) => (', name: 'lane key offset', decide: 'string lanes', space: 'inst', extra: ['strings'], why: 'string instruments read lanes from E (+ \'strings\')' },
-  { file: 'ui/Intake.tsx', anchor: '{(', after: '<p className="intake-text">{q.playsHint}</p>', name: 'intake answers', content: 'the intake answer ids (plays), incl. strings / winds / production' },
   { file: 'ui/Learned.tsx', anchor: 'export const AREAS: AreaId[] = ', name: 'AREAS', content: 'learning areas, not courses' },
   { file: 'ui/levelTestMigrate.ts', anchor: 'const COURSES: CourseId[] = ', name: 'COURSES (level test v1)', content: 'one-time legacy migration' },
   { file: 'ui/ProgressOverTime.tsx', anchor: 'if (course && ', name: 'per-course lick filter', rule: 'courses-with:HubInst' },

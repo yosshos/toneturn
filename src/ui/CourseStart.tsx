@@ -87,8 +87,6 @@ function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step
 }
 
 /** Step 1: what this course gets you, the ladder, and "Where are you?". */
-/** BASS_NICHE_PLAN X2 (old): the bass player's direction. SPEC-STYLE-FOCUS §6: replaced by the style chips (prog is a style). */
-export type BassTrack = 'jazz' | 'prog' | 'both';
 
 /** The self-ratings a complete beginner gets without being asked (the lowest prior; measurement takes over). */
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };

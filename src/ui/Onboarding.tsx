@@ -107,7 +107,7 @@ export function quickIntake(goal: Goal, inst: string, music: Level4): IntakeResu
     v: 1,
     at: new Date().toISOString(),
     music,
-    singing: (inst === 'voice' ? Math.max(1, music) : 1) as Level4,
+    singing: ((COURSE_DEFS as Record<string, (typeof COURSE_DEFS)[CourseId] | undefined>)[inst]?.entry.verb === 'sing' ? Math.max(1, music) : 1) as Level4,
     theory,
     reading,
     plays,

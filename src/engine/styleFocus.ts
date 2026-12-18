@@ -234,7 +234,7 @@ export function trackShares(r: CourseTracks): { shares: Partial<Record<TrackId, 
   if (!r.tracks.length) return { shares, electives };
   const per = 1 / r.tracks.length;
   for (const t of r.tracks) {
-    const el = r.electives.filter((e) => (tdef(t).electives ?? []).includes(e));
+    const el = r.electives.filter((e) => (tdef(t)?.electives ?? []).includes(e));
     const elShare = el.length ? per * ELECTIVE_SHARE : 0;
     shares[t] = per - elShare;
     for (const e of el) electives[e] = elShare / el.length;

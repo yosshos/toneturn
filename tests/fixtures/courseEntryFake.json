@@ -1,0 +1,21 @@
+{
+  "note": "SPEC-COURSE-ENTRY §8 T1: a fake course and a fake track, data only. The step is one content item tagged with the fake track (the registry's content-tag set reads it).",
+  "course": {
+    "id": "kazoo",
+    "name": { "en": "Kazoo", "he": "קאזו" },
+    "short": { "en": "Kazoo", "he": "קאזו" },
+    "color": "#A78BFA",
+    "glyph": "sing",
+    "tracks": ["jazz", "fakeTrack"],
+    "pick": "one",
+    "extras": [],
+    "defaultTracks": ["jazz"],
+    "settings": ["goal", "pathMode"],
+    "goals": ["general", "read"],
+    "answers": [],
+    "entry": { "verb": "sing", "selfRatings": false, "levelTest": "vocal" },
+    "instrument": "voice"
+  },
+  "track": { "id": "fakeTrack", "name": { "en": "Fake track", "he": "מסלול בדיקה" }, "improv": "improv", "styles": [], "subTags": [] },
+  "steps": [{ "id": "fake-1", "tag": "fakeTrack" }]
+}

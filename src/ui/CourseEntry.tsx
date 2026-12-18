@@ -4,7 +4,7 @@
 // renders from the course registry (EntryRegistryContext; the real one by default). No course or track id is named here.
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { courseOf, type CourseId } from '../engine/courses';
+import type { CourseId } from '../engine/courses';
 import { entrySteps, startChoices, type EntryKind, type EntryStep } from '../engine/courseEntry';
 import type { CourseTracks } from '../engine/styleFocus';
 import type { SelfReport } from '../engine/courseStart';
@@ -13,10 +13,9 @@ import { courseSettingCards, type CourseSet } from '../engine/registry/settings'
 import { INSTRUMENT_DEFS, type InstrumentId } from '../engine/registry';
 import type { ChannelSelf } from '../engine/channelPlan';
 import { KIT_NOTICE } from '../engine/drumKit';
-import { visibleCourses } from '../partner';
 import { Glyph } from './Glyph';
 import { Icon } from './icons';
-import { TrackPicker, useEntryRegistry, TRACKS_TITLE, ALSO_TITLE } from './TrackPicker';
+import { nameOf, TrackPicker, useEntryRegistry, TRACKS_TITLE, ALSO_TITLE } from './TrackPicker';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { RatingRow } from './CourseStart';
 import '../coursestart.css';
@@ -61,7 +60,7 @@ export function EntryHead({ lang, onBack, step, fallback }: { lang: Lang; onBack
 
 /** The course line over a step (glyph and name). */
 export function CourseLine({ course, lang, children }: { course: string; lang: Lang; children?: ReactNode }) {
-  const def = courseOf(course);
+  const def = useEntryRegistry().display(course);
   return (
     <div className="cs-course">
       <Glyph kind={def.glyph} color={def.color} size={30} />
@@ -73,12 +72,18 @@ export function CourseLine({ course, lang, children }: { course: string; lang: L
 
 // ---------------------------------------------------------------- E1 the course (first entry)
 
+/** A course played on a drum kit (its instrument row's check is the kit's). */
+const kitCourse = (reg: ReturnType<typeof useEntryRegistry>, c: string) => {
+  const inst = reg.row(c).instrument;
+  return !!inst && (INSTRUMENT_DEFS as Record<string, { setup: unknown } | undefined>)[inst as InstrumentId]?.setup === 'kit';
+};
+
 /** E1: one course, radio (D1). The list is the registry in its order (as the build offers it). Continue commits nothing:
  *  the pick is stored in the pending entry. */
 export function CoursePickStep({ lang, picked, onPick, onBack, onNext }: { lang: Lang; picked: CourseId | null; onPick: (c: CourseId) => void; onBack: () => void; onNext: () => void }) {
   const reg = useEntryRegistry();
   const he = lang === 'he';
-  const list = visibleCourses().filter((c) => reg.courses.includes(c.id));
+  const list = reg.courses.filter(reg.visible).map(reg.display);
   return (
     <section className="ob-courses" data-entry="course">
       <EntryHead lang={lang} onBack={onBack} step="course" />
@@ -87,7 +92,7 @@ export function CoursePickStep({ lang, picked, onPick, onBack, onNext }: { lang:
         {list.map((c) => {
           const on = picked === c.id;
           return (
-            <button key={c.id} role="radio" aria-checked={on} className={`ob-course ${on ? 'on' : ''}`} onClick={() => onPick(c.id)} data-ob={`course-${c.id}`}>
+            <button key={c.id} role="radio" aria-checked={on} className={`ob-course ${on ? 'on' : ''}`} onClick={() => onPick(c.id as CourseId)} data-ob={`course-${c.id}`}>
               <Glyph kind={c.glyph} color={c.color} size={44} />
               <b>{c.name[lang]}</b>
               {c.beta && <span className="beta-chip">{he ? 'בטא' : 'Beta'}</span>}
@@ -100,7 +105,7 @@ export function CoursePickStep({ lang, picked, onPick, onBack, onNext }: { lang:
         .filter((c) => c.note && picked === c.id)
         .map((c) => (
           <p key={c.id} className="kit-notice ob-course-note" data-course-note={c.id}>
-            <b>{INSTRUMENT_DEFS[(c.plays[0] ?? '') as InstrumentId]?.setup === 'kit' ? KIT_NOTICE[lang] : c.note![lang]}</b>
+            <b>{kitCourse(reg, c.id) ? KIT_NOTICE[lang] : c.note![lang]}</b>
           </p>
         ))}
       <p className="field-hint" data-entry-hint="more">{he ? 'אפשר להוסיף קורסים בהמשך.' : 'You can add more courses later.'}</p>
@@ -176,14 +181,13 @@ export interface CourseSettingsValues {
   set: CourseSet;
   examPrep: boolean;
   /** The goal shown when another setting sets it (Ear: exam prep, the Jazz add-on); null = the learner's own. */
-  goalFrom: { goal: Goal; by: 'exam' | 'jazz' } | null;
+  goalFrom: { goal: Goal; by: 'exam' } | { goal: Goal; by: 'extra'; extra: string } | null;
   goal: Goal;
   self: ChannelSelf;
 }
 const T = {
   goal: { en: 'Goal', he: 'מטרה' },
   goalHint: { en: 'Sets which skills come first on this course’s path.', he: 'קובעת אילו מיומנויות באות ראשונות במסלול של הקורס הזה.' },
-  goalByJazz: { en: 'Set by the Jazz add-on while it is on.', he: 'נקבעת לפי התוספת ״ג׳אז״ כל עוד היא פועלת.' },
   goalByExam: { en: 'Set by Exam prep while it is on.', he: 'נקבעת לפי ״הכנה לבגרות״ כל עוד היא פועלת.' },
   newSteps: { en: 'New steps', he: 'הצעד החדש' },
   guide: { en: 'Guide me', he: 'הדריכו אותי' },
@@ -204,6 +208,9 @@ const T = {
   rebuild: { en: 'Rebuild the next unit', he: 'לבנות מחדש את היחידה הבאה' },
   rebuilt: { en: 'Your next unit will be built again.', he: 'היחידה הבאה תיבנה מחדש.' },
 } as const;
+
+/** "Set by the Jazz add-on while it is on." — the add-on named from its track row. */
+const goalByExtra = (name: string, L: Lang) => (L === 'he' ? `נקבעת לפי התוספת ״${name}״ כל עוד היא פועלת.` : `Set by the ${name} add-on while it is on.`);
 
 /**
  * E5: one course's settings, rendered by §3.5's rule — Tracks and Also (the course row), then every course-scope card the
@@ -261,7 +268,7 @@ export function CourseSettingsSheet({
                 ))}
               </select>
             </label>
-            <p className="field-hint">{v.goalFrom ? (v.goalFrom.by === 'jazz' ? T.goalByJazz[L] : T.goalByExam[L]) : T.goalHint[L]}</p>
+            <p className="field-hint">{v.goalFrom ? (v.goalFrom.by === 'extra' ? goalByExtra(nameOf(reg, v.goalFrom.extra, lang), L) : T.goalByExam[L]) : T.goalHint[L]}</p>
           </>
         );
       }
@@ -316,7 +323,7 @@ export function CourseSettingsSheet({
         return fingerCoach ?? null;
     }
   };
-  const name = courseOf(course).name[lang];
+  const name = reg.display(course).name[lang];
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet course-sheet course-settings" role="dialog" aria-modal="true" aria-label={name} onClick={(e) => e.stopPropagation()} data-course-settings={course}>

@@ -5,6 +5,8 @@
 //   pending:   course (E1) → tracks (E2)                                   [Settings.courseEntry]
 //   committed: where (E3) → ratings → setup → start (E4) → taste | test → win → done   [Settings.courseStart[c]]
 
+import { courseOf, type CourseDef } from './courses';
+import { visibleCourses } from '../partner';
 import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, TRACK_DEFS, type CourseId, type CourseSettingId, type InstrumentId, type TrackDef } from './registry';
 import { STYLE_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, trackOfTag, type StyleId } from './styles';
 import { normTracks, type CourseTracks, type CourseTracksMap } from './styleFocus';
@@ -31,6 +33,10 @@ export interface EntryRegistry {
   readonly tagged: ReadonlySet<string>;
   /** A style has content in a course (STYLE_COURSES). */
   readonly styleIn: (style: string, course: string) => boolean;
+  /** The course's name, glyph and card note (COURSE_DISPLAY for a real course). */
+  readonly display: (c: string) => Pick<CourseDef, 'id' | 'name' | 'short' | 'color' | 'glyph' | 'beta' | 'note'>;
+  /** The course is offered in this build (the partner's list for a real course). */
+  readonly visible: (c: string) => boolean;
 }
 
 const TAGGED: ReadonlySet<string> = new Set(
@@ -45,6 +51,8 @@ export const REAL_REGISTRY: EntryRegistry = {
   track: (t) => (TRACK_DEFS as Record<string, TrackDef>)[t],
   tagged: TAGGED,
   styleIn: (style, course) => !!(STYLE_COURSES as Partial<Record<string, readonly string[]>>)[style as StyleId]?.includes(course),
+  display: (c) => courseOf(c as CourseId),
+  visible: (c) => visibleCourses().some((x) => x.id === c),
 };
 
 /** §3: a track is offered only when it has content — a content tag, or one of its styles has content in the course. Derived,

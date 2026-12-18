@@ -824,7 +824,7 @@ export function migrateLeaveOut(s: Settings): Settings {
 /** The legacy global fields SPEC-COURSE-ENTRY §3.4 (v0.2) moves into each course (read here only). */
 type LegacyCourseFields = { goal?: string; pathMode?: import('../engine/workout2').PathMode; noSing?: boolean; noMic?: boolean; pathPacks?: Pack[]; jazzFocus?: CourseId[] };
 /** The course whose extras are the path's packs and which has exam prep (its row lists examPrep: Ear). */
-const packCourse = (): CourseId => (Object.keys(COURSE_DEFS) as CourseId[]).find((c) => (COURSE_DEFS[c].settings as readonly string[]).includes('examPrep')) ?? 'ear';
+const packCourse = (): CourseId => (Object.keys(COURSE_DEFS) as CourseId[]).find((c) => (COURSE_DEFS[c].settings as readonly string[]).includes('examPrep'))!;
 /** The Ear extra a legacy goal meant (the goal ids differ from the extra ids for the producer). */
 const GOAL_EXTRA: Record<string, Pack> = { jazz: 'jazz', maqam: 'maqam', producer: 'production' };
 

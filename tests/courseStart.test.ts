@@ -8,6 +8,7 @@ import {
   LADDER,
   levelTested,
   markSetup,
+  markStartChoice,
   markTasteDone,
   markTasteOpened,
   markWinSeen,
@@ -39,8 +40,10 @@ describe('course start: the stage machine', () => {
     expect(stageOf(m?.keys, true)).toBe('welcome');
     m = reportCourse(m, 'keys', 'bit', NOW);
     expect(stageOf(m.keys, true)).toBe('setup');
-    expect(stageOf(m.keys, false)).toBe('taste'); // already checked in another course
+    expect(stageOf(m.keys, false)).toBe('start'); // already checked in another course: "How shall we begin?" (E4)
     m = markSetup(m, 'keys', NOW);
+    expect(stageOf(m.keys, true)).toBe('start');
+    m = markStartChoice(m, 'keys', 'zero');
     expect(stageOf(m.keys, true)).toBe('taste');
     m = markTasteOpened(m, 'keys', NOW);
     expect(stageOf(m.keys, true)).toBe('taste'); // an abandoned taste stays "continue"

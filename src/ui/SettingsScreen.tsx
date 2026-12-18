@@ -281,7 +281,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
     const kind = INSTRUMENT_DEFS[inst].kind;
     if (kind === 'keyboard') return `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}`;
     if (kind === 'kit') return `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}`;
-    if (kind === 'strings-on-neck') return `${tuningName(inst === 'guitar' ? 'guitar' : 'bass')} · ${he ? 'יד, צליל' : 'hand, sound'}`;
+    if (kind === 'strings-on-neck') return `${tuningName(INSTRUMENT_DEFS[inst].storedAs as 'guitar' | 'bass')} · ${he ? 'יד, צליל' : 'hand, sound'}`;
     return he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`;
   };
   const myInstruments: MyInst[] = myInstrumentRows(myCourses, lang).map((r) => ({ id: r.id, icon: r.instrument ?? (r.group === 'input' ? 'mic' : 'practice'), name: r.name, hint: hintOf(r.instrument, r.group), group: r.group }));

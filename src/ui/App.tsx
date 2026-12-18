@@ -874,12 +874,12 @@ export function App() {
     const st = settings ?? DEFAULT_SETTINGS;
     const own = storedGoal(st, c) as Goal;
     const g = courseGoal(c, !!st.examPrep, jazzFocusOn(st, c), st);
-    return { tracks: tracksOf(st, c), set: st.courseSet?.[c] ?? {}, examPrep: !!st.examPrep, goal: own, goalFrom: g !== own ? { goal: g, by: g === 'exam' ? ('exam' as const) : ('jazz' as const) } : null, self: st.channelSelf?.[c] ?? {} };
+    return { tracks: tracksOf(st, c), set: st.courseSet?.[c] ?? {}, examPrep: !!st.examPrep, goal: own, goalFrom: g === own ? null : g === 'exam' ? { goal: g, by: 'exam' as const } : { goal: g, by: 'extra' as const, extra: 'jazz' }, self: st.channelSelf?.[c] ?? {} };
   };
   /** "Rebuild the next unit": the course's last unit is dropped and built again (the active course's path, or its stored one). */
   const rebuildNextUnit = (st: Settings, c: CourseId): Partial<Settings> => {
     const drop = (f: Settings['pathFacts']) => ({ ...(f ?? {}), units: (f?.units ?? []).slice(0, -1) });
-    if (c === (st.activeCourse ?? 'ear')) return { pathFacts: drop(st.pathFacts), pathKeep: [] };
+    if (c === activeC) return { pathFacts: drop(st.pathFacts), pathKeep: [] };
     return { pathFactsBy: { ...(st.pathFactsBy ?? {}), [c]: drop(st.pathFactsBy?.[c]) }, pathKeepBy: { ...(st.pathKeepBy ?? {}), [c]: [] } };
   };
   /** §2.1 commit (Continue on Tracks, or at once when the course has no Tracks step): the course joins, becomes active,
@@ -4803,7 +4803,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.uiLang, s.activeCourse, assignedOpen, today, route]);
   // W10: today's context, kept for the day on this device (a reload keeps it; tomorrow starts from the settings)
-  const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: leftOut(s, (s.activeCourse ?? 'ear') as CourseId, 'mic'), quiet: false, noinst: false }));
+  const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: leftOut(s, activeC, 'mic'), quiet: false, noinst: false }));
   const setWctx = (c: DayCtx) => (saveDayCtx(today, c), setWctxState(c));
   /** W6's answer (Today and the editor): keep the old default (its 30 days start again) or go back to the suggestion. */
   const onTemplateAnswer = (keep: boolean) => updateSettings(keep ? { workoutTemplateAt: today } : { workoutTemplates: undefined, workoutTemplateAt: today, workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') });
@@ -7141,7 +7141,7 @@ export function App() {
             }
             go('arcade');
           }}
-          onVoice={optedOut(s, (s.activeCourse ?? 'ear') as CourseId, 'sing') ? undefined : () => (setVocalWarmup(false), go('vocal'))}
+          onVoice={optedOut(s, activeC, 'sing') ? undefined : () => (setVocalWarmup(false), go('vocal'))}
           roundGate={(m, start, o) => roundFirst(m, start, o)}
           queue={drillQueue}
           queueKey={drillFrom.current === 'workout' ? blockQueueKey.current : null}
@@ -7254,7 +7254,7 @@ export function App() {
           // SPEC-MYSONG-IMPORT P2: the learner's own scores live in My song (one import button)
           onPieces={() => ((repReturn.current = location.hash), openRecording(null))}
           onSing={
-            optedOut(s, (s.activeCourse ?? 'ear') as CourseId, 'sing')
+            optedOut(s, activeC, 'sing')
               ? undefined
               : () => {
                   const r = ratingsOf(progress).singing;

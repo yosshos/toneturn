@@ -18,7 +18,7 @@ export const EntryRegistryContext = createContext<EntryRegistry>(REAL_REGISTRY);
 export const useEntryRegistry = (): EntryRegistry => useContext(EntryRegistryContext);
 
 /** A track's name: the registry's (real rows) or the fake row's own name (tests). */
-function nameOf(reg: EntryRegistry, t: string, lang: Lang): string {
+export function nameOf(reg: EntryRegistry, t: string, lang: Lang): string {
   const own = reg.track(t)?.name;
   return own ? own[lang === 'he' ? 'he' : 'en'] : trackName(t as TrackId, lang);
 }
@@ -89,7 +89,7 @@ export function TrackPicker({ course, lang, value, onChange, shared = null, plac
             {tracks.map((t) => {
               const on = onTracks.includes(t);
               return (
-                <button key={t} type="button" role={one ? 'radio' : undefined} aria-checked={one ? on : undefined} aria-pressed={one ? undefined : on} className={`chip ${on ? 'on' : ''}`} disabled={!one && on && onTracks.length === 1} data-track-opt={t} onClick={() => tap(t)}>
+                <button key={t} type="button" role={one ? 'radio' : undefined} aria-checked={one ? on : undefined} aria-pressed={one ? undefined : on} disabled={!one && on && onTracks.length === 1} className={`chip ${on ? 'on' : ''}`} data-track-opt={t} onClick={() => tap(t)}>
                   {nameOf(reg, t, lang)}
                 </button>
               );
