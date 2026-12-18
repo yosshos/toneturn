@@ -579,7 +579,7 @@ function settingsDesk() {
   return `${side('gear')}<div class="main"><div class="set-top" style="padding:26px 28px 14px"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Settings', 'הגדרות')}</h1></div>
     <div class="set-cols"><div><div class="set-search">${T('Search settings…', 'חיפוש הגדרה...')}</div><div class="grp-list">
       ${g('user', 'Profile & account', 'פרופיל וחשבון', 'Sign-in, safety, plans', 'כניסה, אבטחה, מנויים')}${g('practice', 'Practice', 'אימון', 'Daily goal: 30 min', 'יעד יומי: 30 דק׳', true)}
-      ${g('devices', 'Instruments & input', 'כלים וציוד', 'Microphone · MIDI', 'מיקרופון · מקלדת')}${g('sound', 'Sound', 'צליל', 'Volume 90%', 'עוצמה 90%')}${g('screen', 'Display & language', 'תצוגה ושפה', 'Hebrew · Auto', 'עברית · אוטומטי')}
+      ${g('devices', 'Instruments & devices', 'כלים וציוד', 'Microphone · MIDI', 'מיקרופון · מקלדת')}${g('sound', 'Sound', 'צליל', 'Volume 90%', 'עוצמה 90%')}${g('screen', 'Display & language', 'תצוגה ושפה', 'Hebrew · Auto', 'עברית · אוטומטי')}
       ${g('lock', 'Privacy & data', 'פרטיות ונתונים', 'Who sees what, recordings', 'מי רואה מה, הקלטות')}${g('info', 'About', 'אודות', 'Version 0.223.0', 'גרסה 0.223.0')}</div></div>
     <div style="overflow:hidden"><div class="det-h"><span class="ic">${ic('practice', 18)}</span><span><b>${T('My practice & learning', 'האימון והלמידה שלי')}</b><small>${T('Daily goal, lessons, help', 'יעד יומי, שיעורים, עזרים')}</small></span></div>
       <div style="display:flex;flex-direction:column;gap:10px">${practicePage()}</div></div></div></div>`;
