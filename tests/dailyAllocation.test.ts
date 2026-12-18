@@ -76,12 +76,15 @@ describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () =
     expect(both.find((a) => a.id === 'repertoire')!.share).toBeCloseTo(0.5 * 25);
     expect(both.find((a) => a.id === 'technique')!.share).toBeCloseTo(0.5 * 18 + 0.5 * 22);
     expect(axesOf('keys', ['classical', 'jazz'])).toEqual(both);
-    // SPEC-WORKOUT-SUBAREA §2.1: guitar has no track table (one track, keyed by the course): whatever tracks are passed,
-    // the identity — no 70 / 30 blend, no style group
+    // SPEC-WORKOUT-SUBAREA §9.2: guitar has no track table — it plans ONE preset row (the first one passed, else its
+    // default row): no 70 / 30 blend; the classical row has Repertoire, the jazz and pop rows Improvisation
     const g = axesOf('guitar');
     expect(g.length).toBeGreaterThan(3);
+    expect(axesOf('guitar', ['jazz'])).toEqual(g);
     expect(axesOf('guitar', ['jazz', 'classical'])).toEqual(g);
-    expect(axesOf('guitar', ['classical'])).toEqual(g);
+    expect(axesOf('guitar', ['classical']).map((a) => a.id)).toContain('repertoire');
+    expect(axesOf('guitar', ['classical']).map((a) => a.id)).not.toContain('improv');
+    expect(axesOf('guitar', ['pop']).find((a) => a.id === 'comping')!.share).toBe(22);
     // O sub-areas only in their own track (§2.1): a classical-only pianist has no Comping or Improvisation share
     expect(axesOf('keys', ['classical']).map((a) => a.id)).not.toContain('comping');
     expect(axesOf('keys', ['classical']).map((a) => a.id)).not.toContain('improv');

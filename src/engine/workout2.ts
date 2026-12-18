@@ -116,9 +116,9 @@ export interface SuggestInput {
   day?: string;
   /** BUILD-PLAN phase 2 (D2): the player's technique tier (a beginner, tier ≤ 1, splits 85/15 instead of 70/30). */
   techTier?: number;
-  /** SPEC-WORKOUT-SUBAREA §8: the track record holds the jazz track (styleFocus.inJazz; absent = yes). Without it the
-   *  improvisation share is repertoire (SPEC-DAILY-WORKOUT §4: improvisation is jazz-only, O). */
-  jazzTrack?: boolean;
+  /** SPEC-WORKOUT-SUBAREA §8: the track record improvises (styleFocus.improvModeOf: not classical only; absent = yes).
+   *  A classical-only record plays repertoire in the improvisation share (SPEC-DAILY-WORKOUT §4). */
+  improvises?: boolean;
   /** Today's style for the improvisation share (styleFocus.improvStyleOf: by the track split). */
   improvStyle?: StyleId;
   /** SPEC-PATH-TODAY-PRACTICE §5.1: today's share of the open class assignments (teacherToday), added first. */
@@ -433,7 +433,7 @@ export const DAY_SHARES = { path: 0.2, tech: 0.7, techBeginner: 0.85, maintenanc
 
 /** The improvisation share's content by course and track record (D2; BUILD-PLAN §2 for drums): no jazz track →
  *  repertoire. */
-export const improvMode = (course?: CourseId, jazzTrack = true): ImprovMode => (course === 'drums' ? 'grooves' : jazzTrack ? 'improv' : 'repertoire');
+export const improvMode = (course?: CourseId, improvises = true): ImprovMode => (course === 'drums' ? 'grooves' : improvises ? 'improv' : 'repertoire');
 
 /**
  * D2 for an instrument course: review (spaced reviews due, maintenance out of the technique share) → the path (~20 %)
@@ -455,7 +455,7 @@ function suggestInstrument(inp: SuggestInput, T: number): Block[] {
     wPath += wTech;
     wTech = 0;
   }
-  const mode = improvMode(inp.course, inp.jazzTrack);
+  const mode = improvMode(inp.course, inp.improvises);
   const slipping = inp.need?.slipping ?? [];
   // SPEC-WARMUP (2026-12-18): no warm-up block — every item's own first take in a new session is its warm-up (tempo/warm.ts).
   // The closed items that slipped this week keep their short block (from 15 minutes: ~10 % from 20, else 2 minutes);
@@ -648,7 +648,7 @@ export function parseFocus(f: string | null | undefined): FocusTarget | null {
  * 90 no block runs over 20 minutes. The coach's run opens slowly by itself (the key ladder's scale first, a new item in
  * free time), so there is no separate warm-up inside a target.
  */
-export function targetFocusBlocks(t: FocusTarget, totalMin: number, o: { course?: CourseId; jazzTrack?: boolean; improvStyle?: StyleId } = {}): Block[] {
+export function targetFocusBlocks(t: FocusTarget, totalMin: number, o: { course?: CourseId; improvises?: boolean; improvStyle?: StyleId } = {}): Block[] {
   const T = Math.max(LIMITS.minTotal, Math.min(LIMITS.maxTotal, Math.round(totalMin)));
   // the improvisation share (or the licks) as the whole session: one block, split past 20 minutes from 90
   if (t.kind === 'mode') {
@@ -656,7 +656,7 @@ export function targetFocusBlocks(t: FocusTarget, totalMin: number, o: { course?
     return shapeCore(T, [], [{ target: only, w: 1, pos: 1 }], SHAPE.minInstrument, null, false);
   }
   const target: BlockTarget = t.kind === 'key' ? { kind: 'key', root: t.root, group: t.group } : t.kind === 'rung' ? { kind: 'rung', rung: t.rung, group: t.group } : t.kind === 'item' ? { kind: 'item', id: t.id } : { kind: 'family', family: t.family };
-  const mode = improvMode(o.course, o.jazzTrack);
+  const mode = improvMode(o.course, o.improvises);
   const main: ShapePart = { target, w: 0.75, pos: 1 };
   const imp: ShapePart = { target: { kind: 'improv', mode, ...(o.improvStyle ? { style: o.improvStyle } : {}), ...(t.kind === 'key' && mode === 'improv' ? { root: t.root, group: t.group } : {}) }, w: 0.25, pos: 2 };
   return shapeCore(T, [], [main, imp], SHAPE.minInstrument, T >= SHAPE.endFrom ? imp : null, false);

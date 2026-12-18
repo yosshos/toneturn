@@ -150,12 +150,18 @@ describe('one weight function (§4, §8.3)', () => {
     expect(tot.also / n).toBeGreaterThan(0.2);
     expect(tot.rest / n).toBeGreaterThan(0.04);
   });
-  it('improvisation on a course without a track table (one track, SPEC-WORKOUT-SUBAREA §8): the old style focus no longer steers it', () => {
-    const a = { styleFocus: { guitar: C('brazil', ['soul']) } };
-    const b = { styleFocus: { guitar: C('classical') } };
+  it('a course without a track table plans one preset row (SPEC-WORKOUT-SUBAREA §9.2): the stored row, else the row its old focus maps to, else its first', () => {
+    expect(tracksOf({ styleFocus: { guitar: C('brazil', ['soul']) } }, 'guitar').tracks).toEqual(['jazz']);
+    expect(tracksOf({ styleFocus: { guitar: C('classical') } }, 'guitar').tracks).toEqual(['classical']);
+    expect(tracksOf({ styleFocus: { guitar: C('pop') } }, 'guitar').tracks).toEqual(['pop']);
+    expect(tracksOf({}, 'voice').tracks).toEqual(['jazz']);
+    expect(tracksOf({ courseTracks: { bass: { tracks: ['pop'], electives: [] } }, styleFocus: { bass: C('jazz') } }, 'bass').tracks).toEqual(['pop']);
+    // the piano never reads a pop row
+    expect(tracksOf({ courseTracks: { keys: { tracks: ['pop', 'classical'], electives: [] } } }, 'keys').tracks).toEqual(['classical']);
+    // the same row, the same improvisation draw, whatever else the old focus held
     for (let d = 0; d < 60; d++) {
       const day = addDays('2026-01-01', d);
-      expect(improvStyleOf(tracksOf(a, 'guitar'), 'guitar', day)).toBe(improvStyleOf(tracksOf(b, 'guitar'), 'guitar', day));
+      expect(improvStyleOf(tracksOf({ styleFocus: { guitar: C('brazil', ['soul']) } }, 'guitar'), 'guitar', day)).toBe(improvStyleOf(tracksOf({ styleFocus: { guitar: C('jazz') } }, 'guitar'), 'guitar', day));
     }
   });
   it('the piano improvises in its Jazz track by the track split: the elective about 20 %, no pop, no classical', () => {
@@ -382,7 +388,7 @@ describe('everything connects (XP, league, path, level test, workout)', () => {
   });
   it('the workout: block H feeds today\'s technique; the improvisation block carries today\'s style', () => {
     const view = buildPath({ ...courseInput({ track: 'hobby', goal: 'general', hidden: [], noSing: false, noMic: false, priorities: null, packs: ['jazz'], plays: ['keys'], minutes: 10, ratings: {} as PathInput['ratings'], events: [], facts: {}, keep: [], reviewDue: 0, now: new Date('2026-11-23T10:00:00Z') }, 'keys') });
-    const w = suggestWorkout({ total: 40, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, jazzTrack: true, improvStyle: 'brazil' });
+    const w = suggestWorkout({ total: 40, goal: 'general', priorities: null, reviewsDue: 0, singer: false, view, technique: true, course: 'keys', techTier: 3, opened: 5, improvises: true, improvStyle: 'brazil' });
     const imp = w.find((b) => b.target.kind === 'improv');
     expect(imp && imp.target.kind === 'improv' ? imp.target.style : null).toBe('brazil');
     expect(styleOfFamily({ id: 'b-latin' })).toBe('afrocuban');

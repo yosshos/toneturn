@@ -2,11 +2,12 @@
 // two or more, the main track and its helper line; one line on what adding or removing does. It writes the ordered
 // course record (`Settings.courseTracks`: the first entry is the main track; never `Settings.track`, the intake path).
 // Controlled: the caller stores the record (course settings) or keeps it until the course start's Continue.
+// A course without a track table picks ONE of its preset rows here (SPEC-WORKOUT-SUBAREA §9.2): the same chips, one on.
 
 import { useEffect, useRef, useState } from 'react';
 import type { CourseId } from '../engine/courses';
 import { courseOf } from '../engine/courses';
-import { courseTrackIds, type TrackId } from '../engine/styles';
+import { courseRowIds, hasRows, type TrackId } from '../engine/styles';
 import { toggleTrack, withMainTrack, type CourseTracks } from '../engine/styleFocus';
 import type { Lang } from '../engine/levelLabel';
 import { trackName } from './trackName';
@@ -31,7 +32,8 @@ export const MAIN_TRACK_LINE = {
 
 export function TrackPicker({ course, lang, value, onChange, shared = null, title = true }: { course: CourseId; lang: Lang; value: CourseTracks; onChange: (r: CourseTracks) => void; /** The S level (the add line names it). */ shared?: number | null; title?: boolean }) {
   const he = lang === 'he';
-  const all = courseTrackIds(course);
+  const all = courseRowIds(course);
+  const one = hasRows(course);
   const [note, setNote] = useState<{ kind: 'add' | 'remove'; t: TrackId } | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   // the skill map's "Change" link lands here (once)
@@ -59,9 +61,13 @@ export function TrackPicker({ course, lang, value, onChange, shared = null, titl
               type="button"
               className={`chip ${on ? 'on' : ''}`}
               aria-pressed={on}
-              disabled={last}
+              disabled={last && !one}
               data-track-opt={t}
               onClick={() => {
+                if (one) {
+                  if (!on) onChange({ tracks: [t], electives: [] });
+                  return;
+                }
                 const r = toggleTrack(value, t);
                 if (r === value) return;
                 setNote({ kind: on ? 'remove' : 'add', t });

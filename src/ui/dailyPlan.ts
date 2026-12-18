@@ -14,8 +14,8 @@ import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix'
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
-import { improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
-import { hasTracks, type TrackId } from '../engine/styles';
+import { improvModeOf, improvStyleOf, inJazz, planRecordOf, tracksOf } from '../engine/styleFocus';
+import { hasRows, hasTracks, type TrackId } from '../engine/styles';
 import { leadTrackOf, leadWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
 import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
@@ -396,7 +396,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
   const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
-  const improvMode = jazz ? 'improv' : 'repertoire';
+  const improvMode = improvModeOf(tracksOf(c.s, c.course));
   const doseOn = { time: c.course === 'keys' && (areaTier.time ?? -1) >= 3, touch: c.course === 'keys' && c.midi && (areaTier.touch ?? -1) >= 3 };
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
@@ -604,7 +604,9 @@ export function vocalSource(c: Ctx): DaSource | null {
 
 /** SPEC-VOICE-2 §4.4: the plan over a course's source (the code of `daPlan` before §4.4, reading only the source). */
 function planOf(c: Ctx, src: DaSource): DaPlan | null {
-  const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays });
+  // SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets and shares)
+  const row = hasRows(c.course) ? tracksOf(c.s, c.course).tracks[0] : undefined;
+  const pace = paceOf(c.s.pace, c.course, { dailyMinutes: c.s.dailyMinutes, practiceDays: c.s.practiceDays }, row);
   const T = Math.max(5, Math.min(180, Math.round(c.T)));
   const cands = src.candidates();
   const areaTier = src.areaTiers();
@@ -612,7 +614,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // the coach's accepted tilt for this week (owner 2026-12-11): moves share between Technique and Improvisation, then
   // expires with its week (daTiltOf → aiTilt.activeTilt)
   // SPEC-MULTI-TRACK §3.1: with two or more tracks one leads the session and takes ~70 % of the V and O minutes
-  const tracks = hasTracks(c.course) ? tracksOf(c.s, c.course).tracks : [];
+  const tracks = hasTracks(c.course) || row ? tracksOf(c.s, c.course).tracks : [];
   const lead = tracks.length > 1 ? leadTrackOf({ course: c.course, tracks, session: c.day, state: c.s.trackLead?.[c.course], ledger: c.ledger }) : null;
   // SPEC-WORKOUT-SUBAREA §3 item 2: the area shares per track (a course without a track table is one track)
   const axes = axesOf(c.course, tracks, (id) => src.hostOf(id), lead ? leadWeights(tracks, lead.lead) : undefined);
@@ -624,8 +626,8 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
   const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
   const wc = weekCover(log, c.course, c.day, ws);
-  const count = weeklyCountOf(c.course, pace);
-  const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws));
+  const count = weeklyCountOf(c.course, pace, row);
+  const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws), row);
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
@@ -743,7 +745,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   }
   if (!blocks.length) return null;
   const segAxes = plan.filter((p) => p.axis).map((p) => p.axis!);
-  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace), minimum: recommendedMinimum(c.course), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
+  return { blocks, pace, axes: segAxes, waiting: alloc.waiting, below: belowMinimum(c.course, pace, row), minimum: recommendedMinimum(c.course, row), noInput: !src.input(), ...(tp ? { tilt: { ...tp.tilt, minutes: alloc.tilted ?? 0 } } : {}), dose: { quota, on: src.doseOn?.() ?? { time: false, touch: false } }, weekStart: ws, ...(lead ? { lead: { track: lead.lead, reason: lead.reason } } : {}), ...(src.unconfirmed ? { confirm: { open: src.unconfirmed, ...confirmWindow(src.unconfirmed, confirmCap(T)) } } : {}) };
 }
 
 /** The sight dose as an offer item: its REAL level (the level sightDrill reads from), so the gate checks that level

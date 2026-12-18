@@ -15,7 +15,7 @@ import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/pat
 import { courseOf, type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
 import { tracksOf } from '../engine/styleFocus';
-import { hasTracks } from '../engine/styles';
+import { hasRows, hasTracks } from '../engine/styles';
 import { TrackPicker } from './TrackPicker';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
@@ -220,11 +220,11 @@ function MyPath({ t, s, onChange }: { t: Strings; s: Settings; onChange: (p: Par
       </label>
       {/* SPEC-MULTI-TRACK §2.9 (MT2): the course settings' Tracks row — a course with tracks picks them (the ordered record,
           first = main); the style chips stay only for courses without a track table */}
-      {(s.courses ?? []).some((c) => hasTracks(c)) && (
+      {(s.courses ?? []).some((c) => hasTracks(c) || hasRows(c)) && (
         <>
           <h3 className="intake-sub" data-tracks-setting="1">{lang === 'he' ? 'מסלולים' : 'Tracks'}</h3>
           <div className="style-focus-list">
-            {(s.courses ?? []).filter((c) => hasTracks(c)).map((c) => (
+            {(s.courses ?? []).filter((c) => hasTracks(c) || hasRows(c)).map((c) => (
               <div key={c} className="field-col" data-tracks-course={c}>
                 <TrackPicker course={c} lang={lang} value={tracksOf(s, c)} onChange={(r) => onChange({ courseTracks: { ...(s.courseTracks ?? {}), [c]: r } })} />
               </div>

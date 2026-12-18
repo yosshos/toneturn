@@ -348,8 +348,8 @@ import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
-import { improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
-import type { StyleId } from '../engine/styles';
+import { improvModeOf, improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
+import { hasRows, type StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
@@ -4212,8 +4212,8 @@ export function App() {
     const dsW = drillSettingsOf(s);
     const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-WORKOUT-SUBAREA §8: the track record decides (no jazz track: the improvisation share is repertoire) and today's band style.
-    const jazzTrack = inJazz(s, course.id);
-    const inp: SuggestInput = { need: sessionNeed, techTier, jazzTrack, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    const improvises = improvModeOf(tracksOf(s, course.id)) === 'improv';
+    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
     // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
@@ -4231,7 +4231,7 @@ export function App() {
     }
     // SPEC-PRACTICE-SESSION §3.2: the one reason line for the biggest need-based move (said in the course's own words)
     const why = sessionReason(inp);
-    return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, jazzTrack)) : null, da: null as DaPlan | null };
+    return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, improvises)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, s.pathMode, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
@@ -4743,6 +4743,8 @@ export function App() {
   /** W6's answer (Today and the editor): keep the old default (its 30 days start again) or go back to the suggestion. */
   const onTemplateAnswer = (keep: boolean) => updateSettings(keep ? { workoutTemplateAt: today } : { workoutTemplates: undefined, workoutTemplateAt: today, workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') });
   /** A run saved at Start but not begun yet (nothing played): a new length or focus replaces it. */
+  /** SPEC-WORKOUT-SUBAREA §9.2: a course without a track table plans its chosen preset row (its presets). */
+  const rowOf = (c: string): string | undefined => (hasRows(c) ? tracksOf(s, c as CourseId).tracks[0] : undefined);
   /** docs/BUILD-DA-SLICE-1.md: the new daily workout's card info (pace, status, minimum line, the classic switch). */
   setLabelCourse(wCourse);
   const daInfo: DaCardInfo | null = (() => {
@@ -4753,7 +4755,7 @@ export function App() {
       course: wCourse,
       courseName: c.short[s.uiLang],
       pace: da.pace,
-      presets: { daily: presetPace(wCourse as CourseId, 'daily'), '3x': presetPace(wCourse as CourseId, '3x'), '1x': presetPace(wCourse as CourseId, '1x') },
+      presets: { daily: presetPace(wCourse as CourseId, 'daily', rowOf(wCourse)), '3x': presetPace(wCourse as CourseId, '3x', rowOf(wCourse)), '1x': presetPace(wCourse as CourseId, '1x', rowOf(wCourse)) },
       below: da.below,
       minimum: da.minimum,
       axes: da.axes,
@@ -4775,7 +4777,7 @@ export function App() {
           }
         : {}),
       onPace: (label) => {
-        const p = presetPace(wCourse as CourseId, label);
+        const p = presetPace(wCourse as CourseId, label, rowOf(wCourse));
         dropIdleRun();
         // DA §8: the pace is stored per course; choosing it sets the session length, the days and the streak's weekly target
         updateSettings((cur) => setDated(cur, { pace: { ...(cur.pace ?? {}), [wCourse]: p }, dailyMinutes: p.minutes, practiceDays: p.sessions, streakWeekly: streakTargetOf(p) }, wCourse));
@@ -4806,7 +4808,7 @@ export function App() {
       const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
       const axes = [...new Set([...da.axes, ...da.waiting, ...practised])].sort((a, b) => rank(a) - rank(b));
       const changedOn = (s.streakWeeklyLog ?? []).map((e) => e.from).filter((d) => d <= today).sort().pop() ?? null;
-      return weekStripOf({ log, course: wCourse, today, week, sessions: da.pace.sessions, targetOn: si.targetOn, changedOn, axes, weekly: weeklyCountOf(wCourse as CourseId, da.pace), plan, dose: da.dose });
+      return weekStripOf({ log, course: wCourse, today, week, sessions: da.pace.sessions, targetOn: si.targetOn, changedOn, axes, weekly: weeklyCountOf(wCourse as CourseId, da.pace, rowOf(wCourse)), plan, dose: da.dose });
     } catch (e) {
       console.warn('week strip: skipped', e);
       return null;
@@ -4848,7 +4850,7 @@ export function App() {
   const blocksForFocus = (f: SessionFocus, minutes: number): Block[] => {
     const tg = parseFocus(f);
     if (!tg) return focusBlocks(f as DomainId, minutes, suggestedWorkout.filter((b) => b.target.kind !== 'teacher'), COURSE_AREAS[wCourse]);
-    return targetFocusBlocks(tg, minutes, { course: wCourse, jazzTrack: inJazz(s, wCourse), improvStyle: improvStyleOf(tracksOf(s, wCourse), wCourse, today) });
+    return targetFocusBlocks(tg, minutes, { course: wCourse, improvises: improvModeOf(tracksOf(s, wCourse)) === 'improv', improvStyle: improvStyleOf(tracksOf(s, wCourse), wCourse, today) });
   };
   /** §2: the focus — my plan (back to the suggestion), one of the active course's areas, or a §12 target, at today's length. */
   const onWorkoutFocus = (f: string) => {
@@ -5413,9 +5415,10 @@ export function App() {
     void piano.setSound(soundId);
   }, [soundId]);
   // GUITAR_DEEPENING §8: the modelled guitar's voice (steel / nylon / clean electric), by the add-ons or the player's choice.
-  // SPEC-WORKOUT-SUBAREA §8: "auto" follows the track record (the guitar is one track: the jazz default → the clean
-  // electric); no style focus.
-  const gAddOns: ('jazz' | 'fingerstyle')[] = settings && inJazz(settings, 'guitar') ? ['jazz'] : [];
+  // SPEC-WORKOUT-SUBAREA §8, §9.2: "auto" follows the guitar's chosen row (jazz → the clean electric, classical → nylon,
+  // pop → steel); no style focus.
+  const gRow = settings ? tracksOf(settings, 'guitar').tracks[0] : null;
+  const gAddOns: ('jazz' | 'fingerstyle')[] = gRow === 'jazz' ? ['jazz'] : gRow === 'classical' ? ['fingerstyle'] : [];
   const guitarVoice = settings ? guitarVoiceOf(settings.guitarVoice, gAddOns) : 'steel';
   useEffect(() => piano.setGuitarVoice(guitarVoice), [guitarVoice]);
   // Sound quality (0.69): Lite / Standard / Studio by device, or the player's choice (the 0.54 grand detail maps onto it).

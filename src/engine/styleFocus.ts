@@ -5,7 +5,7 @@
 // guarantee, the 6-month look, the >20 % trigger).
 
 import type { CourseId } from './courses';
-import { DEFAULT_TRACK, GUITAR_ADDON_STYLES, hasTracks, JAZZ_ELECTIVES, MAIN_STYLES, STYLE_COURSES, TRACK_OF_STYLE, trackOfTag, isStyleId, stylesFor, type JazzElective, type StyleId, type TrackId, type TrackTag } from './styles';
+import { courseRowIds, courseTrackIds, DEFAULT_TRACK, GUITAR_ADDON_STYLES, hasTracks, JAZZ_ELECTIVES, MAIN_STYLES, STYLE_COURSES, TRACK_OF_STYLE, trackOfTag, isStyleId, stylesFor, type JazzElective, type StyleId, type TrackId, type TrackTag } from './styles';
 import { courseIdAlternation } from './registry/owner';
 /** focus:<course>:<styles>: every course (§2.2.2). */
 const FOCUS_REF_RE = new RegExp(`^focus:(${courseIdAlternation()}):([a-z+]+)$`);
@@ -112,7 +112,7 @@ export const withFocus = (s: FocusSettings, course: CourseId, f: StyleFocus): St
 
 // ---------------------------------------------------------------- SPEC-TRACKS (owner 2026-12-15): the piano course record (§6) and the weights (§3, T3)
 
-export const TRACK_IDS: readonly TrackId[] = ['classical', 'jazz'];
+export const TRACK_IDS: readonly TrackId[] = ['classical', 'jazz', 'pop'];
 
 export interface CourseTracks {
   /** One or more, in the learner's order (SPEC-MULTI-TRACK §2.0 rule 1, owner 2026-12-15): the first is the MAIN track,
@@ -155,9 +155,24 @@ export function tracksFromFocus(f: StyleFocus): CourseTracks {
 /** The course record: the stored one, else the style focus's mapping (§6). Courses without tracks get the default. */
 export function tracksOf(s: TrackSettings, course: CourseId): CourseTracks {
   const stored = s.courseTracks?.[course];
-  if (stored) return normTracks(stored);
-  if (!hasTracks(course)) return normTracks(null);
-  return tracksFromFocus(focusOf(s, course));
+  // §6 migration: a course with no stored record reads what its old focus maps to (the one read of the focus here)
+  const old = (): StyleFocus => focusOf(s, course);
+  if (hasTracks(course)) {
+    const own = courseTrackIds(course);
+    return stored ? normTracks({ ...stored, tracks: stored.tracks.filter((t) => own.includes(t)) }) : tracksFromFocus(old());
+  }
+  // a course without a track table (SPEC-WORKOUT-SUBAREA §9.2, decision of 2026-12-18): exactly one of its preset rows —
+  // the stored one, else the one its old focus maps to (§6 migration, as on the piano), else its first row (the default)
+  const rows = courseRowIds(course);
+  if (!rows.length) return normTracks(null);
+  const pick = stored?.tracks.find((t) => rows.includes(t)) ?? rowOfStyle(old().main, rows);
+  return { tracks: [pick], electives: [] };
+}
+/** The preset row a style maps to: classical; the jazz side; every other style pop (DA §3.3's three groups). A row the
+ *  course lacks reads as its first (default) row. */
+export function rowOfStyle(style: StyleId, rows: readonly TrackId[]): TrackId {
+  const r: TrackId = style === 'classical' ? 'classical' : JAZZ_SIDE.includes(style) ? 'jazz' : 'pop';
+  return rows.includes(r) ? r : rows[0];
 }
 /** The learner's main track (the first in the record, §2.0 rule 1). */
 export const firstTrack = (s: TrackSettings, course: CourseId): TrackId => tracksOf(s, course).tracks[0];
@@ -256,6 +271,9 @@ export function recordStyles(s: TrackSettings, course: CourseId): StyleId[] {
   const el = Object.entries(ELECTIVE_OF_STYLE).filter(([, e]) => r.electives.includes(e!)).map(([st]) => st as StyleId);
   return [...r.tracks, ...el];
 }
+/** The improvisation share's content (SPEC-DAILY-WORKOUT §4, D2): repertoire when the record is classical only (a
+ *  classical pianist, guitarist or singer), else improvisation (the jazz track, a pop row). */
+export const improvModeOf = (r: CourseTracks): 'improv' | 'repertoire' => (r.tracks.every((t) => t === 'classical') ? 'repertoire' : 'improv');
 /** "Is the learner jazz?" asked of the track record (SPEC-WORKOUT-SUBAREA §8), never of a style focus. */
 export const inJazz = (s: TrackSettings, course: CourseId): boolean => tracksOf(s, course).tracks.includes('jazz');
 /**

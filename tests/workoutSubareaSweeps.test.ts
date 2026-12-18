@@ -164,18 +164,14 @@ describe('wo-one-selector (§5 S8)', () => {
  *  deletion lands; never raise one. */
 describe('wo-no-style (§5 S9) and wo-no-literals (§5 test 4): ratchets', () => {
   it('style-focus references outside the style taster only shrink', () => {
-    const pat = /\b(focusOf|styleGroupOf|jazzFirst|emphasis|StyleGroup)\b/g;
+    // (the quoted 'emphasis' is the expression slot — accent, balance — not the style focus)
+    const pat = /\b(focusOf|styleGroupOf|jazzFirst|StyleGroup)\b|(?<!['"])\bemphasis\b(?!['"])/g;
     // §8 (first bullet landed): 0 outside these files, each with its reason; a file's count only shrinks
     const allow: Record<string, number> = {
-      // the migration to tracks (legacyFocus reads the old piano `emphasis`, tracksOf falls back to focusOf) and the
-      // style taster's own reads of the focus
+      // the §6 migration to tracks (legacyFocus reads the old piano `emphasis` — the owner's third account still maps
+      // through it, tests/tracks.test.ts —; tracksOf's one read of focusOf) and the style taster's exposure service
+      // (SPEC-STYLE-FOCUS §9, which writes the focus: its own reads)
       'src/engine/styleFocus.ts': 16,
-      // the path of a course without a track table still pushes the styled levels of its focus (pathStyleRank,
-      // ladderHiddenFor): no track record can say the same thing — open for the owner (report of 2026-12-18)
-      'src/ui/Path.tsx': 2,
-      // not the style focus: the expression slot named "emphasis" (accent, balance)
-      'src/engine/drills/expr.ts': 3,
-      'src/engine/drills/pairMatrix.data.ts': 1,
     };
     const root = join(__dirname, '..');
     for (const f of walk(join(root, 'src'))) {

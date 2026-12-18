@@ -17,8 +17,8 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { daOn, daPlan, practisedAxes, vocalBlockRef, vocalSource } from '../src/ui/dailyPlan';
 import { VOICE_DA_ON, axesOf, belowMinimum, noteCover, paceOf, presetPace, projectWeek, weekStartOf, type CoverLog } from '../src/engine/dailyAllocation';
-/** The learner's old style focus (kept in the settings fixture; SPEC-WORKOUT-SUBAREA §8: the plan no longer reads it —
- *  voice has no track table, so it is one track). */
+/** The voice course's preset rows (registry `rows`, SPEC-WORKOUT-SUBAREA §9.2): the learner picks one (the fixture's
+ *  old style focus maps to it, §6 migration). */
 type StyleGroup = 'jazz' | 'pop' | 'classical';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
 import { VOICE_GAME_AXIS, voiceAxisOf } from '../src/engine/voiceTier';
@@ -57,7 +57,7 @@ interface SimOut {
 }
 function sim(main: StyleGroup, prof: Profile, sessions: number, T: number, label: string, weeks = 4): SimOut {
   const s = { courseStart: { voice: { report: prof.report } }, drillStart: {}, styleFocus: { voice: { main, also: [] } }, pace: { voice: { label, sessions, minutes: T } }, dailyMinutes: T, practiceDays: sessions } as unknown as Settings;
-  const styleAxes = axesOf('voice').map((a) => a.id);
+  const styleAxes = axesOf('voice', [main]).map((a) => a.id);
   let cover: CoverLog = {};
   const out: SimOut = { sessions: [], weeks: [] };
   const byWeek = new Map<string, Record<string, [number, number]>>();
@@ -87,8 +87,7 @@ function sim(main: StyleGroup, prof: Profile, sessions: number, T: number, label
 /** The fewest times a coverable axis was practised in a week (an axis coverable on fewer days counts those days). */
 const minWeekly = (o: SimOut, need: number) => Math.min(...o.weeks.flatMap((w) => Object.values(w).map(([n, days]) => (days < need ? n + (need - days) : n))));
 
-// SPEC-WORKOUT-SUBAREA §2.1: voice is one track — the style focus no longer changes the plan, one row is enough
-const STYLES: StyleGroup[] = ['jazz'];
+const STYLES: StyleGroup[] = ['jazz', 'pop', 'classical'];
 const PRESETS = ['daily', '3x', '1x'] as const;
 const NEED = { daily: 7, '3x': 3, '1x': 1 } as const;
 
@@ -106,7 +105,7 @@ describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   const run = (st: StyleGroup, prof: Profile, label: (typeof PRESETS)[number]) => {
     const k = `${st}|${prof.id}|${label}`;
     if (!runs.has(k)) {
-      const p = presetPace('voice', label);
+      const p = presetPace('voice', label, st);
       runs.set(k, sim(st, prof, p.sessions, p.minutes, label));
     }
     return runs.get(k)!;
@@ -176,12 +175,9 @@ describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
     expect(warmRefs).toBeGreaterThan(0);
   });
 
-  // OWNER DECISION PENDING (SPEC-WORKOUT-SUBAREA §2.2): voice is one track and its row is today's default (jazz) column,
-  // where Repertoire has no share — the classical-focus Repertoire block (retained mode) is gone with the style focus
-  // until the voice track row is decided.
-  it('Repertoire: voice is one track (the default column): no Repertoire block, whatever the old style focus', () => {
+  it('Repertoire: a passed song due for review gets the classical row\'s Repertoire block (retained mode); none due, no block', () => {
     const songs = run('classical', PROFILES.find((p) => p.id === 'songs')!, 'daily');
-    expect(songs.sessions.some((x) => x.plan.blocks.some((b) => b.id === 'da-repertoire' && b.target.kind === 'vocal' && b.target.refs?.includes(REP_REF)))).toBe(false);
+    expect(songs.sessions.some((x) => x.plan.blocks.some((b) => b.id === 'da-repertoire' && b.target.kind === 'vocal' && b.target.refs?.includes(REP_REF)))).toBe(true);
     const bit = run('classical', PROFILES.find((p) => p.id === 'bit')!, 'daily');
     expect(bit.sessions.some((x) => x.plan.blocks.some((b) => b.id === 'da-repertoire'))).toBe(false);
   });
@@ -209,9 +205,9 @@ describe('V2-DA-2: the voice plan in the DA harness (7 axes)', () => {
   it('DA-COV-5: the consequence line is belowMinimum ⇔ projectWeek < 3, on the plan of every preset', () => {
     for (const st of STYLES)
       for (const label of PRESETS) {
-        const p = presetPace('voice', label);
-        expect(belowMinimum('voice', p), `${st} ${label}`).toBe(projectWeek('voice', p.sessions, p.minutes) < 3);
-        expect(belowMinimum('voice', p), `${st} ${label}`).toBe(label === '1x');
+        const p = presetPace('voice', label, st);
+        expect(belowMinimum('voice', p, st), `${st} ${label}`).toBe(projectWeek('voice', p.sessions, p.minutes, st) < 3);
+        expect(belowMinimum('voice', p, st), `${st} ${label}`).toBe(label === '1x');
         expect(run(st, PROFILES[1], label).sessions[0].plan.below, `${st} ${label}`).toBe(label === '1x');
       }
   });
@@ -244,17 +240,17 @@ describe('the release gate: the voice daily plan is on (owner decided the voice 
 });
 
 describe('the voice presets (owner 2026-12-06, DA §5.1)', () => {
-  it('one row (SPEC-WORKOUT-SUBAREA §8: the style groups are gone): daily 25; 3× 5 × 20; 1× 3 × 15 — each a stored pace that reads back as its preset', () => {
-    const want: Record<StyleGroup, [number, number, number]> = { jazz: [25, 20, 15], pop: [25, 20, 15], classical: [25, 20, 15] };
+  it('per row (SPEC-WORKOUT-SUBAREA §9.2): daily jazz / pop 25, classical 30; 3× 5 × 20; 1× 3 × 15 — each a stored pace that reads back as its preset', () => {
+    const want: Record<StyleGroup, [number, number, number]> = { jazz: [25, 20, 15], pop: [25, 20, 15], classical: [30, 20, 15] };
     for (const st of STYLES) {
       const [d, x3, x1] = want[st];
-      expect(presetPace('voice', 'daily'), st).toEqual({ label: 'daily', sessions: 7, minutes: d });
-      expect(presetPace('voice', '3x'), st).toEqual({ label: '3x', sessions: 5, minutes: x3 });
-      expect(presetPace('voice', '1x'), st).toEqual({ label: '1x', sessions: 3, minutes: x1 });
+      expect(presetPace('voice', 'daily', st), st).toEqual({ label: 'daily', sessions: 7, minutes: d });
+      expect(presetPace('voice', '3x', st), st).toEqual({ label: '3x', sessions: 5, minutes: x3 });
+      expect(presetPace('voice', '1x', st), st).toEqual({ label: '1x', sessions: 3, minutes: x1 });
       // choosing a preset stores it as pace + dailyMinutes (App.tsx); paceOf rounds to 5 minutes, so the preset survives
       for (const label of PRESETS) {
-        const p = presetPace('voice', label);
-        expect(paceOf({ voice: p }, 'voice', { dailyMinutes: p.minutes, practiceDays: p.sessions }), `${st} ${label}`).toEqual(p);
+        const p = presetPace('voice', label, st);
+        expect(paceOf({ voice: p }, 'voice', { dailyMinutes: p.minutes, practiceDays: p.sessions }, st), `${st} ${label}`).toEqual(p);
       }
     }
   });
