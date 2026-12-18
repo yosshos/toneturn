@@ -10,6 +10,7 @@ import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { PIECE_FACTS } from '../src/content/library/pieceFacts';
 import { labelOf } from '../src/content/library/pieceLabels';
 import { startedWords, toLevelHint } from '../src/ui/SkillMap';
+import { roundKindOf } from '../src/engine/promotion';
 import { mergeStoredPiece } from '../src/engine/piece/pieceMerge';
 import type { PlanState, RepLog } from '../src/engine/piece/coach';
 import type { RepPieceLike } from '../src/engine/repertoireArea';
@@ -25,13 +26,12 @@ describe('rr-one-role: every piece take kind has exactly one role; only a fresh 
     ['rubato', { pre: 'rubato' }],
     ['spot free', { pre: 'free' }],
     ['memory', { memory: 'cue', fresh: true }],
-    ['performance', { perf: true }],
     ['ladder / join / review / warm / loop / burst / trouble', {}],
   ];
   for (const [name, t] of kinds) {
     it(name, () => {
       const r = takeRole(t);
-      expect(['first-contact', 'prepared', 'memory', 'performance']).toContain(r);
+      expect(['first-contact', 'prepared', 'memory']).toContain(r);
       expect(r === 'first-contact').toBe(name === 'probe, read it first');
     });
   }
@@ -246,47 +246,29 @@ describe('§2.7 refresh, the retention trigger (R < 0.7, bps per-bar, lower quar
   });
 });
 
-describe('§4.2 the Repertoire promotion round (one performance run, the shared ready → round structure)', () => {
+describe('§4.2 Repertoire has NO promotion round (owner 2026-12-18): 3 learned pieces in 2 keys are the level at once', () => {
   const xs = () => pick(3, 3, (x) => keysOf(x) >= 2 && clsOf(x) >= 2)!;
-  it('3 learned pieces make Level 3 READY; the bar names the round; one later cold whole run promotes', () => {
+  it('3 learned pieces (one clean run each, no second take) make Level 3 at once: no round, no round line on the bar', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
-    const r0 = repRow(ps);
-    // SPEC-AREA-MEASURE §2.4: Level 0 needs no round; Level 3 waits for its round, and the row names it (owner 2026-12-09)
-    expect(r0.level).toBe(0);
-    expect(r0.round).toEqual({ tier: 3, kind: 'performance', retryIn: null });
-    expect(r0.bar?.missing).toEqual(['round']);
-    expect(toLevelHint(r0, 'en')).toMatch(/Ready for Level 3/);
-    expect(toLevelHint(r0, 'he')).toMatch(/מוכנים לרמה 3/);
-    // the run that made the tier ready is no round (the same day); a later day's cold whole run is
-    const p0 = ps[0];
-    const ps2 = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true })]) }, ...ps.slice(1)];
-    const r1 = repRow(ps2);
-    expect(r1.level).toBe(3);
-    expect(r1.round).toBeUndefined();
-    expect(r1.persist?.rankHW).toBe(3);
+    const r = repRow(ps);
+    expect(r.level).toBe(3);
+    expect(r.round).toBeUndefined();
+    expect(r.bar?.missing ?? []).not.toContain('round');
+    expect(r.persist?.rankHW).toBe(3);
+    expect(roundKindOf('keys', 'repertoire')).toBeNull(); // the registry says it, never a hard-coded kind here
+    expect(toLevelHint(r, 'en')).not.toMatch(/Ready for Level/);
   });
-  it('a failed round (taken as one) is no loss: the level stays, a retry counts after retryWait(1) = 3 more practice sessions', () => {
+  it('a later cold take (a miss or a pass) changes nothing: there is no round to fail', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));
     const p0 = ps[0];
-    const failed = run(4, 1, { cold: true, perf: true, clean: false, acc: 0.8 });
-    const withFail = [{ ...p0, plan: planOf([...p0.plan.log, failed]) }, ...ps.slice(1)];
-    const r0 = repRow(withFail);
-    expect(r0.level).toBe(0);
-    expect(r0.round?.retryIn).toBe(3);
-    // owner rule "never a bare not-yet": the row says when the check comes back, not "Not this time"
-    expect(toLevelHint(r0, 'en')).toMatch(/Level 3 check comes back after 3 practice sessions/);
-    // too soon (day 5) for Level 3: the failed check counts only at the tier it tried (P8 finding B, promotion.ts
-    // triedTier), so the clean run is the round of the lower ready tiers (Level 2) while Level 3 still waits its 3
-    // sessions; after practice on days 5, 6, 7 a clean run on day 8 promotes to 3
-    const soon = [{ ...p0, plan: planOf([...p0.plan.log, failed, run(5, 1, { cold: true })]) }, ...ps.slice(1)];
-    const rs = repRow(soon);
-    expect(rs.level).toBe(2);
-    expect(rs.round?.tier).toBe(3);
-    expect(rs.round?.retryIn).toBeGreaterThan(0);
-    // each practice day is a qualifying session: 3 runs (SPEC-AREA-MEASURE v1.3 RT1)
-    const prac = (d: number) => [0, 1, 2].map((m) => run(d, 0.5, { cold: m === 0, from: 0, to: 3, at: new Date(Date.parse(DAY(d)) + m * 60_000).toISOString() }));
-    const later = [{ ...p0, plan: planOf([...p0.plan.log, failed, ...prac(5), ...prac(6), ...prac(7), run(8, 1, { cold: true })]) }, ...ps.slice(1)];
-    expect(courseAreas('keys', { items: {}, pieces: later, track: 'classical', now: Date.parse(DAY(9)) }).find((a) => a.area === 'repertoire')!.level).toBe(3);
+    const missed = [{ ...p0, plan: planOf([...p0.plan.log, run(4, 1, { cold: true, clean: false, acc: 0.8 })]) }, ...ps.slice(1)];
+    const r = repRow(missed);
+    expect(r.level).toBe(3);
+    expect(r.round).toBeUndefined();
+  });
+  it('two learned pieces are not enough', () => {
+    const r = repRow(xs().slice(0, 2).map((x) => learnedPiece(x.id, 1, 0, false)));
+    expect(r.level ?? 0).toBeLessThan(3);
   });
   it('a stored promoted high-water is never taken back by a missing round', () => {
     const ps = xs().map((x) => learnedPiece(x.id, 1, 0, false));

@@ -9,20 +9,17 @@ import { libraryItem, libraryIdOf } from '../content/classicalLibrary';
 import { posInLevel } from '../engine/library/levelStep';
 import { COURSE_IDS, type CourseId } from '../engine/courses';
 import { repertoireArea } from '../engine/progressView';
-import { perfMissOf, roundMissText, type RoundMiss } from '../engine/roundMiss';
-import { MissText } from './MissText';
 import { pieceInstOfCourse, pieceKeyOf, repCtxOf, type RepPieceLike } from '../engine/repertoireArea';
-import { creditedTier, DELTA, performanceRuns, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
+import { creditedTier, DELTA, repStateOf, type CharClass, type RepState } from '../engine/piece/repState';
 import { estimateWhy, type FreeK } from '../engine/piece/pieceDifficulty';
 import { teacherLine } from '../engine/piece/teacherMarks';
 import type { Piece } from '../engine/piece/score';
-import { nextTierTempo, refreshList, roundOfferOf, shelfOf, type Fill, type LadderPiece, type RoundOffer, type Shelf } from '../engine/repLadder';
+import { nextTierTempo, refreshList, shelfOf, type Fill, type LadderPiece, type Shelf } from '../engine/repLadder';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
 import { Button, Card, GroupLabel, IconButton, Pill, Row, RowIcon, Rows, Sheet, Num } from './kit';
 import { LineIcon } from './LineIcon';
 import { ComposerPortrait } from './ComposerPortrait';
-import { setRoundIntent } from './repRound';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { Period } from '../engine/library/schema';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
@@ -101,9 +98,6 @@ export interface Ladder {
   course: CourseId;
   level: number | null;
   shelf: Shelf | null;
-  round: RoundOffer | null;
-  /** The last performance take that missed, against its rule (the retry card's measure; null when none is on record). */
-  roundMiss: RoundMiss | null;
   refresh: LadderPiece[];
   pieces: LadderPiece[];
   present: Set<CharClass>;
@@ -115,20 +109,6 @@ const placeOrder = (exId: string): number => {
   const it = libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '');
   return it ? posInLevel(it) : 0.5;
 };
-
-/** The newest whole-piece take that was taken as a performance round and missed, as the measure of its failed rule. */
-function lastPerfMiss(pieces: readonly RepPieceLike[], states: readonly { key: string; state: RepState }[], retryIn: number | null): RoundMiss | null {
-  let best: { sp: RepPieceLike; at: string; u: number | null } | null = null;
-  for (const sp of pieces) {
-    const st = states.find((x) => x.key === pieceKeyOf(sp))?.state;
-    const u = st ? st.u ?? (st.sections.length ? Math.min(...st.sections.map((x) => x.u)) : null) : null;
-    for (const r of performanceRuns(sp.plan, u)) if (!r.pass && (!best || r.at > best.at)) best = { sp, at: r.at, u };
-  }
-  const e = best?.sp.plan.log.find((x) => x.at === best!.at);
-  if (!best || !e) return null;
-  const lib = best.sp.libId ? libraryItem(best.sp.libId) : undefined;
-  return perfMissOf(e, best.sp.plan.target, best.u, retryIn, lib ? lib.title : null);
-}
 
 /** The ladder of a course from the stored pieces (the one engine; the synced records from the axis store). */
 export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now = Date.now()): Ladder | null {
@@ -142,8 +122,7 @@ export function ladderOf(course: CourseId, pieces: readonly RepPieceLike[], now 
   const order = (exId: string) => (learning.has(exId) ? 0 : 1 + placeOrder(exId) + 0.001 * essentialOrder(exId));
   const shelf = shelfOf(a.row, a.inp.exercises, a.passes, order, now, learning);
   const present = new Set<CharClass>(a.passes.filter((p) => shelf && p.tier >= shelf.target).flatMap((p) => (p.cls ? [p.cls as CharClass] : [])));
-  const round = roundOfferOf(a.row, a.passes, lp, now);
-  return { course, level: a.row.level, shelf, round, roundMiss: round?.wait === 'retry' ? lastPerfMiss(pieces, a.inp.pieces, round.retryIn) : null, refresh: refreshList(lp), pieces: lp, present };
+  return { course, level: a.row.level, shelf, refresh: refreshList(lp), pieces: lp, present };
 }
 
 /** The stored pieces, loaded and kept current after every save. */
@@ -173,61 +152,18 @@ export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, co
   const he = lang === 'he';
   const [why, setWhy] = useState(false);
   const s = ladder.shelf;
-  const r = ladder.round;
-  if (!s && !r) return null;
+  if (!s) return null;
   const whySheet = why && (
     <Sheet title={he ? 'איך עולים רמה ברפרטואר' : 'How Repertoire levels rise'} onClose={() => setWhy(false)} lang={lang} data-rep-why="1">
       <ol className="rs-why">
         <li>{he ? '3 יצירות שנלמדו ברמה הזו ומעלה, בשני סולמות לפחות.' : '3 learned pieces at this level or above, in 2 keys or more.'}</li>
         <li>{he ? 'מרמה 2: שני אופיים (זריזה, לירית, סגנון אחר). מרמה 4: גם שתי תקופות.' : 'From Level 2: 2 characters (agile, lyrical, other style). From Level 4: 2 periods too.'}</li>
-        <li>{he ? 'ואז נגינה אחת של יצירה שאתם יודעים מאשרת את הרמה.' : 'Then one performance of a piece you know confirms it.'}</li>
       </ol>
       <p className="k-note">{he ? 'יצירה שלא משלימה דבר עדיין נותנת דקות ו־XP.' : 'A piece that fills nothing still gives minutes and XP.'}</p>
     </Sheet>
   );
   const whyBtn = <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'למה אלה?' : 'Why these?'} onClick={() => setWhy(true)} data-rep-why-open="1" />;
 
-  // a ready tier waiting for its round (§4.2)
-  if (r) {
-    const piece = r.pieceKey ? exLib(`rep:${r.pieceKey}`) : undefined;
-    const caption = r.open
-      ? he
-        ? 'נגינה אחת של יצירה שאתם יודעים מאשרת אותה · 2 דק׳'
-        : 'One performance of a piece you know confirms it · 2 min'
-      : r.wait === 'retry'
-        ? <MissText text={roundMissText(ladder.roundMiss ?? perfMissOf(null, 0, null, r.retryIn), lang, he ? 'הרפרטואר' : 'Repertoire')} lang={lang} />
-        : r.wait === 'session'
-          ? he
-            ? 'הסבב נפתח באימון הבא'
-            : 'The round opens next session'
-          : he
-            ? 'בפעם הבאה, לפני נגינות אחרות'
-            : 'Next time, before other takes';
-    return (
-      <Card title={he ? `${levelWord(r.tier, lang)} מוכנה` : `${levelWord(r.tier, lang)} ready`} caption={caption} trailing={whyBtn} className="rs-card" data-rep-round={r.tier} data-rep-round-open={r.open ? 1 : 0}>
-        {piece && (
-          <Rows>
-            <Row icon={<ComposerPortrait k={piece.composerKey} size={40} />} name={<span dir="auto"><TitleText text={piece.title[lang]} /></span>} hint={<bdi>{piece.composer[lang].replace(/\s*\(.*\)\s*$/, '')}</bdi>} chevron={false} className="lb-row" />
-          </Rows>
-        )}
-        {r.open && r.pieceKey && (
-          <Button
-            size="md"
-            variant="primary"
-            block
-            onClick={() => {
-              setRoundIntent({ pieceId: r.pieceKey!, tier: r.tier, u: r.u });
-              onOpenPiece(null, r.pieceKey);
-            }}
-            data-rep-round-go="1"
-          >
-            {he ? 'לנגן את הסבב' : 'Take the round'}
-          </Button>
-        )}
-        {whySheet}
-      </Card>
-    );
-  }
   if (!s) return null;
   const first = s.missing[0];
   // never "0 of 3" (no discouraging zeros): before the first learned piece the caption names only what comes next

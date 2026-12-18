@@ -6,7 +6,7 @@
 //
 // The ladder in one rule (§2.6): Level t stands when 3 learned pieces are credited at tier ≥ t (the min(3, |E(t)|) rule
 // every axis uses), in ≥ 2 keys, from Level 2 of ≥ 2 character classes (A agile / B lyrical / C other style), from Level 4
-// also of ≥ 2 periods or styles; the promotion round (one cold performance run) is P3.
+// also of ≥ 2 periods or styles; Repertoire has no promotion round (owner 2026-12-18).
 
 import { sessionsOf, type Session } from './measure/sessionsAdapter';
 import { pieceInstOfCourse, type PieceInstrumentId } from './registry';
@@ -16,7 +16,7 @@ import { libraryFor, libraryItem, libraryPieceId } from '../content/classicalLib
 import { labelOf } from '../content/library/pieceLabels';
 import { PIECE_FACTS } from '../content/library/pieceFacts';
 import { estimateLevel, modelOf, modelOfTable } from './piece/pieceDifficulty';
-import { charClassOf, DELTA, performanceRuns, REP_PREFIX, repPassOf, repStateOf, runOk, spanOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
+import { charClassOf, DELTA, REP_PREFIX, repPassOf, repStateOf, runOk, spanOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
 import { figuresOfLibrary } from './library/techSpans';
 import { passageFigures, type Figure } from './piece/passageFigures';
 import { passageTransfers, type PassageTake, type XferPass } from './library/transfer';
@@ -191,7 +191,7 @@ export interface RepAreaInputs {
    *  writer may store, so an undone mark takes its effect away from the stored high-water too (§2.10, §7.2). */
   measured: AxisPass[];
   /** Per stored piece of this instrument: its state (the list, the headline, refresh invitations). */
-  pieces: { key: string; libId?: string; state: RepState; /** §4.2 its performance runs (the promotion round's evidence). */ perf: { at: string; pass: boolean }[] }[];
+  pieces: { key: string; libId?: string; state: RepState; }[];
   /** Some piece's level or "learned" rests on a teacher's mark now. */
   teacher: boolean;
   /** The distinct local days with a piece take (display; the round's retry rule counts `sessions`). */
@@ -216,7 +216,7 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
     const ctx = repCtxOf(sp, now);
     const state = repStateOf(sp.plan, ctx);
     const key = pieceKeyOf(sp);
-    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state, perf: performanceRuns(sp.plan, state.u ?? (state.sections.length ? Math.min(...state.sections.map((x) => x.u)) : null)) });
+    out.push({ key, ...(sp.libId ? { libId: sp.libId } : {}), state });
     // an own piece is an exercise at its credited estimate (a library excerpt kept under its own id: its record only)
     if (!libIds.has(REP_PREFIX + key) && !sp.libId && ctx.level !== null) own.push({ id: REP_PREFIX + key, tier: clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), available: true, keys: ctx.tonic === null ? 0 : 1, ...(ctx.tonic === null ? {} : { keySet: [ctx.tonic] }), cls: ctx.cls });
     // owner 2026-12-12 per-hand tracking: a piece's run plays its written parts, so its record is credited to them

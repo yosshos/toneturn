@@ -25,7 +25,7 @@ const srcFiles = (dir: string): string[] =>
 const H = 3600_000;
 const T0 = Date.UTC(2026, 11, 1, 9);
 const iso = (ms: number) => new Date(ms).toISOString();
-const KINDS: RoundKind[] = ['cold-takes', 'fresh-items', 'unseen-blocks', 'performance', 'ear-sprt'];
+const KINDS: RoundKind[] = ['cold-takes', 'fresh-items', 'unseen-blocks', 'ear-sprt'];
 const axisStub = (o: Partial<Record<'rankHW' | 'shownHW', number>> = {}, passes: AxisPass[] = []) =>
   ({ passes: () => passes, rankHW: () => o.rankHW ?? null, shownHW: () => o.shownHW ?? null, barHW: () => null, placedTier: () => null, courseHW: () => null }) as never;
 
@@ -81,17 +81,23 @@ describe('am-one-retry (§2.5): one growing wait for every round kind', () => {
 });
 
 describe('am-one-round (§2.4): every area of every course has a registered round kind and rises only through promote', () => {
-  it('every area resolves to one of the five kinds; an unwired one names its build phase', () => {
+  it('every area resolves to one of the four kinds (Repertoire to none: owner 2026-12-18); an unwired one names its build phase', () => {
     for (const c of COURSES.map((x) => x.id) as CourseId[]) {
       for (const a of axesOf(c)) {
         const k = roundKindOf(c, a.id);
-        expect(KINDS).toContain(k);
+        if (a.id === 'repertoire' && c !== 'ear') expect(k, `${c}:${a.id}`).toBeNull();
+        else expect(KINDS).toContain(k);
         // live since M2, Improvisation since SPEC-SKILLS-FIX stage 3: every instrument area; Ear since 2026-12-18
         const live = c !== 'voice';
         if (!live) expect(roundPending(c, a.id), `${c}:${a.id}`).toMatch(/^M\d/);
         else expect(roundPending(c, a.id), `${c}:${a.id}`).toBeNull();
       }
     }
+  });
+  it('Repertoire has no round (owner 2026-12-18): a ready tier is the level at once', () => {
+    const r = promote({ ready: 2, hw: null, readyAt: () => T0, tries: () => [], sessions: sessionsOf([{ at: T0 }]), noRound: true });
+    expect(r).toMatchObject({ level: 2, waiting: null });
+    expect(promote({ ready: 2, hw: null, readyAt: () => T0, tries: () => [], sessions: sessionsOf([{ at: T0 }]) })).toMatchObject({ level: 0, waiting: 2 });
   });
   it('Level 0 needs no round; a ready tier above it waits for one', () => {
     const r = promote({ ready: 2, hw: null, readyAt: () => T0, tries: () => [], sessions: sessionsOf([{ at: T0 }]) });
@@ -114,7 +120,7 @@ describe('am-never-falls (§2.6, P1): a stored level is never lowered by a missi
 
 describe('am-module-* (§3A): one credit function for every module', () => {
   const take = (o: Partial<TakeRecord> = {}): TakeRecord => ({ module: 'key-session', course: 'keys', family: 'scales', levelId: 'scales-3', key: 0, at: iso(T0), clean: true, timed: true, role: 'prepared', ...o });
-  const roles: TakeRole[] = ['first-contact', 'prepared', 'memory', 'performance', 'fixed', 'test', 'round'];
+  const roles: TakeRole[] = ['first-contact', 'prepared', 'memory', 'fixed', 'test', 'round'];
   const fams: [string, string][] = [['scales', 'scales-3'], ['voicings', 'voicings-3'], ['k-comp', 'k-comp-2'], ['k-read', 'k-read-2'], ['k-ear', 'k-ear-2'], ['k-tune', 'k-tune-1'], ['control', 'control-3'], ['k-rhythm', 'k-rhythm-2']];
   it('am-module-coverage: every module has a row in MODULE_CREDIT', () => {
     expect(new Set(Object.keys(MODULE_CREDIT))).toEqual(new Set(MODULE_KINDS));

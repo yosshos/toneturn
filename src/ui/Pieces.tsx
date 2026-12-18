@@ -42,7 +42,8 @@ import { PHRASES, SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { hasJump, passOf, repeatStyleFor, withoutRepeats } from '../engine/piece/repeats';
-import { continuePieces as continueRows, type ContinueRow } from '../engine/piece/continue';
+import { myPieces, standingOf, type ContinueRow, type MyPieceRow } from '../engine/piece/continue';
+import { compareStanding, sortByStanding, type PieceStanding } from '../engine/library/browse';
 import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
@@ -94,15 +95,14 @@ import { MUSIC_FROM } from '../engine/piece/stages';
 import { layerGo } from './PieceDone';
 import type { TouchLine } from '../engine/drills/types';
 import { pieceKeyOf, repCtxOf } from '../engine/repertoireArea';
-import { performanceRuns, repStateOf } from '../engine/piece/repState';
-import { perfMissOf, roundMissText } from '../engine/roundMiss';
+import { repStateOf } from '../engine/piece/repState';
 import { RepertoireBar } from './LevelBarContexts';
 import { pieceNameOf } from './LevelBar';
 import { afterRunLine, catalogueText, courseOfInstrument, ladderOf, levelWord, libraryFillsView, pieceLevelNote, repPageLines, RepShelfTop, softLine } from './RepShelf';
 import { timingOf } from '../engine/piece/teacherMarks';
-import { clearRoundIntent, peekRoundIntent, type RoundIntent } from './repRound';
 import { progressStores } from './courseProgress';
-import { Button, Card, Chip } from './kit';
+import { Button, Chip } from './kit';
+import { ExitLevelUp } from './session/ExitLevelUp';
 import { PIANO, pieceInstrument, type PieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
 import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
@@ -166,23 +166,37 @@ export function libraryProgress(ps: StoredPiece[]): Map<string, { stage: StageId
   }
   return out;
 }
+/** Where each library piece stands on this device (the one status order, engine/library/standing.ts): by library id, the
+ *  stored piece's own standing; a full piece whose excerpt (its opening bars) was begun reads "in progress" until it is
+ *  started itself — never learned, the full piece is longer (as `libraryProgress`). The sort key of every list of library
+ *  pieces: My pieces, the classical library, the repertoire tiers. */
+export function libraryStandings(ps: readonly StoredPiece[]): Map<string, PieceStanding> {
+  const out = new Map<string, PieceStanding>();
+  const keep = (id: string, st: PieceStanding) => {
+    const cur = out.get(id);
+    if (!cur || compareStanding(st, cur) < 0) out.set(id, st);
+  };
+  for (const sp of ps) if (sp.libId) keep(sp.libId, standingOf(sp));
+  for (const sp of ps) {
+    const full = sp.libId ? fullPieceOf(sp.libId) : null;
+    const st = standingOf(sp);
+    if (full && !out.has(full) && st.status !== 'rest') out.set(full, { status: 'progress', at: st.at });
+  }
+  return out;
+}
 /** The library rows on My pieces when the whole library is a tap away: the pieces started on this device, then the
- *  essential pieces, by level — at most `max` (the full list, 100+ items, lives on the library screen). */
-export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>, max = 8): LibraryItem[] {
+ *  essential pieces, by level — at most `max` (the full list, 100+ items, lives on the library screen) — then in the one
+ *  status order (learned, in progress, the rest; the library's order inside each). */
+export function libraryPreview(items: LibraryItem[], prog: Map<string, unknown>, max = 8, standings?: Map<string, PieceStanding>): LibraryItem[] {
   const byLevel = (a: LibraryItem, b: LibraryItem) => a.level - b.level || Number(b.essential) - Number(a.essential);
   const started = items.filter((x) => prog.has(x.id)).sort(byLevel);
   const ess = items.filter((x) => x.essential && !prog.has(x.id)).sort(byLevel);
-  return [...started, ...ess].slice(0, Math.max(max, started.length));
+  const pick = [...started, ...ess].slice(0, Math.max(max, started.length));
+  return standings ? sortByStanding(pick, (x) => standings.get(x.id)) : pick;
 }
-/** The started pieces for "Continue" (engine/piece/continue.ts), titled in the UI language. */
-export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): ContinueRow[] => {
-  const by = new Map(ps.map((sp) => [sp.id, sp]));
-  // SPEC-SESSION-SUMMARY §9.2: a quiet "5 days in a row" while the run on the piece is alive (today or yesterday)
-  return continueRows(ps, (sp) => (sp.libId ? libraryItem(sp.libId)?.title[lang] : undefined) ?? sp.piece.title).map((r) => {
-    const st = pieceStreak(by.get(r.id)?.days, today);
-    return st.alive && st.run >= 2 ? { ...r, run: st.run } : r;
-  });
-};
+/** A "My pieces" card's extra words: the composer, the stage line ("Parts 5/8", "Tempo ♩126 → ♩140") and when it was last
+ *  practised. A learned piece carries its mark. */
+export type MyPieceCardRow = MyPieceRow & { composer?: string; line?: string };
 /** A Continue row's words. No discouraging zeros (owner 2026-11-29): a piece just started reads "Started", never "0%"
  *  nor "0/24 bars" — the share shows once it rounds to 1 % or more, the bars once one is clean. */
 export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang: 'en' | 'he'): { mark: string; bars: string } {
@@ -191,9 +205,6 @@ export function continueWords(r: Pick<ContinueRow, 'pct' | 'bars' | 'of'>, lang:
   const word = he ? 'תיבות' : 'bars';
   return { mark: pc > 0 ? `${pc}%` : he ? 'התחלתם' : 'Started', bars: r.bars > 0 ? `${r.bars}/${r.of} ${word}` : `${r.of} ${word}` };
 }
-/** A Continue card's extra words: the composer, the stage line ("Parts 5/8", "Tempo ♩126 → ♩140") and when it was last
- *  practised. */
-export type ContinueCardRow = ContinueRow & { composer?: string; line?: string };
 /** "Last practised": today / yesterday / N days ago (by local day). */
 export function practisedAgo(iso: string, lang: 'en' | 'he', today = localDay(new Date())): string {
   const he = lang === 'he';
@@ -214,38 +225,45 @@ export function continueStageLine(sp: Pick<StoredPiece, 'piece' | 'plan'>, lang:
     return null;
   }
 }
-/** The Continue cards of these stored pieces (the one source: continuePieces), with composer and stage line. */
-export function continueCards(ps: StoredPiece[], lang: 'en' | 'he'): ContinueCardRow[] {
+/** The "My pieces" cards of these stored pieces (the one source: engine/piece/continue.ts myPieces — learned first, then
+ *  under way, the newest practice first), titled in the UI language, with composer, stage line and the day run. */
+export function myPieceCards(ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): MyPieceCardRow[] {
   const by = new Map(ps.map((sp) => [sp.id, sp]));
-  return continuePieces(ps, lang).map((r) => {
+  // SPEC-SESSION-SUMMARY §9.2: a quiet "5 days in a row" while the run on the piece is alive (today or yesterday)
+  return myPieces(ps, (sp) => (sp.libId ? libraryItem(sp.libId)?.title[lang] : undefined) ?? sp.piece.title).map((r) => {
     const sp = by.get(r.id)!;
+    const st = pieceStreak(sp.days, today);
     const it = sp.libId ? libraryItem(sp.libId) : undefined;
     const composer = (it ? it.composer[lang] : sp.piece.composer)?.replace(/\s*\(.*\)\s*$/, '');
-    const line = continueStageLine(sp, lang);
-    return { ...r, ...(composer ? { composer } : {}), ...(line ? { line } : {}) };
+    const line = r.learned ? null : continueStageLine(sp, lang);
+    return { ...r, ...(st.alive && st.run >= 2 ? { run: st.run } : {}), ...(composer ? { composer } : {}), ...(line ? { line } : {}) };
   });
 }
-/** Up to this many Continue cards before "All N". */
-export const CONTINUE_MAX = 3;
+/** The pieces under way only (the Continue rows; the library opens on the level of the first). */
+export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he', today = localDay(new Date())): ContinueRow[] => myPieceCards(ps, lang, today).filter((r) => !r.learned);
+/** Up to this many "My pieces" cards before "All N". */
+export const MY_PIECES_MAX = 4;
 /**
- * "Continue" (owner 2026-12-13): the FIRST block on every repertoire entry (Repertoire, My pieces, the library), right
- * under the header — the pieces under way, most recently practised first, each a compact card (title, composer, stage
- * line, progress bar, last practised) that opens the piece. Up to 3 (side by side on a wide screen, a list on a phone),
- * then "All N". Learned pieces are not here (they are in the repertoire). Nothing under way: no block at all.
+ * "My pieces" (owner 2026-12-18; it was "Continue", 2026-12-13): the FIRST block on every repertoire entry (Repertoire,
+ * the classical library, My pieces), right under the header — the learner's pieces, learned ones first, then those under
+ * way, the newest practice first in each group. Each is the compact card (title, composer, stage line, progress bar, last
+ * practised) that opens the piece; a learned piece shows its learned mark in place of the share, with the marks' legend
+ * under the list. Up to 4 (side by side on a wide screen, a list on a phone), then "All N". Shown whenever the learner has
+ * a piece begun or learned; no piece, no block.
  */
-export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
+export function MyPiecesList({ rows, lang, onOpen }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return null;
   const he = lang === 'he';
-  const shown = all ? rows : rows.slice(0, CONTINUE_MAX);
+  const shown = all ? rows : rows.slice(0, MY_PIECES_MAX);
   return (
-    <section className="pc-continue" data-piece-continue={rows.length} aria-labelledby="pc-continue-h">
+    <section className="pc-continue" data-piece-mine={rows.length} aria-labelledby="pc-mine-h">
       <div className="pc-cont-hd">
-        <h2 className="pc-cont-title" id="pc-continue-h">
-          {he ? 'להמשיך' : 'Continue'}
+        <h2 className="pc-cont-title" id="pc-mine-h">
+          {he ? 'היצירות שלי' : 'My pieces'}
         </h2>
-        {rows.length > CONTINUE_MAX && (
-          <button type="button" className="link pc-cont-all" onClick={() => setAll((x) => !x)} aria-expanded={all} data-piece-continue-all={rows.length}>
+        {rows.length > MY_PIECES_MAX && (
+          <button type="button" className="link pc-cont-all" onClick={() => setAll((x) => !x)} aria-expanded={all} data-piece-mine-all={rows.length}>
             {all ? (he ? 'פחות' : 'Fewer') : he ? `הכול (${rows.length})` : `All ${rows.length}`}
           </button>
         )}
@@ -253,13 +271,13 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; 
       <ul className="pc-cont-grid">
         {shown.map((r) => (
           <li key={r.id}>
-            <button type="button" className="pc-cont-card" onClick={() => onOpen(r.id)} data-piece-continue-row={r.id}>
+            <button type="button" className={`pc-cont-card${r.learned ? ' learned' : ''}`} onClick={() => onOpen(r.id)} data-piece-mine-row={r.id} data-piece-mine-state={r.learned ? (r.full ? 'full' : 'learned') : 'progress'}>
               <span className="pc-cont-top">
                 <b dir="auto" className="pc-cont-name">
                   <TitleText text={r.title} />
                 </b>
                 <span className="pc-cont-mark" data-continue-mark>
-                  {continueWords(r, lang).mark}
+                  {r.learned ? <PieceMark k={r.full ? 'full' : 'learned'} lang={lang} /> : continueWords(r, lang).mark}
                 </span>
               </span>
               {r.composer && (
@@ -267,11 +285,14 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; 
                   <bdi>{r.composer}</bdi>
                 </small>
               )}
-              <span className="pc-cont-bar" aria-hidden="true">
-                <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
-              </span>
+              {/* a learned piece is whole: its mark says so, a full bar would only repeat it */}
+              {!r.learned && (
+                <span className="pc-cont-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.max(2, Math.round(r.pct * 100))}%` }} />
+                </span>
+              )}
               <small className="pc-cont-line" dir="auto">
-                {r.line ? r.line : r.stage ? STAGE_NAME[r.stage][lang] : <bdi>{continueWords(r, lang).bars}</bdi>}
+                {r.line ? r.line : r.learned ? <bdi>{continueWords(r, lang).bars}</bdi> : r.stage ? STAGE_NAME[r.stage][lang] : <bdi>{continueWords(r, lang).bars}</bdi>}
                 {' · '}
                 {practisedAgo(r.at, lang)}
                 {r.run ? (
@@ -285,6 +306,8 @@ export function ContinueList({ rows, lang, onOpen }: { rows: ContinueCardRow[]; 
           </li>
         ))}
       </ul>
+      {/* every set of marks has a legend: the learned mark, and "fully learned" once a piece shows it */}
+      {rows.some((r) => r.learned) && <MarksLegend lang={lang} className="pc-marks-legend" />}
     </section>
   );
 }
@@ -706,6 +729,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const libProg = useMemo(() => libraryProgress(pieces ?? []), [pieces]);
+  const libStand = useMemo(() => libraryStandings(pieces ?? []), [pieces]);
   const update = (sp: StoredPiece) =>
     setPieces((ps) => {
       const next = (ps ?? []).map((x) => (x.id === sp.id ? sp : x));
@@ -779,11 +803,11 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
         <h1>{tx.title}</h1>
         <ReportButton />
       </header>
-      {/* owner 2026-12-13: Continue is the first block, under the header (the shelf and the bar below it) */}
-      <ContinueList rows={continueCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
+      {/* owner 2026-12-13 / 2026-12-18: My pieces is the first block, under the header (the shelf and the bar below it) */}
+      <MyPiecesList rows={myPieceCards((pieces ?? []).filter((sp) => pieceInstOf(sp) === instId), lang)} lang={lang} onOpen={setOpen} />
       {/* §6.1 the "Toward Level N" shelf where learners look for it (owner 2026-12-09); the library keeps the full one */}
       {/* owner 2026-12-12 (docs/mock-level-progress.html): the Repertoire bar — 3 pieces per level, the nearly passed
-          first; a course without sub-area bars (or a round waiting) keeps the shelf card */}
+          first; a course without sub-area bars keeps the shelf card */}
       {courseOfInstrument(instId) && (
         <RepertoireBar
           course={courseOfInstrument(instId)!}
@@ -821,7 +845,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       )}
       {pieces && !pieces.some((sp) => !isImport(sp) && pieceInstrument(sp.instrument).id === instId) && <p className="field-hint">{tx.none}</p>}
       <ul className="ch-list pc-list">
-        {(pieces ?? []).filter((sp) => !isImport(sp) && pieceInstOf(sp) === instId).map((sp) => {
+        {sortByStanding((pieces ?? []).filter((sp) => !isImport(sp) && pieceInstOf(sp) === instId), standingOf).map((sp) => {
           const pr = planProgress(sp.plan, sp.piece.bars.length);
           if (ask === sp.id)
             return (
@@ -880,7 +904,7 @@ export function PiecesScreen({ settings, onBack, onMinutes, reward, openId, onLi
       <p className="field-hint">{inst.id === 'guitar' ? tx.guitarHint : tx.libraryHint}</p>
       {!lib.length && <p className="field-hint" data-library-empty="1">{tx.libraryEmpty}</p>}
       <ul className="ch-list pc-list" data-pd-library="1">
-        {(onLibrary ? libraryPreview(lib, libProg) : [...lib].sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential)))
+        {(onLibrary ? libraryPreview(lib, libProg, 8, libStand) : sortByStanding([...lib].sort((a, b) => a.level - b.level || Number(b.essential) - Number(a.essential)), (x) => libStand.get(x.id)))
           .map((it) => {
             const pr = libProg.get(it.id);
             return (
@@ -1169,24 +1193,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }, [gen]);
   const beatAt = useRef<{ beat: number; t: number } | null>(null);
   const tintRef = useRef<(beat: number | null) => void>(() => {});
-  // SPEC-REPERTOIRE-READING §4.2 the promotion round asked for from the library: a gate page, then one cold run of the
-  // whole piece at ≥ its credited tempo, logged as a performance run (`perf`)
-  const [round, setRound] = useState<RoundIntent | null>(() => peekRoundIntent(sp.id));
-  const [roundGo, setRoundGo] = useState(false);
-  useEffect(() => {
-    if (round) clearRoundIntent();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ft0 = flowTask(plan, flow, pFull);
-  const roundTask = useMemo((): Task | null => {
-    if (!round) return null;
-    const end = plan.chunks.filter((c) => c.kind === 'chunk' || c.kind === 'spot').reduce((m, c) => Math.max(m, c.to), 0);
-    const whole = plan.chunks.find((c) => c.kind === 'join' && c.from === 0 && c.to === end) ?? plan.chunks[0];
-    return whole ? { chunk: whole.id, kind: 'review', from: 0, to: end, tempo: Math.max(floorOf(plan, { from: 0, to: end }), Math.ceil((round.u ?? 1) * plan.target)) } : null;
-  }, [round, plan.chunks, plan.target]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ftRaw: FlowTask = round && roundGo && roundTask ? { stage: 'review', task: roundTask } : ft0;
   // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo (the one control, the one resolver) on the scheduler's timed takes;
-  // never on an untimed pass, a memory take or the promotion round
-  const ownBase = ftRaw.task && !ftRaw.pre && !ftRaw.memory && !(round && roundGo) && isBalanced(plan) ? ftRaw.task : null;
+  // never on an untimed pass or a memory take
+  const ownBase = ft0.task && !ft0.pre && !ft0.memory && isBalanced(plan) ? ft0.task : null;
   // owner 2026-12-13 (the Minuet: ♩126 by hand on a run, then the coach's ♩140 on bars 8–9 ran at ♩168): the choice is
   // anchored to the coach's ask it was made on (its bars and ♩) — it holds for that take and its repeats at the same step,
   // and drops when the coach names a new step, so every take the coach announces starts at exactly the announced tempo
@@ -1196,24 +1206,24 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   if (!running) stepsAtTake.current = ownSteps;
   const own = ownBase ? pieceOwnTask(plan, ownBase, stepsAtTake.current) : null;
   // the control's view: the learner's current choice (shown at once, "next ♩88" while a take runs); a held stage (the
-  // promotion round, an untimed pass, a memory take) still shows the control with its reason — never hidden or locked
-  const ownCtl = ownBase ? pieceOwnTask(plan, ownBase, ownSteps).plan : ftRaw.task && isBalanced(plan) ? ownResolve({ coach: ftRaw.task.tempo, steps: ownSteps, target: plan.target, plain: false, hold: round && roundGo ? 'promotion' : ftRaw.pre ? 'untimed' : 'review' }) : null;
-  const ownCoach = ownBase?.tempo ?? ftRaw.task?.tempo ?? 0;
-  const ftO: FlowTask = own && own.task !== ownBase ? { ...ftRaw, task: own.task } : ftRaw;
+  // an untimed pass, a memory take) still shows the control with its reason — never hidden or locked
+  const ownCtl = ownBase ? pieceOwnTask(plan, ownBase, ownSteps).plan : ft0.task && isBalanced(plan) ? ownResolve({ coach: ft0.task.tempo, steps: ownSteps, target: plan.target, plain: false, hold: ft0.pre ? 'untimed' : 'review' }) : null;
+  const ownCoach = ownBase?.tempo ?? ft0.task?.tempo ?? 0;
+  const ftO: FlowTask = own && own.task !== ownBase ? { ...ft0, task: own.task } : ft0;
   // SPEC-REPERTOIRE-READING §2.8 (P7): a full run with or without the repeats both count — the learner's choice, on a run
   // of the whole piece only (not a probe, a hands-separate pass or a memory step); the click, the cursor and the judge
   // follow the piece without them, and the take is recorded as the full run it is (take.ts noRep)
   const nr = useMemo(() => withoutRepeats(pFull), [pFull]);
   const [noRep, setNoRep] = useState(false);
-  const fullRun = !!ftRaw.task && !ftRaw.pre && !ftRaw.memory && ftRaw.task.from === 0 && ftRaw.task.to >= pFull.bars.length - 1;
+  const fullRun = !!ft0.task && !ft0.pre && !ft0.memory && ft0.task.from === 0 && ft0.task.to >= pFull.bars.length - 1;
   const nrOn = noRep && fullRun && !!nr;
   const p = nrOn ? nr!.piece : pFull;
   const ft: FlowTask = nrOn ? { ...ftO, task: { ...ftO.task!, from: 0, to: nr!.piece.bars.length - 1 } } : ftO;
   const task = ft.task;
   // SPEC-SESSION-FRAME D1: ENTRY before the practice screen at a new session only (≥ 2 h since the last take) — after
-  // the last session's summary when there is one (its Carry on opens it), never over the meet page, the promotion round's gate or a piece
+  // the last session's summary when there is one (its Carry on opens it), never over the meet page or a piece
   // learned on opening; within a session Back → open goes straight to practice
-  const [entry, setEntry] = useState<boolean>(() => !stale && flow.met && !round && !promoted.current && !!ft0.task && pieceNewSession(plan, sp.session?.takes[sp.session.takes.length - 1]?.at, new Date()));
+  const [entry, setEntry] = useState<boolean>(() => !stale && flow.met && !promoted.current && !!ft0.task && pieceNewSession(plan, sp.session?.takes[sp.session.takes.length - 1]?.at, new Date()));
   const entryFrame = useMemo(() => (entry ? pieceFrame({ mode: 'entry', plan, piece: pFull, title: frameTitle, now: new Date(), stats: extra.current.sessions, flow }) : null), [entry, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   // §2.7 / §6 the piece's repertoire line, and §6.1 (3) the soft line when it fills nothing new
   const repLines = useMemo(() => repPageLines({ ...sp, plan }, lang), [sp, plan, lang]);
@@ -1571,7 +1581,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setSummary(null);
     // SPEC-SESSION-FRAME D1: the last session summed up, a new session starts with its ENTRY (today's plan); within the
     // 2 h of the last take, practice goes on
-    if (ft.stage !== 'meet' && task && !round && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
+    if (ft.stage !== 'meet' && task && pieceNewSession(plan, stale?.takes[stale.takes.length - 1]?.at, new Date())) setEntry(true);
     else if (ft.stage !== 'meet') void say([briefOf(ft, p, lang, inst, lvl)]);
   };
   /** ENTRY's Start (or a MIDI note after 2.5 s): the practice screen, its first task's brief counted as given — Toni says
@@ -1633,7 +1643,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pre: ft.pre ?? null,
     memory: ft.memory ?? null,
     task: task ? { chunk: task.chunk, kind: task.kind, from: task.from, to: task.to, tempo: task.tempo, spot: task.spot ?? null } : null,
-    flags: { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, round: !!round, untimed, wait, hasMidi, src, hand: hand ?? null, canDefer },
+    flags: { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, untimed, wait, hasMidi, src, hand: hand ?? null, canDefer },
     flowChunk: task ? (flow.chunks[task.chunk] ?? null) : null,
     plan: { target: plan.target, day: plan.day, done: plan.done, chunks: plan.chunks.length, ownSteps: ownSteps ?? null },
     session: { takes: sp.session?.takes.length ?? 0, startedAt: sp.session?.startedAt ?? null, closed: sp.closed?.length ?? 0, stale: !!stale },
@@ -1968,29 +1978,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const fl0 = flowLine(flowEvs, lang, inst, w.wrong, p);
     const c = pieceCele(coachEvs, lang);
     if (c) setDoneNow({ tempo: c.tempo, target: c.target, mark: c.k, ...(c.both ? { both: true } : {}) });
-    if (round && roundGo) {
-      // §4.2 the round's take: logged as a performance run; the result in one line (no zero, no loss)
-      const L = out.plan.log;
-      const pl = L.length ? { ...out.plan, log: [...L.slice(0, -1), { ...L[L.length - 1], perf: true }] } : out.plan;
-      const lastAt = pl.log[pl.log.length - 1]?.at;
-      const pass = !!performanceRuns(pl, round.u).find((x) => x.at === lastAt)?.pass;
-      // §6 "Performed: start to end, no stops"
-      // owner rule "never a bare not-yet": a miss says which rule the take broke against what it asks, and when the round comes back
-      const missLine = (): string => {
-        const course = courseOfInstrument(sp.instrument ?? lib?.instrument);
-        let retryIn: number | null = null;
-        try {
-          if (course) retryIn = ladderOf(course, [...(progressStores().pieces ?? []).filter((x) => pieceKeyOf(x) !== pieceKeyOf(sp)), { ...sp, plan: pl }])?.round?.retryIn ?? null;
-        } catch {
-          retryIn = null;
-        }
-        return roundMissText(perfMissOf(pl.log[pl.log.length - 1] ?? null, pl.target, round.u, retryIn, p.title), lang, he ? 'הביצוע' : 'the performance');
-      };
-      const ln = pass ? (he ? `נוגנה מההתחלה עד הסוף, בלי עצירות · עליתם ל${levelWord(round.tier, lang)}` : `Performed start to end, no stops · promoted to ${levelWord(round.tier, lang)}`) : pl.log.length ? missLine() : he ? 'הבדיקה חוזרת אחרי עוד תרגול' : 'The check comes back after more practice';
-      setRound(null);
-      setRoundGo(false);
-      return after(pl, out.flow, ln, { ...said, issue: pass ? null : out.why });
-    }
     // §6 "After a run": the take that made the piece learned (or raised its level) says so, in place of the coach's line
     const learnedLn = afterRunLine(repStateOf(plan, repCtx), repStateOf(out.plan, repCtx), plan.target, lang);
     // owner 2026-12-13 (ornaments: two marks): a played ornament is checked from the first take — on a clean take, the
@@ -2051,34 +2038,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       {repLines.state}
     </p>
   );
-  // §4.2 the round's gate page (a brief, then the usual take screen)
-  if (round && !roundGo && roundTask) {
-    return (
-      <main className="panel-screen pieces pc-practice" data-piece-practice={sp.id} data-rep-gate={round.tier}>
-        {head}
-        <Card title={he ? 'סבב עלייה' : 'Promotion round'} caption={levelWord(round.tier, lang)} className="rs-gate">
-          <ul>
-            <li>{he ? 'נגינה אחת, מהתיבה הראשונה עד האחרונה, בלי עצירות.' : 'One run, first bar to last, no stops.'}</li>
-            <li>
-              {he ? 'בטמפו ' : 'At '}
-              <bdi dir="ltr">♩{roundTask.tempo}</bdi>
-              {he ? ' ומעלה.' : ' or faster.'}
-            </li>
-            <li>{he ? 'אפשר לכבות את הסמן. כ־2 דקות.' : 'Cursor off if you like. About 2 min.'}</li>
-          </ul>
-          <div className="rs-gate-act">
-            <Button size="lg" variant="primary" block onClick={() => setRoundGo(true)} data-rep-gate-start="1">
-              {he ? 'להתחיל' : 'Start'}
-            </Button>
-            <Button size="md" variant="ghost" block onClick={() => setRound(null)} data-rep-gate-skip="1">
-              {he ? 'לא עכשיו' : 'Not now'}
-            </Button>
-          </div>
-        </Card>
-      </main>
-    );
-  }
-
   // AUDIT-UNIFY step 7: where a new piece starts and why (the profile prior), until its first take or a measured free pass
   const startLine = plan.prior && !plan.log.length && !plan.chunks.some((c) => c.free) ? priorLine(plan.prior, lang) : null;
   // Stage 0: meet the piece — the map, the target, a listen; one tap opens the work
@@ -2219,6 +2178,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     return <VariantTake lang={lang} title={lib ? lib.title[lang] : pFull.title} piece={pFull} drill={pvDrill} offer={variant} cal={cal} onBack={() => (setVariant(null), setPvLast(null))} onTake={variantTake} last={pvLast} />;
   // owner 2026-12-13 (the one-performance rule): the piece just learned — the celebration and what comes next
   const donePanel = doneNow && (
+    <>
     <PieceDone
       lang={lang}
       title={lib ? lib.title[lang] : p.title}
@@ -2243,6 +2203,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // SPEC-SESSION-FRAME: the celebration first, then the session's EXIT (its Done leaves); nothing played: leave
       onContinue={hasTakes() ? () => (setDoneNow(null), summary ? undefined : endSession()) : leave}
     />
+    {/* the level this piece raised, once: the shared session-end moment (also on the session's exit frame) */}
+    <ExitLevelUp lang={lang} />
+    </>
   );
   // SPEC-SESSION-FRAME: EXIT (the session's debrief, or the last session on opening) and ENTRY (a new session's plan) are
   // whole screens; the piece learned shows its celebration first (PieceDone), then EXIT
@@ -2265,7 +2228,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   }
   if (entry && entryFrame && !doneNow && !summary) return <SessionFrame mode="entry" frame={entryFrame} lang={lang} onBack={leave} onStart={startEntry} />;
   return (
-    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage} data-rep-round-take={round && roundGo ? round.tier : undefined}>
+    <main className={`panel-screen pieces pc-practice${task && drill && !summary && !doneNow ? ' pc-fit' : ''}`} data-piece-practice={sp.id} data-flow-stage={ft.stage}>
       {head}
       {/* §2.7 the repertoire line beside the stage strip (no extra height on an exercise screen) */}
       <div className="pc-striprow">

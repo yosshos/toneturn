@@ -43,11 +43,10 @@ import { measuringItem, measuringTakes } from './measure/freshItemPass';
 import { stageOfItemId } from './reading/stages';
 import { hearingAllowance } from './practice/hearings';
 import { isPoolAttempt, pieceReadAttempts, POOL_ID } from './measure/readingPool';
-import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RoundKind, type RoundRecord, type RoundTake, type RoundTry } from './promotion';
+import { closedRecords, freshItemsSince, promote, readyAtOf, recordTries, roundCountsNow, roundKindOf, roundPending, roundTakeTimes, type PromotionIn, type PromotionOut, type RoundKind, type RoundRecord, type RoundTake } from './promotion';
 import { freshRoundKeyCount, freshRoundTries, roundSalt, roundTierOfSalt, stalestKeys, type FreshRoundArea, type FreshRoundTry, type RoundTakeIn } from './practice/freshRound';
 import { COLD_GAP_MS, sessionsIn, sessionsOf, type PracticeTake } from './measure/sessionsAdapter';
 import { pieceInstrument } from './piece/instrument';
-import type { RepState } from './piece/repState';
 import type { AxisRankCore } from './axisRank';
 import { generate, TRANSPOSE_STEPS, type LevelDef, type SpecTemplate } from './drills/generate';
 import { keySet, type KeyRef } from './practice/keySets';
@@ -629,7 +628,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
         const g = roundGate(pin, pr, now);
         const t = g.serveTier ?? pr.waiting;
         const served = g.countsNow || g.serveTier !== undefined;
-        const kind = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute });
+        const kind = roundKindOf(course, axis.id, { t, blockRoute: !!src.blockRoute })!;
         const exIds = new Set(exs.map((e) => e.id));
         const keyOk = gated ? (c: RoundPoolCand) => c.exerciseId.startsWith(CELL_PREFIX) || roundKeyOk(c.exerciseId, t, c.key) : () => true;
         // R6: a Touch or Time round also draws the learner's mastered combination items whose cell holds the tier
@@ -671,7 +670,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     // §2.8 Touch is measured on MIDI only: a microphone learner with no Touch level shows no number and is not counted
     const notMeasured = !!axis.repertoire || (axis.id === 'touch' && !!src.micOnly && row.level === null);
     const levelBar = notMeasured ? undefined : levelBarOf(course, row, pr?.waiting ?? null, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now() }, track);
-    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute }), retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
+    return { ...row, ...(levelBar ? { levelBar } : {}), status: notMeasured ? 'not-measured' : row.status, counted: row.counted && !notMeasured && !outOfTrack, ...(outOfTrack ? { outOfTrack: true as const } : {}), def: axis, played: playedEx.size, passed: new Set(passes.filter((p) => !p.exerciseId.startsWith(BLOCK_PREFIX)).map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes: persistPasses }, waiting, ...(pr && pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id, { t: pr.waiting, blockRoute: !!src.blockRoute })!, retryIn: pr.retryIn, ...roundOf } } : {}), ...(keys ? { keys } : {}), ...(subsOf(axis.id) ? { subs: subsOf(axis.id) } : {}) };
   });
   // B8: the one key learner of the course (the By key grid and entry read the same records the gate read)
   if (hasKeySets(course)) ROWS_LEARNER.set(rows, { passes: coursePassesOf(), evidence: courseEvidenceOf(), now: src.now ?? Date.now(), ...(track ? { track } : {}) });
@@ -866,7 +865,7 @@ function readingRow(course: CourseId, axis: AreaDef, items: Record<string, ItemS
   const levelsRead = new Set(attempts.map((a) => levelOfAttempt(a)?.levelId).filter(Boolean));
   const keys = hasKeySets(course) ? areaKeys(axis.id, pr.waiting ?? (core.rank ?? -1) + 1, { passes: all, now: src.now ?? Date.now() }, track) : undefined;
   const levelBar = levelBarOf(course, row, pr.waiting, { passes: all, now: src.now ?? Date.now() }, track);
-  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: levelsRead.size, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: core.rankHW, passes }, waiting: 0, fresh: freshCount(attempts, practice), ...(pr.waiting !== null && gate && servedT !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id)!, retryIn: pr.retryIn, keys: freshRoundKeys(course, area, pr.waiting, all, items, src.now ?? Date.now()), ...gate, readyAt: gated.readyAt(servedT) } } : {}), ...(roundLast ? { roundLast } : {}), ...(keys ? { keys } : {}) };
 }
 
 /**
@@ -1171,30 +1170,24 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const started = inp.pieces.some((p) => p.state.bestU > 0 || p.state.tierHW !== null) || storedPasses.length > 0 || inp.passes.length > 0;
   const hw = stored?.rankHW(course, axis.id) ?? null;
   const shownHW = stored?.shownHW(course, axis.id) ?? null;
-  // the one pipeline (tier test → round → shown level) over a set of records; `tierOf` = the piece tier the round reads
+  // the one pipeline (tier test → shown level) over a set of records. Repertoire has NO round (owner 2026-12-18): the tier
+  // test's ready tier is the level at once (promote() with `noRound`), 3 learned pieces at tier ≥ t in ≥ 2 keys.
   // SPEC-TRACKS §2 (T2): Repertoire · pieces is V — the classical pieces count in Classical, the standards and the jazz
   // roots shelf (rags, stride) in Jazz; an own piece with no period counts in both. The stored records stay whole.
   const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   const repIn = (x: { src?: string; period?: string }): boolean => !track || (x.src === 'std' || x.period === 'jazz-roots' ? track === 'jazz' : !x.period || track === 'classical');
-  const derive = (recs: AxisPass[], tierOf: (s: RepState) => number | null) => {
+  const derive = (recs: AxisPass[]) => {
     const all = mergeRepPasses(storedPasses, recs).filter(repIn);
     const ready = axisRankStageA({ exercises: all.length ? inp.exercises.filter(repIn) : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
-    // §4.2 the promotion round: one performance run of a learned piece credited at ≥ the ready tier
-    const tries = (t: number, after: number): RoundTry[] =>
-      inp.pieces
-        .filter((p) => (tierOf(p.state) ?? -1) >= t)
-        .flatMap((p) => p.perf.map((x) => ({ at: Date.parse(x.at), pass: x.pass, t: tierOf(p.state)! })))
-        .filter((x) => x.at > after)
-        .sort((a, b) => a.at - b.at);
-    const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries, sessions: inp.sessions });
+    const pr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: () => [], sessions: inp.sessions, noRound: true });
     const core = promotedCore(ready, pr);
     return { all, pr, core, row: instrumentAreaLevel(course, axis.id, core, shownHW, top, null, true).row };
   };
-  const live = derive(inp.passes, (s) => s.tierHW);
+  const live = derive(inp.passes);
   // §2.10 / §7.2 "undo restores": with a teacher's mark in effect, the store gets the measured evidence's rank, records and
   // shown level only (the live row shows the mark; the stored high-waters never hold it)
-  const meas = inp.teacher ? derive(inp.measured, (s) => s.hwMeasured ?? null) : live;
-  const { all, pr, row } = live;
+  const meas = inp.teacher ? derive(inp.measured) : live;
+  const { all, row } = live;
   const st = inp.pieces.map((p) => p.state);
   const learningPieces = inp.pieces.filter((p) => p.state.state === 'learning' && p.state.bestU > 0).sort((a, b) => b.state.bestU - a.state.bestU);
   const rep = {
@@ -1206,13 +1199,13 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   };
   // owner 2026-12-12: three pieces per level (ABRSM's three list pieces), the nearly passed first
   const exTier = new Map(inp.exercises.map((e) => [e.id, e.tier]));
-  // the level it leads to is the shelf's (repLadder.ts shelfOf): the round's, else the bar's next, else Level 1 at the start
-  const repNext = pr.waiting ?? row.bar?.next ?? (row.level === null ? FIRST_TARGET : row.level + 1);
+  // the level it leads to is the shelf's (repLadder.ts shelfOf): the bar's next, else Level 1 at the start
+  const repNext = row.bar?.next ?? (row.level === null ? FIRST_TARGET : row.level + 1);
   const levelBar =
     hasKeySets(course) && !(row.level !== null && row.level >= row.top) && repNext <= 8
-      ? repertoireBar({ level: row.level, next: repNext, passes: all, round: pr.waiting !== null, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })) })
+      ? repertoireBar({ level: row.level, next: repNext, passes: all, learning: inp.pieces.filter((p) => p.state.state === 'learning').map((p) => ({ key: p.key, u: p.state.bestU, tier: exTier.get(REP_PREFIX + p.key) ?? null })) })
       : undefined;
-  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep, ...(pr.waiting !== null ? { round: { tier: pr.waiting, kind: roundKindOf(course, axis.id), retryIn: pr.retryIn } } : {}) };
+  return { ...row, ...(levelBar ? { levelBar } : {}), def: axis, played: inp.pieces.filter((p) => p.state.bestU > 0).length, passed: new Set(all.map((p) => p.exerciseId)).size, ear: null, interim: false, persist: { rankHW: meas.core.rankHW, passes: inp.measured, ...(inp.teacher ? { shown: meas.row.level } : {}) }, waiting: 0, rep };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1291,11 +1284,13 @@ export const keyLearnerOf = (areas: readonly AreaRow[]): KeyLearner | undefined 
  */
 export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' | 'top' | 'course' | 'area'>>(r: R): R {
   if (r.level === null || r.level >= r.top) return r;
+  // an area with no round (Repertoire, owner 2026-12-18) names none: its ready tier is its level
+  if (roundKindOf(r.course, r.area) === null) return r;
   const roundBar = (t: number) => ({ next: t, have: 0, need: 1, into: 0.9, missing: ['round'] });
   if (r.round && r.round.tier > r.level) return r.bar?.next === r.round.tier && r.bar.missing.includes('round') ? r : { ...r, bar: roundBar(r.round.tier) };
   if (r.bar && r.bar.next > r.level + 1) {
     const t = r.bar.next - 1;
-    return { ...r, round: { tier: t, kind: roundKindOf(r.course, r.area), retryIn: null }, bar: roundBar(t) };
+    return { ...r, round: { tier: t, kind: roundKindOf(r.course, r.area)!, retryIn: null }, bar: roundBar(t) };
   }
   if (r.bar && r.bar.next <= r.level) return { ...r, bar: null };
   return r;

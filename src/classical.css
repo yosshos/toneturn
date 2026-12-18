@@ -64,7 +64,8 @@
 .pc-cont-card { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 10px 12px; text-align: start; border: 1px solid var(--line, rgba(30, 16, 51, 0.14)); border-radius: 14px; background: var(--card, #fff); color: inherit; font: inherit; cursor: pointer; }
 .pc-cont-card:hover { border-color: color-mix(in srgb, var(--accent, #6b4bd8) 45%, transparent); }
 .pc-cont-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.pc-cont-name { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* owner 2026-12-18: a long title ("Practical Method for Beginners, Exercise No. 21") keeps its distinguishing end: up to two lines, then the ellipsis */
+.pc-cont-name { flex: 1; min-width: 0; font-weight: 500; font-size: 0.9375rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .pc-cont-mark { flex: none; font-size: 0.75rem; color: var(--ink-dim, #6b6380); }
 .pc-cont-comp, .pc-cont-line { font-size: 0.8125rem; line-height: 1.35; color: var(--ink-dim, #6b6380); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pc-cont-bar { display: block; width: 100%; height: 6px; margin: 4px 0 2px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink, #1d1530) 10%, transparent); }

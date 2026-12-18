@@ -125,7 +125,7 @@ export interface ContentItem {
 export interface AreaLink { course: CourseId; area: string; rank: boolean; weight?: number } // weight = minutes share, default 1
 export interface TierEntry { t: number; range?: [number, number]; basis: 'spec' | 'rung' | 'table' | 'measured' | 'derived'; ref: string }
 export interface Measure {
-  round: RoundKind;                // 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt'
+  round: RoundKind;                // 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'ear-sprt'
   grade: 'notes' | 'time' | 'sung' | 'drum' | 'choice' | 'none';
   pass: 'cross-key' | 'piece' | 'quiz' | 'sung' | 'none';   // the pass rule family (frozen rules, memory pass-rule-freeze)
   input: 'midi' | 'mic' | 'tap' | 'any';

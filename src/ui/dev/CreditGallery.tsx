@@ -93,5 +93,5 @@ export function CreditGallery() {
         {note}
       </main>
     );
-  return <SessionFrame mode="exit" frame={pieceExit()} lang={lang} onBack={() => {}} onDone={() => {}} streak={null} offPlan={note} />;
+  return <SessionFrame mode="exit" frame={pieceExit()} lang={lang} onBack={() => {}} onDone={() => {}} streak={null} offPlan={note} ownLevelUp />;
 }

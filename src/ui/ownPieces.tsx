@@ -5,6 +5,8 @@
 
 import { useEffect, useState } from 'react';
 import { planProgress, reviewDue } from '../engine/piece/coach';
+import { standingOf } from '../engine/piece/continue';
+import { sortByStanding } from '../engine/library/standing';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import type { CharClass } from '../engine/piece/repState';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
@@ -105,7 +107,8 @@ export function useOwnScores(instrument: PieceInstrumentId | null): StoredPiece[
     // a course without the piece coach: no scores here
     if (!instrument) return setPs([]);
     let alive = true;
-    const read = () => void loadPieces().then((all) => alive && setPs(all.filter((sp) => isImport(sp) && pieceInstrument(sp.instrument).id === instrument).sort((a, b) => b.addedAt.localeCompare(a.addedAt))));
+    // (the one status order, owner 2026-12-18: learned, in progress, the rest; the newest added first inside each)
+    const read = () => void loadPieces().then((all) => alive && setPs(sortByStanding(all.filter((sp) => isImport(sp) && pieceInstrument(sp.instrument).id === instrument).sort((a, b) => b.addedAt.localeCompare(a.addedAt)), standingOf)));
     read();
     const off = onPiecesSaved(read);
     return () => {

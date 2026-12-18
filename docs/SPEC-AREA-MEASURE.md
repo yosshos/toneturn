@@ -23,7 +23,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | D0 | **Sessions, not days** (owner 2026-12-09): every "on N days" in measurement becomes "in N sessions ≥ 2 h apart" (`COLD_GAP_H` = 2). Calendar time stays only for the streak and for the forgetting triggers (60-day refresh, Repertoire's 8 weeks / R < 0.7) | §1, §1.1 |
 | D1 | **One evidence model.** Every area is ranked from sticky pass records `{exerciseId, tier, key, at, src}` of one of five kinds: *drill pass* (the owner's pass rule), *cell pass* (Time and Touch cells), *fresh pass* (first-contact attempts: By ear, Sight-reading, unseen improvisation), *piece pass* (REP), *quiz readiness* (Ear trials). The kind decides how a record is earned, never how it is ranked | §2.1 |
 | D2 | **One rank function.** `axisRankStageA` with a named-conditions list (`band`, `character`, `transfer`, `subArea`) is the only code that turns records into a ready tier, for every area including Voice and each Technique sub-area. Ear keeps its readiness test (a statistical test on quiz trials) as its *ready* source | §2.2 |
-| D3 | **One level structure: ready → promotion round → level**, through `promote()` (promotion.ts) in every area of every course, Ear included. Only the round *content* differs, chosen from a registry of five round kinds | §2.4, §4 |
+| D3 | **One level structure: ready → promotion round → level**, through `promote()` (promotion.ts) in every area of every course, Ear included. Only the round *content* differs, chosen from a registry of four round kinds; Repertoire has none (owner 2026-12-18) | §2.4, §4 |
 | D4 | **One retry rule:** after the k-th failed round at (area, tier) the next round counts only after 3·2^(k−1) practice sessions in that area, plus fresh evidence. This is Ear's harness-tested growing cooldown, now counted in sessions everywhere; it replaces the flat 3 days of promotion.ts | §2.5 |
 | D5 | **Tiers come only from `contentTierOf`** (instruments), `voiceTierOf` (voice), `EAR_TIER` (Ear), REP §2.4 (pieces) and REP §3.3 (reading). `itemTier` stops being read by any rank (fixes progressView.ts:108, :166) | §3.3 |
 | D6 | **Technique ranks like SM says:** nps rungs are exercises (pass at `rungBpm`). ~~each sub-area is ranked on its own, the area takes the 2nd-best sub-area (`techniqueRank`), and its round draws from the two top sub-areas~~ **Superseded by the owner 2026-12-15:** Technique ranks like every area (one tier test over its exercises, D1 requires every gating sub-area, the round is the ordinary cold-takes round); `techniqueRank` / `techniqueCore` / `needSubs` are deleted | §3.3 |
@@ -45,7 +45,7 @@ calibrated in §7.3. Code citations are at HEAD `5539b76c4`.
 | A2 | Scale and arpeggio nps rungs are not exercises; `rungBpm` does not exist in the code | SM §4.3; no `rungBpm` in src | §3.3 rung exercises |
 | A3 | ~~The 2nd-best sub-area rule is not applied~~ (rule removed, owner 2026-12-15) | axisRank.ts | §3.3 |
 | A4 | One clean definition for every level: the `timed` profile needs 100 % of the notes and 0 extra notes everywhere, and the timing limit follows the *player's* tier, not the exercise's | analyze.ts:93; tierBounds.ts:45 | §3.2 per-level table |
-| A5 | Drill areas, Time, Touch, Comping, Improvisation and By ear rise with no promotion round; only Repertoire and Reading have one | progressView.ts:174 vs :252, :304 | §2.4 |
+| A5 | Drill areas, Time, Touch, Comping, Improvisation and By ear rise with no promotion round; only Repertoire and Reading have one (superseded: Repertoire has none since owner 2026-12-18; see §4) | progressView.ts:174 vs :252, :304 | §2.4 |
 | A6 | By ear passes on the plain tempo rule (`itemPass`), so a phrase memorised over 20 takes passes. `ear-fresh` takes are tallied, but their first take is never recorded (ladder.ts:313 stores `t0/c0/b0` for `page-sight` only) | progressView.ts:161–174; ladder.ts:313 | §3.4 |
 | A7 | Improvisation: `improvLog`, the unseen block takes and the block tiers of SM §4.6 are not built; the area ranks only from item passes of rule-checked levels, which a memorised line can earn | no `improvLog` in src | §3.5 |
 | A8 | Time: no `takeLog`, so no time cells and no current form. Touch: no lens cells; a microphone learner gets a Touch level from mic takes of `control` levels. Comping / Time: `conditions: ['band']` and `route` are never passed, so the band step never applies | progressView.ts:174; no `takeLog` in src; passLog has no `src`/`click`/`lens` tag (types.ts:1239) | §3.6–§3.8 |
@@ -670,7 +670,7 @@ sets only the hollow Placed marker and the entry ceiling). Ear replaces items 1�
 `promote()` (promotion.ts) becomes the only path from ready to level, for every area:
 
 ```ts
-export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
+export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'ear-sprt'; // 'performance' removed: Repertoire has no round (owner 2026-12-18)
 export interface RoundRecord { id: string; course: CourseId; area: string; t: number; kind: RoundKind; deviceId: string;
   startedAt: number; status: 'open' | 'abandoned' | 'passed' | 'failed' | 'closed'; retry: boolean;
   takes: { exerciseId: string; key: number | null; verdict: Verdict }[]; shown: boolean }
@@ -695,7 +695,7 @@ After the k-th failed (or closed-while-losing, Ear) round at (area, t), a new ro
   365 days compact into the per-(area, t) summary (PM §3.3).
 - **Fresh evidence** since the failed round: Ear, fresh readiness (PM §3.2 condition 4, unchanged); drill and voice
   areas, ≥ 1 clean measuring take at tier ≥ t in each of 2 sessions; fresh areas, ≥ 4 new fresh attempts at tier ≥ t;
-  Repertoire, one clean cold run of a piece credited ≥ t.
+  Repertoire: no round, so no retry evidence (owner 2026-12-18).
 - **The tier below stays open (v1.3):** a failed round at t never blocks t − 1. When t − 1 > the area's level and t − 1 is ready, t − 1's round is offered under its own wait (k at t − 1, usually 0).
 
 **Why one growing wait:** PM §3.3 measured that a flat cooldown lets a learner whose practice reads higher than the
@@ -755,7 +755,7 @@ A not-measured area is outside the course majority (`isCounted`), has no radar p
 | Improvisation (instruments, voice scat) | drill pass of rule-checked levels + fresh `blk:` passes | `contentTierOf`; block tier (SM §4.6 table) | drill pass with rule checks; `FRESH_PASS` on unseen blocks | `transfer` from T2 | unseen-blocks |
 | By ear (instruments) | fresh attempts | `contentTierOf`, −1 if heard slowed below 0.75× | `FRESH_PASS` | none | fresh-items |
 | Sight-reading (instruments, voice) | fresh attempts | REP §3.3 R (tier × tempo factor) | `FRESH_PASS` | none | fresh-items |
-| Repertoire | piece pass | REP §2.4 | REP §2.5 | `character` | performance |
+| Repertoire | piece pass | REP §2.4 | REP §2.5 | `character` | none (owner 2026-12-18) |
 | Voice Pitch, Time, Range & agility, Expression & control, Harmony | drill pass of sung levels | `voiceTierOf` | V2 warm rule made a drill pass (§3.9) | none | cold-takes (sung) |
 | Ear (6 areas) | quiz trials | `EAR_TIER` | PM §3.2 readiness | — | ear-sprt |
 
@@ -1001,7 +1001,7 @@ evidence fails `am-games`.
 | **cold-takes** | Technique, the drill-content areas, Comping, Time, Touch, Voice (5 drill areas) | 3 takes of 3 different exercises the learner has passed at tiers ≥ t (≥ 1 at exactly t; ≥ 2 keys where keyed; Technique per §3.3; one band take per §3.8), each in its passed key not played for longest, at ≥ 95 % of its target (`rungBpm` for rungs); the first take of each counts | ≤ 2 min of playing | none `not`, ≥ 2 `clean` | each exercise's first take in the session (cold); a declared warm-up on other material at ≤ 85 % is allowed |
 | **fresh-items** | By ear, Sight-reading (instruments and voice) | 4 unseen items at tier t (REP §4.2), a 30 s look (reading) or the level's hearings (by ear) | ≤ 2 min | ≥ 3 of 4 clean | the first 4 fresh attempts of a session at ≥ t |
 | **unseen-blocks** | Improvisation | 3 block takes on progressions or keys never played at that level, tier t | ≤ 2 min | ≥ 2 of 3 clean | first block takes of the session |
-| **performance** | Repertoire | REP §4.2 | ≤ 2 min | REP §2.5 performance run | REP |
+| ~~performance~~ | Repertoire | **Removed, owner decision 2026-12-18**: Repertoire has no promotion round. Its tier test (3 learned pieces, each one clean run, credited at ≥ t in ≥ 2 keys) is the level at once (REP §4.2). `roundKindOf` is null for it; `promote()` takes `noRound`. | — | — | — |
 | **ear-sprt** | Ear | PM §3.3 | ≈ 3 min, max ≈ 6 | SPRT | PM §3.3 (area-scoped 8 h) |
 
 Retry: §2.5 for every kind. Refresh: the same kind at the current level (§2.6). The "≥ 2 of 3, none not" bar is [J]

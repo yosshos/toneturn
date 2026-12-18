@@ -1,18 +1,20 @@
 // The one level structure for every area (docs/SPEC-AREA-MEASURE.md §2.4, §2.5, §4; REP §4.2, D5; the unified engine
 // rule, owner 2026-12-06): the tier test on practice evidence makes a tier READY; a short cold PROMOTION ROUND at that
 // tier promotes it. `promote()` is the only path from ready to level; only the round CONTENT differs, chosen from the
-// registry of five round kinds (`roundKindOf`):
+// registry of four round kinds (`roundKindOf`):
 //   • cold-takes (Technique, the drill-content areas, Comping, Time, Touch; voice in M5): 3 takes of 3 different passed
 //     exercises at tiers ≥ t, each its session check, ≥ 2 clean and none `not` (SKILLS-FIX §1.7); the composition rule
 //     is areaRound.ts `validComposition`;
 //   • fresh-items (Sight-reading, By ear): 2–3 keys sampled from the level's set, one fresh stage-c take each, the frozen
 //     rule on each take (practice/freshRound.ts `freshRoundTries`);
-//   • performance (Repertoire): one cold whole-piece run of a learned piece credited at ≥ t;
 //   • unseen-blocks (Improvisation from Level 2 on a block route, SPEC-SKILLS-FIX §3.4): 3 studio block takes in the
 //     levels' held-out keys, ≥ 2 clean and none with a failed card (a failed card is a `not`: the cold-takes rule);
 //   • ear-sprt (Ear): the shared runner's shell (roundRun.ts: brief, Later = next session, one round a session, the end
 //     card; the record is a RoundRecord with the SPRT fields) around earLevel.ts's frozen readiness and SPRT decision;
 //     its retry wait is `retryWait` in qualifying sessions (owner 2026-12-18), not calendar days.
+// Repertoire has NO round (owner decision 2026-12-18; SPEC-REPERTOIRE-READING §4.2, SPEC-AREA-MEASURE §4): its tier test is
+// the level — 3 learned pieces (each one clean run) credited at ≥ t in ≥ 2 keys make level t at once, and the learner's own
+// pieces are the only evidence. `roundKindOf` is null for it and its `promote()` input says `noRound`.
 // Level 0 needs no round (the first level is never held behind a check). The round counts only in a LATER SESSION than
 // the one the tier became ready in. Failing is never a loss: the level stays; after the k-th failed round at (area, t)
 // a new one counts only after `retryWait(k)` = 3·2^(k−1) more QUALIFYING practice sessions in the area (sessions ≥ 2 h
@@ -34,8 +36,8 @@ import type { Verdict } from './drills/types';
 import type { RoundMeas } from './roundMiss';
 import { COLD_GAP_MS, qualifies, sessionIndex, type Session } from './measure/sessionsAdapter';
 
-/** §2.4 the five round kinds. */
-export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'performance' | 'ear-sprt';
+/** §2.4 the four round kinds (Repertoire has none: owner 2026-12-18). */
+export type RoundKind = 'cold-takes' | 'fresh-items' | 'unseen-blocks' | 'ear-sprt';
 export type RoundStatus = 'open' | 'abandoned' | 'passed' | 'failed' | 'closed';
 
 /** One counted take of a round (SKILLS-FIX §1.6 adds `tier` and `at`; absent = the record's `t` / `startedAt`). */
@@ -82,10 +84,11 @@ export interface RoundKindCtx {
 
 /** §2.4 / §3.1 the round kind of an area: one registry for every course (Ear's areas → ear-sprt). Improvisation is
  *  route-aware (SPEC-SKILLS-FIX M10): unseen-blocks from Level 2 where this device has a block route, else cold-takes on
- *  its drill families (owner Q4: guitar, bass and voice rise from drills). A record keeps the kind it was played as. */
-export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = {}): RoundKind {
+ *  its drill families (owner Q4: guitar, bass and voice rise from drills). A record keeps the kind it was played as.
+ *  Null = the area has no round: Repertoire (owner 2026-12-18), whose ready tier is its level at once. */
+export function roundKindOf(course: CourseId, area: string, ctx: RoundKindCtx = {}): RoundKind | null {
   if (COURSE_DEFS[course].modes[0].instrument === null) return 'ear-sprt'; // the course with no instrument: Ear
-  if (area === 'repertoire') return 'performance';
+  if (area === 'repertoire') return null;
   if (area === 'reading' || area === 'byear') return 'fresh-items';
   if (area === 'improv') return ctx.blockRoute && (ctx.t ?? 0) >= 2 ? 'unseen-blocks' : 'cold-takes';
   return 'cold-takes';
@@ -120,7 +123,7 @@ export const ROUND_CLEAN = 2;
 export interface RoundTry {
   at: number;
   pass: boolean;
-  /** The tier of the try's content: the lowest tier among its takes (a performance: the piece's credited tier). A pass
+  /** The tier of the try's content: the lowest tier among its takes. A pass
    *  counts at every tier ≤ it; a FAILED try counts only at the tier it tried (`triedTier`). Absent = the try belongs
    *  to the tier it was asked for. */
   t?: number;
@@ -137,6 +140,8 @@ export interface PromotionIn {
   tries(t: number, after: number): RoundTry[];
   /** The practice sessions in this area (sessionsAdapter.ts), oldest first: the later-session and the retry rules. */
   sessions: readonly Session[];
+  /** The area has no round (Repertoire, owner 2026-12-18): a ready tier is promoted at once, to the highest ready tier. */
+  noRound?: boolean;
   /** §2.5 fresh evidence for a retry at t between a failed round and the next one (ms); absent = always. */
   fresh?(t: number, from: number, to: number): boolean;
 }
@@ -224,8 +229,8 @@ function walkTries(i: PromotionIn, t: number, readyAt: number): { passed: boolea
 function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: number | null } {
   const at = i.readyAt(t);
   if (at === null) return { passed: false, retryIn: null };
-  // §2.4 Level 0 needs no round
-  if (t <= 0) return { passed: true, retryIn: null };
+  // §2.4 Level 0 needs no round; an area with no round (Repertoire) promotes its ready tier at once
+  if (t <= 0 || i.noRound) return { passed: true, retryIn: null };
   const { passed, g } = walkTries(i, t, at);
   if (passed) return { passed: true, retryIn: null };
   if (g.k === 0) return { passed: false, retryIn: null };
@@ -242,7 +247,7 @@ function passedRound(i: PromotionIn, t: number): { passed: boolean; retryIn: num
  * against `promote()` itself.
  */
 export function roundCountsNow(i: PromotionIn, t: number, now: number): boolean {
-  if (t <= 0 || i.ready === null || t > i.ready || (i.hw !== null && i.hw >= t)) return false;
+  if (i.noRound || t <= 0 || i.ready === null || t > i.ready || (i.hw !== null && i.hw >= t)) return false;
   const at = i.readyAt(t);
   if (at === null) return false;
   // already at t or above (a higher tier's round may have passed): a round at t changes nothing

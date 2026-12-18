@@ -4,11 +4,8 @@
 // (axisRank `tierGaps`), the round from promotion.ts. A piece "fills" a condition when adding its record to the
 // learner's records removes that condition from the same tier test. Pure.
 
-import { COLD_GAP_MS } from './measure/sessionsAdapter';
 import { tierGaps, type AxisExercise, type AxisPass, type TierGaps } from './axisRank';
-import { readyAtOf } from './promotion';
-import { localDayOf } from './localDay';
-import { COLD_GAP_H, type CharClass, type RepState } from './piece/repState';
+import type { CharClass, RepState } from './piece/repState';
 import type { AreaRow } from './progressView';
 import { syllabusFirst } from './library/syllabus';
 
@@ -38,25 +35,11 @@ export interface Shelf {
   fills: Map<string, Fill[]>;
 }
 
-export interface RoundOffer {
-  tier: number;
-  /** Practice sessions still needed after a failed round (0 / null = the round counts now). */
-  retryIn: number | null;
-  /** The round can be taken now: a later session than the tier became ready, no wait, and a piece that is cold. */
-  open: boolean;
-  /** Why it is not open: the tier became ready this session, a retry wait, or every eligible piece was played today. */
-  wait: 'session' | 'retry' | 'warm' | null;
-  /** The learned piece the round plays (credited at ≥ tier, the one not played for longest). */
-  pieceKey: string | null;
-  /** The piece's credited u (the round's tempo share). */
-  u: number | null;
-}
-
 export interface LadderPiece {
   key: string;
   libId?: string;
   state: RepState;
-  /** The last take (ISO), for the round's cold rule. */
+  /** The last take (ISO). */
   lastAt: string | null;
 }
 
@@ -103,21 +86,6 @@ export function shelfOf(row: Pick<AreaRow, 'bar' | 'round'> & { level?: number |
   // fills), with the same fills and a similar length, a syllabus piece first (library/syllabus.ts, the one rule)
   const ranked = syllabusFirst(picks, (p) => `${lead?.has(p.exId) ? 0 : 1}|${p.fills.length}|${p.tier}|${p.key ?? '-'}`, (p) => p.exId, (p) => p.fills);
   return { target, done, need: gaps.need, missing: gaps.missing, picks: ranked.slice(0, 3), fills };
-}
-
-/** §4.2 the Repertoire round's offer, when a ready tier waits for it. */
-export function roundOfferOf(row: Pick<AreaRow, 'round'>, passes: AxisPass[], pieces: readonly LadderPiece[], now = Date.now()): RoundOffer | null {
-  const r = row.round;
-  if (!r || r.kind !== 'performance') return null;
-  // SPEC-AREA-MEASURE D0: the round counts in a later session (≥ COLD_GAP after the session the tier became ready in)
-  const readyAt = readyAtOf(passes, r.tier);
-  const today = localDayOf(now);
-  const eligible = pieces.filter((p) => (p.state.tierHW ?? -1) >= r.tier).sort((a, b) => (a.lastAt ?? '') < (b.lastAt ?? '') ? -1 : 1);
-  const cold = eligible.filter((p) => !p.lastAt || (localDayOf(p.lastAt) !== today && now - Date.parse(p.lastAt) >= COLD_GAP_H * 3_600_000));
-  const pick = cold[0] ?? eligible[0] ?? null;
-  const wait: RoundOffer['wait'] = r.retryIn ? 'retry' : readyAt !== null && now - readyAt < COLD_GAP_MS ? 'session' : !cold.length ? 'warm' : null;
-  const u = pick ? pick.state.u ?? (pick.state.sections.length ? Math.min(...pick.state.sections.map((x) => x.u)) : null) : null;
-  return { tier: r.tier, retryIn: r.retryIn, open: wait === null && !!pick, wait, pieceKey: pick?.key ?? null, u };
 }
 
 /** §2.7 the pieces ready for a refresh, the one waiting longest first. */

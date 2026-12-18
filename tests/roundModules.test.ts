@@ -3,7 +3,7 @@
 // rule (rule 5), the workout's da-round block, and a sweep: every module that starts a session asks the one gate. Also:
 // Sight-reading / By ear play their salted fresh takes through the same host with no record (K6), a resumed run is no
 // session start (RESUME_POLICY), a round take credits the day plan through recordTake (dayCredit).
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
@@ -183,7 +183,7 @@ describe('K7 re-applied on redesign-v2: one host for every kind, the resume rule
     expect(map).not.toMatch(/onReadingRound|onImprovRound|data-read-gate|data-improv-gate|ImprovRoundBrief|<RoundBrief\b/);
     expect(map).toMatch(/onCheckNow\(a\.area\)/);
     for (const f of ['src/ui/FreshRound.tsx', 'src/ui/ImprovCheck.tsx']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/export function (RoundBrief|ImprovRoundBrief)\b/);
-    expect(readFileSync('src/ui/repRound.ts', 'utf8')).not.toMatch(/ReadRound/);
+    expect(existsSync('src/ui/repRound.ts')).toBe(false); // the Repertoire round intent store went with the round (owner 2026-12-18)
     // the improvisation round's Start hands over to the studio's check mode (its own announced record), never a second brief
     expect(app).toMatch(/c\.kind === 'unseen-blocks'[\s\S]{0,200}openImprovCheck\(c\.course, c\.t\)/);
     // the fresh round's end card carries its diagnostic line (never a bare "not yet")

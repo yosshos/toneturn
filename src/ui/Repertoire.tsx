@@ -13,7 +13,9 @@ import { pieceNameOf } from './LevelBar';
 import { repGoalFor } from '../engine/repStyleGoal';
 import { TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { REP_TIERS, repItem, repLeadsFrom, repResults, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
+import { REP_TIERS, repItem, repLeadsFrom, repLessonId, repResults, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
+import { sortByStanding, type PieceStanding } from '../engine/library/browse';
+import { standingOf } from '../engine/piece/continue';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import type { ItemState } from '../engine/drills/types';
 import { chartOfPiece, entryStyle, libraryFor, mineEntries, mineMatches, parsePieceKey, pieceActions, pieceKeys, pieceStatus, recStatus, REP_TABS, scoreStatus, searchLib, tabName, whereInPath, type LibEntry, type MineFilter, type MyChartLike, type PieceAction, type RepTab } from '../engine/repLibrary';
@@ -28,7 +30,7 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { continueCards, ContinueList, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
+import { myPieceCards, MyPiecesList, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { libraryFillsView, RepShelfTop } from './RepShelf';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
@@ -160,7 +162,7 @@ export function RepertoireScreen(p: RepertoireProps) {
   const [recs, setRecs] = useState<{ id: string; name: string; best?: number }[]>([]);
   // a deleted score (SPEC-MYSONG-IMPORT P1) reloads the list
   const [scoresRev, setScoresRev] = useState(0);
-  /** Owner 2026-12-13: the stored pieces, for the Continue block (the one source, Pieces.tsx continueCards). */
+  /** Owner 2026-12-13: the stored pieces, for the Continue block (the one source, Pieces.tsx myPieceCards). */
   const [stored, setStored] = useState<StoredPiece[]>([]);
   // owner 2026-12-13: entering Repertoire lands at the top (never at the scroll of the screen before it)
   useEffect(() => {
@@ -206,6 +208,19 @@ export function RepertoireScreen(p: RepertoireProps) {
     if (e.ref.kind === 'rec') return recStatus(recs.find((x) => x.id === e.ref.id)?.best);
     return 'new';
   };
+  // the one status order of every list of pieces (owner 2026-12-18, library/standing.ts): learned (closed) → in progress →
+  // the rest; the tune last played first inside a group; a tie keeps the road's own order
+  const lastTake = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const h of hist ?? []) if (h.completedAt > (m.get(h.lessonId) ?? '')) m.set(h.lessonId, h.completedAt);
+    return m;
+  }, [hist]);
+  const standingOfEntry = (e: LibEntry): PieceStanding => {
+    const st = statusOf(e);
+    const at = e.ref.kind === 'rep' && e.ref.course ? (lastTake.get(repLessonId(e.ref.course, e.ref.id)) ?? null) : e.ref.kind === 'score' ? (() => { const sp = stored.find((x) => x.id === e.ref.id); return sp ? standingOf(sp).at ?? null : null; })() : null;
+    return { status: st === 'closed' ? 'learned' : st === 'new' ? 'rest' : 'progress', at };
+  };
+  const byStanding = (xs: LibEntry[]): LibEntry[] => sortByStanding(xs, standingOfEntry);
   const tab: RepTab = view.tab ?? goal.next?.tier ?? 1;
   // §8.2: which tiers are open, per device and course; the tier the address names opens by itself
   const [openTiers, setOpenTiers] = useState<RepTab[]>(() => readTiersOpen(course) ?? [tab]);
@@ -283,7 +298,7 @@ export function RepertoireScreen(p: RepertoireProps) {
   // (the tune page is always alone: its Role cards take the width, three columns on a wide screen, as the mockup)
   if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice' || tuneRec)) return piecePage;
 
-  const shown = q.trim() ? searchLib(all, q) : [];
+  const shown = q.trim() ? byStanding(searchLib(all, q)) : [];
   const row = (x: LibEntry) => {
     const st = statusOf(x);
     return (
@@ -324,9 +339,9 @@ export function RepertoireScreen(p: RepertoireProps) {
         <ReportButton />
       </header>
       {p.tabs}
-      {/* owner 2026-12-13: Continue first, under the header — above the search, the bar and the shelf */}
+      {/* owner 2026-12-13 / 2026-12-18: My pieces first, under the header — above the search, the bar and the shelf */}
       {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <ContinueList rows={continueCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
+        <MyPiecesList rows={myPieceCards(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), lang)} lang={lang} onOpen={(id) => p.onShelfPiece!(id)} />
       )}
       <label className="lb-search">
         <LineIcon k="search" size={18} />
@@ -411,10 +426,10 @@ export function RepertoireScreen(p: RepertoireProps) {
         // SPEC-DESIGN-PASS §8.2: the tiers fold like the library's levels — the tier you are on open, the others folded
         // and remembered on the device; a count of tunes (never "0/3") until the first one is learned
         REP_TABS.map((t) => {
-          const inTab = t === 'mine' ? mine : lib.filter((x) => x.tab === t && byStyle(x));
+          const inTab = t === 'mine' ? mine : byStanding(lib.filter((x) => x.tab === t && byStyle(x)));
           const closed = t === 'mine' ? 0 : inTab.filter((x) => statusOf(x) === 'closed').length;
           const isOpen = openTiers.includes(t);
-          const list = t === 'mine' ? mine.filter((e) => mineMatches(e, mineF)) : inTab;
+          const list = t === 'mine' ? byStanding(mine.filter((e) => mineMatches(e, mineF))) : inTab;
           const count = t === 'mine' ? (!inTab.length ? (he ? 'דף אקורדים, תווים או הקלטה שלכם' : 'Your own charts, scores and recordings') : he ? (inTab.length === 1 ? 'יצירה אחת' : `${countNoun(inTab.length, 'יצירות', 'he')}`) : `${inTab.length} ${inTab.length === 1 ? 'piece' : 'pieces'}`) : he ? (inTab.length === 1 ? 'שיר אחד' : `${inTab.length} שירים`) : `${inTab.length} ${inTab.length === 1 ? 'tune' : 'tunes'}`;
           return (
             <section key={String(t)} className={`k-card k-flush lb-lv rep-lv${isOpen ? ' open' : ''}`} data-rep-section={String(t)}>

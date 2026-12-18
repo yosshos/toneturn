@@ -211,7 +211,7 @@ export function SkillMap({
                     {toLevelHint(a, lang)}
                   </p>
                 )}
-                {a.round && !a.round.retryIn && a.round.kind !== 'performance' && a.round.kind !== 'ear-sprt' && onCheckNow && (
+                {a.round && !a.round.retryIn && a.round.kind !== 'ear-sprt' && onCheckNow && (
                   <Button size="md" variant="primary" onClick={() => (onCheckNow(a.area) ? setNextNote(null) : setNextNote(a.area))} data-check-now={a.area}>
                     {lw('roundCheckNow', lang)}
                   </Button>
@@ -425,7 +425,7 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
 /** §2.4 the promotion round in one line ("Level 3 ready · …"); after a failed round, when the check comes back (never a bare not-yet). */
 export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang): string {
   const he = lang === 'he';
-  const kind = r?.kind ?? 'performance';
+  const kind = r?.kind;
   // SPEC-AREA-MEASURE §2.4: never "failed", never a count of days; the check comes back after more practice sessions
   if (r?.retryIn) return roundBackLabel(tier, r.retryIn, lang);
   // SKILLS-FIX §1.4: one protocol — a light warm-up before each known item, about 3 minutes, at a session's start
@@ -433,7 +433,8 @@ export function roundWords(r: AreaRow['round'] | null, tier: number, lang: Lang)
   // SPEC-SKILLS-FIX §3.1 rule 6: the improvisation round, 3 solos over level charts in keys never practised
   if (kind === 'unseen-blocks') return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה: 3 סולואים על מהלכים, בסולמות שלא תרגלתם.` : `Level ${tier} ready · a short check confirms it: 3 solos over changes, in keys you have not practised.`;
   if (kind === 'fresh-items') return he ? `רמה ${tier} מוכנה · בדיקה של 2 דקות מאשרת אותה: קטע חדש אחד בכל אחד מ־2–3 סולמות, בטמפו היעד.` : `Level ${tier} ready · a 2-minute check confirms it: one new passage in each of 2–3 keys, at the target tempo.`;
-  return he ? `מוכנים לרמה ${tier}: נגנו יצירה שלמדתם פעם אחת מההתחלה עד הסוף, בלי חימום.` : `Ready for Level ${tier}: play one learned piece once, start to finish, cold.`;
+  // the Ear round (its own screen, earLevel.ts): the check is named, its content is the Ear screen's
+  return he ? `רמה ${tier} מוכנה · בדיקה קצרה מאשרת אותה.` : `Level ${tier} ready · a short check confirms it.`;
 }
 
 export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<AreaRow, 'round'>>, lang: Lang): string {
@@ -448,7 +449,7 @@ export function toLevelHint(a: Pick<AreaRow, 'waiting' | 'bar'> & Partial<Pick<A
     // SPEC-REPERTOIRE-READING §2.6 / §6.1: the ladder is never a hidden rule
     if (b.missing.includes('character')) out.push(he ? 'ויצירה באופי אחר (זריזה, לירית או סגנון אחר).' : 'And a piece of another character (agile, lyrical or another style).');
     if (b.missing.includes('period')) out.push(he ? 'ויצירה מתקופה או סגנון אחר.' : 'And a piece from another period or style.');
-    // SPEC-REPERTOIRE-READING §4.2: a ready tier waits for its short cold promotion round
+    // a ready tier waits for its round (Repertoire has none: owner 2026-12-18)
     if (b.missing.includes('round')) out.push(roundWords(a.round ?? null, b.next, lang));
   }
   return out.join(' ');

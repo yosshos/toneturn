@@ -143,7 +143,7 @@ describe('am-next-line (§2.3, §2.4; owner 2026-12-09): a row names the tier it
     } else if (r.bar) expect(r.bar.next, tag).toBe(r.level + 1); // nothing ready: the count toward level + 1
   };
   it('Level 0 with Level 3 ready reads "Level 3 ready", not "Level 1 ready"', () => {
-    const r = nextLevelLine({ course: 'keys', area: 'repertoire', level: 0, top: 8, bar: { next: 3, have: 0, need: 1, into: 0.9, missing: ['round'] }, round: { tier: 3, kind: 'performance', retryIn: null } } as never) as { round: { tier: number } };
+    const r = nextLevelLine({ course: 'keys', area: 'technique', level: 0, top: 8, bar: { next: 3, have: 0, need: 1, into: 0.9, missing: ['round'] }, round: { tier: 3, kind: 'cold-takes', retryIn: null } } as never) as { round: { tier: number } };
     expect(r.round.tier).toBe(3);
   });
   it('promoted to Level 3 with a full bar toward 5: the row reads "Level 4 ready", no "2 of 2 to Level 5"', () => {

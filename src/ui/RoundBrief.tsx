@@ -22,6 +22,7 @@ import { TakeButton } from './TakeButton';
 import { BRIEF_ARM_MS } from './TaskBrief';
 import { useAnyNote } from './anyNote';
 import { Icon } from './icons';
+import { ExitLevelUp } from './session/ExitLevelUp';
 
 type Lang = 'en' | 'he';
 
@@ -207,6 +208,8 @@ export function RoundHostView({ host, lang, drills, external, onStart, onLater, 
     <RoundScreen lang={lang}>
       <RoundEndCard cand={run.cand} status={run.status} lang={lang} onContinue={onDone} line={run.status === 'passed' || run.status === 'failed' ? endLine : undefined} record={run.record} retryIn={retryIn ?? null} />
       {endExtra}
+      {/* a passed round raises its level here: the shared session-end moment (Ear hosts its own, App.tsx earEnd) */}
+      {run.status === 'passed' && run.cand.kind !== 'ear-sprt' && <ExitLevelUp lang={lang} course={run.cand.course} />}
     </RoundScreen>
   );
 }

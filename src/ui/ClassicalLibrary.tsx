@@ -10,11 +10,11 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { libraryFor, libraryItem } from '../content/classicalLibrary';
 import { pieceInstrument, type PieceInstrumentId } from '../engine/piece/instrument';
-import { browseLibrary, facetsOf, type LibFilter } from '../engine/library/browse';
+import { browseLibrary, facetsOf, sortByStanding, type LibFilter } from '../engine/library/browse';
 import { collectionOf, composerIndex, groupByCollection, type ComposerEntry } from '../engine/library/collections';
 import { TECHNIQUE_NAME, type LibraryItem, type LibraryType, type TechniqueTag } from '../engine/library/schema';
 import { gradeHint } from '../engine/progressModel';
-import { continueCards, continuePieces, ContinueList, libraryProgress, loadPieces, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
+import { continuePieces, libraryProgress, libraryStandings, loadPieces, myPieceCards, MyPiecesList, openLibraryPiece, stageName, type StoredPiece } from './Pieces';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { Button, Card, Chip, GroupLabel, IconButton, Pill, Row, Rows, Sheet } from './kit';
@@ -127,6 +127,8 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const [prog, setProg] = useState<Prog>(new Map());
   const [stored, setStored] = useState<StoredPiece[]>([]);
   const [allPieces, setAllPieces] = useState<StoredPiece[] | null>(null);
+  // the one status order (owner 2026-12-18): learned, in progress, the rest — the library's order inside each
+  const standings = useMemo(() => libraryStandings(allPieces ?? []), [allPieces]);
   const [busy, setBusy] = useState<string | null>(null);
   const [myLevel, setMyLevel] = useState<number | null>(null);
   /** A learner without the library's track: the level the shelf opens at (the S level), with no "your level" mark. */
@@ -188,12 +190,12 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   const q = (f.q ?? '').trim();
   // the filters without level and composer (the Level sheet counts, the strip); then with them (what the page shows)
   const base = useMemo(() => {
-    const xs0 = browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: undefined }, lang);
+    const xs0 = sortByStanding(browseLibrary(LIBRARY, { ...f, q: undefined, composer: undefined, level: undefined }, lang), (x) => standings.get(x.id));
     const xs = fillsOn && ladder?.shelf ? xs0.filter((x) => (ladder.shelf!.fills.get(`rep:lib:${x.id}`) ?? []).length > 0) : xs0;
     return status ? xs.filter((x) => statusOf(prog, x.id) === status) : xs;
-  }, [LIBRARY, f, lang, status, prog, fillsOn, ladder]);
+  }, [LIBRARY, f, lang, status, prog, fillsOn, ladder, standings]);
   const shown = useMemo(() => base.filter((x) => (f.level === undefined || x.level === f.level) && (!composer || x.composerKey === composer)), [base, f.level, composer]);
-  const results = useMemo(() => (q ? browseLibrary(shown, { q }, lang) : []), [shown, q, lang]);
+  const results = useMemo(() => (q ? sortByStanding(browseLibrary(shown, { q }, lang), (x) => standings.get(x.id)) : []), [shown, q, lang, standings]);
   const nameHits = useMemo(() => {
     if (!q) return [];
     const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -574,8 +576,9 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       : noResults;
   }
 
-  // Continue (owner 2026-12-13): the one Continue block (Pieces.tsx ContinueList), first under the header
-  const continueCard = !q && !composerEntry && <ContinueList rows={continueCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang)} lang={lang} onOpen={onOpen} />;
+  // My pieces (owner 2026-12-13 as Continue, 2026-12-18): the one block (Pieces.tsx MyPiecesList), first under the header
+  const mineRows = useMemo(() => (!q && !composerEntry ? myPieceCards((allPieces ?? []).filter((x) => pieceInstOf(x) === instrument), lang) : []), [allPieces, q, composerEntry, instrument, lang]);
+  const mineCard = <MyPiecesList rows={mineRows} lang={lang} onOpen={onOpen} />;
 
   const stripEl = !q && !composerEntry && !wide && strip.length > 1 && (
     <div className="lb-strip" role="list" aria-label={he ? 'מלחינים' : 'Composers'} data-library-strip="1">
@@ -706,7 +709,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
   );
   const main = (
     <>
-      {continueCard}
+      {mineCard}
       {filterBar}
       {activeRow}
       {shelfEl}
@@ -716,7 +719,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
       {body}
       {/* the two marks' legend, once any piece carries one */}
-      {[...prog.values()].some((x) => x.done) && <MarksLegend lang={lang} className="lb-marks-legend" />}
+      {[...prog.values()].some((x) => x.done) && !mineRows.some((r) => r.learned) && <MarksLegend lang={lang} className="lb-marks-legend" />}
     </>
   );
   return (

@@ -88,6 +88,9 @@ export function libraryOrder(a: LibraryItem, b: LibraryItem, lang: 'en' | 'he'):
   return a.level - b.level || Number(b.essential) - Number(a.essential) || coll('en').compare(a.composerKey, b.composerKey) || coll('en').compare(a.catalogue, b.catalogue) || coll(lang).compare(a.title[lang], b.title[lang]);
 }
 
+// The one status order of every list of pieces (library/standing.ts, re-exported here): learned → in progress → the rest.
+export { compareStanding, sortByStanding, type PieceStanding, type Standing } from './standing';
+
 /** The values present (the filter chips show only what the library holds). */
 export function facetsOf(items: LibraryItem[]): { levels: number[]; composers: string[]; techniques: TechniqueTag[]; periods: Period[] } {
   const ORDER: Period[] = ['renaissance', 'baroque', 'classical', 'romantic', 'impressionist', 'modern', 'jazz-roots'];

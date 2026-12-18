@@ -42,7 +42,7 @@ export type ModuleKind =
 export const MODULE_KINDS: readonly ModuleKind[] = ['key-session', 'by-topic', 'workout', 'drills-hub', 'path', 'teacher-list', 'licks', 'encore', 'piece-coach', 'improvise', 'voice', 'ear-lesson', 'level-test', 'round', 'my-song', 'game'];
 
 /** §3A.1 a take's one role (REP `takeRole`, extended to drills): it decides where the content credit goes. */
-export type TakeRole = 'first-contact' | 'prepared' | 'memory' | 'performance' | 'fixed' | 'test' | 'round';
+export type TakeRole = 'first-contact' | 'prepared' | 'memory' | 'fixed' | 'test' | 'round';
 
 /** The thinned clicks of SM §5.1 ('all' = the full click). */
 export type ClickKind = 'all' | '13' | '24' | 'and' | 'one' | 'fade' | 'gap' | 'none' | 'drums' | 'band';
@@ -76,7 +76,7 @@ export interface TakeRecord {
 export type Credit =
   | { kind: 'drill-pass'; area: string }
   | { kind: 'fresh-attempt'; area: 'byear' | 'reading' }
-  | { kind: 'piece'; area: 'repertoire'; role: 'prepared' | 'memory' | 'performance' }
+  | { kind: 'piece'; area: 'repertoire'; role: 'prepared' | 'memory' }
   | { kind: 'time-cell'; area: 'time' }
   | { kind: 'lens-cell'; area: 'touch' }
   /** One met axis of a variation take, in its own sub-area's area; `weight` = 1 alone, 2 − ρ₋ₐ under load (§6A.4). */
@@ -108,7 +108,7 @@ export function creditOf(t: TakeRecord): Credit[] {
   if (t.role === 'round') return area ? [{ kind: 'round-take', area }] : out; // counts for XP and the ladder, never toward readiness
   // 1. one content credit, by role
   if (t.role === 'first-contact' && t.channel) out.push({ kind: 'fresh-attempt', area: t.channel === 'page-sight' ? 'reading' : 'byear' });
-  else if (t.role === 'memory' || t.role === 'performance' || (t.role === 'prepared' && area === 'repertoire')) {
+  else if (t.role === 'memory' || (t.role === 'prepared' && area === 'repertoire')) {
     if (area === 'repertoire') out.push({ kind: 'piece', area: 'repertoire', role: t.role === 'prepared' ? 'prepared' : t.role });
   } else if (t.role === 'prepared' && area && t.timed && t.clean && entryCounts(t, area) && !(area === 'reading' || (area === 'byear' && BYEAR_FRESH_LIVE))) out.push({ kind: 'drill-pass', area });
   // 2. secondary measures (no exercise, no breadth)
@@ -134,13 +134,13 @@ export function creditOf(t: TakeRecord): Credit[] {
 export const MODULE_CREDIT: Readonly<Record<ModuleKind, readonly TakeRole[]>> = {
   'key-session': ['prepared', 'first-contact'],
   'by-topic': ['prepared', 'first-contact'],
-  workout: ['prepared', 'first-contact', 'memory', 'performance'],
+  workout: ['prepared', 'first-contact', 'memory'],
   'drills-hub': ['prepared', 'first-contact'],
   path: ['prepared', 'first-contact'],
   'teacher-list': ['prepared', 'first-contact'],
   licks: ['fixed', 'first-contact'],
   encore: ['fixed', 'first-contact'],
-  'piece-coach': ['prepared', 'memory', 'performance', 'first-contact'],
+  'piece-coach': ['prepared', 'memory', 'first-contact'],
   improvise: ['fixed', 'first-contact'],
   voice: ['prepared', 'first-contact'],
   'ear-lesson': ['first-contact'],
