@@ -226,7 +226,7 @@ export function AreaLevelRow({ r, lang }: { r: AreaRow; lang: Lang }) {
       <details>
         <summary>
           <span className="ar-head">
-            <AxisName course={r.course} axis={r.area} lang={lang === 'he' ? 'he' : 'en'} />
+            <AxisName course={r.course} axis={r.area} />
             {r.level !== null ? (
               <>
                 <LevelName n={r.level} lang={lang} />

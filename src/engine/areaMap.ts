@@ -33,9 +33,6 @@ export interface AreaDef {
   id: string;
   /** English, everywhere (SM D10). */
   name: string;
-  /** SPEC-ETUDES Q1 / §12.2 item 8 (owner 2026-12-18): the Hebrew UI's own name (Études → אטיודים); absent = the English
-   *  name in every language. */
-  nameHe?: string;
   def: { en: string; he: string };
   /** Primary families (SM §3.1–§3.5; one area per family, SM §3.0), in FAMILIES order; derived, never authored here. */
   families: string[];
@@ -84,7 +81,7 @@ const AREA_ROWS: Record<CourseId, AreaRow[]> = {
   keys: [
     A('technique', 'Technique', 'Scales, arpeggios, fingers and both hands, at speed', 'סולמות, ארפג׳יו, אצבעות ושתי ידיים, במהירות'),
     // SPEC-ETUDES §2.1 (owner 2026-12-18): the classical track's own area (O-classical, subAreas.ts), library études only
-    A('etudes', 'Études', 'Studies that train one technique inside real music', 'אטיודים: יצירות שמאמנות מיומנות אחת בתוך מוזיקה', { repertoire: true, nameHe: 'אטיודים' }),
+    A('etudes', 'Études', 'Studies that train one technique inside real music', 'יצירות שמאמנות מיומנות אחת בתוך מוזיקה', { repertoire: true }),
     A('touch', 'Touch', 'Loud and soft, balance, articulation, the top voice, pedal', 'חזק וחלש, איזון, ארטיקולציה, הבלטת הקול העליון, פדל'),
     A('time', 'Time', 'Steady pulse and subdivision, with less and less click', 'דופק וחלוקה יציבים, עם פחות ופחות קליק'),
     A('harmony', 'Harmony & voicings', 'Building and connecting chords: shells to rootless, drop 2, 6th-diminished', 'בניית אקורדים וחיבורם: משלדים ועד rootless, drop 2 ו־6th-diminished'),
@@ -565,8 +562,6 @@ export const channelOfArea = (id: string): 'reading' | 'byear' | null => (id ===
 export const areaDef = (course: CourseId, id: string): AreaDef | undefined => areasOf(course).find((a) => a.id === id);
 /** The English area name (only AxisName renders it on screen). */
 export const areaName = (course: CourseId, id: string): string => areaDef(course, id)?.name ?? id;
-/** The area's name in a UI language when it has its own (Études → אטיודים in Hebrew); undefined = the English name. */
-export const areaNameIn = (course: CourseId, id: string, lang: string): string | undefined => (lang === 'he' ? areaDef(course, id)?.nameHe : undefined);
 
 const FAMILY_AREA = new Map<string, string>();
 const COVER_AREA = new Map<string, string>();

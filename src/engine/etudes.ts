@@ -55,9 +55,6 @@ export const ETUDE_CHOICE_MIN = 3;
 /** §3.1 a counting étude is real music: at least this many bars and notes [guess]. */
 export const ETUDE_MIN_BARS = 16;
 export const ETUDE_MIN_NOTES = 150;
-/** §9.1 the release of the Études area: an étude learned before it, at or below the learner's Repertoire level, was paid
- *  out in Repertoire and counts in Études after one new clean whole run at target (no double lift). */
-export const ETUDES_FROM = Date.parse('2026-12-19T00:00:00.000Z');
 
 const clampTier = (x: number) => Math.max(0, Math.min(8, Math.round(x)));
 /** An étude's tier in the area (its label: checked, else the hint less δ; the same rule as repertoireArea's libTier). */

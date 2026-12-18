@@ -1239,10 +1239,12 @@ export function etudesCores(course: CourseId, src: ProgressSources): { inp: Etud
   const now = new Date(src.now ?? Date.now()).toISOString();
   const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   const stored = axisForTrack(src.axis, course, track);
-  // §9.1 the Repertoire level the learner had reached, where an étude learned before the release was paid out
-  const inp = etudeAreaInputs(course, src.pieces ?? [], now, stored?.rankHW(course, 'repertoire') ?? null);
-  // the area's own stored records (written by the session end; never a teacher's: read live)
-  const storedPasses = (stored?.passes(course, 'etudes') ?? []).filter((p) => p.exerciseId.startsWith(REP_PREFIX) && p.src !== 'teacher' && inp.partOf(p.exerciseId));
+  const inp = etudeAreaInputs(course, src.pieces ?? [], now);
+  // the stored records (never a teacher's: read live): the area's own (written by the session end) and, never lose progress
+  // (§4.1 / §9.1, owner 2026-12-18), the étude records stored under Repertoire before the area existed: they count here at
+  // once, while Repertoire skips them on this track and its stored high-water never falls. No record is rewritten.
+  const etudeRec = (p: AxisPass) => p.exerciseId.startsWith(REP_PREFIX) && p.src !== 'teacher' && !!inp.partOf(p.exerciseId);
+  const storedPasses = mergeRepPasses((stored?.passes(course, 'repertoire') ?? []).filter(etudeRec), (stored?.passes(course, 'etudes') ?? []).filter(etudeRec));
   const all = mergeRepPasses(storedPasses, inp.passes);
   const started = inp.pieces.some((p) => p.state.bestU > 0) || all.length > 0;
   const tierParts: TierParts = { of: inp.partOf, requiredAt: etudeRequiredAt };

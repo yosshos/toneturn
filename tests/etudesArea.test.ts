@@ -1,5 +1,5 @@
 // SPEC-ETUDES v0.3 + owner rounds (2026-12-18): the Études area on the piano classical track — its parts, the `parts`
-// condition inside the one tier test, the at-target-only records, the §9.1 migration, the counting floor (owner round 2:
+// condition inside the one tier test, the at-target-only records, never lose progress (stored Repertoire étude records count at once), the counting floor (owner round 2:
 // counted once every level holds its études), no double count with Repertoire, no round, not in the level test, the
 // Drills track filter; and the two light §12.5 checks (course-level replay A 8 vs B 9 areas; the lucky learner).
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,6 @@ import {
   ETUDE_MIN_NOTES,
   ETUDE_OPEN_TOP,
   familySub,
-  ETUDES_FROM,
   etudeFloorCounts,
   etudeOpenTop,
   etudeRequiredAt,
@@ -25,7 +24,7 @@ import { isCounted, majorityLevel } from '../src/engine/progressModel';
 import { roundKindOf } from '../src/engine/promotion';
 import { testUnits } from '../src/engine/testUnits';
 import { SUB_AREA, SUB_SCOPE } from '../src/engine/subAreas';
-import { areaDef, areaNameIn } from '../src/engine/areaMap';
+import { areaDef } from '../src/engine/areaMap';
 import { TRACK_FILTERS, trackFilterOf } from '../src/engine/tracks';
 import { libraryFor, libraryPieceId } from '../src/content/classicalLibrary';
 import { learnedU, runOk } from '../src/engine/piece/repState';
@@ -110,10 +109,10 @@ describe('the parts (§2.2, §12 item 7)', () => {
     expect(etudeSubOfLib(L0_FINGERS)).toBe('etfingers');
     expect(etudeSubOfLib(L0_FIGURES)).toBe('etfigures');
   });
-  it('Hebrew names: the area אטיודים, the parts עבודת אצבעות / אקורדים וידיים', () => {
-    expect(areaNameIn('keys', 'etudes', 'he')).toBe('אטיודים');
-    expect(areaNameIn('keys', 'etudes', 'en')).toBeUndefined();
-    expect(areaDef('keys', 'etudes')?.name).toBe('Études');
+  it('names: the area is English in every UI language (Études, like Touch and Time); the parts keep their Hebrew names', () => {
+    const def = areaDef('keys', 'etudes')!;
+    expect(def.name).toBe('Études');
+    expect(Object.keys(def)).not.toContain('nameHe');
     expect([SUB_AREA.etfingers.name.he, SUB_AREA.etfigures.name.he]).toEqual(['עבודת אצבעות', 'אקורדים וידיים']);
   });
 });
@@ -182,19 +181,43 @@ describe('records: whole, at target, real (§3.1, Q-F)', () => {
     expect(etudeAreaInputs('guitar', [etude(L0_FINGERS, [run(30, 1)])], DAY(40)).passes).toEqual([]);
     expect([etudesOwnArea('piano', 'classical'), etudesOwnArea('piano', 'jazz'), etudesOwnArea('guitar', 'classical')]).toEqual([true, false, false]);
   });
-  it('§9.1 migration: an étude learned before ETUDES_FROM at or below the Repertoire level counts after one new run', () => {
-    const before = new Date(ETUDES_FROM - 5 * 86400000).toISOString();
-    const after = new Date(ETUDES_FROM + 2 * 86400000).toISOString();
-    const now = new Date(ETUDES_FROM + 9 * 86400000).toISOString();
-    const old = etude(L0_FINGERS, [{ ...run(0, 1), at: before }]);
-    expect(etudeAreaInputs('keys', [old], now, 3).passes).toEqual([]);
-    expect(etudeAreaInputs('keys', [old], now, null).passes.length).toBe(1);
-    const again = etude(L0_FINGERS, [
-      { ...run(0, 1), at: before },
-      { ...run(0, 1), at: after },
-    ]);
-    expect(etudeAreaInputs('keys', [again], now, 3).passes.map((p) => p.at)).toEqual([Date.parse(after)]);
+  it('never lose progress: an étude learned before the area existed counts at once (no new run needed)', () => {
+    const old = etude(L0_FINGERS, [run(0, 1)]);
+    expect(etudeAreaInputs('keys', [old], DAY(40)).passes.length).toBe(1);
   });
+});
+
+// The owner's shape (2026-12-18): Repertoire Level 1 from pieces learned before the Études area existed, among them
+// Czerny's Practical Method (Op. 599) études; Melody in F and the Köhler Op. 190 pieces are pieces in the library.
+describe('never lose progress: the owner-shape learner (stored Repertoire records, Repertoire Level 1)', () => {
+  const ids = { minuet: 'minuet-g-anh114', melodyInF: 'kohler-190-27', kohler: 'kohler-190-02', czernyFingers: L0_FINGERS, czernyFigures: L0_FIGURES };
+  const key = (libId: string) => `rep:${libraryPieceId(libId)}`;
+  const rec = (libId: string, tier: number): AxisPass => ({ exerciseId: key(libId), tier, key: 7, at: Date.parse(DAY(2)), src: 'piece', period: 'romantic' });
+  const storedRep = [rec(ids.minuet, 1), rec(ids.melodyInF, 1), rec(ids.kohler, 0), rec(ids.czernyFingers, 0), rec(ids.czernyFigures, 0)];
+  const axis = {
+    passes: (_c: string, area: string) => (area === 'repertoire' ? storedRep : []),
+    rankHW: (_c: string, area: string) => (area === 'repertoire' ? 1 : null),
+    shownHW: (_c: string, area: string) => (area === 'repertoire' ? 1 : null),
+    barHW: () => null,
+    placedTier: () => null,
+    courseHW: () => null,
+  } as never;
+  const learned = (libId: string) => ({ ...etude(libId, [run(1, 1)]) });
+  const rows = (pieces: RepPieceLike[]) => courseAreas('keys', { items: {}, pieces, axis, track: 'classical', now: Date.parse(DAY(20)) });
+  for (const [label, pieces] of [
+    ['the stored records alone (no piece plan on this device)', [] as RepPieceLike[]],
+    ['the stored records and the piece plans', Object.values(ids).map(learned)],
+  ] as const)
+    it(`${label}: Repertoire stays Level 1; the Études parts credit both learned Czerny études`, () => {
+      const r = rows([...pieces]);
+      const repRow = r.find((a) => a.area === 'repertoire')!;
+      const et = r.find((a) => a.area === 'etudes')!;
+      expect(repRow.level).toBe(1);
+      expect(et.passed).toBe(2);
+      expect(et.subs).toEqual({ etfingers: 0, etfigures: 0 });
+      // the pieces stay Repertoire's, the études are Études' (no record counts in two areas)
+      expect(et.persist?.passes.map((p) => p.exerciseId).sort() ?? []).toEqual(pieces.length ? [key(ids.czernyFingers), key(ids.czernyFigures)].sort() : []);
+    });
 });
 
 describe('no double count (§4.1): Repertoire skips études on piano classical only', () => {

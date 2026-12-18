@@ -28,7 +28,7 @@ import { cellId, PIECE_CELL_VALUE, type DirectUnit } from './levelReq';
 import { touchEvidence, touchLineSub, touchSubAxis } from './piece/touchLayer';
 import type { PianoSubId } from './subAreas';
 import type { TrackId } from './styles';
-import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, ETUDES_FROM, etudeLongEnough, etudeSubOf, etudeSubOfLib, etudeTier, listedEtudeId, type EtudeSub } from './etudes';
+import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, etudeLongEnough, etudeSubOf, etudeSubOfLib, etudeTier, listedEtudeId, type EtudeSub } from './etudes';
 
 export { pieceInstOfCourse };
 
@@ -292,10 +292,9 @@ function wholeAtTarget(plan: PlanState, from = 0): string | null {
  *   2. at target: u ≥ 1, credited at creditedTier(1) — the label (less δ for a hint); a slower clean run counts nothing here;
  *   3. real: ≥ ETUDE_MIN_BARS bars and ≥ ETUDE_MIN_NOTES notes; a hint label more than one level from the piece model counts
  *      at the lower of the two.
- * §9.1: an étude learned before ETUDES_FROM at or below `repHW` (the learner's Repertoire level, where it was paid out)
- * counts after one new clean whole run at target after ETUDES_FROM. Pure.
+ * Never lose progress (owner 2026-12-18): an étude learned before the area existed counts at once, like one learned now. Pure.
  */
-export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string, repHW: number | null = null): EtudeAreaInputs {
+export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): EtudeAreaInputs {
   const inst = pieceInstOfCourse(course);
   const own = !!inst && ETUDE_INSTRUMENTS.has(inst);
   const exs = own ? etudeExercises() : [];
@@ -316,7 +315,7 @@ export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[
     const tm = sp.plan.rep?.teacher;
     const byMark = !!tm?.learned;
     // (a plan learned before the log was kept is "learned at the target": repStateOf's u = 1, dated by the plan)
-    let at = byMark ? tm!.at : state.u >= 1 - 1e-9 ? (wholeAtTarget(sp.plan) ?? state.at) : null;
+    const at = byMark ? tm!.at : state.u >= 1 - 1e-9 ? (wholeAtTarget(sp.plan) ?? state.at) : null;
     if (!at) continue;
     const bars = PIECE_FACTS[libId]?.b ?? sp.plan.chunks.reduce((m, c) => Math.max(m, c.to), 0) + 1;
     const notes = sp.piece?.notes.length ?? null;
@@ -327,12 +326,6 @@ export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[
     // the label's sanity: a hint more than one level away from the piece model counts at the lower of the two
     if (!ctx.verified && ctx.model && ctx.level !== null && Math.abs(ctx.level - ctx.model.levelAtTarget) > 1) tier = Math.min(tier, clampTier(ctx.model.levelAtTarget));
     if (tm?.tier !== undefined) tier = tm.tier;
-    // §9.1 one area per étude at the migration
-    if (Date.parse(at) < ETUDES_FROM && repHW !== null && tier <= repHW) {
-      const again = wholeAtTarget(sp.plan, ETUDES_FROM);
-      if (!again) continue;
-      at = again;
-    }
     const rec = repPassOf({ pieceKey: key, tierHW: tier, tonic: ctx.tonic, at, ...(ctx.period ? { period: ctx.period } : {}), src: byMark || tm?.tier !== undefined ? 'teacher' : 'piece', hand: piecePartsHand(sp.piece?.notes) });
     if (!rec) continue;
     const cur = best.get(rec.exerciseId);

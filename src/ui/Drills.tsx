@@ -237,7 +237,6 @@ import { type GuitarLevelDef } from '../engine/drills/guitar';
 import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/trackRecord';
 import { TRACK_FILTERS, trackFilterOf, type TrackFilter } from '../engine/tracks';
 import { hasTracks } from '../engine/styles';
-import { areaNameIn } from '../engine/areaMap';
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
@@ -1836,24 +1835,35 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
       {drums && onKit && <KitCard kit={settings.drumKit} lang={lang} onSetup={onKit} onKit={onKitSave} />}
       {/* DRUMS_NICHE_PLAN d-song L8: drum your own song's form over a typed chord chart. */}
       {drums && <DrumSongCard lang={lang} onRun={onRun} />}
+      {/* two chip rows each start with a small label, so the two "All" chips are told apart (one row needs none) */}
       {tfShown && tree && (
-        <div className="chips drill-tracks" role="radiogroup" aria-label={lang === 'he' ? 'מסלול' : 'Track'} data-drill-track-filter={tf}>
-          {TRACK_FILTERS.map((x) => (
-            <button key={x} type="button" role="radio" aria-checked={tf === x} className={`chip ${tf === x ? 'on' : ''}`} onClick={() => setTf(x)} data-track-filter={x}>
-              {TRACK_FILTER_NAME[x][lang === 'he' ? 'he' : 'en']}
-            </button>
-          ))}
+        <div className="drill-chip-line">
+          <span className="drill-chip-label" id="drill-track-label">
+            {lang === 'he' ? 'מסלול' : 'Track'}
+          </span>
+          <div className="chips drill-tracks" role="radiogroup" aria-labelledby="drill-track-label" data-drill-track-filter={tf}>
+            {TRACK_FILTERS.map((x) => (
+              <button key={x} type="button" role="radio" aria-checked={tf === x} className={`chip ${tf === x ? 'on' : ''}`} onClick={() => setTf(x)} data-track-filter={x}>
+                {TRACK_FILTER_NAME[x][lang === 'he' ? 'he' : 'en']}
+              </button>
+            ))}
+          </div>
         </div>
       )}
-      <div ref={chipsRef} className="chips drill-topics" role="tablist" aria-label={lang === 'he' ? 'נושאים' : 'Topics'}>
+      <div className={tfShown && tree ? 'drill-chip-line' : undefined} style={tfShown && tree ? undefined : { display: 'contents' }}>
+      {tfShown && tree && (
+        <span className="drill-chip-label" id="drill-topic-label">
+          {lang === 'he' ? 'נושא' : 'Topic'}
+        </span>
+      )}
+      <div ref={chipsRef} className="chips drill-topics" role="tablist" {...(tfShown && tree ? { 'aria-labelledby': 'drill-topic-label' } : { 'aria-label': lang === 'he' ? 'נושאים' : 'Topics' })}>
         {topics.map((x) => (
           <button key={x} role="tab" aria-selected={topic === x} className={`chip ${topic === x ? 'on' : ''}`} onClick={() => setTopic(x)} data-topic={x}>
             {tree && x !== 'other' && treeTopics.includes(x) ? (
-              // an area name stays English in every language (owner 2026-11-29), Repertoire included; Études has its
-              // Hebrew name (SPEC-ETUDES Q1)
+              // an area name stays English in every language (owner 2026-11-29), Repertoire and Études included
               <>
                 <bdi translate="no" data-axis="1">
-                  {areaNameIn('keys', x, lang) ?? tree.areas.find((a) => a.id === x)!.name}
+                  {tree.areas.find((a) => a.id === x)!.name}
                 </bdi>
                 {/* the area's level, lighter; none yet = the name alone, never "0" */}
                 {levelText(areaLevel(x), lang) && <span className="tt-cl" data-topic-level={areaLevel(x)!}>{` · ${levelText(areaLevel(x), lang)}`}</span>}
@@ -1863,6 +1873,7 @@ function Hub({ starts, lang, ds, settings, items, head, channelStrip, onFamily, 
             )}
           </button>
         ))}
+      </div>
       </div>
       {topic === 'all' && todayPart}
       {/* one area's tab: its level bar (the approved card, ui/LevelBar.tsx), never on "All" */}

@@ -3,22 +3,13 @@
 // touches it). The only reader of the axis table's `name` (G6). `def` renders the one-line definition instead.
 
 import { areaDef } from '../engine/areaMap';
-import { docLangOf } from './CountInTag';
 import type { CourseId } from '../engine/courses';
 import { HAND_WORDS, subWithHand } from '../engine/practice/keyGaps';
 import type { OneHand } from '../engine/practice/passHand';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 
-export function AxisName({ course, axis, className, lang }: { course: CourseId; axis: string; className?: string; lang?: 'he' | 'en' }) {
+export function AxisName({ course, axis, className }: { course: CourseId; axis: string; className?: string }) {
   const a = areaDef(course, axis);
-  // SPEC-ETUDES Q1: an area with a Hebrew name (Études → אטיודים) shows it in Hebrew, still in its own isolate
-  const he = a?.nameHe && (lang ?? docLangOf()) === 'he' ? a.nameHe : null;
-  if (he)
-    return (
-      <bdi dir="rtl" lang="he" translate="no" className={`axis-name notranslate ${className ?? ''}`.trim()} data-axis={`${course}:${axis}`}>
-        {he}
-      </bdi>
-    );
   return (
     <bdi dir="ltr" lang="en" translate="no" className={`axis-name notranslate ${className ?? ''}`.trim()} data-axis={`${course}:${axis}`}>
       {a?.name ?? axis}

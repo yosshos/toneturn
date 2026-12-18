@@ -21,7 +21,6 @@ import { rowBar } from '../engine/practice/rowBar';
 import { rowIsNow, type SubMarks } from '../engine/practice/subMarks';
 import { ClosedLegendRow } from './ClosedStep';
 import { stepTrackMark } from '../engine/tracks';
-import { areaNameIn } from '../engine/areaMap';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -479,7 +478,7 @@ export function TopicTree(p: TopicTreeProps) {
           {all && (
             <h2 className="c2-gt" data-tree-area-level={p.areaLevel(a.id) ?? ''}>
               <bdi translate="no" data-axis="1">
-                {areaNameIn('keys', a.id, lang) ?? a.name}
+                {a.name}
               </bdi>
               {levelText(p.areaLevel(a.id), lang) && <span className="tt-gl">{` · ${levelText(p.areaLevel(a.id), lang)}`}</span>}
             </h2>
