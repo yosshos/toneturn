@@ -110,6 +110,21 @@ export const notPlayed = (m: Pick<TakeMetrics, 'missing' | 'perNote'>): boolean 
   return n >= 4 && (n - (m.missing ?? 0)) / n < NOT_PLAYED;
 };
 
+/**
+ * Owner 2026-12-18 (Czerny op.599 no.21: a whole run without the repeats got no feedback): a whole run is graded against the piece
+ * with its repeats played out (64 bars); played without them (16 bars) it matches about a quarter and is "not played" or very poor.
+ * When the run as graded is void or under POOR_RUN_ACC and the no-repeats version reads it better, the run is that version's
+ * (P7: either way counts as the full run it is). Pass rules are not touched: the better reading is judged by the same rules, and a
+ * run that is poor against both stays poor. `first`: the run graded against the repeats version; `alt`: the same notes played
+ * graded against the version without them.
+ */
+export const POOR_RUN_ACC = 0.5;
+export function preferNoRepeats(first: Pick<PieceTakeOut, 'kind'> & { m: Pick<TakeMetrics, 'accuracy'> }, alt: Pick<TakeMetrics, 'accuracy' | 'missing' | 'perNote'>): boolean {
+  if (first.kind !== 'void' && first.m.accuracy >= POOR_RUN_ACC) return false;
+  if (notPlayed(alt)) return false;
+  return first.kind === 'void' || alt.accuracy > first.m.accuracy;
+}
+
 export interface PieceTakeOut {
   /** 'void': not played (notPlayed) — nothing recorded. */
   kind: 'pre' | 'memory' | 'rep' | 'void';

@@ -178,6 +178,9 @@ function StaffScore({
   onBar,
   barsPerLine,
   focusKey,
+  scrollKey,
+  toolsAlways,
+  toolsExtra,
   octaveClef = false,
   live: liveProp,
   cursorSource,
@@ -209,6 +212,9 @@ function StaffScore({
   barsPerLine?: number;
   /** FIXES 2026-12-02 item 4: a new value (a new take, a restart) scrolls the score to the start of `rangeFrom`. */
   focusKey?: string | number;
+  /** A new value scrolls the score to the start of `rangeFrom` and nothing else (the marks stay): at a take's end the next passage
+   *  comes into view while Toni speaks (owner 2026-12-18: the score waited for the count-in). */
+  scrollKey?: string | number;
   /** The treble clef with an 8 below (guitar: written an octave above the sound; piece/instrument.ts). */
   octaveClef?: boolean;
   /**
@@ -241,6 +247,10 @@ function StaffScore({
   /** SPEC-LEVELS-BY-COMBINATION §6.4 (a piece variant's take): the marks' legend open under the staff with its title (as a
    *  variation take's, PerfLegend `titled`), and the marks the variant adds that are not engraved marks (the swing sign). */
   legendTitled?: boolean;
+  /** The piece coach (owner 2026-12-18: Listen and Clear were missing from the take frame): the tools row under the score is always
+   *  there — Clear (dimmed while nothing is marked) and `toolsExtra` before it — instead of only while marks are on the staff. */
+  toolsAlways?: boolean;
+  toolsExtra?: import('react').ReactNode;
   legendExtra?: readonly { k: string; icon: import('react').ReactNode; label: string }[];
   /**
    * SPEC-EAR-SUNG-CHORD §3.2.3: told once the drawing is on screen ('drawn') or cannot be ('failed': VexFlow did not
@@ -432,7 +442,7 @@ function StaffScore({
     const y = (sysScrollTop(geo, g.sys, g.y0) / geo.height) * (inner?.offsetHeight || box.scrollHeight);
     scrollBox(box, Math.max(0, y - 8), true);
     // review 2 N2: again once the score narrows to fit (the y above was taken on the full-width height)
-  }, [focusKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusKey, scrollKey, rangeFrom, geo, fitW]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
@@ -469,9 +479,10 @@ function StaffScore({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
-    {marksShown && !hideNotes && !sung ? (
-      <div className="score-clear-row">
-        <ClearMarksButton lang={lang} onClick={clearHere} />
+    {(marksShown || toolsAlways) && !hideNotes && !sung ? (
+      <div className={`score-clear-row${marksShown ? '' : ' is-idle'}`} data-score-tools={toolsAlways ? '1' : undefined}>
+        {toolsExtra}
+        <ClearMarksButton lang={lang} onClick={clearHere} idle={!marksShown} />
       </div>
     ) : null}
     {(perfKinds.length || legendExtra?.length) && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} titled={legendTitled} extra={legendExtra} /> : null}

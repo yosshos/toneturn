@@ -9,7 +9,7 @@
 // while it stays slow), and when the recent lines are fast again the voice speaks them. Lines already made still play.
 
 import { Cancelled } from '../../game/adapters';
-import type { SpeechProgress } from '../speechProgress';
+import { CLIP_GENERATION_MAX_MS, type SpeechProgress } from '../speechProgress';
 import { ClipCache, fromPcm16, idbClipStore, memoryClipStore, toPcm16, type Clip } from './cache';
 import { clipKey, normText } from './hash';
 import { KOKORO_MB, KOKORO_MODEL, KOKORO_VOICE, pickBackend, SLOW_FACTOR, type KokoroDevice, type KokoroDtype, type KokoroStatus } from './decide';
@@ -23,7 +23,7 @@ export const PROBE_GAP_MS = 10_000;
 export const PROBE_MAX_MS = 120_000;
 /** Owner-blocking bug 2026-12-17: a line whose clip is not made in this long (a stuck worker) is read instead; one whose
  *  playback has not ended by its own length + END_GRACE_MS is over. Neither may hold the next take. */
-export const CLIP_DEADLINE_MS = 8000;
+export const CLIP_DEADLINE_MS = CLIP_GENERATION_MAX_MS;
 
 export interface WorkerLike {
   postMessage(m: ToWorker): void;
@@ -297,6 +297,7 @@ export class KokoroNarrator {
       throw new Error('slow');
     }
     if (signal.aborted) throw new Cancelled();
+    progress?.working(); // making the clip: silent for a while, not stuck (the host's cap waits for the clip's own bound)
     const clip = await abortable(withDeadline(this.clip(text, true), CLIP_DEADLINE_MS, 'clip'), signal);
     const out = this.deps.out();
     if (!out) throw new Error('unavailable');

@@ -96,7 +96,7 @@ import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, useHandsFree } from './handsFree';
-import { speechWithCap } from '../engine/piece/between';
+import { afterLineGapMs, speechWithCap } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
 import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
@@ -3577,11 +3577,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         // 2 clean passes, then the session carries on (hands-free; the loop's own button leaves it sooner)
         if (nx.spot !== undefined) {
           const sb = nx.spot;
-          cTimer.current = window.setTimeout(() => startCoachLoop(sb, sb), Math.max(0, HF_REVIEW_MS - (performance.now() - t0)));
+          cTimer.current = window.setTimeout(() => startCoachLoop(sb, sb), afterLineGapMs({ gapMs: HF_REVIEW_MS, takeEndedAt: t0, now: performance.now(), hadLine: says.length > 0 }));
           return;
         }
         // The result stays on the score a moment (at least ~1.8 s), then the next take counts in.
-        cTimer.current = window.setTimeout(() => coachGo(), Math.max(0, HF_REVIEW_MS - (performance.now() - t0)) + 300);
+        cTimer.current = window.setTimeout(() => coachGo(), afterLineGapMs({ gapMs: HF_REVIEW_MS + 300, takeEndedAt: t0, now: performance.now(), hadLine: says.length > 0 }));
       });
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice

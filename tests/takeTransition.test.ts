@@ -2,7 +2,7 @@
 // a pause ("And now bars 21 to 24, no tempo." ... "Please play bars 21 to 24, no tempo."). One transition = ONE speech call,
 // ONE sentence: what the take earned + the instruction for the next take, the same words on screen.
 import { describe, expect, it } from 'vitest';
-import { BetweenTakes } from '../src/engine/piece/between';
+import { BetweenTakes, LINE_BREATH_MS } from '../src/engine/piece/between';
 import { takeTransition, type TransitionIn } from '../src/engine/piece/transition';
 import { composeTake, speakTake, type TakeSpeaker } from '../src/speech/takeSpeech';
 
@@ -16,6 +16,8 @@ async function transition(i: Partial<TransitionIn> & { lang: 'en' | 'he' }) {
   const b = new BetweenTakes({ speak: (lines, signal) => speakTake(spy, base.lang, signal, { feedback: lines }).done, go: () => void went++, gapMs: 0 });
   b.after([tr.line ?? ''].filter(Boolean));
   await new Promise((r) => setTimeout(r, 20));
+  // the next take follows after the breath that now follows every line (owner 2026-12-18)
+  await new Promise((r) => setTimeout(r, LINE_BREATH_MS + 60));
   return { calls, tr, went };
 }
 

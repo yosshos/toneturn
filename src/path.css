@@ -2860,7 +2860,12 @@ button.chip.on {
    The same fit at 900 px and wider: the page is the viewport while a take plays. */
 html[data-taking] .pc-practice.pc-fit > :not(.score-view):not(.pc-take):not(.pc-pausebar):not(.pc-tab):not(.pc-rest-back):not(.pc-task):not(.wait-mode):not(.mark-legend):not(.score-clear-row) { display: none; }
 /* the marks legend: the marks of a wait pass are on the staff, so its legend stays; a timed take's last marks are off it */
-html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > :is(.mark-legend, .score-clear-row) { display: none; }
+html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .mark-legend { display: none; }
+/* owner 2026-12-18: Listen and Clear stay inside the take frame WITHOUT taking height from the score (it keeps >= 85 %): the tools row
+   (ScoreView score-clear-row) floats over the score's bottom edge as two small pills at the corners — its own 22 px and the frame's
+   gap pulled back by a negative margin, so the layout is what it was without it */
+html[data-taking] .pc-practice.pc-fit > .score-clear-row { position: relative; z-index: 3; height: 22px; margin-block-start: -26px; pointer-events: none; padding-inline: 8px; }
+html[data-taking] .pc-practice.pc-fit > .score-clear-row > * { pointer-events: auto; height: 22px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
 /* the page's own top padding and the take's two buttons give back a little height too (the score keeps >= 85 % of it) */
 html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: 4px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
 html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
