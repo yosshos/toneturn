@@ -64,6 +64,24 @@ export function extName(sym: string, pitches: readonly number[], next?: string):
   return c ? extendedSymbol(sym, c, pitches, n ? { next: n } : {}) : sym;
 }
 
+/** A chord by its parts: the root's pitch class, the quality suffix as written ('', 'm7', '7', '°7'), and the spelling
+ *  of the root (12 names from C, chosen by the caller's key rule; default the chart's: flats but F♯). */
+export interface ChordParts {
+  root: number;
+  suffix: string;
+  names?: readonly string[];
+}
+/**
+ * THE chord label (SPEC-PRESENTATION-MODES §6, PM8): every chord symbol text in the app is made here. `sym` is a chart
+ * symbol or the chord's parts; `ext` names it with the extensions of the voicing that sounds it (the Extensions switch,
+ * extName); `voicing` is a voicing name ("rootless B") put after the symbol, for a take header only (never a cell).
+ */
+export function chordLabel(sym: string | ChordParts, voicing?: string | null, ext?: { pitches: readonly number[]; next?: string }): string {
+  const base = typeof sym === 'string' ? sym : (sym.names ?? PC)[((sym.root % 12) + 12) % 12] + sym.suffix;
+  const named = ext ? extName(base, ext.pitches, ext.next) : base;
+  return voicing ? `${named} ${voicing}` : named;
+}
+
 /** The band's bars of an ear / trading item (its listen windows). */
 const bandBar = (drill: Drill, bar: number): boolean => {
   const meter = drill.meter || 4;

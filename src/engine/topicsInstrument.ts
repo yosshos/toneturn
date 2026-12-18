@@ -339,7 +339,7 @@ TOPIC_TAGS['fret-intervals'] = tg(['instrument', 'shapes', 0.6], ['intervals', '
 
 /** A root as musicians spell it: C♯ F♯ G♯ minor, otherwise flats (E♭ minor, A♭ major). */
 const rootName = (rootPc: number, minor: boolean): Bi => noteName(rootPc, minor && [1, 6, 8].includes(mod12(rootPc)));
-const chordName = (rootPc: number, minor: boolean): Bi => {
+const triadWords = (rootPc: number, minor: boolean): Bi => {
   const r = rootName(rootPc, minor);
   const w = qualityWord(minor ? 'min' : 'maj');
   return { en: `${r.en} ${w.en}`, he: `${r.he} ${w.he}` };
@@ -391,7 +391,7 @@ TOPIC_GEN['fret-chords'] = {
       const names: Names = {};
       for (const c of choices) {
         const o = OPEN_CHORDS[c];
-        const n = chordName(o.root, o.minor);
+        const n = triadWords(o.root, o.minor);
         names[c] = nm(n.en, n.he, `${pcName(o.root)}${o.minor ? 'm' : ''} chord`);
       }
       const o = OPEN_CHORDS[answer];
@@ -412,7 +412,7 @@ TOPIC_GEN['fret-chords'] = {
       const pic = boxPicture(STD, shape, root);
       const names: Names = {};
       for (const c of CAGED) names[c] = nm(`${c} shape`, `צורת ${c}`, `${c} form`);
-      const cn = chordName(root, false);
+      const cn = triadWords(root, false);
       return choiceQ({
         id, topic: 'fret-chords', level, seed, skill: 'instrument', difficulty: diff,
         ask: { en: `This is ${cn.en}. Which CAGED shape is it?`, he: `זה ${cn.he}. איזו צורת CAGED זו?` },
@@ -432,7 +432,7 @@ TOPIC_GEN['fret-chords'] = {
         if (!vs.length && tries < 40) continue;
         const pick = vs[Math.floor(rnd() * vs.length)];
         const target = midisAt(STD, pick);
-        const cn = chordName(root, minor);
+        const cn = triadWords(root, minor);
         const strList = set.join('–');
         const ask: Bi =
           level === 2
@@ -543,7 +543,7 @@ TOPIC_GEN['fret-scales'] = {
       const f = 1 + Math.floor(rnd() * 9);
       const r = noteAt(STD, 6, f);
       const ps = threeNps(STD, r, minor ? MIN : MAJ, [6, 5, 4]);
-      const n = chordName(r, minor);
+      const n = triadWords(r, minor);
       return placeQ({ ...base, instrument: 'guitar', ask: { en: `Play ${n.en}, three notes per string on strings 6–5–4, from ${rootName(r, minor).en} on string 6 (nine notes up).`, he: `נגנו ${n.he}, שלושה צלילים בכל מיתר על מיתרים 6–5–4, מ־${rootName(r, minor).he} על מיתר 6 (תשעה צלילים למעלה).` }, target: midisAt(STD, ps), as: 'seq', neck: { strings: [6, 5, 4], frets: [Math.max(0, f - 1), f + 5], dots: [{ str: 6, fret: f }] } });
     }
     // 5: bass — walking approach notes into the next chord's root.

@@ -2,7 +2,9 @@
 // changes two beats a chord. The microphone hears each strum (a loudness jump, chroma frames after it): the closed-set
 // recognizer (chordFinder.judgeStrum) says whether it was the chord, the onset says how close to the beat it came.
 
-import { changeChords, changeKeyOf, chordName, compVoicing, gradeChanges, slotOf, takeSeed, type Chord, type StrumHit, type TakeSave } from '../engine/instGames';
+import { changeChords, changeKeyOf, compVoicing, gradeChanges, slotOf, takeSeed, type Chord, type StrumHit, type TakeSave } from '../engine/instGames';
+import { chordParts } from '../engine/chordFinder';
+import { chordLabel } from '../engine/drills/chartCells';
 import { judgeStrum, type StrumFrame } from '../engine/chordFinder';
 import type { NoteEvent } from '../engine/lesson';
 import type { GameScreenProps } from './gameProps';
@@ -115,7 +117,7 @@ function ChangeBoard({ item, save, phase, outcome, cell, lang }: { item: Chord[]
       <div className="inst-cells change-cells" dir="ltr">
         {item.map((ch, i) => (
           <span key={i} className={`inst-cell big ${(phase === 'play' || phase === 'hear') && i === cell ? 'now' : ''} ${phase === 'review' ? (outcome?.marks?.[i] ?? '') : ''}`}>
-            <b>{chordName(ch)}</b>
+            <b>{chordLabel(chordParts(ch))}</b>
           </span>
         ))}
       </div>

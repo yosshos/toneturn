@@ -21,6 +21,7 @@ import { genRead2, READ2_KINDS } from './keysRead2'; // AUDIT-7 #4: k-read 11–
 import { K_READ_LEVEL, phraseMarks, readMarksGoal, stageBars } from '../reading/phraseMarks';
 import { targetBpmOf } from './targetTempo';
 import { keyShortName } from '../keyNames';
+import { chordLabel } from './chartCells';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -110,7 +111,7 @@ export const FIRST_PIECES: { en: string; he: string; rh: [number, number][]; lh:
 /** I–V–vi–IV: chord roots as scale degrees, minor on vi. */
 const POP = [0, 4, 5, 3];
 const triadPcs = (key: number, d: number): number[] => [0, 2, 4].map((x) => mod(key + MAJ[mod(d + x, 7)], 12));
-const chordName = (key: number, d: number): string => `${NAMES[mod(key + MAJ[d], 12)]}${d === 1 || d === 2 || d === 5 ? 'm' : ''}`;
+const popLabel = (key: number, d: number): string => chordLabel({ root: key + MAJ[d], suffix: d === 1 || d === 2 || d === 5 ? 'm' : '', names: NAMES });
 /** Close triads inside a window, each as near as possible to the one before (smooth block chords). */
 export function popVoicings(key: number, lo = 55, hi = 74): number[][] {
   const out: number[][] = [];
@@ -217,7 +218,7 @@ function genFirst(s: DrillSpec): Drill {
       const per = op === 1 ? 2 : 4;
       for (let bar = 0; bar < 8; bar++) for (let k = 0; k < 4 / per; k++) n.add(bar * 4 + k * per, per, vs[bar % 4].map((p) => ({ p, hand: 'R' as const })));
       n.add(32, 4, vs[0].map((p) => ({ p, hand: 'R' as const })));
-      const chart = [...Array.from({ length: 8 }, (_, bar) => chordName(key, POP[bar % 4])), chordName(key, 0)];
+      const chart = [...Array.from({ length: 8 }, (_, bar) => popLabel(key, POP[bar % 4])), popLabel(key, 0)];
       const nm = op === 1 ? t('two a bar', 'שניים בתיבה') : t('one a bar', 'אחד בתיבה');
       return done(s, n, kt(`Chord symbols: block chords I–V–vi–IV, ${nm.en}`, `סימני אקורדים: אקורדים חסומים I–V–vi–IV, ${nm.he}`, s), 60, { evenness: true }, { chart });
     }
@@ -232,7 +233,7 @@ function genFirst(s: DrillSpec): Drill {
         for (let k = 1; k < 4 / per; k++) n.add(bar * 4 + k * per, per, vs[bar % 4].map((p) => ({ p, hand: 'R' as const })));
       }
       n.add(32, 4, [...vs[0].map((p) => ({ p, hand: 'R' as const })), { p: 40 + mod(key - 40, 12), hand: 'L' as const }]);
-      const chart = [...Array.from({ length: 8 }, (_, bar) => chordName(key, POP[bar % 4])), chordName(key, 0)];
+      const chart = [...Array.from({ length: 8 }, (_, bar) => popLabel(key, POP[bar % 4])), popLabel(key, 0)];
       const nm = op === 1 ? t('triads in quarters', 'משולשים ברבעים') : t('triads in halves', 'משולשים בחצאים');
       return done(s, n, kt(`Pop from chord symbols: LH root, RH ${nm.en}`, `פופ מסימני אקורדים: שורש ביד שמאל, ${nm.he} ביד ימין`, { ...s, hands: 'RL' }), 60, { evenness: true, hands: true }, { chart });
     }

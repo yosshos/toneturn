@@ -250,8 +250,8 @@ export function WhichPair({ lang, settings, saved, onSave, onExit, onResult, bes
   const shownQ = phase === 'answered' && run ? wpItem(run.seed, run.level, run.i - 1) : q;
   if (!run || !shownQ) return null;
   const answered = phase === 'answered';
-  const chordName = shownQ.kind === 'pick' ? shownQ.chord : '';
-  const askLine = shownQ.kind === 'pick' ? (played ? tx.play(chordName) : tx.pick(chordName)) : shownQ.kind === 'colour' ? tx.colour : tx.adds;
+  const pickSym = shownQ.kind === 'pick' ? shownQ.chord : '';
+  const askLine = shownQ.kind === 'pick' ? (played ? tx.play(pickSym) : tx.pick(pickSym)) : shownQ.kind === 'colour' ? tx.colour : tx.adds;
   const streak = Math.min(1, run.streak / 6);
 
   return (
@@ -284,7 +284,7 @@ export function WhichPair({ lang, settings, saved, onSave, onExit, onResult, bes
         <b dir="ltr">×{run.streak >= 6 ? '1.5' : run.streak >= 3 ? '1.2' : '1'}</b>
       </div>
       <button type="button" className="tj-from" onClick={() => ask(shownQ)} aria-label={tx.hear} data-wp-hear>
-        <Sym text={shownQ.kind === 'pick' ? chordName : '♪'} />
+        <Sym text={shownQ.kind === 'pick' ? pickSym : '♪'} />
       </button>
       <p className="hn-ask">
         <IsoMix text={askLine} />

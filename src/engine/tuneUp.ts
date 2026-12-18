@@ -3,6 +3,7 @@
 // 5th-fret / 7th-fret harmonics — so the beats are audible. Turn the peg until the beats vanish.
 // Score: the cents left per round; 8 rounds. Pure.
 import type { IdsIn } from './registry';
+import { chordLabel } from './drills/chartCells';
 
 export const ROUNDS = 8;
 /** Standard tuning, string 1 (high E) … 6 (low E), sounding MIDI. */
@@ -41,7 +42,7 @@ export function chordRound(string: number, detune: number, asFifth: boolean, min
   const t = openOf(inst)[string - 1];
   const root = asFifth ? t + 5 : t + 12;
   const chord = asFifth ? [root, root + (minor ? 3 : 4), t + 12] : [root, root + (minor ? 3 : 4), root + 7];
-  return { string, detune, kind: 'chord', refMidi: t + 12, toneMidi: t, refString: string, refFret: 0, chord, chordName: `${PC_NAME[root % 12]}${minor ? 'm' : ''}` };
+  return { string, detune, kind: 'chord', refMidi: t + 12, toneMidi: t, refString: string, refFret: 0, chord, chordName: chordLabel({ root, suffix: minor ? 'm' : '', names: PC_NAME }) };
 }
 
 export function rng(seed: number): () => number {

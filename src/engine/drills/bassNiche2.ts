@@ -12,7 +12,8 @@ import type { SpecTemplate } from './generate';
 import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle } from './guitar';
 import { guitarItemId, mod, rng, SIG } from './guitar';
-import { alt, chartOf, chordName, drillOf, feelLine, fold, keyNameOf, overProg, endOn, rootOf, rulesFromText, spell, FEEL_T, STD_NAME_HE, BLUES, PROGS, QI, type BN, type Feel, type Prog, type Q } from './bass';
+import { alt, chartOf, bassChordParts, drillOf, feelLine, fold, keyNameOf, overProg, endOn, rootOf, rulesFromText, spell, FEEL_T, STD_NAME_HE, BLUES, PROGS, QI, type BN, type Feel, type Prog, type Q } from './bass';
+import { chordLabel } from './chartCells';
 import { chartLc, ctLine, generateBassNiche, guideOf, lcOf, pitchesIn, repeatLc, rulesFor, SC, type LC } from './bassNiche';
 import { parseChart } from '../charts';
 import { hashOf, walkingBass } from '../band';
@@ -440,8 +441,8 @@ export function genImproFusion(s: DrillSpec, tu: Tuning): Drill {
       // Upper-structure arpeggios on the dominant of ii–V–I: the II triad (9, ♯11, 13) the first time, the ♭VI triad
       // (♭13, root, ♯9) the second; the ii and the I in scale lines.
       const V = pc(key + 7);
-      const ii: LC = { root: pc(key + 2), ct: [0, 3, 7, 10], sc: SC.dor, beats: 4, name: chordName(key, [2, 'm7']) };
-      const I: LC = { root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 8, name: chordName(key, [0, 'maj7']) };
+      const ii: LC = { root: pc(key + 2), ct: [0, 3, 7, 10], sc: SC.dor, beats: 4, name: chordLabel(bassChordParts(key, [2, 'm7'])) };
+      const I: LC = { root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 8, name: chordLabel(bassChordParts(key, [0, 'maj7'])) };
       const V1: LC = { root: V, ct: [0, 4, 10], sc: SC.lydDom, beats: 4, name: `${N(7)}13♯11`, land: [2, 6, 9] };
       const V2: LC = { root: V, ct: [0, 4, 10], sc: SC.alt, beats: 4, name: `${N(7)}7♯9♭13`, land: [8, 0, 3] };
       const cs = [ii, V1, I, ii, V2, I];

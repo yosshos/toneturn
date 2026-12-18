@@ -2,13 +2,20 @@
 // functions BEFORE they were folded into chartCells.ts `chordLabel`; the folded paths must give the same text
 // (spelling ♭/♯ by key, ASCII where the module wrote ASCII, the quality suffix).
 import { describe, expect, it } from 'vitest';
-import { chordName as songName, type SongChord } from '../src/content/songbook';
-import { chordName as bassName, type Q } from '../src/engine/drills/bass';
-import { chordName as trackName, type TrackQuality } from '../src/engine/chordTrack';
-import { chordName as instName } from '../src/engine/instGames';
-import { chordName as lickName } from '../src/engine/encore/phrase';
+import { songChordParts, type SongChord } from '../src/content/songbook';
+import { bassChordParts, type Q } from '../src/engine/drills/bass';
+import { trackChordParts, type TrackQuality } from '../src/engine/chordTrack';
+import { chordParts } from '../src/engine/chordFinder';
+import { lickChordParts } from '../src/engine/encore/phrase';
+import { chordLabel } from '../src/engine/drills/chartCells';
 import { LICK_Q } from '../src/engine/licks';
 import type { ChordQuality } from '../src/engine/chordRecognize';
+
+const songName = (c: SongChord, tonic: number, flats: boolean) => chordLabel(songChordParts(c, tonic, flats));
+const bassName = (key: number, c: [number, Q], home?: number) => chordLabel(bassChordParts(key, c, home));
+const trackName = (s: { root: number | null; q: TrackQuality | null }) => chordLabel(trackChordParts(s) ?? '?');
+const instName = (c: { root: number; quality: ChordQuality }) => chordLabel(chordParts(c));
+const lickName = (c: [number, string, number], key: number) => chordLabel(lickChordParts(c, key));
 
 const PCS = Array.from({ length: 12 }, (_, i) => i);
 const SONG_Q: SongChord['quality'][] = ['maj', 'min', 'dim', 'dom7', 'min7', 'maj7'];

@@ -3,7 +3,9 @@
 // notes are graded in order by pitch class, and on the rhythm tiers by their place in the bar after a count-in.
 
 import { useMemo } from 'react';
-import { gradeSequence, hearEvents, playbackItem, playbackLevelAt, rootsItem, chordName, takeSeed, type HearItem, type PlaybackInst, type Played, type TakeSave } from '../engine/instGames';
+import { gradeSequence, hearEvents, playbackItem, playbackLevelAt, rootsItem, takeSeed, type HearItem, type PlaybackInst, type Played, type TakeSave } from '../engine/instGames';
+import { chordParts } from '../engine/chordFinder';
+import { chordLabel } from '../engine/drills/chartCells';
 import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard } from './instCapture';
 import { midiName } from './Instrument';
@@ -107,7 +109,7 @@ export function hearOutcome(item: HearItem, played: Played[], bpm: number, o: Pa
 function HearBoard({ item, phase, outcome, cell, lang }: { item: HearItem; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
   const reveal = phase === 'review';
   const key = lang === 'he' ? `${KEY_HE[item.key]} מז׳ור` : `${PC[item.key]} major`;
-  const cells = item.game === 'rootsear' && item.chords ? item.chords.map((ch, i) => ({ top: reveal ? chordName(ch) : '?', sub: reveal ? (lang === 'he' ? KEY_HE : PC)[((item.notes[i].midi % 12) + 12) % 12] : '' })) : item.notes.map((n) => ({ top: reveal ? midiName(n.midi) : '?', sub: '' }));
+  const cells = item.game === 'rootsear' && item.chords ? item.chords.map((ch, i) => ({ top: reveal ? chordLabel(chordParts(ch)) : '?', sub: reveal ? (lang === 'he' ? KEY_HE : PC)[((item.notes[i].midi % 12) + 12) % 12] : '' })) : item.notes.map((n) => ({ top: reveal ? midiName(n.midi) : '?', sub: '' }));
   return (
     <div className="inst-board">
       <p className="inst-meta" dir="ltr">

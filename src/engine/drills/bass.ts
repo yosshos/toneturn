@@ -42,6 +42,7 @@ import { bassCadenceFamily, generateBassCadence } from './cadenceLibrary';
 import { bassTuneFamily, generateBassHead } from './headDrills';
 import { realBass } from './realChartDrills';
 import { MAJOR_KEY_NAMES } from '../keyNames';
+import { chordLabel, type ChordParts } from './chartCells';
 import { STANDARDS, standardById, chartText } from '../standardsLib';
 
 export const tt = (en: string, he: string): T2 => ({ en, he });
@@ -245,15 +246,17 @@ const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A
 const SHARP_HOMES = [7, 2, 9, 4, 11];
 /** The name of pitch class `pc` in the major key `home` (a minor key's home is its relative major, key + 3). Only the six-flat key
  *  itself spells pc 6 G♭; in C, F, B♭ ... a chord on pc 6 is F♯ (G♭ is a key's name, not a note's). */
-export const spell = (pc: number, home: number): string => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : mod(home, 12) === 6 ? MAJOR_KEY_NAMES : NAMES)[mod(pc, 12)];
+const spellNames = (home: number): readonly string[] => (SHARP_HOMES.includes(mod(home, 12)) ? SHARP_NAMES : mod(home, 12) === 6 ? MAJOR_KEY_NAMES : NAMES);
+export const spell = (pc: number, home: number): string => spellNames(home)[mod(pc, 12)];
 /** A key's own name: major keys as NAMES (F♯, D♭), minor keys by their relative major (C♯m, G♯m, B♭m). */
 export const keyNameOf = (key: number, minor = false): string => (minor ? spell(key, key + 3) : MAJOR_KEY_NAMES[mod(key, 12)]);
 const minorQ = (q: Q) => q === 'm' || q === 'm7' || q === 'm7b5';
-export const chordName = (key: number, [d, q]: [number, Q], home = key): string => spell(key + d, home) + QS[q];
+/** A progression chord as label parts (chartCells chordLabel names it), the root spelled for `home`. */
+export const bassChordParts = (key: number, [d, q]: [number, Q], home = key): ChordParts => ({ root: key + d, suffix: QS[q], names: spellNames(home) });
 /** A progression's chart; a progression that starts on a minor chord is in a minor key (spelled from its relative major). */
 export const chartOf = (key: number, prog: Prog): string[] => {
   const home = prog.length && minorQ(prog[0][1]) ? key + 3 : key;
-  return prog.map((c) => chordName(key, c, home));
+  return prog.map((c) => chordLabel(bassChordParts(key, c, home)));
 };
 const dur = (xs: BN[]): number => Math.max(0, ...xs.map((x) => x.b + x.d));
 
@@ -926,7 +929,7 @@ function genGhost(s: DrillSpec, tu: Tuning): Drill {
       const line: BN[] = [];
       for (let k = 0; k < bars / 2; k++) for (const x of two) line.push({ ...x, b: x.b + k * 8, p: x.p + shifts[k] });
       line.push(endOn(tu, key, bars * 4, 1));
-      const ch = Array.from({ length: bars }, (_, i) => chordName(key, shifts[Math.floor(i / 2)] ? [shifts[Math.floor(i / 2)], '7'] : [0, 'm7']));
+      const ch = Array.from({ length: bars }, (_, i) => chordLabel(bassChordParts(key, shifts[Math.floor(i / 2)] ? [shifts[Math.floor(i / 2)], '7'] : [0, 'm7'])));
       return drillOf(s, tu, alt(line), study ? { en: '8-bar funk study: ghosts, slides, hammer-ons', he: 'אטיוד פאנק 8 תיבות: רפאים, החלקות, הקשות', chart: ch, evenness: false, ...(line.some((x) => x.tech === 'dead') ? { bass: { ghostClass: 0.9 } } : {}) } : { en: 'Two-bar funk line', he: 'קו פאנק בשתי תיבות', chart: ch, evenness: false, bass: { ghostClass: 0.9, kick: 25 }, drums: { groove: 'funk-1' } });
     }
   }
@@ -1124,7 +1127,7 @@ function genChord(s: DrillSpec, tu: Tuning): Drill {
       });
       line.push({ b: 32, d: 1, p: top });
       const chart = chords.map((c, i) => {
-        const nm = chordName(key, c);
+        const nm = chordLabel(bassChordParts(key, c));
         const b = mod(key + bassDeg[i], 12);
         return b === mod(key + c[0], 12) ? nm : `${nm}/${spell(b, key)}`;
       });
@@ -1261,7 +1264,7 @@ type RuleChart = NonNullable<BassGoal['rules']>['chart'];
 /** Chord-scale pitch classes for a solo over a chord (the chord tones plus its mode). */
 const SCALE_OF: Record<Q, number[]> = { M: [0, 2, 4, 5, 7, 9, 11], m: [0, 2, 3, 5, 7, 8, 10], '7': [0, 2, 3, 4, 7, 9, 10], m7: [0, 2, 3, 5, 7, 9, 10], maj7: [0, 2, 4, 5, 7, 9, 11], m7b5: [0, 1, 3, 5, 6, 8, 10], dim7: [0, 2, 3, 5, 6, 8, 9, 11] };
 export function rulesOf(key: number, prog: Prog, kind: 'walk' | 'chordTones' | 'nearest', scaleTones = false, beatsPerBar = 4): NonNullable<BassGoal['rules']> {
-  const chart: RuleChart = prog.map((c) => ({ chord: chordName(key, c), root: mod(key + c[0], 12), tones: Array.from(new Set([0, ...(scaleTones ? SCALE_OF[c[1]] : QI[c[1]]).map((x) => mod(x, 12))])), beats: beatsPerBar })); // intervals above the root (bassAnalyze.RuleChord)
+  const chart: RuleChart = prog.map((c) => ({ chord: chordLabel(bassChordParts(key, c)), root: mod(key + c[0], 12), tones: Array.from(new Set([0, ...(scaleTones ? SCALE_OF[c[1]] : QI[c[1]]).map((x) => mod(x, 12))])), beats: beatsPerBar })); // intervals above the root (bassAnalyze.RuleChord)
   return { kind, chart, ...(kind === 'walk' ? { maxRepeat: 0.05 } : {}), ...(kind === 'nearest' ? { maxMove: 4 } : {}) };
 }
 /** The same from a chart text (standards): one entry per chord as written. */
@@ -1508,10 +1511,10 @@ export function genWalk(s: DrillSpec, tu: Tuning): Drill {
         [[4, 'm7'], [9, '7']],
         [[2, 'm7'], [7, '7']],
       ];
-      const text = bars.map((b) => b.map((c) => chordName(key, c).replace('°7', 'dim7').replace('♭', 'b').replace('♯', '#')).join(' ')).join(' | ');
+      const text = bars.map((b) => b.map((c) => chordLabel(bassChordParts(key, c)).replace('°7', 'dim7').replace('♭', 'b').replace('♯', '#')).join(' ')).join(' | ');
       const line = refWalk(tu, text, `b-walk:rhythm:${key}`, false);
       line.push(endOn(tu, key, 32, 2));
-      return drillOf(s, tu, alt(line), { en: 'Rhythm changes: two chords a bar', he: 'ריתם צ׳יינג׳ס: שני אקורדים בתיבה', chart: bars.map((b) => b.map((c) => chordName(key, c)).join(' ')), goal: { chordTonesOnBeats: true }, drums: { groove: 'swing' } });
+      return drillOf(s, tu, alt(line), { en: 'Rhythm changes: two chords a bar', he: 'ריתם צ׳יינג׳ס: שני אקורדים בתיבה', chart: bars.map((b) => b.map((c) => chordLabel(bassChordParts(key, c))).join(' ')), goal: { chordTonesOnBeats: true }, drums: { groove: 'swing' } });
     }
     case 'duo': {
       // RESEARCH-TOP-TIERS §4.3 T8: the duo line (bass and one soloist, no comping) — DUO_FORMS, duoLine.
@@ -1519,7 +1522,7 @@ export function genWalk(s: DrillSpec, tu: Tuning): Drill {
       const line = duoLine(tu, key, f.bars);
       line.push(endOn(tu, key, f.bars.length * 4, 2));
       const home = f.minor ? key + 3 : key;
-      return drillOf(s, tu, alt(line), { en: `Duo line: ${f.en} — root, 3rd and 7th of every chord`, he: `קו לדואו: ${f.he} — שורש, טרצה וספטימה בכל אקורד`, chart: f.bars.map((b) => b.map((c) => chordName(key, c, home)).join(' ')), goal: { chordTonesOnBeats: true }, evenness: false });
+      return drillOf(s, tu, alt(line), { en: `Duo line: ${f.en} — root, 3rd and 7th of every chord`, he: `קו לדואו: ${f.he} — שורש, טרצה וספטימה בכל אקורד`, chart: f.bars.map((b) => b.map((c) => chordLabel(bassChordParts(key, c, home))).join(' ')), goal: { chordTonesOnBeats: true }, evenness: false });
     }
     case 'standard': {
       // One chorus of a standard's changes in the tune's feel (B13 / B18), chart only, judged by the rules. The key is an
@@ -1945,7 +1948,7 @@ export function genRead(s: DrillSpec, tu: Tuning): Drill {
       const end2: Prog = [[5, 'M'], [0, 'M']];
       const B: Prog = [[5, 'M'], [7, 'M'], [0, 'M'], [9, 'm']];
       const coda: Prog = [[5, 'M'], [7, 'M'], [0, 'M']];
-      const nm = (c: [number, Q]) => chordName(key, c);
+      const nm = (c: [number, Q]) => chordLabel(bassChordParts(key, c));
       let form: Prog;
       let chart: string[];
       if (op === 1) {
@@ -2355,7 +2358,7 @@ function genSession(s: DrillSpec, tu: Tuning): Drill {
 
 /** Target rules (0.66): per chord its chord scale (every note allowed) and the notes to land on at its first beat. */
 export function targetRules(key: number, prog: Prog, landOf: (c: [number, Q], bar: number) => number[], beatsPerBar = 4): NonNullable<BassGoal['rules']> {
-  const chart: RuleChart = prog.map((c, bar) => ({ chord: chordName(key, c), root: mod(key + c[0], 12), tones: Array.from(new Set(SCALE_OF[c[1]].map((x) => mod(x, 12)))), beats: beatsPerBar, land: landOf(c, bar) }));
+  const chart: RuleChart = prog.map((c, bar) => ({ chord: chordLabel(bassChordParts(key, c)), root: mod(key + c[0], 12), tones: Array.from(new Set(SCALE_OF[c[1]].map((x) => mod(x, 12)))), beats: beatsPerBar, land: landOf(c, bar) }));
   return { kind: 'target', chart };
 }
 /** The pitch of an interval above a chord root nearest to `near` (inside lo … hi). */

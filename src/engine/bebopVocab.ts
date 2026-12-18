@@ -16,6 +16,7 @@
 
 import { bebopLine } from './drills/generate';
 import { tonesOf } from './ruleCards';
+import { chordLabel } from './drills/chartCells';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -81,16 +82,17 @@ export interface VLine {
 /** Sharp keys (major tonics G D A E B F♯) spell roots with sharps; the rest with flats. */
 const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const SHARP_HOMES = [7, 2, 9, 4, 11, 6];
-const rootName = (pc: number, home: number): string => (SHARP_HOMES.includes(mod12(home)) ? SHARP_NAMES : NAMES)[mod12(pc)];
+const homeNames = (home: number): readonly string[] => (SHARP_HOMES.includes(mod12(home)) ? SHARP_NAMES : NAMES);
+const rootName = (pc: number, home: number): string => homeNames(home)[mod12(pc)];
 /** A chord symbol spelled for its key (`home` = the major tonic; a minor key passes its relative major). */
-const chordName = (c: VChord, home: number): string => rootName(c.r, home) + VQ_DEF[c.q].sym;
+const vLabel = (c: VChord, home: number): string => chordLabel({ root: c.r, suffix: VQ_DEF[c.q].sym, names: homeNames(home) });
 /** The chart of a chord list: the chords of each bar (`home` = the major tonic the names are spelled in). */
 export function chartOf(chords: VChord[], home: number, meter = 4): string[] {
   const bars: string[][] = [];
   let at = 0;
   for (const c of chords) {
     const bar = Math.floor(at / meter + 1e-9);
-    (bars[bar] ??= []).push(chordName(c, home));
+    (bars[bar] ??= []).push(vLabel(c, home));
     at += c.beats;
   }
   return Array.from({ length: bars.length }, (_, i) => (bars[i] ? bars[i].join(' ') : '%'));
@@ -242,7 +244,7 @@ export function heldLine(key: number, leads: LeadId[], lo: number, hi: number, m
     at += cell;
   });
   const bars = Math.ceil(at / 4);
-  return { notes, chart: Array.from({ length: bars }, () => chordName(c, minor ? key + 3 : key)), minor };
+  return { notes, chart: Array.from({ length: bars }, () => vLabel(c, minor ? key + 3 : key)), minor };
 }
 
 /**
@@ -516,7 +518,7 @@ export function swingOnRamp(key: number, op: number, lo: number, hi: number): VL
   const c: VChord = { r: mod12(key), q: 'maj7', beats: 4 };
   const notes: VN[] = seq.map((x, i) => ({ p: root + x, beat: i / 2, dur: i === seq.length - 1 ? 2 : 0.5, ct: VQ_DEF.maj7.ct.includes(mod12(x)) }));
   const bars = Math.ceil((seq.length / 2 + 1.5) / 4);
-  return { notes, chart: Array.from({ length: bars }, () => chordName(c, key)) };
+  return { notes, chart: Array.from({ length: bars }, () => vLabel(c, key)) };
 }
 
 /** The time levels' items (options): which line or comp, which click. Append only. */

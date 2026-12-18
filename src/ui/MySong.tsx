@@ -18,7 +18,8 @@ import { DrillTake } from './DrillTake';
 import { calOf, lickInstrumentOf, Stars } from './LickTrainer';
 import { MS } from '../content/mySongText';
 import { analyseRecording, ANALYSIS_VERSION, beatsOk, demoSong, gradePlayAlong, measurePlan, melodyOk, mixDown, phraseOfMine, phraseTake, sectionChordsOk, sessionResult, songKeyOf, takeOnsets, timeStretch, transcribePhrases, type PlayAlongGrade, type SongAnalysis, type TakeLog } from '../engine/mySong';
-import { chordAt, chordName, CHORD_CONFIDENT, segPcs, type ChordTrack } from '../engine/chordTrack';
+import { chordAt, CHORD_CONFIDENT, segPcs, trackChordParts, type ChordTrack } from '../engine/chordTrack';
+import { chordLabel } from '../engine/drills/chartCells';
 import { acousticOnsets } from '../engine/drumAcoustic';
 import { segmentNotes } from '../engine/memory';
 import { bassPitchOpts } from '../engine/yin';
@@ -599,7 +600,7 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
             const sure = x.root !== null && x.conf >= CHORD_CONFIDENT;
             return (
               <li key={k} className={`${sure ? '' : 'unsure'} ${t >= x.start && t < x.end ? 'on' : ''}`} title={sure ? undefined : L(MS.chordUnsure)}>
-                {sure ? chordName(x) : '?'}
+                {sure ? chordLabel(trackChordParts(x) ?? '?') : '?'}
               </li>
             );
           })}
