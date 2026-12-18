@@ -19,7 +19,8 @@ test('piano level test: units in order, a miss moves on, the result names every 
   for (let k = 0; k < 60; k++) {
     await expect(page.locator('[data-lt-result], [data-test-probe]').first()).toBeVisible();
     if (await page.locator('[data-lt-result]').isVisible()) break;
-    seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
+    // SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony chord-name miss is re-probed once on the same step, written out
+    if (!(await probe.getAttribute('data-test-reprobe'))) seen.push(`${await probe.getAttribute('data-test-unit')}:${await probe.getAttribute('data-test-step')}`);
     await page.locator('[data-test-too-hard]').click();
   }
   await expect(page.locator('[data-lt-result="course"]')).toBeVisible();

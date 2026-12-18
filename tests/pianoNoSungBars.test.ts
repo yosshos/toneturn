@@ -21,10 +21,13 @@ describe('piano takes draw no sung or held-note bars', () => {
     expect(s).toMatch(/\{geo && sung && <SungLayer/);
     expect(src('src/ui/DrillTake.tsx')).not.toMatch(/<ScoreView[^>]*\bsung=/);
   });
-  it('the keyboard strip marks the next key with a tint, never a bar along the key', () => {
-    const css = src('src/studio-rest.css');
-    const rules = [...css.matchAll(/\.finger-keys \.(wk|bk)\.(next|sounding)\s*\{([^}]*)\}/g)];
-    expect(rules.length).toBe(4);
-    for (const r of rules) expect(r[3]).not.toMatch(/box-shadow|border-bottom|inset/);
+  // SPEC-PRESENTATION-MODES Q8 (owner 2026-12-18): the strip under the staff became the keyboard diagram; its marks are dots
+  // on the keys (play now, next, keep, sounding), never a bar along a key's edge
+  it('the keyboard diagram marks keys with dots, never a bar along the key', () => {
+    const css = src('src/keysdiagram.css');
+    const rules = [...css.matchAll(/\.kd-dot(?:\.(?:next|keep|sound|rh|wrong))*\s*\{([^}]*)\}/g)];
+    expect(rules.length).toBeGreaterThan(4);
+    for (const r of rules) expect(r[1]).not.toMatch(/border-bottom|inset:/);
+    expect(src('src/studio-rest.css')).not.toMatch(/finger-keys/);
   });
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Studio look, stage 3: the next key's finger on a slim keyboard while a fingered piano item is played; "Other
+// Studio look, stage 3: the next key's finger on the keyboard while a fingered piano item is played (since
+// SPEC-PRESENTATION-MODES Q8 the keyboard diagram mode: the finger in the dot of the key to play now); "Other
 // fingering?" on the review opens a sheet that marks the item and takes the player's own numbers; both at 320×720.
 test.use({ viewport: { width: 320, height: 720 }, hasTouch: true, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
 
@@ -54,14 +55,17 @@ const fits = (page: Page) =>
 
 for (const lang of ['he', 'en'] as const)
   test(`own fingering and the next-key finger fit one screen (${lang})`, async ({ page }) => {
-    await page.addInitScript(() => ((window as unknown as { __fakeTake?: string }).__fakeTake = 'mixed'));
+    await page.addInitScript(() => {
+      const w = window as unknown as { __fakeTake?: string; __mode?: string };
+      w.__fakeTake = 'mixed';
+      w.__mode = 'diagram';
+    });
     await seed(page, lang);
     await openScales(page, lang);
-    // the slim keyboard: the first key and its finger, before the take
-    const keys = page.locator('.finger-keys');
+    // the keyboard diagram: the first key and its finger, before the take
+    const keys = page.locator('[data-keys-diagram]');
     await expect(keys).toBeVisible();
-    await expect(keys).toHaveAttribute('data-next-fingers', /^\d+:[1-5]/);
-    await expect(keys.locator('.key-finger')).not.toHaveCount(0);
+    await expect(keys.locator('.kd-dot.now').first()).toHaveText(/^[1-5]$/);
     let o = await fits(page);
     expect(o.tall).toBeLessThanOrEqual(2);
     expect(o.wide).toBeLessThanOrEqual(1);

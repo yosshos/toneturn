@@ -7,6 +7,7 @@ import { migrateExprId } from '../engine/drills/expr';
 import type { ItemState } from '../engine/drills/types';
 import { CLIMB_TIERS, climbQualifyingDate, closedQualifyingDate, earliestDate, itemClosed, overQualifyingDate, trimPassLog } from '../engine/drills/ladder';
 import { localDayOf } from '../engine/localDay';
+import { mergeModeLog } from '../engine/presentationMode';
 
 /** The ladder's own caps (ladder.ts): the history keeps 200 days, the pass log 60 takes. */
 const HISTORY_CAP = 200;
@@ -105,6 +106,9 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   }
   const channels = mergeChannels(a.channels, b.channels);
   if (channels) out.channels = channels;
+  // SPEC-PRESENTATION-MODES §3.1: the mode ring, the union by time (newest MODE_LOG)
+  const modeLog = mergeModeLog(a.modeLog, b.modeLog);
+  if (modeLog) out.modeLog = modeLog;
   // B11: the constraint marks, max per constraint and field (like the channel tallies)
   if (a.con || b.con) {
     const con: NonNullable<ItemState['con']> = {};

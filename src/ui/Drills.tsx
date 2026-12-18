@@ -91,7 +91,7 @@ import { BACK_TO_RUBATO, hasRubato, QUARTERS_BPM, quartersDrill, RUBATO_CLEAN, r
 import { RubatoTake } from './RubatoTake';
 import { RUBATO_OFF } from './rubatoOff';
 import { hearable, playDrill } from './HearDrill';
-import { devBpm, devFade } from './fakeTake';
+import { devBpm, devFade, devMode } from './fakeTake';
 import { useAnyNote } from './anyNote';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
@@ -248,7 +248,7 @@ import { missWhy } from '../engine/diagnose/missWhy';
 import { roundMeasOf, type RoundMeas } from '../engine/roundMiss';
 import { TakeReview } from './TakeReview'; // COURSE-FEEDBACK-UI slice 2: the one-screen review
 import { hasFingering, shownDrill, type OwnFingerings } from '../engine/drills/ownFingering';
-import { FingerKeys, OwnFingeringLink } from './OwnFingering';
+import { OwnFingeringLink } from './OwnFingering';
 import { NotationSettings } from './NotationSettings';
 import { pianoReadingLevel } from './notationPrefs';
 import { readFactsOf } from '../engine/measure/readingTier';
@@ -258,7 +258,9 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { pianoViewOf } from './drillSettings';
+import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord } from './KeysDiagram';
+import type { Mode } from '../engine/presentationMode';
+import { modeHash, subOfDrill, takeModeOf } from '../engine/drills/takeMode';
 import { NewBestTempo, newBestOf } from './studio/NewBestTempo';
 import { syncOwnFingering } from '../storage/analysis';
 import { ErrorMap, barMarks, worstBar } from './ErrorMap'; // slice 3: loop the spot
@@ -305,7 +307,7 @@ import { bandLine, type TakeBand } from '../engine/stretch';
 import { getGradeTier, setGradeTier } from '../engine/drills/analyze';
 import { askAi } from '../cloud/ai';
 import { defaultChannel, READ_FAMILIES } from '../engine/drills/channel';
-import { courseOfInstrument, fadeable, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
+import { aboveClosedTempo, courseOfInstrument, fadeable, inFingersShare, mixForWeek, weekShares, profileOf, READING_FAMILY, rhythmDrill, runPresentation, sightForToday, strongOf, takeChannel, weekOfDay, type RunPresentation } from '../engine/channelPlan'; // phase 6: channels, visible
 import { FadedScore } from './FadedScore';
 import { ChannelStrip, type RunChan } from './ChannelStrip';
 import { keyMatrix, matrixShapeSteps, matrixSummary, type MatrixCell, type MatrixView } from '../engine/drills/keyMatrix';
@@ -434,10 +436,25 @@ const HANDS_TX: Record<Lang, Record<string, string>> = { en: { R: 'RH', L: 'LH',
  * drills force notation (B10); free-choice drills show only the chord chart, with an opt-in model line (B3); ear drills
  * show what to do until the result (B11). `beat` = the running take's beat, for the moving window (B2).
  */
-export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false }: { /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
+export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, live, loop, cue = false, prior, heard, rhythmOnly = false, mode }: { /** SPEC-PRESENTATION-MODES §6: the take's presentation mode (drills/takeMode.ts takeModeOf, or a level-test probe's); absent = the step's own (stepModesOf). The renderer is chosen by the mode only. */ mode?: Mode; /** Owner 2026-12-14: the rhythm-only view (rhythmDrill) — always the one-line percussion staff, whatever the instrument. */ rhythmOnly?: boolean; drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat?: number; lang?: Lang; /** The take's tempo (phrases by ear: the call's replay). */ bpm?: number; /** Slice 5: the running take's settled notes (live marks). */ live?: LiveTake | null; /** Slice 8: bars picked on the error map, hatched on a chart. */ loop?: [number, number] | null; /** Slice 5: the count-in is running — the first note head pulses once. */ cue?: boolean; /** Slice 5: the last take of this item, its ticks faded under the review's ("Last take"). */ prior?: TakeMetrics | null; /** Slice 8: the improvised notes heard so far (rule-card items) — note-role dots on the chart. */ heard?: { beat: number; midi: number }[] | null }) {
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
   if (rhythmOnly) return <DrillStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
+  // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
+  // the staff with its marks (what happened), as the ear card's reveal always did.
+  if (!result && mode === 'diagram' && !isGuitarDrill(drill) && !isDrumDrill(drill)) return (
+      <>
+        <KeysDiagram drill={drill} beat={beat} lang={lang} live={live} labels={!!drill.chart?.length} />
+        <DiagramLegend drill={drill} lang={lang} />
+      </>
+    );
+  if (!result && mode === 'symbol' && !drill.chart?.length && !isGuitarDrill(drill)) return <NameCard drill={drill} lang={lang} bpm={bpm} reason />;
+  if (!result && mode === 'ear' && !drill.listen && !drill.phrase && drill.show !== 'none') return (
+      <>
+        <ModeEarCard drill={drill} beat={beat} lang={lang} bpm={bpm} />
+        <EarModeLegend drill={drill} lang={lang} />
+      </>
+    );
   // Ear drills (bass B11, the drummer's ear): what to do and which bars are yours, until the result.
   // The pianist's ear (PIANO_AUDIT §3) too: the answer stays hidden until the result.
   if (drill.show === 'none' && !result) return <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />;
@@ -461,16 +478,11 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
   // Owner 2026-12-18 (SPEC-LH-FOUNDATIONS Q3, mock-from-symbols.html): a step played from chord symbols shows the chart,
   // with the Extensions and Show notes switches
-  if (isFromSymbols(drill)) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} />;
-  if (!isGuitarDrill(drill)) {
-    const staff = <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
-    // L-091: the piano view — the staff, the keyboard (the keys lit as they come / sound) or both; a result always shows
-    // the staff (its marks say what happened)
-    const pv = drill.sung ? 'staff' : pianoViewOf(ds);
-    if (pv === 'staff' || result) return staff;
-    const keys = <FingerKeys drill={drill} beat={beat} lang={lang} />;
-    return pv === 'keys' ? <div data-piano-view-shown="keys">{keys}</div> : <>{staff}{keys}</>;
-  }
+  // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
+  // Harmony item given as names: its notes start hidden)
+  if (isFromSymbols(drill) || (mode === 'symbol' && drill.chart?.length && !isGuitarDrill(drill))) return <SymbolsScore drill={drill} ds={ds} result={result} beat={beat} lang={lang} live={live} loop={loop} cue={cue} prior={prior} hidden={mode === 'symbol' && !isFromSymbols(drill)} />;
+  // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff)
+  if (!isGuitarDrill(drill)) return <DrillStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />;
   if (drill.show === 'none' && !result) return <EarCard drill={drill} beat={beat} lang={lang} bpm={bpm} roles={roles} />;
   // AUDIT-6 TAB reading: show 'tab' draws TAB only, whatever the player's view.
   const view = drill.show === 'staff' ? 'staff' : drill.show === 'tab' ? 'tab' : (ds.guitarView ?? 'tab');
@@ -519,18 +531,19 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
  * the voicing asked or played: voicing engine), "Show notes" under it (the staff: the model while playing; after the
  * take, what was played with its marks), one tab per chord after the take and one legend for the marks on screen.
  */
-function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior }: { drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat: number; lang: Lang; live?: LiveTake | null; loop?: [number, number] | null; cue: boolean; prior?: TakeMetrics | null }) {
+function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, hidden = false }: { drill: Drill; ds: DrillSettings; result?: TakeMetrics | null; beat: number; lang: Lang; live?: LiveTake | null; loop?: [number, number] | null; cue: boolean; prior?: TakeMetrics | null; /** SPEC-PRESENTATION-MODES: a written item given in the symbol mode — its notes start hidden (Show notes makes it a staff take). */ hidden?: boolean }) {
   const step = useMemo(() => stepOfDrill(drill), [drill]);
   const free = isFreeRole(drill);
   const [ext] = useChartExt();
-  const [notes, setNotes] = useShowNotes(step, (items) => showNotesDefault(drill, items));
+  const [notes, setNotes] = useShowNotes(step, (items) => (hidden ? false : showNotesDefault(drill, items)));
   // after the take the staff starts hidden (mockup choice 9); the switch shows what was played
   const [after, setAfter] = useState(false);
   const done = !!result;
   // owner 2026-12-18: the switch is the LEFT hand's — the right hand (a melody, a pattern) is always on the staff; a step
   // with no left hand has no switch
-  const lh = hasLeftHand(drill);
-  const rh = useMemo(() => rightHandNotes(drill), [drill]);
+  // (a written item in the symbol mode: every note is the answer, so the switch hides both hands)
+  const lh = hidden || hasLeftHand(drill);
+  const rh = useMemo(() => (hidden ? [] : rightHandNotes(drill)), [drill, hidden]);
   const shown = !lh || (done ? after : notes);
   const cells = useMemo(() => symbolCells(drill, result, ext), [drill, result, ext]);
   const meter = drill.meter || 4;
@@ -849,6 +862,8 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
   /** The item the run is on now (DrillRun reports it), for the header; reset with every new run. */
   const [runIdx, setRunIdx] = useState<number | null>(null);
   const [coachTitle, setCoachTitle] = useState<string | null>(null);
+  /** SPEC-PRESENTATION-MODES (mockup choice 1): the running take's mode, for the header's mode word. */
+  const [runMode, setRunMode] = useState<Mode | 'name' | null>(null);
   // SPEC-COACH-2 §1/§5: the player's technique tier from the core skills (scales, arpeggios) — it sets the timing
   // tolerance of every take and tells the coach the player is past the basics.
   // Practice by key (SPEC-PRACTICE-KEYS): the view and the scale-family tab, remembered on this device.
@@ -1009,15 +1024,16 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
     else clearOpenRun();
   }, [view]);
   useEffect(() => () => clearOpenRun(), []);
+  const modeW = view.k === 'run' && runMode ? <ModeWord mode={runMode} lang={lang} /> : null;
   const head = (title: React.ReactNode, back: () => void, spark?: React.ReactNode) => (
     <header className="screen-head">
       <button className="icon-btn" onClick={back} aria-label="Back">
         <Icon k="back" />
       </button>
-      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} /></small></>) : view.k === 'run' && typeof title === 'string' ? (
+      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail">{modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
         // one-screen fit: a run title with no subtitle is clamped to two lines too (the h1 is a flex column in the studio
         // look, so the h1's own line clamp never held — k-sharm-41's four-line name took 129 px at 320×720)
-        <span className="st-title fit-title" data-title-len={titleLen(title, RUN_TITLE_STEPS)}><BidiText text={title} /></span>
+        <><span className="st-title fit-title" data-title-len={titleLen(title, RUN_TITLE_STEPS)}><BidiText text={title} /></span>{modeW && <small className="st-sub">{modeW}</small>}</>
       ) : typeof title === 'string' ? <BidiText text={title} /> : title}</h1>
       {spark}
       {/* L-147 (acceptance 2026-12-08): reading mode at the top of a practice run, as in lessons and games */}
@@ -1147,6 +1163,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
           onKeyLead={view.coach?.keyRound ? (r, at, a) => { const kr = view.coach?.keyRound; if (!kr) return; const next = withKeyLead(ds.keyLead, kr.key, { r, at, ...(a ? { a } : {}) }); if (next !== ds.keyLead) setDs({ keyLead: next }); } : undefined}
           onCloser={view.coach?.keyRound ? (at) => { const next = withCloser(ds.keyCloser, at); if (next !== ds.keyCloser) setDs({ keyCloser: next }); } : undefined}
           onTitle={setCoachTitle}
+          onMode={setRunMode}
           onIndex={setRunIdx}
           chan={chan}
           lang={lang}
@@ -2341,7 +2358,7 @@ function CoachClock({ startedAt, minutes, takes, clean, lang }: { startedAt: num
   );
 }
 
-function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, onLeave, round }: { /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
+function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, onEnd, headphones, onHeadphones, kit, onIndex, atTarget, fgOffer = true, onCalRefine, own, onOwn, coach: coachIn, coachBg, onKeyOrder, onTitle, onCoachStep, onItem, onDiag, chan, resumeKey, queueKey, autoEnd, freshCoach, teacherNote, jump, backTo, onKeyLead, onCloser, lickIds, onLeave, round }: { /** SPEC-PRESENTATION-MODES: the running take's mode (the header's mode word; 'name' = a pattern's name, no chord). */ onMode?: (m: Mode | 'name' | null) => void; /** The tempo engine: the learner's working level per piano sub-area (a fresh item's first timed tempo reads it). */ subW?: CoachBackground['subW']; /** SKILLS-FIX §1.4 (K7): a promotion round's step. */ round?: RoundTakeStep | null; /** Build item 6: a key session's improvisation closer was played — the screen counts it (every third is unseen). */ onCloser?: (at: number) => void; /** SPEC-SESSION-FRAME: the frame's Back before the first take (the screen's own Back: its header is hidden under the frame). */ onLeave?: () => void; /** Lead rotation (owner 2026-12-12): a key session's planned lead was played — the screen stores it as the key's last lead. */ onKeyLead?: (rung: string, at: number, area?: string) => void; /** B5 W5: the learner's lick pool (ids) for the improvisation stages' lick cards. */ lickIds?: readonly string[]; /** Owner 2026-12-10 (jump between axes): the small icon button on a By key / By topic session that opens the other
    *  axis for the take's exercise / key (the session left is kept where it stopped). */ jump?: DrillJump; /** The session
    *  this one was jumped to from: the "Back to …" chip resumes it exactly. */ backTo?: { label: { en: string; he: string }; go: () => void }; /** SPEC-FINGERING (0.182): Settings → Fingering coach → Suggest fingering work (the in-run stop and train run). */ fgOffer?: boolean; /** SPEC-DIAGNOSTIC-FEEDBACK §5.3 / §5.5: the store's diagnosis writes. */ onDiag?: (op: DiagOp) => void; /** A teacher's assignment note (owner 2026-11-27: the homework's instructions were nowhere in the session). */ teacherNote?: string; /** Owner 2026-11-25 (storage/coachRun.ts): the run's place kept for the day — the coach's state after every take, a list's item; opening it again the same day continues it. */ resumeKey?: string; queueKey?: string; /** The run's ladder built afresh (a run reopened after a reload holds the saved one): Start over, or a save that can no longer be played. */ freshCoach?: () => FamilyDef | null; /** Inside the daily session: the coach's natural end goes back to the session by itself (no tap; the between-blocks card follows). */ autoEnd?: boolean; /** BUILD-PLAN phase 6: presentation by mastery (channelPlan.ts) — the strong channel, this week's mix, the day. */ chan?: RunChan; /** The coach moved to a step (today's plan keeps it: resume at the cell). */ onCoachStep?: (step: number) => void; /** An item changed without a take (the plateau's ceiling). */ onItem?: (st: ItemState) => void; /** The order of keys in a topic session (owner 2026-11-21: chromatic, or the circle of fifths up / down). */ onKeyOrder?: (o: KeyOrder) => void; /** SPEC-COACH-2 §3: where the player stands (self-report, level test) — the coach's start. */ coachBg?: CoachBackground; /** The practice coach (coach.ts): one family as a continuous, climbing, hands-free session; `queue` is unused. */ coach?: FamilyDef; /** The coach reports the item being played (the screen's title). */ onTitle?: (t: string) => void; /** "I use a different fingering": the player's own numbers per item, and the change. */ own?: OwnFingerings; onOwn?: (o: OwnFingerings) => void; /** B7: the velocity range widened from a real MIDI take. */ onCalRefine?: (c: DrillCalibration) => void; atTarget?: boolean; onIndex?: (i: number) => void; lang: Lang; ds: DrillSettings; cal: DrillCalibration; queue: Drill[]; start: number; items: Record<string, ItemState>; onTake: DrillsProps['onTake']; onEnd: (takes: number, clean: number) => void; headphones?: boolean; onHeadphones?: (h: boolean) => void; kit?: Settings['drumKit'] }) {
   const [beat, setBeat] = useState(-1);
@@ -2835,6 +2852,38 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
   const briefModeOf = (p: RunPresentation | null): { mode?: 'ear' | 'memory'; fade?: 'rhythm' | 'name' | 'none' } => (p?.byEar ? { mode: 'ear' } : p && p.fade !== 'full' ? { mode: 'memory', fade: p.fade } : {});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pres = useMemo(() => presOf(drill, bpm), [drill?.itemId, take, chan?.day, chan?.strong, bpm]);
+  // SPEC-PRESENTATION-MODES §3: the take's mode, from the one picker (drills/takeMode.ts), fixed per take. The channel
+  // plan's fades and its by-ear draw keep their own view (FadedScore) until the weekly mix folds into the picker.
+  const modeSess = useRef<Record<string, { takes: number; weak: number; sinceHome: number }>>({});
+  const mode = useMemo((): Mode | undefined => {
+    if (!drill) return undefined;
+    if (pres && (pres.byEar || pres.fade !== 'full')) return pres.byEar ? 'ear' : pres.fade === 'none' ? 'memory' : 'staff';
+    const all = { ...items, ...local.current };
+    const sub = subOfDrill(drill);
+    return takeModeOf(drill, {
+      items: all,
+      subW: subW ?? coachBg?.subW,
+      bpm: drill.untimed ? null : bpm,
+      session: sub ? modeSess.current[sub] : undefined,
+      hash: modeHash(`${drill.itemId}|${session.current}|${take}`),
+      force: devMode(),
+      // §3.1 rules 1, 2, 4: a new item, a round, a take at the target or above the closed tempo use the strongest mode
+      strongestOnly: !all[drill.itemId]?.takes || !!round || !!atTarget || aboveClosedTempo(bpm, itemTargetBpm(drill)),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drill?.itemId, take, pres?.byEar, pres?.fade]);
+  useEffect(() => {
+    onMode?.(!drill || !mode ? null : mode === 'symbol' && !drill.chart?.length ? 'name' : mode);
+  }, [mode, drill?.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onMode?.(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** After a take: the session's tally of the sub-area's modes (pickMode's caps). */
+  const noteMode = (d: Drill, m: Mode) => {
+    const sub = subOfDrill(d);
+    if (!sub) return;
+    const cur = modeSess.current[sub] ?? { takes: 0, weak: 0, sinceHome: 0 };
+    const home = SUB_AREA[sub].modes.home;
+    modeSess.current[sub] = { takes: cur.takes + 1, weak: cur.weak + (m !== home ? 1 : 0), sinceHome: m === home ? 0 : cur.sinceHome + 1 };
+  };
   const shownNow = !!drill && shownIds.has(drill.itemId);
   const showNotes = () => drill && setShownIds((s) => new Set(s).add(drill.itemId));
   /** The take's channel (phase 6): as presented, or the family default without a presentation. */
@@ -3250,7 +3299,10 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
     // AUDIT-BY-EAR §6.1 Q4 (owner 2026-12-12): a by-ear take over its stage's hearings allowance is practice, never measuring
     const hearOver = !!drill.spec.salt && overHearings(m.hearings, hearingAllowance(drill.spec));
     const readF = chNow === 'page-sight' && READ_FAMILIES.has(String(drill.spec.family)) ? { read: readFactsOf(drill, ds.instrument ?? 'piano') } : {};
-    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}), ...(round?.opts.kind ? { kind: round.opts.kind } : {}), ...(round?.opts.round ? { round: round.opts.round } : {}) });
+    // SPEC-PRESENTATION-MODES §3.1: the take's mode (Show notes at any moment makes it a staff take: what was read)
+    const takeMode: Mode = m.notesShown || shownNow ? 'staff' : (mode ?? 'staff');
+    noteMode(drill, takeMode);
+    const lad = applyDrillTake({ ...items, ...local.current }, st0, m, bpm, new Date().toISOString(), ds, { ...readF, mode: { m: takeMode, ...(subOfDrill(drill) ? { sub: subOfDrill(drill) } : {}) }, targetBpm: itemTargetBpm(drill), slower: slowerTake, channel: chNow, activeMs: drillTakeMs(drill, bpm), vary: hasDrawTable(drill.spec), ...takeKindOf(coach ? cTake : null), ...measureOf(coach ? cTake : null), ...(coldOk ? { coldOk: true } : {}), ...(hearOver ? { own: 'slow' as const, channel: 'ear-known' as const } : {}), ...(round?.opts.kind ? { kind: round.opts.kind } : {}), ...(round?.opts.round ? { round: round.opts.round } : {}) });
     notePresented(drill, m.verdict === 'clean');
     // Studio look: a ladder step cleared above the previous best tempo is the moment (one tap continues).
     const nb = newBestOf(st0.cleanBpm, lad.state.cleanBpm, m.verdict === 'clean');
@@ -3557,7 +3609,7 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
   // no Listen before a sight take (reading is measured) or while the notation is hidden (Show notes is the help); a
   // sight-reading item never offers Listen, Show me or Listen first (owner 2026-12-12, SPEC-SIGHT-READING-LADDER R1: every
   // take is new music read at sight — hearing it first would only turn the next take into practice)
-  const noHear = fadedOn || READ_FAMILIES.has(String(drill.spec.family)) || defaultChannel(drill, stateOf(drill).takes ? stateOf(drill) : undefined) === 'page-sight';
+  const noHear = fadedOn || mode === 'ear' || READ_FAMILIES.has(String(drill.spec.family)) || defaultChannel(drill, stateOf(drill).takes ? stateOf(drill) : undefined) === 'page-sight';
   const faded = (full: React.ReactNode, o: { result?: boolean; clean?: boolean; autoListen?: boolean } = {}) =>
     pres && (pres.fade !== 'full' || pres.byEar) ? (
       <FadedScore drill={drill} fade={pres.fade} byEar={pres.byEar} shown={shownNow} onShow={showNotes} beat={beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : bpm} full={full} rhythm={<DrillScore drill={rhythmDrill(takeDrill)} ds={ds} beat={beat} lang={lang} bpm={bpm} cue={counting} rhythmOnly />} result={o.result} clean={o.clean} counting={counting} autoListen={o.autoListen} />
@@ -3656,7 +3708,6 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.
   const pianoFingered = !isGuitarDrill(drill) && !isDrumDrill(drill) && !drill.sung && hasFingering(drill);
-  const fingerKeysOn = pianoFingered && ds.showFingering && stage !== 'free' && drill.show !== 'none' && !fadedOn && pianoViewOf(ds) === 'staff';
   const freeN = Math.min(RUBATO_CLEAN, (stateOf(drill).rubato?.free ?? 0) + 1);
   const he = lang === 'he';
   // SPEC-SIGHT-READING-LADDER §4 stage a (a reading item in free time): read it through, no click
@@ -4139,7 +4190,6 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
           {bar}
           {strip}
           {aPres && !shownIds.has(aheadDrill.itemId) && (aPres.fade !== 'full' || aPres.byEar) ? <FadedScore drill={aheadDrill} fade={aPres.fade} byEar={aPres.byEar} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} bpm={cAhead.play?.bpm ?? cAhead.bpm} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} rhythmOnly />} autoListen={false} /> : aStaff}
-          {fingerKeysOn && cAhead.stage !== 'free' && aheadDrill.show !== 'none' && <FingerKeys drill={shownDrill(aheadTakeDrill, own)} beat={-1} lang={lang} preview />}
           {bestPop}
           {resHelp.sheet}
         </div>
@@ -4151,8 +4201,6 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
           {bar}
           {strip}
           {faded(<DrillScore drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} />, { result: true, clean: shownRes.verdict === 'clean' })}
-          {/* S-110: while Show me plays the passage, the keys follow it too (as in the demo) */}
-          {showing && fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
           {bestPop}
           {resHelp.sheet}
         </div>
@@ -4162,8 +4210,7 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
         <div className="drill-run coach-run" data-drill={drill.itemId} data-coach="demo">
           {bar}
           {strip}
-          {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} />, { autoListen: false })}
-          {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} preview />}
+          {faded(<DrillScore drill={takeDrill} ds={ds} beat={beat} lang={lang} bpm={playBpm} mode={fadedOn ? undefined : mode} />, { autoListen: false })}
           {/* owner 2026-12-06: the demo is the item about to be played — keyed by it (a demo never plays on into the next
               item) and labelled with the same brief line the take shows, so the sound, the staff and the words agree */}
           <CoachDemo key={`${drill.itemId}:demo:${take}`} drill={takeDrill} brief={briefFor().brief} bpm={ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : cTake.bpm} lang={lang} onBeat={setBeat} onDone={() => (rememberDemo(drill.itemId), setBeat(-1), setCDemo(false), setAgain(true), setTake((k) => k + 1))} />
@@ -4175,8 +4222,7 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
         {strip}
         {condEl}
         {/* Q47 (c): while Toni speaks the brief, the cursor and the bar highlight already stand on the take's first note */}
-        {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} />, { autoListen: false })}
-        {fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
+        {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} beat={cBriefing && beat < 0 ? 0 : beat} lang={lang} bpm={playBpm} live={live} cue={counting} mode={fadedOn ? undefined : mode} />, { autoListen: false })}
         {stage === 'free' && <RubatoTake ctlSlot={ctlSlot} key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
         {stage === 'quarters' && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:q:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
         {!stage && <DrillTake ctlSlot={ctlSlot} key={`${drill.itemId}:${take}`} autoStart={again} brief={coachBriefFor()} briefAutoMs={COACH_BRIEF_MS} hold={cBriefing} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} />}
@@ -4312,9 +4358,7 @@ function DrillRun({ subW, lang, ds, cal, queue, start, items, onTake, onEnd, hea
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
-      {/* Studio look: the next key and its finger (small — the fingering is a recommendation), while a fingered piano item is played. */}
-      {!res && !writing && fingerKeysOn && <FingerKeys drill={shownDrill(takeDrill, own)} beat={beat} lang={lang} />}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : mode} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <button className="btn small ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">
@@ -4564,19 +4608,6 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }
       {/* SPEC-STYLE-FOCUS §3, §6: one setting — the course's styles (replaces the piano emphasis, the bass track and
           the guitar add-ons / style, which no longer hide anything: every family is open). */}
       {styleFocus && <div className="row row-col">{styleFocus}</div>}
-      {(ds.instrument ?? 'piano') === 'piano' && (
-        // L-091: what an exercise shows while it is played — staff, keyboard or both (the result keeps the staff's marks)
-        <div className="row" data-piano-view-row="1">
-          <span>{lang === 'he' ? 'תצוגה' : 'Show'}</span>
-          <div className="chips" role="radiogroup">
-            {(['staff', 'keys', 'both'] as const).map((v) => (
-              <button key={v} role="radio" aria-checked={pianoViewOf(ds) === v} className={`chip ${pianoViewOf(ds) === v ? 'on' : ''}`} onClick={() => onChange({ pianoView: v })} data-piano-view={v}>
-                {v === 'staff' ? (lang === 'he' ? 'תווים' : 'Staff') : v === 'keys' ? (lang === 'he' ? 'מקלדת' : 'Keyboard') : lang === 'he' ? 'שניהם' : 'Both'}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       {notation}
       {(ds.instrument ?? 'piano') !== 'piano' && (
         <>
@@ -4617,6 +4648,12 @@ function DrillSettingsView({ lang, ds, onChange, onCalib, styleFocus, notation }
       <button className="btn ghost" onClick={onCalib}>
         {tx.calib}
       </button>
+      {/* SPEC-PRESENTATION-MODES (owner Q8, mock set-after): the "Show: Staff / Keyboard / Both" row is gone */}
+      {(ds.instrument ?? 'piano') === 'piano' && (
+        <p className="secnote drill-opts-note" data-keyboard-mode-note="1">
+          {lang === 'he' ? 'האצבוע מופיע על התווים. המקלדת מופיעה כאופן משלה כשהיא עוזרת לך, אף פעם לא מתחת לתווים.' : 'Fingering shows on the staff. The keyboard appears as its own mode when it helps you, never under the staff.'}
+        </p>
+      )}
     </div>
   );
 }
@@ -5232,10 +5269,10 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const nextUnit = after?.kind === 'probe' && (mv?.kind === 'placed' || mv?.kind === 'agree') && after.probe.unit !== probe.unit ? (c.units.find((u) => u.key === after.probe.unit) ?? null) : null;
   // a new area starts: the area card (§6.3; no card for a new sub-area of the same area, the header lights up instead)
   const nextArea = nextUnit && after?.kind === 'probe' && after.probe.firstOfArea && nextUnit.area !== unit.area ? nextUnit : null;
-  const whyMv = !probe.firstOfUnit && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
+  const whyMv = !probe.firstOfUnit && !probe.reprobe && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
   const autoLeft = autoAt && review ? Math.max(1, Math.ceil((autoAt.at - (nowMs || Date.now())) / 1000)) : null;
   return (
-    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <div className={`lt2-orient${probe.firstOfUnit ? ' flash' : ''}`} data-lt-orient="1">
         <span className="ar">
           <AreaName course={course} area={unit.area} />
@@ -5268,6 +5305,19 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       </span>
       {/* §6.3: every probe says why it is at this level (the move that brought the test here; a new unit's first probe
           is explained by its header and the line before it) */}
+      {/* SPEC-PRESENTATION-MODES (owner 2026-12-18): the symbol-miss re-probe says what it is for */}
+      {!last && !review && probe.reprobe && (
+        <p className="lt2-move lt2-why" data-lt-reprobe={probe.presentation}>
+          <span className="mi">
+            <LineIcon k={probe.presentation === 'diagram' ? 'mkeys' : 'mstaff'} size={16} />
+          </span>
+          <span>
+            {probe.presentation === 'diagram'
+              ? lang === 'he' ? 'אותו דבר, על המקלדת: זה מראה מה חסר, השם או הנגינה. התוצאה לא משתנה.' : 'The same, on the keyboard: it shows what was missing, the name or the playing. The result stays.'
+              : lang === 'he' ? 'אותו דבר, בתווים: זה מראה מה חסר, השם או הנגינה. התוצאה לא משתנה.' : 'The same, written out: it shows what was missing, the name or the playing. The result stays.'}
+          </span>
+        </p>
+      )}
       {!last && !review && whyMv && (
         <p className="lt2-move lt2-why" data-lt-why={whyMv.kind}>
           <span className="mi">
@@ -5316,7 +5366,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${probe.unit}:${take}`} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
+      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
       {review && autoAt && (
         <div className={`lt2-auto${paused ? ' paused' : ''}`} data-lt-auto={paused ? 'paused' : 'on'}>
           <svg className="ring" viewBox="0 0 26 26" aria-hidden="true">
@@ -5521,11 +5571,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief }: { /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode }: { /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
   return (
     <>
-      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} />}
+      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={mode} />}
       {last && <MarkLegend lang={lang} />}
       {!last && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>

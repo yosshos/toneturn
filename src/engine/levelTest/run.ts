@@ -9,7 +9,7 @@
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
 import { candidateOf, prereqUnits, unitOrder } from './order';
-import { strongestMode } from '../presentationMode';
+import { strongestMode, symbolReprobeMode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
 import type { TakeMetrics } from '../drills/types';
@@ -72,6 +72,9 @@ export interface ProbeRec {
   o: Outcome;
   confirm?: true;
   dedicated?: string;
+  /** SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony symbol miss re-probed once on the staff (or the diagram): its
+   *  mode and outcome. The miss stays a miss; a clean re-probe names the cause "the name", a miss "the playing". */
+  reprobe?: { m: Presentation; o: Outcome };
 }
 
 export interface UnitRun {
@@ -101,6 +104,8 @@ export interface Probe {
   firstOfUnit?: true;
   /** The first probe of a new area (the area card shows). */
   firstOfArea?: true;
+  /** The symbol-miss re-probe (owner 2026-12-18): the same step and key, written out; it records only the cause. */
+  reprobe?: true;
 }
 
 export interface TestState {
@@ -299,8 +304,8 @@ function channelLevel(st: TestState, ctx: TestCtx, ch: 'reading' | 'byear'): num
 }
 
 /** How a probe is shown (owner decisions 2026-12-17 evening item 4): the one mode rule of practice and the test
- *  (presentationMode.ts strongestMode) over the channel levels measured so far.
- *  TODO(SPEC-PRESENTATION-MODES): the runner draws every mode as the staff until the diagram, symbol and ear renderers exist. */
+ *  (presentationMode.ts strongestMode) over the channel levels measured so far. The runner draws it through DrillScore's
+ *  `mode` (SPEC-PRESENTATION-MODES §9): the staff, the keyboard diagram, the name or chord symbols, or by ear. */
 export function presentationFor(st: TestState, ctx: TestCtx, u: TestUnit, level: number, step: string, key: number | null): Presentation {
   return strongestMode({ level, reading: channelLevel(st, ctx, 'reading'), byEar: channelLevel(st, ctx, 'byear'), shape: ctx.stepShape?.(step, key) ?? null, channel: u.channel ?? null });
 }
@@ -540,12 +545,20 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
   return { kind: 'done', state: { ...st, done: true } };
 }
 
+/** The piano Harmony sub-areas whose chord-symbol misses get the one re-probe (where voicing names are taught). */
+const REPROBE_SUBS: ReadonlySet<string> = new Set(['build', 'connect']);
+
 /** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). */
 export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs): TestState {
   const p = st.pending;
   if (!p) return st;
   const u = unitMap(ctx).get(p.unit)!;
   const run = st.units[p.unit];
+  if (p.reprobe) {
+    // the re-probe names the cause on the miss it follows; the unit's game, its move and the passive units are untouched
+    const probes = run.probes.map((r, i) => (i === run.probes.length - 1 ? { ...r, reprobe: { m: p.presentation, o } } : r));
+    return { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) }, units: { ...st.units, [p.unit]: { ...run, probes } } };
+  }
   const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}) };
   let s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
   let move: Move | null = null;
@@ -590,6 +603,16 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
       s = { ...s, passive: { ...s.passive, [x.key]: [...(s.passive[x.key] ?? []), { i, o: out }] } };
     }
     if (obs.notesClean || obs.notes >= PASSIVE_NOTES_MIN) for (const d of obs.dims ?? []) s = { ...s, dims: { ...s.dims, [d]: (s.dims[d] ?? 0) + 1 } };
+  }
+  // SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony probe missed from the chord symbols is re-probed once, written out
+  // on the staff; a learner whose Reading is 2 or more levels below the item gets the diagram up to Level 3, none above
+  if (!run.ded && p.presentation === 'symbol' && !isClean(o) && REPROBE_SUBS.has(u.sub)) {
+    const m = symbolReprobeMode(p.level, channelLevel(st, ctx, 'reading'));
+    if (m) {
+      const { confirm: _c, firstOfUnit: _f, firstOfArea: _a, dedicated: _d, ...base } = p;
+      void _c, _f, _a, _d;
+      s = { ...s, pending: { ...base, presentation: m, reprobe: true } };
+    }
   }
   return { ...s, last: move };
 }

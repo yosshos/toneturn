@@ -2,7 +2,8 @@
 // suggested fingering; the player's numbers are used where entered; the keyboard's next-key finger follows the take.
 import { describe, expect, it } from 'vitest';
 import type { Drill, ExpNote } from '../src/engine/drills/types';
-import { analysisDrill, anyOwn, cycleFinger, isOwn, nextFingers, resetOwn, setOwn, shownDrill } from '../src/engine/drills/ownFingering';
+import { analysisDrill, anyOwn, cycleFinger, isOwn, resetOwn, setOwn, shownDrill } from '../src/engine/drills/ownFingering';
+import { diagramSteps, marksAt, stepAt } from '../src/engine/drills/diagramSteps';
 import { contextsOf, emptyModel, fingerHypotheses } from '../src/engine/analysis/model';
 import { newBestOf } from '../src/ui/studio/NewBestTempo';
 
@@ -45,12 +46,14 @@ describe('own fingering', () => {
     expect(fingerHypotheses(m)).toEqual([]);
   });
 
-  it('names the next key and its finger', () => {
-    expect(nextFingers(D, -1)).toEqual([{ pitch: 60, finger: 1, hand: 'R' }]);
-    expect(nextFingers(D, 1.5)).toEqual([{ pitch: 64, finger: 3, hand: 'R' }]);
-    expect(nextFingers(D, 3)).toEqual([]);
+  // SPEC-PRESENTATION-MODES Q8 (owner 2026-12-18): the lit-key guide under the staff became the keyboard diagram; the
+  // finger sits in the diagram's dot of the key to play now
+  it('the keyboard diagram puts the finger in the dot of the key to play now', () => {
+    const fingersAt = (d: typeof D, beat: number) => { const st = diagramSteps(d); return marksAt(st, Math.max(0, stepAt(st, beat)), { next: true }).filter((x) => x.kind === 'now').map((x) => ({ pitch: x.m, finger: x.finger, hand: x.hand })); };
+    expect(fingersAt(D, -1)).toEqual([{ pitch: 60, finger: 1, hand: 'R' }]);
+    expect(fingersAt(D, 2)).toEqual([{ pitch: 64, finger: 3, hand: 'R' }]);
     const hands = drill([note(60, 0, 1), note(48, 0, 5, 'L'), note(62, 1, 2)]);
-    expect(nextFingers(hands, -1).map((x) => x.finger)).toEqual([1, 5]);
+    expect(fingersAt(hands, -1).map((x) => x.finger)).toEqual([5, 1]);
   });
 });
 

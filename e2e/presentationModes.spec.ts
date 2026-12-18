@@ -1,0 +1,160 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// SPEC-PRESENTATION-MODES §4 / mock-presentation-modes.html: one take in each mode (staff, the name, the chord name, the
+// keyboard diagram, by ear), Hebrew and English, 390 and 1280 px. Each screen names its mode in the header, keeps one
+// keyboard layer, has a legend for its marks and fits one screen. `window.__mode` forces the mode (as a path step does).
+// a first take compiles the drills screen on a cold dev server: room for that on a loaded machine
+test.setTimeout(300_000);
+test.use({ hasTouch: true, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
+
+const SHOTS = !!process.env.SHOTS;
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `docs/screens-shots/${name}.png` });
+};
+
+const seed = async (page: Page, lang: 'en' | 'he') => {
+  await page.goto('/manifest.webmanifest');
+  await page.evaluate(async (lang) => {
+    const now = new Date().toISOString();
+    const progress = { version: 1, xp: 0, applied: [], lessons: {}, history: [], streak: { count: 1, lastDay: now.slice(0, 10) }, review: [] };
+    const drills = { showFingering: true, keyOrder: 'fifths-up', continuous: 'off', continuousAccuracy: 0.95, emphasis: 'both', inPath: true, inWorkout: true, instrument: 'piano' };
+    const settings = { version: 2, uiLang: lang, inputLang: lang, outputLang: lang, mode: 'buttons', voiceConsent: true, intake: { v: 1, at: now, music: 1, singing: 1, theory: 1, reading: 1, plays: ['keys'], priorities: null, motivation: 'learn', minutes: 10, goal: 'general', leaveOut: [], packs: [], noSing: false, noMic: false }, courses: ['ear', 'keys'], activeCourse: 'keys', seenVersion: '9.9.9', drills };
+    await new Promise((res, rej) => {
+      const r = indexedDB.open('toneturn', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => {
+        const tx = r.result.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(progress, 'progress');
+        tx.objectStore('kv').put(settings, 'settings');
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      };
+      r.onerror = rej;
+    });
+  }, lang);
+};
+
+const open = async (page: Page, lang: 'en' | 'he', family: string, level: string) => {
+  await page.goto('about:blank');
+  await page.goto(`/?unlock=all&lang=${lang}#/drills`);
+  await page.locator('[data-topic="all"]').click();
+  await page.locator(`[data-family-levels="${family}"], [data-family="${family}"]:not([data-family-direct])`).first().click();
+  const card = page.locator(`[data-level="${level}"]`);
+  // a step above the learner's level may sit behind "N more steps"
+  const more = page.locator('[data-band-more="above"]');
+  if (!(await card.count()) && (await more.count())) await more.click();
+  await card.scrollIntoViewIfNeeded();
+  if ((await card.getAttribute('aria-expanded')) !== 'true') await card.click();
+  await page.locator(`[data-level-start="${level}"]`).click();
+  await page.locator('[data-brief-play]').click({ timeout: 3000 }).catch(() => {});
+  await expect(page.locator('[data-drills="run"]')).toBeVisible();
+  const speaker = page.locator('[data-drums-choice="speaker"]');
+  if (await speaker.isVisible().catch(() => false)) await speaker.click();
+};
+
+const fits = (page: Page) =>
+  page.evaluate(() => {
+    const banner = document.querySelector('.sim-banner') as HTMLElement | null;
+    if (banner) banner.style.display = 'none';
+    return { tall: document.scrollingElement!.scrollHeight - innerHeight, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+
+type Case = { mode: 'staff' | 'symbol' | 'diagram' | 'ear'; family: string; level: string; tag: string; check: (page: Page) => Promise<void> };
+const CASES: Case[] = [
+  {
+    mode: 'staff',
+    family: 'voicings',
+    level: 'voicings-3',
+    tag: 'staff',
+    check: async (page) => {
+      await expect(page.locator('.drill-staff').first()).toBeVisible();
+      await expect(page.locator('[data-mode-word="staff"]')).toBeVisible();
+      await expect(page.locator('[data-keys-diagram]')).toHaveCount(0);
+    },
+  },
+  {
+    mode: 'symbol',
+    family: 'k-vl',
+    level: 'k-vl-4',
+    tag: 'symbol-chords',
+    check: async (page) => {
+      await expect(page.locator('[data-mode-word="symbol"]')).toBeVisible();
+      await expect(page.locator('[data-keys-diagram]')).toHaveCount(0);
+    },
+  },
+  {
+    mode: 'symbol',
+    family: 'scales',
+    level: 'scales-3',
+    tag: 'symbol-name',
+    check: async (page) => {
+      await expect(page.locator('[data-name-card]')).toBeVisible();
+      await expect(page.locator('[data-mode-word="name"]')).toBeVisible();
+    },
+  },
+  {
+    mode: 'diagram',
+    family: 'voicings',
+    level: 'voicings-3',
+    tag: 'diagram-chords',
+    check: async (page) => {
+      const kd = page.locator('[data-keys-diagram]');
+      await expect(kd).toBeVisible();
+      await expect(page.locator('[data-strip-cells]')).toBeVisible();
+      await expect(page.locator('.kd-dot.now').first()).toBeVisible();
+      await expect(page.locator('[data-diagram-legend]')).toBeVisible();
+      await expect(page.locator('[data-mode-word="diagram"]')).toBeVisible();
+      // one keyboard layer: no staff under the diagram
+      await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
+    },
+  },
+  {
+    mode: 'diagram',
+    family: 'scales',
+    level: 'scales-3',
+    tag: 'diagram-line',
+    check: async (page) => {
+      await expect(page.locator('[data-keys-diagram]')).toBeVisible();
+      // the finger sits in the dot of the key to play now (mockup question 3: until the pattern is clean)
+      await expect(page.locator('.kd-dot.now').first()).toHaveText(/[1-5]/);
+      await expect(page.locator('[data-diagram-legend]')).toBeVisible();
+    },
+  },
+  {
+    mode: 'ear',
+    family: 'scales',
+    level: 'scales-3',
+    tag: 'ear',
+    check: async (page) => {
+      await expect(page.locator('[data-mode-ear]')).toBeVisible();
+      await expect(page.locator('[data-ear-again]')).toBeVisible();
+      // a line has no marks to explain (the boxes and the now-cue are for chord runs): no legend, the first note named
+      await expect(page.locator('[data-first-note]')).toBeVisible();
+      await expect(page.locator('[data-mode-word="ear"]')).toBeVisible();
+      await expect(page.locator('.drill-run .drill-staff')).toHaveCount(0);
+    },
+  },
+];
+
+for (const vp of [
+  { w: 390, h: 844 },
+  { w: 1280, h: 800 },
+])
+  for (const lang of ['he', 'en'] as const)
+    // 1280: one take per mode (the Technique name and line diagram are checked at 390)
+    for (const c of CASES.filter((x) => vp.w === 390 || !['symbol-name', 'diagram-line'].includes(x.tag)))
+      test(`${c.tag} take, its mode word, legend and one screen (${lang} ${vp.w})`, async ({ page }) => {
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await page.addInitScript((m) => {
+          const w = window as unknown as { __mode?: string; __fakeTake?: string };
+          w.__mode = m;
+          w.__fakeTake = 'mixed';
+        }, c.mode);
+        await seed(page, lang);
+        await open(page, lang, c.family, c.level);
+        await c.check(page);
+        const o = await fits(page);
+        expect(o.wide, 'no sideways scroll').toBeLessThanOrEqual(1);
+        expect(o.tall, 'the take fits one screen').toBeLessThanOrEqual(2);
+        await shot(page, `pm-${c.tag}-${lang}-${vp.w}`);
+      });

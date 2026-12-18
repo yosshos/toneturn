@@ -1,0 +1,108 @@
+// SPEC-PRESENTATION-MODES §3: the ONE place a practice take's presentation mode is chosen. Every drill module (key
+// session, by topic, workout blocks, list runs) calls takeModeOf; the renderer (Drills.tsx DrillScore) only draws the
+// mode it is given. The step's own list is data read from the generated drill (stepModesOf: ear families, from-symbols
+// steps and written-only content), never a module's choice. Pure.
+
+import type { Drill, ItemState } from './types';
+import { candidateModes, modeEvidence, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
+import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
+import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
+import { isDrumDrill, isGuitarDrill } from './events';
+import { levelOfDrill } from './plan';
+import { contentTier } from '../contentTier';
+import { drillShape } from './diagramSteps';
+
+/** The step's own modes (spec §2.2, StepDef.modes), read from the drill's data: null = the sub-area's list. */
+export function stepModesOf(d: Drill): Mode[] | null {
+  // not a piano take (guitar / bass / drums / voice): their tables land later; the drill's own notation is the mode
+  if (isGuitarDrill(d) || isDrumDrill(d) || d.sung) return d.show === 'none' ? ['ear'] : ['staff'];
+  if (d.show === 'none') return ['ear'];
+  if (isFromSymbols(d)) return ['symbol'];
+  if (d.show === 'chart') return ['symbol'];
+  if (d.show === 'staff' || d.show === 'tab') return ['staff'];
+  // written-only content: an improvisation, a trade, a piece part, a rhythm subject (§7.5)
+  if (d.goal.improv || d.goal.free || d.goal.freeComp || d.spec.part) return ['staff'];
+  return null;
+}
+
+/** The drill's sub-area (piano steps only). */
+export function subOfDrill(d: Drill): PianoSubId | undefined {
+  const step = stepOfDrill(d);
+  return step ? STEP_SUB[step] : undefined;
+}
+
+/** A sub-area's modes, or the staff alone outside the piano table. */
+export const modesOfSub = (sub: PianoSubId | undefined): ModesDef => (sub ? SUB_AREA[sub].modes : { allow: ['staff'], home: 'staff', rotate: false });
+
+/** The item's level (its step's content tier; the level's number when the step has none). */
+export function itemLevelOf(d: Drill): number {
+  const l = levelOfDrill(d);
+  return (l && (contentTier(l.id) ?? l.level)) ?? 0;
+}
+
+const HARMONY_SUBS = new Set<PianoSubId>(['build', 'connect', 'comping', 'lhharmony', 'chordmelody']);
+
+/** §3.2: the chord name / voicing type / scale name is taught and its teaching step clean. Harmony: one of the voicing
+ *  class's teaching steps; elsewhere (Technique: the pattern's name): the item's own step clean in some key. */
+export function symbolTaught(d: Drill, items: Readonly<Record<string, ItemState>>): boolean {
+  const sub = subOfDrill(d);
+  if (sub && HARMONY_SUBS.has(sub)) {
+    if (!d.chart?.length) return false;
+    const cls = voicingClassOf(d);
+    const steps = cls ? (HARMONY_STEPS[cls] ?? []) : [];
+    return steps.some((s) => stepClean(s, items));
+  }
+  const step = stepOfDrill(d);
+  return !!step && stepClean(step, items);
+}
+
+/** What a run tells about this take (levels, session tallies, the draw). */
+export interface TakeModeRun {
+  items: Readonly<Record<string, ItemState>>;
+  /** The learner's working level per piano sub-area (the sub-area gates: reading, melodic, harmonic …). */
+  subW?: Partial<Record<PianoSubId, number>>;
+  /** The take's tempo in the drill's note value (null: untimed). */
+  bpm: number | null;
+  session?: ModeCtx['session'];
+  hash: number;
+  force?: Mode | null;
+  requested?: 'diagram' | null;
+  strongestOnly?: boolean;
+}
+
+/** The take's mode: the sub-area's data, the step's list, the learner's channels and the one picker. */
+export function takeModeOf(d: Drill, run: TakeModeRun): Mode {
+  const sub = subOfDrill(d);
+  const def = modesOfSub(sub);
+  const step = stepModesOf(d);
+  const cands = candidateModes(def, step);
+  if (cands.length === 1 && !run.force && !run.requested) return cands[0];
+  const chordy = sub ? HARMONY_SUBS.has(sub) : false;
+  const ear = chordy ? SUB_AREA.harmonic : SUB_AREA.melodic;
+  const ctx: ModeCtx = {
+    level: itemLevelOf(d),
+    reading: run.subW?.reading ?? null,
+    byEar: run.subW?.[ear.id] ?? null,
+    shape: drillShape(d, d.untimed ? null : run.bpm),
+    symbolTaught: symbolTaught(d, run.items),
+    stepPassed: !!stepOfDrill(d) && stepClean(stepOfDrill(d)!, run.items),
+    earFrom: ear.first,
+    force: run.force ?? null,
+    requested: run.requested ?? null,
+    strongestOnly: run.strongestOnly,
+    session: run.session,
+    hash: run.hash,
+  };
+  const ev = modeEvidence(
+    Object.values(run.items).map((s) => s.modeLog),
+    sub,
+  );
+  return pickMode(def, step, ev, ctx);
+}
+
+/** A deterministic draw for (item, session, take index): spec §16 #14. */
+export function modeHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}

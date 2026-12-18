@@ -43,8 +43,6 @@ import { keepPhrase } from '../../engine/encore/takeSource';
 import { badge } from '../../engine/encore/difficulty';
 import { postPhraseYours } from '../../cloud/community';
 import { recordTakeAnalysis } from '../../storage/analysis';
-import { hasFingering } from '../../engine/drills/ownFingering';
-import { FingerKeys } from '../OwnFingering';
 import { NewBestTempo, newBestOf } from '../studio/NewBestTempo';
 import { HF_OFF, hfShown, hfStep, useHandsFree } from '../handsFree';
 import { sumTakeOf } from '../session/ListDebrief';
@@ -318,8 +316,6 @@ export function EncoreRun({
       {/* SPEC-PRACTICE-LOOP §3.7: the own-tempo control on the tempo stage (between takes; disabled while one runs) */}
       {/* owner 2026-12-11: always there — the untimed stages and a coach's challenge say why the choice waits */}
       <OwnTempo lang={he ? 'he' : 'en'} plan={stage ? { ...ownCtl, kind: 'coach', hold: 'untimed' } : heldBy(ownCtl, open)} coach={bpm} steps={ownSteps} onSteps={setOwnSteps} running={ownRunning} className="enc-own" />
-      {/* Studio look: the next key and its finger (small), when the phrase shows fingering on the piano. */}
-      {!res && stage !== 'free' && ds.showFingering && (inst ?? 'piano') === 'piano' && hasFingering(takeDrill) && <FingerKeys drill={takeDrill} beat={beat} lang={lang} />}
       {!res && stage && (
         <p className="drill-stage enc-run-stage" data-rubato-stage={stage}>
           <b>{stage === 'free' ? (he ? 'בלי קצב — הצלילים בלבד' : 'Free time — the notes only') : he ? `ברבעים, ${tempoMark(60, 'he')}` : 'Quarters at ♩60'}</b>

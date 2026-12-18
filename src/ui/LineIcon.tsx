@@ -45,6 +45,12 @@ const P: Record<string, string> = {
   chordfinder: '<path d="M5.5 4h13"/><path d="M6 4v16M10 4v16M14 4v16M18 4v16M6 9.5h12M6 15h12"/><circle cx="10" cy="12.2" r="1.7" fill="currentColor"/><circle cx="14" cy="6.8" r="1.7" fill="currentColor"/>',
   chordbuilder: '<circle cx="8" cy="18.5" r="2" fill="currentColor"/><circle cx="8" cy="13.5" r="2" fill="currentColor"/><circle cx="8" cy="8.5" r="2"/><path d="M10 18.5V3.5"/><path d="M17.5 5v7M14 8.5h7"/>',
   chev: '<path d="M15 6l-6 6 6 6"/>',
+  // SPEC-PRESENTATION-MODES (mock-presentation-modes.html): the take's mode word in the run header
+  mstaff: '<path d="M3 7h18M3 10.5h18M3 14h18M3 17.5h18"/><circle cx="9" cy="15.8" r="1.9" fill="currentColor"/><path d="M10.9 15.8V7.5"/>',
+  msymbol: '<path d="M7 18V6h4a3 3 0 0 1 0 6H7"/><path d="M15 9h5M15 13h5"/>',
+  mkeys: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M8 5v14M13 5v14M18 5v14"/><path d="M6.5 5v8M11.5 5v8M16.5 5v8" stroke-width="3"/>',
+  mear: '<path d="M7 10a5 5 0 1 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2"/><path d="M10 10a2 2 0 1 1 4 0"/>',
+  minfo: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
   x: '<path d="M7 7l10 10M17 7L7 17"/>',
   tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',

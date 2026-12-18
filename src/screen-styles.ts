@@ -70,3 +70,5 @@ import './report.css';
 // the level-progress bars (LevelBar.tsx: Drills, the piece coach, session exit, Progress)
 import './level-bar.css';
 import './ui/session/frame.css';
+// the take's presentation modes: the keyboard diagram, the name card, the ear card (KeysDiagram.tsx)
+import './keysdiagram.css';

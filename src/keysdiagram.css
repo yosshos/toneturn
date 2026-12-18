@@ -1,0 +1,416 @@
+/* SPEC-PRESENTATION-MODES, docs/mock-presentation-modes.html (approved 2026-12-18): the keyboard diagram (KeysPad .kd),
+   its step strip, the demonstration bar, its legend, the name card, the ear card and the mode word. Light and dark read
+   the app's tokens; the hand tones are the mockup's (left violet, right dark teal). */
+:root {
+  --kd-lh: #6d28d9;
+  --kd-rh: #0f766e;
+  --kd-acc: var(--c2-acc, #6d28d9);
+  --kd-soft: var(--c2-soft, #efe7ff);
+  --kd-now: var(--now, #ffd43b);
+  --kd-ink: var(--ink, #1e1033);
+}
+
+/* the mode word at the end of the run header's subtitle */
+:root .mode-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-soft, #3b2a5c);
+  font-weight: 500;
+  white-space: nowrap;
+}
+:root .mode-word svg {
+  flex: none;
+}
+
+/* the keyboard diagram */
+:root .keys-diagram {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+:root .kd-card {
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #ebe4f5);
+  border-radius: 16px;
+  padding: 12px 12px 8px;
+}
+:root .keys-pad.kd {
+  height: clamp(92px, 22vw, 118px);
+  max-width: 680px;
+  margin-bottom: 16px;
+}
+:root .keys-pad.kd button {
+  border: 1px solid #b9acd2;
+  border-radius: 0 0 3px 3px;
+  cursor: default;
+}
+:root .keys-pad.kd .wk {
+  background: #fff;
+}
+:root .keys-pad.kd .bk {
+  background: #2a2238;
+  border-color: #2a2238;
+}
+:root .kd-oct {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+  font: 500 9.5px/1 var(--font, inherit);
+  color: var(--ink-dim, #66597d);
+  pointer-events: none;
+}
+/* the marks: a dot in the hand's tone (solid = play now, dashed ring = next, solid + ring = keep, halo = sounding) */
+:root .kd-dot {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: min(19px, 84%);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 700 11px/1 var(--font, inherit);
+  color: #fff;
+  background: var(--kd-lh);
+  box-shadow: 0 0 0 1.5px #fff;
+  box-sizing: border-box;
+}
+:root .bk .kd-dot {
+  bottom: 5px;
+  width: min(17px, 92%);
+}
+:root .kd-dot.rh {
+  background: var(--kd-rh);
+}
+:root .kd-dot.next {
+  background: none;
+  box-shadow: none;
+  border: 1.8px dashed var(--kd-lh);
+  width: min(25px, 98%);
+  bottom: 4px;
+}
+:root .kd-dot.next.rh {
+  border-color: var(--kd-rh);
+}
+:root .kd-dot.keep {
+  outline: 1.8px solid var(--kd-lh);
+  outline-offset: 2px;
+}
+:root .kd-dot.keep.rh {
+  outline-color: var(--kd-rh);
+}
+:root .kd-dot.sound {
+  outline: 4px solid color-mix(in srgb, var(--kd-lh) 35%, transparent);
+  outline-offset: 2px;
+}
+:root .kd-dot.sound.rh {
+  outline-color: color-mix(in srgb, var(--kd-rh) 35%, transparent);
+}
+:root .kd-dot.wrong {
+  background: #dc2626;
+  width: 11px;
+  bottom: 11px;
+}
+:root .kd-dot.lg {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 12px;
+  flex: none;
+  margin-inline: 3px;
+}
+:root .kd-dot.lg.next,
+:root .kd-dot.lg.keep,
+:root .kd-dot.lg.sound {
+  width: 13px;
+}
+:root .kd-dot.lg.wrong {
+  width: 8px;
+}
+
+/* the step strip: one cell per chord, the current one with the chart's yellow top strip and the beat's pulse */
+:root .kd-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 72px);
+  min-width: 0;
+  gap: 6px;
+  justify-content: center;
+}
+@media (min-width: 900px) {
+  :root .kd-strip {
+    grid-auto-columns: minmax(0, 96px);
+  }
+}
+:root .kd-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 1.5px solid var(--line-strong, #ddd3ec);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  font-size: 16px;
+  color: var(--kd-ink);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+:root .kd-cell.past {
+  background: var(--card-2, #f5f0fc);
+  color: var(--ink-dim, #66597d);
+  border-color: var(--line, #ebe4f5);
+}
+:root .kd-cell.now {
+  border-color: var(--ink-c, #1e1033);
+}
+:root .kd-cell.now::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 6px;
+  background: var(--kd-now);
+  border-bottom: 1.5px solid var(--ink-c, #1e1033);
+}
+:root .kd-cell.next {
+  border-style: dashed;
+  border-color: var(--ink-soft, #3b2a5c);
+}
+:root .kd-cell.empty {
+  color: var(--ink-dim, #66597d);
+}
+:root .kd-n {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 9.5px;
+  color: var(--ink-dim, #66597d);
+}
+:root .kd-q {
+  font-size: 0.7em;
+  font-weight: 600;
+}
+:root .kd-pulse {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--kd-now);
+  border: 1.5px solid var(--ink-c, #1e1033);
+  box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.45);
+  animation: kd-beat 0.4s ease-out;
+}
+@keyframes kd-beat {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .kd-pulse {
+    animation: none;
+  }
+}
+
+/* the demonstration bar (before the count-in) */
+:root .kd-demo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--kd-soft);
+  border: 1px solid #d9c9fb;
+  color: var(--kd-acc);
+  font-weight: 600;
+  font-size: 14px;
+}
+:root .kd-demo .kd-sp {
+  flex: 1;
+}
+:root .kd-demo small {
+  font-weight: 500;
+  color: var(--ink-soft, #3b2a5c);
+  font-size: 12.5px;
+}
+:root .kd-pb {
+  width: 70px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d9c9fb;
+  overflow: hidden;
+  flex: none;
+}
+:root .kd-pb i {
+  display: block;
+  height: 100%;
+  background: var(--kd-acc);
+}
+
+/* the legend (every mark on screen) */
+:root .kd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  font-size: 12.5px;
+  color: var(--ink-soft, #3b2a5c);
+  margin-top: 8px;
+}
+:root .kd-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+:root .kd-legend .lt {
+  width: 100%;
+  font-size: 12px;
+  color: var(--ink-dim, #66597d);
+}
+:root .kd-sw {
+  flex: none;
+  width: 18px;
+  height: 14px;
+  border: 1.5px solid var(--ink-c, #1e1033);
+  box-sizing: border-box;
+  position: relative;
+  background: #fff;
+}
+:root .kd-sw::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--kd-now);
+  border-bottom: 1px solid var(--ink-c, #1e1033);
+}
+:root .kd-box {
+  flex: none;
+  width: 20px;
+  height: 14px;
+  border: 1.5px solid var(--line-strong, #ddd3ec);
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+/* the name card (symbol mode with no chart) and the reason line */
+:root .name-mode {
+  display: grid;
+  gap: 10px;
+}
+:root .namecard {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 8px 10px;
+  text-align: center;
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #ebe4f5);
+  border-radius: 16px;
+}
+:root .nc-big {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 500;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+:root .nc-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  font-size: 15px;
+  color: var(--ink-soft, #3b2a5c);
+}
+:root .kd-reason {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-soft, #3b2a5c);
+  line-height: 1.4;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--panel, #efebf5);
+}
+:root .kd-reason svg {
+  flex: none;
+  color: var(--ink-dim, #66597d);
+  margin-top: 1px;
+}
+
+/* the ear card */
+:root .mode-ear {
+  display: grid;
+  gap: 10px;
+  background: var(--card, #fff);
+  border: 1px solid var(--line, #ebe4f5);
+  border-radius: 16px;
+  padding: 12px;
+}
+:root .mode-ear .ear {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 6px 4px 2px;
+  text-align: center;
+}
+:root .mode-ear .playb {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--kd-acc);
+  color: #fff;
+  box-shadow: 0 0 0 8px var(--kd-soft);
+}
+:root .mode-ear .playb.on {
+  background: var(--card, #fff);
+  color: var(--kd-acc);
+  border: 2px solid var(--kd-acc);
+}
+:root .mode-ear .st {
+  font-size: 15px;
+  font-weight: 500;
+}
+:root .mode-ear .how {
+  font-size: 13px;
+  color: var(--ink-dim, #66597d);
+}
+:root .mode-ear .fnote {
+  font-size: 13.5px;
+  color: var(--ink-soft, #3b2a5c);
+}
+:root .mode-ear .again2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kd-acc);
+  border: 1px solid #d9c9fb;
+  border-radius: 10px;
+  padding: 6px 12px;
+  background: var(--card, #fff);
+  white-space: nowrap;
+}
+:root .mode-ear .again2.off {
+  color: var(--ink-dim, #66597d);
+  border-color: var(--line, #ebe4f5);
+}
+/* the mode word ends the take subtitle, its icon the separator; it wraps as one piece (no dot left at a line start) */
+:root .mode-word-tail {
+  white-space: nowrap;
+  margin-inline-start: 8px;
+}

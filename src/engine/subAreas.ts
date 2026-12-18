@@ -23,6 +23,7 @@ import type { CourseId } from './courses';
 import { stageNumsOf } from './improv/stageLadder';
 import { AXIS_INFO, type ExprAxis } from './drills/expr';
 import type { AnchorDef, PassiveFrom } from './levelTest/types';
+import type { Mode, ModesDef } from './presentationMode';
 
 /** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
 export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
@@ -74,9 +75,37 @@ export interface SubAreaDef {
   anchors?: readonly AnchorDef[];
   /** §3.5: features or families no anchor covers, with the reason. */
   anchorExempt?: Readonly<Record<string, string>>;
+  /** SPEC-PRESENTATION-MODES §2: the presentation modes a take of this sub-area may use (data; presentationMode.ts
+   *  pickMode chooses among them). */
+  modes: ModesDef;
 }
 
-const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, ...extra });
+/** SPEC-PRESENTATION-MODES §2.2 (piano): the modes per sub-area. Technique by ear only for short patterns (mockup
+ *  question 1, approved 2026-12-18: presentationMode.ts EAR_MAX_NOTES). */
+const M = (allow: Mode[], home: Mode, rotate: boolean, bridge?: ModesDef['bridge']): ModesDef => ({ allow, home, rotate, ...(bridge ? { bridge } : {}) });
+const TECH_MODES = M(['staff', 'diagram', 'symbol', 'ear', 'memory'], 'staff', true);
+const STAFF_ONLY = M(['staff'], 'staff', false);
+const EAR_ONLY = M(['ear'], 'ear', false);
+export const SUB_MODES: Readonly<Record<PianoSubId, ModesDef>> = {
+  scales: TECH_MODES, arpeggios: TECH_MODES, fingers: TECH_MODES, hands: TECH_MODES,
+  // Touch and Time: passive measures inside other takes; a dedicated take shows the staff (the only mode that writes the marks)
+  dynamics: STAFF_ONLY, balance: STAFF_ONLY, articulation: STAFF_ONLY, pedal: STAFF_ONLY,
+  pulse: STAFF_ONLY, subdivision: STAFF_ONLY, oddmeter: STAFF_ONLY,
+  build: M(['staff', 'symbol', 'diagram', 'ear'], 'staff', true),
+  connect: M(['staff', 'symbol', 'diagram', 'ear'], 'staff', true),
+  comping: M(['symbol'], 'symbol', false, { mode: 'staff', to: 'prereq' }),
+  bass: M(['staff', 'symbol'], 'staff', false, { mode: 'staff', to: 'prereq' }),
+  lhharmony: M(['staff', 'symbol'], 'staff', false, { mode: 'staff', to: 'prereq' }),
+  chordmelody: M(['staff', 'symbol'], 'staff', false, { mode: 'staff', to: 'prereq' }),
+  reharm: STAFF_ONLY,
+  vocabulary: M(['staff', 'symbol', 'ear'], 'staff', false),
+  lines: M(['staff', 'symbol', 'ear'], 'staff', false),
+  melodic: EAR_ONLY, harmonic: EAR_ONLY, transpose: EAR_ONLY, sing: EAR_ONLY,
+  reading: STAFF_ONLY,
+  pieces: M(['staff', 'memory'], 'staff', false), standards: M(['staff', 'memory'], 'staff', false), memory: M(['staff', 'memory'], 'staff', false),
+};
+
+const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, modes: SUB_MODES[id], ...extra });
 
 /** Ordered as SPEC-PRACTICE-BY-SUBAREA §6.1 (By topic shows the sub-areas in this order). */
 export const SUB_AREAS: readonly SubAreaDef[] = [
