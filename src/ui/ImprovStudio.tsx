@@ -50,7 +50,7 @@ import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { ReportButton } from './ReportProblem';
-import { NO_COUNT_IN } from '../engine/drills/timeline';
+import { NO_COUNT_IN, clickRun, countInBeats } from '../engine/drills/timeline';
 import { useExitMoment } from './session/ExitLevelUp';
 import { STANDARDS, standardById, chartText } from '../engine/standardsLib';
 
@@ -362,14 +362,16 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     setRunning(true);
     setResult(null);
     const given = phraseToVary((Date.now() >>> 8) + askIdx, 60);
-    const count = [0, 1, 2, 3].map((k) => ({ midi: 96, start: k * beatS, duration: 0.05, velocity: k ? 0.3 : 0.5, perc: (k ? 'click' : 'accent') as 'click' | 'accent' }));
-    const phraseEv = given.map((n) => ({ midi: n.midi, start: (4 + n.beat) * beatS, duration: n.dur * beatS, velocity: 0.7 }));
-    // then two bars of clicks for the answer
-    const answerClicks = Array.from({ length: 8 }, (_, k) => ({ midi: 96, start: (12 + k) * beatS, duration: 0.05, velocity: k % 4 ? 0.2 : 0.35, perc: (k % 4 ? 'click' : 'accent') as 'click' | 'accent' }));
-    const done = await run([...count, ...phraseEv, ...answerClicks], 20 * beatS + 0.3, 0);
+    // the one click engine: the time engine's count-in (a slow beat also sounds its half-beat), the phrase's two bars, then two bars of clicks for the answer
+    const ci = countInBeats(4);
+    const count = clickRun({ beat: beatS, perBar: 4, countIn: ci, midi: 96, count: [0.5, 0.3] });
+    const phraseEv = given.map((n) => ({ midi: n.midi, start: (ci + n.beat) * beatS, duration: n.dur * beatS, velocity: 0.7 }));
+    const ans0 = ci + 8;
+    const answerClicks = clickRun({ beat: beatS, perBar: 4, through: 8, takeFrom: ans0, midi: 96, take: [0.35, 0.2] });
+    const done = await run([...count, ...phraseEv, ...answerClicks], (ans0 + 8) * beatS + 0.3, 0);
     setRunning(false);
     if (!done) return;
-    const answer = notes.current.filter((n) => n.beat >= 11.5 && n.beat <= 20).map((n) => ({ ...n, beat: n.beat - 12 + 0 }));
+    const answer = notes.current.filter((n) => n.beat >= ans0 - 0.5 && n.beat <= ans0 + 8).map((n) => ({ ...n, beat: n.beat - ans0 }));
     const givenAligned = given.map((n) => ({ ...n }));
     const v = judgeVariation(givenAligned, answer, VARS[askIdx % VARS.length]);
     // Vary has no chords under it: a rated result without the scale stats

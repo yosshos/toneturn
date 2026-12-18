@@ -2,6 +2,7 @@
 // a count-in, the click through the take, and the notes lighting up one by one on the grid.
 import { useEffect, useRef, useState } from 'react';
 import type { NoteEvent } from '../engine/lesson';
+import { clickRun } from '../engine/drills/timeline';
 import { glidePos } from '../engine/playhead';
 import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
 import { NoteName } from './SingLane';
@@ -41,13 +42,9 @@ export const saveClick = (on: boolean) => {
 /** Count-in clicks (accent on the first) and, when `through`, the click under the whole response. `sung` (SPEC-SUNG-TIME
  *  §4.2, §4.4): the mic is open for singing — every click is the pitchless 'tick' at full volume (Perform keeps its own). */
 export function pulseClicks(p: Pulse, through: boolean, meter = 4, sung = false): { events: NoteEvent[]; length: number } {
-  const events: NoteEvent[] = [];
   const lead = p.countIn * p.beat;
-  for (let k = 0; k < p.countIn; k++) events.push({ midi: 0, start: k * p.beat, duration: 0.05, velocity: sung ? (k === 0 ? 1 : 0.8) : 0.8, perc: sung ? 'tick' : k === 0 ? 'accent' : 'click' });
-  if (through) {
-    const beats = Math.ceil(p.length / p.beat) + 1;
-    for (let b = 0; b < beats; b++) events.push({ midi: 0, start: lead + b * p.beat, duration: 0.05, velocity: sung ? (b % meter === 0 ? 1 : 0.8) : b % meter === 0 ? 0.6 : 0.42, perc: sung ? 'tick' : b % meter === 0 ? 'accent' : 'click' });
-  }
+  // the one click engine (timeline.ts clickRun): a slow beat also sounds its half-beat
+  const events = clickRun({ beat: p.beat, perBar: meter, countIn: p.countIn, ...(through ? { through: Math.ceil(p.length / p.beat) + 1 } : {}), voice: sung ? 'tick' : 'click', count: sung ? [1, 0.8] : [0.8, 0.8], take: sung ? [1, 0.8] : [0.6, 0.42] });
   return { events, length: lead + (through ? (Math.ceil(p.length / p.beat) + 1) * p.beat : 0) + 0.1 };
 }
 

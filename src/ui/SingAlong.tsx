@@ -25,6 +25,7 @@ import { prefersCalm } from './Flight';
 import { SungStaff } from './SungStaff';
 import type { NoteMark } from '../engine/noteMarks';
 import { ReportButton } from './ReportProblem';
+import { clickRun, countInBeats } from '../engine/drills/timeline';
 
 const VIEW_KEY = 'toneturn.singalongView.v1';
 const loadView = (): 'roll' | 'staff' => {
@@ -75,14 +76,14 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
     await piano.unlock();
     setPhase('count');
     const beat = 60 / BPM;
-    const clicks = [0, 1, 2, 3].map((k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: (k === 0 ? 'accent' : 'click') as 'accent' | 'click' }));
-    await piano.play(clicks, 4 * beat, c.signal).catch(() => {});
+    const ci = countInBeats(4);
+    await piano.play(clickRun({ beat, perBar: 4, countIn: ci, midi: 0, count: [0.8, 0.8] }), ci * beat, c.signal).catch(() => {});
     if (c.signal.aborted) return;
     setPhase('singing');
     const end = tl.notes[tl.notes.length - 1].start + tl.notes[tl.notes.length - 1].dur;
     if (clickOn) {
       const n = Math.ceil(end / beat) + 1;
-      void piano.play(Array.from({ length: n }, (_, k) => ({ midi: 0, start: k * beat, duration: 0.05, velocity: k % 4 === 0 ? 0.55 : 0.38, perc: (k % 4 === 0 ? 'accent' : 'click') as 'accent' | 'click' })), n * beat, c.signal).catch(() => {});
+      void piano.play(clickRun({ beat, perBar: 4, through: n, midi: 0, take: [0.55, 0.38] }), n * beat, c.signal).catch(() => {});
     }
     if (guide) void piano.play(tl.notes.map((n) => ({ midi: n.midi, start: n.start, duration: n.dur * 0.92, velocity: 0.35 })), end + 0.2, c.signal).catch(() => {});
     const t0 = performance.now();
