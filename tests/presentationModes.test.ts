@@ -4,6 +4,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { nextProbe, openLevelTest, recordTake, resultsOf, type TestState } from '../src/engine/levelTest/run';
+import type { Outcome } from '../src/engine/levelTest/types';
+import { fakeUnit } from './levelTest/fakeCatalogue';
+import { ctxOf } from './levelTest/simHarness';
 import { families, firstSpecDrill } from '../src/engine/drills/plan';
 import { join } from 'node:path';
 import {
@@ -209,6 +213,54 @@ describe('level test: the symbol-miss re-probe (owner 2026-12-18 morning)', () =
     expect(symbolReprobeMode(DIAGRAM_TEST_MAX_LEVEL, DIAGRAM_TEST_MAX_LEVEL - REPROBE_READING_GAP)).toBe('diagram');
     expect(symbolReprobeMode(DIAGRAM_TEST_MAX_LEVEL + 1, DIAGRAM_TEST_MAX_LEVEL + 1 - REPROBE_READING_GAP)).toBeNull();
     expect(symbolReprobeMode(4, 4 - REPROBE_READING_GAP + 1)).toBe('staff');
+  });
+
+  // a Harmony unit whose probes are too long for the diagram: the neutral probe is the chord symbols
+  const runTest = (knownReading: number | null, clean: (level: number) => boolean, reprobeClean: boolean) => {
+    const harm = fakeUnit('build', 'harmony', 0);
+    const read = { ...fakeUnit('read', 'reading', 1), channel: 'reading' as const };
+    const ctx = ctxOf([harm, read], [], { stepShape: () => ({ notes: DIAG_MAX_STEPS + 8, octaves: 2 }), knownArea: (a) => (a === 'reading' ? knownReading : null) });
+    let st: TestState = openLevelTest({ kind: 'course' }, ctx, { seed: '3', catalogue: 't' });
+    const seen: { level: number; mode: string; reprobe: boolean; step: string; key: number | null }[] = [];
+    for (let k = 0; k < 200; k++) {
+      const nx = nextProbe(st, ctx);
+      st = nx.state;
+      if (nx.kind !== 'probe') break;
+      const p = nx.probe;
+      seen.push({ level: p.level, mode: p.presentation, reprobe: !!p.reprobe, step: p.step, key: p.key });
+      const o: Outcome = p.reprobe ? (reprobeClean ? 'clean' : 'miss') : clean(p.level) ? 'clean' : 'miss';
+      st = recordTake(st, ctx, o, { notesClean: true, notes: 8, sev: {} });
+    }
+    return { st, seen };
+  };
+  it('a Harmony symbol miss is re-probed once, same step and key, on the staff; the miss stays a miss', () => {
+    const a = runTest(null, (L) => L <= 2, true);
+    const b = runTest(null, (L) => L <= 2, false);
+    const re = a.seen.filter((x) => x.reprobe);
+    expect(re.length).toBeGreaterThan(0);
+    for (const r of re) expect(r.mode).toBe('staff');
+    a.seen.forEach((x, i) => {
+      if (!x.reprobe) return;
+      const prev = a.seen[i - 1];
+      expect(prev.mode).toBe('symbol');
+      expect(prev.reprobe).toBe(false);
+      expect([x.step, x.key, x.level]).toEqual([prev.step, prev.key, prev.level]);
+    });
+    // the same placement whatever the re-probe shows (the re-probe only names the cause)
+    expect(resultsOf(a.st).build?.level).toBe(resultsOf(b.st).build?.level);
+    const recs = a.st.units.build.probes.filter((r) => r.reprobe);
+    expect(recs.length).toBe(re.length);
+    for (const r of recs) expect(r).toMatchObject({ o: 'miss', reprobe: { m: 'staff', o: 'clean' } });
+  });
+  it('Reading 2+ levels below: the diagram up to Level 3, no re-probe from Level 4', () => {
+    const { seen } = runTest(0, (L) => L <= 1, true);
+    const re = seen.filter((x) => x.reprobe);
+    for (const r of re) {
+      expect(r.level).toBeLessThanOrEqual(DIAGRAM_TEST_MAX_LEVEL);
+      expect(r.mode).toBe(r.level >= REPROBE_READING_GAP ? 'diagram' : 'staff');
+    }
+    const symMissAbove = seen.filter((x, i) => !x.reprobe && x.mode === 'symbol' && x.level > DIAGRAM_TEST_MAX_LEVEL && seen[i + 1]);
+    for (const x of symMissAbove) expect(seen[seen.indexOf(x) + 1].reprobe).toBe(false);
   });
 });
 

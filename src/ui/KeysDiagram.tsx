@@ -79,6 +79,11 @@ function Strip({ steps, at, labels, pulse, next, empty, beat }: { steps: readonl
   );
 }
 
+/** A run of chords (the strip, the keep mark, the ear card's boxes): more than one step, and in each some hand holds
+ *  two keys or more. A line in both hands (a scale hands together) is not one: one key per hand per step. */
+export const isChordRun = (steps: readonly DiagramStep[]): boolean =>
+  steps.length > 1 && steps.every((s) => ['L', 'R'].some((h) => s.notes.filter((n) => n.hand === h).length > 1));
+
 /** The marks of a moment as KeysPad dots. */
 const dotsOf = (steps: readonly DiagramStep[], i: number, o: { next: boolean; sound?: boolean; fingers: boolean }): KeyDot[] => marksAt(steps, i, o).map((x) => ({ m: x.m, kind: x.kind, hand: x.hand, ...(x.finger ? { finger: x.finger } : {}) }));
 
@@ -95,7 +100,7 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
   const demo = !!sounding;
   const demoAt = demo ? stepAt(steps, Math.max(-1, ...sounding.map((n) => n.beat))) : -1;
   const at = demo ? Math.max(0, demoAt) : Math.max(0, stepAt(steps, beat));
-  const chords = steps.length > 1 && steps.every((s) => s.notes.length > 1);
+  const chords = isChordRun(steps);
   const dots = demo ? (demoAt >= 0 ? dotsOf(steps, demoAt, { next: false, sound: true, fingers }) : []) : dotsOf(steps, at, { next: true, fingers });
   // the learner's wrong keys in the current step (settled extras: liveGrade), a small red dot (mockup choice 4)
   if (!demo && live?.extras?.length && steps[at]) {
@@ -104,7 +109,7 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
   }
   const label = dots.filter((d) => d.kind !== 'next').map((d) => midiName(d.m)).join(', ');
   return (
-    <div className="keys-diagram" data-keys-diagram={demo ? 'demo' : 'take'} data-diagram-step={at} data-diagram-steps={steps.length}>
+    <div className="keys-diagram" data-keys-diagram={demo ? 'demo' : 'take'} data-diagram-step={at} data-diagram-steps={steps.length} data-sounding={demo ? sounding.map((n) => n.midi).join(' ') : undefined}>
       {demo && (
         <div className="kd-demo" role="status" data-diagram-demo="1">
           <LineIcon k="mear" size={18} />
@@ -129,7 +134,7 @@ export function DiagramLegend({ lang, drill, demo = false }: { lang: Lang; drill
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const next = steps.length > 1;
   const hands = new Set(steps.flatMap((s) => s.notes.map((n) => n.hand))).size > 1;
-  const chords = steps.length > 1 && steps.every((s) => s.notes.length > 1);
+  const chords = isChordRun(steps);
   const dot = (kind: KeyDot['kind'], hand: 'L' | 'R' = 'L') => <span className={`kd-dot lg ${kind} ${hand === 'R' ? 'rh' : 'lh'}`} aria-hidden="true" />;
   const rows: ReactNode[] = [];
   if (demo) rows.push(<span key="s">{dot('sound')}{T(lang, 'sounding now (the demonstration)', 'נשמע עכשיו (ההדגמה)')}</span>);
@@ -215,7 +220,7 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; bea
   useEffect(() => () => stop.current?.abort(), []);
   const sounding = demo || playing;
   const counting = beat >= 0;
-  const chords = steps.length > 1 && steps.every((s) => s.notes.length > 1);
+  const chords = isChordRun(steps);
   const single = steps.length === 1 && steps[0].notes.length > 1;
   const line = steps.every((s) => s.notes.length === 1);
   const hands = new Set(drill.notes.map((n) => n.hand)).size > 1;
@@ -270,7 +275,7 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; bea
 /** The ear card's legend (one box per chord, the now-cue). */
 export function EarModeLegend({ lang, drill }: { lang: Lang; drill: Drill }) {
   const steps = useMemo(() => diagramSteps(drill), [drill]);
-  if (!(steps.length > 1 && steps.every((s) => s.notes.length > 1))) return null;
+  if (!isChordRun(steps)) return null;
   return (
     <div className="kd-legend" data-ear-legend="1">
       <span className="lt">{T(lang, 'Marks', 'סימנים')}</span>

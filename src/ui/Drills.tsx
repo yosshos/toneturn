@@ -1032,7 +1032,7 @@ function DrillsScreen({ starts, tested = false, lang, settings, onSettings, item
       <button className="icon-btn" onClick={back} aria-label="Back">
         <Icon k="back" />
       </button>
-      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <> · {modeW}</>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
+      <h1 title={typeof title === 'string' ? plainText(title) : undefined}>{view.k === 'run' && typeof title === 'string' && title.includes(' · ') ? (<><span className="st-title fit-title" data-title-len={titleLen(title.slice(0, title.indexOf(' · ')), RUN_TITLE_STEPS)}><BidiText text={title.slice(0, title.indexOf(' · '))} /></span><small className="st-sub"><RunSub text={title.slice(title.indexOf(' · ') + 3)} />{modeW && <span className="mode-word-tail"> · {modeW}</span>}</small></>) : view.k === 'run' && typeof title === 'string' ? (
         // one-screen fit: a run title with no subtitle is clamped to two lines too (the h1 is a flex column in the studio
         // look, so the h1's own line clamp never held — k-sharm-41's four-line name took 129 px at 320×720)
         <><span className="st-title fit-title" data-title-len={titleLen(title, RUN_TITLE_STEPS)}><BidiText text={title} /></span>{modeW && <small className="st-sub">{modeW}</small>}</>
@@ -5272,7 +5272,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const nextUnit = after?.kind === 'probe' && (mv?.kind === 'placed' || mv?.kind === 'agree') && after.probe.unit !== probe.unit ? (c.units.find((u) => u.key === after.probe.unit) ?? null) : null;
   // a new area starts: the area card (§6.3; no card for a new sub-area of the same area, the header lights up instead)
   const nextArea = nextUnit && after?.kind === 'probe' && after.probe.firstOfArea && nextUnit.area !== unit.area ? nextUnit : null;
-  const whyMv = !probe.firstOfUnit && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
+  const whyMv = !probe.firstOfUnit && !probe.reprobe && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
   const autoLeft = autoAt && review ? Math.max(1, Math.ceil((autoAt.at - (nowMs || Date.now())) / 1000)) : null;
   return (
     <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
@@ -5308,6 +5308,19 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
       </span>
       {/* §6.3: every probe says why it is at this level (the move that brought the test here; a new unit's first probe
           is explained by its header and the line before it) */}
+      {/* SPEC-PRESENTATION-MODES (owner 2026-12-18): the symbol-miss re-probe says what it is for */}
+      {!last && !review && probe.reprobe && (
+        <p className="lt2-move lt2-why" data-lt-reprobe={probe.presentation}>
+          <span className="mi">
+            <LineIcon k={probe.presentation === 'diagram' ? 'mkeys' : 'mstaff'} size={16} />
+          </span>
+          <span>
+            {probe.presentation === 'diagram'
+              ? lang === 'he' ? 'אותו דבר, על המקלדת: זה מראה מה חסר, השם או הנגינה. התוצאה לא משתנה.' : 'The same, on the keyboard: it shows what was missing, the name or the playing. The result stays.'
+              : lang === 'he' ? 'אותו דבר, בתווים: זה מראה מה חסר, השם או הנגינה. התוצאה לא משתנה.' : 'The same, written out: it shows what was missing, the name or the playing. The result stays.'}
+          </span>
+        </p>
+      )}
       {!last && !review && whyMv && (
         <p className="lt2-move lt2-why" data-lt-why={whyMv.kind}>
           <span className="mi">
@@ -5356,7 +5369,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
         </p>
       )}
       {last?.octaveShift !== undefined && <OctaveFix lang={lang} shift={last.octaveShift} current={midiOctave} onFix={onOctave} />}
-      <ProbeTake key={`${probe.unit}:${take}`} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
+      <ProbeTake key={`${probe.unit}:${take}`} mode={probe.presentation} drill={drill} ds={ds} last={last} bpm={drill.startBpm} lang={lang} cal={cal} kit={kit} autoStart={!probe.firstOfUnit && take > 0} brief={rb} onDone={(m, p) => done(m, p)} />
       {review && autoAt && (
         <div className={`lt2-auto${paused ? ' paused' : ''}`} data-lt-auto={paused ? 'paused' : 'on'}>
           <svg className="ring" viewBox="0 0 26 26" aria-hidden="true">
@@ -5561,11 +5574,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
 }
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
-function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief }: { /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
+function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode }: { /** SPEC-PRESENTATION-MODES §9: the probe's mode (presentationFor: the strongest fitting channel, the neutral diagram up to L3). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
   return (
     <>
-      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} />}
+      {!(brief?.open && brief.brief.hideMaterial && !last) && <DrillScore drill={drill} ds={ds} result={last} beat={last ? -1 : beat} lang={lang} bpm={bpm} mode={mode} />}
       {last && <MarkLegend lang={lang} />}
       {!last && <DrillTake hear={false} help={null} drill={drill} bpm={bpm} lang={lang} cal={cal} kit={kit} autoStart={autoStart} brief={brief} onBeat={setBeat} onDone={(m, played) => (setBeat(-1), onDone(m, played))} />}
     </>

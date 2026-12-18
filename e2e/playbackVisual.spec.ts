@@ -22,7 +22,7 @@ async function listen(page: Page, shot: string): Promise<{ samples: Sample[]; sy
     w.__pvOn = true;
     const loop = () => {
       if (!w.__pvOn) return;
-      const fk = document.querySelector('.finger-keys');
+      const fk = document.querySelector('[data-keys-diagram]'); // the keyboard is its own mode since SPEC-PRESENTATION-MODES Q8
       const st = document.querySelector('.drill-staff');
       const now = st?.querySelector<HTMLElement>('.staff-now');
       const pr = document.querySelector<HTMLElement>('[data-play-progress]');
@@ -139,7 +139,8 @@ for (const vp of [
     await midiSession(page, 'return undefined;');
     await openKeySession(page, 11);
     const { samples, sync, sh0, sh1 } = await listen(page, `${SHOT}/listen-${vp.name}.png`);
-    check(samples, sync, vp.name === 'desktop');
+    // the lit keys are judged where a keyboard shows: a staff take has none since SPEC-PRESENTATION-MODES Q8 (the diagram is its own mode)
+    check(samples, sync, vp.name === 'desktop' && samples.some((x) => x.sounding !== null));
     expect(Math.max(...samples.map((x) => x.ov)), 'the take panel never covers the score').toBeLessThanOrEqual(1);
     // one screen: the preview's visual adds no height (nothing scrolls that did not before)
     expect(Math.max(...samples.map((s) => s.sh)) - Math.max(sh0, sh1), 'the preview adds no scroll').toBeLessThanOrEqual(1);
