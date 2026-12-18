@@ -1074,7 +1074,11 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return { id, visits: Math.max(0, ...xs.map((x) => x.week)), ...(xs.some((x) => x.due) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
   });
   const chosen = units.length > 1 ? new Set(pickUnits(units, minutesOf(c)).map((u) => u.id)) : null;
-  const r = pickSet(chosen ? cands.filter((x) => !x.group || x.must || chosen.has(x.group)) : cands, sessionSlots(minutesOf(c), !c.skilled), today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
+  const slots = sessionSlots(minutesOf(c), !c.skilled);
+  const rAll = pickSet(cands, slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
+  const rIn = chosen ? pickSet(cands.filter((x) => !x.group || x.must || chosen.has(x.group)), slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c))) : rAll;
+  // (the set from the chosen units; every other offered id stays in the order, by need, for the session's later fills)
+  const r = { set: rIn.set, order: [...rIn.set, ...rAll.order.filter((id) => !rIn.set.includes(id))] };
   // SPEC-WARMUP Q6 (owner 2026-12-18): no fixed scale opener — the scale leads only as a prerequisite (`must`: a key's
   // scale before anything in a key not yet known); else it is a candidate like the rest and the lead rotates over all
   const lead0 = scale && scaleMust && r.set.includes(scale.id) ? scale.id : null;

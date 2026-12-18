@@ -203,3 +203,28 @@ describe('wo-no-style (§5 S9) and wo-no-literals (§5 test 4): ratchets', () =>
     for (const [p, max] of Object.entries(allow)) expect((read(p).match(lit) ?? []).length, p).toBeLessThanOrEqual(max);
   });
 });
+
+describe('wo-fixture-move (§5 test 1) on the real catalogue: a step\'s level is data', () => {
+  it('in every piano sub-area with content at L3 and L5: a step at L3 is offered to a learner at 3; moved to L5 it is not, and is at 4 and 5', async () => {
+    const { SUB_AREAS } = await import('../src/engine/subAreas');
+    const { contentLevelsOf, subWindow } = await import('../src/engine/practice/subGate');
+    const { stepsOfSub } = await import('../src/engine/subAreaLevels');
+    const inWin = (sub: Parameters<typeof subWindow>[0], gate: number, level: number) => {
+      const w = subWindow(sub, gate);
+      return !!w && level >= w.lo && level <= w.hi;
+    };
+    let checked = 0;
+    for (const s of SUB_AREAS) {
+      const lv = contentLevelsOf(s.id);
+      if (!lv.includes(3) || !lv.includes(4) || !lv.includes(5) || !stepsOfSub(s.id, 3).length) continue;
+      checked++;
+      // the step X at L3: offered at 3
+      expect(inWin(s.id, 3, 3), `${s.id} X at L3, learner 3`).toBe(true);
+      // X moved to L5 (data only): no longer offered at 3, offered at 4 and 5
+      expect(inWin(s.id, 3, 5), `${s.id} X at L5, learner 3`).toBe(false);
+      expect(inWin(s.id, 4, 5), `${s.id} X at L5, learner 4`).toBe(true);
+      expect(inWin(s.id, 5, 5), `${s.id} X at L5, learner 5`).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});
