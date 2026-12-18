@@ -31,7 +31,7 @@ import { stepLine } from '../stepLine';
 import { achieved, knownStages, reachedBpm } from './achievement';
 import { reachedOf } from './reached';
 import { drillKnobs } from '../mastery/learnerRate';
-import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissGrade, type UpCtx } from '../tempo/step';
+import { frustration, FRUSTRATION, isPreciseTake, missBars, missGrade, missGradeLine, missShare, nextMissRun, stepCtx, stepVerdict, takeQuality, tempoStep, upNps, type MissCtx, type MissGrade, type UpCtx } from '../tempo/step';
 import { barOfBeat } from './slice';
 import { confirmCap, leadRotate as rotateLead, needOf, pickSet, pickUnits, sessionSlots, type LeadWhy, type SelectCand, type UnitCand } from './select';
 import { freeGap, KEY_ROUND_BONUS, ROUND_SHORT_MINUTES, roundQuota, roundWindow, sessionsSince } from '../practice/keyRound';
@@ -96,6 +96,11 @@ export interface KsState {
   probe: boolean;
   probeRH: boolean;
   probeFailed: boolean;
+  /** The rung whose probe was missed on timing alone and retaken once at the one graded drop (owner 2026-12-18): no second soft retake on it. */
+  probeSoft?: string;
+  /** The floor under the pulse after a gentle miss (first counted miss, right notes or most of them): while ksAfter runs, a
+   *  new pulse for the same item never goes below it (setPulse) and keeps the note value the take was played in. Never stored. */
+  guard?: { item: string; nps: number; per: number; bpm: number };
   /** In this stage item: clean / easy takes, misses in a row, "almost" in a row, takes on this tempo step, stepped back
    *  already (the next failure is the limit), misses at the lowest tempo. */
   clean: number;
@@ -514,6 +519,14 @@ function setPulse(fam: FamilyDef, c: CoachState, nps: number, per?: number, noCa
   // never faster than the item's last take when it was missed (KsState.missAt), until a clean take of it clears that
   const miss = ks.missAt?.[d.itemId];
   if (miss !== undefined) while (npsOf(bpm, p) > miss + 1e-9 && gridBelow(bpm) >= MIN_BPM) bpm = gridBelow(bpm);
+  // owner 2026-12-18 (D-flat scale: ♩78 eighths, "timing, again", then ♩60 quarters): the ONE floor under every pulse after a
+  // gentle miss - the tempo rule's one drop (at most 5 %, on the mark at or above), in the note value the take was played in.
+  // Whatever path asks for the next pulse (a warm-up redo, the cold check, the miss memory, a return, a start) lands here.
+  const gd = ks.guard;
+  if (gd && d.itemId === gd.item && npsOf(bpm, p) < gd.nps - 1e-6) {
+    p = gd.per;
+    bpm = gd.bpm;
+  }
   if (bpm !== ks.bpm || p !== ks.per) ks.stepTakes = 0;
   ks.per = p;
   ks.bpm = bpm;
@@ -1680,8 +1693,16 @@ export function startLine(w: StartWhy | null | undefined, per: number): CoachLin
   return { en, he, say: [en], sayHe: [] };
 }
 
-/** After a take: the next stage, tempo or visit, and the line (SPEC-KEY-SESSION-2 §3, §5, §6, §10). */
+/** After a take: the next stage, tempo or visit, and the line (SPEC-KEY-SESSION-2 §3, §5, §6, §10). The gentle-miss floor
+ *  (KsState.guard) lives only while the take is read. */
 export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items0: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk = () => true): CoachNext {
+  const r = ksAfterCore(fam, c0, take, m, items0, order, now, freeOk);
+  if (!r.state.ks?.guard) return r;
+  const { guard: _gone, ...ks } = r.state.ks;
+  return { ...r, state: { ...r.state, ks } };
+}
+
+function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetrics, items0: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk = () => true): CoachNext {
   // owner 2026-12-06 (SPEC-CLIMB-SYNC §9.2a, tempoRule missGrade): the size of the drop follows the size of the miss — the
   // take graded once (hold / one / two / reset) in the speed it was played at, against the item's best, today's last clean
   // pulse, its reached tempo and the visit's memory (misses in a row, the bars). A "hold" (right notes in the wrong octave,
@@ -1695,8 +1716,8 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
   // the item's reliable (reached) speed: a miss well under it is forgiven once (§9.2a), a climb from under it catches up (§9.2b)
   const gRel = gIt ? (reachedOf(gIt, now) * gNpb) / 60 || undefined : undefined;
   // (a challenge take is no miss evidence — src/engine/challenge.ts: a missed one costs nothing, no miss run, no grade)
-  const mg: MissGrade | null = gTimed && m.verdict === 'not' && !take.challenge
-    ? missGrade(m, {
+  const mgCtx: MissCtx | null = gTimed && m.verdict === 'not' && !take.challenge
+    ? {
         nps: take.nps ?? m.nps,
         best: Math.max(c0.ks!.bestBy[gid] ?? 0, gIt?.cleanBpm ? (gIt.cleanBpm * gNpb) / 60 : 0) || undefined,
         lastClean: c0.ks!.lastGood[gid]?.nps,
@@ -1705,8 +1726,9 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         bars: gBars,
         warm: c0.ks!.warmLeft > 0 || (!!c0.ks!.coldCheck && !c0.ks!.coldCheck.stay) || !!take.warm,
         start: c0.ks!.dayStartBy?.[gid],
-      })
+      }
     : null;
+  const mg: MissGrade | null = mgCtx ? missGrade(m, mgCtx) : null;
   // the one verdict as the tempo reads it (tempoRule stepVerdict): a miss graded hold is held like "almost"
   const verdict = stepVerdict(m, mg);
   const noPen = m.verdict === 'not' && verdict === 'almost';
@@ -1726,6 +1748,19 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     if (m.verdict === 'clean') delete mAt[gid];
     else mAt[gid] = Math.min(mAt[gid] ?? Infinity, take.nps ?? m.nps);
     ks.missAt = mAt;
+  }
+  // owner 2026-12-18 (the one floor): a gentle miss - the first counted miss in a row, right notes or most of them (graded hold
+  // or one; a warm-up or cold-check miss is read as it would be on a plain take) - leaves the item's next pulse no lower than
+  // the tempo rule's one drop, in the note value it was played in (setPulse). A wrong-notes miss (two / reset) and the second
+  // miss in a row keep their own, bigger drop.
+  if (mgCtx && mg && (take.nps ?? m.nps) > 0) {
+    const gg = mg.why === 'warm' ? missGrade(m, { ...mgCtx, warm: false }) : mg;
+    if ((gg.grade === 'hold' || gg.grade === 'one') && gg.why !== 'repeat') {
+      const at0 = take.nps ?? m.nps;
+      const per0 = take.play?.per ?? ks.per;
+      const to = missDrop(at0, per0);
+      if (to < at0 - 1e-9) ks.guard = { item: gid, nps: to, per: per0, bpm: Math.max(MIN_BPM, Math.round((to * 60) / per0)) };
+    }
   }
   if (gTimed && !take.warm && ks.dayStartBy?.[gid] === undefined && (take.nps ?? m.nps) > 0) ks.dayStartBy = { ...(ks.dayStartBy ?? {}), [gid]: take.nps ?? m.nps };
   // §9.2b: the slowest counted miss on the item this session (stepCtx: no catch-up toward a tempo missed today)
@@ -2061,7 +2096,18 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
     ks.probe = false;
     ks.lastBy[capKeyOf(d, s)] = take.nps ?? 0;
     const probeNps = take.nps ?? 1;
-    if (ks.probeRH) {
+    // owner 2026-12-18 (D-flat scale: the probe missed on timing, then the right hand alone, then ♩60 quarters - 62 % down):
+    // a probe missed on timing alone (every note right, ks.guard) is retaken once, the same probe at the one graded drop, before any
+    // restart. A restart after it starts a notch under the take just played - never the fresh start (FRESH_NPS).
+    // (a wrong or missing note is evidence the notes are not known: the probe's own placement stands)
+    const soft = !clean && !!ks.guard && ks.guard.item === d.itemId && !m.wrong && !m.missing;
+    if (soft && ks.probeSoft !== s.rung) {
+      ks.probeSoft = s.rung;
+      ks.probe = true;
+      setPulse(fam, c, ks.guard!.nps, ks.guard!.per);
+      dir = ['slower'];
+      tempo = true;
+    } else if (ks.probeRH) {
       ks.probeRH = false;
       if (clean) {
         ks.cleanRungs.push(s.rung);
@@ -2071,7 +2117,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         if (!ks.passed.includes(baseId(level))) ks.passed.push(baseId(level));
         nextStage();
       } else {
-        setComfort(c, s.rung, comfortKey(d), Math.min(FRESH_NPS, notchUnder(probeNps)), true);
+        setComfort(c, s.rung, comfortKey(d), soft ? notchUnder(probeNps) : Math.min(FRESH_NPS, notchUnder(probeNps)), true);
         enterAnnounce(c.step);
       }
     } else {
@@ -2102,7 +2148,7 @@ export function ksAfter(fam: FamilyDef, c0: CoachState, take: CoachTake, m: Take
         const firstIdx = visitSteps(fam, s.visit)[0];
         const first = fam.levels[firstIdx];
         const fd = stageDrill(first, 0);
-        const start = Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? notchUnder(ks.scaleComfort) : Infinity, notchUnder(probeNps));
+        const start = soft ? notchUnder(probeNps) : Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? notchUnder(ks.scaleComfort) : Infinity, notchUnder(probeNps));
         setComfort(c, s.rung, comfortKey(fd), start, true);
         if (s.what === 'scale' && (fd.spec.hands === 'R') && (fd.spec.instrument ?? 'piano') === 'piano') {
           // the right hand alone once, at the probe's tempo
