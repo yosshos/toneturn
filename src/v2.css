@@ -1643,8 +1643,8 @@
 /* Lemon surfaces always carry ink text. */
 /* Games fix (AUDIT-GAMES #3): Truth or Bluff's selected topics are ink on lilac — lemon stays the "now" colour. */
 :root[data-theme] .tf-topics .chip.on { background: var(--lilac); color: var(--ink-c); border-color: var(--ink-c); }
-/* "New", "Hot", "New this week": a lemon chip with ink text, never yellow text on white. */
-:root[data-theme] :is(.new-chip, .hot-chip, .play-card .new-chip, .game-card .new-chip) { background: var(--lemon); color: var(--ink-c); border: 2px solid var(--ink-c); border-radius: 999px; padding: 1px 9px; font-weight: 800; text-shadow: none; }
+/* "Hot": a lemon chip with ink text, never yellow text on white. */
+:root[data-theme] .hot-chip { background: var(--lemon); color: var(--ink-c); border: 2px solid var(--ink-c); border-radius: 999px; padding: 1px 9px; font-weight: 800; text-shadow: none; }
 :root[data-theme] .play-hero small { color: var(--purple); font-weight: 800; }
 :root[data-theme] .drill-row .n, :root[data-theme] .today-list .n { color: var(--ink-c); background: var(--lemon); border-radius: 999px; padding: 0 8px; }
 :root[data-theme] .drills-screen span.n:not(:empty) { color: var(--ink); }
@@ -1698,7 +1698,6 @@
 .ph-rounds li.ok,
 .ph-truth .ph-mark-label,
 .play-card .best-chip,
-.play-card .new-chip,
 .play-hero .ph-icon,
 .play-hero-go,
 .ps-pct,

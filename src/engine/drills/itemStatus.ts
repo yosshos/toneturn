@@ -28,12 +28,16 @@ export function unitStatus(sts: ItemStatus[]): ItemStatus {
   return min === 'new' && sts.some((s) => s !== 'new') ? 'learning' : min;
 }
 
-export const STATUS_WORD: Record<ItemStatus, { en: string; he: string }> = {
-  new: { en: 'New', he: 'חדש' },
+/** The status words. A step with no takes has none (owner 2026-12-18: "New" says only "not played yet", so it shows as
+ *  its empty signal bars and nothing else). */
+export const STATUS_WORD: Record<Exclude<ItemStatus, 'new'>, { en: string; he: string }> = {
   learning: { en: 'Learning', he: 'בלמידה' },
   almost: { en: 'Almost', he: 'כמעט' },
   closed: { en: 'Closed', he: 'סגור' },
 };
+
+/** The word to show for a status: empty for a step with no takes. */
+export const statusWord = (s: ItemStatus, lang: 'en' | 'he'): string => (s === 'new' ? '' : STATUS_WORD[s][lang]);
 
 // ── AUDIT-UNIFY step 5 (owner 2026-12-06): ONE record model for every progress display ─────────────────────────────────
 // The level bars and heat cells of Drills, the lick and Encore key grids and tempo rungs, the stage strip's bar, the key

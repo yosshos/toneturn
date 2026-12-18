@@ -419,21 +419,6 @@
 :root[data-motion='reduced'] .turn-banner.turn {
   animation: none;
 }
-.new-chip {
-  display: inline-block;
-  margin-inline-start: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--coral);
-  color: var(--bg);
-  font-weight: 800;
-  font-size: 0.72rem;
-  vertical-align: middle;
-}
-.game-card .new-chip {
-  margin-top: 4px;
-  margin-inline-start: 0;
-}
 
 /* The big tap pad (product owner): every rhythmic input */
 .tap-pad.big { position: relative; overflow: hidden; width: 100%; max-width: 560px; aspect-ratio: auto; min-height: clamp(180px, 34vh, 300px); border-radius: 36px; display: grid; place-items: center; align-content: center; gap: 6px; font-size: clamp(1.8rem, 6vw, 2.6rem); background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--pc, #7b5cff) 75%, #fff 10%), color-mix(in srgb, var(--pc, #7b5cff) 55%, #2b1a4a)); box-shadow: 0 12px 0 rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.25); transition: transform .06s, box-shadow .06s; -webkit-tap-highlight-color: transparent; }

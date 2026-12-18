@@ -28,7 +28,6 @@
 .sl-compact .sl-bars i.on { background: var(--teal, #12c9b4); }
 .sl-compact .sl-bars i.up.on { background: var(--purple, #7c5cff); }
 .sl-compact b { font-weight: 700; color: var(--ink, #1d1530); }
-.sl-compact.st-new b { color: var(--ink-dim, #5d5470); font-weight: 600; }
 
 /* the teacher's part */
 .ih-teacher { display: grid; gap: 2px; padding: 8px 12px; border-radius: 12px; background: var(--card, #fff); border: 1px solid color-mix(in srgb, var(--purple, #7c5cff) 30%, transparent); }

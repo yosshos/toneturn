@@ -153,7 +153,7 @@ const LADDER_SHADES: Record<LadderStep, { light: string; dark: string }> = {
 };
 /** The steps the "where each area stands" bar shows. */
 const STAGES = ['learning', 'almost', 'closed'] as const;
-const ladderWord = (k: LadderStep, lang: Lang): string => ((UPPER_STEPS as string[]).includes(k) ? UPPER_WORD[k as UpperStep][lang] : tx(STATUS_WORD[k as ItemStatus], lang));
+const ladderWord = (k: LadderStep, lang: Lang): string => ((UPPER_STEPS as string[]).includes(k) ? UPPER_WORD[k as UpperStep][lang] : tx(STATUS_WORD[k as Exclude<ItemStatus, 'new'>], lang));
 
 /** The time frame is remembered per device (§0; the browser's own storage, guarded: private mode just forgets it). */
 const FRAME_KEY = 'tt.progressFrame';

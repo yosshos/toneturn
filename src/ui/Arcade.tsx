@@ -340,7 +340,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
   // Status of the weekly puzzle and the daily challenge (moved here from the old Home tools, 0.41).
   const daily = progress.daily?.[localDay(new Date())];
   const pz = progress.puzzles?.[weekId(new Date())];
-  const puzzleStatus = !pz ? t.puzzleNew : pz.medal === 'gold' ? t.puzzleGold : pz.medal === 'silver' ? t.puzzleSilver : t.puzzleTried;
+  const puzzleStatus = !pz ? null : pz.medal === 'gold' ? t.puzzleGold : pz.medal === 'silver' ? t.puzzleSilver : t.puzzleTried;
   const best = (n: number | undefined) => (n ? <span className="best-chip">{t.personalBest}: {n}</span> : null);
   // Practice tab (owner 2026-11-08): the hub first; "Games" opens the games list (kept while you play a game and come back).
   const [games, setGames] = useState<boolean>(() => {
@@ -388,9 +388,9 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
   const cards: { key: string; hue: string; title: string; blurb: string; extra?: React.ReactNode; onClick: () => void; cat?: GameCat }[] = [
     { key: 'melody', hue: 'var(--hue-memory)', title: t.echoChain, blurb: t.echoChainBlurb, extra: best(progress.games?.melody), onClick: () => onGame('melody') },
     { key: 'rhythm', hue: 'var(--hue-time)', title: t.beatEcho, blurb: t.beatEchoBlurb, extra: best(progress.games?.rhythm), onClick: () => onGame('rhythm') },
-    { key: 'truefalse', hue: 'var(--hue-pitch)', title: t.trueFalse, blurb: t.tfBlurb, extra: progress.tfBest && Object.keys(progress.tfBest).length ? best(Math.max(...Object.values(progress.tfBest))) : <span className="new-chip">{t.newChip}</span>, onClick: onTrueFalse },
+    { key: 'truefalse', hue: 'var(--hue-pitch)', title: t.trueFalse, blurb: t.tfBlurb, extra: progress.tfBest && Object.keys(progress.tfBest).length ? best(Math.max(...Object.values(progress.tfBest))) : undefined, onClick: onTrueFalse },
     { key: 'ghost', hue: 'var(--hue-creative)', title: t.ghostRace, blurb: t.ghostBlurb, onClick: onGhost },
-    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] ? best(progress.bests[g.id]) : <span className="new-chip">{t.newChip}</span>, onClick: () => onGame2(g.id) })) : []),
+    ...(onGame2 ? GAMES2.map((g) => ({ key: g.id, cat: g.cat, hue: g.hue, title: g[lang][0], blurb: course === 'drums' && DRUMS_BLURB[g.id] ? DRUMS_BLURB[g.id][lang] : course === 'bass' && BASS_BLURB[g.id] ? BASS_BLURB[g.id][lang] : (COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1]), extra: progress.bests?.[g.id] ? best(progress.bests[g.id]) : undefined, onClick: () => onGame2(g.id) })) : []),
     // The groove trainer (fading click, pocket, swing) is a drums-course game too (0.65).
     ...(hub ? [{ key: 'groove', cat: 'rhythm' as GameCat, hue: 'var(--hue-time)', title: lang === 'he' ? 'מאמן הגרוב' : 'Groove trainer', blurb: lang === 'he' ? 'קליק שנעלם, כיס וסווינג — האם הזמן נשאר שלכם?' : 'A fading click, the pocket, swing — does the time stay yours?', onClick: () => hub('groove') }] : []),
     { key: 'duel', hue: 'var(--hue-voice)', title: t.duel, blurb: t.duelBlurb, onClick: onDuel },
@@ -472,7 +472,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
                         <LineIcon k={PLACE_LINE[k] ?? 'practice'} />
                       </span>
                       <span className="c2-txt">
-                        <span className="c2-name"><b>{p.label[lang]}</b>{k === 'licks' && <span className="c2-badge">{lang === 'he' ? 'חדש' : 'new'}</span>}</span>
+                        <span className="c2-name"><b>{p.label[lang]}</b></span>
                         <small>{p.blurb?.[lang]}</small>
                       </span>
                       <LineIcon k="chev" size={16} className="c2-chev" />
@@ -505,7 +505,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
           <CatIcon k="puzzle" />
         </span>
         <span className="ph-text">
-          <small>{puzzleStatus}</small>
+          {puzzleStatus && <small>{puzzleStatus}</small>}
           <b>{t.weeklyPuzzle}</b>
         </span>
         <span className="play-hero-go" aria-hidden="true">

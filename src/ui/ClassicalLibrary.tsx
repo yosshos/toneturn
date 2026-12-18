@@ -37,12 +37,13 @@ import { countNoun } from '../engine/plural';
 import { levelLabel } from '../engine/levelLabel';
 
 type Lang = 'en' | 'he';
-type Status = 'new' | 'started' | 'learned';
+/** The progress filter (owner 2026-12-18: no "New" word, a piece not started is just not in either). */
+type Status = 'started' | 'learned';
 type Prog = ReturnType<typeof libraryProgress>;
 type SheetId = 'level' | 'composer' | 'filters' | 'info' | null;
 
 const TYPE: Record<LibraryType, { en: string; he: string }> = { piece: { en: 'Pieces', he: 'יצירות' }, etude: { en: 'Études', he: 'אטיודים' } };
-const STATUS: Record<Status, { en: string; he: string }> = { new: { en: 'New', he: 'חדשות' }, started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };
+const STATUS: Record<Status, { en: string; he: string }> = { started: { en: 'Learning', he: 'בלמידה' }, learned: { en: 'Learned', he: 'נלמדו' } };
 
 /** The view survives opening a piece and coming back (never lose progress): composer, search, filters. */
 const VIEW_KEY = LIBRARY_VIEW_KEY;
@@ -63,7 +64,7 @@ function readView(instrument: string, initial?: LibFilter): View {
   if (initial) return base;
   try {
     const v = JSON.parse(sessionStorage.getItem(`${VIEW_KEY}.${instrument}`) ?? 'null') as Partial<View> | null;
-    return v && typeof v === 'object' ? { composer: typeof v.composer === 'string' ? v.composer : null, f: v.f ?? {}, status: v.status ?? null, ...(v.fills ? { fills: true } : {}) } : base;
+    return v && typeof v === 'object' ? { composer: typeof v.composer === 'string' ? v.composer : null, f: v.f ?? {}, status: v.status === 'started' || v.status === 'learned' ? v.status : null, ...(v.fills ? { fills: true } : {}) } : base;
   } catch {
     return base;
   }
@@ -85,9 +86,9 @@ function writeOpen(instrument: string, levels: number[]): void {
   }
 }
 
-const statusOf = (prog: Prog, id: string): Status => {
+const statusOf = (prog: Prog, id: string): Status | null => {
   const p = prog.get(id);
-  return !p?.stage ? 'new' : p.done ? 'learned' : 'started';
+  return !p?.stage ? null : p.done ? 'learned' : 'started';
 };
 
 /** "Anonymous (Notebook for Anna Magdalena Bach)" → "Anonymous"; the page keeps the full name. */
@@ -667,7 +668,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             </Chip>
           </div>
           {essentialNote}
-          {chipGroup(he ? 'התקדמות' : 'Progress', ['new', 'started', 'learned'] as const, (v) => STATUS[v][lang], (v) => status === v, (v) => patch({ status: status === v ? null : v }), 'data-library-status')}
+          {chipGroup(he ? 'התקדמות' : 'Progress', ['started', 'learned'] as const, (v) => STATUS[v][lang], (v) => status === v, (v) => patch({ status: status === v ? null : v }), 'data-library-status')}
           {facets.periods.length > 1 && chipGroup(he ? 'תקופה' : 'Period', facets.periods, (v) => PERIOD[v][lang], (v) => f.period === v, (v) => setF({ period: f.period === v ? undefined : v }), 'data-library-period')}
           {chipGroup(
             he ? 'טכניקה' : 'Technique',

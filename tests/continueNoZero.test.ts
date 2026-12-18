@@ -30,11 +30,11 @@ describe('Continue rows never show a discouraging zero', () => {
 });
 
 describe('My pieces rows: no "0% learned"', () => {
-  it('started reads Started, never-practised reads New, progress reads the share', () => {
+  it('started reads Started, never-practised reads nothing (no "New"), progress reads the share', () => {
     expect(pieceMark(0, true, 'en')).toBe('Started');
     expect(pieceMark(0.003, true, 'he')).toBe('התחלתם');
-    expect(pieceMark(0, false, 'en')).toBe('New');
-    expect(pieceMark(0, false, 'he')).toBe('חדשה');
+    expect(pieceMark(0, false, 'en')).toBe('');
+    expect(pieceMark(0, false, 'he')).toBe('');
     expect(pieceMark(0.4, true, 'en')).toBe('40% learned');
     expect(pieceMark(0.4, true, 'he')).toBe('נלמד 40%');
     for (const lang of ['en', 'he'] as const) for (const st of [true, false]) expect(pieceMark(0.001, st, lang)).not.toMatch(/(^|\D)0%/);

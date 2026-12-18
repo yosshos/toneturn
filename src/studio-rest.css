@@ -204,8 +204,7 @@
 :root:root .dt-rank-name { font-weight: 700; } /* arcade.css */
 :root:root .start-bubble { font-weight: 700; } /* arcade.css */
 :root:root .pc-icon { font-weight: 700; } /* arcade.css */
-:root:root .play-card .best-chip,
-:root:root .play-card .new-chip { font-weight: 700; } /* arcade.css */
+:root:root .play-card .best-chip { font-weight: 700; } /* arcade.css */
 :root:root .live-go { font-weight: 700; } /* arcade.css */
 :root:root .rl-badge { font-weight: 700; } /* arcade.css */
 @media (min-width: 900px) {
@@ -805,7 +804,7 @@
   color: var(--st-tonal-ink);
   font-weight: 600;
 }
-:root:root[data-theme] :is(.new-chip, .hot-chip) {
+:root:root[data-theme] .hot-chip {
   border: 0;
 }
 

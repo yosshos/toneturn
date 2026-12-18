@@ -14,7 +14,7 @@ import { families as familiesOf, itemTargetBpm } from '../engine/drills/plan';
 import { estimateWords } from '../engine/estimateWords';
 import { lickDrill, type Lick } from '../engine/licks';
 import { lickGroup, lickKeyDrill } from '../engine/drills/lickRungs';
-import { itemStatus, STATUS_WORD } from '../engine/drills/itemStatus';
+import { itemStatus, statusWord } from '../engine/drills/itemStatus';
 import type { FamilyDef } from '../engine/drills/generate';
 import type { MatrixCell, MatrixSummary, MatrixView } from '../engine/drills/keyMatrix';
 import { whyCounts, type PlanCell } from '../engine/drills/todayPlan';
@@ -523,7 +523,7 @@ function LanguageRow({ licks, root, items, lang, today, open, onOpen, onRun, onI
                 <button type="button" className={`kp-entry ${st === 'closed' ? 'done' : ''}`} onClick={() => onRun([d])} data-kp-lick={l.id} data-today={inToday ? '1' : undefined}>
                   <span className="kp-name">
                     <small>
-                      {STATUS_WORD[st][lang]}
+                      {statusWord(st, lang)}
                       {inToday && <span className="today-chip">{he ? 'היום' : 'Today'}</span>}
                     </small>
                     {l.name[lang]}

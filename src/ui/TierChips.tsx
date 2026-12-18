@@ -132,10 +132,13 @@ export function TierBadge({ lang, tier, next, into, isNew }: { lang: Lang; tier:
           <span className="tier-bar" aria-hidden="true">
             <span style={{ width: `${Math.round(into * 100)}%` }} />
           </span>
-          <small>
-            {isNew ? (lang === 'he' ? 'חדש' : 'new') : `${TX.next[lang]} `}
-            {!isNew && <TierStage tier={next} lang={lang} word />}
-          </small>
+          {/* owner 2026-12-18: no "New" while the stage is unplayed, the empty bar alone */}
+          {!isNew && (
+            <small>
+              {`${TX.next[lang]} `}
+              <TierStage tier={next} lang={lang} word />
+            </small>
+          )}
         </>
       )}
     </span>

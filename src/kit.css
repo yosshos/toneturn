@@ -477,12 +477,9 @@
 @media (min-width: 1100px) {
   :root:root .play-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 }
-/* §3 Games list in the kit look: icons on the accent's soft square (never pale yellow), "New" as the accent outline
-   (the Practice tag's style), the stage pill quiet (a 1 px line, not a heavy ring) */
+/* §3 Games list in the kit look: icons on the accent's soft square (never pale yellow), the stage pill quiet (a 1 px line, not a heavy ring) */
 :root:root:root .game-card .pc-icon { background: var(--c2-soft); color: var(--c2-acc); }
-:root:root:root .game-card .new-chip { display: inline-block; margin-top: auto; padding: 0 7px; background: none; color: var(--c2-acc); border: 1px solid currentColor; border-radius: 99px; font-size: 0.6875rem; font-weight: 600; line-height: 1.5; }
 :root:root:root .game-card .tier-badge { border-width: 1px; border-color: var(--line); box-shadow: none; }
-:root:root:root .game-card:has(.tier-badge) .new-chip { display: none; } /* the stage pill already says new */
 
 /* 320 px (text-fits-buttons sweep, e2e/textFit.spec.ts): segments size by their label, a smaller label on the
  * narrowest phones; the bottom tab labels and the tools strip keep 4 px off their edges. */

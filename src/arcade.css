@@ -895,8 +895,7 @@ html[data-motion='reduced'] .road-done {
   font-size: 0.75rem;
   color: var(--ink-dim);
 }
-.play-card .best-chip,
-.play-card .new-chip {
+.play-card .best-chip {
   margin-top: auto;
   padding-top: 8px;
   font-size: 0.72rem;
