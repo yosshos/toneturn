@@ -1,6 +1,6 @@
 # SPEC-SING-YOUR-LINE v0.1 (2026-12-18): Sing Your Line, a piano Improvise game. Hear a line inside, sing it, then play it.
 
-Doc status: draft — owner idea and direction 2026-12-18 (MIDI-only for the whole game, owner 2026-12-18); supersedes AUDIT-BY-EAR §7 for the instrument courses; 8 open questions with defaults; build after a mockup is approved (2026-12-18)
+Doc status: canonical — approved: 2026-12-18 owner; v0.1, all 8 open questions with the defaults; build after the mockup is approved (2026-12-18)
 
 Builds on: AUDIT-BY-EAR (**ABE**) §7.2 step 3 (the bleed self-test), §7.5 (the Ear sung rule, octave folding, hum), §4 (the By ear stages, unchanged). SPEC-SUNG-TIME (the window grader, click blanking). SPEC-PRACTICE-BY-SUBAREA v2.1 §5 (the Improvise ladder, `stageLadder.ts`). GAMES_TIERS_PLAN (`gameTiers.ts`). ZOOMOUT-PLAN-2026-11-30 (games never tick Path). Code read at `redesign-v2` f8cc0b3d5.
 
@@ -675,3 +675,6 @@ Note: "Level" in Hebrew is רמה. "Together" stays in quotes inside a Hebrew se
    - Default: **a single sung note an octave off from its neighbours' line** (a jump of ≥ 10 semitones there and back) **is register-free**: either octave counts for that note. I will measure how often it happens on the owner's voice.
 8. **The 4-week "proves itself" review** (§10.3): the numbers and the date.
    - Default: as §10.3, first review 4 weeks after the build ships.
+
+## Owner decision 2026-12-18 (approval)
+- All 8 open questions approved with their defaults. Next: a mockup, then the build.
