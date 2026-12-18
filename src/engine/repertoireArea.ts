@@ -56,6 +56,11 @@ function libTier(id: string): number | null {
 
 /** SPEC-ETUDES §4.1: on the piano's classical track an étude has one home, the Études area, never a Repertoire piece
  *  (guitar études stay pieces; the jazz track never counted a classical étude). */
+/** Owner question pending (2026-12-19): on the classical track does a learned étude ALSO count in Repertoire? Default until
+ *  the owner answers: yes (it counted there before the Études area existed; never lose a level). false = Repertoire skips études. */
+export const REPERTOIRE_KEEPS_ETUDES = true;
+/** Whether Repertoire leaves études to the Études area (classical piano, and only when the owner rule above says so). */
+export const repertoireSkipsEtudes = (inst: PieceInstrumentId | null | undefined, track: TrackId | null | undefined): boolean => !REPERTOIRE_KEEPS_ETUDES && etudesOwnArea(inst, track);
 export const etudesOwnArea = (inst: PieceInstrumentId | null | undefined, track: TrackId | null | undefined): boolean => !!inst && ETUDE_INSTRUMENTS.has(inst) && track === 'classical';
 
 /** The exercises: the instrument's library pieces at their tier (labels; hints discounted by δ). The cache keys by the
@@ -66,7 +71,7 @@ export function libraryExercises(inst: PieceInstrumentId, track: TrackId | null 
   const hit = LIB_EX.get(ck);
   if (hit) return hit;
   const out: AxisExercise[] = [];
-  const skipEtudes = etudesOwnArea(inst, track);
+  const skipEtudes = repertoireSkipsEtudes(inst, track);
   for (const it of libraryFor(inst)) {
     if (skipEtudes && etudeSubOf(it)) continue;
     const tier = libTier(it.id);
@@ -215,7 +220,7 @@ export interface RepAreaInputs {
 export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string, track: TrackId | null = null): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
   if (!inst) return { exercises: [], passes: [], measured: [], pieces: [], days: [], sessions: [], teacher: false };
-  const skipEtudes = etudesOwnArea(inst, track);
+  const skipEtudes = repertoireSkipsEtudes(inst, track);
   const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && !(skipEtudes && etudeSubOfLib(sp.libId)));
   const lib = libraryExercises(inst, track);
   const own: AxisExercise[] = [];
