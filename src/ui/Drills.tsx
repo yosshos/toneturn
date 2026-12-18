@@ -2893,12 +2893,6 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     missedIds.current[d.itemId] = !clean;
   };
   const diagramShown = useRef<Set<string>>(new Set());
-  // a list run shows the diagram / plays the ear prompt by itself on open (the coach plays them as its demo)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const listDemo = useMemo(() => !coach && !!drill && !!mode && demoWanted(drill, mode), [drill?.itemId, take, mode]);
-  useEffect(() => {
-    if (listDemo && drill && mode === 'diagram') diagramShown.current.add(drill.itemId);
-  }, [listDemo, drill?.itemId, take]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The last take's cause line (§4.1), shown under its verdict. */
   const causeRef = useRef<{ id: string; take: number; cause: ModeCause | null } | null>(null);
   const causeEl = (d: Drill) => (causeRef.current?.id === d.itemId && causeRef.current.take === take && causeRef.current.cause ? <CauseLine cause={causeRef.current.cause} lang={lang} /> : null);
@@ -2910,6 +2904,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     if (w && m === 'diagram') diagramShown.current.add(d.itemId);
     return w;
   };
+  // a list run shows the diagram / plays the ear prompt by itself on open (the coach plays them as its demo)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const listDemo = useMemo(() => !coach && !!drill && !!mode && demoWanted(drill, mode), [drill?.itemId, take, mode]);
+  useEffect(() => {
+    if (listDemo && drill && mode === 'diagram') diagramShown.current.add(drill.itemId);
+  }, [listDemo, drill?.itemId, take]); // eslint-disable-line react-hooks/exhaustive-deps
   /** The next take is a repeat (Again / Slower / the next tempo): it starts at once. */
   const [again, setAgain] = useState(false);
   const [writing, setWriting] = useState<{ m: TakeMetrics; p: PlayedNote[] } | null>(null);
