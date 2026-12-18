@@ -18,7 +18,8 @@ import { chartBacking, parseChart } from '../src/engine/charts';
 import { rhythmTimeline } from '../src/engine/memory';
 import type { Drill } from '../src/engine/drills/types';
 
-const hanon = parseMusicXml(readFileSync('src/content/library/hanon-vp-06.musicxml', 'utf8'));
+// Hanon moved to Drills (no library score): a 2/4 sixteenths étude stands in, the case the owner reported.
+const hanon = parseMusicXml(readFileSync('src/content/library/czerny-599-40.musicxml', 'utf8'));
 const mk = (meter: number, o: Partial<Drill> = {}): Drill =>
   ({ itemId: 't', meter, beats: meter * 4, notes: [{ pitch: 60, beat: 0, dur: 1, hand: 'R' }], spec: { family: 'scales', kind: 'scale', hands: 'R', key: 0 }, ...o }) as unknown as Drill;
 
@@ -28,7 +29,7 @@ describe('the count-in is the same on every take (owner 2026-12-18)', () => {
     const climb = [...MAELZEL.filter((m) => m >= 40 && m <= 132)];
     const tempi = [...climb, ...[...climb].reverse(), 40, 44, 40, 58, 61, 40];
     for (const [from, to] of [[0, 4], [0, 8], [4, 8], [8, 12], [2, 3]] as const) {
-      const d = chunkDrill(hanon, 'lib:hanon-vp-06', from, to, 40);
+      const d = chunkDrill(hanon, 'lib:czerny-599-40', from, to, 40);
       expect(d.meter).toBe(2);
       const seen = new Set<string>();
       for (const bpm of tempi) {
@@ -113,7 +114,7 @@ describe('the subdivision of a slow beat (owner 2026-12-18)', () => {
   });
 
   it('Hanon No. 6 at ♩40: two bars of 2/4, each quarter split in two', () => {
-    const d = chunkDrill(hanon, 'lib:hanon-vp-06', 0, 4, 40);
+    const d = chunkDrill(hanon, 'lib:czerny-599-40', 0, 4, 40);
     const p = clickPlan(d, 40);
     expect(p.countIn).toBe(4);
     expect(p.sub.filter((t) => t < p.responseAt)).toEqual([0.75, 2.25, 3.75, 5.25]);

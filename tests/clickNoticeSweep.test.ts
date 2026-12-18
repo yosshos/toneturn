@@ -460,11 +460,12 @@ describe('one time engine: games, backings and voice', () => {
           if (timeCountIn(t2) !== want) bad.push(`${it.id} ♩${bpm}: ${timeCountIn(t2)} ≠ ${want}`);
           const ev = timeClicks({ ...it, time: t2 });
           const lead = timeLead(t2);
-          if (ev.filter((e) => e.start < lead - 1e-6).length !== want) bad.push(`${it.id} ♩${bpm}: count-in clicks`);
+          // the counted clicks: a slow beat's half-beat ('sub', clickRun) is not a counted beat
+          if (ev.filter((e) => e.perc !== 'sub' && e.start < lead - 1e-6).length !== want) bad.push(`${it.id} ♩${bpm}: count-in clicks`);
         }
         // missing beats after the count-in: every beat of the bars vs the clicks heard
         const lead = timeLead(ts);
-        const heard = new Set(timeClicks(it).filter((e) => e.start >= lead - 1e-6).map((e) => Math.round((e.start - lead) / beat)));
+        const heard = new Set(timeClicks(it).filter((e) => e.perc !== 'sub' && e.start >= lead - 1e-6).map((e) => Math.round((e.start - lead) / beat)));
         const groups = ts.meter % 2 === 1 || ts.meter > 4;
         const missing = groups ? !!ts.silent || (ts.clickOn?.length === 1 && ts.clickOn[0] === 0) : Array.from({ length: ts.bars * ts.meter }, (_, k) => k).some((k) => !heard.has(k));
         if (missing) thinned++;

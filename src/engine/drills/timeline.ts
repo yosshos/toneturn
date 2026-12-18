@@ -441,35 +441,91 @@ export function subdivisionOf(tl: SubTimeline): number[] {
   return out.sort((x, y) => x - y);
 }
 
+/** The sound families of a click run: the percs of its accent and of its other beats. 'tick' is the pitchless click of a mic-open item. */
+const CLICK_VOICES = { click: ['accent', 'click'], wood: ['wood', 'wood'], tick: ['tick', 'tick'] } as const;
+export type ClickVoiceId = keyof typeof CLICK_VOICES;
+
+/** A run of counted clicks outside the drill model: a count-in, then (optionally) the click through the take. */
+export interface ClickRun {
+  /** Seconds per counted beat, and the counted beats a bar (the bar's first is the accent). With `groups` (an x/8 bar's
+   *  group sizes, 3 + 2 + 2): `beat` is the seconds of ONE unit (an eighth), the counted beats are the groups (perBar =
+   *  groups.length), each sounding at its start and — a compound group of three — subdividing in thirds. */
+  beat: number;
+  perBar: number;
+  groups?: readonly number[];
+  /** Counted beats of count-in, from t = 0 (the length comes from `countInBeats`, never a number of its own). */
+  countIn?: number;
+  /** Counted beats of click through the take: `through` clicks from `takeFrom` (default: right after the count-in). */
+  through?: number;
+  takeFrom?: number;
+  /** A take click (0-based) that stays silent: a sparse click or a silent stretch. Such an item keeps its click: `subdivide: false`. */
+  gap?: (i: number) => boolean;
+  /** The count-in's voice, and the take's (default: the count-in's). */
+  voice?: ClickVoiceId;
+  takeVoice?: ClickVoiceId;
+  /** Velocities [accent, other beats] of the count-in and of the take. */
+  count?: readonly [number, number];
+  take?: readonly [number, number];
+  /** The event's midi (accent, other beats) and length (s). */
+  midi?: number | readonly [number, number];
+  dur?: number;
+  /** The soft half-beat click of a slow beat (subdividesAt): its midi and velocity, else the voice's own at 0.6 of the beat's. */
+  sub?: { midi: number; vel: number };
+  /** false: the click is the exercise (an inner-clock item): no subdivision. */
+  subdivide?: boolean;
+}
+
+/**
+ * THE click events of an activity outside the drill model (owner 2026-12-18; the count-in length itself is `countInBeats`):
+ * the count-in clicks, then the take's, the bar's first accented — and, when the beat is slower than SUBDIVIDE_BEAT_S, a
+ * softer `sub` click halfway between each beat and the next (after every count-in beat, so the downbeat is announced like
+ * the rest; not after the take's last). Every producer that builds its own click calls this (tests/clickNoticeSweep). Pure.
+ */
+export function clickRun(o: ClickRun): NoteEvent[] {
+  const ev: NoteEvent[] = [];
+  const subOn = o.subdivide !== false;
+  const dur = o.dur ?? 0.05;
+  const per = o.groups?.length ?? o.perBar;
+  const starts = o.groups ? o.groups.map((_, k) => o.groups!.slice(0, k).reduce((x, y) => x + y, 0)) : null;
+  const barUnits = o.groups ? o.groups.reduce((x, y) => x + y, 0) : per;
+  /** When counted beat i sounds (s), and how many units it lasts. */
+  const pos = (i: number): number => (starts ? Math.floor(i / per) * barUnits + starts[i % per] : i) * o.beat;
+  const unitsOf = (i: number): number => (o.groups ? o.groups[i % per] : 1);
+  const mid = (accent: boolean): number => (typeof o.midi === 'number' ? o.midi : o.midi ? o.midi[accent ? 0 : 1] : 0);
+  /** Counted beat `i` of the index space, the `rel`-th of its run (the accent is the run's first of every bar), its sub clicks up to `end`. */
+  const put = (i: number, rel: number, voice: ClickVoiceId, vel: readonly [number, number], end: number): void => {
+    const accent = rel % per === 0;
+    ev.push({ midi: mid(accent), start: pos(i), duration: dur, velocity: vel[accent ? 0 : 1], perc: CLICK_VOICES[voice][accent ? 0 : 1] });
+    if (!subOn) return;
+    for (const t of subdivide([{ t: pos(i), units: unitsOf(i) }], end))
+      ev.push({ midi: o.sub?.midi ?? mid(false), start: t, duration: dur, velocity: o.sub?.vel ?? vel[1] * 0.6, perc: 'sub' });
+  };
+  const voice = o.voice ?? 'click';
+  const count = o.count ?? [0.5, 0.5];
+  const ci = o.countIn ?? 0;
+  for (let k = 0; k < ci; k++) put(k, k, voice, count, pos(k + 1));
+  const tv = o.takeVoice ?? voice;
+  const take = o.take ?? count;
+  const from = o.takeFrom ?? ci;
+  const n = o.through ?? 0;
+  // the take's last click has no beat after it to split: its end is itself
+  for (let i = 0; i < n; i++) if (!o.gap?.(i)) put(from + i, i, tv, take, i + 1 < n ? pos(from + i + 1) : pos(from + i));
+  return ev;
+}
+
 /**
  * The count-in as note events (the backings: charts, band styles, the Bh vamp; sung takes): `count` clicks `beat` seconds
  * apart, the first of every `perBar` accented, and — when the beat is slower than SUBDIVIDE_BEAT_S — a soft `sub` click
  * halfway between each (the one after the last too, so the downbeat is announced like every beat). Pure.
  */
-export function countInEvents(count: number, beat: number, perBar = 4): NoteEvent[] {
-  const ev: NoteEvent[] = [];
-  const sub = subdividesAt(beat);
-  for (let k = 0; k < count; k++) {
-    ev.push({ midi: k % perBar === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k % perBar === 0 ? 'accent' : 'click' });
-    if (sub) ev.push({ midi: 91, start: (k + 0.5) * beat, duration: 0.05, velocity: 0.3, perc: 'sub' });
-  }
-  return ev;
-}
+export const countInEvents = (count: number, beat: number, perBar = 4): NoteEvent[] => clickRun({ beat, perBar, countIn: count, midi: [96, 91], count: [0.5, 0.5], sub: { midi: 91, vel: 0.3 } });
 
 /**
  * The take's click as note events under a band (the improv screens): a soft click on every beat from `startBeat` (the
  * count-in's length, from the backing), `total` beats, the bar's first accented — and, when the beat is slower than
  * SUBDIVIDE_BEAT_S, a softer `sub` click halfway between each beat and the next (not after the last). Pure.
  */
-export function takeClickEvents(startBeat: number, total: number, beat: number, perBar: number): NoteEvent[] {
-  const ev: NoteEvent[] = [];
-  const sub = subdividesAt(beat);
-  for (let k = 0; k < total; k++) {
-    ev.push({ midi: 96, start: (startBeat + k) * beat, duration: 0.04, velocity: k % perBar ? 0.16 : 0.26, perc: k % perBar ? 'click' : 'accent' });
-    if (sub && k + 1 < total) ev.push({ midi: 91, start: (startBeat + k + 0.5) * beat, duration: 0.04, velocity: 0.12, perc: 'sub' });
-  }
-  return ev;
-}
+export const takeClickEvents = (startBeat: number, total: number, beat: number, perBar: number): NoteEvent[] => clickRun({ beat, perBar, through: total, takeFrom: startBeat, midi: 96, dur: 0.04, take: [0.26, 0.16], sub: { midi: 91, vel: 0.12 } });
 
 /** An item whose purpose is the inner clock keeps its own click untouched (owner 2026-12-18): a sparse click mode, or the slow / click axis of the variation engine. */
 export const innerClockItem = (d: Pick<Drill, 'click' | 'gap'> & { goal?: Pick<Drill['goal'], 'expr'> }): boolean => !clickIsFull(d) || !!d.goal?.expr?.some((v) => v.axis === 'slow' || v.axis === 'click');

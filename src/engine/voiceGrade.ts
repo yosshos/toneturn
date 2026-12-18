@@ -13,7 +13,7 @@ import { hzToMidi, midiToHz } from './pitch';
 import { segmentNotes } from './memory';
 import { Follower, gradeMotif, gradeRubato, gradeTrade, reentryOffset, rejoinAt, synthRubato, tradeOpening, tradeTurns, type TradeTurn } from './voiceP2';
 import type { PNote } from './improvPhrasing';
-import { activityClick, countInBeats, type ActivityClick } from './drills/timeline';
+import { activityClick, clickRun, countInBeats, type ActivityClick } from './drills/timeline';
 import type { TimeSpec } from './vocal';
 
 /** A time item's count-in in beats: the one time engine's (whole bars, at least 4 beats, the same at every tempo). */
@@ -62,17 +62,19 @@ export function timeWindow(item: VocalItem): number {
  */
 export function timeClicks(item: VocalItem, st = isVoice2Level(item.level)): NoteEvent[] {
   const ts = item.time!;
-  const beat = 60 / ts.bpm;
-  const n = timeCountIn(ts);
-  const lead = n * beat;
-  const out: NoteEvent[] = [];
-  for (let k = 0; k < n; k++) out.push(st ? { midi: 0, start: k * beat, duration: 0.05, velocity: k % ts.meter === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: k * beat, duration: 0.05, velocity: 0.8, perc: 'wood' });
-  for (let b = 0; b < ts.bars * ts.meter; b++) {
-    if (ts.silent && b >= ts.silent[0] && b < ts.silent[1]) continue;
-    if (ts.clickOn && !ts.clickOn.includes(b % ts.meter)) continue;
-    out.push(st ? { midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 1 : 0.8, perc: 'tick' } : { midi: 0, start: lead + b * beat, duration: 0.05, velocity: b % ts.meter === 0 ? 0.7 : 0.5, perc: b % ts.meter === 0 ? 'accent' : 'click' });
-  }
-  return out;
+  // the one click engine: a slow beat also sounds its half-beat; a sparse or silent click is the exercise (the inner clock) and stays as written
+  return clickRun({
+    beat: 60 / ts.bpm,
+    perBar: ts.meter,
+    countIn: timeCountIn(ts),
+    through: ts.bars * ts.meter,
+    gap: (b) => (!!ts.silent && b >= ts.silent[0] && b < ts.silent[1]) || (!!ts.clickOn && !ts.clickOn.includes(b % ts.meter)),
+    voice: st ? 'tick' : 'wood',
+    takeVoice: st ? 'tick' : 'click',
+    count: st ? [1, 0.8] : [0.8, 0.8],
+    take: st ? [1, 0.8] : [0.7, 0.5],
+    subdivide: !ts.silent && !ts.clickOn,
+  });
 }
 
 /**

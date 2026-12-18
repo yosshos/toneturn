@@ -1,0 +1,34 @@
+# Czerny, 30 Etudes de mécanisme Op. 849 No. 29 in C (Molto allegro, half = 100). Universal Edition, Wien-Leipzig, U.E. 143,
+# Sibley Music Library scan on archive.org (imslp-etudes-de-mcanisme-op849-czerny-carl), printed p. 53 (PDF page 53).
+# Read bar by bar: the page image was deskewed (0.36 degrees), the staves, barlines and filled noteheads located by a
+# staff-position helper, and every system then checked against the scan at high zoom (accidentals, stems, flags, beams,
+# rests read by eye). Both hands play single-line sixteenths (one hand at a time, the line passes between the hands);
+# the left hand is written on the lower staff (bars 9, 11, 15, 16) even where its notes sit on the treble staff
+# (bar 15: G3 B3 D4 F4 beamed from the bass staff). Rests the print leaves out (the hand that is silent) are filled in.
+# Accidentals hold to the end of their bar (bar 5-6: the last F is F sharp; bar 10: the F5s after the sharp are sharp
+# until the natural). Form: 1-8 repeated, 9-16 repeated. The final bar is full: the printed eighth + quarter rests
+# close it. Dynamics, slurs, fingering and staccato dots not carried over.
+@ fifths=0 time=4/4 clef1=G clef2=F pickup=0
+1 1: c4:16 d4 e4 f4 g4 a4 b4 c5 b4 c5 b4 a4 g4 f4 e4 d4
+2 1: c4:16 d4 e4 f4 g4 a4 b4 c5 b4 c5 b4 a4 g4 f4 e4 d4
+3 1: c4:16 d4 e4 f4 g4 a4 b4 c5 d4 e4 f4 g4 a4 b4 c5 d5
+4 1: e4:16 f4 g4 a4 b4 c5 d5 e5 f#4 g4 a4 b4 c5 d5 e5 f#5
+5 1: g5:16 f#5 e5 d5 c5 b4 a4 g4 f#4 g4 a4 b4 c5 d5 e5 f#5
+6 1: g5:16 f#5 e5 d5 c5 b4 a4 g4 f#4 g4 a4 b4 c5 d5 e5 f#5
+7 1: g5:16 f#5 e5 d5 c5 b4 a4 g4 d5 c5 b4 a4 g4 f#4 e4 d4
+8 1: g4:16 f#4 g4 d4 b3 d4 b3 d4 g3:8 r:8 r:4
+8 :|
+|: 9
+9 1: r:2 r:4 r:16 e4:16 fn4 f#4
+9 3: g2:16 a2 b2 c3 d3 e3 fn3 f#3 g3 a3 b3 c4 d4 r:8 r:16
+10 1: g4:16 a4 b4 c5 d5 e5 fn5 f#5 g5 f#5 g5 f#5 g5 fn5 e5 d5
+11 1: e5:16 r:16 r:8 r:4 c4:16 d4 e4 f4 g4 a4 bb4 bn4
+11 3: c3:16 d3 e3 f3 g3 a3 bb3 bn3 r:2
+12 1: c5:16 d5 e5 f5 g5 a5 bb5 bn5 c6 bn5 c6 bn5 c6 bb5 a5 g5
+13 1: a5:16 g5 f5 e5 d5 c5 b4 a4 g4 a4 b4 c5 d5 e5 f5 g5
+14 1: f5:16 e5 d5 c5 b4 a4 g4 f4 e4 f4 g4 a4 b4 c5 d5 e5
+15 1: d4:16 e4 f4 g4 a4 b4 c#5 d5 r:4 g4:16 a4 a#4 b4
+15 3: r:2 g3:16 b3 d4 f4 r:4
+16 1: c4:16 e4 c5 g4 e4 c4 r:8 r:4 r:4
+16 3: r:4 r:8 g3:16 e3 c3:8 r:8 r:4
+16 :|

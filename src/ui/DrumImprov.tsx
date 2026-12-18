@@ -9,6 +9,7 @@ import type { LevelDef } from '../engine/drills/generate';
 import { PlaceSpark } from './PlaceSpark';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { useExitMoment } from './session/ExitLevelUp';
 
 export const DRUM_IMPROV_FAMILIES = ['d-trade', 'd-fills'] as const;
 
@@ -23,11 +24,14 @@ function levelStatus(lv: LevelDef, items: Record<string, ItemState>, order: Dril
 
 export function DrumImprovScreen({ lang, items, order, onBack, onLevel }: { lang: 'he' | 'en'; items: Record<string, ItemState>; order: DrillSettings['keyOrder']; onBack: () => void; onLevel: (lv: LevelDef) => void }) {
   const he = lang === 'he';
+  // no SessionFrame here: Back runs the session-end write and shows a level-up the kit takes raised, then leaves
+  const exit = useExitMoment(lang, onBack, 'drums');
   const fams = DRUM_IMPROV_FAMILIES.map((id) => familyById(id as never)).filter((f): f is NonNullable<typeof f> => !!f);
   return (
     <main className="panel-screen drum-improv" data-drum-improv="1">
+      {exit.host}
       <header className="screen-head">
-        <button className="icon-btn" onClick={onBack} aria-label={he ? 'חזרה' : 'Back'}>
+        <button className="icon-btn" onClick={exit.leave} aria-label={he ? 'חזרה' : 'Back'}>
           <Icon k="back" />
         </button>
         <h1>{he ? 'אלתור על המערכת' : 'Improvise on the kit'}</h1>

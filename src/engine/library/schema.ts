@@ -117,7 +117,12 @@ export const TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = {
   'polyphony-hand': 'k-indep',
 };
 /** The technique families an étude may be linked to (keys course, Technique area). */
-export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep'];
+export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep', 'control', 'accomp'];
+
+/** SPEC-ETUDES §2.2: the two parts of the Études area (Finger work from Level 0, Chords & hands from Level 3). */
+export type EtudePart = 'fingers' | 'figures';
+/** The default part of a family (a new étude's proposal; each piano étude carries its own explicit `part`). */
+export const ETUDE_SUB: Partial<Record<FamilyId, EtudePart>> = { fingers: 'fingers', scales: 'fingers', advanced: 'fingers', arpeggios: 'figures', 'k-indep': 'figures', control: 'figures', accomp: 'figures' };
 
 /** Where an item's notes come from: a seed excerpt in our own engraving, or a library score file (MusicXML / MIDI). */
 export type NoteSource = { kind: 'pd'; id: string } | { kind: 'score'; file: string };
@@ -178,6 +183,8 @@ export interface LibraryMeta {
   tempoMark?: string;
   /** Études: the technique family (default: the first tag that maps into a technique family). */
   family?: FamilyId;
+  /** SPEC-ETUDES §2.2: the Études part this piano étude trains (explicit, hand-set; not derived from tag order). */
+  part?: EtudePart;
   /** SPEC-REPERTOIRE-READING §2.9 (a) / §5: hand-checked technique passages (piece bar indexes, performance order). They
    *  override the detector's spans (content/library/techSpans.ts, generated) where both exist; `by` and `at` say who
    *  checked them and when. Absent = the detector's spans only. */
@@ -259,6 +266,7 @@ export function metaErrors(m: LibraryMeta): string[] {
   if (m.instrument !== 'piano' && m.instrument !== 'guitar') e.push('instrument');
   // a piano étude is listed under its keys technique family; a guitar étude has none (yet)
   if (m.type === 'etude' && m.instrument === 'piano' && !etudeFamilyOf(m)) e.push('an étude needs a technique family');
+  if (m.type === 'etude' && m.instrument === 'piano' && m.part !== 'fingers' && m.part !== 'figures') e.push('a piano étude needs a part (fingers or figures)');
   if (m.excerpt && (!m.excerpt.en || !m.excerpt.he)) e.push('excerpt en + he');
   return e;
 }

@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.227.0',
+    date: '2026-12-18',
+    en: ['Piece coach: Toni finishes his line and you get a short breath before the next take', 'The score shows the next passage while Toni speaks; the status line names the bars you actually play', 'A run without repeats is checked against the version without repeats', 'Listen and Clear marks stay available during a take', 'Count-in: whole bars, the same length on every take; eighths clicks when the tempo is slow', 'Hanon moved to Drills with level-based target tempos; your Hanon progress carried over', 'Hebrew number ranges in step titles read the right way'],
+    he: ['מאמן היצירות: טוני מסיים את המשפט ויש רגע לנשום לפני הטייק הבא', 'התווים מוצגים בקטע הבא בזמן שטוני מדבר, ושורת הסטטוס מציינת את התיבות שמנגנים בפועל', 'ריצה בלי חזרות נבדקת מול הגרסה בלי חזרות', 'להקשיב וניקוי סימונים זמינים גם בתוך טייק', 'ספירה: תיבות שלמות, אותו אורך בכל טייק, ושמיניות כשהטמפו איטי', 'האנון עבר לתרגילים עם טמפו יעד לפי רמה, וההתקדמות שלך עברה איתו', 'טווחי מספרים בכותרות שלבים בעברית מוצגים בכיוון הנכון'],
+  },
+  {
     version: '0.226.0',
     date: '2026-12-18',
     en: ['Repertoire: My pieces at the top, learned first; one order in every list', 'Repertoire level rises with no extra round; a level-up moment after every session', 'Drills: a timing-only miss slows the tempo by one step at most, same note value', 'A short lesson before a new technique step, with Skip', 'Course entry: pick one course, then its tracks, then a level test or start from zero; add more courses later', 'Timing calibration runs in the instrument check at the first note', 'Each course has its own settings sheet; the Goal setting is gone', 'Daily workout and key sessions now pick by sub-area, with one shared selector', 'Steps placed by the level test but not yet played are marked Not yet checked and get one confirm take', 'Guitar and voice get their own tracks (classical, jazz, pop); classical guitar and voice get pieces again', 'Every take is shown one way: notation, chord name, keyboard diagram or by ear, with an auto demo and one line on the likely cause of a miss', 'The word New is gone from step lists', 'Fixes: the Drills family page no longer freezes; the streak sheet shows after the first lesson of the day; Find my level in Ear opens the scope sheet; chord symbols read the right way in Hebrew'],

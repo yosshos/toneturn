@@ -3,7 +3,7 @@
 import { mulberry32, shuffle } from './lesson';
 import type { NoteEvent } from './lesson';
 import { gradeRhythm, type RhythmGrade } from './memory';
-import { countInBeats } from './drills/timeline';
+import { clickRun, countInBeats } from './drills/timeline';
 
 /** 12 ticks per quarter: eighth 6, sixteenth 3, eighth-triplet 4, quarter-triplet 8, dotted quarter 18. */
 export const TPQ = 12;
@@ -254,13 +254,12 @@ export function rhythmSound(r: Rhythm, bpm: number, midi = 67, countIn?: number)
   const beat = 60 / bpm;
   const pulse = beat * pulseBeats(m);
   const n = countIn ?? readCountIn(m);
-  const out: NoteEvent[] = [];
-  for (let i = 0; i < n; i++) out.push({ midi: 96, start: i * pulse, duration: 0.05, velocity: i === 0 ? 0.5 : 0.3, perc: i === 0 ? 'accent' : 'click' });
   const t0 = n * pulse;
   // The metronome keeps going softly under the rhythm (playtesting 0.37): the pulse is the frame you hear it in.
   const perBar = countInPulses(m);
   const passage = Math.round(totalBeats(r) / pulseBeats(m));
-  for (let i = 0; i < passage; i++) out.push({ midi: 96, start: t0 + i * pulse, duration: 0.05, velocity: i % perBar === 0 ? 0.26 : 0.16, perc: i % perBar === 0 ? 'accent' : 'click' });
+  // the one click engine (timeline.ts clickRun): a slow pulse also sounds its half-beat
+  const out: NoteEvent[] = clickRun({ beat: pulse, perBar, countIn: n, through: passage, midi: 96, count: [0.5, 0.3], take: [0.26, 0.16] });
   for (const e of events(r)) {
     if (e.rest) continue;
     // A snare hit marks each note; a soft hum under it (not a piano) keeps long notes audibly long (a half is not a quarter + rest).
