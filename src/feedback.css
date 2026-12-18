@@ -630,4 +630,10 @@ html[data-motion='reduced'] .dn-cue-ring { opacity: 1; }
 .cc-mk.t-miss { background: var(--card); border-style: dashed; }
 /* owner 2026-12-18: the small button that clears the marks from the staff (the end of the legend's line) */
 .ml-clear { margin-inline-start: auto; font: inherit; font-weight: 700; color: var(--ink); background: transparent; border: 1.5px solid var(--ink-c, currentColor); border-radius: 999px; padding: 0 10px; min-height: 22px; line-height: 1; cursor: pointer; white-space: nowrap; }
-.score-clear-row { display: flex; justify-content: flex-end; margin: 0; padding-inline: 2px; }
+.score-clear-row { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; padding-inline: 2px; }
+.ml-clear.idle { color: var(--ink-soft, #6b6785); border-color: var(--ink-soft, #6b6785); cursor: default; } /* dimmed by colour, not opacity: it floats over the staff in a take */
+/* the piece coach's always-there tools row: with nothing marked it shows only inside a take (the frame has no other Listen / Clear) */
+.score-clear-row.is-idle { display: none; }
+.score-clear-row .pc-listen-take { display: none; flex: none; width: max-content; margin-inline-end: auto; min-height: 22px; padding: 0 12px; gap: 6px; font-weight: 700; white-space: nowrap; }
+html[data-taking] .score-clear-row.is-idle { display: flex; }
+html[data-taking] .score-clear-row .pc-listen-take { display: inline-flex; }

@@ -43,9 +43,11 @@ export interface PieceListenProps {
   onRange: (r: { from: number; to: number } | null) => void;
   /** Playing or not (the host holds the take's count-in while it plays). */
   onPlaying?: (on: boolean) => void;
+  /** A new non-zero value starts a listen of the task's bars (the take frame's own Listen button: it pauses the take, then this plays). */
+  startKey?: number;
 }
 
-export function PieceListen({ piece: p, pieceId, from, to, bpm, lang, heard, busy, onListen, onBeat, onRange, onPlaying }: PieceListenProps) {
+export function PieceListen({ piece: p, pieceId, from, to, bpm, lang, heard, busy, onListen, onBeat, onRange, onPlaying, startKey }: PieceListenProps) {
   const he = lang === 'he';
   const [opts, setOpts] = useState<ListenOpts>(loadOpts);
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
@@ -64,6 +66,12 @@ export function PieceListen({ piece: p, pieceId, from, to, bpm, lang, heard, bus
   useEffect(() => {
     if (busy) ac.current?.abort();
   }, [busy]);
+  const seenStart = useRef(0);
+  useEffect(() => {
+    if (!startKey || startKey === seenStart.current || busy) return;
+    seenStart.current = startKey;
+    play();
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (o: Partial<ListenOpts>) =>
     setOpts((x) => {
       const n = { ...x, ...o };

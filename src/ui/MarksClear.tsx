@@ -21,10 +21,10 @@ export function useClearMarksSignal(fn: () => void): void {
 }
 
 /** The one small button: "Clear" / "ניקוי" (its full name for a screen reader). */
-export function ClearMarksButton({ lang, onClick }: { lang: 'en' | 'he'; onClick: () => void }) {
+export function ClearMarksButton({ lang, onClick, idle }: { lang: 'en' | 'he'; onClick: () => void; /** nothing is marked: shown dimmed, a press does nothing */ idle?: boolean }) {
   const he = lang === 'he';
   return (
-    <button type="button" className="ml-clear" onClick={onClick} data-score-clear="1" aria-label={he ? 'ניקוי הסימונים מהתווים' : 'Clear the marks from the staff'}>
+    <button type="button" className={`ml-clear${idle ? ' idle' : ''}`} onClick={idle ? undefined : onClick} aria-disabled={idle || undefined} data-score-clear="1" aria-label={he ? 'ניקוי הסימונים מהתווים' : 'Clear the marks from the staff'}>
       {he ? 'ניקוי' : 'Clear'}
     </button>
   );

@@ -165,3 +165,39 @@ describe('item 2: the score scrolls to the next passage at the take’s end', ()
     expect(p).toMatch(/scrollKey=\{peek\}/);
   });
 });
+
+// Addendum 2026-12-18 (Hanon No. 6, live 0.223): the approved Listen and Clear-marks buttons were "missing". The cause: the take
+// frame (html[data-taking], owner 2026-12-18 "the score takes the screen") hid the whole listen row and the tools row under the
+// score for a timed take, and the Clear button existed only while marks were on the staff; hands-free practice spends nearly all
+// its time in that frame. Now the tools row is always part of the piece screen and stays in the take frame.
+describe('Listen and Clear are reachable in the take frame', () => {
+  const p = readFileSync('src/ui/Pieces.tsx', 'utf8');
+  const sv = readFileSync('src/ui/ScoreView.tsx', 'utf8');
+  const path = readFileSync('src/path.css', 'utf8');
+  const fb = readFileSync('src/feedback.css', 'utf8');
+  it('the piece coach asks for the always-there tools row, with a Listen in it', () => {
+    expect(p).toMatch(/toolsAlways\s/);
+    expect(p).toMatch(/data-piece-listen-take="1"/);
+    expect(p).toMatch(/onClick=\{\(\) => \(pause\(\), setListenGo\(\(n\) => n \+ 1\)\)\}/);
+  });
+  it('ScoreView renders the row (Clear dimmed while nothing is marked) when asked, and other screens keep marks-only', () => {
+    expect(sv).toMatch(/\(marksShown \|\| toolsAlways\) && !hideNotes && !sung/);
+    expect(sv).toMatch(/<ClearMarksButton lang=\{lang\} onClick=\{clearHere\} idle=\{!marksShown\} \/>/);
+  });
+  it('the take frame no longer hides the tools row (only the marks legend of a timed take)', () => {
+    expect(path).toMatch(/html\[data-taking\] \.pc-practice\.pc-fit:not\(:has\(> \.wait-mode\)\) > \.mark-legend \{ display: none; \}/);
+    expect(path).not.toMatch(/:is\(\.mark-legend, \.score-clear-row\)/);
+    // allow-listed in the frame, shown there even when idle; hidden outside it while idle (the ready screen keeps its height)
+    expect(path).toMatch(/:not\(\.score-clear-row\)/);
+    expect(fb).toMatch(/html\[data-taking\] \.score-clear-row\.is-idle \{ display: flex; \}/);
+    expect(fb).toMatch(/\.score-clear-row\.is-idle \{ display: none; \}/);
+  });
+  it('inside the frame the row floats over the score’s bottom edge: no height taken (the score keeps its 85 %)', () => {
+    expect(path).toMatch(/html\[data-taking\] \.pc-practice\.pc-fit > \.score-clear-row \{[^}]*margin-block-start: -26px;[^}]*pointer-events: none/);
+    expect(fb).toMatch(/\.ml-clear\.idle \{ color:/); // dimmed by colour (a floating pill stays opaque over the staff)
+  });
+  it('the paused screen keeps Listen (the take frame’s Listen pauses, then plays there)', () => {
+    expect(p).toMatch(/\{!ft\.memory && \(\s*<PieceListen\s+startKey=\{listenGo\}/);
+    expect(readFileSync('src/ui/PieceListen.tsx', 'utf8')).toMatch(/startKey\?: number/);
+  });
+});

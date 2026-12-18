@@ -1126,6 +1126,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
   /** Counts the takes' ends: the score scrolls to the start of the next passage (preview, or the same one again) at each, while Toni speaks. */
   const [peek, setPeek] = useState(0);
+  /** The take frame's Listen button: pauses the take, then the paused screen's Listen plays the task's bars. */
+  const [listenGo, setListenGo] = useState(0);
   // owner 2026-12-13 (on-demand Listen): another range on the staff while it plays, the take held, the one-time line
   const [listenRange, setListenRange] = useState<{ from: number; to: number } | null>(null);
   const [listening, setListening] = useState(false);
@@ -2454,8 +2456,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             {ownCtl && ownCoach > 0 && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
             {/* owner 2026-12-13: Listen to the task's bars (or any range / the whole piece, from the bar picker), at the
               task's tempo or slower, a hand or both, once or looped — always there between takes */}
-            {!ft.memory && !paused && (
+            {!ft.memory && (
               <PieceListen
+                startKey={listenGo}
                 piece={p}
                 pieceId={sp.id}
                 from={task.from}
@@ -2604,6 +2607,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               marks={rawMarks}
               focusKey={gen}
               scrollKey={peek}
+              toolsAlways
+              toolsExtra={
+                <Button size="sm" variant="ghost" className="pc-listen-take" onClick={() => (pause(), setListenGo((n) => n + 1))} icon={<Icon k="speaker" size={14} />} data-piece-listen-take="1">
+                  {he ? 'להקשיב' : 'Listen'}
+                </Button>
+              }
               live={rawLive}
               played={toWritten(rawPlayed)}
               cursorSource={untimed && wait ? waitSource : cursorSource}

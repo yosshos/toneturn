@@ -179,6 +179,8 @@ function StaffScore({
   barsPerLine,
   focusKey,
   scrollKey,
+  toolsAlways,
+  toolsExtra,
   octaveClef = false,
   live: liveProp,
   cursorSource,
@@ -245,6 +247,10 @@ function StaffScore({
   /** SPEC-LEVELS-BY-COMBINATION §6.4 (a piece variant's take): the marks' legend open under the staff with its title (as a
    *  variation take's, PerfLegend `titled`), and the marks the variant adds that are not engraved marks (the swing sign). */
   legendTitled?: boolean;
+  /** The piece coach (owner 2026-12-18: Listen and Clear were missing from the take frame): the tools row under the score is always
+   *  there — Clear (dimmed while nothing is marked) and `toolsExtra` before it — instead of only while marks are on the staff. */
+  toolsAlways?: boolean;
+  toolsExtra?: import('react').ReactNode;
   legendExtra?: readonly { k: string; icon: import('react').ReactNode; label: string }[];
   /**
    * SPEC-EAR-SUNG-CHORD §3.2.3: told once the drawing is on screen ('drawn') or cannot be ('failed': VexFlow did not
@@ -473,9 +479,10 @@ function StaffScore({
       </div>
       {failed && <p className="staff-fallback">{piece.title}</p>}
     </div>
-    {marksShown && !hideNotes && !sung ? (
-      <div className="score-clear-row">
-        <ClearMarksButton lang={lang} onClick={clearHere} />
+    {(marksShown || toolsAlways) && !hideNotes && !sung ? (
+      <div className={`score-clear-row${marksShown ? '' : ' is-idle'}`} data-score-tools={toolsAlways ? '1' : undefined}>
+        {toolsExtra}
+        <ClearMarksButton lang={lang} onClick={clearHere} idle={!marksShown} />
       </div>
     ) : null}
     {(perfKinds.length || legendExtra?.length) && !hideNotes ? <PerfLegend kinds={perfKinds} lang={lang} titled={legendTitled} extra={legendExtra} /> : null}
