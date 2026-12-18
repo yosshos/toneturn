@@ -17,6 +17,7 @@
 
 import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { VLQuality } from './drills/voiceLead';
+import { pcsAbove } from './chordPcs';
 import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES, MAJOR_KEY_NAMES_HE } from './keyNames';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -172,7 +173,6 @@ export const chordBeats = (cs: KChord[]): number[] => {
 export const totalBeats = (cs: KChord[]): number => cs.reduce((s, c) => s + c.beats, 0);
 
 /** Pitch classes of a chord. */
-export const chordPcs = (c: Pick<KChord, 'root' | 'q'>): number[] => KQ_INTS[c.q].map((i) => mod12(c.root + i));
 
 // ───────────────────────────── names of moves ─────────────────────────────
 
@@ -235,7 +235,8 @@ export function sixDimLine(A: number, B: number, base: number): LineNote[] {
   // bar 1: A's scale up (8 notes, the 6 chord's tones on the downbeats: 1 3 5 6 of the scale are steps 0 2 4 6).
   SIX_DIM.forEach((x, i) => push(tA + x, i % 2 === 0));
   // bar 2: the diminished up from the note above the scale's top, then V7 of B down.
-  const dimPcs = chordPcs(moveDim(A, B));
+  const moved = moveDim(A, B);
+  const dimPcs = pcsAbove(moved.root, KQ_INTS[moved.q]);
   let p = tA + 11;
   const dim: number[] = [];
   while (dim.length < 4) {
@@ -243,7 +244,7 @@ export function sixDimLine(A: number, B: number, base: number): LineNote[] {
     if (dimPcs.includes(mod12(p))) dim.push(p);
   }
   dim.forEach((x, i) => push(x, i === 0));
-  const vPcs = chordPcs({ root: mod12(B + 7), q: '7' });
+  const vPcs = pcsAbove(B + 7, KQ_INTS['7']);
   let q = dim[3];
   const dom: number[] = [];
   while (dom.length < 4) {

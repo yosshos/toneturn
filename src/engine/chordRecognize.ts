@@ -9,6 +9,7 @@
 // is cosine(chroma, template) plus a bonus when the bass agrees (that is what tells C from C/E from C/G).
 
 import { ringCheck } from './chroma';
+import { pcsAbove } from './chordPcs';
 
 export type ChordQuality = 'M' | 'm' | '7' | 'maj7' | 'm7' | 'm7b5' | 'dim7' | 'sus2' | 'sus4' | '5' | '9' | 'add9';
 
@@ -37,7 +38,7 @@ export const QUALITY_INTS: Record<ChordQuality, number[]> = {
 };
 
 const pc12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
-export const candidatePcs = (c: ChordCandidate): number[] => QUALITY_INTS[c.quality].map((i) => pc12(c.root + i));
+export const candidatePcs = (c: ChordCandidate): number[] => pcsAbove(c.root, QUALITY_INTS[c.quality]);
 
 // ⚙ calibrate with real takes (GUITAR_DEEPENING §6.4 P3: steel, nylon, clean electric).
 /** The best candidate must beat the second by this much (score units: cosine + bass bonus). */

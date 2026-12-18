@@ -15,6 +15,7 @@
 // definition: a chord on the "and" of 3 or on 4 into the next bar).
 
 import { pickR, rng } from './topicKit';
+import { pcsAbove } from './chordPcs';
 import { caseSeed, mod12 } from './caseRun';
 import type { DynName } from './courseSocial';
 import { isVerified } from './verifiedContent';
@@ -140,7 +141,7 @@ export function compHitsOf(it: CompItem): CompHit[] {
 }
 
 const INTS: Record<CompQ, number[]> = { maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], '7': [0, 4, 7, 10], m7b5: [0, 3, 6, 10], '6': [0, 4, 7, 9] };
-export const compPcs = (c: Pick<CompChord, 'root' | 'q'>) => INTS[c.q].map((x) => mod12(c.root + x));
+export const compPcs = (c: Pick<CompChord, 'root' | 'q'>) => pcsAbove(c.root, INTS[c.q]);
 /** The guide tones (3rd and 7th; the 6 chord's 3rd and 6th). */
 export const guideTones = (c: Pick<CompChord, 'root' | 'q'>) => [INTS[c.q][1], INTS[c.q][3]].map((x) => mod12(c.root + x));
 const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];

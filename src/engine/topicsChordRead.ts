@@ -4,6 +4,7 @@
 
 import type { ChoiceQuestion, Diagram, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
+import { pcsAbove } from './chordPcs';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { qualityRead } from './voicing/qualities';
 import { TUNINGS, OPEN_CHORDS, boxPicture, cagedShape, dropVoicing, midisAt, parseShape, shiftShape, triadVoicings, CAGED, type FretShape, type NeckPos, type SeventhKind } from './fretboard';
@@ -95,16 +96,16 @@ export function chordAnswer(c: Chord): { en: string; he: string; say?: string[] 
   return nm(en, he, ...say);
 }
 /** Pitch classes of the chord, bass first. */
-const pcsOf = (c: Chord) => {
-  const p = Q[c.q].ivs.map((iv) => mod12(c.root + iv));
+const pcsBassFirst = (c: Chord) => {
+  const p = pcsAbove(c.root, Q[c.q].ivs);
   return [...p.slice(c.inv), ...p.slice(0, c.inv)];
 };
 /** Identity of the picture: same set of notes and same bass = indistinguishable. */
-const looks = (c: Chord) => `${pcsOf(c)[0]}:${[...new Set(pcsOf(c))].sort((x, y) => x - y).join(',')}`;
+const looks = (c: Chord) => `${pcsBassFirst(c)[0]}:${[...new Set(pcsBassFirst(c))].sort((x, y) => x - y).join(',')}`;
 
 /** Close voicing on the keys / staff: the bass in [lo, lo+11], every next tone the first above the previous one. */
 function stack(c: Chord, lo: number): number[] {
-  const order = pcsOf(c);
+  const order = pcsBassFirst(c);
   const out = [lo + mod12(order[0] - lo)];
   // keep wide chords' upper tones above the third (the 9th / 11th / 13th sit above the octave)
   const ivs = Q[c.q].ivs;
@@ -184,7 +185,7 @@ function drawNeck(rnd: () => number, c: Chord, slash: boolean): Picture | null {
     for (const strs of shuffleR(rnd, SET_STRINGS)) {
       let vs = triadVoicings(STD, d.ivs.map((iv) => c.root + iv), strs, 0, 12, 4);
       if (slash) {
-        const want = pcsOf(c)[0];
+        const want = pcsBassFirst(c)[0];
         const m = vs.filter((v) => mod12(midisAt(STD, v)[0]) === want);
         if (m.length) vs = m;
       }
@@ -277,7 +278,7 @@ function options(rnd: () => number, a: Chord, vocab: Vocab): Chord[] {
   if (vocab === 'inversion') {
     const invs = shuffleR(rnd, [0, 1, 2].filter((k) => k !== a.inv)).map((k) => ({ ...a, inv: k }));
     const other: QId = a.q === 'maj' ? 'min' : 'maj';
-    const bass = pcsOf(a)[0];
+    const bass = pcsBassFirst(a)[0];
     const onBass: Chord = { root: bass, q: a.inv === 1 ? other : a.inv === 2 ? a.q : a.q === 'maj' ? 'min' : 'maj', inv: 0 };
     order = [...invs, ...shuffleR(rnd, [onBass, { root: a.root, q: other, inv: a.inv }, ...relC]), ...near];
   } else {

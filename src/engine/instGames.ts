@@ -12,6 +12,7 @@ import type { Drill, ExpNote, FamilyId, PlayedNote, TakeMetrics } from './drills
 import { BOUNDARY_DEFAULTS, familyNeckStored, keyFamilyPrefix } from './registry/owner';
 import type { KeyInstrument } from './analysis/keyMastery';
 import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
+import { pcsAbove } from './chordPcs';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
 import { earPhrase, phraseComp } from './phraseEar';
@@ -31,10 +32,9 @@ export interface Chord {
   /** Beats it lasts. */
   beats: number;
 }
-export const chordPcs = (c: Pick<Chord, 'root' | 'quality'>) => QUALITY_INTS[c.quality].map((i) => pc12(c.root + i));
 /** A comping voicing in the middle register (no low bass): the root from C3–B3 (or from `low`), the rest stacked above. */
 export function compVoicing(c: Pick<Chord, 'root' | 'quality'>, low = 48): number[] {
-  const pcs = chordPcs(c);
+  const pcs = pcsAbove(c.root, QUALITY_INTS[c.quality]);
   const out = [low + pc12(pcs[0] - low)];
   for (const p of pcs.slice(1)) {
     const prev = out[out.length - 1];
@@ -439,7 +439,7 @@ export function keepsRule(t: BeatTarget, c: WalkChart, midi: number): boolean {
     case 'fifth':
       return p === pc12(ch.root + 7) || p === pc12(ch.root + (ch.quality === 'm7b5' || ch.quality === 'dim7' ? 6 : 7));
     case 'tone':
-      return chordPcs(ch).includes(p);
+      return pcsAbove(ch.root, QUALITY_INTS[ch.quality]).includes(p);
     case 'approach': {
       const nx = c.chords[t.chord + 1];
       if (!nx) return true;

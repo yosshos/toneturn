@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { barryLine, chordPcs, moveDim, pcsOf, SIX_OVER } from '../src/engine/barry';
+import { barryLine, moveDim, SIX_OVER } from '../src/engine/barry';
+import { pcsAbove as chordPcsOf, pcsOfPitches as pcsOf } from '../src/engine/chordPcs';
+
+// the oracle: each kind's intervals, the pitch classes sorted
+const KIND_IV = { dom7: [0, 4, 7, 10], m6: [0, 3, 7, 9], maj6: [0, 4, 7, 9] };
+const chordPcs = (kind: 'dom7' | 'm6' | 'maj6', root: number) => chordPcsOf(root, KIND_IV[kind]).sort((a, b) => a - b);
 
 describe('Barry Harris', () => {
   it('diminished conversions (C dim = C E♭ G♭ A)', () => {

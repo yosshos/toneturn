@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addTakeScore, alignPcs, hearDrill, takePassed, changeChords, chordPcs, compVoicing, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
+  addTakeScore, alignPcs, hearDrill, takePassed, changeChords, compVoicing, gradeChanges, gradeSequence, gradeWalk, isTakeSave, judgeVoicing, keepsRule, newTakeSave, newVoicingRun, playbackItem, rootsItem, slotOf, swungBeat, takeRunOver, takeRunResult,
   TAKES_PER_RUN, voicingAnswer, voicingExample, voicingItem, voicingResult, voicingSize, walkChart, walkTargets, type Played,
 } from '../src/engine/instGames';
+import { pcsAbove } from '../src/engine/chordPcs';
+import { QUALITY_INTS } from '../src/engine/chordRecognize';
 import { DYN_NAMES, GAME_TIERS, MEASURED_ONLY, clearsRun, gameXp, tierDef } from '../src/engine/gameTiers';
 import { gameEvents } from '../src/engine/gameRating';
 import { COURSE_GAMES } from '../src/ui/courseRows';
@@ -131,7 +133,7 @@ describe('Walk the Changes', () => {
   it('a line that keeps every rule in time is clean; a silent take, a late beat or a note that breaks a rule is not', () => {
     const c = walkChart(4, 2);
     const beat = 60000 / 90;
-    const line: Played[] = walkTargets(c).map((t) => ({ ms: t.beat * beat + 10, midi: 36 + chordPcs(c.chords[t.chord])[t.rule === 'tone' ? 1 : 0] }));
+    const line: Played[] = walkTargets(c).map((t) => ({ ms: t.beat * beat + 10, midi: 36 + pcsAbove(c.chords[t.chord].root, QUALITY_INTS[c.chords[t.chord].quality])[t.rule === 'tone' ? 1 : 0] }));
     const ok = gradeWalk(c, line, 90);
     expect(ok.clean).toBe(true);
     expect(ok.score).toBe(100);

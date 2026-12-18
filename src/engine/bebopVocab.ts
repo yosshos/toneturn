@@ -16,6 +16,7 @@
 
 import { bebopLine } from './drills/generate';
 import { tonesOf } from './ruleCards';
+import { pcsAbove } from './chordPcs';
 import { chordLabel } from './drills/chartCells';
 
 type T2 = { en: string; he: string };
@@ -97,8 +98,8 @@ export function chartOf(chords: VChord[], home: number, meter = 4): string[] {
   }
   return Array.from({ length: bars.length }, (_, i) => (bars[i] ? bars[i].join(' ') : '%'));
 }
-const ctPcs = (c: VChord): number[] => (c.tones ?? VQ_DEF[c.q].ct).map((x) => mod12(c.r + x));
-const scPcs = (c: VChord): number[] => VQ_DEF[c.q].sc.map((x) => mod12(c.r + x));
+const ctPcs = (c: VChord): number[] => pcsAbove(c.r, c.tones ?? VQ_DEF[c.q].ct);
+const scPcs = (c: VChord): number[] => pcsAbove(c.r, VQ_DEF[c.q].sc);
 /** The pitch of pitch class `pc` nearest `near` inside lo–hi. */
 export function nearestPc(pc: number, near: number, lo: number, hi: number): number {
   let best = NaN;

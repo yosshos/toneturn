@@ -12,6 +12,7 @@
 import { HARRIS_SCALES, harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
 import type { NoteEvent } from './lesson';
 import { SIX_OVER } from './barry';
+import { pcsAbove } from './chordPcs';
 import { countInAt } from './drills/timeline';
 
 export type BhLevel = 1 | 2 | 3 | 4;
@@ -53,8 +54,6 @@ export function rng(seed: number): () => number {
 /** The 6th-diminished scale (semitones): major 6 = 1 2 3 4 5 ♭6 6 7; minor 6 = 1 2 ♭3 4 5 ♭6 6 7. */
 export const SIX_DIM: Record<'maj6' | 'm6', number[]> = { maj6: harrisInts('six-dim'), m6: harrisInts('six-dim-m') };
 export const SIX_TONES: Record<'maj6' | 'm6', number[]> = { maj6: HARRIS_SCALES['six-dim'].chord, m6: HARRIS_SCALES['six-dim-m'].chord };
-export const chordPcs = (b: Pick<BhBar, 'six'>) => SIX_TONES[b.six.kind].map((x) => mod12(b.six.root + x));
-export const scalePcs = (b: Pick<BhBar, 'six'>) => SIX_DIM[b.six.kind].map((x) => mod12(b.six.root + x));
 
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const KIND_SYM: Record<ChordKind, string> = { maj7: 'maj7', m7: 'm7', m7b5: 'm7♭5', '7': '7', '7alt': '7alt' };
@@ -228,8 +227,8 @@ export interface BhGrade {
 export function pitchOk(t: BhTake, i: number, m: number, prev: number | null, next: number | null): boolean {
   const b = t.bars[Math.floor(i / SLOTS_PER_BAR)];
   const pc = mod12(m);
-  if (i % 2 === 0) return chordPcs(b).includes(pc);
-  if (scalePcs(b).includes(pc)) return true;
+  if (i % 2 === 0) return pcsAbove(b.six.root, SIX_TONES[b.six.kind]).includes(pc);
+  if (pcsAbove(b.six.root, SIX_DIM[b.six.kind]).includes(pc)) return true;
   // level 3+: a chromatic passing / approach note a half step from a neighbour
   if (t.level >= 3) return (prev !== null && Math.abs(m - prev) === 1) || (next !== null && Math.abs(m - next) === 1);
   return false;

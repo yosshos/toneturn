@@ -9,7 +9,7 @@ import '../bhtime.css';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   backing,
-  chordPcs,
+  SIX_TONES,
   chordSymbol,
   gradeTake,
   HIGH,
@@ -26,6 +26,7 @@ import {
   type BhSave,
   type Onset,
 } from '../engine/bhInTime';
+import { pcsAbove } from '../engine/chordPcs';
 import { startTier, tierAllowed, tierDef, type DynName } from '../engine/gameTiers';
 import { midi as midiInput } from '../speech/midi';
 import { G2Head, prefersCalm } from './Flight';
@@ -340,7 +341,7 @@ export function BhInTime({ lang, settings, saved, onSave, onExit, onResult, best
               </small>
               <div className="bht-notes" dir="ltr">
                 {curBar.line.map((m, k) => (
-                  <span key={k} className={k % 2 === 0 ? 'beat' : ''} data-ct={chordPcs(curBar).includes(((m % 12) + 12) % 12) ? 1 : 0}>
+                  <span key={k} className={k % 2 === 0 ? 'beat' : ''} data-ct={pcsAbove(curBar.six.root, SIX_TONES[curBar.six.kind]).includes(((m % 12) + 12) % 12) ? 1 : 0}>
                     {noteName(m)}
                   </span>
                 ))}

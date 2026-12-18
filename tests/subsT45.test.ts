@@ -3,7 +3,8 @@
 // sub spelled from the chord it leads to, and the guide tones moving by step into what follows.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { chordPcs, harmonyOf, menuFor, qualityOf, subCap, subFits, subRootName, type HarmonySpan } from '../src/engine/rotation';
+import { pcsOfChord } from '../src/engine/chordPcs';
+import { soundingOf, harmonyOf, menuFor, qualityOf, subCap, subFits, subRootName, type HarmonySpan } from '../src/engine/rotation';
 import { applyVariant, tierDevices, type VariantDensity } from '../src/engine/harmony/variant';
 /** The tier subs through the one wrap (SPEC-CHART-PLAYER §2.2): applyVariant with the tier's device set. */
 const insertSubs = (h: HarmonySpan[], t: number, tonic: number, meter = 4) => applyVariant(h, tierDevices(t), `T${t}` as VariantDensity, tonic, meter);
@@ -158,7 +159,7 @@ describe('voice leading (memory voice-leading-default): every sub leads by step 
           h.forEach((x, i) => {
             if (!x.sub || x.q === 'maj') return;
             const nx = h[i + 1] ?? h[0];
-            const to = chordPcs(nx);
+            const to = pcsOfChord(soundingOf(nx));
             for (const g of guide(x.sub)) expect(Math.min(...to.map((y) => Math.min(mod(y - g), mod(g - y)))), `${c.id} T${t} ${x.sub.label.en}`).toBeLessThanOrEqual(2);
             expect(subFits(x, nx)).toBe(true);
             n++;

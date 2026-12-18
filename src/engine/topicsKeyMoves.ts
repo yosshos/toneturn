@@ -11,7 +11,8 @@ import type { ChoiceQuestion, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { nearVoicing } from './topicsHarris2';
-import { chordPcs, DEVICE_NAME, dimMove, directMove, iiVMove, KEY_NAMES, KEY_NAMES_HE, moveName, pivotMove, tritoneMove, type Device, type KChord, type KeyMove } from './keyMoves';
+import { pcsAbove } from './chordPcs';
+import { KQ_INTS, DEVICE_NAME, dimMove, directMove, iiVMove, KEY_NAMES, KEY_NAMES_HE, moveName, pivotMove, tritoneMove, type Device, type KChord, type KeyMove } from './keyMoves';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
@@ -28,7 +29,7 @@ export function playKChords(cs: KChord[], beatSec = 0.3): Stimulus[] {
   let prev: number[] | null = null;
   let lastBass = 45;
   cs.forEach((c, i) => {
-    const up = nearVoicing(chordPcs(c), prev, 55, 79, 72);
+    const up = nearVoicing(pcsAbove(c.root, KQ_INTS[c.q]), prev, 55, 79, 72);
     prev = up;
     let b = 36 + mod12(c.root - 36);
     if (b + 12 <= 52 && Math.abs(b + 12 - lastBass) < Math.abs(b - lastBass)) b += 12;

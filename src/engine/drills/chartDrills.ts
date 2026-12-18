@@ -15,6 +15,7 @@
 //        "set:<id>" a built-in practice chart that is not a cadence (CHART_SETS, with its own home key)
 
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type ChartStyle } from '../charts';
+import { pcsOfChord } from '../chordPcs';
 import { allowedPcs, chordScales, vchord } from '../voicing';
 import { MODE_STEPS } from '../modes';
 import type { Hand } from './types';
@@ -914,13 +915,12 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
     for (const c of chords) if (c.bar * meter + c.at <= beat + 1e-6) cur = c;
     return cur;
   };
-  const pcsOf = (c: ChartChordEv) => c.iv.map((x) => mod(c.root + x));
   // SPEC-VOICING-ENGINE §11.1 (Q1, Q2 approved 2026-12-17): what a chord carries is the voicing engine's table in its
   // context (the next chord, the key) — chord tones and tensions, never the avoid note the whole chord-scale held
   const vOf = (c: ChartChordEv) => vchord(c.root, c.iv, c.bass);
   const carried = (c: ChartChordEv) => {
     const nx = chords[chords.indexOf(c) + 1];
-    return [...new Set([...pcsOf(c), ...allowedPcs(vOf(c), { ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' })])];
+    return [...new Set([...pcsOfChord(c), ...allowedPcs(vOf(c), { ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' })])];
   };
   const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[]) => {
     if (!pitches.length) return;

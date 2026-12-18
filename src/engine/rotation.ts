@@ -13,6 +13,7 @@
 //      the resolution across the changes.
 
 import { MODE_STEPS, type ModeId } from './modes';
+import { pcsOfChord } from './chordPcs';
 
 /** One chord in beats (as ruleCards.spansOfChart gives it): root pitch class, intervals above the root. */
 export interface ChordSpan {
@@ -544,7 +545,7 @@ export function subFits(s: HarmonySpan, next: HarmonySpan | undefined): boolean 
   const implied = qa === 'mtonic' && has(a.iv, 9) ? [a.root, mod(a.root + 5)] : [a.root];
   const backdoor = qa === 'dom' && bass === 2;
   const leads = sus || implied.some((r) => [5, 1, 11, 2].includes(mod(b.root - r)));
-  const bt = b.iv.map((x) => mod(b.root + x));
+  const bt = pcsOfChord(b);
   const step = guideTones(a).every((g) => bt.some((t) => Math.min(mod(t - g), mod(g - t)) <= 2));
   const bassOk = [1, 11, 5, 7].includes(bass) || sus || backdoor;
   return leads && step && bassOk;
@@ -813,12 +814,8 @@ export interface PlayedNote {
   midi: number;
 }
 
-/** The chord tones of a span (the substitution's when there is one). */
-export const chordPcs = (s: HarmonySpan): number[] => {
-  const root = s.sub ? s.sub.root : s.root;
-  const iv = s.sub ? s.sub.iv : s.iv;
-  return [...new Set(iv.map((x) => mod(root + x)))];
-};
+/** The chord that sounds in a span: the substitution's when there is one. Its pitch classes: chordPcs.ts pcsOfChord. */
+export const soundingOf = (s: HarmonySpan): { root: number; iv: number[] } => s.sub ?? s;
 
 /** An avoid note: a scale note a half step above a chord tone (on a dominant only the 11th over the 3rd). */
 function isAvoid(pc: number, s: HarmonySpan, cts: number[]): boolean {
@@ -831,7 +828,7 @@ function isAvoid(pc: number, s: HarmonySpan, cts: number[]): boolean {
 
 /** The avoid notes of a scale over a span (outlined on the keyboard). */
 export function avoidPcs(s: HarmonySpan, mode: ModeId): number[] {
-  const cts = chordPcs(s);
+  const cts = pcsOfChord(soundingOf(s));
   return scalePcs(mode, s.sub ? s.sub.root : s.root).filter((p) => !cts.includes(p) && isAvoid(p, s, cts));
 }
 
@@ -847,7 +844,7 @@ export function classifyNotes(notes: PlayedNote[], plan: { span: HarmonySpan; mo
       const root = q.span.sub ? q.span.sub.root : q.span.root;
       // a note that contradicts a written tension (A over G7♭9) is never in the set, whatever the scale says
       if (writtenTensions(q.span.sub ? q.span.sub.iv : q.span.iv).not.includes(mod(pc - root))) return null;
-      const cts = chordPcs(q.span);
+      const cts = pcsOfChord(soundingOf(q.span));
       const sc = scalePcs(q.mode, root);
       if (cts.includes(pc)) return 'ct' as NoteClass;
       if (sc.includes(pc)) return isAvoid(pc, q.span, cts) ? 'avoid' : colourNotes(q.span.fn, q.mode, root).includes(pc) ? 'colour' : 'tension';
@@ -914,8 +911,8 @@ export function rotationMetrics(notes: PlayedNote[], plan: { span: HarmonySpan; 
   // the first on or after the change — the more favourable) is a chord tone reached by step from the note before it
   let changes = 0, resolved = 0;
   for (let k = 1; k < plan.length; k++) {
-    const a = chordPcs(plan[k - 1].span), p = plan[k].span;
-    const cts = chordPcs(p);
+    const a = pcsOfChord(soundingOf(plan[k - 1].span)), p = plan[k].span;
+    const cts = pcsOfChord(soundingOf(p));
     if (a.length === cts.length && a.every((x) => cts.includes(x))) continue;
     const end = p.at + p.beats - 1e-6;
     const early = notes.findIndex((n) => n.beat >= p.at - 0.5 - 1e-6 && n.beat < p.at - 1e-6);

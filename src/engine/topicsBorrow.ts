@@ -6,6 +6,7 @@
 // The music comes from harmLadder.ts borrowSeq (the same notes the keys and guitar levels play).
 
 import type { NoteEvent, Stimulus } from './lesson';
+import { pcsAbove } from './chordPcs';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, eventsStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { borrowSeq, H_SCALES, H_HARRIS, partDEvents, type BKind, type DEv } from './drills/harmLadder';
@@ -98,7 +99,6 @@ TOPIC_TAGS['bh-borrow'] = tg(['chords', 'barry', 1]);
 //   L2 which family played the V: a brother dominant or a minor 6th?
 //   L3 which of the eight did the comp use (four choices)?
 
-const pcs6 = (ints: number[], r: number) => ints.map((x) => mod12(x + r));
 /** A close voicing of pcs under a top near `aim`, with a bass note. */
 function voiced(pcs: number[], bass: number, aim = 72): number[] {
   let top = aim;
@@ -128,7 +128,7 @@ TOPIC_GEN['bh-sixfive'] = {
     const key = Math.floor(rnd() * 12);
     const V = mod12(key + 7);
     const base = { id, topic: 'bh-sixfive', level, seed, skill: 'chords' as const };
-    const I6 = voiced(pcs6([0, 4, 7, 9], key), bassIn(key));
+    const I6 = voiced(pcsAbove(key, [0, 4, 7, 9]), bassIn(key));
     const v7 = `${ROOTS[V]}7`;
     // the eight expressions (docs/BARRY-HARRIS-THEORY.md §4): the brothers G7 B♭7 D♭7 E7, the m6s Dm6 Fm6 A♭m6 Bm6
     // (Bm6 with the bass on the 6th, as its 9th chord); the others over the V's bass
@@ -142,7 +142,7 @@ TOPIC_GEN['bh-sixfive'] = {
       { r: 1, m6: true, bass: 0 },
       { r: 4, m6: true, bass: 9 },
     ];
-    const chordOf = (i: number) => voiced(pcs6(EX[i].m6 ? [0, 3, 7, 9] : [0, 4, 7, 10], V + EX[i].r), bassIn(V + EX[i].bass));
+    const chordOf = (i: number) => voiced(pcsAbove(V + EX[i].r, EX[i].m6 ? [0, 3, 7, 9] : [0, 4, 7, 10]), bassIn(V + EX[i].bass));
     const nameOf = (i: number) => `${ROOTS[mod12(V + EX[i].r)]}${EX[i].m6 ? 'm6' : '7'}`;
     if (level === 1) {
       // natural: the important minor; altered: the tritone's minor or the tritone brother
@@ -176,7 +176,7 @@ TOPIC_GEN['bh-sixfive'] = {
       // important minor, the tritone's minor — in a ii–V–I
       const menu: [string, number][] = [['self', 0], ['family', 2], ['important', 4], ['tritone', 6]];
       const [ans, idx] = pickR(rnd, menu);
-      const ii4 = voiced(pcs6([0, 4, 7, 9], key + 5), bassIn(key + 2));
+      const ii4 = voiced(pcsAbove(key + 5, [0, 4, 7, 9]), bassIn(key + 2));
       const names = { self: nm(`${v7} itself`, `${v7} עצמו`, 'itself', 'dominant'), family: nm('The family (the tritone brother)', 'המשפחה (האח בטריטון)', 'family', 'tritone sub'), important: nm('The important minor', 'המינור החשוב', 'important minor', 'natural'), tritone: nm('The tritone’s minor', 'המינור של הטריטון', 'tritones minor', 'altered') };
       return choiceQ({
         ...base, difficulty: 1700,
@@ -189,7 +189,7 @@ TOPIC_GEN['bh-sixfive'] = {
     const i = Math.floor(rnd() * 8);
     const others = shuffleR(rnd, [0, 1, 2, 3, 4, 5, 6, 7].filter((x) => x !== i)).slice(0, 3);
     const opts = shuffleR(rnd, [i, ...others]);
-    const ii = voiced(pcs6([0, 4, 7, 9], key + 5), bassIn(key + 2));
+    const ii = voiced(pcsAbove(key + 5, [0, 4, 7, 9]), bassIn(key + 2));
     const names = Object.fromEntries(opts.map((x) => [`e${x}`, nm(nameOf(x), nameOf(x), nameOf(x), x < 4 ? 'dominant' : 'minor six')]));
     return choiceQ({
       ...base, difficulty: 1680,

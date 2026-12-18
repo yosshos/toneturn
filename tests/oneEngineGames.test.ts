@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { missWhy } from '../src/engine/diagnose/missWhy';
-import { changeChords, chordPcs, gradeChanges, gradeWalk, walkChart, walkTargets, type Played } from '../src/engine/instGames';
+import { pcsAbove } from '../src/engine/chordPcs';
+import { QUALITY_INTS } from '../src/engine/chordRecognize';
+import { changeChords, gradeChanges, gradeWalk, walkChart, walkTargets, type Played } from '../src/engine/instGames';
 import { callItem, callPcs, gradeCall } from '../src/engine/call5432';
 import { encItem, gradeEnc } from '../src/engine/enclosure';
 
@@ -66,7 +68,7 @@ describe('the miss line of each take game is the shared one: what was measured a
   it('Walk the Changes', () => {
     const c = walkChart(4, 2);
     const beat = 60000 / 90;
-    const line: Played[] = walkTargets(c).map((t) => ({ ms: t.beat * beat + 10, midi: 36 + chordPcs(c.chords[t.chord])[t.rule === 'tone' ? 1 : 0] }));
+    const line: Played[] = walkTargets(c).map((t) => ({ ms: t.beat * beat + 10, midi: 36 + pcsAbove(c.chords[t.chord].root, QUALITY_INTS[c.chords[t.chord].quality])[t.rule === 'tone' ? 1 : 0] }));
     const wrong = line.map((p, i) => (i === 0 ? { ...p, midi: p.midi + 1 } : p));
     const g = gradeWalk(c, wrong, 90);
     expect(g.clean).toBe(false);

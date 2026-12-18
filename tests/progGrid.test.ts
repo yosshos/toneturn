@@ -3,12 +3,13 @@
 // and the harmony-aware grader of instrument takes.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
+import { pcsAbove } from '../src/engine/chordPcs';
 import { TOPIC_GEN } from '../src/engine/topicKit';
 import type { GridQuestion } from '../src/engine/lesson';
 import { renderStimulus } from '../src/engine/lesson';
 import {
   bassPcOf,
-  chordPcs,
+  gridIntervals,
   colourPcs,
   degSemis,
   gradeGrid,
@@ -148,7 +149,7 @@ describe('spelling and chord tones (all 12 keys)', () => {
     for (const k of [7, 2, 9, 4, 11]) for (const d of ['1', '2', '3', '4', '5', '6', '7']) expect(spellDeg(k, d), `${k} ${d}`).not.toContain('♭');
   });
   it('chord tones: the altered dominant drops its 5th; the colour leaves out root and 5th; slash bass', () => {
-    expect(chordPcs({ root: 7, q: '7', x: 'alt' }).sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 10, 11, 3].filter((p) => p !== 2).sort((a, b) => a - b));
+    expect(pcsAbove(7, gridIntervals({ q: '7', x: 'alt' })).sort((a, b) => a - b)).toEqual([2, 5, 7, 8, 10, 11, 3].filter((p) => p !== 2).sort((a, b) => a - b));
     expect(colourPcs({ root: 2, q: 'm7', x: '9' }).sort((a, b) => a - b)).toEqual([0, 4, 5]);
     expect(bassPcOf({ root: 0, q: 'maj7', x: '/7' })).toBe(11);
     expect(bassPcOf({ root: 0, q: 'm', x: '/5' })).toBe(7);

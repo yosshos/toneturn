@@ -8,6 +8,7 @@
 
 import type { GridQuestion, NoteEvent, Stimulus } from './lesson';
 import { qualityWord, type QualityId } from './voicing/qualities';
+import { pcsAbove } from './chordPcs';
 
 // ---------------------------------------------------------------- the chord model
 
@@ -116,17 +117,15 @@ export function bassPcOf(c: Pick<GChord, 'root' | 'q' | 'x'>): number {
   if (c.x === '/3' || c.x === '/5' || c.x === '/7') return mod12(c.root + (GQ_IV[c.q][SLASH_TONE[c.x]] ?? 0));
   return mod12(c.root);
 }
-/** Every pitch class of a chord (tones + colours). */
-export function chordPcs(c: Pick<GChord, 'root' | 'q' | 'x'>): number[] {
+/** Every interval of a chord (tones + colours); an altered dominant has no natural 5th. Its pitch classes: chordPcs.ts pcsAbove. */
+export function gridIntervals(c: Pick<GChord, 'q' | 'x'>): number[] {
   const ivs = [...GQ_IV[c.q], ...(GX_IV[c.x] ?? [])];
-  // An altered dominant has no natural 5th.
-  const out = (c.x === 'alt' ? ivs.filter((i) => i !== 7) : ivs).map((i) => mod12(c.root + i));
-  return [...new Set(out)];
+  return c.x === 'alt' ? ivs.filter((i) => i !== 7) : ivs;
 }
 /** The colour of a chord: what tells its quality and extension (3rd, 7th / 6th, colours), never the root or the plain 5th. */
 export function colourPcs(c: Pick<GChord, 'root' | 'q' | 'x'>): number[] {
   const five = GQ_IV[c.q][2];
-  return chordPcs(c).filter((p) => p !== mod12(c.root) && !(five === 7 && p === mod12(c.root + 7)));
+  return pcsAbove(c.root, gridIntervals(c)).filter((p) => p !== mod12(c.root) && !(five === 7 && p === mod12(c.root + 7)));
 }
 
 /** The chord in a key, with its symbol. */
