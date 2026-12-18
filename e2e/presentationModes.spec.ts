@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 // SPEC-PRESENTATION-MODES §4 / mock-presentation-modes.html: one take in each mode (staff, the name, the chord name, the
 // keyboard diagram, by ear), Hebrew and English, 390 and 1280 px. Each screen names its mode in the header, keeps one
 // keyboard layer, has a legend for its marks and fits one screen. `window.__mode` forces the mode (as a path step does).
+// a first take compiles the drills screen on a cold dev server: room for that on a loaded machine
+test.setTimeout(300_000);
 test.use({ hasTouch: true, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}) });
 
 const SHOTS = !!process.env.SHOTS;
