@@ -200,7 +200,7 @@ describe('wiring (Pieces.tsx)', () => {
     expect(p).toMatch(/if \(pc\) return apply\(pc\.pl, pc\.fl, true\)/);
     // End session and Back go to the summary through one boundary
     expect(p).toMatch(/const sum = summarise\(cur\.pl, cur\.fl, s\);/);
-    expect(p).toMatch(/const back = \(\) => \(summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/);
+    expect(p).toMatch(/const back = \(\) => \(dropFrame\(\), summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/); // Back also drops the held take frame (Pause keeps it, 12-18)
   });
   it('review r1: Space / Esc pause the wait pass too; nothing non-take shows under the Paused screen', () => {
     expect(p).toMatch(/const busy = running \|\| waiting \|\| talking \|\| \(untimed && wait\);/);

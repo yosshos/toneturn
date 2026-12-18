@@ -429,7 +429,7 @@ describe('reverse recognition and transpose by ear', () => {
     const ui = src('ui/EarVocab.tsx');
     // the count-in: a bar of 4, two when slow (the one time engine's countInBeats)
     expect(ui).toContain('const COUNT = countInBeats(4);');
-    expect(ui).toContain("perc: (k % 4 ? 'click' : 'accent')");
+    expect(ui).toContain('clickRun({ beat: beatS, perBar: 4, countIn: COUNT'); // the one click engine (accent on 1, half beats when slow)
     expect(ui).toContain('<BeatDots countIn={COUNT}');
     expect(ui).toContain('className="ev-now"');
     expect(ui).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
