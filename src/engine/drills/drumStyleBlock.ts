@@ -2,7 +2,7 @@
 // same weighting." The daily workout's style block for the drum kit: the styled groove levels open at the player's
 // tier (d-latin bossa / samba / clave grooves, d-funk soul grooves and the second line, d-jazz, d-prog …), drawn about
 // 60 % from the main style, 30 % from the "also" styles and 10 % from the rest (never zero; the rest by taste when the
-// focus carries THE weights — styleFocus.weightedFocus), each groove at its next tempo on its own ladder (the
+// focus carries THE weights — trackRecord.weightedFocus), each groove at its next tempo on its own ladder (the
 // neediest first; a closed groove at its target tempo, as maintenance). Pure.
 //
 // For the workout agent: `drumStyleBlock(families('drums'), items, weightedFocus(settings, 'drums', day), tier,
@@ -14,7 +14,8 @@ import { levelDrills, itemTargetBpm } from './plan';
 import { itemStatus } from './itemStatus';
 import { reachedOf } from './reached';
 import { styleOfLevel, type StyleId } from '../styles';
-import { allocateSlots, drawStyle, seedOf, styleTier, tierShares, type StyleTier, type WeightedFocus } from '../styleFocus';
+import { allocateSlots, drawStyle, seedOf, styleTier, tierShares, type StyleTier } from '../styleFocus';
+import { type WeightedFocus } from '../trackRecord';
 import { styleRungTier } from './keyIndex';
 import { levelOffered } from './offerLevel';
 

@@ -34,13 +34,6 @@ export function moveDim(root: number, m: DimMove): DimResult {
   return m.dir === 'up' ? { midis: out, kind: 'maj6', root: lowerOf - 4 } : { midis: out, kind: 'maj6', root: upper };
 }
 
-/** Pitch classes of a chord kind on a root (for checking). */
-export function chordPcs(kind: DimResult['kind'], root: number): number[] {
-  const iv = kind === 'dom7' ? [0, 4, 7, 10] : kind === 'm6' ? [0, 3, 7, 9] : [0, 4, 7, 9];
-  return iv.map((x) => (((root + x) % 12) + 12) % 12).sort((a, b) => a - b);
-}
-export const pcsOf = (midis: number[]) => [...new Set(midis.map((m) => ((m % 12) + 12) % 12))].sort((a, b) => a - b);
-
 /** Barry's 6 chord over a chord (chord-to-scale mapping). Returns [kind, interval of its root above the chord root]. */
 export const SIX_OVER: Record<'maj7' | 'm7' | 'm7b5' | '7' | '7alt' | '7sus', { kind: 'maj6' | 'm6'; up: number }> = {
   maj7: { kind: 'maj6', up: 0 },

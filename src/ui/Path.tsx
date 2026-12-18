@@ -10,7 +10,7 @@ import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
 import { courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
-import { recordStyles } from '../engine/styleFocus';
+import { recordStyles } from '../engine/trackRecord';
 import { useCourse } from './courseContext';
 import { ExamPrepSwitch } from './CourseSwitcher';
 import { Icon } from './icons';

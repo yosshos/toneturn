@@ -4,7 +4,7 @@
 
 import { lickInstrumentOf } from './lickInstrument';
 import { courseFamilies } from '../engine/areaMap';
-import { recordStyles } from '../engine/styleFocus';
+import { recordStyles } from '../engine/trackRecord';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { drillTakeMs } from './takeClock';

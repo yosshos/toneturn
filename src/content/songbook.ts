@@ -134,8 +134,9 @@ export function songChords(s: Pick<SongDef, 'chords' | 'meter' | 'minor' | 'id'>
   return out;
 }
 
-const QUAL: Record<SongChord['quality'], number[]> = { maj: [0, 4, 7], min: [0, 3, 7], dim: [0, 3, 6], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
-export const chordTones = (c: SongChord) => QUAL[c.quality].map((x) => c.root + x);
+/** A song chord's intervals by quality (the one table; the drills read it too). */
+export const SONG_QUAL_IV: Record<SongChord['quality'], number[]> = { maj: [0, 4, 7], min: [0, 3, 7], dim: [0, 3, 6], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
+export const chordTones = (c: SongChord) => SONG_QUAL_IV[c.quality].map((x) => c.root + x);
 
 const SONG_FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const SONG_SHARPS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];

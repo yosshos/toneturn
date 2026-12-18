@@ -3,7 +3,8 @@
 // key mastery, glyphs, badges, boards).
 import { describe, expect, it } from 'vitest';
 import { borderCase, stampBorder, keyStamp } from '../src/engine/borderControl';
-import { chordPcs } from '../src/engine/keyMoves';
+import { KQ_INTS } from '../src/engine/keyMoves';
+import { pcsAbove } from '../src/engine/chordPcs';
 import { BROTHERS, brotherCase, brotherRoot, brotherVoicing, dimMoveReveal, dimMoveVoicings, dimNoteFor, dom7, familyDim, judgeBrother, tonicVoicing } from '../src/engine/whichBrother';
 import { elevatorCase, floorShape, floorVoicing, judgeElevator, noteStep, onChord, SCALES, stepNote, type SixDimScale } from '../src/engine/elevator';
 import { foldCents, gradeRun, newRc, rcAfterTake, rcNoteSec, rcOver, rcResult, runItem, shapesFor, RC_MAX_PCT, type RcFrame } from '../src/engine/runCatcher';
@@ -21,6 +22,8 @@ import { GLYPHS } from '../src/ui/Glyph';
 import { boardGames } from '../src/engine/gameBoard';
 import { isKeyGame, keyTakesOf, gameKeyTitle, gameKeyFamily } from '../src/engine/gameKeys';
 import { readFileSync } from 'node:fs';
+
+const chordPcs = (c: { root: number; q: keyof typeof KQ_INTS }) => pcsAbove(c.root, KQ_INTS[c.q]);
 
 const pc = (n: number) => ((n % 12) + 12) % 12;
 const NEW = ['bordercontrol', 'whichbrother', 'runcatcher', 'compcaller', 'elevator'];

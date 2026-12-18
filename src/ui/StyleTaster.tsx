@@ -13,26 +13,7 @@ import { guitarCatalog } from '../engine/drills/guitar';
 import type { LevelDef } from '../engine/drills/generate';
 import { techDifficulty } from '../engine/ladderFacts';
 import { LICKS } from '../engine/licks';
-import {
-  addDays,
-  addStyle,
-  answerTaste,
-  focusOf,
-  heavyAsked,
-  heavyStyle,
-  minutesByStyle,
-  offerShown,
-  picksOf,
-  prefsDue,
-  tasted,
-  tasterFor,
-  tasterSentence,
-  withFocus,
-  type StyleFocus,
-  type StyleTaste,
-  type StyleTasteEntry,
-  type WeakArea,
-} from '../engine/styleFocus';
+import { addDays, addStyle, answerTaste, focusOf, heavyAsked, heavyStyle, minutesByStyle, offerShown, picksOf, prefsDue, tasted, tasterFor, tasterSentence, withFocus, type StyleFocus, type StyleTaste, type StyleTasteEntry, type WeakArea } from '../engine/styleFocus';
 import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
 import type { Settings } from '../storage/progress';
 import { StyleChips } from './StyleChips';

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { backing, chordPcs, eighthMs, gradeTake, isBhSave, makeTake, pitchOk, runResult, scalePcs, slotMs, SLOTS_PER_BAR, LOW, HIGH, takeSeed, windows, type BhLevel, type Onset } from '../src/engine/bhInTime';
+import { backing, SIX_DIM, SIX_TONES, eighthMs, gradeTake, isBhSave, makeTake, pitchOk, runResult, slotMs, SLOTS_PER_BAR, LOW, HIGH, takeSeed, windows, type BhLevel, type Onset } from '../src/engine/bhInTime';
+import { pcsAbove } from '../src/engine/chordPcs';
 import { clearsRun, GAME_TIERS, tierDef } from '../src/engine/gameTiers';
 import { gameEvents } from '../src/engine/gameRating';
+
+type SixBar = { six: { root: number; kind: 'maj6' | 'm6' } };
+const barChordPcs = (b: SixBar) => pcsAbove(b.six.root, SIX_TONES[b.six.kind]);
+const barScalePcs = (b: SixBar) => pcsAbove(b.six.root, SIX_DIM[b.six.kind]);
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const perfectTake = (t: ReturnType<typeof makeTake>): Onset[] => t.bars.flatMap((b, bi) => b.line.map((m, k) => ({ ms: slotMs(t.bpm, bi * SLOTS_PER_BAR + k), midi: m })));
@@ -20,7 +25,7 @@ describe('Barry Harris in Time', () => {
         });
         for (const b of t.bars) {
           expect(b.line.length).toBe(8);
-          expect(chordPcs(b)).toContain(mod12(b.line[0]));
+          expect(barChordPcs(b)).toContain(mod12(b.line[0]));
         }
       }
     }
@@ -75,8 +80,8 @@ describe('Barry Harris in Time', () => {
   it('your own line counts: any chord tone on the beat, any scale note between', () => {
     const t = makeTake(1, 90, 12);
     const b = t.bars[0];
-    const cps = chordPcs(b);
-    const sps = scalePcs(b).filter((p) => !cps.includes(p));
+    const cps = barChordPcs(b);
+    const sps = barScalePcs(b).filter((p) => !cps.includes(p));
     const own: Onset[] = [];
     for (let i = 0; i < t.bars.length * 8; i++) {
       const pcs = i % 2 === 0 ? cps : sps;
@@ -90,7 +95,7 @@ describe('Barry Harris in Time', () => {
     const t3 = makeTake(3, 140, 4);
     for (const t of [t1, t3]) {
       const b = t.bars[0];
-      const chromatic = [...Array(12).keys()].find((p) => !scalePcs(b).includes(p))!;
+      const chromatic = [...Array(12).keys()].find((p) => !barScalePcs(b).includes(p))!;
       const m = 60 + chromatic;
       expect(pitchOk(t, 1, m, m - 1, null)).toBe(t.level >= 3);
       expect(pitchOk(t, 1, m, m - 3, m + 4)).toBe(false);

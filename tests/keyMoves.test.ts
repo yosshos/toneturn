@@ -1,7 +1,8 @@
 // Key changes and turnarounds (docs/AUDIT-GAPS-2.md #5, #6, #11, #12): the music core, the k-keys / g-keys / b-keys
 // families in all 12 keys, and the ear topics (how it modulated, where to, a tune's key centres).
 import { describe, expect, it } from 'vitest';
-import { bridge, chordPcs, dimMove, directMove, iiVMove, keyName, moveDim, pivotMove, popMove, sixDimLine, spellDeg, tritoneMove, turnaround } from '../src/engine/keyMoves';
+import { pcsAbove } from '../src/engine/chordPcs';
+import { bridge, KQ_INTS, dimMove, directMove, iiVMove, keyName, moveDim, pivotMove, popMove, sixDimLine, spellDeg, tritoneMove, turnaround } from '../src/engine/keyMoves';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { kmPlan, KM_KEYS } from '../src/engine/drills/keyMoveDrills';
@@ -9,6 +10,8 @@ import { classify, gradeVoicings, motion } from '../src/engine/drills/voiceLead'
 import { TOPIC_GEN } from '../src/engine/topicKit';
 import '../src/engine/topics';
 import type { ChoiceQuestion } from '../src/engine/lesson';
+
+const chordPcs = (c: { root: number; q: keyof typeof KQ_INTS }) => pcsAbove(c.root, KQ_INTS[c.q]);
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const pcs = (xs: number[]) => [...new Set(xs.map(mod12))].sort((a, b) => a - b);

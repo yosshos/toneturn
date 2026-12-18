@@ -232,7 +232,7 @@ import { TEST_XP, testBonusDue } from '../storage/progress';
 import { micUnmeasurable, sightVerdict } from '../engine/drills/analyze';
 import { pathPianoLevels } from '../engine/ladderFacts';
 import { type GuitarLevelDef } from '../engine/drills/guitar';
-import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/styleFocus';
+import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/trackRecord';
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';

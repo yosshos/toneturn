@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import '../src/engine/topics';
 import { SUB_AREA, SUB_AREAS, SUB_SCOPE, firstLevelOf, gatingSubs, scopeOf, sharedSubs, subInTrack, areaInTrack } from '../src/engine/subAreas';
 import { ELECTIVE_SHARE, itemInTrack, itemTrack, tagWeight, trackShares, tracksFromFocus, tracksOf } from '../src/engine/tracks';
-import { styleWeight, offeredWeights, pathStyleRank } from '../src/engine/styleFocus';
+import { styleWeight, offeredWeights, pathStyleRank } from '../src/engine/trackRecord';
 import { axesOf } from '../src/engine/dailyAllocation';
 import { courseView } from '../src/engine/progressView';
 import { capByShared, sharedLevel, trackLevels } from '../src/engine/trackLevels';

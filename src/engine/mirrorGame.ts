@@ -13,6 +13,7 @@
 // chords · f whole cadences (V7–I, ii–V–I, IV–V–I, vi–ii–V–I) · ff everything, mixed, faster. Pure.
 
 import { itemSeed, pc, pickOf, rng, shuffled } from './newGamesKit';
+import { pcsAbove } from './chordPcs';
 import type { DynName } from './courseSocial';
 
 export const MIRROR_ITEMS = 12;
@@ -94,7 +95,8 @@ export function chordOf(root: Sp, q: MQ): MChord {
   });
   return { root, q, tones, name: spName(root) + Q[q].sym };
 }
-export const chordPcs = (c: MChord) => c.tones.map(spPc);
+/** A chord's pitch classes: its root's plus its quality's intervals (the one reader: chordPcs.ts pcsAbove). */
+export const mirrorPcs = (c: MChord) => pcsAbove(spPc(c.root), Q[c.q].iv);
 /** Name a set of spelled notes as a chord (root among the notes), in NAME_ORDER. */
 export function nameSet(tones: Sp[]): MChord | null {
   const pcs = new Set(tones.map(spPc));
@@ -205,7 +207,7 @@ export function keyOf(seed: number, level: number, i: number) {
   return ks[(start + Math.floor(i / 4)) % ks.length];
 }
 
-const asPlay = (c: MChord) => ({ root: spPc(c.root), pcs: chordPcs(c) });
+const asPlay = (c: MChord) => ({ root: spPc(c.root), pcs: mirrorPcs(c) });
 
 export function mirrorItem(seed: number, level: number, i: number): MirrorItem {
   const lv = Math.max(1, Math.min(6, Math.round(level) || 1));
@@ -246,8 +248,8 @@ export function mirrorItem(seed: number, level: number, i: number): MirrorItem {
     for (const c of [near, ...others, src]) if (opts.length < 4 && !opts.some((o) => o.name === c.name)) opts.push(c);
     return {
       ...base,
-      src: { label: src.name, pcs: chordPcs(src), chords: [asPlay(src)] },
-      mir: { label: mir.name, pcs: chordPcs(mir), chords: [asPlay(mir)] },
+      src: { label: src.name, pcs: mirrorPcs(src), chords: [asPlay(src)] },
+      mir: { label: mir.name, pcs: mirrorPcs(mir), chords: [asPlay(mir)] },
       answer: mir.name,
       choices: shuffled(rnd, opts).map((c) => ({ id: c.name, label: c.name })),
     };
@@ -269,8 +271,8 @@ export function mirrorItem(seed: number, level: number, i: number): MirrorItem {
   const tonic = chordOf(k, 'maj');
   return {
     ...base,
-    src: { label: lab(src), pcs: src.flatMap(chordPcs), chords: [...src, tonic].map(asPlay) },
-    mir: { label: lab(mir), pcs: mir.flatMap(chordPcs), chords: [...mir, tonic].map(asPlay) },
+    src: { label: lab(src), pcs: src.flatMap(mirrorPcs), chords: [...src, tonic].map(asPlay) },
+    mir: { label: lab(mir), pcs: mir.flatMap(mirrorPcs), chords: [...mir, tonic].map(asPlay) },
     answer: lab(mir),
     choices: shuffled(rnd, cands).map((l) => ({ id: l, label: l })),
   };

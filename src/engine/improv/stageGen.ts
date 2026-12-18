@@ -21,8 +21,9 @@ import type { Drill, DrillSpec, ExpNote, FamilyId } from '../drills/types';
 import type { FamilyDef, LevelDef, SpecTemplate } from '../drills/generate';
 import { itemIdOf } from '../drills/generate';
 import { parseChart } from '../charts';
-import { assignScales, bluesSpan, chordPcs, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
+import { pcsOfChord } from '../chordPcs';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
 import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel, type StageLhRhythm } from './stageLadder';
@@ -375,7 +376,7 @@ function leftHand(st: ImprovStage, spans: Span[], meter: number, chorusBeats: nu
     id++;
     for (const p of ps) notes.push({ pitch: p, beat: r6(h.at), dur: r6(h.beats), hand: 'L', chordId: id, chordTone: true });
     const req = [...new Set(ps.map(mod12))].sort((a, b) => a - b);
-    const tones = [...new Set(s.iv.map((x) => mod12(s.root + x)))];
+    const tones = pcsOfChord(s);
     sets.push({ chordId: id, required: req, allowed: [...new Set([...req, ...tones])].sort((a, b) => a - b) });
   }
   return { notes, sets };
@@ -534,7 +535,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(formClass.tonic + x));
   const scales = plan.map((p) => {
     const root = p.span.sub ? p.span.sub.root : p.span.root;
-    const cts = chordPcs(p.span);
+    const cts = pcsOfChord(soundingOf(p.span));
     // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
     const mode: ModeId = p.mode;
     const pcs = [...new Set([...cts, ...scalePcs(mode, root), ...(blueNotesAllowed({ harris }) && bluesSpan(p.span, formClass) ? bluesPcs : [])])];

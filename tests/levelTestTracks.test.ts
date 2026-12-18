@@ -4,7 +4,7 @@
 // tested units (testUnits with the learner's tracks), not hand-written sections.
 import { describe, expect, it } from 'vitest';
 import { SUB_AREA, subOf } from '../src/engine/subAreas';
-import { tracksOf } from '../src/engine/styleFocus';
+import { tracksOf } from '../src/engine/trackRecord';
 import { levelTestUnits } from './levelTest/reach';
 
 type Tracks = readonly ('classical' | 'jazz')[];

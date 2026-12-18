@@ -169,9 +169,14 @@ describe('wo-no-style (§5 S9) and wo-no-literals (§5 test 4): ratchets', () =>
     // §8 (first bullet landed): 0 outside these files, each with its reason; a file's count only shrinks
     const allow: Record<string, number> = {
       // the §6 migration to tracks (legacyFocus reads the old piano `emphasis` — the owner's third account still maps
-      // through it, tests/tracks.test.ts —; tracksOf's one read of focusOf) and the style taster's exposure service
-      // (SPEC-STYLE-FOCUS §9, which writes the focus: its own reads)
-      'src/engine/styleFocus.ts': 16,
+      // through it, tests/tracks.test.ts —) and the style taster's exposure service (SPEC-STYLE-FOCUS §9, which writes
+      // the focus: its own reads)
+      'src/engine/styleFocus.ts': 12,
+      // the tracks registry's reader (trackRecord.ts): tracksOf's one §6 migration read of the focus, and the ONE read
+      // of it for the tier weights of a course without tracks (guitar, bass, drums, voice, ear: focusTiers; the style
+      // taster writes that focus). A course with tracks reads the track record alone. Was 16 across styleFocus.ts (three
+      // separate reads in styleWeight, offeredWeights and weightedFocus), now 15
+      'src/engine/trackRecord.ts': 3,
     };
     const root = join(__dirname, '..');
     for (const f of walk(join(root, 'src'))) {

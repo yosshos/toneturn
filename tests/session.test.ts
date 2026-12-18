@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bflatTwoHomes } from '../src/engine/lesson';
 import { advance, createSession, grade, newTurn, skip } from '../src/engine/session';
-import { applyResult, bumpStreak, emptyProgress, resultFromSession, visibleStreak, ProgressStore } from '../src/storage/progress';
+import { applyResult, emptyProgress, resultFromSession, streakOf, ProgressStore, type Progress } from '../src/storage/progress';
 import { memoryKV } from '../src/storage/kv';
 
 describe('session reducer', () => {
@@ -51,22 +51,28 @@ describe('progress', () => {
   });
 
   it('streak date boundaries use local days', () => {
-    let st = emptyProgress().streak;
-    st = bumpStreak(st, new Date(2026, 10, 4, 23, 59));
-    expect(st.count).toBe(1);
-    st = bumpStreak(st, new Date(2026, 10, 5, 0, 1)); // two minutes later, next day
-    expect(st.count).toBe(2);
-    st = bumpStreak(st, new Date(2026, 10, 5, 22));
-    expect(st.count).toBe(2);
-    expect(visibleStreak(st, new Date(2026, 10, 6, 12))).toBe(2);
-    expect(visibleStreak(st, new Date(2026, 10, 7, 12))).toBe(0);
-    st = bumpStreak(st, new Date(2026, 10, 8));
-    expect(st.count).toBe(1);
+    // one source: the streak is derived from the practice records (the rows' local days), nothing stores a counter
+    const lesson = (n: number) => resultFromSession(finished(), `sess-${n}`, new Date());
+    const play = (p: Progress, at: Date, n: number): Progress => applyResult(p, { ...lesson(n), completedAt: at.toISOString() }, at);
+    const count = (p: Progress, now: Date) => streakOf(p, [], now).count;
+    let p = emptyProgress();
+    p = play(p, new Date(2026, 10, 4, 23, 59), 1);
+    expect(count(p, new Date(2026, 10, 4, 23, 59))).toBe(1);
+    p = play(p, new Date(2026, 10, 5, 0, 1), 2); // two minutes later, next day
+    expect(count(p, new Date(2026, 10, 5, 0, 1))).toBe(2);
+    p = play(p, new Date(2026, 10, 5, 22), 3);
+    expect(count(p, new Date(2026, 10, 5, 22))).toBe(2);
+    expect(count(p, new Date(2026, 10, 6, 12))).toBe(2); // yesterday's day still holds the streak open
+    expect(count(p, new Date(2026, 10, 8, 12))).toBe(0); // two missed days break it
     // month / year boundary
-    let y = bumpStreak({ count: 4, lastDay: '2026-12-31' }, new Date(2027, 0, 1, 8));
-    expect(y.count).toBe(5);
-    y = bumpStreak({ count: 4, lastDay: '2026-02-28' }, new Date(2026, 2, 1, 8));
-    expect(y.count).toBe(5);
+    let y = emptyProgress();
+    y = play(y, new Date(2026, 11, 31, 20), 4);
+    y = play(y, new Date(2027, 0, 1, 8), 5);
+    expect(count(y, new Date(2027, 0, 1, 9))).toBe(2);
+    let m = emptyProgress();
+    m = play(m, new Date(2026, 1, 28, 20), 6);
+    m = play(m, new Date(2026, 2, 1, 8), 7);
+    expect(count(m, new Date(2026, 2, 1, 9))).toBe(2);
   });
 
   it('missed questions enter the review queue', () => {

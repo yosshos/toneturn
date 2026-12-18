@@ -5,7 +5,7 @@
 import type { CustomDrill, Drill } from './types';
 import { customToDrill, guitarTonic, tuningOfCustom } from './custom';
 import { generateGuitar } from './guitar';
-import { SONGBOOK, songChordParts, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
+import { SONGBOOK, SONG_QUAL_IV, songChordParts, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
 import { chordLabel } from './chartCells';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
@@ -72,7 +72,7 @@ function chordRow(s: SongDef, hand: 'L' | 'R'): Row {
 
 /** Chord tones in close position from the root (root 0–11 above the tonic), max 4 notes. */
 function chordTonesClose(c: SongChord): number[] {
-  const iv = { maj: [0, 4, 7], min: [0, 3, 7], dim: [0, 3, 6], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] }[c.quality];
+  const iv = SONG_QUAL_IV[c.quality];
   // Keep the root in the lower half so the block sits around the LH tonic.
   const root = c.root > 7 ? c.root - 12 : c.root;
   return iv.map((x) => root + x);

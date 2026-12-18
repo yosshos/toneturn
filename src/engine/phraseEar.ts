@@ -17,6 +17,7 @@
 import { VQ_DEF, chartOf, leadIn, mod12, type LeadId, type VChord, type VN, type VQ } from './bebopVocab';
 import { bebopLine } from './drills/generate';
 import { keyShortName } from './keyNames';
+import { pcsAbove } from './chordPcs';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -69,8 +70,8 @@ function rngOf(seed: string): () => number {
   };
 }
 const pickR = <X>(r: () => number, xs: readonly X[]): X => xs[Math.floor(r() * xs.length)];
-const ctPcs = (c: VChord): number[] => VQ_DEF[c.q].ct.map((x) => mod12(c.r + x));
-const scPcs = (c: VChord): number[] => VQ_DEF[c.q].sc.map((x) => mod12(c.r + x));
+const ctPcs = (c: VChord): number[] => pcsAbove(c.r, VQ_DEF[c.q].ct);
+const scPcs = (c: VChord): number[] => pcsAbove(c.r, VQ_DEF[c.q].sc);
 const ch = (r: number, q: VQ, beats: number): VChord => ({ r: mod12(r), q, beats });
 function chordAt(chords: VChord[], beat: number): VChord {
   let at = 0;

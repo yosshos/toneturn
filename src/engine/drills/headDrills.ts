@@ -29,6 +29,7 @@ import { candidates, fitOnSet, gradeVoicings, measuredOf, motion, optimalPath, t
 import { leapFreeExists, leaps } from './voicePlan';
 import { leapAtOf, phraseStartBars, sectionBarsOfRef, SHELL_ROOT_LO, shellLeaps, voiceAll, type Voiced } from './chartDrills';
 import { parseChart, type ChartChordEv } from '../charts';
+import { pcsOfChord } from '../chordPcs';
 import { keyLabel, sharpKey, type Home } from '../stdKey';
 import { HEADS, servedHeads, type Head } from '../../content/heads';
 import { frozenSharedPhrase } from './sharedFrozen';
@@ -525,8 +526,6 @@ function pianoDrill(s: DrillSpec, evs: CEv[], title: T2, hi: HeadIn, bars: strin
   };
 }
 
-const chordPcsOf = (c: ChartChordEv): number[] => c.iv.map((x) => pc(c.root + x));
-
 function genTunePiano(s: DrillSpec): Drill {
   if (s.kind.startsWith('hm-') || s.kind === 'tn-mel') return pianoMelody(s);
   const { head } = decodeHead(s.option);
@@ -550,9 +549,9 @@ function genTunePiano(s: DrillSpec): Drill {
       const floor = over.length ? Math.min(...over) : 128;
       while (Math.max(...v.lh) >= floor && Math.min(...v.lh) - 12 >= 33) v = { lh: v.lh.map((p) => p - 12), rh: v.rh };
     }
-    evs.push({ beat, dur: c.beats, notes: [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand }))], chordPcs: chordPcsOf(c) });
+    evs.push({ beat, dur: c.beats, notes: [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand }))], chordPcs: pcsOfChord(c) });
   }
-  if (mode === 'melody') for (const n of hi.notes) evs.push({ beat: n.beat, dur: n.dur, notes: [{ pitch: n.pitch, hand: 'R' }], chordPcs: chordPcsOf(chordAt(chords, n.beat)) });
+  if (mode === 'melody') for (const n of hi.notes) evs.push({ beat: n.beat, dur: n.dur, notes: [{ pitch: n.pitch, hand: 'R' }], chordPcs: pcsOfChord(chordAt(chords, n.beat)) });
   return pianoDrill(s, evs, titleOf(hi, whatOf(s.kind)), hi, bars, head.feel === 'ballad' ? 56 : writtenStartBpm(head.bpm, 0.5), mode === 'melody');
 }
 

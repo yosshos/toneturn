@@ -59,9 +59,6 @@ export function vchord(root: number, iv: readonly number[], bass?: number): VCho
   return { root: mod12(root), family, ints, written, iv: [...iv], ...(bass !== undefined && mod12(bass) !== mod12(root) ? { bass: mod12(bass) } : {}), ...(seventh === undefined ? { triad: true } : {}),...(six ? { six: true } : {}) };
 }
 
-/** Pitch classes of the chord's core and written tensions. */
-export const chordPcs = (c: VChord): number[] => [...c.ints, ...c.written].map((x) => mod12(c.root + x));
-
 /** The chord's guide tones as intervals: 3rd + 7th; the sus 4th for the 3rd; the 6th for the 7th; a triad its 3rd. */
 export function guideInts(c: VChord): number[] {
   const t = c.ints.find((x) => x === 3 || x === 4 || x === 5 || (c.family === 'sus' && x === 2));

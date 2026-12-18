@@ -353,7 +353,8 @@ import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markRatings, markSetup, markStartChoice, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
 import { jazzFocusOn, jazzOpenIn } from '../engine/jazzFold';
 import { coursePathMode, leftOut, optedOut } from '../engine/registry/settings';
-import { improvModeOf, improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
+import { logStyleMinutes, migrateStyleFocus, weakAreaOf } from '../engine/styleFocus';
+import { improvModeOf, improvStyleOf, inJazz, migrateCourseTracks, planRecordOf, recordStyles, styleWeight, tracksOf, weightedFocus } from '../engine/trackRecord';
 import { pickOne, type StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
 import { Sheet as KitSheet } from './kit';
@@ -609,7 +610,7 @@ export function App() {
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
   // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and
-  // snapshot day is the last take's (`now` = lastAt; bumpStreak never moves back, so today is not marked practised). The
+  // snapshot day is the last take's (`now` = lastAt; the streak's day is the row's own, so today is not marked practised). The
   // run leaves the store only after the write resolved; a failed write retries at the next start (deterministic id).
   useEffect(() => {
     if (!progressReady) return;

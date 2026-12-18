@@ -6,7 +6,7 @@
 // accuracy, timing spread. The key-neutral families (rhythm, independence, mechanics) sit under the grid.
 
 import { countNoun } from '../engine/plural';
-import type { CourseTracks } from '../engine/styleFocus';
+import type { CourseTracks } from '../engine/trackRecord';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { FacetGroup, FacetRole } from '../engine/drills/keyFacet';

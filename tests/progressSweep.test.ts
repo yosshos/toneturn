@@ -19,7 +19,7 @@ import { resultKind } from '../src/engine/resultKind';
 import { techSessionId, stepSessionId } from '../src/engine/sessionIds';
 import { ActivityView, HistoryView, historyKindName } from '../src/ui/Stats';
 import { clearOpenRun, findOrphanRun, noteOpenRun, orphanRow, remainingTally, settleOrphanRun, ORPHAN_MS } from '../src/storage/openRun';
-import { bumpStreak, type LessonResult } from '../src/storage/progress';
+import { emptyProgress, streakOf, type LessonResult } from '../src/storage/progress';
 import { axesOf } from '../src/engine/axes';
 import { familyById, itemTargetBpm, levelDrills, levelKeys } from '../src/engine/drills/plan';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId, type ItemState } from '../src/engine/drills/types';
@@ -154,10 +154,12 @@ describe('every practised session reaches Progress (never lose progress)', () =>
     clearOpenRun('r3', 400, s);
     expect(findOrphanRun(ORPHAN_MS + 600, s)).not.toBeNull();
   });
-  it('a recovered run marks its own day, never today: bumpStreak with a past date never inflates the streak', () => {
-    const today = { count: 4, lastDay: '2026-12-05' };
-    expect(bumpStreak(today, new Date('2026-12-03T09:02:00'))).toEqual(today);
-    expect(bumpStreak({ count: 2, lastDay: '2026-12-02' }, new Date('2026-12-03T09:02:00'))).toEqual({ count: 3, lastDay: '2026-12-03' });
+  it('a recovered run marks its own day, never today: a row of a past day never inflates the streak', () => {
+    const row = (at: string, id: string): LessonResult => ({ lessonId: 'x', lessonVersion: 1, sessionId: id, completedAt: at, firstTry: 1, total: 1, xp: 5, missed: [] });
+    const p = { ...emptyProgress(), history: [row('2026-12-02T10:00:00', 'a'), row('2026-12-03T09:02:00', 'b')] };
+    const st = streakOf(p, [], new Date('2026-12-05T12:00:00'));
+    expect(st.practicedToday).toBe(false);
+    expect(streakOf(p, [], new Date('2026-12-03T12:00:00')).count).toBe(2);
   });
 });
 

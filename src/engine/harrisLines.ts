@@ -1,4 +1,5 @@
 import { harrisInts } from './harrisEngine'; // canon wave 6: the one Harris engine
+import { pcsAbove } from './chordPcs';
 // Barry Harris lines (docs/BARRY-HARRIS-THEORY.md §8–§9; docs/research/BARRY-HARRIS-METHOD.md Parts A2, A3, A6, E):
 // the line devices the research found missing, as pure note generators. Every function returns absolute MIDI pitches on
 // a beat grid (quarter-note beats from 0; eighths = 0.5) with `ct` marking the notes the device puts on the beats.
@@ -163,7 +164,6 @@ export function ruleLine(root: number, kind: RuleKind, start: number, count: 0 |
 export function eighthsOf(ps: number[], ctPcs: number[], b0 = 0, last = 2): LineNote[] {
   return ps.map((p, i) => ({ p, beat: r6(b0 + i / 2), dur: i === ps.length - 1 ? last : 0.5, ct: ctPcs.includes(mod12(p)) }));
 }
-const pcsAbove = (root: number, ints: number[]): number[] => ints.map((x) => mod12(root + x));
 
 /** A rule line from a degree (semitones above the root, in the octave above it), played twice (Parks's routine). */
 export function ruleDrillLine(root: number, kind: RuleKind, startSemi: number, count: 0 | 1 | 2 | 3): LineNote[] {

@@ -15,6 +15,7 @@
 
 import { carries, readChord, readUst } from './voicing';
 import { rootName, sharpKey } from './commonTone';
+import { pcsAbove } from './chordPcs';
 
 type T2 = { en: string; he: string };
 const pc = (n: number): number => ((n % 12) + 12) % 12;
@@ -64,7 +65,7 @@ export interface RbChord {
   /** The bass pitch class (the lowest note played). */
   bass: number;
 }
-const corePcs = (c: Pick<RbChord, 'root' | 'q'>): number[] => RB_Q[c.q].ints.map((i) => pc(c.root + i));
+const corePcs = (c: Pick<RbChord, 'root' | 'q'>): number[] => pcsAbove(c.root, RB_Q[c.q].ints);
 const sameChord = (a: Pick<RbChord, 'root' | 'q'>, b: Pick<RbChord, 'root' | 'q'>): boolean => a.root === b.root && a.q === b.q;
 
 /**

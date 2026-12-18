@@ -12,7 +12,8 @@ import '../src/engine/topics';
 import { catalog } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { STYLE_IDS, styleOfLevel, type StyleId } from '../src/engine/styles';
-import { focusOf, pathStyleRank, styleWeight, type FocusSettings } from '../src/engine/styleFocus';
+import { focusOf, type FocusSettings } from '../src/engine/styleFocus';
+import { pathStyleRank, styleWeight } from '../src/engine/trackRecord';
 import type { CourseId } from '../src/engine/courses';
 
 const FILE = new URL('./fixtures/trackStyleGolden.json', import.meta.url);

@@ -4,6 +4,7 @@
 import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
+import { pcsAbove } from './chordPcs';
 import { countInAt } from './drills/timeline';
 
 export type ChartId = 'ii-V-I' | 'minor-ii-V-i' | 'blues';
@@ -37,7 +38,6 @@ export function chordAt(id: ChartId, beat: number): ChartChord {
   }
   return chart[chart.length - 1];
 }
-export const chordPcs = (key: number, c: ChartChord) => QUALITY[c.q].map((x) => (key + c.deg + x) % 12);
 
 /** A backing track: walking bass, Charleston comping (shell + colour), ride cymbal with a swung skip. */
 export function backingTrack(id: ChartId, key: number, bpm: number, choruses: number, o: { countIn?: boolean; swing?: number } = {}): { events: NoteEvent[]; length: number; startBeat: number } {
@@ -128,7 +128,7 @@ export function improvLine(frames: SungFrame[], id: ChartId, key: number, bpm: n
 
 /** Analyse an improvised take over a chart (frames timed from the first beat after the count-in). */
 export function improvReport(frames: SungFrame[], id: ChartId, key: number, bpm: number): ImprovReport {
-  return improvReportBy(frames, (b) => chordPcs(key, chordAt(id, b)), bpm);
+  return improvReportBy(frames, (b) => { const c = chordAt(id, b); return pcsAbove(key + c.deg, QUALITY[c.q]); }, bpm);
 }
 
 /** The same analysis over any chart: `pcsAt(beat)` gives the chord's pitch classes at a beat (My charts, SPEC-0.48). */

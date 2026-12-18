@@ -20,6 +20,7 @@
 
 import { HARRIS_SCALES, HARRIS_SCALE_IDS } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import { isVerified } from '../verifiedContent';
+import { pcsAbove, pcsOfPitches } from '../chordPcs';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { autoFingering, itemIdOf, rhBase, sixLinePair } from './generate';
@@ -243,7 +244,6 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
     for (let j = size - 1; j >= 0; j--) ps.push(d(k - 2 * j));
     return ps;
   };
-  const pcsOf = (ps: number[]) => [...new Set(ps.map((p) => mod(p, 12)))].sort((a, c) => a - c);
   /** The degree's diatonic chord (stacked scale 3rds; size 3 = triad, 4 = 7th, 5 = 9th): its symbol (§14.3). */
   const dc = (k: number, size = 4): { root: number; iv: number[] } => ({ root: mod(d(k), 12), iv: Array.from({ length: size }, (_, j) => mod(d(k + 2 * j) - d(k), 12)).sort((a, c) => a - c) });
   // one octave of roots (U5): the last root is the octave's tonic (degree n), the top note above it
@@ -283,8 +283,8 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         const r = [d(k), d(k + 2), d(k + 4)];
         return i === 0 ? r : i === 1 ? [r[1], r[2], r[0] + 12] : [r[2], r[0] + 12, r[1] + 12];
       };
-      for (let k = 0; k <= n; k++) for (let i = 0; i < 3; i++) push(inv(k, i), 1, { pcs: pcsOf(inv(k, i)) });
-      for (let k = n - 1; k >= 0; k--) for (let i = 2; i >= 0; i--) push(inv(k, i), 1, { pcs: pcsOf(inv(k, i)) });
+      for (let k = 0; k <= n; k++) for (let i = 0; i < 3; i++) push(inv(k, i), 1, { pcs: pcsOfPitches(inv(k, i)) });
+      for (let k = n - 1; k >= 0; k--) for (let i = 2; i >= 0; i--) push(inv(k, i), 1, { pcs: pcsOfPitches(inv(k, i)) });
       break;
     }
     case 'c4':
@@ -307,7 +307,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         const r = [d(k), d(k + 2), d(k + 4), d(k + 6)];
         return [...r.slice(i), ...r.slice(0, i).map((p) => p + 12)];
       };
-      const play = (ps: number[]) => (step === '7i' ? push(ps, 1, { pcs: pcsOf(ps) }) : ps.forEach((p) => push([p], 0.25)));
+      const play = (ps: number[]) => (step === '7i' ? push(ps, 1, { pcs: pcsOfPitches(ps) }) : ps.forEach((p) => push([p], 0.25)));
       for (let k = 0; k <= n; k++) for (let i = 0; i < 4; i++) play(inv(k, i));
       for (let k = n - 1; k >= 0; k--) for (let i = 3; i >= 0; i--) play(inv(k, i));
       break;
@@ -317,7 +317,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       // Seven-note scales: root position, 1st and 2nd inversion on every degree (C: E–C–G, G–E–C, C–G–E), one degree a
       // bar of 3/4. Harris scales: the skip-rule triad of each degree (play, skip, play, skip, play), drop 2.
       const open = (c: number[]) => [c[1] - 12, c[0], c[2]];
-      const at = (ps: number[]) => push(ps, 1, { pcs: pcsOf(ps), lh: 1 });
+      const at = (ps: number[]) => push(ps, 1, { pcs: pcsOfPitches(ps), lh: 1 });
       if (isHarris(sc)) {
         for (const k of upDown(0, n)) at(open([d(k), d(k + 2), d(k + 4)]));
         break;
@@ -419,7 +419,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         }, reg);
         seq.forEach((f, i) => (f.ps = plan[i].ps));
       }
-      for (const f of seq) push(f.ps, 1, { pcs: pcsOf(f.ps), lh: f.lh, ...(f.chord ? { chord: f.chord } : {}) });
+      for (const f of seq) push(f.ps, 1, { pcs: pcsOfPitches(f.ps), lh: f.lh, ...(f.chord ? { chord: f.chord } : {}) });
       break;
     }
     case 'b2': {
@@ -431,7 +431,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       for (const k of upDown(0, n))
         for (const j of [2, 6]) {
           const ps = [rt(k), rt(k) + d(k + j) - d(k)];
-          push(ps, 1, { pcs: pcsOf(ps), lh: 2, chord: dc(k) });
+          push(ps, 1, { pcs: pcsOfPitches(ps), lh: 2, chord: dc(k) });
         }
       break;
     }
@@ -440,11 +440,11 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       const base = pitchIn(mod(d(0), 12), 36);
       const rt = (k: number) => base + d(k) - d(0);
       const ten = (k: number) => rt(k) + 12 + d(k + 2) - d(k);
-      for (const k of upDown(0, n)) push([rt(k), ten(k)], 1, { pcs: pcsOf([rt(k), ten(k)]), lh: 2, chord: dc(k, 3) });
+      for (const k of upDown(0, n)) push([rt(k), ten(k)], 1, { pcs: pcsOfPitches([rt(k), ten(k)]), lh: 2, chord: dc(k, 3) });
       // ii and V a half bar each, I a whole bar (struck once, not tied)
       for (const [k, dur] of [[1, 2], [4, 2], [0, 4], [1, 2], [4, 2], [0, 4]]) {
         const ps = [rt(k), rt(k) + d(k + 6) - d(k), ten(k)];
-        push(ps, dur, { pcs: pcsOf(ps), lh: 3, chord: dc(k) });
+        push(ps, dur, { pcs: pcsOfPitches(ps), lh: 3, chord: dc(k) });
       }
       break;
     }
@@ -471,7 +471,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         prev = ps;
         // I and IV: the 6/9 chord; ii and V: their diatonic 7th chords (the grip's 11, 13 and 9 are its tensions)
         const six9 = mod(d(k + 2) - d(k), 12) === 4 && mod(d(k + 6) - d(k), 12) === 11;
-        push(ps, 2, { pcs: pcsOf(ps), chord: six9 ? { root: mod(d(k), 12), iv: [0, 2, 4, 7, 9] } : dc(k) });
+        push(ps, 2, { pcs: pcsOfPitches(ps), chord: six9 ? { root: mod(d(k), 12), iv: [0, 2, 4, 7, 9] } : dc(k) });
       }
       break;
     }
@@ -482,7 +482,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
     case 'alt':
     case 'lyd':
       // SPEC-HARMONY-ORDER v0.2 §3.1: the new stage steps (their own chord sequences in the key; the dorian option = minor)
-      for (const e of orderStepEvents(step, mod(d(0), 12), !!sc.minor)) push(e.ps, e.dur, { pcs: pcsOf(e.ps), lh: e.lh, chord: e.chord });
+      for (const e of orderStepEvents(step, mod(d(0), 12), !!sc.minor)) push(e.ps, e.dur, { pcs: pcsOfPitches(e.ps), lh: e.lh, chord: e.chord });
       break;
     case 'fill': {
       // H6: through ii–V–I twice, the LH rootless A or B (3-5-7-9 / 7-9-3-5; the dominant takes the 13 for the 5th),
@@ -515,7 +515,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
       };
       const durs = [2, 2, 4, 2, 2, 4];
       for (const k of [1, 4, 0, 1, 4, 0]) one(k);
-      seq.forEach((f, i) => push(f.ps, durs[i], { pcs: pcsOf(f.ps), lh: f.lh, chord: f.chord }));
+      seq.forEach((f, i) => push(f.ps, durs[i], { pcs: pcsOfPitches(f.ps), lh: f.lh, chord: f.chord }));
       break;
     }
     case 'q3':
@@ -527,7 +527,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         step === 'q3' ? { ps: [d(k), d(k + 3), d(k + 6)] } : step === 'q4' ? { ps: [d(k), d(k + 3), d(k + 6), d(k + 9)], lh: 1 } : { ps: [d(k) - 12, d(k + 2), d(k + 4), d(k + 6), d(k + 8)], lh: 1 };
       for (const k of upDown(0, n)) {
         const c = chord(k);
-        push(c.ps, 1, { pcs: pcsOf(c.ps), ...(c.lh ? { lh: c.lh } : {}), ...(isHarris(sc) ? {} : { chord: dc(k, step === '9b' ? 5 : 4) }) });
+        push(c.ps, 1, { pcs: pcsOfPitches(c.ps), ...(c.lh ? { lh: c.lh } : {}), ...(isHarris(sc) ? {} : { chord: dc(k, step === '9b' ? 5 : 4) }) });
       }
       break;
     }
@@ -543,7 +543,7 @@ export function ladderEvents(_key: number, sc: HScale, step: HStep, tonic: numbe
         if (step === 'd2') ps = [ps[2] - 12, ps[0], ps[1], ps[3]];
         if (step === 'd3') ps = [ps[1] - 12, ps[0], ps[2], ps[3]];
         if (step === 'd24') ps = [ps[0] - 12, ps[2] - 12, ps[1], ps[3]];
-        push(ps.slice().sort((a, c) => a - c), 1, { pcs: pcsOf(ps) });
+        push(ps.slice().sort((a, c) => a - c), 1, { pcs: pcsOfPitches(ps) });
       }
       break;
     }
@@ -1263,7 +1263,6 @@ interface SfEv {
   pcs?: number[];
   ct?: boolean;
 }
-const pcsOfInts = (ints: number[], r: number) => [...new Set(ints.map((x) => mod(x + r, 12)))];
 /** A close 4-note chord of `pcs` with its top voice the chord tone nearest `aim` (inside lo…hi). */
 function closeNear(pcs: number[], aim: number, lo = 67, hi = 79): number[] {
   let top = aim;
@@ -1357,8 +1356,8 @@ export const EXPRESSIONS: { r: number; m6: boolean; bass: number; en: string; he
 export function exprOf(V: number, i: number): { pcs: number[]; home: number[]; dim: number[]; bass: number; name: string } {
   const e = EXPRESSIONS[i];
   const r = mod(V + e.r, 12);
-  const home = e.m6 ? pcsOfInts([0, 3, 7, 9], r) : pcsOfInts([0, 4, 7, 10], r);
-  const dim = e.m6 ? pcsOfInts([11, 2, 5, 8], r) : pcsOfInts([2, 5, 8, 11], r);
+  const home = e.m6 ? pcsAbove(r, [0, 3, 7, 9]) : pcsAbove(r, [0, 4, 7, 10]);
+  const dim = e.m6 ? pcsAbove(r, [11, 2, 5, 8]) : pcsAbove(r, [2, 5, 8, 11]);
   return { pcs: home, home, dim, bass: mod(V + e.bass, 12), name: `${(e.m6 && [7, 10, 4].includes(e.r) ? MIN_N : MAJ_N)[r]}${e.m6 ? 'm6' : '7'}` };
 }
 
@@ -1391,7 +1390,7 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
     return out;
   };
   const V = mod(k + 7, 12);
-  const I6 = pcsOfInts([0, 4, 7, 9], k);
+  const I6 = pcsAbove(k, [0, 4, 7, 9]);
   const sixI = sixLinePair(k, 'maj7');
   if (kind === 'sf-voice') {
     const which = o === 0 ? [0, 1, 2, 3] : o === 1 ? [4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
@@ -1424,18 +1423,18 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
   if (kind === 'sf-comp') {
     // Charleston: an attack on 1 and on the "and" of 2 every bar; a dominant played as its important minor (the m6 on
     // its 5th, natural) or as the tritone's minor (the m6 a half step above it, altered); a m7 as the 6 a minor 3rd up.
-    const dom = (r: number, alt: boolean) => pcsOfInts([0, 3, 7, 9], alt ? r + 1 : r + 7);
+    const dom = (r: number, alt: boolean) => pcsAbove(alt ? r + 1 : r + 7, [0, 3, 7, 9]);
     const blues: [number, string][] = [[0, 'n'], [5, 'n'], [0, 'n'], [0, 'a'], [5, 'n'], [5, 'a'], [0, 'n'], [9, 'a'], [2, 'm'], [7, 'a'], [0, 'n'], [7, 'a']];
     const bars: { pcs: number[]; bass: number }[] =
       o === 1
         ? blues.map(([d, c]) => {
             const r = mod(k + d, 12);
-            return { pcs: c === 'm' ? pcsOfInts([0, 4, 7, 9], r + 3) : dom(r, c === 'a'), bass: r };
+            return { pcs: c === 'm' ? pcsAbove(r + 3, [0, 4, 7, 9]) : dom(r, c === 'a'), bass: r };
           })
         : [false, true].flatMap((alt) => [
             { pcs: I6, bass: k },
             { pcs: dom(k + 9, alt), bass: mod(k + 9, 12) },
-            { pcs: pcsOfInts([0, 4, 7, 9], k + 5), bass: mod(k + 2, 12) },
+            { pcs: pcsAbove(k + 5, [0, 4, 7, 9]), bass: mod(k + 2, 12) },
             { pcs: dom(k + 7, alt), bass: mod(k + 7, 12) },
           ]);
     if (o !== 1) bars.push({ pcs: I6, bass: k });
@@ -1448,10 +1447,10 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
     const bars = [sixLinePair(mod(k + 2, 12), 'hd7'), sixLinePair(V, '7b9'), sixLinePair(k, 'm6')];
     return { evs: sixLine([...bars, ...bars]), title: t(`${MIN_N[k]}m: ${SF_T.minor[1].en}`, `${MIN_N[k]}m: ${SF_T.minor[1].he}`), line: true, minor: true };
   }
-  const Fm6 = pcsOfInts([0, 3, 7, 9], k + 5);
-  const Cm6 = pcsOfInts([0, 3, 7, 9], k);
+  const Fm6 = pcsAbove(k + 5, [0, 3, 7, 9]);
+  const Cm6 = pcsAbove(k, [0, 3, 7, 9]);
   // two beats a chord, the two versions of the V twice (A♭m6, A♭°7, A♭m6, A♭°7)
-  const seq = [pcsOfInts([0, 3, 7, 9], V + 1), pcsOfInts([0, 3, 6, 9], V + 1), pcsOfInts([0, 3, 7, 9], V + 1), pcsOfInts([0, 3, 6, 9], V + 1)].flatMap((v5) => [
+  const seq = [pcsAbove(V + 1, [0, 3, 7, 9]), pcsAbove(V + 1, [0, 3, 6, 9]), pcsAbove(V + 1, [0, 3, 7, 9]), pcsAbove(V + 1, [0, 3, 6, 9])].flatMap((v5) => [
     { pcs: Fm6, bass: bassOf(k + 2), dur: 2 },
     { pcs: v5, bass: bassOf(V), dur: 2 },
     { pcs: Cm6, bass: bassOf(k), dur: 4 },
@@ -1679,7 +1678,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     const step: HStep = o >= 2 ? 'd3' : 'd2';
     const evs = withBass(ladderEvents(V, sc, step, pitchIn(V, 58), 1), V);
     const last = evs[evs.length - 1];
-    const I6 = pcsOfInts([0, 4, 7, 9], k);
+    const I6 = pcsAbove(k, [0, 4, 7, 9]);
     let v = closeNear(I6, last.ps[last.ps.length - 1]);
     v = step === 'd2' ? drop2Of(v) : [v[1] - 12, v[0], v[2], v[3]].sort((a, c) => a - c);
     evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6])].sort((a, c) => a - c) });
@@ -1698,10 +1697,10 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     // twice: the second time from the m6 nearest the 6 chord it ends on (no register jump between the two)
     let aim = 74;
     for (let pass = 0; pass < 2; pass++) {
-      const m6 = closeNear(pcsOfInts([0, 3, 7, 9], k + 2), aim);
+      const m6 = closeNear(pcsAbove(k + 2, [0, 3, 7, 9]), aim);
       const dim = m6.map((p) => (mod(p, 12) === mod(k + 9, 12) ? p - 1 : p));
       const dom = dim.map((p) => (mod(p, 12) === mod(k + 8, 12) ? p - 1 : p));
-      const six = closeNear(pcsOfInts([0, 4, 7, 9], k), dom[3]);
+      const six = closeNear(pcsAbove(k, [0, 4, 7, 9]), dom[3]);
       aim = six[3];
       const chs: [number[], number][] = [[m6, k + 2], [dim, k + 11], [dom, V], [six, k]];
       for (const [v, bass] of chs) {
@@ -1713,7 +1712,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
   }
   if (kind === 'mv-next') {
     // the dim on the key's root; each pair of neighbouring voices up a half step (a 6 chord), back, down (another 6), back
-    const dim = closeNear(pcsOfInts([0, 3, 6, 9], k), 72);
+    const dim = closeNear(pcsAbove(k, [0, 3, 6, 9]), 72);
     const seq: { pcs: number[]; v: number[] }[] = [];
     // start with the pair whose raise gives the 6 chord a minor 3rd above the key (E♭6 in C), so keys a minor 3rd
     // apart (the same dim) play the pairs in a different order
@@ -1733,14 +1732,14 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     return { evs: chain(seq), title: t(`${MAJ_N[mod(k + 3, 12)]}6 → ${MAJ_N[k]}°7 → ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.en}`, `${MAJ_N[mod(k + 3, 12)]}6 ← ${MAJ_N[k]}°7 ← ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.he}`), sig: 0 };
   }
   if (kind === 'mv-mmm') {
-    const I6 = pcsOfInts([0, 4, 7, 9], k);
+    const I6 = pcsAbove(k, [0, 4, 7, 9]);
     const seq = [
       { pcs: I6, bass: k },
-      { pcs: pcsOfInts([0, 3, 6, 9], k + 11), bass: k + 11 },
+      { pcs: pcsAbove(k + 11, [0, 3, 6, 9]), bass: k + 11 },
       { pcs: I6, bass: k + 9 },
-      { pcs: pcsOfInts([0, 3, 6, 9], k + 8), bass: k + 8 },
+      { pcs: pcsAbove(k + 8, [0, 3, 6, 9]), bass: k + 8 },
       { pcs: I6, bass: V },
-      { pcs: pcsOfInts([0, 3, 7, 9], k + 9), bass: k + 6 },
+      { pcs: pcsAbove(k + 9, [0, 3, 7, 9]), bass: k + 6 },
     ];
     return { evs: chain([...seq, ...seq.map((c) => ({ ...c }))]), title: t(`${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.en}`, `${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.he}`), sig: 0 };
   }
@@ -1772,16 +1771,16 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     const prog: [number, boolean][] = [[0, false], [9, true], [2, false], [7, true], [4, false], [9, true], [2, false], [7, true]];
     const choose = (r: number, pass: number): number[] => {
       const c = o === 1 ? (pass + r) % 4 : pass;
-      return c === 0 ? pcsOfInts([0, 4, 7, 10], r) : c === 1 ? pcsOfInts([0, 4, 7, 10], r + 6) : c === 2 ? pcsOfInts([0, 3, 7, 9], r + 7) : pcsOfInts([0, 3, 7, 9], r + 1);
+      return c === 0 ? pcsAbove(r, [0, 4, 7, 10]) : c === 1 ? pcsAbove(r + 6, [0, 4, 7, 10]) : c === 2 ? pcsAbove(r + 7, [0, 3, 7, 9]) : pcsAbove(r + 1, [0, 3, 7, 9]);
     };
     const seq: { pcs: number[]; bass: number; dur: number }[] = [];
     for (let pass = 0; pass < 4; pass++)
       for (const [dd, dom] of prog) {
         const r = mod(k + dd, 12);
-        const pcs = dom ? choose(r, pass) : dd === 0 ? pcsOfInts([0, 4, 7, 9], r) : pcsOfInts([0, 4, 7, 9], r + 3);
+        const pcs = dom ? choose(r, pass) : dd === 0 ? pcsAbove(r, [0, 4, 7, 9]) : pcsAbove(r + 3, [0, 4, 7, 9]);
         seq.push({ pcs, bass: dom && choose(r, pass).length && (o === 1 ? (pass + r) % 4 : pass) === 1 ? mod(r + 6, 12) : r, dur: 2 });
       }
-    seq.push({ pcs: pcsOfInts([0, 4, 7, 9], k), bass: k, dur: 2 });
+    seq.push({ pcs: pcsAbove(k, [0, 4, 7, 9]), bass: k, dur: 2 });
     return { evs: chain(seq), title: t(`${MAJ_N[k]}: a substitute on each V — itself, the family, the important minor, the tritone’s minor${o === 1 ? ', mixed' : ''}`, `${MAJ_N[k]}: תחליף על כל V — עצמו, המשפחה, המינור החשוב, המינור של הטריטון${o === 1 ? ', מעורב' : ''}`), sig: 0 };
   }
   if (kind === 'el-borrow') {
@@ -1816,14 +1815,14 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     let aim = 70;
     let b = 0;
     const evs: DEv[] = order.map((x) => {
-      const pcs = pcsOfInts([0, 4, 7, 10], V + x);
+      const pcs = pcsAbove(V + x, [0, 4, 7, 10]);
       const v = closeNear(pcs, aim + (x === 0 ? 0 : 1), 67, 82);
       aim = v[3];
       const e: DEv = { beat: b, dur: 2, lh: 2, ps: [...shell, ...free(v, shell)], pcs: [...new Set([...pcs, V, mod(V + 10, 12)])].sort((p, q) => p - q) };
       b += 2;
       return e;
     });
-    const I6 = pcsOfInts([0, 4, 7, 9], k);
+    const I6 = pcsAbove(k, [0, 4, 7, 9]);
     // I6's shell (root, 6) where the V's 7th steps to the 6; the RH's other two tones of I6 each nearest the chord before
     const six = pitchIn(mod(k + 9, 12), shell[1] - 4);
     const sh6 = [six - 9, six];
@@ -1841,7 +1840,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
   const sc = H_SCALES[10];
   const evs = withBass(ladderEvents(r, sc, '7b', pitchIn(r, 62), 1).slice(0, 5), V);
   const last = evs[evs.length - 1];
-  const I6 = pcsOfInts([0, 4, 7, 9], k);
+  const I6 = pcsAbove(k, [0, 4, 7, 9]);
   const v = closeNear(I6, last.ps[last.ps.length - 1] - 1);
   evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6, k])].sort((p, q) => p - q) });
   return { evs, title: t(`The tritone's minor: ${MAJ_N[r]}m6 over ${MAJ_N[V]}, moving up its scale of chords, to ${MAJ_N[k]}6`, `המינור של הטריטון: ${MAJ_N[r]}m6 מעל ${MAJ_N[V]}, עולה בסולם האקורדים שלו, אל ${MAJ_N[k]}6`), sig: 0 };

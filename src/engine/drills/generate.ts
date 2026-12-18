@@ -3,6 +3,7 @@
 
 import { dedupeNotes, guideShells, leadNotes, nineForDoubled } from './voicePlan';
 import { MAJOR_KEY_NAMES, MINOR_KEY_NAMES } from '../keyNames';
+import { pcsAbove } from '../chordPcs';
 import { generateGuitar } from './guitar';
 import { generateDrums } from './drums';
 import { chartKind, type ChartMode, type ChartVoicing, type CompRhythm } from './chartDrills';
@@ -4357,8 +4358,6 @@ function genKeysEar(s: DrillSpec): Drill {
 // and two more Harris line levels (h14 / h15). Own material in the tradition: every line and voicing is generated from
 // rules — chord tones, scales, voice leading — and none is copied from a book or a course.
 
-/** Pitch classes of intervals above a root. */
-const pcsOf = (ints: number[], root: number): number[] => [...new Set(ints.map((x) => mod(x + root, 12)))];
 /** A close block chord with `top` as the melody: the next n − 1 notes of `pcs` under it, low to high. */
 function blockUnder(top: number, pcs: number[], n = 4): number[] {
   const v = [top];
@@ -4420,13 +4419,13 @@ export const H16_BARS = [1, 1, 2, 1, 2, 2];
  * minor 6th on its 5th), Dø = Fm6, G7♭9 = A♭°7 (its 3, 5, 7, ♭9) with the other diminished between, Cm6, C6.
  */
 export function sixLinePair(r: number, q: string): { home: number[]; dim: number[] } {
-  const six = (x: number) => pcsOf([0, 4, 7, 9], x);
-  const min6 = (x: number) => pcsOf([0, 3, 7, 9], x);
-  const dimOn = (x: number) => pcsOf([11, 2, 5, 8], x);
+  const six = (x: number) => pcsAbove(x, [0, 4, 7, 9]);
+  const min6 = (x: number) => pcsAbove(x, [0, 3, 7, 9]);
+  const dimOn = (x: number) => pcsAbove(x, [11, 2, 5, 8]);
   if (q === 'm7') return { home: six(r + 3), dim: dimOn(r + 3) };
   if (q === '7') return { home: min6(r + 7), dim: dimOn(r + 7) };
   if (q === 'hd7') return { home: min6(r + 3), dim: dimOn(r + 3) };
-  if (q === '7b9') return { home: pcsOf([1, 4, 7, 10], r), dim: pcsOf([0, 3, 6, 9], r) };
+  if (q === '7b9') return { home: pcsAbove(r, [1, 4, 7, 10]), dim: pcsAbove(r, [0, 3, 6, 9]) };
   if (q === 'm6') return { home: min6(r), dim: dimOn(r) };
   return { home: six(r), dim: dimOn(r) };
 }
@@ -4471,8 +4470,8 @@ function harrisChromatic(s: DrillSpec): Drill {
     const o = opOf(s, H16_ROOTS.length - 1);
     const bars = H16_BARS[o];
     const roots = H16_ROOTS[o].map((d) => mod(key + d, 12));
-    const doms = roots.map((r) => ({ ct: pcsOf(DOM_CT, r), sc: pcsOf(SCALE_INTERVALS.mixolydian, r) }));
-    const home = pcsOf([0, 4, 7, 9], key);
+    const doms = roots.map((r) => ({ ct: pcsAbove(r, DOM_CT), sc: pcsAbove(r, SCALE_INTERVALS.mixolydian) }));
+    const home = pcsAbove(key, [0, 4, 7, 9]);
     let p = nearestIn(doms[0].ct, 79, 74, 84);
     // Every bar: 3 beats down by the rules, the 4th beat's chord tone, then a half step into a chord tone of the next
     // bar's chord (on a 2-bar chord the first bar's "next" is the same chord: the line re-enters it the same way).
@@ -4622,10 +4621,10 @@ function harrisM6Chain(s: DrillSpec): Drill {
   const chords = H24_ROOTS[o].map((d) => {
     const r = mod(key + d, 12);
     const name = keyName(r, true);
-    return { r, name, ct: pcsOf([0, 3, 7, 9], r), sc: pcsOf(SCALE_INTERVALS['six-dim-m'], r), spell: spellDegs(name, M6DIM_DEGS, MINOR_NAMES) };
+    return { r, name, ct: pcsAbove(r, [0, 3, 7, 9]), sc: pcsAbove(r, SCALE_INTERVALS['six-dim-m']), spell: spellDegs(name, M6DIM_DEGS, MINOR_NAMES) };
   });
   const endName = keyName(key, toMinor);
-  const endCt = pcsOf(toMinor ? [0, 3, 7, 9] : [0, 4, 7, 9], key);
+  const endCt = pcsAbove(key, toMinor ? [0, 3, 7, 9] : [0, 4, 7, 9]);
   const endSpell = spellDegs(endName, toMinor ? [[0, 0], [2, 3], [4, 7], [5, 9]] : [[0, 0], [2, 4], [4, 7], [5, 9]], toMinor ? MINOR_NAMES : MAJOR_NAMES);
   const stepIn = (x: number, d: number, sc: number[]) => {
     let y = x;
@@ -4789,14 +4788,14 @@ const DEG4 = [t('root', 'השורש'), t('3rd', 'הטרצה'), t('5th', 'הקו�
 
 /** Barry's chord conversions (PIANO_JAZZ): the 6th chord and the diminished that move a chord of a form. */
 function sixPair(root: number, q: string): { home: number[]; dim: number[] } {
-  const dimOn = (r: number) => pcsOf([11, 2, 5, 8], r);
-  if (q === 'maj7') return { home: pcsOf([0, 4, 7, 9], root), dim: dimOn(root) };
+  const dimOn = (r: number) => pcsAbove(r, [11, 2, 5, 8]);
+  if (q === 'maj7') return { home: pcsAbove(root, [0, 4, 7, 9]), dim: dimOn(root) };
   // m7 = the 6th chord a minor 3rd up (Dm7 = F6); ø7 = the minor 6th a minor 3rd up (Dø = Fm6); 7 = the minor 6th on
   // its 5th (G7 = Dm6, the 9th chord without its root); a diminished chord moves through its own inversions.
-  if (q === 'm7') return { home: pcsOf([0, 4, 7, 9], root + 3), dim: dimOn(root + 3) };
-  if (q === 'hd7') return { home: pcsOf([0, 3, 7, 9], root + 3), dim: dimOn(root + 3) };
-  if (q === '7') return { home: pcsOf([0, 3, 7, 9], root + 7), dim: dimOn(root + 7) };
-  const d = pcsOf([0, 3, 6, 9], root);
+  if (q === 'm7') return { home: pcsAbove(root + 3, [0, 4, 7, 9]), dim: dimOn(root + 3) };
+  if (q === 'hd7') return { home: pcsAbove(root + 3, [0, 3, 7, 9]), dim: dimOn(root + 3) };
+  if (q === '7') return { home: pcsAbove(root + 7, [0, 3, 7, 9]), dim: dimOn(root + 7) };
+  const d = pcsAbove(root, [0, 3, 6, 9]);
   return { home: d, dim: d };
 }
 
@@ -4805,8 +4804,8 @@ function genSixDim(s: DrillSpec): Drill {
   const minor = !!s.minor;
   const hs: HarrisScaleId = minor ? 'six-dim-m' : 'six-dim';
   const six = harrisInts(hs);
-  const home = pcsOf(HARRIS_SCALES[hs].chord, key);
-  const dim = pcsOf([11, 2, 5, 8], key);
+  const home = pcsAbove(key, HARRIS_SCALES[hs].chord);
+  const dim = pcsAbove(key, [11, 2, 5, 8]);
   const chordAt = (k: number) => (mod(k, 2) === 0 ? home : dim);
   const h6 = minor ? `${keyName(key, true)}m6` : `${keyName(key)}6`;
   const d7 = `${keyName(key + 11)}°7`;
@@ -4904,7 +4903,7 @@ function genSixDim(s: DrillSpec): Drill {
       const prog = op === 1 ? down : up;
       let prev: number[] | null = null;
       const evs = prog.map(([b, c], i) => {
-        const pcs = pcsOf(c, key);
+        const pcs = pcsAbove(key, c);
         const rh: number[] = prev ? voiceNear(pcs, prev, 60, 79) : voiceNear(pcs, null, 60, 79, undefined, 72);
         prev = rh;
         return evOf(i * 2, i === prog.length - 1 ? 4 : 2, rh, [pitchIn(key + b, 40)]);
@@ -4920,7 +4919,7 @@ function genSixDim(s: DrillSpec): Drill {
       // Borrowing from the next diminished: raise one note of the diminished a whole step and it is a dominant 7♭9 with
       // that note as its root; it resolves to its 6th chord a 4th up. All four notes in turn — four keys from one chord.
       const dRoot = mod(key + 11, 12);
-      const dimPcs = pcsOf([0, 3, 6, 9], dRoot);
+      const dimPcs = pcsAbove(dRoot, [0, 3, 6, 9]);
       const dimV: number[] = [];
       for (let p = 60; dimV.length < 4; p++) if (dimPcs.includes(mod(p, 12))) dimV.push(p);
       const first = Math.max(0, dimV.findIndex((p) => mod(p + 2, 12) === mod(key + 7, 12)));
@@ -4931,7 +4930,7 @@ function genSixDim(s: DrillSpec): Drill {
         evs.push(evOf(beat, 1, dimV));
         const dom = dimV.map((p, i) => (i === j ? p + 2 : p)).sort((a, b) => a - b);
         evs.push(evOf(beat + 1, 1, dom));
-        const res = voiceNear(pcsOf([0, 4, 7, 9], dimV[j] + 2 + 5), dom, 57, 79);
+        const res = voiceNear(pcsAbove(dimV[j] + 2 + 5, [0, 4, 7, 9]), dom, 57, 79);
         evs.push(evOf(beat + 2, 2, res));
         beat += 4;
       }
@@ -4943,14 +4942,14 @@ function genSixDim(s: DrillSpec): Drill {
       const mi = op === 1;
       const bars: { root: number; a: number[]; b: number[]; beats: number }[] = mi
         ? [
-            { root: 2, a: pcsOf([0, 3, 7, 9], key + 5), b: pcsOf([11, 2, 5, 8], key + 5), beats: 4 },
-            { root: 7, a: pcsOf([0, 4, 7, 10], key + 7), b: pcsOf([0, 3, 6, 9], key + 8), beats: 4 },
-            { root: 0, a: pcsOf([0, 3, 7, 9], key), b: pcsOf([11, 2, 5, 8], key), beats: 8 },
+            { root: 2, a: pcsAbove(key + 5, [0, 3, 7, 9]), b: pcsAbove(key + 5, [11, 2, 5, 8]), beats: 4 },
+            { root: 7, a: pcsAbove(key + 7, [0, 4, 7, 10]), b: pcsAbove(key + 8, [0, 3, 6, 9]), beats: 4 },
+            { root: 0, a: pcsAbove(key, [0, 3, 7, 9]), b: pcsAbove(key, [11, 2, 5, 8]), beats: 8 },
           ]
         : [
-            { root: 2, a: pcsOf([0, 4, 7, 9], key + 5), b: pcsOf([11, 2, 5, 8], key + 5), beats: 4 },
-            { root: 7, a: pcsOf([0, 3, 7, 9], key + 2), b: pcsOf([11, 2, 5, 8], key + 2), beats: 4 },
-            { root: 0, a: pcsOf([0, 4, 7, 9], key), b: pcsOf([11, 2, 5, 8], key), beats: 8 },
+            { root: 2, a: pcsAbove(key + 5, [0, 4, 7, 9]), b: pcsAbove(key + 5, [11, 2, 5, 8]), beats: 4 },
+            { root: 7, a: pcsAbove(key + 2, [0, 3, 7, 9]), b: pcsAbove(key + 2, [11, 2, 5, 8]), beats: 4 },
+            { root: 0, a: pcsAbove(key, [0, 4, 7, 9]), b: pcsAbove(key, [11, 2, 5, 8]), beats: 8 },
           ];
       const evs: ChordEv[] = [];
       let beat = 0;
@@ -5065,15 +5064,15 @@ function genSixDim(s: DrillSpec): Drill {
           }
           aux(key, rh);
         }
-        closing(beat, 4, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), prev, 57, 79)[0]), key);
+        closing(beat, 4, closeUp(pcsAbove(key, six), voiceNear(pcsAbove(key, six), prev, 57, 79)[0]), key);
       } else {
-        aux(key, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), null, 60, 76, undefined, 70)[0]));
-        aux(mod(key + 5, 12), closeUp(pcsOf(six, key + 5), voiceNear(pcsOf(six, key + 5), prev, 57, 79)[0]));
-        const ii = closeUp(pcsOf([0, 3, 7, 10], key + 2), voiceNear(pcsOf([0, 3, 7, 10], key + 2), prev, 57, 79)[0]);
+        aux(key, closeUp(pcsAbove(key, six), voiceNear(pcsAbove(key, six), null, 60, 76, undefined, 70)[0]));
+        aux(mod(key + 5, 12), closeUp(pcsAbove(key + 5, six), voiceNear(pcsAbove(key + 5, six), prev, 57, 79)[0]));
+        const ii = closeUp(pcsAbove(key + 2, [0, 3, 7, 10]), voiceNear(pcsAbove(key + 2, [0, 3, 7, 10]), prev, 57, 79)[0]);
         closing(beat, 2, ii, mod(key + 2, 12));
-        const v = closeUp(pcsOf([0, 4, 7, 10], key + 7), voiceNear(pcsOf([0, 4, 7, 10], key + 7), ii, 57, 79)[0]);
+        const v = closeUp(pcsAbove(key + 7, [0, 4, 7, 10]), voiceNear(pcsAbove(key + 7, [0, 4, 7, 10]), ii, 57, 79)[0]);
         closing(beat + 2, 2, v, mod(key + 7, 12));
-        closing(beat + 4, 4, closeUp(pcsOf(six, key), voiceNear(pcsOf(six, key), v, 57, 79)[0]), key);
+        closing(beat + 4, 4, closeUp(pcsAbove(key, six), voiceNear(pcsAbove(key, six), v, 57, 79)[0]), key);
       }
       const sp = { ...s, hands: 'RL' as const };
       const ttl = op === 1
@@ -5109,14 +5108,14 @@ function genSixDim(s: DrillSpec): Drill {
     case 'sd-m6keys': {
       // One minor 6th, three basses: Xm6 over X, then over the 6th (= m7♭5 a minor 3rd below) and the 4th (= the 9 chord
       // without its root a 5th below), resolving to the 6th chord a 4th above that 9 chord. Op 1: from the ♭3 up.
-      const m6 = pcsOf([0, 3, 7, 9], key);
+      const m6 = pcsAbove(key, [0, 3, 7, 9]);
       const rh = op === 1 ? voiceNear(m6, null, 60, 75, undefined, 66) : voiceNear(m6, null, 62, 77, undefined, 70);
       // Owner 2026-12-08 (voice-leading-default, from T3): no doubled root — over a bass the shape already holds (its
       // root, its 6th) the RH leaves that note to the bass; the moving bass is the point, so it stays.
       const basses = [0, 9, 5];
       const noBass = (v: number[], bassPc: number) => v.filter((p) => mod(p - bassPc, 12) !== 0);
       const evs: ChordEv[] = basses.map((b, i) => evOf(i * 2, 2, noBass(rh, key + b), [pitchIn(key + b, 36)]));
-      const res = voiceNear(pcsOf([0, 4, 7, 9], key + 10), rh, 57, 79);
+      const res = voiceNear(pcsAbove(key + 10, [0, 4, 7, 9]), rh, 57, 79);
       evs.push(evOf(6, 4, noBass(res, key + 10), [pitchIn(key + 10, 36)]));
       const sp = { ...s, hands: 'RL' as const };
       const k = keyName(key);
@@ -5131,7 +5130,7 @@ function genSixDim(s: DrillSpec): Drill {
       // Dm6 row): the V's m6 from the fifth over the ii bass, then over the V bass, then I6. The RH voice-leads (smallest
       // motion, voiceNear) and leaves the bass's note to the bass (no doubled root, voice-leading-default).
       const noBass = (v: number[], bassPc: number) => v.filter((p) => mod(p - bassPc, 12) !== 0);
-      const I6 = pcsOf(HARRIS_SCALES['six-dim'].chord, key);
+      const I6 = pcsAbove(key, HARRIS_SCALES['six-dim'].chord);
       const evs: ChordEv[] = [];
       let prev: number[] | null = null;
       const push = (pcs: number[], bassPc: number, beat: number, dur: number) => {
@@ -5201,8 +5200,8 @@ function sixFormEvs(bars: [number, string][][], key: number, pair: (r: number, q
 }
 /** sixPair for the new forms: a minor tonic as its m6 (Cm6 / B°7), V7♭9 and V7alt as G7 ↔ A♭°7 (as k-sixdim 8 minor), I6 as I. */
 function sixPairForm(r: number, q: string): { home: number[]; dim: number[] } {
-  if (q === 'm6') return { home: pcsOf([0, 3, 7, 9], r), dim: pcsOf([11, 2, 5, 8], r) };
-  if (q === '7b9' || q === 'alt') return { home: pcsOf([0, 4, 7, 10], r), dim: pcsOf([1, 4, 7, 10], r) };
+  if (q === 'm6') return { home: pcsAbove(r, [0, 3, 7, 9]), dim: pcsAbove(r, [11, 2, 5, 8]) };
+  if (q === '7b9' || q === 'alt') return { home: pcsAbove(r, [0, 4, 7, 10]), dim: pcsAbove(r, [1, 4, 7, 10]) };
   return sixPair(r, q === '6' ? 'maj7' : q);
 }
 
@@ -5309,7 +5308,7 @@ const lineChord = (c: LChord) => {
   const own = c.tones;
   // a chord whose own tones differ from its template (a triad, an augmented chord): they are the targets, the guide tones its 3rd and 7th
   const guide = own ? own.filter((x) => x === 3 || x === 4 || x === 9 || x === 10 || x === 11).filter((x) => x !== 9 || own.some((y) => y === 3 || y === 4)) : LINE_Q[c.q].guide;
-  return { ct: pcsOf(own ?? LINE_Q[c.q].ct, c.r), sc: pcsOf(LINE_Q[c.q].sc, c.r), guide: pcsOf(guide.length ? guide : [own?.[0] ?? 0], c.r) };
+  return { ct: pcsAbove(c.r, own ?? LINE_Q[c.q].ct), sc: pcsAbove(c.r, LINE_Q[c.q].sc), guide: pcsAbove(c.r, guide.length ? guide : [own?.[0] ?? 0]) };
 };
 
 /**
@@ -5653,16 +5652,16 @@ function twoHand(s: DrillSpec, chords: HCh[], ttl: T2, keySig: string, o: { lh: 
   let pr: number[] | null = null;
   let beat = 0;
   const evs = chords.map((c, i) => {
-    const lhPcs = pcsOf(c.lh, c.r);
+    const lhPcs = pcsAbove(c.r, c.lh);
     const lh: number[] = c.exact ? c.lh.map((x) => pitchIn(c.r, 36) + x) : pl ? voiceNear(lhPcs, pl, o.lh[0], o.lh[1]) : voiceNear(lhPcs, null, o.lh[0], o.lh[1], undefined, (o.lh[0] + o.lh[1]) / 2);
     const lo = Math.max(o.rh[0], Math.max(...lh) + 1);
-    const rhPcs = pcsOf(c.rh, c.r);
+    const rhPcs = pcsAbove(c.r, c.rh);
     const rh: number[] = pr ? voiceNear(rhPcs, pr, lo, o.rh[1]) : voiceNear(rhPcs, null, lo, o.rh[1], undefined, o.rhAim ?? 72);
     pl = lh;
     pr = rh;
     const [b, d] = o.times ? o.times[i] : [beat, c.beats];
     beat += c.beats;
-    return evOf(b, d, rh, lh, pcsOf(c.more ?? [], c.r));
+    return evOf(b, d, rh, lh, pcsAbove(c.r, c.more ?? []));
   });
   const sp: DrillSpec = { ...s, hands: 'RL' };
   const hd = chordDrill(sp, evs, title([ttl], sp), 60, {}, keySig);
@@ -5795,7 +5794,7 @@ function genReharm(s: DrillSpec): Drill {
       ];
       let prev: number[] | null = null;
       tri.forEach(([d, maj], i) => {
-        const pcs = pcsOf(maj ? [0, 4, 7] : [0, 3, 7], key + d);
+        const pcs = pcsAbove(key + d, maj ? [0, 4, 7] : [0, 3, 7]);
         const rh: number[] = prev ? voiceNear(pcs, prev, 57, 79) : voiceNear(pcs, null, 57, 79, undefined, 67);
         prev = rh;
         evs.push(i % 2 === 0 ? evOf(i * 2, 2, rh, lh) : evOf(i * 2, 2, rh, [], [key, key + 7]));
@@ -5836,7 +5835,7 @@ function genReharm(s: DrillSpec): Drill {
           }
           walk.forEach((p, k) => buf.add(beat + k, 1, [{ pitch: p, hand: 'L' }]));
           bass = walk[walk.length - 1];
-          const g = pcsOf(LINE_Q[q].guide, r);
+          const g = pcsAbove(r, LINE_Q[q].guide);
           const gv: number[] = prevG ? voiceNear(g, prevG, 57, 69) : voiceNear(g, null, 57, 69, undefined, 62);
           prevG = gv;
           const hits: [number, number][] = len === 4 ? [[0, 1.5], [1.5, 2.5]] : [[0, 2]];
@@ -5861,7 +5860,7 @@ function genReharm(s: DrillSpec): Drill {
           // A two-feel: LH root on 1, the 5th on 3; RH rootless chords on 2 and 4.
           const root = nearestIn([r], bass, 36, 47);
           bass = root;
-          const g = pcsOf(RH_Q[q].slice(0, 3), r);
+          const g = pcsAbove(r, RH_Q[q].slice(0, 3));
           const gv: number[] = prevG ? voiceNear(g, prevG, 55, 70) : voiceNear(g, null, 55, 70, undefined, 62);
           prevG = gv;
           for (let b = 0; b < len; b += 2) {
@@ -5891,10 +5890,10 @@ function genReharm(s: DrillSpec): Drill {
         const root = mod(key + ped, 12);
         const lp = pitchIn(root, 36);
         const lh = [lp, lp + 7];
-        const pcs = pcsOf(maj ? [0, 4, 7] : [0, 3, 7], root + d);
+        const pcs = pcsAbove(root + d, maj ? [0, 4, 7] : [0, 3, 7]);
         const rh: number[] = prev ? voiceNear(pcs, prev, 60, 81) : voiceNear(pcs, null, 60, 81, undefined, 70);
         prev = rh;
-        const more = pcsOf(mode, root);
+        const more = pcsAbove(root, mode);
         evs.push(i % 2 === 0 ? evOf(i * 2, 2, rh, lh, more) : evOf(i * 2, 2, rh, [], [...more, root, root + 7]));
       });
       const sp: DrillSpec = { ...s, hands: 'RL' };

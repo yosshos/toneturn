@@ -566,7 +566,7 @@ export function currentLevel(fam: FamilyDef, items: Record<string, ItemState>, o
 }
 
 /** Families the player has started (any take) — Today prefers them; new players get scales + fingers (+ harris when the
- *  track record holds jazz: `tracks`, styleFocus.tracksOf; absent = the default record). */
+ *  track record holds jazz: `tracks`, trackRecord.tracksOf; absent = the default record). */
 export function activeFamilies(settings: DrillSettings & { bassTuning?: string; drumMic?: DrumMic; tracks?: readonly string[] }, items: Record<string, ItemState>, start: Partial<Record<FamilyId, number>> = {}): FamilyDef[] {
   const shown = shownFamilies(settings);
   const used = shown.filter((f) => Object.values(items).some((s) => s.family === f.id && s.takes > 0) || start[f.id] !== undefined);

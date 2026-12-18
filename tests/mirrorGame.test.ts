@@ -2,7 +2,7 @@
 // six links (rated events, XP, path step in the Jazz course, workout, games list / boards, badge and glyph).
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { CADENCES, MIRROR_ITEMS, MIRROR_KEYS, chordOf, chordPcs, isMirrorSave, mirrorAnswer, mirrorChord, mirrorItem, mirrorOver, mirrorPc, mirrorResult, mirrorSp, newMirrorSave, niceName, roundMs, spName, kindOf } from '../src/engine/mirrorGame';
+import { CADENCES, MIRROR_ITEMS, MIRROR_KEYS, chordOf, mirrorPcs, isMirrorSave, mirrorAnswer, mirrorChord, mirrorItem, mirrorOver, mirrorPc, mirrorResult, mirrorSp, newMirrorSave, niceName, roundMs, spName, kindOf } from '../src/engine/mirrorGame';
 import { mirror } from '../src/engine/topicsHarmony3';
 import { GAME_STEPS, GAME_PREREQ } from '../src/engine/path';
 import { BONUS_GAMES, bonusSteps } from '../src/engine/pathBonus';
@@ -43,7 +43,7 @@ describe('the theory (axis between ♭3 and 3 of the tonic)', () => {
     for (const K of MIRROR_KEYS)
       for (const q of ['maj', 'm', 'maj7', 'm7', '7', 'm7b5'] as const) {
         const c = chordOf(K.sp, q);
-        expect(set(chordPcs(mirrorChord(K.sp, c))), `${c.name}`).toEqual(set(chordPcs(c).map((p) => mirrorPc(K.pc, p))));
+        expect(set(mirrorPcs(mirrorChord(K.sp, c))), `${c.name}`).toEqual(set(mirrorPcs(c).map((p) => mirrorPc(K.pc, p))));
       }
   });
 });

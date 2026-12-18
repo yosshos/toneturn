@@ -6,7 +6,8 @@
 
 import { expTimeMs } from './analyze';
 import type { Drill, PlayedNote, TakeMetrics } from './types';
-import { bassPcOf, chordPcs, colourPcs, GQ_IV, type GChord } from '../progGrid';
+import { pcsAbove } from '../chordPcs';
+import { bassPcOf, gridIntervals, colourPcs, GQ_IV, type GChord } from '../progGrid';
 import { allowedPcs, contradictionsOf, vchord, type VChord } from '../voicing';
 
 const mod12 = (n: number) => ((Math.round(n) % 12) + 12) % 12;
@@ -61,7 +62,7 @@ export interface HarmonyReport {
 export function harmonyChord(c: Pick<GChord, 'root' | 'q' | 'x' | 'sym'>, beat: number, dur: number): HarmonyChord {
   const iv = GQ_IV[c.q];
   const guide = [iv[1], iv[3] ?? iv[2]].map((i) => mod12(c.root + i));
-  return { beat, dur, sym: c.sym, root: mod12(c.root), pcs: chordPcs(c), colour: colourPcs(c), guide, bass: bassPcOf(c) };
+  return { beat, dur, sym: c.sym, root: mod12(c.root), pcs: pcsAbove(c.root, gridIntervals(c)), colour: colourPcs(c), guide, bass: bassPcOf(c) };
 }
 
 /** The voicing engine's chord of a plan chord (its tones and colours over the root). */

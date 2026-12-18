@@ -31,7 +31,7 @@ import { DEFAULT_DRILL_SETTINGS } from '../engine/drills/types';
 import type { ItemState } from '../engine/drills/types';
 import type { PianoSubId } from '../engine/subAreas';
 import { runOk } from '../engine/piece/coach';
-import { styleWeight } from '../engine/styleFocus';
+import { styleWeight } from '../engine/trackRecord';
 import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
 import { OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';

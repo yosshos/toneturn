@@ -2,7 +2,7 @@
 // next pieces from the library. Nothing here is a new picker: the candidates are the library's own records, ranked first
 // by the Repertoire ladder's shelf (engine/repLadder.ts shelfOf — the pieces that fill the learner's next level, already
 // ranked there), then by what the learned piece trained (shared technique tags), the style focus's weight
-// (styleFocus.ts styleWeight: focus weighs, never locks), the next step up in difficulty (owner 2026-12-13: the piece a
+// (trackRecord.ts styleWeight: focus weighs, never locks), the next step up in difficulty (owner 2026-12-13: the piece a
 // little harder than the one just learned, engine/library/levelStep.ts), the canon's essential mark and the library's
 // own order.
 // Level fit: at the learner's level or one step up (the learned piece's level, or the ladder's when higher); widened by a
@@ -41,7 +41,7 @@ export interface WhatNextIn {
   learned: ReadonlySet<string>;
   /** The ladder shelf's picks (library ids, best first) and what each fills (repLadder ShelfPick.fills). */
   shelf?: readonly { id: string; fills: readonly string[] }[];
-  /** The style focus's weight of a style (styleFocus.ts styleWeight for the course); absent = 1. */
+  /** The style focus's weight of a style (trackRecord.ts styleWeight for the course); absent = 1. */
   weight?: (s: StyleId) => number;
   /** Most picks (default 3). */
   max?: number;

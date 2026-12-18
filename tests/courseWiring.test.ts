@@ -675,7 +675,7 @@ const RATCHETS: Record<string, { re: RegExp; scope?: Scope }> = {
 // (engine/challenge.ts courseKeyedLiteral 1, CHAL_NPS_REF: reviewed in P3, main has it since 0.198.1)
 const RAISES: { ratchet: string; file: string; to: number; why: string }[] = [
   { ratchet: 'partialRecord', file: 'engine/jazzFold.ts', to: 2, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
-  { ratchet: 'partialRecord', file: 'engine/styleFocus.ts', to: 2, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
+  { ratchet: 'partialRecord', file: 'engine/trackRecord.ts', to: 1, why: 'the per-course settings map type (courseTracks) moved here from engine/styleFocus.ts with the track record (one count moved, the total is unchanged); keyed by course, no course is named' },
   { ratchet: 'partialRecord', file: 'storage/progress.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
   { ratchet: 'partialRecord', file: 'engine/registry/settings.ts', to: 1, why: 'SPEC-COURSE-ENTRY §3.4-3.5: a per-course settings map type (courseTracks / styleFocus / courseSet), keyed by course; no course is named' },
   { ratchet: 'courseCompare', file: 'engine/styleFocus.ts', to: 9, why: 'SPEC-WORKOUT-SUBAREA §8: the old per-instrument jazz settings read (legacyJazzInstrument) moved here from engine/jazzFold.ts (3 → 0), a migration read; no new check' },

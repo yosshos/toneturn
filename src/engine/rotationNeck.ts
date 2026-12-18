@@ -6,7 +6,8 @@
 // most a fret, only to bring the chord's root under the low strings. Any 5-fret box on a neck tuned mostly in 4ths
 // holds all twelve notes, so the scale is always complete in place. Pure.
 import { noteAt, type NeckPos, type Tuning } from './fretboard';
-import { chordPcs } from './rotation';
+import { soundingOf } from './rotation';
+import { pcsOfChord } from './chordPcs';
 import { cellNotes, type RotationSheet, type SheetCell } from './rotationSheet';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -140,7 +141,7 @@ export function nextLo(t: Tuning, prevLo: number, chordRoot: number, home: numbe
 export function cellChord(c: SheetCell, sheet: RotationSheet): { root: number; pcs: number[] } {
   const span = sheet.plan.find((x) => Math.abs(x.span.at - c.at) < 1e-6)?.span;
   if (!span) return { root: c.root, pcs: [mod(c.root)] };
-  return { root: mod(span.sub ? span.sub.root : span.root), pcs: chordPcs(span) };
+  return { root: mod(span.sub ? span.sub.root : span.root), pcs: pcsOfChord(soundingOf(span)) };
 }
 
 /** One cell's scale in a box at `lo`: the chord root, the chord tones, the colour notes, the rest of the scale. */

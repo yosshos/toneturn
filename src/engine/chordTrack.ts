@@ -16,6 +16,7 @@
 
 import { chordTemplate, type ChordQuality } from './chordRecognize';
 import { fft } from './beatTrack';
+import { pcsAbove } from './chordPcs';
 import { downsample } from './yin';
 import type { ChordParts } from './drills/chartCells';
 
@@ -55,7 +56,7 @@ const QSYM: Record<TrackQuality, string> = { M: '', m: 'm', '7': '7', maj7: 'maj
 /** A heard segment's chord as label parts (chartCells chordLabel names it), null when the segment has no chord. */
 export const trackChordParts = (s: Pick<ChordSeg, 'root' | 'q'>): ChordParts | null => (s.root === null || s.q === null ? null : { root: s.root, suffix: QSYM[s.q], names: NAMES });
 /** Pitch classes of a segment's chord. */
-export const segPcs = (s: Pick<ChordSeg, 'root' | 'q'>) => (s.root === null || s.q === null ? [] : TRACK_INTS[s.q].map((i) => mod12(s.root! + i)));
+export const segPcs = (s: Pick<ChordSeg, 'root' | 'q'>) => (s.root === null || s.q === null ? [] : pcsAbove(s.root, TRACK_INTS[s.q]));
 
 /** Centred cosine (Pearson) of two 12-vectors. */
 export function pearson(a: number[], b: number[]): number {

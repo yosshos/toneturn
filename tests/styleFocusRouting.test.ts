@@ -6,7 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { addDays, improvStyleOf, tracksOf, offeredWeights, styleWeight, weightedFocus, heaviestStyle, logStyleMinutes, heavyStyle, type StyleFocus } from '../src/engine/styleFocus';
+import { addDays, logStyleMinutes, heavyStyle, type StyleFocus } from '../src/engine/styleFocus';
+import { improvStyleOf, tracksOf, offeredWeights, styleWeight, weightedFocus, heaviestStyle } from '../src/engine/trackRecord';
 import { stylesFor } from '../src/engine/styles';
 import { catalog } from '../src/engine/drills/generate';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';

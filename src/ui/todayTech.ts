@@ -13,7 +13,7 @@ import { playerTier, playerTierAcc } from '../engine/drills/tiers';
 import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { keyPreferOf, keySubGates } from './courseProgress';
-import { inJazz, planRecordOf, weightedFocus } from '../engine/styleFocus';
+import { inJazz, planRecordOf, weightedFocus } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { freezePlan, openedByTier, resizePlan, thawPlan, todayTechPlan, weekGroupFor, weekKeyFromMatrix, type FrozenPlan, type PlanCell } from '../engine/drills/todayPlan';
 
