@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup: one course-entry flow (SPEC-COURSE-ENTRY v0.1)</title>
+<title>Mockup: one course-entry flow (SPEC-COURSE-ENTRY v0.2)</title>
 <!--
   ABOUT THIS MOCKUP (read first)
   Spec: docs/SPEC-COURSE-ENTRY.md, approved 2026-12-18 with D1-D9 as recommended.
@@ -28,6 +28,11 @@
      The group header "My path & learning" / "המסלול והלמידה שלי" becomes "My practice & learning" / "האימון והלמידה שלי".
      One new line points to Course settings.
   9. Home: a one-time "Add another course" card after the first course's first success (new).
+  10. v0.2 (owner 2026-12-18): Goal, New steps and the ways of answering move into each course's Course settings; each
+     course lists only its own goal options and only the answer modes it has content for. Global Settings -> Practice keeps
+     the intro questions, the daily time and days, and the exercise helps; "Share my stats" moves to Privacy & data.
+  11. v0.2: the instrument check runs the timing calibration right after the first note (MIDI or microphone), with the
+     take's own timing card; states ready / calibrating / done / not steady; one line names where to run it again.
 
   SPEC POINTS THE MOCKUP HAD TO INTERPRET
   a. Dot count: one dot per entry step for the chosen course (entrySteps). The ratings share the "where" dot, as today.
@@ -52,6 +57,14 @@
      one fact has one look in both places.
   k. Ear's Jazz extra is shown on in Ear's Course settings (the owner's migrated jazz focus); for a new learner all
      extras start off (Tracks step).
+  l. v0.2: Goal in Ear shows "An ear for jazz", greyed, "Set by the Jazz add-on while it is on" (today's rule: Ear's jazz
+     focus sets the goal). Drums has one goal, so it shows no Goal row.
+  m. v0.2: the ways of answering keep today's chips ("No singing", "No microphone"); a course shows only the chips it has
+     content for. Piano's line says what "No microphone" does there.
+  n. v0.2: the timing card is the take gate's card (LatencyGateCard) placed under the heard line; the full-check "Skip for
+     now" is gone once a note is heard (the card's own Skip takes its place). Done drops the card title and shows one line.
+  o. v0.2: the guitar how-line reads "pluck one string" (today's gate says "clap or pluck"): the instrument row gives it.
+  p. v0.2: the "run it again" line names the row the learner taps on Instruments & devices (Piano; Microphone & timing).
 -->
 <style>
 @font-face { font-family: 'Rubik Variable'; font-weight: 300 900; src: url('../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -158,6 +171,22 @@ bdi { unicode-bidi: isolate; }
 .cs-rate-chips .chip { justify-content: center; min-height: 40px; padding: 8px 12px; }
 .cs-rate-ends { display: flex; justify-content: space-between; color: var(--ink-dim); font-size: 14px; }
 .cs-listen { display: grid; justify-items: center; padding: 40px 0 36px; }
+/* the instrument check after the first note: Toni + the heard line in one row, then the take's timing gate card
+   (features.css .latency-gate / .lat-pad, coursestart.css .cs-readout) */
+.cs-listen.cs-heard { display: flex; align-items: center; gap: 10px; padding: 0; justify-items: start; }
+.cs-heard .cs-readout { text-align: start; }
+.cs-readout b { font-size: 18px; font-weight: 600; }
+.latency-gate { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow); }
+.latency-gate p { margin: 0; }
+.latency-gate .lg-title b { font-weight: 600; font-size: 17px; }
+.latency-gate .lg-how { font-size: 16px; line-height: 1.45; }
+.latency-gate .btn { justify-self: stretch; }
+.lat-pad { width: 112px; height: 112px; justify-self: center; border-radius: 32px; background: var(--purple); color: #fff; font-size: 32px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 6px 0 rgba(30,16,51,.25); }
+.lg-count { text-align: center; }
+.lg-done { font-weight: 600; font-size: 17px; color: var(--ink); }
+.field-hint.warn { color: #9a3412; }
+.lg-again { font-size: 14px; }
+.lg-again .crumb { white-space: nowrap; }
 /* chips (features.css intake-chips, v2 skin) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink-soft); font-weight: 500; font-size: 16.2px; box-sizing: border-box; white-space: nowrap; }
@@ -244,6 +273,7 @@ bdi { unicode-bidi: isolate; }
 .k-card .lnk { color: var(--purple); text-align: center; font-size: 16px; padding: 8px 0; }
 .field-row { display: flex; align-items: center; gap: 12px; }
 .field-row > span:first-child { flex: 1; }
+.select.is-off { color: var(--ink-dim); background: var(--card-2); }
 .select { display: flex; align-items: center; justify-content: space-between; min-height: 40px; min-width: 200px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-sizing: border-box; }
 .intake-sub { font-size: 14.6px; font-weight: 500; color: var(--ink-dim); margin: 0; }
 .wseg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border-radius: 12px; background: var(--card-2); }
@@ -266,13 +296,13 @@ bdi { unicode-bidi: isolate; }
 </style>
 </head>
 <body>
-<div class="bar"><b>SPEC-COURSE-ENTRY v0.1 · mockup</b><span>one course-entry flow</span><span class="sp"></span>
+<div class="bar"><b>SPEC-COURSE-ENTRY v0.2 · mockup</b><span>one course-entry flow</span><span class="sp"></span>
   <span class="grp" id="fLang"><button data-v="both">Both</button><button data-v="he">עברית</button><button data-v="en">English</button></span>
   <span class="grp" id="fDev"><button data-v="both">Both</button><button data-v="phone">Phone 390</button><button data-v="desk">Desktop 1280</button></span>
   <button class="go" id="present">Present</button></div>
 <div class="intro" id="intro">
   <h1>One course-entry flow: first entry, add a course, a course's own settings</h1>
-  <div class="he"><b>בקצרה:</b> בוחרים קורס אחד, אחר כך המסלולים שלו (כותרת "מסלולים", בלי שאלה), "איפה אתם?", בדיקת הכלי, ובסוף: בדיקת רמה או מההתחלה. כל צעד נשמר מיד. הגדרות של קורס עוברות לתוך הקורס, וההגדרות הכלליות נשארות בלי פריט של קורס. הפתקים הצהובים מתחת לכל מסך אומרים לאן "חזרה" וטעינה מחדש מחזירות.</div>
+  <div class="he"><b>עדכון 18.12:</b> מטרה, ״הצעד החדש״ ודרכי מענה עוברות להגדרות של כל קורס. בהגדרות הכלליות נשאר רק מה שמשותף לכל האפליקציה. בבדיקת הכלי, אחרי הצליל הראשון, רץ מיד כיול התזמון (מקלדת או מיקרופון). מסכים חדשים: קבוצה 4 וקבוצה 6.<br><b>בקצרה:</b> בוחרים קורס אחד, אחר כך המסלולים שלו (כותרת "מסלולים", בלי שאלה), "איפה אתם?", בדיקת הכלי, ובסוף: בדיקת רמה או מההתחלה. כל צעד נשמר מיד. הגדרות של קורס עוברות לתוך הקורס, וההגדרות הכלליות נשארות בלי פריט של קורס. הפתקים הצהובים מתחת לכל מסך אומרים לאן "חזרה" וטעינה מחדש מחזירות.</div>
   <h2>Differences from today's screens</h2>
   <ol>
     <li>Course step: one course (radio), not several. The "Pick as many" hint is gone; a new hint under the grid: "You can add more courses later." The drums note under the grid stays as today.</li>
@@ -284,6 +314,8 @@ bdi { unicode-bidi: isolate; }
     <li>Course settings is new: a sheet on the phone, a centred dialog on a computer (the course sheet's own frame).</li>
     <li>Settings → Practice: "My path" is renamed "My learning" / "הלמידה שלי", the "Path" row "New steps" / "הצעד החדש" (D6), and the group header "My path &amp; learning" becomes "My practice &amp; learning" / "האימון והלמידה שלי". Exam prep, tracks, extra packs, Rebuild and the fingering coach leave. One new line points to Course settings.</li>
     <li>Home: a one-time "Add another course" card after the first course's first success.</li>
+    <li><b>v0.2</b> (owner 2026-12-18): Goal, New steps and Ways of answering move into each course's Course settings. Each course lists only its own goals and the answer modes it has content for (piano: no singing). Settings → Practice keeps only app-wide items; "Share my stats" moves to Privacy &amp; data.</li>
+    <li><b>v0.2</b>: the instrument check runs the timing calibration right after the first note, for MIDI and for the microphone (ready, calibrating, done, not steady). One line says where to run it again.</li>
   </ol>
   <h2>Spec points the mockup had to interpret</h2>
   <ol type="a">
@@ -298,6 +330,11 @@ bdi { unicode-bidi: isolate; }
     <li>"Add another course" card: on Today, under the course card; "Choose a course" opens the course sheet with its new-course list open, "Not now" hides it for good. The content above it is today's Home.</li>
     <li>Exam prep in Ear's Course settings uses the existing Ear header switch, so the one fact has one look in both places.</li>
     <li>Ear's Jazz extra is shown on in Ear's Course settings (the owner's migrated jazz focus); for a new learner every extra starts off.</li>
+    <li>v0.2: Ear's Goal shows "An ear for jazz", greyed, "Set by the Jazz add-on while it is on" (today's rule). Drums has one goal and shows no Goal row.</li>
+    <li>v0.2: the ways of answering keep today's chips; a course shows only the chips it has content for.</li>
+    <li>v0.2: the timing card is the take gate's own card under the heard line. Once a note is heard, the card's Skip replaces "Skip for now". Done shows one line, no title.</li>
+    <li>v0.2: the guitar how-line says "pluck one string" (today's gate: "clap or pluck"), from the instrument row.</li>
+    <li>v0.2: the "run it again" line names the row the learner taps (Piano; Microphone &amp; timing).</li>
   </ol>
 </div>
 <div class="stage" id="stage"></div>
@@ -334,11 +371,13 @@ const cname = (c) => T(CN[c][0], CN[c][1]);
 const TRN = { classical: ['Classical', 'קלאסי'], jazz: ['Jazz', 'ג׳אז'], pop: ['Pop & rock', 'פופ ורוק'], maqam: ['Maqam & Middle-Eastern rhythm', 'מקאמים ומקצבים מזרחיים'], absolute: ['Absolute pitch', 'שמיעה מוחלטת'], production: ['Production ear', 'אוזן של הפקה'], 'post-tonal': ['Post-tonal', 'פוסט־טונלי'] };
 const tn = (t) => T(TRN[t][0], TRN[t][1]);
 const ROW = {
-  keys: { tracks: ['classical', 'jazz'], pick: 'many', extras: ['pop'] },
-  guitar: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [] },
-  voice: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [] },
-  ear: { tracks: [], pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'] },
+  keys: { tracks: ['classical', 'jazz'], pick: 'many', extras: ['pop'], goals: ['general', 'read'], answers: ['mic'], settings: ['goal', 'pathMode', 'answers', 'channelSelf', 'fingerCoach'] },
+  guitar: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], goals: ['guitar', 'read'], answers: [], settings: ['goal', 'pathMode', 'channelSelf'] },
+  voice: { tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], goals: ['sing', 'read'], answers: [], settings: ['goal', 'pathMode'] },
+  ear: { tracks: [], pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], goals: ['general', 'read'], answers: ['sing', 'mic'], settings: ['examPrep', 'goal', 'pathMode', 'answers'] },
 };
+// the path goals' names (path.ts GOAL_NAMES)
+const GOALN = { general: ['A bit of everything', 'קצת מהכל'], read: ['Read & write music', 'לקרוא ולכתוב תווים'], guitar: ['A guitarist’s ear', 'אוזן של גיטריסט'], sing: ['Sing in tune', 'לשיר מדויק'], jazz: ['An ear for jazz', 'אוזן לג׳אז'] };
 
 // ───────────────────────────────── shared pieces
 const dots = (n, at) => `<div class="ob-progress" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<i class="${k < at ? 'done' : k === at ? 'now' : ''}"></i>`).join('')}</div>`;
@@ -413,6 +452,36 @@ function e3s() {
     <div class="cs-listen">${TONI.replace(/width="\d+" height="\d+"/, 'width="96" height="96"')}</div>
     ${cont(T('Start listening', 'להתחיל להקשיב'))}<span class="link">${T('Skip for now', 'לדלג בינתיים')}</span>`);
 }
+// the timing check inside the instrument check: the take gate's card (LatencyGateCard) and its run (useLatencyRun),
+// placed under the heard line. `via`: the input that heard the first note (MIDI key or microphone).
+const SETUP = {
+  keys: { title: ['Play any key', 'נגנו על קליד כלשהו'], heard: ['That was C. Here is its chord.', 'שמענו דו. הנה האקורד שלו.'], row: ['Piano', 'פסנתר'] },
+  guitar: { title: ['Pluck the low string', 'פרטו על המיתר הנמוך'], heard: ['E — the string comes through.', 'מי — המיתר נשמע טוב.'], row: ['Microphone & timing', 'מיקרופון ותזמון'] },
+};
+const GATE = {
+  midi: { title: ['One-time timing check for this keyboard', 'בדיקת תזמון חד־פעמית למקלדת הזאת'], go: ['Press any key to start the clicks, then a key on every click.', 'לחצו על קליד כלשהו כדי להתחיל את הקליקים, ואז קליד על כל קליק.'], how: ['Press any key on every click.', 'לחצו על קליד כלשהו בכל קליק.'], done: ['Timing set for this keyboard.', 'התזמון של המקלדת הזאת נקבע.'] },
+  mic: { title: ['One-time timing check for this microphone', 'בדיקת תזמון חד־פעמית למיקרופון הזה'], go: ['Tap Start, then pluck one string on every click.', 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.'], how: ['Pluck one string on every click.', 'פרטו על מיתר אחד בכל קליק.'], done: ['Timing set for this microphone.', 'התזמון של המיקרופון הזה נקבע.'] },
+};
+const againLine = (c) => {
+  const crumbs = [T('Settings', 'הגדרות'), T('Instruments & devices', 'כלים וציוד'), T(SETUP[c].row[0], SETUP[c].row[1]), T('Timing calibration', 'כיול תזמון')];
+  return `<p class="field-hint lg-again">${T('To run it again later:', 'להריץ שוב בהמשך:')} ${crumbs.map((x, i) => `<span class="crumb">${x}${i < crumbs.length - 1 ? ' ›' : ''}</span>`).join(' ')}</p>`;
+};
+function e3cal(c, via, state) {
+  const sx = SETUP[c], g = GATE[via];
+  const Tg = (k) => T(g[k][0], g[k][1]);
+  const heardLine = `<div class="cs-listen cs-heard">${TONI.replace(/width="\d+" height="\d+"/, 'width="64" height="64"')}<div class="cs-readout"><b>${T(sx.heard[0], sx.heard[1])}</b></div></div>`;
+  let card = `<section class="latency-gate">${state === 'done' ? '' : `<p class="lg-title"><b>${Tg('title')}</b></p>`}`;
+  if (state === 'ready') card += `<p class="field-hint">${T('Every device delays the sound a little. 16 clicks, about 12 seconds, so your timing is judged fairly.', 'כל מכשיר משהה את הצליל מעט. 16 קליקים, כ־12 שניות, כדי שהתזמון שלכם יישפט בהגינות.')}</p>
+      <p class="lg-how">${Tg('go')}</p><span class="btn primary">${T('Start (16 clicks)', 'להתחיל (16 קליקים)')}</span>`;
+  if (state === 'run') card += `<p class="lg-how">${Tg('how')}</p><p class="field-hint">${T('Play along… the first 4 clicks are a warm-up', 'נגנו יחד… 4 הקליקים הראשונים הם חימום')}</p>
+      <span class="lat-pad"><bdi dir="ltr">7</bdi></span><p class="field-hint lg-count"><bdi dir="ltr">7 / 16</bdi></p>`;
+  if (state === 'fail') card += `<p class="field-hint warn">${T('Not steady enough to trust. Try again, right on the click.', 'לא יציב מספיק כדי לסמוך עליו. נסו שוב, בדיוק על הקליק.')}</p>
+      <p class="lg-how">${Tg('go')}</p><span class="btn primary">${T('Try again', 'לנסות שוב')}</span>`;
+  if (state === 'done') card += `<p class="lg-done">${Tg('done')}</p><p class="field-hint">${T('The app removes this delay from every timed take.', 'האפליקציה מנכה את ההשהיה הזאת מכל נגינה מתוזמנת.')}</p>`;
+  card += '</section>';
+  const foot = state === 'done' ? `${againLine(c)}${cont()}` : state === 'run' ? '' : `<span class="link">${T('Skip: timing may be off', 'לדלג: התזמון עלול להיות לא מדויק')}</span>${againLine(c)}`;
+  return ob(`${head(6, 4)}<h1>${T(sx.title[0], sx.title[1])}</h1>${heardLine}${card}${foot}`);
+}
 // ───────────────────────────────── 5 · E4 How to start
 function e4(order) {
   const rows = { zero: [T('Start from the beginning', 'להתחיל מההתחלה'), T('The first lesson, right now.', 'השיעור הראשון, עכשיו.')], test: [T('Find my level', 'בדיקת רמה'), T('3–6 minutes; the path moves to where you are', `${B('3–6')} דקות, והמסלול זז למקום שלכם`)] };
@@ -457,54 +526,63 @@ function courseSheet(adding) {
 const exam = (on) => `<span class="exam-switch ${on ? 'on' : ''}"><span class="es-track" style="${on ? 'background:var(--purple)' : ''}"><i style="${on ? 'inset-inline-start:16px' : ''}"></i></span><span>${T('Exam prep', 'הכנה לבגרות')}</span></span>`;
 const tg = (label, on) => `<div class="toggle-row"><span>${label}</span><span class="tg ${on ? 'on' : ''}"><i></i></span></div>`;
 const endBtns = () => `<div class="btnrow"><span class="k-btn k-ghost">${ic('test', 16)}${T('Find my level', 'בדיקת רמה')}</span><span class="k-btn k-ghost">${ic('again', 16)}${T('Rebuild the next unit', 'לבנות מחדש את היחידה הבאה')}</span></div>`;
-function e5Keys(part) {
-  const st = { tracks: ['jazz', 'classical'], extras: [] };
-  const top = `<div class="sheet-grip"></div><h2>${cname('keys')}</h2>
-    <div class="sec">${picker('keys', st, { inSheet: true, addLine: T('Classical starts from your shared core (Level 3) and what you have already passed in it. A short check can place you higher.', 'קלאסי מתחיל מהליבה המשותפת שלכם (רמה 3) וממה שכבר עברתם בו. בדיקה קצרה יכולה לשבץ אתכם גבוה יותר.') })}</div>`;
-  const rest = `<hr class="sep"><div class="sec"><h3 class="sec-h">${T('By ear and from notes', 'משמיעה ומתווים')}</h3>
+// Course settings = the course-scope settings its registry row lists, in the one SETTING_DEFS order (no per-course code)
+const SETTING_ORDER = ['examPrep', 'goal', 'pathMode', 'answers', 'channelSelf', 'fingerCoach'];
+const CARD = {
+  examPrep: (c, st) => `<div class="sec">${exam(!!st.examPrep)}</div>`,
+  goal: (c, st) => {
+    const set = st.goalFrom;
+    const g = set ? 'jazz' : ROW[c].goals[0];
+    return `<div class="sec"><div class="field-row"><span class="sec-h" style="margin:0">${T('Goal', 'מטרה')}</span><span class="select ${set ? 'is-off' : ''}"><span>${T(GOALN[g][0], GOALN[g][1])}</span>${ic('down', 16)}</span></div>
+      ${set ? `<p class="field-hint">${T('Set by the Jazz add-on while it is on.', 'נקבעת לפי התוספת ״ג׳אז״ כל עוד היא פועלת.')}</p>` : `<p class="field-hint">${T('Sets which skills come first on this course’s path.', 'קובעת אילו מיומנויות באות ראשונות במסלול של הקורס הזה.')}</p>`}</div>`;
+  },
+  pathMode: () => `<div class="sec"><div class="field-row"><span class="sec-h" style="margin:0">${T('New steps', 'הצעד החדש')}</span><span class="seg">${chip(T('Guide me', 'הדריכו אותי'), true, 'small')}${chip(T('I choose', 'אני בוחר'), false, 'small')}</span></div>
+      <p class="field-hint">${T('Your daily workout includes the next new step.', 'האימון היומי כולל צעד חדש מהמסלול.')}</p></div>`,
+  answers: (c) => {
+    const a = ROW[c].answers;
+    return `<div class="sec"><h3 class="sec-h">${T('Ways of answering', 'דרכי מענה')}</h3><div class="chips">${a.includes('sing') ? chip(T('No singing', 'בלי שירה'), false) : ''}${a.includes('mic') ? chip(T('No microphone', 'בלי מיקרופון'), false) : ''}</div>
+      <p class="field-hint">${a.includes('sing') ? T('Leaves out what needs singing or the microphone in this course.', 'משאיר בחוץ את מה שצריך שירה או מיקרופון בקורס הזה.') : T('No microphone: takes and games here use the MIDI keyboard only.', `בלי מיקרופון: נגינות ומשחקים בקורס הזה רק במקלדת ${B('MIDI')}.`)}</p></div>`;
+  },
+  channelSelf: () => `<div class="sec"><h3 class="sec-h">${T('By ear and from notes', 'משמיעה ומתווים')}</h3>
       <p class="field-hint">${T('Your own estimate, 1 to 5. Measured takes replace it step by step.', 'ההערכה שלכם, 1 עד 5. המדידה מהנגינות מחליפה אותה בהדרגה.')}</p>
-      ${rateRow(T('Playing by ear', 'לנגן משמיעה'), 3)}${rateRow(T('Playing from notes', 'לנגן מתווים'), 2)}</div>
-    <hr class="sep"><div class="sec"><h3 class="sec-h">${T('Fingering coach', 'מאמן האצבוע')}</h3>${tg(T('Suggest fingering work', 'להציע עבודת אצבוע'), true)}${tg(T('Answer by voice (this device)', 'לענות בקול (במכשיר הזה)'), false)}
-      <p class="field-hint">${T('No fingering work right now.', 'אין עבודת אצבוע כרגע.')}</p></div>
-    <hr class="sep">${endBtns()}`;
-  if (part === 'all') return top + rest;
-  return part === 'top' ? top + rest : rest;
-}
-function e5Ear() {
-  return `<div class="sheet-grip"></div><h2>${cname('ear')}</h2>
-    <div class="sec">${picker('ear', { tracks: [], extras: ['jazz'] }, { inSheet: true })}</div>
-    <hr class="sep"><div class="sec">${exam(false)}</div>
+      ${rateRow(T('Playing by ear', 'לנגן משמיעה'), 3)}${rateRow(T('Playing from notes', 'לנגן מתווים'), 2)}</div>`,
+  fingerCoach: () => `<div class="sec"><h3 class="sec-h">${T('Fingering coach', 'מאמן האצבוע')}</h3>${tg(T('Suggest fingering work', 'להציע עבודת אצבוע'), true)}${tg(T('Answer by voice (this device)', 'לענות בקול (במכשיר הזה)'), false)}
+      <p class="field-hint">${T('No fingering work right now.', 'אין עבודת אצבוע כרגע.')}</p></div>`,
+};
+function courseSettings(c, st, o = {}) {
+  const cards = SETTING_ORDER.filter((k) => ROW[c].settings.includes(k)).filter((k) => k !== 'goal' || ROW[c].goals.length > 1);
+  return `<div class="sheet-grip"></div><h2>${cname(c)}</h2>
+    <div class="sec">${picker(c, st, { inSheet: true, addLine: o.addLine })}</div>
+    ${cards.map((k) => `<hr class="sep">${CARD[k](c, st)}`).join('')}
     <hr class="sep">${endBtns()}`;
 }
+const KEYS_ADD = () => T('Classical starts from your shared core (Level 3) and what you have already passed in it. A short check can place you higher.', 'קלאסי מתחיל מהליבה המשותפת שלכם (רמה 3) וממה שכבר עברתם בו. בדיקה קצרה יכולה לשבץ אתכם גבוה יותר.');
+const e5Keys = () => courseSettings('keys', { tracks: ['jazz', 'classical'], extras: [] }, { addLine: KEYS_ADD() });
+const e5Ear = () => courseSettings('ear', { tracks: [], extras: ['jazz'], goalFrom: 'jazz' });
 const sheetOver = (inner, scrolled) => `<div class="dim"><div class="sheet" style="${scrolled ? 'justify-content:flex-end' : ''}">${scrolled ? `<div style="display:flex;flex-direction:column;gap:12px">${inner}</div>` : inner}</div></div>`;
 
 // ───────────────────────────────── 7 · global Settings → Practice, after the move
-function myLearning() {
-  return `<section class="k-card"><h2>${T('My learning', 'הלמידה שלי')}</h2>
-    <div class="field-row"><span>${T('Goal', 'מטרה')}</span><span class="select"><span>${T('A bit of everything', 'קצת מהכל')}</span>${ic('down', 16)}</span></div>
-    <div class="field-row"><span>${T('New steps', 'הצעד החדש')}</span><span class="seg">${chip(T('Guide me', 'הדריכו אותי'), true, 'small')}${chip(T('I choose', 'אני בוחר'), false, 'small')}</span></div>
-    <p class="field-hint">${T('Your daily workout includes the next new step.', 'האימון היומי כולל צעד חדש מהמסלול.')}</p>
-    <h3 class="intake-sub">${T('Ways of answering', 'דרכי מענה')}</h3>
-    <div class="chips">${chip(T('No singing', 'בלי שירה'), false)}${chip(T('No microphone', 'בלי מיקרופון'), false)}</div>
-    <h3 class="intake-sub">${T('Share my stats with friends', 'לשתף את הנתונים שלי עם חברים')}</h3>
-    <div class="wseg"><span class="on">${T('Levels only', 'רק רמות')}</span><span>${T('Nothing', 'כלום')}</span></div>
-    <p class="field-hint">${T('Add your birth year to share activity.', 'הוסיפו שנת לידה כדי לשתף פעילות.')}</p>
-    <p class="field-hint" style="border-top:1px solid var(--line);padding-top:10px">${T('Tracks and course settings are inside each course: the course button, then Course settings.', 'מסלולים והגדרות של קורס נמצאים בתוך כל קורס: כפתור הקורס, ואז "הגדרות הקורס".')}</p></section>`;
-}
-const retake = () => `<section class="k-card" style="padding-block:6px"><span class="lnk">${T('Retake the questionnaire', 'לענות שוב על שאלות ההיכרות')}</span></section>`;
-const practiceCardStart = () => `<section class="k-card"><h2>${T('Practice', 'אימון')}</h2><div class="field-row"><span>${T('Daily practice', 'אימון יומי')}</span><span style="font-weight:600">${T('30 min', `${B('30')} דק׳`)}</span></div></section>`;
+// after the move: the Practice group holds only the person's time and the exercise helps every course shares
+const pointer = () => `<section class="k-card"><p class="field-hint">${T('Goal, tracks, new steps and ways of answering are set inside each course: the course button, then Course settings.', 'מטרה, מסלולים, הצעד החדש ודרכי מענה נקבעים בתוך כל קורס: כפתור הקורס, ואז ״הגדרות הקורס״.')}</p></section>`;
+const retake = () => `<section class="k-card" style="padding-block:6px"><span class="lnk">${T('Take the intro questions again', 'לענות שוב על שאלות ההיכרות')}</span></section>`;
+const practiceCardStart = () => `<section class="k-card"><h2>${T('Practice', 'אימון')}</h2><div class="field-row"><span>${T('Daily practice', 'אימון יומי')}</span><span style="font-weight:600">${T('30 min', `${B('30')} דק׳`)}</span></div>
+  <h3 class="intake-sub">${T('Practice days a week', 'ימי אימון בשבוע')}</h3><div class="wseg">${[3, 4, 5, 6, 7].map((n) => `<span class="${n === 5 ? 'on' : ''}"><bdi dir="ltr">${n}</bdi></span>`).join('')}</div>
+  <p class="field-hint">${T('Weekly goal: 2 h 30 min', `יעד שבועי: ${B('2')} שע׳ ${B('30')} דק׳`)}</p></section>`;
+const helpCard = () => `<section class="k-card">${tg(T('Start each unit with a quick lesson', 'להתחיל כל יחידה בשיעור קצר'), true)}
+  <h3 class="intake-sub">${T('Aids while answering', 'עזרה בזמן התשובה')}</h3><div class="wseg"><span class="on">${T('Auto', 'אוטומטי')}</span><span>${T('Always', 'תמיד')}</span><span>${T('Never', 'אף פעם')}</span></div></section>`;
+const practicePage = () => `${retake()}${pointer()}${practiceCardStart()}${helpCard()}`;
 function settingsPhone() {
-  return `<div class="set-top"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Practice', 'אימון')}</h1></div><div class="set-body">${retake()}${myLearning()}${practiceCardStart()}</div>`;
+  return `<div class="set-top"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Practice', 'אימון')}</h1></div><div class="set-body">${practicePage()}</div>`;
 }
 function settingsDesk() {
   const g = (k, e, h, se, sh, on) => `<div class="g ${on ? 'on' : ''}"><span class="ic">${ic(k, 18)}</span><span><b>${T(e, h)}</b><small>${T(se, sh)}</small></span></div>`;
   return `${side('gear')}<div class="main"><div class="set-top" style="padding:26px 28px 14px"><span class="icon-btn">${ic('back', 22)}</span><h1>${T('Settings', 'הגדרות')}</h1></div>
     <div class="set-cols"><div><div class="set-search">${T('Search settings…', 'חיפוש הגדרה...')}</div><div class="grp-list">
       ${g('user', 'Profile & account', 'פרופיל וחשבון', 'Sign-in, safety, plans', 'כניסה, אבטחה, מנויים')}${g('practice', 'Practice', 'אימון', 'Daily goal: 30 min', 'יעד יומי: 30 דק׳', true)}
-      ${g('devices', 'Instruments & input', 'כלים וציוד', 'Microphone · MIDI', 'מיקרופון · מקלדת')}${g('sound', 'Sound', 'צליל', 'Volume 90%', 'עוצמה 90%')}${g('screen', 'Display & language', 'תצוגה ושפה', 'Hebrew · Auto', 'עברית · אוטומטי')}
+      ${g('devices', 'Instruments & devices', 'כלים וציוד', 'Microphone · MIDI', 'מיקרופון · מקלדת')}${g('sound', 'Sound', 'צליל', 'Volume 90%', 'עוצמה 90%')}${g('screen', 'Display & language', 'תצוגה ושפה', 'Hebrew · Auto', 'עברית · אוטומטי')}
       ${g('lock', 'Privacy & data', 'פרטיות ונתונים', 'Who sees what, recordings', 'מי רואה מה, הקלטות')}${g('info', 'About', 'אודות', 'Version 0.223.0', 'גרסה 0.223.0')}</div></div>
-    <div style="overflow:hidden"><div class="det-h"><span class="ic">${ic('practice', 18)}</span><span><b>${T('My practice & learning', 'האימון והלמידה שלי')}</b><small>${T('Goals, daily goal, lessons, help', 'מטרות, יעד יומי, שיעורים, עזרים')}</small></span></div>
-      <div style="display:flex;flex-direction:column;gap:10px">${retake()}${myLearning()}${practiceCardStart()}</div></div></div></div>`;
+    <div style="overflow:hidden"><div class="det-h"><span class="ic">${ic('practice', 18)}</span><span><b>${T('My practice & learning', 'האימון והלמידה שלי')}</b><small>${T('Daily goal, lessons, help', 'יעד יומי, שיעורים, עזרים')}</small></span></div>
+      <div style="display:flex;flex-direction:column;gap:10px">${practicePage()}</div></div></div></div>`;
 }
 
 // ───────────────────────────────── 8 · the one-time "Add another course" card
@@ -532,21 +610,31 @@ const SCREENS = [
     note: N('Each tap is stored. Back: Where are you. Reload: this screen with the taps so far.', 'כל לחיצה נשמרת. חזרה: ל״איפה אתם״. טעינה מחדש: המסך הזה עם מה שסימנתם.'), r: () => e3r() },
   { g: 4, id: 'e3s', t: 'Instrument check', why: "Today's setup, unchanged; the text comes from the instrument's registry row.",
     note: N('Back: the ratings or Where are you. Reload: this screen.', 'חזרה: לדירוג או ל״איפה אתם״. טעינה מחדש: המסך הזה.'), r: () => e3s() },
+  { g: 4, id: 'cal-ready', t: 'Instrument check · first note heard, timing check ready (MIDI)', why: 'The first key came in by MIDI: the chord answers, then the take\'s own timing card (LatencyGateCard) opens in place. On MIDI any key starts the 16 clicks (hands-free). The last line says where to run it again.',
+    note: N('Skip: saved as "timing may be off" and the check moves on. Back: the listen state. Reload: the listen state; nothing half-measured is saved.', 'דילוג: נשמר כ״התזמון עלול להיות לא מדויק״, וממשיכים. חזרה: למצב ההקשבה. טעינה מחדש: מצב ההקשבה; מדידה חלקית לא נשמרת.'), r: () => e3cal('keys', 'midi', 'ready') },
+  { g: 4, id: 'cal-run', t: 'Instrument check · calibrating', why: 'The same run as Settings → Timing calibration (useLatencyRun): 16 clicks at 90, the first 4 a warm-up. The pad counts the clicks.',
+    note: N('Back stops the clicks; nothing is saved.', 'חזרה עוצרת את הקליקים; שום דבר לא נשמר.'), r: () => e3cal('keys', 'midi', 'run') },
+  { g: 4, id: 'cal-done', t: 'Instrument check · timing set', why: 'Saved for this route (this keyboard into this output), so the first timed take does not ask again. Continue goes on to "How shall we begin?".',
+    note: N('A second course on the same keyboard finds the route set and skips the card ("Timing is already set for this keyboard.").', 'קורס שני על אותה מקלדת מוצא את הכיול ומדלג על הכרטיס (״התזמון של המקלדת הזאת כבר נקבע.״).'), r: () => e3cal('keys', 'midi', 'done') },
+  { g: 4, id: 'cal-fail', t: 'Instrument check · not steady, try again', why: 'Unsteady, too few hits or an impossible delay: the reason in one line (today\'s texts), Try again (or any key), or Skip.',
+    note: N('Any number of tries. Skip records "timing may be off": takes are graded leniently and Settings can calibrate later.', 'אפשר לנסות כמה פעמים שרוצים. דילוג נשמר כ״התזמון עלול להיות לא מדויק״: הנגינות נבדקות בסלחנות, ואפשר לכייל אחר כך בהגדרות.'), r: () => e3cal('keys', 'midi', 'fail') },
+  { g: 4, id: 'cal-mic', t: 'Instrument check · guitar by microphone', why: 'The first note came in by the microphone: the card is for this microphone and starts with Start (a pluck would be heard as the first click). The how-line comes from the instrument row.',
+    note: N('No microphone (blocked or missing): no timing card; the check offers Skip as today.', 'אין מיקרופון (חסום או חסר): אין כרטיס תזמון; הבדיקה מציעה דילוג כמו היום.'), r: () => e3cal('guitar', 'mic', 'ready') },
   { g: 5, id: 'e4-bit', t: 'E4 · How shall we begin? ("I play a bit")', why: 'From the beginning first, the level test second (D9).',
     note: N('Back: the instrument check. Reload: this screen. A level test left with no result returns here.', 'חזרה: לבדיקת הכלי. טעינה מחדש: המסך הזה. בדיקת רמה שננטשה בלי תוצאה חוזרת לכאן.'), r: () => e4(['zero', 'test']) },
   { g: 5, id: 'e4-well', t: 'E4 · How shall we begin? ("I play well")', why: 'The level test first. "Find my level" opens the scope sheet with the whole course chosen. "New to this" skips this screen.',
     note: N('Back: the instrument check. Reload: this screen.', 'חזרה: לבדיקת הכלי. טעינה מחדש: המסך הזה.'), r: () => e4(['test', 'zero']) },
   { g: 6, id: 'sheet-link', t: 'Inside a course: the course sheet with "Course settings"', why: 'A small text button under each of my courses (minimal app buttons).',
     note: N('Also reached from the skill map\'s "Change" link and #/course/keys/settings.', 'אפשר להגיע גם מ״שינוי״ במפת המיומנויות ומהכתובת #/course/keys/settings.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + courseSheet(false) },
-  { g: 6, id: 'e5-keys', t: 'E5 · Course settings · piano', why: 'Tracks (with the add line after adding Classical), the "Also" row, then the course-only cards moved from global Settings.',
+  { g: 6, id: 'e5-keys', t: 'E5 · Course settings · piano', why: 'Tracks (with the add line after adding Classical), the "Also" row, then the course-scope settings the piano row lists: Goal (piano\'s own list), New steps, Ways of answering (no singing: piano has no sung answers), By ear and from notes.',
     note: N('Every change is saved at once; no Save. Close: back where it was opened. Reload: Course settings.', 'כל שינוי נשמר מיד, בלי ״שמירה״. סגירה: חוזרים למקום שממנו נפתח. טעינה מחדש: הגדרות הקורס.'),
-    r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys('top')) },
-  { g: 6, id: 'e5-keys-end', t: 'E5 · Course settings · piano, scrolled', why: 'The end of the same sheet: fingering coach, Find my level, Rebuild.',
-    note: N('The sheet scrolls; nothing here is a question.', 'הגיליון נגלל; אין כאן שום שאלה.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys('end'), true) },
-  { g: 6, id: 'e5-ear', t: 'E5 · Course settings · Ear & theory', why: 'The "Also" row (Jazz on: the migrated jazz focus), Exam prep (the same switch as on Ear\'s Path header), Find my level, Rebuild.',
-    note: N('Every change is saved at once. Exam prep stays reachable here even when Ear is not the active course.', 'כל שינוי נשמר מיד. הכנה לבגרות נגישה מכאן גם כשהשמיעה לא הקורס הפעיל.'),
+    r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys()) },
+  { g: 6, id: 'e5-keys-end', t: 'E5 · Course settings · piano, scrolled', why: 'The end of the same sheet: the ratings, the fingering coach, Find my level, Rebuild the next unit.',
+    note: N('The sheet scrolls; nothing here is a question.', 'הגיליון נגלל; אין כאן שום שאלה.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Keys(), true) },
+  { g: 6, id: 'e5-ear', t: 'E5 · Course settings · Ear & theory', why: 'The "Also" row (Jazz on: the migrated jazz focus), Exam prep, Goal (shown as set by the Jazz add-on), New steps, Ways of answering (both modes), Find my level, Rebuild the next unit.',
+    note: N('Every change is saved at once. Exam prep stays reachable here even when Ear is not the active course. A way of answering the course has no content for is not listed (piano: no singing; guitar, bass, voice: none, the microphone is their input).', 'כל שינוי נשמר מיד. הכנה לבגרות נגישה מכאן גם כשהשמיעה לא הקורס הפעיל. דרך מענה שאין לה תוכן בקורס לא מוצגת (פסנתר: בלי שירה; גיטרה, בס ושירה: אין, המיקרופון הוא הקלט שלהם).'),
     r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + sheetOver(e5Ear()) },
-  { g: 7, id: 'settings', t: 'Global Settings → Practice, after the move', why: 'No course item left: no tracks, exam prep, packs, ratings card, fingering coach or Rebuild. Goal stays (D5).',
+  { g: 7, id: 'settings', t: 'Global Settings → Practice, after the move', why: 'Only app-wide items: the intro questions, the daily time and days, the exercise helps. Goal, New steps and Ways of answering moved into each course (owner 2026-12-18). Share my stats moved to Privacy & data.',
     note: N('One line points to where the course items went.', 'שורה אחת מפנה למקום שאליו עברו הפריטים של הקורס.'), r: (d) => (d === 'phone' ? settingsPhone() : settingsDesk()) },
   { g: 8, id: 'add-sheet', t: 'Add a course: the course sheet, New course open', why: 'Courses not yet mine. A tap no longer adds the course: it opens Tracks for it.',
     note: N('Nothing changes until Continue on Tracks.', 'שום דבר לא משתנה עד ״המשך״ במסלולים.'), r: (d) => (d === 'phone' ? phoneApp(homeHero()) : deskApp(homeHero())) + courseSheet(true) },
@@ -555,7 +643,7 @@ const SCREENS = [
   { g: 8, id: 'add-card', t: 'Home: the one-time "Add another course" card', why: 'Shown once, after the first course\'s first success. "Choose a course" opens the course sheet with the new-course list open.',
     note: N('"Not now" hides it for good. The course card above is today\'s Home.', '״לא עכשיו״ מסתיר אותו לתמיד. כרטיס הקורס שמעליו הוא דף הבית של היום.'), r: (d) => (d === 'phone' ? phoneApp(homeHero() + addCard()) : deskApp(homeHero() + addCard())) },
 ];
-const GROUPS = { 1: '1 · First entry: pick one course', 2: '2 · Tracks (E2)', 3: '3 · Where are you? (E3)', 4: '4 · Instrument check', 5: '5 · How to start (E4)', 6: '6 · Inside a course: Course settings (E5)', 7: '7 · Global Settings after the move', 8: '8 · Add a course later' };
+const GROUPS = { 1: '1 · First entry: pick one course', 2: '2 · Tracks (E2)', 3: '3 · Where are you? (E3)', 4: '4 · Instrument check, with the timing calibration (v0.2)', 5: '5 · How to start (E4)', 6: '6 · Inside a course: Course settings (E5)', 7: '7 · Global Settings after the move', 8: '8 · Add a course later' };
 
 // ───────────────────────────────── render
 function frame(s, lang, dev) {
