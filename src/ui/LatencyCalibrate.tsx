@@ -211,6 +211,9 @@ export function LatencyCalibrate({ lang, values, onSave, sources = ['tap', 'midi
   );
 }
 
+/** The Settings card's title ("Timing calibration"): the last crumb of the again-later line names it. */
+export const calibrationTitle = (lang: Lang): string => T[lang].title;
+
 const G = {
   en: {
     title: (src: LatencySource) => (src === 'midi' ? 'One-time timing check for this keyboard' : 'One-time timing check for this microphone'),
@@ -221,6 +224,9 @@ const G = {
     say: { midi: 'One-time timing check. Press any key to start.', mic: 'One-time timing check. Tap Start.' } as Record<'midi' | 'mic', string>,
     waiting: 'Still waiting for the timing check: press any key or Start, or skip it.',
     waitSay: 'The timing check is waiting. Press any key, or skip it.',
+    done: (src: LatencySource) => (src === 'midi' ? 'Timing set for this keyboard.' : 'Timing set for this microphone.'),
+    doneHint: 'The app removes this delay from every timed take.',
+    already: (src: LatencySource) => (src === 'midi' ? 'Timing is already set for this keyboard.' : 'Timing is already set for this microphone.'),
   },
   he: {
     title: (src: LatencySource) => (src === 'midi' ? 'בדיקת תזמון חד־פעמית למקלדת הזאת' : 'בדיקת תזמון חד־פעמית למיקרופון הזה'),
@@ -231,8 +237,14 @@ const G = {
     say: { midi: 'בדיקת תזמון חד־פעמית. לחצו על קליד כלשהו כדי להתחיל.', mic: 'בדיקת תזמון חד־פעמית. לחצו על להתחיל.' } as Record<'midi' | 'mic', string>,
     waiting: 'עדיין מחכים לבדיקת התזמון: לחצו על קליד או על ״להתחיל״, או דלגו.',
     waitSay: 'בדיקת התזמון מחכה. לחצו על קליד, או דלגו.',
+    done: (src: LatencySource) => (src === 'midi' ? 'התזמון של המקלדת הזאת נקבע.' : 'התזמון של המיקרופון הזה נקבע.'),
+    doneHint: 'האפליקציה מנכה את ההשהיה הזאת מכל נגינה מתוזמנת.',
+    already: (src: LatencySource) => (src === 'midi' ? 'התזמון של המקלדת הזאת כבר נקבע.' : 'התזמון של המיקרופון הזה כבר נקבע.'),
   },
 };
+/** The gate card's lines (the instrument check's "already set" line reads them too). */
+export const gateLines = (lang: Lang) => G[lang];
+export type GateRunState = ReturnType<typeof useLatencyRun>['state'];
 
 /** A gate that waits this long with nothing happening shows itself again with a line (and the evidence ring records it). */
 export const GATE_IDLE_MS = 20_000;
@@ -249,12 +261,108 @@ const RETRY_GUARD_MS = 1500;
  * the first key press starts the 16 clicks (hands-free); and a gate nobody touches for 20 s shows itself again with a line, never
  * silently holding the loop. `hold`: the host's own speech is on (Toni's brief) — the gate's line waits for it.
  */
-export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host }: { lang: Lang; src: 'midi' | 'mic'; onSaved: (deviceMs: number) => void; onSkip: () => void; hold?: boolean; /** The host's slot at the top of the exercise (undefined: in place; null: the slot is not mounted yet). */ host?: HTMLElement | null }) {
+/**
+ * The gate card's inside, by state (SPEC-COURSE-ENTRY mockup group 4): ready (title, why, how, Start, Skip), the run (how,
+ * the warm-up line, the pad and "n / 16"), a failure (the reason, how, Try again, Skip), done (one line and what it does;
+ * a long delay adds the wireless line). A pure view: the card's run drives it, and a test renders each state.
+ */
+export function GateBody({ lang, src, state, beat, res, late, how, onRun, onTap, onSkip }: {
+  lang: Lang;
+  src: 'midi' | 'mic';
+  state: GateRunState;
+  beat: number;
+  res: LatencyResult | null;
+  late: boolean;
+  how?: { go: string; how: string };
+  onRun: () => void;
+  onTap: (e: React.PointerEvent) => void;
+  onSkip: () => void;
+}) {
   const tx = T[lang];
   const g = G[lang];
+  if (state === 'done')
+    return (
+      <>
+        <p className="lg-done" data-lat-done="1">
+          {g.done(src)}
+        </p>
+        <p className="field-hint">{g.doneHint}</p>
+        {res && res.ms > LONG_DELAY_MS && (
+          <p className="field-hint" data-lat-long="1">
+            {tx.long}
+          </p>
+        )}
+      </>
+    );
+  const go = how?.go ?? g.go[src];
+  return (
+    <>
+      <p className="lg-title">
+        <b>{g.title(src)}</b>
+      </p>
+      {state === 'idle' && <p className="field-hint">{g.why}</p>}
+      {state === 'unsteady' && res && <p className="field-hint warn" data-lat-fail="unsteady">{tx.unsteady}</p>}
+      {state === 'none' && <p className="field-hint warn" data-lat-fail="none">{tx.none}</p>}
+      {state === 'implausible' && (
+        <p className="field-hint warn" data-lat-implausible="1" data-lat-fail="implausible">
+          {tx.implausible}
+        </p>
+      )}
+      <p className="lg-how">{state === 'run' ? (how?.how ?? tx.how[src]) : go}</p>
+      {late && (
+        <p className="field-hint warn lat-wait" data-lat-waiting="1" aria-live="polite">
+          {g.waiting}
+        </p>
+      )}
+      {state === 'run' ? (
+        <>
+          <p className="field-hint" aria-live="polite">
+            {tx.listening}
+          </p>
+          <button className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`} onPointerDown={onTap} data-lat-pad="1">
+            <bdi dir="ltr">{beat >= 0 ? beat + 1 : '·'}</bdi>
+          </button>
+          <p className="field-hint lg-count" data-lat-count="1">
+            <bdi dir="ltr">
+              {Math.max(0, beat + 1)} / {N}
+            </bdi>
+          </p>
+        </>
+      ) : (
+        <div className="drill-actions">
+          <button className="btn primary" onClick={onRun} data-lat-start="1">
+            <Icon k="play" /> {state === 'idle' ? tx.start : g.again}
+          </button>
+          <button className="link" onClick={onSkip} data-lat-skip="1">
+            {g.skip}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host, how, onState }: {
+  lang: Lang;
+  src: 'midi' | 'mic';
+  onSaved: (deviceMs: number) => void;
+  onSkip: () => void;
+  hold?: boolean;
+  /** The host's slot at the top of the exercise (undefined: in place; null: the slot is not mounted yet). */
+  host?: HTMLElement | null;
+  /** SPEC-COURSE-ENTRY §5: the instrument's own action on the microphone (the registry row's `setup.cal`), else the generic line. */
+  how?: { go: string; how: string };
+  /** The run's state, for a host that shows lines around the card (the instrument check's again-later line). */
+  onState?: (s: GateRunState) => void;
+}) {
   const { state, beat, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
+  const stateCb = useRef(onState);
+  stateCb.current = onState;
+  useEffect(() => stateCb.current?.(state), [state]);
+  const g = G[lang];
   const root = useRef<HTMLElement | null>(null);
-  const idle = state !== 'run';
+  // waiting for a start: not while the clicks run, and not once done (a host that keeps the card shows Done; a key press then starts nothing)
+  const idle = state !== 'run' && state !== 'done';
   // the first key press starts the clicks (a MIDI route); after a failed run only once the run's own last notes are over
   const runRef = useRef(run);
   runRef.current = run;
@@ -312,39 +420,8 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host
   useEffect(() => () => ac.current?.abort(), []);
 
   const card = (
-    <section ref={root} className={`latency-gate card${late ? ' late' : ''}`} data-latency-gate={src} data-gate-late={late || undefined} role="group" aria-label={g.title(src)}>
-      <p className="lg-title">
-        <b>{g.title(src)}</b>
-      </p>
-      <p className="field-hint">{g.why}</p>
-      <p className="lg-how">{idle ? g.go[src] : tx.how[src]}</p>
-      {late > 0 && idle && (
-        <p className="field-hint warn lat-wait" data-lat-waiting="1" aria-live="polite">
-          {g.waiting}
-        </p>
-      )}
-      {state === 'run' ? (
-        <>
-          <p className="field-hint" aria-live="polite">
-            {tx.listening}
-          </p>
-          <button className={`tap-pad lat-pad ${beat >= 0 && beat < 4 ? 'warm' : ''} ${beat % 2 ? 'odd' : ''}`} onPointerDown={tap} data-lat-pad="1">
-            {beat >= 0 ? beat + 1 : '·'}
-          </button>
-        </>
-      ) : (
-        <div className="drill-actions">
-          <button className="btn primary" onClick={() => void run()} data-lat-start="1">
-            <Icon k="play" /> {state === 'idle' ? tx.start : g.again}
-          </button>
-          <button className="link" onClick={onSkip} data-lat-skip="1">
-            {g.skip}
-          </button>
-        </div>
-      )}
-      {state === 'unsteady' && res && <p className="field-hint warn">{tx.unsteady}</p>}
-      {state === 'none' && <p className="field-hint warn">{tx.none}</p>}
-      {state === 'implausible' && <p className="field-hint warn" data-lat-implausible="1">{tx.implausible}</p>}
+    <section ref={root} className={`latency-gate card${late ? ' late' : ''}`} data-latency-gate={src} data-gate-late={late || undefined} data-lat-state={state} role="group" aria-label={g.title(src)}>
+      <GateBody lang={lang} src={src} state={state} beat={beat} res={res} late={idle && late > 0} how={how} onRun={() => void run()} onTap={tap} onSkip={onSkip} />
     </section>
   );
   return host === undefined ? card : host ? createPortal(card, host) : null;

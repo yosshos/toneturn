@@ -27,6 +27,12 @@
 .cs-cents i { position: absolute; top: -4px; inset-inline-start: var(--c, 50%); width: 3px; height: 14px; border-radius: 2px; background: var(--mint); transform: translateX(-50%); }
 .cs-cents::after { content: ''; position: absolute; top: -3px; left: 50%; width: 1px; height: 12px; background: var(--ink-dim); }
 .cs-err { color: var(--coral); text-align: center; margin: 0; font-size: 0.9rem; }
+/* SPEC-COURSE-ENTRY §5: after the first note, Toni and the heard line in one row; the timing card and the again-later line under it */
+.cs-listen.cs-heard { display: flex; align-items: center; gap: 10px; padding: 0; }
+.cs-heard .cs-readout { min-height: 0; justify-items: start; text-align: start; }
+.cs-setup .lg-again { font-size: 0.875rem; margin: 0; }
+.cs-setup .lg-again .crumb { white-space: nowrap; }
+.cs-setup .cs-set { margin: 0; color: var(--ink); }
 .cs-actions { display: grid; gap: 8px; }
 .cs-skip { justify-self: center; color: var(--ink-soft); }
 .cs-play { min-width: 140px; }

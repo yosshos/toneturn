@@ -1848,6 +1848,9 @@
 .latency-gate .lat-pad.warm { opacity: 0.6; }
 .latency-gate .drill-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .latency-gate.late { outline: 2px solid var(--tangerine); outline-offset: 2px; }
+/* SPEC-COURSE-ENTRY mockup group 4: the run's count under the pad, and the one Done line (a host that keeps the card) */
+.latency-gate .lg-count { text-align: center; }
+.latency-gate .lg-done { font-weight: 600; font-size: 1.06rem; color: var(--ink); }
 .pc-gate-slot:empty { display: none; }
 .lat-uncal, .tr-uncal, .lat-lag { margin: 0; font-size: 0.85rem; }
 .tr-honest { margin: 4px 0 0; font-size: 0.85rem; }

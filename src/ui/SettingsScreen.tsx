@@ -12,7 +12,7 @@ import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import { REGISTRATIONS } from '../audio/organ';
 import { defaultPacks, GOAL_NAMES, GOALS, PACKS, type Goal } from '../engine/path';
-import { courseOf, type CourseId } from '../engine/courses';
+import { type CourseId } from '../engine/courses';
 import { toggleJazzFocus } from '../engine/jazzFold';
 import { TUNINGS } from '../engine/fretboard';
 import type { libraryCredits } from '../content/classicalLibrary';
@@ -36,6 +36,8 @@ import { midi } from '../speech/midi';
 import { inputStatusText, midiPrefOf, type MidiPref } from '../speech/inputSource';
 import { useInputDecision } from './InputSource';
 import { LatencyCalibrate } from './LatencyCalibrate';
+import { DEVICES_TITLE, MIC_ROW, MY_INSTRUMENTS, myInstrumentRows } from './myInstruments';
+import { INSTRUMENT_DEFS, type InstrumentId } from '../engine/registry';
 import { AudioOutputPicker } from './AudioOutput';
 import { LiveLatencySetting, MidiIosNote, SoundQualitySetting } from './SoundQuality';
 import { GroupLabel, Row, RowIcon, Rows } from './kit';
@@ -350,7 +352,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   const SECS: { id: string; groups: string[]; title: string; values: string; icon: string }[] = [
     { id: 'me', groups: ['account'], title: he ? 'פרופיל וחשבון' : 'Profile & account', values: [s.nickname, he ? 'כניסה, אבטחה, מנויים' : 'Sign-in, safety, plans'].filter(Boolean).join(' · '), icon: 'account' },
     { id: 'learn', groups: ['learning'], title: he ? 'אימון' : 'Practice', values: he ? `יעד יומי ${dailyMinutesOf(s)} דק׳` : `Daily goal ${dailyMinutesOf(s)} min`, icon: 'practice' },
-    { id: 'inst', groups: ['devices', 'instrument', 'midi', 'input'], title: he ? 'כלים וציוד' : 'Instruments & devices', values: `${instName} · ${inputLine}`, icon: 'devices' },
+    { id: 'inst', groups: ['devices', 'instrument', 'midi', 'input'], title: DEVICES_TITLE[lang], values: `${instName} · ${inputLine}`, icon: 'devices' },
     { id: 'sound', groups: ['sound'], title: he ? 'צליל' : 'Sound', values: `${he ? 'עוצמה' : 'Volume'} ${Math.round((s.volume ?? 0.9) * 100)}%`, icon: 'speaker' },
     { id: 'display', groups: ['language', 'display'], title: he ? 'תצוגה ושפה' : 'Display & language', values: `${langName(s.uiLang)} · ${apName}`, icon: 'display' },
     { id: 'privacy', groups: ['privacy'], title: he ? 'פרטיות ונתונים' : 'Privacy & data', values: he ? 'מי רואה מה, הקלטות, נתונים' : 'Who sees what, recordings, data', icon: 'privacy' },
@@ -378,24 +380,17 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
   const midiNow = midi.devices[0];
   const midiHint = midiNow ? `MIDI: ${midiNow}` : he ? 'MIDI: לא מחוברת' : 'MIDI: not connected';
   type MyInst = { id: string; icon: string; name: string; hint: string; group: string };
-  // one row per course instrument, each opening the settings group that holds its device (exhaustive per course)
-  const ROW_OF: Record<CourseId, { group: 'midi' | 'instrument' | 'input'; icon: string; hint: () => string } | null> = {
-    ear: null,
-    keys: { group: 'midi', icon: 'piano', hint: () => `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}` },
-    drums: { group: 'midi', icon: 'drums', hint: () => `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}` },
-    guitar: { group: 'instrument', icon: 'guitar', hint: () => `${tuningName('guitar')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
-    bass: { group: 'instrument', icon: 'bass', hint: () => `${tuningName('bass')} · ${he ? 'יד, צליל' : 'hand, sound'}` },
-    voice: { group: 'input', icon: 'voice', hint: () => (he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`) },
+  // one row per course instrument, each opening the settings group that holds its device (myInstruments.ts: the same rows
+  // the instrument check names); the hint by the instrument's kind
+  const hintOf = (inst: InstrumentId | null, group: string): string => {
+    if (!inst) return group === 'instrument' ? `${instName} · ${he ? 'איך עונים, אוזניות' : 'how to answer, headphones'}` : inputLine;
+    const kind = INSTRUMENT_DEFS[inst].kind;
+    if (kind === 'keyboard') return `${midiHint} · ${he ? 'השהיה, אוקטבה, פדל' : 'latency, octave, pedal'}`;
+    if (kind === 'kit') return `${midiHint} · ${he ? 'מפת התופים' : 'kit map'}`;
+    if (kind === 'strings-on-neck') return `${tuningName(inst === 'guitar' ? 'guitar' : 'bass')} · ${he ? 'יד, צליל' : 'hand, sound'}`;
+    return he ? `מיקרופון · סבילות ±${s.echoTolerance ?? 80}¢` : `Microphone · tolerance ±${s.echoTolerance ?? 80}¢`;
   };
-  const courseRows: MyInst[] = myCourses.flatMap((c) => {
-    const r = ROW_OF[c];
-    return r ? [{ id: c, icon: r.icon, name: courseOf(c).short[lang], hint: r.hint(), group: r.group }] : [];
-  });
-  const myInstruments: MyInst[] = [
-    ...courseRows,
-    ...(!courseRows.some((x) => x.group === 'instrument') ? [{ id: 'answers', icon: 'practice', name: he ? 'הכלי והתשובות' : 'Instrument & answers', hint: `${instName} · ${he ? 'איך עונים, אוזניות' : 'how to answer, headphones'}`, group: 'instrument' }] : []),
-    ...(!courseRows.some((x) => x.group === 'input') ? [{ id: 'mic', icon: 'mic', name: he ? 'מיקרופון ותזמון' : 'Microphone & timing', hint: inputLine, group: 'input' }] : []),
-  ];
+  const myInstruments: MyInst[] = myInstrumentRows(myCourses, lang).map((r) => ({ id: r.id, icon: r.instrument ?? (r.group === 'input' ? 'mic' : 'practice'), name: r.name, hint: hintOf(r.instrument, r.group), group: r.group }));
   const shownGroups = q
     ? [...shownNav.map((x) => x.id), ...(shownNav.some((x) => DEV_GROUPS.includes(x.id)) ? ['devices'] : [])]
     : sec === 'inst'
@@ -588,13 +583,13 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
           </section>
         </Group>
 
-        <Group id="devices" page icon={<SetIcon k="devices" />} title={he ? 'כלים וציוד' : 'Instruments & devices'} sub={he ? 'בדיקה, כלי הנגינה שלי' : 'Check, my instruments'}>
+        <Group id="devices" page icon={<SetIcon k="devices" />} title={DEVICES_TITLE[lang]} sub={he ? 'בדיקה, כלי הנגינה שלי' : 'Check, my instruments'}>
           <DevicesPanel
             settings={s}
             mine={
               <>
-                <GroupLabel>{he ? 'כלי הנגינה שלי' : 'My instruments'}</GroupLabel>
-                <Rows className="dv-mine" label={he ? 'כלי הנגינה שלי' : 'My instruments'}>
+                <GroupLabel>{MY_INSTRUMENTS[lang]}</GroupLabel>
+                <Rows className="dv-mine" label={MY_INSTRUMENTS[lang]}>
                   {myInstruments.map((x) => (
                     <Row key={x.id} icon={<RowIcon k={x.icon} />} name={x.name} hint={x.hint} onClick={() => (location.hash = `#/settings/${x.group}`)} className={active === x.group ? 'on' : undefined} data-my-instrument={x.id} />
                   ))}
@@ -889,7 +884,7 @@ const GROUPS = {
   learning: { title: { en: 'My path & learning', he: 'המסלול והלמידה שלי' }, sub: { en: 'Goals, daily goal, mini lessons, hints', he: 'מטרות, יעד יומי, שיעורונים, עזרים' } },
   instrument: { en: 'Your instrument, how to answer, tuning, headphones', he: 'הכלי שלך, איך עונים, כיוון, אוזניות' },
   midi: { title: { en: 'MIDI keyboard', he: 'מקלדת MIDI' }, on: { en: 'On · device, test, octave, pedal, timing', he: 'פועל · מכשיר, בדיקה, אוקטבה, פדל, תזמון' }, off: { en: 'Off · connect a keyboard to answer and play drills', he: 'כבוי · חברו מקלדת כדי לענות ולנגן תרגילים' } },
-  input: { title: { en: 'Microphone & timing', he: 'מיקרופון ותזמון' }, sub: { en: 'Voice or buttons, which mic, tolerance, delay', he: 'קול או כפתורים, איזה מיקרופון, סבילות, השהיה' } },
+  input: { title: MIC_ROW, sub: { en: 'Voice or buttons, which mic, tolerance, delay', he: 'קול או כפתורים, איזה מיקרופון, סבילות, השהיה' } },
   sound: { title: { en: 'Sound', he: 'סאונד' }, sub: { en: 'Volume, feedback sounds, instrument, drone', he: 'עוצמה, צלילי משוב, צליל הכלי, צליל רצוף' } },
   display: { title: { en: 'Display & accessibility', he: 'תצוגה ונגישות' }, sub: { en: 'Keyboard / staff / tab, motion, vibration', he: 'מקלדת / חמשה / טאב, תנועה, רטט' } },
 } satisfies Record<string, LL | Record<string, LL>>;

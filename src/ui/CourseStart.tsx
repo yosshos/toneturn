@@ -11,6 +11,10 @@ import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { midi } from '../speech/midi';
 import { listenLoop } from './listenLoop';
 import { KitSetup } from './DrumViews';
+import { SetupTiming, type Via } from './SetupTiming';
+import { COURSE_DEFS, INSTRUMENT_DEFS, type InstrumentDef, type InstrumentSetup } from '../engine/registry';
+
+type InstrumentKind = InstrumentDef['kind'];
 import { Glyph } from './Glyph';
 import { Toni } from './Toni';
 import { piano, SIMULATED } from './services';
@@ -232,14 +236,17 @@ const chordOn = (root: number, ints: number[], dur = 1.6) => {
     .catch(() => {});
 };
 
-const SETUP_TX: Record<'keys' | 'guitar' | 'bass' | 'voice', { title: T2; hint: T2; heard: (n: string, lang: Lang) => string; sim: number; fft?: number; minHz?: number }> = {
-  keys: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: (n, lang) => (lang === 'he' ? `שמענו ${n}. הנה האקורד שלו.` : `That was ${n}. Here is its chord.`), sim: 60 },
-  guitar: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: (n, lang) => (lang === 'he' ? `${n} — המיתר נשמע טוב.` : `${n} — the string comes through.`), sim: 40 },
-  bass: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: (n, lang) => (lang === 'he' ? `${n} — הבס נשמע טוב.` : `${n} — the bass comes through.`), sim: 28, fft: 4096, minHz: 28 },
-  voice: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: (n, lang) => (lang === 'he' ? `${n}. זה הצליל שלכם.` : `${n}. That is your note.`), sim: 57 },
+/** The answer to the first note, by the kind of instrument: a chord on the note (a keyboard), Toni's echo (the voice),
+ *  the band's power chord (strings). */
+const answerChord = (kind: InstrumentKind, m: number) => {
+  const root = Math.round(m);
+  if (kind === 'keyboard') chordOn(root < 48 ? root + 12 : root, [0, 4, 7, 12]);
+  else if (kind === 'voice') chordOn(root, [0], 1.4);
+  else chordOn(root + 12 < 40 ? root + 24 : root + 12, [0, 7, 12]);
 };
 
-/** Step 2: the instrument check as a musical moment (skipped by the caller when already checked). */
+/** Step 2: the instrument check as a musical moment (skipped by the caller when already checked). What it asks comes
+ *  from the course's instrument row (`setup`): 'kit' the drum pads, none (Ear) the sound check, else play one note. */
 export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack }: { course: CourseId; lang: Lang; settings: Settings; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void }) {
   const he = lang === 'he';
   const skip = (
@@ -247,7 +254,9 @@ export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack
       {he ? 'לדלג בינתיים' : 'Skip for now'}
     </button>
   );
-  if (course === 'drums')
+  const inst = COURSE_DEFS[course].modes[0].instrument;
+  const setup = inst ? INSTRUMENT_DEFS[inst].setup : null;
+  if (setup === 'kit')
     return (
       <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course}>
         <Head lang={lang} onBack={onBack} step={1} of={3} />
@@ -256,62 +265,66 @@ export function CourseSetup({ course, lang, settings, onSettings, onDone, onBack
         {skip}
       </main>
     );
-  if (LISTENING(course)) return <ListenCheck lang={lang} course={course} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
-  return <PlayCheck lang={lang} course={course as 'keys' | 'guitar' | 'bass' | 'voice'} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
+  if (!inst || !setup) return <ListenCheck lang={lang} course={course} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
+  const courses = [...new Set([...((settings.courses ?? []) as CourseId[]), course])];
+  return <PlayCheck lang={lang} course={course} courses={courses} setup={setup} kind={INSTRUMENT_DEFS[inst].kind} onSettings={onSettings} onDone={onDone} onBack={onBack} skip={skip} />;
 }
 
-function PlayCheck({ lang, course, onSettings, onDone, onBack, skip }: { lang: Lang; course: 'keys' | 'guitar' | 'bass' | 'voice'; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void; skip: React.ReactNode }) {
-  const tx = SETUP_TX[course];
+function PlayCheck({ lang, course, courses, setup, kind, onSettings, onDone, onBack, skip }: { lang: Lang; course: CourseId; courses: readonly CourseId[]; setup: InstrumentSetup; kind: InstrumentKind; onSettings: (p: Partial<Settings>) => void; onDone: (skipped: boolean) => void; onBack: () => void; skip: React.ReactNode }) {
   const [on, setOn] = useState(false);
-  const [heard, setHeard] = useState<number | null>(null);
-  const { live, err } = useListen(on && heard === null, { midiFirst: course === 'keys', fft: tx.fft, minHz: tx.minHz, sim: tx.sim }, (m, via) => {
-    setHeard(m);
+  const [heard, setHeard] = useState<{ m: number; via: Via } | null>(null);
+  const { live, err } = useListen(on && heard === null, { midiFirst: kind === 'keyboard', fft: setup.fft, minHz: setup.minHz, sim: setup.sim }, (m, via) => {
+    setHeard({ m, via });
     if (via === 'midi') onSettings(midiOnPatch());
-    const root = Math.round(m);
-    // The answer: a chord on the note (keys), the band's power chord (strings), Toni's echo (voice).
-    if (course === 'keys') chordOn(root < 48 ? root + 12 : root, [0, 4, 7, 12]);
-    else if (course === 'voice') chordOn(root, [0], 1.4);
-    else chordOn(root + 12 < 40 ? root + 24 : root + 12, [0, 7, 12]);
+    answerChord(kind, m);
   });
   const he = lang === 'he';
   const cents = live !== null ? Math.round((live - Math.round(live)) * 100) : 0;
+  // SPEC-COURSE-ENTRY §5: after the first note, Back returns to the listen state (a run in progress stops; nothing is saved)
+  const back = heard !== null ? () => (setHeard(null), setOn(false)) : onBack;
   return (
-    <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course}>
-      <Head lang={lang} onBack={onBack} step={1} of={3} />
-      <h1>{L(lang, tx.title)}</h1>
-      <p className="field-hint">{L(lang, tx.hint)}</p>
-      <div className="cs-listen">
-        <Toni state={heard !== null ? 'correct' : on ? 'listen' : 'idle'} size={110} />
-        <div className="cs-readout" aria-live="polite" data-heard={heard !== null ? Math.round(heard) : undefined}>
-          {heard !== null ? (
-            <b>{tx.heard(noteName(heard, lang), lang)}</b>
-          ) : live !== null ? (
-            <>
-              <b dir="ltr">{noteName(live, lang)}</b>
-              {course !== 'voice' && course !== 'keys' && (
-                <span className="cs-cents" style={{ ['--c' as string]: `${50 + cents / 2}%` }} aria-hidden="true">
-                  <i />
-                </span>
+    <main className="onboarding cs-screen cs-setup" data-course-start="setup" data-cs-course={course} data-cs-heard={heard?.via}>
+      <Head lang={lang} onBack={back} step={1} of={3} />
+      <h1>{L(lang, setup.title)}</h1>
+      {heard !== null ? (
+        <>
+          <div className="cs-listen cs-heard">
+            <Toni state="correct" size={64} />
+            <div className="cs-readout" aria-live="polite" data-heard={Math.round(heard.m)}>
+              <b>{L(lang, setup.heard).replace('{n}', noteName(heard.m, lang))}</b>
+            </div>
+          </div>
+          <SetupTiming lang={lang} course={course} courses={courses} via={heard.via} cal={setup.cal} onDone={onDone} />
+        </>
+      ) : (
+        <>
+          <p className="field-hint">{L(lang, setup.hint)}</p>
+          <div className="cs-listen">
+            <Toni state={on ? 'listen' : 'idle'} size={110} />
+            <div className="cs-readout" aria-live="polite">
+              {live !== null ? (
+                <>
+                  <b dir="ltr">{noteName(live, lang)}</b>
+                  {kind === 'strings-on-neck' && (
+                    <span className="cs-cents" style={{ ['--c' as string]: `${50 + cents / 2}%` }} aria-hidden="true">
+                      <i />
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span>{on ? (he ? 'מקשיבים…' : 'Listening…') : ' '}</span>
               )}
-            </>
-          ) : (
-            <span>{on ? (he ? 'מקשיבים…' : 'Listening…') : ' '}</span>
-          )}
-        </div>
-        {err && <p className="cs-err">{he ? 'המיקרופון לא זמין. אפשר לדלג ולהגדיר אחר כך בהגדרות.' : 'The microphone is not available. Skip now and set it up later in Settings.'}</p>}
-      </div>
-      <div className="ob-actions cs-actions">
-        {heard !== null ? (
-          <button className="btn primary ob-cta" onClick={() => onDone(false)} data-setup-next="1">
-            {he ? 'המשך' : 'Continue'}
-          </button>
-        ) : (
-          <button className="btn primary ob-cta" disabled={on && !err} onClick={() => (void piano.unlock(), setOn(true))} data-setup-listen="1">
-            {on ? (he ? 'מקשיבים…' : 'Listening…') : he ? 'להתחיל להקשיב' : 'Start listening'}
-          </button>
-        )}
-        {skip}
-      </div>
+            </div>
+            {err && <p className="cs-err">{he ? 'המיקרופון לא זמין. אפשר לדלג ולהגדיר אחר כך בהגדרות.' : 'The microphone is not available. Skip now and set it up later in Settings.'}</p>}
+          </div>
+          <div className="ob-actions cs-actions">
+            <button className="btn primary ob-cta" disabled={on && !err} onClick={() => (void piano.unlock(), setOn(true))} data-setup-listen="1">
+              {on ? (he ? 'מקשיבים…' : 'Listening…') : he ? 'להתחיל להקשיב' : 'Start listening'}
+            </button>
+            {skip}
+          </div>
+        </>
+      )}
     </main>
   );
 }
