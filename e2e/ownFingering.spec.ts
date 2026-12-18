@@ -130,8 +130,12 @@ for (const lang of ['he', 'en'] as const)
     if (await speaker.isVisible().catch(() => false)) await speaker.click();
     await page.locator('[data-drill-play]').click();
     await expect(page.locator('[data-review]')).toBeVisible({ timeout: 20_000 });
+    // the item was last played yesterday, so its first take today is the declared warm-up (SPEC-WARMUP), under the best of
+    // ♩50: that take is never a best. "Again" plays the counted take at the goal tempo.
+    await expect(page.locator('[data-new-best]')).toHaveCount(0);
+    await page.locator('[data-again]').click();
     const pop = page.locator('[data-new-best]');
-    await expect(pop).toBeVisible();
+    await expect(pop).toBeVisible({ timeout: 30_000 });
     expect(Number(await pop.getAttribute('data-new-best'))).toBeGreaterThan(50);
     await expect(pop.locator('.tprev')).toContainText('50');
     await shot(page, `drill-new-best-${lang}-320`);
