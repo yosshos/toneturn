@@ -17,7 +17,7 @@ import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rub
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
 import { CHAL_GAP, chalSessionNote, chalSessionWindow, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
-import { MIN_BPM as KS_MIN_BPM, ksAfter, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
+import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
 import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
 import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
@@ -2024,6 +2024,11 @@ function varyTempo(vd: Drill, nps0: number, per?: number): { bpm: number; nps: n
   return { bpm, nps: (bpm * npb) / 60 };
 }
 
+/** The speed of a variation's retake after a miss: the one drop, on the metronome mark at or above it where the take is played
+ *  on the marks (the key session's note value) - varyTempo snaps down, so the unsnapped drop had cost a second mark
+ *  (owner 2026-12-18: a miss may never take more than the one rule's drop). */
+const varyDrop = (p: VaryPending): number => (p.play?.per ? missDrop(p.nps, p.play.per) : dropNps(p.nps, { grade: 'one' }));
+
 function varyTake(p: VaryPending): CoachTake {
   return { drill: p.drill, level: p.level, stage: p.stage ?? null, bpm: p.bpm, demo: p.demo && p.tries === 0, kind: 'main', spec: p.spec, ...(p.play ? { play: p.play } : {}), nps: p.nps, ...(p.stageInfo ? { stageInfo: p.stageInfo as StageInfo } : {}), variation: { kind: p.kind, name: p.name, mark: p.mark, item: p.item, ...(p.step ? { step: true as const, off: p.step.off } : {}) } };
 }
@@ -2259,7 +2264,7 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
       run = { ...run, [unit]: { n: 0, notClean: 0, floor: 0 } };
       setRun(run);
       // the easier take at the frozen drop's tempo, never higher than the take it follows
-      const nps0 = Math.min(p.nps, m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : dropNps(p.nps, { grade: 'one' }));
+      const nps0 = Math.min(p.nps, m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : varyDrop(p));
       const name = pick.rest ? varyName(pick.rest) : p.name;
       const eDrill: Drill = offV ? { ...easier.drill, goal: { ...easier.drill.goal, exprOff: [offV] } } : easier.drill;
       mem.pending = { ...p, item: p.item, mark: pick.rest ? varyMark(pick.rest) : p.mark, name, drill: eDrill, level: easier.level, spec: easier.spec, ...varyTempo(easier.drill, nps0, p.play?.per), tries: 0, step: { s: so, full: { ...p, tries: 0 }, off } };
@@ -2271,7 +2276,7 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
   // not due yet: the same combination again, a notch slower (the frozen drop), until the step-down is due; a combination
   // already stepped down STEP_MAX times this session goes back to the plain item after one more try
   if (p.tries < STEP_RUN_MISSES - 1 && (given < STEP_MAX || p.tries === 0)) {
-    const nps0 = m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : dropNps(p.nps, { grade: 'one' });
+    const nps0 = m.verdict === 'almost' || noTempoPenalty(m) ? p.nps : varyDrop(p);
     mem.pending = { ...p, ...varyTempo(p.drill, nps0, p.play?.per), tries: p.tries + 1 };
     // owner 2026-12-11 (a "soft and even" scale said "Not yet." twice): the diagnosis in place of the verdict word
     return { state, line: withDiag(line(m.verdict === 'almost' ? 'almost' : 'notYet', 'again', tempoPart(varyTake(mem.pending))), m), end: false };
