@@ -85,7 +85,7 @@
 // the same blocks and minutes in every one, the cells inside a block changed (a lagging sub-area's cell enters). No other cause.
 // Regenerate (only before a refactor, never to make a change pass): DA_GOLDEN_WRITE=1 npx vitest run tests/daGolden.test.ts
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import '../src/engine/topics';
 import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
@@ -231,7 +231,9 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
     // The plans do not depend on the wall clock (a guitar classical case, T75 due20, once read the real date through the
     // cell minutes and drifted on 2026-12-13): the clock is left real here, and daClock.test.ts moves it on purpose.
     const t0 = Date.now();
-    const cs = cases();
+    // DA_GOLDEN_ONLY (a regex on the case id): time or check a subset (benchmarks); the full matrix otherwise
+    const only = process.env.DA_GOLDEN_ONLY ? new RegExp(process.env.DA_GOLDEN_ONLY) : null;
+    const cs = cases().filter((c) => !only || only.test(c.id));
     const got: Record<string, string> = {};
     const byL = new Map<string, number>();
     for (const c of cs) {
@@ -241,6 +243,7 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
       byL.set(l, (byL.get(l) ?? 0) + Date.now() - t1);
     }
     const ms = Date.now() - t0;
+    if (process.env.DA_GOLDEN_TIMES) appendFileSync(process.env.DA_GOLDEN_TIMES, `${process.cwd()} ${cs.length} cases ${ms} ms (${(ms / Math.max(1, cs.length)).toFixed(0)} ms/case); ${[...byL].map(([l, t]) => `${l} ${t}`).join(', ')}\n`);
     console.log(`daGolden: ${cs.length} cases in ${ms} ms; ${[...byL].map(([l, t]) => `${l} ${t}`).join(', ')}`);
     if (process.env.DA_GOLDEN_WRITE === '1') {
       const plans: string[] = [];
@@ -257,11 +260,13 @@ describe('V2-DA-1: golden daily plans (keys, guitar, bass)', () => {
     }
     expect(existsSync(FILE)).toBe(true);
     const g = JSON.parse(readFileSync(FILE, 'utf8')) as Golden;
-    expect(Object.keys(got).sort()).toEqual(Object.keys(g.cases).sort());
+    if (!only) expect(Object.keys(got).sort()).toEqual(Object.keys(g.cases).sort());
     const bad: string[] = [];
     for (const [id, p] of Object.entries(got)) if (p !== g.plans[g.cases[id]]) bad.push(id);
     expect(bad.slice(0, 20), `${bad.length} plans differ from the goldens`).toEqual([]);
-  }, 600_000);
+    // 1,200 s: CI replays all cases in ~170 s; a loaded laptop took 837 s (2026-12-18, the same ms per case as
+    // redesign-v2: the time is the machine's, not the planner's)
+  }, 1_200_000);
 
   it('the goldens exercise every block kind the plan can make (otherwise they prove nothing about those branches)', () => {
     const g = JSON.parse(readFileSync(FILE, 'utf8')) as Golden;
