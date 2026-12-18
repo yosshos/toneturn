@@ -688,6 +688,7 @@
 :root:root .lt2-acard .ah { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 15.5px; }
 :root:root .lt2-srow { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 26px; }
 :root:root .lt2-srow .nm { flex: 1; min-width: 0; color: var(--ink-soft); }
+:root:root .lt2-acard .lt2-wmark { margin: 0; font-size: 13px; color: var(--ink-soft); }
 :root:root .lt2 small.w { display: block; font-size: 12px; color: var(--ink-dim); }
 :root:root .lt2-plc { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink); border-radius: 999px; padding: 2px 9px; box-shadow: inset 0 0 0 1.5px var(--ink-dim); white-space: nowrap; }
 :root:root .lt2-plc::before { content: ''; width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ink-dim); }

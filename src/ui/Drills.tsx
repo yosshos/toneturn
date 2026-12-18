@@ -5360,33 +5360,49 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
   for (const u of run.units) byArea.set(u.area, [...(byArea.get(u.area) ?? []), u]);
   const nameOf = (k: string) => units.find((u) => u.key === k)?.name[lang] ?? k;
   const placedN = run.units.filter((u) => isPlacedHow(u.how) && u.level !== null).length;
+  const wholeOf = new Map<string, { right: ReactNode; extra: ReactNode; key: string; how: string }>();
   const row = (u: UnitsRun['units'][number]) => {
     let right: ReactNode;
     let extra: ReactNode = null;
+    const rowMarks = new Set<string>(); // this row's marks: they join the legend only if the row is drawn
+    let plain = false;
     if (u.how === 'practice' || u.how === 'notMeasured') {
       right = <span className="lt2-stag">{tx.notMeasured}</span>;
-      marks.add('practice');
+      rowMarks.add('practice');
     } else if (u.how === 'notReached') {
       right = <span className="lt2-stag">{u.with?.[0] ? tx.after(nameOf(u.with[0])) : tx.afterPre}</span>;
-      marks.add('after');
+      rowMarks.add('after');
     } else if (u.level === null || u.how === 'just') {
       right = <span className="lt2-stag">{tx.areaStart}</span>;
-      marks.add('start');
+      rowMarks.add('start');
     } else if (u.how === 'agreed') {
       right = <span className="lt2-plc agreed">{tx.lvl(u.level)}</span>;
-      marks.add('agreed');
+      rowMarks.add('agreed');
+      plain = true;
     } else {
       right = <span className="lt2-plc">{tx.lvl(u.level)}</span>;
       if (u.how === 'passive' || u.how === 'passive-low') {
         extra = <small className="w">{tx.fromOther}</small>;
-        marks.add('passive');
+        rowMarks.add('passive');
       } else if (u.how === 'dedicated') {
         extra = <small className="w">{tx.ownTake}</small>;
-        marks.add('ownTake');
+        rowMarks.add('ownTake');
       } else if (u.capped) {
         extra = <small className="w">{tx.capped(u.with?.[0] ? nameOf(u.with[0]) : '…')}</small>;
-        marks.add('capped');
-      } else marks.add('placed');
+        rowMarks.add('capped');
+      } else {
+        rowMarks.add('placed');
+        plain = true;
+      }
+    }
+    // a unit that is the whole area (Sight-reading, an instrument's Technique) is already named by the area card's header
+    // and its level is the header's: its row appears only for what the header cannot say (a mark, or a state)
+    const whole = u.sub === u.area && (byArea.get(u.area)?.length ?? 0) === 1;
+    rowMarks.forEach((m) => marks.add(m));
+    if (whole) {
+      // the header carries the level (a plain placement) or the state; a mark rides under it
+      wholeOf.set(u.area, { right: plain ? null : right, extra, key: u.key, how: u.how });
+      return null;
     }
     return (
       <div key={u.key} className="lt2-srow" data-lt-unit={u.key} data-lt-how={u.how}>
@@ -5398,16 +5414,21 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       </div>
     );
   };
-  const cards = run.areas.map((a) => (
-    <div key={a.area} className="lt2-acard" data-lt-area={a.area}>
-      <div className="ah">
-        <AreaName course={course} area={a.area} />
-        {a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>}
-        {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
+  const cards = run.areas.map((a) => {
+    const rows = (byArea.get(a.area) ?? []).map(row);
+    const w = wholeOf.get(a.area);
+    return (
+      <div key={a.area} className="lt2-acard" data-lt-area={a.area} {...(w ? { 'data-lt-unit': w.key, 'data-lt-how': w.how } : {})}>
+        <div className="ah">
+          <AreaName course={course} area={a.area} />
+          {w?.right ?? (a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>)}
+          {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
+        </div>
+        {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
+        {rows}
       </div>
-      {(byArea.get(a.area) ?? []).map(row)}
-    </div>
-  ));
+    );
+  });
   const legend: [string, ReactNode, string][] = [
     ['placed', <span className="lt2-plc">{tx.lvl(5)}</span>, tx.lgPlaced],
     ['agreed', <span className="lt2-plc agreed">{tx.lvl(5)}</span>, tx.lgAgreed],
