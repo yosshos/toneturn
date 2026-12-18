@@ -50,11 +50,11 @@ describe('Hanon’s tempo is the shared notes-a-second ladder (one engine, no Ha
   // the level's speed (tierBounds PIANO_GRADE_NPS) in the step's own note value: 16ths = nps × 15 (♩), 8ths = nps × 30
   const want: Record<string, { tier: number; nps: number; card: [number, number] }> = {
     'fingers-2': { tier: 0, nps: 1.8, card: [43, 54] }, // No. 1 in 8ths: ♩54
-    'fingers-6': { tier: 2, nps: 2.2, card: [53, 66] }, // 16ths would be ♩33: played and shown in 8ths, ♩66
-    'fingers-15': { tier: 2, nps: 2.2, card: [53, 66] },
-    'fingers-16': { tier: 4, nps: 3.3, card: [79, 99] }, // 16ths ♩50 → 8ths ♩99
-    'fingers-17': { tier: 5, nps: 4.0, card: [48, 60] }, // Hanon’s own ♩60 in 16ths: the Level 5 speed
-    'fingers-18': { tier: 6, nps: 4.8, card: [50, 72] }, // 16ths ♩72
+    'fingers-6': { tier: 2, nps: 2.2, card: [60, 66] }, // 16ths would be ♩33: played and shown in 8ths, ♩66
+    'fingers-15': { tier: 2, nps: 2.2, card: [60, 66] }, // the first take: 2.0 notes a second, 8ths ♩60
+    'fingers-16': { tier: 4, nps: 3.3, card: [80, 99] }, // 16ths ♩50 → 8ths ♩99
+    'fingers-17': { tier: 5, nps: 4.0, card: [96, 120] }, // Hanon’s own ♩60 in 16ths (the Level 5 speed) is ♩120 in 8ths; the first take opens in 8ths, as the card
+    'fingers-18': { tier: 6, nps: 4.8, card: [100, 144] }, // the first take in 8ths ♩100; the target ♩72 in 16ths is ♩144 in 8ths (the card is one note value)
   };
 
   it('every Hanon step targets its level’s speed on the shared ladder, in every key; none reaches ♩108 16ths', () => {

@@ -13,6 +13,8 @@ import { genKeyMovePiano, pianoKeyMoveFamily } from './keyMoveDrills';
 import { pianoCadenceFamily } from './cadenceLibrary';
 import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
+import { notesPerBeat } from './analyze';
+import { hasQuarters } from './rubato';
 import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
 import { chartDrillData, chartIsStraight, roles, SHELL_ROOT_LO } from './chartDrills';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
@@ -6569,8 +6571,22 @@ export function generate(spec: DrillSpec): Drill {
   // item's id (a spec rebuilt from an id carries no flag), once the catalogue is built.
   // SPEC-LH-FOUNDATIONS v0.2 §14.3: the chord symbol under every chord group (data, not graded)
   // SPEC-HARMONY-ORDER §18 R1: a Comping / Solo item plays only the colours taught before its step (colourLimit.ts)
-  const d0 = askedOf(capColours(withHarmony(generateNoIso(spec)), spec), spec);
+  const d0 = unvalued(askedOf(capColours(withHarmony(generateNoIso(spec)), spec), spec));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
+}
+/**
+ * A title never names a note value the take may not be played in (owner 2026-12-19: "Hanon No. 6 · HT · 16ths" while the
+ * take plays 8ths). Where stages.ts playOf decides the note value (a plain meter, no swing / tempo map / groups: rubato.ts
+ * hasQuarters, and a pulse of 4 a beat to choose 8ths from) the generated title carries none: the take header and the step
+ * card say it, in the value and ♩ the take is shown at. Fixed content (a swung feel, an eighth-pulse meter, a rhythm
+ * pattern, triplets) keeps its note value: playOf never changes it.
+ */
+function unvalued(d: Drill): Drill {
+  if (d.spec.perBeat !== 4 || !hasQuarters(d) || notesPerBeat(d) < 3.5) return d;
+  const drop = (txt: string, word: string): string => txt.split(' · ').filter((x) => x !== word).join(' · ');
+  const en = drop(d.title.en, '16ths');
+  const he = drop(d.title.he, 'שש-עשריות');
+  return en === d.title.en && he === d.title.he ? d : { ...d, title: { en, he } };
 }
 /**
  * levelOfDrill finds a drill's step by the spec the step's template asked for. A generator may rewrite fields of the
