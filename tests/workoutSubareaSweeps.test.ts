@@ -238,3 +238,19 @@ describe('W1 warm-up (SPEC-WARMUP §5): no warm block in any recorded daily plan
     }
   });
 });
+
+describe('wo-cold (§5 test 6): sessions under 2 h apart are one session', () => {
+  it('takes 1 h 59 apart share a session and the second is not a retention visit; 2 h apart make two', async () => {
+    const { sameSession, sessionsOf, isCold, COLD_GAP_H } = await import('../src/engine/measureSession');
+    const t0 = Date.parse('2026-12-18T08:00:00Z');
+    const h = 3_600_000;
+    expect(COLD_GAP_H).toBe(2);
+    expect(sameSession(t0, t0 + 2 * h - 60_000)).toBe(true);
+    expect(isCold(t0, t0 + 2 * h - 60_000)).toBe(false);
+    expect(sameSession(t0, t0 + 2 * h)).toBe(false);
+    expect(isCold(t0, t0 + 2 * h)).toBe(true);
+    // a session crossing midnight stays one session (sessions, not days)
+    expect(sessionsOf([{ at: '2026-12-18T23:30:00Z' }, { at: '2026-12-19T00:40:00Z' }])).toHaveLength(1);
+    expect(sessionsOf([{ at: t0 }, { at: t0 + h }, { at: t0 + 4 * h }])).toHaveLength(2);
+  });
+});
