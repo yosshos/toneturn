@@ -449,3 +449,8 @@ Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
    - Capped at about one third of a session.
    - Target profile: even. Exams test every component at the same grade.
    - Applies in practice, the daily workout and by-key / by-topic runs.
+
+## Owner decision 2026-12-18 (morning)
+
+- The mockup `docs/mock-presentation-modes.html` is approved. Build step 2 (renderers) may start.
+- Open: the Harmony symbol-miss re-probe from Level 4, where the diagram is gone (asked again, with a proposal: a staff re-probe when the learner's Reading level covers the item, else none).
