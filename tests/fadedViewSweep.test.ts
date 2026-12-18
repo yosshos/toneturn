@@ -39,11 +39,11 @@ function fadeableDrills(): Drill[] {
   return out;
 }
 
-const FADES: MemoryFade[] = ['rhythm', 'name', 'none'];
+const FADES: MemoryFade[] = ['rhythm', 'none'];
 const render = (d: Drill, fade: MemoryFade, lang: 'en' | 'he') =>
   renderToStaticMarkup(
     createElement(FadedScore, {
-      drill: d, fade, byEar: false, shown: false, onShow: () => {}, beat: -1, lang, bpm: 80, autoListen: false,
+      drill: d, fade, shown: false, onShow: () => {}, beat: -1, lang,
       full: createElement('span', null, 'FULL-SCORE'),
       rhythm: createElement(DrillStaff, { drill: rhythmDrill(d), rhythmOnly: true, fingering: true, lang }),
     }),

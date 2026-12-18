@@ -305,40 +305,115 @@ export interface KeyDot {
   finger?: number;
 }
 
+/** How THE keyboard looks: 'pad' = tappable keys (the place surfaces, the games, the keyboard diagram); 'strip' = the
+ *  lesson's picture strip under a question (no taps; lights the sounding keys, the aid marks); 'scroll' = fixed 30 px keys
+ *  in a window that scrolls to the tonic (the drill creator's scale picker). */
+export type KeysLook = 'pad' | 'strip' | 'scroll';
+/** The scroll look's key width (px). */
+const SCROLL_KEY = 30;
+
 /**
- * THE keyboard (one component: the place surfaces, the games and the keyboard diagram). `marks` tint whole keys (an
- * answer); `dots` draw the diagram's marks on the keys; `octaves` labels each C (C3, C4 …).
+ * THE keyboard (one component: the place surfaces, the games, the keyboard diagram, the lesson strip and the drill
+ * creator; PM8). `marks` tint whole keys (an answer); `dots` draw the diagram's marks on the keys; `octaves` labels each
+ * C (C3, C4 …); `live` lights the keys while they sound (off while the sound IS the question, see keysGiveAway); `mark`
+ * rings one key (a degree question's target); `aid` outlines keys with optional labels and the tonic (spec M.3, the
+ * creator's scale degrees).
  */
-export function KeysPad({ lo = 48, hi = 72, marks = [], onTap, label, dots, octaves = false, className = '' }: { lo?: number; hi?: number; marks?: { m: number; tone: string }[]; onTap?: (m: number) => void; label?: string; dots?: readonly KeyDot[]; octaves?: boolean; className?: string }) {
+export function KeysPad({
+  lo = 48,
+  hi = 72,
+  marks = [],
+  onTap,
+  label,
+  dots,
+  octaves = false,
+  className = '',
+  look = 'pad',
+  live = false,
+  mark,
+  aid,
+}: {
+  lo?: number;
+  hi?: number;
+  marks?: { m: number; tone: string }[];
+  onTap?: (m: number) => void;
+  label?: string;
+  dots?: readonly KeyDot[];
+  octaves?: boolean;
+  className?: string;
+  look?: KeysLook;
+  live?: boolean;
+  mark?: number;
+  aid?: { notes: readonly number[]; labels?: readonly string[]; tonic?: number };
+}) {
+  const [sounding, setSounding] = useState<number[]>([]);
+  useEffect(() => (live ? piano.onNotes(setSounding) : undefined), [live]);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const whites: number[] = [];
   for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
-  const W = 100 / whites.length;
+  useEffect(() => {
+    // The scroll look starts scrolled to the tonic.
+    const el = scrollRef.current;
+    const i = aid?.tonic === undefined ? -1 : whites.indexOf(aid.tonic);
+    if (el && i >= 0) el.scrollLeft = Math.max(0, i * SCROLL_KEY - 2 * SCROLL_KEY);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aid?.tonic, lo]);
+  const lit = new Set(live ? sounding.map((m) => (m < lo ? m + 12 * Math.ceil((lo - m) / 12) : m)) : []);
   const tone = new Map(marks.map((x) => [x.m, x.tone] as const));
   const dotsOf = new Map<number, KeyDot[]>();
   for (const d of dots ?? []) dotsOf.set(d.m, [...(dotsOf.get(d.m) ?? []), d]);
-  const key = (m: number, cls: string, style: React.CSSProperties) => (
-    <button
-      key={m}
-      type="button"
-      className={`${cls} ${tone.get(m) ? `mk ${tone.get(m)}` : ''} ${m === 60 && !dots ? 'middle-c' : ''}`}
-      style={style}
-      disabled={!onTap}
-      aria-label={midiName(m)}
-      onClick={() => onTap?.(m)}
-      data-key={m}
-    >
+  const aidSet = new Set(aid?.notes ?? []);
+  const aidLabel = new Map((aid?.labels ?? []).map((l, i) => [aid!.notes[i], l] as const));
+  // Positions: % of the width (pad, strip) or px (scroll); a black key sits across the line after its white key.
+  const W = look === 'scroll' ? SCROLL_KEY : 100 / whites.length;
+  const at = (v: number) => (look === 'scroll' ? v : `${v}%`);
+  const place = (m: number, i: number): React.CSSProperties => (isBlack(m) ? { left: at((i + 1) * W - W * 0.32), width: at(W * 0.64) } : { left: at(i * W), width: at(W) });
+  const cls = (m: number): string => {
+    const black = isBlack(m);
+    if (look === 'scroll') return `dc-key ${black ? 'black' : 'white'} ${aidSet.has(m) ? 'in' : ''} ${aid?.tonic === m ? 'tonic' : ''}`;
+    const base = `${black ? 'bk' : 'wk'} ${tone.get(m) ? `mk ${tone.get(m)}` : ''}`;
+    if (look === 'pad') return `${base} ${m === 60 && !dots ? 'middle-c' : ''}`;
+    return `${base} ${lit.has(m) ? 'lit' : ''} ${mark === m ? 'mark' : ''} ${aidSet.has(m) ? 'aid' : ''} ${aid?.tonic === m ? 'aid-tonic' : ''}`;
+  };
+  const inner = (m: number) => (
+    <>
+      {aidLabel.get(m) && (look === 'scroll' ? <span>{aidLabel.get(m)}</span> : <span className="key-label">{aidLabel.get(m)}</span>)}
       {(dotsOf.get(m) ?? []).map((d, i) => (
         <span key={i} className={`kd-dot ${d.kind} ${d.hand === 'R' ? 'rh' : 'lh'}`} data-dot={d.kind}>
           {d.finger && d.kind !== 'next' && d.kind !== 'wrong' ? d.finger : null}
         </span>
       ))}
       {octaves && m % 12 === 0 && <span className="kd-oct" aria-hidden="true">{`C${m / 12 - 1}`}</span>}
-    </button>
+    </>
   );
+  const key = (m: number, i: number) =>
+    look === 'strip' ? (
+      <div key={m} className={cls(m)} style={place(m, i)}>
+        {inner(m)}
+      </div>
+    ) : (
+      <button key={m} type="button" className={cls(m)} style={place(m, i)} disabled={!onTap} aria-label={aidLabel.get(m) ?? midiName(m)} onClick={() => onTap?.(m)} data-key={m}>
+        {inner(m)}
+      </button>
+    );
+  const keys = [...whites.map((m, i) => key(m, i)), ...whites.map((m, i) => (m + 1 <= hi && isBlack(m + 1) ? key(m + 1, i) : null))];
+  if (look === 'strip')
+    return (
+      <div className="keyboard" dir="ltr" aria-hidden="true" data-lit={lit.size || undefined}>
+        {keys}
+      </div>
+    );
+  if (look === 'scroll')
+    return (
+      <div className="dc-kbd-wrap" ref={scrollRef} dir="ltr" role="group" aria-label={label}>
+        <div className="dc-kbd" style={{ width: whites.length * SCROLL_KEY }}>
+          {keys}
+        </div>
+      </div>
+    );
   return (
     <div className={`keys-pad ${className}`.trim()} dir="ltr" role="group" aria-label={label}>
-      {whites.map((m, i) => key(m, 'wk', { left: `${i * W}%`, width: `${W}%` }))}
-      {whites.map((m, i) => (m + 1 <= hi && isBlack(m + 1) ? key(m + 1, 'bk', { left: `${(i + 1) * W - W * 0.32}%`, width: `${W * 0.64}%` }) : null))}
+      {keys}
     </div>
   );
 }

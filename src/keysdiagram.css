@@ -414,3 +414,11 @@
   white-space: nowrap;
   margin-inline-start: 8px;
 }
+
+/* the cause line under a miss (mockup .cause / .atag) */
+:root .mode-cause { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.35; }
+:root .mode-cause .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
+:root .mode-cause .atag { display: inline-block; font-size: 12.5px; font-weight: 600; color: var(--c2-acc); background: var(--c2-soft); border-radius: 999px; padding: 1px 9px; white-space: nowrap; margin-inline-start: 6px; }
+
+/* the level test probe mode chip (mockup choice 11) */
+:root .lt2-pc.lt2-mode { display: inline-flex; align-items: center; gap: 5px; }

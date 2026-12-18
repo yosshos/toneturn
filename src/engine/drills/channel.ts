@@ -5,8 +5,10 @@ import type { Drill, ItemState } from './types';
 
 // ───────────────────────────── channels ─────────────────────────────
 
-export type Channel = 'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided';
-export const CHANNELS: Channel[] = ['page-sight', 'page-known', 'ear-fresh', 'ear-known', 'unaided'];
+/** SPEC-PRESENTATION-MODES §1.2: `symbol` (the chord name / the pattern's name) and `diagram` (the keyboard diagram) are
+ *  the modes' own channels; neither moves the Reading or By-ear level. */
+export type Channel = 'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided' | 'symbol' | 'diagram';
+export const CHANNELS: Channel[] = ['page-sight', 'page-known', 'ear-fresh', 'ear-known', 'unaided', 'symbol', 'diagram'];
 
 /** Families whose takes are heard, not read (hear it and play it). */
 export const EAR_FAMILIES: ReadonlySet<string> = new Set(['k-ear', 'k-phrase', 'g-ear', 'g-phrase', 'b-ear', 'b-phrase']);

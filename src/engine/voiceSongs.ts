@@ -7,7 +7,8 @@ import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { chartBacking, parseChart, transposeChart, type ChartStyle } from './charts';
 import { countInBeats } from './drills/timeline';
-import { SONGBOOK, songChords, chordName, songNotes, type SongDef } from '../content/songbook';
+import { SONGBOOK, songChords, songChordParts, songNotes, type SongDef } from '../content/songbook';
+import { chordLabel } from './drills/chartCells';
 import { VOICE_SONGS, type VoiceSong } from '../content/voiceSongs';
 import type { VoiceRange } from './vocal';
 import { bandScore } from './vocal';
@@ -23,7 +24,7 @@ export function fromSongbook(s: SongDef): VoiceSong {
   const nBars = s.melody.split('|').length;
   for (let b = 0; b < nBars; b++) {
     const inBar = chords.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b);
-    bars.push(inBar.length ? inBar.map((c) => chordName(c, 0, true)).join(' ') : '%');
+    bars.push(inBar.length ? inBar.map((c) => chordLabel(songChordParts(c, 0, true))).join(' ') : '%');
   }
   // A swung tune (feel 'swing') is sung over the swing band, a jazz ballad over the ballad band.
   const style: ChartStyle = s.feel === 'swing' ? 'swing' : s.feel === 'ballad' ? 'ballad' : s.meter === 3 || s.meter === 1.5 ? 'waltz' : s.style === 'spiritual' ? 'ballad' : BAND_STYLES[Math.abs(hash(s.id)) % BAND_STYLES.length];

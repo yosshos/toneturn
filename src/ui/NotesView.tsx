@@ -3,7 +3,7 @@
 import type { NoteView } from '../engine/aids';
 import type { PitchClass } from '../engine/pitch';
 import type { Settings } from '../storage/progress';
-import { Keyboard } from './bits';
+import { KeysPad } from './Instrument';
 import { GuitarView, NoteStaff } from './NoteViews';
 import { noteViewsOf } from './noteViewPref';
 
@@ -17,7 +17,7 @@ export function NotesView({ midis, keyPc, settings, chord = false, durs, clef, n
   const high = Math.max(low + 24, 12 * Math.ceil((hi + 2) / 12));
   return (
     <div className="notes-view">
-      {views.includes('keyboard') && <Keyboard low={low} high={high} live={false} aid={{ notes: midis }} />}
+      {views.includes('keyboard') && <KeysPad look="strip" lo={low} hi={high} aid={{ notes: midis }} />}
       {views.includes('staff') && <NoteStaff notes={midis} chord={chord} keyPc={keyPc} durs={durs} clef={clef} now={now} />}
       {views.includes('tab') && <GuitarView notes={tabShift ? midis.map((m) => m + tabShift) : midis} chord={chord} leftHanded={settings.leftHanded} />}
     </div>

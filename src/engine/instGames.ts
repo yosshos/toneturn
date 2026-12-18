@@ -31,7 +31,6 @@ export interface Chord {
   /** Beats it lasts. */
   beats: number;
 }
-export const chordName = (c: Pick<Chord, 'root' | 'quality'>) => chordSymbol({ root: pc12(c.root), quality: c.quality });
 export const chordPcs = (c: Pick<Chord, 'root' | 'quality'>) => QUALITY_INTS[c.quality].map((i) => pc12(c.root + i));
 /** A comping voicing in the middle register (no low bass): the root from C3–B3 (or from `low`), the rest stacked above. */
 export function compVoicing(c: Pick<Chord, 'root' | 'quality'>, low = 48): number[] {

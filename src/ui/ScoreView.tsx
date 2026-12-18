@@ -20,7 +20,7 @@ import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 import { ChartLegend, ChordChart } from './ChordChart';
 import { useClockBeat } from './useTakeClock';
-import { chartCells, extName, type ChartCell } from '../engine/drills/chartCells';
+import { chartCells, chordLabel, type ChartCell } from '../engine/drills/chartCells';
 
 export { cursorPos, type ScoreGeometry };
 
@@ -135,7 +135,7 @@ function ChartScore({ piece, from = 0, to, cursorBeat, cursorSource, activeBar, 
           if (!b || !cs.length) return c;
           const nextOf = (k: number) => (piece.chords ?? []).find((x) => x.bar > bar || (x.bar === bar && x.at > cs[k].at))?.sym;
           const ps = (k: number) => piece.notes.filter((n) => n.start >= b.start + cs[k].at - 1e-6 && n.start < b.start + cs[k].at + cs[k].dur - 1e-6).map((n) => n.midi);
-          return { ...c, chord: cs.map((x, k) => extName(x.sym, ps(k), nextOf(k))).join(' ') };
+          return { ...c, chord: cs.map((x, k) => chordLabel(x.sym, null, { pitches: ps(k), next: nextOf(k) })).join(' ') };
         })
       : all;
     const base = named.slice(from, last + 1);

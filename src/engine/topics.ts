@@ -80,7 +80,7 @@ export function dimConvert(root: number, i: number, dir: 'down' | 'up'): { midis
   m[i] += dir === 'down' ? -1 : 1;
   return dir === 'down' ? { midis: m, kind: 'dom', chordRoot: m[i] } : { midis: m, kind: 'm6', chordRoot: m[i] + 5 };
 }
-const chordName = (kind: 'dom' | 'm6', rootPc: number) => ({
+const chordAnswer = (kind: 'dom' | 'm6', rootPc: number) => ({
   en: `${pcName(rootPc)}${QUALITIES[kind === 'dom' ? 'dom7' : 'm6'].sym}`,
   he: `${pcNameHe(rootPc)} ${qualityRead(kind === 'dom' ? 'dom7' : 'm6').he}`,
   say: [`${pcName(rootPc).replace('♭', ' flat')} ${kind === 'dom' ? 'seven' : 'minor six'}`, `${pcName(rootPc).replace('♭', 'b')}${kind === 'dom' ? '7' : 'm6'}`],
@@ -131,7 +131,7 @@ TOPIC_GEN['bh-convert'] = {
     const names: ChoiceQuestion['names'] = {};
     const choiceStim: Record<string, Stimulus[]> = {};
     fam.forEach((f, k) => {
-      names[`c${k}`] = chordName(f.kind, f.chordRoot % 12);
+      names[`c${k}`] = chordAnswer(f.kind, f.chordRoot % 12);
       choiceStim[`c${k}`] = [chordStim(f.midis)];
     });
     return choiceQ({

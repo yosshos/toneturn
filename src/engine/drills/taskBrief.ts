@@ -20,12 +20,12 @@ type T2 = { en: string; he: string };
 /** How the task is answered: from the score, at sight, by ear, or from memory (the notation faded). */
 export type TaskMode = 'play' | 'read' | 'ear' | 'memory';
 
-/** A faded view (SPEC-EAR-AND-READING §8a): the rhythm only, the name only, or nothing. */
-export type MemoryFade = 'rhythm' | 'name' | 'none';
+/** A faded view (SPEC-EAR-AND-READING §8a): the rhythm only (a staff take of an item closed here), or nothing (the memory
+ *  mode). The old name-only fade is the chord-name mode (SPEC-PRESENTATION-MODES §1.2: NameCard). */
+export type MemoryFade = 'rhythm' | 'none';
 /** Owner 2026-12-14: what each faded view shows, said with the task (the take's brief and the faded card alike). */
 export const MEMORY_SHOWN: Record<MemoryFade, T2> = {
   rhythm: { en: 'rhythm shown', he: 'המקצב מוצג' },
-  name: { en: 'name only', he: 'רק השם' },
   none: { en: 'no notation', he: 'בלי תווים' },
 };
 export const MEMORY_PLAY: T2 = { en: 'Play from memory:', he: 'לנגן מהזיכרון:' };

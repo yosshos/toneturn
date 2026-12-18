@@ -17,7 +17,10 @@ import { KeysPad, midiName, type KeyDot } from './Instrument';
 import { LineIcon } from './LineIcon';
 import { useDemoProgress, useDemoSounding } from './demoStore';
 import { piano } from './services';
+import { playDrill } from './HearDrill';
 import { levelOfDrill } from '../engine/drills/plan';
+import type { ModeCause } from '../engine/modeCause';
+import { axisNameText } from './AxisName';
 
 type Lang = 'en' | 'he';
 const T = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
@@ -92,7 +95,18 @@ const dotsOf = (steps: readonly DiagramStep[], i: number, o: { next: boolean; so
  * playing (Listen, the auto demo) lights what sounds. `labels`: the strip shows chord names (the symbol mode is open for
  * the learner), else step numbers. `fingers`: the finger in each dot (until the pattern is clean).
  */
-export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fingers = true }: { drill: Drill; beat?: number; lang: Lang; live?: LiveTake | null; labels?: boolean; fingers?: boolean }) {
+export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fingers = true, autoDemo = false, bpm }: { drill: Drill; beat?: number; lang: Lang; live?: LiveTake | null; labels?: boolean; fingers?: boolean; /** §7.2 step 1 (a list run; the coach plays it as its demo): show it once on open, the marks moving with the sound. */ autoDemo?: boolean; bpm?: number }) {
+  const demoAc = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!autoDemo) return;
+    const ac = new AbortController();
+    demoAc.current = ac;
+    void piano.unlock().then(() => playDrill(drill, bpm ?? drill.startBpm, ac.signal)).catch(() => {});
+    return () => ac.abort();
+  }, [drill.itemId, autoDemo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (beat >= 0) demoAc.current?.abort();
+  }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const [lo, hi] = useMemo(() => diagramRange(steps), [steps]);
   const sounding = useDemoSounding(drill.itemId);
@@ -214,24 +228,40 @@ export function earPromptEvents(d: Drill, bpm: number): { events: { midi: number
   return { events: ev, length: 0.05 + Math.max(0, ...d.notes.map((n) => n.beat + (n.dur ?? 1))) * beatS + 0.4 };
 }
 
+/** The ear prompt as a drill (the same item id, so the card's "Playing it once" and the demo bar follow it): what the
+ *  take's automatic prompt plays before the count-in (spec §8 step 1, mockup choice 9). */
+export function earPromptDrill(d: Drill, bpm: number): Drill {
+  const p = earPromptEvents(d, bpm);
+  const beatS = 60 / Math.max(20, bpm);
+  const handOf = new Map(d.notes.map((n) => [n.pitch, n.hand] as const));
+  const notes = p.events.map((e) => ({ pitch: e.midi, beat: e.start / beatS, dur: e.duration / beatS, hand: handOf.get(e.midi) ?? ('R' as const) }));
+  return { ...d, notes, beats: p.length / beatS };
+}
+
 /** The ear mode on the drill take (mockup b-ear1–3): the prompt's state, Hear again (EAR_REPLAYS, before the count-in
  *  only), the first note for a line, one empty box per chord with the now-cue. */
-export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; beat?: number; lang: Lang; bpm?: number }) {
+export function ModeEarCard({ drill, beat = -1, lang, bpm, autoPlay = false }: { drill: Drill; beat?: number; lang: Lang; bpm?: number; /** §8 step 1 (a list run; the coach plays it as its demo): the prompt once on open, before the count-in (not one of the replays). */ autoPlay?: boolean }) {
   const steps = useMemo(() => diagramSteps(drill), [drill]);
   const demo = !!useDemoSounding(drill.itemId);
   const [playing, setPlaying] = useState(false);
   const [left, setLeft] = useState(EAR_REPLAYS);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => {
+    if (autoPlay) void again(true);
+  }, [drill.itemId, autoPlay]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (beat >= 0) stop.current?.abort();
+  }, [beat >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
   const sounding = demo || playing;
   const counting = beat >= 0;
   const chords = isChordRun(steps);
   const single = steps.length === 1 && steps[0].notes.length > 1;
   const line = !chords && !single;
   const hands = new Set(drill.notes.map((n) => n.hand)).size > 1;
-  const again = async () => {
-    if (left <= 0 || counting) return;
-    setLeft((n) => n - 1);
+  const again = async (first = false) => {
+    if (!first && (left <= 0 || counting)) return;
+    if (!first) setLeft((n) => n - 1);
     stop.current?.abort();
     const ac = new AbortController();
     stop.current = ac;
@@ -302,5 +332,39 @@ export function EarModeLegend({ lang, drill }: { lang: Lang; drill: Drill }) {
         {T(lang, 'one box per chord, no notes', 'תיבה לכל אקורד, בלי תווים')}
       </span>
     </div>
+  );
+}
+
+/** SPEC-PRESENTATION-MODES §4.1 (PM6, mockup iso / causes): the cause line under a miss's verdict — one line, a small
+ *  icon, the area it names as a tag (English in every language, its own isolate). */
+export function CauseLine({ cause, lang }: { cause: ModeCause; lang: Lang }) {
+  return (
+    <p className="mode-cause" data-mode-cause={cause.kind} dir={lang === 'he' ? 'rtl' : 'ltr'}>
+      <span className="mi" aria-hidden="true">
+        <LineIcon k="search" size={16} />
+      </span>
+      <span>
+        {cause.line[lang]}
+        {cause.area && (
+          <span className="atag">
+            <bdi dir="ltr" lang="en" translate="no">
+              {axisNameText('keys', cause.area)}
+            </bdi>
+          </span>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/** The level test's probe mode (mockup choice 11): a chip first in the probe's chip row (its subtitle is the progress
+ *  line); marked as changed when the mode differs from the last probe's (the re-probe). */
+export function ModeChip({ mode, lang, fresh }: { mode: Mode | 'name'; lang: Lang; fresh: boolean }) {
+  const [k, en, he] = WORDS[mode];
+  return (
+    <span className={`lt2-pc lt2-mode${fresh ? ' new' : ''}`} data-test-mode-chip={mode}>
+      <LineIcon k={k} size={15} />
+      {T(lang, en, he)}
+    </span>
   );
 }

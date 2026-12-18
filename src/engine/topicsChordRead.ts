@@ -84,7 +84,7 @@ const tone = (c: Chord, j: number): Sp => {
   const a = mod12(c.root + Q[c.q].ivs[j] - NAT[l] + 6) - 6;
   return { l, a };
 };
-export function chordName(c: Chord): { en: string; he: string; say?: string[] } {
+export function chordAnswer(c: Chord): { en: string; he: string; say?: string[] } {
   const r = rootOf(c);
   const d = Q[c.q];
   const b = c.inv ? tone(c, c.inv) : null;
@@ -283,11 +283,11 @@ function options(rnd: () => number, a: Chord, vocab: Vocab): Chord[] {
   } else {
     order = [...sameRoot.slice(0, vocab === 'triad-mm' || vocab === 'guitar' ? 1 : 2), ...shuffleR(rnd, [...relC, ...near.slice(0, 2)]), ...sameRoot.slice(2), ...near.slice(2)];
   }
-  const seen = new Set([chordName(a).en]);
+  const seen = new Set([chordAnswer(a).en]);
   const seenLook = new Set([looks(a)]);
   const out: Chord[] = [];
   for (const c of order) {
-    const n = chordName(c).en;
+    const n = chordAnswer(c).en;
     if (seen.has(n) || seenLook.has(looks(c))) continue;
     seen.add(n);
     seenLook.add(looks(c));
@@ -353,11 +353,11 @@ export function chordReadItem(seed: number, level: number, id: string, picture?:
   const names: ChoiceQuestion['names'] = {};
   const choiceStim: Record<string, Stimulus[]> = {};
   for (const c of all) {
-    const n = chordName(c);
+    const n = chordAnswer(c);
     names[n.en] = n;
     choiceStim[n.en] = [{ kind: 'chord', midis: c === a ? pic.midis : stack(c, 53), duration: 1.4 }];
   }
-  const answer = chordName(a).en;
+  const answer = chordAnswer(a).en;
   const ask = slash ? { en: 'Name the chord — watch the bass', he: 'מה שם האקורד? שימו לב לבס' } : { en: 'Name the chord', he: 'מה שם האקורד?' };
   return choiceQ({
     id,
@@ -369,7 +369,7 @@ export function chordReadItem(seed: number, level: number, id: string, picture?:
     ask,
     names,
     answer,
-    choices: all.map((c) => chordName(c).en),
+    choices: all.map((c) => chordAnswer(c).en),
     // drawn pictures also sound when played (the staff is reading only)
     stimulus: pic.diagram ? [{ kind: 'chord', midis: pic.midis, duration: 1.6, arpeggio: true }] : [],
     choiceStim,

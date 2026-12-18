@@ -561,6 +561,12 @@ export interface Drill {
    */
   along?: { beat: number; pitch: number }[];
   spec: DrillSpec;
+  /**
+   * The fields a generator rewrote on `spec` (an item played by one hand only, a chart's hands read off its notes …):
+   * what the level's template asked for, set by generate() only where it differs. levelOfDrill reads the drill back to its
+   * step by `{ ...spec, ...asked }` — the item id and `spec` stay as the generator wrote them.
+   */
+  asked?: Partial<DrillSpec>;
   /** Stable id of this item (family + kind + key + hands + motion + options): progress is stored per item. */
   itemId: string;
   title: { en: string; he: string };
@@ -1464,7 +1470,7 @@ export interface ItemState {
   ax?: Record<string, [number, number]>;
   /** §6A.4: the interaction residual the combination's misses under load left (the load model's learned cost). */
   axRes?: number;
-  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number; /** SPEC-REPERTOIRE-READING §3.3 (P5): the excerpt's reading tier and the credited R of that first take (measure/readingTier.ts); absent on older takes (the level's tier stands in). */ tr?: number; r0?: number }>>;
+  channels?: Partial<Record<'page-sight' | 'page-known' | 'ear-fresh' | 'ear-known' | 'unaided' | 'symbol' | 'diagram', { n: number; clean: number; best: number; /** SPEC-BADGES §1.1: set once, when `clean` first reaches 1 (merged earliest). */ at?: string; /** SPEC-REPERTOIRE-READING §3.1: the first take on this channel — when, its verdict and tempo (set once, merged earliest): a fresh reading attempt's day for the READING_PASS test. */ t0?: string; c0?: boolean; b0?: number; /** SPEC-REPERTOIRE-READING §3.3 (P5): the excerpt's reading tier and the credited R of that first take (measure/readingTier.ts); absent on older takes (the level's tier stands in). */ tr?: number; r0?: number }>>;
   /** SPEC-PRESENTATION-MODES §3.1: the newest takes' presentation modes (MODE_LOG, newest last): pickMode's evidence. */
   modeLog?: import('../presentationMode').ModeLogEntry[];
   /** Active milliseconds played on this item (the take lengths), for time per cell. */

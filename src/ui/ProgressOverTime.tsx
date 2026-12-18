@@ -380,7 +380,6 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
                 parts={chParts}
                 rows={[
                   { id: 'actual', label: he ? 'השבוע' : 'This week', v: mix.actual },
-                  { id: 'target', label: he ? 'היעד' : 'Target', v: mix.target },
                 ]}
               />
             </div>

@@ -29,17 +29,17 @@ describe('the take with the left-hand notes shown', () => {
   it('a free-role take with the notes seen at any moment goes to Harmony; unseen it counts as today', () => {
     const d = free();
     expect(isFromSymbols(d) && isFreeRole(d) && hasLeftHand(d)).toBe(true);
-    expect(notesToHarmony(d, true)).toBe(true);
-    expect(notesToHarmony(d, false)).toBe(false);
+    expect(notesToHarmony(d, 'staff')).toBe(true);
+    expect(notesToHarmony(d, 'symbol')).toBe(false);
   });
   it('a written role keeps its notes (the step itself): never sent to Harmony', () => {
     const written = { ...free(), goal: { ...free().goal, freeComp: undefined } };
-    expect(notesToHarmony(written, true)).toBe(false);
+    expect(notesToHarmony(written, 'staff')).toBe(false);
   });
   it('a step with no left hand has no switch and nothing to count for Harmony', () => {
     const rh = { ...free(), notes: free().notes.map((n) => ({ ...n, hand: 'R' as const })) };
     expect(hasLeftHand(rh)).toBe(false);
-    expect(notesToHarmony(rh, true)).toBe(false);
+    expect(notesToHarmony(rh, 'staff')).toBe(false);
   });
   it('the right hand stays when the left-hand notes are hidden', () => {
     const d = free();

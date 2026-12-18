@@ -6,6 +6,7 @@
 // it as before. Pure; the one place the rule is decided.
 
 import type { Drill, TakeMetrics } from './types';
+import type { Mode } from '../presentationMode';
 import { HARMONY_STEPS, isFreeRole, isFromSymbols, voicingClassOf } from './symbolsView';
 import { cachedDrill, families, levelKeys } from './plan';
 import { STEP_SUB, SUB_AREA } from '../subAreas';
@@ -26,9 +27,10 @@ export const rightHandNotes = (d: Drill): Drill['notes'] => d.notes.filter((n) =
  * Does a take of `d` count for Harmony instead of for `d`? The step is played from chord symbols in a free role (the
  * voicing is the player's), it has a left hand, and the left-hand notes were visible at some moment of the take (the
  * count-in included) — by default, until the voicing's Harmony step is clean, or by the learner's choice. A written role
- * is not asked: its notes are the step itself (they stay shown, and are graded as written).
+ * is not asked: its notes are the step itself (they stay shown, and are graded as written). SPEC-PRESENTATION-MODES §5.2:
+ * the bridge reads the take's mode — notes seen at any moment make it a staff take.
  */
-export const notesToHarmony = (d: Drill, seenAny: boolean): boolean => seenAny && isFromSymbols(d) && isFreeRole(d) && hasLeftHand(d);
+export const notesToHarmony = (d: Drill, mode: Mode): boolean => mode === 'staff' && isFromSymbols(d) && isFreeRole(d) && hasLeftHand(d);
 
 /**
  * THE one lookup of the Harmony item a with-notes take counts for, from the voicing engine's type of the step's model

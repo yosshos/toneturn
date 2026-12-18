@@ -524,8 +524,6 @@ export interface Settings {
   /** BUILD-PLAN-2026-11 phase 6 (SPEC-EAR-AND-READING §8.3): per instrument course, the two 1–5 self-ratings asked at
    *  its start — playing by ear, playing from notes. They seed the channel profile (channelProfile's prior). */
   channelSelf?: Partial<Record<import('../engine/courses').CourseId, import('../engine/channelPlan').ChannelSelf>>;
-  /** Phase 6 (§8.1): this week's channel mix (strong / weak / memory), moved ≤ 5 points a week toward the profile's target. */
-  channelMix?: import('../engine/channelPlan').StoredMix;
   /** SPEC-EAR-AND-READING §5: this week's takes per channel (every place), for the weekly balance's measured shares. */
   channelWeek?: import('../engine/channelPlan').ChannelWeek;
   /** Phase 6 (§3.1): today's sight dose (kept for the day so it stays the same item). */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { chordName, parseToken, SONGBOOK, songChords, songNotes, songPhrases, songRange } from '../src/content/songbook';
+import { songChordParts, parseToken, SONGBOOK, songChords, songNotes, songPhrases, songRange } from '../src/content/songbook';
+import { chordLabel } from '../src/engine/drills/chartCells';
 
 describe('songbook (public-domain songs as exercises)', () => {
   it('parses tokens', () => {
@@ -30,11 +31,11 @@ describe('songbook (public-domain songs as exercises)', () => {
   it('chord names', () => {
     const g = SONGBOOK.find((s) => s.id === 'greensleeves')!;
     const cs = songChords(g);
-    expect(chordName(cs[0], g.key)).toBe('Am');
-    expect(chordName(cs[1], g.key)).toBe('C');
-    expect(chordName(cs.find((c) => c.label === 'V')!, g.key)).toBe('E');
+    expect(chordLabel(songChordParts(cs[0], g.key))).toBe('Am');
+    expect(chordLabel(songChordParts(cs[1], g.key))).toBe('C');
+    expect(chordLabel(songChordParts(cs.find((c) => c.label === 'V')!, g.key))).toBe('E');
     const j = SONGBOOK.find((s) => s.id === 'jingle')!;
-    expect(chordName(songChords(j).find((c) => c.label === 'II7')!, j.key)).toBe('D7');
+    expect(chordLabel(songChordParts(songChords(j).find((c) => c.label === 'II7')!, j.key))).toBe('D7');
   });
   it('known openings stay right', () => {
     const twinkle = songNotes(SONGBOOK[0]).slice(0, 7).map((n) => n.semi);

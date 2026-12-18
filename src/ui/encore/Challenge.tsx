@@ -16,7 +16,8 @@ import { piano } from '../services';
 import { isCapped } from '../../engine/privacy';
 import { phraseEvents, phraseSeconds, withAssignedPhrase, type PhraseAssignment } from '../../engine/encore/assign';
 import { badge } from '../../engine/encore/difficulty';
-import { chordName, finalHand, passedKeys, phraseItemId, planOf } from '../../engine/encore/phrase';
+import { finalHand, lickChordParts, passedKeys, phraseItemId, planOf } from '../../engine/encore/phrase';
+import { chordLabel } from '../../engine/drills/chartCells';
 import {
   CLIP_MAX_BYTES,
   CLIP_MAX_S,
@@ -101,7 +102,7 @@ export function MiniStaff({ code, w = 320, h = 92, chords = true }: { code: stri
   const ch: { name: string; at: number }[] = [];
   let at = 0;
   for (const c of sn.a.chords as LickChord[]) {
-    ch.push({ name: chordName(c, sn.a.homeKey), at });
+    ch.push({ name: chordLabel(lickChordParts(c, sn.a.homeKey)), at });
     at += c[2];
   }
   const bars: number[] = [];

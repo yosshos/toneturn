@@ -17,6 +17,7 @@
 import { chordTemplate, type ChordQuality } from './chordRecognize';
 import { fft } from './beatTrack';
 import { downsample } from './yin';
+import type { ChordParts } from './drills/chartCells';
 
 export type TrackQuality = 'M' | 'm' | '7' | 'maj7' | 'm7';
 export const TRACK_QUALITIES: TrackQuality[] = ['M', 'm', '7', 'maj7', 'm7'];
@@ -51,7 +52,8 @@ const mod12 = (n: number) => ((Math.round(n) % 12) + 12) % 12;
 const NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 const QSYM: Record<TrackQuality, string> = { M: '', m: 'm', '7': '7', maj7: 'maj7', m7: 'm7' };
 /** A chord symbol (C, Am, G7, Fmaj7, Dm7) or "?" for no chord. */
-export const chordName = (s: Pick<ChordSeg, 'root' | 'q'>) => (s.root === null || s.q === null ? '?' : `${NAMES[s.root]}${QSYM[s.q]}`);
+/** A heard segment's chord as label parts (chartCells chordLabel names it), null when the segment has no chord. */
+export const trackChordParts = (s: Pick<ChordSeg, 'root' | 'q'>): ChordParts | null => (s.root === null || s.q === null ? null : { root: s.root, suffix: QSYM[s.q], names: NAMES });
 /** Pitch classes of a segment's chord. */
 export const segPcs = (s: Pick<ChordSeg, 'root' | 'q'>) => (s.root === null || s.q === null ? [] : TRACK_INTS[s.q].map((i) => mod12(s.root! + i)));
 

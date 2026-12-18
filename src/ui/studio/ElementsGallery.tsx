@@ -6,7 +6,6 @@ import { BADGE_DEFS } from '../../engine/badgeCatalog';
 import { TUNINGS } from '../../engine/fretboard';
 import { BadgeDisc } from '../BadgeDisc';
 import { BadgeCard } from '../BadgeCard';
-import { Keyboard } from '../bits';
 import { KeysPad, Neck } from '../Instrument';
 import { LeagueBadge, LeagueLadder } from '../LeagueBadge';
 import { NoteStaff } from '../NoteViews';
@@ -65,7 +64,7 @@ export function ElementsGallery() {
       )}
       {part === 'instruments' && (
         <>
-          <Keyboard low={60} high={76} mark={64} live={false} />
+          <KeysPad look="strip" lo={60} hi={76} mark={64} />
           <KeysPad lo={60} hi={76} marks={[{ m: 64, tone: 'ok' }, { m: 67, tone: 'wrong' }, { m: 70, tone: 'given' }]} label="keys" />
           <Neck tuning={TUNINGS[0]} lo={0} hi={6} dots={[{ str: 5, fret: 3, label: 'R', tone: 'root' }, { str: 4, fret: 2, label: '3', tone: 'given' }, { str: 3, fret: 0, label: '5', tone: 'ok' }, { str: 2, fret: 1, label: '1', tone: 'wrong' }]} label="neck" />
           <div className="svg-wrap">

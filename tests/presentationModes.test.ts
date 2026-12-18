@@ -3,7 +3,7 @@
 // Constants are referenced, never their values (PM9).
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { nextProbe, openLevelTest, recordTake, resultsOf, type TestState } from '../src/engine/levelTest/run';
 import type { Outcome } from '../src/engine/levelTest/types';
 import { fakeUnit } from './levelTest/fakeCatalogue';
@@ -293,5 +293,139 @@ describe('PM1 / PM2 / PM8 (parts built): the mode reaches the renderer, one keyb
   it('technique by ear only for short patterns (mockup question 1)', () => {
     expect(modeOpen('ear', ctx0({ stepPassed: true, earFrom: 0, byEar: 3, shape: { notes: EAR_MAX_NOTES + 1, octaves: 1 } }))).toBe(false);
     expect(modeOpen('ear', ctx0({ stepPassed: true, earFrom: 0, byEar: 3, shape: { notes: EAR_MAX_NOTES, octaves: 1 } }))).toBe(true);
+  });
+});
+
+/** Every .ts / .tsx file under src (repo-relative, forward slashes). */
+const srcFiles = (dir = 'src'): string[] =>
+  readdirSync(join(__dirname, '..', dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? srcFiles(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+
+describe('PM8: one chord label (no two layers)', () => {
+  it('no chordName function outside the one label module (chartCells.ts chordLabel)', () => {
+    const def = /\b(?:function\s+chordName\b|(?:const|let|var)\s+chordName\s*=)/;
+    const found = srcFiles().filter((f) => f !== 'src/engine/drills/chartCells.ts' && def.test(src(f)));
+    expect(found).toEqual([]);
+    expect(src('src/engine/drills/chartCells.ts')).toMatch(/export function chordLabel\(/);
+  });
+});
+
+describe('PM8: one keyboard component (no two layers)', () => {
+  it('bits.tsx Keyboard is gone and no <Keyboard is drawn anywhere; every keyboard is KeysPad', () => {
+    expect(src('src/ui/bits.tsx')).not.toMatch(/export function Keyboard\b/);
+    expect(srcFiles().filter((f) => /<Keyboard\b/.test(src(f)))).toEqual([]);
+    // no private keyboard component left beside KeysPad (the creator's scroll keyboard folded in too)
+    expect(srcFiles().filter((f) => /function Keyboard\b/.test(src(f)))).toEqual([]);
+    for (const f of ['src/ui/Lesson.tsx', 'src/ui/NotesView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/DrillCreator.tsx', 'src/ui/studio/ElementsGallery.tsx']) expect(src(f), f).toMatch(/<KeysPad\b/);
+  });
+});
+
+describe('PM8: one mode system — the weekly mix and its draws are gone', () => {
+  const src = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+  it('no weekly mix, no by-ear / name fade, no second take-channel rule', () => {
+    const files = ['src/engine/presentation.ts', 'src/engine/channelPlan.ts', 'src/ui/Drills.tsx', 'src/ui/ChannelStrip.tsx', 'src/ui/FadedScore.tsx', 'src/ui/snapshotInputs.ts', 'src/storage/progress.ts'];
+    for (const f of files) {
+      const s = src(f);
+      for (const gone of ['nextChannel', 'weeklyMix', 'targetMix', 'mixForWeek', 'mixReason', 'StoredMix', 'START_MIX', 'runPresentation', 'takeChannel(', 'channelMix', 'byEar={']) expect(s.includes(gone), `${f}: ${gone}`).toBe(false);
+    }
+    // the faded view knows the staff's rhythm and the memory mode only (the name fade is the chord-name mode)
+    expect(src('src/engine/drills/taskBrief.ts')).toMatch(/export type MemoryFade = 'rhythm' \| 'none';/);
+    // the renderer branches on the take's mode for the ear (no drill.show check decides it)
+    expect(src('src/ui/Drills.tsx')).not.toMatch(/if \(drill\.show === 'none' && !result\)/);
+  });
+  it('the take channel and the Harmony bridge read the take mode', async () => {
+    const { channelOfMode } = await import('../src/engine/channelPlan');
+    const { notesToHarmony } = await import('../src/engine/drills/notesShown');
+    const d = firstSpecDrill(families('piano')[0].levels[0], 0, 'fifths-up')!;
+    expect(channelOfMode({ drill: d, st: undefined, mode: 'symbol' })).toBe('symbol');
+    expect(channelOfMode({ drill: d, st: undefined, mode: 'diagram' })).toBe('diagram');
+    expect(src('src/ui/Drills.tsx')).toContain("notesToHarmony(drill, notesSeen.current || shownNow ? 'staff' : (mode ?? 'staff'))");
+    expect(notesToHarmony.length).toBe(2);
+  });
+});
+
+describe('owner rule: Technique by ear only for short patterns (EAR_MAX_NOTES), on every path', () => {
+  const tech = new Set(['scales', 'arpeggios', 'fingers', 'hands']);
+  const all: { d: NonNullable<ReturnType<typeof firstSpecDrill>>; notes: number }[] = [];
+  for (const f of families('piano'))
+    for (const l of f.levels) {
+      if (!tech.has(STEP_SUB[l.id] ?? '')) continue;
+      const d = firstSpecDrill(l, 0, 'fifths-up');
+      if (!d) continue;
+      all.push({ d, notes: drillShape(d, d.startBpm)?.notes ?? Infinity });
+    }
+  it('sweeps long and short Technique items', () => {
+    expect(all.some((x) => x.notes > EAR_MAX_NOTES)).toBe(true);
+    expect(all.some((x) => x.notes <= EAR_MAX_NOTES)).toBe(true);
+  });
+  it('a forced ear take (a step channel, an assignment: what replaced the weekly mix\'s ear draw) and the rotation never give a long pattern by ear', () => {
+    const bad: string[] = [];
+    for (const { d, notes } of all) {
+      const items = { [d.itemId]: { takes: 3 } as never };
+      for (const force of ['ear', null] as const)
+        for (let h = 0; h < 6; h++) {
+          const m = takeModeOf(d, { items, bpm: d.startBpm, hash: modeHash(`${d.itemId}|${h}`), force, subW: { reading: 0, melodic: 8, harmonic: 8 } });
+          if (m === 'ear' && notes > EAR_MAX_NOTES) bad.push(`${d.itemId} ${force ?? 'rotated'} (${notes} notes)`);
+        }
+    }
+    expect(bad.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('PM6: the cause line after a miss names what was missed (one line, the measured Reading decides "likely")', async () => {
+  const { modeCause, causeWindow, ISO_SESSIONS } = await import('../src/engine/modeCause');
+  const { COLD_GAP_H } = await import('../src/engine/measureSession');
+  const { axisNameText } = await import('../src/ui/AxisName');
+  const at = (min: number) => new Date(Date.UTC(2026, 11, 18, 8, 0) + min * 60_000).toISOString();
+  const now = at(30);
+  const log = (m: Mode, ok: boolean, min: number): ModeLogEntry => ({ m, ok, at: at(min), s: 'connect' });
+  it('a staff miss after a clean keyboard take: reading named plainly below the item level, "likely" when unmeasured, not at all at or above it', () => {
+    const l = [log('diagram', true, 10)];
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 1, level: 3 })?.kind).toBe('reading');
+    expect(modeCause({ mode: 'staff', log: l, now, reading: null, level: 3 })?.kind).toBe('reading-likely');
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 3, level: 3 })).toBeNull();
+    expect(modeCause({ mode: 'staff', log: l, now, reading: 1, level: 3 })?.area).toBe('reading');
+  });
+  it('each mode its own line; nothing when no other mode was clean', () => {
+    expect(modeCause({ mode: 'symbol', log: [log('staff', true, 5)], now, reading: null, level: 3 })?.area).toBe('harmony');
+    expect(modeCause({ mode: 'ear', log: [log('symbol', true, 5)], now, reading: null, level: 3 })?.area).toBe('byear');
+    expect(modeCause({ mode: 'diagram', log: [log('staff', true, 5)], now, reading: null, level: 1 })?.area).toBeNull();
+    expect(modeCause({ mode: 'staff', log: [log('diagram', false, 5), log('staff', true, 6)], now, reading: null, level: 3 })).toBeNull();
+    expect(modeCause({ mode: 'staff', log: [], now, reading: null, level: 3 })).toBeNull();
+  });
+  it('the window is this session and the two before it (sessions split at COLD_GAP_H)', () => {
+    const gap = COLD_GAP_H * 60 + 1;
+    const l = Array.from({ length: ISO_SESSIONS + 1 }, (_, i) => log('diagram', true, -i * gap));
+    expect(causeWindow(l, now)).toHaveLength(ISO_SESSIONS);
+    const old = [log('diagram', true, -(ISO_SESSIONS + 1) * gap), ...Array.from({ length: ISO_SESSIONS }, (_, i) => log('staff', false, -i * gap))];
+    expect(modeCause({ mode: 'staff', log: old, now, reading: null, level: 3 })).toBeNull();
+  });
+  it('every line is one short line, both languages, no emoji; its area tag has a name', () => {
+    const cases: [Mode, Mode][] = [['staff', 'diagram'], ['staff', 'symbol'], ['symbol', 'staff'], ['symbol', 'diagram'], ['ear', 'staff'], ['diagram', 'staff']];
+    for (const [m, o] of cases)
+      for (const reading of [null, 0]) {
+        const c = modeCause({ mode: m, log: [log(o, true, 5)], now, reading, level: 3 })!;
+        expect(c, `${m}/${o}`).not.toBeNull();
+        for (const lang of ['en', 'he'] as const) {
+          expect(c.line[lang].length, `${m}/${o} ${lang}`).toBeLessThanOrEqual(90);
+          expect(/\p{Emoji_Presentation}/u.test(c.line[lang])).toBe(false);
+        }
+        if (c.area) expect(axisNameText('keys', c.area)).not.toBe(c.area);
+      }
+  });
+  it('the take screen shows it under the verdict (TakeReview `cause`), in the list run and the coach run', () => {
+    const src = readFileSync(join(process.cwd(), 'src/ui/Drills.tsx'), 'utf8');
+    expect(src).toContain('cause={causeEl(drill)}');
+    expect(src).toMatch(/shownRes\.verdict !== 'clean' && !res\?\.voided && causeEl\(drill\)/);
+    expect(readFileSync(join(process.cwd(), 'src/ui/TakeReview.tsx'), 'utf8')).toContain("{!voided && m.verdict !== 'clean' && cause}");
+  });
+});
+
+describe('level test: the probe mode chip (mockup choice 11)', () => {
+  it('the probe chip row opens with the mode chip, marked when the mode changed (the re-probe)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/ui/Drills.tsx'), 'utf8');
+    const row = src.indexOf('<div className="lt2-chips">');
+    expect(row).toBeGreaterThan(0);
+    expect(src.slice(row, row + 200)).toContain('<ModeChip mode=');
+    expect(src).toMatch(/const freshMode = .*pc\.mode !== probeMode/);
   });
 });

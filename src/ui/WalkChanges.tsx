@@ -2,7 +2,9 @@
 // piano comping and the click (on 2 and 4 from mp). Mic onsets (bass register) or MIDI; per beat: a note in time, and on
 // the rule beats a note that keeps the tier's rule (root / fifth / chord tone / an approach into the next chord).
 
-import { chartBeats, chordName, compVoicing, gradeWalk, takeSeed, walkChart, walkRule, walkTargets, type Played, type TakeSave, type WalkChart } from '../engine/instGames';
+import { chartBeats, compVoicing, gradeWalk, takeSeed, walkChart, walkRule, walkTargets, type Played, type TakeSave, type WalkChart } from '../engine/instGames';
+import { chordParts } from '../engine/chordFinder';
+import { chordLabel } from '../engine/drills/chartCells';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
 import type { NoteEvent } from '../engine/lesson';
@@ -133,7 +135,7 @@ function WalkBoard({ item, save, phase, outcome, cell, lang }: { item: WalkChart
           b += ch.beats;
           return (
             <div key={ci} className="walk-chord" style={{ flexGrow: ch.beats }}>
-              <b>{chordName(ch)}</b>
+              <b>{chordLabel(chordParts(ch))}</b>
               <div className="walk-beats">
                 {Array.from({ length: ch.beats }, (_, k) => {
                   const i = from + k;

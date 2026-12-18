@@ -11,7 +11,9 @@ import { assignmentFor, assignRefOf, channelMet, itemOfAssign, type ItemRef } fr
 import { cleanIn, inChannel, stepChannelOf } from '../src/engine/stepChannel';
 import { techQueue, withLadderFacts } from '../src/engine/ladderFacts';
 import { LICK_KEYS, LICKS, lickItemId, lickTempos } from '../src/engine/licks';
-import { runPresentation } from '../src/engine/channelPlan';
+import { takeModeOf } from '../src/engine/drills/takeMode';
+import { drillShape } from '../src/engine/drills/diagramSteps';
+import { EAR_MAX_NOTES } from '../src/engine/presentationMode';
 import { buildPath, type PathInput } from '../src/engine/path';
 import { decorateMastery } from '../src/engine/pathMastery';
 
@@ -142,10 +144,12 @@ describe('a step that requires a channel (§4.4)', () => {
     expect(stepChannelOf({ id: 'x', channel: 'ear' })).toBe('ear');
     expect(stepChannelOf({ id: 'tech:a' }, { 'tech:a': 'memory' })).toBe('memory');
     const d = levelDrills(lv, order)[0];
-    const p = runPresentation({ drill: d, items: {}, targetBpm: targetBpmOf(lv, d), strong: 'page', day: '2026-11-23', force: 'ear' });
-    if (p.why !== 'off') expect(p.byEar).toBe(true);
-    const m = runPresentation({ drill: d, items: {}, targetBpm: targetBpmOf(lv, d), strong: 'page', day: '2026-11-23', force: 'memory' });
-    if (m.why !== 'off') expect(m.fade).toBe('none');
+    // the step's channel reaches the one picker as a force (SPEC-PRESENTATION-MODES §3.1 rule 6); by ear only for a short
+    // pattern (EAR_MAX_NOTES, owner)
+    const bpm = targetBpmOf(lv, d);
+    const short = (drillShape(d, bpm)?.notes ?? Infinity) <= EAR_MAX_NOTES;
+    expect(takeModeOf(d, { items: {}, bpm, hash: 0, force: 'ear' })).toBe(short ? 'ear' : 'staff');
+    expect(takeModeOf(d, { items: {}, bpm, hash: 0, force: 'memory' })).toBe('memory');
   });
 });
 
