@@ -1,6 +1,6 @@
 # SPEC — Lessons pass: a clear lesson before every new topic, reachable from every exercise (v0.1, 2026-12-18)
 
-Doc status: **draft for owner approval**. Canonical once approved. Not built.
+Doc status: draft — v0.1 for owner review: a lesson before every new topic, one link from every exercise, `teaches` per level, tone rewrite, coverage sweep; 5 owner questions; docs only (2026-12-18)
 
 **Facts from:** `docs/AUDIT-LESSONS-2026-12-18.md` (cited as AL §n). **Reads with:** SPEC-CONTENT-REGISTRY v1 (CR-REG; §2.2 descriptor, chunk C10 lessons), `docs/LESSON-DEPTH-BRIEF.md` (lesson format), SPEC-LEVEL-TEST-ADAPTIVE (placement), memory notes `lessons-pass-todo`, `mature-clean-ui`, `compact-questions-feedback`, `path-names-and-brief`, `only-verified-theory`, `unified-engines`, `content-registry`, `principle-sweep-tests`.
 **Code pin:** `redesign-v2` at `8fbe49797`. **Wins where it differs:** this spec, for how a lesson is keyed and opened. The `MiniLesson` format (core + In depth) is unchanged.
