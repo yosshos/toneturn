@@ -10,7 +10,7 @@ import type { GapTarget } from '../engine/practice/keyGaps';
 import { setGapOpener } from './gapOpen';
 import { drillMinorOf } from '../engine/drills/ladder';
 import { pieceInstOfCourse } from '../engine/registry';
-import { courseStored } from '../engine/registry/owner';
+import { courseStored, PLAYING_COURSES } from '../engine/registry/owner';
 import { RoundEndRowContext, RoundHostView, type RoundNote } from './RoundBrief';
 import { addLater, checkNow, earOfferOf, earRoundWorld, endRowOf, endRowRound, loadLater, planBlockRound, planRound, type RoundModule, type RoundWorld } from './sessionRound';
 import { roundMissText, type RoundMeas } from '../engine/roundMiss';
@@ -3447,7 +3447,7 @@ export function App() {
    *  instrument courses run engine/levelTest (Drills' test view); voice and the Ear course still open their own tests. */
   const levelTestScope = useRef<LtScope>({ kind: 'course' });
   // §2.3 (mockup lt-scope): the scope sheet opened from the skill map's "Test this area"
-  const [ltScopeSheet, setLtScopeSheet] = useState<string | null>(null);
+  const [ltScopeSheet, setLtScopeSheet] = useState<{ area: string; on?: 'course' } | null>(null);
   const openLevelTest = (scope: LtScope = { kind: 'course' }, course?: CourseId) => {
     const c = course ?? settings?.activeCourse;
     // a course with a Drill hub instrument (the registry) runs the one adaptive engine in Drills
@@ -3856,7 +3856,15 @@ export function App() {
   /** The taste's takes (playing tastes): best note accuracy and bars played, for the measured first win. */
   const tasteTake = useRef({ acc: 0, bars: 0 });
   /** Find my level, per course: the playing test (instruments), the voice placement, the ear placement (ear / jazz). */
-  const findLevel = () => openLevelTest();
+  const findLevel = () => {
+    // the mockup's scope sheet (lt-scope): the whole course preselected (the playing and sung courses; the Ear course tests at once)
+    const c = settings?.activeCourse;
+    if (c && PLAYING_COURSES.includes(c)) {
+      const first = ltTestUnits(c as CourseId, { tracks: tracksOf(s, c as CourseId).tracks }).find((u) => u.probe && !u.repertoire);
+      if (first) return setLtScopeSheet({ area: first.area, on: 'course' });
+    }
+    openLevelTest();
+  };
   /** The jazz "I play well" taste: sung by a singer, played by a pianist or bassist (owner 2026-11-11). */
   // SPEC-JAZZ-FOLD: a course in jazz focus opens with its jazz taste.
   const tasteJazz = (c: CourseId) => jazzFocusOn(s, c);
@@ -5988,7 +5996,7 @@ export function App() {
             </>
           }
           whatsNew={{ unseen: news.length > 0, onSeen: () => updateSettings({ seenVersion: APP_VERSION }) }}
-          onPlacement={(d) => openLevelTest(earScopeOf(d))}
+          onPlacement={(d) => (d ? openLevelTest(earScopeOf(d)) : findLevel())}
           onFindLevel={findLevel}
           levelAreas={instrumentCourse || s.activeCourse === 'voice' ? [] : (s.activeCourse ?? 'ear') === 'ear' ? [...COURSE_AREAS.ear, 'creative'] : COURSE_AREAS[(s.activeCourse ?? 'ear') as CourseId] ?? []}
           onMode={(mode) => updateSettings({ mode })}
@@ -6182,7 +6190,7 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet(a) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => (d ? openLevelTest(earScopeOf(d)) : findLevel())} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet({ area: a }) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>
@@ -6192,7 +6200,8 @@ export function App() {
           lang={s.uiLang === 'he' ? 'he' : 'en'}
           course={(s.activeCourse ?? 'keys') as CourseId}
           units={ltTestUnits((s.activeCourse ?? 'keys') as CourseId, { tracks: tracksOf(s, (s.activeCourse ?? 'keys') as CourseId).tracks })}
-          area={ltScopeSheet}
+          area={ltScopeSheet.area}
+          {...(ltScopeSheet.on ? { on: ltScopeSheet.on } : {})}
           onClose={() => setLtScopeSheet(null)}
           onStart={(sc) => (setLtScopeSheet(null), openLevelTest(sc as LtScope))}
         />
