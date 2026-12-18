@@ -14,6 +14,8 @@
 // Chords: one entry per bar ("|"), several chords in a bar split the bar evenly. Roman numerals of the key:
 //   I ii iii IV V vi vii° (upper = major, lower = minor), optional "7"; in minor songs i III iv v V VI VII.
 
+import type { ChordParts } from '../engine/drills/chartCells';
+
 export interface SongDef {
   id: string;
   title: { en: string; he: string };
@@ -135,12 +137,11 @@ export function songChords(s: Pick<SongDef, 'chords' | 'meter' | 'minor' | 'id'>
 const QUAL: Record<SongChord['quality'], number[]> = { maj: [0, 4, 7], min: [0, 3, 7], dim: [0, 3, 6], dom7: [0, 4, 7, 10], min7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
 export const chordTones = (c: SongChord) => QUAL[c.quality].map((x) => c.root + x);
 
-/** Chord name in a key, e.g. "Am", "G7", "F#dim". */
-export function chordName(c: SongChord, tonic: number, flats = false): string {
-  const names = flats ? ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'] : ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  const n = names[(tonic + c.root) % 12];
-  return n + { maj: '', min: 'm', dim: 'dim', dom7: '7', min7: 'm7', maj7: 'maj7' }[c.quality];
-}
+const SONG_FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SONG_SHARPS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SONG_SUFFIX: Record<SongChord['quality'], string> = { maj: '', min: 'm', dim: 'dim', dom7: '7', min7: 'm7', maj7: 'maj7' };
+/** A song chord in a key as label parts (chartCells chordLabel names it: "Am", "G7", "F#dim"; ASCII accidentals). */
+export const songChordParts = (c: SongChord, tonic: number, flats = false): ChordParts => ({ root: tonic + c.root, suffix: SONG_SUFFIX[c.quality], names: flats ? SONG_FLATS : SONG_SHARPS });
 
 /** Phrases as note lists (for sing-back / play-back items). */
 export function songPhrases(s: SongDef): SongNote[][] {

@@ -4,6 +4,7 @@
 // melodic transformations, Nashville numbers, and expression (dynamics, articulation, mood). Pure, seeded.
 
 import { tempoMark } from './drills/isoLatin';
+import { chordLabel } from './drills/chartCells';
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, pcName, pcNameHe, pcNameKey } from './topicKit';
 
@@ -645,10 +646,11 @@ TOPIC_GEN['voice-leading'] = {
 
 const NASH_KEYS = [0, 7, 2, 9, 4, 5, 10, 3];
 const deg2pc = (key: number, deg: number) => (key + MAJ[deg - 1]) % 12;
-const chordName = (key: number, r: string) => {
+const nashLabel = (key: number, r: string) => {
   const d = { I: 1, ii: 2, iii: 3, IV: 4, V: 5, vi: 6 }[r]!;
   const minor = r === r.toLowerCase();
-  return pcNameKey(deg2pc(key, d), key) + (minor ? 'm' : ''); // spelled in the key (A major: F♯m, not G♭m)
+  // spelled in the key (A major: F♯m, not G♭m)
+  return chordLabel({ root: deg2pc(key, d), suffix: minor ? 'm' : '', names: Array.from({ length: 12 }, (_, pc) => pcNameKey(pc, key)) });
 };
 TOPIC_GEN['nashville'] = {
   title: { en: 'Numbers to chords (Nashville)', he: 'ממספרים לאקורדים (נאשוויל)' },
@@ -666,20 +668,20 @@ TOPIC_GEN['nashville'] = {
     if (!romans.some((r) => r !== 'I')) romans[2] = 'V';
     const key = pickR(rnd, NASH_KEYS);
     const from = level === 3 ? pickR(rnd, NASH_KEYS.filter((k) => k !== key)) : null;
-    const right = romans.map((r) => chordName(key, r)).join(' – ');
+    const right = romans.map((r) => nashLabel(key, r)).join(' – ');
     const wrongs = new Set<string>();
     // Distractors: right numbers in a neighbouring key; one chord wrong; minor/major swapped.
-    wrongs.add(romans.map((r) => chordName((key + 7) % 12, r)).join(' – '));
-    wrongs.add(romans.map((r) => chordName((key + 5) % 12, r)).join(' – '));
+    wrongs.add(romans.map((r) => nashLabel((key + 7) % 12, r)).join(' – '));
+    wrongs.add(romans.map((r) => nashLabel((key + 5) % 12, r)).join(' – '));
     const alt = romans.slice();
     const i = 1 + Math.floor(rnd() * 3);
     alt[i] = alt[i] === 'IV' ? 'V' : 'IV';
-    wrongs.add(alt.map((r) => chordName(key, r)).join(' – '));
+    wrongs.add(alt.map((r) => nashLabel(key, r)).join(' – '));
     const opts = shuffleR(rnd, [right, ...[...wrongs].filter((w) => w !== right).slice(0, 3)]);
     const names: Names = {};
     opts.forEach((o, k) => (names[`o${k}`] = nm(o, o, ['A', 'B', 'C', 'D'][k])));
     const numStr = romans.join(' – ');
-    const ask = from === null ? { en: `${numStr} in ${pcName(key)} major is…`, he: `${numStr} ב${pcNameHe(key)} מז׳ור הוא…` } : { en: `${romans.map((r) => chordName(from, r)).join(' – ')} (in ${pcName(from)}) — moved to ${pcName(key)}:`, he: `${romans.map((r) => chordName(from, r)).join(' – ')} (ב${pcNameHe(from)}) — מועבר ל${pcNameHe(key)}:` };
+    const ask = from === null ? { en: `${numStr} in ${pcName(key)} major is…`, he: `${numStr} ב${pcNameHe(key)} מז׳ור הוא…` } : { en: `${romans.map((r) => nashLabel(from, r)).join(' – ')} (in ${pcName(from)}) — moved to ${pcName(key)}:`, he: `${romans.map((r) => nashLabel(from, r)).join(' – ')} (ב${pcNameHe(from)}) — מועבר ל${pcNameHe(key)}:` };
     return choiceQ({ id, topic: 'nashville', level, seed, skill: 'transpose', difficulty: [1050, 1200, 1350][level - 1], ask, text: { en: numStr, he: numStr }, names, answer: `o${opts.indexOf(right)}`, choices: opts.map((_, k) => `o${k}`), stimulus: [] });
   },
 };

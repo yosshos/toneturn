@@ -19,7 +19,8 @@
 
 import type { ChartStyle } from '../engine/charts';
 import { HEADS, type Head } from './heads';
-import { chordName, SONGBOOK, songChords, type SongDef } from './songbook';
+import { SONGBOOK, songChordParts, songChords, type SongDef } from './songbook';
+import { chordLabel } from '../engine/drills/chartCells';
 
 type Bi = { en: string; he: string };
 
@@ -131,7 +132,7 @@ function songbookChart(s: SongDef): string {
   const flats = [5, 10, 3, 8, 1].includes(s.key);
   const bars = s.chords.split('|').length;
   const cs = songChords(s);
-  return Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordName(c, s.key, flats)).join(' ') || '%').join(' | ');
+  return Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordLabel(songChordParts(c, s.key, flats))).join(' ') || '%').join(' | ');
 }
 /** A PD tune whose melody and chords are a songbook tune (4/4 only: the chart player's meter). */
 function fromSongbook(id: string, published: number, basis: string, tab: RealTune['tab'], style: ChartStyle, bpm: number, formEn: string, formHe: string): RealTune {

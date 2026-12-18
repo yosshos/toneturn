@@ -11,12 +11,13 @@ import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, chordStim, notesStim, eventsStim, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 import { ROOT } from './topicsHarris2';
+import { chordLabel } from './drills/chartCells';
 import { ARP_QUALITY, ARP_SYM, rootNear, scalePivotLine, straightArp, pivotArp, type ArpQuality } from './pivotArp';
 
 type Names = ChoiceQuestion['names'];
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const rest = (d = 0.3): Stimulus => ({ kind: 'rest', duration: d });
-const chordName = (pc: number, q: ArpQuality) => `${ROOT[mod12(pc)]}${ARP_SYM[q]}`;
+const arpLabel = (pc: number, q: ArpQuality) => chordLabel({ root: pc, suffix: ARP_SYM[q], names: ROOT });
 /** The chord under a line, close and low (the context pad). */
 const pad = (root: number, q: ArpQuality) => ARP_QUALITY[q].map((x) => root - 12 + x);
 
@@ -77,7 +78,7 @@ TOPIC_GEN['bh-pivot-arp'] = {
       const names: Names = { straight: nm('Straight', 'ישר', 'straight', 'up'), top: nm('Pivot', 'פיבוט', 'pivot', 'drop') };
       return choiceQ({
         ...base, difficulty: 1260,
-        ask: { en: `${chordName(key, q)}: straight or pivot?`, he: `${chordName(key, q)}: ישר או פיבוט?` },
+        ask: { en: `${arpLabel(key, q)}: straight or pivot?`, he: `${arpLabel(key, q)}: ישר או פיבוט?` },
         names, answer: top ? 'top' : 'straight', choices: ['straight', 'top'],
         stimulus: [notesStim(top ? lines.top : lines.straight, 0.34)],
         choiceStim: { straight: [notesStim(lines.straight, 0.34)], top: [notesStim(lines.top, 0.34)] },
@@ -90,8 +91,8 @@ TOPIC_GEN['bh-pivot-arp'] = {
       const line = pivotArp(root, q, rot);
       return choiceQ({
         ...base, difficulty: 1290,
-        ask: { en: `${chordName(key, q)} pivot: which tone is on top?`, he: `פיבוט ${chordName(key, q)}: איזה צליל למעלה?` },
-        text: { en: chordName(key, q), he: chordName(key, q) },
+        ask: { en: `${arpLabel(key, q)} pivot: which tone is on top?`, he: `פיבוט ${arpLabel(key, q)}: איזה צליל למעלה?` },
+        text: { en: arpLabel(key, q), he: arpLabel(key, q) },
         names: TONE_NAMES, answer: `t${rot}`, choices: ['t0', 't1', 't2', 't3'],
         stimulus: [chordStim(pad(root, q), 0.9), rest(), notesStim(line, 0.36)],
         choiceStim: Object.fromEntries([0, 1, 2, 3].map((r) => [`t${r}`, [notesStim(pivotArp(rootNear(key, q, 72, r), q, r), 0.36)]])),
@@ -125,7 +126,7 @@ TOPIC_GEN['bh-pivot-arp'] = {
       return choiceQ({
         ...base, difficulty: 1480,
         ask: { en: 'The scale comes down. On which beat is the pivot?', he: 'הסולם יורד. באיזו פעמה הפיבוט?' },
-        text: { en: chordName(key, q), he: chordName(key, q) },
+        text: { en: arpLabel(key, q), he: arpLabel(key, q) },
         names, answer: `b${at}`, choices: ['b1', 'b2', 'b3'],
         stimulus: [ev(at)],
         choiceStim: Object.fromEntries([1, 2, 3].map((k) => [`b${k}`, [ev(k)]])),
@@ -138,7 +139,7 @@ TOPIC_GEN['bh-pivot-arp'] = {
     const pcs = [key + 2, key + 7, key].map(mod12);
     const names: Names = {};
     ['ii', 'V', minor ? 'i' : 'I'].forEach((rn, i) => {
-      names[`p${i}`] = nm(`${rn} · ${chordName(pcs[i], qs[i])}`, `${rn} · ${chordName(pcs[i], qs[i])}`, rn, chordName(pcs[i], qs[i]));
+      names[`p${i}`] = nm(`${rn} · ${arpLabel(pcs[i], qs[i])}`, `${rn} · ${arpLabel(pcs[i], qs[i])}`, rn, arpLabel(pcs[i], qs[i]));
     });
     const stim = (k: number) => {
       const l = iiViLine(key, k, minor);

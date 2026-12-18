@@ -32,7 +32,7 @@ import { NoteViews, seqMarks } from './NoteViews';
 import { refresherFor } from '../content/refresher';
 import { useRefresher } from './MiniLesson';
 import type { MiniLesson } from '../content/miniTypes';
-import { DiagramView, PlaceSurfaceView } from './Instrument';
+import { DiagramView, KeysPad, PlaceSurfaceView } from './Instrument';
 import { GridDictation } from './GridDictation';
 import { gridLine } from '../engine/progGrid';
 import { itemNeedsHeadphones } from '../engine/fx';
@@ -54,7 +54,7 @@ import { overallHistory, peakOf, ratingChange, type RatingChange } from '../engi
 import { isTimed } from '../engine/scoring';
 import { learnPace, loadPace } from '../storage/pace';
 import { paceBand, paceTarget } from '../engine/fluency';
-import { Keyboard, MicIcon, ModeSwitch, Note, PermissionPanel, withNote } from './bits';
+import { MicIcon, ModeSwitch, Note, PermissionPanel, withNote } from './bits';
 import { courseInstrument, noteViewsOf } from './noteViewPref';
 import { rhythmByPerformance } from '../engine/rhythmEcho';
 import { StrumChoice } from './StrumChoice';
@@ -639,7 +639,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             ))}
           </div>
           {/* 2026-11-12 (owner): a rhythm lesson's intro shows no keyboard either. */}
-          {!lesson.questions.every(isTimeOnly) && <Keyboard />}
+          {!lesson.questions.every(isTimeOnly) && <KeysPad look="strip" lo={48} hi={76} live />}
           <Caption text={v.caption} />
           <button className="btn ghost small" onClick={() => ctrl.skipIntro()}>
             {t.introSkip}

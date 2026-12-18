@@ -12,6 +12,7 @@ import { noteAt, type Tuning } from '../fretboard';
 import { finish, mod, NAMES, rng, t, windowScale, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type T2 } from './guitar';
 import { barBeats, groupStartsOf, MODULATIONS, parseMeter, planBars, withBarPlan, type MeterSpec } from './timeline';
 import { applyForm, expandForm, type FormSection } from './roadmap';
+import { chordLabel } from './chartCells';
 
 const PENTA_MINOR = [0, 3, 5, 7, 10];
 /** Exotic and modal scales for the riff level (L6), local to this family. */
@@ -145,8 +146,8 @@ export function generateGuitarProg(s: DrillSpec, tu: Tuning): Drill {
       ];
       const plan = PLANS[op % PLANS.length];
       const roots = plan.map((_, k) => pickIv(rnd, k));
-      const chordName = (iv: number) => `${NAMES[mod(key + iv, 12)]}5`;
-      const sections: FormSection[] = plan.map((p, k) => ({ name: String.fromCharCode(65 + k), kind: k === 0 ? 'verse' : 'interlude', bars: 2, meter: p.m, chart: [chordName(roots[k])], groove: p.groove, band: 'rock' }));
+      const powerLabel = (iv: number) => chordLabel({ root: key + iv, suffix: '5', names: NAMES });
+      const sections: FormSection[] = plan.map((p, k) => ({ name: String.fromCharCode(65 + k), kind: k === 0 ? 'verse' : 'interlude', bars: 2, meter: p.m, chart: [powerLabel(roots[k])], groove: p.groove, band: 'rock' }));
       // Two bars a section (a one-bar section's tempo is too noisy to judge drift).
       const form = { sections, order: op === 0 ? [0, 1, 0, 1] : [...sections.keys()] };
       const spans = expandForm(form, 8);

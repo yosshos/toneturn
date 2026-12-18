@@ -3,7 +3,7 @@
 // Constants are referenced, never their values (PM9).
 
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { nextProbe, openLevelTest, recordTake, resultsOf, type TestState } from '../src/engine/levelTest/run';
 import type { Outcome } from '../src/engine/levelTest/types';
 import { fakeUnit } from './levelTest/fakeCatalogue';
@@ -293,5 +293,28 @@ describe('PM1 / PM2 / PM8 (parts built): the mode reaches the renderer, one keyb
   it('technique by ear only for short patterns (mockup question 1)', () => {
     expect(modeOpen('ear', ctx0({ stepPassed: true, earFrom: 0, byEar: 3, shape: { notes: EAR_MAX_NOTES + 1, octaves: 1 } }))).toBe(false);
     expect(modeOpen('ear', ctx0({ stepPassed: true, earFrom: 0, byEar: 3, shape: { notes: EAR_MAX_NOTES, octaves: 1 } }))).toBe(true);
+  });
+});
+
+/** Every .ts / .tsx file under src (repo-relative, forward slashes). */
+const srcFiles = (dir = 'src'): string[] =>
+  readdirSync(join(__dirname, '..', dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? srcFiles(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
+
+describe('PM8: one chord label (no two layers)', () => {
+  it('no chordName function outside the one label module (chartCells.ts chordLabel)', () => {
+    const def = /\b(?:function\s+chordName\b|(?:const|let|var)\s+chordName\s*=)/;
+    const found = srcFiles().filter((f) => f !== 'src/engine/drills/chartCells.ts' && def.test(src(f)));
+    expect(found).toEqual([]);
+    expect(src('src/engine/drills/chartCells.ts')).toMatch(/export function chordLabel\(/);
+  });
+});
+
+describe('PM8: one keyboard component (no two layers)', () => {
+  it('bits.tsx Keyboard is gone and no <Keyboard is drawn anywhere; every keyboard is KeysPad', () => {
+    expect(src('src/ui/bits.tsx')).not.toMatch(/export function Keyboard\b/);
+    expect(srcFiles().filter((f) => /<Keyboard\b/.test(src(f)))).toEqual([]);
+    // no private keyboard component left beside KeysPad (the creator's scroll keyboard folded in too)
+    expect(srcFiles().filter((f) => /function Keyboard\b/.test(src(f)))).toEqual([]);
+    for (const f of ['src/ui/Lesson.tsx', 'src/ui/NotesView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/DrillCreator.tsx', 'src/ui/studio/ElementsGallery.tsx']) expect(src(f), f).toMatch(/<KeysPad\b/);
   });
 });

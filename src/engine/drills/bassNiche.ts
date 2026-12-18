@@ -13,7 +13,8 @@ import type { SpecTemplate } from './generate';
 import type { Tuning } from '../fretboard';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle } from './guitar';
 import { rng, mod, SIG } from './guitar';
-import { alt, chordName, drillOf, keyNameOf, lowest, refWalk, rootOf, spell, BLUES, PROGS, QI, type BN, type Prog, type Q } from './bass';
+import { alt, bassChordParts, drillOf, keyNameOf, lowest, refWalk, rootOf, spell, BLUES, PROGS, QI, type BN, type Prog, type Q } from './bass';
+import { chordLabel } from './chartCells';
 import { parseChart } from '../charts';
 import { moved, transposeTextIn } from '../stdKey';
 import { barryLine, pivot, ruleFor } from '../barry';
@@ -132,7 +133,7 @@ export function scaleOf(ct: number[]): number[] {
 const QSC: Partial<Record<Q, number[]>> = { M: SC.ion, m: SC.aeo, '7': SC.mix, m7: SC.dor, maj7: SC.ion, m7b5: SC.loc, dim7: SC.dim };
 /** Chords from scale-step chords in a key (one chord per `beats`). */
 export function lcOf(key: number, prog: Prog, beats = 4): LC[] {
-  return prog.map((c) => ({ root: pc(key + c[0]), ct: QI[c[1]].map(pc), sc: QSC[c[1]] ?? scaleOf(QI[c[1]]), beats, name: chordName(key, c) }));
+  return prog.map((c) => ({ root: pc(key + c[0]), ct: QI[c[1]].map(pc), sc: QSC[c[1]] ?? scaleOf(QI[c[1]]), beats, name: chordLabel(bassChordParts(key, c)) }));
 }
 /** Chords from a chart text (standards, charts with slash chords and alterations). */
 export function lcText(text: string): LC[] {
@@ -402,7 +403,7 @@ function planDrill(s: DrillSpec, tu: Tuning, plan: string[], name: T2, o: { puls
   bars.forEach((b, i) => line.push(...riffBar(rootOf(tu, key + prog[i % prog.length][0]), b.start, b.beats, b.groups, o.per ?? 1, i)));
   const total = bars.reduce((a, b) => a + b.beats, 0);
   line.push({ b: total, d: 1, p: rootOf(tu, key) });
-  const chart = bars.map((_, i) => chordName(key, prog[i % prog.length], key + 3));
+  const chart = bars.map((_, i) => chordLabel(bassChordParts(key, prog[i % prog.length], key + 3)));
   const sections = plan.map((m, i) => ({ bar: i, groove: GROOVE_OF[m] ?? GROOVE_OF[m.split(' ')[0]] ?? 'rock-8' })).filter((x, i, a) => i === 0 || x.groove !== a[i - 1].groove);
   const grooveOn = o.drums !== false && !o.bandMeter;
   const d = drillOf(s, tu, o.pick ? alt(line, ['D', 'U']) : alt(line), { ...name, meter: bars[0].beats, pulse: o.pulse, chart, evenness: false, keyName: `${keyNameOf(key, true)}m`, ...(grooveOn ? { drums: { groove: sections[0].groove, ...(sections.length > 1 ? { sections } : {}) } } : o.bandMeter ? { drums: { groove: 'rock-8' } } : {}) });
@@ -592,7 +593,7 @@ function genProgB(s: DrillSpec, tu: Tuning): Drill {
         SHAPE.forEach((iv, k) => line.push({ b: bar * 4 + k / 2, d: 0.5, p: r + iv - (c[1] === 'M' && iv === 10 ? 1 : 0), acc: k === 0 }));
       });
       line.push({ b: 32, d: 1, p: R });
-      return drillOf(s, tu, pick(line), { ...tt('Sequenced riff through the changes', 'ריף בסקוונצה לאורך המהלך'), chart: prog.map((c) => chordName(key, c, key + 3)), keyName: km, evenness: false, drums: { groove: 'rock-8' } });
+      return drillOf(s, tu, pick(line), { ...tt('Sequenced riff through the changes', 'ריף בסקוונצה לאורך המהלך'), chart: prog.map((c) => chordLabel(bassChordParts(key, c, key + 3))), keyName: km, evenness: false, drums: { groove: 'rock-8' } });
     }
     case 'ostinato': {
       // A pedal riff under changing harmony: the bass keeps its riff on the tonic while the chords move over it.
@@ -623,7 +624,7 @@ function genProgB(s: DrillSpec, tu: Tuning): Drill {
       });
       const total = bs.reduce((a, b) => a + b.beats, 0);
       line.push({ b: total, d: 1, p: R });
-      const chart = bs.map((_, i) => (i >= 8 && i < 12 ? [`${spell(key, key + 3)}m`, `${spell(key + 8, key + 3)}/${spell(key, key + 3)}`, `${spell(key + 10, key + 3)}/${spell(key, key + 3)}`, `${spell(key, key + 3)}m`][i - 8] : chordName(key, ODD_PROG[i % 4], key + 3)));
+      const chart = bs.map((_, i) => (i >= 8 && i < 12 ? [`${spell(key, key + 3)}m`, `${spell(key + 8, key + 3)}/${spell(key, key + 3)}`, `${spell(key + 10, key + 3)}/${spell(key, key + 3)}`, `${spell(key, key + 3)}m`][i - 8] : chordLabel(bassChordParts(key, ODD_PROG[i % 4], key + 3))));
       const d = drillOf(s, tu, pick(line), { ...tt('Prog étude: 16 bars, mixed meter, unison and pedal', 'אטיוד פרוג: 16 תיבות, משקלים מתחלפים, אוניסון ועוגב'), meter: 7, pulse: 8, chart, keyName: km, evenness: false, drums: { groove: 'seven-8', sections: [{ bar: 4, groove: 'rock-8' }, { bar: 12, groove: 'seven-8' }] } });
       const out = withBarPlan(d, plan);
       return { ...out, unison: { inst: 'guitar', line: uni }, goal: { ...out.goal, prog: { unison: UNISON } } };
@@ -718,16 +719,16 @@ function genBarry(s: DrillSpec, tu: Tuning): Drill {
         }
         semis.forEach((x, k) => line.push({ b: at + k / 2, d: 0.5, p: V + x, ct: k % 2 === 0 }));
         const barsV = semis.length / 8;
-        for (let b = 0; b < barsV; b++) cs.push({ root: pc(key + 7), ct: [0, 4, 7, 10], sc: SC.mix, beats: 4, name: chordName(key, [7, '7']) });
+        for (let b = 0; b < barsV; b++) cs.push({ root: pc(key + 7), ct: [0, 4, 7, 10], sc: SC.mix, beats: 4, name: chordLabel(bassChordParts(key, [7, '7'])) });
         at += semis.length / 2;
         // The tonic bar: its 3rd, then the 5th and the root.
         const T3 = pitchesIn(key, [4], lo, hi).sort((a, b) => Math.abs(a - (line[line.length - 1].p - 1)) - Math.abs(b - (line[line.length - 1].p - 1)))[0];
         line.push({ b: at, d: 2, p: T3, ct: true }, { b: at + 2, d: 1, p: T3 + 3, ct: true }, { b: at + 3, d: 1, p: T3 - 4, ct: true });
-        cs.push({ root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 4, name: chordName(key, [0, 'maj7']) });
+        cs.push({ root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 4, name: chordLabel(bassChordParts(key, [0, 'maj7'])) });
         at += 4;
       }
       line.push({ b: at, d: 2, p: R + 12 > hi ? R : R + 12, ct: true });
-      cs.push({ root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 4, name: chordName(key, [0, 'maj7']) });
+      cs.push({ root: key, ct: [0, 4, 7, 11], sc: SC.ion, beats: 4, name: chordLabel(bassChordParts(key, [0, 'maj7'])) });
       const nm = s.kind === 'pivot' ? tt('Pivot: break the line up an octave', 'פיבוט: לשבור את הקו אוקטבה למעלה') : op % 2 ? tt('Half-step rules from the 5th and the 7th', 'חוקי חצי הטון מהקווינטה ומהספטימה') : tt('Half-step rules: chord tones on the beats', 'חוקי חצי הטון: צלילי אקורד על הפעמות');
       return drillOf(s, tu, alt(line), { ...nm, chart: chartLc(cs), show: 'chart', evenness: false, bass: { rules: rulesFor(cs, 'downbeatCt', { every: 1 }) }, drums: { groove: 'swing' } });
     }
@@ -978,7 +979,7 @@ function genLatin(s: DrillSpec, tu: Tuning): Drill {
         const nx = rootOf(tu, key + (prog[bar + 1] ?? prog[0])[0]);
         line.push({ b: bar * 4 + 1.5, d: 1.5, p: five(r), ct: true }, { b: bar * 4 + 3, d: bar === prog.length - 1 ? 1 : 2.5, p: bar === prog.length - 1 ? R : nx, ct: true });
       });
-      return drillOf(s, tu, alt(line), { ...(two ? tt('Tumbao with 2-3 clave: i – V7', 'טומבאו עם קלאבה 2-3: i – V7') : tt('Tumbao on one chord, 3-2 clave', 'טומבאו על אקורד אחד, קלאבה 3-2')), chart: prog.map((c) => chordName(key, c, key + 3)), keyName: km, evenness: false, drums: { groove: two ? 'clave-23' : 'clave-32' }, band: 'mambo' });
+      return drillOf(s, tu, alt(line), { ...(two ? tt('Tumbao with 2-3 clave: i – V7', 'טומבאו עם קלאבה 2-3: i – V7') : tt('Tumbao on one chord, 3-2 clave', 'טומבאו על אקורד אחד, קלאבה 3-2')), chart: prog.map((c) => chordLabel(bassChordParts(key, c, key + 3))), keyName: km, evenness: false, drums: { groove: two ? 'clave-23' : 'clave-32' }, band: 'mambo' });
     }
     case 'montuno': {
       // Tumbao over montuno changes (I–IV–V–IV, op 0; ii–V–I–I, op 1): free choice by the rules — the note on 4 is the
@@ -1003,7 +1004,7 @@ function genLatin(s: DrillSpec, tu: Tuning): Drill {
         line.push({ b: bar * 4, d: 1.5, p: r, ct: true }, { b: bar * 4 + 1.5, d: 1.5, p: five(r), ct: true }, { b: bar * 4 + 3, d: 0.5, p: r + 12 > 50 ? r : r + 12, ct: true }, { b: bar * 4 + 3.5, d: 0.5, p: nx + (nx > r ? -1 : 1), ct: false });
       });
       line.push({ b: 32, d: 1, p: R });
-      return drillOf(s, tu, alt(line), { ...tt('Cha-cha', 'צ׳ה-צ׳ה'), chart: prog.map((c) => chordName(key, c)), evenness: false, drums: { groove: 'cha-cha' }, band: 'chacha' });
+      return drillOf(s, tu, alt(line), { ...tt('Cha-cha', 'צ׳ה-צ׳ה'), chart: prog.map((c) => chordLabel(bassChordParts(key, c))), evenness: false, drums: { groove: 'cha-cha' }, band: 'chacha' });
     }
     case 'songo':
     case 'mozambique': {
@@ -1023,7 +1024,7 @@ function genLatin(s: DrillSpec, tu: Tuning): Drill {
         });
       });
       line.push({ b: 32, d: 1, p: R });
-      return drillOf(s, tu, alt(line), { ...(moz ? tt('Mozambique', 'מוזמביק') : tt('Songo', 'סונגו')), chart: prog.map((c) => chordName(key, c, key + 3)), keyName: km, evenness: false, drums: { groove: 'songo' }, band: 'songo' });
+      return drillOf(s, tu, alt(line), { ...(moz ? tt('Mozambique', 'מוזמביק') : tt('Songo', 'סונגו')), chart: prog.map((c) => chordLabel(bassChordParts(key, c, key + 3))), keyName: km, evenness: false, drums: { groove: 'songo' }, band: 'songo' });
     }
     case 'afro68': {
       // Afro-Cuban 6/8 (the bembé bell): one beat = a dotted quarter, triplet 8ths; root – 5th – ♭7 cell per beat pair.
@@ -1035,7 +1036,7 @@ function genLatin(s: DrillSpec, tu: Tuning): Drill {
         for (const [b, d, iv] of CELL) line.push({ b: bar * 4 + b, d, p: r + (r + iv > 52 ? iv - 12 : iv), ct: true, acc: b === 0 });
       });
       line.push({ b: 32, d: 1, p: R });
-      return drillOf(s, tu, alt(line), { ...tt('Afro-Cuban 6/8 (bembé)', 'אפרו-קובני 6/8 (במבה)'), chart: prog.map((c) => chordName(key, c, key + 3)), keyName: km, evenness: false, drums: { groove: '6-8-afro' }, band: 'afro68' });
+      return drillOf(s, tu, alt(line), { ...tt('Afro-Cuban 6/8 (bembé)', 'אפרו-קובני 6/8 (במבה)'), chart: prog.map((c) => chordLabel(bassChordParts(key, c, key + 3))), keyName: km, evenness: false, drums: { groove: '6-8-afro' }, band: 'afro68' });
     }
     case 'brazil': {
       // Brazilian 16ths: partido alto (op 0) or baião (op 1), on I – V7.
@@ -1049,7 +1050,7 @@ function genLatin(s: DrillSpec, tu: Tuning): Drill {
         for (const [b, d, iv] of CELL) line.push({ b: bar * 4 + b, d, p: r + (r + iv > 52 ? iv - 12 : iv) - (c[1] === 'M' && iv === 10 ? 1 : 0), ct: true, acc: b === 0 });
       });
       line.push({ b: 32, d: 1, p: R });
-      return drillOf(s, tu, alt(line), { ...(op % 2 ? tt('Baião', 'באיון') : tt('Partido alto', 'פרטידו אלטו')), chart: prog.map((c) => chordName(key, c)), evenness: false, drums: { groove: 'samba' }, band: op % 2 ? 'baiao' : 'samba' });
+      return drillOf(s, tu, alt(line), { ...(op % 2 ? tt('Baião', 'באיון') : tt('Partido alto', 'פרטידו אלטו')), chart: prog.map((c) => chordLabel(bassChordParts(key, c))), evenness: false, drums: { groove: 'samba' }, band: op % 2 ? 'baiao' : 'samba' });
     }
     case 'latin-jazz': {
       // Latin jazz on a minor standard: free choice, the root of every new chord anticipated on the "and" before it.

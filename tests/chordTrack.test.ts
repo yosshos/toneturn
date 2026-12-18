@@ -1,7 +1,8 @@
 // My song: chords and key from the player's own recording (offline chroma → beat-synchronous chord HMM, confidence
 // per segment), measured against on keys / guitar where confident. Synthetic audio only.
 import { describe, expect, it } from 'vitest';
-import { analyseChords, chordAt, chordCoverage, chordName, CHORD_CONFIDENT, detectKey, gradeChordsAlong, synthChords, type ChordTrack, type TrackQuality } from '../src/engine/chordTrack';
+import { analyseChords, chordAt, chordCoverage, CHORD_CONFIDENT, trackChordParts, detectKey, gradeChordsAlong, synthChords, type ChordTrack, type TrackQuality } from '../src/engine/chordTrack';
+import { chordLabel } from '../src/engine/drills/chartCells';
 import { beatGrid } from '../src/engine/beatTrack';
 import { analyseRecording, ANALYSIS_VERSION, gradePlayAlong, measurePlan, phraseOfMine, sectionChordsOk, songKeyOf } from '../src/engine/mySong';
 import { phraseDegrees } from '../src/engine/transcribe';
@@ -33,8 +34,8 @@ describe('chord extraction from a recording', () => {
     const got = heardAt(t, prog, beat);
     got.forEach((s, i) => {
       expect(s, `chord ${i}`).not.toBeNull();
-      expect(s!.root, `chord ${i} ${chordName(s!)}`).toBe(prog[i][0]);
-      expect(s!.q === 'm' || s!.q === 'm7', `chord ${i} ${chordName(s!)}`).toBe(prog[i][1] === 'm');
+      expect(s!.root, `chord ${i} ${chordLabel(trackChordParts(s!) ?? '?')}`).toBe(prog[i][0]);
+      expect(s!.q === 'm' || s!.q === 'm7', `chord ${i} ${chordLabel(trackChordParts(s!) ?? '?')}`).toBe(prog[i][1] === 'm');
       expect(s!.conf, `chord ${i}`).toBeGreaterThanOrEqual(CHORD_CONFIDENT);
     });
     expect(t.coverage).toBeGreaterThan(0.7);

@@ -7,8 +7,7 @@ import type { NoteView } from '../engine/aids';
 import { aidFor, contentNotes, guitarPosition, guitarPositions, spellIn } from '../engine/aids';
 import type { Question } from '../engine/lesson';
 import type { PitchClass } from '../engine/pitch';
-import { Keyboard } from './bits';
-import { ChordBox, Neck } from './Instrument';
+import { ChordBox, KeysPad, Neck } from './Instrument';
 import { TUNINGS } from '../engine/fretboard';
 import { TAB_RHYTHM_MAX_COLS, tabRhythm, type TabRhythm } from '../engine/tabRhythm';
 
@@ -980,7 +979,10 @@ export function NoteViews({ q, views, answered, keysLive, leftHanded, marks }: {
   return (
     <div className="note-views">
       {views.includes('keyboard') && (
-        <Keyboard
+        <KeysPad
+          look="strip"
+          lo={48}
+          hi={76}
           live={keysLive}
           mark={keysLive && q.kind === 'degree' && q.direction !== 'name→degree' ? q.targetMidi : undefined}
           aid={!answered && aid ? { notes: aid.notes, labels: aid.labels, tonic: aid.kind !== 'target' ? aid.notes[0] : undefined } : undefined}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { chordReadItem, chordName } from '../src/engine/topicsChordRead';
+import { chordReadItem, chordAnswer } from '../src/engine/topicsChordRead';
 import { TOPIC_GEN, asChoice } from '../src/engine/topicKit';
 import { TOPIC_TAGS } from '../src/engine/taxonomy';
 import { questionTag, renderStimulus } from '../src/engine/lesson';
@@ -103,13 +103,13 @@ describe('chord-read topic', () => {
   });
 
   it('names', () => {
-    expect(chordName({ root: 0, q: 'maj', inv: 1 }).en).toBe('C/E');
-    expect(chordName({ root: 9, q: 'min', inv: 1 }).en).toBe('Am/C');
-    expect(chordName({ root: 11, q: 'dim', inv: 0 }).en).toBe('B°');
-    expect(chordName({ root: 7, q: 'dom7', inv: 0 }).en).toBe('G7');
-    expect(chordName({ root: 5, q: 'maj7', inv: 0 }).en).toBe('Fmaj7');
-    expect(chordName({ root: 3, q: 'min', inv: 1 }).en).toBe('E♭m/G♭');
-    expect(chordName({ root: 0, q: 'maj', inv: 0 }).he).toBe('דו מז׳ור');
+    expect(chordAnswer({ root: 0, q: 'maj', inv: 1 }).en).toBe('C/E');
+    expect(chordAnswer({ root: 9, q: 'min', inv: 1 }).en).toBe('Am/C');
+    expect(chordAnswer({ root: 11, q: 'dim', inv: 0 }).en).toBe('B°');
+    expect(chordAnswer({ root: 7, q: 'dom7', inv: 0 }).en).toBe('G7');
+    expect(chordAnswer({ root: 5, q: 'maj7', inv: 0 }).en).toBe('Fmaj7');
+    expect(chordAnswer({ root: 3, q: 'min', inv: 1 }).en).toBe('E♭m/G♭');
+    expect(chordAnswer({ root: 0, q: 'maj', inv: 0 }).he).toBe('דו מז׳ור');
   });
 
   it('tags: primary skill = chords, weights sum to 1', () => {

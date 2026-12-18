@@ -18,6 +18,7 @@ import type { Tuning } from '../fretboard';
 import { chordShape, finish, lowFret, mod, NAMES, strumNotes, t, type Ev, type GN, type GuitarFamilyDef, type GuitarLevelDef, type T2 } from './guitar';
 import { all12 } from './keys12';
 import { seeded } from './keysFirst';
+import { chordLabel } from './chartCells';
 
 const pick = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
 const tk = (en: string, he: string, key: number): T2 => t(`${en} · ${NAMES[mod(key, 12)]}`, `${he} · ${NAMES[mod(key, 12)]}`);
@@ -44,7 +45,7 @@ const STRUM_CHARTS: [number, 'M' | 'm'][][] = [
   [[7, 'M'], [2, 'M'], [7, 'M'], [2, 'M'], [7, 'M'], [2, 'M'], [7, 'M'], [7, 'M']],
   [[4, 'm'], [7, 'M'], [2, 'M'], [9, 'm'], [4, 'm'], [7, 'M'], [2, 'M'], [4, 'm']],
 ];
-const chordName = ([r, q]: [number, 'M' | 'm']): string => `${NAMES[r]}${q === 'm' ? 'm' : ''}`;
+const triadLabel = ([r, q]: [number, 'M' | 'm']): string => chordLabel({ root: r, suffix: q === 'm' ? 'm' : '', names: NAMES });
 
 /** A generated rhythm (beats of onsets, lengths) for `bars` bars of 4/4: quarters, 8th pairs, quarter rests, halves. */
 export function readRhythm(r: () => number, bars: number): { beat: number; dur: number }[] {
@@ -130,7 +131,7 @@ function genFirst(s: DrillSpec, tu: Tuning): Drill {
       evs.push({ beat: 32, dur: 4, notes: strumNotes(sa, 'strum-down', 'D') });
       const dens = per === 2 ? t('2 strums a bar', '2 פריטות בתיבה') : t('1 strum a bar', 'פריטה אחת בתיבה');
       const d = finish(s, tu, evs, { title: t(`First chord change ${sa.name} – ${sb.name} · ${dens.en}`, `החלפת אקורדים ראשונה ${sa.name} – ${sb.name} · ${dens.he}`), bpm: 60, evenness: true, keySig: 'C' });
-      return { ...d, chart: [...Array.from({ length: 8 }, (_, bar) => chordName(bar % 2 ? b : a)), chordName(a)] };
+      return { ...d, chart: [...Array.from({ length: 8 }, (_, bar) => triadLabel(bar % 2 ? b : a)), triadLabel(a)] };
     }
     case 'gf-strum': {
       // Four down-strums a bar, a chord a bar.
@@ -140,8 +141,8 @@ function genFirst(s: DrillSpec, tu: Tuning): Drill {
         for (let k = 0; k < 4; k++) evs.push({ beat: bar * 4 + k, dur: 1, notes: strumNotes(sh, 'strum-down', 'D') });
       });
       evs.push({ beat: 32, dur: 4, notes: strumNotes(chordShape(chart[0][0], chart[0][1]), 'strum-down', 'D') });
-      const d = finish(s, tu, evs, { title: t(`Quarter-note strumming: ${chart.slice(0, 4).map(chordName).join(' – ')}`, `פריטה ברבעים: ${chart.slice(0, 4).map(chordName).join(' – ')}`), bpm: 60, evenness: true, keySig: 'C' });
-      return { ...d, chart: [...chart.map(chordName), chordName(chart[0])] };
+      const d = finish(s, tu, evs, { title: t(`Quarter-note strumming: ${chart.slice(0, 4).map(triadLabel).join(' – ')}`, `פריטה ברבעים: ${chart.slice(0, 4).map(triadLabel).join(' – ')}`), bpm: 60, evenness: true, keySig: 'C' });
+      return { ...d, chart: [...chart.map(triadLabel), triadLabel(chart[0])] };
     }
     case 'gf-tab': {
       // A generated line in first position, shown as TAB only: steps and skips, quarters, 8ths and halves.

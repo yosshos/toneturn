@@ -13,6 +13,7 @@
 import type { Drill, DrillSpec } from './types';
 import type { Tuning } from '../fretboard';
 import { finish, mod, NAMES, place, shell, t, type Ev, type GN } from './guitar';
+import { chordLabel } from './chartCells';
 
 /** The 12-bar blues: the root of each bar's dominant seventh, in semitones above the key. */
 export const BLUES_ROOTS = [0, 5, 0, 0, 5, 5, 0, 0, 7, 5, 0, 0];
@@ -21,7 +22,7 @@ const RIFF: [number | null, number][] = [[7, 1], [7, 1], [3, 1], [0, 1], [5, 2],
 export const BLUES_HEAD: [number | null, number][] = [...RIFF, ...RIFF, [2, 1], [2, 1], [-1, 1], [-5, 1], [5, 1], [5, 1], [3, 1], [0, 1], [null, 2], [7, 1], [3, 1], [0, 4]];
 /** The pitch class (of two) whose nearest pitch to `prev` is closest. */
 const nearestPc = (prev: number, pcs: number[]): number => pcs.reduce((a, b) => (Math.abs(mod(b - prev + 6, 12) - 6) < Math.abs(mod(a - prev + 6, 12) - 6) ? b : a));
-const chordName = (key: number, bar: number) => `${NAMES[mod(key + BLUES_ROOTS[bar], 12)]}7`;
+const bluesLabel = (key: number, bar: number) => chordLabel({ root: key + BLUES_ROOTS[bar], suffix: '7', names: NAMES });
 const strum = (v: { s: number; f: number }[]): GN[] => v.map((x) => ({ ...x, tech: 'strum-down' as const, stroke: 'D' as const }));
 
 /** Shells for the 12 bars, each on the root string that keeps the hand nearest the last shell. */
@@ -40,7 +41,7 @@ export function bluesShells(tu: Tuning, key: number): { s: number; f: number }[]
 export function generateGuitarJazzStart(s: DrillSpec, tu: Tuning): Drill {
   const key = mod(s.key, 12);
   const evs: Ev[] = [];
-  const chart = BLUES_ROOTS.map((_, bar) => chordName(key, bar));
+  const chart = BLUES_ROOTS.map((_, bar) => bluesLabel(key, bar));
   const k = NAMES[key];
   switch (s.kind) {
     case 'blues-head': {
@@ -63,7 +64,7 @@ export function generateGuitarJazzStart(s: DrillSpec, tu: Tuning): Drill {
       });
       evs.push({ beat: 48, dur: 4, notes: strum(bluesShells(tu, key)[0]) });
       const d = finish(s, tu, evs, { title: t(`Shells on a blues, four to the bar · ${k}`, `שלדים על בלוז, ארבע לתיבה · ${k}`), bpm: 90, evenness: true });
-      return { ...d, chart: [...chart, chordName(key, 0)] };
+      return { ...d, chart: [...chart, bluesLabel(key, 0)] };
     }
     case 'blues-guide': {
       // The 3rd and the ♭7 of every bar, half notes; each guide tone the nearest one to the last (3 ↔ 7 between I and IV).

@@ -5,7 +5,8 @@
 import type { CustomDrill, Drill } from './types';
 import { customToDrill, guitarTonic, tuningOfCustom } from './custom';
 import { generateGuitar } from './guitar';
-import { chordName, SONGBOOK, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
+import { SONGBOOK, songChordParts, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
+import { chordLabel } from './chartCells';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 export type SongPart = 'melody' | 'chords' | 'both';
@@ -127,7 +128,7 @@ export function songChart(s: SongDef): string[] {
   const flats = [5, 10, 3, 8, 1].includes(s.key);
   const bars = s.chords.split('|').length;
   const cs = songChords(s);
-  return Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordName(c, s.key, flats)).join(' '));
+  return Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordLabel(songChordParts(c, s.key, flats))).join(' '));
 }
 
 function songDrillRaw(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass'): Drill {

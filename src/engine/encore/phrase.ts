@@ -17,6 +17,7 @@ import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type Nec
 import { suggestFingers } from './fingering';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
+import { chordLabel, type ChordParts } from '../drills/chartCells';
 
 type T2 = { en: string; he: string };
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -306,7 +307,8 @@ export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUND
 const ROOT_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const ROOT_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const flatKey = (k: number) => [1, 3, 5, 8, 10].includes(mod(k));
-export const chordName = (c: LickChord, key: number): string => (flatKey(key) ? ROOT_FLAT : ROOT_SHARP)[mod(c[0] + key)] + (LICK_Q[c[1]]?.sym ?? '');
+/** A lick chord in a key as label parts (chartCells chordLabel names it; ASCII accidentals, flats in flat keys). */
+export const lickChordParts = (c: LickChord, key: number): ChordParts => ({ root: c[0] + key, suffix: LICK_Q[c[1]]?.sym ?? '', names: flatKey(key) ? ROOT_FLAT : ROOT_SHARP });
 /** Chord names per bar for the chart above the staff (any meter). */
 export function phraseChart(l: Lick, key: number): string[] {
   if (!l.chords.length) return [];
@@ -319,7 +321,7 @@ export function phraseChart(l: Lick, key: number): string[] {
       const bar = barOfBeat(l, beat);
       const inBar = Math.min(left, barEndBeat(l, bar) - beat);
       (bars[bar] ??= []);
-      if (first) bars[bar].push(chordName(c, key));
+      if (first) bars[bar].push(chordLabel(lickChordParts(c, key)));
       else if (!bars[bar].length) bars[bar].push('%');
       first = false;
       beat += inBar;

@@ -9,6 +9,7 @@
 
 import { BASS_BONUS, QUALITY_INTS, RECOGNIZE_MARGIN, RECOGNIZE_MIN_SCORE, candidatePcs, recognizeFromChroma, type ChordCandidate, type ChordQuality } from './chordRecognize';
 import { meanChroma, ringCheck } from './chroma';
+import { chordLabel, type ChordParts } from './drills/chartCells';
 import { TUNINGS, boxPicture, dropVoicing, noteAt, parseShape, type FretShape, type NeckPos, type Tuning } from './fretboard';
 
 type Bi = { en: string; he: string };
@@ -29,8 +30,10 @@ export const noteNameBi = (pc: number): Bi => ({ en: NAMES[pc12(pc)], he: NAMES_
 /** Lead-sheet symbol: "Am7", "C/E", "B♭°7". A bass that is the root (or none) is not written. */
 export function chordSymbol(c: Pick<ChordCandidate, 'root' | 'quality' | 'bass'>): string {
   const slash = c.bass !== undefined && pc12(c.bass) !== pc12(c.root) ? `/${NAMES[pc12(c.bass)]}` : '';
-  return `${NAMES[pc12(c.root)]}${SYM[c.quality]}${slash}`;
+  return `${chordLabel(chordParts(c))}${slash}`;
 }
+/** A chord (root + quality) as label parts (chartCells chordLabel names it: C♯m7, E♭maj7). */
+export const chordParts = (c: Pick<ChordCandidate, 'root' | 'quality'>): ChordParts => ({ root: c.root, suffix: SYM[c.quality], names: NAMES });
 /** The chord in words: "A minor 7th" / "לה מינור 7" (slash: "over E" / "עם מי בבס"). */
 export function chordWords(c: Pick<ChordCandidate, 'root' | 'quality' | 'bass'>): Bi {
   const slash = c.bass !== undefined && pc12(c.bass) !== pc12(c.root);
