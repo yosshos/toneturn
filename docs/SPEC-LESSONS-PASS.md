@@ -1,6 +1,6 @@
 # SPEC — Lessons pass: a clear lesson before every new topic, reachable from every exercise (v0.1, 2026-12-18)
 
-Doc status: draft — v0.1 for owner review: a lesson before every new topic, one link from every exercise, `teaches` per level, tone rewrite, coverage sweep; 5 owner questions; docs only (2026-12-18)
+Doc status: canonical — approved: 2026-12-18 owner; v0.1, all 5 owner questions approved with the defaults (short lesson before the first technique take with Skip; above-placed topics offered, never gated; no {name}; written scale/chord/rhythm/voicing may illustrate theory, tunes/phrases/licks only generated or PD; piece intro once before the first take); a lesson before every new topic, one link from every exercise, `teaches` per level, tone rewrite, coverage sweep (2026-12-18)
 
 **Facts from:** `docs/AUDIT-LESSONS-2026-12-18.md` (cited as AL §n). **Reads with:** SPEC-CONTENT-REGISTRY v1 (CR-REG; §2.2 descriptor, chunk C10 lessons), `docs/LESSON-DEPTH-BRIEF.md` (lesson format), SPEC-LEVEL-TEST-ADAPTIVE (placement), memory notes `lessons-pass-todo`, `mature-clean-ui`, `compact-questions-feedback`, `path-names-and-brief`, `only-verified-theory`, `unified-engines`, `content-registry`, `principle-sweep-tests`.
 **Code pin:** `redesign-v2` at `8fbe49797`. **Wins where it differs:** this spec, for how a lesson is keyed and opened. The `MiniLesson` format (core + In depth) is unchanged.
@@ -155,3 +155,7 @@ Question: does a learner who opens the lesson do better on the first take?
 ## 10. Chunks and done
 
 W0 key model and migration (snapshot test green, old maps deleted) → link chunk (`LessonLink` on all R4 surfaces, C5) → gate unification (C7) → W1–W5 lessons, one wave at a time, lowest tier first → tone pass across all lessons (can run beside W1–W5, file by file) → piece intro. Every chunk: `npx tsc -b`, the related tests in UTC and local time, C1–C8 lists shorter or equal, screenshots per §4.3. Done when C1–C8 are at target, CI is green, and the owner has seen one gate, one in-exercise sheet and one piece intro on his own piano setup in both languages.
+
+## Owner decision 2026-12-18
+
+All 5 questions approved with the recommended defaults.

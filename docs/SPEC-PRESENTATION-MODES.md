@@ -449,3 +449,8 @@ Supersedes Q9 and the parts of §5.1, §9 and §10.3 that conflict.
    - Capped at about one third of a session.
    - Target profile: even. Exams test every component at the same grade.
    - Applies in practice, the daily workout and by-key / by-topic runs.
+
+## Owner decision 2026-12-18 (morning)
+
+- The mockup `docs/mock-presentation-modes.html` is approved. Build step 2 (renderers) may start.
+- Symbol-miss re-probe (owner 2026-12-18, replaces the §9 diagram re-probe): at every level, a Harmony symbol miss in the level test gets one re-probe take on the staff (the voicing written out). Exception: the learner's Reading level is 2 or more levels below the item's level; then the re-probe is in the diagram up to Level 3, and there is none from Level 4. The miss stays a miss either way; the re-probe only names the cause (name vs playing) for the diagnostics and the variation engine. Not built yet.
