@@ -56,6 +56,11 @@
 // edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
 // 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
 // returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
+// Re-recorded 2026-12-18 for SPEC-WORKOUT-SUBAREA §9.2 (decision of 2026-12-18: a course without a track table plans its
+// chosen preset row, never the piano's Jazz): 303 of 1,270 cases, guitar 207 (classical 109: the classical row's shares
+// and Repertoire are back, 77 of them equal to their plan before the style merge; pop 98: the pop row's shares and
+// presets, 66 equal to before) and bass pop 96 (the pop row's shares); no keys case, no jazz or jazz+classical case (both
+// read the jazz row). The session coverage (§4.3) moved none (the cases start from an empty cover log).
 // Re-recorded 2026-12-18 for SPEC-WORKOUT-SUBAREA §8 and §4.10, in two measured steps. (1) The style focus left selection
 // (shares per track, one track for a course without a track table, no style-group field): all 1,270 cases; 711 differ
 // only by the removed `group` field; 559 move (guitar and bass classical / jazz+classical: no 70/30 blend, 256; pop on
