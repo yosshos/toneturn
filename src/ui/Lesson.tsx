@@ -255,6 +255,15 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
           void (async () => {
             // Rating card (spec L.3): compare ratings before and after this session.
             const before = await store.loadProgress();
+            // The day as it stood before this session, read before the result is written (the write finishes the session's
+            // own activity record, which already counts today through its clock and takes). Only finished sessions' records
+            // count here (streakDays settledOnly); a day counted early (five answers in) is still celebrated by its first
+            // finished session.
+            const purchases = settings.purchases ?? [];
+            const today = localDay(new Date());
+            const early = provisionalDays.has(today);
+            if (early) provisionalDays.delete(today);
+            const g0 = gemsOf(early ? { ...before, stats: before.stats ? { ...before.stats, days: before.stats.days.filter((d) => d !== today) } : before.stats } : before, purchases, new Date(), { settledOnly: true });
             const result = resultFromSession(s, sessionId, new Date());
             learnPace(s.lesson.questions, s.records);
             const after = await store.recordCompletion(result);
@@ -265,12 +274,6 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
             setChange({ change: ratingChange(ratingsOf(before), ratingsOf(after)), peakBefore: peakOf(overallHistory(before.ratingEvents ?? [])) });
             setXpTotals({ before: before.xp, after: after.xp });
             // Streak screen (spec N.2): the first qualifying session of the day.
-            const purchases = settings.purchases ?? [];
-            // A day counted early (five answers in) is still celebrated by its first finished session.
-            const today = localDay(new Date());
-            const early = provisionalDays.has(today);
-            if (early) provisionalDays.delete(today);
-            const g0 = gemsOf(early ? { ...before, stats: before.stats ? { ...before.stats, days: before.stats.days.filter((d) => d !== today) } : before.stats } : before, purchases);
             const g1 = gemsOf(after, purchases);
             if (g1.streak.practicedToday && !g0.streak.practicedToday) setStreakMoment({ before: g0.streak.count, after: g1.streak, gems: g1.earned - g0.earned });
             onProgress(after);
