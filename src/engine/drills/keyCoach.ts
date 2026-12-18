@@ -509,9 +509,9 @@ function setPulse(fam: FamilyDef, c: CoachState, nps: number, per?: number, noCa
   const s = inf(l);
   const d = stageDrill(l, c.spec);
   const key = comfortKey(d);
-  let p = per ?? playOf(d, nps, s.sub, ks.eighths.includes(key)).per;
+  let p = per ?? playOf(d, nps, !s.sub || ks.eighths.includes(key)).per;
   if (p === 3 && (nps * 60) / 3 < MIN_BPM - 0.5) p = 2;
-  if (p > 1 && s.sub && (nps * 60) / p < MIN_BPM - 0.5 && notesPerBeat(d) >= 1.99) p = (nps * 60) / 2 >= MIN_BPM - 0.5 ? 2 : 1;
+  if (p > 1 && (nps * 60) / p < MIN_BPM - 0.5 && notesPerBeat(d) >= 1.99) p = (nps * 60) / 2 >= MIN_BPM - 0.5 || !s.sub ? 2 : 1;
   // owner 2026-12-06: a one-hand item's 10 % rule reads the last take of either hand on the kind (the right hand at ♩48
   // held its two-octave take to ♩56 right after the left hand's clean ♩88)
   const last = Math.max(0, ...handPeers(capKeyOf(d, s)).map((k) => ks.lastBy[k] ?? 0));
@@ -629,7 +629,7 @@ function enter(fam: FamilyDef, c: CoachState, step: number, items: Record<string
       const sd = stageDrill(src, 0);
       const st0 = items[sd.itemId];
       const r0 = reachedOf(st0);
-      const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), s.sub, ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
+      const g = ks.lastGood[sd.itemId] ?? (r0 ? { nps: npsOf(r0, notesPerBeat(sd)), per: playOf(sd, npsOf(r0, notesPerBeat(sd)), !s.sub || ks.eighths.includes(comfortKey(sd))).per, bpm: 0 } : null);
       if (g) fromPulse = { nps: g.nps * s.from.k, per: g.per === 3 ? 2 : g.per };
     }
   }
@@ -1491,7 +1491,7 @@ export function ksTake(fam: FamilyDef, c: CoachState, _items: Record<string, Ite
   if (s.confirm && !ks.confirmDone?.includes(s.visit) && !s.closing && !s.fresh && !s.closer) {
     const tb = itemTargetBpm(drill0);
     const npb = notesPerBeat(drill0);
-    return { drill: drill0, level, demo: false, kind: 'main', spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), stage: null, bpm: tb, play: { per: npb, bpm: tb }, nps: (tb * npb) / 60, confirm: true };
+    return { drill: drill0, level, demo: false, kind: 'main', spec: c.spec, stageInfo: itemStageInfo(s, level, drill0), stage: null, bpm: tb, play: playOf(drill0, (tb * npb) / 60, !s.sub || ks.eighths.includes(comfortKey(drill0))), nps: (tb * npb) / 60, confirm: true };
   }
   if (ks.free && freeOk(drill) && hasRubato(drill)) return { ...base, stage: 'free', bpm: drill.startBpm };
   const nps = npsOf(ks.bpm, ks.per);
@@ -1635,7 +1635,7 @@ export function rangeWhy(from: Drill, to: Drill, sameRung: boolean): T2 | null {
 
 /** The note value a tempo is shown in (#9): the one it would be played in — eighths above ♩120 quarters, eighths over triplets. */
 function unitAt(d: Drill, s: StageInfo, nps: number, eighthsLocked: boolean): number {
-  const p = playOf(d, nps, s.sub, eighthsLocked).per;
+  const p = playOf(d, nps, !s.sub || eighthsLocked).per;
   return p === 3 ? 2 : p;
 }
 
@@ -2452,7 +2452,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
           // best / a ceiling / the target, after today's climb
           const guess = upNps(at, q, ctxOf({}, d));
           // U7, B2: triplets only after an eighths take and at ♩40 or more
-          let nextPer = !ks.resumed && canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : ks.resumed && (per === 2 || per === 3) ? per : playOf(d, guess, s.sub, ks.eighths.includes(comfortKey(d))).per;
+          let nextPer = !ks.resumed && canTrip(d, s) && (per === 2 || per === 3) ? (per === 2 ? 3 : 2) : ks.resumed && (per === 2 || per === 3) ? per : playOf(d, guess, !s.sub || ks.eighths.includes(comfortKey(d))).per;
           ks.resumed = false;
           if (nextPer === 3 && (guess * 60) / 3 < MIN_BPM - 0.5) nextPer = 2;
           const nps = gradedUp(at, nextPer, q, ctxOf({ best: Math.max(ks.prior, ks.bestAt?.[ckey] ?? 0) || undefined, start: ks.dayStart?.[s.rung], target: ks.target }, d));

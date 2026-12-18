@@ -14,7 +14,7 @@ import { measureBpm, measureDue } from './measure';
 import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, type StageInfo } from './stages';
+import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, type StageInfo } from './stages';
 import { CHAL_GAP, chalSessionNote, chalSessionWindow, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
@@ -1105,6 +1105,23 @@ function resumeWarmAfter(c0: CoachState, take: CoachTake, m: TakeMetrics): Coach
 
 /** The take the coach asks for now. */
 export function coachTake(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk = () => true): CoachTake {
+  return withPlay(coachTakeCore(fam0, c, items, order, freeOk));
+}
+
+/**
+ * Owner 2026-12-18 (Hanon No. 6: the card said ♩79→99 in 8ths, the first take showed ♩30 in 16ths): ONE note-value rule for
+ * every timed take - the step card's (levelTempo.ts), the key session's (setPulse), the list run's and this one - stages.ts playOf: the
+ * step's own notes, 8ths when the 16ths' ♩ would sit under 60. The take keeps `bpm` (the item's own ♩, what the ladder
+ * records); `play` names the note value and ♩ it is played and shown in, as the key session's takes do. Free time and
+ * quarters (their own stages) and a take that already says it are left alone; an item played in its own value says nothing.
+ */
+function withPlay(t: CoachTake): CoachTake {
+  if (t.play || t.stage) return t;
+  const play = takePlay(t.drill, t.bpm);
+  return play ? { ...t, play } : t;
+}
+
+function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, freeOk: FreeOk): CoachTake {
   // owner 2026-12-06: an armed variation take comes first (both coaches; variation.ts)
   if (c.vary?.pending) return varyTake(c.vary.pending);
   if (c.resumeWarm) {

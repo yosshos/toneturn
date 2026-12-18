@@ -585,15 +585,16 @@ export function upLimit(at: number, per: number): number {
 
  * (eighths at ♩60 from there), the item's own value once its ♩ reaches 60; ties go to the item's own value. Without
 
- * `sub` the item's own note value always; `noQuarters` (U7: a rung that reached eighths stays in them) never quarters.
+ * `noQuarters` (U7: a rung that reached eighths stays in them; any step that is not a scale rung; the step card) never quarters:
+ * a step names its own notes, 8ths or 16ths. THE one rule: the step card (levelTempo.ts) and every take on every path call it.
 
  */
 
-export function playOf(drill: Drill, nps: number, sub = true, noQuarters = false): { per: number; bpm: number } {
+export function playOf(drill: Drill, nps: number, noQuarters = false): { per: number; bpm: number } {
 
   const own = Math.max(0.25, notesPerBeat(drill));
 
-  const cands = sub && hasQuarters(drill) ? [own, ...[4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01 && !(noQuarters && p === 1))] : [own];
+  const cands = hasQuarters(drill) ? [own, ...[4, 2, 1].filter((p) => p < own - 0.01 && Math.abs(own / p - Math.round(own / p)) < 0.01 && !(noQuarters && p === 1))] : [own];
 
   const dist = (p: number) => {
 
@@ -610,6 +611,18 @@ export function playOf(drill: Drill, nps: number, sub = true, noQuarters = false
 }
 
 
+
+/**
+ * A take of an item at its own ♩ `bpm` outside the key session's ladder (the plain coach, a Drills list run, the workout's
+ * walk): the note value and ♩ it is played and shown in - playOf at the same notes a second, never quarters (its own
+ * stages are free time and quarters) - or undefined when that is the item's own note value. THE one function the step card
+ * (levelTempo.ts), the coach (coach.ts withPlay) and the list run (ui/Drills.tsx) share.
+ */
+export function takePlay(drill: Drill, bpm: number): { per: number; bpm: number } | undefined {
+  const npb = Math.max(0.25, notesPerBeat(drill));
+  const p = playOf(drill, (bpm * npb) / 60, true);
+  return p.per === npb ? undefined : p;
+}
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi sit on them. */
 

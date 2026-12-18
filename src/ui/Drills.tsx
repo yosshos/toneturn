@@ -321,7 +321,7 @@ import { learnerAt, startBpm } from '../engine/tempo/firstTempo';
 import { floorBpm, missBars, missBpm, missGrade, missGradeLine, nextMissRun, retryStep, slowerBpm, slowerOffer, type MissGrade, type MissRun, type RetryRun } from '../engine/tempo/step';
 import { coreTier, coreTierJob, dayKeyIfKept, provisionalTier, improvRootOf, keptWeekKey, matrixInst, pianoGatesOf, priorTier, noteMatrixSeen, readMatrixView, saveMatrixView, setPlanAt, todayTech, type TodayTech } from './todayTech';
 import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from '../engine/drills/itemStatus';
-import { keySessionLadder, subDrill } from '../engine/drills/stages';
+import { keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
 import { keyPreferOf } from './courseProgress';
@@ -3692,7 +3692,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   };
   // SPEC-KEY-SESSION-2 §3: a key-session take is played at its own note value (quarters below 2 notes a second, triplet
   // eighths on the speed stage) and ♩; the item's ladder still records its own tempo (`bpm`)
-  const ksPlay = coach && cTake?.play && !stage ? cTake.play : null;
+  // (owner 2026-12-18: ONE note-value rule - a list run's take is shown in the card's note value too, stages.ts takePlay)
+  const listPlay = coach ? undefined : takePlay(drill, bpm);
+  const ksPlay = stage ? null : coach ? cTake?.play ?? null : listPlay ?? null;
   const takeDrill = ksPlay ? subDrill(drill, ksPlay.per) : stage === 'quarters' ? quartersDrill(drill) : drill;
   const playBpm = ksPlay ? ksPlay.bpm : stage === 'quarters' ? QUARTERS_BPM : bpm;
   // The take's brief: the coach's step (its level), or the run's item; by ear while its notation is hidden.
@@ -4433,7 +4435,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
                   he ? (rubatoOnly && !readA ? 'רובאטו' : 'חופשי') : rubatoOnly && !readA ? 'Rubato' : 'Free'
                 ) : (
                   <bdi dir="ltr">
-                    {k === 'tempo' && drill.pulse === 8 ? '♪' : '♩'} {k === 'quarters' ? QUARTERS_BPM : bpm}
+                    {k === 'tempo' && drill.pulse === 8 ? '♪' : '♩'} {k === 'quarters' ? QUARTERS_BPM : listPlay?.bpm ?? bpm}
                   </bdi>
                 )}
               </li>
@@ -4471,7 +4473,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           )}
         </p>
       )}
-      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={bpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : mode} autoDemo={!res && listDemo} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
+      {faded(<DrillScore drill={shownDrill(takeDrill, own)} ds={ds} result={res?.voided ? null : (res?.shown ?? res?.m)} beat={res && !showing ? -1 : beat} lang={lang} bpm={playBpm} live={res ? null : live} loop={res ? loopSel : null} cue={!res && counting} prior={res && ghost ? prior : null} heard={res ? null : heard} mode={fadedOn ? undefined : mode} autoDemo={!res && listDemo} />, { result: !!res, clean: res?.m.verdict === 'clean' })}
       {drill.spec.kind === 'sl-chorus' && !res && (
         <p className="drill-stage">
           <button className="btn small ghost" onClick={() => setChorusEd(true)} data-chorus-open="1">
@@ -4496,7 +4498,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       )}
       {!res && !writing && stage === 'free' && <RubatoTake key={`${drill.itemId}:free:${take}`} autoStart={again} brief={briefFor()} drill={drill} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'free', p))} onBeat={setBeat} hear={!noHear} />}
       {!res && !writing && stage === 'quarters' && <DrillTake key={`${drill.itemId}:q:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={QUARTERS_BPM} lang={lang} cal={cal} onDone={(m, p) => (setBeat(-1), stageDone(m, 'quarters', p))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} hear={!noHear} />}
-      {!res && !writing && !stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={drill} bpm={bpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} onHeard={setHeard} />}
+      {!res && !writing && !stage && <DrillTake key={`${drill.itemId}:${take}`} autoStart={again} brief={briefFor()} drill={takeDrill} bpm={playBpm} lang={lang} cal={cal} onDone={(m, p, f) => (setBeat(-1), drill.write || drill.drumWrite ? setWriting({ m, p }) : done(ksPlay ? { ...m, bpm } : m, p, f))} onBeat={setBeat} drumsOk={headphones} onDrums={onHeadphones} kit={kit} liveMarks={liveOn} onLive={setLive} onCount={setCounting} onTaking={setTaking} hear={!noHear} onHeard={setHeard} />}
       {/* Ear L7: write the line after playing it; the written grade joins the take's verdict. */}
       {!res && writing && !drill.drumWrite && <TranscribeWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withWritten(writing.m, g), writing.p))} />}
       {!res && writing && drill.drumWrite && <DrumWrite drill={drill} lang={lang} onDone={(g) => (setWriting(null), done(withDrumWrite(writing.m, g, drill), writing.p))} />}

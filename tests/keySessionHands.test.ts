@@ -171,7 +171,11 @@ describe('per-hand chain, end to end: a simulated key round in C', () => {
       // (a key round of up to ROUND_MAX_SESSIONS sessions: the key session picks its sub-areas by unit need, SPEC-WORKOUT-SUBAREA
       // §4.10, so each session serves fewer of them and a round's records reach every owed one a little later than the four
       // sessions of the old rotation; the round's own bound, keyRound.ts, is the horizon)
-      for (let k = 0; k < ROUND_MAX_SESSIONS; k++) {
+      // (Level 2 plays two rounds of sessions: one note-value rule, 2026-12-18 - the Hanon run level (16ths) used to clear its
+      // target at the ♩40 floor in 16ths, 2.67 notes a second, above the Level 2 target of 2.2; it is now played in 8ths like its
+      // card, so its pass is earned by climbing to the target, over more sessions. Levels 1 and 3 keep one round: a longer run
+      // adds variation passes without hand records, which this test's records check is not about)
+      for (let k = 0; k < ROUND_MAX_SESSIONS * (tier === 2 ? 2 : 1); k++) {
         const r = run({ tier, player: () => 'tight', minutes: 30, items, now: T0 + k * 86_400_000, root: 0 });
         items = r.items;
         rows.push(...r.rows);
