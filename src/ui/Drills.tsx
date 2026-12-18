@@ -5275,7 +5275,7 @@ function SectionLevelTest({ lang, ds, cal, items, onTake, onDiag, onDone, midiOc
   const whyMv = !probe.firstOfUnit && !probe.reprobe && view?.state.last && (view.state.last.kind === 'up' || view.state.last.kind === 'down' || view.state.last.kind === 'confirm') ? view.state.last : null;
   const autoLeft = autoAt && review ? Math.max(1, Math.ceil((autoAt.at - (nowMs || Date.now())) / 1000)) : null;
   return (
-    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
+    <div className="drill-run lt2" data-test-probe={probe.level} data-test-unit={unit.key} data-test-step={probe.step} data-test-presentation={probe.presentation} data-test-reprobe={probe.reprobe ? 1 : undefined} data-test-brief={last ? 'done' : rb.open ? 'open' : 'line'}>
       <div className={`lt2-orient${probe.firstOfUnit ? ' flash' : ''}`} data-lt-orient="1">
         <span className="ar">
           <AreaName course={course} area={unit.area} />

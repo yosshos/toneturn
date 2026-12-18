@@ -545,6 +545,9 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
   return { kind: 'done', state: { ...st, done: true } };
 }
 
+/** The piano Harmony sub-areas whose chord-symbol misses get the one re-probe (where voicing names are taught). */
+const REPROBE_SUBS: ReadonlySet<string> = new Set(['build', 'connect']);
+
 /** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). */
 export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs): TestState {
   const p = st.pending;
@@ -603,7 +606,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
   }
   // SPEC-PRESENTATION-MODES (owner 2026-12-18): a Harmony probe missed from the chord symbols is re-probed once, written out
   // on the staff; a learner whose Reading is 2 or more levels below the item gets the diagram up to Level 3, none above
-  if (!run.ded && p.presentation === 'symbol' && !isClean(o) && u.area === 'harmony') {
+  if (!run.ded && p.presentation === 'symbol' && !isClean(o) && REPROBE_SUBS.has(u.sub)) {
     const m = symbolReprobeMode(p.level, channelLevel(st, ctx, 'reading'));
     if (m) {
       const { confirm: _c, firstOfUnit: _f, firstOfArea: _a, dedicated: _d, ...base } = p;
