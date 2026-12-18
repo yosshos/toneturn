@@ -12,6 +12,7 @@ import type { MiniLesson } from './miniTypes';
 import { CONCEPT_LESSON, type ConceptDef } from './theoryConcepts';
 import { TEACHES } from './teaches';
 import { families } from '../engine/drills/plan';
+import { HUB_INSTRUMENTS } from '../engine/registry/owner';
 import { VOICE_FAMILIES } from '../engine/voiceFamilies';
 
 export interface LessonRef {
@@ -34,7 +35,7 @@ function carryIndex(): Map<string, readonly string[]> {
     }
   };
   const seen = new Set<string>();
-  for (const inst of ['piano', 'guitar', 'bass', 'drums'] as const)
+  for (const inst of HUB_INSTRUMENTS)
     for (const f of families(inst)) {
       if (seen.has(f.id)) continue;
       seen.add(f.id);

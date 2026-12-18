@@ -213,7 +213,7 @@ import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
 import { DrillCreator } from './DrillCreator';
 import { closedSteps, needPassed, needsLine, needLevel, stepOfItem } from '../engine/needs'; // SPEC-LH-FOUNDATIONS v0.2 §14.5
-import { families as familiesOf, levelDone, levelProgress, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm } from '../engine/drills/plan';
+import { families as familiesOf, levelDone, levelProgress, levelKeys, shownFamilies, specDrills, levelDrills, withBassTuning, itemTargetBpm, levelOfDrill } from '../engine/drills/plan';
 import { levelLadder } from '../engine/statusLadder';
 import { AssignMark, PieceMark, StatusLadder, TodayMark, type WhereChip } from './ItemHead';
 import { assignedKeys, useMyAssigns } from './itemAssigns';
@@ -237,7 +237,7 @@ import { inJazz, planRecordOf, TRACK_IDS, tracksOf } from '../engine/styleFocus'
 import type { TrackId } from '../engine/styles';
 import { FAMILY_LESSON } from '../content/mini/guitar';
 import { MINI_LESSONS } from '../content/miniStore';
-import { MiniLessonPlayer } from './MiniLesson';
+import { MiniLessonPlayer, useMiniGate } from './MiniLesson';
 import { STRINGS } from '../i18n/strings';
 import { isGuitarDrill } from '../engine/drills/events';
 import { drillEvents, drillXp } from '../engine/drills/events';
@@ -949,6 +949,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the placed steps' states ("Placed" / "Not yet checked") on this instrument
   // (the matrix instruments: piano, guitar, bass — the levels the level test places)
   const uc = useMemo(() => (matrixMi ? unconfirmedOf({ inst: matrixMi, starts, items, order: ds.keyOrder, mic: !settings.midiInput, ...(testClean ? { testClean } : {}) }) : null), [matrixMi, starts, items, ds.keyOrder, testClean, settings.midiInput]);
+  const miniGate = useMiniGate(); // SPEC-LESSONS-PASS R1: the one lesson gate (App)
   // SPEC-DAILY-WORKOUT §5: "+N new exercises opened" when the tier rose (kept per instrument, shown for 3 days)
   const gainedCells = useMemo(() => {
     const mi = matrixInst(ds.instrument);
@@ -1367,7 +1368,13 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
             {lang === 'he' ? `לתרגל את זה · ${practiseMin} דק׳` : `Practise this · ${practiseMin} min`}
           </button>
         ) : null}
-        <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => setView({ k: 'run', queue: q, i, from: view })} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
+        <FamilyView placedState={uc?.state} row={view.row ? { sub: view.sub ?? null } : undefined} lang={lang} ds={ds} f={view.f} items={items} start={starts[view.f.id]} todayLevels={todayTopicLevels} assigned={assignedLv} pieceLevels={pieceLevels} bassTuning={bassTuning} onRun={(q, i) => {
+          // SPEC-LESSONS-PASS R1 / R3: a level whose concept is new gets the LessonGate before its first take; a level below
+          // the start the level test placed this family at only offers it (the brief's About link)
+          const lv = q[i] ? levelOfDrill(q[i]) : null;
+          const placed = !!lv && (starts[view.f.id] ?? 0) > lv.level;
+          miniGate(lv && !placed ? `tech:${lv.id}` : null, () => setView({ k: 'run', queue: q, i, from: view }));
+        }} onPage={(id, root) => setView({ k: 'keypage', root, rung: { id, wayIn: todayTopicLevels?.has(id) ? 'today' : 'practice' }, from: view })} />
       </main>
     );
   // Phase 2 ("one today"): the hub's default view shows the shared plan (the workout block's cells), not a private list
