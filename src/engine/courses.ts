@@ -7,6 +7,7 @@ import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, INSTRUMENT_DEFS, type CourseId } from './registry';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { leftOut, storedGoal, type CourseSetSettings } from './registry/settings';
 
 /** SPEC-COURSE-REGISTRY step 2: the course ids and their order come from the registry (src/engine/registry). */
 export type { CourseId };
@@ -231,25 +232,33 @@ export function inCourse(s: Pick<PathStep, 'domain' | 'sung' | 'forPlays' | 'pac
   }
 }
 
-/** The goal a course's path and workout use: the Ear course in exam-prep mode weighs what the exams test; in jazz
- *  focus (SPEC-JAZZ-FOLD §4), what jazz harmony leans on (chords, cadences, modes). Exam prep wins when both are on. */
-export const courseGoal = (c: CourseId, examPrep = false, jazzFocus = false): Goal => (c === 'ear' && examPrep ? 'exam' : c === 'ear' && jazzFocus ? 'jazz' : courseOf(c).goal);
+/** The goal a course's path and workout use (SPEC-COURSE-ENTRY §4 item 8): the Ear course in exam-prep mode weighs what
+ *  the exams test; with its jazz extra (SPEC-JAZZ-FOLD §4), what jazz harmony leans on (chords, cadences, modes). Exam
+ *  prep wins when both are on. Else the course's own goal (`courseSet[c].goal` when its row lists it), else the row's
+ *  first goal. Only the Ear course has exam prep / the jazz extra (the row's `settings` lists examPrep). */
+export const courseGoal = (c: CourseId, examPrep = false, jazzFocus = false, s: CourseSetSettings = {}): Goal => {
+  const ear = (COURSE_DEFS[c].settings as readonly string[]).includes('examPrep');
+  return ear && examPrep ? 'exam' : ear && jazzFocus ? 'jazz' : (storedGoal(s, c) as Goal);
+};
 
 /**
  * The path input of a course: same player, same evidence, but the course's goal, instrument and packs. The jazz pack
  * stays as the caller's packs say (background, auto-open — jazzFold.ts); jazz focus opens it and prefers jazz steps.
  */
-export function courseInput(base: PathInput, c: CourseId, examPrep = false, jazzFocus = false): PathInput {
+export function courseInput(base: PathInput, c: CourseId, examPrep = false, jazzFocus = false, s: CourseSetSettings = {}): PathInput {
   const def = courseOf(c);
   const packs: Pack[] = jazzFocus ? Array.from(new Set<Pack>([...base.packs, 'jazz'])) : base.packs;
   return {
     ...base,
     course: c,
-    goal: courseGoal(c, examPrep, jazzFocus),
+    goal: courseGoal(c, examPrep, jazzFocus, s),
     plays: def.plays.length ? def.plays : base.plays,
     packs,
     ...(jazzFocus ? { jazzFocus: true } : {}),
-    noSing: c === 'voice' ? false : base.noSing,
+    // SPEC-COURSE-ENTRY §4 item 8: the course's left-out answer modes (a mode its row lists: the course's value, else
+    // the caller's; a mode it does not list: by the row's rule)
+    noSing: leftOut(s, c, 'sing', base.noSing),
+    noMic: leftOut(s, c, 'mic', base.noMic),
   };
 }
 

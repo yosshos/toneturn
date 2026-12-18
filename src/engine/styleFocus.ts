@@ -26,8 +26,6 @@ export const DEFAULT_FOCUS: StyleFocus = { main: 'jazz', also: [] };
 /** The settings this module reads (a Settings subset, so the engine and tests need no storage import). */
 export interface FocusSettings {
   styleFocus?: StyleFocusMap;
-  /** Old (read-only for one version, §6). */
-  jazzFocus?: CourseId[];
   drills?: { emphasis?: 'both' | 'classical' | 'jazz'; guitarAddOns?: string[]; bassTrack?: 'jazz' | 'prog' | 'both' } | null;
   styleTaste?: StyleTaste;
 }
@@ -79,7 +77,6 @@ export function legacyFocus(s: FocusSettings, course: CourseId): StyleFocus | nu
     const also = d.guitarAddOns.map((a) => map[a]).filter((x): x is StyleId => !!x);
     return normFocus(course, { main: 'jazz', also });
   }
-  if (s.jazzFocus?.includes(course)) return { main: 'jazz', also: [] };
   if (course === 'keys' && d.emphasis === 'jazz') return { main: 'jazz', also: [] };
   return null;
 }

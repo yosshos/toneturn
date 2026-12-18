@@ -64,7 +64,7 @@ describe('F7: channel takes count only in their own course', () => {
 });
 
 describe('F2: the Ear and Voice radars draw only the course\'s own areas', () => {
-  const ctx = (active: CourseCtx['active']): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} });
+  const ctx = (active: CourseCtx['active']): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false });
   const progress = { lessons: {}, history: [] } as unknown as Progress;
   const render = (course: CourseCtx['active']) =>
     renderToStaticMarkup(h(CourseContext.Provider, { value: ctx(course) }, h(SkillMap, { t: STRINGS.en, lang: 'en', progress, onBack: () => {}, onPractice: () => {}, onPlacement: () => {} })));

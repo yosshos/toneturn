@@ -347,7 +347,8 @@ import { addFriend, enablePush, refreshPush, reportGameBest, reportRating, repor
 import { freshOf, loadSeen } from '../storage/classSeen';
 import { BellButton, BellSheet, useClassInbox } from './ClassBell';
 import { answerRetest, courseHasProgress, firstWeekDay, levelOfReport, levelTested, markSetup, markTasteDone, markTasteOpened, markWinSeen, migrateCourseStart, offerDue, pickProbes, reportCourse, sessionsSince, setPersonalGoal, setupNeeded, snoozeOffer, stageOf, goalById, tasteFor, type CourseStartMap, type ProgressFacts, type SelfReport } from '../engine/courseStart';
-import { jazzFocusOn, jazzOpenIn, toggleJazzFocus } from '../engine/jazzFold';
+import { jazzFocusOn, jazzOpenIn } from '../engine/jazzFold';
+import { coursePathMode, leftOut, optedOut } from '../engine/registry/settings';
 import { improvModeOf, improvStyleOf, inJazz, logStyleMinutes, migrateCourseTracks, migrateStyleFocus, planRecordOf, recordStyles, styleWeight, tracksOf, weakAreaOf, weightedFocus } from '../engine/styleFocus';
 import { pickOne, type StyleId } from '../engine/styles';
 import { StyleCards, styleRowLine } from './StyleTaster';
@@ -1259,11 +1260,10 @@ export function App() {
         // SPEC-JAZZ-FOLD: the jazz pack and the jazz-focus switch of the active course.
         jazzOn: jazzOpenIn(s, active),
         jazzFocus: jazzFocusOn(s, active),
-        setJazzFocus: (on: boolean) => updateSettings({ jazzFocus: toggleJazzFocus(s, active, on) }),
       };
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.activeCourse, s.courses, s.examPrep, s.jazzFocus, s.jazzOpen, s.pathPacks, s.track, s.goal, s.drills],
+    [s.activeCourse, s.courses, s.examPrep, s.courseTracks, s.styleFocus, s.jazzOpen, s.track, s.courseSet, s.drills],
   );
   // A partner build offers only its courses (src/partner): a stored course outside them moves to the build's first.
   useEffect(() => {
@@ -3522,7 +3522,7 @@ export function App() {
       later: loadLater(now),
       now,
       deviceId: axisDeviceId(),
-      route: { midi: !!s.midiInput, mic: !s.noMic, blockRoute: !!progressStores().blockRoute },
+      route: { midi: !!s.midiInput, mic: !leftOut(s, course, 'mic'), blockRoute: !!progressStores().blockRoute },
       minutes: baseMinutesRef.current,
       day: localDay(new Date(now)),
     };
@@ -4210,12 +4210,12 @@ export function App() {
     const techTier = course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' ? matrixTierOf(s, dsW, progress.drillItems ?? {}, startsNow()) : undefined;
     // SPEC-WORKOUT-SUBAREA §8: the track record decides (no jazz track: the improvisation share is repertoire) and today's band style.
     const improvises = improvModeOf(tracksOf(s, course.id)) === 'improv';
-    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id)), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !s.noMic, view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: s.pathMode ?? 'guide', course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
+    const inp: SuggestInput = { need: sessionNeed, techTier, improvises, improvStyle: improvStyleOf(tracksOf(s, course.id), course.id, today), teacher: teacherTp, tilt: activeTilt(s.aiTilt, today), total: tmpl ? tmpl.reduce((a, b) => a + b.minutes, 0) : baseMinutes, goal: courseGoal(course.id, !!s.examPrep, jazzFocusOn(s, course.id), s), priorities: (s.intake as Intake | null | undefined)?.priorities ?? null, reviewsDue: new Set(dueReviews(progress.review, now0).map((r) => r.key)).size, singer: course.id === 'voice' && !leftOut(s, course.id, 'mic'), view: pathView, template: tmpl, technique: s.drills?.inWorkout !== false && (course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'drums'), licksDue: course.id === 'drums' || (course.id === 'ear' && !jazzOpenIn(s, 'ear')) ? 0 : dueLicks(s.lickBook?.review, now0).length - phrasesDueCount(s.lickBook, now0.toISOString()), phrasesDue: course.id === 'keys' || course.id === 'guitar' || course.id === 'bass' || course.id === 'voice' ? phrasesDueCount(s.lickBook, now0.toISOString()) : 0, piecesDue: course.id === 'ear' ? 0 : piecesDueN, repDue: course.id === 'ear' ? null : repDueKey(progress.history, course.id, today), pathMode: coursePathMode(s, course.id), course: course.id, day: today, jazz: jazzFocusOn(s, course.id) ? 'focus' : jazzOpenIn(s, course.id) ? 'on' : 'off' };
     // docs/BUILD-DA-SLICE-1.md: the new daily workout (DA v16.5) on the courses it plans, unless the learner chose the
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !leftOut(s, course.id, 'mic'), currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !leftOut(s, course.id, 'mic') } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
@@ -4230,7 +4230,7 @@ export function App() {
     const why = sessionReason(inp);
     return { blocks: suggestWorkout(inp), reason: why ? reasonLine(why, improvMode(course.id, improvises)) : null, da: null as DaPlan | null };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathView, baseMinutes, tmplRaw, s.goal, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.pathPacks, s.mode, s.noSing, s.noMic, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, s.pathMode, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
+  }, [pathView, baseMinutes, tmplRaw, s.examPrep, s.courseSet, s.jazzOpen, s.styleFocus, s.courseTracks, s.trackLead, s.styleTaste, s.aiTilt, s.mode, progress.review.length, today, progress.history.length, piecesDueN, curPiece, pieceLinks, teacherTp, sessionNeed, s.dailyPlan, s.pace, s.practiceDays, s.midiInput, progress.drillItems, progress.vocal, progress.axisRows]);
   // Zoom-out D #5: back after a gap of COMEBACK_GAP_DAYS or more, today's suggestion is one short, easy block — never
   // the full-length plan (src/engine/comeback.ts; the plan builders stay as they are). A saved default is left alone.
   const comeback = useMemo(() => {
@@ -4735,7 +4735,7 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.uiLang, s.activeCourse, assignedOpen, today, route]);
   // W10: today's context, kept for the day on this device (a reload keeps it; tomorrow starts from the settings)
-  const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: !!s.noMic, quiet: false, noinst: false }));
+  const [wctx, setWctxState] = useState<DayCtx>(() => readDayCtx(today, { nomic: leftOut(s, (s.activeCourse ?? 'ear') as CourseId, 'mic'), quiet: false, noinst: false }));
   const setWctx = (c: DayCtx) => (saveDayCtx(today, c), setWctxState(c));
   /** W6's answer (Today and the editor): keep the old default (its 30 days start again) or go back to the suggestion. */
   const onTemplateAnswer = (keep: boolean) => updateSettings(keep ? { workoutTemplateAt: today } : { workoutTemplates: undefined, workoutTemplateAt: today, workoutToday: withTodayEdits(s.workoutToday, today, wCourse, null, 'plan') });
@@ -7018,7 +7018,7 @@ export function App() {
             }
             go('arcade');
           }}
-          onVoice={s.noSing ? undefined : () => (setVocalWarmup(false), go('vocal'))}
+          onVoice={optedOut(s, (s.activeCourse ?? 'ear') as CourseId, 'sing') ? undefined : () => (setVocalWarmup(false), go('vocal'))}
           roundGate={(m, start, o) => roundFirst(m, start, o)}
           queue={drillQueue}
           queueKey={drillFrom.current === 'workout' ? blockQueueKey.current : null}
@@ -7131,7 +7131,7 @@ export function App() {
           // SPEC-MYSONG-IMPORT P2: the learner's own scores live in My song (one import button)
           onPieces={() => ((repReturn.current = location.hash), openRecording(null))}
           onSing={
-            s.noSing
+            optedOut(s, (s.activeCourse ?? 'ear') as CourseId, 'sing')
               ? undefined
               : () => {
                   const r = ratingsOf(progress).singing;

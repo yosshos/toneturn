@@ -8,7 +8,7 @@ import { FILM, UNIT_THEMES, unitThemeOf } from '../content/openers';
 import { ladderFamiliesFor, ladderHiddenFor, withLadderFacts } from '../engine/ladderFacts';
 import { drillSettingsOf } from './drillSettings';
 import { Iso } from './Iso';
-import { courseInput } from '../engine/courses';
+import { courseGoal, courseInput } from '../engine/courses';
 import { coursePacks, jazzFocusOn, jazzStartLevel } from '../engine/jazzFold';
 import { recordStyles } from '../engine/styleFocus';
 import { useCourse } from './courseContext';
@@ -22,7 +22,7 @@ import type { Progress, Settings } from '../storage/progress';
 import { namingFor, ratingsOf, dueReviews } from '../storage/progress';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { localDayOf } from '../storage/coachRun';
-import { buildPath, defaultPacks, nextIds, quickCheckLesson, quickCheckSeed, THEMES, withEarPlaced, type Goal, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
+import { buildPath, nextIds, quickCheckLesson, quickCheckSeed, THEMES, withEarPlaced, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
 import { difficultyTier, levelSections, type LadderSection } from '../engine/pathLadder';
 import { levelHint } from '../engine/levelLabel';
 import type { CourseId } from '../engine/courses';
@@ -159,18 +159,20 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
   const intake = s.intake as Intake | null | undefined;
   const plays = [...(intake?.plays ?? []), ...(s.midiInput ? ['keys'] : []), ...(s.instrument && !['voice', 'C', 'Bb', 'Eb', 'F'].includes(s.instrument) ? [s.instrument] : [])];
   const track = s.track ?? 'hobby';
-  const goal: Goal = s.goal ?? 'general';
+  // 0.61: the path is the active course's (SPEC-COURSES).
+  const course = s.activeCourse ?? 'ear';
   const base: PathInput = {
     track,
-    goal,
+    // SPEC-COURSE-ENTRY §3.4: the goal, the left-out modes and the packs are the course's (courseInput / coursePacks)
+    goal: courseGoal(course, false, false, s),
     // Owner 2026-12-03: topics cannot be left out or hidden (only modes and hardware); old saved choices are ignored.
     hidden: [],
-    noSing: !!s.noSing,
-    noMic: !!s.noMic,
+    noSing: false,
+    noMic: false,
     noDrills: s.drills?.inPath === false,
     priorities: intake?.priorities ?? null,
     lessRoom: s.pathLessRoom ?? [],
-    packs: s.pathPacks ?? defaultPacks(track, plays, goal),
+    packs: coursePacks(s, course),
     plays,
     minutes: intake?.minutes ?? 10,
     ratings: ratingsOf(p),
@@ -185,8 +187,6 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
     reviewDue: new Set(dueReviews(p.review, now).map((r) => r.key)).size,
     now,
   };
-  // 0.61: the path is the active course's (SPEC-COURSES).
-  const course = s.activeCourse ?? 'ear';
   // 0.67: the Ear course in exam-prep mode weighs the path by what the exams test (the old Exams course).
   // Curriculum flow (shared credit): a bridge step passed in another course (Ear's cadence lesson on the Jazz path)
   // counts as passed here too.
@@ -201,7 +201,7 @@ export function pathInputFrom(s: Settings, p: Progress, now = new Date()): PathI
   const focus = { main: recSt[0] ?? 'jazz', also: recSt.slice(1) };
   // SPEC-LEVEL-TEST §6.3: every ✓ once shown, on any device (the ticked rows)
   const ticked = Object.keys(daysOf(p.axisRows, 'ticked'));
-  const inp = { ...courseInput({ ...base, packs: coursePacks(s, course) }, course, !!s.examPrep, jazzFocusOn(s, course)), ...(otherDone.length ? { otherDone } : {}), ...(jazzStart ? { jazzStart } : {}), ...(ticked.length ? { everTicked: new Set(ticked) } : {}), styleFocus: focus };
+  const inp = { ...courseInput(base, course, !!s.examPrep, jazzFocusOn(s, course), s), ...(otherDone.length ? { otherDone } : {}), ...(jazzStart ? { jazzStart } : {}), ...(ticked.length ? { everTicked: new Set(ticked) } : {}), styleFocus: focus };
   // 0.61 (owner): an instrument / voice course teaches its technique ladders as path steps, passed only by measured takes.
   const ds = drillSettingsOf(s);
   const families = s.drills?.inPath === false ? [] : ladderFamiliesFor(course, ds, s.bassTuning, drumMicOf(s.drumKit));
@@ -220,7 +220,7 @@ export function usePathView(s: Settings, p: Progress): PathView {
   return useMemo(
     () => buildPath(pathInputFrom(s, p)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [s.activeCourse, s.examPrep, s.jazzFocus, s.jazzOpen, s.styleFocus, s.intake, s.track, s.goal, s.noSing, s.noMic, s.pathPacks, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, legacyStarts(s), s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, p.earPlaced, p.ownAnswered, p.quickPassed, day],
+    [s.activeCourse, s.examPrep, s.jazzOpen, s.styleFocus, s.courseTracks, s.courseSet, s.intake, s.track, s.pathFacts, s.pathKeep, s.midiInput, s.instrument, s.drills, legacyStarts(s), s.bassTuning, s.drumKit, p.ratingEvents?.length, p.review.length, p.lessons, p.drillItems, p.vocal, p.axisRows, p.earPlaced, p.ownAnswered, p.quickPassed, day],
   );
 }
 

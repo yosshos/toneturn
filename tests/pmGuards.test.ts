@@ -149,7 +149,7 @@ const STAGE_NUM = /\b(stage|round)s?\s*(\d|of\b)/i;
 const RENDERERS = ['data-level', 'data-level-word', 'data-stage', 'data-round', 'data-step'];
 const levelWordOutside = (nodes: TextNode[]) => nodes.filter((n) => (EN_LEVEL.test(n.text) || HE_LEVEL.test(n.text) || STAGE_NUM.test(n.text)) && !RENDERERS.some((r) => within(n, r))).map((n) => n.text);
 
-const ctx = (active: CourseCtx['active'], jazzOn = false): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn, jazzFocus: false, setJazzFocus: () => {} });
+const ctx = (active: CourseCtx['active'], jazzOn = false): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn, jazzFocus: false });
 const inCourse = (course: CourseCtx['active'], el: ReactElement) => h(CourseContext.Provider, { value: ctx(course) }, el);
 const up = (area: string, from: number, to: number, course: LevelUp['course'] = 'keys'): LevelUp => ({ id: `${course}:${area}:${to}`, course, area, from, to, at: '2026-12-01T10:00:00Z', day: '2026-12-01' });
 const noop = () => undefined;

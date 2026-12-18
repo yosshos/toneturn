@@ -94,7 +94,6 @@ describe('the model (§1, §3)', () => {
 
 describe('the migration from the six old settings (§6)', () => {
   it('maps each old setting; old fields stay readable; nothing chosen = jazz', () => {
-    expect(legacyFocus({ jazzFocus: ['ear'] }, 'ear')).toEqual(C('jazz'));
     expect(legacyFocus({ drills: { emphasis: 'classical' } }, 'keys')).toEqual(C('classical', ['jazz']));
     expect(legacyFocus({ drills: { emphasis: 'both' } }, 'keys')).toEqual(C('jazz', ['classical']));
     expect(legacyFocus({ drills: { guitarAddOns: ['flamenco', 'fingerstyle', 'prog', 'jazz'] } }, 'guitar')).toEqual(C('jazz', ['flamenco', 'fingerstyle']));

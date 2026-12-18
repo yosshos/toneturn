@@ -3,7 +3,7 @@
 // focus" is a mode; old Jazz-course players move to Ear in jazz focus with everything kept.
 import { describe, expect, it } from 'vitest';
 import { COURSES, COURSE_IDS, courseInput, courseOf, inCourse, isJazzStep, JAZZ_FAMILIES, JAZZ_FREE_LEVELS, migrateJazzCourse, normCourse, type CourseId } from '../src/engine/courses';
-import { backgroundPacks, coursePacks, coursesToOpen, JAZZ_OPEN_AT, jazzFocusOn, jazzOpenIn, jazzStartLevel, jazzStartWhy, toggleJazzFocus } from '../src/engine/jazzFold';
+import { backgroundPacks, coursePacks, coursesToOpen, JAZZ_OPEN_AT, jazzFocusOn, jazzOpenIn, jazzFocusPatch, jazzStartLevel, jazzStartWhy } from '../src/engine/jazzFold';
 import { DYN, courseOfResult, friendsInCourse } from '../src/engine/courseSocial';
 import { buildPath, eligible, stepCatalogue, type PathInput } from '../src/engine/path';
 import { catalog } from '../src/engine/drills/generate';
@@ -122,13 +122,18 @@ describe('no lock: jazz is open in every course (SPEC-STYLE-FOCUS §2, §8.1 —
 
 describe('jazz focus (SPEC-JAZZ-FOLD §4)', () => {
   it('opens the pack whatever the background, uses the jazz goal in Ear, and prefers jazz steps', () => {
-    expect(jazzStartWhy({ track: 'explorer', jazzFocus: ['keys'] }, 'keys')).toBe('focus');
-    // SPEC-STYLE-FOCUS §6: a chosen main style of jazz is jazz focus; another main style is not; nothing chosen reads the old list
+    expect(jazzStartWhy({ track: 'explorer', styleFocus: { keys: { main: 'jazz' } } }, 'keys')).toBe('focus');
+    // SPEC-STYLE-FOCUS §6: a chosen main style of jazz is jazz focus; another main style is not; nothing chosen is not
     expect(jazzFocusOn({ styleFocus: { keys: { main: 'jazz' } } }, 'keys')).toBe(true);
-    expect(jazzFocusOn({ styleFocus: { keys: { main: 'brazil' } }, jazzFocus: ['keys'] }, 'keys')).toBe(false);
-    expect(jazzFocusOn({ jazzFocus: ['keys'] }, 'keys')).toBe(true);
-    expect(toggleJazzFocus({ jazzFocus: ['ear'] }, 'keys', true)).toEqual(['ear', 'keys']);
-    expect(toggleJazzFocus({ jazzFocus: ['ear', 'keys'] }, 'ear', false)).toEqual(['keys']);
+    expect(jazzFocusOn({ styleFocus: { keys: { main: 'brazil' } } }, 'keys')).toBe(false);
+    expect(jazzFocusOn({}, 'keys')).toBe(false);
+    // SPEC-COURSE-ENTRY §3.4: in Ear, jazz focus is its jazz extra
+    expect(jazzFocusOn({ courseTracks: { ear: { tracks: [], extras: ['jazz'] } } }, 'ear')).toBe(true);
+    expect(jazzFocusOn({ courseTracks: { ear: { tracks: [], extras: ['maqam'] } } }, 'ear')).toBe(false);
+    expect(jazzFocusOn(jazzFocusPatch({}, 'ear', true), 'ear')).toBe(true);
+    expect(jazzFocusOn(jazzFocusPatch({ courseTracks: { ear: { tracks: [], extras: ['jazz', 'maqam'] } } }, 'ear', false), 'ear')).toBe(false);
+    expect(jazzFocusOn(jazzFocusPatch({}, 'keys', true), 'keys')).toBe(true);
+    expect(jazzFocusOn(jazzFocusPatch({ styleFocus: { keys: { main: 'jazz' } } }, 'keys', false), 'keys')).toBe(false);
     const inp = courseInput({ ...base, packs: [] }, 'ear', false, true);
     expect(inp.packs).toContain('jazz');
     expect(inp.goal).toBe('jazz');
@@ -162,7 +167,10 @@ describe('migration of an old Jazz-course player (SPEC-JAZZ-FOLD §5)', () => {
     const m = migrateSettings(old());
     expect(m.courses).toEqual(['ear', 'keys']);
     expect(m.activeCourse).toBe('ear');
-    expect(m.jazzFocus).toEqual(expect.arrayContaining(['ear', 'keys']));
+    // SPEC-COURSE-ENTRY §3.4: the focus list became Ear's jazz extra and the piano's chosen main style of jazz
+    expect(jazzFocusOn(m, 'ear')).toBe(true);
+    expect(jazzFocusOn(m, 'keys')).toBe(true);
+    expect((m as { jazzFocus?: unknown }).jazzFocus).toBeUndefined();
     expect(m.jazzNotice).toBeUndefined(); // owner 2026-11-19: no notice for the fold
     expect(m.jazzOpen).toEqual(expect.arrayContaining(['ear', 'keys']));
     // Ear's live facts: Ear's own and the jazz path's (the same step ids).
@@ -191,7 +199,8 @@ describe('migration of an old Jazz-course player (SPEC-JAZZ-FOLD §5)', () => {
   it('the jazz goal starts in Ear with jazz focus', () => {
     const m = migrateSettings({ ...DEFAULT_SETTINGS, goal: 'jazz', courses: undefined, activeCourse: undefined } as unknown as Settings);
     expect(m.activeCourse).toBe('ear');
-    expect(m.jazzFocus).toEqual(['ear']);
+    expect(jazzFocusOn(m, 'ear')).toBe(true);
+    expect((m as { goal?: unknown }).goal).toBeUndefined();
   });
 });
 

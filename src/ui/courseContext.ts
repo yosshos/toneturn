@@ -11,9 +11,9 @@ export interface CourseCtx {
   setExamPrep: (on: boolean) => void;
   /** SPEC-JAZZ-FOLD: the jazz pack is open in the active course (background, climbing, an instrument choice, focus). */
   jazzOn: boolean;
-  /** SPEC-JAZZ-FOLD §4: the active course's jazz focus (Settings.jazzFocus) and its switch. */
+  /** SPEC-JAZZ-FOLD §4, SPEC-COURSE-ENTRY §4 item 6: the active course's jazz focus, derived from its record (Ear: the jazz
+   *  extra; another course: jazz as its chosen main style). */
   jazzFocus: boolean;
-  setJazzFocus: (on: boolean) => void;
 }
-export const CourseContext = createContext<CourseCtx>({ active: 'ear', mine: ['ear'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} });
+export const CourseContext = createContext<CourseCtx>({ active: 'ear', mine: ['ear'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false });
 export const useCourse = () => useContext(CourseContext);

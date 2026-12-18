@@ -85,12 +85,15 @@ export const coursePathMode = (s: CourseSetSettings, c: CourseId): PathMode => s
  * list: the microphone is never left out; singing is left out on an instrument course (no sung content there) and never on
  * a sung course.
  */
-export function leftOut(s: CourseSetSettings, c: CourseId, mode: 'sing' | 'mic'): boolean {
+export function leftOut(s: CourseSetSettings, c: CourseId, mode: 'sing' | 'mic', fallback = false): boolean {
   const row = COURSE_DEFS[c];
-  if ((row.answers as readonly string[]).includes(mode)) return !!s.courseSet?.[c]?.[mode === 'sing' ? 'noSing' : 'noMic'];
+  if ((row.answers as readonly string[]).includes(mode)) return s.courseSet?.[c]?.[mode === 'sing' ? 'noSing' : 'noMic'] ?? fallback;
   if (mode === 'mic') return false;
   const inst = row.modes[0].instrument;
   return !!inst && INSTRUMENT_DEFS[inst].kind !== 'voice';
 }
+/** The learner's own "leave out" choice in a course (no row rule): what screens read to offer or hide a sing / mic
+ *  button outside the path (the path reads leftOut). */
+export const optedOut = (s: CourseSetSettings, c: CourseId, mode: 'sing' | 'mic'): boolean => !!s.courseSet?.[c]?.[mode === 'sing' ? 'noSing' : 'noMic'];
 /** One course's value set (a patch for Settings.courseSet). */
 export const withCourseSet = (s: CourseSetSettings, c: CourseId, p: Partial<CourseSet>): CourseSetMap => ({ ...(s.courseSet ?? {}), [c]: { ...(s.courseSet?.[c] ?? {}), ...p } });

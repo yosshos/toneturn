@@ -97,7 +97,7 @@ describe('no "New" chip on the Arcade', () => {
     for (const lang of ['en', 'he'] as const)
       for (const hub of [undefined, noop])
         it(`${course} (${lang}${hub ? ', Practice page' : ', games'}): no card, tile or kicker reads "New"`, () => {
-          const ctx = { active: course, mine: [course], open: noop, examPrep: false, setExamPrep: noop, jazzOn: false, jazzFocus: false, setJazzFocus: noop };
+          const ctx = { active: course, mine: [course], open: noop, examPrep: false, setExamPrep: noop, jazzOn: false, jazzFocus: false };
           const el = createElement(PlayScreen, { t: STRINGS[lang], progress: emptyProgress(), onGame: noop, onTrueFalse: noop, onDuel: noop, onOnline: noop, onGhost: noop, onDaily: noop, onPuzzle: noop, onGame2: noop, lang, ...(hub ? { hub } : {}) });
           const html = renderToStaticMarkup(createElement(CourseContext.Provider, { value: ctx as never }, el));
           expect(html.length).toBeGreaterThan(500);

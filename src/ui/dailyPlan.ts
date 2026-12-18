@@ -64,6 +64,7 @@ import { courseAreas, courseView, type AreaRow } from '../engine/progressView';
 import { readingTierOf, sourcesOf } from './courseProgress';
 import { REP_REVIEW_DAYS } from '../engine/repLibrary';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
+import { coursePathMode } from '../engine/registry/settings';
 import { localDayOf } from '../engine/localDay';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
@@ -637,7 +638,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws), row);
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
   const { time: timeLv, touch: touchLv } = src.doses(owed);
-  const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
+  const concept = coursePathMode(c.s, c.course) === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
     axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, sessionsSince: wc.since[a.id] ?? 14 })),

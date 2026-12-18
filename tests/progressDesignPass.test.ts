@@ -34,7 +34,7 @@ describe('What changed (§5.7)', () => {
 });
 
 describe('no discouraging zeros on the new tabs', () => {
-  const ctx: CourseCtx = { active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} };
+  const ctx: CourseCtx = { active: 'keys', mine: ['keys'], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false };
   const progress = { lessons: {}, history: [], drillItems: {} } as unknown as Progress;
   for (const lang of ['en', 'he'] as const) {
     it(`${lang}: an empty Overview and Time read as one friendly line, never 0 min / 0 days`, () => {

@@ -121,7 +121,7 @@ describe('no discouraging zeros (owner 2026-11-29)', () => {
     expect(emptyKind({}, {}, r)).toBe('none');
   });
 
-  const ctx = (active: CourseId): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false, setJazzFocus: () => {} });
+  const ctx = (active: CourseId): CourseCtx => ({ active, mine: [active], open: () => {}, examPrep: false, setExamPrep: () => {}, jazzOn: false, jazzFocus: false });
   const progress = (history: ActivityRow[]): Progress => {
     const sd: Record<string, { items: number; correct: number; ms: number; xp: number; sessions: number; byArea: object }> = {};
     for (const x of history) {

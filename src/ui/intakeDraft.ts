@@ -4,8 +4,9 @@ import type { Intake as IntakeT } from '../engine/intake';
 import type { DomainId } from '../engine/rating';
 import type { VoiceRange } from '../engine/vocal';
 
-export type Step = 'hello' | 'music' | 'singing' | 'theory' | 'reading' | 'plays' | 'goal' | 'naming' | 'rank' | 'leave' | 'motivation' | 'minutes' | 'range' | 'plan';
-export const STEPS: Step[] = ['hello', 'music', 'singing', 'theory', 'reading', 'plays', 'goal', 'naming', 'rank', 'leave', 'motivation', 'minutes', 'range', 'plan'];
+// SPEC-COURSE-ENTRY D7: no 'plays', 'goal' or 'leave' step (a course's instrument, goal, packs and modes are set inside it).
+export type Step = 'hello' | 'music' | 'singing' | 'theory' | 'reading' | 'naming' | 'rank' | 'motivation' | 'minutes' | 'range' | 'plan';
+export const STEPS: Step[] = ['hello', 'music', 'singing', 'theory', 'reading', 'naming', 'rank', 'motivation', 'minutes', 'range', 'plan'];
 
 export const DRAFT_KEY = 'toneturn.intake.draft.v1';
 export type Draft = { step: Step; a: Partial<IntakeT>; naming: 'solfege' | 'letter' | 'auto'; ranked: DomainId[]; mixed: boolean; range: VoiceRange | null; savedAt: number };
