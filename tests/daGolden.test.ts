@@ -135,7 +135,7 @@ function learners(course: string, inst: 'piano' | 'guitar' | 'bass'): Learner[] 
   {
     const s = base('bit')(course, { main: 'jazz', also: [] });
     const r = rng(9100 + course.length);
-    for (const c of keyMatrix(fams, matrixTierOf(s, ds, {}, {}), {}, { day: DAY, instrument: inst, tracks: { tracks: ['jazz' as const], electives: [] } })) if (r() < 0.06) closeLevel(c.level, gen);
+    for (const c of keyMatrix(fams, matrixTierOf(s, ds, {}, {}), {}, { day: DAY, instrument: inst, jazz: true, tracks: { tracks: ['jazz' as const], electives: [] } })) if (r() < 0.06) closeLevel(c.level, gen);
   }
   // an advanced learner: every level of every family up to the 8th closed (area levels ≥ 3: the doses are owed)
   const adv: Record<string, ItemState> = {};

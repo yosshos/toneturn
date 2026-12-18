@@ -242,9 +242,10 @@ export function trackRank(r: CourseTracks, style: StyleId): TrackRank | null {
   const e = ELECTIVE_OF_STYLE[style];
   return e && r.electives.includes(e) ? 'also' : 'exposure';
 }
-/** The track record a planner reads (SPEC-WORKOUT-SUBAREA §2.1): the course's record when it has a track table; a course
- *  without one is one track holding all its content, so no record (nothing is weighted or left out). */
-export const planRecordOf = (s: TrackSettings, course: CourseId): CourseTracks | undefined => (hasTracks(course) ? tracksOf(s, course) : undefined);
+/** The track record a planner reads (SPEC-WORKOUT-SUBAREA §2.1): the course's record; a course without a track table is
+ *  one track, the default (Jazz) — its jazz style rungs are the plan's, its other styles today's drills' exposure (as the
+ *  default learner's focus ranked them). */
+export const planRecordOf = (s: TrackSettings, course: CourseId): CourseTracks => tracksOf(s, course);
 /**
  * The styles the learner's track record holds, the first track first, then the chosen electives that are styles: what
  * the readers that label content by style open on (Licks, Repertoire, the groove game, the band, My styles). A course
@@ -262,8 +263,17 @@ export const inJazz = (s: TrackSettings, course: CourseId): boolean => tracksOf(
  * split (trackStyleWeight: the chosen tracks equal, the chosen electives inside Jazz), seeded by the day.
  */
 export function improvStyleOf(r: CourseTracks, course: CourseId, day: string): StyleId {
-  const offered = stylesFor(course, { main: true }).filter((x) => !!TRACK_OF_STYLE[x]);
-  return drawStyle(offered, (a) => trackStyleWeight(r, a), seedOf(`${day}|improv|${course}`)) ?? DEFAULT_TRACK;
+  const seed = seedOf(`${day}|improv|${course}`);
+  if (hasTracks(course)) {
+    const offered = stylesFor(course, { main: true }).filter((x) => !!TRACK_OF_STYLE[x]);
+    return drawStyle(offered, (a) => trackStyleWeight(r, a), seed) ?? DEFAULT_TRACK;
+  }
+  // a course without a track table is one track: its style leads as the default learner's focus led (60 % the track's
+  // own style, the others share the rest), over every style the course offers
+  const offered = stylesFor(course, { main: true });
+  const main = r.tracks[0] ?? DEFAULT_TRACK;
+  const w = offeredWeights({ styleFocus: { [course]: { main, also: [] } } }, course, offered, day);
+  return drawStyle(offered, (a) => w[a] ?? 0, seed) ?? main;
 }
 
 // ---------------------------------------------------------------- the weights (§4)
