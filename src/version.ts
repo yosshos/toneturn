@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.228.0',
+    date: '2026-12-19',
+    en: ['Piece coach: Toni finishes his line and you get a short breath before the next take; the score shows the next passage while he speaks', 'Pause keeps the screen still; Resume no longer jumps', 'Listen and Clear marks stay available during a take', 'Count-in: whole bars, the same on every take; eighths clicks when the tempo is slow, in every exercise and game', 'Hanon moved to Drills: targets by level, your progress carried over; a drill plays in the same note value its card shows', 'New Études area on the classical track (finger work, chords and hands); études you learned count right away', 'Drills: filter by track (All, Classical, Jazz, Shared)', 'Level-up moment in the studios and Encore too'],
+    he: ['מאמן היצירות: טוני מסיים את המשפט ויש רגע לנשום לפני הטייק הבא; התווים מוצגים בקטע הבא בזמן שהוא מדבר', 'השהיה לא מזיזה את המסך, והמשך לא קופץ', 'להקשיב וניקוי סימונים זמינים גם בתוך טייק', 'ספירה: תיבות שלמות, אותו אורך בכל טייק, ושמיניות כשהטמפו איטי, בכל תרגיל ומשחק', 'האנון עבר לתרגילים: יעד לפי רמה, וההתקדמות שלך עברה איתו; תרגיל מתנגן באותו ערך תווים שהכרטיס מראה', 'תחום חדש במסלול הקלאסי: Études (עבודת אצבעות, אקורדים וידיים); אטיודים שלמדת נספרים מיד', 'תרגילים: סינון לפי מסלול (הכול, קלאסי, ג׳אז, משותף)', 'רגע עליית רמה גם בסטודיו ובאנקור'],
+  },
+  {
     version: '0.227.0',
     date: '2026-12-18',
     en: ['Piece coach: Toni finishes his line and you get a short breath before the next take', 'The score shows the next passage while Toni speaks; the status line names the bars you actually play', 'A run without repeats is checked against the version without repeats', 'Listen and Clear marks stay available during a take', 'Count-in: whole bars, the same length on every take; eighths clicks when the tempo is slow', 'Hanon moved to Drills with level-based target tempos; your Hanon progress carried over', 'Hebrew number ranges in step titles read the right way'],
