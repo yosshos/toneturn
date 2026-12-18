@@ -5,6 +5,7 @@
 
 import { tempoMark } from './drills/isoLatin';
 import { chordLabel } from './drills/chartCells';
+import { clickRun } from './drills/timeline';
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm, pcName, pcNameHe, pcNameKey } from './topicKit';
 
@@ -808,7 +809,7 @@ TOPIC_GEN['rhythm-transform'] = {
       const answer = startEighth === 6 ? 'b4' : startEighth === 9 ? 'b1and' : 'b3';
       const out: NoteEvent[] = [];
       const e = 0.25;
-      for (let k = 0; k < 16; k++) if (k % 2 === 0) out.push({ midi: 76, start: k * e, duration: 0.04, velocity: k % 8 === 0 ? 0.5 : 0.28, perc: k % 8 === 0 ? 'accent' : 'click' });
+      out.push(...clickRun({ beat: 2 * e, perBar: 4, through: 8, midi: 76, dur: 0.04, take: [0.5, 0.28] }));
       for (let r = 0; r <= reps; r++) out.push(N(r === reps ? 72 : 64, r * 3 * e, e * 0.9, 0.85), N(67, (r * 3 + 1) * e, e * 0.9, 0.5));
       names.b4 = nm('Beat 4', 'פעמה 4', 'four');
       names.b1and = nm('The “and” of 1, bar 2', 'ה"וְ" של 1, תיבה 2', 'and of one');

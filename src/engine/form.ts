@@ -4,6 +4,7 @@
 // possible from one chord to the next.
 
 import type { NoteEvent, PercKind } from './lesson';
+import { clickRun, countInBeats } from './drills/timeline';
 
 // ---------------------------------------------------------------- chords and voice leading
 
@@ -131,7 +132,7 @@ export interface ArrangeOpts {
   beats?: number;
   /** Stop after this many bars (play up to a position in the form). */
   stopAfterBars?: number;
-  /** A bar of clicks first (count-in). */
+  /** The count-in first (the time engine's: whole bars of the meter). */
   countIn?: boolean;
 }
 export interface Arrangement {
@@ -161,8 +162,10 @@ export function arrange(sections: Section[], o: ArrangeOpts): Arrangement {
   const barStarts: number[] = [];
   let t = 0;
   if (o.countIn) {
-    for (let b = 0; b < beats; b++) events.push(P(b === 0 ? 'accent' : 'click', b * q, b === 0 ? 0.5 : 0.35));
-    t = beats * q;
+    // the one time engine's count-in (whole bars of the meter, a slow beat also sounds its half-beat)
+    const ci = countInBeats(beats);
+    events.push(...clickRun({ beat: q, perBar: beats, countIn: ci, midi: 60, dur: 0.08, count: [0.5, 0.35] }));
+    t = ci * q;
   }
   // All chords in order, voiced together so the voice leading runs across section borders.
   const flat: { c: Chord; bar: number; half: number; of: number; si: number }[] = [];

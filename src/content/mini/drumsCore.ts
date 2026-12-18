@@ -13,6 +13,7 @@ import type { MiniLesson } from '../miniTypes';
 import { barHits, hitsToEvents, type KitBar } from '../../engine/kitRead';
 import type { Lanes } from '../../engine/drills/drums';
 import { CELLS, TPQ, rhythmFromKey } from '../../engine/rhythm';
+import { clickRun } from '../../engine/drills/timeline';
 import { DRUM_STYLES, styleSound } from '../../engine/topicsDrumStyle';
 
 // ---------------------------------------------------------------- sound and notation helpers
@@ -21,7 +22,7 @@ import { DRUM_STYLES, styleSound } from '../../engine/topicsDrumStyle';
 const bar4 = (lanes: Lanes, sub = 2, extra: Partial<KitBar> = {}): KitBar => ({ lanes, sub, steps: sub * 4, num: 4, den: 4, groups: [sub, sub, sub, sub], ...extra });
 
 /** Four count-in clicks (accent on 1) from `t0`. */
-const countIn = (bpm: number, beats = 4): NoteEvent[] => Array.from({ length: beats }, (_, i) => ({ midi: 0, start: (i * 60) / bpm, duration: 0.05, velocity: i ? 0.5 : 0.8, perc: i ? ('click' as const) : ('accent' as const) }));
+const countIn = (bpm: number, beats = 4): NoteEvent[] => clickRun({ beat: 60 / bpm, perBar: 4, countIn: beats, midi: 0, count: [0.8, 0.5] }); // the one click engine
 
 /** Bars of kit notation played one after the other at `bpm`, after a count-in. */
 function kit(bpm: number, bars: KitBar[], opts: { count?: boolean } = {}): Stimulus {

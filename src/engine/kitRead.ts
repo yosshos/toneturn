@@ -10,6 +10,7 @@ import type { DynName } from './courseSocial';
 import { bar, type DH, type Lanes } from './drills/drums';
 import { VOICE_NOTE } from './drumKit';
 import { rng } from './topicKit';
+import { clickRun, countInBarsFor, countInBeats } from './drills/timeline';
 
 /** One written bar: lanes (one char per step: x hit, X accent, g ghost, o open hat), `sub` steps per quarter. */
 export interface KitBar {
@@ -220,19 +221,13 @@ export function hitsToEvents(hits: DH[], bpm: number, t0 = 0): NoteEvent[] {
 /** Quarter beats in a bar. */
 export const barBeats = (b: KitBar) => b.steps / b.sub;
 
-/** The heard bar after a count-in (clicks on the beats, or on the group starts in x/8). Returns events and length (s). */
+/** The heard bar after the count-in (the time engine's: whole bars, clicks on the beats, or on the group starts in x/8). Returns events and length (s). */
 export function itemSound(it: KitItem): { events: NoteEvent[]; length: number; startAt: number } {
   const b = it.options[it.answer];
   const q = 60 / it.bpm;
-  const clicks: NoteEvent[] = [];
-  if (b.den === 8) {
-    let k = 0;
-    b.groups.forEach((g, i) => {
-      clicks.push({ midi: 0, start: (k / b.sub) * q, duration: 0.05, velocity: i === 0 ? 0.8 : 0.5, perc: i === 0 ? 'accent' : 'click' });
-      k += g;
-    });
-  } else for (let i = 0; i < 4; i++) clicks.push({ midi: 0, start: i * q, duration: 0.05, velocity: i === 0 ? 0.8 : 0.5, perc: i === 0 ? 'accent' : 'click' });
-  const startAt = barBeats(b) * q;
+  const per = b.den === 8 ? b.groups.length : 4;
+  const clicks = clickRun({ beat: b.den === 8 ? q / b.sub : q, perBar: per, ...(b.den === 8 ? { groups: b.groups } : {}), countIn: countInBeats(per), midi: 0, count: [0.8, 0.5] });
+  const startAt = countInBarsFor(per) * barBeats(b) * q;
   return { events: [...clicks, ...hitsToEvents(barHits(b), it.bpm, startAt)], length: startAt + barBeats(b) * q + 0.4, startAt };
 }
 

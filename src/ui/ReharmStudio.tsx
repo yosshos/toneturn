@@ -17,6 +17,7 @@ import { keyLabel } from '../engine/stdKey';
 import { ChordChart } from './ChordChart';
 import '../reharm.css';
 import { Icon } from './icons';
+import { ExitLevelUp } from './session/ExitLevelUp';
 
 type Lang = 'en' | 'he';
 const FAMS: FamilyId[] = ['k-tune', 'g-tune', 'b-tune'];
@@ -60,15 +61,22 @@ export function ReharmStudio({ family, lang, onRun }: { family: FamilyId; lang: 
     if (d) next[bar] = d;
     setPlan(next);
   };
+  // no SessionFrame here: a run of the reharm (an ordinary drill) ends back on this page, which opens with the shared level-up
+  // moment (the session-end write runs at mount; once per record, silent on the first seed)
+  const exitMoment = <ExitLevelUp lang={lang} />;
   if (!open)
     return (
-      <button className="btn ghost family-lesson" onClick={() => setOpen(true)} data-reharm-studio="open">
-        {L('Reharm studio: your own reharm of a head', 'סטודיו הרמון: הרמון משלכם לשיר')}
-      </button>
+      <>
+        {exitMoment}
+        <button className="btn ghost family-lesson" onClick={() => setOpen(true)} data-reharm-studio="open">
+          {L('Reharm studio: your own reharm of a head', 'סטודיו הרמון: הרמון משלכם לשיר')}
+        </button>
+      </>
     );
   const first = page * PER;
   return (
     <section className="rh-studio" data-reharm-studio="panel">
+      {exitMoment}
       <div className="rh-top">
         <select
           aria-label={L('Head', 'שיר')}

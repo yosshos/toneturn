@@ -3,6 +3,7 @@
 
 import type { NoteEvent, Stimulus } from '../../engine/lesson';
 import type { MiniLesson } from '../miniTypes';
+import { clickRun, countInBeats } from '../../engine/drills/timeline';
 
 /** Notes one after another: [midi (−1 = rest; fractional = out of tune), seconds, velocity?]. */
 function seq(notes: [number, number, number?][], tail = 0.2): Stimulus {
@@ -25,11 +26,12 @@ function pulses(perSec: number, secs: number, jitter: number[] = []): Stimulus {
 /** The tonic, then a four-click count-in (as in sight-singing and the guitar drill). */
 function countIn(tonic: number, bpm: number): Stimulus {
   const beat = 60 / bpm;
+  const ci = countInBeats(4);
   const events: NoteEvent[] = [
     { midi: tonic, start: 0, duration: 1.2, velocity: 0.75 },
-    ...[0, 1, 2, 3].map((k) => ({ midi: k === 0 ? 96 : 91, start: 1.4 + k * beat, duration: 0.05, velocity: 0.5, perc: (k === 0 ? 'accent' : 'click') as NoteEvent['perc'] })),
+    ...clickRun({ beat, perBar: 4, countIn: ci, midi: [96, 91] }).map((e) => ({ ...e, start: e.start + 1.4 })),
   ];
-  return { kind: 'events', events, length: 1.4 + 4 * beat };
+  return { kind: 'events', events, length: 1.4 + ci * beat };
 }
 
 /** One pitch repeated with changing loudness (a piano's way of showing a dynamic shape). */

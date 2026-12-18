@@ -50,7 +50,8 @@ import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { ReportButton } from './ReportProblem';
-import { NO_COUNT_IN } from '../engine/drills/timeline';
+import { NO_COUNT_IN, clickRun, countInBeats } from '../engine/drills/timeline';
+import { useExitMoment } from './session/ExitLevelUp';
 import { STANDARDS, standardById, chartText } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
@@ -176,6 +177,8 @@ export function TodayLickCard({ lick, dayKey, lang, onOpen, workout = true }: { 
 export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, initialChart, title, vocab, tier = 1, dayKey = 0, onTier, onHarrisTier, onTake, workout = false, styleToday, onStyleMinutes, openLevel = null, todayLevel = null, check = null, onCheckTake, improvLog = [] }: { /** SPEC-SKILLS-FIX §3.3: the studio's block takes (a level page's current form, SM §4.6). */ improvLog?: readonly ImprovLogEntry[]; /** SPEC-SKILLS-FIX §3.4: the announced improvisation round — the studio opens in its check mode (fixed charts and keys,
   no mode tabs). */ check?: { t: number; items: BlockItem[]; rid: string } | null; /** A check take through the one block writer: its log entry, or null when it did not count. */ onCheckTake?: (t: ImprovTake) => Promise<ImprovLogEntry | null>; /** Opened on a level's page (an assignment: "The assignment" as its main button). */ openLevel?: { n: number; wayIn: WayIn } | null; /** §3.4: the level that is part of today's workout (marked in the list, "why today" on its page). */ todayLevel?: number | null; /** Phase 8: the Barry Harris way's tier (H-1…H-5), chosen by the player. */ onHarrisTier?: (t: HarrisTier) => void; /** SPEC-STYLE-FOCUS §4: the style the band plays first (today's workout share; default the main style). */ styleToday?: StyleId; /** Minutes improvised over a style's band (§9.4's time per style). */ onStyleMinutes?: (style: StyleId, minutes: number) => void; /** The scale-rotation tier (T1–5, rotationSheet.rbiTier). */ tier?: RbiTier; /** The key of the day (the key session's key of the week). */ dayKey?: number; onTier?: (t: RbiTier) => void; /** Every take as one rated result (XP, league, rating, the mode × function stats). */ onTake?: (t: ImprovTake & { /** SPEC-PROGRESS-CHARTS §1: the take's in-scale share (the snapshot's in-scale rate). */ inSet?: number }, /** How it was played (trading by ear: ear-fresh; else the lead sheet in view). */ channel?: Channel) => void; /** Opened from the workout's improvisation block: the scales first, with today's lick on top. */ workout?: boolean; /** The lick pool and today's lick (phase 4: the Lick mode is "today's lick"). */ vocab?: VocabCtx; settings: Settings; onBack: () => void; onOpenChart?: (c: MyChart) => void; /** "Use it" with one of my licks (SPEC-LICKS-TRANSCRIPTION): its rated event and XP. */ onLickUsed?: (evs: RatingEvent[], xp: number) => void; /** Opened from a piece (Repertoire's "Improvise on it"): the rules start on this chart. */ initialChart?: MyChart | null; /** Beside the title (the place's sparkline). */ title?: React.ReactNode }) {
   const lang: Lang = settings.uiLang;
+  // no SessionFrame here: Back runs the session-end write and shows a level-up the takes raised, then leaves
+  const exit = useExitMoment(lang, onBack, courseOf(settings.activeCourse).id);
   const tx = TX[lang];
   const midiOn = useHasMidi();
   const [mode, setMode] = useState<Mode>(workout || !initialChart ? 'scales' : onOpenChart ? 'rules' : 'phrasing');
@@ -359,14 +362,16 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     setRunning(true);
     setResult(null);
     const given = phraseToVary((Date.now() >>> 8) + askIdx, 60);
-    const count = [0, 1, 2, 3].map((k) => ({ midi: 96, start: k * beatS, duration: 0.05, velocity: k ? 0.3 : 0.5, perc: (k ? 'click' : 'accent') as 'click' | 'accent' }));
-    const phraseEv = given.map((n) => ({ midi: n.midi, start: (4 + n.beat) * beatS, duration: n.dur * beatS, velocity: 0.7 }));
-    // then two bars of clicks for the answer
-    const answerClicks = Array.from({ length: 8 }, (_, k) => ({ midi: 96, start: (12 + k) * beatS, duration: 0.05, velocity: k % 4 ? 0.2 : 0.35, perc: (k % 4 ? 'click' : 'accent') as 'click' | 'accent' }));
-    const done = await run([...count, ...phraseEv, ...answerClicks], 20 * beatS + 0.3, 0);
+    // the one click engine: the time engine's count-in (a slow beat also sounds its half-beat), the phrase's two bars, then two bars of clicks for the answer
+    const ci = countInBeats(4);
+    const count = clickRun({ beat: beatS, perBar: 4, countIn: ci, midi: 96, count: [0.5, 0.3] });
+    const phraseEv = given.map((n) => ({ midi: n.midi, start: (ci + n.beat) * beatS, duration: n.dur * beatS, velocity: 0.7 }));
+    const ans0 = ci + 8;
+    const answerClicks = clickRun({ beat: beatS, perBar: 4, through: 8, takeFrom: ans0, midi: 96, take: [0.35, 0.2] });
+    const done = await run([...count, ...phraseEv, ...answerClicks], (ans0 + 8) * beatS + 0.3, 0);
     setRunning(false);
     if (!done) return;
-    const answer = notes.current.filter((n) => n.beat >= 11.5 && n.beat <= 20).map((n) => ({ ...n, beat: n.beat - 12 + 0 }));
+    const answer = notes.current.filter((n) => n.beat >= ans0 - 0.5 && n.beat <= ans0 + 8).map((n) => ({ ...n, beat: n.beat - ans0 }));
     const givenAligned = given.map((n) => ({ ...n }));
     const v = judgeVariation(givenAligned, answer, VARS[askIdx % VARS.length]);
     // Vary has no chords under it: a rated result without the scale stats
@@ -502,8 +507,9 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
 
   return (
     <main className="panel-screen improv-studio" data-improv-studio="1">
+      {exit.host}
       <header className="screen-head">
-        <button className="icon-btn" onClick={() => (stop(), onBack())} aria-label={tx.back}>
+        <button className="icon-btn" onClick={() => (stop(), exit.leave())} aria-label={tx.back}>
           <Icon k="back" />
         </button>
         <h1>{tx.title}</h1>

@@ -17,7 +17,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
-import { countInBeats } from '../engine/drills/timeline';
+import { clickRun, countInBeats } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Tab = 'sentence' | 'find' | 'transpose';
@@ -220,7 +220,7 @@ function FindPanel({ lang, learned, library, inst, dayKey, opts, seed, onSeed, o
     const d = lickDrill(ps.joined.lick, dayKey, inst, opts);
     const s = lickSound(d, bpm);
     // the count-in (COUNT) and a click on every beat of the passage (the timing-cue rule), the passage after the count-in
-    const clicks: NoteEvent[] = Array.from({ length: COUNT + total }, (_, k) => ({ midi: 96, start: 0.05 + k * beatS, duration: 0.04, velocity: k < COUNT ? (k ? 0.4 : 0.5) : k % 4 ? 0.14 : 0.22, perc: (k % 4 ? 'click' : 'accent') as 'click' | 'accent' }));
+    const clicks: NoteEvent[] = clickRun({ beat: beatS, perBar: 4, countIn: COUNT, through: total, midi: 96, dur: 0.04, count: [0.5, 0.4], take: [0.22, 0.14] }).map((e) => ({ ...e, start: e.start + 0.05 }));
     const events: NoteEvent[] = [...clicks, ...s.events.map((e) => ({ ...e, start: e.start + COUNT * beatS }))];
     await piano.unlock();
     t0.current = performance.now() + 50 + COUNT * beatS * 1000;

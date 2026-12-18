@@ -11,6 +11,7 @@
 
 import type { ChoiceQuestion, NoteEvent, Stimulus } from './lesson';
 import { CELLS, TPQ, type CellId } from './rhythm';
+import { clickRun, countInBeats } from './drills/timeline';
 import { TOPIC_GEN, rng, pickR, shuffleR, choiceQ, nm } from './topicKit';
 import { TOPIC_TAGS, tg } from './taxonomy';
 
@@ -85,10 +86,10 @@ const barText = (cells: CellId[]) => cells.map((c) => SYM[c] ?? c).join(' ');
 /** A bar on the snare after a count-in of four clicks (accent on 1), quiet clicks under it. */
 export function snareBar(cells: CellId[], bpm: number): Stimulus {
   const b = 60 / bpm;
-  const ev: NoteEvent[] = [];
-  for (let i = 0; i < 4; i++) ev.push({ midi: 0, start: i * b, duration: 0.05, velocity: i ? 0.5 : 0.8, perc: i ? 'click' : 'accent' });
-  const t0 = 4 * b;
-  for (let i = 0; i < 4; i++) ev.push({ midi: 0, start: t0 + i * b, duration: 0.05, velocity: 0.3, perc: 'click' });
+  // the one click engine: the time engine's count-in, then quiet clicks under the bar (a slow beat also sounds its half-beat)
+  const ci = countInBeats(4);
+  const ev: NoteEvent[] = clickRun({ beat: b, perBar: 4, countIn: ci, through: 4, midi: 0, count: [0.8, 0.5], take: [0.3, 0.3] });
+  const t0 = ci * b;
   let at = 0;
   for (const c of cells) {
     for (const e of CELLS[c].events) if (!e.rest) ev.push({ midi: 38, start: t0 + ((at + e.start) / TPQ) * b, duration: 0.08, velocity: 0.8, perc: 'snare' });
