@@ -3612,7 +3612,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // no Listen before a sight take (reading is measured) or while the notation is hidden (Show notes is the help); a
   // sight-reading item never offers Listen, Show me or Listen first (owner 2026-12-12, SPEC-SIGHT-READING-LADDER R1: every
   // take is new music read at sight — hearing it first would only turn the next take into practice)
-  const noHear = fadedOn || READ_FAMILIES.has(String(drill.spec.family)) || defaultChannel(drill, stateOf(drill).takes ? stateOf(drill) : undefined) === 'page-sight';
+  const noHear = fadedOn || mode === 'ear' || READ_FAMILIES.has(String(drill.spec.family)) || defaultChannel(drill, stateOf(drill).takes ? stateOf(drill) : undefined) === 'page-sight';
   const faded = (full: React.ReactNode, o: { result?: boolean; clean?: boolean; autoListen?: boolean } = {}) =>
     pres && (pres.fade !== 'full' || pres.byEar) ? (
       <FadedScore drill={drill} fade={pres.fade} byEar={pres.byEar} shown={shownNow} onShow={showNotes} beat={beat} lang={lang} bpm={stage === 'quarters' ? QUARTERS_BPM : bpm} full={full} rhythm={<DrillScore drill={rhythmDrill(takeDrill)} ds={ds} beat={beat} lang={lang} bpm={bpm} cue={counting} rhythmOnly />} result={o.result} clean={o.clean} counting={counting} autoListen={o.autoListen} />

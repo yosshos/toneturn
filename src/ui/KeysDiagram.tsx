@@ -159,8 +159,9 @@ export function DiagramLegend({ lang, drill, demo = false }: { lang: Lang; drill
 /** The item's name for the symbol mode with no chart: the step's title, and why there is no keyboard picture when the
  *  neutral mode fell back to the name (§7.5, mockup state c-diagram). */
 export function NameCard({ drill, lang, bpm, reason = false }: { drill: Drill; lang: Lang; bpm?: number; reason?: boolean }) {
-  const lv = levelOfDrill(drill);
-  const title = (lv?.title ?? drill.title)[lang];
+  // the item's own name (key and pattern first, then its details), as the take's header names it; the step's title
+  // only when the item has none
+  const title = (drill.title?.[lang] || levelOfDrill(drill)?.title[lang]) ?? '';
   const [head, ...rest] = title.split(/:\s+| · /);
   const nps = reason ? drillShape(drill, bpm ?? drill.startBpm).nps : null;
   return (
@@ -222,7 +223,7 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; bea
   const counting = beat >= 0;
   const chords = isChordRun(steps);
   const single = steps.length === 1 && steps[0].notes.length > 1;
-  const line = steps.every((s) => s.notes.length === 1);
+  const line = !chords && !single;
   const hands = new Set(drill.notes.map((n) => n.hand)).size > 1;
   const again = async () => {
     if (left <= 0 || counting) return;
@@ -247,7 +248,10 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; bea
       : hands
         ? T(lang, 'One line, both hands.', 'קו אחד, שתי ידיים.')
         : T(lang, 'One line.', 'קו אחד.');
-  const first = line && steps[0] ? steps[0].notes[0].m : null;
+  // a line's first note (mockup: "First note: F♯ in both hands"); hands an octave apart share its name
+  const firstNames = line && steps[0] ? [...new Set(steps[0].notes.map((n) => midiName(n.m).replace(/-?\d+$/, '')))] : [];
+  const first = firstNames.length ? steps[0].notes[0].m : null;
+  const bothHands = hands && firstNames.length === 1 && new Set(steps[0].notes.map((n) => n.hand)).size > 1;
   return (
     <div className="mode-ear" data-mode-ear={sounding ? 'listen' : counting ? 'play' : 'ready'}>
       <div className="ear">
@@ -259,7 +263,13 @@ export function ModeEarCard({ drill, beat = -1, lang, bpm }: { drill: Drill; bea
         {first !== null && (
           <span className="fnote" data-first-note={first}>
             {T(lang, 'First note: ', 'הצליל הראשון: ')}
-            <bdi dir="ltr">{midiName(first).replace(/\d+$/, '')}</bdi>
+            {firstNames.map((nm, i) => (
+              <span key={nm}>
+                {i > 0 && (lang === 'he' ? ' ו־' : ' and ')}
+                <bdi dir="ltr">{nm}</bdi>
+              </span>
+            ))}
+            {bothHands && T(lang, ' in both hands', ' בשתי הידיים')}
           </span>
         )}
         <button type="button" className={`again2${counting || left <= 0 ? ' off' : ''}`} onClick={() => void again()} disabled={counting || left <= 0} data-ear-again={left}>
