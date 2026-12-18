@@ -228,3 +228,13 @@ describe('wo-fixture-move (§5 test 1) on the real catalogue: a step\'s level is
     expect(checked).toBeGreaterThan(0);
   });
 });
+
+describe('W1 warm-up (SPEC-WARMUP §5): no warm block in any recorded daily plan', () => {
+  it('the daily-plan goldens hold no da-warm block and no warm target', () => {
+    const g = JSON.parse(read('tests/fixtures/daGolden.json')) as { plans: string[] };
+    for (const p of g.plans) {
+      const plan = JSON.parse(p) as { blocks: { id: string; target: { warm?: boolean } }[] };
+      expect(plan.blocks.some((b) => b.id === 'da-warm' || b.target.warm)).toBe(false);
+    }
+  });
+});

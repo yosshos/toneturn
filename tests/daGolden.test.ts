@@ -56,6 +56,13 @@
 // edges left out (the closing alone: a closed Comping cell gives way to its Harmony step, or the Comping block waits);
 // 118 return only with both the 'needs' edges and the new steps left out (either alone moves the week's picks); none
 // returns with only the new steps left out, and none stays changed with both left out. No guitar / bass / adv case moved.
+// Re-recorded 2026-12-18 for SPEC-WORKOUT-SUBAREA §8 and §4.10, in two measured steps. (1) The style focus left selection
+// (shares per track, one track for a course without a track table, no style-group field): all 1,270 cases; 711 differ
+// only by the removed `group` field; 559 move (guitar and bass classical / jazz+classical: no 70/30 blend, 256; pop on
+// guitar and bass: no pop column or preset, 194; keys pop: the Jazz track's record, 32; guitar and bass `gen` jazz: the
+// generated learner's seeded closure now runs over the jazz-track matrix, a different learner, 64; the rest of `gen` moves
+// for both reasons). (2) The units first (pickUnits, then pickBudget inside each unit): 254 more, all keys (`tested` 112,
+// `gen` 115, `adv` 27), only the cells inside blocks; no guitar or bass case moved (one unit per area there).
 // Re-recorded 2026-12-18 for SPEC-WARMUP (owner 2026-12-18: no warm-up block on an instrument; every item's own first
 // take in a new session is its warm-up, tempo/warm.ts): 606 of 1,270 cases, every one a session of 20 minutes or more
 // (the warm line started at 20; no shorter case moved), keys, guitar and bass. Classified: 482 had a `da-warm` block —
