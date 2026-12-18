@@ -23,7 +23,7 @@ import type { HueName } from './paper/kit';
 import { FILM } from '../content/openers';
 import { RATED_COURSES, type ChannelSelf } from '../engine/channelPlan';
 import { TrackPicker } from './TrackPicker';
-import { hasTracks } from '../engine/styles';
+import { hasRows, hasTracks } from '../engine/styles';
 import { normTracks, type CourseTracks } from '../engine/styleFocus';
 import { clampDaily, DAILY, INTAKE_MINUTES, WEEK_DAYS } from '../engine/practiceSession';
 import { countNoun } from '../engine/plural';
@@ -156,7 +156,7 @@ export function SelfRatings({ course, lang, self, onBack, onDone, tracks }: { co
   const [v, setV] = useState<ChannelSelf>(self ?? {});
   // SPEC-MULTI-TRACK §2.9 (MT2): a course with tracks picks its tracks; a course without a track table is one track, so
   // nothing to pick (SPEC-WORKOUT-SUBAREA §2.1, §8: the style chips are gone)
-  const withTracks = hasTracks(course);
+  const withTracks = hasTracks(course) || hasRows(course);
   const [r, setR] = useState<CourseTracks>(() => normTracks(tracks));
   const he = lang === 'he';
   return (
