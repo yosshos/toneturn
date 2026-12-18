@@ -61,7 +61,7 @@ const TABLE: Record<string, Row> = {
   'g-solojazz': { ...m('harmony', W('g-jazz>solo-texture sj-blues sj-rhythm')), 'sj-head': 'coverage' },
   'g-jblues': { ...m('harmony', W('blues-comp blues-guide blues-shells')), 'blues-head': 'coverage' },
   // 7 arpeggios
-  arpeggios: { ...m('arpeggios', W('arp-dim7 arp-dom7 arp-hd7 arp-m7 arp-maj7 arp-triad arp-hoh broken broken-alt')), blocked: 'harmony' },
+  arpeggios: { ...m('arpeggios', W('arp-dim7 arp-dom7 arp-hd7 arp-m7 arp-maj7 arp-triad arp-hoh broken broken-alt broken-7')), blocked: 'harmony', 'blocked-7': 'harmony' },
   'g-arps': m('arpeggios', W('triad caged-arp caged7 inversions seventh ext-arp ust iivi-arp')),
   'g-speed': { ...m('arpeggios', W('g-picking>sweep3 g-picking>sweep5 g-legato>tap')), ...m('scales', W('g-picking>3nps g-picking>3nps-economy')), ...m('independence', W('g-legato>3nps-legato g-picking>skip g-picking>tremolo')) },
   // 9 scales
@@ -77,7 +77,7 @@ const TABLE: Record<string, Row> = {
   'b-pluck': m('scales', W('accent16 cross gallop ima open rake skip skip2 stamina thumb zone')),
   'b-legato': m('scales', W('harm hp legline octslide pedal slide vib')),
   // 10 independence
-  fingers: m('independence', W('arp-dim7 arp-dom7 arp-triad five hanon hanon-1 hanon-style held ornament rep-chords repeated rotation scale thumb-under trill velocity')),
+  fingers: m('independence', W('arp-dim7 arp-dom7 arp-triad five hanon hanon-1 hanon-style held ornament rep-chords repeated rotation scale thumb-under tremolo trill velocity')),
   advanced: m('independence', W('double-notes leaps octaves polyrhythm')),
   'k-indep': m('independence', W('ind-all ind-alt ind-contrary ind-dyn ind-hold ind-holdmove ind-ostinato ind-poly ind-touch ind-voices ind-walk')),
   'k-keyx': m('independence', W('kx-boct kx-canon kx-leap kx-leaphold kx-ost kx-ost3 kx-stride kx-waltz')),

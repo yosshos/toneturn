@@ -208,8 +208,9 @@ describe('every new item: 12 keys, a perfect take clean, rubato first, a timed i
     }
   });
   it('bilingual titles; new ids continue the numbering; the existing levels keep their ids and specs', () => {
-    // (arpeggios-22 / -23: SPEC-PRACTICE-BY-SUBAREA §10 B10, the arpeggio cells L1–L2)
-    expect(arps.levels.map((l) => l.id)).toEqual(Array.from({ length: 23 }, (_, i) => `arpeggios-${i + 1}`));
+    // (arpeggios-22 / -23: SPEC-PRACTICE-BY-SUBAREA §10 B10, the arpeggio cells L1–L2; -24…-31: AUDIT-TECH-CANON §6, the
+    // V7 / vii°7 chords and arpeggios through the inversions)
+    expect(arps.levels.map((l) => l.id)).toEqual(Array.from({ length: 31 }, (_, i) => `arpeggios-${i + 1}`));
     for (const id of NEW) {
       expect(/[֐-׿]/.test(lvl(id).title.he), id).toBe(true);
       for (const d of specDrills(lvl(id), 0, 'fifths-up')) expect(/[֐-׿]/.test(d.title.he), d.itemId).toBe(true);

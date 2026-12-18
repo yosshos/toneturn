@@ -13,7 +13,8 @@ import { genKeyMovePiano, pianoKeyMoveFamily } from './keyMoveDrills';
 import { pianoCadenceFamily } from './cadenceLibrary';
 import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
-import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
+import { applyGradeSpeeds } from './gradeSpeeds';
+import { capStartNps } from '../tempo/start'; // the ladder start of a level whose target is its tier's grade speed // CALIBRATION-PIANO-GRADES §8.2: the Drills-menu speed caps
 import { chartDrillData, chartIsStraight, roles, SHELL_ROOT_LO } from './chartDrills';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';
@@ -614,6 +615,10 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
   const harrisForm = !custom && isHarrisScale(type) && (motion === 'third' || motion === 'sixth' || motion === 'tenth' || motion === 'formula');
   if (!seven && !chromApart && !harrisForm && motion !== 'parallel' && motion !== 'contrary') motion = 'parallel';
   const apart = chromApart ? 3 : 2;
+  // ABRSM Piano 2021–22, Grade 5 "hands starting a major third apart" (LH F♯, RH A♯) and Grade 7 (LH C♯, RH E, a minor
+  // third): the chromatic scale in contrary motion with the RH starting `option` semitones (4 or 3) above the LH, which
+  // starts on the key note; both hands go outward and back (AUDIT-TECH-CANON §1, SPEC-TECHNIQUE §4.13)
+  const contraryOff = !custom && type === 'chromatic' && motion === 'contrary' && (s.option === 3 || s.option === 4) ? s.option : 0;
   const octavesKind = s.kind === 'octaves';
   let base = rhBase(s.key);
   if (octavesKind && oct < 3) base = pitchIn(s.key, 48);
@@ -652,6 +657,7 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
       break;
     case 'contrary':
       tR = tL = base;
+      oR = contraryOff;
       for (let k = 0; k <= N; k++) path.push([k, -k]);
       for (let k = N - 1; k >= 0; k--) path.push([k, -k]);
       break;
@@ -740,6 +746,7 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
       custom ? custom.name : t(`${keyLabel(s)} ${SCALE_T[type].en}`, `${keyLabel(s)} ${SCALE_T[type].he}`),
       // SPEC-DIAGNOSTIC-FEEDBACK B5 (rule B1): hands together the motion is always named — "parallel" too
       motion !== 'parallel' || (s.hands === 'RL' && !octavesKind) ? MOTION_T[motion] : null,
+      contraryOff === 4 ? t('hands a major 3rd apart', 'הידיים בהפרש טרצה גדולה') : contraryOff === 3 ? t('hands a minor 3rd apart', 'הידיים בהפרש טרצה קטנה') : null,
       t(`${oct} oct`, `${oct} אוק׳`),
       harrisForm ? t("the app's application of Harris's scale", 'יישום של האפליקציה לסולם של האריס') : null,
     ],
@@ -924,7 +931,36 @@ function genArp(s: DrillSpec): Drill {
   return finish(s, buf, ttl, goalOf(s, true), bpmFor(2.0, perBeat));
 }
 
+/**
+ * The four-note chords of RCM's "Dominant 7th / Leading-Tone Dim. 7th - with inversions" (RCM Piano Syllabus 2022,
+ * Levels 5–10: broken and blocked): `broken-7` / `blocked-7`, option 0 = V7 of the key, 1 = its leading-tone diminished
+ * 7th (vii°7; the same chord in major and minor, as arp-dim7). Root and name read the one arpeggio table (arpChord).
+ */
+const chord7Of = (s: DrillSpec) => arpChord({ ...s, kind: s.option === 1 ? 'arp-dim7' : 'arp-dom7' });
+
+/**
+ * Four-note chords broken through the inversions (RCM Levels 5–9, "Broken"): each position played upward (1-3-5-7,
+ * 3-5-7-8, …) from root position up to the root an octave higher, then each position downward on the way back, ending on
+ * the root. No written fingering (none verified for the four-note shapes, as genBrokenAlt).
+ */
+function genBroken7(s: DrillSpec): Drill {
+  const { root, tones, name } = chord7Of(s);
+  const base = rhBase(root);
+  const handsUsed: Hand[] = s.hands === 'RL' ? ['R', 'L'] : [s.hands];
+  const at = (h: Hand, k: number) => degPitch(h === 'R' ? base : base - 12, tones, k);
+  const steps: Step[] = [];
+  for (let j = 0; j <= 4; j++) for (let q = 0; q < 4; q++) steps.push(handsUsed.map((h) => ({ pitch: at(h, j + q), hand: h })));
+  for (let j = 3; j >= 0; j--) for (let q = 3; q >= 0; q--) steps.push(handsUsed.map((h) => ({ pitch: at(h, j + q), hand: h })));
+  steps.push(handsUsed.map((h) => ({ pitch: at(h, 0), hand: h })));
+  const perBeat = s.perBeat ?? 2;
+  const buf = new Buf();
+  buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
+  const ttl = title([name, t('broken through the inversions', 'שבור דרך ההיפוכים'), s.hands === 'RL' ? MOTION_T.parallel : null], s);
+  return finish(s, buf, ttl, goalOf(s, true), bpmFor(2.0, perBeat));
+}
+
 function genBroken(s: DrillSpec): Drill {
+  if (s.kind === 'broken-7') return genBroken7(s);
   const tones = s.minor ? CHORD.min : CHORD.maj;
   const rootR = rhBase(s.key);
   const pat = s.option === 1 ? [0, 2, 1, 2] : [0, 1, 2, 1];
@@ -1492,23 +1528,42 @@ function planCadence(prog: CadStep[], key: number, pos: number): number[][] {
   return out;
 }
 
-function genCadence(s: DrillSpec): Drill {
-  const key = mod(s.key, 12);
-  const prog = cadenceProg(s.kind, !!s.minor);
-  const pos = Math.min(2, Math.max(0, s.option ?? 0));
-  const plan = CAD_PLANNED.has(s.kind) ? planCadence(prog, key, pos) : null;
+/**
+ * The voiced cadence (one engine for the cadence drills and the classical left-hand patterns over them): per chord its
+ * bass pitch and its right-hand voicing — planned over the whole progression for the canon-wave-3 kinds, else chord by
+ * chord with the smallest motion.
+ */
+function cadenceVoices(kind: string, minor: boolean, key: number, pos: number): { prog: CadStep[]; bass: number[]; rh: number[][] } {
+  const prog = cadenceProg(kind, minor);
+  const plan = CAD_PLANNED.has(kind) ? planCadence(prog, key, pos) : null;
   const line = plan ? cadenceBass(prog, key) : null;
   let prev: number[] | null = null;
   let prevBass = 0;
-  let at = 0;
-  const spells: { beat: number; pc: number; name: string }[] = [];
-  const evs: ChordEv[] = prog.map((c, i) => {
+  const bass: number[] = [];
+  const rh: number[][] = [];
+  prog.forEach((c, i) => {
     const pcs = c.rh.map((p) => p + key);
     const bassP = line ? line[i] : pitchIn(c.bass + key, 41);
     // Later chords may go down to F3 so a step up in the bass can always be met by contrary motion.
     const v = plan ? plan[i] : prev ? cadenceVoicing(pcs, bassP, prev, prevBass, Math.max(53, bassP + 3), 81, key + 11, c.dbl?.map((d) => d + key)) : voiceNear(pcs, null, 57, 81, prog[0].rh[pos] + key, 72);
     prev = v;
     prevBass = bassP;
+    bass.push(bassP);
+    rh.push(v);
+  });
+  return { prog, bass, rh };
+}
+
+function genCadence(s: DrillSpec): Drill {
+  const key = mod(s.key, 12);
+  const pos = Math.min(2, Math.max(0, s.option ?? 0));
+  const { prog, bass, rh } = cadenceVoices(s.kind, !!s.minor, key, pos);
+  let at = 0;
+  const spells: { beat: number; pc: number; name: string }[] = [];
+  const evs: ChordEv[] = prog.map((c, i) => {
+    const pcs = c.rh.map((p) => p + key);
+    const bassP = bass[i];
+    const v = rh[i];
     const notes: SN[] = [];
     if (s.hands !== 'R') notes.push({ pitch: bassP, hand: 'L' });
     if (s.hands !== 'L') for (const p of v) notes.push({ pitch: p, hand: 'R' });
@@ -1969,6 +2024,98 @@ function genAlberti(s: DrillSpec, melody: boolean): Drill {
     ? t(`Melody over Alberti bass in ${keyLabel(s)}`, `מנגינה מעל בס אלברטי ב-${keyLabel(s)}`)
     : t(`Alberti bass I–IV–V7–I in ${keyLabel(s)}`, `בס אלברטי I–IV–V7–I ב-${keyLabel(s)}`);
   return finish(s, buf, title([name], s), g, bpmFor(2.0, 2));
+}
+
+/**
+ * The classical left hand (SPEC-ETUDES §8.3 / §10 Q10, owner decision 7 of 2026-12-18; SPEC-PIANO-DEPTH §13): the standard
+ * accompaniment figures of the classical style over the cadence progressions of the cadence engine (`clh:<cadence kind>`;
+ * cadenceProg, its smooth bass line cadenceBass and, hands together, the top voice of the voiced cadence). No melody is
+ * composed: the right hand, when it plays, holds the cadence's own top voice. `option` is the figure:
+ *  0 the bass line in quarters (each chord's bass on every beat);   1 drum bass (the bass in repeated 8ths);
+ *  2 broken-octave ("Murky") bass in 8ths;                         3 the same in 16ths;
+ *  4 block chords in quarters (the chordal accompaniment);         5 Alberti bass in 8ths (low-high-middle-high);
+ *  6 waltz bass in 3/4 (bass, chord, chord; one chord a bar);      7 broken chord 1-5-8-5 in 8ths;
+ *  8 Alberti bass in 16ths;                                        9 arpeggiated 1-5-10-5 in 8ths (the 10th, or the
+ *                                                                    octave where the chord has no tone a 10th up).
+ * The left hand's chord is the bass with the chord tones inside the octave above it, so an inversion's bass leads.
+ */
+export const CLH_FIGURES = 10;
+const CLH_T: T2[] = [
+  t('bass line in quarters', 'קו בס ברבעים'),
+  t('drum bass in 8ths', 'בס תוף בשמיניות'),
+  t('broken-octave bass in 8ths', 'בס באוקטבות שבורות בשמיניות'),
+  t('broken-octave bass in 16ths', 'בס באוקטבות שבורות בשש־עשריות'),
+  t('block chords in quarters', 'אקורדים סגורים ברבעים'),
+  t('Alberti bass in 8ths', 'בס אלברטי בשמיניות'),
+  t('waltz bass in 3/4', 'בס ואלס ב־3/4'),
+  t('broken chords 1-5-8-5', 'אקורדים שבורים 1-5-8-5'),
+  t('Alberti bass in 16ths', 'בס אלברטי בשש־עשריות'),
+  t('arpeggiated 1-5-10-5', 'ארפג׳יו 1-5-10-5'),
+];
+/** The notes a beat of each figure (the spec's `perBeat`, so the level's ♩ reads the shared nps ladder). */
+export const CLH_PER_BEAT = [1, 2, 2, 4, 1, 2, 1, 2, 4, 2];
+function genClassicLH(s: DrillSpec): Drill {
+  const key = mod(s.key, 12);
+  const kind = s.kind.slice(4);
+  const fig = Math.min(CLH_FIGURES - 1, Math.max(0, s.option ?? 0));
+  // the rule of the octave is voiced with the 5th on top (cadences-16: the other tops find no strict path)
+  const { prog, rh } = cadenceVoices(kind, !!s.minor, key, kind === 'cadence-octave' ? 2 : 0);
+  const line = cadenceBass(prog, key);
+  const waltz = fig === 6;
+  const buf = new Buf();
+  const L = (pitch: number, finger?: number): SN => ({ pitch, hand: 'L', ...(finger ? { finger } : {}) });
+  let at = 0;
+  prog.forEach((c, i) => {
+    const b = line[i];
+    const pcs = new Set([...c.rh, c.bass].map((p) => mod(p + key, 12)));
+    const upper: number[] = [];
+    for (let p = b + 1; p < b + 12; p++) if (pcs.has(mod(p, 12)) && mod(p, 12) !== mod(b, 12)) upper.push(p);
+    if (!upper.length) upper.push(b + 12);
+    const dur = waltz ? 3 : (c.dur ?? 2);
+    const end = i === prog.length - 1;
+    if (s.hands === 'RL') buf.add(at, dur, [{ pitch: Math.max(...rh[i]), hand: 'R', accent: true }]);
+    if (end) {
+      // the last chord held: the bass (with its octave in the octave figures), else the bass and its chord
+      const fin = fig <= 1 ? [L(b, 5)] : fig <= 3 ? [L(b, 5), L(b + 12, 1)] : [b, ...upper].map((p) => L(p));
+      buf.add(at, dur, fin);
+      at += dur;
+      return;
+    }
+    const near = (aim: number) => upper.reduce((x, y) => (Math.abs(y - aim) < Math.abs(x - aim) ? y : x));
+    const tenth = [...pcs].map((pc) => b + 12 + mod(pc - b, 12)).filter((p) => p - b >= 15 && p - b <= 16 && mod(p, 12) !== mod(b, 12));
+    const per = CLH_PER_BEAT[fig];
+    const n = dur * per;
+    const fifth = near(b + 7);
+    const cycle: SN[][] = (() => {
+      switch (fig) {
+        case 0:
+          return [[L(b)]];
+        case 1:
+          return [[L(b)]];
+        case 2:
+        case 3:
+          return [[L(b, 5)], [L(b + 12, 1)]];
+        case 4:
+          return [[b, ...upper].map((p) => L(p))];
+        case 5:
+        case 8:
+          return [[L(b, 5)], [L(upper[upper.length - 1], 1)], [L(upper[0], 3)], [L(upper[upper.length - 1], 1)]];
+        case 6:
+          return [[L(b, 5)], upper.map((p) => L(p)), upper.map((p) => L(p))];
+        case 7:
+          return [[L(b, 5)], [L(fifth, 2)], [L(b + 12, 1)], [L(fifth, 2)]];
+        default:
+          return [[L(b, 5)], [L(fifth, 2)], [L(tenth[0] ?? b + 12, 1)], [L(fifth, 2)]];
+      }
+    })();
+    for (let k = 0; k < n; k++) buf.add(at + k / per, 1 / per, cycle[k % cycle.length]);
+    at += dur;
+  });
+  const progT = (s.minor ? CAD_T_MINOR[kind] : undefined) ?? CAD_T[kind] ?? CAD_T['cadence-1'];
+  const mm = s.minor ? t('minor', 'מינור') : t('major', 'מז׳ור');
+  const ttl = title([t(`${keyLabel(s)} ${mm.en}: ${CLH_T[fig].en}`, `${keyLabel(s)} ${mm.he}: ${CLH_T[fig].he}`), progT, s.hands === 'RL' ? t('the right hand holds the top voice', 'יד ימין מחזיקה את הקול העליון') : null], s);
+  const g = goalOf(s.hands === 'RL' ? { ...s, dynamics: 'voicing' } : s, fig !== 4 && fig !== 6, { hands: s.hands === 'RL' });
+  return finish(s, buf, ttl, g, bpmFor(2.0, CLH_PER_BEAT[fig]), waltz ? 3 : 4);
 }
 
 // ───────────────────────────── X: advanced (polyrhythm; octaves use genScale) ─────────────────────────────
@@ -3224,21 +3371,27 @@ function genBalanceFig(s: DrillSpec): Drill {
   return finish(s, buf, title([t(`${keyLabel(s)} balance: ${desc.en}`, `${keyLabel(s)} איזון: ${desc.he}`)], s), goalOf(s, false, { dynamics: 'voicing', hands: false }), 60);
 }
 
-/** Blocked (solid) triads through the inversions and back (ABRSM / RCM "solid chords"). */
+/** Blocked (solid) chords through the inversions (ABRSM / RCM "solid chords"): the tonic triad (`blocked`), or the four-note V7 / vii°7 (`blocked-7`, RCM
+ *  Levels 5–10 "Blocked"; no written fingering for the four-note shapes). Up to the root position an octave higher and
+ *  back, the last chord held. */
 function genBlocked(s: DrillSpec): Drill {
-  const tones = s.minor ? CHORD.min : CHORD.maj;
-  const rootR = rhBase(s.key);
+  const four = s.kind === 'blocked-7';
+  const c7 = four ? chord7Of(s) : null;
+  const tones = c7 ? c7.tones : s.minor ? CHORD.min : CHORD.maj;
+  const len = tones.length;
+  const rootR = rhBase(c7 ? c7.root : s.key);
   const buf = new Buf();
-  const order = [0, 1, 2, 3, 2, 1, 0];
+  const order = four ? [0, 1, 2, 3, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 2, 1, 0];
   order.forEach((inv, i) => {
     const sns: SN[] = [];
     for (const h of handsOf(s)) {
-      const v = [0, 1, 2].map((q) => degPitch(h === 'R' ? rootR : rootR - 12, tones, inv + q));
-      const fs = triadFinger(v, mod(s.key, 12), h);
-      v.forEach((p, j) => sns.push({ pitch: p, hand: h, finger: fs[j] }));
+      const v = Array.from({ length: len }, (_, q) => degPitch(h === 'R' ? rootR : rootR - 12, tones, inv + q));
+      const fs = four ? [] : triadFinger(v, mod(s.key, 12), h);
+      v.forEach((p, j) => sns.push({ pitch: p, hand: h, ...(fs[j] ? { finger: fs[j] } : {}) }));
     }
     buf.add(i, i === order.length - 1 ? 2 : 1, sns);
   });
+  if (c7) return finish(s, buf, title([c7.name, t('blocked through the inversions', 'סגור דרך ההיפוכים'), s.hands === 'RL' ? MOTION_T.parallel : null], s), goalOf(s, false), 60);
   const mm = s.minor ? t('minor', 'מינור') : t('major', "מז׳ור");
   return finish(s, buf, title([t(`${keyLabel(s)} ${mm.en} blocked chords through the inversions`, `אקורדים סגורים ${keyLabel(s)} ${mm.he} דרך ההיפוכים`)], s), goalOf(s, false), 60);
 }
@@ -3436,6 +3589,47 @@ function genRotation(s: DrillSpec): Drill {
   buf.steps(steps, 1 / perBeat, s.variant, s.dynamics);
   const nm = gap === 7 ? t('broken octaves', 'אוקטבות שבורות') : t('broken 6ths', 'סקסטות שבורות');
   return finish(s, buf, title([t(`Rotation: ${nm.en} in ${keyLabel(s)}`, `רוטציה: ${nm.he} ב-${keyLabel(s)}`)], s), goalOf(s, true), bpmFor(2.4, perBeat));
+}
+
+/**
+ * Measured tremolo (Hanon, The Virtuoso Pianist Part III, "tremolos"; Dohnányi, Essential Finger Exercises No. 17a,
+ * broken-chord tremolo; AUDIT-TECH-CANON §3; RESEARCH-EXERCISE-GAPS-PIANO C4): 16ths over I–IV–V7–I in the key, two beats
+ * a chord, by rotation of the forearm.
+ *  - option 0, broken octaves: the chord's root and its octave alternate (RH 1–5, LH 5–1; 4 on a black top or bottom key);
+ *  - option 1, chord tremolo: the lowest note of the chord's close position alternates with the notes above it (the thumb
+ *    on the RH's lower note, the 5th finger on the LH's; the upper notes unfingered).
+ * The pattern is the generic tremolo figure, not a copy of either book's notes.
+ */
+function genTremolo(s: DrillSpec): Drill {
+  const key = mod(s.key, 12);
+  const hand: Hand = s.hands === 'L' ? 'L' : 'R';
+  const chordT = s.option === 1;
+  const [lo, hi] = hand === 'R' ? [60, 76] : [43, 59];
+  const buf = new Buf();
+  let prev: number[] | null = null;
+  let last: SN[] = [];
+  ALBERTI_PROG.forEach((c, bar) => {
+    let a: SN[];
+    let b: SN[];
+    if (!chordT) {
+      const root = pitchIn(ALBERTI_ROOTS[bar] + key, hand === 'R' ? 60 : 43);
+      const top = root + 12;
+      a = [{ pitch: root, hand, finger: hand === 'R' ? 1 : isBlack(root) ? 4 : 5 }];
+      b = [{ pitch: top, hand, finger: hand === 'R' ? (isBlack(top) ? 4 : 5) : 1 }];
+    } else {
+      const pcs = c.map((p) => p + key);
+      // the close position nearest the last one (the first inside the hand's register, no top note asked)
+      const v: number[] = voiceNear(pcs, prev, lo, hi);
+      prev = v;
+      a = [{ pitch: v[0], hand, finger: hand === 'R' ? 1 : 5 }];
+      b = v.slice(1).map((p) => ({ pitch: p, hand }));
+    }
+    for (let k = 0; k < 8; k++) buf.add(bar * 2 + k * 0.25, 0.25, k % 2 === 0 ? a : b);
+    last = [...a, ...b];
+  });
+  buf.add(8, 2, last.map((n) => ({ pitch: n.pitch, hand: n.hand })));
+  const nm = chordT ? t('chord tremolo', 'טרמולו אקורדים') : t('broken-octave tremolo', 'טרמולו באוקטבות שבורות');
+  return finish(s, buf, title([t(`${keyLabel(s)} ${nm.en}, I–IV–V7–I`, `${nm.he} ב-${keyLabel(s)}, I–IV–V7–I`)], s), goalOf(s, true), bpmFor(4.0, 4));
 }
 
 /** Repeated chords (Hanon Part III): I–IV–V–I triads, each struck 4 times. */
@@ -6750,6 +6944,7 @@ function generateRaw(spec: DrillSpec): Drill {
   // SPEC-PRACTICE-KEYS §6: the modes on a root, melodic / harmonic minor modes, symmetric scales (modeScales.ts).
   if (s.family === 'k-modes' || s.family === 'k-mmhm') return genModeScale(s);
   if (s.kind.startsWith('chart~')) return genChart(s);
+  if (s.kind.startsWith('clh:')) return genClassicLH(s);
   switch (s.kind) {
     case 'scale':
     case 'octaves':
@@ -6763,6 +6958,7 @@ function generateRaw(spec: DrillSpec): Drill {
     case 'arp-hd7':
       return genArp(s);
     case 'broken':
+    case 'broken-7':
       return genBroken(s);
     case 'broken-alt':
       return genBrokenAlt(s);
@@ -6837,6 +7033,7 @@ function generateRaw(spec: DrillSpec): Drill {
     case 'balance-lh':
       return genBalanceFig(s);
     case 'blocked':
+    case 'blocked-7':
       return genBlocked(s);
     case 'ornament':
       return genOrnament(s);
@@ -6848,6 +7045,8 @@ function generateRaw(spec: DrillSpec): Drill {
       return genLeaps(s);
     case 'rotation':
       return genRotation(s);
+    case 'tremolo':
+      return genTremolo(s);
     case 'rep-chords':
       return genRepChords(s);
     case 'velocity':
@@ -6989,6 +7188,9 @@ export function buildCatalog(): FamilyDef[] {
   const tp = (kind: string, o: Partial<SpecTemplate> = {}): SpecTemplate => ({ family: 'k-theory', kind, hands: 'R', ...o });
   const SN = EXAM_NPS.scales;
   const AN = EXAM_NPS.arpeggios;
+  // A level whose target is its content tier's speed on the one ladder (PIANO_GRADE_NPS) and whose start is the ladder's
+  // start share (tempo/start.ts capStartNps): the figures the grade-speed pass does not cap (tremolo, the classical LH).
+  const LADDER = (tier: number): [number, number] => [capStartNps(undefined, PIANO_GRADE_NPS[tier]), PIANO_GRADE_NPS[tier]];
   const sc = (o: Partial<SpecTemplate>): SpecTemplate => ({
     family: 'scales',
     kind: 'scale',
@@ -7062,6 +7264,8 @@ export function buildCatalog(): FamilyDef[] {
     hands: 'L',
     ...o,
   });
+  // the classical left hand (genClassicLH): a figure over a cadence progression, in the figure's own note value
+  const cl = (prog: string, fig: number, minor = false, hands: 'L' | 'RL' = 'L'): SpecTemplate => m(`clh:${prog}`, { option: fig, perBeat: CLH_PER_BEAT[fig], hands, ...(minor ? { minor } : {}) });
   // Any progression as a drill (chartDrills.ts): voicings / comping / stride over levels, standards and templates.
   // Swung, except a bossa chart (STYLE-BRAZIL §0.2: swing = 0 on every Brazilian item).
   const cv = (ref: string, voicing: ChartVoicing, rhythm: CompRhythm = 'whole', mode: ChartMode = 'comp', fam: 'voicings' | 'accomp' = 'voicings'): SpecTemplate => {
@@ -7256,6 +7460,11 @@ export function buildCatalog(): FamilyDef[] {
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom-dim' }),
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom5-dim' }),
         ], 'major', [SN[3], SN[7]]),
+        // AUDIT-TECH-CANON §1 / §6 #3 (SPEC-TECHNIQUE §4.13): the chromatic scale in contrary motion with the hands starting
+        // a major 3rd apart (ABRSM Piano 2021–22, Grade 5: LH F♯, RH A♯) and a minor 3rd apart (Grade 7: LH C♯, RH E), 2
+        // octaves, every key (the LH on the key note); the speed is the level's (gradeSpeeds)
+        L('scales', 41, 'Chromatic in contrary motion, hands a major 3rd apart', 'כרומטי בתנועה נגדית, הידיים בהפרש טרצה גדולה', [sc({ hands: 'RL', scale: 'chromatic', octaves: 2, motion: 'contrary', option: 4 })]),
+        L('scales', 42, 'Chromatic in contrary motion, hands a minor 3rd apart', 'כרומטי בתנועה נגדית, הידיים בהפרש טרצה קטנה', [sc({ hands: 'RL', scale: 'chromatic', octaves: 2, motion: 'contrary', option: 3 })]),
       ],
     },
     {
@@ -7388,6 +7597,18 @@ export function buildCatalog(): FamilyDef[] {
           ar({ hands: 'R', octaves: 2, minor: true }),
           ar({ hands: 'L', octaves: 2, minor: true }),
         ], 'major', [AN[0], AN[1]]),
+        // AUDIT-TECH-CANON §1 / §6 #2 (canon-gap A22; SPEC-TECHNIQUE §4.13): RCM Piano Syllabus 2022 "Dominant 7th - with
+        // inversions" and "Leading-Tone Dim. 7th - with inversions", broken and blocked: hands separately at Levels 5 (V7) and 6
+        // (vii°7), hands together from Level 7. Then the four-note arpeggios from every inversion (RCM Level 9 "with
+        // inversions, HT, 4 octaves"): the left hand (the right is arpeggios-10 / -11), then hands together over 4 octaves.
+        L('arpeggios', 24, 'Dominant 7th chords broken through the inversions, each hand', 'ספטאקורד דומיננטי שבור דרך ההיפוכים, כל יד', [ar({ kind: 'broken-7' }), ar({ kind: 'broken-7', hands: 'L' })]),
+        L('arpeggios', 25, 'Dominant 7th chords blocked through the inversions, each hand', 'ספטאקורד דומיננטי סגור דרך ההיפוכים, כל יד', [ar({ kind: 'blocked-7' }), ar({ kind: 'blocked-7', hands: 'L' })]),
+        L('arpeggios', 26, 'Diminished 7th chords broken through the inversions, each hand', 'ספטאקורד מוקטן שבור דרך ההיפוכים, כל יד', [ar({ kind: 'broken-7', option: 1 }), ar({ kind: 'broken-7', option: 1, hands: 'L' })], 'minor'),
+        L('arpeggios', 27, 'Diminished 7th chords blocked through the inversions, each hand', 'ספטאקורד מוקטן סגור דרך ההיפוכים, כל יד', [ar({ kind: 'blocked-7', option: 1 }), ar({ kind: 'blocked-7', option: 1, hands: 'L' })], 'minor'),
+        L('arpeggios', 28, 'Dominant and diminished 7th chords broken through the inversions, hands together', 'ספטאקורד דומיננטי ומוקטן שבורים דרך ההיפוכים, ידיים יחד', [ar({ kind: 'broken-7', hands: 'RL' }), ar({ kind: 'broken-7', option: 1, hands: 'RL' })]),
+        L('arpeggios', 29, 'Dominant and diminished 7th chords blocked through the inversions, hands together', 'ספטאקורד דומיננטי ומוקטן סגורים דרך ההיפוכים, ידיים יחד', [ar({ kind: 'blocked-7', hands: 'RL' }), ar({ kind: 'blocked-7', option: 1, hands: 'RL' })]),
+        L('arpeggios', 30, 'Dominant and diminished 7th arpeggios from every inversion, left hand', 'ארפג׳יו ספטאקורד דומיננטי ומוקטן מכל היפוך, יד שמאל', (['arp-dom7', 'arp-dim7'] as const).flatMap((kind) => [1, 2, 3].map((o) => ar({ kind, hands: 'L', option: o })))),
+        L('arpeggios', 31, 'Dominant and diminished 7th arpeggios from every inversion, 4 octaves hands together', 'ארפג׳יו ספטאקורד דומיננטי ומוקטן מכל היפוך, 4 אוקטבות בידיים יחד', (['arp-dom7', 'arp-dim7'] as const).flatMap((kind) => [1, 2, 3].map((o) => ar({ kind, hands: 'RL', octaves: 4, perBeat: 4, option: o })))),
       ],
     },
     {
@@ -7534,6 +7755,11 @@ export function buildCatalog(): FamilyDef[] {
         L('fingers', 16, 'Hanon Nos. 6–10, hands together', 'האנון מס׳ 6–10, ידיים יחד', [6, 7, 8, 9, 10].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[2], SN[4]]),
         L('fingers', 17, 'Hanon Nos. 11–15, hands together', 'האנון מס׳ 11–15, ידיים יחד', [11, 12, 13, 14, 15].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[3], SN[5]]),
         L('fingers', 18, 'Hanon Nos. 16–20, hands together', 'האנון מס׳ 16–20, ידיים יחד', [16, 17, 18, 19, 20].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4, ...(o === 20 ? { octaves: 3 } : {}) })), 'major', [SN[3], SN[5]]),
+        // AUDIT-TECH-CANON §3 / §6 #4 (SPEC-TECHNIQUE §4.13): measured tremolo, rotation (Hanon Part III "tremolos";
+        // Dohnányi No. 17a broken-chord tremolo). No exam board lists it (ABRSM / RCM technique: none); placed by the audit's
+        // L6–8 band beside rotation (fingers-12, L7): broken octaves at L6, the chord tremolo at L7. Each hand, every key.
+        L('fingers', 19, 'Tremolo in broken octaves, each hand', 'טרמולו באוקטבות שבורות, כל יד', [f({ kind: 'tremolo', perBeat: 4 }), f({ kind: 'tremolo', hands: 'L', perBeat: 4 })], 'major', LADDER(6)),
+        L('fingers', 20, 'Chord tremolo, each hand', 'טרמולו אקורדים, כל יד', [f({ kind: 'tremolo', option: 1, perBeat: 4 }), f({ kind: 'tremolo', option: 1, hands: 'L', perBeat: 4 })], 'major', LADDER(7)),
       ],
     },
     {
@@ -8075,6 +8301,28 @@ export function buildCatalog(): FamilyDef[] {
         // LH, before the stride steps that put a head or a free RH over it
         L('accomp', 19, 'Stride, RH: guide tones in rhythm', 'סטרייד, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-single'), hands: 'RL', rung: 2 }, { ...st('tpl:fifties', 'stride-octave'), hands: 'RL', rung: 2, rungOp: 1 }], [0, 7, 5]),
         L('accomp', 20, 'Stride tenths, RH: guide tones in rhythm', 'סטרייד בדצימות, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2 }, { ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2, rungOp: 2 }], [0, 7, 5]),
+        // The classical left hand (owner decision 7, 2026-12-18; SPEC-ETUDES §8.3 / §10 Q10; SPEC-PIANO-DEPTH §13): the
+        // classical accompaniment figures over the cadence engine's progressions (genClassicLH), every key, major and minor,
+        // one figure × progression grid rising by level. Solo · bass: 21–29; Solo · left-hand harmony: 30–37. No melody is
+        // composed (hands together the RH holds the cadence's own top voice). Single-note figures read the shared speed
+        // ladder at their level; the chord figures (block chords, waltz) keep the generator's start, as the blocked chords.
+        L('accomp', 21, 'Classical bass line in quarters: I–IV–V–I', 'קו בס קלאסי ברבעים: I–IV–V–I', [cl('cadence-1', 0)], 'major', LADDER(0)),
+        L('accomp', 22, 'Classical bass line in quarters: with the cadential 6/4, major and minor', 'קו בס קלאסי ברבעים: עם ה־6/4 הקדנציאלי, מז׳ור ומינור', [cl('cadence-64', 0), cl('cadence-1', 0, true), cl('cadence-64', 0, true)], 'major', LADDER(1)),
+        L('accomp', 23, 'Drum bass in 8ths, major and minor', 'בס תוף בשמיניות, מז׳ור ומינור', [cl('cadence-64', 1), cl('cadence-64', 1, true)], 'major', LADDER(2)),
+        L('accomp', 24, 'Drum bass in 8ths: the circle and ii6', 'בס תוף בשמיניות: המעגל ו־ii6', [cl('cadence-circle', 1), cl('cadence-ii6', 1), cl('cadence-circle', 1, true)], 'major', LADDER(3)),
+        L('accomp', 25, 'Broken-octave bass in 8ths, major and minor', 'בס באוקטבות שבורות בשמיניות, מז׳ור ומינור', [cl('cadence-64', 2), cl('cadence-64', 2, true)], 'major', LADDER(4)),
+        L('accomp', 26, 'Broken-octave bass in 8ths: the circle and V/V', 'בס באוקטבות שבורות בשמיניות: המעגל ו־V/V', [cl('cadence-circle', 2), cl('cadence-vofv', 2), cl('cadence-circle', 2, true)], 'major', LADDER(5)),
+        L('accomp', 27, 'Broken-octave bass in 8ths: deceptive, Neapolitan and augmented 6th', 'בס באוקטבות שבורות בשמיניות: מטעה, נפוליטנית ושישית מוגדלת', [cl('cadence-deceptive', 2), cl('cadence-n6', 2, true), cl('cadence-aug6', 2, true)], 'major', LADDER(6)),
+        L('accomp', 28, 'Broken-octave bass in 16ths, major and minor', 'בס באוקטבות שבורות בשש־עשריות, מז׳ור ומינור', [cl('cadence-64', 3), cl('cadence-rcm9', 3), cl('cadence-rcm9', 3, true)], 'major', LADDER(7)),
+        L('accomp', 29, 'Broken-octave bass in 16ths: the rule of the octave and the circle', 'בס באוקטבות שבורות בשש־עשריות: כלל האוקטבה והמעגל', [cl('cadence-octave', 3), cl('cadence-circle', 3, true)], 'major', LADDER(8)),
+        L('accomp', 30, 'Left-hand block chords: I–IV–V–I', 'אקורדים סגורים ביד שמאל: I–IV–V–I', [cl('cadence-1', 4)]),
+        L('accomp', 31, 'Left-hand block chords and the waltz bass, major and minor', 'אקורדים סגורים ביד שמאל ובס ואלס, מז׳ור ומינור', [cl('cadence-64', 4), cl('cadence-64', 4, true), cl('cadence-1', 6), cl('cadence-64', 4, false, 'RL')]),
+        L('accomp', 32, 'Alberti bass in 8ths through the cadence, major and minor', 'בס אלברטי בשמיניות לאורך הקדנצה, מז׳ור ומינור', [cl('cadence-64', 5), cl('cadence-64', 5, true), cl('cadence-64', 5, false, 'RL')], 'major', LADDER(3)),
+        L('accomp', 33, 'Waltz bass through the circle, major and minor', 'בס ואלס לאורך המעגל, מז׳ור ומינור', [cl('cadence-circle', 6), cl('cadence-circle', 6, true), cl('cadence-circle', 6, false, 'RL')]),
+        L('accomp', 34, 'Broken chords 1-5-8-5: ii6 and V/V', 'אקורדים שבורים 1-5-8-5: ii6 ו־V/V', [cl('cadence-ii6', 7), cl('cadence-vofv', 7), cl('cadence-ii6', 7, true), cl('cadence-vofv', 7, false, 'RL')], 'major', LADDER(5)),
+        L('accomp', 35, 'Alberti bass in 16ths: deceptive cadence and the circle', 'בס אלברטי בשש־עשריות: קדנצה מטעה והמעגל', [cl('cadence-deceptive', 8), cl('cadence-circle', 8, true), cl('cadence-deceptive', 8, false, 'RL')], 'major', LADDER(6)),
+        L('accomp', 36, 'Arpeggiated left hand 1-5-10-5, major and minor', 'יד שמאל בארפג׳יו 1-5-10-5, מז׳ור ומינור', [cl('cadence-rcm9', 9), cl('cadence-rcm9', 9, true), cl('cadence-rcm9', 9, false, 'RL')], 'major', LADDER(7)),
+        L('accomp', 37, 'Alberti bass in 16ths: Neapolitan and augmented 6th', 'בס אלברטי בשש־עשריות: נפוליטנית ושישית מוגדלת', [cl('cadence-n6', 8), cl('cadence-aug6', 8), cl('cadence-n6', 8, true), cl('cadence-aug6', 8, true), cl('cadence-aug6', 8, false, 'RL')], 'major', LADDER(8)),
       ],
     },
     {

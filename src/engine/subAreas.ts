@@ -174,10 +174,10 @@ export const subsOfArea = (area: PianoAreaId): PianoSubId[] => SUB_AREAS.filter(
  *  k-phrase step = melodic; k-ear-5/6/7 and -10…16 = harmonic; k-ear-8 and -17…23 = transpose). Families are containers only. */
 const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-first', { fingers: [1, 2, 5, 6], scales: [3, 4], reading: [7, 8], pieces: [9], build: [10], comping: [11] }],
-  ['scales', { scales: range(1, 40) }],
-  ['arpeggios', { arpeggios: range(1, 23) }],
+  ['scales', { scales: range(1, 42) }],
+  ['arpeggios', { arpeggios: range(1, 31) }],
   ['cadences', { connect: range(1, 16) }],
-  ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], scales: [7, 8] }],
+  ['fingers', { fingers: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], scales: [7, 8] }],
   ['control', { dynamics: [3, 4, 5, 13, 14, 15, 16, 19, 20, 21], articulation: [1, 2, 9, 17, 18], balance: [6, 7, 8, 28, 29, 30], reading: [11, 12], pedal: [10] }],
   ['advanced', { fingers: [1, 3, 4, 5, 8, 9, 10], hands: [2, 6, 7, 11], articulation: [12, 13] }],
   ['harris', { lines: [2, 3, 4, 5, 6, 7, 8, 11, 12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29], scales: [1, 25, 26], build: [9, 10], connect: [13] }],
@@ -192,7 +192,7 @@ const ROWS: [string, Partial<Record<PianoSubId, number[]>>][] = [
   ['k-bebop', { vocabulary: [1, 2, 3, 4, 5, 6, 9, 10], lines: [8], lhharmony: [7, 11] }],
   // SOLO v0.6 §10.3: the mixed patterns (stride, walking-and-stride groups) home in LH harmony and credit Bass by component
   // (STEP_ALSO); accomp-7 (pop LH: the 1-5-8-9-10 sweep, a line that never strikes a note again: lhParts.ts) Bass, as §10.3
-  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], bass: [2, 5, 7, 8], comping: [6] }],
+  ['accomp', { lhharmony: [1, 3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, ...range(30, 37)], bass: [2, 5, 7, 8, ...range(21, 29)], comping: [6] }],
   ['k-ear', { harmonic: [5, 6, 7, 10, 11, 12, 13, 14, 15, 16], melodic: [1, 2, 3, 4, 9], transpose: [8, 17, 18, 19, 20, 21, 22, 23] }],
   ['k-rhythm', { subdivision: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], oddmeter: [4], pulse: range(16, 25) }],
   ['k-vl', { connect: range(1, 8) }],
@@ -299,6 +299,9 @@ const ALSO_ROWS: [string, number[], AlsoCredit[]][] = [
   ['k-lh', [2, 3, 4, 7, 8, 9, 17], [{ sub: 'bass', part: 'bass' }]],
   ['k-harm', [2], [{ sub: 'bass', part: 'bass' }]],
   ['accomp', [3, 4, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], [{ sub: 'bass', part: 'bass' }]],
+  // the classical mixed figures credit Bass by their bass part: the waltz (bass, chord, chord: accomp-31's waltz item,
+  // accomp-33) and the broken chords 1-5-8-5 / 1-5-10-5 (accomp-34, -36: the bass on its own onset)
+  ['accomp', [31, 33, 34, 36], [{ sub: 'bass', part: 'bass' }]],
   ['k-nola', [1, 2, 3, 4, 5, 9], [{ sub: 'bass', part: 'bass' }]],
   ['k-cadlib', [11, 19], [{ sub: 'bass', part: 'bass' }]],
   ['k-tex', [4, 5, 7, 9, 13, 17, 21, 22, 37], [{ sub: 'bass', part: 'bass' }]],

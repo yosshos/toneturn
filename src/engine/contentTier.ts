@@ -211,6 +211,27 @@ export const TIER_OVERRIDE: Readonly<Record<string, Ov>> = Object.fromEntries<Ov
     ['k-modes-4', 6, 'piano-depth A §12 A6', 'bebop dominant hands together, one level after each hand (k-modes-3, L5)'],
     ['scales-34', 6, 'piano-depth A §12 A6', 'bebop scales hands together, one level after each hand'],
   ]),
+  // AUDIT-TECH-CANON §6 #2–#4 (2026-12-18; SPEC-TECHNIQUE §4.13): the technique canon gaps, each at the level its
+  // board line asks (RCM Piano Syllabus 2022 Technical Requirements; ABRSM Piano 2021–22 scale requirements).
+  ...([
+    ['arpeggios-24', 5, 'RCM L5: "Dominant 7th - with inversions, HS, 1 octave", Broken'],
+    ['arpeggios-25', 5, 'RCM L5: "Dominant 7th - with inversions, HS, 1 octave", Blocked'],
+    ['arpeggios-26', 6, 'RCM L6: "Leading-Tone Dim. 7th - with inversions, HS, 2 octaves", Broken'],
+    ['arpeggios-27', 6, 'RCM L6: "Leading-Tone Dim. 7th - with inversions, HS, 2 octaves", Blocked'],
+    ['arpeggios-28', 7, 'RCM L7: "Dominant 7th / Leading-Tone Dim. 7th - with inversions, HT, 2 octaves", Broken'],
+    ['arpeggios-29', 7, 'RCM L7: "Dominant 7th / Leading-Tone Dim. 7th - with inversions, HT, 2 octaves", Blocked'],
+    ['arpeggios-30', 7, 'RCM L9: "Dominant 7th / Leading-Tone Diminished 7th Arpeggios, with inversions": the left hand alone first (the right hand is arpeggios-10 / -11, L7 / L6)'],
+    ['arpeggios-31', 8, 'RCM L9: "Dominant 7th / Leading-Tone Diminished 7th Arpeggios, with inversions, HT, 4 octaves"'],
+    ['scales-41', 5, 'ABRSM G5: chromatic contrary-motion scale, "hands starting a major third apart" (LH F#, RH A#)'],
+    ['scales-42', 7, 'ABRSM G7: chromatic contrary-motion scale, hands starting a minor third apart (LH C#, RH E)'],
+    ['fingers-19', 6, 'tremolo, broken octaves: Hanon Part III "tremolos"; no board lists tremolo; AUDIT-TECH-CANON §3 band L6–8'],
+    ['fingers-20', 7, 'chord tremolo: Dohnanyi No. 17a broken-chord tremolo; one level after the broken octaves'],
+  ] as [string, number, string][]).map(([id, t, why]): [string, Ov] => [id, ov(t, 'AUDIT-TECH-CANON §6', why)]),
+  // SPEC-ETUDES §10 Q10 / owner decision 7 (2026-12-18; SPEC-PIANO-DEPTH §13): the classical left hand in Solo, one level
+  // per step, the figure and the progression rising together (no board grades accompaniment figures: the level is the
+  // spec's grid; ABRSM's cadence and chord-naming requirements set where each progression first appears).
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((t): [string, Ov] => [`accomp-${21 + t}`, ov(t, 'SPEC-PIANO-DEPTH §13 (Solo bass, classical)', `classical bass figure, level ${t}`)]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((t): [string, Ov] => [`accomp-${29 + t}`, ov(t, 'SPEC-PIANO-DEPTH §13 (Solo left-hand harmony, classical)', `classical left-hand figure, level ${t}`)]),
   // SPEC-LH-FOUNDATIONS §4 (2026-12-17, append only): each new step at the tier of the first step it prepares (a written
   // voicing at or below its first use, an LH-alone stage at or below its hands-together step)
   ...depth([

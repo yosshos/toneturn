@@ -46,8 +46,8 @@ const EMPTY_BEFORE = 46;
 const LATER_FILLED = ['hands@1', 'connect@1', 'balance@1', 'balance@2', 'pedal@5', 'pedal@6', 'subdivision@3', 'subdivision@5', 'subdivision@7', 'subdivision@8', 'pulse@0', 'pulse@1', 'pulse@3', 'pulse@5', 'pulse@6', 'pulse@7'];
 /** Cells emptied later by an approved re-tier: SPEC-LEVELS-BY-COMBINATION R2 moved control-2 (portato) to L5. */
 // + the standards sub-area's cells (SPEC-STANDARDS-LIBRARY §14.2: tunes, no drill steps by design)
-// + SOLO v0.6 §10.5 V4: Bass L7 (only mixed items, credited by their also-records)
-const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`), 'bass@7'];
+// (SOLO v0.6 §10.5 V4 emptied Bass L7; the classical left hand's accomp-28 fills it again, 2026-12-18)
+const LATER_EMPTIED = ['articulation@1', ...Array.from({ length: 9 }, (_, l) => `standards@${l}`)];
 const ALL12 = Array.from({ length: 12 }, (_, k) => k);
 
 describe('B10: the filled cells', () => {
