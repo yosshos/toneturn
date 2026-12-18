@@ -37,4 +37,18 @@ ROWS = [
                                      'in. Form 1-8 repeated, 9-16 repeated, as printed. Tempo: half note = 100 as printed (written '
                                      'here as quarter = 200).'),
          technique=['velocity', 'scales'], family='fingers', part='fingers', essential=False, timing='strict', tempo=200),
+    dict(id='czerny-849-30', **CZERNY, **OP849,
+         title=dict(en='30 Etudes de mécanisme, Op. 849 No. 30', he='30 אטיודים של מכניקה, אופוס 849 מס׳ 30'),
+         catalogue='Op. 849 No. 30', level=7,
+         levelBasis='hint from the book\'s order: Op. 849 runs from level 4 (No. 1) to its last numbers, which are the hardest; No. 30, '
+                    'the last study (both hands in parallel sixteenth scales and broken figures at "Molto vivace", up to four octaves '
+                    'apart), is placed at level 7; no exam-board listing checked for this number',
+         sourceEdition=op849_edition('printed pp. 54-55',
+                                     'Both hands play sixteenth-note scales and turns in parallel, mostly an octave or a tenth apart; '
+                                     'the left hand sits on the treble staff in bars 3-8 and 19-22 (courtesy clefs), and plays short '
+                                     'chords on the beat in bars 7-8 and 23-24. The right hand is under an 8va sign in bars 5-8 and '
+                                     '21-24 (written here at sounding pitch, one octave above the print); the left hand is not. Bar 24 '
+                                     'ends the piece with the closing chords. Form 1-8 repeated, 9-24 repeated, as printed. Tempo: '
+                                     'half note = 80 as printed (written here as quarter = 160).'),
+         technique=['velocity', 'scales'], family='fingers', part='fingers', essential=False, timing='strict', tempo=160),
 ]
