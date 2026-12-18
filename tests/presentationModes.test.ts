@@ -308,3 +308,13 @@ describe('PM8: one chord label (no two layers)', () => {
     expect(src('src/engine/drills/chartCells.ts')).toMatch(/export function chordLabel\(/);
   });
 });
+
+describe('PM8: one keyboard component (no two layers)', () => {
+  it('bits.tsx Keyboard is gone and no <Keyboard is drawn anywhere; every keyboard is KeysPad', () => {
+    expect(src('src/ui/bits.tsx')).not.toMatch(/export function Keyboard\b/);
+    expect(srcFiles().filter((f) => /<Keyboard\b/.test(src(f)))).toEqual([]);
+    // no private keyboard component left beside KeysPad (the creator's scroll keyboard folded in too)
+    expect(srcFiles().filter((f) => /function Keyboard\b/.test(src(f)))).toEqual([]);
+    for (const f of ['src/ui/Lesson.tsx', 'src/ui/NotesView.tsx', 'src/ui/NoteViews.tsx', 'src/ui/DrillCreator.tsx', 'src/ui/studio/ElementsGallery.tsx']) expect(src(f), f).toMatch(/<KeysPad\b/);
+  });
+});

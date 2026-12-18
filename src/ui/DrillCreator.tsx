@@ -2,7 +2,8 @@
 // type degrees with rhythm, or record it on MIDI; choose hands, movement, keys, tempo, what is graded; preview and
 // listen in any key; start from presets or a built-in drill; share as a short code. Pure logic in engine/drills/custom.ts.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { KeysPad } from './Instrument';
 import '../creator.css';
 import type { CustomDrill, DrillSettings, DynamicsGoal, Hand, KeyOrder } from '../engine/drills/types';
 import {
@@ -256,7 +257,6 @@ const TECHS: { t: RichNote['tech']; sym: string }[] = [
   { t: 'mute', sym: 'PM' },
 ];
 const DYNS: (DynamicsGoal | 'none')[] = ['none', 'even-p', 'even-mf', 'even-f', 'cresc'];
-const isBlack = (p: number) => [1, 3, 6, 8, 10].includes(mod(p, 12));
 const degLabel = (d: { deg: number; alt: number } | null) => (d ? `${d.alt === -1 ? '♭' : d.alt === 1 ? '♯' : ''}${d.deg}` : '');
 
 type Opts = Omit<CustomDrill, 'pattern' | 'marks' | 'lh' | 'lhMarks'>;
@@ -329,6 +329,8 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
   const rowHand: Hand = row === 'L' && indep ? 'L' : mode === 'L' ? 'L' : 'R';
   const rowTonic = guitar ? guitarTonic(c, 0) : row === 'L' && indep ? rhBase(0) - 12 : mode === 'L' ? rhBase(0) - 12 : rhBase(0);
   const tapAc = useRef<AbortController | null>(null);
+  const kLo = row === 'L' && indep ? 36 : mode === 'L' ? 36 : 48;
+  const kHi = row === 'L' && indep ? 72 : mode === 'L' ? 72 : 84;
   const sound = async (pitches: number[]) => {
     try {
       await piano.unlock();
@@ -573,7 +575,7 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
                 </div>
               )}
             </div>
-            {guitar ? <Fretboard c={c} ints={ints} tonic={rowTonic} onTap={tapPitch} /> : <Keyboard lo={row === 'L' && indep ? 36 : mode === 'L' ? 36 : 48} hi={row === 'L' && indep ? 72 : mode === 'L' ? 72 : 84} tonic={rowTonic} ints={ints} onTap={tapPitch} />}
+            {guitar ? <Fretboard c={c} ints={ints} tonic={rowTonic} onTap={tapPitch} /> : <KeysPad look="scroll" lo={kLo} hi={kHi} aid={scaleAid(kLo, kHi, rowTonic, ints)} onTap={tapPitch} />}
             <div className="dc-tools">
               <button type="button" className="btn small ghost" onClick={tapRest} data-creator-rest="1">
                 𝄽 {tx.rest}
@@ -843,39 +845,16 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
 }
 
 /** A small piano keyboard (lo..hi) with the tonic marked and scale degrees on the keys. */
-function Keyboard({ lo, hi, tonic, ints, onTap }: { lo: number; hi: number; tonic: number; ints: number[]; onTap: (p: number) => void }) {
-  const W = 30;
-  const whites: number[] = [];
-  for (let p = lo; p <= hi; p++) if (!isBlack(p)) whites.push(p);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Start scrolled to the tonic.
-    const el = ref.current;
-    const i = whites.indexOf(tonic);
-    if (el && i >= 0) el.scrollLeft = Math.max(0, i * W - 2 * W);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tonic, lo]);
-  const keys: ReactNode[] = [];
-  let wi = 0;
+/** The scale keys of the creator's keyboard (THE keyboard, KeysPad look 'scroll'): the in-scale keys labelled with their
+ *  degree, the tonic marked. */
+function scaleAid(lo: number, hi: number, tonic: number, ints: number[]): { notes: number[]; labels: string[]; tonic: number } {
+  const notes: number[] = [];
+  const labels: string[] = [];
   for (let p = lo; p <= hi; p++) {
     const d = pitchToDegree(p, tonic, ints, 'smart');
-    const inScale = !!d && d.alt === 0;
-    const cls = `dc-key ${isBlack(p) ? 'black' : 'white'} ${inScale ? 'in' : ''} ${p === tonic ? 'tonic' : ''}`;
-    const style = isBlack(p) ? { left: wi * W - W * 0.32, width: W * 0.64 } : { left: wi * W, width: W };
-    keys.push(
-      <button key={p} type="button" className={cls} style={style} onClick={() => onTap(p)} aria-label={degLabel(d) || String(p)} data-pitch={p}>
-        <span>{inScale ? degLabel(d) : ''}</span>
-      </button>,
-    );
-    if (!isBlack(p)) wi++;
+    if (d && d.alt === 0) (notes.push(p), labels.push(degLabel(d)));
   }
-  return (
-    <div className="dc-kbd-wrap" ref={ref} dir="ltr">
-      <div className="dc-kbd" style={{ width: whites.length * W }}>
-        {keys}
-      </div>
-    </div>
-  );
+  return { notes, labels, tonic };
 }
 
 /** A fretboard window around the tonic (string 1 on top, as in tab), scale degrees on the frets. */
