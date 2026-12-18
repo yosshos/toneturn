@@ -732,12 +732,12 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 623
+   "total": 652
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
    "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
-   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+   "u3[projected]: tech:scales-1=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked transcribe:keys:2=locked game:u3:staffrunner=locked rep:keys:low-road-blues=locked check:u3=locked"
   ]
  },
  "path|mid|keys|exam=false|jazz=true": {
@@ -745,12 +745,12 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 1123
+   "total": 1152
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
    "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
-   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+   "u3[projected]: tech:scales-1=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked transcribe:keys:2=locked game:u3:staffrunner=locked rep:keys:low-road-blues=locked check:u3=locked"
   ]
  },
  "path|mid|keys|exam=true|jazz=false": {
@@ -758,12 +758,12 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 623
+   "total": 652
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
    "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
-   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+   "u3[projected]: tech:scales-1=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked transcribe:keys:2=locked game:u3:staffrunner=locked rep:keys:low-road-blues=locked check:u3=locked"
   ]
  },
  "path|mid|keys|exam=true|jazz=true": {
@@ -771,12 +771,12 @@
   "progress": {
    "done": 3,
    "checked": 0,
-   "total": 1123
+   "total": 1152
   },
   "units": [
    "u1[current]: tech:k-first-2=current tech:fingers-2=open topic:play-back:1=open topic:play-back:1~u1p1=open game:u1:staffrunner=open check:u1=open",
    "u2[projected]: tech:k-ear-1=locked tech:k-first-3=locked tech:fingers-3=locked topic:key-scales:1=locked topic:key-read:2=locked game:u2:staffrunner=locked check:u2=locked",
-   "u3[projected]: lesson:chord-intro=locked tech:scales-1=locked lesson:degrees-135=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked topic:key-read:3=locked rep:keys:low-road-blues=locked check:u3=locked"
+   "u3[projected]: tech:scales-1=locked tech:k-first-4=locked tech:k-ear-2=locked topic:key-notes:1=locked tech:fingers-4=locked transcribe:keys:2=locked game:u3:staffrunner=locked rep:keys:low-road-blues=locked check:u3=locked"
   ]
  },
  "path|mid|guitar|exam=false|jazz=false": {

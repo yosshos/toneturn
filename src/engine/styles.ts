@@ -302,8 +302,9 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   ...each('k-ear', [10, 11, 13, 14, 15, 16], 'jazz'),
   // Sight-reading from L4 is V: score reading is shared, the lead sheet is jazz
   ...each('k-read', [14], 'jazz'),
-  // Solo · left hand is V: the Alberti bass is classical
-  ...each('accomp', [1], 'classical'),
+  // Solo · left hand is V: the Alberti bass is classical, and so is the classical left hand over the cadences (bass
+  // figures accomp-21…29, left-hand harmony accomp-30…37: owner decision 7, 2026-12-18)
+  ...each('accomp', [1, ...Array.from({ length: 17 }, (_, i) => 21 + i)], 'classical'),
   // the Latin form in the improvisation ladder (stage 5c, feel 'latin')
   ...each('k-istage', [29], 'jazz:latin'),
   // Pop (§1, no pop track): the L0–2 on-ramp is shared (k-first-11, pop accompaniment at L2, is shared with its family;

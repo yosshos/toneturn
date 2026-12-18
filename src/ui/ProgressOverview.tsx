@@ -4,6 +4,7 @@
 // diary show. No "0" after real practice; an empty week is one line.
 
 import { keyGaps, type GapTarget } from '../engine/practice/keyGaps';
+import { isShownArea } from '../engine/progressModel';
 import { NextGapsLine } from './AreaProgress';
 import { useMemo, type ReactNode } from 'react';
 import { useCourse } from './courseContext';
@@ -111,7 +112,7 @@ function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; 
   const gated = (course === 'ear' || course === 'voice') && !jazzOn;
   const view = useCourseView(course, progress, gated);
   const tv = useTrackLevels(course, progress);
-  const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
+  const areas = view.areas.filter((a) => isShownArea(a, gated));
   const played = areas.filter((a) => a.status !== 'not-started');
   // SPEC-MULTI-TRACK §2.1: two or more tracks — the compact table (a column per track) in place of the one-shape radar
   if (isMulti(tv))
