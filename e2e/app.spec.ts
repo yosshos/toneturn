@@ -69,8 +69,8 @@ test.describe('lesson', () => {
     await expect(lessonComplete(page)).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-sf-fact="accuracy"]')).toContainText('3/3');
     // Quick, right first time, no replays: a full fluency score.
-    await expect(page.locator('.fluency-score')).toHaveAttribute('data-score', '100');
-    await expect(page.locator('.star.won')).toHaveCount(3);
+    await expect(page.locator('[data-sf-fact="score"] dd')).toHaveText('100');
+    await expect(page.locator('[data-sf-fact="stars"] dd')).toHaveText('3 / 3');
     await expect(page.getByRole('button', { name: /Replay 1/ })).toBeVisible();
     await page.getByRole('button', { name: 'Home' }).click();
     // Today (SPEC-TODAY; chrome polish d3d6ebc88): the workout card — no topic list, no tools, no account card; the
