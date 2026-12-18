@@ -1,6 +1,6 @@
-# SPEC: Piano sub-area depth (v1.2, 2026-12-15)
+# SPEC: Piano sub-area depth (v1.3, 2026-12-18)
 
-Doc status: draft — v1.2 (2026-12-15): Q12 answered by the owner (the LH under an RH line in Solo credits Solo + the shared voicing / comp-rhythm vocabulary, never the Comping level; a bass line credits Solo + Time; STANDARDS v1.4 §13); v1.1 (2026-12-15) aligns with SPEC-SOLO-PIANO v0.4: Comping is jazz only (Q13 superseded), PD rags and stride scores are Repertoire examples, Q12 reopened as an owner question; v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
+Doc status: draft — v1.3 (2026-12-18): §6, the classical left hand in Solo (owner decision 7); v1.2 (2026-12-15): Q12 answered by the owner (the LH under an RH line in Solo credits Solo + the shared voicing / comp-rhythm vocabulary, never the Comping level; a bass line credits Solo + Time; STANDARDS v1.4 §13); v1.1 (2026-12-15) aligns with SPEC-SOLO-PIANO v0.4: Comping is jazz only (Q13 superseded), PD rags and stride scores are Repertoire examples, Q12 reopened as an owner question; v1, all six group sections written (A, B, C = SPEC-TIME-DEPTH, D, E, pedal = SPEC-PEDAL); the one compatibility matrix in SPEC-VARIATION-LOAD §18 with docs/piano-depth/matrix.json; the sections' amendments applied to their target specs; the owner approved all 20 section defaults on 2026-12-14 (TIME-DEPTH and PEDAL canonical, A / B / D / E approved drafts); 3 matrix questions open (2026-12-14)
 
 The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply as Touch, Time and Pedal:
 - the level range;
@@ -161,3 +161,40 @@ The owner asked on 2026-12-14 that EVERY piano sub-area be specified as deeply a
     - וריאציית יד שמאל על לחנים מגיליון מובילים: לפי הכלל שלך וריאציה של יצירה נזקפת רק ל־<bdi>Touch</bdi> או ל־<bdi>Time</bdi>. ברירת מחדל: לא להציע אותה.
 23. **Pedal in improvisation** on the Level 6 ballad stages, graded against the chart's chords. **Default: not in the first version;** added later only with your OK.
     - פדל באלתור בשלבי הבלדה של רמה 6: ברירת מחדל: לא בגרסה הראשונה, ורק באישורך.
+
+## 6. The classical left hand in Solo piano (owner decision 7, 2026-12-18)
+
+SPEC-ETUDES §8.3 / §10 Q10: a classical learner progresses in Solo piano on classical material. The material comes from the standard accompaniment figures over the cadence engine's own progressions (`genClassicLH`; the voicing is `cadenceVoices`, shared with `genCadence`). There are no composed melodies. Hands together, the right hand holds the progression's own top voice.
+
+Each step is one level, and the figure and the progression rise together. No board grades accompaniment figures, so the level comes from this grid. Each progression enters where ABRSM's cadence and chord requirements first place it. Every step plays in all 12 keys. The target is the shared nps ladder at the step's level, via `levelTempoOf`. Block chords and the waltz carry no nps, like blocked chords. All steps are tagged *classical*.
+
+**Solo · bass** (single notes and octaves: the bass line is the part)
+
+| Step | Level | Figure | Progressions | ♩ start→target |
+|---|---|---|---|---|
+| accomp-21 | 0 | bass in quarters | I–IV–V–I | 86→108 |
+| accomp-22 | 1 | bass in quarters | cadential 6/4, major and minor | 96→120 |
+| accomp-23 | 2 | drum bass, 8ths | cadential 6/4, major and minor | 53→66 |
+| accomp-24 | 3 | drum bass, 8ths | the circle, ii6 | 65→81 |
+| accomp-25 | 4 | broken octaves, 8ths | cadential 6/4, major and minor | 79→99 |
+| accomp-26 | 5 | broken octaves, 8ths | the circle, V/V | 96→120 |
+| accomp-27 | 6 | broken octaves, 8ths | deceptive, Neapolitan, augmented 6th | 115→144 |
+| accomp-28 | 7 | broken octaves, 16ths | cadential 6/4; I–vi–IV–V6/4–V7–I (the RCM L9 cadence), major and minor | 64→80 |
+| accomp-29 | 8 | broken octaves, 16ths | the rule of the octave (Fenaroli); the circle in minor | 71→89 |
+
+**Solo · left-hand harmony** (chords and broken chords)
+
+| Step | Level | Figure | Progressions | ♩ start→target |
+|---|---|---|---|---|
+| accomp-30 | 1 | block chords, quarters | I–IV–V–I | untimed |
+| accomp-31 | 2 | block chords; waltz bass (3/4) | cadential 6/4, major and minor | untimed |
+| accomp-32 | 3 | Alberti, 8ths | cadential 6/4, major and minor | 65→81 |
+| accomp-33 | 4 | waltz bass (3/4) | the circle, major and minor | untimed |
+| accomp-34 | 5 | broken chord 1-5-8-5, 8ths | ii6, V/V | 96→120 |
+| accomp-35 | 6 | Alberti, 16ths | deceptive, the circle in minor | 58→72 |
+| accomp-36 | 7 | arpeggiated 1-5-10-5, 8ths | I–vi–IV–V6/4–V7–I, major and minor | 127→159 |
+| accomp-37 | 8 | Alberti, 16ths | Neapolitan, augmented 6th | 71→89 |
+
+- **Credit.** The mixed figures (waltz, 1-5-8-5, 1-5-10-5: the bass has its own onset) also credit Solo · bass by their bass part (`ALSO_ROWS`). The cell `bass@7` is filled again, so it is no longer a known-empty cell.
+- **Still empty.** Classical Solo · melody with chords has no step. Without a public-domain source, it would need composed melodies, which the rules forbid. The existing "no source" rule waives the cell.
+- **Tests.** `tests/pianoCanonGaps.test.ts`: every step in 12 keys, chord tones only, the grid, the tiers, the sub-areas and the tags.

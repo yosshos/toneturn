@@ -617,7 +617,7 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
   const apart = chromApart ? 3 : 2;
   // ABRSM Piano 2021–22, Grade 5 "hands starting a major third apart" (LH F♯, RH A♯) and Grade 7 (LH C♯, RH E, a minor
   // third): the chromatic scale in contrary motion with the RH starting `option` semitones (4 or 3) above the LH, which
-  // starts on the key note; both hands go outward and back (AUDIT-TECH-CANON §1, SPEC-TECHNIQUE §4.13)
+  // starts on the key note; both hands go outward and back (AUDIT-TECH-CANON §1, SPEC-TECHNIQUE §4.11)
   const contraryOff = !custom && type === 'chromatic' && motion === 'contrary' && (s.option === 3 || s.option === 4) ? s.option : 0;
   const octavesKind = s.kind === 'octaves';
   let base = rhBase(s.key);
@@ -2027,7 +2027,7 @@ function genAlberti(s: DrillSpec, melody: boolean): Drill {
 }
 
 /**
- * The classical left hand (SPEC-ETUDES §8.3 / §10 Q10, owner decision 7 of 2026-12-18; SPEC-PIANO-DEPTH §13): the standard
+ * The classical left hand (SPEC-ETUDES §8.3 / §10 Q10, owner decision 7 of 2026-12-18; SPEC-PIANO-DEPTH §6): the standard
  * accompaniment figures of the classical style over the cadence progressions of the cadence engine (`clh:<cadence kind>`;
  * cadenceProg, its smooth bass line cadenceBass and, hands together, the top voice of the voiced cadence). No melody is
  * composed: the right hand, when it plays, holds the cadence's own top voice. `option` is the figure:
@@ -7460,7 +7460,7 @@ export function buildCatalog(): FamilyDef[] {
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom-dim' }),
           sc({ hands: 'RL', octaves: 4, perBeat: 4, scale: 'dom5-dim' }),
         ], 'major', [SN[3], SN[7]]),
-        // AUDIT-TECH-CANON §1 / §6 #3 (SPEC-TECHNIQUE §4.13): the chromatic scale in contrary motion with the hands starting
+        // AUDIT-TECH-CANON §1 / §6 #3 (SPEC-TECHNIQUE §4.11): the chromatic scale in contrary motion with the hands starting
         // a major 3rd apart (ABRSM Piano 2021–22, Grade 5: LH F♯, RH A♯) and a minor 3rd apart (Grade 7: LH C♯, RH E), 2
         // octaves, every key (the LH on the key note); the speed is the level's (gradeSpeeds)
         L('scales', 41, 'Chromatic in contrary motion, hands a major 3rd apart', 'כרומטי בתנועה נגדית, הידיים בהפרש טרצה גדולה', [sc({ hands: 'RL', scale: 'chromatic', octaves: 2, motion: 'contrary', option: 4 })]),
@@ -7597,7 +7597,7 @@ export function buildCatalog(): FamilyDef[] {
           ar({ hands: 'R', octaves: 2, minor: true }),
           ar({ hands: 'L', octaves: 2, minor: true }),
         ], 'major', [AN[0], AN[1]]),
-        // AUDIT-TECH-CANON §1 / §6 #2 (canon-gap A22; SPEC-TECHNIQUE §4.13): RCM Piano Syllabus 2022 "Dominant 7th - with
+        // AUDIT-TECH-CANON §1 / §6 #2 (canon-gap A22; SPEC-TECHNIQUE §4.11): RCM Piano Syllabus 2022 "Dominant 7th - with
         // inversions" and "Leading-Tone Dim. 7th - with inversions", broken and blocked: hands separately at Levels 5 (V7) and 6
         // (vii°7), hands together from Level 7. Then the four-note arpeggios from every inversion (RCM Level 9 "with
         // inversions, HT, 4 octaves"): the left hand (the right is arpeggios-10 / -11), then hands together over 4 octaves.
@@ -7755,7 +7755,7 @@ export function buildCatalog(): FamilyDef[] {
         L('fingers', 16, 'Hanon Nos. 6–10, hands together', 'האנון מס׳ 6–10, ידיים יחד', [6, 7, 8, 9, 10].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[2], SN[4]]),
         L('fingers', 17, 'Hanon Nos. 11–15, hands together', 'האנון מס׳ 11–15, ידיים יחד', [11, 12, 13, 14, 15].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4 })), 'major', [SN[3], SN[5]]),
         L('fingers', 18, 'Hanon Nos. 16–20, hands together', 'האנון מס׳ 16–20, ידיים יחד', [16, 17, 18, 19, 20].map((o) => f({ kind: 'hanon', hands: 'RL', option: o, perBeat: 4, ...(o === 20 ? { octaves: 3 } : {}) })), 'major', [SN[3], SN[5]]),
-        // AUDIT-TECH-CANON §3 / §6 #4 (SPEC-TECHNIQUE §4.13): measured tremolo, rotation (Hanon Part III "tremolos";
+        // AUDIT-TECH-CANON §3 / §6 #4 (SPEC-TECHNIQUE §4.11): measured tremolo, rotation (Hanon Part III "tremolos";
         // Dohnányi No. 17a broken-chord tremolo). No exam board lists it (ABRSM / RCM technique: none); placed by the audit's
         // L6–8 band beside rotation (fingers-12, L7): broken octaves at L6, the chord tremolo at L7. Each hand, every key.
         L('fingers', 19, 'Tremolo in broken octaves, each hand', 'טרמולו באוקטבות שבורות, כל יד', [f({ kind: 'tremolo', perBeat: 4 }), f({ kind: 'tremolo', hands: 'L', perBeat: 4 })], 'major', LADDER(6)),
@@ -8301,7 +8301,7 @@ export function buildCatalog(): FamilyDef[] {
         // LH, before the stride steps that put a head or a free RH over it
         L('accomp', 19, 'Stride, RH: guide tones in rhythm', 'סטרייד, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-single'), hands: 'RL', rung: 2 }, { ...st('tpl:fifties', 'stride-octave'), hands: 'RL', rung: 2, rungOp: 1 }], [0, 7, 5]),
         L('accomp', 20, 'Stride tenths, RH: guide tones in rhythm', 'סטרייד בדצימות, יד ימין: צלילים מנחים בקצב', [{ ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2 }, { ...st('lv:turnaround', 'stride-tenth'), hands: 'RL', rung: 2, rungOp: 2 }], [0, 7, 5]),
-        // The classical left hand (owner decision 7, 2026-12-18; SPEC-ETUDES §8.3 / §10 Q10; SPEC-PIANO-DEPTH §13): the
+        // The classical left hand (owner decision 7, 2026-12-18; SPEC-ETUDES §8.3 / §10 Q10; SPEC-PIANO-DEPTH §6): the
         // classical accompaniment figures over the cadence engine's progressions (genClassicLH), every key, major and minor,
         // one figure × progression grid rising by level. Solo · bass: 21–29; Solo · left-hand harmony: 30–37. No melody is
         // composed (hands together the RH holds the cadence's own top voice). Single-note figures read the shared speed
