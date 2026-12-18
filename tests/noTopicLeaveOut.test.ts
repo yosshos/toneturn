@@ -17,7 +17,8 @@ describe('no topic leave-out (owner 2026-12-03)', () => {
     for (const f of ['src/ui/Intake.tsx', 'src/ui/SettingsScreen.tsx', 'src/ui/Onboarding.tsx']) {
       expect(src(f), f).not.toMatch(/pathLeaveOut|pathHidden|leaveAreas|\bleaveOut\b/);
     }
-    for (const f of ['src/ui/Intake.tsx', 'src/ui/SettingsScreen.tsx']) {
+    // SPEC-COURSE-ENTRY §3.4 (v0.2): the modes are each course's (Course settings); the questionnaire no longer asks (D7)
+    for (const f of ['src/ui/CourseEntry.tsx']) {
       expect(src(f), f).toMatch(/noSing/);
       expect(src(f), f).toMatch(/noMic/);
     }
