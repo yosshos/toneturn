@@ -249,4 +249,15 @@ describe('wo-cold (§5 test 6): sessions under 2 h apart are one session', () =>
     expect(sessionsOf([{ at: '2026-12-18T23:30:00Z' }, { at: '2026-12-19T00:40:00Z' }])).toHaveLength(1);
     expect(sessionsOf([{ at: t0 }, { at: t0 + h }, { at: t0 + 4 * h }])).toHaveLength(2);
   });
+  it('no new owed credit: a second workout under 2 h later joins the same session of the coverage window; 2 h later is a new visit', async () => {
+    const { noteCover, sessionCover } = await import('../src/engine/dailyAllocation');
+    let log = noteCover({}, 'keys', '2026-12-18T08:00', ['technique', 'harmony']);
+    log = noteCover(log, 'keys', '2026-12-18T09:30', ['technique']);
+    expect(sessionCover(log, 'keys', '2026-12-19', 7).done.technique).toBe(1);
+    // and while it lasts it is this session, not a past one (the plan's own session is never credited)
+    expect(sessionCover(log, 'keys', '2026-12-18', 7, '2026-12-18T09:45').done.technique ?? 0).toBe(0);
+    log = noteCover(log, 'keys', '2026-12-18T11:30', ['technique']);
+    expect(sessionCover(log, 'keys', '2026-12-19', 7).done.technique).toBe(2);
+    expect(Object.keys(log.keys!)).toHaveLength(2);
+  });
 });

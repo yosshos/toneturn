@@ -256,7 +256,7 @@ import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
 import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
 import { drillXp } from '../engine/drills/events';
-import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
+import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
 import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
 import { axesOf, daTiltLine, noteCover, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
@@ -4218,7 +4218,7 @@ export function App() {
     // classic one; every pick through the one offer gate. Any failure falls back to the classic plan.
     if (daOn(s, course.id) && !tmpl) {
       try {
-        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
+        const da = daPlan({ s, starts: startsNow(), ds: dsW, items: progress.drillItems ?? {}, course: course.id, day: today, now: sessionStamp(today), T: Math.max(5, baseMinutes - (teacherTp ? teacherTp.minutes - teacherTp.extend : 0)), reviewsDue: inp.reviewsDue, view: pathView, midi: !!s.midiInput, input: !!s.midiInput || !s.noMic, currentPiece: course.id === 'keys' ? curPiece : null, ledger: ledgerFromDays(dayRowsOf(progress.axisRows), course.id), testClean: testCleanNow, ...(pieceLinks.length ? { pieceLinks } : {}), studioSessions: studioSessionsOf(axisReaders(progress.axisRows).improvLog(course.id), Object.values(progress.drillItems ?? {}).flatMap((st) => (st.history ?? []).map((h) => Date.parse(h.at)))), ...(course.id === 'voice' ? { voice: { vocal: progress.vocal, axisRows: progress.axisRows, mic: !s.noMic } } : {}), round: (claimed) => {
           // SKILLS-FIX §1.4: the session's round after the warm-up (never its material)
           const c = planBlockRound({ ...roundWorld(course.id), claimed });
           return c ? { area: c.area, t: c.t, minutes: c.minutes } : null;
@@ -4323,7 +4323,7 @@ export function App() {
       // docs/BUILD-DA-SLICE-1.md: the areas the new daily workout practised today (the week's count and the doses)
       if (r.blocks.some((b) => b.id.startsWith('da-'))) {
         const ax = practisedAxes(r);
-        if (ax.length) saveCover(noteCover(loadCover(), (r.course ?? wCourse) as CourseId, r.day, ax));
+        if (ax.length) saveCover(noteCover(loadCover(), (r.course ?? wCourse) as CourseId, sessionStamp(r.day), ax));
       }
       const waitingNow = [...unitRemaining(pathView).byArea.entries()].filter(([, n]) => n > 0).map(([a]) => a);
       if (waitingNow.length) logAreaDay(r.day, areaMinutes(r, waitingNow));
@@ -4803,7 +4803,7 @@ export function App() {
         const a = blockAxis(b);
         if (a) plan[a] = (plan[a] ?? 0) + b.minutes;
       }
-      const practised = Object.entries(own).filter(([d]) => d >= week.start && d <= today).flatMap(([, ax]) => ax);
+      const practised = Object.entries(own).filter(([k]) => k.slice(0, 10) >= week.start && k.slice(0, 10) <= today).flatMap(([, ax]) => ax);
       const order = axesOf(wCourse as CourseId, tracksOf(s, wCourse as CourseId).tracks).map((a) => a.id);
       const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
       const axes = [...new Set([...da.axes, ...da.waiting, ...practised])].sort((a, b) => rank(a) - rank(b));

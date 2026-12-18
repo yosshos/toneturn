@@ -31,7 +31,6 @@ import {
   type DaTilt,
   coverInAreaIds,
   daSupported,
-  daysLeftOf,
   doseQuota,
   VOICE_DA_ON,
   dosesOwed,
@@ -43,7 +42,7 @@ import {
   cellPool,
   recommendedMinimum,
   sessionOrder,
-  weekCover,
+  sessionCover,
   weekIndexOf,
   weeklyCountOf,
   type AxisHost,
@@ -72,6 +71,10 @@ import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 const COVER_KEY = 'toneturn.daCover';
 /** SKILLS-FIX §2.4: the cover log's id version (2 = area ids); a log without it was written in DA section ids. */
 const COVER_IDS_KEY = 'toneturn.daCover.ids';
+/** A session's cover key: the day and the local time now, `YYYY-MM-DDTHH:MM` (SPEC-WORKOUT-SUBAREA §4.3). */
+export function sessionStamp(day: string, at: Date = new Date()): string {
+  return `${day}T${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+}
 export function loadCover(): CoverLog {
   try {
     const raw: CoverLog = JSON.parse(localStorage.getItem(COVER_KEY) ?? '{}') ?? {};
@@ -140,6 +143,9 @@ export interface Ctx {
   /** Any input that can measure playing (MIDI or the microphone). */
   input: boolean;
   cover?: CoverLog;
+  /** This session's local time `YYYY-MM-DDTHH:MM` (SPEC-WORKOUT-SUBAREA §4.3: the coverage window counts sessions; earlier
+   *  practice under COLD_GAP_H is this session). Absent: today's entries are this session. */
+  now?: string;
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
@@ -625,7 +631,8 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const log = c.cover ?? loadCover();
   // DA §11.2 (v12): one week start everywhere — the streak's dated week start (absent: Monday, as before)
   const ws = weekStartOn(c.s.weekStartLog, c.day, c.s.weekStart);
-  const wc = weekCover(log, c.course, c.day, ws);
+  // SPEC-WORKOUT-SUBAREA §4.3: the weekly count counts sessions (two a day count twice; under 2 h apart is one)
+  const wc = sessionCover(log, c.course, c.day, pace.sessions, c.now, ws);
   const count = weeklyCountOf(c.course, pace, row);
   const quota = doseQuota(c.course, pace.sessions, pace.minutes, weekIndexOf(c.day, ws), row);
   const owed = dosesOwed(log, c.course, c.day, quota, ws);
@@ -633,9 +640,9 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const concept = (c.s.pathMode ?? 'guide') === 'guide' ? conceptStepOf(c.view, skippedSteps([], c.s.conceptSkips)) : null;
   const alloc = allocate({
     T,
-    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, daysSince: wc.since[a.id] ?? 14 })),
+    axes: axes.filter((a) => !a.dose).map((a) => ({ id: a.id, share: a.share, floor: src.floorOf?.(a.id, T) ?? a.floor, coverable: src.coverable(a.id, a.host), gap: lag[a.id] ?? 0, weekDone: wc.done[a.id] ?? 0, sessionsSince: wc.since[a.id] ?? 14 })),
     weeklyCount: count,
-    daysLeft: daysLeftOf(log, c.course, c.day, pace.sessions, ws),
+    sessionsLeft: wc.left,
     reviewsDue: c.reviewsDue,
     concept: !!concept,
     doses: { time: timeLv.length > 0, touch: touchLv.length > 0, reserved: quota.cls !== 'daily' },

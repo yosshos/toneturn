@@ -16,7 +16,7 @@ const sum = (r: Record<string, number>) => Object.values(r).reduce((a, x) => a +
 const piano = axesOf('keys', ['jazz']).filter((a) => !a.dose);
 const allocOf = (tiers: Record<string, number | null>, T = 60) => {
   const gap = areaGapShares(axesOf('keys', ['jazz']), tiers);
-  const inp: AllocInput = { T, axes: piano.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: gap[a.id] ?? 0 })), weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
+  const inp: AllocInput = { T, axes: piano.map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: true, gap: gap[a.id] ?? 0 })), weeklyCount: 7, sessionsLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
   return allocate(inp);
 };
 const mins = (a: ReturnType<typeof allocate>, id: string) => a.segments.find((s) => s.axis === id)?.minutes ?? 0;

@@ -5,7 +5,6 @@ import {
   allocate,
   axesOf,
   belowMinimum,
-  daysLeftOf,
   doseQuota,
   dosesOwed,
   gameBlockMinutes,
@@ -18,7 +17,7 @@ import {
   projectWeek,
   sessionOrder,
   streakTargetOf,
-  weekCover,
+  sessionCover,
   weekStartOf,
   type AllocAxis,
   type CandCell,
@@ -29,7 +28,7 @@ const pianoAxes = (cov: Partial<Record<string, boolean>> = {}): AllocAxis[] =>
   axesOf('keys', ['jazz'])
     .filter((a) => !a.dose)
     .map((a) => ({ id: a.id, share: a.share, floor: a.floor, coverable: cov[a.id] ?? true, gap: 0 }));
-const base = { weeklyCount: 7, daysLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
+const base = { weeklyCount: 7, sessionsLeft: 7, reviewsDue: 0, concept: false, doses: { time: false, touch: false, reserved: false } };
 
 describe('paces, presets and the dose quota (DA §3.1, §5.1, §5.4, §8)', () => {
   it('presets by course (one row per course, SPEC-WORKOUT-SUBAREA §8); a Custom plan equal to a preset is the preset', () => {
@@ -123,7 +122,7 @@ describe('allocate (DA §3.1–§3.5)', () => {
   });
   it('a short session rotates: the areas owed this week come first, the rest wait (never an uncoverable area)', () => {
     const axes = pianoAxes({ reading: false }).map((x) => ({ ...x, weekDone: x.id === 'technique' || x.id === 'harmony' ? 3 : 0 }));
-    const a = allocate({ ...base, T: 10, weeklyCount: 3, daysLeft: 4, axes });
+    const a = allocate({ ...base, T: 10, weeklyCount: 3, sessionsLeft: 4, axes });
     const planned = a.segments.map((s) => s.axis);
     expect(planned).not.toContain('reading');
     expect(planned).not.toContain('technique');
@@ -207,16 +206,24 @@ describe('the block picks are the one engine picks (select.ts pickBudget; only c
   });
 });
 
-describe('the week record (slice 1 stand-in for the cover row)', () => {
-  it('counts this week before today, days since, practice days left and owed doses', () => {
-    let log = noteCover({}, 'keys', '2026-11-30', ['technique']); // a Monday
-    log = noteCover(log, 'keys', '2026-12-01', ['technique', 'harmony', 'dose-time']);
-    log = noteCover(log, 'keys', '2026-12-01', ['technique']);
+describe('the coverage record (SPEC-WORKOUT-SUBAREA §4.3: sessions, not days)', () => {
+  it('counts this week\'s sessions before this one, sessions since, the sessions left and owed doses', () => {
+    let log = noteCover({}, 'keys', '2026-11-30', ['technique']); // an older day entry: one session
+    log = noteCover(log, 'keys', '2026-12-01T08:00', ['technique', 'harmony', 'dose-time']);
+    log = noteCover(log, 'keys', '2026-12-01T09:10', ['technique']); // under 2 h later: the same session
+    log = noteCover(log, 'keys', '2026-12-01T19:00', ['reading']); // a second session that day
+    expect(Object.keys(log.keys!)).toHaveLength(3);
     expect(weekStartOf('2026-12-03')).toBe('2026-11-30');
-    const wc = weekCover(log, 'keys', '2026-12-03');
-    expect(wc.done).toEqual({ technique: 2, harmony: 1, 'dose-time': 1 });
-    expect(wc.since.harmony).toBe(2);
-    expect(daysLeftOf(log, 'keys', '2026-12-03', 3)).toBe(1);
+    const wc = sessionCover(log, 'keys', '2026-12-03', 3);
+    expect(wc.done).toEqual({ technique: 2, harmony: 1, 'dose-time': 1, reading: 1 });
+    expect(wc.since).toEqual({ technique: 2, harmony: 2, 'dose-time': 2, reading: 1 });
+    // 3 sessions a week, 3 done: this one is the last (≥ 1)
+    expect(wc.left).toBe(1);
+    // a new learner on a Thursday: 5 sessions a week, 4 calendar days left
+    expect(sessionCover({}, 'keys', '2026-12-03', 5).left).toBe(4);
+    // last week's sessions are not this week's visits, but they still say when an area was last practised
+    expect(sessionCover(log, 'keys', '2026-12-08', 3).done).toEqual({});
+    expect(sessionCover(log, 'keys', '2026-12-08', 3).since.reading).toBe(1);
     expect(dosesOwed(log, 'keys', '2026-12-03', { cls: '3x', time: 1, touch: 1 })).toEqual({ time: false, touch: true });
   });
 });

@@ -13,6 +13,7 @@ import { activeTilt, TILT_MAX, type TiltAnswer } from './aiTilt';
 import { countNoun } from './plural';
 import { courseRowIds, DEFAULT_TRACK, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
+import { COLD_GAP_MS } from './measureSession';
 
 // ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
 
@@ -428,17 +429,18 @@ export interface AllocAxis {
    *  of the session while it is behind the learner's weighted level in the other areas; 0 until the first measured take
    *  and on an even profile. Replaces DA §3.2's lag and its edge share (no two layers). */
   gap: number;
-  /** This week: sessions the area was practised (fed) so far, and the days since it was last practised. */
+  /** The coverage window (SPEC-WORKOUT-SUBAREA §4.3: the last sessions of a week's pace, `sessionCover`): sessions the
+   *  area was practised in, and the sessions since it was last practised. */
   weekDone?: number;
-  daysSince?: number;
+  sessionsSince?: number;
 }
 export interface AllocInput {
   T: number;
   axes: readonly AllocAxis[];
   /** The weekly count each area is owed at the pace (7 daily, 3 at 3×, 1 at 1×; §5.1). */
   weeklyCount: number;
-  /** Practice days left this week including today (≥ 1). */
-  daysLeft: number;
+  /** The window's sessions still to come, this one included (≥ 1; `sessionCover().left`). */
+  sessionsLeft: number;
   reviewsDue: number;
   /** A concept step is ready on the path today (the concept line, DA §3.6). */
   concept: boolean;
@@ -488,7 +490,7 @@ export function allocate(inp: AllocInput): Allocation {
   const reservedDoses = (inp.doses.reserved && inp.doses.time ? DOSE_MIN.time : 0) + (inp.doses.reserved && inp.doses.touch ? DOSE_MIN.touch : 0);
   const cov = inp.axes.filter((a) => a.coverable && a.share > 0);
   const owed = (a: AllocAxis) => Math.max(0, inp.weeklyCount - (a.weekDone ?? 0));
-  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.daysLeft) + 0.3 * Math.min(1, a.gap / (2 * GAP_PER_LEVEL)) + Math.min(14, a.daysSince ?? 14) / 14;
+  const prio = (a: AllocAxis) => owed(a) / Math.max(1, inp.sessionsLeft) + 0.3 * Math.min(1, a.gap / (2 * GAP_PER_LEVEL)) + Math.min(14, a.sessionsSince ?? 14) / 14;
   const ordered = [...cov].sort((a, b) => Number(owed(b) > 0) - Number(owed(a) > 0) || prio(b) - prio(a) || b.share - a.share || a.id.localeCompare(b.id));
   // the areas that fit today: floors + overhead + the fixed lines ≤ T (the review shrinks first, then the reserved doses)
   let fixedLines = review + reservedDoses;
@@ -650,13 +652,24 @@ export function coverInAreaIds(log: CoverLog): CoverLog {
   }
   return out;
 }
-/** Adds today's practised areas (idempotent); keeps the last 6 weeks. */
-export function noteCover(log: CoverLog, course: CourseId, day: string, axes: readonly string[]): CoverLog {
+/** A cover key's moment: a session key `YYYY-MM-DDTHH:MM` (local), or a whole day (an older entry: one session at noon). */
+const keyMs = (k: string): number => Date.parse(k.length > 10 ? k : `${k}T12:00`);
+/**
+ * Adds a session's practised areas (idempotent). `at` = the session's local time `YYYY-MM-DDTHH:MM` (a bare day still
+ * works: one session that day). SPEC-WORKOUT-SUBAREA §4.3, test 6: practice under COLD_GAP_H after a session is the
+ * same session — its areas join that entry, so it earns no second visit. Keeps the last 42 sessions.
+ */
+export function noteCover(log: CoverLog, course: CourseId, at: string, axes: readonly string[]): CoverLog {
   const c = { ...(log[course] ?? {}) };
-  c[day] = [...new Set([...(c[day] ?? []), ...axes])].sort();
-  const keep = Object.keys(c).sort().slice(-42);
+  const t = keyMs(at);
+  const same = at.length > 10 ? Object.keys(c).find((k) => k.length > 10 && Math.abs(keyMs(k) - t) < COLD_GAP_MS) : undefined;
+  const key = same ?? at;
+  c[key] = [...new Set([...(c[key] ?? []), ...axes])].sort();
+  const keep = Object.keys(c).sort((a, b) => keyMs(a) - keyMs(b)).slice(-42);
   return { ...log, [course]: Object.fromEntries(keep.map((d) => [d, c[d]])) };
 }
+/** The day of a cover key (the week strip and the doses read days). */
+export const coverDayOf = (k: string): string => k.slice(0, 10);
 const dayNum = (d: string) => Math.floor(Date.parse(`${d}T12:00:00Z`) / 86400000);
 /** Monday (or Sunday, `weekStart` 0) of a day's week. */
 export function weekStartOf(day: string, weekStart = 1): string {
@@ -667,29 +680,35 @@ export function weekStartOf(day: string, weekStart = 1): string {
 }
 /** A week's index (the 1× class alternates Time and Touch by it). */
 export const weekIndexOf = (day: string, weekStart = 1): number => Math.floor(Date.parse(`${weekStartOf(day, weekStart)}T12:00:00Z`) / (7 * 86400000));
-/** This week's count per area before today, and the days since each area was last practised. */
-export function weekCover(log: CoverLog, course: CourseId, today: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number> } {
+/**
+ * SPEC-WORKOUT-SUBAREA §4.3 (sessions, not days; the day-based `weekCover` is deleted): the visits are SESSIONS — two
+ * sessions in a day count twice, practice under COLD_GAP_H after one is the same session (noteCover). `done`: each
+ * area's sessions this week before this one; `since`: sessions since its last visit (1 = the last session; absent =
+ * never in the log); `left`: the sessions still to come this week, this one included (≥ 1: DA §3.1 practiceDaysLeft over
+ * sessions — the pace's `sessions` less this week's, capped by the calendar days left). This session: the entries from
+ * `now` − COLD_GAP_H on (no `now`: today's entries). The window's boundary is still the week (the key of the week's
+ * week, Q5): a rolling window of the last `sessions` sessions left the voice 3× pace short (DA-COV, 2 of 3 visits).
+ */
+export function sessionCover(log: CoverLog, course: CourseId, today: string, sessions: number, now?: string, weekStart = 1): { done: Record<string, number>; since: Record<string, number>; left: number } {
   const c = log[course] ?? {};
+  const cut = now ? keyMs(now) - COLD_GAP_MS : null;
   const from = weekStartOf(today, weekStart);
+  const past = Object.keys(c)
+    .filter((k) => (cut !== null ? keyMs(k) < cut && coverDayOf(k) <= today : coverDayOf(k) < today))
+    .sort((a, b) => keyMs(a) - keyMs(b));
   const done: Record<string, number> = {};
   const since: Record<string, number> = {};
-  for (const [d, axes] of Object.entries(c)) {
-    if (d >= today) continue;
-    for (const a of axes) {
-      if (d >= from) done[a] = (done[a] ?? 0) + 1;
-      const s = dayNum(today) - dayNum(d);
-      since[a] = Math.min(since[a] ?? 99, s);
+  let thisWeek = 0;
+  past.forEach((k, i) => {
+    const inWeek = coverDayOf(k) >= from;
+    if (inWeek) thisWeek++;
+    for (const a of c[k]) {
+      if (inWeek) done[a] = (done[a] ?? 0) + 1;
+      since[a] = Math.min(since[a] ?? 99, past.length - i);
     }
-  }
-  return { done, since };
-}
-/** Practice days left this week including today (DA §3.1 practiceDaysLeft: ≥ 1). */
-export function daysLeftOf(log: CoverLog, course: CourseId, today: string, sessions: number, weekStart = 1): number {
-  const c = log[course] ?? {};
-  const from = weekStartOf(today, weekStart);
-  const doneDays = Object.keys(c).filter((d) => d >= from && d < today).length;
+  });
   const calLeft = 7 - (dayNum(today) - dayNum(from));
-  return Math.max(1, Math.min(calLeft, sessions - doneDays));
+  return { done, since, left: Math.max(1, Math.min(calLeft, sessions - thisWeek)) };
 }
 /** Doses fed this week (from the cover log's 'dose-time' / 'dose-touch' marks) against the quota: owed today? */
 export function dosesOwed(log: CoverLog, course: CourseId, today: string, q: DoseQuota, weekStart = 1): { time: boolean; touch: boolean } {
@@ -697,7 +716,8 @@ export function dosesOwed(log: CoverLog, course: CourseId, today: string, q: Dos
   const from = weekStartOf(today, weekStart);
   let t = 0;
   let u = 0;
-  for (const [d, axes] of Object.entries(c)) {
+  for (const [k, axes] of Object.entries(c)) {
+    const d = coverDayOf(k);
     if (d < from || d >= today) continue;
     if (axes.includes('dose-time')) t++;
     if (axes.includes('dose-touch')) u++;
