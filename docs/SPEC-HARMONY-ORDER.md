@@ -620,3 +620,7 @@ Theory notes:
 - A/B alternation comes from root motion by a fourth or fifth.
 - Stepwise and chromatic motion keep the type (planing).
 - `KeyOrder` (key order between takes) stays as it is; `route` is the order of roots inside one take.
+
+## Owner decision 2026-12-18 (by-key rungs)
+- A step's by-key rung is **derived from its path level** (`contentTier`), never kept in a separate table. The moved steps (`k-sharm-43`/`-44`, `-49`/`-50`, `k-cadlib-17`, `harris-1`) open in the key session at their new levels; the new steps `k-sharm-72`–`-77` get rungs at their levels. Pass rules unchanged.
+- Standing rule (owner): every placement elsewhere is derived from one source; no parallel table may hold the same fact.

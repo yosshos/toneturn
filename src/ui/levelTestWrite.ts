@@ -9,6 +9,8 @@
 import type { CourseId } from '../engine/courses';
 import { familyById } from '../engine/drills/plan';
 import { testedLevelIds } from '../engine/ladderFacts';
+import { closeBelowPlaced } from '../engine/placedClosure';
+import { contentTier } from '../engine/contentTier';
 import type { FamilyId } from '../engine/drills/types';
 import { techDifficulty } from '../engine/ladderFacts';
 import { courseAreas } from '../engine/progressView';
@@ -93,6 +95,21 @@ export function placedStepIds(starts: Starts): string[] {
   return out;
 }
 
+/** The `tech:` ids with, per family, every level before its last placed one (placedClosure.ts); other ids as they are. */
+export function closeTechIds(ids: readonly string[]): string[] {
+  const out = new Set(ids);
+  const byFamily = new Map<FamilyId, Set<string>>();
+  for (const id of ids) {
+    const f = id.startsWith('tech:') ? familyOfLevel(id.slice(5)) : undefined;
+    if (f) (byFamily.get(f) ?? byFamily.set(f, new Set()).get(f)!).add(id.slice(5));
+  }
+  for (const [f, placed] of byFamily) {
+    const fam = familyById(f);
+    if (fam) for (const lv of closeBelowPlaced(fam.levels.map((l) => l.id), placed, contentTier)) out.add(`tech:${lv}`);
+  }
+  return [...out];
+}
+
 /**
  * The rows a finished test adds (pure): placed records, start ops (with the legacy bases once) and new mark days.
  * Returns the merged rows and the folded starts (the settings mirror).
@@ -143,7 +160,8 @@ export function levelTestRows(p: Progress, r: LevelTestResult, legacy: Starts | 
   // review round 4 N6: placedlv days are the UTC day (compared with the stage-10 release's UTC day)
   if (own.length) rows = mergeAxisRows(rows, daysRows('placedlv', own, utcDayNumber(now.getTime()))) ?? rows;
   const marks = daysOf(rows, 'marks');
-  const fresh = [...new Set([...placedStepIds(starts), ...own])].filter((id) => marks[id] === undefined);
+  // owner 2026-12-18: a step below the highest placed step of its family is placed too (marked), never "New"
+  const fresh = closeTechIds([...new Set([...placedStepIds(starts), ...own])]).filter((id) => marks[id] === undefined);
   if (fresh.length) rows = mergeAxisRows(rows, daysRows('marks', fresh, dayNumber(today))) ?? rows;
   return { axisRows: rows, starts, written: records };
 }

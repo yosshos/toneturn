@@ -338,7 +338,7 @@ import { countLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
-import { isoRuns, LevelPill, levelSpan, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
+import { isoRuns, LevelPill, LevelTitle, levelSpan, levelText, StepMeta, stepMarks, TopicTree, TreeLegend, treeText, TREE_ROWS_SHOWN as TREE_ROWS_FOLD } from './TopicTree';
 import { keySubGates, useCourseView } from './courseProgress';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
@@ -1586,7 +1586,7 @@ function TodayPart({ lang, plan, cells, minutes, left, gained, matrix, week, onR
                     <span className="n">
                       <bdi dir="ltr">{`${keyName(p.cell.root, p.cell.group === 'minor')}${p.cell.group === 'minor' ? 'm' : ''}`}</bdi>
                     </span>
-                    <span dir="auto">{p.cell.level.title[lang]}</span>
+                    <span dir="auto"><LevelTitle l={p.cell.level} lang={lang} /></span>
                     {through !== null && through > 0 && (
                       <small dir="auto" data-through-keys={through}>
                         {he ? `ב־12 הסולמות ≈ ${through} דק׳` : `12 keys ≈ ${through} min`}
@@ -2077,7 +2077,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
               <button type="button" className={`drill-level cs-closed ${band === 'now' ? 'tt-now' : ''}`} onClick={() => openStep(c.open)} data-level={l.id} data-step-band={band} data-closed-open={c.open}>
                 <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
                 <span>
-                  {l.title[lang]}
+                  <LevelTitle l={l} lang={lang} />
                   <LevelMeta l={l} lang={lang} />
                   {treeSteps?.get(l.id) && <StepMeta step={treeSteps.get(l.id)!} marks={sm} lang={lang} />}
                   <NeedsLine c={c} lang={lang} />
@@ -2094,7 +2094,7 @@ function FamilyView({ lang, ds, f, items, start, onRun, todayLevels, assigned, o
             <button className={`drill-level ${done ? 'done' : ''} ${l.id === cur.id ? 'current' : ''} ${band === 'now' ? 'tt-now' : ''} ${fresh ? 'cs-opened' : ''}`} onClick={() => setOpen(open === l.id ? '' : l.id)} aria-expanded={open === l.id} data-level={l.id} data-step-band={band} data-opened-new={fresh ? '1' : undefined}>
               <span className="n">{treeSteps ? f.levels.indexOf(l) + 1 || l.level : l.level}</span>
               <span>
-                {l.title[lang]}
+                <LevelTitle l={l} lang={lang} />
                 {fresh && <span className="cs-new">{lang === 'he' ? 'חדש' : 'New'}</span>}
                 {todayLevels?.has(l.id) && <TodayMark lang={lang} short />}
                 {assigned?.has(`level:${l.id}`) && <AssignMark lang={lang} />}

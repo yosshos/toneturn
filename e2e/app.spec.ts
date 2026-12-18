@@ -86,10 +86,13 @@ test.describe('lesson', () => {
     await expect(week).toBeVisible();
     await expect(week).not.toContainText('XP');
     if (Number(await week.getAttribute('data-week-ms')) > 0) await expect(week.locator('.k-note')).toContainText('daily goal, 30 min');
-    // Find my level lives on Me (d3d6ebc88): one row that opens the course's own test at once (the area sheet is gone).
+    // Find my level lives on Me (d3d6ebc88): one row that opens the scope sheet with the whole course preselected (every
+    // course, the Ear course included), then the course's own test.
     await page.locator('.tab[data-tab="me"]').click();
     await expect(page.locator('[data-me="placement"]')).toHaveCount(1);
     await page.locator('[data-me="placement"]').click();
+    await expect(page.locator('[data-lt-sheet="scope"] [data-lt-opt="course"]')).toHaveAttribute('aria-checked', 'true');
+    await page.locator('[data-lt-sheet-start]').click();
     await expect(page.locator('.topic-strip .ts').first().or(page.getByRole('button', { name: /Use my voice & start|Buttons instead|Skip intro/ }).first())).toBeVisible();
   });
 
