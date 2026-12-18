@@ -255,6 +255,33 @@ second tempo layer.
 - **Example.** The owner's `hanon-vp-06` (best clean ♩65, library target ♩108) becomes fingers-16 No. 6 in C: clean
   ♩65 (16ths), above the Level 4 target ♩50 in 16ths; the step still passes on its own takes.
 
+### 4.11 The technique canon gaps (AUDIT-TECH-CANON §6 #2–#4, 2026-12-18)
+
+The three gaps the ABRSM / RCM audit found are now Drills steps. They use the existing generators (`genBroken`, `genBlocked`, `genArp`, `genScale`, one new figure `genTremolo`) in all 12 keys. The target is the shared notes-a-second ladder at the step's Level, read through `levelTempoOf`. There is no new tempo or level rule, and the pass rule is unchanged (frozen).
+
+**Sources.** RCM Piano Syllabus 2022 Technical Requirements; ABRSM Piano Scales & Arpeggios 2021–22. Each line below is quoted in `contentTier.ts`.
+
+| Step | Content | Level | Source line | Target (♩, start→target) |
+|---|---|---|---|---|
+| arpeggios-24 | V7 chord broken through the inversions (root, 1st, 2nd, 3rd, then back), each hand | 5 | RCM L5 "Dominant 7th - with inversions, HS, 1 octave", Broken | 75→94 |
+| arpeggios-25 | V7 chord blocked through the inversions, each hand | 5 | RCM L5, the same line, Blocked | untimed (blocked chords carry no nps) |
+| arpeggios-26 | vii°7 chord broken through the inversions, each hand (minor keys) | 6 | RCM L6 "Leading-Tone Dim. 7th - with inversions, HS, 2 octaves" | 90→112 |
+| arpeggios-27 | vii°7 chord blocked through the inversions, each hand | 6 | RCM L6, the same line | untimed |
+| arpeggios-28 | V7 and vii°7 broken through the inversions, hands together | 7 | RCM L7 "... with inversions, HT, 2 octaves" | 99→124 |
+| arpeggios-29 | V7 and vii°7 blocked through the inversions, hands together | 7 | RCM L7, the same line | untimed |
+| arpeggios-30 | dom7 and dim7 arpeggios from every inversion, left hand | 7 | RCM L9 "Dominant 7th / Leading-Tone Diminished 7th Arpeggios, with inversions" (the left hand alone first; the right hand is arpeggios-10 / -11) | 99→124 |
+| arpeggios-31 | the same, 4 octaves hands together | 8 | RCM L9 "... with inversions, HT, 4 octaves" | 55→69 in 16ths |
+| scales-41 | chromatic contrary motion, the hands a major 3rd apart (LH on the key note, RH a major 3rd above) | 5 | ABRSM G5 "chromatic contrary-motion scale ... hands starting a major third apart" | 96→120 |
+| scales-42 | chromatic contrary motion, the hands a minor 3rd apart | 7 | ABRSM G7 (LH C♯, RH E: a minor 3rd apart) | 127→159 |
+| fingers-19 | measured tremolo in broken octaves over I–IV–V7–I, each hand | 6 | no board lists tremolo; Hanon Part III "tremolos"; AUDIT-TECH-CANON §3 band L6–8 | 58→72 in 16ths |
+| fingers-20 | chord tremolo (the lowest note against the upper notes of the close chord), each hand | 7 | Dohnányi No. 17a broken-chord tremolo; one level after the broken octaves | 64→80 in 16ths |
+
+- **Not built.** The octave-apart chromatic contrary form: no board asks for it. ABRSM G8's major-6th form is not in the brief; it is left for a later pass.
+- **Fingering.** The four-note broken and blocked chords show no fingering, because the fingering changes with the inversion and the key. The arpeggios keep the existing `arp-dom7` / `arp-dim7` fingering.
+- **Tags.** These are technique (S sub-area) steps, so they are tagged *shared*, not *classical*. tests/trackTags.test.ts requires every S step to be shared, and the RCM / ABRSM content is also standard jazz technique.
+- **Sub-areas.** arpeggios-24…31 are in Technique · arpeggios, scales-41 / -42 in Technique · scales, and fingers-19 / -20 in Technique · fingers.
+- **Tests.** `tests/pianoCanonGaps.test.ts`.
+
 ---
 
 ## 5. Playing skills beyond drills (piano)

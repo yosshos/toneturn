@@ -26,7 +26,7 @@ import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { weakestLine } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { EAR_AXIS_SKILLS } from '../engine/areaMap';
-import { BAR_DRAW_MAX } from '../engine/progressModel';
+import { BAR_DRAW_MAX, isShownArea } from '../engine/progressModel';
 import { lw, roundBackLabel, roundBackOf, type Lang } from '../engine/levelLabel';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { RoundNextNote } from './RoundBrief';
@@ -98,7 +98,7 @@ export function SkillMap({
   // per track replace the one-shape radar; one track looks exactly as before
   const tv = useTrackLevels(course, progress);
   const multi = isMulti(tv);
-  const areas = view.areas.filter((a) => a.status !== 'not-measured' && !(a.area === 'improv' && gated));
+  const areas = view.areas.filter((a) => isShownArea(a, gated));
   const items = progress.drillItems ?? {};
   // docs/mock-closed-step.html: a gap whose step waits for its Harmony step shows closed (the one gate, needs.ts)
   const closedOf = (id: string) => closedSteps(items).get(id) ?? null; // piano step ids only
