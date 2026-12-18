@@ -98,3 +98,28 @@ export function itemTrack(exerciseId: string): TrackId | null {
   return trackOfTag(it.tag);
 }
 
+// ---------------------------------------------------------------- the Drills track filter (SPEC-ETUDES §8.2)
+
+/** The Drills chip row: All · Classical · Jazz · Shared. */
+export type TrackFilter = 'all' | 'classical' | 'jazz' | 'shared';
+export const TRACK_FILTERS: readonly TrackFilter[] = ['all', 'classical', 'jazz', 'shared'];
+/** The track a step's tag names (null: shared; 'pop' tags name no piano track: under "All" only). */
+const tagTrack = (levelId: string): TrackId | null | undefined => {
+  const tag = stepTrackTag(levelId);
+  return tag === undefined ? undefined : trackOfTag(tag);
+};
+/** SPEC-ETUDES §8.2 the one filter, by the step's tag (`trackOfTag(stepTrackTag(id))`, never the learner's level):
+ *  Classical = classical or shared, Jazz = jazz (with Latin and the electives) or shared, Shared = shared only, All =
+ *  everything. A step with no tag shows under All only. It narrows what is offered; it never locks anything. */
+export function trackFilterOf(levelId: string, f: TrackFilter): boolean {
+  if (f === 'all') return true;
+  const t = tagTrack(levelId);
+  if (t === undefined) return false;
+  if (f === 'shared') return t === null;
+  return t === null || t === f;
+}
+/** A step's track mark in Drills (§8.2 item 4): 'classical' or 'jazz' for a track-specific step, null for a shared one. */
+export function stepTrackMark(levelId: string): 'classical' | 'jazz' | null {
+  const t = tagTrack(levelId);
+  return t === 'classical' || t === 'jazz' ? t : null;
+}

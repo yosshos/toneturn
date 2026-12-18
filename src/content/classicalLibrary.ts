@@ -119,8 +119,6 @@ export const libraryFor = (instrument: LibraryItem['instrument']): LibraryItem[]
 /** The credits page's sheet-music list: every listed piece whose edition asks for credit (CC BY), with its line. */
 export const libraryCredits = (): { id: string; instrument: LibraryItem['instrument']; title: LibraryItem['title']; composer: LibraryItem['composer']; attribution: string }[] =>
   LIBRARY.filter((x) => x.attribution?.trim()).map((x) => ({ id: x.id, instrument: x.instrument, title: x.title, composer: x.composer, attribution: x.attribution! }));
-/** The études (Drills → Technique, by family). */
-export const etudesFor = (family: string): LibraryItem[] => LIBRARY.filter((x) => x.type === 'etude' && x.etudeFamily === family);
 /** The id a library piece is stored under on the device (the piece coach's StoredPiece.id). */
 export const libraryPieceId = (id: string) => `lib:${id}`;
 export const libraryIdOf = (storedId: string): string | null => (storedId.startsWith('lib:') ? storedId.slice(4) : null);

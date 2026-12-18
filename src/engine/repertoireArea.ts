@@ -16,7 +16,7 @@ import { libraryFor, libraryItem, libraryPieceId } from '../content/classicalLib
 import { labelOf } from '../content/library/pieceLabels';
 import { PIECE_FACTS } from '../content/library/pieceFacts';
 import { estimateLevel, modelOf, modelOfTable } from './piece/pieceDifficulty';
-import { charClassOf, DELTA, REP_PREFIX, repPassOf, repStateOf, runOk, spanOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
+import { charClassOf, creditedTier, DELTA, REP_PREFIX, repPassOf, repStateOf, runOk, spanOf, tonicOf, type CharClass, type RepCtx, type RepState } from './piece/repState';
 import { figuresOfLibrary } from './library/techSpans';
 import { passageFigures, type Figure } from './piece/passageFigures';
 import { passageTransfers, type PassageTake, type XferPass } from './library/transfer';
@@ -27,6 +27,8 @@ import { localDayOf } from './localDay';
 import { cellId, PIECE_CELL_VALUE, type DirectUnit } from './levelReq';
 import { touchEvidence, touchLineSub, touchSubAxis } from './piece/touchLayer';
 import type { PianoSubId } from './subAreas';
+import type { TrackId } from './styles';
+import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, etudeLongEnough, etudeSubOf, etudeSubOfLib, etudeTier, listedEtudeId, type EtudeSub } from './etudes';
 
 export { pieceInstOfCourse };
 
@@ -52,19 +54,27 @@ function libTier(id: string): number | null {
   return clampTier(l.level - (l.verified ? 0 : DELTA));
 }
 
-/** The exercises: the instrument's library pieces at their tier (labels; hints discounted by δ). */
+/** SPEC-ETUDES §4.1: on the piano's classical track an étude has one home, the Études area, never a Repertoire piece
+ *  (guitar études stay pieces; the jazz track never counted a classical étude). */
+export const etudesOwnArea = (inst: PieceInstrumentId | null | undefined, track: TrackId | null | undefined): boolean => !!inst && ETUDE_INSTRUMENTS.has(inst) && track === 'classical';
+
+/** The exercises: the instrument's library pieces at their tier (labels; hints discounted by δ). The cache keys by the
+ *  track too (§4.1, red team 10: the étude skip depends on it). */
 const LIB_EX = new Map<string, AxisExercise[]>();
-export function libraryExercises(inst: PieceInstrumentId): AxisExercise[] {
-  const hit = LIB_EX.get(inst);
+export function libraryExercises(inst: PieceInstrumentId, track: TrackId | null = null): AxisExercise[] {
+  const ck = `${inst}|${track ?? '-'}`;
+  const hit = LIB_EX.get(ck);
   if (hit) return hit;
   const out: AxisExercise[] = [];
+  const skipEtudes = etudesOwnArea(inst, track);
   for (const it of libraryFor(inst)) {
+    if (skipEtudes && etudeSubOf(it)) continue;
     const tier = libTier(it.id);
     if (tier === null) continue;
     const t = PIECE_FACTS[it.id]?.t ?? null;
     out.push({ id: REP_PREFIX + libraryPieceId(it.id), tier, available: true, keys: t === null ? 0 : 1, ...(t === null ? {} : { keySet: [t] }), cls: charClassOf(it), period: it.period });
   }
-  LIB_EX.set(inst, out);
+  LIB_EX.set(ck, out);
   return out;
 }
 
@@ -200,12 +210,14 @@ export interface RepAreaInputs {
   sessions: Session[];
 }
 
-/** §2.6 the area's inputs for a course (empty when the course has no piece source). */
-export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): RepAreaInputs {
+/** §2.6 the area's inputs for a course (empty when the course has no piece source). On the piano's classical track the
+ *  études are left out (SPEC-ETUDES §4.1: their records are the Études area's, etudeAreaInputs). */
+export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string, track: TrackId | null = null): RepAreaInputs {
   const inst = pieceInstOfCourse(course);
   if (!inst) return { exercises: [], passes: [], measured: [], pieces: [], days: [], sessions: [], teacher: false };
-  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst);
-  const lib = libraryExercises(inst);
+  const skipEtudes = etudesOwnArea(inst, track);
+  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && !(skipEtudes && etudeSubOfLib(sp.libId)));
+  const lib = libraryExercises(inst, track);
   const own: AxisExercise[] = [];
   const passes: AxisPass[] = [];
   const measured: AxisPass[] = [];
@@ -232,4 +244,92 @@ export function repAreaInputs(course: CourseId, pieces: readonly RepPieceLike[],
   const days = [...new Set(mine.flatMap((sp) => (sp.plan.log ?? []).map((e) => localDayOf(e.at))))].sort();
   const sessions = sessionsOf(mine.flatMap((sp) => sp.plan.log ?? []));
   return { exercises: [...lib, ...own], passes, measured, pieces: out, days, sessions, teacher };
+}
+
+// ---------------------------------------------------------------- the Études area (SPEC-ETUDES §3.1, §4.1, §9.1)
+
+export interface EtudeAreaInputs {
+  /** The piano's library études at their tier (`rep:lib:<id>`), each with its part. */
+  exercises: AxisExercise[];
+  /** One record per étude learned whole at its target tempo (never a half-learned or slower run). */
+  passes: AxisPass[];
+  /** The part of an exercise or record id. */
+  partOf: (exerciseId: string) => EtudeSub | null;
+  /** Per stored étude: its part and repertoire state (the list, the "learning" line). */
+  pieces: { key: string; libId: string; sub: EtudeSub; state: RepState }[];
+  sessions: Session[];
+}
+
+const ETUDE_EX = new Map<string, AxisExercise & { sub: EtudeSub }>();
+/** The library études as the area's exercises (cached: the library is bundled). */
+export function etudeExercises(): (AxisExercise & { sub: EtudeSub })[] {
+  if (!ETUDE_EX.size)
+    for (const it of libraryFor('piano')) {
+      const sub = etudeSubOf(it);
+      if (!sub || !etudeLongEnough(it.id)) continue;
+      const t = PIECE_FACTS[it.id]?.t ?? null;
+      const id = REP_PREFIX + libraryPieceId(it.id);
+      ETUDE_EX.set(id, { id, tier: etudeTier(it), available: true, keys: t === null ? 0 : 1, ...(t === null ? {} : { keySet: [t] }), period: it.period, sub });
+    }
+  return [...ETUDE_EX.values()];
+}
+
+/** A clean continuous run of the whole étude at its target tempo (runOk, bars 0..end, u ≥ 1) at or after `from`. */
+function wholeAtTarget(plan: PlanState, from = 0): string | null {
+  const end = plan.chunks.reduce((m, c) => Math.max(m, c.to), 0);
+  const target = plan.target || 1;
+  for (const e of plan.log ?? []) {
+    const sp = spanOf(plan, e);
+    if (!sp || sp[0] > 0 || sp[1] < end || !runOk(e) || (e.u ?? e.tempo / target) < 1 - 1e-9) continue;
+    if (Date.parse(e.at) >= from) return e.at;
+  }
+  return null;
+}
+
+/**
+ * SPEC-ETUDES §3.1 the Études area's inputs: the learner's stored études (by library id), each counted only when
+ *   1. whole: a clean run of the whole étude (`RepState.u` set) or a teacher's "Mark learned";
+ *   2. at target: u ≥ 1, credited at creditedTier(1) — the label (less δ for a hint); a slower clean run counts nothing here;
+ *   3. real: ≥ ETUDE_MIN_BARS bars and ≥ ETUDE_MIN_NOTES notes; a hint label more than one level from the piece model counts
+ *      at the lower of the two.
+ * Never lose progress (owner 2026-12-18): an étude learned before the area existed counts at once, like one learned now. Pure.
+ */
+export function etudeAreaInputs(course: CourseId, pieces: readonly RepPieceLike[], now?: string): EtudeAreaInputs {
+  const inst = pieceInstOfCourse(course);
+  const own = !!inst && ETUDE_INSTRUMENTS.has(inst);
+  const exs = own ? etudeExercises() : [];
+  const subOfEx = new Map(exs.map((e) => [e.id, e.sub]));
+  const partOf = (id: string): EtudeSub | null => subOfEx.get(id) ?? null;
+  if (!own) return { exercises: [], passes: [], partOf, pieces: [], sessions: [] };
+  const mine = pieces.filter((sp) => pieceInstrument(sp.instrument).id === inst && sp.libId && etudeSubOfLib(sp.libId));
+  const best = new Map<string, AxisPass>();
+  const out: EtudeAreaInputs['pieces'] = [];
+  for (const sp of mine) {
+    const libId = listedEtudeId(sp.libId!);
+    const sub = etudeSubOfLib(libId)!;
+    const key = libraryPieceId(libId);
+    const ctx = repCtxOf(sp, now);
+    const state = repStateOf(sp.plan, ctx);
+    out.push({ key, libId, sub, state });
+    if (state.u === null) continue;
+    const tm = sp.plan.rep?.teacher;
+    const byMark = !!tm?.learned;
+    // (a plan learned before the log was kept is "learned at the target": repStateOf's u = 1, dated by the plan)
+    const at = byMark ? tm!.at : state.u >= 1 - 1e-9 ? (wholeAtTarget(sp.plan) ?? state.at) : null;
+    if (!at) continue;
+    const bars = PIECE_FACTS[libId]?.b ?? sp.plan.chunks.reduce((m, c) => Math.max(m, c.to), 0) + 1;
+    const notes = sp.piece?.notes.length ?? null;
+    if (bars < ETUDE_MIN_BARS || (notes !== null && notes < ETUDE_MIN_NOTES)) continue;
+    const c = creditedTier(1, ctx);
+    if (!c) continue;
+    let tier = c.tier;
+    // the label's sanity: a hint more than one level away from the piece model counts at the lower of the two
+    if (!ctx.verified && ctx.model && ctx.level !== null && Math.abs(ctx.level - ctx.model.levelAtTarget) > 1) tier = Math.min(tier, clampTier(ctx.model.levelAtTarget));
+    if (tm?.tier !== undefined) tier = tm.tier;
+    const rec = repPassOf({ pieceKey: key, tierHW: tier, tonic: ctx.tonic, at, ...(ctx.period ? { period: ctx.period } : {}), src: byMark || tm?.tier !== undefined ? 'teacher' : 'piece', hand: piecePartsHand(sp.piece?.notes) });
+    if (!rec) continue;
+    const cur = best.get(rec.exerciseId);
+    if (!cur || rec.tier > cur.tier || (rec.tier === cur.tier && rec.at < cur.at)) best.set(rec.exerciseId, rec);
+  }
+  return { exercises: exs, passes: [...best.values()], partOf, pieces: out, sessions: sessionsOf(mine.flatMap((sp) => sp.plan.log ?? [])) };
 }

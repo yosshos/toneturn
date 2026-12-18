@@ -1,8 +1,5 @@
-// Études as transfer (RESEARCH-CLASSICAL-PIECES §6, owner 2026-12-01): a real étude is an item of the technique family
-// it trains (schema.ts TAG_FAMILY). A clean full run of the étude at its target tempo is evidence that the family's
-// skill carries over to music the learner did not drill in twelve keys — a transfer form of that family. It is shown with
-// the family in Drills → Technique and handed to the progress model as a record; by itself it never adds rank (rank is
-// the tier's own exercises, SPEC-SKILL-MAP D3). Pure.
+// Technique inside pieces (SPEC-REPERTOIRE-READING §2.9 b, P4; SPEC-ETUDES §4.2: the one étude → Technique path, the
+// old étude-per-family layer is gone). Pure.
 //
 // Passages per family (SPEC-REPERTOIRE-READING §2.9 b, P4): the same transfer, extended from études-per-piece to the
 // technique passages of every piece (one path, not a second one). A clean passage inside a clean run (or section run)
@@ -19,41 +16,9 @@
 //     the breadth rule, never stands alone at a tier (`atT` needs a drill or a second family), and a tier needs at least
 //     one drill pass — a transfer cell alone never makes a rank.
 
-import type { FamilyId } from '../drills/types';
-import type { LibraryItem } from './schema';
 import { XFER_WEIGHT, type AxisPass } from '../axisRank';
 import { RATE_TAGS, rateTier, type Figure } from '../piece/passageFigures';
 import { ARPEGGIO_FACTOR, type TierInst } from '../drills/tierBounds';
-import { fullRunsOf, type PlanState } from '../piece/coach';
-
-export interface EtudeTransfer {
-  family: FamilyId;
-  etude: string;
-  /** Days with a clean full run at the target tempo (the coach's full runs). */
-  days: string[];
-  /** The étude is learned (two clean full runs on different days). */
-  learned: boolean;
-}
-
-export interface StoredLike {
-  libId?: string;
-  plan: Pick<PlanState, 'log' | 'target' | 'done'>;
-}
-
-/** The transfer records of the learner's études, by family. */
-export function etudeTransfers(stored: StoredLike[], library: LibraryItem[]): EtudeTransfer[] {
-  const out: EtudeTransfer[] = [];
-  for (const sp of stored) {
-    const it = sp.libId ? library.find((x) => x.id === sp.libId) : undefined;
-    const days = fullRunsOf(sp.plan);
-    if (!it || it.type !== 'etude' || !it.etudeFamily || !days.length) continue;
-    out.push({ family: it.etudeFamily, etude: it.id, days, learned: sp.plan.done });
-  }
-  return out;
-}
-
-/** One family's transfer: the études with a clean run at tempo (a family counts as transferred with one). */
-export const transferOf = (xs: EtudeTransfer[], family: string): EtudeTransfer[] => xs.filter((x) => x.family === family);
 
 // ---------------------------------------------------------------- passages per family (§2.9 b)
 

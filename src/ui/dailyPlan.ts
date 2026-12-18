@@ -150,6 +150,9 @@ export interface Ctx {
   /** The learner's current classical-library piece (its stored id, Pieces.currentLibraryPiece): the Repertoire block may
    *  offer it, through the offer gate (selector 'da.piece'). */
   currentPiece?: string | null;
+  /** SPEC-ETUDES §2.4: the learner's current library étude (its stored id): the Études block's piece; on the track where
+   *  études are their own area the Repertoire block never serves it. */
+  currentEtude?: string | null;
   /** SPEC-REPERTOIRE-READING §2.9 (c): the drill links of the learner's pieces in progress (ui/pieceLinks.ts): the matrix
    *  picks give their family in the passage's key extra need, and a block holding one says "Used in your piece". */
   pieceLinks?: readonly PieceLinkLike[];
@@ -426,8 +429,11 @@ export function matrixSource(c: Ctx): DaSource | null {
       const host = hostOf(axis);
       if (host === 'sight') return { target: { kind: 'family', family: READING_FAMILY[inst], sight: true, axis: 'reading' }, picked: [] };
       if (host === 'repertoire') {
-        // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge)
-        const piece = c.currentPiece && canOffer({ kind: 'tune', ref: `piece:${c.currentPiece}` }, learner, ctx('da.piece', 'plan')).ok ? c.currentPiece : null;
+        // the learner's current library piece, when the gate offers it (its tier and edges are the gate's to judge);
+        // SPEC-ETUDES §2.4: the Études block (the same host) serves the current piece when it is an étude, the Repertoire
+        // block when it is not, on the track where études are their own area
+        const cur = axis === 'etudes' ? (c.currentEtude ?? null) : c.currentPiece && c.currentPiece === c.currentEtude && tracksOf(c.s, c.course).tracks.includes('classical') ? null : (c.currentPiece ?? null);
+        const piece = cur && canOffer({ kind: 'tune', ref: `piece:${cur}` }, learner, ctx('da.piece', 'plan')).ok ? cur : null;
         return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}) }, picked: [] };
       }
       const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };

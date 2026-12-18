@@ -25,11 +25,13 @@ import { AXIS_INFO, type ExprAxis } from './drills/expr';
 import type { AnchorDef, PassiveFrom } from './levelTest/types';
 import type { Mode, ModesDef } from './presentationMode';
 
-/** The ten piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName). */
-export type PianoAreaId = 'technique' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
+/** The eleven piano areas (axes.ts `AXES.keys` ids). Area names stay English in every UI language (axisName); Études
+ *  (SPEC-ETUDES §2.1, O-classical) has its Hebrew name in a Hebrew UI (§12.2 item 8). */
+export type PianoAreaId = 'technique' | 'etudes' | 'touch' | 'time' | 'harmony' | 'comping' | 'solo' | 'improv' | 'byear' | 'reading' | 'repertoire';
 
 export type PianoSubId =
   | 'scales' | 'arpeggios' | 'fingers' | 'hands'
+  | 'etfingers' | 'etfigures'
   | 'dynamics' | 'balance' | 'articulation' | 'pedal'
   | 'pulse' | 'subdivision' | 'oddmeter'
   | 'build' | 'connect'
@@ -91,6 +93,8 @@ const STAFF_ONLY = M(['staff'], 'staff', false);
 const EAR_ONLY = M(['ear'], 'ear', false);
 export const SUB_MODES: Readonly<Record<PianoSubId, ModesDef>> = {
   scales: TECH_MODES, arpeggios: TECH_MODES, fingers: TECH_MODES, hands: TECH_MODES,
+  // SPEC-ETUDES §2.2: an étude is a library piece, read from the page in the piece coach (no memory requirement, RCM)
+  etfingers: STAFF_ONLY, etfigures: STAFF_ONLY,
   // Touch and Time: passive measures inside other takes; a dedicated take shows the staff (the only mode that writes the marks)
   dynamics: STAFF_ONLY, balance: STAFF_ONLY, articulation: STAFF_ONLY, pedal: STAFF_ONLY,
   pulse: STAFF_ONLY, subdivision: STAFF_ONLY, oddmeter: STAFF_ONLY,
@@ -116,6 +120,11 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
   S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
   S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
+  // SPEC-ETUDES §2.2 (owner 2026-12-18): the Études area's two parts, one learned étude per required part per level (RCM:
+  // one étude at Levels 1–2, two technically contrasting from Level 3). Library études, no drill steps; a level-test take
+  // cannot judge a whole étude (§12.3 item 12: unplaced)
+  S('etfingers', 'etudes', 0, 'outside', 'Finger work', 'עבודת אצבעות', { probe: false }),
+  S('etfigures', 'etudes', 3, 'outside', 'Chords & hands', 'אקורדים וידיים', { probe: false }),
   // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
   S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
   S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
@@ -377,6 +386,9 @@ export const SUB_SCOPE: Readonly<Record<PianoSubId, SubScope>> = {
   arpeggios: { kind: 'S' },
   fingers: { kind: 'S' },
   hands: { kind: 'S' },
+  // SPEC-ETUDES §2.2: the first O-classical rows (the mirror of Comping and Improvisation, O-jazz)
+  etfingers: { kind: 'O', track: 'classical' },
+  etfigures: { kind: 'O', track: 'classical' },
   dynamics: { kind: 'S' },
   balance: { kind: 'S' },
   articulation: { kind: 'S' },

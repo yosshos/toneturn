@@ -5,6 +5,9 @@
 // Each row: portrait, title (2 lines), "Composer · catalogue", the stage it reached. A piece opens in the piece coach.
 // Wide: a filter column (search, Level, composers) beside the sections, rows in two columns. No emoji.
 
+import { surname } from './composerName';
+import { etudeSubOf } from '../engine/etudes';
+import { SUB_AREA } from '../engine/subAreas';
 import { pieceInstOf } from '../engine/registry';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
@@ -91,12 +94,6 @@ const statusOf = (prog: Prog, id: string): Status | null => {
   return !p?.stage ? null : p.done ? 'learned' : 'started';
 };
 
-/** "Anonymous (Notebook for Anna Magdalena Bach)" → "Anonymous"; the page keeps the full name. */
-function shortName(name: string): string {
-  return name.replace(/\s*\(.*\)\s*$/, '');
-}
-/** The surname for rows, the strip and chips: "Johann Sebastian Bach" → "Bach", "יוהאן סבסטיאן באך" → "באך". */
-const surname = (name: string): string => shortName(name).split(/\s+/).pop() ?? name;
 
 function useWide(): boolean {
   const q = '(min-width: 1100px)';
@@ -318,7 +315,12 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
             <bdi dir="ltr">{catalogueText(it, lang)}</bdi>
             {ctx === 'search' && <span> · {T.level(it.level)}</span>}
             {' · '}
-            <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
+            {etudeSubOf(it) ? (
+              // SPEC-ETUDES §5.6: an étude names its part (the legend under the list says what it counts for)
+              <span data-library-etude-part={etudeSubOf(it)!}>{`${he ? 'אטיוד' : 'Étude'} · ${SUB_AREA[etudeSubOf(it)!].name[he ? 'he' : 'en']}`}</span>
+            ) : (
+              <span data-library-cls={charClassOf(it)}>{clsName(charClassOf(it), lang, it.period)}</span>
+            )}
             {fillsOf(it.id).length > 0 && ladder?.shelf && (
               <span className="rs-fills" data-rep-fills={fillsOf(it.id).join(' ')}>
                 {fillsLine(fillsOf(it.id), ladder.shelf.target, lang, it.period)}
@@ -717,6 +719,11 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, initial, instrume
       {!composerEntry && !empty && <StepLegend lang={lang} />}
       {/* the "In syllabus" tag's legend, once the list shows one */}
       {!empty && shown.some((x) => syllabusOf(x.id, x.levelSource)) && <SyllabusLegend lang={lang} />}
+      {!empty && shown.some((x) => etudeSubOf(x)) && (
+        <p className="k-note lb-legend" data-etude-legend="1">
+          {he ? 'אטיוד: יצירה שמאמנת טכניקה אחת ועוזרת לה; במסלול הקלאסי נספר גם באטיודים.' : 'Étude: a piece that trains one technique and helps it; on the classical track it also counts in Études.'}
+        </p>
+      )}
       {body}
       {/* the two marks' legend, once any piece carries one */}
       {[...prog.values()].some((x) => x.done) && !mineRows.some((r) => r.learned) && <MarksLegend lang={lang} className="lb-marks-legend" />}

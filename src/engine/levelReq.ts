@@ -142,9 +142,13 @@ export interface LevelReqRow {
 }
 /** §4.9–§4.10: sub-areas whose own demand is not a combination (R3 n/a): building from a symbol, by ear, reading (R5
  *  marks instead), repertoire (its own judge; variants credit Touch or Time). */
-export const COMBO_NA: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['build', 'melodic', 'harmonic', 'transpose', 'sing', 'reading', 'pieces', 'memory']);
+export const COMBO_NA: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['build', 'melodic', 'harmonic', 'transpose', 'sing', 'reading', 'pieces', 'memory', 'etfingers', 'etfigures']);
 /** §4.1–§4.7 per-level anchors of the Touch and Time rows (the §1 cells), short; other rows use the common anchor. */
+const ETUDE_CITE = (n: 1 | 2) => `RCM Piano Syllabus 2022: ${n === 1 ? 'one étude (Levels 1–2)' : 'two technically contrasting études (Levels 3–10)'} [V-web]`;
 const ROW_CITE: Partial<Record<PianoSubId, string[]>> = {
+  // SPEC-ETUDES §2.2 / §3.2: one learned étude per required part (RCM études 1 / 2)
+  etfingers: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((L) => ETUDE_CITE(L < 3 ? 1 : 2)),
+  etfigures: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(() => ETUDE_CITE(2)),
   dynamics: ['A0-S f, p; T0-T mf', 'A1-S mf, mp, hairpins, accents', 'A2-S pp; T2-T f or p HT', 'T3-T f or p HT; offbeats [I]', 'T4-T dynamic + touch; cross-accents [I]', 'A5-S ff; T5-T', 'T6-T f / mf / p', 'T7-T cresc./dim. p–f–p', 'T8-S ff and pp, a level per hand'],
   articulation: ['R0-T, A0-S legato and staccato', 'A1-S slurs; T1-T 1 octave', 'A2-S ties', 'T3-S slurs', 'T4-T legato or staccato', 'A5-T staccato HS; portato [I]', 'A6-T legato or staccato HT', 'A7-T staccato 3rds', 'A8-T staccato 6ths; T8-S tenuto'],
   balance: ['—', 'Trinity group 1 tone and balance', 'KNOWN_EMPTY', 'Trinity G3; top [I]', 'CAL §3.6 Alberti', 'KNOWN_EMPTY', 'CAL §3.6 [I]', 'KNOWN_EMPTY', 'T8-S a level per hand'],
@@ -158,7 +162,7 @@ const tagsOf = (s: string): AnchorTag[] => {
   if (/\[A\]/.test(s)) out.add('A');
   if (/\[I\]|KNOWN_EMPTY/.test(s)) out.add('I');
   if (/CAL|VS|RST|London|Trinity group/.test(s)) out.add('V-repo');
-  if (/\b[ATR]\d-[TS]\b|ABRSM|Trinity/.test(s)) out.add('V-web');
+  if (/\b[ATR]\d-[TS]\b|ABRSM|Trinity|\[V-web\]/.test(s)) out.add('V-web');
   return out.size ? [...out] : ['I'];
 };
 let TABLE: LevelReqRow[] | null = null;

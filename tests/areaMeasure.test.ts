@@ -85,7 +85,8 @@ describe('am-one-round (§2.4): every area of every course has a registered roun
     for (const c of COURSES.map((x) => x.id) as CourseId[]) {
       for (const a of axesOf(c)) {
         const k = roundKindOf(c, a.id);
-        if (a.id === 'repertoire' && c !== 'ear') expect(k, `${c}:${a.id}`).toBeNull();
+        // SPEC-ETUDES §2.3: Études has no round either (ready is the level)
+        if ((a.id === 'repertoire' || a.id === 'etudes') && c !== 'ear') expect(k, `${c}:${a.id}`).toBeNull();
         else expect(KINDS).toContain(k);
         // live since M2, Improvisation since SPEC-SKILLS-FIX stage 3: every instrument area; Ear since 2026-12-18
         const live = c !== 'voice';

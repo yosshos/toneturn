@@ -144,7 +144,8 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         probe: d.probe !== false,
         micBlind: !!(o.mic && d.micBlind),
         gates: d.gates,
-        repertoire: d.area === 'repertoire',
+        // a piece area (Repertoire; SPEC-ETUDES §12.3 item 12 Études): never tested, never placed
+        repertoire: d.area === 'repertoire' || d.area === 'etudes',
         ...(channelOfArea(d.area) ? { channel: channelOfArea(d.area)! } : {}),
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),

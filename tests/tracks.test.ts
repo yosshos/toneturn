@@ -19,9 +19,9 @@ const now = Date.UTC(2026, 11, 15, 12);
 const CADENCE_ITEMS = { ...passItems('cadences', 0, 999), ...passItems('cadences', 1, 999), ...passItems('cadences', 2, 999), ...passItems('k-sharm', levelIdx('k-sharm', 'k-sharm-7'), 999) };
 
 describe('T2: the §2 scope table is data', () => {
-  it('one row per sub-area; the O rows are Comping, Improvisation and Repertoire · standards, all jazz; Reharm is V (v0.3)', () => {
+  it('one row per sub-area; the O rows are Comping, Improvisation and Repertoire · standards (jazz) and the Études parts (classical, SPEC-ETUDES §2.2); Reharm is V (v0.3)', () => {
     expect(Object.keys(SUB_SCOPE).sort()).toEqual(SUB_AREAS.map((s) => s.id).sort());
-    expect(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'O').map((s) => [s.id, SUB_SCOPE[s.id].track])).toEqual([['comping', 'jazz'], ['vocabulary', 'jazz'], ['lines', 'jazz'], ['standards', 'jazz']]);
+    expect(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'O').map((s) => [s.id, SUB_SCOPE[s.id].track])).toEqual([['etfingers', 'classical'], ['etfigures', 'classical'], ['comping', 'jazz'], ['vocabulary', 'jazz'], ['lines', 'jazz'], ['standards', 'jazz']]);
     expect(SUB_SCOPE.reharm.kind).toBe('V');
     expect(sharedSubs()).toEqual(['scales', 'arpeggios', 'fingers', 'hands', 'dynamics', 'balance', 'articulation', 'pedal', 'pulse', 'oddmeter', 'melodic', 'transpose', 'sing', 'memory']);
   });
@@ -66,7 +66,8 @@ describe('T2: firstClassical is gone', () => {
     const j = gatingSubs(8, 'jazz');
     const c = gatingSubs(8, 'classical');
     expect(j.filter((s) => !c.includes(s)).sort()).toEqual(['comping', 'lines', 'standards', 'vocabulary']);
-    expect(c.every((s) => j.includes(s))).toBe(true);
+    // SPEC-ETUDES §2.2: the two Études parts are O-classical, the mirror of the jazz-only rows
+    expect(c.filter((s) => !j.includes(s)).sort()).toEqual(['etfigures', 'etfingers']);
     expect([areaInTrack('comping', 'classical'), areaInTrack('improv', 'classical'), areaInTrack('solo', 'classical'), areaInTrack('comping', 'jazz')]).toEqual([false, false, true, true]);
     expect(subInTrack('lines', 'classical')).toBe(false);
   });
@@ -196,7 +197,10 @@ describe('T3: one weighting system', () => {
     expect(cl.comping ?? 0).toBe(0);
     expect(two.comping).toBeCloseTo(7);
     expect(two.improv).toBeCloseTo(10);
-    expect(two.repertoire).toBeCloseTo(12.5);
+    // SPEC-ETUDES §2.4: classical Repertoire 25 → 18, Études 10 (classical only)
+    expect(two.repertoire).toBeCloseTo(9);
+    expect(two.etudes).toBeCloseTo(5);
+    expect(one.etudes ?? 0).toBe(0);
     // no pop track on the piano (v0.3): a pop main is the default track, a pop "also" adds none (as tracksFromFocus)
     expect(axesOf('keys', ['pop'])).toEqual(axesOf('keys', ['jazz']));
     expect(axesOf('keys', ['classical', 'pop'])).toEqual(axesOf('keys', ['classical']));

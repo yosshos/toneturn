@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, etudesFor, libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
+import { LIBRARY, LIBRARY_ALL, LIBRARY_META, SEEDED, libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
+import { etudeSubOf, etudesOfSub } from '../src/engine/etudes';
 import { ETUDE_FAMILIES, TAG_FAMILY, admit, etudeFamilyOf, licenceOf, metaErrors, rightsCheck, type LibraryMeta } from '../src/engine/library/schema';
 import { importLibraryScore } from '../src/engine/library/importScore';
 import { checkPiece, checkVoiceFill, errorsOf } from '../src/engine/library/validate';
@@ -108,13 +109,13 @@ describe('études: linked to a technique family in the Technique area', () => {
       else expect(techFams, f).toContain(f!);
     }
   });
-  it('seeded études have a family and are listed under it', () => {
+  it('seeded études have a family and are listed under their Études part (SPEC-ETUDES §2.2)', () => {
     // the piano's études (a guitar étude has no keys technique family yet: schema.ts)
     const et = LIBRARY.filter((x) => x.type === 'etude' && x.instrument === 'piano');
     expect(et.length).toBeGreaterThan(0);
     for (const e of et) {
       expect(e.etudeFamily).toBeTruthy();
-      expect(etudesFor(e.etudeFamily!).map((x) => x.id)).toContain(e.id);
+      expect(etudesOfSub(etudeSubOf(e)!).map((x) => x.id)).toContain(e.id);
     }
   });
   it('the family comes from the first technique tag when none is given', () => {

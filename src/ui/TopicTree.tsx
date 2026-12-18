@@ -20,6 +20,7 @@ import type { LevelProgress } from '../engine/drills/plan';
 import { rowBar } from '../engine/practice/rowBar';
 import { rowIsNow, type SubMarks } from '../engine/practice/subMarks';
 import { ClosedLegendRow } from './ClosedStep';
+import { stepTrackMark } from '../engine/tracks';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -119,7 +120,7 @@ const rowsLabel = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ?
  *  a step opens at gate level + 1). Unknown level = no claim. Beyond Level 8 has its own mark instead. */
 export const isAbove = (level: number | null, learner: number | null): boolean => level !== null && learner !== null && level < BEYOND && level > learner + 1;
 
-export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played' | 'pill' | 'now' | 'bandNow' | 'bandRev' | 'closed' | 'placed' | 'unchecked';
+export type TreeMark = 'range' | 'above' | 'beyond' | 'ahead' | 'played' | 'pill' | 'now' | 'bandNow' | 'bandRev' | 'closed' | 'placed' | 'unchecked' | 'tClassical' | 'tJazz';
 
 /** SPEC-LEVEL-TEST-ADAPTIVE §6.6 (docs/mock-level-test.html, Drills list): a placed step no take has played — confirmed
  *  by the test or a clean take ("Placed") or not yet ("Not yet checked": neutral, no zero). */
@@ -154,6 +155,15 @@ export function NowTag({ lang }: { lang: Lang }) {
   return (
     <span className="tt-tag tt-tag-now" data-tree-tag="now">
       {lang === 'he' ? 'עכשיו' : 'Now'}
+    </span>
+  );
+}
+
+/** SPEC-ETUDES §8.2 item 4: a track-specific step's small text tag ("Classical" / "Jazz"); a shared step carries none. */
+export function TrackTag({ t, lang }: { t: 'classical' | 'jazz'; lang: Lang }) {
+  return (
+    <span className="tt-tag tt-tag-track" data-tree-tag={t}>
+      {t === 'classical' ? (lang === 'he' ? 'קלאסי' : 'Classical') : lang === 'he' ? 'ג׳אז' : 'Jazz'}
     </span>
   );
 }
@@ -258,6 +268,22 @@ export function TreeLegend({ marks, lang }: { marks: ReadonlySet<TreeMark>; lang
           <dd>{he ? 'הפס הוא התרגול עד הרמה שלך. כהה: עברת. בהיר: ניגנת, עוד לא עברת.' : 'The bar is your practice up to your level. Dark: passed. Light: played, not passed yet.'}</dd>
         </div>
       )}
+      {marks.has('tClassical') && (
+        <div>
+          <dt>
+            <TrackTag t="classical" lang={lang} />
+          </dt>
+          <dd>{he ? 'שלב של המסלול הקלאסי בלבד. שלב משותף לשני המסלולים בלי סימן.' : 'A step of the classical track only. A step both tracks share has no mark.'}</dd>
+        </div>
+      )}
+      {marks.has('tJazz') && (
+        <div>
+          <dt>
+            <TrackTag t="jazz" lang={lang} />
+          </dt>
+          <dd>{he ? 'שלב של מסלול הג׳אז בלבד. שלב משותף לשני המסלולים בלי סימן.' : 'A step of the jazz track only. A step both tracks share has no mark.'}</dd>
+        </div>
+      )}
       {marks.has('ahead') && (
         <div>
           <dt>
@@ -277,6 +303,8 @@ const EXTRA: Record<TreeExtra, { name: T2; hint: T2 }> = {
   studio: { name: { en: 'Over a band', he: 'עם להקה' }, hint: { en: 'Phrasing, vary it, trading fours, over the band', he: 'פרייזינג, וריאציות וחילופי ארבע, עם הלהקה' } },
   // B5 (the improvisation ladder engine) adds the row; until then the source never lists it
   stages: { name: { en: 'Improvisation stages', he: 'שלבי אלתור' }, hint: { en: 'Level by level', he: 'רמה אחר רמה' } },
+  // SPEC-ETUDES: drawn by the hub (`etudesOf`: the part's étude list), never as a link row
+  etudes: { name: { en: 'Études', he: 'אטיודים' }, hint: { en: 'Library études for this part', he: 'אטיודים מהספרייה לחלק הזה' } },
 };
 
 export interface TopicTreeProps {
@@ -302,8 +330,10 @@ export interface TopicTreeProps {
   /** Tap a row: practise it (or open its page when it cannot start at once); `steps` = open the step list. */
   onRow: (row: TreeExercise, steps: boolean) => void;
   onExtra: (k: TreeExtra) => void;
-  /** Extra content after an area's sub-areas (the études under Technique). */
+  /** Extra content after an area's sub-areas (the jazz track's études under Technique). */
   afterArea?: (area: string) => ReactNode;
+  /** SPEC-ETUDES §5.5: an Études part's list of library études (its sub-area's slot); absent = not drawn. */
+  etudesOf?: (sub: string) => ReactNode;
 }
 
 export function TopicTree(p: TopicTreeProps) {
@@ -430,7 +460,7 @@ export function TopicTree(p: TopicTreeProps) {
           </p>
         )}
         <div className="drill-families">
-          {s.extra.filter((k) => k !== 'stages').map(extraRow)}
+          {s.extra.filter((k) => k !== 'stages').map((k) => (k === 'etudes' ? <div key={k} data-tree-etudes={s.id}>{p.etudesOf?.(s.id)}</div> : extraRow(k)))}
           {shown.map((r) => row(r, m))}
         </div>
         {folded && (
@@ -477,6 +507,7 @@ export function TopicTree(p: TopicTreeProps) {
 export function StepMeta({ step, marks, lang }: { step: TreeStep; marks: Pick<SubMarks, 'gate' | 'now'> | null; lang: Lang }) {
   const above = isAboveNow(step.level, marks);
   const beyond = step.level !== null && step.level >= BEYOND;
+  const trk = stepTrackMark(step.id);
   return (
     <small className="tt-step-meta" data-step-level={step.level ?? ''}>
       {step.level !== null && step.level < BEYOND && (
@@ -486,6 +517,7 @@ export function StepMeta({ step, marks, lang }: { step: TreeStep; marks: Pick<Su
         </>
       )}
       {keysLabel(step.keys, lang)}
+      {trk && <TrackTag t={trk} lang={lang} />}
       {above && <Tag k="above" lang={lang} />}
       {beyond && <Tag k="beyond" lang={lang} />}
     </small>
@@ -497,6 +529,8 @@ export const stepMarks = (steps: readonly TreeStep[], marks: Pick<SubMarks, 'gat
   for (const s of steps) {
     if (isAboveNow(s.level, marks)) m.add('above');
     if (s.level !== null && s.level >= BEYOND) m.add('beyond');
+    const t = stepTrackMark(s.id);
+    if (t) m.add(t === 'classical' ? 'tClassical' : 'tJazz');
   }
   return m;
 };
