@@ -87,13 +87,11 @@ describe('the count-in countdown (PocketMeter)', () => {
   });
 });
 
-describe('the count-in: one bar, two below ♩ = 60', () => {
+describe('the count-in: two bars of 3/4, the same at every tempo (owner 2026-12-18)', () => {
   const d = chunkDrill(minuet, 'lib:minuet-g-anh114', 0, 3, 80);
-  it('one bar at ♩ = 60 and above, two below', () => {
-    // the click engine owns the rule (timeline.ts countInBarsFor): a beat slower than 1 s counts two bars
-    expect(clickPlan(d, 60).countIn).toBe(3);
-    expect(clickPlan(d, 59).countIn).toBe(6);
-    expect(clickPlan(d, 80).countIn).toBe(3);
+  it('two bars (at least 4 beats) at ♩ = 40, 59, 60 and 80 alike', () => {
+    // the click engine owns the rule (timeline.ts countInBarsFor): whole bars, at least 4 counted beats, whatever the tempo
+    for (const bpm of [40, 59, 60, 61, 80, 120]) expect(clickPlan(d, bpm).countIn, `♩${bpm}`).toBe(6);
     const slow = clickPlan(d, 50);
     expect(slow.countIn).toBe(6);
     // the take starts after both bars; every count-in click is heard, a bar's first click accented
@@ -106,9 +104,9 @@ describe('the count-in: one bar, two below ♩ = 60', () => {
       [false, false],
       [false, false],
     ]);
-    // the clicks after the count-in are the same as a one-bar take's
-    const one = clickPlan(d, 80); // a one-bar take (♩ 80)
-    expect(slow.clicks.slice(6).map((c) => c.silent)).toEqual(one.clicks.slice(3).map((c) => c.silent));
+    // the clicks after the count-in are the same at another tempo's take
+    const fast = clickPlan(d, 80);
+    expect(slow.clicks.slice(6).map((c) => c.silent)).toEqual(fast.clicks.slice(6).map((c) => c.silent));
   });
 });
 

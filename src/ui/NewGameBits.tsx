@@ -11,7 +11,7 @@ import type { KeyInstrument } from '../engine/analysis/keyMastery';
 import type { Settings } from '../storage/progress';
 import type { MeasuredInput } from './instCapture';
 import { IsoMix } from './Iso';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 import { CountInTag, countInBarAt, countInBarsOf, docLangOf } from './CountInTag';
 
 type Lang = 'he' | 'en';
@@ -106,11 +106,11 @@ export function bandEvents(chords: Pick<GChord, 'root' | 'q' | 'x' | 'beats'>[],
 
 export { JAZZ_CLICK };
 
-/** The click: the one time engine's count-in (woodblock; countInAt — two bars when slow), then the soft click on 2 and 4
+/** The click: the one time engine's count-in (woodblock; countInBeats — a bar of 4), then the soft click on 2 and 4
  *  (jazz, JAZZ_CLICK) for `beats` beats. `countIn` = the count-in beats (for the cells and the beat dots). */
 export function clickTimeline(bpm: number, beats: number) {
   const beat = 60 / bpm;
-  const countIn = countInAt(bpm);
+  const countIn = countInBeats();
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
   for (let k = 0; k < countIn; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
   for (let b = 0; b < beats; b++) if (b % 2 === 1) clicks.push({ t: (countIn + b) * beat, accent: false, soft: true });

@@ -94,27 +94,29 @@ describe('the click plan', () => {
         const bpm = 97;
         const beatS = 60 / bpm;
         const p = clickPlan(d, bpm, { drums });
-        // a counted beat (a group on grouped drills) slower than 1 s counts two bars (countInBarsFor): not the old rule
-        if ((beatS * (d.groups?.[0] ?? 1)) > 1) {
-          expect(p.countIn, d.itemId).toBe(2 * d.meter);
-          continue;
-        }
-        const old = Array.from({ length: d.meter + Math.ceil(d.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % d.meter === 0, silent: !legacyClickHeard(d, i) || (drums && i >= d.meter) }));
+        // the count-in: whole bars, at least 4 counted beats, whatever the tempo (owner 2026-12-18: 2/4 and 3/4 two bars);
+        // the bar before the take clicks as the old rule's count-in bar, the earlier bars as the count-in bars do
+        const bars = Math.max(1, Math.ceil(4 / (d.groups?.length ?? d.meter)));
+        const ci = d.meter * bars;
+        expect(p.countIn, d.itemId).toBe(ci);
+        const old = Array.from({ length: ci + Math.ceil(d.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % d.meter === 0, silent: !(i < ci - d.meter ? legacyClickHeard(d, i % d.meter) : legacyClickHeard(d, i - (ci - d.meter))) || (drums && i >= ci) }));
         expect(p.clicks, d.itemId).toEqual(old);
-        expect(p.responseAt).toBeCloseTo(d.meter * beatS);
-        expect(p.responseEnd).toBeCloseTo((d.meter + d.beats + 1) * beatS);
-        expect(p.at(3)).toBeCloseTo((d.meter + 3) * beatS);
+        expect(p.responseAt).toBeCloseTo(ci * beatS);
+        expect(p.responseEnd).toBeCloseTo((ci + d.beats + 1) * beatS);
+        expect(p.at(3)).toBeCloseTo((ci + 3) * beatS);
       }
     }
   }, 240_000);
   it('7/8 (2+2+3): count-in and clicks on the group starts, the 1 accented', () => {
     const d = withBarPlan(mk([N(0)], { pulse: 8, beats: 14 }), [['7/8 2+2+3', 2]]);
     const p = clickPlan(d, 210);
-    expect(p.countIn).toBe(7);
-    const heard = p.clicks.filter((c) => !c.silent).map((c) => Math.round(c.t * 210 / 60) - 7);
-    expect(heard).toEqual([-7, -5, -3, 0, 2, 4, 7, 9, 11, 14]);
-    expect(p.clicks.filter((c) => c.accent).map((c) => Math.round(c.t * 210 / 60) - 7)).toEqual([-7, 0, 7, 14]);
-    expect(p.clicks.slice(0, 7).every((c) => c.count)).toBe(true);
+    // three counted beats a bar: two bars (owner 2026-12-18, at least 4 counted beats)
+    expect(p.countIn).toBe(14);
+    expect(p.bars).toBe(2);
+    const heard = p.clicks.filter((c) => !c.silent).map((c) => Math.round(c.t * 210 / 60) - 14);
+    expect(heard).toEqual([-14, -12, -10, -7, -5, -3, 0, 2, 4, 7, 9, 11, 14]);
+    expect(p.clicks.filter((c) => c.accent).map((c) => Math.round(c.t * 210 / 60) - 14)).toEqual([-14, -7, 0, 7, 14]);
+    expect(p.clicks.slice(0, 14).every((c) => c.count)).toBe(true);
   });
   it('the click follows a tempo map (metric modulation) and a meter change', () => {
     const d = withBarPlan(mk([N(0)], { beats: 8 }), [['4/4', 2]], [{ bar: 1, ratio: 1.5 }]);
@@ -130,7 +132,7 @@ describe('the click plan', () => {
   it("click modes per bar on a timeline ('one')", () => {
     const d = { ...withBarPlan(mk([N(0)], { pulse: 8, beats: 15 }), ['7/8', '4/4']), click: 'one' as const };
     const p = clickPlan(d, 200);
-    const heard = p.clicks.filter((c) => !c.silent && !c.count).map((c) => Math.round((c.t * 200) / 60) - 7);
+    const heard = p.clicks.filter((c) => !c.silent && !c.count).map((c) => Math.round((c.t * 200) / 60) - 14);
     expect(heard).toEqual([0, 7, 15]);
   });
 });

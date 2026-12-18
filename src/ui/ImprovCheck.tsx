@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { chartBacking, parseChart } from '../engine/charts';
+import { takeClickEvents } from '../engine/drills/timeline';
 import { blockTierOf, chartInKey, levelOf, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
@@ -70,7 +71,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
     setRunning(true);
     const b = chartBacking(p, L.style, bpm, 1, meter);
     const total = p.bars * meter;
-    const clicks: NoteEvent[] = Array.from({ length: total }, (_, k) => ({ midi: 96, start: (b.startBeat + k) * beatS, duration: 0.04, velocity: k % meter ? 0.16 : 0.26, perc: (k % meter ? 'click' : 'accent') as 'click' | 'accent' }));
+    const clicks: NoteEvent[] = takeClickEvents(b.startBeat, total, beatS, meter);
     await piano.unlock();
     notes.current = [];
     open.current.clear();

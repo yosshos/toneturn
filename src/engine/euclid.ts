@@ -78,9 +78,8 @@ export const TOUSSAINT: { k: number; n: number; pattern: Pattern; label?: { en: 
 // ---------------------------------------------------------------- the game
 
 export const EUCLID_ITEMS = 8;
-/** Count-in clicks (woodblock), two pulses apart: the one time engine's — four counted beats of two pulses, twice that
- *  when such a beat is slower than 1 s. */
-export const euclidCountIn = (ppm: number): number => countInBeats(4, (2 * 60) / ppm);
+/** Count-in clicks (woodblock), two pulses apart: the one time engine's — four counted beats of two pulses. */
+export const euclidCountIn = (): number => countInBeats(4);
 /** Cycles heard (listen) and tapped (tap). */
 export const EUCLID_CYCLES = 2;
 export const euclidLevel = (t: DynName): number => ({ pp: 1, p: 2, mp: 3, mf: 4, f: 5, ff: 6 })[t];

@@ -12,7 +12,7 @@ import type { GameScreenProps } from './gameProps';
 import { listenNotes, type Heard } from './instCapture';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
-import { countInAt, NO_COUNT_IN } from '../engine/drills/timeline';
+import { countInBeats, NO_COUNT_IN } from '../engine/drills/timeline';
 import { JAZZ_CLICK } from '../engine/newGamesKit';
 
 type Lang = 'he' | 'en';
@@ -28,13 +28,13 @@ function compEvents(c: WalkChart, bpm: number, t0: number): NoteEvent[] {
   }
   return ev;
 }
-/** The take's click: the one time engine's count-in (countInAt), then every beat — 2 and 4 only from level 3 (JAZZ_CLICK). */
+/** The take's click: the one time engine's count-in (countInBeats), then every beat — 2 and 4 only from level 3 (JAZZ_CLICK). */
 function clicksFor(c: WalkChart, bpm: number, countIn: boolean) {
   const beat = 60 / bpm;
   const n = chartBeats(c);
   const jazz = c.level >= 3;
   const clicks: { t: number; accent: boolean; count?: boolean; soft?: boolean }[] = [];
-  const off = countIn ? countInAt(bpm) : 0;
+  const off = countIn ? countInBeats() : 0;
   for (let k = 0; k < off; k++) clicks.push({ t: k * beat, accent: k % 4 === 0, count: true });
   for (let b = 0; b < n; b++) if (!jazz || b % 2 === 1) clicks.push({ t: (off + b) * beat, accent: false, soft: true });
   return { clicks, startAt: off * beat, endAt: (off + n) * beat };

@@ -143,6 +143,10 @@ export interface RhythmTimelineLike {
   wood: number[];
   /** Kick ('k') or snare ('s') for each `wood` hit (Drum Echo); otherwise woodblock. */
   drums?: ('k' | 's')[];
+  /** The soft subdivision clicks (s from the first click) the producer planned (clickPlan); absent: the engine's rule for the timeline (timeline.ts subdivisionOf). */
+  sub?: number[];
+  /** `false`: this click is the exercise (an inner-clock item, a calibration): no subdivision is added. */
+  subdivide?: false;
   responseAt: number;
   responseEnd: number;
 }

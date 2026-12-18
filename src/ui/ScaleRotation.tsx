@@ -21,7 +21,7 @@ import { piano } from './services';
 import { Icon } from './icons';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
-import { countInBeats } from '../engine/drills/timeline';
+import { countInBeats, takeClickEvents } from '../engine/drills/timeline';
 import { practiceKey } from '../engine/improvEvidence';
 import { courseOf } from '../engine/courses';
 import '../newgames.css';
@@ -276,7 +276,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     const b = chartBacking(p, chart.style, bpm, sheet.choruses, sheet.meter);
     // the click on every beat of the take, under the band (the count-in comes from the backing)
     const total = sheet.bars * sheet.meter * sheet.choruses;
-    const clicks: NoteEvent[] = Array.from({ length: total }, (_, k) => ({ midi: 96, start: (b.startBeat + k) * beatS, duration: 0.04, velocity: k % sheet.meter ? 0.16 : 0.26, perc: (k % sheet.meter ? 'click' : 'accent') as 'click' | 'accent' }));
+    const clicks: NoteEvent[] = takeClickEvents(b.startBeat, total, beatS, sheet.meter);
     notes.current = [];
     open.current.clear();
     t0.current = 0;
@@ -352,8 +352,8 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   const nextBox = path && ch ? path[sheet.cells.indexOf(ch.cell)] ?? null : null;
   // the legend names the families of the chorus shown
   const fams = [...new Set(sheet.cells.filter((c) => c.chorus === chorusNow).map((c) => c.fam))];
-  // the count-in as the backing counts it: a bar of the meter (3 beats in a waltz), two when slow (chartBacking → the one time engine)
-  const countN = countInBeats(sheet.meter, beatS);
+  // the count-in as the backing counts it: whole bars of the meter, at least 4 beats (chartBacking → the one time engine)
+  const countN = countInBeats(sheet.meter);
   const countNow = beat === null ? -1 : beat < 0 ? Math.max(0, Math.min(countN - 1, Math.floor(beat + countN))) : countN + (Math.floor(beat) % sheet.meter);
   return (
     <section className="rot" data-rs="1" data-rs-tier={tier}>

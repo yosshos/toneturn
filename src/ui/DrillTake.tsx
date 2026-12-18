@@ -1371,7 +1371,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
   const checkMode: InputCheckMode | null = drumBlocked || pianoBlocked ? null : drum ? (drumMidi ? 'drum-midi' : 'drum-mic') : useMidi ? 'midi' : 'mic';
   const [arm, setArm] = useState<{ start: number; due: number | null } | null>(null);
   useEffect(() => () => ac.current?.abort(), []);
-  // the count-in's clicks (2 bars on a slow piece take; a bar and the beats before a pickup) for the meter's countdown
+  // the count-in's clicks (whole bars of the meter, at least 4 beats; a pickup's lead-in beats on top) for the meter's countdown
   // (owner 2026-12-14: the device's count-in setting — Settings → Sound or the toggle beside the tag — redraws it)
   const [ciPref] = useCountInPref();
   const { countIn: countInClicks, bars: ciBars } = useMemo(() => {
@@ -1563,7 +1563,7 @@ export function DrillTake({ drill, bpm, lang, onDone, onBeat, drumsOk, onDrums, 
     // The click plan (timeline.ts): count-in, clicks (on the group starts in odd meters; following a tempo map), the
     // off-beat woodblock; with the drums playing, the click stops after the count-in (the drummer keeps time).
     const plan = clickPlan(drill, bpm, { drums });
-    const tl = { clicks: plan.clicks, wood: plan.wood, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
+    const tl = { clicks: plan.clicks, wood: plan.wood, sub: plan.sub, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
     const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).
     // Beat -> ms of the take (the timeline's map on prog drills; the old constant grid otherwise).

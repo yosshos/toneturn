@@ -5,7 +5,7 @@ import type { NoteEvent } from './lesson';
 import type { SungFrame } from './sing';
 import { segmentNotes } from './memory';
 import { pcsAbove } from './chordPcs';
-import { countInAt } from './drills/timeline';
+import { countInBeats } from './drills/timeline';
 
 export type ChartId = 'ii-V-I' | 'minor-ii-V-i' | 'blues';
 export type Quality = 'maj7' | 'm7' | 'dom7' | 'hd' | 'b9' | 'm6';
@@ -44,8 +44,8 @@ export function backingTrack(id: ChartId, key: number, bpm: number, choruses: nu
   const beat = 60 / bpm;
   const swing = o.swing ?? 2; // long:short
   const ev: NoteEvent[] = [];
-  // the one time engine's count-in (a bar, two when a beat is slower than 1 s); countIn: false — the caller counts in
-  const startBeat = o.countIn === false ? 0 : countInAt(bpm);
+  // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo); countIn: false — the caller counts in
+  const startBeat = o.countIn === false ? 0 : countInBeats();
   for (let k = 0; k < startBeat; k++) ev.push({ midi: k % 4 === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.55 });
   const total = chartBeats(id) * choruses;
   const bassOf = (pc: number) => 36 + ((pc - 36 + 120) % 12) + (pc % 12 < 4 ? 12 : 0);
@@ -245,9 +245,9 @@ export interface ClockPlan {
   totalBeats: number;
 }
 /** The count-in and a bar with the metronome, `silentBars` without, one bar with it again (4/4). The count-in is the one
- *  time engine's (countInAt: two bars when a beat is slower than 1 s), so the click runs two bars at a usual tempo. */
+ *  time engine's (countInBeats: a bar of 4), so the click runs one bar before the silent stretch. */
 export function clockPlan(bpm: number, silentBars: number): ClockPlan {
-  const lead = countInAt(bpm) + 4;
+  const lead = countInBeats() + 4;
   const silent: [number, number] = [lead, lead + silentBars * 4];
   const totalBeats = silent[1] + 4;
   const audible = Array.from({ length: totalBeats }, (_, i) => i).filter((i) => i < silent[0] || i >= silent[1]);

@@ -232,6 +232,23 @@ The tap-along steps (§3.2) exist at L0–1 only. Test TD1 pins this.
   - U5: the frozen drop;
   - U6: the VS §2.3 step-down, which removes one axis.
 
+### 3.1a The count-in and the click of every timed take (owner 2026-12-18; the one time engine, `drills/timeline.ts`)
+
+Raised by the owner on the piece coach (Hanon, *The Virtuoso Pianist*, No. 6: 2/4, sixteenths, started at ♩40). Two findings, both in the ONE engine that pieces, drills (by key and by topic), the workout, the level test, the games and voice all take their count-in and click from. This section replaces the 2026-12-05 rule "two bars when a counted beat is slower than 1 s, else one" (`SLOW_BEAT_S`, removed).
+
+1. **The count-in is a fixed number of whole bars.** It is the same on every take of an item and on every retake after a miss.
+   - **Rule.** `bars = max(1, ceil(4 / counted beats a bar))` (`COUNT_IN_MIN_BEATS` = 4). The counted beats of a bar are the clicks it gets: the meter's beats, or the groups of an odd or compound meter.
+   - **Table.** 4/4: 1 bar. 3/4: 2 bars. 2/4: 2 bars. 6/8: 2 bars (its two dotted-quarter beats). 9/8: 2 bars. 12/8: 1 bar. 5/4: 1 bar. 7/8 as 2+2+3: 2 bars.
+   - **Never the tempo.** The old rule read the tempo, so a coach that climbed or dropped across ♩60 changed the count-in between takes (Hanon at ♩58: two bars; at ♩60: one). The rule now reads the meter only (`countInBarsFor(perBar)`, `countInBeats(perBar)`; there is no tempo argument).
+   - **A pickup.** The same whole bars, then the bar's own beats before the pickup, so the pickup sounds on the beat it is written on (3/4 with a one-beat pickup: two bars and two beats). The total is the same on every take of the item.
+   - **The device setting** (Settings → Sound, and the take's quick toggle) stays: *Automatic* is the rule above; 1 or 2 bars is the player's own fixed choice and wins over the meter. It is a device constant, so it is identical on every take too.
+   - A `NO_COUNT_IN` activity (a call-and-response whose prompt is the cue, tempo from memory, a backing whose caller counted in) is unchanged.
+2. **A slow beat also sounds its subdivision.** When a counted beat is longer than `SUBDIVIDE_BEAT_S` = 1 s (♩ under 60), the count-in and the take's click also sound a soft click halfway between the beats (in thirds in a compound beat: 6/8, 9/8, 12/8). It is quieter than the beat (the `sub` percussion kind; under a sung take the pitchless tick, also blanked on the microphone). The visual now-cue is unchanged. Reason: the inner clock cannot hold the gap between two quarter-note clicks that far apart, least of all under sixteenths.
+   - **One rule, one place.** `clickPlan` plans its own (`ClickPlan.sub`: drills, pieces, the workout, the level test); every other timeline goes through `subdivisionOf` in `piano.playTimeline` (the games, rhythm reading, sung takes); the backings and the improv screens use `countInEvents` and `takeClickEvents`.
+   - **Exempt: the inner-clock items.** An item whose purpose is the inner clock gets no subdivision, in the count-in or the take (`innerClockItem`; its count-in length still follows point 1): any click mode that is not the full click (`13`, `24`, `one`, `gap`, `fade`, `and`), the `slow` and `click` axes of the variation engine, a rhythm item with a sparse click pattern or a silent stretch (`silentAfterBars`), the Inner clock game (`clockPlan`).
+   - With the band playing, the take's click stops (the drummer keeps time), so only the count-in is split.
+3. **Tests.** `tests/countInFixed.test.ts`: the Hanon 6 count-in across the whole metronome ladder and its retakes; the count-in by meter and with a pickup; the subdivision below and above the threshold, thirds, exemptions and the sink's one rule. `tests/clickNoticeSweep.test.ts` sweeps every activity kind for the length rule.
+
 ### 3.2 The dimensions a Time step moves
 
 | Dim | Easier → harder | Why it is harder |

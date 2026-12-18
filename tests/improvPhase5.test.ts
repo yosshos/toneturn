@@ -126,9 +126,10 @@ describe('the rotation over the take: the window, the next chip, the now-cue', (
   it('the screen: count-in + click + now-cue on the sheet (timing-cue rule), note names isolated LTR', () => {
     const ui = src('ui/ScaleRotation.tsx');
     expect(ui).toContain('chartBacking(');
-    expect(ui).toMatch(/perc: \(k % sheet\.meter \? 'click' : 'accent'\)/);
-    // the count-in is one bar of the chart's meter (a waltz counts 3), two when slow: the one time engine's (countInBeats)
-    expect(ui).toContain('const countN = countInBeats(sheet.meter, beatS);');
+    // the take's click is the one engine's (timeline.ts takeClickEvents: a click per beat, the bar's first accented, a soft half beat when slow)
+    expect(ui).toContain('takeClickEvents(b.startBeat, total, beatS, sheet.meter)');
+    // the count-in is whole bars of the chart's meter (a waltz counts 3, two bars): the one time engine's (countInBeats)
+    expect(ui).toContain('const countN = countInBeats(sheet.meter);');
     expect(ui).toContain('<BeatDots countIn={countN}');
     // the now-cue is the one chart's (ScoreView over the take clock's cursor, SPEC-CHART-PLAYER §1.4); the chords are
     // ChordChart's, isolated LTR there

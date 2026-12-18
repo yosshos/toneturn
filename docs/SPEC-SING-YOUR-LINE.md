@@ -122,7 +122,7 @@ Everything runs on the click, hands-free (hands-free-practice, timing-cue-always
 
 The shape of one lap, in bars: **[count-in or verdict bar] [sing: N bars] [turn bar] [play: the same N bars] [verdict bar]**. The backdrop never stops inside a run.
 
-1. **Count-in** (the first lap) **or the previous lap's verdict bar.** One bar (two at a beat slower than 1 s: `bCountIn`).
+1. **Count-in** (the first lap) **or the previous lap's verdict bar.** One bar of 4 beats at every tempo (`bCountIn`; SPEC-TIME-DEPTH §3.1a, owner 2026-12-18).
    - **One mic capture is opened for the whole run** and sliced by timestamps (§6.1, red team R9). It is never re-opened per window, and it never stops on its own silence timer.
    - This bar is the **backdrop leak calibration**: `BleedGate.calibrate` (`engine/bleed.ts`) takes the frames while the backdrop sounds and the learner is silent.
    - It is also the decay rest: the piano's last note dies before the mic listens.

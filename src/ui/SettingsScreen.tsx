@@ -646,12 +646,12 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
               label={lang === 'he' ? 'ספירה לפני נגינה' : 'Count-in before a take'}
               value={String(s.countInBars ?? 'auto') as 'auto' | '1' | '2'}
               options={[
-                ['auto', lang === 'he' ? 'לפי הטמפו' : 'By tempo'],
+                ['auto', lang === 'he' ? 'אוטומטי' : 'Automatic'],
                 ['1', lang === 'he' ? 'תיבה אחת' : '1 bar'],
                 ['2', lang === 'he' ? <><bdi>2</bdi> תיבות</> : '2 bars'],
               ]}
               onChange={(v) => onChange({ countInBars: v === 'auto' ? 'auto' : (Number(v) as 1 | 2) })}
-              hint={lang === 'he' ? 'לפי הטמפו: שתי תיבות בטמפו איטי, אחת בשאר.' : 'By tempo: two bars at a slow tempo, one otherwise.'}
+              hint={lang === 'he' ? 'אוטומטי: תיבות שלמות, לפחות 4 פעמות.' : 'Automatic: whole bars, at least 4 beats.'}
             />
           </section>
           <SoundSetting t={t} s={s} onChange={onChange} />

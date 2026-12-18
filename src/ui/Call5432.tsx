@@ -11,7 +11,7 @@ import type { GameScreenProps } from './gameProps';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
 import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } from './NewGameBits';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
 import { chordEvents, freeTake, timedTake } from './ngTake';
@@ -104,7 +104,7 @@ function CallBoard({ item, save, phase, outcome, cell, lang }: { item: CallItem;
               </span>
             ))}
           </div>
-          <BeatDots countIn={countInAt(bpmOf(save))} beats={16} now={phase === 'play' ? cell : -1} targets={[item.bar! * 4]} />
+          <BeatDots countIn={countInBeats()} beats={16} now={phase === 'play' ? cell : -1} targets={[item.bar! * 4]} />
         </>
       )}
       {!timed && phase !== 'review' && <p className="g2-dim c5-mode">{TXB.rubato[lang]}</p>}

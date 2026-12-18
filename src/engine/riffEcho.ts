@@ -127,9 +127,9 @@ export function riffClicks(r: Riff, bpm: number, countIn = true): { clicks: { t:
   const clicks: { t: number; accent: boolean; count?: boolean }[] = [];
   let t = 0;
   if (countIn) {
-    // the one time engine's count-in: a bar of the first meter's group starts, two when a group is slower than 1 s
+    // the one time engine's count-in: whole bars of the first meter's group starts (countInBarsFor: the same at every tempo)
     const first = r.bars[0];
-    const n = countInBarsFor((first.groups[0] ?? 2) * e);
+    const n = countInBarsFor(first.groups.length);
     let k = 0;
     for (let bar = 0; bar < n; bar++)
       for (const g of first.groups) {

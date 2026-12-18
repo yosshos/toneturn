@@ -387,12 +387,12 @@ export function restAdvice(takes: RestTake[], now: Date): { minutes: number; tir
 /**
  * Where the band comes back in after a colla voce section: the singer's last free note is held for its written length
  * (at least one beat) at the song's tempo, then the band counts in (the one time engine's count-in, as its backing
- * plays it: a bar, two when a beat is slower than 1 s) and the tempo section starts on the next downbeat. Times on the
+ * plays it: whole bars, at least 4 beats, the same at every tempo) and the tempo section starts on the next downbeat. Times on the
  * take's clock (s).
  */
 export function rejoinAt(lastReach: number, lastBeats: number, beat: number, meter: number): { count: number; downbeat: number } {
   const count = lastReach + Math.max(1, lastBeats) * beat;
-  return { count, downbeat: count + countInBeats(meter, beat) * beat };
+  return { count, downbeat: count + countInBeats(meter) * beat };
 }
 
 /**

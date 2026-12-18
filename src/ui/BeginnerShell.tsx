@@ -173,7 +173,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
     const win = bWindow(l, cfg.slack ?? 1);
     const beatMs = 60000 / l.bpm;
     const events: BEvent[] = [];
-    let origin = performance.now() + 120 + bCountIn(l.bpm, l.meter) * beatMs;
+    let origin = performance.now() + 120 + bCountIn(l.meter) * beatMs;
     setMatch(null);
     setOutcome(null);
     setBeat(-1);
@@ -336,7 +336,7 @@ export function BeginnerShell({ cfg, lang, settings, saved, onSave, onExit, onRe
   let now = -1;
   if (inLap) shownLap.targets.forEach((tg, i) => (beat * beatMs >= tg.beat * beatMs - win.early ? (now = i) : null));
   const caughtNow = (match?.marks.filter((x) => x === 'hit').length ?? 0) + run.hits - (phase === 'review' && outcome ? outcome.hits : 0);
-  const countN = bCountIn(shownLap.bpm, shownLap.meter);
+  const countN = bCountIn(shownLap.meter);
   const countBeat = phase === 'play' ? Math.floor(beat + countN) : -1;
   const barBeat = inLap ? Math.floor(beat) % shownLap.meter : -1;
   const w = phase === 'review' ? whyOf(lastLap) : null;

@@ -44,7 +44,7 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
 import { TierStage, stageOfTier } from './TierStage';
-import { countInAt } from '../engine/drills/timeline';
+import { countInBeats } from '../engine/drills/timeline';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -219,9 +219,9 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
     if (sig.aborted) return;
     setPhase('count');
     const bars = item.chords.length;
-    // the one time engine's count-in (a bar, two when a beat is slower than 1 s), the click and the walking bass under
+    // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo), the click and the walking bass under
     // the take: the one take clock
-    ciNow.current = countInAt(item.bpm);
+    ciNow.current = countInBeats();
     origin.current = performance.now() + 1e9;
     const z = await clock.run({
       bpm: item.bpm,

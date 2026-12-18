@@ -1,6 +1,6 @@
 // Owner 2026-12-09 (one time engine): every timed activity takes its count-in and click from one place, the click plan
 // (drills/timeline.ts), and the rules are enforced there, not per screen:
-//   1. the count-in length is the engine's (a counted beat slower than 1 s → 2 bars), for every drill of every family;
+//   1. the count-in length is the engine's (owner 2026-12-18: whole bars, at least 4 counted beats, the same at every tempo), for every drill of every family;
 //   2. a take whose click doesn't cover every counted beat carries a one-line notice (clickNotice), shown before the take;
 //   3. a clean take through the silence of such a click credits the Time area's inner clock (timing/gap).
 // A principle sweep over every activity kind that builds a click plan, plus a source guard.
@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import '../src/engine/topics';
 import { families, specDrills } from '../src/engine/drills/plan';
-import { activityInnerClock, clickIsFull, clickNotice, clickPlan, countInAt, countInBarsFor, countInBeats, hasTimeline, inSilence, innerClockHeld, NO_COUNT_IN, setCountInPref, type ClickMode } from '../src/engine/drills/timeline';
+import { activityInnerClock, clickIsFull, clickNotice, clickPlan, countInBarsFor, countInBeats, hasTimeline, inSilence, innerClockHeld, NO_COUNT_IN, setCountInPref, type ClickMode } from '../src/engine/drills/timeline';
 import { rhythmReadQuestion, type Question, type RhythmReadQuestion } from '../src/engine/lesson';
 import type { RhythmLevel } from '../src/engine/rhythm';
 import { countInPulses, echoTimeline, meterOf, pulseBeats, readCountIn, readTimeline } from '../src/engine/rhythm';
@@ -145,24 +145,27 @@ describe('one time engine: the click plan', () => {
     expect(clickNotice({ ...base, click: '24', clickNotice: { en: 'X click', he: 'X קליק' } })?.en).toBe('X click');
   });
 
-  it('every take: the count-in length is the engine rule (a counted beat slower than 1 s → 2 bars)', () => {
+  it('every take: the count-in is whole bars, at least 4 counted beats, the same at every tempo (owner 2026-12-18)', () => {
     const bad: string[] = [];
     for (const { site, d } of takes) {
       if (d.untimed || hasTimeline(d)) continue; // timeline drills: pickups keep their own count (progEngine / piece tests)
-      for (const bpm of [40, 59, 60, 61, 100]) {
-        const beatS = (60 / bpm) * (d.groups?.[0] ?? 1);
-        const want = d.meter * countInBarsFor(beatS);
+      // the counted beats a bar: the groups of an odd meter, else the meter's beats
+      const want = d.meter * Math.max(1, Math.ceil(4 / (d.groups?.length ?? d.meter)));
+      for (const bpm of [40, 59, 60, 61, 100, 160]) {
         const got = clickPlan(d, bpm).countIn;
         if (got !== want) bad.push(`${site} ♩${bpm}: ${got} ≠ ${want}`);
       }
     }
     expect(bad.slice(0, 20)).toEqual([]);
-    expect(countInBarsFor(1)).toBe(1);
-    expect(countInBarsFor(60 / 59)).toBe(2);
+    // the rule by meter: 4/4 one bar, 3/4 and 2/4 two bars, 6/8 (two dotted-quarter beats) two bars, 12/8 one bar
+    expect([4, 3, 2, 6, 12, 5, 7].map((per) => countInBarsFor(per))).toEqual([1, 2, 2, 1, 1, 1, 1]);
+    expect([4, 3, 2, 6].map((per) => countInBeats(per))).toEqual([4, 6, 4, 6]);
+    expect(countInBarsFor(1)).toBe(4);
+    expect(countInBarsFor(2)).toBe(2);
   });
 
   // Owner 2026-12-14: ONE device setting (Settings.countInBars: 'auto' | 1 | 2), read only by countInBarsFor — every take
-  // follows it; 'auto' is the tempo rule above. The plan's `bars` says it (the take's count-in tag).
+  // follows it; 'auto' is the meter rule above. The plan's `bars` says it (the take's count-in tag).
   for (const pref of ['auto', 1, 2] as const)
     it(`every take follows the count-in setting: ${pref}`, () => {
       setCountInPref(pref);
@@ -173,8 +176,7 @@ describe('one time engine: the click plan', () => {
           // ('auto' on a timeline drill: its counted beat is the first group at the tempo map's tempo — progEngine / piece tests)
           if (pref === 'auto' && hasTimeline(d)) continue;
           for (const bpm of [40, 59, 60, 61, 100, 160]) {
-            const beatS = (60 / bpm) * (d.groups?.[0] ?? 1);
-            const want = pref === 'auto' ? (beatS > 1 + 1e-9 ? 2 : 1) : pref;
+            const want = pref === 'auto' ? Math.max(1, Math.ceil(4 / (d.groups?.length ?? d.meter))) : pref;
             const p = clickPlan(d, bpm);
             if (p.bars !== want) bad.push(`${site} ♩${bpm}: bars ${p.bars} ≠ ${want}`);
             // a constant-grid drill counts exactly those bars; a timeline drill keeps its pickup on top (never fewer)
@@ -186,8 +188,8 @@ describe('one time engine: the click plan', () => {
         }
         expect(bad.slice(0, 20)).toEqual([]);
         // the helpers outside the drill model follow the same setting
-        expect(countInAt(120)).toBe(4 * (pref === 'auto' ? 1 : pref));
-        expect(countInAt(40)).toBe(4 * (pref === 'auto' ? 2 : pref));
+        expect(countInBeats()).toBe(4 * (pref === 'auto' ? 1 : pref));
+        expect(countInBeats(3)).toBe(3 * (pref === 'auto' ? 2 : pref));
       } finally {
         setCountInPref('auto');
       }
@@ -329,11 +331,11 @@ describe('one time engine: lessons', () => {
       const per = countInPulses(m);
       for (const bpm of [q.bpm, 40, 59, 61, 100]) {
         const pulseS = (60 / bpm) * pulseBeats(m);
-        const want = per * countInBarsFor(pulseS);
+        const want = per * Math.max(1, Math.ceil(4 / per));
         const tl = q.byEar ? echoTimeline(q.rhythm, bpm) : readTimeline(q.rhythm, bpm, q.silentAfterBars);
         if (tl.countIn !== want) bad.push(`${site} ♩${bpm}: count-in ${tl.countIn} ≠ ${want}`);
         if (Math.abs(tl.responseAt - (q.byEar ? (tl as ReturnType<typeof echoTimeline>).countFrom + want : want) * pulseS) > 1e-6) bad.push(`${site} ♩${bpm}: the answer does not start after the count-in`);
-        if (readCountIn(m, bpm) !== want) bad.push(`${site} ♩${bpm}: readCountIn`);
+        if (readCountIn(m) !== want) bad.push(`${site} ♩${bpm}: readCountIn`);
       }
     }
     expect(bad.slice(0, 20)).toEqual([]);
@@ -372,11 +374,10 @@ describe('one time engine: lessons', () => {
       const p = seqPulse(q);
       if (!p) continue;
       n++;
-      if (p.countIn !== countInBeats(4, p.beat)) bad.push(`${site}: ${p.countIn} ≠ ${countInBeats(4, p.beat)}`);
+      if (p.countIn !== 4) bad.push(`${site}: ${p.countIn} ≠ 4`);
     }
     expect(n).toBeGreaterThan(5);
-    expect(sungCountIn(1.2)).toBe(8);
-    expect(sungCountIn(0.75)).toBe(4);
+    expect(sungCountIn()).toBe(4);
     expect(bad).toEqual([]);
   });
 
@@ -384,8 +385,8 @@ describe('one time engine: lessons', () => {
     for (const bpm of [50, 59, 61, 90]) {
       const b = 60 / bpm;
       const tl = rhythmTimeline({ bpm, beats: 4, onsets: [0, 1, 2, 3] } as unknown as Parameters<typeof rhythmTimeline>[0]);
-      expect(Math.round(tl.responseAt / b), `memory ♩${bpm}`).toBe(2 * countInBeats(4, b) + 4);
-      for (const meter of [3, 4]) expect(lapClicks(bpm, 8, meter).countIn, `lap ♩${bpm} ${meter}`).toBe(countInBeats(meter, b));
+      expect(Math.round(tl.responseAt / b), `memory ♩${bpm}`).toBe(2 * 4 + 4);
+      for (const meter of [3, 4]) expect(lapClicks(bpm, 8, meter).countIn, `lap ♩${bpm} ${meter}`).toBe(meter * Math.ceil(4 / meter));
     }
   });
 
@@ -402,25 +403,25 @@ describe('one time engine: lessons', () => {
 });
 
 describe('one time engine: games, backings and voice', () => {
-  it('every game and backing count-in is the engine rule (one bar, two when a counted beat is slower than 1 s)', () => {
+  it('every game and backing count-in is the engine rule (whole bars, at least 4 beats, the same at every tempo)', () => {
     const bad: string[] = [];
     const eq = (site: string, got: number, want: number) => got !== want && bad.push(`${site}: ${got} ≠ ${want}`);
     for (const bpm of [40, 59, 60, 61, 92, 140]) {
       const b = 60 / bpm;
-      eq(`clickTimeline ♩${bpm}`, clickTimeline(bpm, 16).countIn, countInAt(bpm));
-      eq(`darkside ♩${bpm}`, darkCountIn(bpm), countInAt(bpm));
-      eq(`guidetone ♩${bpm}`, gtCountIn(bpm), countInAt(bpm));
-      eq(`beginner ♩${bpm}`, bCountIn(bpm, 3), countInBeats(3, b));
-      eq(`chartBacking ♩${bpm}`, chartBacking(parseChart('C | F | G | C'), 'swing', bpm, 1).startBeat, countInBeats(4, b));
-      eq(`chartBacking waltz ♩${bpm}`, chartBacking(parseChart('C | F | G | C', 3), 'waltz', bpm, 1, 3).startBeat, countInBeats(3, b));
+      eq(`clickTimeline ♩${bpm}`, clickTimeline(bpm, 16).countIn, 4);
+      eq(`darkside ♩${bpm}`, darkCountIn(), 4);
+      eq(`guidetone ♩${bpm}`, gtCountIn(), 4);
+      eq(`beginner ♩${bpm}`, bCountIn(3), 6);
+      eq(`chartBacking ♩${bpm}`, chartBacking(parseChart('C | F | G | C'), 'swing', bpm, 1).startBeat, 4);
+      eq(`chartBacking waltz ♩${bpm}`, chartBacking(parseChart('C | F | G | C', 3), 'waltz', bpm, 1, 3).startBeat, 6);
       eq(`chartBacking none ♩${bpm}`, chartBacking(parseChart('C | F'), 'swing', bpm, 1, 4, { countIn: NO_COUNT_IN }).startBeat, 0);
-      eq(`styledBacking ♩${bpm}`, styledBacking(parseChart('C | F | G | C'), 'samba' as never, bpm, 1).startBeat, countInBeats(4, b));
-      eq(`backingTrack ♩${bpm}`, backingTrack('blues', 0, bpm, 1).startBeat, countInAt(bpm));
-      eq(`clockPlan ♩${bpm}`, clockPlan(bpm, 2).silent[0], countInAt(bpm) + 4);
-      eq(`bhInTime ♩${bpm}`, Math.round(bhBacking({ bpm, bars: [] } as unknown as Parameters<typeof bhBacking>[0]).startSec / b), countInAt(bpm));
-      eq(`rejoinAt ♩${bpm}`, Math.round((rejoinAt(0, 1, b, 4).downbeat - rejoinAt(0, 1, b, 4).count) / b), countInBeats(4, b));
+      eq(`styledBacking ♩${bpm}`, styledBacking(parseChart('C | F | G | C'), 'samba' as never, bpm, 1).startBeat, 4);
+      eq(`backingTrack ♩${bpm}`, backingTrack('blues', 0, bpm, 1).startBeat, 4);
+      eq(`clockPlan ♩${bpm}`, clockPlan(bpm, 2).silent[0], 4 + 4);
+      eq(`bhInTime ♩${bpm}`, Math.round(bhBacking({ bpm, bars: [] } as unknown as Parameters<typeof bhBacking>[0]).startSec / b), 4);
+      eq(`rejoinAt ♩${bpm}`, Math.round((rejoinAt(0, 1, b, 4).downbeat - rejoinAt(0, 1, b, 4).count) / b), 4);
     }
-    for (const ppm of [60, 100, 120, 220]) eq(`euclid ${ppm}`, euclidCountIn(ppm), countInBeats(4, 120 / ppm));
+    for (const ppm of [60, 100, 120, 220]) eq(`euclid ${ppm}`, euclidCountIn(), 4);
     expect(bad).toEqual([]);
   });
 
@@ -455,7 +456,7 @@ describe('one time engine: games, backings and voice', () => {
         const beat = 60 / ts.bpm;
         for (const bpm of [ts.bpm, 50]) {
           const t2 = { ...ts, bpm };
-          const want = countInBeats(ts.meter, 60 / bpm);
+          const want = ts.meter * Math.max(1, Math.ceil(4 / ts.meter));
           if (timeCountIn(t2) !== want) bad.push(`${it.id} ♩${bpm}: ${timeCountIn(t2)} ≠ ${want}`);
           const ev = timeClicks({ ...it, time: t2 });
           const lead = timeLead(t2);
@@ -480,10 +481,10 @@ describe('one time engine: games, backings and voice', () => {
       for (const bpm of [50, s.bpm])
         for (const band of [true, false]) {
           const p = songPlan(s, DEFAULT_RANGE, bpm);
-          const ci = countInBeats(p.meter, p.beat);
+          const ci = p.meter * Math.max(1, Math.ceil(4 / p.meter));
           const b = songBacking(p, { band });
           if (Math.abs(b.lead - (ci + p.meter) * p.beat) > 1e-6) bad.push(`${s.id} ♩${bpm} band=${band}: lead ${b.lead}`);
-          const counts = b.events.filter((e) => e.perc && e.start < ci * p.beat - 1e-6).length;
+          const counts = b.events.filter((e) => e.perc && e.perc !== 'sub' && e.start < ci * p.beat - 1e-6).length;
           if (counts !== ci) bad.push(`${s.id} ♩${bpm} band=${band}: ${counts} count-in clicks ≠ ${ci}`);
         }
     expect(bad.slice(0, 10)).toEqual([]);

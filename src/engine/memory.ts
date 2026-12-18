@@ -437,11 +437,11 @@ export interface RhythmTimeline {
   responseEnd: number;
 }
 
-/** Call and response, both led by the one time engine's count-in (a bar of 4, two when a beat is slower than 1 s). */
+/** Call and response, both led by the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo). */
 export function rhythmTimeline(p: RhythmPattern): RhythmTimeline {
   if (p.groups?.length) return groupedTimeline(p);
   const b = beatSec(p.bpm);
-  const countIn = countInBeats(4, b);
+  const countIn = countInBeats(4);
   const clicks: RhythmTimeline['clicks'] = [];
   for (let i = 0; i < countIn; i++) clicks.push({ t: i * b, accent: i % 4 === 0 });
   const patStart = countIn * b;
@@ -461,10 +461,9 @@ export function rhythmTimeline(p: RhythmPattern): RhythmTimeline {
 function groupedTimeline(p: RhythmPattern): RhythmTimeline {
   const b = beatSec(p.bpm);
   const bar = p.bar ?? p.groups!;
-  // the count-in: whole bars of the meter, at least 4 pulses (two bars of 3/4) — twice that when the counted beat (the
-  // first group) is slower than 1 s (one time engine: countInBarsFor)
+  // the count-in: whole bars of the meter, at least 4 counted pulses (one time engine: countInBarsFor, the same at every tempo)
   const len = Math.max(1, bar.reduce((a, c) => a + c, 0));
-  const first = groupsFor(bar, len * Math.ceil(4 / len) * countInBarsFor(b * (bar[0] ?? 1)));
+  const first = groupsFor(bar, len * countInBarsFor(bar.length));
   const countIn = first.reduce((a, c) => a + c, 0);
   const inStarts = new Set(groupStarts({ groups: first }));
   const starts = new Set(groupStarts(p));

@@ -13,7 +13,7 @@ import { HARRIS_SCALES, harrisInts } from './harrisEngine'; // canon wave 6: the
 import type { NoteEvent } from './lesson';
 import { SIX_OVER } from './barry';
 import { pcsAbove } from './chordPcs';
-import { countInAt } from './drills/timeline';
+import { countInBeats, countInEvents } from './drills/timeline';
 
 export type BhLevel = 1 | 2 | 3 | 4;
 export type ChordKind = 'maj7' | 'm7' | 'm7b5' | '7' | '7alt';
@@ -171,10 +171,10 @@ export function windows(bpm: number): { perfect: number; good: number } {
 export function backing(t: BhTake, countIn = true): { events: NoteEvent[]; length: number; startSec: number } {
   const beat = 60 / t.bpm;
   const ev: NoteEvent[] = [];
-  // the one time engine's count-in (a bar, two when a beat is slower than 1 s)
-  const n = countIn ? countInAt(t.bpm) : 0;
+  // the one time engine's count-in (whole bars, at least 4 beats, the same at every tempo)
+  const n = countIn ? countInBeats() : 0;
   const start = n * beat;
-  for (let k = 0; k < n; k++) ev.push({ midi: k % 4 === 0 ? 96 : 91, start: k * beat, duration: 0.05, velocity: 0.5, perc: k % 4 === 0 ? 'accent' : 'click' });
+  ev.push(...countInEvents(n, beat));
   t.bars.forEach((b, bi) => {
     const t0 = start + bi * 4 * beat;
     const third = b.kind === 'maj7' || b.kind === '7' || b.kind === '7alt' ? 4 : 3;

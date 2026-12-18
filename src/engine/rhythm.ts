@@ -242,8 +242,8 @@ export function distractors(r: Rhythm, level: RhythmLevel, count: number, seed: 
 
 /** Metronome pulses in a bar (the clicks a bar of the passage gets). */
 export const countInPulses = (m: Meter) => barBeats(m) / pulseBeats(m);
-/** The count-in in pulses at a tempo: the one time engine's rule (drills/timeline countInBeats — two bars when a pulse is slower than 1 s). */
-export const readCountIn = (m: Meter, bpm: number): number => countInBeats(countInPulses(m), (60 / bpm) * pulseBeats(m));
+/** The count-in in pulses at a tempo: the one time engine's rule (drills/timeline countInBeats — whole bars, at least 4 pulses, the same at every tempo). */
+export const readCountIn = (m: Meter): number => countInBeats(countInPulses(m));
 
 /**
  * Note events for hearing a rhythm (single pitch, durations audible) after a one-bar count-in.
@@ -253,7 +253,7 @@ export function rhythmSound(r: Rhythm, bpm: number, midi = 67, countIn?: number)
   const m = meterOf(r);
   const beat = 60 / bpm;
   const pulse = beat * pulseBeats(m);
-  const n = countIn ?? readCountIn(m, bpm);
+  const n = countIn ?? readCountIn(m);
   const out: NoteEvent[] = [];
   for (let i = 0; i < n; i++) out.push({ midi: 96, start: i * pulse, duration: 0.05, velocity: i === 0 ? 0.5 : 0.3, perc: i === 0 ? 'accent' : 'click' });
   const t0 = n * pulse;
@@ -278,7 +278,7 @@ export function readTimeline(r: Rhythm, bpm: number, silentAfterBars?: number) {
   const b = 60 / bpm;
   const pulse = b * pulseBeats(m);
   const perBar = countInPulses(m);
-  const countIn = readCountIn(m, bpm);
+  const countIn = readCountIn(m);
   const n = countIn + Math.round(totalBeats(r) / pulseBeats(m));
   // Internal pulse (spec AD): after the count-in and `silentAfterBars` bars, the clicks stop.
   const keep = silentAfterBars === undefined ? n : countIn + perBar * silentAfterBars;
@@ -298,7 +298,7 @@ export function echoTimeline(r: Rhythm, bpm: number) {
   const pulse = b * pulseBeats(m);
   const perBar = countInPulses(m);
   // both leads — the bar before the demo and the count-in before the answer — are the one time engine's count-in
-  const countIn = readCountIn(m, bpm);
+  const countIn = readCountIn(m);
   const demo = Math.round(totalBeats(r) / pulseBeats(m));
   const countFrom = countIn + demo;
   const clicks = Array.from({ length: 2 * countIn + 2 * demo }, (_, i) => ({ t: i * pulse, accent: (i < countFrom ? i : i - countFrom) % perBar === 0, ...(i >= countFrom && i < countFrom + countIn ? { count: true } : {}) }));
