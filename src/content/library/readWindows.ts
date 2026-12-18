@@ -167,6 +167,7 @@ export const READ_WINDOWS: Readonly<Record<string, string>> = {
   'coste-allegro-d-minor': '0.3.1 4.7.4 0.11.5 0.15.6',
   'coste-gavotte-d-minor': '0.3.5 0.15.6',
   'coste-menuet-e-minor': '0.3.4 16.19.5 0.15.6',
+  'czerny-139-51': '0.3.5 0.15.6',
   'czerny-299-01': '0.3.8',
   'czerny-299-02': '0.3.4 8.11.8',
   'czerny-299-03': '8.11.4 8.19.5 0.3.8',

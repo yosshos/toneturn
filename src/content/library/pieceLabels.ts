@@ -334,6 +334,7 @@ export const VERIFIED_LABELS: Readonly<Record<string, VerifiedLabel>> = {
   'gurlitt-117-15': again(abrsm(1, 'A7 (The Chase/The Hunt, No. 15 from First Lessons, Op. 117)')),
   'schumann-68-08': again(abrsm(3, 'A14 (Wilder Reiter, No. 8 from Album für die Jugend, Op. 68)', 'RCM 2022 Level 4 (→ 3, agrees)')),
   'heller-47-15': again(abrsm(5, 'B8 (Study in E minor, Op. 47 No. 15)')),
+  'czerny-139-51': rcm('L6', 'Czerny, Etude in A flat Major, op. 139, no. 51'),
   // Research pass 2026-12-13, PDMX fill (REPERTOIRE-GAPS-2026-12-13 §5c): ABRSM 2025–26 rows, each matched to the record's own work
   'beethoven-sonatina-g-anh5-1-i': again(abrsm(2, 'A2 (attrib. Beethoven, Moderato, 1st movt from Sonatina in G, Anh. 5 No. 1)')),
   'beethoven-sonatina-f-anh5-2-i': again(abrsm(4, 'A5 (Beethoven, Allegro assai, 1st movt from Sonatina in F, Anh. 5 No. 2)')),
