@@ -579,7 +579,9 @@ export function check(rows: Row[], mod: string, profile: Profile, list: boolean)
         const r = rs[i];
         if (!r.chal || r.v !== 'clean' || r.shown === null) continue;
         const later = rs.slice(i + 1);
-        const j = later.findIndex((x, k) => x.item === r.item && !x.chal && k > 0 && later[k - 1].item !== r.item);
+        // (a variation take is no return of the plain item: the step-down "Without Lick 1" plays it a notch under the lick's
+        // own tempo on purpose, variation.ts; the sweep reads the straight climb only, as the visit checks above do)
+        const j = later.findIndex((x, k) => x.item === r.item && !x.chal && !x.vary && k > 0 && later[k - 1].item !== r.item);
         if (j < 0 || later.slice(0, j).some((x) => x.item === r.item && x.v !== 'clean')) continue;
         const back = later[j];
         // (in notes a second: the return may come in another pulse, ♩132 quarters → ♩52 triplets is faster, not slower)

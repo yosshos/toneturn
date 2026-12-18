@@ -1014,6 +1014,10 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
       return !!st && st.takes > 0 && (st.cleanBpm ?? 0) >= PASS_SHARE * itemTargetBpm(d) - 1e-9 && measureDue(st, sessionStartOf(c)) && !itemPass(st, itemTargetBpm(d), itemTargetBpm(d)).target;
     });
   };
+  // SPEC-VARIATION-STEPS §2.6: a step-down return owed from an earlier session is paid in the next one: the unit of its rung
+  // is always among the session's units (pickUnits, SPEC-WORKOUT-SUBAREA §4.10, would rotate a sub-area visited yesterday out)
+  const owedKeys = Object.keys(c.owed ?? {});
+  const owedOf = (v: number): boolean => owedKeys.length > 0 && owedKeys.some((k) => k.split('|')[0] === inf(fam.levels[visitSteps(fam, v)[0]]).rung);
   // a rung with no open stage or finished today is not offered (slotOk); one waiting for the scale's A-3 is (S10: it joins
   // once A-3 passes — slotOk keeps it out until then)
   const ok = (id: string): boolean => {
@@ -1074,6 +1078,8 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     return { id, visits: Math.max(0, ...xs.map((x) => x.week)), ...(xs.some((x) => x.due) ? { due: true } : {}), ...(since !== undefined && since <= 1 ? { recent: true } : {}), ...(since !== undefined ? { since } : {}) };
   });
   const chosen = units.length > 1 ? new Set(pickUnits(units, minutesOf(c)).map((u) => u.id)) : null;
+  // (a unit holding an owed return is always among them: the return is one take, paid in the next session)
+  if (chosen) for (const [id, xs] of byUnit) if (xs.some((x) => owedOf(x.order))) chosen.add(id);
   const slots = sessionSlots(minutesOf(c), !c.skilled);
   const rAll = pickSet(cands, slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c)));
   const rIn = chosen ? pickSet(cands.filter((x) => !x.group || x.must || chosen.has(x.group)), slots, today, drillKnobs(c.pace).newMax, false, confirmCap(minutesOf(c))) : rAll;

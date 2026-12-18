@@ -176,8 +176,25 @@ export function chalMemSet(m: Partial<ChalMemory> | null): void {
   chalMem.log = [...(m?.log ?? [])].slice(-CHAL_LOG_MAX);
   chalMem.own = [...(m?.own ?? [])].slice(-CHAL_LOG_MAX);
   chalMem.rev = m?.rev ?? 0;
+  chalSess = { at: 0, v: [] };
 }
 export const chalBeta = (area: string): number => chalMem.beta[area]?.b ?? 0;
+
+/** One session's last timed verdicts across its coach runs (SPEC-PRACTICE-LOOP I18, "none in a slump"): a workout is one
+ *  coach run per block and each run's `chal.recent` starts empty, so a block opening right after a slump read an empty
+ *  window and could open an episode (the owner's rule is the session's last 10 takes, not the block's). Each run notes its
+ *  window after every take and the next block of the same session starts from it (CoachBackground.recent). Under
+ *  SESSION_MS apart is one session (SPEC-WORKOUT-SUBAREA §5 test 6, the cold-session rule). */
+export const CHAL_SESSION_MS = 2 * 3_600_000;
+let chalSess: { at: number; v: boolean[] } = { at: 0, v: [] };
+/** A run's window after its take, told at `now`. */
+export function chalSessionNote(recent: readonly boolean[] | undefined, now: number): void {
+  if (recent?.length) chalSess = { at: now, v: recent.slice(-10) };
+}
+/** The session's window at `now` for the next run: empty past a session's gap. */
+export function chalSessionWindow(now: number): boolean[] {
+  return now - chalSess.at < CHAL_SESSION_MS && now >= chalSess.at ? [...chalSess.v] : [];
+}
 /** Told after every change of the memory (the app writes it back into the learner-rate book: mastery/chalBook.ts). */
 export const chalMemListeners = new Set<() => void>();
 function chalBump(): void {

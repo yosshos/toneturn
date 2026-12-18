@@ -1604,7 +1604,7 @@ export interface DrillSettings {
   instrument?: 'piano' | 'guitar' | 'bass' | 'drums';
   /** Drums: notation (percussion staff) or lanes (default notation). */
   drumView?: 'staff' | 'lanes';
-  /** Guitar: genre filter (like the piano emphasis); 'all' or absent = every family. */
+  /** Guitar: genre filter; 'all' or absent = every family. */
   /** Piano by microphone only (0.67, owner): levels that need MIDI (loudness, release, pedal) are hidden. */
   pianoMicOnly?: boolean;
   /** Bass (BASS_NICHE_PLAN): the track the jazz / prog families open by — jazz, prog or both (absent = both). */

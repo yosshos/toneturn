@@ -97,7 +97,8 @@ function open(mod: Exclude<Mod, 'test'>, items: Record<string, ItemState>, now: 
   if (mod === 'list') return { bpm: startBpm(items, X, itemTargetBpm(X)), takes: [], warm: false };
   const takes =
     mod === 'key'
-      ? runCoach(keyFam(items, now), items, { noProbe: true, skilled: true }, 25, now)
+      ? // (an hour's session: the key session picks its sub-areas by need, SPEC-WORKOUT-SUBAREA §4.10, and a short one may not reach the scale)
+        runCoach(keyFam(items, now), items, { noProbe: true, skilled: true, minutes: 60 }, 80, now)
       : mod === 'topic'
         ? runCoach(fam('scales'), items, topicBg, 6, now)
         : mod === 'today'

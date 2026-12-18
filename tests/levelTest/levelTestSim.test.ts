@@ -195,7 +195,9 @@ describe('§8 rows', () => {
     for (let k = 0; k < 40; k++) {
       const sim = simulate(ctx, makeLearner(PIANO, 4, r), { kind: 'course' }, r);
       const seen = new Set<string>();
-      for (const p of sim.probes) {
+      // (a re-probe is the same step and key on purpose: SPEC-PRESENTATION-MODES §9, one re-probe of a missed chord-symbol take
+      // written out on the staff; the level-test e2e counts it apart from "never the same take twice" the same way)
+      for (const p of sim.probes.filter((x) => !x.reprobe)) {
         const id = `${p.step}|${p.key}`;
         expect(seen.has(id) && !p.confirm).toBe(false);
         seen.add(id);
@@ -210,7 +212,7 @@ describe('§8 rows', () => {
     for (let k = 0; k < 60; k++) {
       const sim = simulate(ctx, makeLearner(PIANO, 2 + r() * 5, r), { kind: 'course' }, r);
       const byUnit = new Map<string, Set<string>>();
-      for (const p of sim.probes) if (!p.confirm) byUnit.set(p.unit, (byUnit.get(p.unit) ?? new Set()).add(p.anchor));
+      for (const p of sim.probes) if (!p.confirm && !p.reprobe) byUnit.set(p.unit, (byUnit.get(p.unit) ?? new Set()).add(p.anchor));
       for (const [u, as] of byUnit) {
         const unit = PIANO.find((x) => x.key === u)!;
         if (unit.passiveFrom) continue;

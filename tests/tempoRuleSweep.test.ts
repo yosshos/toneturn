@@ -150,8 +150,13 @@ describe('the one tempo rule (tempoRule.ts)', () => {
           it('the session opens under the working tempo (the warm-up)', () => {
             const rows = session(mod, p, () => 'clean', 6);
             const first = rows.find((r) => r.nps > 0)!;
-            const reached = (Math.round(itemTargetBpm(X) * (p === 'mid' ? 0.85 : 1.6)) * notesPerBeat(X)) / 60;
-            expect(first.nps, `${mod}/${p}: first take ${first.nps.toFixed(2)} vs reached ${reached.toFixed(2)}`).toBeLessThan(reached);
+            // the working tempo of the item the session opens on: the learner's reach on it where the profile has one (the
+            // A♭ scale), else its own target (SPEC-WORKOUT-SUBAREA §4.10 / SPEC-WARMUP Q6: the key session's lead is chosen
+            // by unit need, not always the scale, and a new item has no reach yet)
+            const d0 = first.t.drill;
+            const own = profile(p)[d0.itemId];
+            const reached = own?.cleanBpm ? (own.cleanBpm * notesPerBeat(d0)) / 60 : (itemTargetBpm(d0) * notesPerBeat(d0)) / 60;
+            expect(first.nps, `${mod}/${p}: first take ${first.nps.toFixed(2)} (${d0.itemId}) vs reached ${reached.toFixed(2)}`).toBeLessThan(reached);
           });
       });
 });
