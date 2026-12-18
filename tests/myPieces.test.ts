@@ -191,6 +191,14 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
     expect(drum).toMatch(/useExitMoment\(lang, onBack, 'drums'\)/);
     expect(drum).toMatch(/\{exit\.host\}/);
     expect(drum).toMatch(/onClick=\{exit\.leave\}/);
+    // Encore's debrief is a SessionFrame (ListDebrief); the ways out that skip it (a run left before its first summary, the
+    // module's own Back) leave through the same hook, so no exit is silent
+    const encore = src('src/ui/encore/Encore.tsx');
+    expect(encore).toMatch(/const exitMoment = useExitMoment\(lang, \(\) => wayOut\.current\(\), courseOf\(settings\.activeCourse\)\.id\)/);
+    expect(encore.match(/\{exitMoment\.host\}/g)?.length).toBe(2); // the run screen and the home screen
+    expect(encore).toMatch(/leaveVia\(\(\) => nav\(`phrase\/\$\{l\.id\}`\)\)/);
+    expect(encore).toMatch(/const leaveHome = \(\) => leaveVia\(p\.onBack\)/);
+    expect(encore).not.toMatch(/onBack=\{p\.onBack\}|, p\.onBack, libBtn/); // no Back on the home screen that skips the moment
     // the level check ends on its result card: the host mounts there, so the write runs when the check is over
     expect(src('src/ui/ImprovCheck.tsx')).toMatch(/finished \? \(\s*<div className="is-result"[^>]*>[\s\S]*?<ExitLevelUp lang=\{lang\} course=\{course\} \/>/);
     const reharm = src('src/ui/ReharmStudio.tsx');
@@ -206,6 +214,6 @@ describe('5. the level a piece session raises is celebrated by the ONE session-e
       .filter((f) => /useExitMoment\(|<ExitLevelUp/.test(readFileSync(f, 'utf8')))
       .map((f) => f.replace(/\\/g, '/'))
       .sort();
-    expect(users).toEqual(['src/ui/DrumImprov.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/ImprovStudio.tsx', 'src/ui/Pieces.tsx', 'src/ui/ReharmStudio.tsx', 'src/ui/RoundBrief.tsx', 'src/ui/session/ExitLevelUp.tsx', 'src/ui/session/SessionFrame.tsx']);
+    expect(users).toEqual(['src/ui/DrumImprov.tsx', 'src/ui/ImprovCheck.tsx', 'src/ui/ImprovStudio.tsx', 'src/ui/Pieces.tsx', 'src/ui/ReharmStudio.tsx', 'src/ui/RoundBrief.tsx', 'src/ui/encore/Encore.tsx', 'src/ui/session/ExitLevelUp.tsx', 'src/ui/session/SessionFrame.tsx']);
   });
 });
