@@ -602,6 +602,8 @@ export function CourseStartHero({ course, lang, stage, cs, jazz = false, beyond 
   const label =
     stage === 'win'
       ? he ? 'לתוצאה הראשונה שלכם' : 'See your first result'
+      : stage === 'ratings' || stage === 'start' || stage === 'test'
+        ? he ? 'להמשיך' : 'Continue'
       : !taste
         ? he ? 'להתחיל את הקורס' : 'Start the course'
         : cs?.tasteAt

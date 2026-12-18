@@ -18,9 +18,9 @@ const fits = async (page: Page, what: string) => {
   expect(over, `${what} fits one phone screen`).toBeLessThanOrEqual(4);
 };
 
-/** Onboarding to the end of the course grid, picking one course. */
-async function onboard(page: Page, course: string) {
-  await page.goto('/?sim=1&welcome=1&lang=en');
+/** Onboarding to the end of the entry: one course (SPEC-COURSE-ENTRY D1), then its Tracks step when it has one. */
+async function onboard(page: Page, course: string, url = '/?sim=1&welcome=1&lang=en') {
+  await page.goto(url);
   await page.locator('[data-ob="start"]').click();
   await page.locator('[data-ob="listen"]').click();
   await expect(page.locator('[data-ob="taste-0"]')).toBeEnabled({ timeout: 10_000 });
@@ -28,6 +28,26 @@ async function onboard(page: Page, course: string) {
   await page.locator('[data-ob="taste-next"]').click();
   await page.locator(`[data-ob="course-${course}"]`).click();
   await page.locator('[data-ob="courses-next"]').click();
+  await tracks(page, course);
+}
+
+/** E2 Tracks (skipped when the course has nothing to pick: drums): Continue with the defaults. */
+async function tracks(page: Page, course: string) {
+  const step = page.locator(`[data-course-start="tracks"][data-cs-course="${course}"]`);
+  await expect(step.or(page.locator(`[data-course-start="welcome"][data-cs-course="${course}"]`))).toBeVisible();
+  if (await step.isVisible()) {
+    await fits(page, `${course} tracks`);
+    await step.locator('[data-tracks-next]').click();
+  }
+}
+
+/** E4 "How shall we begin?" ("New to this" skips it): "I play well" lists the level test first. */
+async function begin(page: Page, course: string, report: 'bit' | 'well', pick: 'test' | 'zero') {
+  const e4 = page.locator(`[data-course-start="start"][data-cs-course="${course}"]`);
+  await expect(e4).toBeVisible();
+  await expect(e4.locator('[data-start-choice]').first()).toHaveAttribute('data-start-choice', report === 'well' ? 'test' : 'zero');
+  await fits(page, `${course} begin`);
+  await e4.locator(`[data-start-choice="${pick}"]`).click();
 }
 
 /** The welcome card: promise, ladder, "Where are you?" — on one screen. */
@@ -137,6 +157,7 @@ test.describe('course start', () => {
     await onboard(page, 'ear');
     await welcome(page, 'ear', 'well');
     await setup(page, 'ear');
+    await begin(page, 'ear', 'well', 'zero');
     await playLesson(page);
     await expect(page.locator('[data-next="level"]')).toHaveClass(/primary/);
     await expect(page.locator('.cs-nexts .cs-next').first()).toHaveAttribute('data-next', 'level');
@@ -167,6 +188,7 @@ test.describe('course start', () => {
     await onboard(page, 'keys');
     await welcome(page, 'keys', 'bit');
     await setup(page, 'keys');
+    await begin(page, 'keys', 'bit', 'zero');
     await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
     await page.locator('[data-drills="run"] .icon-btn').first().click();
     await expect(page.locator('[data-course-start-cta]')).toContainText('Continue: I–IV–V with both hands');
@@ -184,34 +206,75 @@ test.describe('course start', () => {
     await setup(page, 'ear');
     await playLesson(page);
     await page.locator('[data-next="path"]').click();
-    // Add keys (SPEC-JAZZ-FOLD: no Jazz course to add): its welcome opens, then its own setup.
+    // Add keys (SPEC-JAZZ-FOLD: no Jazz course to add): its Tracks step, then its welcome, then its own setup.
     await page.locator('[data-course-chip]:visible').first().click();
     await page.locator('[data-course-add]').click();
     await expect(page.locator('.course-list.add [data-course="jazz"]')).toHaveCount(0);
     await page.locator('.course-list.add [data-course="keys"]').click();
+    await tracks(page, 'keys');
+    await expect(page.locator('[data-cs-q="keys"]')).toContainText('Piano');
     await welcome(page, 'keys', 'bit');
     await expect(page.locator('[data-course-start="setup"][data-cs-course="keys"]')).toBeVisible();
   });
-  // Owner 2026-11-20: picked ear + piano together, answered "I know it" once — piano never asked and started as new.
-  test('two courses picked in onboarding: each asks its own question, naming the course', async ({ page }) => {
-    await page.goto('/?sim=1&welcome=1&lang=en');
+  // SPEC-COURSE-ENTRY §8 T7: resume after reload, and "Find my level" from E4 opens the scope sheet. Real storage (no
+  // ?sim), so the reload keeps the pending entry.
+  test('piano: Tracks Classical → reload → still Tracks with Classical → Where → ratings → check → How shall we begin → Find my level', async ({ page }) => {
+    await page.goto('/?welcome=1&lang=en');
     await page.locator('[data-ob="start"]').click();
-    await page.locator('[data-ob="listen"]').click();
-    await expect(page.locator('[data-ob="taste-0"]')).toBeEnabled({ timeout: 10_000 });
-    await page.locator('[data-ob="taste-0"]').click();
-    await page.locator('[data-ob="taste-next"]').click();
-    await page.locator('[data-ob="course-ear"]').click();
+    await page.locator('.ob-taste .ob-skip, [data-onboarding="taste"] .ob-skip').first().click();
     await page.locator('[data-ob="course-keys"]').click();
     await page.locator('[data-ob="courses-next"]').click();
-    await expect(page.locator('[data-cs-q="ear"]')).toContainText('Ear');
-    await welcome(page, 'ear', 'well');
-    await setup(page, 'ear');
-    await playLesson(page);
-    await page.locator('[data-next="path"]').click();
-    // Piano, already in the list: its own welcome and question.
-    await page.locator('[data-course-chip]:visible').first().click();
-    await page.locator('.course-list [data-course="keys"]').first().click();
-    await expect(page.locator('[data-cs-q="keys"]')).toContainText('Piano');
+    const e2 = page.locator('[data-course-start="tracks"][data-cs-course="keys"]');
+    await expect(e2).toBeVisible();
+    await e2.locator('[data-track-opt="classical"]').click();
+    await expect(e2.locator('[data-track-opt="classical"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await expect(e2).toBeVisible();
+    await expect(e2.locator('[data-track-opt="classical"]')).toHaveAttribute('aria-pressed', 'true');
+    await e2.locator('[data-tracks-next]').click();
     await welcome(page, 'keys', 'well');
+    await expect(page.locator('[data-course-start="setup"][data-cs-course="keys"]')).toBeVisible();
+    await page.locator('[data-setup-skip]').click();
+    await begin(page, 'keys', 'well', 'test');
+    await expect(page.locator('[data-lt-sheet]')).toBeVisible();
+  });
+  test('adding a course: Back from its Tracks step leaves the courses as they were', async ({ page }) => {
+    await onboard(page, 'keys');
+    await welcome(page, 'keys', 'new');
+    await setup(page, 'keys');
+    await expect(page.locator('[data-drills="run"]')).toBeVisible({ timeout: 15_000 });
+    await page.locator('[data-drills="run"] .icon-btn').first().click();
+    await page.locator('[data-course-chip]:visible').first().click();
+    await expect(page.locator('[data-course-settings-link="keys"]')).toBeVisible();
+    await page.locator('[data-course-add]').click();
+    await expect(page.locator('.course-list.add [data-course="guitar"]')).toContainText('level test');
+    await page.locator('.course-list.add [data-course="guitar"]').click();
+    const e2 = page.locator('[data-course-start="tracks"][data-cs-course="guitar"]');
+    await expect(e2).toBeVisible();
+    await e2.locator('.ob-head .icon-btn').click();
+    await expect(page.locator('[data-course-chip]:visible').first()).toHaveAttribute('data-course-chip', 'keys');
+    await page.locator('[data-course-chip]:visible').first().click();
+    await expect(page.locator('.course-list [data-course="guitar"]')).toHaveCount(0);
+  });
+  // SPEC-COURSE-ENTRY §8 fit: the entry screens fit one phone screen at 320 × 720.
+  test('fit at 320 × 720: the course step, Tracks, How shall we begin, Course settings', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto('/?sim=1&welcome=1&lang=en');
+    await page.locator('[data-ob="start"]').click();
+    await page.locator('.ob-taste .ob-skip, [data-onboarding="taste"] .ob-skip').first().click();
+    await page.locator('[data-ob="course-keys"]').click();
+    await fits(page, 'E1 320');
+    await page.locator('[data-ob="courses-next"]').click();
+    await fits(page, 'E2 320');
+    await page.locator('[data-tracks-next]').click();
+    await page.locator('[data-report="bit"]').click();
+    await page.locator('[data-cs-ratings-done]').click();
+    await page.locator('[data-setup-skip]').click();
+    await expect(page.locator('[data-course-start="start"]')).toBeVisible();
+    await fits(page, 'E4 320');
+    await page.evaluate(() => (location.hash = '/course/keys/settings'));
+    await expect(page.locator('[data-course-settings="keys"]')).toBeVisible();
+    // the sheet scrolls inside itself; the page does not
+    await fits(page, 'E5 320');
   });
 });

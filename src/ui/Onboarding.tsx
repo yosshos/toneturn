@@ -190,7 +190,7 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
 
   return (
     <EntryDotsContext.Provider value={dots}>
-    <main className={`onboarding ob-${step}`} data-onboarding={step}>
+    <main className={`onboarding ob-${step} ${step === 'course' || step === 'tracks' ? 'cs-screen' : ''}`} data-onboarding={step}>
       {step === 'taste' && (
         <header className="ob-head">
           <button className="icon-btn" onClick={back} aria-label={lang === 'he' ? 'חזרה' : 'Back'}>
