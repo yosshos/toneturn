@@ -5496,7 +5496,7 @@ export function App() {
     : null;
   // §5.4 (mockup lt-resume): a saved instrument level test offers its rest on Today; Later hides it until tomorrow
   // (the active course first, then the learner's other instrument courses: a test started in Drills keeps its course)
-  const ltCourse = [activeC, ...((s.courses ?? []) as CourseId[])].find((c) => courseStored(c) && c !== 'voice' && c !== 'ear' && loadSavedTest(c)) ?? null;
+  const ltCourse = [activeC, ...((s.courses ?? []) as CourseId[])].find((c) => courseStored(c) && loadSavedTest(c)) ?? null;
   const ltSaved = ltCourse ? loadSavedTest(ltCourse) : null;
   const ltLaterKey = `tt:ltResumeLater:${ltCourse}`;
   const ltResumeCard =
@@ -6182,7 +6182,7 @@ export function App() {
           momentum={momentumNow.now}
           onOpenGap={openGap}
           plan={weekStrip ? <WeekStrip strip={weekStrip} course={wCourse as CourseId} lang={s.uiLang} onOpenArea={openSkillArea} /> : undefined}
-          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onTestArea={courseStored(s.activeCourse) && s.activeCourse !== 'voice' && s.activeCourse !== 'ear' ? (a) => setLtScopeSheet(a) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
+          map={<SkillMap t={t} lang={s.uiLang} progress={progress} vocabUse={vocabInUse(progress.drillItems ?? {}, s.lickBook)} styleFocus={focusOf(s, (s.activeCourse ?? 'ear') as CourseId)} bestLeague={s.bestLeague} rotationStats={s.rotationStats} onBack={() => go('home')} onPractice={practiceSkill} onPracticeVocal={practiceVocalAxis} onPlacement={(d) => openLevelTest(earScopeOf(d))} onTestArea={courseStored(s.activeCourse) ? (a) => setLtScopeSheet(a) : undefined} onCheckNow={checkNowArea} onOpenGap={openGap} />}
           badges={<BadgeShelf lang={s.uiLang} log={readLog(progress.badges)} ev={badgeEval} course={(s.activeCourse ?? 'ear') as CourseId} courses={(s.courses ?? ['ear']) as CourseId[]} onStart={() => go('home')} />}
         />
         )}</WithActivity>

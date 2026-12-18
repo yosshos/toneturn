@@ -71,7 +71,7 @@
    "engine/piece/instrument.ts": 1,
    "engine/sessionIds.ts": 1,
    "storage/progress.ts": 1,
-   "ui/App.tsx": 66,
+   "ui/App.tsx": 65,
    "ui/BassWrite.tsx": 1,
    "ui/Compete.tsx": 1,
    "ui/drillAreas.ts": 1,
@@ -356,7 +356,7 @@
   "courseKeyedLiteral": {
    "engine/badgeCatalog.ts": 19,
    "engine/challenge.ts": 1,
-   "engine/channelPlan.ts": 2,
+   "engine/channelPlan.ts": 1,
    "engine/courseSocial.ts": 1,
    "engine/drills/harrisLineDrills.ts": 4,
    "engine/drills/stages.ts": 2,

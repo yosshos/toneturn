@@ -49,8 +49,10 @@ describe('level-matched recommendations (Skill Map → practice)', () => {
     expect(Object.keys(ratingsOf(p)).length).toBeGreaterThanOrEqual(10);
     expect(ratingsOf(p).chords!.r).toBeGreaterThan(1600); // set from the top of the ladder, not nudged
     expect(p.placementUnlocks!.length).toBeGreaterThan(3);
-    // TV §4.2 step 0b / BADGES D18: a level test (`test` kind) pays no XP and sets the Ear test as done
-    expect(p.xp).toBe(0);
+    // SPEC-LEVEL-TEST-ADAPTIVE owner decision 2026-12-18 (2), superseding BADGES D18: every test answer earns the practice XP
+    // (the fixed bonus is the separate `test-xp` row); the Ear test is still marked done
+    expect(s.xp).toBeGreaterThan(0);
+    expect(p.xp).toBe(s.xp);
     expect(p.testsDone).toEqual({ ear: true });
   });
 });
