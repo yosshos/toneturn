@@ -187,7 +187,8 @@ describe('the Over time tab: charts 4 and 6–9, the frame remembered (§0, §2)
     expect(html).toContain('data-tempo-area="keys:technique"');
     expect(html).toContain('data-multiline="4"');
     expect(html).toContain('data-mix-bar="1"');
-    expect(html).toContain('data-share-row="target"');
+    // SPEC-PRESENTATION-MODES PM8: the weekly target mix is gone; the bar shows the week's measured mix only
+    expect(html).not.toContain('data-share-row="target"');
     expect(html).toContain('data-planned-split="1"');
     expect(html).toContain('data-language-chart="1"');
     expect(html).toContain('data-improv-charts="1"');
